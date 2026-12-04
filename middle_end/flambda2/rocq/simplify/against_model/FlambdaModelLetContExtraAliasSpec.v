@@ -154,7 +154,7 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaBindingTime FlambdaEnvAliasesSpec FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaTypingEnvInvariantSpec.
-From SimplifyPortAgainstModel Require Import FlambdaModelParamsDroppedSpec
+From SimplifyAgainstModel Require Import FlambdaModelParamsDroppedSpec
   FlambdaModelTagsSpec FlambdaModelExitsSpec.
 Import ListNotations.
 

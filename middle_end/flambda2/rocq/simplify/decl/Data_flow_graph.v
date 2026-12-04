@@ -18,8 +18,8 @@
    (Git blob 20d3ffe15f042dbd12a2f42b83948b1204e537c3). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Code_id Continuation Flambda2_types Flow_types Format Name_occurrences Or_unknown.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Code_id Continuation Flambda2_types Flow_types Format Name_occurrences Or_unknown.
 
 (* data_flow_graph.mli:16  type t *)
 Parameter t : Type.

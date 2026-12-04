@@ -92,8 +92,8 @@
 
    This file follows no file of the compiler. *)
 
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPortAgainstModel Require Export SimplifyMachineSpec
+From Simplify Require Import Port_monad Kit_laws.
+From SimplifyAgainstModel Require Export SimplifyMachineSpec
   SimplifyCodesSpec SimplifyCodesDecl SimplifyStatesSpec.
 
 (* Over a machine and over codes. *)

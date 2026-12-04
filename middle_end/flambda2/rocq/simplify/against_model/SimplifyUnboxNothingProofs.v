@@ -29,20 +29,20 @@
    file: the readings and the contracts are premises of the theorems. *)
 
 From Stdlib Require Import ZArith List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.unboxing.Unbox_continuation_params.
-From SimplifyPort.decl Require Apply_cont_rewrite_id Bound_parameters
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.unboxing.Unbox_continuation_params.
+From Simplify.decl Require Apply_cont_rewrite_id Bound_parameters
   Build_unboxing_denv Continuation_extra_params_and_args Continuation_uses
   Downwards_env Flambda2_types List Profile Stdlib_ Target_system
   Unbox_continuation_params Unboxing_epa Unboxing_types Variable_.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidProofs
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidProofs
   SimplifyTactics SimplifyExprContractsSpec
   SimplifyJoinUnknownTypesContractsSpec SimplifyJoinDefineProofs
   SimplifyUnboxNothingSpec.
 Import ListNotations.
 
-Module UCPd := SimplifyPort.decl.Unbox_continuation_params.
-Module UCPt := SimplifyPort.unboxing.Unbox_continuation_params.
+Module UCPd := Simplify.decl.Unbox_continuation_params.
+Module UCPt := Simplify.unboxing.Unbox_continuation_params.
 
 (* The text's [fold_left3]: what holds of the start and is kept by each
    call holds of what it returns. *)
@@ -77,9 +77,9 @@ Qed.
 (* The text of [make_decisions]. *)
 Lemma make_decisions_text_nothing (UR : unbox_readings)
     (HC : unbox_nothing_calls UR) (c : UCPt.continuation_arg_types)
-    (denv : SimplifyPort.decl.Downwards_env.t)
-    (params : SimplifyPort.decl.Bound_parameters.t)
-    (types : list SimplifyPort.decl.Flambda2_types.t) :
+    (denv : Simplify.decl.Downwards_env.t)
+    (params : Simplify.decl.Bound_parameters.t)
+    (types : list Simplify.decl.Flambda2_types.t) :
   if_returns (UCPt.make_decisions c denv params types)
     (fun answer => nothing_unboxed (snd answer) -> fst answer = denv).
 Proof.
@@ -98,7 +98,7 @@ Proof.
                 Forall
                   (fun d =>
                      exists r,
-                       d = SimplifyPort.decl.Unboxing_types.Do_not_unbox r)
+                       d = Simplify.decl.Unboxing_types.Do_not_unbox r)
                   rev_decisions ->
                 denv' = denv
               end))

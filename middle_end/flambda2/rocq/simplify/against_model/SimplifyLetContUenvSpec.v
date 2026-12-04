@@ -69,28 +69,28 @@
       accumulator reads as before (entry, shortcut and rewrite). *)
 
 From Stdlib Require Import ZArith List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.env.Upwards_env SimplifyPort.env.Upwards_acc.
-From SimplifyPort.decl Require Apply_cont_rewrite Are_rebuilding_terms
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.env.Upwards_env Simplify.env.Upwards_acc.
+From Simplify.decl Require Apply_cont_rewrite Are_rebuilding_terms
   Bound_parameters Continuation Continuation_in_env Or_unknown
   Upwards_acc Upwards_env.
-From SimplifyPortAgainstModel Require Import SimplifyExprContractsSpec
+From SimplifyAgainstModel Require Import SimplifyExprContractsSpec
   SimplifyExprUpContractsSpec SimplifyExprUpRelationSpec
   SimplifyExprRewriteUnchangedSpec.
 Import ListNotations.
 
 (* The handler that the declared function takes, as its text's. *)
 Definition handler_text
-    (h : SimplifyPort.decl.Or_unknown.t
-           SimplifyPort.decl.Upwards_env.handler_tuple)
-    : SimplifyPort.decl.Or_unknown.t
-        SimplifyPort.env.Upwards_env.handler_with_labels :=
+    (h : Simplify.decl.Or_unknown.t
+           Simplify.decl.Upwards_env.handler_tuple)
+    : Simplify.decl.Or_unknown.t
+        Simplify.env.Upwards_env.handler_with_labels :=
   match h with
-  | SimplifyPort.decl.Or_unknown.Known
-      (SimplifyPort.decl.Upwards_env.Handler_tuple e is_exn names) =>
-    SimplifyPort.decl.Or_unknown.Known
-      (SimplifyPort.env.Upwards_env.Handler_with_labels e is_exn names)
-  | SimplifyPort.decl.Or_unknown.Unknown => SimplifyPort.decl.Or_unknown.Unknown
+  | Simplify.decl.Or_unknown.Known
+      (Simplify.decl.Upwards_env.Handler_tuple e is_exn names) =>
+    Simplify.decl.Or_unknown.Known
+      (Simplify.env.Upwards_env.Handler_with_labels e is_exn names)
+  | Simplify.decl.Or_unknown.Unknown => Simplify.decl.Or_unknown.Unknown
   end.
 
 Record uenv_adds (X : expr_readings) : Prop := {
@@ -104,13 +104,13 @@ Record uenv_adds (X : expr_readings) : Prop := {
      none against it. NOT TESTED: the arm of an invalid
      handler; the recursive handlers. *)
   text_ue_add_apply_cont_rewrite :
-    forall (ue : SimplifyPort.decl.Upwards_env.t)
-      (k : SimplifyPort.decl.Continuation.t)
-      (rw : SimplifyPort.decl.Apply_cont_rewrite.t),
+    forall (ue : Simplify.decl.Upwards_env.t)
+      (k : Simplify.decl.Continuation.t)
+      (rw : Simplify.decl.Apply_cont_rewrite.t),
       runs_as_text
-        (SimplifyPort.decl.Upwards_env.add_apply_cont_rewrite ue k rw)
+        (Simplify.decl.Upwards_env.add_apply_cont_rewrite ue k rw)
         (ue_text X)
-        (SimplifyPort.env.Upwards_env.add_apply_cont_rewrite (ue_text X ue) k
+        (Simplify.env.Upwards_env.add_apply_cont_rewrite (ue_text X ue) k
            rw);
   (* [UE.add_non_inlinable_continuation] runs as its text. *)
   (* ASSUMED. Text: env/Upwards_env.v 243 to 272; the original:
@@ -124,17 +124,17 @@ Record uenv_adds (X : expr_readings) : Prop := {
      The cold set and the map of unique handlers, which no claim here
      names, change at some calls. *)
   text_ue_add_non_inlinable_continuation :
-    forall (art : SimplifyPort.decl.Are_rebuilding_terms.t)
-      (ue : SimplifyPort.decl.Upwards_env.t)
-      (k : SimplifyPort.decl.Continuation.t) (is_cold : bool)
-      (params : SimplifyPort.decl.Bound_parameters.t)
-      (h : SimplifyPort.decl.Or_unknown.t
-             SimplifyPort.decl.Upwards_env.handler_tuple),
+    forall (art : Simplify.decl.Are_rebuilding_terms.t)
+      (ue : Simplify.decl.Upwards_env.t)
+      (k : Simplify.decl.Continuation.t) (is_cold : bool)
+      (params : Simplify.decl.Bound_parameters.t)
+      (h : Simplify.decl.Or_unknown.t
+             Simplify.decl.Upwards_env.handler_tuple),
       runs_as_text
-        (SimplifyPort.decl.Upwards_env.add_non_inlinable_continuation art ue k
+        (Simplify.decl.Upwards_env.add_non_inlinable_continuation art ue k
            is_cold params h)
         (ue_text X)
-        (SimplifyPort.env.Upwards_env.add_non_inlinable_continuation art
+        (Simplify.env.Upwards_env.add_non_inlinable_continuation art
            (ue_text X ue) k is_cold params (handler_text h));
   (* [UA.map_uenv] runs as its text. *)
   (* ASSUMED. Text: env/Upwards_acc.v 181 to 184; the original:
@@ -146,12 +146,12 @@ Record uenv_adds (X : expr_readings) : Prop := {
      none against it. NOT TESTED: the arm of an invalid
      handler; the recursive handlers. *)
   text_ua_map_uenv :
-    forall (uacc : SimplifyPort.decl.Upwards_acc.t)
-      (f : SimplifyPort.decl.Upwards_env.t ->
-           M SimplifyPort.decl.Upwards_env.t),
-      runs_as_text (SimplifyPort.decl.Upwards_acc.map_uenv uacc f)
+    forall (uacc : Simplify.decl.Upwards_acc.t)
+      (f : Simplify.decl.Upwards_env.t ->
+           M Simplify.decl.Upwards_env.t),
+      runs_as_text (Simplify.decl.Upwards_acc.map_uenv uacc f)
         (ua_text X)
-        (SimplifyPort.env.Upwards_acc.map_uenv (ua_text X uacc) f);
+        (Simplify.env.Upwards_acc.map_uenv (ua_text X uacc) f);
   (* [UA.with_uenv] runs as its text. *)
   (* ASSUMED. Text: env/Upwards_acc.v 187 to 188; the original:
      simplify/env/upwards_acc.ml 103.
@@ -162,11 +162,11 @@ Record uenv_adds (X : expr_readings) : Prop := {
      none against it. NOT TESTED: the arm of an invalid
      handler; the recursive handlers. *)
   text_ua_with_uenv :
-    forall (uacc : SimplifyPort.decl.Upwards_acc.t)
-      (ue : SimplifyPort.decl.Upwards_env.t),
-      runs_as_text (SimplifyPort.decl.Upwards_acc.with_uenv uacc ue)
+    forall (uacc : Simplify.decl.Upwards_acc.t)
+      (ue : Simplify.decl.Upwards_env.t),
+      runs_as_text (Simplify.decl.Upwards_acc.with_uenv uacc ue)
         (ua_text X)
-        (SimplifyPort.env.Upwards_acc.with_uenv (ua_text X uacc) ue);
+        (Simplify.env.Upwards_acc.with_uenv (ua_text X uacc) ue);
   (* [add] of a map of continuations: the map returned holds the value at
      the key, and at every other key what the map held. *)
   (* ASSUMED. The maps of continuations are those of
@@ -177,44 +177,44 @@ Record uenv_adds (X : expr_readings) : Prop := {
      compiler's maps at every call, none against it. NOT TESTED: the arm
      of an invalid handler; the recursive handlers. *)
   cmap_add :
-    forall (A : Type) (k : SimplifyPort.decl.Continuation.t) (v : A)
-      (m : SimplifyPort.decl.Continuation.Map.t A),
-      if_returns (SimplifyPort.decl.Continuation.Map.add k v m)
+    forall (A : Type) (k : Simplify.decl.Continuation.t) (v : A)
+      (m : Simplify.decl.Continuation.Map.t A),
+      if_returns (Simplify.decl.Continuation.Map.add k v m)
         (fun m' =>
            cmap_find X A m' k = Some v
-           /\ forall k' : SimplifyPort.decl.Continuation.t,
+           /\ forall k' : Simplify.decl.Continuation.t,
                 k' <> k -> cmap_find X A m' k' = cmap_find X A m k')
 }.
 
 (* The three maps of an upwards environment, read at [k']. *)
 Definition entry_at (X : expr_readings)
-    (ue : SimplifyPort.decl.Upwards_env.t)
-    (k' : SimplifyPort.decl.Continuation.t)
-    : option SimplifyPort.decl.Continuation_in_env.t :=
-  cmap_find X _ (SimplifyPort.env.Upwards_env.continuations (ue_text X ue)) k'.
+    (ue : Simplify.decl.Upwards_env.t)
+    (k' : Simplify.decl.Continuation.t)
+    : option Simplify.decl.Continuation_in_env.t :=
+  cmap_find X _ (Simplify.env.Upwards_env.continuations (ue_text X ue)) k'.
 
 Definition shortcut_at (X : expr_readings)
-    (ue : SimplifyPort.decl.Upwards_env.t)
-    (k' : SimplifyPort.decl.Continuation.t)
-    : option SimplifyPort.decl.Continuation_shortcut.t :=
+    (ue : Simplify.decl.Upwards_env.t)
+    (k' : Simplify.decl.Continuation.t)
+    : option Simplify.decl.Continuation_shortcut.t :=
   cmap_find X _
-    (SimplifyPort.env.Upwards_env.continuation_shortcuts (ue_text X ue)) k'.
+    (Simplify.env.Upwards_env.continuation_shortcuts (ue_text X ue)) k'.
 
 Definition rewrite_at (X : expr_readings)
-    (ue : SimplifyPort.decl.Upwards_env.t)
-    (k' : SimplifyPort.decl.Continuation.t)
-    : option SimplifyPort.decl.Apply_cont_rewrite.t :=
+    (ue : Simplify.decl.Upwards_env.t)
+    (k' : Simplify.decl.Continuation.t)
+    : option Simplify.decl.Apply_cont_rewrite.t :=
   cmap_find X _
-    (SimplifyPort.env.Upwards_env.apply_cont_rewrites (ue_text X ue)) k'.
+    (Simplify.env.Upwards_env.apply_cont_rewrites (ue_text X ue)) k'.
 
 (* (a) *)
 Definition add_apply_cont_rewrite_correct_statement : Prop :=
   forall X : expr_readings,
     uenv_adds X ->
-    forall (ue : SimplifyPort.decl.Upwards_env.t)
-      (k : SimplifyPort.decl.Continuation.t)
-      (rw : SimplifyPort.decl.Apply_cont_rewrite.t),
-      if_returns (SimplifyPort.decl.Upwards_env.add_apply_cont_rewrite ue k rw)
+    forall (ue : Simplify.decl.Upwards_env.t)
+      (k : Simplify.decl.Continuation.t)
+      (rw : Simplify.decl.Apply_cont_rewrite.t),
+      if_returns (Simplify.decl.Upwards_env.add_apply_cont_rewrite ue k rw)
         (fun ue' =>
            rewrite_at X ue' k = Some rw
            /\ (forall k', k' <> k -> rewrite_at X ue' k' = rewrite_at X ue k')
@@ -225,20 +225,20 @@ Definition add_apply_cont_rewrite_correct_statement : Prop :=
 Definition add_non_inlinable_continuation_correct_statement : Prop :=
   forall X : expr_readings,
     uenv_adds X ->
-    forall (art : SimplifyPort.decl.Are_rebuilding_terms.t)
-      (ue : SimplifyPort.decl.Upwards_env.t)
-      (k : SimplifyPort.decl.Continuation.t) (is_cold : bool)
-      (params : SimplifyPort.decl.Bound_parameters.t)
-      (h : SimplifyPort.decl.Or_unknown.t
-             SimplifyPort.decl.Upwards_env.handler_tuple),
+    forall (art : Simplify.decl.Are_rebuilding_terms.t)
+      (ue : Simplify.decl.Upwards_env.t)
+      (k : Simplify.decl.Continuation.t) (is_cold : bool)
+      (params : Simplify.decl.Bound_parameters.t)
+      (h : Simplify.decl.Or_unknown.t
+             Simplify.decl.Upwards_env.handler_tuple),
       if_returns
-        (SimplifyPort.decl.Upwards_env.add_non_inlinable_continuation art ue k
+        (Simplify.decl.Upwards_env.add_non_inlinable_continuation art ue k
            is_cold params h)
         (fun ue' =>
            match entry_at X ue' k with
-           | Some (SimplifyPort.decl.Continuation_in_env
+           | Some (Simplify.decl.Continuation_in_env
                      .Non_inlinable_zero_arity _)
-           | Some (SimplifyPort.decl.Continuation_in_env
+           | Some (Simplify.decl.Continuation_in_env
                      .Non_inlinable_non_zero_arity _) => True
            | _ => False
            end
@@ -251,30 +251,30 @@ Definition kept_handler_entry_correct_statement : Prop :=
   forall (X : expr_readings) (W : rewrite_readings),
     up_texts X ->
     uenv_adds X ->
-    forall (uacc : SimplifyPort.decl.Upwards_acc.t)
-      (k : SimplifyPort.decl.Continuation.t)
-      (rw : SimplifyPort.decl.Apply_cont_rewrite.t)
-      (art : SimplifyPort.decl.Are_rebuilding_terms.t) (is_cold : bool)
-      (params : SimplifyPort.decl.Bound_parameters.t)
-      (h : SimplifyPort.decl.Upwards_env.handler_tuple),
+    forall (uacc : Simplify.decl.Upwards_acc.t)
+      (k : Simplify.decl.Continuation.t)
+      (rw : Simplify.decl.Apply_cont_rewrite.t)
+      (art : Simplify.decl.Are_rebuilding_terms.t) (is_cold : bool)
+      (params : Simplify.decl.Bound_parameters.t)
+      (h : Simplify.decl.Upwards_env.handler_tuple),
       shortcut_of X uacc k = None ->
       if_returns
         (let* uacc1 :=
-           SimplifyPort.decl.Upwards_acc.map_uenv uacc
-             (fun ue => SimplifyPort.decl.Upwards_env.add_apply_cont_rewrite
+           Simplify.decl.Upwards_acc.map_uenv uacc
+             (fun ue => Simplify.decl.Upwards_env.add_apply_cont_rewrite
                           ue k rw)
          in
-         let* ue := SimplifyPort.decl.Upwards_acc.uenv uacc1 in
+         let* ue := Simplify.decl.Upwards_acc.uenv uacc1 in
          let* ue' :=
-           SimplifyPort.decl.Upwards_env.add_non_inlinable_continuation art ue
-             k is_cold params (SimplifyPort.decl.Or_unknown.Known h)
+           Simplify.decl.Upwards_env.add_non_inlinable_continuation art ue
+             k is_cold params (Simplify.decl.Or_unknown.Known h)
          in
-         SimplifyPort.decl.Upwards_acc.with_uenv uacc1 ue')
+         Simplify.decl.Upwards_acc.with_uenv uacc1 ue')
         (fun uacc' =>
            (rewrite_does_nothing W rw -> stays_unchanged X W uacc' k)
            /\ (forall mask : list bool,
                  rewrite_reads W rw mask -> stays_dropping X W uacc' k mask)
-           /\ forall k' : SimplifyPort.decl.Continuation.t,
+           /\ forall k' : Simplify.decl.Continuation.t,
                 k' <> k ->
                 cont_in_env X uacc' k' = cont_in_env X uacc k'
                 /\ shortcut_of X uacc' k' = shortcut_of X uacc k'

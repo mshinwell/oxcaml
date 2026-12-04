@@ -69,19 +69,19 @@
 
    This file follows no file of the compiler. *)
 
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPort.decl Require Apply_cont_rewrite_id Bound_parameters
+From Simplify Require Import Port_monad Kit_laws.
+From Simplify.decl Require Apply_cont_rewrite_id Bound_parameters
   Continuation Continuation_callsite_map Flambda_kind Name_occurrences.
-From SimplifyPortAgainstModel Require Import SimplifyExprReadingsSpec
+From SimplifyAgainstModel Require Import SimplifyExprReadingsSpec
   SimplifyExprUpReadingsSpec SimplifyExprRewriteReadingsSpec
   SimplifyMachineSpec SimplifyCodesSpec SimplifyCodesDecl
   SimplifyStatesSpec SimplifyStateLawsMachineSpec.
-Require SimplifyPort.env.Downwards_acc SimplifyPort.env.Downwards_env
-  SimplifyPort.env.Continuation_uses_env SimplifyPort.env.Continuation_uses
-  SimplifyPort.env.One_continuation_use SimplifyPort.env.Upwards_acc
-  SimplifyPort.env.Upwards_env SimplifyPort.Continuation_shortcut
-  SimplifyPort.Apply_cont_rewrite.
-From SimplifyPort.decl Require Downwards_acc Downwards_env
+Require Simplify.env.Downwards_acc Simplify.env.Downwards_env
+  Simplify.env.Continuation_uses_env Simplify.env.Continuation_uses
+  Simplify.env.One_continuation_use Simplify.env.Upwards_acc
+  Simplify.env.Upwards_env Simplify.Continuation_shortcut
+  Simplify.Apply_cont_rewrite.
+From Simplify.decl Require Downwards_acc Downwards_env
   Continuation_uses_env Continuation_uses One_continuation_use Upwards_acc
   Upwards_env Continuation_shortcut Apply_cont_rewrite.
 
@@ -108,8 +108,8 @@ Record expr_state_laws (St : states) (Xs : ocaml_state -> expr_readings)
   cmap_find_follows :
     forall a : dcode,
       reading_follows St
-        (fun s (p : SimplifyPort.decl.Continuation.Map.t (dEl a)
-                    * SimplifyPort.decl.Continuation.t) =>
+        (fun s (p : Simplify.decl.Continuation.Map.t (dEl a)
+                    * Simplify.decl.Continuation.t) =>
            cmap_find (Xs s) (dEl a) (fst p) (snd p));
   subkind_follows : reading_follows St (fun s => subkind_of (Xs s));
   da_text_follows : reading_follows St (fun s => da_text (Xs s));
@@ -124,10 +124,10 @@ Record expr_state_laws (St : states) (Xs : ocaml_state -> expr_readings)
   rebuilt_follows : reading_follows St (fun s => rebuilt_of (Xs s));
   callsite_find_follows :
     reading_follows St
-      (fun s (p : SimplifyPort.decl.Continuation_callsite_map.t
-                    SimplifyPort.decl.Continuation.t
-                  * SimplifyPort.decl.Continuation.t
-                  * SimplifyPort.decl.Apply_cont_rewrite_id.t) =>
+      (fun s (p : Simplify.decl.Continuation_callsite_map.t
+                    Simplify.decl.Continuation.t
+                  * Simplify.decl.Continuation.t
+                  * Simplify.decl.Apply_cont_rewrite_id.t) =>
          callsite_find (Us s) (fst (fst p)) (snd (fst p)) (snd p));
   names_of_follows : reading_follows St (fun s => names_of (Us s));
   cs_text_follows : reading_follows St (fun s => cs_text (Ws s));
@@ -136,8 +136,8 @@ Record expr_state_laws (St : states) (Xs : ocaml_state -> expr_readings)
   rid_find_follows :
     forall a : dcode,
       reading_follows St
-        (fun s (p : SimplifyPort.decl.Apply_cont_rewrite_id.Map.t (dEl a)
-                    * SimplifyPort.decl.Apply_cont_rewrite_id.t) =>
+        (fun s (p : Simplify.decl.Apply_cont_rewrite_id.Map.t (dEl a)
+                    * Simplify.decl.Apply_cont_rewrite_id.t) =>
            rid_find (Ws s) (dEl a) (fst p) (snd p))
 }.
 
@@ -240,24 +240,24 @@ Definition port_text_held_laws (St : states)
     (Xs : ocaml_state -> expr_readings) (Ws : ocaml_state -> rewrite_readings)
     : Prop :=
   gtext_held_laws opaque0 El_o0 opaque1 El_o1 port_machine St
-    (dcode_of SimplifyPort.decl.Downwards_acc.t)
-    (dcode_of SimplifyPort.env.Downwards_acc.t)
-    (dcode_of SimplifyPort.decl.Downwards_env.t)
-    (dcode_of SimplifyPort.env.Downwards_env.t)
-    (dcode_of SimplifyPort.decl.Continuation_uses_env.t)
-    (dcode_of SimplifyPort.env.Continuation_uses_env.t)
-    (dcode_of SimplifyPort.decl.Continuation_uses.t)
-    (dcode_of SimplifyPort.env.Continuation_uses.t)
-    (dcode_of SimplifyPort.decl.One_continuation_use.t)
-    (dcode_of SimplifyPort.env.One_continuation_use.t)
-    (dcode_of SimplifyPort.decl.Upwards_acc.t)
-    (dcode_of SimplifyPort.env.Upwards_acc.t)
-    (dcode_of SimplifyPort.decl.Upwards_env.t)
-    (dcode_of SimplifyPort.env.Upwards_env.t)
-    (dcode_of SimplifyPort.decl.Continuation_shortcut.t)
-    (dcode_of SimplifyPort.Continuation_shortcut.t)
-    (dcode_of SimplifyPort.decl.Apply_cont_rewrite.t)
-    (dcode_of SimplifyPort.Apply_cont_rewrite.t)
+    (dcode_of Simplify.decl.Downwards_acc.t)
+    (dcode_of Simplify.env.Downwards_acc.t)
+    (dcode_of Simplify.decl.Downwards_env.t)
+    (dcode_of Simplify.env.Downwards_env.t)
+    (dcode_of Simplify.decl.Continuation_uses_env.t)
+    (dcode_of Simplify.env.Continuation_uses_env.t)
+    (dcode_of Simplify.decl.Continuation_uses.t)
+    (dcode_of Simplify.env.Continuation_uses.t)
+    (dcode_of Simplify.decl.One_continuation_use.t)
+    (dcode_of Simplify.env.One_continuation_use.t)
+    (dcode_of Simplify.decl.Upwards_acc.t)
+    (dcode_of Simplify.env.Upwards_acc.t)
+    (dcode_of Simplify.decl.Upwards_env.t)
+    (dcode_of Simplify.env.Upwards_env.t)
+    (dcode_of Simplify.decl.Continuation_shortcut.t)
+    (dcode_of Simplify.Continuation_shortcut.t)
+    (dcode_of Simplify.decl.Apply_cont_rewrite.t)
+    (dcode_of Simplify.Apply_cont_rewrite.t)
     (fun s => da_text (Xs s)) (fun s => de_text (Xs s))
     (fun s => cue_text (Xs s)) (fun s => cu_text (Xs s))
     (fun s => ocu_text (Xs s)) (fun s => ua_text (Xs s))

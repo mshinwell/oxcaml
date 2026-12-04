@@ -18,8 +18,8 @@
    (Git blob bd5ad6bcb979bcfdeca9f733dd061be390a40a13). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Misc.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Misc.
 
 (* flambda_colours.mli:19  type directive = Misc.Colours.directive *)
 Definition directive : Type := Misc.Colours.directive.

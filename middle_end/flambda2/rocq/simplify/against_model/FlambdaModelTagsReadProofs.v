@@ -47,7 +47,7 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypingEnvProofs FlambdaTypingEnvInvariantSpec
   FlambdaTypingEnvInvariantProofs FlambdaTypingEnvOperationsSpec
   FlambdaTypingEnvOperationsProofs FlambdaJoinEnv FlambdaJoinSpec.
-From SimplifyPortAgainstModel Require Import FlambdaModelTagsSpec
+From SimplifyAgainstModel Require Import FlambdaModelTagsSpec
   FlambdaModelTagsReadSpec.
 Import ListNotations.
 

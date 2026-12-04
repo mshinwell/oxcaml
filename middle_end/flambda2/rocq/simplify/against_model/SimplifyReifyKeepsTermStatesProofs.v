@@ -96,28 +96,28 @@
    closing brace. *)
 
 From Stdlib Require Import Bool.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.lifting.Reification.
-From SimplifyPort.decl Require Bound_var Debuginfo Downwards_acc
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.lifting.Reification.
+From Simplify.decl Require Bound_var Debuginfo Downwards_acc
   Downwards_env Flambda2_types Flambda_kind Name Name_mode Option
   Or_invalid Simple Simplified_named Variable_.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   FlambdaPortIntArithInvalidProofs SimplifyMachineSpec SimplifyMachineProofs
   SimplifyCodesSpec SimplifyCodesDecl SimplifyStatesSpec
   SimplifyStatesProofs SimplifyReifyBindsMachineSpec
   SimplifyReifyBindsStatesSpec SimplifyReifyKeepsTermMachineSpec
   SimplifyReifyKeepsTermStatesSpec.
-From SimplifyPortAgainstModel Require SimplifyReifyKeepsSpec.
+From SimplifyAgainstModel Require SimplifyReifyKeepsSpec.
 
 (* The codes of the inputs of the calls. *)
-#[local] Abbreviation c_bv := (dcode_of SimplifyPort.decl.Bound_var.t).
-#[local] Abbreviation c_vr := (dcode_of SimplifyPort.decl.Variable_.t).
+#[local] Abbreviation c_bv := (dcode_of Simplify.decl.Bound_var.t).
+#[local] Abbreviation c_vr := (dcode_of Simplify.decl.Variable_.t).
 #[local] Abbreviation c_da := (dcode_of DA.t).
 #[local] Abbreviation c_de := (dcode_of DE.t).
-#[local] Abbreviation c_mode := (dcode_of SimplifyPort.decl.Name_mode.t).
+#[local] Abbreviation c_mode := (dcode_of Simplify.decl.Name_mode.t).
 #[local] Abbreviation c_smp := (dcode_of Simple.t).
 #[local] Abbreviation c_find :=
-  (dcode_of (T.Typing_env.t * SimplifyPort.decl.Name.t * option K.t)).
+  (dcode_of (T.Typing_env.t * Simplify.decl.Name.t * option K.t)).
 #[local] Abbreviation c_reify := (dcode_of (DE.t * T.Typing_env.t * T.t)).
 
 (* ======================================================================== *)
@@ -155,14 +155,14 @@ Qed.
 (* ======================================================================== *)
 
 Lemma port_answer_keeps_term_calls_iff (St : states)
-    (mode : SimplifyPort.decl.Name_mode.t)
-    (v : SimplifyPort.decl.Variable_.t) (allow_lifting : bool)
+    (mode : Simplify.decl.Name_mode.t)
+    (v : Simplify.decl.Variable_.t) (allow_lifting : bool)
     (answer : T.reification_result) (s0 : ocaml_state) :
   answer_keeps_term_calls St mode v allow_lifting answer s0
   <-> ganswer_keeps_term_calls opaque0 El_o0 opaque1 El_o1 port_machine St
         c_smp c_vr (dcode_of T.reification_result) c_mode answer_case
-        SimplifyPort.decl.Name_mode.is_normal SimplifyPort.decl.Simple.var
-        SimplifyPort.decl.Simple.equal mode v allow_lifting answer s0.
+        Simplify.decl.Name_mode.is_normal Simplify.decl.Simple.var
+        Simplify.decl.Simple.equal mode v allow_lifting answer s0.
 Proof.
   unfold answer_keeps_term_calls, ganswer_keeps_term_calls.
   destruct answer as [l | s | | ]; cbn [answer_case].
@@ -235,8 +235,8 @@ Qed.
 (* What the landed premise asks of an answer, at every fuel and from
    every state, gives what the nest asks of it. *)
 Lemma landed_answer_keeps_gives_term_calls (St : states)
-    (mode : SimplifyPort.decl.Name_mode.t)
-    (v : SimplifyPort.decl.Variable_.t) (allow_lifting : bool)
+    (mode : Simplify.decl.Name_mode.t)
+    (v : Simplify.decl.Variable_.t) (allow_lifting : bool)
     (answer : T.reification_result) (s0 : ocaml_state) :
   SimplifyReifyKeepsSpec.answer_keeps mode v allow_lifting answer ->
   answer_keeps_term_calls St mode v allow_lifting answer s0.
@@ -426,12 +426,12 @@ Qed.
    states of record where that proof has steps of [if_returns]. *)
 
 From Stdlib Require Import ZArith Bool List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.lifting.Reification.
-From SimplifyPort.decl Require Bound_var Debuginfo Downwards_acc
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.lifting.Reification.
+From Simplify.decl Require Bound_var Debuginfo Downwards_acc
   Downwards_env Flambda2_types Flambda_kind Name Name_mode Option
   Or_invalid Simple Simplified_named Variable_.
-From SimplifyPortAgainstModel Require Import SimplifyMachineSpec
+From SimplifyAgainstModel Require Import SimplifyMachineSpec
   SimplifyMachineProofs SimplifyCodesSpec SimplifyCodesDecl
   SimplifyStatesSpec SimplifyStatesProofs SimplifyReachedSpec
   SimplifyReachedProofs SimplifyTextCallsSpec SimplifyListTactics
@@ -447,7 +447,7 @@ Proof.
   pose proof (Lr starts) as L.
   cbv beta in Hasks. unfold reify_keeps_term_calls in Hasks.
   held_split L.
-  unfold SimplifyPort.lifting.Reification.try_to_reify.
+  unfold Simplify.lifting.Reification.try_to_reify.
   walk_nest L (keeps_name_mode starts x) with Hasks as mode s1 Hmode.
   walk_nest L (keeps_bound_var starts x) with Hmode as v s2 Hv.
   walk_nest L (keeps_denv starts dacc) with Hv as denv s3 Hdenv.

@@ -73,8 +73,8 @@
    is then a [numbers_agree_covers] of its own, by 1. *)
 
 From Stdlib Require Import ZArith Bool List.
-From SimplifyPort Require Import Port_monad.
-From SimplifyPortAgainstModel Require Import SimplifyReadingsSpec
+From Simplify Require Import Port_monad.
+From SimplifyAgainstModel Require Import SimplifyReadingsSpec
   SimplifyCodesDecl SimplifyStatesSpec SimplifyStateLawsMachineSpec
   FlambdaModelIntArithKindsSpec SimplifyBinaryIntArithKindsCorrectSpec.
 From OxCamlFlambda2 Require Import FlambdaKindModel FlambdaPrimitiveSpec.

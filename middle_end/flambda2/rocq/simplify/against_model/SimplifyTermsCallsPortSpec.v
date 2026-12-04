@@ -104,8 +104,8 @@
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith Bool List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPort.decl Require Flambda2_types Name Or_bottom.
+From Simplify Require Import Port_monad Kit_laws.
+From Simplify.decl Require Flambda2_types Name Or_bottom.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaMapSpec FlambdaValueSpec FlambdaHeapSpec FlambdaSemanticsSpec
   FlambdaClosuresSpec.
@@ -113,9 +113,9 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaBindingTime FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaTypingEnvKindedSpec FlambdaProversSpec
   FlambdaMeetSpec FlambdaMeetKeepsSpec.
-From SimplifyPortAgainstModel Require Import FlambdaModelTagsSpec
+From SimplifyAgainstModel Require Import FlambdaModelTagsSpec
   SimplifyTypingEnvContractsSpec.
-From SimplifyPortAgainstModel Require Export SimplifyReadingsSpec
+From SimplifyAgainstModel Require Export SimplifyReadingsSpec
   SimplifyMachineSpec SimplifyCodesSpec SimplifyCodesDecl SimplifyStatesSpec
   SimplifyMachineReadingsSpec SimplifyEquationClaimsSpec
   SimplifyEquationClaimsPortSpec SimplifyEnvironmentsMachineSpec
@@ -131,7 +131,7 @@ From SimplifyPortAgainstModel Require Export SimplifyReadingsSpec
    the call, the environment answered at the state after. A PREMISE,
    OF EACH READING BEFORE AND OF EACH READING AFTER. *)
 Definition equation_terms_calls (St : states) (Rs : ocaml_state -> readings)
-    (te : T.Typing_env.t) (nm : SimplifyPort.decl.Name.t) (ty : T.t)
+    (te : T.Typing_env.t) (nm : Simplify.decl.Name.t) (ty : T.t)
     (s0 : ocaml_state) : Prop :=
   later_ok St s0 (te, nm, ty) (T.Typing_env.add_equation te nm ty)
     (fun s te' s' =>
@@ -146,16 +146,16 @@ Definition equation_terms_calls (St : states) (Rs : ocaml_state -> readings)
 (* THE INSTANCE OF THE FORM OVER A MACHINE, at the declared call. *)
 Definition port_equation_terms_calls (St : states)
     (Rs : ocaml_state -> readings) (te : T.Typing_env.t)
-    (nm : SimplifyPort.decl.Name.t) (ty : T.t) (s0 : ocaml_state) : Prop :=
+    (nm : Simplify.decl.Name.t) (ty : T.t) (s0 : ocaml_state) : Prop :=
   gequation_terms_calls opaque0 El_o0 opaque1 El_o1 port_machine St
-    (dcode_of T.Typing_env.t) (dcode_of SimplifyPort.decl.Name.t)
+    (dcode_of T.Typing_env.t) (dcode_of Simplify.decl.Name.t)
     (dcode_of T.t) (fun s => port_readings (Rs s)) T.Typing_env.add_equation
     te nm ty s0.
 
 (* THE INSTANCE IS THE PREMISE IN THE FORM OF THE STATES. *)
 Definition port_equation_terms_calls_iff_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings) (te : T.Typing_env.t)
-    (nm : SimplifyPort.decl.Name.t) (ty : T.t) (s0 : ocaml_state),
+    (nm : Simplify.decl.Name.t) (ty : T.t) (s0 : ocaml_state),
     port_equation_terms_calls St Rs te nm ty s0
     <-> equation_terms_calls St Rs te nm ty s0.
 
@@ -176,7 +176,7 @@ Definition meet_terms_calls (St : states) (Rs : ocaml_state -> readings)
          meet_asked (Rs s) te ty1 ty2 tenv t1 t2 ->
          forall (ty : T.t) (te' : T.Typing_env.t) (tenv' : Typing_env.t)
            (t : flambda_type),
-           answer = SimplifyPort.decl.Or_bottom.Ok (ty, te') ->
+           answer = Simplify.decl.Or_bottom.Ok (ty, te') ->
            env_reads (Rs s') te' tenv' ->
            type_reads (Rs s') ty t ->
            same_terms tenv tenv').
@@ -202,7 +202,7 @@ Definition port_meet_terms_calls_iff_statement : Prop :=
 
 (* THE CLAIM IS ASSUMED, NOT PROVED. *)
 Record equation_sound_claims (St : states) (Rs : ocaml_state -> readings)
-    {D : Type} (tn : table_view SimplifyPort.decl.Name.t D)
+    {D : Type} (tn : table_view Simplify.decl.Name.t D)
     (nr : D -> name -> Prop) : Prop := {
   (* ONE CLAIM ON [T.Typing_env.add_equation]. On what is asked of an
      equation (the environment and the type read and fit, the name
@@ -222,7 +222,7 @@ Record equation_sound_claims (St : states) (Rs : ocaml_state -> readings)
      [equation_claims] (SimplifyEquationClaimsPortSpec.v), which says
      this and one part more. *)
   equation_sound :
-    forall (te : T.Typing_env.t) (nm : SimplifyPort.decl.Name.t) (ty : T.t)
+    forall (te : T.Typing_env.t) (nm : Simplify.decl.Name.t) (ty : T.t)
       (tenv : Typing_env.t) (n : name) (t : flambda_type),
       if_returns_ok St (te, nm, ty) (T.Typing_env.add_equation te nm ty)
         (fun s te' s' =>
@@ -239,17 +239,17 @@ Record equation_sound_claims (St : states) (Rs : ocaml_state -> readings)
 (* THE INSTANCE OF THE FORM OVER A MACHINE, at the declared call. *)
 Definition port_equation_sound_claims (St : states)
     (Rs : ocaml_state -> readings) {D : Type}
-    (tn : table_view SimplifyPort.decl.Name.t D) (nr : D -> name -> Prop)
+    (tn : table_view Simplify.decl.Name.t D) (nr : D -> name -> Prop)
     : Prop :=
   gequation_sound_claims opaque0 El_o0 opaque1 El_o1 port_machine St
-    (dcode_of T.Typing_env.t) (dcode_of SimplifyPort.decl.Name.t)
+    (dcode_of T.Typing_env.t) (dcode_of Simplify.decl.Name.t)
     (dcode_of T.t) (fun s => port_readings (Rs s)) tn nr
     T.Typing_env.add_equation.
 
 (* THE INSTANCE IS THE CLAIM IN THE FORM OF THE STATES. *)
 Definition port_equation_sound_claims_iff_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings) (D : Type)
-    (tn : table_view SimplifyPort.decl.Name.t D) (nr : D -> name -> Prop),
+    (tn : table_view Simplify.decl.Name.t D) (nr : D -> name -> Prop),
     port_equation_sound_claims St Rs tn nr
     <-> equation_sound_claims St Rs tn nr.
 
@@ -260,7 +260,7 @@ Definition port_equation_sound_claims_iff_statement : Prop :=
 (* THE CLAIM WITH THREE PARTS GIVES THE CLAIM WITH TWO. *)
 Definition equation_claims_give_sound_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings) (D : Type)
-    (tn : table_view SimplifyPort.decl.Name.t D) (nr : D -> name -> Prop),
+    (tn : table_view Simplify.decl.Name.t D) (nr : D -> name -> Prop),
     equation_claims St Rs tn nr -> equation_sound_claims St Rs tn nr.
 
 (* AT AN ANCHOR, THE CLAIM WITH TWO PARTS AND THE PREMISE GIVE WHAT
@@ -270,9 +270,9 @@ Definition equation_claims_give_sound_statement : Prop :=
    members of the environment given. *)
 Definition equation_sound_at_call_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings) (D : Type)
-    (tn : table_view SimplifyPort.decl.Name.t D) (nr : D -> name -> Prop),
+    (tn : table_view Simplify.decl.Name.t D) (nr : D -> name -> Prop),
     equation_sound_claims St Rs tn nr ->
-    forall (te : T.Typing_env.t) (nm : SimplifyPort.decl.Name.t) (ty : T.t)
+    forall (te : T.Typing_env.t) (nm : Simplify.decl.Name.t) (ty : T.t)
       (tenv : Typing_env.t) (n : name) (t : flambda_type)
       (s0 : ocaml_state),
       equation_terms_calls St Rs te nm ty s0 ->

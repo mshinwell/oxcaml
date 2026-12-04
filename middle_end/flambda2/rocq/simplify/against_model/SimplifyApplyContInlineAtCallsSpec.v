@@ -193,16 +193,16 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaNominalSpec FlambdaUnusedParamsSpec.
 From OxCamlFlambda2 Require FlambdaApplySpec.
 From OxCamlFlambda2Types Require FlambdaTypingEnv.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_apply_cont_expr.
-Require SimplifyPort.env.Upwards_acc.
-From SimplifyPort.decl Require Apply_cont_expr Apply_cont_rewrite_id
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_apply_cont_expr.
+Require Simplify.env.Upwards_acc.
+From Simplify.decl Require Apply_cont_expr Apply_cont_rewrite_id
   Bound_parameters Continuation Continuation_in_env Cost_metrics
   Name_occurrences Rebuilt_expr Simple Simplify_common Upwards_acc Variable_.
-From SimplifyPortAgainstModel Require FlambdaModelExitsSpec.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
+From SimplifyAgainstModel Require FlambdaModelExitsSpec.
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   FlambdaPortIntArithOtherSideResultSpec.
-From SimplifyPortAgainstModel Require Export SimplifyExprReadingsSpec
+From SimplifyAgainstModel Require Export SimplifyExprReadingsSpec
   SimplifyExprContractsSpec SimplifyExprUpReadingsSpec
   SimplifyExprUpContractsSpec SimplifyExprInlineReadingsSpec
   SimplifyExprInlineContractsSpec SimplifyExprRewriteReadingsSpec
@@ -224,15 +224,15 @@ Import ListNotations.
    OF A GROUP. *)
 (* ASSUMED where a statement takes it. Not shown. *)
 Fixpoint own_arguments_calls (St : states) (Rs : ocaml_state -> readings)
-    (vs : list SimplifyPort.decl.Variable_.t)
-    (args : list SimplifyPort.decl.Simple.t) (s0 : ocaml_state)
+    (vs : list Simplify.decl.Variable_.t)
+    (args : list Simplify.decl.Simple.t) (s0 : ocaml_state)
     {struct vs} : Prop :=
   match vs, args with
   | v :: vs, arg :: args =>
     own_argument_calls St Rs arg v s0
-    /\ later_ok St s0 v (SimplifyPort.decl.Simple.var v)
+    /\ later_ok St s0 v (Simplify.decl.Simple.var v)
          (fun _ t1 s1 =>
-            later_ok St s1 (arg, t1) (SimplifyPort.decl.Simple.equal arg t1)
+            later_ok St s1 (arg, t1) (Simplify.decl.Simple.equal arg t1)
               (fun _ _ s2 => own_arguments_calls St Rs vs args s2))
   | _, _ => True
   end.
@@ -247,15 +247,15 @@ Fixpoint own_arguments_calls (St : states) (Rs : ocaml_state -> readings)
 Definition inlined_use_own_calls (St : states)
     (Rs : ocaml_state -> readings) (X : expr_readings)
     (I : inline_readings) : Prop :=
-  forall (uacc : SimplifyPort.decl.Upwards_acc.t)
-    (t : SimplifyPort.decl.Apply_cont_expr.t)
-    (bp : SimplifyPort.decl.Bound_parameters.t)
-    (re : SimplifyPort.decl.Rebuilt_expr.t)
-    (fno : SimplifyPort.decl.Name_occurrences.t)
-    (cm : SimplifyPort.decl.Cost_metrics.t) (s0 : ocaml_state),
+  forall (uacc : Simplify.decl.Upwards_acc.t)
+    (t : Simplify.decl.Apply_cont_expr.t)
+    (bp : Simplify.decl.Bound_parameters.t)
+    (re : Simplify.decl.Rebuilt_expr.t)
+    (fno : Simplify.decl.Name_occurrences.t)
+    (cm : Simplify.decl.Cost_metrics.t) (s0 : ocaml_state),
     ok St s0 -> held St s0 (uacc, t) ->
     cont_in_env X uacc (fst (fst (ac_parts X t)))
-    = Some (SimplifyPort.decl.Continuation_in_env.Linearly_used_and_inlinable
+    = Some (Simplify.decl.Continuation_in_env.Linearly_used_and_inlinable
               bp re fno cm) ->
     own_arguments_calls St Rs (map (bp_var I) (bps_list I bp))
       (snd (fst (ac_parts X t))) s0.
@@ -293,14 +293,14 @@ Definition inline_at_calls_statement : Prop :=
     apply_conts X -> up_texts X -> up_terms R X U -> inline_texts X ->
     inline_terms R X U I -> create_simple_is_simple ->
     listlabels_map2_text_claim ->
-    forall (uacc : SimplifyPort.decl.Upwards_acc.t)
-      (bp : SimplifyPort.decl.Bound_parameters.t)
-      (re : SimplifyPort.decl.Rebuilt_expr.t)
-      (fno : SimplifyPort.decl.Name_occurrences.t)
-      (cm : SimplifyPort.decl.Cost_metrics.t)
-      (t : SimplifyPort.decl.Apply_cont_expr.t)
-      (k3 : SimplifyPort.decl.Continuation.t)
-      (args3 : list SimplifyPort.decl.Simple.t)
+    forall (uacc : Simplify.decl.Upwards_acc.t)
+      (bp : Simplify.decl.Bound_parameters.t)
+      (re : Simplify.decl.Rebuilt_expr.t)
+      (fno : Simplify.decl.Name_occurrences.t)
+      (cm : Simplify.decl.Cost_metrics.t)
+      (t : Simplify.decl.Apply_cont_expr.t)
+      (k3 : Simplify.decl.Continuation.t)
+      (args3 : list Simplify.decl.Simple.t)
       (params : list variable) (handler' : expr) (args_m : list simple)
       (n : nat) (s : ocaml_state),
       ok (record_states starts) s ->
@@ -314,7 +314,7 @@ Definition inline_at_calls_statement : Prop :=
       names_read U fno (free_variables_of_expr handler') ->
       uacc_rebuilds X I uacc ->
       wp
-        (SimplifyPort.Simplify_apply_cont_expr.inline_linearly_used_continuation
+        (Simplify.Simplify_apply_cont_expr.inline_linearly_used_continuation
            uacc bp re fno cm t)
         (fun tr _ =>
            match tr with
@@ -356,12 +356,12 @@ Definition rebuild_ac_dropped_inlined_at_calls_statement : Prop :=
       (metadata : FlambdaModel.handler_metadata)
       (handler handler' : FlambdaModel.expr)
       (names : list FlambdaModel.variable) (ac_m : FlambdaModel.apply_cont)
-      (ac : SimplifyPort.decl.Apply_cont_expr.t)
-      (args : list SimplifyPort.decl.Simple.t)
-      (id : SimplifyPort.decl.Apply_cont_rewrite_id.t)
-      (uacc : SimplifyPort.decl.Upwards_acc.t)
-      (after_rebuild : SimplifyPort.decl.Simplify_common.after_rebuild)
-      (Q : SimplifyPort.decl.Rebuilt_expr.t * SimplifyPort.decl.Upwards_acc.t
+      (ac : Simplify.decl.Apply_cont_expr.t)
+      (args : list Simplify.decl.Simple.t)
+      (id : Simplify.decl.Apply_cont_rewrite_id.t)
+      (uacc : Simplify.decl.Upwards_acc.t)
+      (after_rebuild : Simplify.decl.Simplify_common.after_rebuild)
+      (Q : Simplify.decl.Rebuilt_expr.t * Simplify.decl.Upwards_acc.t
            -> Prop)
       (n : nat) (s : ocaml_state),
       ok (record_states starts) s ->
@@ -390,8 +390,8 @@ Definition rebuild_ac_dropped_inlined_at_calls_statement : Prop :=
       FlambdaModelExitsSpec.rebuilt_under good' target_env after handler
         handler' ->
       uacc_names X U uacc names ->
-      (forall (re : SimplifyPort.decl.Rebuilt_expr.t)
-         (uacc' : SimplifyPort.decl.Upwards_acc.t) (e' : FlambdaModel.expr),
+      (forall (re : Simplify.decl.Rebuilt_expr.t)
+         (uacc' : Simplify.decl.Upwards_acc.t) (e' : FlambdaModel.expr),
          rebuilt_reads X re e' ->
          FlambdaModelExitsSpec.rebuilt_under good tenv
            (FlambdaModelExitsSpec.answers_dropping
@@ -413,16 +413,16 @@ Definition rebuild_ac_dropped_inlined_at_calls_statement : Prop :=
                       args_m)
                    handler') ->
          ue_of X uacc' = ue_of X uacc ->
-         SimplifyPort.env.Upwards_acc.creation_dacc (ua_text X uacc')
-         = SimplifyPort.env.Upwards_acc.creation_dacc (ua_text X uacc) ->
+         Simplify.env.Upwards_acc.creation_dacc (ua_text X uacc')
+         = Simplify.env.Upwards_acc.creation_dacc (ua_text X uacc) ->
          uacc_names X U uacc'
            (names ++ FlambdaBindersSpec.free_variables_of_expr e') ->
-         SimplifyPort.env.Upwards_acc.lifted_constants (ua_text X uacc')
-         = SimplifyPort.env.Upwards_acc.lifted_constants (ua_text X uacc)
-         /\ SimplifyPort.env.Upwards_acc.flow_result (ua_text X uacc')
-            = SimplifyPort.env.Upwards_acc.flow_result (ua_text X uacc) ->
+         Simplify.env.Upwards_acc.lifted_constants (ua_text X uacc')
+         = Simplify.env.Upwards_acc.lifted_constants (ua_text X uacc)
+         /\ Simplify.env.Upwards_acc.flow_result (ua_text X uacc')
+            = Simplify.env.Upwards_acc.flow_result (ua_text X uacc) ->
          if_returns (after_rebuild re uacc') Q) ->
       wp
-        (SimplifyPort.Simplify_apply_cont_expr.rebuild_apply_cont args id ac
+        (Simplify.Simplify_apply_cont_expr.rebuild_apply_cont args id ac
            uacc after_rebuild)
         (fun out _ => Q out) any_exn n s.

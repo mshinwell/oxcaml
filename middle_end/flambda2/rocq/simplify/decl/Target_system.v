@@ -14,8 +14,8 @@
    (Git blob b06bc4df780ddffc16ee29cdff65e79c3c1af4c4). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Format.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Format.
 
 (* target_system.mli:17  val is_32_bit : unit -> bool *)
 Parameter is_32_bit : unit -> M bool.

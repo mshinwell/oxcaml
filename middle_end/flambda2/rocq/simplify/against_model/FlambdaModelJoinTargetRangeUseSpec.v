@@ -119,7 +119,7 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaValueSpec FlambdaSemanticsSpec FlambdaPrimitiveSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaJoinEnv FlambdaJoinSpec FlambdaJoinInTermsSpec.
-From SimplifyPortAgainstModel Require Import
+From SimplifyAgainstModel Require Import
   FlambdaModelJoinTargetRangeSpec.
 Import ListNotations.
 

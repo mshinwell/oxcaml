@@ -18,8 +18,8 @@
    (Git blob f7d3f636879ee3e9c4ed239e5fce342454f92e78). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Continuation Flow_types Format Name Simple Variable_.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Continuation Flow_types Format Name Simple Variable_.
 
 (* control_flow_graph.mli:16  type t = { dummy_toplevel_cont : Continuation.t; callers : Continuation.Set.t Continuation.Map.t; parents : Continuation.t Continuation.Map.t; children : Continuation.Set.t Continuation.Map.t } *)
 Parameter t : Type.

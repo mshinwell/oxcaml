@@ -37,17 +37,17 @@
    WHAT IS ASSUMED: the names of the exceptions
    (contracts/Unboxing_epa.v, contracts/ported/unboxing/Unboxing_epa.v). *)
 
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPort.decl Require Unboxing_epa.
-From SimplifyPort.unboxing Require Unboxing_epa.
-From SimplifyPort.contracts Require Unboxing_epa.
-From SimplifyPort.contracts.ported.unboxing Require Unboxing_epa.
+From Simplify Require Import Port_monad Kit_laws.
+From Simplify.decl Require Unboxing_epa.
+From Simplify.unboxing Require Unboxing_epa.
+From Simplify.contracts Require Unboxing_epa.
+From Simplify.contracts.ported.unboxing Require Unboxing_epa.
 Local Open Scope string_scope.
 
-Module Declared := SimplifyPort.decl.Unboxing_epa.
-Module Ported := SimplifyPort.unboxing.Unboxing_epa.
-Module Declared_contract := SimplifyPort.contracts.Unboxing_epa.
-Module Ported_contract := SimplifyPort.contracts.ported.unboxing.Unboxing_epa.
+Module Declared := Simplify.decl.Unboxing_epa.
+Module Ported := Simplify.unboxing.Unboxing_epa.
+Module Declared_contract := Simplify.contracts.Unboxing_epa.
+Module Ported_contract := Simplify.contracts.ported.unboxing.Unboxing_epa.
 
 Section Two_declarations.
 

@@ -47,7 +47,7 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypingEnvSpec FlambdaMeetGrammar FlambdaExpandHead FlambdaMeetEnv
   FlambdaMeet FlambdaMeetSpec FlambdaJoinMeet FlambdaJoinMeetCarriedSpec
   FlambdaJoinMeetCarriedProofs.
-From SimplifyPortAgainstModel Require Import FlambdaModelTagsSpec
+From SimplifyAgainstModel Require Import FlambdaModelTagsSpec
   SimplifyTypingEnvContractsSpec FlambdaModelMeetCarriedValuedSpec.
 Import ListNotations.
 

@@ -34,8 +34,8 @@
 
    This file follows no file of the compiler. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPortAgainstModel Require Import SimplifyMachineSpec
+From Simplify Require Import Port_monad.
+From SimplifyAgainstModel Require Import SimplifyMachineSpec
   SimplifyCodesSpec SimplifyCodesDecl SimplifyStatesSpec SimplifyStatesProofs
   SimplifyMachineReadingsSpec SimplifyUnaryBindersMachineSpec
   SimplifyUnaryMachineSpec SimplifyUnaryGroupsStatesSpec.
@@ -130,15 +130,15 @@ Qed.
 (* ======================================================================== *)
 
 Lemma port_box_reads_ok_iff (St : states) (Rs : ocaml_state -> readings)
-    (box : T.t -> SimplifyPort.decl.Alloc_mode.For_types.t -> M T.t)
+    (box : T.t -> Simplify.decl.Alloc_mode.For_types.t -> M T.t)
     (k : FlambdaKindModel.boxable_number) :
   box_reads_ok St Rs box k
   <-> gbox_reads_ok opaque0 El_o0 opaque1 El_o1 port_machine St
-        (dcode_of T.t) (dcode_of SimplifyPort.decl.Alloc_mode.For_types.t)
+        (dcode_of T.t) (dcode_of Simplify.decl.Alloc_mode.For_types.t)
         (fun s => port_readings (Rs s)) box k.
 Proof.
   unfold box_reads_ok, gbox_reads_ok.
-  pose (c := dcode_of (T.t * SimplifyPort.decl.Alloc_mode.For_types.t)).
+  pose (c := dcode_of (T.t * Simplify.decl.Alloc_mode.For_types.t)).
   split; intros H ty ty_m mode.
   - exact
       (proj1
@@ -154,15 +154,15 @@ Qed.
 
 (* The field of a call after another, level by level. *)
 Lemma port_this_bool_iff (St : states) (Rs : ocaml_state -> readings)
-    (mw : SimplifyPort.decl.Target_system.Machine_width.t) (b : bool) :
-  (if_returns_ok St (mw, b) (SimplifyPort.decl.Target_ocaml_int.bool_ mw b)
+    (mw : Simplify.decl.Target_system.Machine_width.t) (b : bool) :
+  (if_returns_ok St (mw, b) (Simplify.decl.Target_ocaml_int.bool_ mw b)
      (fun _ i s1 =>
         later_ok St s1 i (T.this_naked_immediate i)
           (fun _ ty s'' =>
              type_reads (Rs s'') ty
                (FlambdaTypeGrammar.this_naked_immediate
                   (if b then 1 else 0)%Z))))
-  <-> gif_returns_ok St (mw, b) (SimplifyPort.decl.Target_ocaml_int.bool_ mw b)
+  <-> gif_returns_ok St (mw, b) (Simplify.decl.Target_ocaml_int.bool_ mw b)
         (fun _ i s1 =>
            glater_ok St s1 i (T.this_naked_immediate i)
              (fun _ ty s'' =>
@@ -171,9 +171,9 @@ Lemma port_this_bool_iff (St : states) (Rs : ocaml_state -> readings)
                           (if b then 1 else 0)%Z))).
 Proof.
   pose (c1 :=
-    dcode_of (SimplifyPort.decl.Target_system.Machine_width.t * bool)).
+    dcode_of (Simplify.decl.Target_system.Machine_width.t * bool)).
   apply (port_if_returns_ok_iff St c1 _ (mw, b)). intros _ i s1.
-  pose (c2 := dcode_of SimplifyPort.decl.Target_ocaml_int.t).
+  pose (c2 := dcode_of Simplify.decl.Target_ocaml_int.t).
   exact (port_later_ok_iff St s1 c2 _ i _ _ _ (fun _ _ _ => iff_refl _)).
 Qed.
 

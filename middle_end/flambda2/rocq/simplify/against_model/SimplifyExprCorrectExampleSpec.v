@@ -327,12 +327,12 @@
    parts are identified in the CR and PROVENANCE.md. *)
 
 From Stdlib Require Import ZArith String List.
-Require SimplifyPort.Port_monad.
+Require Simplify.Port_monad.
 From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaBindingTime
   FlambdaTypingEnv.
-From SimplifyPortAgainstModel Require FlambdaModelCallsInstances.
-From SimplifyPortAgainstModel Require Import SimplifyMachineSpec
+From SimplifyAgainstModel Require FlambdaModelCallsInstances.
+From SimplifyAgainstModel Require Import SimplifyMachineSpec
   SimplifyExprInductionSpec.
 Import ListNotations.
 

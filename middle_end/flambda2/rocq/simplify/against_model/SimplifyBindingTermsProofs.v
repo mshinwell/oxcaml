@@ -48,9 +48,9 @@
    constant may occur under every environment). *)
 
 From Stdlib Require Import ZArith Bool List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.env.Downwards_acc SimplifyPort.env.Downwards_env.
-From SimplifyPort.decl Require Bound_name Bound_var Downwards_acc
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.env.Downwards_acc Simplify.env.Downwards_env.
+From Simplify.decl Require Bound_name Bound_var Downwards_acc
   Downwards_env Flambda2_types Flambda_kind Int_ids Name.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaMapSpec FlambdaValueSpec FlambdaHeapSpec FlambdaSemanticsSpec
@@ -59,7 +59,7 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaBindingTime FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaTypingEnvInvariantSpec
   FlambdaTypingEnvRefinementProofs FlambdaMeetSpec FlambdaMeetKeepsSpec.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   FlambdaPortIntArithInvalidProofs SimplifyTactics SimplifyApplyContProofs
   FlambdaModelExitsProofs FlambdaModelPrimitiveRunsProofs
   SimplifyDefineVariableLemmas SimplifyBindingProofs
@@ -152,9 +152,9 @@ Proof.
             (definition_step R name_of var_of kind_of HD
                (accumulator_typing_env X dacc) x k tenv x_m
                (fun te' =>
-                  if_returns (SimplifyPort.decl.Bound_var.var x)
+                  if_returns (Simplify.decl.Bound_var.var x)
                     (fun v =>
-                       if_returns (SimplifyPort.decl.Name.var v)
+                       if_returns (Simplify.decl.Name.var v)
                          (fun nm => equation_keeps R te' nm ty)))
                (conj Henv (conj Hx Hfresh)) Hfits Hekeeps))
     as t1 Ht1.

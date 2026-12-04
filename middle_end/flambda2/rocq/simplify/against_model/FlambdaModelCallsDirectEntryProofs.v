@@ -44,7 +44,7 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaTypingEnv FlambdaTypingEnvSpec
   FlambdaProvers FlambdaProversSpec FlambdaProversProofs
   FlambdaSimplifyApplySpec.
-From SimplifyPortAgainstModel Require Import FlambdaModelExitsSpec
+From SimplifyAgainstModel Require Import FlambdaModelExitsSpec
   FlambdaModelExitsProofs FlambdaModelCallsSpec FlambdaModelCallsProofs
   FlambdaModelCallsDirectEntrySpec.
 Import ListNotations.

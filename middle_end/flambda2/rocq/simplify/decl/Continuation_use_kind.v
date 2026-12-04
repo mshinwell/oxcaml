@@ -20,7 +20,7 @@
    (Git blob e0276748cb3da6d966585e8c35c6291dd0741ca0). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
+From Simplify Require Import Port_monad.
 
 (* continuation_use_kind.mli:17  type t = | Inlinable | Non_inlinable of { escaping : bool } *)
 Inductive t : Type :=

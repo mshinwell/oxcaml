@@ -63,7 +63,7 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypingEnvInvariantProofs FlambdaTypingEnvKindedSpec
   FlambdaTypingEnvKindedProofs FlambdaTypingEnvExamplesSpec
   FlambdaMeetSpec FlambdaSimplifyPruningSpec FlambdaSimplifyPruningProofs.
-From SimplifyPortAgainstModel Require Import FlambdaModelEnvTestsSpec.
+From SimplifyAgainstModel Require Import FlambdaModelEnvTestsSpec.
 Import ListNotations.
 
 Local Open Scope Z_scope.

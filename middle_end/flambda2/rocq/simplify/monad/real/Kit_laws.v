@@ -63,7 +63,7 @@
      (contracts/README.md).
    - A tactic that walks the body of a function. *)
 
-From SimplifyPort Require Import Port_monad.
+From Simplify Require Import Port_monad.
 Local Open Scope string_scope.
 
 (* ------------------------------------------------------------------ *)

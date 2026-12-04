@@ -74,11 +74,11 @@
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith Bool List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPort.decl Require Flambda2_types Flambda_kind Name Variable_.
+From Simplify Require Import Port_monad Kit_laws.
+From Simplify.decl Require Flambda2_types Flambda_kind Name Variable_.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar.
-From SimplifyPortAgainstModel Require Export SimplifyBindingSpec
+From SimplifyAgainstModel Require Export SimplifyBindingSpec
   SimplifyMachineSpec SimplifyCodesSpec SimplifyCodesDecl SimplifyStatesSpec
   SimplifyMachineReadingsSpec SimplifyNameKindMachineSpec.
 Import ListNotations.
@@ -88,9 +88,9 @@ Import ListNotations.
    the reading of a description of it; [Vs] is the reading of a
    variable at a state; [kind_of] is the reading of a kind. *)
 Record name_kind_claims (St : states) (Rs : ocaml_state -> readings)
-    {ND : Type} (tnm : table_view SimplifyPort.decl.Name.t ND)
+    {ND : Type} (tnm : table_view Simplify.decl.Name.t ND)
     (nmr : ND -> name -> Prop)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind) : Prop := {
   (* The name of a variable reads, at the state after, through the
      view of the names, as the model's name of what the variable read
@@ -100,8 +100,8 @@ Record name_kind_claims (St : states) (Rs : ocaml_state -> readings)
      kinds: none fails. NOT OBSERVED: a reading of a name through a
      table of a state. *)
   variable_name_ok :
-    forall v : SimplifyPort.decl.Variable_.t,
-      if_returns_ok St v (SimplifyPort.decl.Name.var v)
+    forall v : Simplify.decl.Variable_.t,
+      if_returns_ok St v (Simplify.decl.Name.var v)
         (fun s nm s' => reads_at tnm nmr s' nm (Name_var (Vs s v)));
   (* The kind of a type that reads, at the state of the call, reads as
      the model's kind of the type. The landed [kind_of_type]. *)
@@ -121,21 +121,21 @@ Record name_kind_claims (St : states) (Rs : ocaml_state -> readings)
    declared calls. *)
 Definition port_name_kind_claims (St : states)
     (Rs : ocaml_state -> readings) {ND : Type}
-    (tnm : table_view SimplifyPort.decl.Name.t ND)
+    (tnm : table_view Simplify.decl.Name.t ND)
     (nmr : ND -> name -> Prop)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind) : Prop :=
   gname_kind_claims opaque0 El_o0 opaque1 El_o1 port_machine St
-    (dcode_of T.t) (dcode_of SimplifyPort.decl.Variable_.t) (dcode_of K.t)
+    (dcode_of T.t) (dcode_of Simplify.decl.Variable_.t) (dcode_of K.t)
     (fun s => port_readings (Rs s)) tnm nmr Vs kind_of
-    SimplifyPort.decl.Name.var T.kind.
+    Simplify.decl.Name.var T.kind.
 
 (* The instance is the group in the form of the states. *)
 Definition port_name_kind_claims_iff_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings) (ND : Type)
-    (tnm : table_view SimplifyPort.decl.Name.t ND)
+    (tnm : table_view Simplify.decl.Name.t ND)
     (nmr : ND -> name -> Prop)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind),
     port_name_kind_claims St Rs tnm nmr Vs kind_of
     <-> name_kind_claims St Rs tnm nmr Vs kind_of.

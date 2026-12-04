@@ -54,7 +54,7 @@ From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel FlambdaValueSpec
   FlambdaSemanticsSpec FlambdaMapSpec FlambdaNominalSpec
   FlambdaUnusedParamsSpec.
 From OxCamlFlambda2Types Require FlambdaTypingEnv.
-From SimplifyPortAgainstModel Require FlambdaModelExitsSpec
+From SimplifyAgainstModel Require FlambdaModelExitsSpec
   SimplifyExprInlineReadingsSpec.
 Import ListNotations.
 

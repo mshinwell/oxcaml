@@ -20,8 +20,8 @@
    (Git blob ccbf3095d6bdeace1241b2a666434f8a72fee9a7). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Flambda Simplified_expr Simplify_common.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Flambda Simplified_expr Simplify_common.
 
 (* simplify_switch_expr.mli:17  val simplify_switch : Flambda.Switch.t Simplify_common.expr_simplifier *)
 Parameter simplify_switch : Simplify_common.expr_simplifier Flambda.Switch.t.

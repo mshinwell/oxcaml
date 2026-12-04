@@ -20,8 +20,8 @@
    (Git blob 9501410fe1a738c1b7d82f7a19947260bbcd6f74). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Apply_cont_rewrite_id Continuation Continuation_use_kind Continuation_uses Downwards_env Flambda2_types Flambda_arity Format Original_handlers.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Apply_cont_rewrite_id Continuation Continuation_use_kind Continuation_uses Downwards_env Flambda2_types Flambda_arity Format Original_handlers.
 
 (* continuation_uses_env.mli:17  type t *)
 Parameter t : Type.

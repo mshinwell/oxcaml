@@ -38,10 +38,10 @@
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar.
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPort.decl Require Bound_parameter Bound_parameters
+From Simplify Require Import Port_monad Kit_laws.
+From Simplify.decl Require Bound_parameter Bound_parameters
   Flambda2_types Flambda_kind Name Variable_.
-From SimplifyPortAgainstModel Require Import SimplifyMachineSpec
+From SimplifyAgainstModel Require Import SimplifyMachineSpec
   SimplifyCodesSpec SimplifyCodesDecl SimplifyStatesSpec SimplifyStatesProofs
   SimplifyMachineReadingsSpec SimplifyJoinParametersMachineSpec
   SimplifyJoinParametersPortSpec.
@@ -49,8 +49,8 @@ From SimplifyPortAgainstModel Require Import SimplifyMachineSpec
 Theorem port_parameter_claims_iff : port_parameter_claims_iff_statement.
 Proof.
   intros St Rs X J Dv Dn tv vr tn nr. unfold port_parameter_claims.
-  pose (c1 := dcode_of SimplifyPort.decl.Bound_parameters.t).
-  pose (c2 := dcode_of SimplifyPort.decl.Bound_parameter.t).
+  pose (c1 := dcode_of Simplify.decl.Bound_parameters.t).
+  pose (c2 := dcode_of Simplify.decl.Bound_parameter.t).
   pose (c3 := dcode_of K.With_subkind.t).
   pose (c4 := dcode_of K.t).
   split.

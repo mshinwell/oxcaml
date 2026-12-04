@@ -39,13 +39,13 @@ From Stdlib Require Import List.
 From OxCamlFlambda2 Require Import FlambdaModel.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaProversSpec FlambdaSimplifyPassSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_binary_primitive.
-From SimplifyPort.decl Require Bound_var Debuginfo Downwards_acc
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_binary_primitive.
+From Simplify.decl Require Bound_var Debuginfo Downwards_acc
   Downwards_env Flambda Flambda2_types Flambda_primitive Simple
   Simplified_named Or_invalid Simplify_primitive_result Target_ocaml_int
   Target_system.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   SimplifyOutcomeSpec SimplifyReadingsSpec SimplifyContractsSpec
   SimplifyAccumulatorContractsSpec SimplifyPhysEqualContractsSpec
   SimplifyPhysEqualSpec SimplifyPhysEqualProofs SimplifyCodesSpec
@@ -87,17 +87,17 @@ Section Keeps.
       (te, ty1, ty2) using (in_list calls_Flambda2_types).
   Qed.
 
-  Lemma k_bool (mw : SimplifyPort.decl.Target_system.Machine_width.t)
+  Lemma k_bool (mw : Simplify.decl.Target_system.Machine_width.t)
       (b : bool) :
-    call_keeps St (mw, b) (SimplifyPort.decl.Target_ocaml_int.bool_ mw b).
+    call_keeps St (mw, b) (Simplify.decl.Target_ocaml_int.bool_ mw b).
   Proof.
     keeps_by
       (mk_call _ _
-         (fun p => SimplifyPort.decl.Target_ocaml_int.bool_ (F p) (S p)))
+         (fun p => Simplify.decl.Target_ocaml_int.bool_ (F p) (S p)))
       (mw, b) using (in_list calls_Target_ocaml_int).
   Qed.
 
-  Lemma k_this_naked_immediate (i : SimplifyPort.decl.Target_ocaml_int.t) :
+  Lemma k_this_naked_immediate (i : Simplify.decl.Target_ocaml_int.t) :
     call_keeps St i (T.this_naked_immediate i).
   Proof.
     keeps_by (mk_call _ _ (fun p => T.this_naked_immediate p)) i
@@ -112,7 +112,7 @@ Section Keeps.
   Qed.
 
   Lemma k_untagged_const_bool
-      (mw : SimplifyPort.decl.Target_system.Machine_width.t) (b : bool) :
+      (mw : Simplify.decl.Target_system.Machine_width.t) (b : bool) :
     call_keeps St (mw, b) (Simple.untagged_const_bool mw b).
   Proof.
     keeps_by (mk_call _ _ (fun p => Simple.untagged_const_bool (F p) (S p)))
@@ -133,16 +133,16 @@ Section Keeps.
       (term, b, dacc) using (in_list calls_Simplify_primitive_result).
   Qed.
 
-  Lemma k_all_bools (mw : SimplifyPort.decl.Target_system.Machine_width.t) :
-    call_keeps St mw (SimplifyPort.decl.Target_ocaml_int.all_bools mw).
+  Lemma k_all_bools (mw : Simplify.decl.Target_system.Machine_width.t) :
+    call_keeps St mw (Simplify.decl.Target_ocaml_int.all_bools mw).
   Proof.
     keeps_by
-      (mk_call _ _ (fun p => SimplifyPort.decl.Target_ocaml_int.all_bools p))
+      (mk_call _ _ (fun p => Simplify.decl.Target_ocaml_int.all_bools p))
       mw using (in_list calls_Target_ocaml_int).
   Qed.
 
   Lemma k_these_naked_immediates
-      (bools : SimplifyPort.decl.Target_ocaml_int.Set_.t) :
+      (bools : Simplify.decl.Target_ocaml_int.Set_.t) :
     call_keeps St bools (T.these_naked_immediates bools).
   Proof.
     keeps_by (mk_call _ _ (fun p => T.these_naked_immediates p)) bools
@@ -161,7 +161,7 @@ Proof.
   destruct G as [Gte Gpr Gmb Gab Gms Gmr Gmv].
   destruct Hin as (Hacc & _ & Ht1 & _ & Ht2 & b1 & b2 & dbg0 & Hterm & _ & _).
   held_split L.
-  unfold SimplifyPort.Simplify_binary_primitive.simplify_phys_equal.
+  unfold Simplify.Simplify_binary_primitive.simplify_phys_equal.
   walk L (k_typing_env starts dacc)
     with (Gte dacc tenv) as te s1 Hte.
   specialize (Hte Hacc).

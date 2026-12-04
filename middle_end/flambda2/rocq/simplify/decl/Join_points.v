@@ -20,8 +20,8 @@
    (Git blob 6cbde7b02c330ae914248c7727de02e0161110f7). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Bound_parameters Continuation_extra_params_and_args Downwards_env Lifted_constant_state One_continuation_use Replay_history Scope.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Bound_parameters Continuation_extra_params_and_args Downwards_env Lifted_constant_state One_continuation_use Replay_history Scope.
 
 (* join_points.mli:21  type result = private { handler_env : Downwards_env.t; extra_params_and_args : Continuation_extra_params_and_args.t; is_single_inlinable_use : bool; escapes : bool } *)
 Record result : Type := { handler_env : Downwards_env.t; extra_params_and_args : Continuation_extra_params_and_args.t; is_single_inlinable_use : bool; escapes : bool }.

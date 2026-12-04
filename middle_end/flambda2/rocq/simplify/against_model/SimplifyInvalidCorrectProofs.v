@@ -32,18 +32,18 @@
 From Stdlib Require Import List.
 From OxCamlFlambda2 Require FlambdaModel FlambdaSemanticsSpec
   FlambdaExitWorldSpec FlambdaAlphaSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_expr.
-From SimplifyPort.decl Require Flambda Simplified_expr.
-From SimplifyPortAgainstModel Require Import SimplifyCodesSpec
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_expr.
+From Simplify.decl Require Flambda Simplified_expr.
+From SimplifyAgainstModel Require Import SimplifyCodesSpec
   SimplifyCodesDecl SimplifyReachedSpec SimplifyReachedProofs
   SimplifyHeldLawsSpec SimplifyHeldLawsProofs SimplifyDeclCallsSpec
   SimplifyTextCallsSpec SimplifyListTactics SimplifyStatesProofs
   SimplifyExprCorrectProofs SimplifyInvalidCorrectSpec
   FlambdaModelExitsProofs.
-From SimplifyPortAgainstModel Require SimplifyExprInlineContractsSpec.
-From SimplifyPortAgainstModel Require Import SimplifyExprGeneralChoiceSpec.
-From SimplifyPortAgainstModel Require SimplifyExprGeneralChoiceProofs.
+From SimplifyAgainstModel Require SimplifyExprInlineContractsSpec.
+From SimplifyAgainstModel Require Import SimplifyExprGeneralChoiceSpec.
+From SimplifyAgainstModel Require SimplifyExprGeneralChoiceProofs.
 
 (* The model's [Invalid] leaves no world. *)
 Lemma invalid_exits_no_world :
@@ -83,62 +83,62 @@ Section Down.
          (simplify_seed starts)).
   Qed.
 
-  Lemma inv_keeps_descr (expr : SimplifyPort.decl.Flambda.Expr.t) :
-    call_keeps St expr (SimplifyPort.decl.Flambda.Expr.descr expr).
+  Lemma inv_keeps_descr (expr : Simplify.decl.Flambda.Expr.t) :
+    call_keeps St expr (Simplify.decl.Flambda.Expr.descr expr).
   Proof.
-    keeps_by (mk_call _ _ (fun p => SimplifyPort.decl.Flambda.Expr.descr p))
+    keeps_by (mk_call _ _ (fun p => Simplify.decl.Flambda.Expr.descr p))
       expr using (in_list calls_Flambda).
   Qed.
 
   Lemma inv_keeps_simplified_invalid
-      (inv : SimplifyPort.decl.Flambda.Invalid.t) :
+      (inv : Simplify.decl.Flambda.Invalid.t) :
     call_keeps St inv
-      (SimplifyPort.decl.Simplified_expr.simplified_invalid inv).
+      (Simplify.decl.Simplified_expr.simplified_invalid inv).
   Proof.
     keeps_by
       (mk_call _ _
-         (fun p => SimplifyPort.decl.Simplified_expr.simplified_invalid p))
+         (fun p => Simplify.decl.Simplified_expr.simplified_invalid p))
       inv using (in_list calls_Simplified_expr).
   Qed.
 
   Lemma inv_held_message (m : string) (s : ocaml_state) :
-    ok St s -> held St s (SimplifyPort.decl.Flambda.Invalid.Message m).
+    ok St s -> held St s (Simplify.decl.Flambda.Invalid.Message m).
   Proof.
     intro Hok.
     exact
       (held_of_ret_call list_of_record (simplify_start starts)
          (simplify_seed starts) (dcode_of string)
-         (dcode_of SimplifyPort.decl.Flambda.Invalid.t)
-         (fun p => SimplifyPort.decl.Flambda.Invalid.Message p) m s
+         (dcode_of Simplify.decl.Flambda.Invalid.t)
+         (fun p => Simplify.decl.Flambda.Invalid.Message p) m s
          ltac:(in_values values_Flambda) Hok I).
   Qed.
 
   Lemma inv_keeps_create_invalid
-      (inv : SimplifyPort.decl.Flambda.Invalid.t) :
-    call_keeps St inv (SimplifyPort.decl.Rebuilt_expr.create_invalid inv).
+      (inv : Simplify.decl.Flambda.Invalid.t) :
+    call_keeps St inv (Simplify.decl.Rebuilt_expr.create_invalid inv).
   Proof.
     keeps_by
-      (mk_call _ _ (fun p => SimplifyPort.decl.Rebuilt_expr.create_invalid p))
+      (mk_call _ _ (fun p => Simplify.decl.Rebuilt_expr.create_invalid p))
       inv using (in_list calls_Rebuilt_expr).
   Qed.
 
-  Lemma inv_keeps_mark_as_cold (re : SimplifyPort.decl.Rebuilt_expr.t) :
-    call_keeps St re (SimplifyPort.decl.Rebuilt_expr.mark_as_cold re).
+  Lemma inv_keeps_mark_as_cold (re : Simplify.decl.Rebuilt_expr.t) :
+    call_keeps St re (Simplify.decl.Rebuilt_expr.mark_as_cold re).
   Proof.
     keeps_by
-      (mk_call _ _ (fun p => SimplifyPort.decl.Rebuilt_expr.mark_as_cold p))
+      (mk_call _ _ (fun p => Simplify.decl.Rebuilt_expr.mark_as_cold p))
       re using (in_list calls_Rebuilt_expr).
   Qed.
 
   Lemma inv_keeps_notify_removed
-      (op : SimplifyPort.decl.Removed_operations.t)
-      (uacc : SimplifyPort.decl.Upwards_acc.t) :
+      (op : Simplify.decl.Removed_operations.t)
+      (uacc : Simplify.decl.Upwards_acc.t) :
     call_keeps St (op, uacc)
-      (SimplifyPort.decl.Upwards_acc.notify_removed op uacc).
+      (Simplify.decl.Upwards_acc.notify_removed op uacc).
   Proof.
     keeps_by
       (mk_call _ _
-         (fun p => SimplifyPort.decl.Upwards_acc.notify_removed (F p) (S p)))
+         (fun p => Simplify.decl.Upwards_acc.notify_removed (F p) (S p)))
       (op, uacc) using (in_list calls_Upwards_acc).
   Qed.
 End Down.
@@ -149,23 +149,23 @@ End Down.
    the accumulator that it answers is that of the accumulator given
    with, for some cost metrics, its cost metrics updated to them. *)
 Lemma notify_removed_text :
-  forall (X : expr_readings) (op : SimplifyPort.decl.Removed_operations.t)
-    (uacc uacc1 : SimplifyPort.decl.Upwards_acc.t) (n : nat)
+  forall (X : expr_readings) (op : Simplify.decl.Removed_operations.t)
+    (uacc uacc1 : Simplify.decl.Upwards_acc.t) (n : nat)
     (s s1 : ocaml_state),
     invalid_up_texts X ->
-    run (SimplifyPort.decl.Upwards_acc.notify_removed op uacc) n s
+    run (Simplify.decl.Upwards_acc.notify_removed op uacc) n s
     = Returned uacc1 s1 ->
     exists cm,
       ua_text X uacc1
-      = SimplifyPort.env.Upwards_acc.update_cost_metrics (ua_text X uacc) cm.
+      = Simplify.env.Upwards_acc.update_cost_metrics (ua_text X uacc) cm.
 Proof.
   intros X op uacc uacc1 n s s1 HT Hr.
   pose proof (text_ua_notify_removed _ HT op uacc n s) as Ht.
   rewrite run_bind, Hr in Ht. rewrite run_ret in Ht.
-  unfold SimplifyPort.env.Upwards_acc.notify_removed in Ht.
+  unfold Simplify.env.Upwards_acc.notify_removed in Ht.
   rewrite run_bind in Ht.
-  destruct (run (SimplifyPort.decl.Cost_metrics.notify_removed op
-                   (SimplifyPort.env.Upwards_acc.cost_metrics
+  destruct (run (Simplify.decl.Cost_metrics.notify_removed op
+                   (Simplify.env.Upwards_acc.cost_metrics
                       (ua_text X uacc))) n s) as [cm s2 | |];
     try discriminate.
   rewrite run_ret in Ht. inversion Ht as [[H0 H1]]. exists cm. exact H0.
@@ -192,18 +192,18 @@ Proof.
   pose proof (inv_Lr starts) as Lr.
   destruct f as [| g].
   { cbn in Hrun. discriminate. }
-  cbn [SimplifyPort.Simplify_expr.rebuild_expr] in Hrun.
+  cbn [Simplify.Simplify_expr.rebuild_expr] in Hrun.
   rewrite (match_t_parts _ (HE s)) in Hrun. rewrite Hparts in Hrun.
   destruct g as [| g'].
   { cbn in Hrun. discriminate. }
-  cbn beta iota zeta delta [SimplifyPort.Simplify_expr.rebuild_terminator]
+  cbn beta iota zeta delta [Simplify.Simplify_expr.rebuild_terminator]
     in Hrun.
   rewrite (text_eb_rebuild_invalid _ (HT s)) in Hrun.
   rewrite run_bind in Hrun.
   pose proof (inv_keeps_create_invalid starts inv n s Hok Hhi) as Kc.
   pose proof (fun s0 => re_create_invalid _ (HT s0) inv n s) as Hci.
   unfold wp, ends in Kc, Hci.
-  destruct (run (SimplifyPort.decl.Rebuilt_expr.create_invalid inv) n s)
+  destruct (run (Simplify.decl.Rebuilt_expr.create_invalid inv) n s)
     as [re sA | |] eqn:Ec; try discriminate.
   destruct Kc as (HokA & HreA & GA & StA).
   cbn beta in Hrun. rewrite run_bind in Hrun.
@@ -213,11 +213,11 @@ Proof.
   pose proof (inv_keeps_notify_removed starts removed uacc n sA HokA HhA)
     as Kn.
   unfold wp, ends in Kn.
-  destruct (run (SimplifyPort.decl.Upwards_acc.notify_removed removed uacc)
+  destruct (run (Simplify.decl.Upwards_acc.notify_removed removed uacc)
               n sA) as [uacc1 sB | |] eqn:En; try discriminate.
   destruct Kn as (HokB & Hu1 & GB & StB).
   rewrite run_bind in Hrun.
-  assert (Hc : exists (re' : SimplifyPort.decl.Rebuilt_expr.t)
+  assert (Hc : exists (re' : Simplify.decl.Rebuilt_expr.t)
                  (sC : ocaml_state),
              ok (record_states starts) sC
              /\ SimplifyStatesSpec.stays (record_states starts) sB sC
@@ -233,7 +233,7 @@ Proof.
                     SimplifyExprInlineContractsSpec.re_mark_as_cold _ _ _ _
                       (HI s0) re FlambdaModel.Invalid H n sB) as Hmc.
       unfold wp, ends in Km, Hmc.
-      destruct (run (SimplifyPort.decl.Rebuilt_expr.mark_as_cold re) n sB)
+      destruct (run (Simplify.decl.Rebuilt_expr.mark_as_cold re) n sB)
         as [re' sC | |] eqn:Em; try discriminate.
       destruct Km as (HokC & HreC & GC & StC).
       exists re', sC. split; [exact HokC |]. split; [exact StC |].
@@ -302,12 +302,12 @@ Proof.
   pose proof (inv_Lr starts) as Lr.
   destruct f as [| f0].
   { cbn in Hrun. discriminate. }
-  cbn [SimplifyPort.Simplify_expr.simplify_expr] in Hrun.
+  cbn [Simplify.Simplify_expr.simplify_expr] in Hrun.
   rewrite run_bind in Hrun.
   pose proof (Hreads n s Hok (stays_refl _ Lr s) Hhe) as Hd.
   pose proof (inv_keeps_descr starts expr n s Hok Hhe) as Kd.
   unfold wp, ends in Hd, Kd.
-  destruct (run (SimplifyPort.decl.Flambda.Expr.descr expr) n s)
+  destruct (run (Simplify.decl.Flambda.Expr.descr expr) n s)
     as [d s1 | e1 s1 |] eqn:Ed; try discriminate.
   destruct Hd as [m0 ->].
   destruct Kd as (Hok1 & _ & G1 & St1).
@@ -315,16 +315,16 @@ Proof.
   rewrite run_bind in Hrun.
   pose proof (inv_held_message starts m0 s1 Hok1) as Hm.
   pose proof (inv_keeps_simplified_invalid starts
-                (SimplifyPort.decl.Flambda.Invalid.Message m0) n s1 Hok1 Hm)
+                (Simplify.decl.Flambda.Invalid.Message m0) n s1 Hok1 Hm)
     as Ks.
   unfold wp, ends in Ks.
   destruct (run
-              (SimplifyPort.decl.Simplified_expr.simplified_invalid
-                 (SimplifyPort.decl.Flambda.Invalid.Message m0)) n s1)
+              (Simplify.decl.Simplified_expr.simplified_invalid
+                 (Simplify.decl.Flambda.Invalid.Message m0)) n s1)
     as [se s2 | e2 s2 |] eqn:Es; try discriminate.
   destruct Ks as (Hok2 & Hse & G2 & St2).
   pose proof (SimplifyLetDownSpec.se_simplified_invalid _ (HL s2)
-                (SimplifyPort.decl.Flambda.Invalid.Message m0) n s1) as Hsi.
+                (Simplify.decl.Flambda.Invalid.Message m0) n s1) as Hsi.
   unfold wp, ends in Hsi. rewrite Es in Hsi.
   exists s2, dacc, se.
   assert (St02 : SimplifyStatesSpec.stays (record_states starts) s s2)

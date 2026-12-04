@@ -70,12 +70,12 @@ From Stdlib Require Import List.
 From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel
   FlambdaValueSpec FlambdaSemanticsSpec FlambdaExitWorldSpec.
 From OxCamlFlambda2Types Require FlambdaTypingEnv.
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPort.decl Require Apply_cont_rewrite Apply_cont_rewrite_id
+From Simplify Require Import Port_monad Kit_laws.
+From Simplify.decl Require Apply_cont_rewrite Apply_cont_rewrite_id
   Continuation Upwards_acc.
-From SimplifyPortAgainstModel Require FlambdaModelExitsSpec
+From SimplifyAgainstModel Require FlambdaModelExitsSpec
   FlambdaModelLetContExtraMaskedSpec SimplifyApplyContExtraSpec.
-From SimplifyPortAgainstModel Require Import SimplifyExprReadingsSpec
+From SimplifyAgainstModel Require Import SimplifyExprReadingsSpec
   SimplifyExprRewriteReadingsSpec SimplifyExprUpRelationSpec.
 Import ListNotations.
 
@@ -88,8 +88,8 @@ Record extra_use_readings : Type := {
      the environment inside its [Let]s, its arguments, its extra
      arguments and its [Let]s. *)
   extra_use :
-    SimplifyPort.decl.Upwards_acc.t -> SimplifyPort.decl.Continuation.t ->
-    SimplifyPort.decl.Apply_cont_rewrite_id.t ->
+    Simplify.decl.Upwards_acc.t -> Simplify.decl.Continuation.t ->
+    Simplify.decl.Apply_cont_rewrite_id.t ->
     option
       (FlambdaTypingEnv.Typing_env.t * list FlambdaModel.simple
        * list FlambdaModel.simple * list Lt)
@@ -101,10 +101,10 @@ Definition extra_answers_related (X : expr_readings)
     (W : rewrite_readings) (P : extra_use_readings)
     (good : FlambdaTypingEnv.Typing_env.t -> FlambdaValueSpec.static_env ->
             FlambdaStateSpec.env -> Prop)
-    (uacc : SimplifyPort.decl.Upwards_acc.t)
+    (uacc : Simplify.decl.Upwards_acc.t)
     (after : FlambdaModelExitsSpec.answers) : Prop :=
-  forall (k : SimplifyPort.decl.Continuation.t)
-    (rw : SimplifyPort.decl.Apply_cont_rewrite.t)
+  forall (k : Simplify.decl.Continuation.t)
+    (rw : Simplify.decl.Apply_cont_rewrite.t)
     (mask extra_mask : list bool),
     rewrite_of X uacc k = Some rw ->
     SimplifyApplyContExtraSpec.rewrite_reads_extra W rw mask extra_mask ->
@@ -120,7 +120,7 @@ Definition extra_answers_related (X : expr_readings)
             (SimplifyApplyContExtraSpec.places_of mask extra_mask)
             (Some extra_mask) passes after0)
          after
-       /\ forall (id : SimplifyPort.decl.Apply_cont_rewrite_id.t)
+       /\ forall (id : Simplify.decl.Apply_cont_rewrite_id.t)
             (tenv_u : FlambdaTypingEnv.Typing_env.t)
             (args_u extra_u : list FlambdaModel.simple) (lets_u : list Lt),
             extra_use P uacc k id = Some (tenv_u, args_u, extra_u, lets_u) ->

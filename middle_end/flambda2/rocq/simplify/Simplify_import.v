@@ -24,13 +24,12 @@
    PORT-GAP stands at each place where the text departs from that file. No
    comment of that file is copied but the notice above. No proof. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Apply_cont_rewrite_id Bound_parameter
-  Bound_pattern Bound_var Code Code_id_or_symbol
-  Continuation_extra_params_and_args Continuation_uses_env Downwards_acc
-  Downwards_env Expr_builder Flambda Flambda2_types Flambda_features
-  Flambda_kind Flambda_primitive Flambda_unit Lifted_constant
-  Lifted_constant_state Name_mode Name_occurrences Rebuilt_expr
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Apply_cont_rewrite_id Bound_parameter Bound_pattern
+  Bound_var Code Code_id_or_symbol Continuation_extra_params_and_args
+  Continuation_uses_env Downwards_acc Downwards_env Expr_builder Flambda
+  Flambda2_types Flambda_features Flambda_kind Flambda_primitive Flambda_unit
+  Lifted_constant Lifted_constant_state Name_mode Name_occurrences Rebuilt_expr
   Rebuilt_static_const Reg_width_const Simplified_expr
   Simplify_primitive_result Simplify_simple Static_const Upwards_acc
   Upwards_env.

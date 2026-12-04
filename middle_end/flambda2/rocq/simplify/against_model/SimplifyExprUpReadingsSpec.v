@@ -51,14 +51,14 @@
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require FlambdaModel FlambdaSemanticsSpec
   FlambdaExitWorldSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.env.Downwards_acc SimplifyPort.env.Upwards_acc
-  SimplifyPort.env.Upwards_env.
-From SimplifyPort.decl Require Apply_cont_rewrite Apply_cont_rewrite_id
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.env.Downwards_acc Simplify.env.Upwards_acc
+  Simplify.env.Upwards_env.
+From Simplify.decl Require Apply_cont_rewrite Apply_cont_rewrite_id
   Continuation Continuation_callsite_map Continuation_in_env
   Continuation_shortcut Name_occurrences Rebuilt_expr Upwards_acc.
-From SimplifyPortAgainstModel Require FlambdaModelExitsSpec.
-From SimplifyPortAgainstModel Require Export SimplifyExprReadingsSpec.
+From SimplifyAgainstModel Require FlambdaModelExitsSpec.
+From SimplifyAgainstModel Require Export SimplifyExprReadingsSpec.
 Import ListNotations.
 
 (* ======================================================================== *)
@@ -70,11 +70,11 @@ Record up_readings : Type := {
      continuation and a rewrite id. If it holds nothing, the claim of
      [Continuation_callsite_map.find] is false where an entry exists. *)
   callsite_find :
-    SimplifyPort.decl.Continuation_callsite_map.t
-      SimplifyPort.decl.Continuation.t ->
-    SimplifyPort.decl.Continuation.t ->
-    SimplifyPort.decl.Apply_cont_rewrite_id.t ->
-    option SimplifyPort.decl.Continuation.t;
+    Simplify.decl.Continuation_callsite_map.t
+      Simplify.decl.Continuation.t ->
+    Simplify.decl.Continuation.t ->
+    Simplify.decl.Apply_cont_rewrite_id.t ->
+    option Simplify.decl.Continuation.t;
   (* The variables that a set of name occurrences holds. THE READING
      THAT IS MEANT: the variables of the compiler that the set has
      with an occurrence at some name mode (those of which
@@ -93,7 +93,7 @@ Record up_readings : Type := {
      makes the claims of the free names false of a term that reads
      and has a free variable, where its free names are returned. *)
   names_of :
-    SimplifyPort.decl.Name_occurrences.t -> list FlambdaModel.variable
+    Simplify.decl.Name_occurrences.t -> list FlambdaModel.variable
 }.
 
 (* ======================================================================== *)
@@ -101,56 +101,56 @@ Record up_readings : Type := {
 (* ======================================================================== *)
 
 (* The upwards environment of an accumulator, as its text has it. *)
-Definition ue_of (X : expr_readings) (uacc : SimplifyPort.decl.Upwards_acc.t)
-    : SimplifyPort.env.Upwards_env.t :=
-  ue_text X (SimplifyPort.env.Upwards_acc.uenv (ua_text X uacc)).
+Definition ue_of (X : expr_readings) (uacc : Simplify.decl.Upwards_acc.t)
+    : Simplify.env.Upwards_env.t :=
+  ue_text X (Simplify.env.Upwards_acc.uenv (ua_text X uacc)).
 
 (* What the upwards environment holds for [k]: what [k] has become; its
    shortcut; the rewrite of its arguments. *)
 Definition cont_in_env (X : expr_readings)
-    (uacc : SimplifyPort.decl.Upwards_acc.t)
-    (k : SimplifyPort.decl.Continuation.t)
-    : option SimplifyPort.decl.Continuation_in_env.t :=
-  cmap_find X _ (SimplifyPort.env.Upwards_env.continuations (ue_of X uacc)) k.
+    (uacc : Simplify.decl.Upwards_acc.t)
+    (k : Simplify.decl.Continuation.t)
+    : option Simplify.decl.Continuation_in_env.t :=
+  cmap_find X _ (Simplify.env.Upwards_env.continuations (ue_of X uacc)) k.
 
 Definition shortcut_of (X : expr_readings)
-    (uacc : SimplifyPort.decl.Upwards_acc.t)
-    (k : SimplifyPort.decl.Continuation.t)
-    : option SimplifyPort.decl.Continuation_shortcut.t :=
+    (uacc : Simplify.decl.Upwards_acc.t)
+    (k : Simplify.decl.Continuation.t)
+    : option Simplify.decl.Continuation_shortcut.t :=
   cmap_find X _
-    (SimplifyPort.env.Upwards_env.continuation_shortcuts (ue_of X uacc)) k.
+    (Simplify.env.Upwards_env.continuation_shortcuts (ue_of X uacc)) k.
 
 Definition rewrite_of (X : expr_readings)
-    (uacc : SimplifyPort.decl.Upwards_acc.t)
-    (k : SimplifyPort.decl.Continuation.t)
-    : option SimplifyPort.decl.Apply_cont_rewrite.t :=
+    (uacc : Simplify.decl.Upwards_acc.t)
+    (k : Simplify.decl.Continuation.t)
+    : option Simplify.decl.Apply_cont_rewrite.t :=
   cmap_find X _
-    (SimplifyPort.env.Upwards_env.apply_cont_rewrites (ue_of X uacc)) k.
+    (Simplify.env.Upwards_env.apply_cont_rewrites (ue_of X uacc)) k.
 
 (* The continuation that a use [id] of [k] is specialised to, if any:
    the map of the accumulator from which the accumulator was made. *)
 Definition specialised_to (X : expr_readings) (U : up_readings)
-    (uacc : SimplifyPort.decl.Upwards_acc.t)
-    (k : SimplifyPort.decl.Continuation.t)
-    (id : SimplifyPort.decl.Apply_cont_rewrite_id.t)
-    : option SimplifyPort.decl.Continuation.t :=
+    (uacc : Simplify.decl.Upwards_acc.t)
+    (k : Simplify.decl.Continuation.t)
+    (id : Simplify.decl.Apply_cont_rewrite_id.t)
+    : option Simplify.decl.Continuation.t :=
   callsite_find U
-    (SimplifyPort.env.Downwards_acc.specialization_map
-       (da_text X (SimplifyPort.env.Upwards_acc.creation_dacc
+    (Simplify.env.Downwards_acc.specialization_map
+       (da_text X (Simplify.env.Upwards_acc.creation_dacc
                      (ua_text X uacc))))
     k id.
 
 (* [k] stays: no shortcut, no rewrite, and it is not inlinable, or a
    return or exception continuation. *)
-Definition stays (X : expr_readings) (uacc : SimplifyPort.decl.Upwards_acc.t)
-    (k : SimplifyPort.decl.Continuation.t) : Prop :=
+Definition stays (X : expr_readings) (uacc : Simplify.decl.Upwards_acc.t)
+    (k : Simplify.decl.Continuation.t) : Prop :=
   shortcut_of X uacc k = None
   /\ rewrite_of X uacc k = None
   /\ match cont_in_env X uacc k with
-     | Some (SimplifyPort.decl.Continuation_in_env.Non_inlinable_zero_arity _)
-     | Some (SimplifyPort.decl.Continuation_in_env
+     | Some (Simplify.decl.Continuation_in_env.Non_inlinable_zero_arity _)
+     | Some (Simplify.decl.Continuation_in_env
                .Non_inlinable_non_zero_arity _)
-     | Some (SimplifyPort.decl.Continuation_in_env
+     | Some (Simplify.decl.Continuation_in_env
                .Toplevel_or_function_return_or_exn_continuation _) =>
        True
      | _ => False
@@ -158,12 +158,12 @@ Definition stays (X : expr_readings) (uacc : SimplifyPort.decl.Upwards_acc.t)
 
 (* [k] is unreachable: no shortcut, no rewrite, and [Invalid]. *)
 Definition unreachable (X : expr_readings)
-    (uacc : SimplifyPort.decl.Upwards_acc.t)
-    (k : SimplifyPort.decl.Continuation.t) : Prop :=
+    (uacc : Simplify.decl.Upwards_acc.t)
+    (k : Simplify.decl.Continuation.t) : Prop :=
   shortcut_of X uacc k = None
   /\ rewrite_of X uacc k = None
   /\ match cont_in_env X uacc k with
-     | Some (SimplifyPort.decl.Continuation_in_env.Invalid _) => True
+     | Some (Simplify.decl.Continuation_in_env.Invalid _) => True
      | _ => False
      end.
 
@@ -173,9 +173,9 @@ Definition unreachable (X : expr_readings)
    continuation, it permits only [Fails]. This is a reading, not a
    proof that the continuation is unreachable. *)
 Definition uacc_answers (X : expr_readings)
-    (uacc : SimplifyPort.decl.Upwards_acc.t)
+    (uacc : Simplify.decl.Upwards_acc.t)
     (after : FlambdaModelExitsSpec.answers) : Prop :=
-  forall (k : SimplifyPort.decl.Continuation.t)
+  forall (k : Simplify.decl.Continuation.t)
     (vars : FlambdaStateSpec.env)
     (w : FlambdaExitWorldSpec.exit_world)
     (o : FlambdaModelExitsSpec.ending),
@@ -187,19 +187,19 @@ Definition uacc_answers (X : expr_readings)
 
 (* A set of name occurrences reads as the variables [names]. *)
 Definition names_read (U : up_readings)
-    (no : SimplifyPort.decl.Name_occurrences.t)
+    (no : Simplify.decl.Name_occurrences.t)
     (names : list FlambdaModel.variable) : Prop :=
   forall x : FlambdaModel.variable, In x (names_of U no) <-> In x names.
 
 (* The free names of what the accumulator has rebuilt so far read as
    [names]. *)
 Definition uacc_names (X : expr_readings) (U : up_readings)
-    (uacc : SimplifyPort.decl.Upwards_acc.t)
+    (uacc : Simplify.decl.Upwards_acc.t)
     (names : list FlambdaModel.variable) : Prop :=
-  names_read U (SimplifyPort.env.Upwards_acc.name_occurrences (ua_text X uacc))
+  names_read U (Simplify.env.Upwards_acc.name_occurrences (ua_text X uacc))
     names.
 
 (* A rebuilt term reads as a term of the model. *)
 Definition rebuilt_reads (X : expr_readings)
-    (re : SimplifyPort.decl.Rebuilt_expr.t) (e : FlambdaModel.expr) : Prop :=
+    (re : Simplify.decl.Rebuilt_expr.t) (e : FlambdaModel.expr) : Prop :=
   rebuilt_of X re = Some e.

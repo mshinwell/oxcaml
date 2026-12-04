@@ -86,7 +86,7 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaTypingEnv FlambdaTypingEnvInvariantSpec
   FlambdaMeetSpec FlambdaProvers FlambdaProversSpec
   FlambdaSimplifyPrimitivesSpec FlambdaSimplifyArithSpec.
-From SimplifyPortAgainstModel Require Import FlambdaModelPrimitiveRunsSpec.
+From SimplifyAgainstModel Require Import FlambdaModelPrimitiveRunsSpec.
 Import ListNotations.
 
 Local Open Scope Z_scope.

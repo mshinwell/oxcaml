@@ -32,8 +32,8 @@
    (Git blob 611b58f5851ceafc64435eb83a6f6c2e5010f554). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Apply_cont_expr Apply_cont_rewrite_id Bound_parameters Branch_annotations Closure_info Common_subexpression_elimination Continuation Continuation_extra_params_and_args Debuginfo Flambda Flambda2_types Flambda_arity Lifted_constant_state Named_rewrite_id Removed_operations Simple Simplified_named Symbol Target_ocaml_int.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Apply_cont_expr Apply_cont_rewrite_id Bound_parameters Branch_annotations Closure_info Common_subexpression_elimination Continuation Continuation_extra_params_and_args Debuginfo Flambda Flambda2_types Flambda_arity Lifted_constant_state Named_rewrite_id Removed_operations Simple Simplified_named Symbol Target_ocaml_int.
 
 (* The tuple with labels (Apply_cont_expr.t * annotations:Branch_annotations.t * Apply_cont_rewrite_id.t * [ `Unarized ] Flambda_arity.t * Flambda2_types.Typing_env.t) that the interface writes: Rocq has no label in a tuple. [Arms_tuple] makes one, and a [match] takes it apart. *)
 Inductive arms_tuple : Type :=

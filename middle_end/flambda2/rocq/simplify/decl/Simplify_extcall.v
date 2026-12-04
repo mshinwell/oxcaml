@@ -19,8 +19,8 @@
    (Git blob 7a79c8efc13ebd32c329936f0525decb71623ca1). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Downwards_acc Flambda Flambda2_types Or_unknown Removed_operations.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Downwards_acc Flambda Flambda2_types Or_unknown Removed_operations.
 
 (* simplify_extcall.mli:18  type t = | Unchanged of { return_types : Flambda2_types.t list Or_unknown.t } | Specialised of Downwards_acc.t * Flambda.Expr.t * Removed_operations.t | Invalid *)
 Inductive t : Type :=

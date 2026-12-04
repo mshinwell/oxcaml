@@ -33,10 +33,10 @@
 
    This file follows no file of the compiler. *)
 
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPortAgainstModel Require Import SimplifyCodesSpec
+From Simplify Require Import Port_monad Kit_laws.
+From SimplifyAgainstModel Require Import SimplifyCodesSpec
   SimplifyCodesDecl SimplifyExprCorrectSpec.
-From SimplifyPortAgainstModel Require SimplifyLetClausesSpec.
+From SimplifyAgainstModel Require SimplifyLetClausesSpec.
 
 (* A call asked after a state gives more of a larger property. *)
 Definition later_ok_mono_statement : Prop :=

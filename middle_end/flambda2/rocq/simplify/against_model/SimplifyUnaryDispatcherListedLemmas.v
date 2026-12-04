@@ -33,7 +33,7 @@
    constructor, the arguments of a value held at a state with [ok] that
    the constructor made are held there), at the registered inverses of
    [P.Unary] and [P.Num_conv] (declared values of [Flambda_primitive],
-   SimplifyDeclCallsSpec.v 5576 to 5581 and 5082 to 5087). No law is
+   SimplifyDeclCallsSpec.v 5574 to 5579 and 5080 to 5085). No law is
    added. The two keepers found by a search of their modules for the
    name ([fast_list] of SimplifyStringLengthListedLemmas.v); the two
    inverses by the kit's [in_values] (the name search does not serve
@@ -41,8 +41,8 @@
 
    This file follows no file of the compiler. *)
 
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPortAgainstModel Require Import SimplifyMachineSpec
+From Simplify Require Import Port_monad Kit_laws.
+From SimplifyAgainstModel Require Import SimplifyMachineSpec
   SimplifyCodesSpec SimplifyCodesDecl SimplifyStatesSpec SimplifyStatesProofs
   SimplifyReachedSpec SimplifyReachedProofs SimplifyDeclCallsSpec
   SimplifyTextValuesSpec SimplifyTextCallsSpec SimplifyListTactics
@@ -65,7 +65,7 @@ Section The_calls.
 
   (* By search: [Flambda]. *)
   Lemma keeps_create_prim (prim : P.t)
-      (dbg : SimplifyPort.decl.Debuginfo.t) :
+      (dbg : Simplify.decl.Debuginfo.t) :
     call_keeps St (prim, dbg) (Named.create_prim prim dbg).
   Proof.
     keeps_by (mk_call _ _ (fun p => Named.create_prim (F p) (S p)))

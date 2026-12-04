@@ -60,13 +60,13 @@
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel FlambdaBindersSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.env.Upwards_acc.
-From SimplifyPort.decl Require Are_rebuilding_terms Bound_parameter
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.env.Upwards_acc.
+From Simplify.decl Require Are_rebuilding_terms Bound_parameter
   Bound_parameters Bound_var Continuation Continuation_in_env Name_mode
   Upwards_acc Variable_.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec.
-From SimplifyPortAgainstModel Require Export SimplifyExprUpReadingsSpec.
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec.
+From SimplifyAgainstModel Require Export SimplifyExprUpReadingsSpec.
 Import ListNotations.
 
 (* ======================================================================== *)
@@ -77,29 +77,29 @@ Record inline_readings : Type := {
   (* The parameters of a handler, in their order. If it is read
      wrongly, the claim of [Bound_parameters.to_list] is false. *)
   bps_list :
-    SimplifyPort.decl.Bound_parameters.t ->
-    list SimplifyPort.decl.Bound_parameter.t;
+    Simplify.decl.Bound_parameters.t ->
+    list Simplify.decl.Bound_parameter.t;
   (* The variable of a parameter. The same, of [BP.var_and_uid]. *)
   bp_var :
-    SimplifyPort.decl.Bound_parameter.t -> SimplifyPort.decl.Variable_.t;
+    Simplify.decl.Bound_parameter.t -> Simplify.decl.Variable_.t;
   (* A variable of the compiler as the model's variable, if it reads. If
      two variables read as one, the claim of [Name_occurrences.remove_var]
      is false. If none reads, no parameter reads. *)
   var_of :
-    SimplifyPort.decl.Variable_.t -> option FlambdaModel.variable;
+    Simplify.decl.Variable_.t -> option FlambdaModel.variable;
   (* The kind of a variable, as the model's. MEANT: the kind that the
      compiler gives the variable ([Variable.kind]). The reading of a
      rebuilt [Let] has it ([re_create_let]). *)
   var_kind :
-    SimplifyPort.decl.Variable_.t -> FlambdaKindModel.flambda_kind;
+    Simplify.decl.Variable_.t -> FlambdaKindModel.flambda_kind;
   (* The variable and the name mode of a bound variable. If they are
      read wrongly, the claim of [Bound_var.create] is false. *)
-  bv_var : SimplifyPort.decl.Bound_var.t -> SimplifyPort.decl.Variable_.t;
-  bv_mode : SimplifyPort.decl.Bound_var.t -> SimplifyPort.decl.Name_mode.t;
+  bv_var : Simplify.decl.Bound_var.t -> Simplify.decl.Variable_.t;
+  bv_mode : Simplify.decl.Bound_var.t -> Simplify.decl.Name_mode.t;
   (* A value of [Are_rebuilding_terms.t] that says that terms are
      rebuilt. If it holds of one that says that they are not, the claim
      of [RE.create_let] is false. *)
-  art_rebuilds : SimplifyPort.decl.Are_rebuilding_terms.t -> Prop
+  art_rebuilds : Simplify.decl.Are_rebuilding_terms.t -> Prop
 }.
 
 (* ======================================================================== *)
@@ -108,13 +108,13 @@ Record inline_readings : Type := {
 
 (* The parameters of a handler read as [params]. *)
 Definition params_read (I : inline_readings)
-    (bp : SimplifyPort.decl.Bound_parameters.t)
+    (bp : Simplify.decl.Bound_parameters.t)
     (params : list FlambdaModel.variable) : Prop :=
   Forall2 (fun p x => var_of I (bp_var I p) = Some x) (bps_list I bp) params.
 
 (* The kinds of the parameters of a handler: those of their variables. *)
 Definition params_kinds (I : inline_readings)
-    (bp : SimplifyPort.decl.Bound_parameters.t)
+    (bp : Simplify.decl.Bound_parameters.t)
     : list FlambdaKindModel.flambda_kind :=
   map (fun p => var_kind I (bp_var I p)) (bps_list I bp).
 
@@ -140,17 +140,17 @@ Definition own_mask (params : list FlambdaModel.variable)
    rebuilt handler reads as [handler']; its free names read as those of
    [handler']. *)
 Definition inlined_to (X : expr_readings) (U : up_readings)
-    (I : inline_readings) (uacc : SimplifyPort.decl.Upwards_acc.t)
-    (k : SimplifyPort.decl.Continuation.t)
+    (I : inline_readings) (uacc : Simplify.decl.Upwards_acc.t)
+    (k : Simplify.decl.Continuation.t)
     (params : list FlambdaModel.variable)
     (kinds : list FlambdaKindModel.flambda_kind)
     (handler' : FlambdaModel.expr) : Prop :=
-  exists (bp : SimplifyPort.decl.Bound_parameters.t)
-    (re : SimplifyPort.decl.Rebuilt_expr.t)
-    (fno : SimplifyPort.decl.Name_occurrences.t)
-    (cm : SimplifyPort.decl.Cost_metrics.t),
+  exists (bp : Simplify.decl.Bound_parameters.t)
+    (re : Simplify.decl.Rebuilt_expr.t)
+    (fno : Simplify.decl.Name_occurrences.t)
+    (cm : Simplify.decl.Cost_metrics.t),
     cont_in_env X uacc k
-    = Some (SimplifyPort.decl.Continuation_in_env.Linearly_used_and_inlinable
+    = Some (Simplify.decl.Continuation_in_env.Linearly_used_and_inlinable
               bp re fno cm)
     /\ params_read I bp params
     /\ params_kinds I bp = kinds
@@ -160,7 +160,7 @@ Definition inlined_to (X : expr_readings) (U : up_readings)
 (* The accumulator rebuilds terms: what the text of
    [UA.are_rebuilding_terms] answers of it, if it returns. *)
 Definition uacc_rebuilds (X : expr_readings) (I : inline_readings)
-    (uacc : SimplifyPort.decl.Upwards_acc.t) : Prop :=
+    (uacc : Simplify.decl.Upwards_acc.t) : Prop :=
   if_returns
-    (SimplifyPort.env.Upwards_acc.are_rebuilding_terms (ua_text X uacc))
+    (Simplify.env.Upwards_acc.are_rebuilding_terms (ua_text X uacc))
     (art_rebuilds I).

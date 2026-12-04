@@ -187,14 +187,14 @@ From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel FlambdaMapSpec
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaBindingTime FlambdaTypingEnvRefinementSpec
   FlambdaTypingEnvKindedSpec FlambdaTypeMeaningSpec FlambdaMeetSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_apply_cont_expr.
-From SimplifyPort.decl Require Apply_cont_expr Continuation
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_apply_cont_expr.
+From Simplify.decl Require Apply_cont_expr Continuation
   Continuation_use_kind Downwards_acc Downwards_env Flambda Flambda2_types
   Flow Simplified_expr Simplify_common Simplify_simple.
-From SimplifyPortAgainstModel Require SimplifyApplyClausesSpec.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec.
-From SimplifyPortAgainstModel Require Export SimplifyReadingsSpec
+From SimplifyAgainstModel Require SimplifyApplyClausesSpec.
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec.
+From SimplifyAgainstModel Require Export SimplifyReadingsSpec
   SimplifyExprReadingsSpec SimplifyExprContractsSpec
   SimplifyAccumulatorContractsSpec SimplifyApplyContSpec SimplifyStatesSpec
   SimplifyCodesDecl SimplifyReachedSpec SimplifyTextCallsSpec
@@ -216,22 +216,22 @@ Import ListNotations.
 (* ASSUMED where a statement takes it. Not shown. *)
 Definition apply_cont_down_calls (St : states)
     (Rs : ocaml_state -> readings) (X : expr_readings)
-    (dacc : SimplifyPort.decl.Downwards_acc.t)
-    (ac : SimplifyPort.decl.Flambda.Apply_cont.t)
+    (dacc : Simplify.decl.Downwards_acc.t)
+    (ac : Simplify.decl.Flambda.Apply_cont.t)
     (tenv : FlambdaTypingEnv.Typing_env.t) (s0 : ocaml_state) : Prop :=
-  later_ok St s0 ac (SimplifyPort.decl.Flambda.Apply_cont.args ac)
+  later_ok St s0 ac (Simplify.decl.Flambda.Apply_cont.args ac)
     (fun _ args s1 =>
        simples_calls St Rs dacc args tenv s1
        /\ later_ok St s1 (dacc, args)
-            (SimplifyPort.decl.Simplify_simple.simplify_simples dacc args)
+            (Simplify.decl.Simplify_simple.simplify_simples dacc args)
             (fun _ res s2 =>
-               later_ok St s2 dacc (SimplifyPort.decl.Downwards_acc.denv dacc)
+               later_ok St s2 dacc (Simplify.decl.Downwards_acc.denv dacc)
                  (fun _ denv s3 =>
                     later_ok St s3 ac
-                      (SimplifyPort.decl.Flambda.Apply_cont.continuation ac)
+                      (Simplify.decl.Flambda.Apply_cont.continuation ac)
                       (fun _ k s4 =>
                          record_use_calls St Rs X dacc k denv
-                           (SimplifyPort.decl.Simplify_simple.simple_tys res)
+                           (Simplify.decl.Simplify_simple.simple_tys res)
                            s4)))).
 
 (* ======================================================================== *)
@@ -261,35 +261,35 @@ Definition apply_cont_down_states_statement : Prop :=
     cue_update_keeps (record_states starts) ->
     cue_parts_held (record_states starts) X ->
     forall (Q : ocaml_state ->
-                SimplifyPort.decl.Simplified_expr.t
-                * SimplifyPort.decl.Downwards_acc.t ->
+                Simplify.decl.Simplified_expr.t
+                * Simplify.decl.Downwards_acc.t ->
                 ocaml_state -> Prop)
-      (dacc : SimplifyPort.decl.Downwards_acc.t)
-      (ac : SimplifyPort.decl.Apply_cont_expr.t)
+      (dacc : Simplify.decl.Downwards_acc.t)
+      (ac : Simplify.decl.Apply_cont_expr.t)
       (ac_m : FlambdaModel.apply_cont) (tenv : FlambdaTypingEnv.Typing_env.t)
-      (old : SimplifyPort.decl.Continuation.t ->
+      (old : Simplify.decl.Continuation.t ->
              list (FlambdaTypingEnv.Typing_env.t * list FlambdaModel.simple))
       (kinds : list (FlambdaKindModel.flambda_kind
                      * FlambdaKindModel.param_subkind))
       (down_to_up :
-         SimplifyPort.decl.Simplify_common.down_to_up
-           SimplifyPort.decl.Simplified_expr.t)
-      (kept : SimplifyPort.decl.Downwards_acc.t ->
-              SimplifyPort.decl.Downwards_acc.t -> Prop),
-      (forall d1 d2 d3 : SimplifyPort.decl.Downwards_acc.t,
+         Simplify.decl.Simplify_common.down_to_up
+           Simplify.decl.Simplified_expr.t)
+      (kept : Simplify.decl.Downwards_acc.t ->
+              Simplify.decl.Downwards_acc.t -> Prop),
+      (forall d1 d2 d3 : Simplify.decl.Downwards_acc.t,
          kept d1 d2 -> kept d2 d3 -> kept d1 d3) ->
-      (forall (d : SimplifyPort.decl.Downwards_acc.t)
-         (cont : SimplifyPort.decl.Continuation.t)
-         (kind : SimplifyPort.decl.Continuation_use_kind.t)
-         (denv : SimplifyPort.decl.Downwards_env.t)
-         (tys : list SimplifyPort.decl.Flambda2_types.t),
+      (forall (d : Simplify.decl.Downwards_acc.t)
+         (cont : Simplify.decl.Continuation.t)
+         (kind : Simplify.decl.Continuation_use_kind.t)
+         (denv : Simplify.decl.Downwards_env.t)
+         (tys : list Simplify.decl.Flambda2_types.t),
          if_returns
-           (SimplifyPort.decl.Downwards_acc.record_continuation_use d cont
+           (Simplify.decl.Downwards_acc.record_continuation_use d cont
               kind denv tys)
            (fun r => kept d (fst r))) ->
-      (forall (d : SimplifyPort.decl.Downwards_acc.t)
-         (f : SimplifyPort.decl.Flow.Acc.t -> M SimplifyPort.decl.Flow.Acc.t),
-         if_returns (SimplifyPort.decl.Downwards_acc.map_flow_acc d f)
+      (forall (d : Simplify.decl.Downwards_acc.t)
+         (f : Simplify.decl.Flow.Acc.t -> M Simplify.decl.Flow.Acc.t),
+         if_returns (Simplify.decl.Downwards_acc.map_flow_acc d f)
            (fun d' => kept d d')) ->
       accumulator_reads R dacc tenv ->
       FlambdaMeetSpec.typing_env_fits tenv ->
@@ -309,8 +309,8 @@ Definition apply_cont_down_states_statement : Prop :=
         apply_cont_down_calls (record_states starts) (fun _ => R) X dacc ac
           tenv s0 ->
         (forall (s1 : ocaml_state)
-           (dacc' : SimplifyPort.decl.Downwards_acc.t)
-           (se : SimplifyPort.decl.Simplified_expr.t) (n : nat),
+           (dacc' : Simplify.decl.Downwards_acc.t)
+           (se : Simplify.decl.Simplified_expr.t) (n : nat),
            ok (record_states starts) s1 ->
            stays (record_states starts) s0 s1 ->
            held (record_states starts) s1 (dacc', se) ->
@@ -334,6 +334,6 @@ Definition apply_cont_down_states_statement : Prop :=
            wp (down_to_up dacc' se) (Q s0) any_exn n s1) ->
         forall n : nat,
           wp
-            (SimplifyPort.Simplify_apply_cont_expr.simplify_apply_cont dacc ac
+            (Simplify.Simplify_apply_cont_expr.simplify_apply_cont dacc ac
                down_to_up)
             (Q s0) any_exn n s0.

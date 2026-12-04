@@ -20,8 +20,8 @@
    (Git blob 7d07ac6ffc8103b71ec95d18bf5cacb98f08a2ef). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Compilation_unit Debuginfo Format Int_ids Or_null Seq.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Compilation_unit Debuginfo Format Int_ids Or_null Seq.
 
 (* int_ids.mli:247  type t = private Table_by_int_id.Id.t *)
 Definition t : Type := Int_ids.Code_id.t.

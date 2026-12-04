@@ -20,8 +20,8 @@
    (Git blob b949077565a6f7b91e74f3bbb9e36416328e9cb9). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Alloc_mode Bound_name Code Code_id Downwards_acc Downwards_env Flambda Flambda2_types Function_slot Or_unknown Simplify_common Value_slot Variable_.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Alloc_mode Bound_name Code Code_id Downwards_acc Downwards_env Flambda Flambda2_types Function_slot Or_unknown Simplify_common Value_slot Variable_.
 
 (* simplify_set_of_closures_context.mli:24  type t *)
 Parameter t : Type.

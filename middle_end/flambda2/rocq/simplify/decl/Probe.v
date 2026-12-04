@@ -17,7 +17,7 @@
    (Git blob e5f73168e7bcf542074d48c019656dd1a9adf221). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
+From Simplify Require Import Port_monad.
 
 (* probe.mli:14  type desc = private { name : string; enabled_at_init : bool } *)
 Parameter desc : Type.

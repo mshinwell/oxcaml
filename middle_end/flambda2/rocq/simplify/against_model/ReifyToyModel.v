@@ -44,7 +44,7 @@ From OxCamlFlambda2Types Require Import FlambdaBindingTime
   FlambdaTypingEnvSpec FlambdaTypingEnvInvariantSpec
   FlambdaTypingEnvKindedSpec FlambdaProversSpec FlambdaMeetSpec
   FlambdaMeetProofs FlambdaMeetEnvProofs FlambdaMeetKeepsSpec.
-From SimplifyPortAgainstModel Require Import FlambdaModelTagsSpec
+From SimplifyAgainstModel Require Import FlambdaModelTagsSpec
   FlambdaModelReifyRunsSpec SimplifyReifyWitnessSpec
   SimplifyReifyWitnessProofs.
 Import ListNotations.

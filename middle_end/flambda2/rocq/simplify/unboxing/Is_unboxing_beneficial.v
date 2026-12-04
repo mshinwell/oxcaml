@@ -25,9 +25,9 @@
    PORT-GAP stands at each place where the text departs from that file. No
    comment of that file is copied but the notice above. No proof. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Import Simplify_import.
-From SimplifyPort.decl Require Apply_cont_rewrite_id
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Import Simplify_import.
+From Simplify.decl Require Apply_cont_rewrite_id
   Continuation_extra_params_and_args Flambda_kind Int_ids List Reg_width_const
   Simple Tag Unboxing_types Value_slot.
 (* CONSTRUCTORS-WITHOUT-MODULE: Flambda_kind.Naked_number_kind.t
@@ -41,7 +41,7 @@ open! Simplify_import
 OCAML*)
 
 (* 18-19 *)
-From SimplifyPort.abbrev.is_unboxing_beneficial Require Import Port_abbreviations.
+From Simplify.abbrev.is_unboxing_beneficial Require Import Port_abbreviations.
 
 (*OCAML
 module U = Unboxing_types

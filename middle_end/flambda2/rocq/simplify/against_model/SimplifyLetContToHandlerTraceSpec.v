@@ -139,65 +139,65 @@
    folder, at those words. *)
 
 From Stdlib Require Import ZArith List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_expr SimplifyPort.Simplify_let_cont_expr.
-From SimplifyPort.decl Require Are_lifting_conts Bound_parameters
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_expr Simplify.Simplify_let_cont_expr.
+From Simplify.decl Require Are_lifting_conts Bound_parameters
   Continuation Continuation_extra_params_and_args Continuation_uses
   Continuation_uses_env Downwards_acc Downwards_env Flambda Flambda2_types
   Flow Join_points Lifted_constant_state Lifted_cont_params List
   Non_recursive_handler One_continuation_use Original_handlers
   Simplified_expr Simplify_common Unbox_continuation_params.
-From SimplifyPortAgainstModel Require Import
+From SimplifyAgainstModel Require Import
   SimplifyLetContToBodyTraceSpec SimplifyLetContToHandlerTextCopy.
 (* The names of the states, last. *)
-From SimplifyPortAgainstModel Require Import SimplifyStatesSpec
+From SimplifyAgainstModel Require Import SimplifyStatesSpec
   SimplifyCodesDecl SimplifyReachedSpec SimplifyTextCallsSpec.
 Import ListNotations.
 
-Module LC := SimplifyPort.Simplify_let_cont_expr.
-Module DAd := SimplifyPort.decl.Downwards_acc.
-Module DEd := SimplifyPort.decl.Downwards_env.
-Module CUEd := SimplifyPort.decl.Continuation_uses_env.
-Module CUd := SimplifyPort.decl.Continuation_uses.
-Module ALC := SimplifyPort.decl.Are_lifting_conts.
-Module Kd := SimplifyPort.decl.Continuation.
-Module BPd := SimplifyPort.decl.Bound_parameters.
-Module LCPd := SimplifyPort.decl.Lifted_cont_params.
-Module LCSd := SimplifyPort.decl.Lifted_constant_state.
-Module EPAd := SimplifyPort.decl.Continuation_extra_params_and_args.
-Module OCU := SimplifyPort.decl.One_continuation_use.
-Module JPd := SimplifyPort.decl.Join_points.
-Module TEd := SimplifyPort.decl.Flambda2_types.Typing_env.
-Module NRHd := SimplifyPort.decl.Non_recursive_handler.
-Module OHd := SimplifyPort.decl.Original_handlers.
-Module UCP := SimplifyPort.decl.Unbox_continuation_params.
-Module FAd := SimplifyPort.decl.Flow.Acc.
+Module LC := Simplify.Simplify_let_cont_expr.
+Module DAd := Simplify.decl.Downwards_acc.
+Module DEd := Simplify.decl.Downwards_env.
+Module CUEd := Simplify.decl.Continuation_uses_env.
+Module CUd := Simplify.decl.Continuation_uses.
+Module ALC := Simplify.decl.Are_lifting_conts.
+Module Kd := Simplify.decl.Continuation.
+Module BPd := Simplify.decl.Bound_parameters.
+Module LCPd := Simplify.decl.Lifted_cont_params.
+Module LCSd := Simplify.decl.Lifted_constant_state.
+Module EPAd := Simplify.decl.Continuation_extra_params_and_args.
+Module OCU := Simplify.decl.One_continuation_use.
+Module JPd := Simplify.decl.Join_points.
+Module TEd := Simplify.decl.Flambda2_types.Typing_env.
+Module NRHd := Simplify.decl.Non_recursive_handler.
+Module OHd := Simplify.decl.Original_handlers.
+Module UCP := Simplify.decl.Unbox_continuation_params.
+Module FAd := Simplify.decl.Flow.Acc.
 
-Local Abbreviation DAt := SimplifyPort.decl.Downwards_acc.t.
-Local Abbreviation DEt := SimplifyPort.decl.Downwards_env.t.
-Local Abbreviation SEt := SimplifyPort.decl.Simplified_expr.t.
-Local Abbreviation Kc := SimplifyPort.decl.Continuation.t.
-Local Abbreviation FlE := SimplifyPort.decl.Flambda.Expr.t.
-Local Abbreviation BPs := SimplifyPort.decl.Bound_parameters.t.
-Local Abbreviation LCSt := SimplifyPort.decl.Lifted_constant_state.t.
-Local Abbreviation LCPt := SimplifyPort.decl.Lifted_cont_params.t.
-Local Abbreviation NRt := SimplifyPort.decl.Non_recursive_handler.t.
-Local Abbreviation CUEt := SimplifyPort.decl.Continuation_uses_env.t.
-Local Abbreviation CUt := SimplifyPort.decl.Continuation_uses.t.
-Local Abbreviation ALCt := SimplifyPort.decl.Are_lifting_conts.t.
-Local Abbreviation Ut := SimplifyPort.decl.One_continuation_use.t.
+Local Abbreviation DAt := Simplify.decl.Downwards_acc.t.
+Local Abbreviation DEt := Simplify.decl.Downwards_env.t.
+Local Abbreviation SEt := Simplify.decl.Simplified_expr.t.
+Local Abbreviation Kc := Simplify.decl.Continuation.t.
+Local Abbreviation FlE := Simplify.decl.Flambda.Expr.t.
+Local Abbreviation BPs := Simplify.decl.Bound_parameters.t.
+Local Abbreviation LCSt := Simplify.decl.Lifted_constant_state.t.
+Local Abbreviation LCPt := Simplify.decl.Lifted_cont_params.t.
+Local Abbreviation NRt := Simplify.decl.Non_recursive_handler.t.
+Local Abbreviation CUEt := Simplify.decl.Continuation_uses_env.t.
+Local Abbreviation CUt := Simplify.decl.Continuation_uses.t.
+Local Abbreviation ALCt := Simplify.decl.Are_lifting_conts.t.
+Local Abbreviation Ut := Simplify.decl.One_continuation_use.t.
 Local Abbreviation ATt :=
-  SimplifyPort.decl.Continuation_uses.arg_types_by_use_id.
+  Simplify.decl.Continuation_uses.arg_types_by_use_id.
 Local Abbreviation EPAt :=
-  SimplifyPort.decl.Continuation_extra_params_and_args.t.
-Local Abbreviation JRt := SimplifyPort.decl.Join_points.result.
-Local Abbreviation TEt := SimplifyPort.decl.Flambda2_types.Typing_env.t.
+  Simplify.decl.Continuation_extra_params_and_args.t.
+Local Abbreviation JRt := Simplify.decl.Join_points.result.
+Local Abbreviation TEt := Simplify.decl.Flambda2_types.Typing_env.t.
 Local Abbreviation CARt :=
-  SimplifyPort.decl.Flambda2_types.Code_age_relation.t.
+  Simplify.decl.Flambda2_types.Code_age_relation.t.
 Local Abbreviation UDt :=
-  SimplifyPort.decl.Unbox_continuation_params.Decisions.t.
+  Simplify.decl.Unbox_continuation_params.Decisions.t.
 Local Abbreviation dtu_type :=
-  (SimplifyPort.decl.Simplify_common.down_to_up SEt).
+  (Simplify.decl.Simplify_common.down_to_up SEt).
 Local Abbreviation k_type := (DAt -> SEt -> CUEt -> M (SEt * DAt)).
 
 (* ======================================================================== *)
@@ -227,7 +227,7 @@ Definition enter_flow_text (dacc : DAt) (cont : Kc)
    to 364), at the function that the text gives it. *)
 Definition lifting_fold_text (callee_lifted_params : LCPt) (epa : EPAt)
     (uses : list Ut) : M EPAt :=
-  SimplifyPort.decl.List.fold_left (lifting_step_text callee_lifted_params)
+  Simplify.decl.List.fold_left (lifting_step_text callee_lifted_params)
     epa uses.
 
 (* ======================================================================== *)
@@ -572,7 +572,7 @@ Definition trace_k (c : lc_call) (f1 : fuel) (tr : body_trace)
   let md := hp_mid pp in
   let hd := hm_head md in
   handler_k_text (More (hp_f4 pp))
-    (SimplifyPort.Simplify_expr.simplify_expr f1)
+    (Simplify.Simplify_expr.simplify_expr f1)
     (en_dtu c) (th_denv_join h1) (trace_data tr) (hh_se0 hd) (hh_dacc1 hd)
     (hh_consts hd) (hh_cue hd) (hh_previous hd) (handler_original h1)
     (th_cont h1) (th_params h1) LCPd.empty (hm_toplevel md) (hm_cold md)
@@ -592,7 +592,7 @@ Definition trace_handler_call (c : lc_call) (f1 : fuel) (tr : body_trace)
 (* The computation of a call on the handler. *)
 Definition handler_computation (f1 : fuel) (h : handler_text_call)
     : M (SEt * DAt) :=
-  SimplifyPort.Simplify_expr.simplify_expr f1 (htc_dacc h) (htc_handler h)
+  Simplify.Simplify_expr.simplify_expr f1 (htc_dacc h) (htc_handler h)
     (htc_cb h).
 
 (* WHAT IS SAID OF THE STATES, of a second trace: the state

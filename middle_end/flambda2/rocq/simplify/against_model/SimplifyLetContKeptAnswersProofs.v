@@ -35,9 +35,9 @@
 
 From Stdlib Require Import List.
 From OxCamlFlambda2 Require FlambdaModel.
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPortAgainstModel Require Import SimplifyLetContKeptAnswersSpec.
-From SimplifyPortAgainstModel Require FlambdaModelExitsSpec
+From Simplify Require Import Port_monad Kit_laws.
+From SimplifyAgainstModel Require Import SimplifyLetContKeptAnswersSpec.
+From SimplifyAgainstModel Require FlambdaModelExitsSpec
   FlambdaModelExitsProofs SimplifyExprUpRelationSpec
   SimplifyLetContKeptUpClausesSpec SimplifyLetContKeptUpSpec.
 

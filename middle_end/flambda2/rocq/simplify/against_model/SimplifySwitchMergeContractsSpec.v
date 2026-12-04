@@ -82,11 +82,11 @@
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require FlambdaModel FlambdaBindersSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPort.decl Require Apply_cont_expr Coercion Continuation
+From Simplify Require Import Port_monad Kit_laws.
+From Simplify.decl Require Apply_cont_expr Coercion Continuation
   Debuginfo Flambda Flambda2_types List Reg_width_const Simple Symbol
   Trap_action Variable_.
-From SimplifyPortAgainstModel Require Export SimplifySwitchUpContractsSpec.
+From SimplifyAgainstModel Require Export SimplifySwitchUpContractsSpec.
 Import ListNotations.
 
 (* ======================================================================== *)
@@ -101,8 +101,8 @@ Import ListNotations.
    that the set holds can make the claims of [find_best] false. *)
 Record alias_readings : Type := {
   alias_elems :
-    SimplifyPort.decl.Flambda2_types.Typing_env.Alias_set.t ->
-    list SimplifyPort.decl.Simple.t
+    Simplify.decl.Flambda2_types.Typing_env.Alias_set.t ->
+    list Simplify.decl.Simple.t
 }.
 
 (* ======================================================================== *)
@@ -125,17 +125,17 @@ Record merges (R : readings) (AR : alias_readings) : Prop := {
      none against it (the converter of the tests reads no variable
      with a coercion that is not the identity). *)
   simple_pattern_match'_var :
-    forall (A : Type) (s : SimplifyPort.decl.Simple.t)
+    forall (A : Type) (s : Simplify.decl.Simple.t)
       (x : FlambdaModel.variable)
-      (var : SimplifyPort.decl.Variable_.t ->
-             SimplifyPort.decl.Coercion.t -> M A)
-      (symbol : SimplifyPort.decl.Symbol.t ->
-                SimplifyPort.decl.Coercion.t -> M A)
-      (const : SimplifyPort.decl.Reg_width_const.t -> M A)
+      (var : Simplify.decl.Variable_.t ->
+             Simplify.decl.Coercion.t -> M A)
+      (symbol : Simplify.decl.Symbol.t ->
+                Simplify.decl.Coercion.t -> M A)
+      (const : Simplify.decl.Reg_width_const.t -> M A)
       (P : A -> Prop),
       simple_reads R s (FlambdaModel.Var x) ->
       (forall v c, if_returns (var v c) P) ->
-      if_returns (SimplifyPort.decl.Simple.pattern_match' s var symbol const)
+      if_returns (Simplify.decl.Simple.pattern_match' s var symbol const)
         P;
   (* [Alias_set.singleton] of a simple that reads as a variable holds
      only that simple. *)
@@ -149,11 +149,11 @@ Record merges (R : readings) (AR : alias_readings) : Prop := {
      Tested outside this tree: 6 simples (with and without a
      coercion), none against it, by Simple.equal and by (=). *)
   alias_set_singleton :
-    forall (s : SimplifyPort.decl.Simple.t)
+    forall (s : Simplify.decl.Simple.t)
       (x : FlambdaModel.variable),
       simple_reads R s (FlambdaModel.Var x) ->
       if_returns
-        (SimplifyPort.decl.Flambda2_types.Typing_env.Alias_set.singleton s)
+        (Simplify.decl.Flambda2_types.Typing_env.Alias_set.singleton s)
         (fun a => forall y, In y (alias_elems AR a) -> y = s);
   (* [Alias_set.inter] holds only what both sets hold. *)
   (* ASSUMED. Read: types/env/aliases.ml 261 to 270, with 34 to 42 (a
@@ -161,19 +161,19 @@ Record merges (R : readings) (AR : alias_readings) : Prop := {
      Tested outside this tree: 361 pairs of 19 sets, none against it
      (a name with two coercions: the empty set). *)
   alias_set_inter :
-    forall a b : SimplifyPort.decl.Flambda2_types.Typing_env.Alias_set.t,
+    forall a b : Simplify.decl.Flambda2_types.Typing_env.Alias_set.t,
       if_returns
-        (SimplifyPort.decl.Flambda2_types.Typing_env.Alias_set.inter a b)
+        (Simplify.decl.Flambda2_types.Typing_env.Alias_set.inter a b)
         (fun c => forall y, In y (alias_elems AR c) ->
                     In y (alias_elems AR a) /\ In y (alias_elems AR b));
   (* [Alias_set.filter] holds only what the set holds. *)
   (* ASSUMED. Read: types/env/aliases.ml 272 to 285.
      Tested outside this tree: 114 inputs, none against it. *)
   alias_set_filter :
-    forall (a : SimplifyPort.decl.Flambda2_types.Typing_env.Alias_set.t)
-      (f : SimplifyPort.decl.Simple.t -> M bool),
+    forall (a : Simplify.decl.Flambda2_types.Typing_env.Alias_set.t)
+      (f : Simplify.decl.Simple.t -> M bool),
       if_returns
-        (SimplifyPort.decl.Flambda2_types.Typing_env.Alias_set.filter a f)
+        (Simplify.decl.Flambda2_types.Typing_env.Alias_set.filter a f)
         (fun c => forall y, In y (alias_elems AR c) -> In y (alias_elems AR a));
   (* [Alias_set.find_best] of a set each of whose simples reads as a
      variable answers only a simple that the set holds. *)
@@ -187,12 +187,12 @@ Record merges (R : readings) (AR : alias_readings) : Prop := {
      on what the table of the state holds, at every state.
      Tested outside this tree: 19 sets, none against it. *)
   alias_set_find_best :
-    forall a : SimplifyPort.decl.Flambda2_types.Typing_env.Alias_set.t,
+    forall a : Simplify.decl.Flambda2_types.Typing_env.Alias_set.t,
       (forall y, In y (alias_elems AR a) ->
          exists x : FlambdaModel.variable,
            simple_reads R y (FlambdaModel.Var x)) ->
       if_returns
-        (SimplifyPort.decl.Flambda2_types.Typing_env.Alias_set.find_best a)
+        (Simplify.decl.Flambda2_types.Typing_env.Alias_set.find_best a)
         (fun o => match o with
                   | Some y => In y (alias_elems AR a)
                   | None => True
@@ -207,11 +207,11 @@ Record merges_up (R : readings) (X : expr_readings) (U : up_readings)
   (* ASSUMED. Read: terms/apply_cont_expr.ml (create).
      Tested outside this tree: 100 inputs, none against it. *)
   ac_create :
-    forall (t : option SimplifyPort.decl.Trap_action.t)
-      (k : SimplifyPort.decl.Continuation.t)
-      (args : list SimplifyPort.decl.Simple.t)
-      (dbg : SimplifyPort.decl.Debuginfo.t),
-      if_returns (SimplifyPort.decl.Flambda.Apply_cont.create t k args dbg)
+    forall (t : option Simplify.decl.Trap_action.t)
+      (k : Simplify.decl.Continuation.t)
+      (args : list Simplify.decl.Simple.t)
+      (dbg : Simplify.decl.Debuginfo.t),
+      if_returns (Simplify.decl.Flambda.Apply_cont.create t k args dbg)
         (fun ac => ac_parts X ac = (k, args, t));
   (* [List.compare_length_with] answers [0] where the length is the
      number given. *)
@@ -220,7 +220,7 @@ Record merges_up (R : readings) (X : expr_readings) (U : up_readings)
   list_compare_length_eq :
     forall (A : Type) (l : list A) (n : Z),
       Z.of_nat (length l) = n ->
-      if_returns (SimplifyPort.decl.List.compare_length_with l n)
+      if_returns (Simplify.decl.List.compare_length_with l n)
         (fun c => c = 0%Z);
   (* [List.for_all] answers [false] only where the function has the
      answer [false] on some element. *)
@@ -228,7 +228,7 @@ Record merges_up (R : readings) (X : expr_readings) (U : up_readings)
      Tested outside this tree: 42 inputs, none against it. *)
   list_for_all_false :
     forall (A : Type) (p : A -> M bool) (l : list A),
-      if_returns (SimplifyPort.decl.List.for_all p l)
+      if_returns (Simplify.decl.List.for_all p l)
         (fun b => b = false -> exists x, In x l /\ answer_of (p x) false);
   (* The free names of an [Apply_cont] that reads, by the function of
      [Flambda.Import] that [Expr_builder] calls: as [ac_free_names] of
@@ -249,10 +249,10 @@ Record merges_up (R : readings) (X : expr_readings) (U : up_readings)
      none). Not tried: an argument with a coercion, an [Apply_cont]
      made by Simplify on a term. *)
   ac_import_free_names :
-    forall (ac : SimplifyPort.decl.Apply_cont_expr.t)
+    forall (ac : Simplify.decl.Apply_cont_expr.t)
       (ac_m : FlambdaModel.apply_cont),
       apply_cont_reads R X ac ac_m ->
-      if_returns (SimplifyPort.decl.Flambda.Import_.Apply_cont.free_names ac)
+      if_returns (Simplify.decl.Flambda.Import_.Apply_cont.free_names ac)
         (fun no =>
            names_read U no
              (FlambdaBindersSpec.free_variables_of_apply_cont ac_m));
@@ -261,5 +261,5 @@ Record merges_up (R : readings) (X : expr_readings) (U : up_readings)
      Tested outside this tree: 7 lists, none against it. *)
   list_rev :
     forall (A : Type) (l : list A),
-      if_returns (SimplifyPort.decl.List.rev l) (fun l' => l' = rev l)
+      if_returns (Simplify.decl.List.rev l) (fun l' => l' = rev l)
 }.

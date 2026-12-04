@@ -18,8 +18,8 @@
    (Git blob 16db7ee01e19ca58bb19d30eb94fc1cce4cde45c). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Format Set_of_closures.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Format Set_of_closures.
 
 (* slot_offsets.mli:20  type t *)
 Parameter t : Type.

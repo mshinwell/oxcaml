@@ -18,8 +18,8 @@
    (Git blob afeb4d62a3bb9fc1aad212ee1075edb0bc4b33a8). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Alloc_mode Bound_var Debuginfo Downwards_acc Flambda2_types Flambda_primitive Simple Simplify_primitive_result.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Alloc_mode Bound_var Debuginfo Downwards_acc Flambda2_types Flambda_primitive Simple Simplify_primitive_result.
 
 (* simplify_quaternary_primitive.ml:17  let simplify_atomic_compare_and_set_or_exchange_args *)
 Parameter simplify_atomic_compare_and_set_or_exchange_args : Flambda_primitive.Block_access_field_kind.t -> Downwards_acc.t -> Flambda2_types.t -> Flambda2_types.t -> M Flambda_primitive.Block_access_field_kind.t.

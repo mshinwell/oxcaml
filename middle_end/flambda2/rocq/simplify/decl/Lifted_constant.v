@@ -20,8 +20,8 @@
    (Git blob 0b7c29f116681d5757f8087b5c10526b8761e34d). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Bound_static Code_id Flambda2_types Format Function_slot Name_occurrences Rebuilt_static_const Simple Symbol Symbol_projection Variable_.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Bound_static Code_id Flambda2_types Format Function_slot Name_occurrences Rebuilt_static_const Simple Symbol Symbol_projection Variable_.
 
 Module Definition_.
   (* lifted_constant.mli:25  type descr = private | Code of Code_id.t | Set_of_closures of { typing_env : Typing_env.t; closure_symbols_with_types : (Symbol.t * Flambda2_types.t) Function_slot.Lmap.t; symbol_projections : Symbol_projection.t Variable.Map.t } | Block_like of { symbol : Symbol.t; typing_env : Typing_env.t; ty : Flambda2_types.t; symbol_projections : Symbol_projection.t Variable.Map.t } *)

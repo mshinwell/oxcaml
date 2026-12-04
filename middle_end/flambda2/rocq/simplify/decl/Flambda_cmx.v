@@ -20,8 +20,8 @@
    (Git blob b257965507937c1a3f73102059788c53f4c7b483). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Compilation_unit Exported_code Flambda2_types.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Compilation_unit Exported_code Flambda2_types.
 
 (* flambda_cmx.mli:20  type loader *)
 Parameter loader : Type.

@@ -41,14 +41,14 @@ From OxCamlFlambda2Types Require Import FlambdaSimplifyArithSpec.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaTypingEnvInvariantSpec FlambdaTypingEnvRefinementSpec
   FlambdaSimplifyPrimitivesSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_binary_primitive
-  SimplifyPort.Simplify_primitive_result SimplifyPort.Simplified_named.
-From SimplifyPort.decl Require Bound_var Debuginfo Downwards_acc
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_binary_primitive
+  Simplify.Simplify_primitive_result Simplify.Simplified_named.
+From Simplify.decl Require Bound_var Debuginfo Downwards_acc
   Downwards_env Flambda Flambda2_types Flambda_kind Flambda_primitive List
   Number_adjuncts Or_invalid Simple Simplified_named
   Simplify_primitive_result Target_system.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithTableSpec
+From SimplifyAgainstModel Require Import FlambdaPortIntArithTableSpec
   FlambdaPortIntArithInvalidSpec FlambdaPortIntArithInvalidProofs
   FlambdaPortIntArithInvalidTermSpec FlambdaPortIntArithInvalidTermProofs
   FlambdaPortIntArithOtherSideSpec FlambdaPortIntArithOtherSideProofs
@@ -141,7 +141,7 @@ Definition one_other_side_inv (other_side : Simple.t) (seen : list Num.t)
 Lemma one_other_side_step (nums : Num.Set_.t) (c : Num.t)
     (table :
        Num.t ->
-       M (SimplifyPort.Simplify_binary_primitive
+       M (Simplify.Simplify_binary_primitive
             .binary_arith_outcome_for_one_side_only Num.t)) :
   create_simple_is_simple ->
   create_of_simple_is_simple ->
@@ -153,7 +153,7 @@ Lemma one_other_side_step (nums : Num.Set_.t) (c : Num.t)
     (result_var : Bound_var.t) (denv : DE.t) (kind : K.t)
     (result_invalid unknown : unit -> M SPR.t) (other_side : Simple.t),
     if_returns (table c)
-      (fun a => a = SimplifyPort.Simplify_binary_primitive.The_other_side) ->
+      (fun a => a = Simplify.Simplify_binary_primitive.The_other_side) ->
     if_returns
       (Tagged_arith.simplify_only_one_side_known (num := Num.t)
          (nums_t := Num.Set_.t) denv unknown
@@ -183,7 +183,7 @@ Proof.
       * (* Nothing seen: the empty set, and the table's answer. *)
         cbn in Hinv. subst possible_results. cbv beta iota.
         apply (if_returns_bind_value _ _
-                 SimplifyPort.Simplify_binary_primitive.The_other_side);
+                 Simplify.Simplify_binary_primitive.The_other_side);
           [exact Hline | ].
         cbv beta iota.
         cbn [Possible_result.Set_.add Possible_result.Set_.empty].
@@ -264,7 +264,7 @@ Qed.
 Theorem ported_create_keeps : ported_create_keeps_statement.
 Proof.
   intros R named try_reify dacc Hnamed.
-  unfold SimplifyPort.Simplify_primitive_result.create.
+  unfold Simplify.Simplify_primitive_result.create.
   apply if_returns_bind_any. intro machine_width.
   eapply if_returns_bind; [exact (Hnamed machine_width) | ].
   intros sn Hsn. apply if_returns_ret. cbn. exact Hsn.
@@ -277,9 +277,9 @@ Qed.
 Theorem ported_named_of_simple : ported_named_of_simple_statement.
 Proof.
   intros machine_width s.
-  unfold SimplifyPort.Simplified_named.create.
+  unfold Simplify.Simplified_named.create.
   apply (if_returns_bind _ _
-           (fun p => fst p = SimplifyPort.Simplified_named.Simple s)).
+           (fun p => fst p = Simplify.Simplified_named.Simple s)).
   - cbv beta iota.
     apply if_returns_bind_any. intro size.
     apply if_returns_bind_any. intro cost.

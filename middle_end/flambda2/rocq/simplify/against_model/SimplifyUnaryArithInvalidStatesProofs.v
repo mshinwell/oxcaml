@@ -40,9 +40,9 @@
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_unary_primitive.
-From SimplifyPortAgainstModel Require Import SimplifyMachineSpec
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_unary_primitive.
+From SimplifyAgainstModel Require Import SimplifyMachineSpec
   SimplifyCodesSpec SimplifyCodesDecl SimplifyStatesSpec SimplifyStatesProofs
   SimplifyReachedSpec SimplifyReachedProofs SimplifyDeclCallsSpec
   SimplifyTextCallsSpec SimplifyListTactics SimplifyStateLawsSpec

@@ -57,11 +57,11 @@
    as read are named, and none is taken. *)
 
 From Stdlib Require Import ZArith List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.env.Downwards_env.
-From SimplifyPort.decl Require Bound_parameter Bound_parameters
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.env.Downwards_env.
+From Simplify.decl Require Bound_parameter Bound_parameters
   Downwards_env List.
-From SimplifyPortAgainstModel Require Export SimplifyExprContractsSpec
+From SimplifyAgainstModel Require Export SimplifyExprContractsSpec
   SimplifyJoinReadingsSpec.
 Import ListNotations.
 
@@ -86,12 +86,12 @@ Record denv_texts (X : expr_readings) : Prop := {
      [extra]); in 5 of them neither returns. One state of OCaml; the
      extraction is trusted. *)
   text_de_define_parameters :
-    forall (extra : bool) (denv : SimplifyPort.decl.Downwards_env.t)
-      (params : SimplifyPort.decl.Bound_parameters.t),
+    forall (extra : bool) (denv : Simplify.decl.Downwards_env.t)
+      (params : Simplify.decl.Bound_parameters.t),
       runs_as_text
-        (SimplifyPort.decl.Downwards_env.define_parameters extra denv params)
+        (Simplify.decl.Downwards_env.define_parameters extra denv params)
         (de_text X)
-        (SimplifyPort.env.Downwards_env.define_parameters extra
+        (Simplify.env.Downwards_env.define_parameters extra
            (de_text X denv) params)
 }.
 
@@ -117,7 +117,7 @@ Record folds : Prop := {
          l = pre ++ a :: rest ->
          inv pre acc' ->
          if_returns (f acc' a) (inv (pre ++ [a]))) ->
-      if_returns (SimplifyPort.decl.List.fold_left f acc l) (inv l)
+      if_returns (Simplify.decl.List.fold_left f acc l) (inv l)
 }.
 
 (* ======================================================================== *)
@@ -132,7 +132,7 @@ Record parameter_variables (J : join_readings) : Prop := {
      120 parameters of 6 kinds, the first part is the variable that
      the parameter was made of. *)
   param_var_and_uid :
-    forall p : SimplifyPort.decl.Bound_parameter.t,
-      if_returns (SimplifyPort.decl.Bound_parameter.var_and_uid p)
+    forall p : Simplify.decl.Bound_parameter.t,
+      if_returns (Simplify.decl.Bound_parameter.var_and_uid p)
         (fun var_and_uid => fst var_and_uid = fst (param_parts J p))
 }.

@@ -45,10 +45,10 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaJoinEnv FlambdaJoinSpec FlambdaJoinProofs FlambdaJoinInTermsSpec
   FlambdaSimplifyHandlersSpec FlambdaSimplifyPassSpec
   FlambdaSimplifyUsesSpec FlambdaSimplifyUsesProofs.
-From SimplifyPortAgainstModel Require Import FlambdaModelJoinOnRunsSpec
+From SimplifyAgainstModel Require Import FlambdaModelJoinOnRunsSpec
   FlambdaModelJoinOnRunsProofs FlambdaModelExitsSpec
   FlambdaModelJoinExitsSpec.
-From SimplifyPortAgainstModel Require FlambdaModelExitsProofs.
+From SimplifyAgainstModel Require FlambdaModelExitsProofs.
 Import ListNotations.
 
 Local Open Scope Z_scope.

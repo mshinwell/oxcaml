@@ -20,8 +20,8 @@
    (Git blob da18ce418ce10564442e612401188ef0b54ef56e). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Apply_cont_rewrite Apply_cont_rewrite_id Bound_pattern Continuation Cost_metrics Debuginfo Exn_continuation Flambda Flambda_arity Lifted_constant Lifted_constant_state Name_occurrences Rebuilt_expr Simple Simplified_named Switch_arm Target_ocaml_int Upwards_acc Upwards_env.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Apply_cont_rewrite Apply_cont_rewrite_id Bound_pattern Continuation Cost_metrics Debuginfo Exn_continuation Flambda Flambda_arity Lifted_constant Lifted_constant_state Name_occurrences Rebuilt_expr Simple Simplified_named Switch_arm Target_ocaml_int Upwards_acc Upwards_env.
 
 (* expr_builder.mli:28  val create_let_binding : Upwards_acc.t -> Bound_pattern.t -> Named.t -> free_names_of_defining_expr:Name_occurrences.t -> body:Rebuilt_expr.t -> cost_metrics_of_defining_expr:Cost_metrics.t -> Rebuilt_expr.t * Upwards_acc.t *)
 Parameter create_let_binding : Upwards_acc.t -> Bound_pattern.t -> Flambda.Import_.Named.t -> Name_occurrences.t -> Rebuilt_expr.t -> Cost_metrics.t -> M (Rebuilt_expr.t * Upwards_acc.t).

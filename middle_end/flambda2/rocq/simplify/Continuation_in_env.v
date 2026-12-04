@@ -21,8 +21,8 @@
    temporaries [tmpN], the type kept as OCaml text) is that of GUIDE.md. No
    proof. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Are_rebuilding_terms Bound_parameters
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Are_rebuilding_terms Bound_parameters
   Cost_metrics Flambda_arity Format Name_occurrences Or_unknown Rebuilt_expr.
 Local Open Scope string_scope.
 Local Open Scope Z_scope.

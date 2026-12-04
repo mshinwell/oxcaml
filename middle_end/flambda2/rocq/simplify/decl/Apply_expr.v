@@ -20,8 +20,8 @@
    (Git blob 1a015c08ae8d76c3376e32950a3adeb9b8024128). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Alloc_mode Call_kind Continuation Flambda_arity Format Inlined_attribute.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Alloc_mode Call_kind Continuation Flambda_arity Format Inlined_attribute.
 
 (* apply_expr.mli:20  type t *)
 Parameter t : Type.

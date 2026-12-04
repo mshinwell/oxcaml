@@ -179,9 +179,9 @@
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith Bool List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_unary_primitive.
-From SimplifyPort.decl Require Alloc_mode Debuginfo Target_ocaml_int
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_unary_primitive.
+From Simplify.decl Require Alloc_mode Debuginfo Target_ocaml_int
   Target_system.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaSemanticsSpec.
@@ -189,8 +189,8 @@ From OxCamlFlambda2 Require FlambdaPrimitiveModel.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv.
 From OxCamlFlambda2Types Require FlambdaProvers FlambdaProversSpec
   FlambdaSimplifyPrimitivesSpec.
-From SimplifyPortAgainstModel Require Export SimplifyBoxTagCorrectStatesSpec.
-From SimplifyPortAgainstModel Require SimplifyUnaryBindsSpec
+From SimplifyAgainstModel Require Export SimplifyBoxTagCorrectStatesSpec.
+From SimplifyAgainstModel Require SimplifyUnaryBindsSpec
   SimplifyUnaryKindsSpec SimplifyUnaryPrimitivesSpec SimplifyResultBindsSpec
   FlambdaModelPrimitiveRunsSpec.
 Import ListNotations.
@@ -203,12 +203,12 @@ Import ListNotations.
 Definition is_int_simplify (variant_only : bool) (dacc : DA.t)
     (term : Named.t) (arg : Simple.t) (arg_ty : T.t) (x : Bound_var.t)
     : M SPR.t :=
-  SimplifyPort.Simplify_unary_primitive.simplify_is_int variant_only dacc
+  Simplify.Simplify_unary_primitive.simplify_is_int variant_only dacc
     term arg arg_ty x.
 
 Definition get_tag_simplify (dacc : DA.t) (term : Named.t) (arg : Simple.t)
     (arg_ty : T.t) (x : Bound_var.t) : M SPR.t :=
-  SimplifyPort.Simplify_unary_primitive.simplify_get_tag dacc term arg arg_ty
+  Simplify.Simplify_unary_primitive.simplify_get_tag dacc term arg arg_ty
     x.
 
 (* THE NARROWING PREMISE OF THE THREE ROWS, on the model's type of the
@@ -293,8 +293,8 @@ Record is_int_correct_claims (St : states) (Rs : ocaml_state -> readings)
   ir_typing_env : typing_env_reads_text St Rs Xs;
   ir_prove : forall b : bool, prove_is_int_narrow St Rs b;
   ir_this_bool :
-    forall (mw : SimplifyPort.decl.Target_system.Machine_width.t) (b : bool),
-      if_returns_ok St (mw, b) (SimplifyPort.decl.Target_ocaml_int.bool_ mw b)
+    forall (mw : Simplify.decl.Target_system.Machine_width.t) (b : bool),
+      if_returns_ok St (mw, b) (Simplify.decl.Target_ocaml_int.bool_ mw b)
         (fun _ i s1 =>
            later_ok St s1 i (T.this_naked_immediate i)
              (fun _ ty s'' => type_reads (Rs s'') ty (bool_type b)));

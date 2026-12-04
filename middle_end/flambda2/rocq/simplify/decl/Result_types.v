@@ -18,8 +18,8 @@
    (Git blob f9306d06d074dd23fa88bba2dcbf45c7321f8d78). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Bound_parameters Flambda2_types Format.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Bound_parameters Flambda2_types Format.
 
 (* result_types.mli:15  type t *)
 Parameter t : Type.

@@ -18,8 +18,8 @@
    (Git blob 347d9f6ea67f454eec9c5478597afc374071ab12). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Int_ids Name_occurrences.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Int_ids Name_occurrences.
 
 (* int_ids.mli:197  and type rec_info_expr = Rec_info_expr.t *)
 Definition rec_info_expr : Type := Int_ids.Rec_info_expr.t.

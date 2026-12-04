@@ -22,8 +22,8 @@
    file does not open [Simplify_import], so this one does not import its
    declarations. No proof. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Apply_cont_rewrite_id Bound_parameter
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Apply_cont_rewrite_id Bound_parameter
   Bound_parameters Bound_var Code_size Continuation_extra_params_and_args
   Debuginfo Exn_continuation Flambda Flambda_arity Flambda_debug_uid
   Flambda_primitive Format List Name_mode Name_occurrences Or_invalid Simple
@@ -34,7 +34,7 @@ Local Open Scope Z_scope.
 Local Open Scope list_scope.
 
 (* 17-19 *)
-From SimplifyPort.abbrev.apply_cont_rewrite Require Import Port_abbreviations.
+From Simplify.abbrev.apply_cont_rewrite Require Import Port_abbreviations.
 (*OCAML
 module EPA = Continuation_extra_params_and_args
 module EA = EPA.Extra_arg

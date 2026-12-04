@@ -26,8 +26,8 @@
    (Git blob ca9677bd0e80001eff868aed4c75a06b9105e11d). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Format Int32 Int64 Or_null Seq Stdlib_.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Format Int32 Int64 Or_null Seq Stdlib_.
 
 Module Int.
   (* numeric_types.mli:23  include Container_types.S_plus_stdlib with type t = int *)

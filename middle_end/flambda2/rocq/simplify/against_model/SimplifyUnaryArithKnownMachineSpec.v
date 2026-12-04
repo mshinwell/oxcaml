@@ -71,8 +71,8 @@
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require FlambdaModel.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv.
-From SimplifyPort Require Import Port_monad.
-From SimplifyPortAgainstModel Require Import SimplifyMachineSpec
+From Simplify Require Import Port_monad.
+From SimplifyAgainstModel Require Import SimplifyMachineSpec
   SimplifyCodesSpec SimplifyMachineReadingsSpec SimplifyMakersMachineSpec.
 Import ListNotations.
 

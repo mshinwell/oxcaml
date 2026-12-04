@@ -20,8 +20,8 @@
    (Git blob 49bd466681ca21c4f42ce51f4e78b87e46f34bb2). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Code_id Debuginfo Name_occurrences.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Code_id Debuginfo Name_occurrences.
 
 (* function_declarations.mli:19  type t *)
 Parameter t : Type.

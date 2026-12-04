@@ -20,8 +20,8 @@
    (Git blob a256cb205f5ce6a2665494170eb2a6bc011c816f). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Continuation.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Continuation.
 
 Module Raise_kind.
   (* trap_action.mli:26  type t = | Regular | Reraise | No_trace *)

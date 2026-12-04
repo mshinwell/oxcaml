@@ -78,14 +78,14 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaBindingTime FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaMeetSpec FlambdaMeetKeepsSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.env.Downwards_acc SimplifyPort.env.Continuation_uses_env
-  SimplifyPort.env.Downwards_env SimplifyPort.env.One_continuation_use
-  SimplifyPort.env.Continuation_uses.
-From SimplifyPort.decl Require Apply_cont_rewrite_id Continuation
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.env.Downwards_acc Simplify.env.Continuation_uses_env
+  Simplify.env.Downwards_env Simplify.env.One_continuation_use
+  Simplify.env.Continuation_uses.
+From Simplify.decl Require Apply_cont_rewrite_id Continuation
   Continuation_uses Continuation_use_kind Downwards_acc Downwards_env
   Flambda2_types Flambda_arity Misc One_continuation_use Target_system.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   FlambdaPortIntArithInvalidProofs SimplifyExprReadingsSpec
   SimplifyExprContractsSpec SimplifyTypingEnvContractsSpec
   SimplifyApplyContSpec SimplifyApplyContProofs SimplifyTactics
@@ -145,85 +145,85 @@ Qed.
 Section Keeps.
 Variable starts : run_start -> Prop.
 
-Lemma keeps_find_opt_arity (k : SimplifyPort.decl.Continuation.t)
-    (m : SimplifyPort.decl.Continuation.Map.t
-           SimplifyPort.decl.Flambda_arity.t_Unarized) :
+Lemma keeps_find_opt_arity (k : Simplify.decl.Continuation.t)
+    (m : Simplify.decl.Continuation.Map.t
+           Simplify.decl.Flambda_arity.t_Unarized) :
   call_keeps (record_states starts) (k, m)
-    (SimplifyPort.decl.Continuation.Map.find_opt k m).
+    (Simplify.decl.Continuation.Map.find_opt k m).
 Proof.
   keeps_by
     (mk_call _ _
        (fun p =>
-          @SimplifyPort.decl.Continuation.Map.find_opt
-            SimplifyPort.decl.Flambda_arity.t_Unarized (F p) (S p)))
+          @Simplify.decl.Continuation.Map.find_opt
+            Simplify.decl.Flambda_arity.t_Unarized (F p) (S p)))
     (k, m) using (in_list calls_Continuation).
 Qed.
 
-Lemma keeps_de_typing_env (denv : SimplifyPort.decl.Downwards_env.t) :
+Lemma keeps_de_typing_env (denv : Simplify.decl.Downwards_env.t) :
   call_keeps (record_states starts) denv
-    (SimplifyPort.decl.Downwards_env.typing_env denv).
+    (Simplify.decl.Downwards_env.typing_env denv).
 Proof.
   keeps_by
-    (mk_call _ _ (fun p => SimplifyPort.decl.Downwards_env.typing_env p))
+    (mk_call _ _ (fun p => Simplify.decl.Downwards_env.typing_env p))
     denv using (in_list calls_Downwards_env).
 Qed.
 
-Lemma keeps_de_with_typing_env (denv : SimplifyPort.decl.Downwards_env.t)
-    (te : SimplifyPort.decl.Flambda2_types.Typing_env.t) :
+Lemma keeps_de_with_typing_env (denv : Simplify.decl.Downwards_env.t)
+    (te : Simplify.decl.Flambda2_types.Typing_env.t) :
   call_keeps (record_states starts) (denv, te)
-    (SimplifyPort.decl.Downwards_env.with_typing_env denv te).
+    (Simplify.decl.Downwards_env.with_typing_env denv te).
 Proof.
   keeps_by
     (mk_call _ _
        (fun p =>
-          SimplifyPort.decl.Downwards_env.with_typing_env (F p) (S p)))
+          Simplify.decl.Downwards_env.with_typing_env (F p) (S p)))
     (denv, te) using (in_list calls_Downwards_env).
 Qed.
 
 Lemma keeps_machine_width
-    (te : SimplifyPort.decl.Flambda2_types.Typing_env.t) :
+    (te : Simplify.decl.Flambda2_types.Typing_env.t) :
   call_keeps (record_states starts) te
-    (SimplifyPort.decl.Flambda2_types.Typing_env.machine_width te).
+    (Simplify.decl.Flambda2_types.Typing_env.machine_width te).
 Proof.
   keeps_by
     (mk_call _ _
        (fun p =>
-          SimplifyPort.decl.Flambda2_types.Typing_env.machine_width p))
+          Simplify.decl.Flambda2_types.Typing_env.machine_width p))
     te using (in_list calls_Flambda2_types).
 Qed.
 
 Lemma keeps_unarized_components
-    (arity : SimplifyPort.decl.Flambda_arity.t_Unarized) :
+    (arity : Simplify.decl.Flambda_arity.t_Unarized) :
   call_keeps (record_states starts) arity
-    (SimplifyPort.decl.Flambda_arity.unarized_components arity).
+    (Simplify.decl.Flambda_arity.unarized_components arity).
 Proof.
   keeps_by
     (mk_call _ _
-       (fun p => SimplifyPort.decl.Flambda_arity.unarized_components p))
+       (fun p => Simplify.decl.Flambda_arity.unarized_components p))
     arity using (in_list calls_Flambda_arity).
 Qed.
 
-Lemma keeps_ocu_create (kind : SimplifyPort.decl.Continuation_use_kind.t)
-    (denv : SimplifyPort.decl.Downwards_env.t)
-    (id : SimplifyPort.decl.Apply_cont_rewrite_id.t)
-    (tys : list SimplifyPort.decl.Flambda2_types.t) :
+Lemma keeps_ocu_create (kind : Simplify.decl.Continuation_use_kind.t)
+    (denv : Simplify.decl.Downwards_env.t)
+    (id : Simplify.decl.Apply_cont_rewrite_id.t)
+    (tys : list Simplify.decl.Flambda2_types.t) :
   call_keeps (record_states starts) (kind, denv, id, tys)
-    (SimplifyPort.decl.One_continuation_use.create kind denv id tys).
+    (Simplify.decl.One_continuation_use.create kind denv id tys).
 Proof.
   keeps_by
     (mk_call _ _
        (fun p =>
-          SimplifyPort.decl.One_continuation_use.create (F (F (F p)))
+          Simplify.decl.One_continuation_use.create (F (F (F p)))
             (S (F (F p))) (S (F p)) (S p)))
     (kind, denv, id, tys) using (in_list calls_One_continuation_use).
 Qed.
 
 Lemma keeps_rewrite_id_create (u : unit) :
   call_keeps (record_states starts) u
-    (SimplifyPort.decl.Apply_cont_rewrite_id.create u).
+    (Simplify.decl.Apply_cont_rewrite_id.create u).
 Proof.
   keeps_by
-    (mk_call _ _ (fun p => SimplifyPort.decl.Apply_cont_rewrite_id.create p))
+    (mk_call _ _ (fun p => Simplify.decl.Apply_cont_rewrite_id.create p))
     u using (in_list calls_Apply_cont_rewrite_id).
 Qed.
 
@@ -236,34 +236,34 @@ End Keeps.
 (* [record_use_calls], of the record of the uses [t] of the text in the
    place of the record of an accumulator. *)
 Definition add_use_calls (St : states) (Rs : ocaml_state -> readings)
-    (X : expr_readings) (t : SimplifyPort.env.Continuation_uses_env.t)
-    (cont : SimplifyPort.decl.Continuation.t)
-    (denv : SimplifyPort.decl.Downwards_env.t)
-    (tys : list SimplifyPort.decl.Flambda2_types.t) (s0 : ocaml_state)
+    (X : expr_readings) (t : Simplify.env.Continuation_uses_env.t)
+    (cont : Simplify.decl.Continuation.t)
+    (denv : Simplify.decl.Downwards_env.t)
+    (tys : list Simplify.decl.Flambda2_types.t) (s0 : ocaml_state)
     : Prop :=
-  later_ok St s0 denv (SimplifyPort.decl.Downwards_env.typing_env denv)
+  later_ok St s0 denv (Simplify.decl.Downwards_env.typing_env denv)
     (fun _ te s1 =>
        later_ok St s1 te (T.Typing_env.machine_width te)
          (fun _ width s2 =>
             width
-            = SimplifyPort.decl.Target_system.Machine_width.mk_Sixty_four
-            /\ forall arity : SimplifyPort.decl.Flambda_arity.t_Unarized,
+            = Simplify.decl.Target_system.Machine_width.mk_Sixty_four
+            /\ forall arity : Simplify.decl.Flambda_arity.t_Unarized,
                  cmap_find X _
-                   (SimplifyPort.env.Continuation_uses_env
+                   (Simplify.env.Continuation_uses_env
                     .continuation_arities t) cont
                  = Some arity ->
                  later_ok St s2 arity
-                   (SimplifyPort.decl.Flambda_arity.unarized_components arity)
+                   (Simplify.decl.Flambda_arity.unarized_components arity)
                    (fun _ kss s3 =>
                       fold_meets_calls St Rs te tys kss s3
                       /\ fold_meets_claims_calls St Rs (subkind_of X) te tys
                            kss s3))).
 
 Lemma record_use_calls_add (St : states) (Rs : ocaml_state -> readings)
-    (X : expr_readings) (dacc : SimplifyPort.decl.Downwards_acc.t)
-    (cont : SimplifyPort.decl.Continuation.t)
-    (denv : SimplifyPort.decl.Downwards_env.t)
-    (tys : list SimplifyPort.decl.Flambda2_types.t) (s0 : ocaml_state) :
+    (X : expr_readings) (dacc : Simplify.decl.Downwards_acc.t)
+    (cont : Simplify.decl.Continuation.t)
+    (denv : Simplify.decl.Downwards_env.t)
+    (tys : list Simplify.decl.Flambda2_types.t) (s0 : ocaml_state) :
   record_use_calls St Rs X dacc cont denv tys s0
   -> add_use_calls St Rs X (cue_of X dacc) cont denv tys s0.
 Proof. exact (fun H => H). Qed.
@@ -275,22 +275,22 @@ Lemma add_use_wp (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
   fold_left_map2_text_claim -> list_rev_claim ->
   good_meet_valued good -> good_kept_by_meets good ->
   cue_update_keeps (record_states starts) ->
-  forall (t : SimplifyPort.env.Continuation_uses_env.t)
-    (cont : SimplifyPort.decl.Continuation.t)
-    (ukind : SimplifyPort.decl.Continuation_use_kind.t)
-    (id : SimplifyPort.decl.Apply_cont_rewrite_id.t)
-    (denv : SimplifyPort.decl.Downwards_env.t)
-    (tys : list SimplifyPort.decl.Flambda2_types.t)
+  forall (t : Simplify.env.Continuation_uses_env.t)
+    (cont : Simplify.decl.Continuation.t)
+    (ukind : Simplify.decl.Continuation_use_kind.t)
+    (id : Simplify.decl.Apply_cont_rewrite_id.t)
+    (denv : Simplify.decl.Downwards_env.t)
+    (tys : list Simplify.decl.Flambda2_types.t)
     (tenv : Typing_env.t) (args_m : list simple)
-    (arity : SimplifyPort.decl.Flambda_arity.t_Unarized)
+    (arity : Simplify.decl.Flambda_arity.t_Unarized)
     (kinds : list (flambda_kind * param_subkind))
     (s0 : ocaml_state) (n : nat) (s : ocaml_state),
     ok (record_states starts) s -> stays (record_states starts) s0 s ->
     held (record_states starts) s (cont, ukind, id, denv, tys) ->
     held (record_states starts) s
-      (SimplifyPort.env.Continuation_uses_env.continuation_arities t) ->
+      (Simplify.env.Continuation_uses_env.continuation_arities t) ->
     held (record_states starts) s
-      (SimplifyPort.env.Continuation_uses_env.continuation_uses t) ->
+      (Simplify.env.Continuation_uses_env.continuation_uses t) ->
     add_use_calls (record_states starts) Rs X t cont denv tys s0 ->
     env_reads (Rs s) (denv_typing_env X denv) tenv ->
     typing_env_fits tenv ->
@@ -307,20 +307,20 @@ Lemma add_use_wp (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
          = true)
       args_m ->
     cmap_find X _
-      (SimplifyPort.env.Continuation_uses_env.continuation_arities t) cont
+      (Simplify.env.Continuation_uses_env.continuation_arities t) cont
     = Some arity ->
     arity_reads X arity kinds ->
-    wp (SimplifyPort.env.Continuation_uses_env.add_continuation_use t cont
+    wp (Simplify.env.Continuation_uses_env.add_continuation_use t cont
           ukind id denv tys)
       (fun t' s' =>
-         let m := SimplifyPort.env.Continuation_uses_env.continuation_uses
+         let m := Simplify.env.Continuation_uses_env.continuation_uses
                     t in
-         let m' := SimplifyPort.env.Continuation_uses_env.continuation_uses
+         let m' := Simplify.env.Continuation_uses_env.continuation_uses
                      t' in
          (forall k, k <> cont -> cmap_find X _ m' k = cmap_find X _ m k)
          /\ exists cu' u tenv_u,
               cmap_find X _ m' cont = Some cu'
-              /\ SimplifyPort.env.Continuation_uses.uses (cu_text X cu')
+              /\ Simplify.env.Continuation_uses.uses (cu_text X cu')
                  = u :: old_uses X m cont
               /\ use_reads (Rs s') X u (tenv_u, args_m)
               /\ meets_chain good tenv tenv_u args_m kinds)
@@ -331,7 +331,7 @@ Proof.
     Hmem Harity Hkinds.
   pose proof (fm_stays_laws starts) as SL.
   held_split SL.
-  unfold SimplifyPort.env.Continuation_uses_env.add_continuation_use.
+  unfold Simplify.env.Continuation_uses_env.add_continuation_use.
   (* the arity *)
   walk SL (keeps_find_opt_arity starts cont _)
     with (text_ret_wp _ _ _ n s (cmap_find_opt X C _ cont _))
@@ -359,7 +359,7 @@ Proof.
   (* the fold *)
   walk_assoc.
   match goal with
-  | |- wp (bind (SimplifyPort.decl.Misc.Stdlib.List.fold_left_map2 ?f _ _ _)
+  | |- wp (bind (Simplify.decl.Misc.Stdlib.List.fold_left_map2 ?f _ _ _)
              _) _ _ _ _ =>
       assert (Hf : runs_as_meets_fold_step f)
   end.
@@ -389,14 +389,14 @@ Proof.
   cbv beta iota. held_split SL.
   (* the environment of the use *)
   pose proof (text_de_with_typing_env X T denv te_f) as Hwt.
-  unfold SimplifyPort.env.Downwards_env.with_typing_env in Hwt.
+  unfold Simplify.env.Downwards_env.with_typing_env in Hwt.
   walk SL (keeps_de_with_typing_env starts denv te_f)
     with (text_ret_wp _ _ _ n s5 Hwt) as d' s6 Hd'.
   destruct Hd' as [Hd' ->].
   apply wp_bind_ret. cbv beta iota.
   (* the use *)
   pose proof (text_ocu_create X T ukind d' id tys') as Hc.
-  unfold SimplifyPort.env.One_continuation_use.create in Hc.
+  unfold Simplify.env.One_continuation_use.create in Hc.
   walk SL (keeps_ocu_create starts ukind d' id tys')
     with (text_ret_wp _ _ _ n s5 Hc) as u s7 Hu'.
   destruct Hu' as [Hu' ->].
@@ -404,39 +404,39 @@ Proof.
   assert (HU :
     if_returns
       (Text.cue_update_text cont arity u
-         (SimplifyPort.env.Continuation_uses_env.continuation_uses t))
+         (Simplify.env.Continuation_uses_env.continuation_uses t))
       (fun m' =>
          (forall k, k <> cont ->
             cmap_find X _ m' k
             = cmap_find X _
-                (SimplifyPort.env.Continuation_uses_env.continuation_uses t)
+                (Simplify.env.Continuation_uses_env.continuation_uses t)
                 k)
-         /\ exists cu' : SimplifyPort.decl.Continuation_uses.t,
+         /\ exists cu' : Simplify.decl.Continuation_uses.t,
               cmap_find X _ m' cont = Some cu'
-              /\ SimplifyPort.env.Continuation_uses.uses (cu_text X cu')
+              /\ Simplify.env.Continuation_uses.uses (cu_text X cu')
                  = u :: old_uses X
-                          (SimplifyPort.env.Continuation_uses_env
+                          (Simplify.env.Continuation_uses_env
                              .continuation_uses t) cont)).
   { unfold Text.cue_update_text.
     apply if_returns_conj; [apply (cmap_update_elsewhere X C) | ].
     apply (cmap_update_here X C) with
       (P := fun o =>
-              exists cu' : SimplifyPort.decl.Continuation_uses.t,
+              exists cu' : Simplify.decl.Continuation_uses.t,
                 o = Some cu'
-                /\ SimplifyPort.env.Continuation_uses.uses (cu_text X cu')
+                /\ Simplify.env.Continuation_uses.uses (cu_text X cu')
                    = u :: old_uses X
-                            (SimplifyPort.env.Continuation_uses_env
+                            (Simplify.env.Continuation_uses_env
                                .continuation_uses t) cont).
     unfold old_uses.
     destruct (cmap_find X _
-                (SimplifyPort.env.Continuation_uses_env.continuation_uses t)
+                (Simplify.env.Continuation_uses_env.continuation_uses t)
                 cont) as [cu | ].
     - eapply if_returns_bind;
         [exact (rat_if_returns _ _ _ _ (text_cu_add_use X T cu u)
                   (text_add_use L _ u)) | ].
       intros cu' Hcu'. m_ret. exists cu'. split; [reflexivity | exact Hcu'].
     - pose proof (text_cu_create X T cont arity) as Hcr.
-      unfold SimplifyPort.env.Continuation_uses.create in Hcr.
+      unfold Simplify.env.Continuation_uses.create in Hcr.
       eapply if_returns_bind; [exact (rat_ret _ _ _ Hcr) | ]. intros cu0 Hcu0.
       eapply if_returns_bind;
         [exact (rat_if_returns _ _ _ _ (text_cu_add_use X T cu0 u)
@@ -444,7 +444,7 @@ Proof.
       intros cu' Hcu'. m_ret. exists cu'. split; [reflexivity | ].
       cbv beta in Hcu'. rewrite Hcu', Hcu0. reflexivity. }
   pose proof (Hupd cont arity u
-                (SimplifyPort.env.Continuation_uses_env.continuation_uses t))
+                (Simplify.env.Continuation_uses_env.continuation_uses t))
     as Ku.
   walk SL Ku with (HU n s5) as m' s8 Hm'.
   destruct Hm' as [Helse (cu' & Hm' & Hcu')].
@@ -472,22 +472,22 @@ Lemma cue_record_use_wp (starts : run_start -> Prop)
   fold_left_map2_text_claim -> list_rev_claim ->
   good_meet_valued good -> good_kept_by_meets good ->
   cue_update_keeps (record_states starts) ->
-  forall (cue : SimplifyPort.decl.Continuation_uses_env.t)
-    (cont : SimplifyPort.decl.Continuation.t)
-    (ukind : SimplifyPort.decl.Continuation_use_kind.t)
-    (denv : SimplifyPort.decl.Downwards_env.t)
-    (tys : list SimplifyPort.decl.Flambda2_types.t)
+  forall (cue : Simplify.decl.Continuation_uses_env.t)
+    (cont : Simplify.decl.Continuation.t)
+    (ukind : Simplify.decl.Continuation_use_kind.t)
+    (denv : Simplify.decl.Downwards_env.t)
+    (tys : list Simplify.decl.Flambda2_types.t)
     (tenv : Typing_env.t) (args_m : list simple)
-    (arity : SimplifyPort.decl.Flambda_arity.t_Unarized)
+    (arity : Simplify.decl.Flambda_arity.t_Unarized)
     (kinds : list (flambda_kind * param_subkind))
     (s0 : ocaml_state) (n : nat) (s : ocaml_state),
     ok (record_states starts) s -> stays (record_states starts) s0 s ->
     held (record_states starts) s (cont, ukind, denv, tys) ->
     held (record_states starts) s
-      (SimplifyPort.env.Continuation_uses_env.continuation_arities
+      (Simplify.env.Continuation_uses_env.continuation_arities
          (cue_text X cue)) ->
     held (record_states starts) s
-      (SimplifyPort.env.Continuation_uses_env.continuation_uses
+      (Simplify.env.Continuation_uses_env.continuation_uses
          (cue_text X cue)) ->
     add_use_calls (record_states starts) Rs X (cue_text X cue) cont denv tys
       s0 ->
@@ -506,21 +506,21 @@ Lemma cue_record_use_wp (starts : run_start -> Prop)
          = true)
       args_m ->
     cmap_find X _
-      (SimplifyPort.env.Continuation_uses_env.continuation_arities
+      (Simplify.env.Continuation_uses_env.continuation_arities
          (cue_text X cue)) cont
     = Some arity ->
     arity_reads X arity kinds ->
-    wp (SimplifyPort.decl.Continuation_uses_env.record_continuation_use cue
+    wp (Simplify.decl.Continuation_uses_env.record_continuation_use cue
           cont ukind denv tys)
       (fun p s' =>
-         let m := SimplifyPort.env.Continuation_uses_env.continuation_uses
+         let m := Simplify.env.Continuation_uses_env.continuation_uses
                     (cue_text X cue) in
-         let m' := SimplifyPort.env.Continuation_uses_env.continuation_uses
+         let m' := Simplify.env.Continuation_uses_env.continuation_uses
                      (cue_text X (fst p)) in
          (forall k, k <> cont -> cmap_find X _ m' k = cmap_find X _ m k)
          /\ exists cu' u tenv_u,
               cmap_find X _ m' cont = Some cu'
-              /\ SimplifyPort.env.Continuation_uses.uses (cu_text X cu')
+              /\ Simplify.env.Continuation_uses.uses (cu_text X cu')
                  = u :: old_uses X m cont
               /\ use_reads (Rs s') X u (tenv_u, args_m)
               /\ meets_chain good tenv tenv_u args_m kinds)
@@ -537,17 +537,17 @@ Proof.
   cbv beta in Hte_eq. subst te.
   eapply wp_weaken;
     [ apply (via_text_wp _ _ _
-               (fun (p : SimplifyPort.env.Continuation_uses_env.t
-                         * SimplifyPort.decl.Apply_cont_rewrite_id.t) s' =>
-                  let m := SimplifyPort.env.Continuation_uses_env
+               (fun (p : Simplify.env.Continuation_uses_env.t
+                         * Simplify.decl.Apply_cont_rewrite_id.t) s' =>
+                  let m := Simplify.env.Continuation_uses_env
                              .continuation_uses (cue_text X cue) in
-                  let m' := SimplifyPort.env.Continuation_uses_env
+                  let m' := Simplify.env.Continuation_uses_env
                               .continuation_uses (fst p) in
                   (forall k, k <> cont ->
                      cmap_find X _ m' k = cmap_find X _ m k)
                   /\ exists cu' u tenv_u,
                        cmap_find X _ m' cont = Some cu'
-                       /\ SimplifyPort.env.Continuation_uses.uses
+                       /\ Simplify.env.Continuation_uses.uses
                             (cu_text X cu')
                           = u :: old_uses X m cont
                        /\ use_reads (Rs s') X u (tenv_u, args_m)
@@ -556,7 +556,7 @@ Proof.
                (text_cue_record_continuation_use X T cue cont ukind denv tys))
     | intros p s' Hq; exact Hq
     | intros e s' _; exact I ].
-  unfold SimplifyPort.env.Continuation_uses_env.record_continuation_use.
+  unfold Simplify.env.Continuation_uses_env.record_continuation_use.
   walk SL (keeps_rewrite_id_create starts tt) as id s1.
   apply wp_bind.
   eapply wp_weaken;
@@ -597,17 +597,17 @@ Proof.
   destruct (Hparts s dacc Hok ltac:(assumption)) as [Hha Hhu].
   eapply wp_weaken;
     [ apply (via_text_wp _ _ _
-               (fun (p : SimplifyPort.env.Downwards_acc.t
-                         * SimplifyPort.decl.Apply_cont_rewrite_id.t) s' =>
-                  let m' := SimplifyPort.env.Continuation_uses_env
+               (fun (p : Simplify.env.Downwards_acc.t
+                         * Simplify.decl.Apply_cont_rewrite_id.t) s' =>
+                  let m' := Simplify.env.Continuation_uses_env
                               .continuation_uses
-                              (cue_text X (SimplifyPort.env.Downwards_acc
+                              (cue_text X (Simplify.env.Downwards_acc
                                              .continuation_uses_env (fst p))) in
                   (forall k, k <> cont ->
                      cmap_find X _ m' k = cmap_find X _ (cuses X dacc) k)
                   /\ exists cu' u tenv_u,
                        cmap_find X _ m' cont = Some cu'
-                       /\ SimplifyPort.env.Continuation_uses.uses
+                       /\ Simplify.env.Continuation_uses.uses
                             (cu_text X cu')
                           = u :: old_uses X (cuses X dacc) cont
                        /\ use_reads (Rs s') X u (tenv_u, args_m)
@@ -617,12 +617,12 @@ Proof.
                   tys))
     | intros p s' Hq; exact Hq
     | intros e s' _; exact I ].
-  unfold SimplifyPort.env.Downwards_acc.record_continuation_use.
+  unfold Simplify.env.Downwards_acc.record_continuation_use.
   apply wp_bind.
   eapply wp_weaken;
     [ exact (cue_record_use_wp starts Rs X good T C L F Hfl Hrev Hsv Hkept
                Hupd
-               (SimplifyPort.env.Downwards_acc.continuation_uses_env
+               (Simplify.env.Downwards_acc.continuation_uses_env
                   (da_text X dacc))
                cont use_kind denv tys tenv args_m arity kinds s n s Hok
                (stays_refl _ SL s) ltac:(held_solve SL) Hha Hhu
@@ -630,7 +630,7 @@ Proof.
                Hte Hfits Htys Hfk Hmem Harity Hkinds)
     | | intros e s' _; exact I ].
   intros [cue' id] s' Hq. cbv beta iota.
-  unfold SimplifyPort.env.Downwards_acc.with_continuation_uses_env.
+  unfold Simplify.env.Downwards_acc.with_continuation_uses_env.
   apply wp_bind_ret. apply wp_ret. exact Hq.
 Qed.
 
@@ -673,7 +673,7 @@ Proof.
   destruct
     (Port_monad.run
        (T.unknown_with_subkind None
-          SimplifyPort.decl.Target_system.Machine_width.mk_Sixty_four ks)
+          Simplify.decl.Target_system.Machine_width.mk_Sixty_four ks)
        n s)
     as [kind_ty s1 | e s1 | ]; [ | exact I | exact I].
   split; [exact (proj1 (meet_claims_give_calls St Rs HM te ty kind_ty s1)) | ].

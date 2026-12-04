@@ -35,8 +35,8 @@
    these proofs and no function of the Rocq text of Simplify. *)
 
 From Stdlib Require Import ZArith List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPortAgainstModel Require Import
+From Simplify Require Import Port_monad Kit_laws.
+From SimplifyAgainstModel Require Import
   SimplifyLetContAnswersUnchangedSpec SimplifyLetContAnswersAtUseSpec.
 
 Theorem answers_related_at_use_gives : answers_related_at_use_gives_statement.

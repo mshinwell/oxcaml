@@ -20,8 +20,8 @@
    (Git blob 8a1178e6a19e64b99ea6920fe3a2fdb7b8236cd4). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Bound_parameter Flambda_arity Format Int_ids Name_occurrences Renaming Variable_.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Bound_parameter Flambda_arity Format Int_ids Name_occurrences Renaming Variable_.
 
 (* bound_parameters.mli:17  type t *)
 Parameter t : Type.

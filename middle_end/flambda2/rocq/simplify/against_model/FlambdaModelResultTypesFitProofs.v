@@ -37,7 +37,7 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeWellFormedSpec FlambdaTypeWellFormedProofs FlambdaTypingEnv
   FlambdaTypingEnvKindedSpec FlambdaMeetSpec FlambdaMeetEnvProofs.
-From SimplifyPortAgainstModel Require Import FlambdaModelResultTypesFitSpec.
+From SimplifyAgainstModel Require Import FlambdaModelResultTypesFitSpec.
 Import ListNotations.
 
 Local Open Scope Z_scope.

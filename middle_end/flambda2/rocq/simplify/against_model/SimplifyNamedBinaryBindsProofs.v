@@ -54,11 +54,11 @@
    operations removed, of which nothing is needed. *)
 
 From Stdlib Require Import ZArith Bool List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.contracts.Printexc.
-Require SimplifyPort.Simplify_named SimplifyPort.Simplify_primitive.
-Require SimplifyPort.env.Downwards_acc SimplifyPort.env.Downwards_env.
-From SimplifyPort.decl Require Bound_pattern Bound_var Debuginfo
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.contracts.Printexc.
+Require Simplify.Simplify_named Simplify.Simplify_primitive.
+Require Simplify.env.Downwards_acc Simplify.env.Downwards_env.
+From Simplify.decl Require Bound_pattern Bound_var Debuginfo
   Downwards_acc Downwards_env Flambda Flambda2_types Flambda_kind
   Flambda_primitive Name Name_mode Or_invalid Removed_operations
   Simple Simplified_named Simplify_common Simplify_named_result
@@ -70,7 +70,7 @@ From OxCamlFlambda2 Require FlambdaPrimitiveModel FlambdaPrimitiveSpec.
 From OxCamlFlambda2Types Require Import FlambdaBindingTime
   FlambdaTypeGrammar FlambdaTypingEnv FlambdaTypingEnvInvariantSpec
   FlambdaMeetSpec.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   FlambdaPortIntArithInvalidProofs FlambdaPortIntArithInvalidTermProofs
   SimplifyTactics SimplifyApplyContProofs SimplifySimpleProofs
   SimplifyBindingProofs SimplifyPrimitiveBinaryBindsSpec
@@ -85,11 +85,11 @@ Import ListNotations.
 Lemma map_cost_keeps (X : expr_readings) :
   named_texts X ->
   forall
-    (f : SimplifyPort.decl.Specialization_cost.t ->
-         M SimplifyPort.decl.Specialization_cost.t)
-    (denv : SimplifyPort.decl.Downwards_env.t),
+    (f : Simplify.decl.Specialization_cost.t ->
+         M Simplify.decl.Specialization_cost.t)
+    (denv : Simplify.decl.Downwards_env.t),
     if_returns
-      (SimplifyPort.decl.Downwards_env.map_specialization_cost f denv)
+      (Simplify.decl.Downwards_env.map_specialization_cost f denv)
       (fun denv' => denv_typing_env X denv' = denv_typing_env X denv).
 Proof.
   intros HN f denv.
@@ -107,11 +107,11 @@ Qed.
 Lemma map_denv_cost_keeps (X : expr_readings) :
   primitive_texts X -> named_texts X ->
   forall (dacc : DA.t)
-    (f : SimplifyPort.decl.Specialization_cost.t ->
-         M SimplifyPort.decl.Specialization_cost.t),
+    (f : Simplify.decl.Specialization_cost.t ->
+         M Simplify.decl.Specialization_cost.t),
     if_returns
-      (SimplifyPort.decl.Downwards_acc.map_denv dacc
-         (SimplifyPort.decl.Downwards_env.map_specialization_cost f))
+      (Simplify.decl.Downwards_acc.map_denv dacc
+         (Simplify.decl.Downwards_env.map_specialization_cost f))
       (fun dacc' =>
          accumulator_typing_env X dacc' = accumulator_typing_env X dacc).
 Proof.
@@ -136,8 +136,8 @@ Qed.
    [named_binds]. *)
 Lemma named0_binds :
   forall (R : readings) (Q : result_readings) (X : expr_readings)
-    (name_of : SimplifyPort.decl.Name.t -> option name)
-    (var_of : SimplifyPort.decl.Variable_.t -> variable)
+    (name_of : Simplify.decl.Name.t -> option name)
+    (var_of : Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind)
     (subkind_of :
        K.With_subkind.t -> option (flambda_kind * param_subkind)),
@@ -147,17 +147,17 @@ Lemma named0_binds :
     texts X -> binding_texts X -> definitions R name_of var_of kind_of ->
     environments R name_of subkind_of -> result_flags -> alias_types R ->
     simples R -> primitive_texts X -> primitive_checks kind_of ->
-    SimplifyPort.contracts.Port_monad.mk_ref_holds ->
-    SimplifyPort.contracts.Port_monad.set_holds ->
-    SimplifyPort.contracts.List.iter_is_its_text ->
+    Simplify.contracts.Port_monad.mk_ref_holds ->
+    Simplify.contracts.Port_monad.set_holds ->
+    Simplify.contracts.List.iter_is_its_text ->
     writes_no_reference -> named_texts X -> named_results ->
     forall (good good' : Typing_env.t -> static_env -> env -> Prop)
-      (dacc : DA.t) (pattern : SimplifyPort.decl.Bound_pattern.t)
+      (dacc : DA.t) (pattern : Simplify.decl.Bound_pattern.t)
       (prim : P.binary_primitive)
       (prim_m : FlambdaPrimitiveModel.binary_primitive) (o1 o2 : Simple.t)
       (dbg : Debuginfo.t)
       (simplify_function_body :
-         SimplifyPort.decl.Simplify_common.simplify_function_body)
+         Simplify.decl.Simplify_common.simplify_function_body)
       (x : Bound_var.t) (tenv : Typing_env.t) (o1_m o2_m : simple)
       (x_m : variable),
       binary_primitive_reads prim = Some prim_m ->
@@ -173,19 +173,19 @@ Lemma named0_binds :
         x_m o1_m o2_m ->
       if_returns
         (SN.simplify_named0 dacc pattern
-           (SimplifyPort.decl.Flambda.Prim (P.Binary prim o1 o2) dbg)
+           (Simplify.decl.Flambda.Prim (P.Binary prim o1 o2) dbg)
            simplify_function_body)
         (fun answer =>
            match answer with
-           | SimplifyPort.decl.Simplified_named.Rewritten _ => False
-           | SimplifyPort.decl.Simplified_named.Simplified outcome =>
-             forall removed : SimplifyPort.decl.Removed_operations.t,
+           | Simplify.decl.Simplified_named.Rewritten _ => False
+           | Simplify.decl.Simplified_named.Simplified outcome =>
+             forall removed : Simplify.decl.Removed_operations.t,
                named_binds R good good' x_m
                  (FlambdaPrimitiveLawsSpec.result_kind_of_binary_primitive
                     prim_m)
                  tenv (binary_term prim_m o1_m o2_m) pattern
-                 (SimplifyPort.decl.Flambda.Prim (P.Binary prim o1 o2) dbg)
-                 (SimplifyPort.decl.Simplified_named.Simplified
+                 (Simplify.decl.Flambda.Prim (P.Binary prim o1 o2) dbg)
+                 (Simplify.decl.Simplified_named.Simplified
                     (outcome, removed))
            end).
 Proof.
@@ -211,7 +211,7 @@ Proof.
   m_with
     (if_returns_both _ _ _
        (map_denv_cost_keeps X Hpt Hnt dacc
-          (SimplifyPort.decl.Specialization_cost.add_prim x
+          (Simplify.decl.Specialization_cost.add_prim x
              (P.Binary prim o1 o2)))
        Hprem)
     as dacc1 Hdacc1.
@@ -258,14 +258,14 @@ Proof.
       m_with
         (if_returns_both _ _ _
            (created_bindings Hnr dacc2
-              (SimplifyPort.decl.Simplified_named.Keep_binding pattern sn
+              (Simplify.decl.Simplified_named.Keep_binding pattern sn
                  (Some
-                    (SimplifyPort.decl.Flambda.Prim (P.Binary prim o1 o2)
+                    (Simplify.decl.Flambda.Prim (P.Binary prim o1 o2)
                        dbg))))
            (created_dacc Hnr dacc2
-              (SimplifyPort.decl.Simplified_named.Keep_binding pattern sn
+              (Simplify.decl.Simplified_named.Keep_binding pattern sn
                  (Some
-                    (SimplifyPort.decl.Flambda.Prim (P.Binary prim o1 o2)
+                    (Simplify.decl.Flambda.Prim (P.Binary prim o1 o2)
                        dbg)))))
         as result Hresult.
       destruct Hresult as [Hlist Hdacc]. cbv beta in Hlist, Hdacc.
@@ -308,6 +308,6 @@ Proof.
     intros p. m_any bt. m_any u. apply if_returns_of_none.
     intros n s a s'.
     exact
-      (SimplifyPort.contracts.Printexc.raise_with_backtrace_never_returns
+      (Simplify.contracts.Printexc.raise_with_backtrace_never_returns
          (raise_again Hlib) _ _ bt n s a s').
 Qed.

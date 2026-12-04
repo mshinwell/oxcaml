@@ -33,9 +33,9 @@
    This file follows no file of the compiler. *)
 
 From OxCamlFlambda2 Require FlambdaModel.
-From SimplifyPort.decl Require Target_system Target_ocaml_int.
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
+From Simplify.decl Require Target_system Target_ocaml_int.
+From Simplify Require Import Port_monad Kit_laws.
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   SimplifyMachineSpec SimplifyMachineProofs SimplifyCodesSpec
   SimplifyCodesDecl SimplifyStatesSpec SimplifyStatesProofs
   SimplifyStateLawsSpec SimplifyStateLawsMachineSpec
@@ -43,9 +43,9 @@ From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   SimplifyPhysEqualStatesProofs SimplifyPhysEqualMachineSpec.
 
 Definition c_mw : dcode :=
-  dcode_of SimplifyPort.decl.Target_system.Machine_width.t.
+  dcode_of Simplify.decl.Target_system.Machine_width.t.
 Definition c_bools : dcode :=
-  dcode_of SimplifyPort.decl.Target_ocaml_int.Set_.t.
+  dcode_of Simplify.decl.Target_ocaml_int.Set_.t.
 
 (* A claim of a call, over [M] and at the machine of the text, with one
    condition. *)

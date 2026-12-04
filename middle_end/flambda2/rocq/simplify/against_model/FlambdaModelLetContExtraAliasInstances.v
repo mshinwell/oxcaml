@@ -116,7 +116,7 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaBindingTime FlambdaEnvAliasesSpec FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaTypingEnvProofs FlambdaTypingEnvInvariantSpec
   FlambdaTypingEnvRefinementSpec.
-From SimplifyPortAgainstModel Require Import FlambdaModelParamsDroppedSpec
+From SimplifyAgainstModel Require Import FlambdaModelParamsDroppedSpec
   FlambdaModelTagsSpec FlambdaModelExitsSpec FlambdaModelExitsProofs
   FlambdaModelLetContExtraSpec FlambdaModelLetContExtraProofs
   FlambdaModelLetAddedSpec FlambdaModelLetAddedProofs

@@ -20,8 +20,8 @@
    (Git blob 5161ddfbfdccc634f56de70fe54103ae56ea8bc0). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Code_id Flambda_cmx Flambda_unit Slot_offsets Target_system.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Code_id Flambda_cmx Flambda_unit Slot_offsets Target_system.
 
 (* simplify.mli:23  type simplify_result = private { free_names : Name_occurrences.t; final_typing_env : Typing_env.t; all_code : Exported_code.t; slot_offsets : Slot_offsets.t; unit : Flambda_unit.t } *)
 Parameter simplify_result : Type.

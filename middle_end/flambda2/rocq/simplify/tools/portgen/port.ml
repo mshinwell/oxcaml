@@ -8342,8 +8342,7 @@ let aliases (items : (item * string * name) list) : R.item list =
     then
       [ R.Sentence
           (Printf.sprintf
-             "%s\n\
-              From SimplifyPort.abbrev.%s Require Import Port_abbreviations."
+             "%s\nFrom Simplify.abbrev.%s Require Import Port_abbreviations."
              note
              (String.uncapitalize_ascii s.file.unit_name));
         R.Ocaml_block { at_end = false; text = source_lines l; o_note = "" } ]
@@ -10030,20 +10029,20 @@ let translate ~decl_dir ~(not_bare : string list) (file : file) : written =
              file.source blob
              (if header = [] then "" else " but the notice above"));
         "";
-        "From SimplifyPort Require Import Port_monad." ]
+        "From Simplify Require Import Port_monad." ]
     @ (if s.imports_simplify_import
-       then ["From SimplifyPort.decl Require Import Simplify_import."]
+       then ["From Simplify.decl Require Import Simplify_import."]
        else [])
     @ (if s.imports_local
        then
-         [ Printf.sprintf "From SimplifyPort.decl Require Import %s__local."
+         [ Printf.sprintf "From Simplify.decl Require Import %s__local."
              file.unit_name ]
        else [])
     @ (if requires = []
        then []
        else
          [ R.fill ~ind:2 ~col:0
-             ("From SimplifyPort.decl Require" :: with_stop requires) ])
+             ("From Simplify.decl Require" :: with_stop requires) ])
     @ (if bare = []
        then []
        else
@@ -10101,7 +10100,7 @@ let translate ~decl_dir ~(not_bare : string list) (file : file) : written =
                     own own);
                "";
                R.fill ~ind:2 ~col:0
-                 ("From SimplifyPort.decl Require" :: with_stop units);
+                 ("From Simplify.decl Require" :: with_stop units);
                "" ]
            @ List.map
                (fun (name, rocq) -> Printf.sprintf "Module %s := %s." name rocq)

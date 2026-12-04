@@ -43,8 +43,8 @@
      has the name with [_0] here: marked PORT-GAP(loose).
    No proof. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Flambda Flambda2_types Flambda_kind Int
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Flambda Flambda2_types Flambda_kind Int
   Number_adjuncts__local Numeric_types Reg_width_const Simple Stdlib_
   Target_ocaml_int Target_system Targetint_32_64.
 Local Open Scope string_scope.
@@ -63,7 +63,7 @@ OCAML*)
 Import Flambda.Import_.
 
 (* 18-25 *)
-From SimplifyPort.abbrev.number_adjuncts Require Import Port_abbreviations.
+From Simplify.abbrev.number_adjuncts Require Import Port_abbreviations.
 (*OCAML
 module K = Flambda_kind
 module T = Flambda2_types

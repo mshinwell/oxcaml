@@ -25,8 +25,8 @@
    (Git blob 5a4d5c0209892733183dfe2d3e46a96880f11251). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Stdlib_.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Stdlib_.
 
 (* stdlib/int64.mli  type t *)
 Definition t : Type := Stdlib_.int64.

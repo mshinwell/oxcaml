@@ -199,16 +199,16 @@
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith Bool List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_unary_primitive.
-From SimplifyPort.decl Require Debuginfo.
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_unary_primitive.
+From Simplify.decl Require Debuginfo.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaSemanticsSpec.
 From OxCamlFlambda2 Require FlambdaPrimitiveModel.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv.
-From SimplifyPortAgainstModel Require Export
+From SimplifyAgainstModel Require Export
   SimplifyUnaryArithSplitStatesSpec.
-From SimplifyPortAgainstModel Require SimplifyUnaryBindsSpec
+From SimplifyAgainstModel Require SimplifyUnaryBindsSpec
   SimplifyUnaryKindsSpec SimplifyUnaryPrimitivesSpec.
 Import ListNotations.
 
@@ -223,7 +223,7 @@ Definition reinterp_u : FlambdaPrimitiveModel.unary_primitive :=
 
 Definition reinterp_simplify (dacc : DA.t) (term : Named.t) (arg : Simple.t)
     (arg_ty : T.t) (x : Bound_var.t) : M SPR.t :=
-  SimplifyPort.Simplify_unary_primitive
+  Simplify.Simplify_unary_primitive
     .Simplify_reinterpret_tagged_int63_as_unboxed_int64.simplify dacc term
     arg arg_ty x.
 
@@ -323,7 +323,7 @@ Record reinterp_correct_claims (St : states) (Rs : ocaml_state -> readings)
    [s], as [x_m]. *)
 Definition reinterp_cases_start (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (dacc : DA.t) (term : Named.t) (x : Bound_var.t) (tenv : Typing_env.t)
     (x_m : variable) (d : named) (s : ocaml_state) : Prop :=
   env_reads (Rs s) (accumulator_typing_env (Xs s) dacc) tenv
@@ -335,7 +335,7 @@ Definition reinterp_cases_start (St : states) (Rs : ocaml_state -> readings)
 (* THE START OF THE BINDS: that of the cases, and the nest. *)
 Definition reinterp_binds_start (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (dacc : DA.t) (term : Named.t) (arg_ty : T.t) (x : Bound_var.t)
     (tenv : Typing_env.t) (x_m : variable) (d : named) (s : ocaml_state)
     : Prop :=
@@ -359,9 +359,9 @@ Definition reinterp_unknown_start (St : states)
 Definition reinterp_tagged_int64_binds_states_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
-    (Dn : Type) (tnm : table_view SimplifyPort.decl.Name.t Dn)
+    (Dn : Type) (tnm : table_view Simplify.decl.Name.t Dn)
     (nmr : Dn -> name -> Prop)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind),
     type_env_follow (record_states starts) Rs ->
     reading_held (record_states starts) (fun s => da_text (Xs s)) ->
@@ -393,9 +393,9 @@ Definition reinterp_tagged_int64_binds_states_statement : Prop :=
 Definition reinterp_tagged_int64_cases_states_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
-    (Dn : Type) (tnm : table_view SimplifyPort.decl.Name.t Dn)
+    (Dn : Type) (tnm : table_view Simplify.decl.Name.t Dn)
     (nmr : Dn -> name -> Prop)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind),
     type_env_follow (record_states starts) Rs ->
     reading_held (record_states starts) (fun s => da_text (Xs s)) ->

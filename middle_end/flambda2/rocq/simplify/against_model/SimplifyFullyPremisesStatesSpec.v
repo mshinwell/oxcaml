@@ -110,9 +110,9 @@
    the Rocq text of Simplify, and writes out none of them. *)
 
 From Stdlib Require Import ZArith Bool List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.env.Downwards_acc SimplifyPort.env.Downwards_env.
-From SimplifyPort.decl Require Bound_name Bound_var Downwards_acc
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.env.Downwards_acc Simplify.env.Downwards_env.
+From Simplify.decl Require Bound_name Bound_var Downwards_acc
   Downwards_env Flambda Flambda2_types Flambda_kind Name Name_mode Or_invalid
   Simple Simplified_named Simplify_primitive_result Variable_.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
@@ -121,7 +121,7 @@ From OxCamlFlambda2 Require FlambdaBindersSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaTypingEnv FlambdaTypingEnvSpec
   FlambdaTypingEnvInvariantSpec FlambdaMeetSpec FlambdaMeetKeepsSpec.
-From SimplifyPortAgainstModel Require Export FlambdaModelPrimitiveRunsSpec
+From SimplifyAgainstModel Require Export FlambdaModelPrimitiveRunsSpec
   SimplifyResultBindsSpec SimplifyBindsFullySpec SimplifyBindingStatesSpec
   SimplifyBindingFullyMachineSpec SimplifyBindingFullyStatesSpec
   SimplifyFullyPremisesMachineSpec.
@@ -141,17 +141,17 @@ Import ListNotations.
 Definition result_names_fit (R : readings) (U : up_readings) (r : SPR.t)
     : Prop :=
   match r with
-  | SimplifyPort.decl.Simplified_named.Simplified simplified =>
+  | Simplify.decl.Simplified_named.Simplified simplified =>
     match SPR.simplified_named simplified with
-    | SimplifyPort.decl.Or_invalid.Ok sn =>
+    | Simplify.decl.Or_invalid.Ok sn =>
       forall d' : named,
         binary_result_reads R
-          (SimplifyPort.decl.Simplified_named.named sn) d' ->
-        names_read U (SimplifyPort.decl.Simplified_named.free_names sn)
+          (Simplify.decl.Simplified_named.named sn) d' ->
+        names_read U (Simplify.decl.Simplified_named.free_names sn)
           (FlambdaBindersSpec.free_variables_of_named d')
-    | SimplifyPort.decl.Or_invalid.Invalid => True
+    | Simplify.decl.Or_invalid.Invalid => True
     end
-  | SimplifyPort.decl.Simplified_named.Rewritten _ => True
+  | Simplify.decl.Simplified_named.Rewritten _ => True
   end.
 
 (* THE CLAIM, IN THE FORM OF THE STATES: from EVERY state of record
@@ -186,7 +186,7 @@ Definition kept_by_binding_after (St : states)
     (x : Bound_var.t) (s : ocaml_state) : Prop :=
   forall ty : T.t,
     later_ok St s (dacc, x, ty)
-      (SimplifyPort.decl.Downwards_acc.add_variable dacc x ty)
+      (Simplify.decl.Downwards_acc.add_variable dacc x ty)
       (fun _ dacc' sb' =>
          forall s1 : ocaml_state, stays St sb' s1 -> kept s dacc s1 dacc').
 
@@ -245,7 +245,7 @@ Definition port_kept_by_binding_after (St : states)
     (x : Bound_var.t) (s : ocaml_state) : Prop :=
   gkept_by_binding_after opaque0 El_o0 opaque1 El_o1 port_machine St
     (dcode_of DA.t) (dcode_of T.t) (dcode_of Bound_var.t)
-    SimplifyPort.decl.Downwards_acc.add_variable kept dacc x s.
+    Simplify.decl.Downwards_acc.add_variable kept dacc x s.
 
 (* The nest for the types given, at the declared calls and the text
    of an accumulator, as [port_binding_keeps_after]
@@ -257,16 +257,16 @@ Definition port_binding_keeps_given (St : states)
   gbinding_keeps_given opaque0 El_o0 opaque1 El_o1 port_machine St
     (dcode_of DA.t) (dcode_of T.Typing_env.t) (dcode_of T.t)
     (dcode_of Simple.t) (dcode_of Bound_var.t) (dcode_of K.t)
-    (dcode_of SimplifyPort.decl.Name.t)
-    (dcode_of SimplifyPort.decl.Variable_.t)
-    (dcode_of SimplifyPort.decl.Bound_name.t)
-    (dcode_of SimplifyPort.decl.Downwards_env.t)
-    (dcode_of SimplifyPort.env.Downwards_acc.t)
+    (dcode_of Simplify.decl.Name.t)
+    (dcode_of Simplify.decl.Variable_.t)
+    (dcode_of Simplify.decl.Bound_name.t)
+    (dcode_of Simplify.decl.Downwards_env.t)
+    (dcode_of Simplify.env.Downwards_acc.t)
     (fun st => port_readings (Rs st)) (fun st => da_text (Xs st))
-    SimplifyPort.env.Downwards_acc.denv
+    Simplify.env.Downwards_acc.denv
     (fun st denv => denv_typing_env (Xs st) denv)
-    SimplifyPort.decl.Name.var T.kind SimplifyPort.decl.Bound_var.var
-    SimplifyPort.decl.Bound_name.create_var T.Typing_env.add_definition
+    Simplify.decl.Name.var T.kind Simplify.decl.Bound_var.var
+    Simplify.decl.Bound_name.create_var T.Typing_env.add_definition
     T.Typing_env.add_equation may_give dacc x s.
 
 (* Each instance is the premise in the form of the states. *)
@@ -320,17 +320,17 @@ Definition result_binds_fully_text
     (tenv : Typing_env.t) (d : named) (dacc : DA.t) (s : ocaml_state)
     (r : SPR.t) (s' : ocaml_state) : Prop :=
   match r with
-  | SimplifyPort.decl.Simplified_named.Rewritten _ => False
-  | SimplifyPort.decl.Simplified_named.Simplified simplified =>
+  | Simplify.decl.Simplified_named.Rewritten _ => False
+  | Simplify.decl.Simplified_named.Simplified simplified =>
     match SPR.simplified_named simplified with
-    | SimplifyPort.decl.Or_invalid.Invalid => never_runs tenv d
-    | SimplifyPort.decl.Or_invalid.Ok sn =>
+    | Simplify.decl.Or_invalid.Invalid => never_runs tenv d
+    | Simplify.decl.Or_invalid.Ok sn =>
       (exists d' : named,
          result_term_reads (Rs s')
-           (SimplifyPort.decl.Simplified_named.named sn) d'
+           (Simplify.decl.Simplified_named.named sn) d'
          /\ runs_as tenv d d'
          /\ names_read (Us s')
-              (SimplifyPort.decl.Simplified_named.free_names sn)
+              (Simplify.decl.Simplified_named.free_names sn)
               (FlambdaBindersSpec.free_variables_of_named d'))
       /\ kept s dacc s' (SPR.dacc simplified)
       /\ exists tenv' : Typing_env.t,

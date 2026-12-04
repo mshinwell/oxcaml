@@ -19,8 +19,8 @@
    (Git blob d9c5f5f15495addeaff2557fb82ef6e0c861f482). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Apply_expr Call_site_inlining_decision_type Continuation Format Variable_.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Apply_expr Call_site_inlining_decision_type Continuation Format Variable_.
 
 (* replay_history.mli:53  type t *)
 Parameter t : Type.

@@ -20,8 +20,8 @@
    (Git blob 04d02e433b07b0110f7400c10965b504718b58a1). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Bound_var Debuginfo Downwards_acc Flambda_kind Or_invalid Simplified_named.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Bound_var Debuginfo Downwards_acc Flambda_kind Or_invalid Simplified_named.
 
 (* reification.mli:19  val try_to_reify : Downwards_acc.t -> Debuginfo.t -> Simplified_named.t -> bound_to:Bound_var.t -> kind_of_bound_to:Flambda_kind.t -> allow_lifting:bool -> Simplified_named.t Or_invalid.t * Downwards_acc.t *)
 Parameter try_to_reify : Downwards_acc.t -> Debuginfo.t -> Simplified_named.t -> Bound_var.t -> Flambda_kind.t -> bool -> M (Or_invalid.t Simplified_named.t * Downwards_acc.t).

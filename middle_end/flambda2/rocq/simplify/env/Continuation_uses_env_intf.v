@@ -25,8 +25,8 @@
    PORT-GAP stands at each place where the text departs from that file. No
    comment of that file is copied but the notice above. No proof. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Apply_cont_rewrite_id Continuation
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Apply_cont_rewrite_id Continuation
   Continuation_use_kind Downwards_env Flambda2_types Flambda_arity.
 Local Open Scope string_scope.
 Local Open Scope Z_scope.

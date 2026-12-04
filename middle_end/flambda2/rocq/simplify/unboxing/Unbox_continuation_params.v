@@ -21,9 +21,9 @@
    that file. What is not from that file: the form (the monad, the
    temporaries [tmpN] and their order) is that of GUIDE.md. No proof. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Import Simplify_import.
-From SimplifyPort.decl Require Apply_cont_rewrite_id Bound_parameter
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Import Simplify_import.
+From Simplify.decl Require Apply_cont_rewrite_id Bound_parameter
   Bound_parameters Build_unboxing_denv Continuation_extra_params_and_args
   Continuation_uses Downwards_env Flambda2_types Is_unboxing_beneficial List
   Name_mode Optimistic_unboxing_decision Profile Stdlib_ Target_system
@@ -39,7 +39,7 @@ open! Simplify_import
 OCAML*)
 
 (* 18-19 *)
-From SimplifyPort.abbrev.unbox_continuation_params Require Import Port_abbreviations.
+From Simplify.abbrev.unbox_continuation_params Require Import Port_abbreviations.
 (*OCAML
 module U = Unboxing_types
 module Decisions = U.Decisions

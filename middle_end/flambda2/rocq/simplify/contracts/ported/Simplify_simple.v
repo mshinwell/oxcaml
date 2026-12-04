@@ -32,13 +32,13 @@
 
    Today: the name of the file's exception. *)
 
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPort Require Simplify_simple.
+From Simplify Require Import Port_monad Kit_laws.
+From Simplify Require Simplify_simple.
 Local Open Scope string_scope.
 
 (* THE CONTRACT: the name of [Simple_not_in_scope], by the rule of names. *)
 Definition Simple_not_in_scope_named : Prop :=
-  named SimplifyPort.Simplify_simple.Simple_not_in_scope
+  named Simplify.Simplify_simple.Simple_not_in_scope
     "Simplify_simple.Simple_not_in_scope".
 
 (* A model: the exception of that name. *)

@@ -108,7 +108,7 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaSemanticsSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaMeetSpec.
-From SimplifyPortAgainstModel Require Import FlambdaModelPrimitiveRunsSpec.
+From SimplifyAgainstModel Require Import FlambdaModelPrimitiveRunsSpec.
 Import ListNotations.
 
 Local Open Scope Z_scope.

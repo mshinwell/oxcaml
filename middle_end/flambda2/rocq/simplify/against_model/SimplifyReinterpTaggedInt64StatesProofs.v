@@ -216,15 +216,15 @@
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith Bool List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_unary_primitive.
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_unary_primitive.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaSemanticsSpec.
 From OxCamlFlambda2 Require FlambdaPrimitiveModel.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv.
-From SimplifyPortAgainstModel Require Import
+From SimplifyAgainstModel Require Import
   SimplifyReinterpTaggedInt64StatesSpec.
-From SimplifyPortAgainstModel Require SimplifyUnaryBindsSpec
+From SimplifyAgainstModel Require SimplifyUnaryBindsSpec
   SimplifyUnaryKindsSpec SimplifyUnaryPrimitivesSpec.
 Import ListNotations.
 
@@ -272,10 +272,10 @@ Qed.
    ABOVE WAS PUT IN IT. *)
 
 From Stdlib Require Import ZArith Bool List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_unary_primitive.
-From SimplifyPort.abbrev.simplify_unary_primitive Require Port_abbreviations.
-From SimplifyPort.decl Require Target_ocaml_int Target_system.
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_unary_primitive.
+From Simplify.abbrev.simplify_unary_primitive Require Port_abbreviations.
+From Simplify.decl Require Target_ocaml_int Target_system.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaMapSpec FlambdaValueSpec FlambdaHeapSpec FlambdaSemanticsSpec.
 From OxCamlFlambda2 Require FlambdaPrimitiveModel.
@@ -284,7 +284,7 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypingEnvInvariantSpec FlambdaMeetSpec FlambdaMeetKeepsSpec
   FlambdaSimplifyPassSpec.
 From OxCamlFlambda2Types Require FlambdaTypeCreatorsProofs.
-From SimplifyPortAgainstModel Require Import SimplifyMachineSpec
+From SimplifyAgainstModel Require Import SimplifyMachineSpec
   SimplifyCodesSpec SimplifyCodesDecl SimplifyStatesSpec SimplifyStatesProofs
   SimplifyReachedSpec SimplifyReachedProofs SimplifyDeclCallsSpec
   SimplifyTextCallsSpec SimplifyListTactics SimplifyStateLawsSpec
@@ -293,14 +293,14 @@ From SimplifyPortAgainstModel Require Import SimplifyMachineSpec
   SimplifyValueTextsStatesProofs SimplifyNameKindStatesProofs
   SimplifyDefinitionsStatesProofs SimplifyEquationClaimsPortProofs
   SimplifyBindingStatesProofs SimplifyReinterpTaggedInt64StatesSpec.
-From SimplifyPortAgainstModel Require SimplifyUnaryKindsProofs
+From SimplifyAgainstModel Require SimplifyUnaryKindsProofs
   SimplifyUnaryBindsProofs SimplifyOutcomeSpec SimplifyReadingsSpec.
 Import ListNotations.
 
-Module TOI := SimplifyPort.decl.Target_ocaml_int.
-Module MW := SimplifyPort.decl.Target_system.Machine_width.
+Module TOI := Simplify.decl.Target_ocaml_int.
+Module MW := Simplify.decl.Target_system.Machine_width.
 Module I64 :=
-  SimplifyPort.abbrev.simplify_unary_primitive.Port_abbreviations.Int64.
+  Simplify.abbrev.simplify_unary_primitive.Port_abbreviations.Int64.
 
 (* ======================================================================== *)
 (* 1. The calls of the walk are in the list of record                       *)
@@ -385,7 +385,7 @@ Section The_calls.
 
   (* THE DECLARED VALUE [T.any_naked_int64] IS HELD AT EVERY STATE WITH
      [ok]: an entry of the list of record (a declared constant,
-     SimplifyDeclCallsSpec.v 3507). *)
+     SimplifyDeclCallsSpec.v 3505). *)
   Lemma any_naked_int64_held (s : ocaml_state) :
     ok St s -> held St s T.any_naked_int64.
   Proof.
@@ -585,9 +585,9 @@ Section The_binds.
 
   Context (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
-    (Dn : Type) (tnm : table_view SimplifyPort.decl.Name.t Dn)
+    (Dn : Type) (tnm : table_view Simplify.decl.Name.t Dn)
     (nmr : Dn -> name -> Prop)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind).
 
   #[local] Abbreviation St := (record_states starts).

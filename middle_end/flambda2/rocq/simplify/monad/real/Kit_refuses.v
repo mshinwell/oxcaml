@@ -29,7 +29,7 @@
    fail. This file follows no file of the compiler; [make real] compiles it
    with the real implementation of the monad. *)
 
-From SimplifyPort Require Import Port_monad.
+From Simplify Require Import Port_monad.
 Local Open Scope string_scope.
 
 Parameter tick : unit -> M unit.

@@ -32,9 +32,9 @@
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel
   FlambdaSemanticsSpec FlambdaExitWorldSpec.
-From SimplifyPortAgainstModel Require SimplifyExprContractsSpec
+From SimplifyAgainstModel Require SimplifyExprContractsSpec
   FlambdaModelExitsSpec FlambdaModelExitsProofs.
-From SimplifyPortAgainstModel Require Import SimplifyExprUpRelationSpec.
+From SimplifyAgainstModel Require Import SimplifyExprUpRelationSpec.
 
 Theorem rebuilt_weaker : rebuilt_weaker_statement.
 Proof.
@@ -76,7 +76,7 @@ Proof.
   intros R X U W I handler_of uacc after Hmaps Hrel.
   exists (fun vars w o =>
             after vars w o
-            /\ (forall k' : SimplifyPort.decl.Continuation.t,
+            /\ (forall k' : Simplify.decl.Continuation.t,
                   FlambdaExitWorldSpec.exit_cont w = cont_of X k' ->
                   (stays X uacc k' -> o = FlambdaModelExitsSpec.Leaves w)
                   /\ (unreachable X uacc k' ->

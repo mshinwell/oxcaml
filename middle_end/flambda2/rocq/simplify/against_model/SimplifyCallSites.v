@@ -56,21 +56,21 @@
 
    This file follows no file of the compiler. *)
 
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPortAgainstModel Require Import SimplifyStatesSpec
+From Simplify Require Import Port_monad Kit_laws.
+From SimplifyAgainstModel Require Import SimplifyStatesSpec
   SimplifyReachedSpec
   SimplifyDeclCallsSpec SimplifyTextValuesSpec.
-Require SimplifyPort.abbrev.simplify_unary_primitive.Port_abbreviations.
-Require SimplifyPort.Simplify_unary_primitive.
-Require SimplifyPort.Simplify_binary_primitive.
-Require SimplifyPort.Rebuilt_expr SimplifyPort.Simplified_expr
-  SimplifyPort.Simplify SimplifyPort.Simplify_switch_expr
-  SimplifyPort.Continuation_extra_params_and_args
-  SimplifyPort.unboxing.Unboxing_types SimplifyPort.flow.Flow_analysis
-  SimplifyPort.flow.Control_flow_graph
-  SimplifyPort.inlining.Call_site_inlining_decision
-  SimplifyPort.Simplify_unary_primitive SimplifyPort.Simplify_apply_expr.
-From SimplifyPort.decl Require Simplify_import Downwards_env
+Require Simplify.abbrev.simplify_unary_primitive.Port_abbreviations.
+Require Simplify.Simplify_unary_primitive.
+Require Simplify.Simplify_binary_primitive.
+Require Simplify.Rebuilt_expr Simplify.Simplified_expr
+  Simplify.Simplify Simplify.Simplify_switch_expr
+  Simplify.Continuation_extra_params_and_args
+  Simplify.unboxing.Unboxing_types Simplify.flow.Flow_analysis
+  Simplify.flow.Control_flow_graph
+  Simplify.inlining.Call_site_inlining_decision
+  Simplify.Simplify_unary_primitive Simplify.Simplify_apply_expr.
+From Simplify.decl Require Simplify_import Downwards_env
   Flambda2_types Option Number_adjuncts Numeric_types String
   String_info Target_ocaml_int Target_system Targetint_32_64 ListLabels
   Simple Simplified_named Flambda_kind Flambda_primitive Upwards_acc
@@ -80,11 +80,11 @@ From SimplifyPort.decl Require Simplify_import Downwards_env
   Simplify_simple Stdlib_ Simplify_import Or_unknown Tag
   Symbol_projection Simplify_common Alloc_mode Mutability Variable_
   Simplify_primitive_result List Flambda_features Apply_cont_rewrite_id.
-Require SimplifyPort.Join_points.
-From SimplifyPort.decl Require Code_id Or_bottom One_continuation_use
+Require Simplify.Join_points.
+From Simplify.decl Require Code_id Or_bottom One_continuation_use
   Continuation_use_kind Comparison_result Int_ids.
-Require SimplifyPort.Simplify_expr.
-From SimplifyPort.decl Require Call_site_inlining_decision_type
+Require Simplify.Simplify_expr.
+From Simplify.decl Require Call_site_inlining_decision_type
   Flambda_arity Loopify_state.
 
 (* THE CALL SITES OF THE UNARY PRIMITIVES, in the Known_result
@@ -95,9 +95,9 @@ From SimplifyPort.decl Require Call_site_inlining_decision_type
    the reinterpretation of a tagged int63 as an int64; in the names of
    Simplify_unary_primitive.v. *)
 Module Unary_sites.
-Import SimplifyPort.decl.Simplify_import
-  SimplifyPort.abbrev.simplify_unary_primitive.Port_abbreviations.
-Module NA := SimplifyPort.decl.Number_adjuncts.
+Import Simplify.decl.Simplify_import
+  Simplify.abbrev.simplify_unary_primitive.Port_abbreviations.
+Module NA := Simplify.decl.Number_adjuncts.
 Definition text_calls_unary (c : call) : Prop :=
   c = mk_call _ _
       (fun p : NA.For_tagged_immediates.Num.Set_.t =>
@@ -445,9 +445,9 @@ Definition text_calls_unary (c : call) : Prop :=
                    let! tmp1 := Target_ocaml_int.to_int64 i in
                    let! tmp2 :=
                      Int64.mul tmp1
-                       SimplifyPort.Simplify_unary_primitive.int64_2L in
+                       Simplify.Simplify_unary_primitive.int64_2L in
                    Int64.add tmp2
-                     SimplifyPort.Simplify_unary_primitive.int64_1L)
+                     Simplify.Simplify_unary_primitive.int64_1L)
                   (F p) src in
               Int64.Set_.add tmp1 dst)
            (S p) Int64.Set_.empty)
@@ -484,22 +484,22 @@ End Unary_sites.
 (* THE CALL SITES OF THE APPLY_CONT EXPRESSIONS, in the names of
    Simplify_apply_cont_expr.v. *)
 Module Apply_cont_sites.
-Import SimplifyPort.decl.Simplify_import.
+Import Simplify.decl.Simplify_import.
 (* The declared modules by their full names: a short name may be a
    module of the text. *)
-Module SN := SimplifyPort.decl.Simplified_named.
-Module Smp := SimplifyPort.decl.Simple.
-Module BVr := SimplifyPort.decl.Bound_var.
-Module BPn := SimplifyPort.decl.Bound_pattern.
-Module NM := SimplifyPort.decl.Name_mode.
-Module LL := SimplifyPort.decl.ListLabels.
+Module SN := Simplify.decl.Simplified_named.
+Module Smp := Simplify.decl.Simple.
+Module BVr := Simplify.decl.Bound_var.
+Module BPn := Simplify.decl.Bound_pattern.
+Module NM := Simplify.decl.Name_mode.
+Module LL := Simplify.decl.ListLabels.
 Definition text_calls_apply_cont (c : call) : Prop :=
   (* ListLabels.map2 in [inline_linearly_used_continuation],
      Simplify_apply_cont_expr.v 72 to 94 of Simplify's Rocq text: the text's
      function, on its free value [uacc]; on ((uacc, params), args). *)
   c = mk_call _ _
-    ((fun p : SimplifyPort.decl.Upwards_acc.t
-                 * list SimplifyPort.decl.Bound_parameter.t * list Smp.t =>
+    ((fun p : Simplify.decl.Upwards_acc.t
+                 * list Simplify.decl.Bound_parameter.t * list Smp.t =>
            LL.map2
              (fun (param : BP.t) (arg : Smp.t) =>
                 let* '(param_var, param_uid) := BP.var_and_uid param in
@@ -530,15 +530,15 @@ End Apply_cont_sites.
    [simplify_only_one_side_known] (562 to 652) gives them, written once
    ([one_side_function]). *)
 Module Arith_tagged_sites.
-Module SBP := SimplifyPort.Simplify_binary_primitive.
+Module SBP := Simplify.Simplify_binary_primitive.
 Module AT := SBP.Int_ops_for_binary_arith_tagged_immediate.
 Module BA := SBP.Binary_int_arith_tagged_immediate.
 Module ATR := SBP.Binary_int_arith_tagged_immediate.Possible_result.
-Module DE := SimplifyPort.decl.Downwards_env.
-Module K := SimplifyPort.decl.Flambda_kind.
-Module P := SimplifyPort.decl.Flambda_primitive.
-Module Simple := SimplifyPort.decl.Simple.
-Module TS := SimplifyPort.decl.Target_system.
+Module DE := Simplify.decl.Downwards_env.
+Module K := Simplify.decl.Flambda_kind.
+Module P := Simplify.decl.Flambda_primitive.
+Module Simple := Simplify.decl.Simple.
+Module TS := Simplify.decl.Target_system.
 
 (* (a) 706 to 718 at Binary_int_arith_tagged_immediate: on
    ((denv, op), all_pairs). *)
@@ -663,18 +663,18 @@ Definition instance {A : Type} (op : forall B : Type, (A -> M B) -> M B)
 (* THE TWO OPENINGS OF A NON-RECURSIVE [Let_cont], and their
    first-order instances as calls of the list of the reached set. *)
 Definition open_let_cont
-    (handler : SimplifyPort.decl.Flambda.Non_recursive_let_cont_handler.t)
+    (handler : Simplify.decl.Flambda.Non_recursive_let_cont_handler.t)
     (B : Type)
-    (f : SimplifyPort.decl.Continuation.t * SimplifyPort.decl.Flambda.Expr.t ->
+    (f : Simplify.decl.Continuation.t * Simplify.decl.Flambda.Expr.t ->
          M B) : M B :=
-  SimplifyPort.decl.Flambda.Non_recursive_let_cont_handler.pattern_match
+  Simplify.decl.Flambda.Non_recursive_let_cont_handler.pattern_match
     handler (fun cont body => f (cont, body)).
 
 Definition open_handler
-    (ch : SimplifyPort.decl.Flambda.Continuation_handler.t) (B : Type)
-    (f : SimplifyPort.decl.Bound_parameters.t
-         * SimplifyPort.decl.Flambda.Expr.t -> M B) : M B :=
-  SimplifyPort.decl.Flambda.Continuation_handler.pattern_match ch
+    (ch : Simplify.decl.Flambda.Continuation_handler.t) (B : Type)
+    (f : Simplify.decl.Bound_parameters.t
+         * Simplify.decl.Flambda.Expr.t -> M B) : M B :=
+  Simplify.decl.Flambda.Continuation_handler.pattern_match ch
     (fun params handler_expr => f (params, handler_expr)).
 
 Definition open_let_cont_call : call :=
@@ -690,16 +690,16 @@ End Opener_sites.
 (* THE CALL SITES OF A NON-RECURSIVE LET_CONT, Simplify_let_cont_expr.v
    of Simplify's Rocq text, by the declared names. *)
 Module Let_cont_sites.
-Module DE := SimplifyPort.decl.Downwards_env.
-Module DA := SimplifyPort.decl.Downwards_acc.
-Module SC := SimplifyPort.decl.Specialization_cost.
+Module DE := Simplify.decl.Downwards_env.
+Module DA := Simplify.decl.Downwards_acc.
+Module SC := Simplify.decl.Specialization_cost.
 Definition text_calls_let_cont (c : call) : Prop :=
   (* DE.map_specialization_cost, line 2596, at the declared
      Specialization_cost.add_continuations given its first two
      arguments (2593 to 2595); its free values the flag and the
      handlers; on ((flag, handlers), denv). *)
   c = mk_call _ _
-    ((fun p : bool * SimplifyPort.decl.Original_handlers.t * DE.t =>
+    ((fun p : bool * Simplify.decl.Original_handlers.t * DE.t =>
            DE.map_specialization_cost
              (SC.add_continuations (F (F p)) (S (F p))) (S p))
      : _ -> M DE.t)
@@ -714,20 +714,20 @@ End Let_cont_sites.
 (* THE CALL SITES OF THE WAY DOWN OF AN APPLY_CONT,
    Simplify_apply_cont_expr.v of Simplify's Rocq text, by the declared names. *)
 Module Apply_cont_down_sites.
-Module DA := SimplifyPort.decl.Downwards_acc.
-Module ACd := SimplifyPort.decl.Flambda.Apply_cont.
+Module DA := Simplify.decl.Downwards_acc.
+Module ACd := Simplify.decl.Flambda.Apply_cont.
 Definition text_calls_apply_cont_down (c : call) : Prop :=
   (* DA.map_flow_acc, lines 262 to 268 (the compiler's 188 to 195), at
      the text's function [record_args_for_data_flow], on its free
      values [apply_cont], [rewrite_id] and [args]; on
      (((dacc, apply_cont), rewrite_id), args). *)
   c = mk_call _ _
-    ((fun p : DA.t * ACd.t * SimplifyPort.decl.Apply_cont_rewrite_id.t
-                 * list SimplifyPort.decl.Simple.t =>
+    ((fun p : DA.t * ACd.t * Simplify.decl.Apply_cont_rewrite_id.t
+                 * list Simplify.decl.Simple.t =>
            DA.map_flow_acc (F (F (F p)))
              (fun data_flow =>
                 let! tmp1 := ACd.continuation (S (F (F p))) in
-                SimplifyPort.decl.Flow.Acc.add_apply_cont_args (S (F p)) tmp1
+                Simplify.decl.Flow.Acc.add_apply_cont_args (S (F p)) tmp1
                   (S p) data_flow))
      : _ -> M DA.t).
 End Apply_cont_down_sites.
@@ -736,15 +736,15 @@ End Apply_cont_down_sites.
    Simplify_named.v of Simplify's Rocq text (the compiler's simplify_named.ml
    95 to 185), by the declared names. *)
 Module Named_sites.
-Module DA := SimplifyPort.decl.Downwards_acc.
-Module DE := SimplifyPort.decl.Downwards_env.
-Module P := SimplifyPort.decl.Flambda_primitive.
-Module BPt := SimplifyPort.decl.Bound_pattern.
-Module BV := SimplifyPort.decl.Bound_var.
-Module NM := SimplifyPort.decl.Name_mode.
-Module SdN := SimplifyPort.decl.Simplified_named.
-Module SNR := SimplifyPort.decl.Simplify_named_result.
-Module SS := SimplifyPort.decl.Simplify_simple.
+Module DA := Simplify.decl.Downwards_acc.
+Module DE := Simplify.decl.Downwards_env.
+Module P := Simplify.decl.Flambda_primitive.
+Module BPt := Simplify.decl.Bound_pattern.
+Module BV := Simplify.decl.Bound_var.
+Module NM := Simplify.decl.Name_mode.
+Module SdN := Simplify.decl.Simplified_named.
+Module SNR := Simplify.decl.Simplify_named_result.
+Module SS := Simplify.decl.Simplify_simple.
 Definition text_calls_named (c : call) : Prop :=
   (* DA.map_denv, lines 176 to 180 (the compiler's 126 to 131), at
      DE.map_specialization_cost of the declared
@@ -754,7 +754,7 @@ Definition text_calls_named (c : call) : Prop :=
     ((fun p =>
            DA.map_denv (F (F p))
              (DE.map_specialization_cost
-                (SimplifyPort.decl.Specialization_cost.add_prim (S (F p))
+                (Simplify.decl.Specialization_cost.add_prim (S (F p))
                    (S p))))
      : (DA.t * BV.t * P.t) -> M DA.t)
   (* P.map_args, lines 150 to 157 (the compiler's 105 to 109), at the
@@ -765,7 +765,7 @@ Definition text_calls_named (c : call) : Prop :=
            P.map_args
              (fun simple =>
                 let! tmp2 := SS.simplify_simple (F (F p)) simple (S (F p)) in
-                SimplifyPort.decl.Stdlib_.snd tmp2)
+                Simplify.decl.Stdlib_.snd tmp2)
              (S p))
      : (DA.t * NM.t * P.t) -> M P.t)
   (* DA.map_denv, lines 161 to 166 (the compiler's 112 to 115), at the
@@ -783,13 +783,13 @@ Definition text_calls_named (c : call) : Prop :=
      (((defining_expr, dacc), bound_pattern), named). *)
   \/ c = mk_call _ _
     ((fun p =>
-           SimplifyPort.decl.Or_invalid.map (F (F (F p)))
+           Simplify.decl.Or_invalid.map (F (F (F p)))
              (fun defining_expr =>
                 SNR.create (S (F (F p)))
                   (SdN.Keep_binding (S (F p)) defining_expr (Some (S p)))))
-     : (SimplifyPort.decl.Or_invalid.t SdN.t * DA.t * BPt.t
-         * SimplifyPort.decl.Flambda.Named.t)
-       -> M (SimplifyPort.decl.Or_invalid.t SNR.t)).
+     : (Simplify.decl.Or_invalid.t SdN.t * DA.t * BPt.t
+         * Simplify.decl.Flambda.Named.t)
+       -> M (Simplify.decl.Or_invalid.t SNR.t)).
 End Named_sites.
 
 (* THE PARAMETERS OF THE TEXT: the names that a file of Simplify's Rocq text
@@ -803,25 +803,25 @@ End Named_sites.
    the text's files, those of the monad (Port_monad.v, Kit_refuses.v)
    left out. *)
 Module Text_parameters.
-Module SBP := SimplifyPort.Simplify_binary_primitive.
-Module SDE := SimplifyPort.Simplified_expr.
-Module CEPA := SimplifyPort.Continuation_extra_params_and_args.
-Module UT := SimplifyPort.unboxing.Unboxing_types.
-Module FA := SimplifyPort.flow.Flow_analysis.
-Module CSID := SimplifyPort.inlining.Call_site_inlining_decision.
+Module SBP := Simplify.Simplify_binary_primitive.
+Module SDE := Simplify.Simplified_expr.
+Module CEPA := Simplify.Continuation_extra_params_and_args.
+Module UT := Simplify.unboxing.Unboxing_types.
+Module FA := Simplify.flow.Flow_analysis.
+Module CSID := Simplify.inlining.Call_site_inlining_decision.
 Definition text_calls_parameters (c : call) : Prop :=
   (* Simplify_binary_primitive.v 279: a pure function. *)
   c = mk_call _ _ (fun p => ret (SBP.K_Standard_int_or_float_to_kind p))
   (* Rebuilt_expr.v 204, Simplify_switch_expr.v 1430,
      Simplify_unary_primitive.v 67 and 69: constants. *)
   \/ c = mk_call _ _
-        (fun _ : unit => ret SimplifyPort.Rebuilt_expr.term_not_rebuilt)
+        (fun _ : unit => ret Simplify.Rebuilt_expr.term_not_rebuilt)
   \/ c = mk_call _ _
-        (fun _ : unit => ret SimplifyPort.Simplify_switch_expr.float_0)
+        (fun _ : unit => ret Simplify.Simplify_switch_expr.float_0)
   \/ c = mk_call _ _
-        (fun _ : unit => ret SimplifyPort.Simplify_unary_primitive.int64_2L)
+        (fun _ : unit => ret Simplify.Simplify_unary_primitive.int64_2L)
   \/ c = mk_call _ _
-        (fun _ : unit => ret SimplifyPort.Simplify_unary_primitive.int64_1L)
+        (fun _ : unit => ret Simplify.Simplify_unary_primitive.int64_1L)
   (* flow/Flow_analysis.v 55, 71 and 78: constants. *)
   \/ c = mk_call _ _ (fun _ : unit => ret FA.dominator_graph_ppf)
   \/ c = mk_call _ _ (fun _ : unit => ret FA.control_flow_graph_ppf)
@@ -835,7 +835,7 @@ Definition text_calls_parameters (c : call) : Prop :=
                   (S (F (F (F p)))) (S (F (F p))) (S (F p)) (S p)))
   \/ c = mk_call _ _
         (fun p =>
-           ret (SimplifyPort.Simplify.mk_simplify_result
+           ret (Simplify.Simplify.mk_simplify_result
                   (F (F (F (F p)))) (S (F (F (F p)))) (S (F (F p)))
                   (S (F p)) (S p)))
   \/ c = mk_call _ _
@@ -846,7 +846,7 @@ Definition text_calls_parameters (c : call) : Prop :=
   \/ c = mk_call _ _ (fun p => CEPA.Extra_arg_print (F p) (S p))
   \/ c = mk_call _ _ (fun p => CEPA.Extra_arg_List_print (F p) (S p))
   \/ c = mk_call _ _
-        (fun p => SimplifyPort.flow.Control_flow_graph.braces_to_brackets p)
+        (fun p => Simplify.flow.Control_flow_graph.braces_to_brackets p)
   \/ c = mk_call _ _
         (fun p => CSID.argument_types_useful__ p).
 End Text_parameters.
@@ -858,14 +858,14 @@ End Text_parameters.
    functions of 4 and 5 are the text's, written out on their free
    values ([load_cse_function], [load_projection_function]). *)
 Module Load_sites.
-Import SimplifyPort.decl.Simplify_import.
+Import Simplify.decl.Simplify_import.
 Local Open Scope string_scope.
-Module SUP := SimplifyPort.Simplify_unary_primitive.
-Module OU := SimplifyPort.decl.Or_unknown.
-Module Tg := SimplifyPort.decl.Tag.
-Module SyP := SimplifyPort.decl.Symbol_projection.
-Module BVr := SimplifyPort.decl.Bound_var.
-Module Smp := SimplifyPort.decl.Simple.
+Module SUP := Simplify.Simplify_unary_primitive.
+Module OU := Simplify.decl.Or_unknown.
+Module Tg := Simplify.decl.Tag.
+Module SyP := Simplify.decl.Symbol_projection.
+Module BVr := Simplify.decl.Bound_var.
+Module Smp := Simplify.decl.Simple.
 
 (* The function of 1494 to 1563, on its free values. *)
 Definition load_cse_function (block_ty : T.t)
@@ -886,7 +886,7 @@ Definition load_cse_function (block_ty : T.t)
         match access_kind with
         | P.Block_access_kind.Values _ _ _ =>
           let* arity :=
-            SimplifyPort.decl.List.map (fun _ => ret K.With_subkind.any_value)
+            Simplify.decl.List.map (fun _ => ret K.With_subkind.any_value)
               field_simples
           in
           ret (P.Block_kind.Values tag arity)
@@ -912,10 +912,10 @@ Definition load_cse_function (block_ty : T.t)
       let* alloc_region := SUP.get_my_alloc_region dacc in
       let* prim :=
         let! tmp1 :=
-          SimplifyPort.decl.Alloc_mode.For_allocations.heap alloc_region in
+          Simplify.decl.Alloc_mode.For_allocations.heap alloc_region in
         P.Eligible_for_cse.create
           (P.Variadic
-             (P.Make_block block_kind SimplifyPort.decl.Mutability.Immutable
+             (P.Make_block block_kind Simplify.decl.Mutability.Immutable
                 tmp1)
              field_simples)
       in
@@ -932,7 +932,7 @@ Definition load_cse_function (block_ty : T.t)
 
 (* The function of 1577 to 1594, on its free values. *)
 Definition load_projection_function (access_kind : P.Block_access_kind.t)
-    (field : SimplifyPort.decl.Target_ocaml_int.t) (arg : Smp.t)
+    (field : Simplify.decl.Target_ocaml_int.t) (arg : Smp.t)
     (result_var : BVr.t) (dacc : DA.t) : M DA.t :=
   let* kind := P.Block_access_kind.element_subkind_for_load access_kind in
   let& block_shape :=
@@ -945,7 +945,7 @@ Definition load_projection_function (access_kind : P.Block_access_kind.t)
     end
   in
   let! tmp1 := SyP.Projection.block_load field block_shape in
-  SimplifyPort.decl.Simplify_common.add_symbol_projection dacc arg tmp1
+  Simplify.decl.Simplify_common.add_symbol_projection dacc arg tmp1
     result_var kind.
 
   (* 1. 1445 (and 1468): Or_unknown.map at the declared
@@ -960,7 +960,7 @@ Definition site_tag : call :=
 Definition site_arity : call :=
   mk_call _ _
     ((fun p =>
-           SimplifyPort.decl.List.map (fun _ => ret K.With_subkind.any_value)
+           Simplify.decl.List.map (fun _ => ret K.With_subkind.any_value)
              p)
      : (list Smp.t) -> M (list K.With_subkind.t)).
 
@@ -994,7 +994,7 @@ Definition site_map_dacc_projection : call :=
            SPR.map_dacc (F (F (F (F p))))
              (load_projection_function (S (F (F (F p)))) (S (F (F p)))
                 (S (F p)) (S p)))
-     : (SPR.t * P.Block_access_kind.t * SimplifyPort.decl.Target_ocaml_int.t
+     : (SPR.t * P.Block_access_kind.t * Simplify.decl.Target_ocaml_int.t
          * Smp.t * BVr.t) -> M SPR.t).
 
 (* 6. Simplify_common.v 638 to 646: Simple.pattern_match' at the
@@ -1022,7 +1022,7 @@ Definition site_add_projection : call :=
     ((fun p =>
            DA.map_denv (F (F p))
              (fun denv => DE.add_symbol_projection denv (S (F p)) (S p)))
-     : (DA.t * SimplifyPort.decl.Variable_.t * SyP.t) -> M DA.t).
+     : (DA.t * Simplify.decl.Variable_.t * SyP.t) -> M DA.t).
 
 Definition text_calls_load (c : call) : Prop :=
   c = site_tag \/ c = site_arity \/ c = site_add_cse
@@ -1033,9 +1033,9 @@ End Load_sites.
 (* THE CALL SITES OF A DIRECT CALL,
    Simplify_apply_expr.v of Simplify's Rocq text, in the names of that file. *)
 Module Apply_sites.
-Import SimplifyPort.decl.Flambda.Import_.
-Import SimplifyPort.decl.Simplify_import.
-Module SAE := SimplifyPort.Simplify_apply_expr.
+Import Simplify.decl.Flambda.Import_.
+Import Simplify.decl.Simplify_import.
+Module SAE := Simplify.Simplify_apply_expr.
 (* DA.map_flow_acc, lines 105 to 111 (the compiler's 47 to 49), at
    the text's [record_free_names_of_apply_as_used0] given its first
    three arguments; on (((dacc, apply), use_id), exn_cont_use_id). *)
@@ -1045,8 +1045,8 @@ Definition site_flow_of_apply : call :=
            DA.map_flow_acc (F (F (F p)))
              (SAE.record_free_names_of_apply_as_used0 (S (F (F p)))
                 (S (F p)) (S p)))
-     : (DA.t * Apply.t * option SimplifyPort.decl.Apply_cont_rewrite_id.t
-         * SimplifyPort.decl.Apply_cont_rewrite_id.t) -> M DA.t).
+     : (DA.t * Apply.t * option Simplify.decl.Apply_cont_rewrite_id.t
+         * Simplify.decl.Apply_cont_rewrite_id.t) -> M DA.t).
 
 (* List.iter2, lines 1665 to 1681 (the compiler's 1283 to 1296), the
    check of the kinds in [simplify_apply_shared], at the text's
@@ -1056,7 +1056,7 @@ Definition site_flow_of_apply : call :=
 Definition site_kind_check : call :=
   mk_call _ _
     ((fun p =>
-           SimplifyPort.decl.List.iter2
+           Simplify.decl.List.iter2
              (fun kind_with_subkind arg_type =>
                 let* kind := K.With_subkind.kind kind_with_subkind in
                 let! tmp3 := T.kind arg_type in
@@ -1064,7 +1064,7 @@ Definition site_kind_check : call :=
                 if negb tmp4
                 then
                   let! tmp5 :=
-                    SimplifyPort.decl.Flambda_features.kind_checks tt in
+                    Simplify.decl.Flambda_features.kind_checks tt in
                   if negb tmp5
                   then set (S (F (F p))) true
                   else
@@ -1080,18 +1080,18 @@ Definition site_kind_check : call :=
 (* T.Code_age_relation.meet_set, lines 1293 to 1301 (the compiler's
    995 to 999), at the function that the text gives it, the resolver
    of code ages of the typing environment; on (((rel, te), ids), s1). *)
-Module Cage := SimplifyPort.decl.Flambda2_types.Code_age_relation.
-Module Tenv := SimplifyPort.decl.Flambda2_types.Typing_env.
+Module Cage := Simplify.decl.Flambda2_types.Code_age_relation.
+Module Tenv := Simplify.decl.Flambda2_types.Typing_env.
 Definition site_code_age_meet : call :=
   mk_call _ _
     ((fun p =>
        Cage.meet_set (F (F (F p)))
          (Tenv.code_age_relation_resolver (S (F (F p))))
          (S (F p)) (S p))
-     : (Cage.t * Tenv.t * SimplifyPort.decl.Code_id.Set_.t
-     * SimplifyPort.decl.Code_id.Set_.t)
-       -> M (SimplifyPort.decl.Or_bottom.t
-               SimplifyPort.decl.Code_id.Set_.t)).
+     : (Cage.t * Tenv.t * Simplify.decl.Code_id.Set_.t
+     * Simplify.decl.Code_id.Set_.t)
+       -> M (Simplify.decl.Or_bottom.t
+               Simplify.decl.Code_id.Set_.t)).
 
 (* Call_site_inlining_decision.make_decision, lines 365 to 367 (the
    compiler's 241 to 244), at the functions that the text gives it:
@@ -1099,8 +1099,8 @@ Definition site_code_age_meet : call :=
    simplify_expr fuel, papp1 rebuild_expr fuel), so the input holds the
    fuel, not the functions; on ((((fuel, dacc), function_type),
    apply), result_arity). *)
-Module CSD := SimplifyPort.inlining.Call_site_inlining_decision.
-Module SEx := SimplifyPort.Simplify_expr.
+Module CSD := Simplify.inlining.Call_site_inlining_decision.
+Module SEx := Simplify.Simplify_expr.
 Definition site_make_decision : call :=
   mk_call _ _
     ((fun p =>
@@ -1109,24 +1109,24 @@ Definition site_make_decision : call :=
           (SEx.rebuild_expr (F (F (F (F p)))))
           (S (F (F p))) (S (F p)) (S p))
      : (Port_monad.fuel * DA.t
-        * SimplifyPort.decl.Flambda2_types.Function_type.t * Apply.t
-        * SimplifyPort.decl.Flambda_arity.t_Complex)
-       -> M SimplifyPort.decl.Call_site_inlining_decision_type.t).
+        * Simplify.decl.Flambda2_types.Function_type.t * Apply.t
+        * Simplify.decl.Flambda_arity.t_Complex)
+       -> M Simplify.decl.Call_site_inlining_decision_type.t).
 
 (* [arity_mismatch], lines 1124 to 1154 (a local fix and List.exists2_
    with a function of the text); on (params_arity, args_arity). *)
 Definition site_arity_mismatch : call :=
   mk_call _ _
     ((fun p => SAE.arity_mismatch (F p) (S p))
-     : (SimplifyPort.decl.Flambda_arity.t_Complex
-        * SimplifyPort.decl.Flambda_arity.t_Complex) -> M bool).
+     : (Simplify.decl.Flambda_arity.t_Complex
+        * Simplify.decl.Flambda_arity.t_Complex) -> M bool).
 
 (* [loopify_decision_for_call], lines 114 to 183 (a function of the text
    over the simples of the call); on (dacc, apply). *)
 Definition site_loopify_decision : call :=
   mk_call _ _
     ((fun p => SAE.loopify_decision_for_call (F p) (S p))
-     : (DA.t * Apply.t) -> M SimplifyPort.decl.Loopify_state.t).
+     : (DA.t * Apply.t) -> M Simplify.decl.Loopify_state.t).
 
 Definition text_calls_apply (c : call) : Prop :=
   c = site_flow_of_apply \/ c = site_kind_check \/ c = site_code_age_meet
@@ -1161,17 +1161,17 @@ End Fuel_values.
 (* THE CALL SITE OF THE ENVIRONMENT OF A USE, in [add_or_meet]:
    DE.map_typing_env, Join_points.v 456 of Simplify's Rocq text. *)
 Module Use_env_sites.
-Module DE := SimplifyPort.decl.Downwards_env.
-Module U := SimplifyPort.decl.One_continuation_use.
-Module BPs := SimplifyPort.decl.Bound_parameters.
-Module TEd := SimplifyPort.decl.Flambda2_types.Typing_env.
+Module DE := Simplify.decl.Downwards_env.
+Module U := Simplify.decl.One_continuation_use.
+Module BPs := Simplify.decl.Bound_parameters.
+Module TEd := Simplify.decl.Flambda2_types.Typing_env.
 (* Join_points.v 445 to 449: the function that the text gives
    DE.map_typing_env at 456, on its free values. *)
 Definition add_or_meet (is_recursive : bool) (params : BPs.t) (use : U.t)
     (typing_env : TEd.t) : M TEd.t :=
   bind (U.arg_types use)
     (fun param_types =>
-       SimplifyPort.Join_points.add_equations_on_params typing_env
+       Simplify.Join_points.add_equations_on_params typing_env
          is_recursive params param_types).
 Definition site_use_env : call :=
   mk_call _ _
@@ -1186,11 +1186,11 @@ End Use_env_sites.
    Join_points.v of Simplify's Rocq text (the compiler's
    join_points.ml 385 to 442), by the declared names. *)
 Module Handler_sites.
-Module DE := SimplifyPort.decl.Downwards_env.
-Module U := SimplifyPort.decl.One_continuation_use.
-Module BPs := SimplifyPort.decl.Bound_parameters.
-Module CUK := SimplifyPort.decl.Continuation_use_kind.
-Module ARI := SimplifyPort.decl.Apply_cont_rewrite_id.
+Module DE := Simplify.decl.Downwards_env.
+Module U := Simplify.decl.One_continuation_use.
+Module BPs := Simplify.decl.Bound_parameters.
+Module CUK := Simplify.decl.Continuation_use_kind.
+Module ARI := Simplify.decl.Apply_cont_rewrite_id.
 (* What the text makes of a use: its environment, its identifier and
    its kind. *)
 Definition use_env : Type := tuple3 DE.t ARI.t CUK.t.
@@ -1200,8 +1200,8 @@ Definition use_env : Type := tuple3 DE.t ARI.t CUK.t.
 Definition site_map_use_envs : call :=
   mk_call _ _
     ((fun p : bool * BPs.t * list U.t =>
-       SimplifyPort.decl.List.map
-         (SimplifyPort.Join_points.compute_use_env_with_ids None (F (F p))
+       Simplify.decl.List.map
+         (Simplify.Join_points.compute_use_env_with_ids None (F (F p))
             (S (F p)))
          (S p))
      : _ -> M (list use_env)).
@@ -1214,7 +1214,7 @@ Definition cold_use (u : use_env) : M bool :=
   end.
 Definition site_only_cold_uses : call :=
   mk_call _ _
-    ((fun l : list use_env => SimplifyPort.decl.List.for_all cold_use l)
+    ((fun l : list use_env => Simplify.decl.List.for_all cold_use l)
      : _ -> M bool).
 (* List.exists_, lines 519 to 527 (the compiler's 430 to 437), at the
    function that says whether a use escapes; on the same list. *)
@@ -1228,7 +1228,7 @@ Definition escaping_use (u : use_env) : M bool :=
   end.
 Definition site_escapes : call :=
   mk_call _ _
-    ((fun l : list use_env => SimplifyPort.decl.List.exists_ escaping_use l)
+    ((fun l : list use_env => Simplify.decl.List.exists_ escaping_use l)
      : _ -> M bool).
 Definition text_calls_handler (c : call) : Prop :=
   c = site_map_use_envs \/ c = site_only_cold_uses \/ c = site_escapes.
@@ -1240,10 +1240,10 @@ End Handler_sites.
    2215 of Simplify's Rocq text (the function calls Simple.pattern_match'
    at three more); on (((dacc, left), right), op). *)
 Module Binary_sites.
-Import SimplifyPort.decl.Simplify_import.
+Import Simplify.decl.Simplify_import.
 (* The declared module, and not the text's of the same name, which the
    codes of the text load. *)
-Module Comparison_result := SimplifyPort.decl.Comparison_result.
+Module Comparison_result := Simplify.decl.Comparison_result.
 Definition site_recover_direction : call :=
   mk_call _ _
     ((fun p =>

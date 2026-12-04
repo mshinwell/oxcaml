@@ -51,9 +51,9 @@
 
    This file follows no file of the compiler. *)
 
-From SimplifyPort Require Import Port_monad Kit_laws.
+From Simplify Require Import Port_monad Kit_laws.
 From OxCamlFlambda2 Require FlambdaModel.
-From SimplifyPortAgainstModel Require Import SimplifyExprInductionSpec
+From SimplifyAgainstModel Require Import SimplifyExprInductionSpec
   SimplifyExprFormsSpec.
 
 (* An [Apply] whose model call kind is the direct call of a code id. *)

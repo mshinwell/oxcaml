@@ -398,11 +398,11 @@ From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel.
 From OxCamlFlambda2Types Require Import FlambdaSimplifyArithSpec.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaTypingEnvInvariantSpec FlambdaSimplifyPrimitivesSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_binary_primitive.
-From SimplifyPort.decl Require Flambda_primitive Number_adjuncts Scalar
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_binary_primitive.
+From Simplify.decl Require Flambda_primitive Number_adjuncts Scalar
   Target_system.
-From SimplifyPortAgainstModel Require Export
+From SimplifyAgainstModel Require Export
   FlambdaPortIntArithExactlySpec.
 Import ListNotations.
 

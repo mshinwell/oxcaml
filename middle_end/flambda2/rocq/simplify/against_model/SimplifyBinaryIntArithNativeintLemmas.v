@@ -56,14 +56,14 @@
    their module (one script makes the six). *)
 
 From Stdlib Require Import ZArith Bool List Lia.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_binary_primitive.
-Require SimplifyPort.env.Downwards_acc SimplifyPort.env.Downwards_env.
-From SimplifyPort.decl Require Bound_var Debuginfo Downwards_acc
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_binary_primitive.
+Require Simplify.env.Downwards_acc Simplify.env.Downwards_env.
+From Simplify.decl Require Bound_var Debuginfo Downwards_acc
   Downwards_env Flambda Flambda2_types Flambda_kind Flambda_primitive
   Number_adjuncts Or_invalid Reg_width_const Simple Simplified_named
   Simplify_primitive_result Target_system Scalar.
-From SimplifyPort.contracts Require List.
+From Simplify.contracts Require List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaPrimitiveSpec FlambdaValueSpec FlambdaSemanticsSpec.
 From OxCamlFlambda2 Require FlambdaPrimitiveModel.
@@ -71,7 +71,7 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaMeetSpec FlambdaProvers FlambdaProversSpec FlambdaTypingEnvSpec
   FlambdaTypeMeaningSpec FlambdaTypeMeaningProofs
   FlambdaSimplifyArithSpec FlambdaSimplifyArithProofs.
-From SimplifyPortAgainstModel Require Import FlambdaModelPrimitiveRunsSpec
+From SimplifyAgainstModel Require Import FlambdaModelPrimitiveRunsSpec
   FlambdaModelPrimitiveRunsProofs FlambdaModelIntArithOtherPrimitiveSpec
   FlambdaModelIntArithOtherPrimitiveProofs FlambdaModelArgumentFitsSpec
   FlambdaModelArgumentFitsProofs FlambdaModelArgumentInTermsSpec
@@ -95,8 +95,8 @@ Import ListNotations.
 
 Local Open Scope Z_scope.
 
-Module DAt := SimplifyPort.env.Downwards_acc.
-Module DEt := SimplifyPort.env.Downwards_env.
+Module DAt := Simplify.env.Downwards_acc.
+Module DEt := Simplify.env.Downwards_env.
 Module BA := SBP.Binary_int_arith_nativeint.
 Module PR := BA.Possible_result.
 Module IO := SBP.Int_ops_for_binary_arith_nativeint.
@@ -637,7 +637,7 @@ Section Run.
   Section One_run.
 
     Context (op : P.binary_int_arith_op) (dacc : DA.t) (term : Named.t)
-      (dbg : SimplifyPort.decl.Debuginfo.t) (arg1 : Simple.t)
+      (dbg : Simplify.decl.Debuginfo.t) (arg1 : Simple.t)
       (arg1_ty : T.t) (arg2 : Simple.t) (arg2_ty : T.t) (x : Bound_var.t)
       (tenv : Typing_env.t) (arg1_m : simple) (ty1_m : flambda_type)
       (arg2_m : simple) (ty2_m : flambda_type)
@@ -871,7 +871,7 @@ Section Run.
          arith_kinds_named_reads (Rs s')
            (match simple_opt with
             | None => tm
-            | Some v => SimplifyPort.decl.Flambda.Simple v
+            | Some v => Simplify.decl.Flambda.Simple v
             end)
            d') ->
       wp (bind (DA.add_variable dacc x ty)
@@ -892,7 +892,7 @@ Section Run.
       specialize (HQ ty_m Hty Hok_ty).
       set (t := match simple_opt with
                 | None => tm
-                | Some v => SimplifyPort.decl.Flambda.Simple v
+                | Some v => Simplify.decl.Flambda.Simple v
                 end) in Hnamed.
       assert (Hcreate :
         wp (SPR.create t false dacc') result any_exn n s1').
@@ -960,11 +960,11 @@ Section Run.
       match ps with
       | [PR.Exactly i] =>
         exists v : Simple.t,
-          tm = SimplifyPort.decl.Flambda.Simple v /\ held St s v
+          tm = Simplify.decl.Flambda.Simple v /\ held St s v
           /\ simple_reads (Rs s) v
                (FlambdaModel.Const (const_of_int km (n_value Nk i)))
-      | [PR.Prim p] => tm = SimplifyPort.decl.Flambda.Prim p dbg
-      | [PR.Simple v] => tm = SimplifyPort.decl.Flambda.Simple v
+      | [PR.Prim p] => tm = Simplify.decl.Flambda.Prim p dbg
+      | [PR.Simple v] => tm = Simplify.decl.Flambda.Simple v
       | _ => tm = term
       end.
 
@@ -1097,18 +1097,18 @@ Section Run.
       { apply wp_bind_assoc. unfold PR.Set_.elements.
         apply wp_bind. apply wp_ret. cbv beta.
         eapply wp_bind_returned'.
-        { apply (SimplifyPort.contracts.List.filter_map_returns_what_is_kept
+        { apply (Simplify.contracts.List.filter_map_returns_what_is_kept
                    (list_filter_map HL)) with (g := number_of).
           intros [v | p | i] _ n' s'; reflexivity. }
         unfold PR.Set_.cardinal.
         eapply wp_bind_returned';
-          [ apply (SimplifyPort.contracts.List.length_returns_the_length
+          [ apply (Simplify.contracts.List.length_returns_the_length
                      (list_length HL)) | ].
         eapply wp_bind_returned';
-          [ apply (SimplifyPort.contracts.List.length_returns_the_length
+          [ apply (Simplify.contracts.List.length_returns_the_length
                      (list_length HL)) | ].
         set (ps := pr1 :: rest) in *.
-        set (kept := SimplifyPort.contracts.List.kept number_of ps).
+        set (kept := Simplify.contracts.List.kept number_of ps).
         destruct
           (Z.eqb_spec (Z.of_nat (Datatypes.length kept))
              (Z.of_nat (Datatypes.length ps)))

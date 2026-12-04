@@ -2234,8 +2234,8 @@ of the section before. Of 1: 65 names, each among those 99. Of 4: 39
 names, the same 39 as of `ported_create_is_not_invalid`; one of them is
 the declared `Simplified_named.create`, which the port's text of
 `create` calls and of which the premise of 4 speaks (the target writes
-it `SimplifyPort.decl.Simplified_named.create`, and the port's text of
-that function `SimplifyPort.Simplified_named.create`: the section "How
+it `Simplify.decl.Simplified_named.create`, and the port's text of
+that function `Simplify.Simplified_named.create`: the section "How
 it is checked"). Of 5: 42 names. EIGHT OF THEM ARE IN NO LIST OF THE
 SECTIONS BEFORE: `Code_size.t`, `Code_size.simple`, `Code_size.prim`,
 `Cost_metrics.zero`, `Cost_metrics.from_size`, `Format.formatter`, and
@@ -2456,14 +2456,14 @@ WHAT CHANGES BY THESE TWO THEOREMS, AND WHAT DOES NOT.
 
 WHAT THE TARGET PRINTS OF THESE TWO: the claim, unfolded (it is a
 definition of a Spec file of this folder), and THE CONTRACT BY ITS NAME
-(`SimplifyPort.contracts.List.length_is_its_text`): it is a definition
+(`Simplify.contracts.List.length_is_its_text`): it is a definition
 of `../contracts/List.v`, which the target does not unfold. Read it
 there.
 
 WHAT `Print Assumptions` SHOWS of each of the two today: TWO names, both
 parameters. One is the declared function that the theorem is about, of
-`decl/List.v`: `SimplifyPort.decl.List.length` for the first,
-`SimplifyPort.decl.List.filter_map` for the second. One is of the kit:
+`decl/List.v`: `Simplify.decl.List.length` for the first,
+`Simplify.decl.List.filter_map` for the second. One is of the kit:
 `ocaml_state`. The contract is a premise: it stands in the statement,
 and the list does not show it. No name of the model is in the lists.
 
@@ -2557,8 +2557,8 @@ WHAT IS NOT SAID.
 WHAT THE TARGET PRINTS OF THIS THEOREM: the three new claims and the two
 landed ones, unfolded (they are definitions of Spec files of this
 folder), and THE TWO CONTRACTS BY THEIR NAMES
-(`SimplifyPort.contracts.List.length_is_its_text`,
-`SimplifyPort.contracts.List.filter_map_is_its_text`): they are
+(`Simplify.contracts.List.length_is_its_text`,
+`Simplify.contracts.List.filter_map_is_its_text`): they are
 definitions of `../contracts/List.v`, which the target does not unfold.
 Read them there.
 
@@ -2789,8 +2789,8 @@ full.
 WHAT THE TARGET PRINTS OF THESE FOUR: the law, the five claims and the
 other premises unfolded (they are definitions of Spec files of this
 folder), and THE TWO CONTRACTS BY THEIR NAMES
-(`SimplifyPort.contracts.List.length_is_its_text`,
-`SimplifyPort.contracts.List.filter_map_is_its_text`): they are
+(`Simplify.contracts.List.length_is_its_text`,
+`Simplify.contracts.List.filter_map_is_its_text`): they are
 definitions of `../contracts/List.v`, which the target does not unfold.
 Read them there. What it prints of 1 and 2 has no name of the model.
 
@@ -3050,8 +3050,8 @@ WHAT THE TARGET PRINTS OF THIS THEOREM: the new claim, the three claims
 of `check_of_one_number` and the two landed ones on the makers, and the
 rule of the fold, unfolded (they are definitions of Spec files of this
 folder), and THE TWO CONTRACTS BY THEIR NAMES
-(`SimplifyPort.contracts.List.length_is_its_text`,
-`SimplifyPort.contracts.List.filter_map_is_its_text`): they are
+(`Simplify.contracts.List.length_is_its_text`,
+`Simplify.contracts.List.filter_map_is_its_text`): they are
 definitions of `../contracts/List.v`, which the target does not unfold.
 Read them there. THE 10 OF THE TWO PREMISES IS PRINTED AS ROCQ'S BINARY
 NUMBER, `Z.pos (xO (xI (xO xH)))` with each name in full: that is 10,
@@ -3631,8 +3631,8 @@ files of this folder: the target unfolds them, and `if_returns` with
 them. So THE EQUATION STANDS ELEVEN TIMES in what it prints of each
 theorem: once as the premise of the theorem, and once at the head of
 each of the ten claims. THE TWO CONTRACTS ARE PRINTED BY THEIR NAMES
-(`SimplifyPort.contracts.List.length_is_its_text`,
-`SimplifyPort.contracts.List.filter_map_is_its_text`), and THE MODEL'S
+(`Simplify.contracts.List.length_is_its_text`,
+`Simplify.contracts.List.filter_map_is_its_text`), and THE MODEL'S
 NAMES BY THEIR NAMES, in full: the target does not unfold a definition
 of `../contracts/` or of the model. Read them there. THE CLAUSE IS
 PRINTED TWICE, with the declared prover by its name (`unboxed_prover`
@@ -14888,10 +14888,10 @@ each of them its statement's name, its WHOLE STATEMENT with the
 definitions of the Spec files unfolded (the contracts stand in it as
 premises), and what it rests on (`Print Assumptions`). Where it asks
 Rocq, the target writes each name whole, from the library
-(`SimplifyPortAgainstModel.FooSpec.STATEMENT`), and imports no file of
+(`SimplifyAgainstModel.FooSpec.STATEMENT`), and imports no file of
 this folder. And Rocq writes every name of what it prints in full
-(`SimplifyPortAgainstModel.FlambdaPortIntArithTableSpec.Num.t`,
-`SimplifyPort.decl.Simple.t`, `Corelib.Init.Datatypes.list`): the next
+(`SimplifyAgainstModel.FlambdaPortIntArithTableSpec.Num.t`,
+`Simplify.decl.Simple.t`, `Corelib.Init.Datatypes.list`): the next
 paragraph. The same text is
 kept in `_build/against_model/THEOREMS.txt`. The target also prints the
 commit of the two trees that it reads, and whether either has a change
@@ -14912,8 +14912,8 @@ there is none AND writes the count 0.
 HOW A NAME IS WRITTEN IN THAT TEXT: IN FULL. The target sets Rocq's
 flag `Printing Fully Qualified` where it asks. Every name is then
 written with its library, its file and its modules:
-`SimplifyPort.decl.Simplified_named.create` is the declared function,
-`SimplifyPort.Simplified_named.create` is the port's text of it, and
+`Simplify.decl.Simplified_named.create` is the declared function,
+`Simplify.Simplified_named.create` is the port's text of it, and
 `Corelib.Init.Datatypes.list` is Rocq's type of lists.
 
 WHY. Without the flag Rocq writes a name with the fewest words that tell
@@ -14942,9 +14942,9 @@ FILES, and no proof about Rocq's printer.
 
 ONE THING TO KNOW: a name is written as the file that it comes from has
 it. Where a Spec file reaches a declared entry through a short name that
-it gives to a module (`Module Named := SimplifyPort.decl.Flambda.Named.`
+it gives to a module (`Module Named := Simplify.decl.Flambda.Named.`
 in `FlambdaPortIntArithInvalidSpec.v`), the text has
-`SimplifyPortAgainstModel.FlambdaPortIntArithInvalidSpec.Named.create_simple`,
+`SimplifyAgainstModel.FlambdaPortIntArithInvalidSpec.Named.create_simple`,
 and the line of the Spec file says which module that is.
 
 FROM WHICH COMMIT TWO TEXTS OF THE TARGET CAN BE COMPARED LINE FOR LINE:
@@ -14998,15 +14998,15 @@ the global context.
 ## For the next file
 
 - THE NAMES. `FooSpec.v` and `FooProofs.v`, both in this folder. The
-  library is `SimplifyPortAgainstModel`: `From SimplifyPortAgainstModel
-  Require Import FooSpec.` The port's real build is `SimplifyPort`, as
+  library is `SimplifyAgainstModel`: `From SimplifyAgainstModel
+  Require Import FooSpec.` The port's real build is `Simplify`, as
   everywhere. The model's libraries have the names of the model's
   `_CoqProject`.
 - A THEOREM of a Proofs file is one line, `Theorem NAME : STATEMENT.`,
   where `STATEMENT` is a definition of the Spec file. The target reads
   that line, and Rocq checks that the theorem
-  `SimplifyPortAgainstModel.FooProofs.NAME` proves the statement
-  `SimplifyPortAgainstModel.FooSpec.STATEMENT`. The names are whole, and
+  `SimplifyAgainstModel.FooProofs.NAME` proves the statement
+  `SimplifyAgainstModel.FooSpec.STATEMENT`. The names are whole, and
   the target imports no file of this folder where it asks: a Proofs file
   that defines the statement's name again, or that has a module of the
   name `FooSpec`, does not change what is checked and printed. A helper
@@ -15015,7 +15015,7 @@ the global context.
 - A SPEC FILE HAS NO MODULE OF ITS OWN (`Module X.` .. `End X.`): the
   target stops at one. It unfolds the definitions of propositions of the
   Spec files by their whole names
-  (`SimplifyPortAgainstModel.FooSpec.NAME`). A short name for a module
+  (`SimplifyAgainstModel.FooSpec.NAME`). A short name for a module
   (`Module X := Y.`) is none.
 - THE HEAD of a Spec file names the model's file and statement that it
   is about, the bridge that it uses, and what the statement does not say.
@@ -15075,11 +15075,11 @@ the global context.
   model with its module (`Model.Add`), and one of the port with its own
   (`P.Add`).
 - DO NOT GIVE A SHORT NAME TO A WHOLE PORTED FILE (`Module X :=
-  SimplifyPort.Simplify_binary_primitive.`): Rocq then copies the file's
+  Simplify.Simplify_binary_primitive.`): Rocq then copies the file's
   functors (17 seconds and 4.7 megabytes in the compiled file, when it was
   tried). A short name for one module of it is cheap.
 - `decl/` has a file with the name of each ported file. Write a name of a
-  ported file from `SimplifyPort`.
+  ported file from `Simplify`.
 - A CLAIM ABOUT A FUNCTION OF OCaml'S STANDARD LIBRARY. Look in
   `../contracts/` first. Where a contract says that the function runs as
   a text, what the text returns is a lemma of that file, and the

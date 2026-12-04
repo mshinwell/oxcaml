@@ -53,11 +53,11 @@
    term that Simplify was given. *)
 
 From Stdlib Require Import ZArith Bool List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_binary_primitive SimplifyPort.Simplify_primitive
-  SimplifyPort.Simplify_simple.
-Require SimplifyPort.env.Downwards_acc SimplifyPort.env.Downwards_env.
-From SimplifyPort.decl Require Bound_var Debuginfo Downwards_acc
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_binary_primitive Simplify.Simplify_primitive
+  Simplify.Simplify_simple.
+Require Simplify.env.Downwards_acc Simplify.env.Downwards_env.
+From Simplify.decl Require Bound_var Debuginfo Downwards_acc
   Downwards_env Flambda Flambda2_types Flambda_kind Flambda_primitive Name
   Name_mode Simple Simplify_binary_primitive Simplify_primitive_result
   Simplify_simple Variable_.
@@ -70,7 +70,7 @@ From OxCamlFlambda2Types Require Import FlambdaBindingTime
   FlambdaTypingEnvInvariantSpec FlambdaTypingEnvRefinementSpec
   FlambdaMeetSpec FlambdaSimplifyPrimitivesSpec.
 From OxCamlFlambda2Types Require FlambdaProversSpec.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   FlambdaPortIntArithInvalidProofs FlambdaPortIntArithInvalidTermProofs
   SimplifyTactics SimplifyApplyContProofs SimplifySimpleSpec
   SimplifySimpleProofs FlambdaModelExitsProofs
@@ -189,8 +189,8 @@ Qed.
 (* The test of one argument answered [same]: that is whether the type
    of the argument is of the kind, in the model. *)
 Lemma kind_test_reads (R : readings)
-    (name_of : SimplifyPort.decl.Name.t -> option name)
-    (var_of : SimplifyPort.decl.Variable_.t -> variable)
+    (name_of : Simplify.decl.Name.t -> option name)
+    (var_of : Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind) (ty : T.t) (ty_m : flambda_type)
     (k : K.t) (same : bool) :
   definitions R name_of var_of kind_of ->
@@ -249,8 +249,8 @@ Lemma argument_simplified (R : readings) (X : expr_readings) :
     simple_reads R o o_m ->
     Typing_env.mem_simple (Some Name_mode.normal) tenv o_m = true ->
     if_returns
-      (SimplifyPort.decl.Simplify_simple.simplify_simple dacc o
-         SimplifyPort.decl.Name_mode.normal)
+      (Simplify.decl.Simplify_simple.simplify_simple dacc o
+         Simplify.decl.Name_mode.normal)
       (fun answer =>
          exists (ty_m : flambda_type) (c_m : simple),
            type_reads R (fst answer) ty_m
@@ -261,9 +261,9 @@ Proof.
   intros HA HS HP dacc o tenv o_m Hacc Ho Hmem.
   apply
     (via_text _ _ _ _ _
-       (text_simplify_simple X HP dacc o SimplifyPort.decl.Name_mode.normal)
+       (text_simplify_simple X HP dacc o Simplify.decl.Name_mode.normal)
        (simplify_simple_correct R HA HS dacc o
-          SimplifyPort.decl.Name_mode.normal tenv o_m Hacc Ho
+          Simplify.decl.Name_mode.normal tenv o_m Hacc Ho
           (mem_simple_normal_none tenv o_m Hmem))).
   intros answer (ty_m & c_m & Hty & Hc & _ & Hnormal).
   destruct (Hnormal eq_refl Hmem) as [Hat Hcan].
@@ -273,11 +273,11 @@ Qed.
 (* [DE.add_cse] keeps the typing environment. *)
 Lemma add_cse_keeps (X : expr_readings) :
   primitive_texts X ->
-  forall (denv : SimplifyPort.decl.Downwards_env.t)
+  forall (denv : Simplify.decl.Downwards_env.t)
     (prim : P.Eligible_for_cse.t) (bound_to : Simple.t)
-    (mode : SimplifyPort.decl.Name_mode.t),
+    (mode : Simplify.decl.Name_mode.t),
     if_returns
-      (SimplifyPort.decl.Downwards_env.add_cse denv prim bound_to mode)
+      (Simplify.decl.Downwards_env.add_cse denv prim bound_to mode)
       (fun denv' => denv_typing_env X denv' = denv_typing_env X denv).
 Proof.
   intros HP denv prim bound_to mode.
@@ -297,11 +297,11 @@ Qed.
 Lemma map_denv_add_cse_keeps (X : expr_readings) :
   primitive_texts X ->
   forall (dacc : DA.t) (prim : P.Eligible_for_cse.t) (bound_to : Simple.t)
-    (mode : SimplifyPort.decl.Name_mode.t),
+    (mode : Simplify.decl.Name_mode.t),
     if_returns
-      (SimplifyPort.decl.Downwards_acc.map_denv dacc
+      (Simplify.decl.Downwards_acc.map_denv dacc
          (fun denv =>
-            SimplifyPort.decl.Downwards_env.add_cse denv prim bound_to mode))
+            Simplify.decl.Downwards_env.add_cse denv prim bound_to mode))
       (fun dacc' =>
          accumulator_typing_env X dacc' = accumulator_typing_env X dacc).
 Proof.
@@ -323,7 +323,7 @@ Lemma merge_debuginfo_keeps (X : expr_readings) :
   primitive_texts X ->
   forall (dacc : DA.t) (bound_to : Simple.t) (dbg : Debuginfo.t),
     if_returns
-      (SimplifyPort.decl.Downwards_acc.merge_debuginfo_rewrite dacc bound_to
+      (Simplify.decl.Downwards_acc.merge_debuginfo_rewrite dacc bound_to
          dbg)
       (fun dacc' =>
          accumulator_typing_env X dacc' = accumulator_typing_env X dacc).
@@ -344,7 +344,7 @@ Qed.
 Lemma try_cse_keeps (X : expr_readings) :
   primitive_texts X ->
   forall (dacc : DA.t) (dbg : Debuginfo.t) (original_prim : P.t)
-    (mode : SimplifyPort.decl.Name_mode.t) (x : Bound_var.t),
+    (mode : Simplify.decl.Name_mode.t) (x : Bound_var.t),
     if_returns (SP.apply_cse dacc original_prim) (fun found => found = None) ->
     if_returns (SP.try_cse dacc dbg original_prim mode x)
       (fun answer =>
@@ -477,7 +477,7 @@ Proof.
     m_with
       (if_returns_both _ _ _
          (try_cse_keeps X Hpt dacc dbg (P.Binary prim a1 a2)
-            SimplifyPort.decl.Name_mode.normal x Hcse2)
+            Simplify.decl.Name_mode.normal x Hcse2)
          Hprem2)
       as answer Hanswer.
     destruct answer as [result | dacc']; destruct Hanswer as [Hkeep Hprem3];

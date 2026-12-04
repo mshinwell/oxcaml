@@ -167,39 +167,39 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaBindingTime FlambdaTypingEnv FlambdaTypingEnvSpec
   FlambdaTypingEnvInvariantSpec FlambdaMeetSpec FlambdaMeetKeepsSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_expr SimplifyPort.Simplify_let_cont_expr.
-From SimplifyPort.decl Require Continuation Downwards_acc Flambda
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_expr Simplify.Simplify_let_cont_expr.
+From Simplify.decl Require Continuation Downwards_acc Flambda
   Num_occurrences One_continuation_use Or_unknown Simplified_expr
   Simplify_common.
-From SimplifyPortAgainstModel Require Import SimplifyJoinUseEnvSpec
+From SimplifyAgainstModel Require Import SimplifyJoinUseEnvSpec
   SimplifyJoinHandlerOneUseStatesSpec SimplifyJoinHandlerOneUseMadeWithSpec
   SimplifyJoinHandlerOneUseMadeWithStatesSpec SimplifyJoinHandlerTextSpec.
-From SimplifyPortAgainstModel Require Import SimplifyExprStateLawsSpec
+From SimplifyAgainstModel Require Import SimplifyExprStateLawsSpec
   SimplifyExprInductionSpec.
-From SimplifyPortAgainstModel Require Import SimplifyReadingsSpec
+From SimplifyAgainstModel Require Import SimplifyReadingsSpec
   SimplifyJoinUseEnvTextsSpec SimplifyValueTextsStatesSpec.
-From SimplifyPortAgainstModel Require Import SimplifyLetContToBodyTraceSpec
+From SimplifyAgainstModel Require Import SimplifyLetContToBodyTraceSpec
   SimplifyLetContToHandlerTraceSpec SimplifyLetContToEndTraceSpec
   SimplifyLetContClausesSpec SimplifyLetContHandlerOneUseSpec
   SimplifyLetContHandlerEnvCallsSpec SimplifyLetContHandlerStatesSpec
   SimplifyLetContHandlerReadsSpec SimplifyLetContSymbolsClausesSpec.
 (* The names of the states, last. *)
-From SimplifyPortAgainstModel Require Import SimplifyStatesSpec
+From SimplifyAgainstModel Require Import SimplifyStatesSpec
   SimplifyCodesDecl SimplifyReachedSpec SimplifyTextCallsSpec.
 Import ListNotations.
 
-Local Abbreviation DAt := SimplifyPort.decl.Downwards_acc.t.
-Local Abbreviation SEt := SimplifyPort.decl.Simplified_expr.t.
-Local Abbreviation Kc := SimplifyPort.decl.Continuation.t.
-Local Abbreviation FlE := SimplifyPort.decl.Flambda.Expr.t.
-Local Abbreviation Ut := SimplifyPort.decl.One_continuation_use.t.
+Local Abbreviation DAt := Simplify.decl.Downwards_acc.t.
+Local Abbreviation SEt := Simplify.decl.Simplified_expr.t.
+Local Abbreviation Kc := Simplify.decl.Continuation.t.
+Local Abbreviation FlE := Simplify.decl.Flambda.Expr.t.
+Local Abbreviation Ut := Simplify.decl.One_continuation_use.t.
 Local Abbreviation NRHt :=
-  SimplifyPort.decl.Flambda.Non_recursive_let_cont_handler.t.
+  Simplify.decl.Flambda.Non_recursive_let_cont_handler.t.
 Local Abbreviation OCCt :=
-  (SimplifyPort.decl.Or_unknown.t SimplifyPort.decl.Num_occurrences.t).
+  (Simplify.decl.Or_unknown.t Simplify.decl.Num_occurrences.t).
 Local Abbreviation dtu_type :=
-  (SimplifyPort.decl.Simplify_common.down_to_up SEt).
+  (Simplify.decl.Simplify_common.down_to_up SEt).
 Local Abbreviation uses_of_type :=
   (ocaml_state -> DAt -> Kc -> uses_type -> Prop).
 Local Abbreviation kept_type :=
@@ -229,10 +229,10 @@ Local Abbreviation asks_type :=
 Definition handler_one_use_symbols_asks (St : states)
     (Rs : ocaml_state -> readings) (X : expr_readings)
     (Xs : ocaml_state -> expr_readings) (J : join_readings) {Dv Dn : Type}
-    (tv : table_view SimplifyPort.decl.Variable_.t Dv)
+    (tv : table_view Simplify.decl.Variable_.t Dv)
     (vr : Dv -> variable -> Prop)
-    (tnm : table_view SimplifyPort.decl.Name.t Dn) (nmr : Dn -> name -> Prop)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (tnm : table_view Simplify.decl.Name.t Dn) (nmr : Dn -> name -> Prop)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (tr : body_trace) (o : lc_opening) (pp : handler_prep) (use : Ut)
     (tenv_use : Typing_env.t) (args : list simple)
     (symbols : list (symbol * flambda_type)) : Prop :=
@@ -271,10 +271,10 @@ Definition one_use_symbols_at_trace_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (X : expr_readings) (Xs : ocaml_state -> expr_readings)
     (J : join_readings) (Dv Dn : Type)
-    (tv : table_view SimplifyPort.decl.Variable_.t Dv)
+    (tv : table_view Simplify.decl.Variable_.t Dv)
     (vr : Dv -> variable -> Prop)
-    (tnm : table_view SimplifyPort.decl.Name.t Dn) (nmr : Dn -> name -> Prop)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (tnm : table_view Simplify.decl.Name.t Dn) (nmr : Dn -> name -> Prop)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (good : good_type) (tr : body_trace) (o : lc_opening)
     (ht : handler_trace) (use : Ut) (tenv_use : Typing_env.t)
     (args : list simple) (symbols : list (symbol * flambda_type)),
@@ -315,10 +315,10 @@ Definition one_use_symbols_at_trace_statement : Prop :=
 Definition handler_of_one_use_symbols_asks (St : states)
     (Rs : ocaml_state -> readings) (X : expr_readings)
     (Xs : ocaml_state -> expr_readings) (J : join_readings) {Dv Dn : Type}
-    (tv : table_view SimplifyPort.decl.Variable_.t Dv)
+    (tv : table_view Simplify.decl.Variable_.t Dv)
     (vr : Dv -> variable -> Prop)
-    (tnm : table_view SimplifyPort.decl.Name.t Dn) (nmr : Dn -> name -> Prop)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (tnm : table_view Simplify.decl.Name.t Dn) (nmr : Dn -> name -> Prop)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
     (good : good_type) (uses_of : uses_of_type) (kept : kept_type)
     (reads : reads_type) (A : asks_type) (s : ocaml_state) (dacc : DAt)
@@ -355,10 +355,10 @@ Definition handler_of_one_use_symbols_asks (St : states)
 Definition after_body_one_use_symbols_asks (St : states)
     (Rs : ocaml_state -> readings) (X : expr_readings)
     (Xs : ocaml_state -> expr_readings) (J : join_readings) {Dv Dn : Type}
-    (tv : table_view SimplifyPort.decl.Variable_.t Dv)
+    (tv : table_view Simplify.decl.Variable_.t Dv)
     (vr : Dv -> variable -> Prop)
-    (tnm : table_view SimplifyPort.decl.Name.t Dn) (nmr : Dn -> name -> Prop)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (tnm : table_view Simplify.decl.Name.t Dn) (nmr : Dn -> name -> Prop)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
     (good : good_type) (uses_of : uses_of_type) (kept : kept_type)
     (reads : reads_type) (A : asks_type) (s : ocaml_state) (dacc : DAt)
@@ -387,10 +387,10 @@ Definition after_body_one_use_symbols_asks (St : states)
 Definition trace_one_use_symbols_asks (St : states)
     (Rs : ocaml_state -> readings) (X : expr_readings)
     (Xs : ocaml_state -> expr_readings) (J : join_readings) {Dv Dn : Type}
-    (tv : table_view SimplifyPort.decl.Variable_.t Dv)
+    (tv : table_view Simplify.decl.Variable_.t Dv)
     (vr : Dv -> variable -> Prop)
-    (tnm : table_view SimplifyPort.decl.Name.t Dn) (nmr : Dn -> name -> Prop)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (tnm : table_view Simplify.decl.Name.t Dn) (nmr : Dn -> name -> Prop)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
     (good : good_type) (covered : FlambdaModel.expr -> Prop)
     (uses_of : uses_of_type) (kept : kept_type) (reads : reads_type)
@@ -419,10 +419,10 @@ Definition trace_one_use_symbols_asks (St : states)
 Definition let_cont_one_use_symbols_asks_clause (St : states)
     (Rs : ocaml_state -> readings) (X : expr_readings)
     (Xs : ocaml_state -> expr_readings) (J : join_readings) {Dv Dn : Type}
-    (tv : table_view SimplifyPort.decl.Variable_.t Dv)
+    (tv : table_view Simplify.decl.Variable_.t Dv)
     (vr : Dv -> variable -> Prop)
-    (tnm : table_view SimplifyPort.decl.Name.t Dn) (nmr : Dn -> name -> Prop)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (tnm : table_view Simplify.decl.Name.t Dn) (nmr : Dn -> name -> Prop)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
     (good : good_type) (covered : FlambdaModel.expr -> Prop)
     (uses_of : uses_of_type) (kept : kept_type) (reads : reads_type)
@@ -431,12 +431,12 @@ Definition let_cont_one_use_symbols_asks_clause (St : states)
     (h_m : continuation_handler) (body_m : FlambdaModel.expr) : Prop :=
   (forall (k : Kc) (us : uses_type),
      held St s k -> uses_of s dacc k us -> us = [])
-  /\ later_ok St s expr (SimplifyPort.decl.Flambda.Expr.descr expr)
+  /\ later_ok St s expr (Simplify.decl.Flambda.Expr.descr expr)
        (fun _ d s1 =>
           forall (handler : NRHt) (occurrences : OCCt)
             (traps can_be_lifted : bool) (down_to_up : dtu_type) (n : nat),
             d
-            = SimplifyPort.decl.Flambda.Let_cont
+            = Simplify.decl.Flambda.Let_cont
                 (lc_term handler occurrences traps can_be_lifted) ->
             let c := {| en_s := s; en_dacc := dacc; en_dtu := down_to_up |} in
             still_recording_from St c n s1
@@ -469,10 +469,10 @@ Definition let_cont_one_use_symbols_asks_gives_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (X : expr_readings) (Xs : ocaml_state -> expr_readings)
     (J : join_readings) (Dv Dn : Type)
-    (tv : table_view SimplifyPort.decl.Variable_.t Dv)
+    (tv : table_view Simplify.decl.Variable_.t Dv)
     (vr : Dv -> variable -> Prop)
-    (tnm : table_view SimplifyPort.decl.Name.t Dn) (nmr : Dn -> name -> Prop)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (tnm : table_view Simplify.decl.Name.t Dn) (nmr : Dn -> name -> Prop)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
     (Us : ocaml_state -> up_readings) (Ws : ocaml_state -> rewrite_readings)
     (good : good_type) (covered : FlambdaModel.expr -> Prop)
@@ -506,10 +506,10 @@ Definition let_cont_one_use_symbols_asks_gives_statement : Prop :=
 Definition let_cont_one_use_symbols_asks_monotone_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings) (X : expr_readings)
     (Xs : ocaml_state -> expr_readings) (J : join_readings) (Dv Dn : Type)
-    (tv : table_view SimplifyPort.decl.Variable_.t Dv)
+    (tv : table_view Simplify.decl.Variable_.t Dv)
     (vr : Dv -> variable -> Prop)
-    (tnm : table_view SimplifyPort.decl.Name.t Dn) (nmr : Dn -> name -> Prop)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (tnm : table_view Simplify.decl.Name.t Dn) (nmr : Dn -> name -> Prop)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
     (good : good_type) (covered : FlambdaModel.expr -> Prop)
     (uses_of : uses_of_type) (kept : kept_type) (reads : reads_type)

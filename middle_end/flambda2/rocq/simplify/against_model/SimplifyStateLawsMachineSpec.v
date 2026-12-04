@@ -54,10 +54,10 @@
 
 From OxCamlFlambda2 Require FlambdaModel.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv.
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPort.decl Require Bound_var Downwards_acc Flambda2_types
+From Simplify Require Import Port_monad Kit_laws.
+From Simplify.decl Require Bound_var Downwards_acc Flambda2_types
   Flambda_kind Int_ids Simple.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   SimplifyReadingsSpec SimplifyMachineSpec SimplifyCodesSpec
   SimplifyCodesDecl SimplifyStatesSpec SimplifyMachineReadingsSpec
   SimplifyNameReadingsSpec SimplifyStateLawsSpec.
@@ -289,21 +289,21 @@ Definition greadings_follow_type_env_statement : Prop :=
 Definition port_readings_follow (St : states) (Rs : ocaml_state -> readings)
     : Prop :=
   greadings_follow opaque0 El_o0 opaque1 El_o1 port_machine
-    (dcode_of SimplifyPort.decl.Downwards_acc.t)
-    (dcode_of SimplifyPort.decl.Flambda2_types.Typing_env.t)
-    (dcode_of SimplifyPort.decl.Flambda2_types.t)
-    (dcode_of SimplifyPort.decl.Simple.t)
-    (dcode_of SimplifyPort.decl.Bound_var.t)
+    (dcode_of Simplify.decl.Downwards_acc.t)
+    (dcode_of Simplify.decl.Flambda2_types.Typing_env.t)
+    (dcode_of Simplify.decl.Flambda2_types.t)
+    (dcode_of Simplify.decl.Simple.t)
+    (dcode_of Simplify.decl.Bound_var.t)
     St (fun s => port_readings (Rs s)).
 
 Definition port_type_env_follow (St : states)
     (Rs : ocaml_state -> readings) : Prop :=
   gtype_env_follow opaque0 El_o0 opaque1 El_o1 port_machine
-    (dcode_of SimplifyPort.decl.Downwards_acc.t)
-    (dcode_of SimplifyPort.decl.Flambda2_types.Typing_env.t)
-    (dcode_of SimplifyPort.decl.Flambda2_types.t)
-    (dcode_of SimplifyPort.decl.Simple.t)
-    (dcode_of SimplifyPort.decl.Bound_var.t)
+    (dcode_of Simplify.decl.Downwards_acc.t)
+    (dcode_of Simplify.decl.Flambda2_types.Typing_env.t)
+    (dcode_of Simplify.decl.Flambda2_types.t)
+    (dcode_of Simplify.decl.Simple.t)
+    (dcode_of Simplify.decl.Bound_var.t)
     St (fun s => port_readings (Rs s)).
 
 Definition readings_follow_iff_statement : Prop :=
@@ -325,20 +325,20 @@ Definition port_num_readings (R : readings)
 (* THE INSTANCE OF SIMPLIFY'S ROCQ TEXT, at the codes of the declared
    types. *)
 Definition port_state_laws (St : states) (Rs : ocaml_state -> readings)
-    (tc : table_view SimplifyPort.decl.Simple.t
-            SimplifyPort.decl.Int_ids.Const.Descr.t)
-    (cr : SimplifyPort.decl.Int_ids.Const.Descr.t -> FlambdaModel.const ->
+    (tc : table_view Simplify.decl.Simple.t
+            Simplify.decl.Int_ids.Const.Descr.t)
+    (cr : Simplify.decl.Int_ids.Const.Descr.t -> FlambdaModel.const ->
           Prop)
-    {N : Type} (tn : table_view SimplifyPort.decl.Simple.t N)
+    {N : Type} (tn : table_view Simplify.decl.Simple.t N)
     (nr : N -> FlambdaModel.variable -> Prop) : Prop :=
   gstate_laws opaque0 El_o0 opaque1 El_o1 port_machine
-    (dcode_of SimplifyPort.decl.Downwards_acc.t)
-    (dcode_of SimplifyPort.decl.Flambda2_types.Typing_env.t)
-    (dcode_of SimplifyPort.decl.Flambda2_types.t)
-    (dcode_of SimplifyPort.decl.Simple.t)
-    (dcode_of SimplifyPort.decl.Bound_var.t) (dcode_of Num.t)
+    (dcode_of Simplify.decl.Downwards_acc.t)
+    (dcode_of Simplify.decl.Flambda2_types.Typing_env.t)
+    (dcode_of Simplify.decl.Flambda2_types.t)
+    (dcode_of Simplify.decl.Simple.t)
+    (dcode_of Simplify.decl.Bound_var.t) (dcode_of Num.t)
     (dcode_of Num.Set_.t) (dcode_of Num.Pair.Set_.t)
-    (dcode_of SimplifyPort.decl.Flambda_kind.t)
+    (dcode_of Simplify.decl.Flambda_kind.t)
     St (fun s => port_readings (Rs s))
     (fun s => port_num_readings (Rs s)) tc cr tn nr
     T.alias_type_of Num.Set_.elements Num.Pair.Set_.elements.
@@ -346,11 +346,11 @@ Definition port_state_laws (St : states) (Rs : ocaml_state -> readings)
 (* The instance is [state_laws]. *)
 Definition state_laws_iff_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
-    (tc : table_view SimplifyPort.decl.Simple.t
-            SimplifyPort.decl.Int_ids.Const.Descr.t)
-    (cr : SimplifyPort.decl.Int_ids.Const.Descr.t -> FlambdaModel.const ->
+    (tc : table_view Simplify.decl.Simple.t
+            Simplify.decl.Int_ids.Const.Descr.t)
+    (cr : Simplify.decl.Int_ids.Const.Descr.t -> FlambdaModel.const ->
           Prop)
-    (N : Type) (tn : table_view SimplifyPort.decl.Simple.t N)
+    (N : Type) (tn : table_view Simplify.decl.Simple.t N)
     (nr : N -> FlambdaModel.variable -> Prop),
     state_laws St Rs tc cr tn nr T.alias_type_of
     <-> port_state_laws St Rs tc cr tn nr.

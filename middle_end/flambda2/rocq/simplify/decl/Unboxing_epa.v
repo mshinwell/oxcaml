@@ -20,8 +20,8 @@
    (Git blob 2c76ea33e4b4d2434d7607cf6552ecccee706dd9). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Apply_cont_rewrite_id Continuation_extra_params_and_args Flambda2_types Simple Target_system Unboxing_types Variable_.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Apply_cont_rewrite_id Continuation_extra_params_and_args Flambda2_types Simple Target_system Unboxing_types Variable_.
 
 (* _none_  exception Invalid_apply_cont *)
 Parameter Invalid_apply_cont : exception unit.

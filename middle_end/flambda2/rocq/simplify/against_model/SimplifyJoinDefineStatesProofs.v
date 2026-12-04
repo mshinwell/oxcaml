@@ -131,11 +131,11 @@
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.env.Downwards_env.
-From SimplifyPort.decl Require Bound_parameter Bound_parameters
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.env.Downwards_env.
+From Simplify.decl Require Bound_parameter Bound_parameters
   Downwards_env List.
-From SimplifyPortAgainstModel Require Import SimplifyMachineSpec
+From SimplifyAgainstModel Require Import SimplifyMachineSpec
   SimplifyCodesSpec SimplifyCodesDecl SimplifyStatesSpec
   SimplifyStateLawsMachineSpec SimplifyJoinParametersPortSpec
   SimplifyDefinitionsStatesSpec SimplifyJoinUseEnvTextsProofs
@@ -143,10 +143,10 @@ From SimplifyPortAgainstModel Require Import SimplifyMachineSpec
   SimplifyJoinDefineStatesSpec.
 Import ListNotations.
 
-Module DEd := SimplifyPort.decl.Downwards_env.
-Module DEt := SimplifyPort.env.Downwards_env.
-Module BP := SimplifyPort.decl.Bound_parameter.
-Module BPs := SimplifyPort.decl.Bound_parameters.
+Module DEd := Simplify.decl.Downwards_env.
+Module DEt := Simplify.env.Downwards_env.
+Module BP := Simplify.decl.Bound_parameter.
+Module BPs := Simplify.decl.Bound_parameters.
 
 Theorem define_text_is_fold : define_text_is_fold_statement.
 Proof. intros extra t params. reflexivity. Qed.
@@ -205,12 +205,12 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaBindingTime FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaMeetSpec FlambdaMeetKeepsSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.env.Downwards_env.
-From SimplifyPort.decl Require Bound_name Bound_parameter Bound_parameters
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.env.Downwards_env.
+From Simplify.decl Require Bound_name Bound_parameter Bound_parameters
   Bound_var Downwards_env Flambda2_types Flambda_debug_uid Flambda_kind
   Lifted_cont_params List Name_mode Replay_history Variable_.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   FlambdaPortIntArithInvalidProofs SimplifyTactics SimplifyContractsSpec
   SimplifyExprContractsSpec SimplifyJoinDefineProofs SimplifyMachineSpec
   SimplifyMachineProofs SimplifyCodesSpec SimplifyCodesDecl
@@ -228,13 +228,13 @@ From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   SimplifyJoinDefineMachineSpec SimplifyJoinDefineStatesSpec.
 Import ListNotations.
 
-Module BV := SimplifyPort.decl.Bound_var.
-Module BN := SimplifyPort.decl.Bound_name.
-Module RH := SimplifyPort.decl.Replay_history.
-Module VS := SimplifyPort.decl.Variable_.
-Module LCP := SimplifyPort.decl.Lifted_cont_params.
-Module NMd := SimplifyPort.decl.Name_mode.
-Module Uid := SimplifyPort.decl.Flambda_debug_uid.
+Module BV := Simplify.decl.Bound_var.
+Module BN := Simplify.decl.Bound_name.
+Module RH := Simplify.decl.Replay_history.
+Module VS := Simplify.decl.Variable_.
+Module LCP := Simplify.decl.Lifted_cont_params.
+Module NMd := Simplify.decl.Name_mode.
+Module Uid := Simplify.decl.Flambda_debug_uid.
 
 (* ======================================================================== *)
 (* 1. Steps                                                                 *)
@@ -764,7 +764,7 @@ Section The_walk.
 
   Context (X : expr_readings) (J : join_readings) {Dv Dn : Type}
     (tv : table_view VS.t Dv) (vr : Dv -> variable -> Prop)
-    (tnm : table_view SimplifyPort.decl.Name.t Dn)
+    (tnm : table_view Simplify.decl.Name.t Dn)
     (nmr : Dn -> name -> Prop) (FV : view_follows St tv)
     (VV : port_variables_by_view St Vs tv vr)
     (HP : parameter_claims St Rs X J tv vr tnm nmr)

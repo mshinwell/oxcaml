@@ -24,10 +24,10 @@
    compiler does not name; the names of the arguments that the compiler
    takes apart in its patterns. No proof. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Import Simplify_import.
-From SimplifyPort.decl Require Simplified_expr Simplify_simple.
-From SimplifyPort.decl Require Alloc_mode Apply_cont_rewrite_id
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Import Simplify_import.
+From Simplify.decl Require Simplified_expr Simplify_simple.
+From Simplify.decl Require Alloc_mode Apply_cont_rewrite_id
   Are_lifting_conts Are_rebuilding_terms Bound_parameters
   Branch_annotations Code_size Coercion
   Common_subexpression_elimination Continuation Continuation_in_env
@@ -60,7 +60,7 @@ open! Simplify_import
 OCAML*)
 
 (* 18-21 *)
-From SimplifyPort.abbrev.simplify_switch_expr Require Import Port_abbreviations.
+From Simplify.abbrev.simplify_switch_expr Require Import Port_abbreviations.
 (*OCAML
 module TE = Flambda2_types.Typing_env
 module TI = Target_ocaml_int

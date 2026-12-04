@@ -18,8 +18,8 @@
    (Git blob c71e2fce106d2480f36cf58803abe280180185c4). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Continuation Flambda_kind Flow_types Format Name Simple Variable_.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Continuation Flambda_kind Flow_types Format Name Simple Variable_.
 
 Module G.
   (* dominator_graph.mli:15  module G : Strongly_connected_components.S with module Id := Simple *)

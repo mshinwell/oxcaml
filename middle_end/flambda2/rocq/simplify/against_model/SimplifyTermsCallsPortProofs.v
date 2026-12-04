@@ -40,11 +40,11 @@
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith Bool List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPort.decl Require Flambda2_types Name Or_bottom.
+From Simplify Require Import Port_monad Kit_laws.
+From Simplify.decl Require Flambda2_types Name Or_bottom.
 From OxCamlFlambda2 Require Import FlambdaModel.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv.
-From SimplifyPortAgainstModel Require Import SimplifyTypingEnvContractsSpec
+From SimplifyAgainstModel Require Import SimplifyTypingEnvContractsSpec
   SimplifyReadingsSpec SimplifyMachineSpec SimplifyCodesSpec SimplifyCodesDecl
   SimplifyStatesSpec SimplifyStatesProofs SimplifyMachineReadingsSpec
   SimplifyEquationClaimsSpec SimplifyEquationClaimsPortSpec
@@ -54,7 +54,7 @@ From SimplifyPortAgainstModel Require Import SimplifyTypingEnvContractsSpec
 Theorem port_equation_terms_calls_iff : port_equation_terms_calls_iff_statement.
 Proof.
   intros St Rs te nm ty s0. apply iff_sym.
-  pose (cx := dcode_of (T.Typing_env.t * SimplifyPort.decl.Name.t * T.t)).
+  pose (cx := dcode_of (T.Typing_env.t * Simplify.decl.Name.t * T.t)).
   exact
     (port_later_ok_iff St s0 cx _ (te, nm, ty) _ _ _
        (fun _ _ _ => iff_refl _)).
@@ -72,7 +72,7 @@ Qed.
 Theorem port_equation_sound_claims_iff : port_equation_sound_claims_iff_statement.
 Proof.
   intros St Rs D tn nr. unfold port_equation_sound_claims.
-  pose (cx := dcode_of (T.Typing_env.t * SimplifyPort.decl.Name.t * T.t)).
+  pose (cx := dcode_of (T.Typing_env.t * Simplify.decl.Name.t * T.t)).
   split.
   - intros [H]. constructor. intros te nm ty tenv n t.
     exact
@@ -100,7 +100,7 @@ Qed.
 Theorem equation_sound_at_call : equation_sound_at_call_statement.
 Proof.
   intros St Rs D tn nr H te nm ty tenv n t s0 Hc.
-  pose (cx := dcode_of (T.Typing_env.t * SimplifyPort.decl.Name.t * T.t)).
+  pose (cx := dcode_of (T.Typing_env.t * Simplify.decl.Name.t * T.t)).
   refine
     (proj2
        (port_later_ok_iff St s0 cx _ (te, nm, ty) _ _ _

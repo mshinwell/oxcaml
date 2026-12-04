@@ -141,12 +141,12 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaBindingTime FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaMeetSpec FlambdaMeetKeepsSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.env.Downwards_env.
-From SimplifyPort.decl Require Alloc_mode Bound_name Bound_parameter
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.env.Downwards_env.
+From Simplify.decl Require Alloc_mode Bound_name Bound_parameter
   Bound_parameters Bound_var Downwards_env Flambda2_types Flambda_kind List
   ListLabels Name Name_mode Target_system.
-From SimplifyPortAgainstModel Require Export SimplifyJoinUseEnvSpec
+From SimplifyAgainstModel Require Export SimplifyJoinUseEnvSpec
   SimplifyJoinUnknownTypesContractsSpec.
 Import ListNotations.
 
@@ -169,34 +169,34 @@ Import ListNotations.
    [equation_adds_no_name]; and the next pair is asked from the
    environment that the equation answers. *)
 Fixpoint fold_asks (R : readings) (te : T.Typing_env.t)
-    (params : list SimplifyPort.decl.Bound_parameter.t) (tys : list T.t)
+    (params : list Simplify.decl.Bound_parameter.t) (tys : list T.t)
     {struct params} : Prop :=
   match params, tys with
   | param :: params, ty :: tys =>
     let equation :=
-      fun (te1 : T.Typing_env.t) (nm : SimplifyPort.decl.Name.t) =>
+      fun (te1 : T.Typing_env.t) (nm : Simplify.decl.Name.t) =>
         equation_keeps R te1 nm ty
         /\ equation_adds_no_name R te1 nm ty
         /\ if_returns (T.Typing_env.add_equation te1 nm ty)
              (fun te' => fold_asks R te' params tys)
     in
-    if_returns (SimplifyPort.decl.Bound_parameter.var_and_uid param)
+    if_returns (Simplify.decl.Bound_parameter.var_and_uid param)
       (fun var_and_uid =>
          if_returns
-           (SimplifyPort.decl.Bound_var.create (fst var_and_uid)
-              (snd var_and_uid) SimplifyPort.decl.Name_mode.normal)
+           (Simplify.decl.Bound_var.create (fst var_and_uid)
+              (snd var_and_uid) Simplify.decl.Name_mode.normal)
            (fun bv =>
               if_returns (T.kind ty)
                 (fun k =>
                    if_returns
-                     (SimplifyPort.decl.Bound_name.create_var bv)
+                     (Simplify.decl.Bound_name.create_var bv)
                      (fun the_name =>
                         if_returns (T.Typing_env.add_definition te the_name k)
                           (fun te1 =>
                              if_returns
-                               (SimplifyPort.decl.Bound_var.var bv)
+                               (Simplify.decl.Bound_var.var bv)
                                (fun v =>
-                                  if_returns (SimplifyPort.decl.Name.var v)
+                                  if_returns (Simplify.decl.Name.var v)
                                     (fun nm => equation te1 nm)))))))
   | _, _ => True
   end.
@@ -211,14 +211,14 @@ Fixpoint fold_asks (R : readings) (te : T.Typing_env.t)
    lists of two lengths it asks nothing. It does not say that a call
    returns. *)
 Fixpoint types_ask
-    (width : SimplifyPort.decl.Target_system.Machine_width.t)
-    (params : list SimplifyPort.decl.Bound_parameter.t)
-    (modes : list SimplifyPort.decl.Alloc_mode.For_types.t)
+    (width : Simplify.decl.Target_system.Machine_width.t)
+    (params : list Simplify.decl.Bound_parameter.t)
+    (modes : list Simplify.decl.Alloc_mode.For_types.t)
     (asked : list T.t -> Prop) {struct params} : Prop :=
   match params, modes with
   | [], [] => asked []
   | param :: params, mode :: modes =>
-    if_returns (SimplifyPort.decl.Bound_parameter.kind param)
+    if_returns (Simplify.decl.Bound_parameter.kind param)
       (fun ks =>
          if_returns (T.unknown_with_subkind (Some mode) width ks)
            (fun ty =>
@@ -236,16 +236,16 @@ Fixpoint types_ask
    downwards environment, is asked [fold_asks]. It does not say that
    a call returns. *)
 Definition unknown_types_asks (R : readings) (X : expr_readings)
-    (J : join_readings) (denv : SimplifyPort.decl.Downwards_env.t)
-    (params' : SimplifyPort.decl.Bound_parameters.t) : Prop :=
+    (J : join_readings) (denv : Simplify.decl.Downwards_env.t)
+    (params' : Simplify.decl.Bound_parameters.t) : Prop :=
   if_returns
-    (SimplifyPort.decl.List.map
-       (fun _ : SimplifyPort.decl.Bound_parameter.t =>
-          SimplifyPort.decl.Alloc_mode.For_types.unknown tt)
+    (Simplify.decl.List.map
+       (fun _ : Simplify.decl.Bound_parameter.t =>
+          Simplify.decl.Alloc_mode.For_types.unknown tt)
        (params_of J params'))
     (fun modes =>
        types_ask
-         (SimplifyPort.env.Downwards_env.machine_width (de_text X denv))
+         (Simplify.env.Downwards_env.machine_width (de_text X denv))
          (params_of J params') modes
          (fun tys =>
             fold_asks R (denv_typing_env X denv) (params_of J params') tys)).
@@ -310,8 +310,8 @@ Definition add_parameters_unknown_types_statement : Prop :=
     parameter_variables J ->
     unknown_types_texts X ->
     two_lists ->
-    forall (extra : bool) (denv : SimplifyPort.decl.Downwards_env.t)
-      (params' : SimplifyPort.decl.Bound_parameters.t) (tenv : Typing_env.t)
+    forall (extra : bool) (denv : Simplify.decl.Downwards_env.t)
+      (params' : Simplify.decl.Bound_parameters.t) (tenv : Typing_env.t)
       (params : list variable) (kinds : list (flambda_kind * param_subkind)),
       env_reads R (denv_typing_env X denv) tenv ->
       params_read X J params' params kinds ->
@@ -319,11 +319,11 @@ Definition add_parameters_unknown_types_statement : Prop :=
       NoDup params ->
       Forall (fun x => Typing_env.mem None tenv (Name_var x) = false) params ->
       (params <> [] ->
-       SimplifyPort.env.Downwards_env.machine_width (de_text X denv)
-       = SimplifyPort.decl.Target_system.Machine_width.mk_Sixty_four) ->
+       Simplify.env.Downwards_env.machine_width (de_text X denv)
+       = Simplify.decl.Target_system.Machine_width.mk_Sixty_four) ->
       unknown_types_asks R X J denv params' ->
       if_returns
-        (SimplifyPort.decl.Downwards_env.add_parameters_with_unknown_types
+        (Simplify.decl.Downwards_env.add_parameters_with_unknown_types
            extra None None denv params')
         (fun denv' =>
            exists tenv' : Typing_env.t,

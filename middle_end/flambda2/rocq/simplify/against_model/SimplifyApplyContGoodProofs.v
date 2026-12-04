@@ -29,7 +29,7 @@
    here needs review but that each theorem has the statement of its
    name. Nothing is assumed. *)
 
-From SimplifyPortAgainstModel Require Import FlambdaModelExitsSpec
+From SimplifyAgainstModel Require Import FlambdaModelExitsSpec
   SimplifyApplyContGoodSpec.
 
 Theorem valid_with_tags_meet_valued : valid_with_tags_meet_valued_statement.

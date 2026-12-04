@@ -28,8 +28,8 @@
 (* The proofs of SimplifyTypesTaggedImmediatesProverSoundSpec.v. *)
 
 From Stdlib Require Import ZArith Bool List.
-From SimplifyPort Require Import Port_monad.
-From SimplifyPortAgainstModel Require Import SimplifyContractsSpec
+From Simplify Require Import Port_monad.
+From SimplifyAgainstModel Require Import SimplifyContractsSpec
   FlambdaPortIntArithInvalidProofs
   SimplifyTypesTaggedImmediatesProverSoundSpec.
 From OxCamlFlambda2Types Require Import FlambdaSimplifyArithSpec.

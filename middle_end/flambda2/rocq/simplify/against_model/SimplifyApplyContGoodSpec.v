@@ -42,8 +42,8 @@
    compiler. *)
 
 From OxCamlFlambda2 Require FlambdaClosuresSpec.
-From SimplifyPortAgainstModel Require Import FlambdaModelExitsSpec.
-From SimplifyPortAgainstModel Require Export SimplifyApplyContSpec.
+From SimplifyAgainstModel Require Import FlambdaModelExitsSpec.
+From SimplifyAgainstModel Require Export SimplifyApplyContSpec.
 
 (* The static environment is valid. *)
 Definition statics_are_valid

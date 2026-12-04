@@ -214,10 +214,10 @@
    statement says again what SimplifyNamedReachSpec.v concludes of
    the arm, in the order of that text. *)
 
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_named.
-Require SimplifyPort.lifting.Reification.
-From SimplifyPort.decl Require Bound_pattern Bound_var Debuginfo
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_named.
+Require Simplify.lifting.Reification.
+From Simplify.decl Require Bound_pattern Bound_var Debuginfo
   Downwards_acc Flambda Flambda_kind Flambda_primitive Or_invalid
   Reification Simplified_named Simplify_common Simplify_named_result
   Simplify_primitive_result Variable_.
@@ -228,7 +228,7 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaBindingTime FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaTypingEnvKindedSpec FlambdaProversSpec
   FlambdaMeetSpec FlambdaMeetKeepsSpec.
-From SimplifyPortAgainstModel Require Export
+From SimplifyAgainstModel Require Export
   SimplifyNamedPrimitiveBindsFullySpec SimplifyNamedReachSpec
   SimplifyReifyBindsStatesSpec.
 
@@ -239,16 +239,16 @@ From SimplifyPortAgainstModel Require Export
    nine claims of declared calls (six, two and one). ASSUMED, each. *)
 Definition reify_groups (starts : run_start -> Prop)
     (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
-    {ND : Type} (tnm : table_view SimplifyPort.decl.Name.t ND)
+    {ND : Type} (tnm : table_view Simplify.decl.Name.t ND)
     (nmr : ND -> name -> Prop)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
-    (kind_of : SimplifyPort.decl.Flambda_kind.t -> flambda_kind)
-    (tc : table_view SimplifyPort.decl.Simple.t const_descr)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
+    (kind_of : Simplify.decl.Flambda_kind.t -> flambda_kind)
+    (tc : table_view Simplify.decl.Simple.t const_descr)
     (cr : const_descr -> const -> Prop)
-    {N : Type} (tn : table_view SimplifyPort.decl.Simple.t N)
+    {N : Type} (tn : table_view Simplify.decl.Simple.t N)
     (nr : N -> variable -> Prop) : Prop :=
   state_laws (record_states starts) Rs tc cr tn nr
-    SimplifyPort.decl.Flambda2_types.alias_type_of
+    Simplify.decl.Flambda2_types.alias_type_of
   /\ reify_text_held (record_states starts) Xs
   /\ reading_follows (record_states starts) Vs
   /\ (forall s : ocaml_state, value_text_claims (Xs s))
@@ -273,23 +273,23 @@ Definition reify_groups (starts : run_start -> Prop)
    GIVES IT: it is a condition of the statements below. *)
 Definition primitive_answer_gives_start (St : states)
     (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
-    {ND : Type} (tnm : table_view SimplifyPort.decl.Name.t ND)
+    {ND : Type} (tnm : table_view Simplify.decl.Name.t ND)
     (nmr : ND -> name -> Prop)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
-    (kind_of : SimplifyPort.decl.Flambda_kind.t -> flambda_kind)
-    (prim : SimplifyPort.decl.Flambda_primitive.t)
-    (x : SimplifyPort.decl.Bound_var.t)
-    (dacc1 : SimplifyPort.decl.Downwards_acc.t) (allow : bool)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
+    (kind_of : Simplify.decl.Flambda_kind.t -> flambda_kind)
+    (prim : Simplify.decl.Flambda_primitive.t)
+    (x : Simplify.decl.Bound_var.t)
+    (dacc1 : Simplify.decl.Downwards_acc.t) (allow : bool)
     (tenv1 : Typing_env.t) (x_m : variable) (s9 : ocaml_state) : Prop :=
   in_scope_in_terms tenv1 x_m
   /\ typing_env_fits tenv1
-  /\ forall (s1 : ocaml_state) (kind_c : SimplifyPort.decl.Flambda_kind.t),
+  /\ forall (s1 : ocaml_state) (kind_c : Simplify.decl.Flambda_kind.t),
        ok St s1 ->
        stays St s9 s1 ->
        held St s1 (dacc1, x, kind_c) ->
        (exists (n : nat) (s0 : ocaml_state),
           Port_monad.run
-            (SimplifyPort.decl.Flambda_primitive.result_kind' prim) n s0
+            (Simplify.decl.Flambda_primitive.result_kind' prim) n s0
           = Returned kind_c s1) ->
        reify_binds_start St Rs Xs tnm nmr Vs kind_of dacc1 x kind_c allow
          tenv1 x_m s1.
@@ -305,27 +305,27 @@ Definition primitive_answer_gives_start (St : states)
    readings of [s2]. *)
 Definition reify_call_binds (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) {ND : Type}
-    (tnm : table_view SimplifyPort.decl.Name.t ND)
+    (tnm : table_view Simplify.decl.Name.t ND)
     (nmr : ND -> name -> Prop)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
-    (kind_of : SimplifyPort.decl.Flambda_kind.t -> flambda_kind)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
+    (kind_of : Simplify.decl.Flambda_kind.t -> flambda_kind)
     (s9 : ocaml_state) (n : nat)
-    (prim : SimplifyPort.decl.Flambda_primitive.t)
-    (x : SimplifyPort.decl.Bound_var.t)
-    (dbg1 : SimplifyPort.decl.Debuginfo.t)
-    (term : SimplifyPort.decl.Simplified_named.t)
-    (dacc1 : SimplifyPort.decl.Downwards_acc.t) : Prop :=
-  exists (s1 : ocaml_state) (kind_c : SimplifyPort.decl.Flambda_kind.t)
+    (prim : Simplify.decl.Flambda_primitive.t)
+    (x : Simplify.decl.Bound_var.t)
+    (dbg1 : Simplify.decl.Debuginfo.t)
+    (term : Simplify.decl.Simplified_named.t)
+    (dacc1 : Simplify.decl.Downwards_acc.t) : Prop :=
+  exists (s1 : ocaml_state) (kind_c : Simplify.decl.Flambda_kind.t)
     (allow : bool)
     (out :
-       SimplifyPort.decl.Or_invalid.t SimplifyPort.decl.Simplified_named.t
-       * SimplifyPort.decl.Downwards_acc.t)
+       Simplify.decl.Or_invalid.t Simplify.decl.Simplified_named.t
+       * Simplify.decl.Downwards_acc.t)
     (s2 : ocaml_state),
     ok St s1
     /\ held St s1 (dacc1, x, kind_c)
     /\ stays St s9 s1
     /\ Port_monad.run
-         (SimplifyPort.decl.Reification.try_to_reify dacc1 dbg1 term x
+         (Simplify.decl.Reification.try_to_reify dacc1 dbg1 term x
             kind_c allow) n s1
        = Returned out s2
     /\ forall (tenv1 : Typing_env.t) (x_m : variable),
@@ -339,22 +339,22 @@ Definition reify_call_binds (St : states) (Rs : ocaml_state -> readings)
 Definition reify_called_binds_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
-    (ND : Type) (tnm : table_view SimplifyPort.decl.Name.t ND)
+    (ND : Type) (tnm : table_view Simplify.decl.Name.t ND)
     (nmr : ND -> name -> Prop)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
-    (kind_of : SimplifyPort.decl.Flambda_kind.t -> flambda_kind)
-    (tc : table_view SimplifyPort.decl.Simple.t const_descr)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
+    (kind_of : Simplify.decl.Flambda_kind.t -> flambda_kind)
+    (tc : table_view Simplify.decl.Simple.t const_descr)
     (cr : const_descr -> const -> Prop)
-    (N : Type) (tn : table_view SimplifyPort.decl.Simple.t N)
+    (N : Type) (tn : table_view Simplify.decl.Simple.t N)
     (nr : N -> variable -> Prop),
     reify_groups starts Rs Xs tnm nmr Vs kind_of tc cr tn nr ->
     reification_text ->
     forall (s9 : ocaml_state) (n : nat)
-      (prim : SimplifyPort.decl.Flambda_primitive.t)
-      (x : SimplifyPort.decl.Bound_var.t)
-      (dbg1 : SimplifyPort.decl.Debuginfo.t)
-      (term : SimplifyPort.decl.Simplified_named.t)
-      (dacc1 : SimplifyPort.decl.Downwards_acc.t),
+      (prim : Simplify.decl.Flambda_primitive.t)
+      (x : Simplify.decl.Bound_var.t)
+      (dbg1 : Simplify.decl.Debuginfo.t)
+      (term : Simplify.decl.Simplified_named.t)
+      (dacc1 : Simplify.decl.Downwards_acc.t),
       reify_called (record_states starts) s9 n prim x dbg1 term dacc1 ->
       reify_call_binds (record_states starts) Rs Xs tnm nmr Vs kind_of s9 n
         prim x dbg1 term dacc1.
@@ -367,41 +367,41 @@ Definition reify_called_binds_statement : Prop :=
 Definition primitive_arm_reify_binds_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
-    (ND : Type) (tnm : table_view SimplifyPort.decl.Name.t ND)
+    (ND : Type) (tnm : table_view Simplify.decl.Name.t ND)
     (nmr : ND -> name -> Prop)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
-    (kind_of : SimplifyPort.decl.Flambda_kind.t -> flambda_kind)
-    (tc : table_view SimplifyPort.decl.Simple.t const_descr)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
+    (kind_of : Simplify.decl.Flambda_kind.t -> flambda_kind)
+    (tc : table_view Simplify.decl.Simple.t const_descr)
     (cr : const_descr -> const -> Prop)
-    (N : Type) (tn : table_view SimplifyPort.decl.Simple.t N)
+    (N : Type) (tn : table_view Simplify.decl.Simple.t N)
     (nr : N -> variable -> Prop),
     reify_groups starts Rs Xs tnm nmr Vs kind_of tc cr tn nr ->
     reification_text ->
-    forall (dacc : SimplifyPort.decl.Downwards_acc.t)
-      (pattern : SimplifyPort.decl.Bound_pattern.t)
-      (prim : SimplifyPort.decl.Flambda_primitive.t)
-      (dbg : SimplifyPort.decl.Debuginfo.t)
-      (sfb : SimplifyPort.decl.Simplify_common.simplify_function_body)
+    forall (dacc : Simplify.decl.Downwards_acc.t)
+      (pattern : Simplify.decl.Bound_pattern.t)
+      (prim : Simplify.decl.Flambda_primitive.t)
+      (dbg : Simplify.decl.Debuginfo.t)
+      (sfb : Simplify.decl.Simplify_common.simplify_function_body)
       (n : nat) (s s' : ocaml_state)
       (answer :
-         SimplifyPort.decl.Simplified_named.or_rewritten
-           (SimplifyPort.decl.Or_invalid.t
-              SimplifyPort.decl.Simplify_named_result.t)),
+         Simplify.decl.Simplified_named.or_rewritten
+           (Simplify.decl.Or_invalid.t
+              Simplify.decl.Simplify_named_result.t)),
       ok (record_states starts) s ->
       held (record_states starts) s (dacc, pattern, prim, dbg) ->
       Port_monad.run
-        (SimplifyPort.Simplify_named.simplify_named0 dacc pattern
-           (SimplifyPort.decl.Flambda.Prim prim dbg) sfb) n s
+        (Simplify.Simplify_named.simplify_named0 dacc pattern
+           (Simplify.decl.Flambda.Prim prim dbg) sfb) n s
       = Returned answer s' ->
       mode_not_normal (record_states starts) s n pattern
-      \/ exists (x : SimplifyPort.decl.Bound_var.t)
-           (dbg1 : SimplifyPort.decl.Debuginfo.t)
-           (r : SimplifyPort.decl.Simplify_primitive_result.t)
+      \/ exists (x : Simplify.decl.Bound_var.t)
+           (dbg1 : Simplify.decl.Debuginfo.t)
+           (r : Simplify.decl.Simplify_primitive_result.t)
            (s9 : ocaml_state),
            pattern_variable n pattern x
            /\ primitive_called (record_states starts) s n prim x dbg1 r s9
-           /\ forall (term : SimplifyPort.decl.Simplified_named.t)
-                (dacc1 : SimplifyPort.decl.Downwards_acc.t),
+           /\ forall (term : Simplify.decl.Simplified_named.t)
+                (dacc1 : Simplify.decl.Downwards_acc.t),
                 asks_reify r term dacc1 ->
                 reify_call_binds (record_states starts) Rs Xs tnm nmr Vs
                   kind_of s9 n prim x dbg1 term dacc1.

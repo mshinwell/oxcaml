@@ -20,8 +20,8 @@
    (Git blob 9736e01507f71b022c5bcaa5e305f8189833175f). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Format Inlining_arguments.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Format Inlining_arguments.
 
 (* inlining_state.mli:19  type t *)
 Parameter t : Type.

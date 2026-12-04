@@ -23,8 +23,8 @@
    Made by tools/declgen (see decl/README.md): a change is made there,
    not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Simple.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Simple.
 
 (* module Rhs_kind, lines 78-122 of the file *)
 Module Rhs_kind.

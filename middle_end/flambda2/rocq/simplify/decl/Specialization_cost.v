@@ -19,8 +19,8 @@
    (Git blob ea9ce24b63280ede75c6eea41a96383f66fbc24b). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Apply_cont_rewrite_id Bound_var Cost_metrics Flambda2_types Flambda_primitive Format Original_handlers Set_of_closures Switch_expr.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Apply_cont_rewrite_id Bound_var Cost_metrics Flambda2_types Flambda_primitive Format Original_handlers Set_of_closures Switch_expr.
 
 (* specialization_cost.mli:47  type reason = | Specialization_disabled | At_toplevel | Contains_static_consts | Contains_set_of_closures *)
 Inductive reason : Type :=

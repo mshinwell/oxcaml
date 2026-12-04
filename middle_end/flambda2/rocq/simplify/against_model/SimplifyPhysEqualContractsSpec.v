@@ -52,12 +52,12 @@ From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel
   FlambdaPrimitiveModel.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaProvers FlambdaProversSpec FlambdaSimplifyPassSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_binary_primitive.
-From SimplifyPort.decl Require Bound_var Debuginfo Downwards_acc
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_binary_primitive.
+From Simplify.decl Require Bound_var Debuginfo Downwards_acc
   Downwards_env Flambda Flambda2_types Flambda_primitive Simple
   Simplify_primitive_result Target_ocaml_int Target_system.
-From SimplifyPortAgainstModel Require Export SimplifyContractsSpec.
+From SimplifyAgainstModel Require Export SimplifyContractsSpec.
 Import ListNotations.
 
 (* ======================================================================== *)
@@ -118,7 +118,7 @@ Definition phys_equal_inputs_read (R : readings) (dacc : DA.t)
   /\ type_reads R arg2_ty ty2_m
   /\ exists (a1 a2 : Simple.t) (dbg : Debuginfo.t),
        term
-       = SimplifyPort.decl.Flambda.Prim (P.Binary (P.Phys_equal op) a1 a2)
+       = Simplify.decl.Flambda.Prim (P.Binary (P.Phys_equal op) a1 a2)
            dbg
        /\ simple_reads R a1 arg1_m
        /\ simple_reads R a2 arg2_m.
@@ -191,7 +191,7 @@ Record physical_equality (R : readings) : Prop := {
   type_any_naked_bool :
     forall machine_width : Target_system.Machine_width.t,
       if_returns
-        (SimplifyPort.decl.Target_ocaml_int.all_bools machine_width)
+        (Simplify.decl.Target_ocaml_int.all_bools machine_width)
         (fun bools =>
            if_returns (T.these_naked_immediates bools)
              (fun ty => type_reads R ty FlambdaTypeGrammar.any_naked_bool))

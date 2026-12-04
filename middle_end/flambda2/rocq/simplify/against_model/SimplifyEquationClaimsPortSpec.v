@@ -40,8 +40,8 @@
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith Bool List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPort.decl Require Flambda2_types Name.
+From Simplify Require Import Port_monad Kit_laws.
+From Simplify.decl Require Flambda2_types Name.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaMapSpec FlambdaValueSpec FlambdaHeapSpec FlambdaSemanticsSpec
   FlambdaClosuresSpec.
@@ -49,14 +49,14 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaBindingTime FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaTypingEnvKindedSpec FlambdaProversSpec
   FlambdaMeetSpec FlambdaMeetKeepsSpec.
-From SimplifyPortAgainstModel Require Import FlambdaModelTagsSpec
+From SimplifyAgainstModel Require Import FlambdaModelTagsSpec
   SimplifyReadingsSpec SimplifyMachineSpec SimplifyCodesSpec
   SimplifyCodesDecl SimplifyStatesSpec SimplifyMachineReadingsSpec
   SimplifyEquationClaimsSpec.
 
 (* THE CLAIM IS ASSUMED, NOT PROVED. *)
 Record equation_claims (St : states) (Rs : ocaml_state -> readings)
-    {D : Type} (tn : table_view SimplifyPort.decl.Name.t D)
+    {D : Type} (tn : table_view Simplify.decl.Name.t D)
     (nr : D -> name -> Prop) : Prop := {
   (* ONE CLAIM ON [T.Typing_env.add_equation]. On what is asked of an
      equation (the environment and the type read and fit, the name
@@ -72,12 +72,12 @@ Record equation_claims (St : states) (Rs : ocaml_state -> readings)
      give this claim, and this claim does not give them. OF A VARIABLE
      OF ANOTHER UNIT: the head of SimplifyEquationClaimsSpec.v. *)
   equation_ok :
-    forall (te : SimplifyPort.decl.Flambda2_types.Typing_env.t)
-      (nm : SimplifyPort.decl.Name.t)
-      (ty : SimplifyPort.decl.Flambda2_types.t) (tenv : Typing_env.t)
+    forall (te : Simplify.decl.Flambda2_types.Typing_env.t)
+      (nm : Simplify.decl.Name.t)
+      (ty : Simplify.decl.Flambda2_types.t) (tenv : Typing_env.t)
       (n : name) (t : flambda_type),
       if_returns_ok St (te, nm, ty)
-        (SimplifyPort.decl.Flambda2_types.Typing_env.add_equation te nm ty)
+        (Simplify.decl.Flambda2_types.Typing_env.add_equation te nm ty)
         (fun s te' s' =>
            env_reads (Rs s) te tenv
            /\ reads_at tn nr s nm n
@@ -109,19 +109,19 @@ Record equation_claims (St : states) (Rs : ocaml_state -> readings)
 (* THE INSTANCE OF THE FORM OVER A MACHINE, at the declared call. *)
 Definition port_equation_claims (St : states)
     (Rs : ocaml_state -> readings) {D : Type}
-    (tn : table_view SimplifyPort.decl.Name.t D) (nr : D -> name -> Prop)
+    (tn : table_view Simplify.decl.Name.t D) (nr : D -> name -> Prop)
     : Prop :=
   gequation_claims opaque0 El_o0 opaque1 El_o1 port_machine St
-    (dcode_of SimplifyPort.decl.Flambda2_types.Typing_env.t)
-    (dcode_of SimplifyPort.decl.Name.t)
-    (dcode_of SimplifyPort.decl.Flambda2_types.t)
+    (dcode_of Simplify.decl.Flambda2_types.Typing_env.t)
+    (dcode_of Simplify.decl.Name.t)
+    (dcode_of Simplify.decl.Flambda2_types.t)
     (fun s => port_readings (Rs s)) tn nr
-    SimplifyPort.decl.Flambda2_types.Typing_env.add_equation.
+    Simplify.decl.Flambda2_types.Typing_env.add_equation.
 
 (* THE INSTANCE IS THE CLAIM IN THE FORM OF THE STATES. *)
 Definition port_equation_claims_iff_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings) (D : Type)
-    (tn : table_view SimplifyPort.decl.Name.t D) (nr : D -> name -> Prop),
+    (tn : table_view Simplify.decl.Name.t D) (nr : D -> name -> Prop),
     port_equation_claims St Rs tn nr <-> equation_claims St Rs tn nr.
 
 (* THE PREMISE "THIS EQUATION KEEPS", for every unit that takes it:
@@ -130,11 +130,11 @@ Definition port_equation_claims_iff_statement : Prop :=
    after. A PREMISE, OF EVERY READING BEFORE AND OF EVERY READING
    AFTER. *)
 Definition equation_keeps_calls (St : states) (Rs : ocaml_state -> readings)
-    (te : SimplifyPort.decl.Flambda2_types.Typing_env.t)
-    (nm : SimplifyPort.decl.Name.t)
-    (ty : SimplifyPort.decl.Flambda2_types.t) (s0 : ocaml_state) : Prop :=
+    (te : Simplify.decl.Flambda2_types.Typing_env.t)
+    (nm : Simplify.decl.Name.t)
+    (ty : Simplify.decl.Flambda2_types.t) (s0 : ocaml_state) : Prop :=
   later_ok St s0 (te, nm, ty)
-    (SimplifyPort.decl.Flambda2_types.Typing_env.add_equation te nm ty)
+    (Simplify.decl.Flambda2_types.Typing_env.add_equation te nm ty)
     (fun s te' s' =>
        forall tenv tenv' : Typing_env.t,
          env_reads (Rs s) te tenv ->
@@ -144,21 +144,21 @@ Definition equation_keeps_calls (St : states) (Rs : ocaml_state -> readings)
 (* THE INSTANCE OF THE FORM OVER A MACHINE, at the declared call. *)
 Definition port_equation_keeps_calls (St : states)
     (Rs : ocaml_state -> readings)
-    (te : SimplifyPort.decl.Flambda2_types.Typing_env.t)
-    (nm : SimplifyPort.decl.Name.t)
-    (ty : SimplifyPort.decl.Flambda2_types.t) (s0 : ocaml_state) : Prop :=
+    (te : Simplify.decl.Flambda2_types.Typing_env.t)
+    (nm : Simplify.decl.Name.t)
+    (ty : Simplify.decl.Flambda2_types.t) (s0 : ocaml_state) : Prop :=
   gequation_keeps_calls opaque0 El_o0 opaque1 El_o1 port_machine St
-    (dcode_of SimplifyPort.decl.Flambda2_types.Typing_env.t)
-    (dcode_of SimplifyPort.decl.Name.t)
-    (dcode_of SimplifyPort.decl.Flambda2_types.t)
+    (dcode_of Simplify.decl.Flambda2_types.Typing_env.t)
+    (dcode_of Simplify.decl.Name.t)
+    (dcode_of Simplify.decl.Flambda2_types.t)
     (fun s => port_readings (Rs s))
-    SimplifyPort.decl.Flambda2_types.Typing_env.add_equation te nm ty s0.
+    Simplify.decl.Flambda2_types.Typing_env.add_equation te nm ty s0.
 
 (* THE INSTANCE IS THE PREMISE IN THE FORM OF THE STATES. *)
 Definition port_equation_keeps_calls_iff_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
-    (te : SimplifyPort.decl.Flambda2_types.Typing_env.t)
-    (nm : SimplifyPort.decl.Name.t)
-    (ty : SimplifyPort.decl.Flambda2_types.t) (s0 : ocaml_state),
+    (te : Simplify.decl.Flambda2_types.Typing_env.t)
+    (nm : Simplify.decl.Name.t)
+    (ty : Simplify.decl.Flambda2_types.t) (s0 : ocaml_state),
     port_equation_keeps_calls St Rs te nm ty s0
     <-> equation_keeps_calls St Rs te nm ty s0.

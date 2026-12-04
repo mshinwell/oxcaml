@@ -38,8 +38,8 @@ From Stdlib Require Import ZArith Bool List.
 From OxCamlFlambda2 Require FlambdaModel.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaBindingTime
   FlambdaTypingEnv.
-From SimplifyPort Require Import Port_monad.
-From SimplifyPortAgainstModel Require Import SimplifyMachineSpec
+From Simplify Require Import Port_monad.
+From SimplifyAgainstModel Require Import SimplifyMachineSpec
   SimplifyCodesSpec SimplifyMachineReadingsSpec SimplifySimplesCallsSpec.
 
 Theorem gtype_simple_all_gives_calls : gtype_simple_all_gives_calls_statement.

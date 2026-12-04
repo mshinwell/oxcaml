@@ -34,7 +34,7 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaValueSpec FlambdaSemanticsSpec FlambdaExitWorldSpec
   FlambdaUnusedParamsSpec FlambdaNominalSpec FlambdaMapSpec
   FlambdaSubkindSpec.
-From SimplifyPortAgainstModel Require Import FlambdaModelExitsSpec
+From SimplifyAgainstModel Require Import FlambdaModelExitsSpec
   FlambdaModelExitsProofs FlambdaModelParamsDroppedSpec
   SimplifyExprUpRelationSpec SimplifyExprUpRelationRwSpec.
 Import ListNotations.

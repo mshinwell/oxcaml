@@ -238,16 +238,16 @@
    [try_to_reify_keeps_statement] (the same file, 264 to 273). *)
 
 From Stdlib Require Import Bool.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.lifting.Reification.
-From SimplifyPort.decl Require Bound_var Debuginfo Downwards_acc
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.lifting.Reification.
+From Simplify.decl Require Bound_var Debuginfo Downwards_acc
   Downwards_env Flambda2_types Flambda_kind Name Name_mode Or_invalid
   Simple Simplified_named Variable_.
-From SimplifyPortAgainstModel Require Export SimplifyMachineSpec
+From SimplifyAgainstModel Require Export SimplifyMachineSpec
   SimplifyCodesSpec SimplifyCodesDecl SimplifyStatesSpec
   SimplifyReachedSpec SimplifyTextCallsSpec SimplifyReifyBindsMachineSpec
   SimplifyReifyBindsStatesSpec SimplifyReifyKeepsTermMachineSpec.
-From SimplifyPortAgainstModel Require SimplifyReifyKeepsSpec.
+From SimplifyAgainstModel Require SimplifyReifyKeepsSpec.
 
 (* ======================================================================== *)
 (* 1. The nest                                                              *)
@@ -258,18 +258,18 @@ From SimplifyPortAgainstModel Require SimplifyReifyKeepsSpec.
    mode and the variable that the calls before it returned. It is
    the landed [answer_keeps] in the form of a call after another. *)
 Definition answer_keeps_term_calls (St : states)
-    (mode : SimplifyPort.decl.Name_mode.t)
-    (v : SimplifyPort.decl.Variable_.t) (allow_lifting : bool)
+    (mode : Simplify.decl.Name_mode.t)
+    (v : Simplify.decl.Variable_.t) (allow_lifting : bool)
     (answer : T.reification_result) (s0 : ocaml_state) : Prop :=
   match answer with
   | T.Cannot_reify => True
   | T.Lift _ =>
-    later_ok St s0 mode (SimplifyPort.decl.Name_mode.is_normal mode)
+    later_ok St s0 mode (Simplify.decl.Name_mode.is_normal mode)
       (fun _ normal _ => normal && allow_lifting = false)
   | T.Simple s =>
-    later_ok St s0 v (SimplifyPort.decl.Simple.var v)
+    later_ok St s0 v (Simplify.decl.Simple.var v)
       (fun _ sv s1 =>
-         later_ok St s1 (s, sv) (SimplifyPort.decl.Simple.equal s sv)
+         later_ok St s1 (s, sv) (Simplify.decl.Simple.equal s sv)
            (fun _ same _ => same = true))
   | T.Invalid_ => False
   end.
@@ -279,15 +279,15 @@ Definition answer_keeps_term_calls (St : states)
    ([reify_with_tests]); then what its answer asks. It reads nothing
    as the model's. *)
 Definition reify_keeps_term_calls (St : states) (dacc : DA.t)
-    (x : SimplifyPort.decl.Bound_var.t) (kind : K.t) (allow_lifting : bool)
+    (x : Simplify.decl.Bound_var.t) (kind : K.t) (allow_lifting : bool)
     (s0 : ocaml_state) : Prop :=
-  later_ok St s0 x (SimplifyPort.decl.Bound_var.name_mode x)
+  later_ok St s0 x (Simplify.decl.Bound_var.name_mode x)
     (fun _ mode s1 =>
-     later_ok St s1 x (SimplifyPort.decl.Bound_var.var x)
+     later_ok St s1 x (Simplify.decl.Bound_var.var x)
        (fun _ v s2 =>
         later_ok St s2 dacc (DA.denv dacc)
           (fun _ denv s3 =>
-           later_ok St s3 v (SimplifyPort.decl.Name.var v)
+           later_ok St s3 v (Simplify.decl.Name.var v)
              (fun _ nm s4 =>
               later_ok St s4 denv (DE.typing_env denv)
                 (fun _ te s5 =>
@@ -314,17 +314,17 @@ Definition reify_keeps_term_calls (St : states) (dacc : DA.t)
    [reify_keeps_term_states]. *)
 Definition try_to_reify_keeps_term_states_statement : Prop :=
   forall (starts : run_start -> Prop) (dacc : DA.t)
-    (dbg : SimplifyPort.decl.Debuginfo.t)
-    (term : SimplifyPort.decl.Simplified_named.t)
-    (x : SimplifyPort.decl.Bound_var.t) (kind_c : K.t) (allow_lifting : bool),
+    (dbg : Simplify.decl.Debuginfo.t)
+    (term : Simplify.decl.Simplified_named.t)
+    (x : Simplify.decl.Bound_var.t) (kind_c : K.t) (allow_lifting : bool),
     if_returns_okp (record_states starts)
       (fun s =>
          reify_keeps_term_calls (record_states starts) dacc x kind_c
            allow_lifting s)
       (dacc, x, kind_c)
-      (SimplifyPort.lifting.Reification.try_to_reify dacc dbg term x kind_c
+      (Simplify.lifting.Reification.try_to_reify dacc dbg term x kind_c
          allow_lifting)
-      (fun _ out _ => out = (SimplifyPort.decl.Or_invalid.Ok term, dacc)).
+      (fun _ out _ => out = (Simplify.decl.Or_invalid.Ok term, dacc)).
 
 (* ======================================================================== *)
 (* 3. The form over a machine, at the machine of the text                   *)
@@ -335,55 +335,55 @@ Definition try_to_reify_keeps_term_states_statement : Prop :=
    the codes of the declared types. The reification is the call that
    the text makes. *)
 Definition port_reify_keeps_term_calls (St : states) (dacc : DA.t)
-    (x : SimplifyPort.decl.Bound_var.t) (kind : K.t) (allow_lifting : bool)
+    (x : Simplify.decl.Bound_var.t) (kind : K.t) (allow_lifting : bool)
     (s0 : ocaml_state) : Prop :=
   greify_keeps_term_calls opaque0 El_o0 opaque1 El_o1 port_machine St
     (dcode_of DA.t) (dcode_of T.Typing_env.t) (dcode_of T.t)
-    (dcode_of Simple.t) (dcode_of SimplifyPort.decl.Bound_var.t)
-    (dcode_of SimplifyPort.decl.Name.t)
-    (dcode_of SimplifyPort.decl.Variable_.t) (dcode_of K.t) (dcode_of DE.t)
+    (dcode_of Simple.t) (dcode_of Simplify.decl.Bound_var.t)
+    (dcode_of Simplify.decl.Name.t)
+    (dcode_of Simplify.decl.Variable_.t) (dcode_of K.t) (dcode_of DE.t)
     (dcode_of T.reification_result)
-    (dcode_of SimplifyPort.decl.Name_mode.t) answer_case
-    SimplifyPort.decl.Bound_var.name_mode SimplifyPort.decl.Bound_var.var
-    DA.denv SimplifyPort.decl.Name.var DE.typing_env
+    (dcode_of Simplify.decl.Name_mode.t) answer_case
+    Simplify.decl.Bound_var.name_mode Simplify.decl.Bound_var.var
+    DA.denv Simplify.decl.Name.var DE.typing_env
     (fun te nm k => T.Typing_env.find te nm k) reify_with_tests
-    SimplifyPort.decl.Name_mode.is_normal SimplifyPort.decl.Simple.var
-    SimplifyPort.decl.Simple.equal dacc x kind allow_lifting s0.
+    Simplify.decl.Name_mode.is_normal Simplify.decl.Simple.var
+    Simplify.decl.Simple.equal dacc x kind allow_lifting s0.
 
 (* THE WHOLE PREMISE OF THE STATEMENT AT THE MACHINE OF THE TEXT: the
    instance of the one conjunction over a machine
    ([greify_keeps_term_premise]). *)
 Definition port_reify_keeps_term_premise (St : states) (dacc : DA.t)
-    (x : SimplifyPort.decl.Bound_var.t) (kind : K.t) (allow_lifting : bool)
+    (x : Simplify.decl.Bound_var.t) (kind : K.t) (allow_lifting : bool)
     (s : ocaml_state) : Prop :=
   greify_keeps_term_premise opaque0 El_o0 opaque1 El_o1 port_machine St
     (dcode_of DA.t) (dcode_of T.Typing_env.t) (dcode_of T.t)
-    (dcode_of Simple.t) (dcode_of SimplifyPort.decl.Bound_var.t)
-    (dcode_of SimplifyPort.decl.Name.t)
-    (dcode_of SimplifyPort.decl.Variable_.t) (dcode_of K.t) (dcode_of DE.t)
+    (dcode_of Simple.t) (dcode_of Simplify.decl.Bound_var.t)
+    (dcode_of Simplify.decl.Name.t)
+    (dcode_of Simplify.decl.Variable_.t) (dcode_of K.t) (dcode_of DE.t)
     (dcode_of T.reification_result)
-    (dcode_of SimplifyPort.decl.Name_mode.t) answer_case
-    SimplifyPort.decl.Bound_var.name_mode SimplifyPort.decl.Bound_var.var
-    DA.denv SimplifyPort.decl.Name.var DE.typing_env
+    (dcode_of Simplify.decl.Name_mode.t) answer_case
+    Simplify.decl.Bound_var.name_mode Simplify.decl.Bound_var.var
+    DA.denv Simplify.decl.Name.var DE.typing_env
     (fun te nm k => T.Typing_env.find te nm k) reify_with_tests
-    SimplifyPort.decl.Name_mode.is_normal SimplifyPort.decl.Simple.var
-    SimplifyPort.decl.Simple.equal dacc x kind allow_lifting s.
+    Simplify.decl.Name_mode.is_normal Simplify.decl.Simple.var
+    Simplify.decl.Simple.equal dacc x kind allow_lifting s.
 
 (* THE STATEMENT WITH THAT CONJUNCTION AS ITS ONE PREMISE: no premise
    of it is in a form over [M]. Proved:
    [reify_keeps_term_machine]. *)
 Definition try_to_reify_keeps_term_machine_statement : Prop :=
   forall (starts : run_start -> Prop) (dacc : DA.t)
-    (dbg : SimplifyPort.decl.Debuginfo.t)
-    (term : SimplifyPort.decl.Simplified_named.t)
-    (x : SimplifyPort.decl.Bound_var.t) (kind_c : K.t) (allow_lifting : bool)
+    (dbg : Simplify.decl.Debuginfo.t)
+    (term : Simplify.decl.Simplified_named.t)
+    (x : Simplify.decl.Bound_var.t) (kind_c : K.t) (allow_lifting : bool)
     (n : nat) (s : ocaml_state),
     port_reify_keeps_term_premise (record_states starts) dacc x kind_c
       allow_lifting s ->
     wp
-      (SimplifyPort.lifting.Reification.try_to_reify dacc dbg term x kind_c
+      (Simplify.lifting.Reification.try_to_reify dacc dbg term x kind_c
          allow_lifting)
-      (fun out _ => out = (SimplifyPort.decl.Or_invalid.Ok term, dacc))
+      (fun out _ => out = (Simplify.decl.Or_invalid.Ok term, dacc))
       any_exn n s.
 
 (* ======================================================================== *)
@@ -392,7 +392,7 @@ Definition try_to_reify_keeps_term_machine_statement : Prop :=
 
 (* THE INSTANCE OVER A MACHINE OF THE NEST IS THE NEST. *)
 Definition port_reify_keeps_term_calls_iff_statement : Prop :=
-  forall (St : states) (dacc : DA.t) (x : SimplifyPort.decl.Bound_var.t)
+  forall (St : states) (dacc : DA.t) (x : Simplify.decl.Bound_var.t)
     (kind : K.t) (allow_lifting : bool) (s0 : ocaml_state),
     port_reify_keeps_term_calls St dacc x kind allow_lifting s0
     <-> reify_keeps_term_calls St dacc x kind allow_lifting s0.
@@ -401,7 +401,7 @@ Definition port_reify_keeps_term_calls_iff_statement : Prop :=
    [try_to_reify_keeps_states], from the same state: where the nest
    holds, the text does not lift. *)
 Definition keeps_term_calls_do_not_lift_statement : Prop :=
-  forall (St : states) (dacc : DA.t) (x : SimplifyPort.decl.Bound_var.t)
+  forall (St : states) (dacc : DA.t) (x : Simplify.decl.Bound_var.t)
     (kind : K.t) (allow_lifting : bool) (s0 : ocaml_state),
     reify_keeps_term_calls St dacc x kind allow_lifting s0 ->
     reify_does_not_lift_calls St dacc x kind allow_lifting s0.
@@ -411,7 +411,7 @@ Definition keeps_term_calls_do_not_lift_statement : Prop :=
    THAT IS ASKED AT EVERY FUEL AND FROM EVERY STATE; it is no evidence
    that either holds of the compiler. No converse is stated. *)
 Definition landed_reify_keeps_gives_term_calls_statement : Prop :=
-  forall (St : states) (dacc : DA.t) (x : SimplifyPort.decl.Bound_var.t)
+  forall (St : states) (dacc : DA.t) (x : Simplify.decl.Bound_var.t)
     (kind : K.t) (allow_lifting : bool) (s0 : ocaml_state),
     SimplifyReifyKeepsSpec.reify_keeps dacc x kind allow_lifting ->
     reify_keeps_term_calls St dacc x kind allow_lifting s0.
@@ -420,7 +420,7 @@ Definition landed_reify_keeps_gives_term_calls_statement : Prop :=
    [stays] has its laws: a caller that has the nest at its own start
    has it at the state where it calls the text. *)
 Definition keeps_term_calls_later_statement : Prop :=
-  forall (St : states) (dacc : DA.t) (x : SimplifyPort.decl.Bound_var.t)
+  forall (St : states) (dacc : DA.t) (x : Simplify.decl.Bound_var.t)
     (kind : K.t) (allow_lifting : bool) (s0 s1 : ocaml_state),
     stays_laws St -> stays St s0 s1 ->
     reify_keeps_term_calls St dacc x kind allow_lifting s0 ->

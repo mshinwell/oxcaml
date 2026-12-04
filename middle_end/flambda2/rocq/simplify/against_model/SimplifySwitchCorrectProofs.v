@@ -42,13 +42,13 @@ From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel FlambdaValueSpec
   FlambdaSemanticsSpec.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaBindingTime.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_switch_expr SimplifyPort.Simplify_expr.
-Require SimplifyPort.env.Downwards_acc SimplifyPort.env.Downwards_env
-  SimplifyPort.env.Continuation_uses_env.
-From SimplifyPort.decl Require Are_lifting_conts Continuation_use_kind
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_switch_expr Simplify.Simplify_expr.
+Require Simplify.env.Downwards_acc Simplify.env.Downwards_env
+  Simplify.env.Continuation_uses_env.
+From Simplify.decl Require Are_lifting_conts Continuation_use_kind
   Flambda_arity Flow.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   FlambdaPortIntArithInvalidProofs SimplifyTactics SimplifyReadingsSpec
   SimplifyExprReadingsSpec SimplifyExprContractsSpec SimplifyApplyContSpec
   SimplifyApplyContProofs SimplifySwitchReadingsSpec
@@ -60,23 +60,23 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaBindingTime FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaTypingEnvKindedSpec FlambdaMeetSpec
   FlambdaSimplifySwitchProofs FlambdaMeetKeepsSpec.
-From SimplifyPortAgainstModel Require Import FlambdaModelExitsSpec
+From SimplifyAgainstModel Require Import FlambdaModelExitsSpec
   FlambdaModelSwitchArmSpec FlambdaModelSwitchArmProofs
   SimplifyTypingEnvContractsSpec SimplifySwitchSpec.
-From SimplifyPortAgainstModel Require Import SimplifyApplyContProofs
+From SimplifyAgainstModel Require Import SimplifyApplyContProofs
   FlambdaModelExitsProofs.
-From SimplifyPortAgainstModel Require Import SimplifySimpleProofs
+From SimplifyAgainstModel Require Import SimplifySimpleProofs
   SimplifySwitchProofs SimplifyApplyContWithinProofs SimplifySwitchWithinSpec
   SimplifySwitchWithinProofs.
-From SimplifyPortAgainstModel Require Import SimplifyStatesSpec
+From SimplifyAgainstModel Require Import SimplifyStatesSpec
   SimplifyCodesSpec SimplifyCodesDecl SimplifyReachedSpec
   SimplifyReachedProofs SimplifyHeldLawsSpec SimplifyHeldLawsProofs
   SimplifyDeclCallsSpec SimplifyTextCallsSpec SimplifyListTactics
   SimplifyStatesProofs SimplifyExprCorrectProofs
   SimplifyApplyContCorrectProofs SimplifySwitchCorrectSpec.
-From SimplifyPortAgainstModel Require SimplifyApplyClausesSpec.
-From SimplifyPortAgainstModel Require Import SimplifyExprGeneralChoiceSpec.
-From SimplifyPortAgainstModel Require SimplifyExprGeneralChoiceProofs.
+From SimplifyAgainstModel Require SimplifyApplyClausesSpec.
+From SimplifyAgainstModel Require Import SimplifyExprGeneralChoiceSpec.
+From SimplifyAgainstModel Require SimplifyExprGeneralChoiceProofs.
 
 Local Abbreviation URW := SimplifyApplyClausesSpec.uses_read_wide.
 
@@ -85,7 +85,7 @@ Local Abbreviation URW := SimplifyApplyClausesSpec.uses_read_wide.
 (* ======================================================================== *)
 
 Lemma uses_read_same_wide (R : readings) (X : expr_readings)
-    (dacc dacc' : DA.t) (k : SimplifyPort.decl.Continuation.t)
+    (dacc dacc' : DA.t) (k : Simplify.decl.Continuation.t)
     (uses : list (FlambdaTypingEnv.Typing_env.t * list FlambdaModel.simple)) :
   cue_of X dacc' = cue_of X dacc ->
   URW R X dacc k uses -> URW R X dacc' k uses.
@@ -97,16 +97,16 @@ Qed.
 Definition switch_inv_wide (R : readings) (X : expr_readings)
     (S : switch_readings) (good : good_type) (tenv : Typing_env.t)
     (s_m : simple) (arms_m : list (Z * apply_cont))
-    (old : SimplifyPort.decl.Continuation.t ->
+    (old : Simplify.decl.Continuation.t ->
            list (Typing_env.t * list simple))
-    (metadata_of : SimplifyPort.decl.Continuation.t -> handler_metadata)
+    (metadata_of : Simplify.decl.Continuation.t -> handler_metadata)
     (dacc0 : DA.t)
-    (seen : list (SimplifyPort.decl.Target_ocaml_int.t
-                  * (SimplifyPort.decl.Switch_arm.t * T.Typing_env.t)))
-    (p : SimplifyPort.decl.Target_ocaml_int.Map.t
-           SimplifyPort.decl.Simplified_expr.arms_tuple * DA.t) : Prop :=
+    (seen : list (Simplify.decl.Target_ocaml_int.t
+                  * (Simplify.decl.Switch_arm.t * T.Typing_env.t)))
+    (p : Simplify.decl.Target_ocaml_int.Map.t
+           Simplify.decl.Simplified_expr.arms_tuple * DA.t) : Prop :=
   exists (kept : list (Z * apply_cont * Typing_env.t))
-    (newf : SimplifyPort.decl.Continuation.t ->
+    (newf : Simplify.decl.Continuation.t ->
             list (Typing_env.t * list simple)),
     Forall2
       (fun b kb => data_arm_reads R X S b (fst (fst kb)) (snd (fst kb))
@@ -115,14 +115,14 @@ Definition switch_inv_wide (R : readings) (X : expr_readings)
     /\ Forall2 (arm_kept_data_w S good tenv s_m arms_m) seen kept
     /\ map fst (ti_bindings S _ (fst p)) = map fst seen
     /\ arities X (snd p) = arities X dacc0
-    /\ (exists (cue : SimplifyPort.decl.Continuation_uses_env.t)
-         (fa : SimplifyPort.decl.Flow.Acc.t),
+    /\ (exists (cue : Simplify.decl.Continuation_uses_env.t)
+         (fa : Simplify.decl.Flow.Acc.t),
          da_text X (snd p)
-         = SimplifyPort.env.Downwards_acc.update_flow_acc
-             (SimplifyPort.env.Downwards_acc.update_continuation_uses_env
+         = Simplify.env.Downwards_acc.update_flow_acc
+             (Simplify.env.Downwards_acc.update_continuation_uses_env
                 (da_text X dacc0) cue)
              fa)
-    /\ forall k : SimplifyPort.decl.Continuation.t,
+    /\ forall k : Simplify.decl.Continuation.t,
          URW R X (snd p) k (newf k ++ old k)
          /\ (forall kb, In kb kept ->
               forall outers : list (Typing_env.t * env),
@@ -135,15 +135,15 @@ Definition switch_inv_wide (R : readings) (X : expr_readings)
 Lemma simplify_arm_step_wide (R : readings) (X : expr_readings)
     (S : switch_readings) (good : good_type) (tenv : Typing_env.t)
     (s_m : simple) (arms_m : list (Z * apply_cont))
-    (old : SimplifyPort.decl.Continuation.t ->
+    (old : Simplify.decl.Continuation.t ->
            list (Typing_env.t * list simple))
-    (metadata_of : SimplifyPort.decl.Continuation.t -> handler_metadata)
+    (metadata_of : Simplify.decl.Continuation.t -> handler_metadata)
     (dacc0 : DA.t)
-    (l : list (SimplifyPort.decl.Target_ocaml_int.t
-               * SimplifyPort.decl.Switch_arm.t))
-    (l' : list (SimplifyPort.decl.Target_ocaml_int.t
-                * (SimplifyPort.decl.Switch_arm.t * T.Typing_env.t))) :
-  forall name_of : SimplifyPort.decl.Name.t -> option name,
+    (l : list (Simplify.decl.Target_ocaml_int.t
+               * Simplify.decl.Switch_arm.t))
+    (l' : list (Simplify.decl.Target_ocaml_int.t
+                * (Simplify.decl.Switch_arm.t * T.Typing_env.t))) :
+  forall name_of : Simplify.decl.Name.t -> option name,
   texts X -> cmaps X -> apply_conts X -> accumulator R -> simples R ->
   library -> switches R X S -> environments R name_of (subkind_of X) ->
   good_meet_valued good -> good_kept_by_meets good ->
@@ -167,7 +167,7 @@ Lemma simplify_arm_step_wide (R : readings) (X : expr_readings)
     l' = seen ++ e :: rest ->
     switch_inv_wide R X S good tenv s_m arms_m old metadata_of dacc0 seen p ->
     if_returns
-      (SimplifyPort.Simplify_switch_expr.simplify_arm (fst e) (snd e) p)
+      (Simplify.Simplify_switch_expr.simplify_arm (fst e) (snd e) p)
       (switch_inv_wide R X S good tenv s_m arms_m old metadata_of dacc0
          (seen ++ [e])).
 Proof.
@@ -206,7 +206,7 @@ Proof.
   assert (Hkinds_c : arity_recorded X dacc_c cont kinds)
     by exact (arity_recorded_same X dacc0 dacc_c cont kinds Har Hkinds).
   pose proof Hkinds_c as (arity0 & Hfind0 & _).
-  unfold SimplifyPort.Simplify_switch_expr.simplify_arm.
+  unfold Simplify.Simplify_switch_expr.simplify_arm.
   m_pure. m_pure.
   m_with (arm_get_action R X S W arm) as ac Hac0. cbv beta in Hac0.
   subst ac.
@@ -233,9 +233,9 @@ Proof.
       exact Henv. }
     unfold da_denv in Hdu.
     assert (Haru :
-              SimplifyPort.env.Continuation_uses_env.continuation_arities
+              Simplify.env.Continuation_uses_env.continuation_arities
                 (cue_of X dacc_u)
-              = SimplifyPort.env.Continuation_uses_env.continuation_arities
+              = Simplify.env.Continuation_uses_env.continuation_arities
                   (cue_of X dacc0))
       by (rewrite Hcu; exact Har).
     assert (Hra : run_accumulator X dacc0 dacc_u env).
@@ -264,18 +264,18 @@ Proof.
   assert (Hw2 :
             if_returns (T.Typing_env.machine_width (denv_typing_env X denv2))
               (fun w =>
-                 w = SimplifyPort.decl.Target_system.Machine_width
+                 w = Simplify.decl.Target_system.Machine_width
                        .mk_Sixty_four))
     by (rewrite Hdenv2, Hdenv1; exact Hw).
   rewrite Hmk in Hfk.
   assert (Hmk2 :
-            forall arity : SimplifyPort.decl.Flambda_arity.t_Unarized,
+            forall arity : Simplify.decl.Flambda_arity.t_Unarized,
               cmap_find X _
-                (SimplifyPort.env.Continuation_uses_env.continuation_arities
+                (Simplify.env.Continuation_uses_env.continuation_arities
                    (cue_of X dacc_c)) cont
               = Some arity ->
               if_returns
-                (SimplifyPort.decl.Flambda_arity.unarized_components arity)
+                (Simplify.decl.Flambda_arity.unarized_components arity)
                 (fun kss =>
                    subkind_meets_keep R (denv_typing_env X denv2) tys kss)).
   { intros arity Hfa. rewrite Hfind0 in Hfa. injection Hfa as <-.
@@ -319,7 +319,7 @@ Proof.
       as Hlt.
     cbn [fst] in Hlt. rewrite <- Ex. exact Hlt. }
   m_with (ti_add_last R X S W _ i
-            (SimplifyPort.decl.Simplified_expr.Arms_tuple ac2 annotations id
+            (Simplify.decl.Simplified_expr.Arms_tuple ac2 annotations id
                arity env)
             arms_c Hlast)
     as arms2 Harms2.
@@ -402,40 +402,40 @@ Lemma simplify_switch_down_within_wide :
   forall (R : readings) (X : expr_readings) (S : switch_readings),
     texts X -> cmaps X -> apply_conts X -> simplified X -> accumulator R ->
     simples R -> library -> switches R X S ->
-    forall name_of : SimplifyPort.decl.Name.t -> option FlambdaTypeGrammar.name,
+    forall name_of : Simplify.decl.Name.t -> option FlambdaTypeGrammar.name,
       environments R name_of (subkind_of X) ->
     forall (good : FlambdaTypingEnv.Typing_env.t ->
                    FlambdaValueSpec.static_env -> FlambdaStateSpec.env ->
                    Prop),
       good_meet_valued good -> good_kept_by_meets good ->
-      forall (Q : SimplifyPort.decl.Simplified_expr.t * DA.t -> Prop)
-        (dacc : DA.t) (sw : SimplifyPort.decl.Flambda.Switch.t)
+      forall (Q : Simplify.decl.Simplified_expr.t * DA.t -> Prop)
+        (dacc : DA.t) (sw : Simplify.decl.Flambda.Switch.t)
         (s_m : FlambdaModel.simple)
         (arms_m : list (Z * FlambdaModel.apply_cont))
         (tenv : FlambdaTypingEnv.Typing_env.t)
-        (old : SimplifyPort.decl.Continuation.t ->
+        (old : Simplify.decl.Continuation.t ->
                list (FlambdaTypingEnv.Typing_env.t
                      * list FlambdaModel.simple))
         (metadata_of :
-           SimplifyPort.decl.Continuation.t -> FlambdaModel.handler_metadata)
+           Simplify.decl.Continuation.t -> FlambdaModel.handler_metadata)
         (down_to_up :
-           SimplifyPort.decl.Simplify_common.down_to_up
-             SimplifyPort.decl.Simplified_expr.t)
+           Simplify.decl.Simplify_common.down_to_up
+             Simplify.decl.Simplified_expr.t)
         (kept : DA.t -> DA.t -> Prop),
         (forall d : DA.t, kept d d) ->
         (forall d1 d2 d3 : DA.t, kept d1 d2 -> kept d2 d3 -> kept d1 d3) ->
-        (forall (d : DA.t) (cont : SimplifyPort.decl.Continuation.t)
-           (kind : SimplifyPort.decl.Continuation_use_kind.t)
-           (denv : SimplifyPort.decl.Downwards_env.t)
-           (tys : list SimplifyPort.decl.Flambda2_types.t),
+        (forall (d : DA.t) (cont : Simplify.decl.Continuation.t)
+           (kind : Simplify.decl.Continuation_use_kind.t)
+           (denv : Simplify.decl.Downwards_env.t)
+           (tys : list Simplify.decl.Flambda2_types.t),
            if_returns
-             (SimplifyPort.decl.Downwards_acc.record_continuation_use d cont
+             (Simplify.decl.Downwards_acc.record_continuation_use d cont
                 kind denv tys)
              (fun r => kept d (fst r))) ->
         (forall (d : DA.t)
-           (f : SimplifyPort.decl.Flow.Acc.t ->
-                M SimplifyPort.decl.Flow.Acc.t),
-           if_returns (SimplifyPort.decl.Downwards_acc.map_flow_acc d f)
+           (f : Simplify.decl.Flow.Acc.t ->
+                M Simplify.decl.Flow.Acc.t),
+           if_returns (Simplify.decl.Downwards_acc.map_flow_acc d f)
              (fun d' => kept d d')) ->
         arm_env_kept R X S dacc sw kept ->
         specialized_kept R X S dacc sw kept ->
@@ -463,8 +463,8 @@ Lemma simplify_switch_down_within_wide :
            arity_recorded_as X dacc (arm_continuation X S (snd arm))
              (metadata_of (arm_continuation X S (snd arm)))) ->
         arms_run_ok R X S dacc sw metadata_of ->
-        (forall (dacc' : DA.t) (se : SimplifyPort.decl.Simplified_expr.t),
-           (forall k : SimplifyPort.decl.Continuation.t,
+        (forall (dacc' : DA.t) (se : Simplify.decl.Simplified_expr.t),
+           (forall k : Simplify.decl.Continuation.t,
               exists new,
                 URW R X dacc' k (new ++ old k)
                 /\ FlambdaModelExitsSpec.exits_shown_all good tenv
@@ -475,7 +475,7 @@ Lemma simplify_switch_down_within_wide :
            switch_described R X S good tenv s_m arms_m se ->
            if_returns (down_to_up dacc' se) Q) ->
         if_returns
-          (SimplifyPort.Simplify_switch_expr.simplify_switch dacc sw
+          (Simplify.Simplify_switch_expr.simplify_switch dacc sw
              down_to_up)
           Q.
 Proof.
@@ -487,7 +487,7 @@ Proof.
   destruct Hsw as (Hscr & Harms).
   cbn [snd] in Harity.
   pose proof (ti_sorted R X S W _ arms_map) as Hsorted.
-  unfold SimplifyPort.Simplify_switch_expr.simplify_switch.
+  unfold Simplify.Simplify_switch_expr.simplify_switch.
   m_with (sw_get_scrutinee R X S W sw) as scr0 Hscr0. cbv beta in Hscr0.
   rewrite Hparts in Hscr0. cbn in Hscr0. subst scr0.
   unfold arms_run_ok in Hrun. rewrite Hparts in Hrun. cbn [fst snd] in Hrun.
@@ -499,9 +499,9 @@ Proof.
              (if_returns_conj _ _ _
                 (rat_if_returns _ _ _ _
                    (text_simplify_simple R X S W dacc scr
-                      SimplifyPort.decl.Name_mode.normal)
+                      Simplify.decl.Name_mode.normal)
                    (simplify_simple_correct R AC SM dacc scr
-                      SimplifyPort.decl.Name_mode.normal tenv s_m Hacc Hscr
+                      Simplify.decl.Name_mode.normal tenv s_m Hacc Hscr
                       (mem_normal_mem_none tenv s_m Hmem)))
                 Hrun)
              (if_returns_conj _ _ _ Hspec Hwd)). }
@@ -594,7 +594,7 @@ Proof.
     + apply (accumulator_reads_of_text R X T). rewrite Hdd1, Hdenv1.
       exact Henv.
     + unfold use_width_is_64.
-      change (SimplifyPort.env.Downwards_acc.denv (da_text X dacc1))
+      change (Simplify.env.Downwards_acc.denv (da_text X dacc1))
         with (da_denv X dacc1).
       rewrite Hdd1, Hdenv1. exact Hw.
     + exact Hfits_d.
@@ -611,14 +611,14 @@ Proof.
     + exact (Hak tenv_d ac_m Henv Hac).
     + apply Hfmk.
       exists denv1,
-        (SimplifyPort.env.Downwards_acc.continuation_uses_env
+        (Simplify.env.Downwards_acc.continuation_uses_env
            (da_text X dacc)),
-        (SimplifyPort.env.Downwards_acc.flow_acc (da_text X dacc)).
+        (Simplify.env.Downwards_acc.flow_acc (da_text X dacc)).
       split; [exact Hdt1 | split; [reflexivity | ]].
       rewrite Hd1t. destruct (da_text X dacc); reflexivity.
     + intros dacc' se Huses Hk' Hdata. cbv beta.
       m_with (se_notify_removed R X S W
-                SimplifyPort.decl.Removed_operations.branch se)
+                Simplify.decl.Removed_operations.branch se)
         as se2 Hse2.
       apply Hdown.
       * intros k. destruct (Huses k) as (new & Hnew & Hex & Hknow).
@@ -672,9 +672,9 @@ Proof.
         split; [constructor | split; [constructor | split; [reflexivity | ]]].
         split; [reflexivity | ].
         split.
-        { exists (SimplifyPort.env.Downwards_acc.continuation_uses_env
+        { exists (Simplify.env.Downwards_acc.continuation_uses_env
                     (da_text X dacc)),
-            (SimplifyPort.env.Downwards_acc.flow_acc (da_text X dacc)).
+            (Simplify.env.Downwards_acc.flow_acc (da_text X dacc)).
           destruct (da_text X dacc); reflexivity. }
         intros k. split; [exact (Hold k) | split; [intros kb [] | ]].
         unfold SimplifyExprFormsSpec.uses_know. constructor.
@@ -801,7 +801,7 @@ Qed.
 
 (* The names of the monad and of the record of states, over those of
    the model imported above. *)
-Import SimplifyPort.Port_monad SimplifyPort.Kit_laws.
+Import Simplify.Port_monad Simplify.Kit_laws.
 Import SimplifyStatesSpec SimplifyCodesSpec SimplifyCodesDecl
   SimplifyReachedSpec SimplifyReachedProofs SimplifyHeldLawsSpec
   SimplifyHeldLawsProofs SimplifyDeclCallsSpec SimplifyTextCallsSpec
@@ -826,10 +826,10 @@ Ltac factor_switch Hac :=
       rewrite (run_bind_assoc m f' g n s); apply run_bind_ext;
       let a := fresh "a" in
       intros a ? ?; take_apart; cbn beta iota zeta; factor_switch Hac
-  | |- run (SimplifyPort.decl.Simplify_apply_cont_expr.simplify_apply_cont
+  | |- run (Simplify.decl.Simplify_apply_cont_expr.simplify_apply_cont
               ?d ?ac ?k1) ?n ?s
        = run (bind
-                (SimplifyPort.decl.Simplify_apply_cont_expr
+                (Simplify.decl.Simplify_apply_cont_expr
                    .simplify_apply_cont ?d ?ac ?k2) ?g) ?n ?s =>
       rewrite (Hac d ac k1 n s), (run_bind_same _ _ g n s (Hac d ac k2)),
         (apply_cont_text_factor d ac k1 n s),
@@ -840,24 +840,24 @@ Ltac factor_switch Hac :=
   end.
 
 Lemma switch_text_factor :
-  (forall (dacc : DA.t) (ac : SimplifyPort.decl.Apply_cont_expr.t)
-     (k : SimplifyPort.decl.Simplify_common.down_to_up
-            SimplifyPort.decl.Simplified_expr.t) (n : nat) (s : ocaml_state),
-     run (SimplifyPort.decl.Simplify_apply_cont_expr.simplify_apply_cont dacc
+  (forall (dacc : DA.t) (ac : Simplify.decl.Apply_cont_expr.t)
+     (k : Simplify.decl.Simplify_common.down_to_up
+            Simplify.decl.Simplified_expr.t) (n : nat) (s : ocaml_state),
+     run (Simplify.decl.Simplify_apply_cont_expr.simplify_apply_cont dacc
             ac k) n s
-     = run (SimplifyPort.Simplify_apply_cont_expr.simplify_apply_cont dacc ac
+     = run (Simplify.Simplify_apply_cont_expr.simplify_apply_cont dacc ac
               k) n s) ->
-  forall (dacc : DA.t) (sw : SimplifyPort.decl.Flambda.Switch.t)
-    (k : SimplifyPort.decl.Simplify_common.down_to_up
-           SimplifyPort.decl.Simplified_expr.t) (n : nat) (s : ocaml_state),
-    run (SimplifyPort.Simplify_switch_expr.simplify_switch dacc sw k) n s
+  forall (dacc : DA.t) (sw : Simplify.decl.Flambda.Switch.t)
+    (k : Simplify.decl.Simplify_common.down_to_up
+           Simplify.decl.Simplified_expr.t) (n : nat) (s : ocaml_state),
+    run (Simplify.Simplify_switch_expr.simplify_switch dacc sw k) n s
     = run (bind
-             (SimplifyPort.Simplify_switch_expr.simplify_switch dacc sw
+             (Simplify.Simplify_switch_expr.simplify_switch dacc sw
                 answer_pair)
              (fun p => k (snd p) (fst p))) n s.
 Proof.
   intros Hac dacc sw k n s.
-  unfold SimplifyPort.Simplify_switch_expr.simplify_switch, answer_pair.
+  unfold Simplify.Simplify_switch_expr.simplify_switch, answer_pair.
   factor_switch Hac.
 Qed.
 
@@ -866,23 +866,23 @@ Qed.
 (* ======================================================================== *)
 
 Lemma h_switch_of_descr (starts : run_start -> Prop) (s : ocaml_state)
-    (sw : SimplifyPort.decl.Flambda.Switch.t) :
+    (sw : Simplify.decl.Flambda.Switch.t) :
   ok (record_states starts) s ->
-  held (record_states starts) s (SimplifyPort.decl.Flambda.Switch sw) ->
+  held (record_states starts) s (Simplify.decl.Flambda.Switch sw) ->
   held (record_states starts) s sw.
 Proof.
   intros Hok Hh.
   exact
     (held_of_inverse list_of_record (simplify_start starts)
        (simplify_seed starts)
-       (dcode_of SimplifyPort.decl.Flambda.expr_descr)
-       (dcode_of SimplifyPort.decl.Flambda.Switch.t)
+       (dcode_of Simplify.decl.Flambda.expr_descr)
+       (dcode_of Simplify.decl.Flambda.Switch.t)
        (fun r =>
           match r with
-          | SimplifyPort.decl.Flambda.Switch x1 => Some x1
+          | Simplify.decl.Flambda.Switch x1 => Some x1
           | _ => None
           end)
-       (SimplifyPort.decl.Flambda.Switch sw) sw s
+       (Simplify.decl.Flambda.Switch sw) sw s
        ltac:(in_values values_Flambda) Hok Hh eq_refl).
 Qed.
 
@@ -917,13 +917,13 @@ Proof.
   unfold descr_then, later_ok, if_returns_okp in Hreads, Hasks.
   destruct f as [| f0].
   { cbn in Hrun. discriminate. }
-  cbn [SimplifyPort.Simplify_expr.simplify_expr] in Hrun.
+  cbn [Simplify.Simplify_expr.simplify_expr] in Hrun.
   rewrite run_bind in Hrun.
   pose proof (Hreads n s Hok (stays_refl _ Lr s) Hhe) as Hd.
   pose proof (Hasks n s Hok (stays_refl _ Lr s) Hhe) as Ha.
   pose proof (k_descr starts expr n s Hok Hhe) as Kd.
   unfold wp, ends in Hd, Ha, Kd.
-  destruct (run (SimplifyPort.decl.Flambda.Expr.descr expr) n s)
+  destruct (run (Simplify.decl.Flambda.Expr.descr expr) n s)
     as [d s1 | e1 s1 |] eqn:Ed; try discriminate.
   destruct Hd as (sw & -> & Hswr).
   destruct (Ha sw eq_refl)
@@ -935,13 +935,13 @@ Proof.
   rewrite <- run_bind_ret in Hrun.
   rewrite (Htext dacc sw k n s1) in Hrun.
   assert (Hac :
-            forall (d0 : DA.t) (ac : SimplifyPort.decl.Apply_cont_expr.t)
-              (k0 : SimplifyPort.decl.Simplify_common.down_to_up
-                      SimplifyPort.decl.Simplified_expr.t)
+            forall (d0 : DA.t) (ac : Simplify.decl.Apply_cont_expr.t)
+              (k0 : Simplify.decl.Simplify_common.down_to_up
+                      Simplify.decl.Simplified_expr.t)
               (n0 : nat) (s0 : ocaml_state),
-              run (SimplifyPort.decl.Simplify_apply_cont_expr
+              run (Simplify.decl.Simplify_apply_cont_expr
                      .simplify_apply_cont d0 ac k0) n0 s0
-              = run (SimplifyPort.Simplify_apply_cont_expr.simplify_apply_cont
+              = run (Simplify.Simplify_apply_cont_expr.simplify_apply_cont
                        d0 ac k0) n0 s0).
   { intros d0 ac k0 n0 s0. rewrite <- run_bind_ret.
     exact (SimplifySwitchContractsSpec.text_simplify_apply_cont _ _ _ Sw
@@ -954,7 +954,7 @@ Proof.
     (simplify_switch_down_within_wide R X S T C Ap Sd Acc Sim L Sw name_of Ev
        good Hsv Hkept
        (fun p =>
-          (forall k0 : SimplifyPort.decl.Continuation.t,
+          (forall k0 : Simplify.decl.Continuation.t,
              exists new,
                URW R X (snd p) k0 (new ++ dw_old w k0)
                /\ FlambdaModelExitsSpec.exits_shown_all good (dw_tenv w)
@@ -966,8 +966,8 @@ Proof.
        answer_pair (fun _ _ => True) Hrefl Htrans Hrec Hmap Hwd Hspec
        Hacc Hfit Hnoext Hswr Hmem Hkind Hargs Huses Harity Hrunok) as Hc.
   assert (Hrest :
-            forall (dacc' : DA.t) (se : SimplifyPort.decl.Simplified_expr.t),
-              (forall k0 : SimplifyPort.decl.Continuation.t,
+            forall (dacc' : DA.t) (se : Simplify.decl.Simplified_expr.t),
+              (forall k0 : Simplify.decl.Continuation.t,
                  exists new,
                    URW R X dacc' k0 (new ++ dw_old w k0)
                    /\ FlambdaModelExitsSpec.exits_shown_all good (dw_tenv w)
@@ -978,7 +978,7 @@ Proof.
               switch_described R X S good (dw_tenv w) s_m arms_m se ->
               if_returns (answer_pair dacc' se)
                 (fun p =>
-                   (forall k0 : SimplifyPort.decl.Continuation.t,
+                   (forall k0 : Simplify.decl.Continuation.t,
                       exists new,
                         URW R X (snd p) k0 (new ++ dw_old w k0)
                         /\ FlambdaModelExitsSpec.exits_shown_all good
@@ -991,7 +991,7 @@ Proof.
     rewrite run_ret. split; [exact Hu | exact Hdat]. }
   specialize (Hc Hrest n s1).
   unfold wp, ends in Hc, Kt.
-  destruct (run (SimplifyPort.Simplify_switch_expr.simplify_switch dacc sw
+  destruct (run (Simplify.Simplify_switch_expr.simplify_switch dacc sw
                    answer_pair) n s1)
     as [[se dacc1] s2 | e2 s2 |] eqn:Et; try discriminate.
   destruct Kt as (Hok2 & Hh2 & St12).

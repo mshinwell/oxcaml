@@ -591,10 +591,10 @@
    simplify/lifting/reification.ml 165 to 172), and no other. *)
 
 From Stdlib Require Import ZArith Bool List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.lifting.Reification.
-Require SimplifyPort.env.Downwards_acc SimplifyPort.env.Downwards_env.
-From SimplifyPort.decl Require Bound_var Debuginfo Downwards_acc
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.lifting.Reification.
+Require Simplify.env.Downwards_acc Simplify.env.Downwards_env.
+From Simplify.decl Require Bound_var Debuginfo Downwards_acc
   Downwards_env Flambda Flambda2_types Flambda_kind Int_ids Name Name_mode
   Option Or_invalid Simple Simplified_named Symbol_projection Target_system
   Variable_.
@@ -605,7 +605,7 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaBindingTime FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaTypingEnvKindedSpec FlambdaProversSpec
   FlambdaMeetSpec FlambdaMeetKeepsSpec.
-From SimplifyPortAgainstModel Require Export FlambdaModelTagsSpec
+From SimplifyAgainstModel Require Export FlambdaModelTagsSpec
   SimplifyReifyBindsSpec SimplifyMachineSpec SimplifyCodesSpec
   SimplifyCodesDecl SimplifyStatesSpec SimplifyReachedSpec
   SimplifyDeclCallsSpec SimplifyTextValuesSpec SimplifyTextCallsSpec
@@ -615,11 +615,11 @@ From SimplifyPortAgainstModel Require Export FlambdaModelTagsSpec
   SimplifyValueTextsStatesSpec SimplifyNameKindMachineSpec
   SimplifyNameKindStatesSpec SimplifyEquationClaimsSpec
   SimplifyEquationClaimsPortSpec SimplifyReifyBindsMachineSpec.
-From SimplifyPortAgainstModel Require SimplifyExprRewriteReadingsSpec.
+From SimplifyAgainstModel Require SimplifyExprRewriteReadingsSpec.
 Import ListNotations.
 
 (* The description that the table of constants gives an identifier. *)
-Abbreviation const_descr := SimplifyPort.decl.Int_ids.Const.Descr.t.
+Abbreviation const_descr := Simplify.decl.Int_ids.Const.Descr.t.
 
 (* ======================================================================== *)
 (* 1. The call of [T.reify], and the reading of what it answers             *)
@@ -637,7 +637,7 @@ Definition reify_with_tests (denv : DE.t) (te : T.Typing_env.t) (ty : T.t)
     (fun var => DE.is_defined_at_toplevel denv var)
     (fun var =>
        bind (DE.find_symbol_projection denv var)
-         (fun found => SimplifyPort.decl.Option.is_some found))
+         (fun found => Simplify.decl.Option.is_some found))
     te ty.
 
 (* The simple [v] that a call answered, from the state [s] to the state
@@ -672,21 +672,21 @@ Definition answer_case (answer : T.reification_result)
    variable that its first projection answers reads as [x_m] at the
    state after. [Vs] is the reading of a variable at a state. *)
 Definition bound_variable_var_reads (St : states)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
-    (x : SimplifyPort.decl.Bound_var.t) (x_m : variable)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
+    (x : Simplify.decl.Bound_var.t) (x_m : variable)
     (s0 : ocaml_state) : Prop :=
-  later_ok St s0 x (SimplifyPort.decl.Bound_var.var x)
+  later_ok St s0 x (Simplify.decl.Bound_var.var x)
     (fun _ v s' => Vs s' v = x_m).
 
 (* The instance of the form over a machine, at the declared call. *)
 Definition port_bound_variable_var_reads (St : states)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
-    (x : SimplifyPort.decl.Bound_var.t) (x_m : variable)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
+    (x : Simplify.decl.Bound_var.t) (x_m : variable)
     (s0 : ocaml_state) : Prop :=
   gbound_variable_var_reads opaque0 El_o0 opaque1 El_o1 port_machine St
-    (dcode_of SimplifyPort.decl.Bound_var.t)
-    (dcode_of SimplifyPort.decl.Variable_.t)
-    SimplifyPort.decl.Bound_var.var Vs x x_m s0.
+    (dcode_of Simplify.decl.Bound_var.t)
+    (dcode_of Simplify.decl.Variable_.t)
+    Simplify.decl.Bound_var.var Vs x x_m s0.
 
 (* ======================================================================== *)
 (* 3. The premises on what the calls return: the two nests                  *)
@@ -702,30 +702,30 @@ Definition port_bound_variable_var_reads (St : states)
    the typing environment of the accumulator. *)
 Definition alias_equation_keeps_calls (St : states)
     (Rs : ocaml_state -> readings) (te0 : T.Typing_env.t)
-    (v : SimplifyPort.decl.Variable_.t) (ty : T.t) (s : Simple.t)
+    (v : Simplify.decl.Variable_.t) (ty : T.t) (s : Simple.t)
     (s0 : ocaml_state) : Prop :=
   later_ok St s0 ty (T.kind ty)
     (fun _ k s1 =>
        later_ok St s1 (k, s) (T.alias_type_of k s)
          (fun _ alias s2 =>
-            later_ok St s2 v (SimplifyPort.decl.Name.var v)
+            later_ok St s2 v (Simplify.decl.Name.var v)
               (fun _ nm s3 => equation_keeps_calls St Rs te0 nm alias s3))).
 
 (* What the answer of [T.reify] asks, from the states that follow
    [s0], the state after the reification. *)
 Definition answer_binds_calls (St : states) (Rs : ocaml_state -> readings)
-    (te0 : T.Typing_env.t) (mode : SimplifyPort.decl.Name_mode.t)
-    (v : SimplifyPort.decl.Variable_.t) (ty : T.t) (allow_lifting : bool)
+    (te0 : T.Typing_env.t) (mode : Simplify.decl.Name_mode.t)
+    (v : Simplify.decl.Variable_.t) (ty : T.t) (allow_lifting : bool)
     (answer : T.reification_result) (s0 : ocaml_state) : Prop :=
   match answer with
   | T.Cannot_reify => True
   | T.Lift _ =>
-    later_ok St s0 mode (SimplifyPort.decl.Name_mode.is_normal mode)
+    later_ok St s0 mode (Simplify.decl.Name_mode.is_normal mode)
       (fun _ normal _ => normal && allow_lifting = false)
   | T.Simple s =>
-    later_ok St s0 v (SimplifyPort.decl.Simple.var v)
+    later_ok St s0 v (Simplify.decl.Simple.var v)
       (fun _ sv s1 =>
-         later_ok St s1 (s, sv) (SimplifyPort.decl.Simple.equal s sv)
+         later_ok St s1 (s, sv) (Simplify.decl.Simple.equal s sv)
            (fun _ same s2 =>
               same = false ->
               alias_equation_keeps_calls St Rs te0 v ty s s2))
@@ -768,9 +768,9 @@ Definition answer_binds_calls (St : states) (Rs : ocaml_state -> readings)
    a sufficient way to keep the call off the second branch, and
    neither is a necessary one. *)
 Definition found_type_reads (Rs : ocaml_state -> readings) {ND : Type}
-    (tnm : table_view SimplifyPort.decl.Name.t ND)
+    (tnm : table_view Simplify.decl.Name.t ND)
     (nmr : ND -> name -> Prop) (kind_of : K.t -> flambda_kind)
-    (te : T.Typing_env.t) (nm : SimplifyPort.decl.Name.t) (kind : K.t)
+    (te : T.Typing_env.t) (nm : Simplify.decl.Name.t) (kind : K.t)
     (tenv1 : Typing_env.t) (x_m : variable) (s : ocaml_state) (ty : T.t)
     (s' : ocaml_state) : Prop :=
   env_reads (Rs s) te tenv1 ->
@@ -792,17 +792,17 @@ Definition found_type_reads (Rs : ocaml_state -> readings) {ND : Type}
    [T.reify] that the text makes ([reify_with_tests]). *)
 Definition reify_binds_calls (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) {ND : Type}
-    (tnm : table_view SimplifyPort.decl.Name.t ND)
+    (tnm : table_view Simplify.decl.Name.t ND)
     (nmr : ND -> name -> Prop) (kind_of : K.t -> flambda_kind) (dacc : DA.t)
-    (x : SimplifyPort.decl.Bound_var.t) (kind : K.t) (allow_lifting : bool)
+    (x : Simplify.decl.Bound_var.t) (kind : K.t) (allow_lifting : bool)
     (tenv1 : Typing_env.t) (x_m : variable) (s0 : ocaml_state) : Prop :=
-  later_ok St s0 x (SimplifyPort.decl.Bound_var.name_mode x)
+  later_ok St s0 x (Simplify.decl.Bound_var.name_mode x)
     (fun sa mode s1 =>
-     later_ok St s1 x (SimplifyPort.decl.Bound_var.var x)
+     later_ok St s1 x (Simplify.decl.Bound_var.var x)
        (fun _ v s2 =>
         later_ok St s2 dacc (DA.denv dacc)
           (fun _ denv s3 =>
-           later_ok St s3 v (SimplifyPort.decl.Name.var v)
+           later_ok St s3 v (Simplify.decl.Name.var v)
              (fun _ nm s4 =>
               later_ok St s4 denv (DE.typing_env denv)
                 (fun _ te s5 =>
@@ -825,15 +825,15 @@ Definition reify_binds_calls (St : states) (Rs : ocaml_state -> readings)
    name mode and the flag are not both true. It reads nothing as the
    model's. *)
 Definition reify_does_not_lift_calls (St : states) (dacc : DA.t)
-    (x : SimplifyPort.decl.Bound_var.t) (kind : K.t) (allow_lifting : bool)
+    (x : Simplify.decl.Bound_var.t) (kind : K.t) (allow_lifting : bool)
     (s0 : ocaml_state) : Prop :=
-  later_ok St s0 x (SimplifyPort.decl.Bound_var.name_mode x)
+  later_ok St s0 x (Simplify.decl.Bound_var.name_mode x)
     (fun _ mode s1 =>
-     later_ok St s1 x (SimplifyPort.decl.Bound_var.var x)
+     later_ok St s1 x (Simplify.decl.Bound_var.var x)
        (fun _ v s2 =>
         later_ok St s2 dacc (DA.denv dacc)
           (fun _ denv s3 =>
-           later_ok St s3 v (SimplifyPort.decl.Name.var v)
+           later_ok St s3 v (Simplify.decl.Name.var v)
              (fun _ nm s4 =>
               later_ok St s4 denv (DE.typing_env denv)
                 (fun _ te s5 =>
@@ -848,7 +848,7 @@ Definition reify_does_not_lift_calls (St : states) (dacc : DA.t)
                             match answer with
                             | T.Lift _ =>
                               later_ok St s8 mode
-                                (SimplifyPort.decl.Name_mode.is_normal mode)
+                                (Simplify.decl.Name_mode.is_normal mode)
                                 (fun _ normal _ =>
                                    normal && allow_lifting = false)
                             | _ => True
@@ -862,56 +862,56 @@ Definition reify_does_not_lift_calls (St : states) (dacc : DA.t)
    of the text of the accumulator). *)
 Definition port_reify_binds_calls (St : states)
     (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
-    {ND : Type} (tnm : table_view SimplifyPort.decl.Name.t ND)
+    {ND : Type} (tnm : table_view Simplify.decl.Name.t ND)
     (nmr : ND -> name -> Prop) (kind_of : K.t -> flambda_kind)
-    (dacc : DA.t) (x : SimplifyPort.decl.Bound_var.t) (kind : K.t)
+    (dacc : DA.t) (x : Simplify.decl.Bound_var.t) (kind : K.t)
     (allow_lifting : bool) (tenv1 : Typing_env.t) (x_m : variable)
     (s0 : ocaml_state) : Prop :=
   greify_binds_calls opaque0 El_o0 opaque1 El_o1 port_machine St
     (dcode_of DA.t) (dcode_of T.Typing_env.t) (dcode_of T.t)
-    (dcode_of Simple.t) (dcode_of SimplifyPort.decl.Bound_var.t)
-    (dcode_of SimplifyPort.decl.Name.t)
-    (dcode_of SimplifyPort.decl.Variable_.t) (dcode_of K.t) (dcode_of DE.t)
+    (dcode_of Simple.t) (dcode_of Simplify.decl.Bound_var.t)
+    (dcode_of Simplify.decl.Name.t)
+    (dcode_of Simplify.decl.Variable_.t) (dcode_of K.t) (dcode_of DE.t)
     (dcode_of T.reification_result)
-    (dcode_of SimplifyPort.decl.Name_mode.t)
+    (dcode_of Simplify.decl.Name_mode.t)
     (fun s => port_readings (Rs s)) ND tnm nmr kind_of
     (fun s d => accumulator_typing_env (Xs s) d) answer_case
-    SimplifyPort.decl.Bound_var.name_mode SimplifyPort.decl.Bound_var.var
-    DA.denv SimplifyPort.decl.Name.var DE.typing_env
+    Simplify.decl.Bound_var.name_mode Simplify.decl.Bound_var.var
+    DA.denv Simplify.decl.Name.var DE.typing_env
     (fun te nm k => T.Typing_env.find te nm k) reify_with_tests
-    SimplifyPort.decl.Name_mode.is_normal SimplifyPort.decl.Simple.var
-    SimplifyPort.decl.Simple.equal T.kind T.alias_type_of
+    Simplify.decl.Name_mode.is_normal Simplify.decl.Simple.var
+    Simplify.decl.Simple.equal T.kind T.alias_type_of
     T.Typing_env.add_equation dacc x kind allow_lifting tenv1 x_m s0.
 
 Definition port_reify_does_not_lift_calls (St : states) (dacc : DA.t)
-    (x : SimplifyPort.decl.Bound_var.t) (kind : K.t) (allow_lifting : bool)
+    (x : Simplify.decl.Bound_var.t) (kind : K.t) (allow_lifting : bool)
     (s0 : ocaml_state) : Prop :=
   greify_does_not_lift_calls opaque0 El_o0 opaque1 El_o1 port_machine St
     (dcode_of DA.t) (dcode_of T.Typing_env.t) (dcode_of T.t)
-    (dcode_of Simple.t) (dcode_of SimplifyPort.decl.Bound_var.t)
-    (dcode_of SimplifyPort.decl.Name.t)
-    (dcode_of SimplifyPort.decl.Variable_.t) (dcode_of K.t) (dcode_of DE.t)
+    (dcode_of Simple.t) (dcode_of Simplify.decl.Bound_var.t)
+    (dcode_of Simplify.decl.Name.t)
+    (dcode_of Simplify.decl.Variable_.t) (dcode_of K.t) (dcode_of DE.t)
     (dcode_of T.reification_result)
-    (dcode_of SimplifyPort.decl.Name_mode.t) answer_case
-    SimplifyPort.decl.Bound_var.name_mode SimplifyPort.decl.Bound_var.var
-    DA.denv SimplifyPort.decl.Name.var DE.typing_env
+    (dcode_of Simplify.decl.Name_mode.t) answer_case
+    Simplify.decl.Bound_var.name_mode Simplify.decl.Bound_var.var
+    DA.denv Simplify.decl.Name.var DE.typing_env
     (fun te nm k => T.Typing_env.find te nm k) reify_with_tests
-    SimplifyPort.decl.Name_mode.is_normal dacc x kind allow_lifting s0.
+    Simplify.decl.Name_mode.is_normal dacc x kind allow_lifting s0.
 
 (* The instances are the forms over [M]. *)
 Definition port_bound_variable_reads_iff_statement : Prop :=
   forall (St : states)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
-    (x : SimplifyPort.decl.Bound_var.t) (x_m : variable) (s0 : ocaml_state),
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
+    (x : Simplify.decl.Bound_var.t) (x_m : variable) (s0 : ocaml_state),
     port_bound_variable_var_reads St Vs x x_m s0
     <-> bound_variable_var_reads St Vs x x_m s0.
 
 Definition port_reify_binds_calls_iff_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) (ND : Type)
-    (tnm : table_view SimplifyPort.decl.Name.t ND)
+    (tnm : table_view Simplify.decl.Name.t ND)
     (nmr : ND -> name -> Prop) (kind_of : K.t -> flambda_kind) (dacc : DA.t)
-    (x : SimplifyPort.decl.Bound_var.t) (kind : K.t) (allow_lifting : bool)
+    (x : Simplify.decl.Bound_var.t) (kind : K.t) (allow_lifting : bool)
     (tenv1 : Typing_env.t) (x_m : variable) (s0 : ocaml_state),
     port_reify_binds_calls St Rs Xs tnm nmr kind_of dacc x kind
       allow_lifting tenv1 x_m s0
@@ -919,7 +919,7 @@ Definition port_reify_binds_calls_iff_statement : Prop :=
           tenv1 x_m s0.
 
 Definition port_does_not_lift_calls_iff_statement : Prop :=
-  forall (St : states) (dacc : DA.t) (x : SimplifyPort.decl.Bound_var.t)
+  forall (St : states) (dacc : DA.t) (x : Simplify.decl.Bound_var.t)
     (kind : K.t) (allow_lifting : bool) (s0 : ocaml_state),
     port_reify_does_not_lift_calls St dacc x kind allow_lifting s0
     <-> reify_does_not_lift_calls St dacc x kind allow_lifting s0.
@@ -932,11 +932,11 @@ Definition port_does_not_lift_calls_iff_statement : Prop :=
    follow [s]. *)
 Definition reify_binds_start (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) {ND : Type}
-    (tnm : table_view SimplifyPort.decl.Name.t ND)
+    (tnm : table_view Simplify.decl.Name.t ND)
     (nmr : ND -> name -> Prop)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind) (dacc : DA.t)
-    (x : SimplifyPort.decl.Bound_var.t) (kind : K.t) (allow_lifting : bool)
+    (x : Simplify.decl.Bound_var.t) (kind : K.t) (allow_lifting : bool)
     (tenv1 : Typing_env.t) (x_m : variable) (s : ocaml_state) : Prop :=
   env_reads (Rs s) (accumulator_typing_env (Xs s) dacc) tenv1
   /\ bound_variable_var_reads St Vs x x_m s
@@ -947,36 +947,36 @@ Definition reify_binds_start (St : states) (Rs : ocaml_state -> readings)
    ([greify_binds_start]), at the declared calls. *)
 Definition port_reify_binds_start (St : states)
     (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
-    {ND : Type} (tnm : table_view SimplifyPort.decl.Name.t ND)
+    {ND : Type} (tnm : table_view Simplify.decl.Name.t ND)
     (nmr : ND -> name -> Prop)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind) (dacc : DA.t)
-    (x : SimplifyPort.decl.Bound_var.t) (kind : K.t) (allow_lifting : bool)
+    (x : Simplify.decl.Bound_var.t) (kind : K.t) (allow_lifting : bool)
     (tenv1 : Typing_env.t) (x_m : variable) (s : ocaml_state) : Prop :=
   greify_binds_start opaque0 El_o0 opaque1 El_o1 port_machine St
     (dcode_of DA.t) (dcode_of T.Typing_env.t) (dcode_of T.t)
-    (dcode_of Simple.t) (dcode_of SimplifyPort.decl.Bound_var.t)
-    (dcode_of SimplifyPort.decl.Name.t)
-    (dcode_of SimplifyPort.decl.Variable_.t) (dcode_of K.t) (dcode_of DE.t)
+    (dcode_of Simple.t) (dcode_of Simplify.decl.Bound_var.t)
+    (dcode_of Simplify.decl.Name.t)
+    (dcode_of Simplify.decl.Variable_.t) (dcode_of K.t) (dcode_of DE.t)
     (dcode_of T.reification_result)
-    (dcode_of SimplifyPort.decl.Name_mode.t)
+    (dcode_of Simplify.decl.Name_mode.t)
     (fun st => port_readings (Rs st)) ND tnm nmr kind_of
     (fun st d => accumulator_typing_env (Xs st) d) answer_case
-    SimplifyPort.decl.Bound_var.name_mode SimplifyPort.decl.Bound_var.var
-    DA.denv SimplifyPort.decl.Name.var DE.typing_env
+    Simplify.decl.Bound_var.name_mode Simplify.decl.Bound_var.var
+    DA.denv Simplify.decl.Name.var DE.typing_env
     (fun te nm k => T.Typing_env.find te nm k) reify_with_tests
-    SimplifyPort.decl.Name_mode.is_normal SimplifyPort.decl.Simple.var
-    SimplifyPort.decl.Simple.equal T.kind T.alias_type_of
+    Simplify.decl.Name_mode.is_normal Simplify.decl.Simple.var
+    Simplify.decl.Simple.equal T.kind T.alias_type_of
     T.Typing_env.add_equation Vs dacc x kind allow_lifting tenv1 x_m s.
 
 Definition port_reify_binds_start_iff_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) (ND : Type)
-    (tnm : table_view SimplifyPort.decl.Name.t ND)
+    (tnm : table_view Simplify.decl.Name.t ND)
     (nmr : ND -> name -> Prop)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind) (dacc : DA.t)
-    (x : SimplifyPort.decl.Bound_var.t) (kind : K.t) (allow_lifting : bool)
+    (x : Simplify.decl.Bound_var.t) (kind : K.t) (allow_lifting : bool)
     (tenv1 : Typing_env.t) (x_m : variable) (s : ocaml_state),
     port_reify_binds_start St Rs Xs tnm nmr Vs kind_of dacc x kind
       allow_lifting tenv1 x_m s
@@ -991,8 +991,8 @@ Definition port_reify_binds_start_iff_statement : Prop :=
 Definition accumulator_typing_env_is_statement : Prop :=
   forall (X : expr_readings) (dacc : DA.t),
     accumulator_typing_env X dacc
-    = SimplifyPort.env.Downwards_env.typing_env
-        (de_text X (SimplifyPort.env.Downwards_acc.denv (da_text X dacc))).
+    = Simplify.env.Downwards_env.typing_env
+        (de_text X (Simplify.env.Downwards_acc.denv (da_text X dacc))).
 
 (* ======================================================================== *)
 (* 4. The groups                                                            *)
@@ -1005,7 +1005,7 @@ Definition accumulator_typing_env_is_statement : Prop :=
    SimplifyNameKindStatesSpec.v), and the adding of an equation in
    another ([equation_claims], SimplifyEquationClaimsPortSpec.v). *)
 Record reification_ok (St : states) (Rs : ocaml_state -> readings)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind)
     (tc : table_view Simple.t const_descr)
     (cr : const_descr -> const -> Prop) : Prop := {
@@ -1061,8 +1061,8 @@ Record reification_ok (St : states) (Rs : ocaml_state -> readings)
   (* ASSUMED. The evidence of [simple_of_variable] of the group
      [reification]. *)
   simple_of_variable_ok :
-    forall v : SimplifyPort.decl.Variable_.t,
-      if_returns_ok St v (SimplifyPort.decl.Simple.var v)
+    forall v : Simplify.decl.Variable_.t,
+      if_returns_ok St v (Simplify.decl.Simple.var v)
         (fun s sv s' => simple_reads (Rs s') sv (Var (Vs s v)));
   (* [Simple.equal] of a simple and itself answers true. IT READS
      NOTHING AS THE MODEL'S, and says nothing of two simples that
@@ -1077,7 +1077,7 @@ Record reification_ok (St : states) (Rs : ocaml_state -> readings)
      false. *)
   simple_equal_self_ok :
     forall s : Simple.t,
-      if_returns_ok St s (SimplifyPort.decl.Simple.equal s s)
+      if_returns_ok St s (Simplify.decl.Simple.equal s s)
         (fun _ e _ => e = true);
   (* [T.alias_type_of], at a kind, of a simple that reads at the state
      of the call: the type answered reads, at the state after, as the
@@ -1098,7 +1098,7 @@ Record reification_ok (St : states) (Rs : ocaml_state -> readings)
   create_simple_ok :
     forall s : Simple.t,
       if_returns_ok St s (Named.create_simple s)
-        (fun _ named _ => named = SimplifyPort.decl.Flambda.Simple s);
+        (fun _ named _ => named = Simplify.decl.Flambda.Simple s);
   (* [Simplified_named.create] of a term that is a simple or a
      primitive answers a record whose term is that one. *)
   (* ASSUMED. The evidence of [term_of_created] of the group
@@ -1106,38 +1106,38 @@ Record reification_ok (St : states) (Rs : ocaml_state -> readings)
      a simple, the simple; of a primitive, the primitive with its
      debugging information). *)
   term_of_created_ok :
-    forall (machine_width : SimplifyPort.decl.Target_system.Machine_width.t)
+    forall (machine_width : Simplify.decl.Target_system.Machine_width.t)
       (term : Named.t),
       if_returns_ok St (machine_width, term)
-        (SimplifyPort.decl.Simplified_named.create machine_width term)
+        (Simplify.decl.Simplified_named.create machine_width term)
         (fun _ sn _ =>
-           is_the_term term (SimplifyPort.decl.Simplified_named.named sn))
+           is_the_term term (Simplify.decl.Simplified_named.named sn))
 }.
 
 (* THE INSTANCE OF THE GROUP OVER A MACHINE, at the declared calls. *)
 Definition port_reification_ok (St : states) (Rs : ocaml_state -> readings)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind)
     (tc : table_view Simple.t const_descr)
     (cr : const_descr -> const -> Prop) : Prop :=
   greification_ok opaque0 El_o0 opaque1 El_o1 port_machine St
     (dcode_of DA.t) (dcode_of T.Typing_env.t) (dcode_of T.t)
-    (dcode_of Simple.t) (dcode_of SimplifyPort.decl.Bound_var.t)
-    (dcode_of SimplifyPort.decl.Variable_.t) (dcode_of K.t) (dcode_of DE.t)
+    (dcode_of Simple.t) (dcode_of Simplify.decl.Bound_var.t)
+    (dcode_of Simplify.decl.Variable_.t) (dcode_of K.t) (dcode_of DE.t)
     (dcode_of T.reification_result) (dcode_of Named.t)
-    (dcode_of SimplifyPort.decl.Target_system.Machine_width.t)
-    (dcode_of SimplifyPort.decl.Simplified_named.t)
+    (dcode_of Simplify.decl.Target_system.Machine_width.t)
+    (dcode_of Simplify.decl.Simplified_named.t)
     (fun s => port_readings (Rs s)) Vs kind_of tc cr T.Simple T.Invalid_
-    SimplifyPort.decl.Flambda.Simple
+    Simplify.decl.Flambda.Simple
     (fun term sn =>
-       is_the_term term (SimplifyPort.decl.Simplified_named.named sn))
-    reify_with_tests SimplifyPort.decl.Simple.var
-    SimplifyPort.decl.Simple.equal T.alias_type_of Named.create_simple
-    SimplifyPort.decl.Simplified_named.create.
+       is_the_term term (Simplify.decl.Simplified_named.named sn))
+    reify_with_tests Simplify.decl.Simple.var
+    Simplify.decl.Simple.equal T.alias_type_of Named.create_simple
+    Simplify.decl.Simplified_named.create.
 
 Definition port_reification_ok_iff_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind)
     (tc : table_view Simple.t const_descr)
     (cr : const_descr -> const -> Prop),
@@ -1169,21 +1169,21 @@ Record reify_text_claims (X : expr_readings) : Prop := {
      the group [reification]: the text is env/Downwards_env.v 957 to
      964; what was compared is said there. *)
   reify_text_add_equation_on_variable :
-    forall (denv : SimplifyPort.decl.Downwards_env.t)
-      (v : SimplifyPort.decl.Variable_.t)
-      (ty : SimplifyPort.decl.Flambda2_types.t),
+    forall (denv : Simplify.decl.Downwards_env.t)
+      (v : Simplify.decl.Variable_.t)
+      (ty : Simplify.decl.Flambda2_types.t),
       runs_as_text
-        (SimplifyPort.decl.Downwards_env.add_equation_on_variable denv v ty)
+        (Simplify.decl.Downwards_env.add_equation_on_variable denv v ty)
         (de_text X)
-        (SimplifyPort.env.Downwards_env.add_equation_on_variable
+        (Simplify.env.Downwards_env.add_equation_on_variable
            (de_text X denv) v ty);
   (* ASSUMED. The evidence of [text_da_with_denv] of the group
      [reification]: the text is env/Downwards_acc.v 240 to 241. *)
   reify_text_with_denv :
-    forall (dacc : DA.t) (denv : SimplifyPort.decl.Downwards_env.t),
-      runs_as_text (SimplifyPort.decl.Downwards_acc.with_denv dacc denv)
+    forall (dacc : DA.t) (denv : Simplify.decl.Downwards_env.t),
+      runs_as_text (Simplify.decl.Downwards_acc.with_denv dacc denv)
         (da_text X)
-        (SimplifyPort.env.Downwards_acc.with_denv (da_text X dacc) denv)
+        (Simplify.env.Downwards_acc.with_denv (da_text X dacc) denv)
 }.
 
 (* THE INSTANCE OF THE TWO CLAIMS OVER A MACHINE, at the declared
@@ -1193,10 +1193,10 @@ Definition port_reify_text_claims (Xs : ocaml_state -> expr_readings)
     : Prop :=
   greify_text_claims port_machine (fun s => da_text (Xs s))
     (fun s => de_text (Xs s))
-    SimplifyPort.decl.Downwards_env.add_equation_on_variable
-    SimplifyPort.env.Downwards_env.add_equation_on_variable
-    SimplifyPort.decl.Downwards_acc.with_denv
-    SimplifyPort.env.Downwards_acc.with_denv.
+    Simplify.decl.Downwards_env.add_equation_on_variable
+    Simplify.env.Downwards_env.add_equation_on_variable
+    Simplify.decl.Downwards_acc.with_denv
+    Simplify.env.Downwards_acc.with_denv.
 
 Definition port_reify_text_claims_iff_statement : Prop :=
   forall Xs : ocaml_state -> expr_readings,
@@ -1206,8 +1206,8 @@ Definition port_reify_text_claims_iff_statement : Prop :=
 (* The group [reification] gives the two claims. *)
 Definition reification_gives_text_claims_statement : Prop :=
   forall (R : readings) (X : expr_readings)
-    (name_of : SimplifyPort.decl.Name.t -> option name)
-    (var_of : SimplifyPort.decl.Variable_.t -> variable)
+    (name_of : Simplify.decl.Name.t -> option name)
+    (var_of : Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind),
     SimplifyReifyContractsSpec.reification R X name_of var_of kind_of ->
     reify_text_claims X.
@@ -1231,8 +1231,8 @@ Record reify_text_held (St : states) (Xs : ocaml_state -> expr_readings)
 Definition port_reify_text_held (St : states)
     (Xs : ocaml_state -> expr_readings) : Prop :=
   greify_text_held opaque0 El_o0 opaque1 El_o1 port_machine St
-    (dcode_of DA.t) (dcode_of SimplifyPort.env.Downwards_acc.t)
-    (dcode_of DE.t) (dcode_of SimplifyPort.env.Downwards_env.t)
+    (dcode_of DA.t) (dcode_of Simplify.env.Downwards_acc.t)
+    (dcode_of DE.t) (dcode_of Simplify.env.Downwards_env.t)
     (fun s => da_text (Xs s)) (fun s => de_text (Xs s)).
 
 Definition port_reify_text_held_iff_statement : Prop :=
@@ -1269,10 +1269,10 @@ Definition equal_false_not_the_variable_statement : Prop :=
     (alias_of : K.t -> Simple.t -> M T.t),
     state_laws St Rs tc cr tn nr alias_of ->
     (forall s : Simple.t,
-       if_returns_ok St s (SimplifyPort.decl.Simple.equal s s)
+       if_returns_ok St s (Simplify.decl.Simple.equal s s)
          (fun _ e _ => e = true)) ->
     forall (s sv : Simple.t) (s_m : simple) (x_m : variable),
-      if_returns_ok St (s, sv) (SimplifyPort.decl.Simple.equal s sv)
+      if_returns_ok St (s, sv) (Simplify.decl.Simple.equal s sv)
         (fun st e _ =>
            simple_reads (Rs st) s s_m ->
            simple_reads (Rs st) sv (Var x_m) ->
@@ -1294,9 +1294,9 @@ Definition equal_false_not_the_variable_statement : Prop :=
 Definition try_to_reify_binds_states_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
-    (ND : Type) (tnm : table_view SimplifyPort.decl.Name.t ND)
+    (ND : Type) (tnm : table_view Simplify.decl.Name.t ND)
     (nmr : ND -> name -> Prop)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind)
     (tc : table_view Simple.t const_descr)
     (cr : const_descr -> const -> Prop)
@@ -1309,9 +1309,9 @@ Definition try_to_reify_binds_states_statement : Prop :=
     reification_ok (record_states starts) Rs Vs kind_of tc cr ->
     name_kind_claims (record_states starts) Rs tnm nmr Vs kind_of ->
     equation_claims (record_states starts) Rs tnm nmr ->
-    forall (dacc : DA.t) (dbg : SimplifyPort.decl.Debuginfo.t)
-      (term : SimplifyPort.decl.Simplified_named.t)
-      (x : SimplifyPort.decl.Bound_var.t) (kind_c : K.t)
+    forall (dacc : DA.t) (dbg : Simplify.decl.Debuginfo.t)
+      (term : Simplify.decl.Simplified_named.t)
+      (x : Simplify.decl.Bound_var.t) (kind_c : K.t)
       (allow_lifting : bool) (tenv1 : Typing_env.t) (x_m : variable),
       in_scope_in_terms tenv1 x_m ->
       typing_env_fits tenv1 ->
@@ -1320,7 +1320,7 @@ Definition try_to_reify_binds_states_statement : Prop :=
            reify_binds_start (record_states starts) Rs Xs tnm nmr Vs kind_of
              dacc x kind_c allow_lifting tenv1 x_m s)
         (dacc, x, kind_c)
-        (SimplifyPort.lifting.Reification.try_to_reify dacc dbg term x kind_c
+        (Simplify.lifting.Reification.try_to_reify dacc dbg term x kind_c
            allow_lifting)
         (fun _ out s' =>
            reified_binds (Rs s') (Xs s') x_m tenv1 term dacc out).
@@ -1333,47 +1333,47 @@ Definition try_to_reify_binds_states_statement : Prop :=
    functions of the text. *)
 Definition port_reify_binds_premise (St : states)
     (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
-    {ND : Type} (tnm : table_view SimplifyPort.decl.Name.t ND)
+    {ND : Type} (tnm : table_view Simplify.decl.Name.t ND)
     (nmr : ND -> name -> Prop)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind)
     (tc : table_view Simple.t const_descr)
     (cr : const_descr -> const -> Prop)
     {N : Type} (tn : table_view Simple.t N) (nr : N -> variable -> Prop)
-    (dacc : DA.t) (x : SimplifyPort.decl.Bound_var.t) (kind : K.t)
+    (dacc : DA.t) (x : Simplify.decl.Bound_var.t) (kind : K.t)
     (allow_lifting : bool) (tenv1 : Typing_env.t) (x_m : variable)
     (s : ocaml_state) : Prop :=
   greify_binds_premise opaque0 El_o0 opaque1 El_o1 port_machine St
     (dcode_of DA.t) (dcode_of T.Typing_env.t) (dcode_of T.t)
-    (dcode_of Simple.t) (dcode_of SimplifyPort.decl.Bound_var.t)
-    (dcode_of SimplifyPort.decl.Name.t)
-    (dcode_of SimplifyPort.decl.Variable_.t) (dcode_of K.t) (dcode_of DE.t)
+    (dcode_of Simple.t) (dcode_of Simplify.decl.Bound_var.t)
+    (dcode_of Simplify.decl.Name.t)
+    (dcode_of Simplify.decl.Variable_.t) (dcode_of K.t) (dcode_of DE.t)
     (dcode_of T.reification_result) (dcode_of Named.t)
-    (dcode_of SimplifyPort.decl.Target_system.Machine_width.t)
-    (dcode_of SimplifyPort.decl.Simplified_named.t)
-    (dcode_of SimplifyPort.decl.Name_mode.t) (dcode_of Num.t)
+    (dcode_of Simplify.decl.Target_system.Machine_width.t)
+    (dcode_of Simplify.decl.Simplified_named.t)
+    (dcode_of Simplify.decl.Name_mode.t) (dcode_of Num.t)
     (dcode_of Num.Set_.t) (dcode_of Num.Pair.Set_.t)
-    (dcode_of SimplifyPort.env.Downwards_acc.t)
-    (dcode_of SimplifyPort.env.Downwards_env.t) const_descr N ND
+    (dcode_of Simplify.env.Downwards_acc.t)
+    (dcode_of Simplify.env.Downwards_env.t) const_descr N ND
     (fun st => port_readings (Rs st)) (fun st => port_num_readings (Rs st))
     tc cr tn nr tnm nmr Vs kind_of (fun st => da_text (Xs st))
-    (fun st => de_text (Xs st)) SimplifyPort.env.Downwards_acc.denv
+    (fun st => de_text (Xs st)) Simplify.env.Downwards_acc.denv
     (fun st denv => denv_typing_env (Xs st) denv) answer_case T.Simple
-    T.Invalid_ SimplifyPort.decl.Flambda.Simple
+    T.Invalid_ Simplify.decl.Flambda.Simple
     (fun term sn =>
-       is_the_term term (SimplifyPort.decl.Simplified_named.named sn))
-    SimplifyPort.decl.Bound_var.name_mode SimplifyPort.decl.Bound_var.var
-    DA.denv SimplifyPort.decl.Name.var DE.typing_env
+       is_the_term term (Simplify.decl.Simplified_named.named sn))
+    Simplify.decl.Bound_var.name_mode Simplify.decl.Bound_var.var
+    DA.denv Simplify.decl.Name.var DE.typing_env
     (fun te nm k => T.Typing_env.find te nm k) reify_with_tests
-    SimplifyPort.decl.Name_mode.is_normal SimplifyPort.decl.Simple.var
-    SimplifyPort.decl.Simple.equal T.kind T.alias_type_of
+    Simplify.decl.Name_mode.is_normal Simplify.decl.Simple.var
+    Simplify.decl.Simple.equal T.kind T.alias_type_of
     T.Typing_env.add_equation Named.create_simple
-    SimplifyPort.decl.Simplified_named.create Num.Set_.elements
+    Simplify.decl.Simplified_named.create Num.Set_.elements
     Num.Pair.Set_.elements
-    SimplifyPort.decl.Downwards_env.add_equation_on_variable
-    SimplifyPort.env.Downwards_env.add_equation_on_variable
-    SimplifyPort.decl.Downwards_acc.with_denv
-    SimplifyPort.env.Downwards_acc.with_denv dacc x kind allow_lifting tenv1
+    Simplify.decl.Downwards_env.add_equation_on_variable
+    Simplify.env.Downwards_env.add_equation_on_variable
+    Simplify.decl.Downwards_acc.with_denv
+    Simplify.env.Downwards_acc.with_denv dacc x kind allow_lifting tenv1
     x_m s.
 
 (* THE STATEMENT WITH THAT CONJUNCTION AS ITS ONE PREMISE: no premise
@@ -1381,22 +1381,22 @@ Definition port_reify_binds_premise (St : states)
 Definition try_to_reify_binds_machine_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
-    (ND : Type) (tnm : table_view SimplifyPort.decl.Name.t ND)
+    (ND : Type) (tnm : table_view Simplify.decl.Name.t ND)
     (nmr : ND -> name -> Prop)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind)
     (tc : table_view Simple.t const_descr)
     (cr : const_descr -> const -> Prop)
     (N : Type) (tn : table_view Simple.t N) (nr : N -> variable -> Prop)
-    (dacc : DA.t) (dbg : SimplifyPort.decl.Debuginfo.t)
-    (term : SimplifyPort.decl.Simplified_named.t)
-    (x : SimplifyPort.decl.Bound_var.t) (kind_c : K.t)
+    (dacc : DA.t) (dbg : Simplify.decl.Debuginfo.t)
+    (term : Simplify.decl.Simplified_named.t)
+    (x : Simplify.decl.Bound_var.t) (kind_c : K.t)
     (allow_lifting : bool) (tenv1 : Typing_env.t) (x_m : variable)
     (n : nat) (s : ocaml_state),
     port_reify_binds_premise (record_states starts) Rs Xs tnm nmr Vs kind_of
       tc cr tn nr dacc x kind_c allow_lifting tenv1 x_m s ->
     wp
-      (SimplifyPort.lifting.Reification.try_to_reify dacc dbg term x kind_c
+      (Simplify.lifting.Reification.try_to_reify dacc dbg term x kind_c
          allow_lifting)
       (fun out s' => reified_binds (Rs s') (Xs s') x_m tenv1 term dacc out)
       any_exn n s.
@@ -1413,7 +1413,7 @@ Definition reify_machine_statement_iff_statement : Prop :=
 (* Where the flag is false the text does not lift, whatever the calls
    answer. *)
 Definition no_flag_does_not_lift_statement : Prop :=
-  forall (St : states) (dacc : DA.t) (x : SimplifyPort.decl.Bound_var.t)
+  forall (St : states) (dacc : DA.t) (x : Simplify.decl.Bound_var.t)
     (kind : K.t) (s0 : ocaml_state),
     reify_does_not_lift_calls St dacc x kind false s0.
 
@@ -1422,9 +1422,9 @@ Definition no_flag_does_not_lift_statement : Prop :=
 Definition reify_calls_do_not_lift_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) (ND : Type)
-    (tnm : table_view SimplifyPort.decl.Name.t ND)
+    (tnm : table_view Simplify.decl.Name.t ND)
     (nmr : ND -> name -> Prop) (kind_of : K.t -> flambda_kind) (dacc : DA.t)
-    (x : SimplifyPort.decl.Bound_var.t) (kind : K.t) (allow_lifting : bool)
+    (x : Simplify.decl.Bound_var.t) (kind : K.t) (allow_lifting : bool)
     (tenv1 : Typing_env.t) (x_m : variable) (s0 : ocaml_state),
     reify_binds_calls St Rs Xs tnm nmr kind_of dacc x kind allow_lifting
       tenv1 x_m s0 ->
@@ -1438,15 +1438,15 @@ Definition reify_calls_do_not_lift_statement : Prop :=
    and holds the pair returned. No group of claims, no reading. *)
 Definition try_to_reify_keeps_states_statement : Prop :=
   forall (starts : run_start -> Prop) (dacc : DA.t)
-    (dbg : SimplifyPort.decl.Debuginfo.t)
-    (term : SimplifyPort.decl.Simplified_named.t)
-    (x : SimplifyPort.decl.Bound_var.t) (kind_c : K.t) (allow_lifting : bool),
+    (dbg : Simplify.decl.Debuginfo.t)
+    (term : Simplify.decl.Simplified_named.t)
+    (x : Simplify.decl.Bound_var.t) (kind_c : K.t) (allow_lifting : bool),
     if_returns_okp (record_states starts)
       (fun s =>
          reify_does_not_lift_calls (record_states starts) dacc x kind_c
            allow_lifting s)
       (dacc, term, x, kind_c)
-      (SimplifyPort.lifting.Reification.try_to_reify dacc dbg term x kind_c
+      (Simplify.lifting.Reification.try_to_reify dacc dbg term x kind_c
          allow_lifting)
       (fun s out s' =>
          ok (record_states starts) s'

@@ -58,8 +58,8 @@
 
    This file follows no file of the compiler. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPortAgainstModel Require Import SimplifyMachineSpec.
+From Simplify Require Import Port_monad.
+From SimplifyAgainstModel Require Import SimplifyMachineSpec.
 
 (* THE TWO CLAIMS, over a machine. [da_text] is the reading of an
    accumulator as its text, at a state; [text_denv] the environment

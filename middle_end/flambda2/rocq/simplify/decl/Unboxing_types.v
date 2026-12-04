@@ -20,8 +20,8 @@
    (Git blob 490502e8e46d360279dda3dec9d2a9d63a0e366f). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Apply_cont_rewrite_id Bound_parameter Continuation_extra_params_and_args Flambda_debug_uid Flambda_kind Format Function_slot Tag Value_slot Variable_.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Apply_cont_rewrite_id Bound_parameter Continuation_extra_params_and_args Flambda_debug_uid Flambda_kind Format Function_slot Tag Value_slot Variable_.
 
 (* unboxing_types.mli:22  type do_not_unbox_reason = | Not_beneficial | Max_depth_exceeded | Incomplete_parameter_type | Not_enough_information_at_use | Not_of_kind_value | Unboxing_not_requested | All_fields_invalid *)
 Inductive do_not_unbox_reason : Type :=

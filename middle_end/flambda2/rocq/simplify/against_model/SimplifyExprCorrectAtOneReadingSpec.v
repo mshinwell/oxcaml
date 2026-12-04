@@ -100,11 +100,11 @@
 
    This file follows no file of the compiler. *)
 
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPort.decl Require Name Bound_var Downwards_acc Flambda2_types.
+From Simplify Require Import Port_monad Kit_laws.
+From Simplify.decl Require Name Bound_var Downwards_acc Flambda2_types.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv.
 From OxCamlFlambda2 Require FlambdaValueSpec FlambdaSemanticsSpec.
-From SimplifyPortAgainstModel Require SimplifyExprContractsSpec
+From SimplifyAgainstModel Require SimplifyExprContractsSpec
   SimplifyAccumulatorContractsSpec SimplifySimpleContractsSpec
   SimplifyTypingEnvContractsSpec SimplifySwitchContractsSpec
   SimplifyContractsSpec SimplifyExprUpContractsSpec
@@ -123,16 +123,16 @@ From SimplifyPortAgainstModel Require SimplifyExprContractsSpec
   SimplifyApplyContUpCorrectSpec SimplifySwitchCorrectSpec
   SimplifySwitchUpCorrectSpec SimplifyInvalidCorrectSpec
   SimplifyExprInlineUseReadingsSpec SimplifyExprExtraUseReadingsSpec.
-From SimplifyPortAgainstModel Require Export SimplifyExprCorrectSpec.
+From SimplifyAgainstModel Require Export SimplifyExprCorrectSpec.
 
 (* THE FIELD [variable_type_held] OF [readings_follow], at one reading:
    at a state with [ok], the type that [R] gives a variable of a held
    accumulator is held. A LAW OF THE STATES, ASSUMED where the statement
    takes it. *)
 Definition variable_type_held_at (St : states) (R : readings) : Prop :=
-  forall (s : ocaml_state) (dacc : SimplifyPort.decl.Downwards_acc.t)
-    (x : SimplifyPort.decl.Bound_var.t)
-    (ty : SimplifyPort.decl.Flambda2_types.t),
+  forall (s : ocaml_state) (dacc : Simplify.decl.Downwards_acc.t)
+    (x : Simplify.decl.Bound_var.t)
+    (ty : Simplify.decl.Flambda2_types.t),
     ok St s -> held St s (dacc, x) ->
     type_of_variable R dacc x = Some ty -> held St s ty.
 
@@ -143,12 +143,12 @@ Definition simplify_expr_correct_at_one_reading_statement : Prop :=
     (SU : SimplifySwitchUpContractsSpec.switch_up_readings)
     (Iu : ocaml_state -> SimplifyExprInlineUseReadingsSpec.inline_use_readings)
     (Ps : ocaml_state -> SimplifyExprExtraUseReadingsSpec.extra_use_readings)
-    (PRp : ocaml_state -> SimplifyPort.decl.Flambda_primitive.t ->
+    (PRp : ocaml_state -> Simplify.decl.Flambda_primitive.t ->
            FlambdaModel.named -> Prop)
-    (PRt : ocaml_state -> SimplifyPort.decl.Flambda.Named.t ->
+    (PRt : ocaml_state -> Simplify.decl.Flambda.Named.t ->
            FlambdaModel.named -> Prop)
     (good : good_type)
-    (name_of : SimplifyPort.decl.Name.t -> option FlambdaTypeGrammar.name),
+    (name_of : Simplify.decl.Name.t -> option FlambdaTypeGrammar.name),
     (* (i) THE GROUPS OF CLAIMS ABOUT THE COMPILER, at the one reading. *)
     SimplifyExprContractsSpec.texts X -> SimplifyExprContractsSpec.cmaps X ->
     SimplifyExprContractsSpec.apply_conts X ->

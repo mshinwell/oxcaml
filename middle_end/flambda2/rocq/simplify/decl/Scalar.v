@@ -18,7 +18,7 @@
    (Git blob 12e97d0cb241a3516c8210123741efeb93df00ed). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
+From Simplify Require Import Port_monad.
 
 Module Signedness.
   (* scalar.mli:208  type t = | Signed | Unsigned *)

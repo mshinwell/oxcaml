@@ -20,8 +20,8 @@
    by place, the two types kept as OCaml text) is that of GUIDE.md. No
    proof. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Continuation Continuation_uses Format.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Continuation Continuation_uses Format.
 Local Open Scope string_scope.
 Local Open Scope Z_scope.
 

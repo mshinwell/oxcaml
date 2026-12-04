@@ -151,13 +151,13 @@
 
 From Stdlib Require Import List.
 From OxCamlFlambda2 Require FlambdaModel.
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPortAgainstModel Require SimplifyLetContRebuildCallsSpec
+From Simplify Require Import Port_monad Kit_laws.
+From SimplifyAgainstModel Require SimplifyLetContRebuildCallsSpec
   SimplifyLetContRecursiveRebuildCallsSpec.
-From SimplifyPort.decl Require Flambda Flambda_primitive.
-From SimplifyPortAgainstModel Require SimplifyLetStaticCaseSpec
+From Simplify.decl Require Flambda Flambda_primitive.
+From SimplifyAgainstModel Require SimplifyLetStaticCaseSpec
   SimplifyExprInlineUseReadingsSpec SimplifyExprExtraUseReadingsSpec.
-From SimplifyPortAgainstModel Require Export SimplifyExprCorrectSpec.
+From SimplifyAgainstModel Require Export SimplifyExprCorrectSpec.
 
 (* THE WAY UP, at the choice. *)
 Definition simplify_let_cont_recursive_up_correct_statement : Prop :=
@@ -171,10 +171,10 @@ Definition simplify_let_cont_recursive_up_correct_statement : Prop :=
        ocaml_state -> SimplifyExprInlineUseReadingsSpec.inline_use_readings)
     (Ps : ocaml_state -> SimplifyExprExtraUseReadingsSpec.extra_use_readings)
     (PRp :
-       ocaml_state -> SimplifyPort.decl.Flambda_primitive.t ->
+       ocaml_state -> Simplify.decl.Flambda_primitive.t ->
        FlambdaModel.named -> Prop)
     (PRt :
-       ocaml_state -> SimplifyPort.decl.Flambda.Named.t ->
+       ocaml_state -> Simplify.decl.Flambda.Named.t ->
        FlambdaModel.named -> Prop)
     (good : good_type),
     (forall s : ocaml_state, simplified_eliminator (Xs s)) ->

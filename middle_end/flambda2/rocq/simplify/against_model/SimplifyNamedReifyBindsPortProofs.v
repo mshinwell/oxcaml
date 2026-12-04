@@ -54,11 +54,11 @@
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import String.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_named.
-Require SimplifyPort.lifting.Reification.
-Require SimplifyPort.env.Downwards_acc SimplifyPort.env.Downwards_env.
-From SimplifyPort.decl Require Bound_pattern Bound_var Debuginfo
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_named.
+Require Simplify.lifting.Reification.
+Require Simplify.env.Downwards_acc Simplify.env.Downwards_env.
+From Simplify.decl Require Bound_pattern Bound_var Debuginfo
   Downwards_acc Flambda Flambda_kind Flambda_primitive Or_invalid
   Reification Simplified_named Simplify_common Simplify_named_result
   Simplify_primitive_result Variable_.
@@ -69,7 +69,7 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaBindingTime FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaTypingEnvKindedSpec FlambdaProversSpec
   FlambdaMeetSpec FlambdaMeetKeepsSpec.
-From SimplifyPortAgainstModel Require Import SimplifyMachineSpec
+From SimplifyAgainstModel Require Import SimplifyMachineSpec
   SimplifyMachineProofs SimplifyCodesSpec SimplifyCodesDecl
   SimplifyStatesSpec SimplifyStatesProofs SimplifyRunsAsTextSpec
   SimplifyRunsAsTextProofs SimplifyReachedSpec SimplifyReachedProofs

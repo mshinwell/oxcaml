@@ -52,19 +52,19 @@
    that call in env/Continuation_uses.v, which has them from the compiler's
    file. *)
 
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPort.decl Require Continuation Downwards_env Flambda2_types
+From Simplify Require Import Port_monad Kit_laws.
+From Simplify.decl Require Continuation Downwards_env Flambda2_types
   Flambda_arity Flambda_colours Format One_continuation_use Printexc.
-From SimplifyPort.env Require Continuation_uses.
-From SimplifyPort.contracts Require Port_monad Printexc.
+From Simplify.env Require Continuation_uses.
+From Simplify.contracts Require Port_monad Printexc.
 Local Open Scope string_scope.
 
-Module CU := SimplifyPort.env.Continuation_uses.
+Module CU := Simplify.env.Continuation_uses.
 Module DE := Downwards_env.
 Module T := Flambda2_types.
 Module U := One_continuation_use.
-Module Kit_contract := SimplifyPort.contracts.Port_monad.
-Module Printexc_contract := SimplifyPort.contracts.Printexc.
+Module Kit_contract := Simplify.contracts.Port_monad.
+Module Printexc_contract := Simplify.contracts.Printexc.
 
 (* ------------------------------------------------------------------ *)
 (* With the contract of [Printexc.raise_with_backtrace] alone         *)

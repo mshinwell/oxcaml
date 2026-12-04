@@ -99,11 +99,11 @@
    raises or is out of fuel is in a conclusion here, though the
    contracts say more. *)
 
-From SimplifyPort.contracts Require List.
-From SimplifyPortAgainstModel Require Import
+From Simplify.contracts Require List.
+From SimplifyAgainstModel Require Import
   FlambdaPortIntArithOtherSideResultSpec.
 
-(* THE NAMES. [SimplifyPort.contracts.List] is the port's file of the
+(* THE NAMES. [Simplify.contracts.List] is the port's file of the
    contracts of [List]; it is written whole, since this folder also sees
    the declared [List] (decl/List.v) and Rocq's. [length_is_length] and
    [filter_map_of_none] are the two claims of
@@ -118,7 +118,7 @@ From SimplifyPortAgainstModel Require Import
    type and every list, [List.length], if it returns, returns [Z.of_nat]
    of Rocq's length of the list. *)
 Definition length_claim_follows_statement : Prop :=
-  SimplifyPort.contracts.List.length_is_its_text -> length_is_length.
+  Simplify.contracts.List.length_is_its_text -> length_is_length.
 
 (* ======================================================================== *)
 (* 2. The claim on the filter                                               *)
@@ -129,4 +129,4 @@ Definition length_claim_follows_statement : Prop :=
    a function that is [ret None] on every element of the list,
    [List.filter_map], if it returns, returns the empty list. *)
 Definition filter_map_claim_follows_statement : Prop :=
-  SimplifyPort.contracts.List.filter_map_is_its_text -> filter_map_of_none.
+  Simplify.contracts.List.filter_map_is_its_text -> filter_map_of_none.

@@ -116,7 +116,7 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaBindingTime FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaMeetGrammar FlambdaExpandHead FlambdaMeetEnv
   FlambdaMeet FlambdaMeetSpec FlambdaJoinMeet FlambdaJoinMeetCarriedSpec.
-From SimplifyPortAgainstModel Require Import FlambdaModelTagsSpec
+From SimplifyAgainstModel Require Import FlambdaModelTagsSpec
   SimplifyTypingEnvContractsSpec.
 Import ListNotations.
 

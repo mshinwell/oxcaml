@@ -204,28 +204,28 @@
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2Types Require Import FlambdaTypingEnv.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.env.Downwards_acc SimplifyPort.env.Downwards_env.
-Require SimplifyPort.Simplify_let_cont_expr.
-From SimplifyPort.decl Require Bound_parameters Continuation
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.env.Downwards_acc Simplify.env.Downwards_env.
+Require Simplify.Simplify_let_cont_expr.
+From Simplify.decl Require Bound_parameters Continuation
   Continuation_uses Continuation_uses_env Downwards_acc Downwards_env
   Flambda2_types Flow Join_points Lifted_cont_params
   Unbox_continuation_params.
-From SimplifyPortAgainstModel Require Import SimplifyReadingsSpec
+From SimplifyAgainstModel Require Import SimplifyReadingsSpec
   SimplifyExprStateLawsSpec SimplifyJoinUseEnvTextsSpec
   SimplifyValueTextsStatesSpec.
-From SimplifyPortAgainstModel Require Import
+From SimplifyAgainstModel Require Import
   SimplifyLetContToBodyTraceSpec SimplifyLetContToHandlerTraceSpec
   SimplifyLetContToKeptHandlerTraceSpec SimplifyLetContHandlerEnvCallsSpec
   SimplifyLetContHandlerReadsSpec.
 (* The names of the states, last. *)
-From SimplifyPortAgainstModel Require Import SimplifyStatesSpec
+From SimplifyAgainstModel Require Import SimplifyStatesSpec
   SimplifyCodesDecl SimplifyReachedSpec SimplifyTextCallsSpec.
 Import ListNotations.
 
-Local Abbreviation Tyt := SimplifyPort.decl.Flambda2_types.t.
+Local Abbreviation Tyt := Simplify.decl.Flambda2_types.t.
 Local Abbreviation ATt :=
-  SimplifyPort.decl.Continuation_uses.arg_types_by_use_id.
+  Simplify.decl.Continuation_uses.arg_types_by_use_id.
 
 (* ======================================================================== *)
 (* 1. The two claims on the typing environment, at the two calls of         *)

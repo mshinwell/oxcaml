@@ -105,7 +105,7 @@ From OxCamlFlambda2 Require Import FlambdaPrimitiveLawsSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaTypeWellFormedSpec FlambdaBindingTime
   FlambdaTypingEnv FlambdaTypingEnvSpec FlambdaMeetSpec FlambdaMeetKeepsSpec.
-From SimplifyPortAgainstModel Require Import FlambdaModelTagsSpec
+From SimplifyAgainstModel Require Import FlambdaModelTagsSpec
   FlambdaModelExitsSpec.
 Import ListNotations.
 

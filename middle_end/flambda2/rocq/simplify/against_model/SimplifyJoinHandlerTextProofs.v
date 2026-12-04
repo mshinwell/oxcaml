@@ -27,8 +27,8 @@
 
 (* The proof of SimplifyJoinHandlerTextSpec.v. *)
 
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPortAgainstModel Require Import SimplifyExprContractsSpec
+From Simplify Require Import Port_monad Kit_laws.
+From SimplifyAgainstModel Require Import SimplifyExprContractsSpec
   SimplifyJoinDefineProofs SimplifyJoinHandlerTextSpec.
 
 Theorem compute_handler_env_declared_correct : compute_handler_env_declared_correct_statement.

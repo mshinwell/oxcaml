@@ -19,8 +19,8 @@
    (Git blob 393d619fa0fa91dc69c3483be1216895d3bf2e01). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Code Code_id Code_or_metadata.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Code Code_id Code_or_metadata.
 
 (* exported_code.mli:16  type t *)
 Parameter t : Type.

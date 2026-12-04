@@ -24,10 +24,10 @@
    comment PORT-GAP stands at each place where the text departs from that file.
    No comment of that file is copied but the notice above. No proof. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Import Simplify_import.
-From SimplifyPort.decl Require Bound_var Debuginfo Flambda2_types
-  Flambda_primitive Or_bottom Simple Simplify_common Target_ocaml_int.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Import Simplify_import.
+From Simplify.decl Require Bound_var Debuginfo Flambda2_types Flambda_primitive
+  Or_bottom Simple Simplify_common Target_ocaml_int.
 (* CONSTRUCTORS-WITHOUT-MODULE: Flambda_primitive.t Or_bottom.t *)
 Local Open Scope string_scope.
 Local Open Scope Z_scope.

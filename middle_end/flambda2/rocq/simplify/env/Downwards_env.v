@@ -23,8 +23,8 @@
    GUIDE.md; the type [attribute_to_forward] for a tuple with a label; the
    names of the values that the form must name. No proof. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Alloc_mode Apply_cont_rewrite_id Apply_expr
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Alloc_mode Apply_cont_rewrite_id Apply_expr
   Are_rebuilding_terms Bound_name Bound_parameter Bound_parameters Bound_var
   Call_site_inlining_decision_type Closure_info Code Code_id Code_metadata
   Code_or_metadata Common_subexpression_elimination Comparison_result
@@ -49,7 +49,7 @@ open! Flambda.Import
 OCAML*)
 
 (* 18-24 *)
-From SimplifyPort.abbrev.downwards_env Require Import Port_abbreviations.
+From Simplify.abbrev.downwards_env Require Import Port_abbreviations.
 (*OCAML
 module CSE = Common_subexpression_elimination
 module K = Flambda_kind

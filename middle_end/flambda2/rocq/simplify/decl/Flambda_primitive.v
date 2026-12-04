@@ -22,8 +22,8 @@
    (Git blob 868bcbe80843f6bfae23359280ad58f76e732c28). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Alloc_mode Asttypes Flambda_kind Format Function_slot Inlined_attribute Inlined_debuginfo Lambda Mutability Name Name_occurrences Or_unknown Scalar Simple Tag Target_ocaml_int Value_slot Variable_.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Alloc_mode Asttypes Flambda_kind Format Function_slot Inlined_attribute Inlined_debuginfo Lambda Mutability Name Name_occurrences Or_unknown Scalar Simple Tag Target_ocaml_int Value_slot Variable_.
 
 Module Lazy_block_tag.
   (* flambda_primitive.mli:29  type t = Lambda.lazy_block_tag = | Lazy_tag | Forward_tag *)

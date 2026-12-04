@@ -20,8 +20,8 @@
    (Git blob 83d12c69ae3b48bad3b4dc53711f4bfdcc63fe2a). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Downwards_env Unboxing_types Variable_.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Downwards_env Unboxing_types Variable_.
 
 (* build_unboxing_denv.mli:22  val denv_of_decision : DE.t -> param_var:Variable.t -> Unboxing_types.decision -> DE.t *)
 Parameter denv_of_decision : Downwards_env.t -> Variable_.t -> Unboxing_types.decision_ -> M Downwards_env.t.

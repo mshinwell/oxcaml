@@ -19,8 +19,8 @@
    (Git blob f5b4d74784791af259292d955b0ef55cdc294b7e). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Flambda_kind Format Simple Variable_.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Flambda_kind Format Simple Variable_.
 
 Module Prim_rewrite.
   (* named_rewrite.mli:18  type t = private | Remove_prim | Invalid of Flambda_kind.t | Replace_by_binding of { var : Variable.t; bound_to : Simple.t } *)

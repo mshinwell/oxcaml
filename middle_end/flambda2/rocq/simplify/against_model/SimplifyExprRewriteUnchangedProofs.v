@@ -29,10 +29,10 @@
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require FlambdaModel.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Apply_cont_rewrite.
-From SimplifyPortAgainstModel Require FlambdaModelExitsSpec.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidProofs
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Apply_cont_rewrite.
+From SimplifyAgainstModel Require FlambdaModelExitsSpec.
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidProofs
   SimplifyApplyContProofs SimplifyExprUpRelationSpec
   SimplifyExprUpRelationProofs SimplifySwitchKeptContractsSpec
   SimplifyExprRewriteUnchangedSpec.
@@ -42,7 +42,7 @@ Proof.
   intros W KP Hfor_all rw (Horiginal & Hextra).
   refine (rat_if_returns _ (fun b => b) _ (fun b => b = true)
             (text_acr_does_nothing W KP rw) _).
-  unfold SimplifyPort.Apply_cont_rewrite.does_nothing.
+  unfold Simplify.Apply_cont_rewrite.does_nothing.
   apply (if_returns_bind _ _ (fun b => b = true)).
   - apply Hfor_all. intros x Hx.
     rewrite Forall_forall in Horiginal. rewrite (Horiginal x Hx).

@@ -63,11 +63,11 @@ From Stdlib Require Import List.
 From OxCamlFlambda2 Require FlambdaModel.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaBindingTime
   FlambdaTypingEnv.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_simple.
-From SimplifyPort.decl Require Coercion Downwards_acc Flambda2_types
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_simple.
+From Simplify.decl Require Coercion Downwards_acc Flambda2_types
   List Name_mode Simple.
-From SimplifyPortAgainstModel Require Export
+From SimplifyAgainstModel Require Export
   SimplifyAccumulatorContractsSpec.
 Import ListNotations.
 
@@ -76,13 +76,13 @@ Import ListNotations.
 (* ======================================================================== *)
 
 (* A name mode of the compiler as the model's. *)
-Definition name_mode_of (mode : SimplifyPort.decl.Name_mode.t)
+Definition name_mode_of (mode : Simplify.decl.Name_mode.t)
     : FlambdaBindingTime.Name_mode.t :=
   match mode with
-  | SimplifyPort.decl.Name_mode.Normal => FlambdaBindingTime.Name_mode.Normal
-  | SimplifyPort.decl.Name_mode.Phantom =>
+  | Simplify.decl.Name_mode.Normal => FlambdaBindingTime.Name_mode.Normal
+  | Simplify.decl.Name_mode.Phantom =>
     FlambdaBindingTime.Name_mode.Phantom
-  | SimplifyPort.decl.Name_mode.In_types =>
+  | Simplify.decl.Name_mode.In_types =>
     FlambdaBindingTime.Name_mode.In_types
   end.
 
@@ -163,7 +163,7 @@ Record simples (R : readings) : Prop := {
   type_simple_in_term :
     forall (te : T.Typing_env.t) (tenv : FlambdaTypingEnv.Typing_env.t)
       (s : Simple.t) (arg_m : FlambdaModel.simple)
-      (mode : SimplifyPort.decl.Name_mode.t),
+      (mode : Simplify.decl.Name_mode.t),
       env_reads R te tenv ->
       simple_reads R s arg_m ->
       FlambdaTypingEnv.Typing_env.mem_simple None tenv arg_m = true ->
@@ -188,7 +188,7 @@ Record simples (R : readings) : Prop := {
       simple_reads R s s_m ->
       if_returns (Simple.coercion s)
         (fun coercion =>
-           if_returns (SimplifyPort.decl.Coercion.is_id coercion)
+           if_returns (Simplify.decl.Coercion.is_id coercion)
              (fun b => b = true));
   (* [List.fold_right] runs as its text: with every function, list,
      start, fuel and state, the same end, value and state. *)
@@ -196,10 +196,10 @@ Record simples (R : readings) : Prop := {
   list_fold_right :
     forall (A Acc : Type) (f : A -> Acc -> M Acc) (l : list A) (accu : Acc)
       (n : nat) (st : ocaml_state),
-      run (SimplifyPort.decl.List.fold_right f l accu) n st
+      run (Simplify.decl.List.fold_right f l accu) n st
       = run (fold_right_text f l accu) n st;
   (* [Name_mode.normal] is the constructor [Normal]. *)
   (* ASSUMED. Read: nominal/name_mode.ml 44. *)
   normal_is_normal :
-    SimplifyPort.decl.Name_mode.normal = SimplifyPort.decl.Name_mode.Normal
+    Simplify.decl.Name_mode.normal = Simplify.decl.Name_mode.Normal
 }.

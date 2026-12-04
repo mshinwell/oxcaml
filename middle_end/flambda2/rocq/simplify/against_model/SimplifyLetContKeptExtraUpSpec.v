@@ -85,27 +85,27 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaValueSpec FlambdaSemanticsSpec FlambdaExitWorldSpec
   FlambdaBindersSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypingEnv.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_expr.
-From SimplifyPort.decl Require Continuation Downwards_acc Flambda
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_expr.
+From Simplify.decl Require Continuation Downwards_acc Flambda
   Rebuilt_expr Simplified_expr Simplify_common Upwards_acc.
-From SimplifyPortAgainstModel Require Import FlambdaModelExitsSpec
+From SimplifyAgainstModel Require Import FlambdaModelExitsSpec
   FlambdaModelLetContExtraSpec FlambdaModelLetContExtraMaskedSpec.
-From SimplifyPortAgainstModel Require Import SimplifyExprInductionSpec
+From SimplifyAgainstModel Require Import SimplifyExprInductionSpec
   SimplifyLetContRebuildCallsSpec SimplifyLetContKeptRebuildCallsSpec
   SimplifyLetContUpClausesSpec SimplifyLetContKeptUpClausesSpec
   SimplifyLetContKeptExtraUpClausesSpec.
 (* The names of the states, last. *)
-From SimplifyPortAgainstModel Require Import SimplifyStatesSpec
+From SimplifyAgainstModel Require Import SimplifyStatesSpec
   SimplifyCodesDecl SimplifyReachedSpec SimplifyTextCallsSpec.
 Import ListNotations.
 
-Local Abbreviation DAt := SimplifyPort.decl.Downwards_acc.t.
-Local Abbreviation SEt := SimplifyPort.decl.Simplified_expr.t.
-Local Abbreviation UAt := SimplifyPort.decl.Upwards_acc.t.
-Local Abbreviation REt := SimplifyPort.decl.Rebuilt_expr.t.
-Local Abbreviation Kc := SimplifyPort.decl.Continuation.t.
-Local Abbreviation FlE := SimplifyPort.decl.Flambda.Expr.t.
+Local Abbreviation DAt := Simplify.decl.Downwards_acc.t.
+Local Abbreviation SEt := Simplify.decl.Simplified_expr.t.
+Local Abbreviation UAt := Simplify.decl.Upwards_acc.t.
+Local Abbreviation REt := Simplify.decl.Rebuilt_expr.t.
+Local Abbreviation Kc := Simplify.decl.Continuation.t.
+Local Abbreviation FlE := Simplify.decl.Flambda.Expr.t.
 
 (* WHAT [answers_ok] OF A [Let_cont] THAT IS NOT RECURSIVE GIVES, A
    PREMISE OF THE TWO STATEMENTS: the answers avoid its continuation
@@ -147,7 +147,7 @@ Definition let_cont_kept_extra_up_run_statement : Prop :=
       up_below St Rs Xs Ss Wks Us Ws Is good covered answers_of answers_ok
         asks_up acc_ok f ->
       forall (w : up_world) (se : SEt) (uacc : UAt)
-        (after_rebuild : SimplifyPort.decl.Simplify_common.after_rebuild)
+        (after_rebuild : Simplify.decl.Simplify_common.after_rebuild)
         (n : nat) (s : ocaml_state) (out : REt * UAt) (s' : ocaml_state)
         (k_m : continuation) (hp : list variable) (hmd : handler_metadata)
         (hterm body_m : FlambdaModel.expr),
@@ -166,7 +166,7 @@ Definition let_cont_kept_extra_up_run_statement : Prop :=
         answers_ok (uw_term w) (uw_after w) ->
         uacc_names (Xs s) (Us s) uacc (uw_names w) ->
         run
-          (SimplifyPort.Simplify_expr.rebuild_expr f se uacc after_rebuild)
+          (Simplify.Simplify_expr.rebuild_expr f se uacc after_rebuild)
           n s
         = Returned out s' ->
         exists (s1 : ocaml_state) (re : REt) (uacc1 : UAt),

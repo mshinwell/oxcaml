@@ -59,7 +59,7 @@ From Stdlib Require Import List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaValueSpec FlambdaSemanticsSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv.
-From SimplifyPortAgainstModel Require Export FlambdaModelExitsSpec.
+From SimplifyAgainstModel Require Export FlambdaModelExitsSpec.
 Import ListNotations.
 
 Definition knows_names_of (tenv tenv' : Typing_env.t) : Prop :=

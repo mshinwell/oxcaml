@@ -20,8 +20,8 @@
    (Git blob 5a02885b0ec916d5e0528afb2331b74689153c7e). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Alloc_mode Apply_cont_rewrite_id Apply_expr Are_rebuilding_terms Bound_name Bound_parameters Bound_var Call_site_inlining_decision_type Closure_info Code Code_id Code_metadata Code_or_metadata Common_subexpression_elimination Comparison_result Compilation_unit Continuation Debuginfo Exported_code Flambda Flambda2_types Flambda_kind Flambda_primitive Format Inlined_attribute Inlined_debuginfo Inlining_arguments Inlining_history Inlining_state Lifted_constant_state Lifted_cont_params Loopify_state Name Name_mode Replay_history Scope Simple Specialization_cost Symbol Symbol_projection Target_system Variable_.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Alloc_mode Apply_cont_rewrite_id Apply_expr Are_rebuilding_terms Bound_name Bound_parameters Bound_var Call_site_inlining_decision_type Closure_info Code Code_id Code_metadata Code_or_metadata Common_subexpression_elimination Comparison_result Compilation_unit Continuation Debuginfo Exported_code Flambda Flambda2_types Flambda_kind Flambda_primitive Format Inlined_attribute Inlined_debuginfo Inlining_arguments Inlining_history Inlining_state Lifted_constant_state Lifted_cont_params Loopify_state Name Name_mode Replay_history Scope Simple Specialization_cost Symbol Symbol_projection Target_system Variable_.
 
 (* downwards_env.mli:19  type resolver = Compilation_unit.t -> Flambda2_types.Typing_env.Serializable.t option *)
 Definition resolver_ : Type := Compilation_unit.t -> M (option Flambda2_types.Typing_env.Serializable.t).

@@ -20,7 +20,7 @@
    (Git blob 14eef8f328b17ff1c160631182a30e735cdd87f1). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
+From Simplify Require Import Port_monad.
 
 (* NOT DECLARED: Continuation_uses_env_intf.S: a module type that no file of Simplify names from outside the file that defines it. *)
 

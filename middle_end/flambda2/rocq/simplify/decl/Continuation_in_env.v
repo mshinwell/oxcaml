@@ -20,8 +20,8 @@
    (Git blob f40cc9896e87a86a08f14579e932f1ba87d1256f). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Are_rebuilding_terms Bound_parameters Cost_metrics Flambda_arity Format Name_occurrences Or_unknown Rebuilt_expr.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Are_rebuilding_terms Bound_parameters Cost_metrics Flambda_arity Format Name_occurrences Or_unknown Rebuilt_expr.
 
 (* continuation_in_env.mli:17  type t = | Linearly_used_and_inlinable of { params : Bound_parameters.t; ( ** To avoid re-opening name abstractions, we store the opened parameters and handler here. * ) handler : Rebuilt_expr.t; ( ** [free_names_of_handler] includes entries for any occurrences of the [params] in the [handler]. * ) free_names_of_handler : Name_occurrences.t; cost_metrics_of_handler : Cost_metrics.t } | Non_inli... *)
 Inductive t : Type :=

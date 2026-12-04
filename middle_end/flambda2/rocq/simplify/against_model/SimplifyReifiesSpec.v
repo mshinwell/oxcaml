@@ -65,8 +65,8 @@
    functions of the Rocq text of Simplify, and writes out none. *)
 
 From Stdlib Require Import ZArith Bool List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPort.decl Require Bound_var Downwards_acc Downwards_env
+From Simplify Require Import Port_monad Kit_laws.
+From Simplify.decl Require Bound_var Downwards_acc Downwards_env
   Flambda_kind Flambda_primitive Name_mode Or_invalid Simplified_named
   Simplify_primitive_result Variable_.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
@@ -75,7 +75,7 @@ From OxCamlFlambda2 Require Import FlambdaHeapLawsSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypingEnv FlambdaTypingEnvSpec FlambdaMeetSpec
   FlambdaMeetKeepsSpec.
-From SimplifyPortAgainstModel Require Export SimplifyBindsFullySpec
+From SimplifyAgainstModel Require Export SimplifyBindsFullySpec
   SimplifyReifyBindsSpec FlambdaModelReifyRunsSpec.
 Import ListNotations.
 
@@ -86,17 +86,17 @@ Import ListNotations.
 (* [kept] holds from an accumulator to what [DA.with_denv] returns of
    it, WHATEVER THE ENVIRONMENT PUT IN. *)
 Definition kept_by_with_denv (kept : DA.t -> DA.t -> Prop) : Prop :=
-  forall (dacc : DA.t) (denv : SimplifyPort.decl.Downwards_env.t),
-    if_returns (SimplifyPort.decl.Downwards_acc.with_denv dacc denv)
+  forall (dacc : DA.t) (denv : Simplify.decl.Downwards_env.t),
+    if_returns (Simplify.decl.Downwards_acc.with_denv dacc denv)
       (fun dacc' => kept dacc dacc').
 
 (* [kept] holds from an accumulator to what [DA.map_denv] returns of
    it, WHATEVER THE FUNCTION. *)
 Definition kept_by_every_map_denv (kept : DA.t -> DA.t -> Prop) : Prop :=
   forall (dacc : DA.t)
-    (f : SimplifyPort.decl.Downwards_env.t ->
-         M SimplifyPort.decl.Downwards_env.t),
-    if_returns (SimplifyPort.decl.Downwards_acc.map_denv dacc f)
+    (f : Simplify.decl.Downwards_env.t ->
+         M Simplify.decl.Downwards_env.t),
+    if_returns (Simplify.decl.Downwards_acc.map_denv dacc f)
       (fun dacc' => kept dacc dacc').
 
 (* ======================================================================== *)
@@ -117,9 +117,9 @@ Definition reify_calls (prim : P.t) (x : Bound_var.t)
   if_returns (P.only_generative_effects prim)
     (fun generative =>
        (generative = true ->
-        if_returns (SimplifyPort.decl.Bound_var.name_mode x)
+        if_returns (Simplify.decl.Bound_var.name_mode x)
           (fun mode =>
-             if_returns (SimplifyPort.decl.Name_mode.is_normal mode)
+             if_returns (Simplify.decl.Name_mode.is_normal mode)
                (fun normal =>
                   if_returns (P.result_kind' prim)
                     (fun kind_c => asks kind_c normal))))
@@ -140,11 +140,11 @@ Definition reify_calls (prim : P.t) (x : Bound_var.t)
 Definition reifies_by_keeping (prim : P.t) (x : Bound_var.t) (r : SPR.t)
     : Prop :=
   match r with
-  | SimplifyPort.decl.Simplified_named.Rewritten _ => False
-  | SimplifyPort.decl.Simplified_named.Simplified simplified =>
+  | Simplify.decl.Simplified_named.Rewritten _ => False
+  | Simplify.decl.Simplified_named.Simplified simplified =>
     match SPR.simplified_named simplified with
-    | SimplifyPort.decl.Or_invalid.Invalid => False
-    | SimplifyPort.decl.Or_invalid.Ok _ =>
+    | Simplify.decl.Or_invalid.Invalid => False
+    | Simplify.decl.Or_invalid.Ok _ =>
       reify_calls prim x (reify_keeps (SPR.dacc simplified) x)
     end
   end.
@@ -173,16 +173,16 @@ Definition reifies_by_keeping (prim : P.t) (x : Bound_var.t) (r : SPR.t)
    [result_binds_fully] has one under its own quantifier, and what
    reification needs is of the same one. *)
 Definition reifies_by_equation (R : readings) (X : expr_readings)
-    (var_of : SimplifyPort.decl.Variable_.t -> variable)
+    (var_of : Simplify.decl.Variable_.t -> variable)
     (good good' : Typing_env.t -> static_env -> env -> Prop) (prim : P.t)
     (x : Bound_var.t) (x_m : variable) (kind : flambda_kind)
     (tenv : Typing_env.t) (d : named) (r : SPR.t) : Prop :=
   match r with
-  | SimplifyPort.decl.Simplified_named.Rewritten _ => False
-  | SimplifyPort.decl.Simplified_named.Simplified simplified =>
+  | Simplify.decl.Simplified_named.Rewritten _ => False
+  | Simplify.decl.Simplified_named.Simplified simplified =>
     match SPR.simplified_named simplified with
-    | SimplifyPort.decl.Or_invalid.Invalid => False
-    | SimplifyPort.decl.Or_invalid.Ok _ =>
+    | Simplify.decl.Or_invalid.Invalid => False
+    | Simplify.decl.Or_invalid.Ok _ =>
       named_changes_heap d = false
       /\ good_valid good'
       /\ bound_variable_reads var_of x x_m

@@ -41,35 +41,35 @@
    function of it. *)
 
 From Stdlib Require Import ZArith List Bool.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_expr SimplifyPort.Simplify_let_cont_expr.
-From SimplifyPort.decl Require Bound_parameters Continuation
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_expr Simplify.Simplify_let_cont_expr.
+From Simplify.decl Require Bound_parameters Continuation
   Continuation_uses_env Downwards_acc Downwards_env Flambda
   Lifted_constant_state Lifted_cont_params Non_recursive_handler
   Num_occurrences Or_unknown Original_handlers Replay_history
   Simplified_expr Simplify_common Specialization_cost.
-From SimplifyPortAgainstModel Require Import
+From SimplifyAgainstModel Require Import
   SimplifyLetContToBodyTraceSpec.
-From SimplifyPortAgainstModel Require Import SimplifyCodesSpec
+From SimplifyAgainstModel Require Import SimplifyCodesSpec
   SimplifyCodesDecl SimplifyStatesSpec SimplifyStatesProofs
   SimplifyReachedSpec SimplifyReachedProofs SimplifyDeclCallsSpec
   SimplifyTextCallsSpec SimplifyCallSites SimplifyListTactics
   SimplifyHeldLawsSpec SimplifyHeldLawsProofs.
 Import ListNotations.
 
-Module LC := SimplifyPort.Simplify_let_cont_expr.
-Module Fd := SimplifyPort.decl.Flambda.
-Module DAd := SimplifyPort.decl.Downwards_acc.
-Module DEd := SimplifyPort.decl.Downwards_env.
-Module CUEd := SimplifyPort.decl.Continuation_uses_env.
-Module OH := SimplifyPort.decl.Original_handlers.
-Module NRH := SimplifyPort.decl.Non_recursive_handler.
-Module RH := SimplifyPort.decl.Replay_history.
-Module SCd := SimplifyPort.decl.Specialization_cost.
-Module LCP := SimplifyPort.decl.Lifted_cont_params.
-Module LCS := SimplifyPort.decl.Lifted_constant_state.
-Module BPs := SimplifyPort.decl.Bound_parameters.
-Module Kd := SimplifyPort.decl.Continuation.
+Module LC := Simplify.Simplify_let_cont_expr.
+Module Fd := Simplify.decl.Flambda.
+Module DAd := Simplify.decl.Downwards_acc.
+Module DEd := Simplify.decl.Downwards_env.
+Module CUEd := Simplify.decl.Continuation_uses_env.
+Module OH := Simplify.decl.Original_handlers.
+Module NRH := Simplify.decl.Non_recursive_handler.
+Module RH := Simplify.decl.Replay_history.
+Module SCd := Simplify.decl.Specialization_cost.
+Module LCP := Simplify.decl.Lifted_cont_params.
+Module LCS := Simplify.decl.Lifted_constant_state.
+Module BPs := Simplify.decl.Bound_parameters.
+Module Kd := Simplify.decl.Continuation.
 
 (* ======================================================================== *)
 (* 1. Of a run                                                              *)
@@ -462,8 +462,8 @@ Proof.
              (simplify_seed starts) (dcode_of Fd.Let_cont.t)
              (dcode_of
                 (Fd.Non_recursive_let_cont_handler.t
-                 * SimplifyPort.decl.Or_unknown.t
-                     SimplifyPort.decl.Num_occurrences.t
+                 * Simplify.decl.Or_unknown.t
+                     Simplify.decl.Num_occurrences.t
                  * bool * bool)%type)
              (fun r =>
                 match r with

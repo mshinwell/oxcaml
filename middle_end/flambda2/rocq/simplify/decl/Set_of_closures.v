@@ -20,8 +20,8 @@
    (Git blob deeaec8800d27b41fce1cf009cb94f3204d8cfa1). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Function_declarations Simple Value_slot.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Function_declarations Simple Value_slot.
 
 (* set_of_closures.mli:17  type t *)
 Parameter t : Type.

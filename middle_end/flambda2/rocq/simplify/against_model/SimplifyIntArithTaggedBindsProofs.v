@@ -44,10 +44,10 @@
    FlambdaModelPrimitiveRunsProofs.v. *)
 
 From Stdlib Require Import ZArith Bool List Lia.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_binary_primitive.
-From SimplifyPort.contracts Require List.
-From SimplifyPort.decl Require Bound_var Debuginfo Downwards_acc
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_binary_primitive.
+From Simplify.contracts Require List.
+From Simplify.decl Require Bound_var Debuginfo Downwards_acc
   Downwards_env Flambda Flambda2_types Flambda_kind Flambda_primitive
   Name Number_adjuncts Or_invalid Scalar Simple Simplified_named
   Simplify_primitive_result Target_system Variable_.
@@ -60,7 +60,7 @@ From OxCamlFlambda2Types Require Import FlambdaBindingTime
   FlambdaTypingEnv FlambdaTypingEnvSpec FlambdaTypingEnvInvariantSpec
   FlambdaMeetSpec FlambdaSimplifyArithSpec.
 From OxCamlFlambda2Types Require FlambdaProversSpec.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithTableSpec
+From SimplifyAgainstModel Require Import FlambdaPortIntArithTableSpec
   FlambdaPortIntArithTableProofs FlambdaPortIntArithInvalidSpec
   FlambdaPortIntArithInvalidProofs FlambdaPortIntArithInvalidTermSpec
   FlambdaPortIntArithInvalidTermProofs
@@ -168,8 +168,8 @@ Definition type_of (R : readings) (other_m : simple)
 Section Under_the_contracts.
 
   Context (R : readings) (X : expr_readings)
-    (name_of : SimplifyPort.decl.Name.t -> option name)
-    (var_of : SimplifyPort.decl.Variable_.t -> variable)
+    (name_of : Simplify.decl.Name.t -> option name)
+    (var_of : Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind)
     (subkind_of :
        K.With_subkind.t -> option (flambda_kind * param_subkind)).
@@ -242,7 +242,7 @@ Section Under_the_contracts.
      operation. *)
   Lemma term_is_a_primitive :
     exists (prim : P.t) (dbg' : Debuginfo.t),
-      term = SimplifyPort.decl.Flambda.Prim prim dbg'
+      term = Simplify.decl.Flambda.Prim prim dbg'
       /\ primitive_reads R prim d.
   Proof.
     destruct Hin as (_ & _ & _ & _ & _ & Hterm).
@@ -478,14 +478,14 @@ Section Under_the_contracts.
     accumulator_reads R dacc' tenv' ->
     let_starts good good' tenv x_m Value d tenv' ->
     if_returns
-      (SPR.create (SimplifyPort.decl.Flambda.Simple s0) false dacc') binds.
+      (SPR.create (Simplify.decl.Flambda.Simple s0) false dacc') binds.
   Proof.
     intros Hreads Hruns Hacc Hstarts.
     m_weaken
       (if_returns_both _ _ _
-         (make_result R HM (SimplifyPort.decl.Flambda.Simple s0) false
+         (make_result R HM (Simplify.decl.Flambda.Simple s0) false
             dacc')
-         (flag_of_create HF (SimplifyPort.decl.Flambda.Simple s0) false
+         (flag_of_create HF (Simplify.decl.Flambda.Simple s0) false
             dacc'))
       as r [Hr Hflag].
     destruct r as [simplified | f]; [ | contradiction].
@@ -509,15 +509,15 @@ Section Under_the_contracts.
     accumulator_reads R dacc' tenv' ->
     let_starts good good' tenv x_m Value d tenv' ->
     if_returns
-      (SPR.create (SimplifyPort.decl.Flambda.Prim prim dbg0) false dacc')
+      (SPR.create (Simplify.decl.Flambda.Prim prim dbg0) false dacc')
       binds.
   Proof.
     intros Hreads Hruns Hacc Hstarts.
     m_weaken
       (if_returns_both _ _ _
-         (make_result R HM (SimplifyPort.decl.Flambda.Prim prim dbg0) false
+         (make_result R HM (Simplify.decl.Flambda.Prim prim dbg0) false
             dacc')
-         (flag_of_create HF (SimplifyPort.decl.Flambda.Prim prim dbg0) false
+         (flag_of_create HF (Simplify.decl.Flambda.Prim prim dbg0) false
             dacc'))
       as r [Hr Hflag].
     destruct r as [simplified | f]; [ | contradiction].
@@ -677,12 +677,12 @@ Section Under_the_contracts.
       unfold Possible_result.Set_.cardinal.
       m_with
         (if_returns_of_run _ _
-           (SimplifyPort.contracts.List.length_returns_the_length
+           (Simplify.contracts.List.length_returns_the_length
               (list_length HL) _ (pr1 :: rest)))
         as tmp4 ->.
       m_with
         (if_returns_of_run _ _
-           (SimplifyPort.contracts.List.length_returns_the_length
+           (Simplify.contracts.List.length_returns_the_length
               (list_length HL) _ numbers))
         as tmp5 ->.
       destruct
@@ -707,7 +707,7 @@ Section Under_the_contracts.
           destruct answer as [c | ].
           - apply
               (if_returns_bind_bind (Num.to_const c)
-                 SimplifyPort.decl.Simple.const).
+                 Simplify.decl.Simple.const).
             m_with (make_constant_of_number R HM c) as simple Hsimple.
             m_ret. exists c. split; [exact Hanswer | exact Hsimple].
           - m_ret. exact I. }
@@ -1053,14 +1053,14 @@ Section Under_the_contracts.
         type_reads R ty ty_m ->
         FlambdaProversSpec.well_formed_input tenv ty_m ->
         if_returns
-          (SimplifyPort.decl.Number_adjuncts.For_tagged_immediates
+          (Simplify.decl.Number_adjuncts.For_tagged_immediates
              .unboxed_prover te ty)
           (fun answer =>
              forall nums : Num.Set_.t,
                answer = T.Known_result nums ->
                forall c : Num.t, In c (contents_of R nums) -> fits R c) ->
         if_returns
-          (SimplifyPort.decl.Number_adjuncts.For_tagged_immediates
+          (Simplify.decl.Number_adjuncts.For_tagged_immediates
              .unboxed_prover te ty)
           (fun answer =>
              match answer with

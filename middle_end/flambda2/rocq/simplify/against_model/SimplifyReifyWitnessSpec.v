@@ -114,7 +114,7 @@ From OxCamlFlambda2Types Require Import FlambdaBindingTime
   FlambdaTypeGrammar FlambdaTypingEnv FlambdaTypingEnvSpec
   FlambdaTypingEnvKindedSpec FlambdaProversSpec FlambdaMeetSpec
   FlambdaReify.
-From SimplifyPortAgainstModel Require Export SimplifyReifyBindsSpec.
+From SimplifyAgainstModel Require Export SimplifyReifyBindsSpec.
 Import ListNotations.
 
 Local Open Scope Z_scope.

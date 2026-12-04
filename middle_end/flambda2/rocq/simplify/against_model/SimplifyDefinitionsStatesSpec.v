@@ -136,13 +136,13 @@
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith Bool List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPort.decl Require Bound_name Bound_var Downwards_acc Flambda
+From Simplify Require Import Port_monad Kit_laws.
+From Simplify.decl Require Bound_name Bound_var Downwards_acc Flambda
   Flambda2_types Flambda_debug_uid Flambda_kind Name Name_mode
   Simplified_named Simplify_primitive_result Variable_.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv.
-From SimplifyPortAgainstModel Require Export SimplifyResultBindsSpec
+From SimplifyAgainstModel Require Export SimplifyResultBindsSpec
   SimplifyMachineSpec SimplifyCodesSpec SimplifyCodesDecl SimplifyStatesSpec
   SimplifyMachineReadingsSpec SimplifyDefinitionsMachineSpec.
 Import ListNotations.
@@ -158,29 +158,29 @@ Import ListNotations.
    second projection answers is the normal one. [Vs] is the reading of
    a variable at a state. *)
 Definition bound_variable_reads_after (St : states)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
-    (s0 : ocaml_state) (x : SimplifyPort.decl.Bound_var.t) (x_m : variable)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
+    (s0 : ocaml_state) (x : Simplify.decl.Bound_var.t) (x_m : variable)
     : Prop :=
-  later_ok St s0 x (SimplifyPort.decl.Bound_var.var x)
+  later_ok St s0 x (Simplify.decl.Bound_var.var x)
     (fun _ v s' => Vs s' v = x_m)
-  /\ later_ok St s0 x (SimplifyPort.decl.Bound_var.name_mode x)
-       (fun _ mode _ => mode = SimplifyPort.decl.Name_mode.normal).
+  /\ later_ok St s0 x (Simplify.decl.Bound_var.name_mode x)
+       (fun _ mode _ => mode = Simplify.decl.Name_mode.normal).
 
 (* The instance of the form over a machine, at the declared calls. *)
 Definition port_bound_variable_reads (St : states)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
-    (s0 : ocaml_state) (x : SimplifyPort.decl.Bound_var.t) (x_m : variable)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
+    (s0 : ocaml_state) (x : Simplify.decl.Bound_var.t) (x_m : variable)
     : Prop :=
   gbound_variable_reads opaque0 El_o0 opaque1 El_o1 port_machine St
-    (dcode_of SimplifyPort.decl.Bound_var.t) Vs
-    SimplifyPort.decl.Name_mode.normal SimplifyPort.decl.Bound_var.var
-    SimplifyPort.decl.Bound_var.name_mode s0 x x_m.
+    (dcode_of Simplify.decl.Bound_var.t) Vs
+    Simplify.decl.Name_mode.normal Simplify.decl.Bound_var.var
+    Simplify.decl.Bound_var.name_mode s0 x x_m.
 
 (* The instance is the form of the states. *)
 Definition port_bound_variable_reads_after_iff_statement : Prop :=
   forall (St : states)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
-    (s0 : ocaml_state) (x : SimplifyPort.decl.Bound_var.t) (x_m : variable),
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
+    (s0 : ocaml_state) (x : Simplify.decl.Bound_var.t) (x_m : variable),
     port_bound_variable_reads St Vs s0 x x_m
     <-> bound_variable_reads_after St Vs s0 x x_m.
 
@@ -198,16 +198,16 @@ Definition port_bound_variable_reads_after_iff_statement : Prop :=
    after, the environment answered, [tenv], [x_m] and the model's
    kind. *)
 Definition definition_nest (St : states) (Rs : ocaml_state -> readings)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind)
     (says :
        ocaml_state -> T.Typing_env.t -> Typing_env.t -> variable ->
        flambda_kind -> Prop)
     : Prop :=
-  forall (te : T.Typing_env.t) (x : SimplifyPort.decl.Bound_var.t) (k : K.t)
+  forall (te : T.Typing_env.t) (x : Simplify.decl.Bound_var.t) (k : K.t)
     (tenv : Typing_env.t) (x_m : variable) (s0 : ocaml_state),
     bound_variable_reads_after St Vs s0 x x_m ->
-    later_ok St s0 x (SimplifyPort.decl.Bound_name.create_var x)
+    later_ok St s0 x (Simplify.decl.Bound_name.create_var x)
       (fun _ the_name s1 =>
          later_ok St s1 (te, the_name, k)
            (T.Typing_env.add_definition te the_name k)
@@ -219,7 +219,7 @@ Definition definition_nest (St : states) (Rs : ocaml_state -> readings)
 (* THE ONE FIELD: there is ONE reading, at the state after, of the
    environment answered that has [holds]. *)
 Definition definition_joined (St : states) (Rs : ocaml_state -> readings)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind)
     (holds : Typing_env.t -> variable -> flambda_kind -> Typing_env.t -> Prop)
     : Prop :=
@@ -232,7 +232,7 @@ Definition definition_joined (St : states) (Rs : ocaml_state -> readings)
    of the environment answered has [holds]. *)
 Definition definition_every_reading (St : states)
     (Rs : ocaml_state -> readings)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind)
     (holds : Typing_env.t -> variable -> flambda_kind -> Typing_env.t -> Prop)
     : Prop :=
@@ -245,7 +245,7 @@ Definition definition_every_reading (St : states)
    the state after. *)
 Definition definition_answer_reads_after (St : states)
     (Rs : ocaml_state -> readings)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind) : Prop :=
   definition_nest St Rs Vs kind_of
     (fun s' te' _ _ _ =>
@@ -257,7 +257,7 @@ Definition definition_answer_reads_after (St : states)
    of it that has the four. NO CONVERSE IS STATED. *)
 Definition definition_five_give_joined_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind),
     definition_answer_reads_after St Rs Vs kind_of ->
     definition_every_reading St Rs Vs kind_of definition_ok_holds ->
@@ -274,7 +274,7 @@ Definition definition_five_give_joined_statement : Prop :=
    ARE ASSUMED, NOT PROVED. [Vs] is the reading of a variable at a
    state; [kind_of] is the reading of a kind. *)
 Record definitions_claims (St : states) (Rs : ocaml_state -> readings)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind) : Prop := {
   (* A bound variable made of a variable at the normal mode reads,
      FROM THE STATES AFTER THE STATE IN WHICH ITS MAKING ENDS that hold
@@ -287,11 +287,11 @@ Record definitions_claims (St : states) (Rs : ocaml_state -> readings)
      fails; the control (made at the mode of types only) fails on 300
      of 300. *)
   def_bound_variable_created_ok :
-    forall (v : SimplifyPort.decl.Variable_.t)
-      (uid : SimplifyPort.decl.Flambda_debug_uid.t),
+    forall (v : Simplify.decl.Variable_.t)
+      (uid : Simplify.decl.Flambda_debug_uid.t),
       if_returns_ok St (v, uid)
-        (SimplifyPort.decl.Bound_var.create v uid
-           SimplifyPort.decl.Name_mode.normal)
+        (Simplify.decl.Bound_var.create v uid
+           Simplify.decl.Name_mode.normal)
         (fun s x s' => bound_variable_reads_after St Vs s' x (Vs s v));
   (* THE DEFINITION, ONE FIELD WITH ONE WITNESS. Of a bound variable
      that reads as [x_m] from the states after [s0]:
@@ -384,22 +384,22 @@ Record definitions_claims (St : states) (Rs : ocaml_state -> readings)
    declared normal mode and the declared calls. *)
 Definition port_definitions_claims (St : states)
     (Rs : ocaml_state -> readings)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind) : Prop :=
   gdefinitions_claims opaque0 El_o0 opaque1 El_o1 port_machine St
-    (dcode_of T.Typing_env.t) (dcode_of SimplifyPort.decl.Bound_var.t)
-    (dcode_of SimplifyPort.decl.Variable_.t)
-    (dcode_of SimplifyPort.decl.Flambda_debug_uid.t)
-    (dcode_of SimplifyPort.decl.Bound_name.t) (dcode_of K.t)
+    (dcode_of T.Typing_env.t) (dcode_of Simplify.decl.Bound_var.t)
+    (dcode_of Simplify.decl.Variable_.t)
+    (dcode_of Simplify.decl.Flambda_debug_uid.t)
+    (dcode_of Simplify.decl.Bound_name.t) (dcode_of K.t)
     (fun s => port_readings (Rs s)) Vs kind_of
-    SimplifyPort.decl.Name_mode.normal SimplifyPort.decl.Bound_var.create
-    SimplifyPort.decl.Bound_var.var SimplifyPort.decl.Bound_var.name_mode
-    SimplifyPort.decl.Bound_name.create_var T.Typing_env.add_definition.
+    Simplify.decl.Name_mode.normal Simplify.decl.Bound_var.create
+    Simplify.decl.Bound_var.var Simplify.decl.Bound_var.name_mode
+    Simplify.decl.Bound_name.create_var T.Typing_env.add_definition.
 
 (* The instance is the group in the form of the states. *)
 Definition port_definitions_claims_iff_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind),
     port_definitions_claims St Rs Vs kind_of
     <-> definitions_claims St Rs Vs kind_of.
@@ -413,9 +413,9 @@ Definition port_definitions_claims_iff_statement : Prop :=
    case is [True]), as the landed fields. *)
 Definition result_flag_is (r : SPR.t) (flag : bool) : Prop :=
   match r with
-  | SimplifyPort.decl.Simplified_named.Simplified simplified =>
+  | Simplify.decl.Simplified_named.Simplified simplified =>
     SPR.try_reify simplified = flag
-  | SimplifyPort.decl.Simplified_named.Rewritten _ => True
+  | Simplify.decl.Simplified_named.Rewritten _ => True
   end.
 
 (* THE FLAG OF A RESULT, IN THE FORM OF THE STATES. THE CLAIMS ARE
@@ -446,7 +446,7 @@ Record result_flags_claims (St : states) : Prop := {
      [SPR.create_unknown] on 270 cases (the same accumulators and
      terms, a fresh variable of each of 6 kinds): none fails. *)
   flag_of_create_unknown_ok :
-    forall (dacc : DA.t) (x : SimplifyPort.decl.Bound_var.t) (kind : K.t)
+    forall (dacc : DA.t) (x : Simplify.decl.Bound_var.t) (kind : K.t)
       (term : Named.t),
       if_returns_ok St (dacc, x, kind, term)
         (SPR.create_unknown dacc x kind term)
@@ -456,7 +456,7 @@ Record result_flags_claims (St : states) : Prop := {
 (* THE INSTANCE OF THE GROUP OVER A MACHINE. *)
 Definition port_result_flags_claims (St : states) : Prop :=
   gresult_flags_claims opaque0 El_o0 opaque1 El_o1 port_machine St
-    (dcode_of DA.t) (dcode_of SimplifyPort.decl.Bound_var.t) (dcode_of K.t)
+    (dcode_of DA.t) (dcode_of Simplify.decl.Bound_var.t) (dcode_of K.t)
     (dcode_of Named.t) result_flag_is SPR.create SPR.create_unknown.
 
 Definition port_result_flags_claims_iff_statement : Prop :=

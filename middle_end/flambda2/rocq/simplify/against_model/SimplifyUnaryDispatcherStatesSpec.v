@@ -76,14 +76,14 @@
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith Bool List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_unary_primitive.
-From SimplifyPort.decl Require Flambda Flambda_primitive Debuginfo.
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_unary_primitive.
+From Simplify.decl Require Flambda Flambda_primitive Debuginfo.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaSemanticsSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv.
-From SimplifyPortAgainstModel Require Export SimplifyNumConvStatesSpec.
-From SimplifyPortAgainstModel Require SimplifyUnaryKindsSpec.
+From SimplifyAgainstModel Require Export SimplifyNumConvStatesSpec.
+From SimplifyAgainstModel Require SimplifyUnaryKindsSpec.
 Import ListNotations.
 
 (* ======================================================================== *)
@@ -94,9 +94,9 @@ Import ListNotations.
 Record prim_maker (St : states) : Prop := {
   (* ASSUMED. The evidence of [make_prim_ok]. *)
   pm_make_prim :
-    forall (prim : P.t) (dbg : SimplifyPort.decl.Debuginfo.t),
+    forall (prim : P.t) (dbg : Simplify.decl.Debuginfo.t),
       if_returns_ok St (prim, dbg) (Named.create_prim prim dbg)
-        (fun _ named _ => named = SimplifyPort.decl.Flambda.Prim prim dbg)
+        (fun _ named _ => named = Simplify.decl.Flambda.Prim prim dbg)
 }.
 
 (* THE SEVEN LANDED FIELDS OF THE MODULES' KINDS ([kind_is_tagged] of
@@ -146,7 +146,7 @@ Definition others_answer (St : states) (Rs : ocaml_state -> readings)
     (start : other_start) : Prop :=
   callee_answers St Rs start P.Tag_immediate U.simplify_tag_immediate
   /\ (forall (k : K.Boxable_number.t)
-        (mode : SimplifyPort.decl.Alloc_mode.For_allocations.t),
+        (mode : Simplify.decl.Alloc_mode.For_allocations.t),
         callee_answers St Rs start (P.Box_number k mode)
           (U.simplify_box_number k mode))
   /\ (forall v : bool,
@@ -170,13 +170,13 @@ Definition others_answer (St : states) (Rs : ocaml_state -> readings)
 Definition dispatcher_start (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) (start : other_start)
     (dacc : DA.t) (original_prim : P.t) (prim : P.unary_primitive)
-    (arg : Simple.t) (arg_ty : T.t) (dbg : SimplifyPort.decl.Debuginfo.t)
+    (arg : Simple.t) (arg_ty : T.t) (dbg : Simplify.decl.Debuginfo.t)
     (x : Bound_var.t) (arg_m : simple) (tenv : Typing_env.t)
     (s : ocaml_state) : Prop :=
   split_start St Rs Xs dacc x tenv s
   /\ (forall s' : ocaml_state,
         ok St s' -> stays St s s' -> held St s' (dacc, arg, arg_ty, x) ->
-        start prim dacc (SimplifyPort.decl.Flambda.Prim original_prim dbg)
+        start prim dacc (Simplify.decl.Flambda.Prim original_prim dbg)
           arg arg_ty x arg_m tenv s').
 
 (* ======================================================================== *)
@@ -198,7 +198,7 @@ Definition unary_primitive_correct_states_statement : Prop :=
     forall start : other_start,
       others_answer (record_states starts) Rs start ->
       forall (dacc : DA.t) (original_prim : P.t) (prim : P.unary_primitive)
-        (arg : Simple.t) (arg_ty : T.t) (dbg : SimplifyPort.decl.Debuginfo.t)
+        (arg : Simple.t) (arg_ty : T.t) (dbg : Simplify.decl.Debuginfo.t)
         (x : Bound_var.t) (tenv : Typing_env.t) (arg_m : simple),
         original_prim = P.Unary prim arg ->
         if_returns_okp (record_states starts)
@@ -209,4 +209,4 @@ Definition unary_primitive_correct_states_statement : Prop :=
              x)
           (fun _ (r : SPR.t) s' =>
              SimplifyUnaryKindsSpec.unary_answer (Rs s') prim arg arg_m
-               (SimplifyPort.decl.Flambda.Prim original_prim dbg) x tenv r).
+               (Simplify.decl.Flambda.Prim original_prim dbg) x tenv r).

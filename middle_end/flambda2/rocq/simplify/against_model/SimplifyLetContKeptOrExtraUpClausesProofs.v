@@ -47,16 +47,16 @@ From Stdlib Require Import ZArith List Bool.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaValueSpec FlambdaSemanticsSpec FlambdaBindersSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypingEnv.
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPort.decl Require Removed_operations Simplified_expr.
-From SimplifyPortAgainstModel Require Import FlambdaModelExitsSpec.
-From SimplifyPortAgainstModel Require Import SimplifyExprInductionSpec
+From Simplify Require Import Port_monad Kit_laws.
+From Simplify.decl Require Removed_operations Simplified_expr.
+From SimplifyAgainstModel Require Import FlambdaModelExitsSpec.
+From SimplifyAgainstModel Require Import SimplifyExprInductionSpec
   SimplifyLetContRebuildCallsSpec SimplifyLetContKeptRebuildCallsSpec
   SimplifyLetContUpClausesSpec SimplifyLetContKeptUpClausesSpec
   SimplifyLetContKeptUpClausesProofs SimplifyLetContKeptExtraUpClausesSpec
   SimplifyLetContKeptExtraUpClausesProofs
   SimplifyLetContKeptOrExtraUpClausesSpec.
-From SimplifyPortAgainstModel Require Import SimplifyStatesSpec
+From SimplifyAgainstModel Require Import SimplifyStatesSpec
   SimplifyCodesDecl SimplifyReachedSpec SimplifyTextCallsSpec.
 Import ListNotations.
 
@@ -71,7 +71,7 @@ Lemma mark_differs :
   ocaml_state ->
   forall atl atl' cont cont' h h' oip oip' iep iep' rest rest'
     (t t' : SEu.simplified_terminator_)
-    (r r' : SimplifyPort.decl.Removed_operations.t) (c c' : bool),
+    (r r' : Simplify.decl.Removed_operations.t) (c c' : bool),
     (SEu.Simplified_let_cont
        (SEu.mk_simplified_let_cont_handlers atl
           [SEu.Non_recursive cont h true] oip iep)

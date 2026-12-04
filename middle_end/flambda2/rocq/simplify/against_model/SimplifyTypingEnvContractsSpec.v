@@ -165,17 +165,17 @@
    as read are named, and none is taken. *)
 
 From Stdlib Require Import ZArith Bool List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPort.decl Require Alloc_mode Flambda2_types Flambda_kind Name
+From Simplify Require Import Port_monad Kit_laws.
+From Simplify.decl Require Alloc_mode Flambda2_types Flambda_kind Name
   Or_bottom Target_system.
-From SimplifyPortAgainstModel Require Export SimplifyContractsSpec.
+From SimplifyAgainstModel Require Export SimplifyContractsSpec.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaMapSpec FlambdaSemanticsSpec FlambdaClosuresSpec FlambdaSubkindSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaTypeWellFormedSpec FlambdaBindingTime
   FlambdaTypingEnv FlambdaTypingEnvSpec FlambdaTypingEnvKindedSpec
   FlambdaMeetSpec FlambdaMeetKeepsSpec.
-From SimplifyPortAgainstModel Require Export FlambdaModelTagsSpec.
+From SimplifyAgainstModel Require Export FlambdaModelTagsSpec.
 Import ListNotations.
 
 (* ======================================================================== *)
@@ -241,7 +241,7 @@ Definition meet_asked (R : readings) (te : T.Typing_env.t) (ty1 ty2 : T.t)
 Definition meet_answers (R : readings)
     (holds :
        Typing_env.t -> flambda_type -> flambda_type ->
-       SimplifyPort.decl.Or_bottom.t (T.t * T.Typing_env.t) -> Prop)
+       Simplify.decl.Or_bottom.t (T.t * T.Typing_env.t) -> Prop)
     : Prop :=
   forall (te : T.Typing_env.t) (ty1 ty2 : T.t) (tenv : Typing_env.t)
     (t1 t2 : flambda_type),
@@ -259,7 +259,7 @@ Definition ok_answers (R : readings)
     (fun tenv t1 t2 answer =>
        forall (ty : T.t) (te' : T.Typing_env.t) (tenv' : Typing_env.t)
          (t : flambda_type),
-         answer = SimplifyPort.decl.Or_bottom.Ok (ty, te') ->
+         answer = Simplify.decl.Or_bottom.Ok (ty, te') ->
          env_reads R te' tenv' ->
          type_reads R ty t ->
          holds tenv t1 t2 tenv' t).
@@ -281,8 +281,8 @@ Definition meet_valued (statics : static_env) (valuation : env)
    environment, the name and the type read; the environment fits and
    the type fits it. *)
 Definition equation_asked (R : readings)
-    (name_of : SimplifyPort.decl.Name.t -> option name)
-    (te : T.Typing_env.t) (nm : SimplifyPort.decl.Name.t) (ty : T.t)
+    (name_of : Simplify.decl.Name.t -> option name)
+    (te : T.Typing_env.t) (nm : Simplify.decl.Name.t) (ty : T.t)
     (tenv : Typing_env.t) (n : name) (t : flambda_type) : Prop :=
   env_reads R te tenv
   /\ name_of nm = Some n
@@ -293,10 +293,10 @@ Definition equation_asked (R : readings)
 (* EVERY reading of the environment that it answers on such inputs has
    [holds]. *)
 Definition equation_answers (R : readings)
-    (name_of : SimplifyPort.decl.Name.t -> option name)
+    (name_of : Simplify.decl.Name.t -> option name)
     (holds : Typing_env.t -> name -> flambda_type -> Typing_env.t -> Prop)
     : Prop :=
-  forall (te : T.Typing_env.t) (nm : SimplifyPort.decl.Name.t) (ty : T.t)
+  forall (te : T.Typing_env.t) (nm : Simplify.decl.Name.t) (ty : T.t)
     (tenv : Typing_env.t) (n : name) (t : flambda_type),
     equation_asked R name_of te nm ty tenv n t ->
     if_returns (T.Typing_env.add_equation te nm ty)
@@ -311,12 +311,12 @@ Definition subkind_type_answers
     (subkind_of :
        K.With_subkind.t -> option (flambda_kind * param_subkind))
     (holds : flambda_kind -> param_subkind -> T.t -> Prop) : Prop :=
-  forall (alloc_mode : option SimplifyPort.decl.Alloc_mode.For_types.t)
+  forall (alloc_mode : option Simplify.decl.Alloc_mode.For_types.t)
     (ks : K.With_subkind.t) (k : flambda_kind) (sk : param_subkind),
     subkind_of ks = Some (k, sk) ->
     if_returns
       (T.unknown_with_subkind alloc_mode
-         SimplifyPort.decl.Target_system.Machine_width.mk_Sixty_four ks)
+         Simplify.decl.Target_system.Machine_width.mk_Sixty_four ks)
       (holds k sk).
 
 (* ======================================================================== *)
@@ -342,7 +342,7 @@ Definition meet_keeps (R : readings) (te : T.Typing_env.t) (ty1 ty2 : T.t)
     (fun answer =>
        forall (ty : T.t) (te' : T.Typing_env.t) (tenv tenv' : Typing_env.t)
          (t1 t : flambda_type),
-         answer = SimplifyPort.decl.Or_bottom.Ok (ty, te') ->
+         answer = Simplify.decl.Or_bottom.Ok (ty, te') ->
          env_reads R te tenv ->
          env_reads R te' tenv' ->
          type_reads R ty1 t1 ->
@@ -351,7 +351,7 @@ Definition meet_keeps (R : readings) (te : T.Typing_env.t) (ty1 ty2 : T.t)
 
 (* The same of what this equation answers. *)
 Definition equation_keeps (R : readings) (te : T.Typing_env.t)
-    (nm : SimplifyPort.decl.Name.t) (ty : T.t) : Prop :=
+    (nm : Simplify.decl.Name.t) (ty : T.t) : Prop :=
   if_returns (T.Typing_env.add_equation te nm ty)
     (fun te' =>
        forall tenv tenv' : Typing_env.t,
@@ -383,7 +383,7 @@ Definition equation_keeps (R : readings) (te : T.Typing_env.t)
    block of floats, and a block of an undetermined tag has not the
    type of the variant ([subkind_type_ok]). *)
 Record environments (R : readings)
-    (name_of : SimplifyPort.decl.Name.t -> option name)
+    (name_of : Simplify.decl.Name.t -> option name)
     (subkind_of :
        K.With_subkind.t -> option (flambda_kind * param_subkind))
     : Prop := {
@@ -400,7 +400,7 @@ Record environments (R : readings)
     meet_answers R
       (fun _ _ _ answer =>
          forall (ty : T.t) (te' : T.Typing_env.t),
-           answer = SimplifyPort.decl.Or_bottom.Ok (ty, te') ->
+           answer = Simplify.decl.Or_bottom.Ok (ty, te') ->
            (exists t : flambda_type, type_reads R ty t)
            /\ exists tenv' : Typing_env.t, env_reads R te' tenv');
   (* [T.meet] LOSES NO VALUE: where it answers a type and an
@@ -465,7 +465,7 @@ Record environments (R : readings)
   meet_bottom :
     meet_answers R
       (fun tenv t1 t2 answer =>
-         answer = SimplifyPort.decl.Or_bottom.Bottom ->
+         answer = Simplify.decl.Or_bottom.Bottom ->
          forall (statics : static_env) (valuation : env) (v : value),
            meet_valued statics valuation tenv t1 t2 ->
            ~ (type_satisfied statics valuation v t1
@@ -532,7 +532,7 @@ Record environments (R : readings)
          forall (s : simple) (ty : T.t) (te' : T.Typing_env.t),
            get_alias_opt t1 = Some s ->
            Typing_env.mem_simple (Some Name_mode.normal) tenv s = true ->
-           answer = SimplifyPort.decl.Or_bottom.Ok (ty, te') ->
+           answer = Simplify.decl.Or_bottom.Ok (ty, te') ->
            type_reads R ty t1);
   (* The same of an alias as the second type, where the first is no
      alias. *)
@@ -544,7 +544,7 @@ Record environments (R : readings)
            get_alias_opt t1 = None ->
            get_alias_opt t2 = Some s ->
            Typing_env.mem_simple (Some Name_mode.normal) tenv s = true ->
-           answer = SimplifyPort.decl.Or_bottom.Ok (ty, te') ->
+           answer = Simplify.decl.Or_bottom.Ok (ty, te') ->
            type_reads R ty t2);
   (* WHAT A MEET WITH THE TYPE OF ONE CONSTANT KEEPS, where no type of
      the environment and neither type met has an extension: the
@@ -595,7 +595,7 @@ Record environments (R : readings)
      reads. *)
   (* ASSUMED. NONE, as for [meet_answer_reads]. *)
   equation_answer_reads :
-    forall (te : T.Typing_env.t) (nm : SimplifyPort.decl.Name.t)
+    forall (te : T.Typing_env.t) (nm : Simplify.decl.Name.t)
       (ty : T.t) (tenv : Typing_env.t) (n : name) (t : flambda_type),
       equation_asked R name_of te nm ty tenv n t ->
       if_returns (T.Typing_env.add_equation te nm ty)

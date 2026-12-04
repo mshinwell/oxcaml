@@ -50,7 +50,7 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypingEnvInvariantSpec FlambdaTypingEnvKindedSpec
   FlambdaTypingEnvRefinementProofs FlambdaMeetSpec FlambdaMeetKeepsSpec.
 From OxCamlFlambda2 Require FlambdaApplyProofs FlambdaWrapReturnsProofs.
-From SimplifyPortAgainstModel Require Import FlambdaModelTagsSpec
+From SimplifyAgainstModel Require Import FlambdaModelTagsSpec
   FlambdaModelExitsSpec FlambdaModelExitsProofs FlambdaModelCallsSpec
   FlambdaModelCallsProofs FlambdaModelParamsKeptSpec
   FlambdaModelParamsKeptProofs FlambdaModelCallUseTypedSpec.

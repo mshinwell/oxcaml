@@ -200,13 +200,13 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaBindingTime FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaMeetSpec FlambdaMeetKeepsSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Join_points SimplifyPort.env.Downwards_env.
-From SimplifyPort.decl Require Bound_parameters
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Join_points Simplify.env.Downwards_env.
+From Simplify.decl Require Bound_parameters
   Continuation_extra_params_and_args Downwards_env Flambda_features
   Lifted_constant_state One_continuation_use Replay_history Scope
   Target_system.
-From SimplifyPortAgainstModel Require Export SimplifyJoinUnknownTypesSpec
+From SimplifyAgainstModel Require Export SimplifyJoinUnknownTypesSpec
   SimplifyJoinHandlerContractsSpec.
 Import ListNotations.
 
@@ -219,16 +219,16 @@ Import ListNotations.
    that reads the flag returns, with every fuel and from every state,
    it returns [false]. *)
 Definition join_flag_off : Prop :=
-  if_returns (SimplifyPort.decl.Flambda_features.join_points tt)
+  if_returns (Simplify.decl.Flambda_features.join_points tt)
     (fun flag => flag = false).
 
 (* NO EXTRA PARAMETER: A PREMISE ABOUT THE EXTRA PARAMETERS AND
    ARGUMENTS GIVEN, NOT COVERED BY A CONTRACT. Wherever the getter of
    their parameters returns, what it returns reads as no parameter. *)
 Definition no_extra_params (J : join_readings)
-    (extra : SimplifyPort.decl.Continuation_extra_params_and_args.t) : Prop :=
+    (extra : Simplify.decl.Continuation_extra_params_and_args.t) : Prop :=
   if_returns
-    (SimplifyPort.decl.Continuation_extra_params_and_args.extra_params extra)
+    (Simplify.decl.Continuation_extra_params_and_args.extra_params extra)
     (fun extra_params => params_of J extra_params = []).
 
 (* WHAT IS ASKED OF THE CALLS: A PREMISE, NOT COVERED BY A CONTRACT.
@@ -246,24 +246,24 @@ Definition no_extra_params (J : join_readings)
    It does not say that a call returns. *)
 Definition no_join_asks (R : readings) (X : expr_readings)
     (J : join_readings)
-    (replay : option (SimplifyPort.decl.Replay_history.t * bool))
-    (env_at_fork : SimplifyPort.decl.Downwards_env.t)
-    (lifted : SimplifyPort.decl.Lifted_constant_state.t)
-    (params' : SimplifyPort.decl.Bound_parameters.t) : Prop :=
+    (replay : option (Simplify.decl.Replay_history.t * bool))
+    (env_at_fork : Simplify.decl.Downwards_env.t)
+    (lifted : Simplify.decl.Lifted_constant_state.t)
+    (params' : Simplify.decl.Bound_parameters.t) : Prop :=
   if_returns
-    (SimplifyPort.decl.Downwards_env.with_replay_history replay env_at_fork)
+    (Simplify.decl.Downwards_env.with_replay_history replay env_at_fork)
     (fun denv1 =>
        if_returns
-         (SimplifyPort.decl.Downwards_env.add_lifted_constant_state None
+         (Simplify.decl.Downwards_env.add_lifted_constant_state None
             denv1 lifted)
          (fun denv2 =>
             (forall tenv : Typing_env.t,
                env_reads R (denv_typing_env X denv1) tenv ->
                env_reads R (denv_typing_env X denv2) tenv)
             /\ (params_of J params' <> [] ->
-                SimplifyPort.env.Downwards_env.machine_width
+                Simplify.env.Downwards_env.machine_width
                   (de_text X denv2)
-                = SimplifyPort.decl.Target_system.Machine_width.mk_Sixty_four)
+                = Simplify.decl.Target_system.Machine_width.mk_Sixty_four)
             /\ unknown_types_asks R X J denv2 params')).
 
 (* ======================================================================== *)
@@ -316,14 +316,14 @@ Definition compute_handler_env_no_join_statement : Prop :=
     use_denv_texts X ->
     handler_texts X ->
     maps ->
-    forall (replay : option (SimplifyPort.decl.Replay_history.t * bool))
-      (cut_after : option SimplifyPort.decl.Scope.t)
-      (uses : list SimplifyPort.decl.One_continuation_use.t)
+    forall (replay : option (Simplify.decl.Replay_history.t * bool))
+      (cut_after : option Simplify.decl.Scope.t)
+      (uses : list Simplify.decl.One_continuation_use.t)
       (is_recursive : bool)
-      (env_at_fork : SimplifyPort.decl.Downwards_env.t)
-      (lifted : SimplifyPort.decl.Lifted_constant_state.t)
-      (params' : SimplifyPort.decl.Bound_parameters.t)
-      (extra : SimplifyPort.decl.Continuation_extra_params_and_args.t)
+      (env_at_fork : Simplify.decl.Downwards_env.t)
+      (lifted : Simplify.decl.Lifted_constant_state.t)
+      (params' : Simplify.decl.Bound_parameters.t)
+      (extra : Simplify.decl.Continuation_extra_params_and_args.t)
       (tenv : Typing_env.t) (params : list variable)
       (kinds : list (flambda_kind * param_subkind)),
       env_reads R (denv_typing_env X env_at_fork) tenv ->
@@ -336,14 +336,14 @@ Definition compute_handler_env_no_join_statement : Prop :=
       no_extra_params J extra ->
       no_join_asks R X J replay env_at_fork lifted params' ->
       if_returns
-        (SimplifyPort.Join_points.compute_handler_env replay cut_after uses
+        (Simplify.Join_points.compute_handler_env replay cut_after uses
            is_recursive env_at_fork lifted params' extra)
         (fun result =>
-           SimplifyPort.Join_points.is_single_inlinable_use result = false
-           /\ SimplifyPort.Join_points.extra_params_and_args result = extra
+           Simplify.Join_points.is_single_inlinable_use result = false
+           /\ Simplify.Join_points.extra_params_and_args result = extra
            /\ exists target : Typing_env.t,
                 env_reads R
                   (denv_typing_env X
-                     (SimplifyPort.Join_points.handler_env result))
+                     (Simplify.Join_points.handler_env result))
                   target
                 /\ handler_made tenv params kinds target).

@@ -20,8 +20,8 @@
    (Git blob 9e8a0ef5464fe59da5c58db54f81d9bc0983f63c). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Format Or_null Seq.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Format Or_null Seq.
 
 (* The module type Container_types.Set: all that it names. No directive: in a functor, Rocq prints what the parameter has by its name here. *)
 Module Type Set_.

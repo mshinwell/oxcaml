@@ -82,12 +82,12 @@ From Stdlib Require Import ZArith.
 From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaProvers FlambdaProversSpec.
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Alloc_mode Bound_var Downwards_acc Flambda
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Alloc_mode Bound_var Downwards_acc Flambda
   Flambda2_types Flambda_kind Number_adjuncts Or_invalid Simplified_named
   Simplify_primitive_result Target_ocaml_int Target_system.
-From SimplifyPortAgainstModel Require Export SimplifyUnaryKindsContractsSpec.
-From SimplifyPortAgainstModel Require Export SimplifyMachineSpec
+From SimplifyAgainstModel Require Export SimplifyUnaryKindsContractsSpec.
+From SimplifyAgainstModel Require Export SimplifyMachineSpec
   SimplifyCodesSpec SimplifyCodesDecl SimplifyStatesSpec
   SimplifyMachineReadingsSpec SimplifyUnaryBindersMachineSpec
   SimplifyUnaryMachineSpec.
@@ -100,14 +100,14 @@ From SimplifyPortAgainstModel Require Export SimplifyMachineSpec
 Definition port_result_is (r : SPR.t) (term : Named.t) (dacc : DA.t)
     : Prop :=
   match r with
-  | SimplifyPort.decl.Simplified_named.Simplified simplified =>
+  | Simplify.decl.Simplified_named.Simplified simplified =>
     SPR.dacc simplified = dacc
     /\ match SPR.simplified_named simplified with
-       | SimplifyPort.decl.Or_invalid.Ok sn =>
-         is_the_term term (SimplifyPort.decl.Simplified_named.named sn)
-       | SimplifyPort.decl.Or_invalid.Invalid => False
+       | Simplify.decl.Or_invalid.Ok sn =>
+         is_the_term term (Simplify.decl.Simplified_named.named sn)
+       | Simplify.decl.Or_invalid.Invalid => False
        end
-  | SimplifyPort.decl.Simplified_named.Rewritten _ => False
+  | Simplify.decl.Simplified_named.Rewritten _ => False
   end.
 
 (* The composite call of the text of [SPR.create_unknown]: the bind of
@@ -139,28 +139,28 @@ Record kind_contracts_ok (St : states) (Rs : ocaml_state -> readings)
      a declared constant is another constructor. *)
   kind_naked_immediates_ok :
     standard_int_of_int_or_float
-      SimplifyPort.decl.Number_adjuncts.For_naked_immediates
+      Simplify.decl.Number_adjuncts.For_naked_immediates
         .standard_int_or_float_kind
     = Some FlambdaKindModel.Standard_naked_immediate;
   kind_int8s_ok :
     standard_int_of_int_or_float
-      SimplifyPort.decl.Number_adjuncts.For_int8s.standard_int_or_float_kind
+      Simplify.decl.Number_adjuncts.For_int8s.standard_int_or_float_kind
     = Some FlambdaKindModel.Standard_naked_int8;
   kind_int16s_ok :
     standard_int_of_int_or_float
-      SimplifyPort.decl.Number_adjuncts.For_int16s.standard_int_or_float_kind
+      Simplify.decl.Number_adjuncts.For_int16s.standard_int_or_float_kind
     = Some FlambdaKindModel.Standard_naked_int16;
   kind_int32s_ok :
     standard_int_of_int_or_float
-      SimplifyPort.decl.Number_adjuncts.For_int32s.standard_int_or_float_kind
+      Simplify.decl.Number_adjuncts.For_int32s.standard_int_or_float_kind
     = Some FlambdaKindModel.Standard_naked_int32;
   kind_int64s_ok :
     standard_int_of_int_or_float
-      SimplifyPort.decl.Number_adjuncts.For_int64s.standard_int_or_float_kind
+      Simplify.decl.Number_adjuncts.For_int64s.standard_int_or_float_kind
     = Some FlambdaKindModel.Standard_naked_int64;
   kind_nativeints_ok :
     standard_int_of_int_or_float
-      SimplifyPort.decl.Number_adjuncts.For_nativeints
+      Simplify.decl.Number_adjuncts.For_nativeints
         .standard_int_or_float_kind
     = Some FlambdaKindModel.Standard_naked_nativeint;
   (* [T.any_naked_int64] reads, at every state with [ok], as the model's
@@ -183,13 +183,13 @@ Definition port_kind_contracts (St : states) (Rs : ocaml_state -> readings)
   gkind_contracts opaque0 El_o0 opaque1 El_o1 port_machine St
     (dcode_of K.Standard_int_or_float.t) (fun s => port_readings (Rs s))
     kind_of_compiler standard_int_of_int_or_float kind_of_int_or_float
-    SimplifyPort.decl.Number_adjuncts.For_naked_immediates
+    Simplify.decl.Number_adjuncts.For_naked_immediates
       .standard_int_or_float_kind
-    SimplifyPort.decl.Number_adjuncts.For_int8s.standard_int_or_float_kind
-    SimplifyPort.decl.Number_adjuncts.For_int16s.standard_int_or_float_kind
-    SimplifyPort.decl.Number_adjuncts.For_int32s.standard_int_or_float_kind
-    SimplifyPort.decl.Number_adjuncts.For_int64s.standard_int_or_float_kind
-    SimplifyPort.decl.Number_adjuncts.For_nativeints
+    Simplify.decl.Number_adjuncts.For_int8s.standard_int_or_float_kind
+    Simplify.decl.Number_adjuncts.For_int16s.standard_int_or_float_kind
+    Simplify.decl.Number_adjuncts.For_int32s.standard_int_or_float_kind
+    Simplify.decl.Number_adjuncts.For_int64s.standard_int_or_float_kind
+    Simplify.decl.Number_adjuncts.For_nativeints
       .standard_int_or_float_kind
     T.any_naked_int64 K.Standard_int_or_float.to_kind.
 
@@ -259,10 +259,10 @@ Definition port_unary_binders_iff_statement : Prop :=
    model's box of what the type given read as at the state before, at
    some mode of the model. *)
 Definition box_reads_ok (St : states) (Rs : ocaml_state -> readings)
-    (box : T.t -> SimplifyPort.decl.Alloc_mode.For_types.t -> M T.t)
+    (box : T.t -> Simplify.decl.Alloc_mode.For_types.t -> M T.t)
     (k : FlambdaKindModel.boxable_number) : Prop :=
   forall (ty : T.t) (ty_m : FlambdaTypeGrammar.flambda_type)
-    (mode : SimplifyPort.decl.Alloc_mode.For_types.t),
+    (mode : Simplify.decl.Alloc_mode.For_types.t),
     if_returns_ok St (ty, mode) (box ty mode)
       (fun s ty' s' =>
          type_reads (Rs s) ty ty_m ->
@@ -318,8 +318,8 @@ Record unary_makers_ok (St : states) (Rs : ocaml_state -> readings)
      reading of the type at the state after does not read its constant
      by the table of that state. *)
   this_bool_ok :
-    forall (mw : SimplifyPort.decl.Target_system.Machine_width.t) (b : bool),
-      if_returns_ok St (mw, b) (SimplifyPort.decl.Target_ocaml_int.bool_ mw b)
+    forall (mw : Simplify.decl.Target_system.Machine_width.t) (b : bool),
+      if_returns_ok St (mw, b) (Simplify.decl.Target_ocaml_int.bool_ mw b)
         (fun _ i s1 =>
            later_ok St s1 i (T.this_naked_immediate i)
              (fun _ ty s'' =>
@@ -403,14 +403,14 @@ Record unary_makers_ok (St : states) (Rs : ocaml_state -> readings)
 Definition port_unary_makers (St : states) (Rs : ocaml_state -> readings)
     : Prop :=
   gunary_makers opaque0 El_o0 opaque1 El_o1 port_machine St (dcode_of T.t)
-    (dcode_of SimplifyPort.decl.Alloc_mode.For_types.t)
-    (dcode_of SimplifyPort.decl.Target_system.Machine_width.t)
-    (dcode_of SimplifyPort.decl.Target_ocaml_int.t) (dcode_of DA.t)
+    (dcode_of Simplify.decl.Alloc_mode.For_types.t)
+    (dcode_of Simplify.decl.Target_system.Machine_width.t)
+    (dcode_of Simplify.decl.Target_ocaml_int.t) (dcode_of DA.t)
     (dcode_of Bound_var.t) (dcode_of Named.t)
     (fun s => port_readings (Rs s)) kind_of_compiler port_result_is
     K.naked_immediate T.tag_immediate T.box_float32 T.box_float T.box_int32
     T.box_int64 T.box_nativeint T.box_vec128 T.box_vec256 T.box_vec512
-    T.box_mask SimplifyPort.decl.Target_ocaml_int.bool_
+    T.box_mask Simplify.decl.Target_ocaml_int.bool_
     T.this_naked_immediate DA.add_variable SPR.create_unknown.
 
 Definition port_unary_makers_iff_statement : Prop :=

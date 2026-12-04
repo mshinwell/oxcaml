@@ -199,10 +199,10 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaBindingTime FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaMeetSpec FlambdaMeetKeepsSpec.
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Or_bottom.
-From SimplifyPortAgainstModel Require Import SimplifyJoinDefineSpec.
-From SimplifyPortAgainstModel Require Export SimplifyMachineSpec
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Or_bottom.
+From SimplifyAgainstModel Require Import SimplifyJoinDefineSpec.
+From SimplifyAgainstModel Require Export SimplifyMachineSpec
   SimplifyCodesSpec SimplifyMachineReadingsSpec SimplifyStateLawsMachineSpec
   SimplifyEquationClaimsSpec SimplifyEnvironmentsMachineSpec
   SimplifyJoinParametersMachineSpec SimplifyJoinEquationsMachineSpec
@@ -254,7 +254,7 @@ Section UsePremise.
     option (El am_c) -> El mw_c -> El ks_c -> m_comp MC (El ty_c).
   Variable meet :
     El te_c -> El ty_c -> El ty_c ->
-    m_comp MC (SimplifyPort.decl.Or_bottom.t (El ty_c * El te_c)).
+    m_comp MC (Simplify.decl.Or_bottom.t (El ty_c * El te_c)).
   Variable bottom : El kd_c -> m_comp MC (El ty_c).
   Variable add_equation :
     El te_c -> El nm_c -> El ty_c -> m_comp MC (El te_c).

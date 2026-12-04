@@ -20,8 +20,8 @@
    (Git blob b914421d72df05e598e9211edbc32a2181fa6c11). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Format.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Format.
 
 (* mutability.mli:17  type t = | Mutable | Immutable | Immutable_unique *)
 Inductive t : Type :=

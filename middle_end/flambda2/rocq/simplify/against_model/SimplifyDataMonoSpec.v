@@ -52,16 +52,16 @@
    This file names Simplify's Rocq text of record (the landed clauses)
    and follows no file of the compiler. *)
 
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPortAgainstModel Require Import SimplifyExprFormsSpec
+From Simplify Require Import Port_monad Kit_laws.
+From SimplifyAgainstModel Require Import SimplifyExprFormsSpec
   SimplifyExprCorrectSpec.
-From SimplifyPortAgainstModel Require SimplifyLetClausesSpec
+From SimplifyAgainstModel Require SimplifyLetClausesSpec
   SimplifyLetContUpClausesSpec SimplifyLetContKeptUpClausesSpec
   SimplifyLetContKeptExtraUpClausesSpec SimplifyLetContRecursiveUpClausesSpec
   SimplifyLetStaticCaseSpec.
 
 Local Abbreviation TEm := FlambdaTypingEnv.Typing_env.t.
-Local Abbreviation SEt := SimplifyPort.decl.Simplified_expr.t.
+Local Abbreviation SEt := Simplify.decl.Simplified_expr.t.
 Local Abbreviation GRt := SimplifyLetStaticCaseSpec.static_readings.
 
 (* ======================================================================== *)

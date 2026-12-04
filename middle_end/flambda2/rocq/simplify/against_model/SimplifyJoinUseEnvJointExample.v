@@ -330,9 +330,9 @@ From OxCamlFlambda2Types Require Import FlambdaBindingTime
   FlambdaTypingEnvKindedProofs FlambdaTypingEnvOperationsSpec
   FlambdaTypingEnvOperationsProofs FlambdaMeetEnv FlambdaMeetSpec
   FlambdaMeetEnvSpec FlambdaMeetEnvProofs FlambdaMeetKeepsSpec.
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Or_bottom.
-From SimplifyPortAgainstModel Require Import FlambdaModelTagsSpec
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Or_bottom.
+From SimplifyAgainstModel Require Import FlambdaModelTagsSpec
   SimplifyTypingEnvContractsSpec SimplifyBindingSpec SimplifyJoinDefineSpec
   SimplifyJoinDefineProofs SimplifyJoinUseEnvSpec SimplifyJoinEquationsProofs
   SimplifyMachineSpec SimplifyCodesSpec SimplifyMachineReadingsSpec
@@ -345,7 +345,7 @@ Import ListNotations.
 
 #[local] Set Elimination Schemes.
 
-Module PB := SimplifyPort.decl.Or_bottom.
+Module PB := Simplify.decl.Or_bottom.
 Module MM := FlambdaBindingTime.Name_mode.
 
 (* ======================================================================== *)

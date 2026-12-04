@@ -118,8 +118,8 @@
 
 From Stdlib Require Import List.
 Require Stdlib.Strings.String.
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require List Misc Stdlib_.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require List Misc Stdlib_.
 Import ListNotations.
 
 (* ======================================================================== *)
@@ -134,12 +134,12 @@ Fixpoint fold_left_map2_aux_text {Acc A B R : Type}
     (l1 : list A) (l2 : list B) {struct l1} : M (Acc * list R) :=
   match l1, l2 with
   | [], [] =>
-    let! tmp1 := SimplifyPort.decl.List.rev res in
+    let! tmp1 := Simplify.decl.List.rev res in
     ret (accu, tmp1)
   | a1 :: l1, a2 :: l2 =>
     let* '(accu', r) := f accu a1 a2 in
     fold_left_map2_aux_text f accu' (r :: res) l1 l2
-  | _, _ => SimplifyPort.decl.Stdlib_.invalid_arg "fold_left_map2"%string
+  | _, _ => Simplify.decl.Stdlib_.invalid_arg "fold_left_map2"%string
   end.
 
 (* The text of [fold_left_map2] (utils/misc.ml 272 and 281,
@@ -164,5 +164,5 @@ Definition fold_left_map2_text {Acc A B R : Type}
 Definition fold_left_map2_text_claim : Prop :=
   forall (Acc A B R : Type) (f : Acc -> A -> B -> M (Acc * R)) (accu : Acc)
     (l1 : list A) (l2 : list B) (n : nat) (st : ocaml_state),
-    run (SimplifyPort.decl.Misc.Stdlib.List.fold_left_map2 f accu l1 l2) n st
+    run (Simplify.decl.Misc.Stdlib.List.fold_left_map2 f accu l1 l2) n st
     = run (fold_left_map2_text f accu l1 l2) n st.

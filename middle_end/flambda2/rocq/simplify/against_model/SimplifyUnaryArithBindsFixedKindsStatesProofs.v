@@ -36,13 +36,13 @@
 
    This file follows no file of the compiler. *)
 
-From SimplifyPort Require Import Port_monad Kit_laws.
+From Simplify Require Import Port_monad Kit_laws.
 From OxCamlFlambda2 Require Import FlambdaKindModel.
-From SimplifyPortAgainstModel Require Import SimplifyMachineSpec
+From SimplifyAgainstModel Require Import SimplifyMachineSpec
   SimplifyCodesSpec SimplifyCodesDecl SimplifyStatesSpec
   SimplifyUnaryArithBindsFullStatesProofs
   SimplifyUnaryArithBindsFixedKindsStatesSpec.
-From SimplifyPortAgainstModel Require SimplifyUnaryKindsProofs.
+From SimplifyAgainstModel Require SimplifyUnaryKindsProofs.
 
 (* The kind of the model's unary arithmetic of [kind_m]. *)
 Lemma arith_u_kind (kind_m : standard_int) (op : P.unary_int_arith_op) :

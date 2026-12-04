@@ -44,8 +44,8 @@ From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require FlambdaModel.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaProversSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPortAgainstModel Require Import SimplifyMachineSpec
+From Simplify Require Import Port_monad Kit_laws.
+From SimplifyAgainstModel Require Import SimplifyMachineSpec
   SimplifyCodesSpec SimplifyCodesDecl SimplifyStatesSpec SimplifyStatesProofs
   SimplifyMachineReadingsSpec SimplifyMakersMachineSpec
   SimplifyMakersStatesSpec.
@@ -62,7 +62,7 @@ Proof.
   pose (c_pd := dcode_of (P.t * Debuginfo.t)).
   pose (c_pp := dcode_of (P.t * P.t)).
   pose (c_num := dcode_of Num.t).
-  pose (c_cst := dcode_of SimplifyPort.decl.Reg_width_const.t).
+  pose (c_cst := dcode_of Simplify.decl.Reg_width_const.t).
   pose (c_mw := dcode_of Target_system.Machine_width.t).
   pose (c_mk := dcode_of (Target_system.Machine_width.t * K.t)).
   pose (c_res := dcode_of (Named.t * bool * DA.t)).
@@ -229,7 +229,7 @@ Proof.
   intros St Rs Q. unfold port_result_makers_claims.
   pose (c_set := dcode_of Imm.Set_.t).
   pose (c_imm := dcode_of Imm.t).
-  pose (c_cst := dcode_of SimplifyPort.decl.Reg_width_const.t).
+  pose (c_cst := dcode_of Simplify.decl.Reg_width_const.t).
   split.
   - intros [H1 H2]. constructor.
     + intro set.

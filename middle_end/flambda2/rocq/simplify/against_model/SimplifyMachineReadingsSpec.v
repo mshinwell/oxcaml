@@ -40,10 +40,10 @@
 
 From OxCamlFlambda2 Require FlambdaModel.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv.
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPort.decl Require Bound_var Downwards_acc Flambda2_types
+From Simplify Require Import Port_monad Kit_laws.
+From Simplify.decl Require Bound_var Downwards_acc Flambda2_types
   Simple.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   SimplifyReadingsSpec.
 
 Record greadings (Dacc Te Ty Smp BVar : Type) : Type := {
@@ -64,10 +64,10 @@ Arguments r_accumulator {Dacc Te Ty Smp BVar} _ _ _.
 (* THE READINGS OF SIMPLIFY'S ROCQ TEXT: the declared types, the readings of the
    folder. *)
 Definition port_readings (R : readings)
-    : greadings SimplifyPort.decl.Downwards_acc.t
-        SimplifyPort.decl.Flambda2_types.Typing_env.t
-        SimplifyPort.decl.Flambda2_types.t SimplifyPort.decl.Simple.t
-        SimplifyPort.decl.Bound_var.t :=
+    : greadings Simplify.decl.Downwards_acc.t
+        Simplify.decl.Flambda2_types.Typing_env.t
+        Simplify.decl.Flambda2_types.t Simplify.decl.Simple.t
+        Simplify.decl.Bound_var.t :=
   {| r_simple := simple_of R;
      r_type := type_of R;
      r_env := env_reads R;

@@ -47,13 +47,13 @@ From OxCamlFlambda2Types Require Import FlambdaSimplifyArithSpec.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaTypingEnvInvariantSpec FlambdaTypingEnvRefinementSpec
   FlambdaSimplifyPrimitivesSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_binary_primitive.
-From SimplifyPort.contracts Require List.
-From SimplifyPort.decl Require Bound_var Debuginfo Downwards_acc
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_binary_primitive.
+From Simplify.contracts Require List.
+From Simplify.decl Require Bound_var Debuginfo Downwards_acc
   Downwards_env Flambda Flambda2_types Flambda_kind Flambda_primitive
   Number_adjuncts Simple Simplify_primitive_result Target_system.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithTableSpec
+From SimplifyAgainstModel Require Import FlambdaPortIntArithTableSpec
   FlambdaPortIntArithInvalidSpec FlambdaPortIntArithInvalidProofs
   FlambdaPortIntArithInvalidTermSpec FlambdaPortIntArithInvalidTermProofs
   FlambdaPortIntArithOtherSideResultSpec FlambdaPortIntArithExactlySpec
@@ -90,7 +90,7 @@ Proof.
   (* The two covers, on a run of [simplify] that returns. *)
   assert (Hcoverage :
     if_returns
-      (SimplifyPort.Simplify_binary_primitive
+      (Simplify.Simplify_binary_primitive
          .Binary_int_arith_tagged_immediate.simplify op dacc original_term
          dbg arg1 arg1_ty arg2 arg2_ty result_var)
       (fun _ =>
@@ -118,7 +118,7 @@ Proof.
   (* The port's answer, at the property of the model's side. *)
   assert (Hnumber :
     if_returns
-      (SimplifyPort.Simplify_binary_primitive
+      (Simplify.Simplify_binary_primitive
          .Binary_int_arith_tagged_immediate.simplify op dacc original_term
          dbg arg1 arg1_ty arg2 arg2_ty result_var)
       (fun r : SPR.t =>

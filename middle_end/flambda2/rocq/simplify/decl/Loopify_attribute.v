@@ -18,7 +18,7 @@
    (Git blob 458ffcf87ecbf0e7162b7541bdfb9d0a7fc3dc13). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
+From Simplify Require Import Port_monad.
 
 (* loopify_attribute.mli:15  type t = | Always_loopify | Never_loopify | Already_loopified | Default_loopify_and_tailrec | Default_loopify_and_not_tailrec *)
 Inductive t : Type :=

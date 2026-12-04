@@ -20,8 +20,8 @@
    (Git blob 3aa527473aa1810ddf233557a27dd889f2589cf0). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Format.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Format.
 
 (* are_rebuilding_terms.mli:21  type t *)
 Parameter t : Type.

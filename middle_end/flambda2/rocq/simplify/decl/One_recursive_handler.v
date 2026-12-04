@@ -19,8 +19,8 @@
    (Git blob e90df7cbd26e1558cb4b57fe64cd7bb04eb08a0d). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Bound_parameters Flambda Format.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Bound_parameters Flambda Format.
 
 (* one_recursive_handler.mli:16  type t = private { params : Bound_parameters.t; handler : Flambda.Expr.t; is_cold : bool } *)
 Record t : Type := { params : Bound_parameters.t; handler : Flambda.Expr.t; is_cold : bool }.

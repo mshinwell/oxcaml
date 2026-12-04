@@ -91,10 +91,10 @@
 
 From Stdlib Require Import ZArith Bool List.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Flambda2_types Bound_parameters Scope
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Flambda2_types Bound_parameters Scope
   Symbol Name_occurrences Apply_cont_rewrite_id.
-From SimplifyPortAgainstModel Require Import SimplifyJoinPointsJoinSpec
+From SimplifyAgainstModel Require Import SimplifyJoinPointsJoinSpec
   SimplifyJoinHandlerJoinSpec.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaSemanticsSpec FlambdaClosuresSpec.
@@ -106,14 +106,14 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaJoinMeetSpec.
 Import ListNotations.
 
-Abbreviation rewrite_id := SimplifyPort.decl.Apply_cont_rewrite_id.t.
+Abbreviation rewrite_id := Simplify.decl.Apply_cont_rewrite_id.t.
 
 (* The identifiers of the uses, in their order. *)
 Definition use_ids
     (use_envs :
        list
-         (tuple3 SimplifyPort.decl.Downwards_env.t rewrite_id
-            SimplifyPort.decl.Continuation_use_kind.t))
+         (tuple3 Simplify.decl.Downwards_env.t rewrite_id
+            Simplify.decl.Continuation_use_kind.t))
     : list rewrite_id :=
   map (fun u => match u with T3 _ id _ => id end) use_envs.
 
@@ -122,24 +122,24 @@ Definition use_ids
    the two readings. *)
 Definition join_call_answers_with_analysis
     (an_reads :
-       SimplifyPort.decl.Flambda2_types.Join_analysis.t rewrite_id ->
+       Simplify.decl.Flambda2_types.Join_analysis.t rewrite_id ->
        Analysis.t rewrite_id -> Prop)
     (R : readings) (X : expr_readings)
-    (denv : SimplifyPort.decl.Downwards_env.t)
+    (denv : Simplify.decl.Downwards_env.t)
     (use_envs :
        list
-         (tuple3 SimplifyPort.decl.Downwards_env.t rewrite_id
-            SimplifyPort.decl.Continuation_use_kind.t))
+         (tuple3 Simplify.decl.Downwards_env.t rewrite_id
+            Simplify.decl.Continuation_use_kind.t))
     (shown : Typing_env.t -> Analysis.t rewrite_id -> Prop)
-    (params2 : SimplifyPort.decl.Bound_parameters.t)
-    (cut : SimplifyPort.decl.Scope.t)
-    (consts : SimplifyPort.decl.Symbol.Set_.t) : Prop :=
+    (params2 : Simplify.decl.Bound_parameters.t)
+    (cut : Simplify.decl.Scope.t)
+    (consts : Simplify.decl.Symbol.Set_.t) : Prop :=
   if_returns
-    (SimplifyPort.decl.Flambda2_types.cut_and_n_way_join
+    (Simplify.decl.Flambda2_types.cut_and_n_way_join
        (denv_typing_env X denv) (use_tes X use_envs) params2 cut consts
-       SimplifyPort.decl.Name_occurrences.empty)
+       Simplify.decl.Name_occurrences.empty)
     (fun answer =>
-       exists (a : SimplifyPort.decl.Flambda2_types.Join_analysis.t
+       exists (a : Simplify.decl.Flambda2_types.Join_analysis.t
                      rewrite_id)
          (analysis_m : Analysis.t rewrite_id) (target : Typing_env.t),
          snd answer = Some a
@@ -197,11 +197,11 @@ Definition join_admits_uses_analysis (join_choices : Join_env.choices)
    them. *)
 Definition join_shown_with_analysis (R : readings) (X : expr_readings)
     (join_choices : Join_env.choices) (join_depth : nat) (fuel : fuels)
-    (mh : meet_expanded_head) (denv : SimplifyPort.decl.Downwards_env.t)
+    (mh : meet_expanded_head) (denv : Simplify.decl.Downwards_env.t)
     (use_envs :
        list
-         (tuple3 SimplifyPort.decl.Downwards_env.t rewrite_id
-            SimplifyPort.decl.Continuation_use_kind.t))
+         (tuple3 Simplify.decl.Downwards_env.t rewrite_id
+            Simplify.decl.Continuation_use_kind.t))
     (target : Typing_env.t) (analysis_m : Analysis.t rewrite_id) : Prop :=
   forall (source_m : Typing_env.t) (use_ms : list Typing_env.t),
     env_reads R (denv_typing_env X denv) source_m ->
@@ -212,11 +212,11 @@ Definition join_shown_with_analysis (R : readings) (X : expr_readings)
 (* A PREMISE THAT STAYS ASSUMED, tested outside this tree: every
    symbol that a reading of a use knows, the reading of the fork knows. *)
 Definition uses_symbols_known_at_fork (R : readings) (X : expr_readings)
-    (denv : SimplifyPort.decl.Downwards_env.t)
+    (denv : Simplify.decl.Downwards_env.t)
     (use_envs :
        list
-         (tuple3 SimplifyPort.decl.Downwards_env.t rewrite_id
-            SimplifyPort.decl.Continuation_use_kind.t))
+         (tuple3 Simplify.decl.Downwards_env.t rewrite_id
+            Simplify.decl.Continuation_use_kind.t))
     : Prop :=
   forall (source_m : Typing_env.t) (use_ms : list Typing_env.t)
     (use : Typing_env.t) (s : symbol),
@@ -235,24 +235,24 @@ Definition uses_symbols_known_at_fork (R : readings) (X : expr_readings)
    answers those two readings, on a run. *)
 Definition join_analysis_agrees_with_model
     (an_reads :
-       SimplifyPort.decl.Flambda2_types.Join_analysis.t rewrite_id ->
+       Simplify.decl.Flambda2_types.Join_analysis.t rewrite_id ->
        Analysis.t rewrite_id -> Prop)
     (R : readings) (X : expr_readings)
     (join_choices : Join_env.choices) (join_depth : nat) (fuel : fuels)
-    (mh : meet_expanded_head) (denv : SimplifyPort.decl.Downwards_env.t)
+    (mh : meet_expanded_head) (denv : Simplify.decl.Downwards_env.t)
     (use_envs :
        list
-         (tuple3 SimplifyPort.decl.Downwards_env.t rewrite_id
-            SimplifyPort.decl.Continuation_use_kind.t))
-    (params2 : SimplifyPort.decl.Bound_parameters.t)
-    (cut : SimplifyPort.decl.Scope.t)
-    (consts : SimplifyPort.decl.Symbol.Set_.t) : Prop :=
+         (tuple3 Simplify.decl.Downwards_env.t rewrite_id
+            Simplify.decl.Continuation_use_kind.t))
+    (params2 : Simplify.decl.Bound_parameters.t)
+    (cut : Simplify.decl.Scope.t)
+    (consts : Simplify.decl.Symbol.Set_.t) : Prop :=
   if_returns
-    (SimplifyPort.decl.Flambda2_types.cut_and_n_way_join
+    (Simplify.decl.Flambda2_types.cut_and_n_way_join
        (denv_typing_env X denv) (use_tes X use_envs) params2 cut consts
-       SimplifyPort.decl.Name_occurrences.empty)
+       Simplify.decl.Name_occurrences.empty)
     (fun answer =>
-       exists (a : SimplifyPort.decl.Flambda2_types.Join_analysis.t
+       exists (a : Simplify.decl.Flambda2_types.Join_analysis.t
                      rewrite_id)
          (analysis_m : Analysis.t rewrite_id) (target : Typing_env.t),
          snd answer = Some a
@@ -290,18 +290,18 @@ Definition join_analysis_agrees_with_model
 
 Definition types_join_analysis_sound_statement : Prop :=
   forall (an_reads :
-            SimplifyPort.decl.Flambda2_types.Join_analysis.t rewrite_id ->
+            Simplify.decl.Flambda2_types.Join_analysis.t rewrite_id ->
             Analysis.t rewrite_id -> Prop)
     (R : readings) (X : expr_readings)
     (join_choices : Join_env.choices) (join_depth : nat) (fuel : fuels)
-    (mh : meet_expanded_head) (denv : SimplifyPort.decl.Downwards_env.t)
+    (mh : meet_expanded_head) (denv : Simplify.decl.Downwards_env.t)
     (use_envs :
        list
-         (tuple3 SimplifyPort.decl.Downwards_env.t rewrite_id
-            SimplifyPort.decl.Continuation_use_kind.t))
-    (params2 : SimplifyPort.decl.Bound_parameters.t)
-    (cut : SimplifyPort.decl.Scope.t)
-    (consts : SimplifyPort.decl.Symbol.Set_.t),
+         (tuple3 Simplify.decl.Downwards_env.t rewrite_id
+            Simplify.decl.Continuation_use_kind.t))
+    (params2 : Simplify.decl.Bound_parameters.t)
+    (cut : Simplify.decl.Scope.t)
+    (consts : Simplify.decl.Symbol.Set_.t),
     meet_expanded_head_keeps mh ->
     meet_expanded_head_sound mh ->
     uses_symbols_known_at_fork R X denv use_envs ->

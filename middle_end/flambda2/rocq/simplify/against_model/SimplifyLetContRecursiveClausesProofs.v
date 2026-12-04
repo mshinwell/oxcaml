@@ -40,24 +40,24 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaBindingTime FlambdaTypingEnv FlambdaTypingEnvSpec
   FlambdaTypingEnvInvariantSpec FlambdaMeetSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_expr SimplifyPort.Simplify_let_cont_expr.
-From SimplifyPort.decl Require Continuation Downwards_acc Flambda
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_expr Simplify.Simplify_let_cont_expr.
+From Simplify.decl Require Continuation Downwards_acc Flambda
   Simplified_expr Simplify_common.
-From SimplifyPortAgainstModel Require Import FlambdaModelExitsSpec.
-From SimplifyPortAgainstModel Require Import SimplifyExprInductionSpec
+From SimplifyAgainstModel Require Import FlambdaModelExitsSpec.
+From SimplifyAgainstModel Require Import SimplifyExprInductionSpec
   SimplifyLetContRecursiveCallsSpec SimplifyLetContRecursiveClausesSpec.
 (* The names of the states, last. *)
-From SimplifyPortAgainstModel Require Import SimplifyStatesSpec
+From SimplifyAgainstModel Require Import SimplifyStatesSpec
   SimplifyCodesDecl SimplifyReachedSpec SimplifyTextCallsSpec.
 Import ListNotations.
 
-Local Abbreviation DAt := SimplifyPort.decl.Downwards_acc.t.
-Local Abbreviation SEt := SimplifyPort.decl.Simplified_expr.t.
-Local Abbreviation Kc := SimplifyPort.decl.Continuation.t.
-Local Abbreviation FlE := SimplifyPort.decl.Flambda.Expr.t.
-Local Abbreviation LCSt := SimplifyPort.decl.Lifted_constant_state.t.
-Local Abbreviation CUEt := SimplifyPort.decl.Continuation_uses_env.t.
+Local Abbreviation DAt := Simplify.decl.Downwards_acc.t.
+Local Abbreviation SEt := Simplify.decl.Simplified_expr.t.
+Local Abbreviation Kc := Simplify.decl.Continuation.t.
+Local Abbreviation FlE := Simplify.decl.Flambda.Expr.t.
+Local Abbreviation LCSt := Simplify.decl.Lifted_constant_state.t.
+Local Abbreviation CUEt := Simplify.decl.Continuation_uses_env.t.
 Local Abbreviation HADT := LCx.handler_after_downwards_traversal.
 Local Abbreviation asks_type :=
   (ocaml_state -> DAt -> Typing_env.t -> (Kc -> handler_metadata) -> FlE ->
@@ -159,7 +159,7 @@ Proof.
   split; [exact Hnouse | ].
   intros n0 s0 Hok0 Hst0 Hx0. specialize (Hnest n0 s0 Hok0 Hst0 Hx0).
   unfold wp, ends in Hnest |- *.
-  destruct (run (SimplifyPort.decl.Flambda.Expr.descr expr) n0 s0)
+  destruct (run (Simplify.decl.Flambda.Expr.descr expr) n0 s0)
     as [d s1 | e s1 | ]; [ | exact I | exact I].
   intros handlers n Ed.
   destruct (Hnest handlers n Ed) as [Hrec Hst].

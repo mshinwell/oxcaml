@@ -22,8 +22,8 @@
    GUIDE.md; the Rocq form of the type [binding_to_place] is that of
    decl/Simplified_named.v. No proof. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Alloc_mode Bound_pattern Code_id Code_size
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Alloc_mode Bound_pattern Code_id Code_size
   Cost_metrics Debuginfo Flambda Flambda_primitive Format Name_occurrences
   Rec_info_expr Simple Target_system.
 Local Open Scope string_scope.

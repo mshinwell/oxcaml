@@ -38,7 +38,7 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaTypingEnvKindedSpec FlambdaJoinEnv FlambdaJoinSpec
   FlambdaJoinEnvProofs FlambdaJoinInTermsSpec.
-From SimplifyPortAgainstModel Require Import
+From SimplifyAgainstModel Require Import
   FlambdaModelJoinTargetRangeSpec FlambdaModelJoinTargetRangeUseSpec.
 Import ListNotations.
 

@@ -32,7 +32,7 @@
 # constant that gen_calls.py takes, and each declared inductive and
 # record that it takes apart), each with its kind (OPAQUE: a
 # Parameter; ALIAS: a Definition of a type, with its target; INDUCTIVE
-# or RECORD), resolved to its path under SimplifyPort.decl. A script
+# or RECORD), resolved to its path under Simplify.decl. A script
 # over the sources: it reads names, not Rocq's elaboration.
 import re, os, sys, glob
 decl, out = sys.argv[1], sys.argv[2]
@@ -142,7 +142,7 @@ o.write('''LISTED-TYPES: THE TYPES THAT THE LIST OF RECORD NAMES, FOR A SCRIPT
 (made by tools/listgen/listed_types.py from the decl/ of the real build;
 a script over the sources, by names; see its head). One line each:
   STRUCT <rocq type>                  a structural code
-  <KIND> SimplifyPort.decl.<path> [-> <target as written>]
+  <KIND> Simplify.decl.<path> [-> <target as written>]
 KIND is OPAQUE (a Parameter: its own code), ALIAS (a Definition of a
 type; the code of its target), INDUCTIVE or RECORD (its own code).
 Only the declared types that an input or an answer of a generated
@@ -154,10 +154,10 @@ for s in ['unit', 'bool', 'Z', 'nat', 'string', 'int (= Z)', 'prod', 'list', 'op
     o.write('STRUCT %s\n' % s)
 for p in sorted(listed):
     k, d = defs[p]
-    o.write('%s SimplifyPort.decl.%s%s\n' % (k, p, (' -> ' + d) if k == 'ALIAS' else (' : ' + d if k == 'OPAQUE' and d != 'Type' else '')))
+    o.write('%s Simplify.decl.%s%s\n' % (k, p, (' -> ' + d) if k == 'ALIAS' else (' : ' + d if k == 'OPAQUE' and d != 'Type' else '')))
 o.write('\nNOT LISTED: the declared types that no generated entry names (they may\nbe named by a hand-written site of SimplifyCallSites.v, or not at all):\n')
 for p in sorted(p for p in defs if p not in listed):
-    o.write('NOTLISTED %s SimplifyPort.decl.%s\n' % (defs[p][0], p))
+    o.write('NOTLISTED %s Simplify.decl.%s\n' % (defs[p][0], p))
 o.close()
 print(len(listed), 'listed of', len(defs), 'declared types;', len(unresolved), 'tokens unresolved')
 open(out + '.unresolved', 'w').write('\n'.join(sorted(unresolved)) + '\n')

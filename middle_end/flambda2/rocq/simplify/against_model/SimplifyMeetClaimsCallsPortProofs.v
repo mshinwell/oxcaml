@@ -44,11 +44,11 @@
    No function of the compiler is transcribed in this file. *)
 
 From Stdlib Require Import ZArith Bool List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPort.decl Require Flambda2_types Name Or_bottom.
+From Simplify Require Import Port_monad Kit_laws.
+From Simplify.decl Require Flambda2_types Name Or_bottom.
 From OxCamlFlambda2 Require Import FlambdaModel.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv.
-From SimplifyPortAgainstModel Require Import SimplifyTypingEnvContractsSpec
+From SimplifyAgainstModel Require Import SimplifyTypingEnvContractsSpec
   SimplifyReadingsSpec SimplifyMachineSpec SimplifyCodesSpec SimplifyCodesDecl
   SimplifyStatesSpec SimplifyStatesProofs SimplifyMachineReadingsSpec
   SimplifyEnvironmentsMachineSpec SimplifyEnvironmentsPortSpec

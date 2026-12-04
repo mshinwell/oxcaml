@@ -54,119 +54,119 @@
    This file follows no file of the compiler. *)
 
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPortAgainstModel Require Import SimplifyCodesSpec
+From Simplify Require Import Port_monad.
+From SimplifyAgainstModel Require Import SimplifyCodesSpec
   SimplifyCodesDecl SimplifyReachedSpec SimplifyDeclCallsSpec.
-Require SimplifyPort.Apply_cont_rewrite.
-Require SimplifyPort.Are_lifting_conts.
-Require SimplifyPort.Common_subexpression_elimination.
-Require SimplifyPort.Comparison_result.
-Require SimplifyPort.Continuation_extra_params_and_args.
-Require SimplifyPort.Continuation_in_env.
-Require SimplifyPort.Continuation_shortcut.
-Require SimplifyPort.Expr_builder.
-Require SimplifyPort.Join_points.
-Require SimplifyPort.Lifted_cont_params.
-Require SimplifyPort.Loopify_state.
-Require SimplifyPort.Named_rewrite.
-Require SimplifyPort.Non_recursive_handler.
-Require SimplifyPort.One_recursive_handler.
-Require SimplifyPort.Original_handlers.
-Require SimplifyPort.Rebuilt_expr.
-Require SimplifyPort.Rebuilt_static_const.
-Require SimplifyPort.Simplified_expr.
-Require SimplifyPort.Simplified_named.
-Require SimplifyPort.Simplify_apply_expr.
-Require SimplifyPort.Simplify_binary_primitive.
-Require SimplifyPort.Simplify_common.
-Require SimplifyPort.Simplify_extcall.
-Require SimplifyPort.Simplify_let_cont_expr.
-Require SimplifyPort.Simplify_named_result.
-Require SimplifyPort.Simplify_primitive.
-Require SimplifyPort.Simplify_primitive_result.
-Require SimplifyPort.Simplify_rec_info_expr.
-Require SimplifyPort.Simplify_set_of_closures.
-Require SimplifyPort.Simplify_set_of_closures_context.
-Require SimplifyPort.Simplify_simple.
-Require SimplifyPort.Simplify_switch_expr.
-Require SimplifyPort.Specialization_cost.
-Require SimplifyPort.env.Closure_info.
-Require SimplifyPort.env.Continuation_uses.
-Require SimplifyPort.env.Continuation_uses_env.
-Require SimplifyPort.env.Downwards_acc.
-Require SimplifyPort.env.Downwards_env.
-Require SimplifyPort.env.One_continuation_use.
-Require SimplifyPort.env.Replay_history.
-Require SimplifyPort.env.Upwards_acc.
-Require SimplifyPort.env.Upwards_env.
-Require SimplifyPort.flow.Control_flow_graph.
-Require SimplifyPort.flow.Data_flow_graph.
-Require SimplifyPort.flow.Dominator_graph.
-Require SimplifyPort.flow.Flow_types.
-Require SimplifyPort.flow.Mutable_unboxing.
-Require SimplifyPort.inlining.Call_site_inlining_decision.
-Require SimplifyPort.lifting.Lifted_constant.
-Require SimplifyPort.lifting.Lifted_constant_state.
-Require SimplifyPort.unboxing.Unbox_continuation_params.
-Require SimplifyPort.unboxing.Unboxers.
-Require SimplifyPort.unboxing.Unboxing_epa.
-Require SimplifyPort.unboxing.Unboxing_types.
+Require Simplify.Apply_cont_rewrite.
+Require Simplify.Are_lifting_conts.
+Require Simplify.Common_subexpression_elimination.
+Require Simplify.Comparison_result.
+Require Simplify.Continuation_extra_params_and_args.
+Require Simplify.Continuation_in_env.
+Require Simplify.Continuation_shortcut.
+Require Simplify.Expr_builder.
+Require Simplify.Join_points.
+Require Simplify.Lifted_cont_params.
+Require Simplify.Loopify_state.
+Require Simplify.Named_rewrite.
+Require Simplify.Non_recursive_handler.
+Require Simplify.One_recursive_handler.
+Require Simplify.Original_handlers.
+Require Simplify.Rebuilt_expr.
+Require Simplify.Rebuilt_static_const.
+Require Simplify.Simplified_expr.
+Require Simplify.Simplified_named.
+Require Simplify.Simplify_apply_expr.
+Require Simplify.Simplify_binary_primitive.
+Require Simplify.Simplify_common.
+Require Simplify.Simplify_extcall.
+Require Simplify.Simplify_let_cont_expr.
+Require Simplify.Simplify_named_result.
+Require Simplify.Simplify_primitive.
+Require Simplify.Simplify_primitive_result.
+Require Simplify.Simplify_rec_info_expr.
+Require Simplify.Simplify_set_of_closures.
+Require Simplify.Simplify_set_of_closures_context.
+Require Simplify.Simplify_simple.
+Require Simplify.Simplify_switch_expr.
+Require Simplify.Specialization_cost.
+Require Simplify.env.Closure_info.
+Require Simplify.env.Continuation_uses.
+Require Simplify.env.Continuation_uses_env.
+Require Simplify.env.Downwards_acc.
+Require Simplify.env.Downwards_env.
+Require Simplify.env.One_continuation_use.
+Require Simplify.env.Replay_history.
+Require Simplify.env.Upwards_acc.
+Require Simplify.env.Upwards_env.
+Require Simplify.flow.Control_flow_graph.
+Require Simplify.flow.Data_flow_graph.
+Require Simplify.flow.Dominator_graph.
+Require Simplify.flow.Flow_types.
+Require Simplify.flow.Mutable_unboxing.
+Require Simplify.inlining.Call_site_inlining_decision.
+Require Simplify.lifting.Lifted_constant.
+Require Simplify.lifting.Lifted_constant_state.
+Require Simplify.unboxing.Unbox_continuation_params.
+Require Simplify.unboxing.Unboxers.
+Require Simplify.unboxing.Unboxing_epa.
+Require Simplify.unboxing.Unboxing_types.
 
 (* Short names of the modules of the text. *)
-Module P0 := SimplifyPort.Apply_cont_rewrite.
-Module P1 := SimplifyPort.Are_lifting_conts.
-Module P2 := SimplifyPort.Common_subexpression_elimination.
-Module P3 := SimplifyPort.Comparison_result.
-Module P4 := SimplifyPort.Continuation_extra_params_and_args.
-Module P5 := SimplifyPort.Continuation_in_env.
-Module P6 := SimplifyPort.Continuation_shortcut.
-Module P7 := SimplifyPort.Expr_builder.
-Module P8 := SimplifyPort.Join_points.
-Module P9 := SimplifyPort.Lifted_cont_params.
-Module P10 := SimplifyPort.Loopify_state.
-Module P11 := SimplifyPort.Named_rewrite.
-Module P13 := SimplifyPort.Non_recursive_handler.
-Module P15 := SimplifyPort.One_recursive_handler.
-Module P16 := SimplifyPort.Original_handlers.
-Module P17 := SimplifyPort.Rebuilt_expr.
-Module P18 := SimplifyPort.Rebuilt_static_const.
-Module P19 := SimplifyPort.Simplified_expr.
-Module P20 := SimplifyPort.Simplified_named.
-Module P23 := SimplifyPort.Simplify_apply_expr.
-Module P24 := SimplifyPort.Simplify_binary_primitive.
-Module P26 := SimplifyPort.Simplify_common.
-Module P28 := SimplifyPort.Simplify_extcall.
-Module P30 := SimplifyPort.Simplify_let_cont_expr.
-Module P33 := SimplifyPort.Simplify_named_result.
-Module P35 := SimplifyPort.Simplify_primitive.
-Module P36 := SimplifyPort.Simplify_primitive_result.
-Module P38 := SimplifyPort.Simplify_rec_info_expr.
-Module P39 := SimplifyPort.Simplify_set_of_closures.
-Module P40 := SimplifyPort.Simplify_set_of_closures_context.
-Module P41 := SimplifyPort.Simplify_simple.
-Module P43 := SimplifyPort.Simplify_switch_expr.
-Module P47 := SimplifyPort.Specialization_cost.
-Module P48 := SimplifyPort.env.Closure_info.
-Module P49 := SimplifyPort.env.Continuation_uses.
-Module P50 := SimplifyPort.env.Continuation_uses_env.
-Module P52 := SimplifyPort.env.Downwards_acc.
-Module P53 := SimplifyPort.env.Downwards_env.
-Module P54 := SimplifyPort.env.One_continuation_use.
-Module P55 := SimplifyPort.env.Replay_history.
-Module P56 := SimplifyPort.env.Upwards_acc.
-Module P57 := SimplifyPort.env.Upwards_env.
-Module P58 := SimplifyPort.flow.Control_flow_graph.
-Module P59 := SimplifyPort.flow.Data_flow_graph.
-Module P60 := SimplifyPort.flow.Dominator_graph.
-Module P64 := SimplifyPort.flow.Flow_types.
-Module P65 := SimplifyPort.flow.Mutable_unboxing.
-Module P66 := SimplifyPort.inlining.Call_site_inlining_decision.
-Module P68 := SimplifyPort.lifting.Lifted_constant.
-Module P69 := SimplifyPort.lifting.Lifted_constant_state.
-Module P74 := SimplifyPort.unboxing.Unbox_continuation_params.
-Module P75 := SimplifyPort.unboxing.Unboxers.
-Module P76 := SimplifyPort.unboxing.Unboxing_epa.
-Module P77 := SimplifyPort.unboxing.Unboxing_types.
+Module P0 := Simplify.Apply_cont_rewrite.
+Module P1 := Simplify.Are_lifting_conts.
+Module P2 := Simplify.Common_subexpression_elimination.
+Module P3 := Simplify.Comparison_result.
+Module P4 := Simplify.Continuation_extra_params_and_args.
+Module P5 := Simplify.Continuation_in_env.
+Module P6 := Simplify.Continuation_shortcut.
+Module P7 := Simplify.Expr_builder.
+Module P8 := Simplify.Join_points.
+Module P9 := Simplify.Lifted_cont_params.
+Module P10 := Simplify.Loopify_state.
+Module P11 := Simplify.Named_rewrite.
+Module P13 := Simplify.Non_recursive_handler.
+Module P15 := Simplify.One_recursive_handler.
+Module P16 := Simplify.Original_handlers.
+Module P17 := Simplify.Rebuilt_expr.
+Module P18 := Simplify.Rebuilt_static_const.
+Module P19 := Simplify.Simplified_expr.
+Module P20 := Simplify.Simplified_named.
+Module P23 := Simplify.Simplify_apply_expr.
+Module P24 := Simplify.Simplify_binary_primitive.
+Module P26 := Simplify.Simplify_common.
+Module P28 := Simplify.Simplify_extcall.
+Module P30 := Simplify.Simplify_let_cont_expr.
+Module P33 := Simplify.Simplify_named_result.
+Module P35 := Simplify.Simplify_primitive.
+Module P36 := Simplify.Simplify_primitive_result.
+Module P38 := Simplify.Simplify_rec_info_expr.
+Module P39 := Simplify.Simplify_set_of_closures.
+Module P40 := Simplify.Simplify_set_of_closures_context.
+Module P41 := Simplify.Simplify_simple.
+Module P43 := Simplify.Simplify_switch_expr.
+Module P47 := Simplify.Specialization_cost.
+Module P48 := Simplify.env.Closure_info.
+Module P49 := Simplify.env.Continuation_uses.
+Module P50 := Simplify.env.Continuation_uses_env.
+Module P52 := Simplify.env.Downwards_acc.
+Module P53 := Simplify.env.Downwards_env.
+Module P54 := Simplify.env.One_continuation_use.
+Module P55 := Simplify.env.Replay_history.
+Module P56 := Simplify.env.Upwards_acc.
+Module P57 := Simplify.env.Upwards_env.
+Module P58 := Simplify.flow.Control_flow_graph.
+Module P59 := Simplify.flow.Data_flow_graph.
+Module P60 := Simplify.flow.Dominator_graph.
+Module P64 := Simplify.flow.Flow_types.
+Module P65 := Simplify.flow.Mutable_unboxing.
+Module P66 := Simplify.inlining.Call_site_inlining_decision.
+Module P68 := Simplify.lifting.Lifted_constant.
+Module P69 := Simplify.lifting.Lifted_constant_state.
+Module P74 := Simplify.unboxing.Unbox_continuation_params.
+Module P75 := Simplify.unboxing.Unboxers.
+Module P76 := Simplify.unboxing.Unboxing_epa.
+Module P77 := Simplify.unboxing.Unboxing_types.
 Module T0 := P0.
 Module T1 := P1.
 Module T2 := P2.T0.
@@ -281,7 +281,7 @@ Module T110 := P77.
 Module T111 := P77.Extra_param_and_args.
 
 (* The values of the types of
-   SimplifyPort.Apply_cont_rewrite. *)
+   Simplify.Apply_cont_rewrite. *)
 Definition tvalues_Apply_cont_rewrite (c : call) : Prop :=
   c = mk_call _ _ (fun _ : unit => ret (@T0.Unused))
   \/ c = mk_call _ _ (fun _ : unit => ret (@T0.Used))
@@ -313,7 +313,7 @@ Definition tvalues_Apply_cont_rewrite (c : call) : Prop :=
 
 
 (* The values of the types of
-   SimplifyPort.Are_lifting_conts. *)
+   Simplify.Are_lifting_conts. *)
 Definition tvalues_Are_lifting_conts (c : call) : Prop :=
   c = mk_call _ _ (fun _ : unit => ret (@T1.At_toplevel))
   \/ c = mk_call _ _ (fun _ : unit => ret (@T1.In_speculative_inlining))
@@ -356,7 +356,7 @@ Definition tvalues_Are_lifting_conts (c : call) : Prop :=
 
 
 (* The values of the types of
-   SimplifyPort.Common_subexpression_elimination. *)
+   Simplify.Common_subexpression_elimination. *)
 Definition tvalues_Common_subexpression_elimination (c : call) : Prop :=
   c = mk_call _ _
       (fun p =>
@@ -386,7 +386,7 @@ Definition tvalues_Common_subexpression_elimination (c : call) : Prop :=
 
 
 (* The values of the types of
-   SimplifyPort.Comparison_result. *)
+   Simplify.Comparison_result. *)
 Definition tvalues_Comparison_result (c : call) : Prop :=
   c = mk_call _ _ (fun _ : unit => ret (@T5.Tagged))
   \/ c = mk_call _ _ (fun _ : unit => ret (@T5.Untagged))
@@ -406,7 +406,7 @@ Definition tvalues_Comparison_result (c : call) : Prop :=
 
 
 (* The values of the types of
-   SimplifyPort.Continuation_extra_params_and_args. *)
+   Simplify.Continuation_extra_params_and_args. *)
 Definition tvalues_Continuation_extra_params_and_args (c : call) : Prop :=
   c = mk_call _ _
       (fun p =>
@@ -444,7 +444,7 @@ Definition tvalues_Continuation_extra_params_and_args (c : call) : Prop :=
 
 
 (* The values of the types of
-   SimplifyPort.Continuation_in_env. *)
+   Simplify.Continuation_in_env. *)
 Definition tvalues_Continuation_in_env (c : call) : Prop :=
   c = mk_call _ _
       (fun p =>
@@ -504,7 +504,7 @@ Definition tvalues_Continuation_in_env (c : call) : Prop :=
 
 
 (* The values of the types of
-   SimplifyPort.Continuation_shortcut. *)
+   Simplify.Continuation_shortcut. *)
 Definition tvalues_Continuation_shortcut (c : call) : Prop :=
   c = mk_call _ _
       (fun p =>
@@ -518,7 +518,7 @@ Definition tvalues_Continuation_shortcut (c : call) : Prop :=
 
 
 (* The values of the types of
-   SimplifyPort.Expr_builder. *)
+   Simplify.Expr_builder. *)
 Definition tvalues_Expr_builder (c : call) : Prop :=
   c = mk_call _ _
       (fun p =>
@@ -646,7 +646,7 @@ Definition tvalues_Expr_builder (c : call) : Prop :=
 
 
 (* The values of the types of
-   SimplifyPort.Join_points. *)
+   Simplify.Join_points. *)
 Definition tvalues_Join_points (c : call) : Prop :=
   c = mk_call _ _
       (fun p =>
@@ -663,7 +663,7 @@ Definition tvalues_Join_points (c : call) : Prop :=
 
 
 (* The values of the types of
-   SimplifyPort.Lifted_cont_params. *)
+   Simplify.Lifted_cont_params. *)
 Definition tvalues_Lifted_cont_params (c : call) : Prop :=
   c = mk_call _ _
       (fun p =>
@@ -675,7 +675,7 @@ Definition tvalues_Lifted_cont_params (c : call) : Prop :=
 
 
 (* The values of the types of
-   SimplifyPort.Loopify_state. *)
+   Simplify.Loopify_state. *)
 Definition tvalues_Loopify_state (c : call) : Prop :=
   c = mk_call _ _ (fun _ : unit => ret (@T12.Do_not_loopify))
   \/ c = mk_call _ _
@@ -691,7 +691,7 @@ Definition tvalues_Loopify_state (c : call) : Prop :=
 
 
 (* The values of the types of
-   SimplifyPort.Named_rewrite. *)
+   Simplify.Named_rewrite. *)
 Definition tvalues_Named_rewrite (c : call) : Prop :=
   c = mk_call _ _ (fun _ : unit => ret (@T13.Remove_prim))
   \/ c = mk_call _ _
@@ -727,7 +727,7 @@ Definition tvalues_Named_rewrite (c : call) : Prop :=
 
 
 (* The values of the types of
-   SimplifyPort.Non_recursive_handler. *)
+   Simplify.Non_recursive_handler. *)
 Definition tvalues_Non_recursive_handler (c : call) : Prop :=
   c = mk_call _ _
       (fun p =>
@@ -749,7 +749,7 @@ Definition tvalues_Non_recursive_handler (c : call) : Prop :=
 
 
 (* The values of the types of
-   SimplifyPort.One_recursive_handler. *)
+   Simplify.One_recursive_handler. *)
 Definition tvalues_One_recursive_handler (c : call) : Prop :=
   c = mk_call _ _
       (fun p =>
@@ -763,7 +763,7 @@ Definition tvalues_One_recursive_handler (c : call) : Prop :=
 
 
 (* The values of the types of
-   SimplifyPort.Original_handlers. *)
+   Simplify.Original_handlers. *)
 Definition tvalues_Original_handlers (c : call) : Prop :=
   c = mk_call _ _
       (fun p =>
@@ -791,7 +791,7 @@ Definition tvalues_Original_handlers (c : call) : Prop :=
 
 
 (* The values of the types of
-   SimplifyPort.Rebuilt_expr. *)
+   Simplify.Rebuilt_expr. *)
 Definition tvalues_Rebuilt_expr (c : call) : Prop :=
   c = mk_call _ _
       (fun p =>
@@ -846,7 +846,7 @@ Definition tvalues_Rebuilt_expr (c : call) : Prop :=
 
 
 (* The values of the types of
-   SimplifyPort.Rebuilt_static_const. *)
+   Simplify.Rebuilt_static_const. *)
 Definition tvalues_Rebuilt_static_const (c : call) : Prop :=
   c = mk_call _ _
       (fun p =>
@@ -895,7 +895,7 @@ Definition tvalues_Rebuilt_static_const (c : call) : Prop :=
 
 
 (* The values of the types of
-   SimplifyPort.Simplified_expr. *)
+   Simplify.Simplified_expr. *)
 Definition tvalues_Simplified_expr (c : call) : Prop :=
   c = mk_call _ _
       (fun p =>
@@ -1066,7 +1066,7 @@ Definition tvalues_Simplified_expr (c : call) : Prop :=
 
 
 (* The values of the types of
-   SimplifyPort.Simplified_named. *)
+   Simplify.Simplified_named. *)
 Definition tvalues_Simplified_named (c : call) : Prop :=
   c = mk_call _ _
       (fun p =>
@@ -1156,7 +1156,7 @@ Definition tvalues_Simplified_named (c : call) : Prop :=
 
 
 (* The values of the types of
-   SimplifyPort.Simplify_apply_expr. *)
+   Simplify.Simplify_apply_expr. *)
 Definition tvalues_Simplify_apply_expr (c : call) : Prop :=
   c = mk_call _ _
       (fun p =>
@@ -1214,7 +1214,7 @@ Definition tvalues_Simplify_apply_expr (c : call) : Prop :=
 
 
 (* The values of the types of
-   SimplifyPort.Simplify_binary_primitive. *)
+   Simplify.Simplify_binary_primitive. *)
 Definition tvalues_Simplify_binary_primitive (c : call) : Prop :=
   (exists (a : dcode),
      c = mk_call _ _
@@ -2053,14 +2053,14 @@ Definition tvalues_Simplify_binary_primitive (c : call) : Prop :=
 
 
 (* The values of the types of
-   SimplifyPort.Simplify_common. *)
+   Simplify.Simplify_common. *)
 Definition tvalues_Simplify_common (c : call) : Prop :=
   c = mk_call _ _ (fun _ : unit => ret (@T62.Apply_cont_expr))
   \/ c = mk_call _ _ (fun _ : unit => ret (@T62.Switch_branch)).
 
 
 (* The values of the types of
-   SimplifyPort.Simplify_extcall. *)
+   Simplify.Simplify_extcall. *)
 Definition tvalues_Simplify_extcall (c : call) : Prop :=
   c = mk_call _ _
       (fun p =>
@@ -2088,7 +2088,7 @@ Definition tvalues_Simplify_extcall (c : call) : Prop :=
 
 
 (* The values of the types of
-   SimplifyPort.Simplify_let_cont_expr. *)
+   Simplify.Simplify_let_cont_expr. *)
 Definition tvalues_Simplify_let_cont_expr (c : call) : Prop :=
   c = mk_call _ _
       (fun p =>
@@ -2274,7 +2274,7 @@ Definition tvalues_Simplify_let_cont_expr (c : call) : Prop :=
 
 
 (* The values of the types of
-   SimplifyPort.Simplify_named_result. *)
+   Simplify.Simplify_named_result. *)
 Definition tvalues_Simplify_named_result (c : call) : Prop :=
   c = mk_call _ _
       (fun p =>
@@ -2289,7 +2289,7 @@ Definition tvalues_Simplify_named_result (c : call) : Prop :=
 
 
 (* The values of the types of
-   SimplifyPort.Simplify_primitive. *)
+   Simplify.Simplify_primitive. *)
 Definition tvalues_Simplify_primitive (c : call) : Prop :=
   c = mk_call _ _
       (fun p =>
@@ -2314,7 +2314,7 @@ Definition tvalues_Simplify_primitive (c : call) : Prop :=
 
 
 (* The values of the types of
-   SimplifyPort.Simplify_primitive_result. *)
+   Simplify.Simplify_primitive_result. *)
 Definition tvalues_Simplify_primitive_result (c : call) : Prop :=
   c = mk_call _ _
       (fun p =>
@@ -2329,7 +2329,7 @@ Definition tvalues_Simplify_primitive_result (c : call) : Prop :=
 
 
 (* The values of the types of
-   SimplifyPort.Simplify_rec_info_expr. *)
+   Simplify.Simplify_rec_info_expr. *)
 Definition tvalues_Simplify_rec_info_expr (c : call) : Prop :=
   c = mk_call _ _ (fun _ : unit => ret (@T68.Leave_unevaluated))
   \/ c = mk_call _ _
@@ -2352,7 +2352,7 @@ Definition tvalues_Simplify_rec_info_expr (c : call) : Prop :=
 
 
 (* The values of the types of
-   SimplifyPort.Simplify_set_of_closures. *)
+   Simplify.Simplify_set_of_closures. *)
 Definition tvalues_Simplify_set_of_closures (c : call) : Prop :=
   c = mk_call _ _
       (fun p =>
@@ -2440,7 +2440,7 @@ Definition tvalues_Simplify_set_of_closures (c : call) : Prop :=
 
 
 (* The values of the types of
-   SimplifyPort.Simplify_set_of_closures_context. *)
+   Simplify.Simplify_set_of_closures_context. *)
 Definition tvalues_Simplify_set_of_closures_context (c : call) : Prop :=
   c = mk_call _ _ (fun r : T71.t => ret (T71.dacc_prior_to_sets r))
   \/ c = mk_call _ _ (fun r : T71.t => ret (T71.dacc_inside_functions r))
@@ -2454,7 +2454,7 @@ Definition tvalues_Simplify_set_of_closures_context (c : call) : Prop :=
 
 
 (* The values of the types of
-   SimplifyPort.Simplify_simple. *)
+   Simplify.Simplify_simple. *)
 Definition tvalues_Simplify_simple (c : call) : Prop :=
   c = mk_call _ _
       (fun p =>
@@ -2468,7 +2468,7 @@ Definition tvalues_Simplify_simple (c : call) : Prop :=
 
 
 (* The values of the types of
-   SimplifyPort.Simplify_switch_expr. *)
+   Simplify.Simplify_switch_expr. *)
 Definition tvalues_Simplify_switch_expr (c : call) : Prop :=
   c = mk_call _ _
       (fun p =>
@@ -2658,7 +2658,7 @@ Definition tvalues_Simplify_switch_expr (c : call) : Prop :=
 
 
 (* The values of the types of
-   SimplifyPort.Specialization_cost. *)
+   Simplify.Specialization_cost. *)
 Definition tvalues_Specialization_cost (c : call) : Prop :=
   c = mk_call _ _ (fun _ : unit => ret (@T74.Specialization_disabled))
   \/ c = mk_call _ _ (fun _ : unit => ret (@T74.At_toplevel))
@@ -2695,7 +2695,7 @@ Definition tvalues_Specialization_cost (c : call) : Prop :=
 
 
 (* The values of the types of
-   SimplifyPort.env.Closure_info. *)
+   Simplify.env.Closure_info. *)
 Definition tvalues_env_Closure_info (c : call) : Prop :=
   c = mk_call _ _ (fun _ : unit => ret (@T75.Not_in_a_closure))
   \/ c = mk_call _ _ (fun _ : unit => ret
@@ -2719,7 +2719,7 @@ Definition tvalues_env_Closure_info (c : call) : Prop :=
 
 
 (* The values of the types of
-   SimplifyPort.env.Continuation_uses. *)
+   Simplify.env.Continuation_uses. *)
 Definition tvalues_env_Continuation_uses (c : call) : Prop :=
   c = mk_call _ _
       (fun p =>
@@ -2740,7 +2740,7 @@ Definition tvalues_env_Continuation_uses (c : call) : Prop :=
 
 
 (* The values of the types of
-   SimplifyPort.env.Continuation_uses_env. *)
+   Simplify.env.Continuation_uses_env. *)
 Definition tvalues_env_Continuation_uses_env (c : call) : Prop :=
   c = mk_call _ _
       (fun p =>
@@ -2752,7 +2752,7 @@ Definition tvalues_env_Continuation_uses_env (c : call) : Prop :=
 
 
 (* The values of the types of
-   SimplifyPort.env.Downwards_acc. *)
+   Simplify.env.Downwards_acc. *)
 Definition tvalues_env_Downwards_acc (c : call) : Prop :=
   c = mk_call _ _
       (fun p =>
@@ -2796,7 +2796,7 @@ Definition tvalues_env_Downwards_acc (c : call) : Prop :=
 
 
 (* The values of the types of
-   SimplifyPort.env.Downwards_env. *)
+   Simplify.env.Downwards_env. *)
 Definition tvalues_env_Downwards_env (c : call) : Prop :=
   c = mk_call _ _ (fun _ : unit => ret (@T79.Stub))
   \/ c = mk_call _ _ (fun _ : unit => ret (@T79.Speculative_inlining))
@@ -2860,7 +2860,7 @@ Definition tvalues_env_Downwards_env (c : call) : Prop :=
 
 
 (* The values of the types of
-   SimplifyPort.env.One_continuation_use. *)
+   Simplify.env.One_continuation_use. *)
 Definition tvalues_env_One_continuation_use (c : call) : Prop :=
   c = mk_call _ _
       (fun p =>
@@ -2876,7 +2876,7 @@ Definition tvalues_env_One_continuation_use (c : call) : Prop :=
 
 
 (* The values of the types of
-   SimplifyPort.env.Replay_history. *)
+   Simplify.env.Replay_history. *)
 Definition tvalues_env_Replay_history (c : call) : Prop :=
   c = mk_call _ _
       (fun p =>
@@ -2949,7 +2949,7 @@ Definition tvalues_env_Replay_history (c : call) : Prop :=
 
 
 (* The values of the types of
-   SimplifyPort.env.Upwards_acc. *)
+   Simplify.env.Upwards_acc. *)
 Definition tvalues_env_Upwards_acc (c : call) : Prop :=
   c = mk_call _ _
       (fun p =>
@@ -2975,7 +2975,7 @@ Definition tvalues_env_Upwards_acc (c : call) : Prop :=
 
 
 (* The values of the types of
-   SimplifyPort.env.Upwards_env. *)
+   Simplify.env.Upwards_env. *)
 Definition tvalues_env_Upwards_env (c : call) : Prop :=
   c = mk_call _ _
       (fun p =>
@@ -3008,7 +3008,7 @@ Definition tvalues_env_Upwards_env (c : call) : Prop :=
 
 
 (* The values of the types of
-   SimplifyPort.flow.Control_flow_graph. *)
+   Simplify.flow.Control_flow_graph. *)
 Definition tvalues_flow_Control_flow_graph (c : call) : Prop :=
   c = mk_call _ _
       (fun p =>
@@ -3038,7 +3038,7 @@ Definition tvalues_flow_Control_flow_graph (c : call) : Prop :=
 
 
 (* The values of the types of
-   SimplifyPort.flow.Data_flow_graph. *)
+   Simplify.flow.Data_flow_graph. *)
 Definition tvalues_flow_Data_flow_graph (c : call) : Prop :=
   c = mk_call _ _
       (fun p =>
@@ -3063,7 +3063,7 @@ Definition tvalues_flow_Data_flow_graph (c : call) : Prop :=
 
 
 (* The values of the types of
-   SimplifyPort.flow.Dominator_graph. *)
+   Simplify.flow.Dominator_graph. *)
 Definition tvalues_flow_Dominator_graph (c : call) : Prop :=
   c = mk_call _ _
       (fun p =>
@@ -3079,7 +3079,7 @@ Definition tvalues_flow_Dominator_graph (c : call) : Prop :=
 
 
 (* The values of the types of
-   SimplifyPort.flow.Flow_types. *)
+   Simplify.flow.Flow_types. *)
 Definition tvalues_flow_Flow_types (c : call) : Prop :=
   c = mk_call _ _ (fun _ : unit => ret (@T90.Function_result))
   \/ c = mk_call _ _
@@ -3271,7 +3271,7 @@ Definition tvalues_flow_Flow_types (c : call) : Prop :=
 
 
 (* The values of the types of
-   SimplifyPort.flow.Mutable_unboxing. *)
+   Simplify.flow.Mutable_unboxing. *)
 Definition tvalues_flow_Mutable_unboxing (c : call) : Prop :=
   c = mk_call _ _
       (fun p =>
@@ -3305,7 +3305,7 @@ Definition tvalues_flow_Mutable_unboxing (c : call) : Prop :=
 
 
 (* The values of the types of
-   SimplifyPort.inlining.Call_site_inlining_decision. *)
+   Simplify.inlining.Call_site_inlining_decision. *)
 Definition tvalues_inlining_Call_site_inlining_decision (c : call) : Prop :=
   c = mk_call _ _ (fun _ : unit => ret (@T103.Coarse))
   \/ c = mk_call _ _ (fun _ : unit => ret (@T103.Fine))
@@ -3324,7 +3324,7 @@ Definition tvalues_inlining_Call_site_inlining_decision (c : call) : Prop :=
 
 
 (* The values of the types of
-   SimplifyPort.lifting.Lifted_constant. *)
+   Simplify.lifting.Lifted_constant. *)
 Definition tvalues_lifting_Lifted_constant (c : call) : Prop :=
   c = mk_call _ _
       (fun p =>
@@ -3384,7 +3384,7 @@ Definition tvalues_lifting_Lifted_constant (c : call) : Prop :=
 
 
 (* The values of the types of
-   SimplifyPort.lifting.Lifted_constant_state. *)
+   Simplify.lifting.Lifted_constant_state. *)
 Definition tvalues_lifting_Lifted_constant_state (c : call) : Prop :=
   c = mk_call _ _ (fun _ : unit => ret (@T106.Empty))
   \/ c = mk_call _ _
@@ -3427,7 +3427,7 @@ Definition tvalues_lifting_Lifted_constant_state (c : call) : Prop :=
 
 
 (* The values of the types of
-   SimplifyPort.unboxing.Unbox_continuation_params. *)
+   Simplify.unboxing.Unbox_continuation_params. *)
 Definition tvalues_unboxing_Unbox_continuation_params (c : call) : Prop :=
   c = mk_call _ _ (fun _ : unit => ret (@T107.Recursive))
   \/ c = mk_call _ _
@@ -3443,7 +3443,7 @@ Definition tvalues_unboxing_Unbox_continuation_params (c : call) : Prop :=
 
 
 (* The values of the types of
-   SimplifyPort.unboxing.Unboxers. *)
+   Simplify.unboxing.Unboxers. *)
 Definition tvalues_unboxing_Unboxers (c : call) : Prop :=
   c = mk_call _ _ (fun r : T108.number_decider => ret (T108.param_name r))
   \/ c = mk_call _ _ (fun r : T108.number_decider => ret (T108.kind r))
@@ -3453,7 +3453,7 @@ Definition tvalues_unboxing_Unboxers (c : call) : Prop :=
 
 
 (* The values of the types of
-   SimplifyPort.unboxing.Unboxing_epa. *)
+   Simplify.unboxing.Unboxing_epa. *)
 Definition tvalues_unboxing_Unboxing_epa (c : call) : Prop :=
   c = mk_call _ _ (fun _ : unit => ret (@T109.Poison))
   \/ c = mk_call _ _
@@ -3501,7 +3501,7 @@ Definition tvalues_unboxing_Unboxing_epa (c : call) : Prop :=
 
 
 (* The values of the types of
-   SimplifyPort.unboxing.Unboxing_types. *)
+   Simplify.unboxing.Unboxing_types. *)
 Definition tvalues_unboxing_Unboxing_types (c : call) : Prop :=
   c = mk_call _ _ (fun _ : unit => ret (@T110.Not_beneficial))
   \/ c = mk_call _ _ (fun _ : unit => ret (@T110.Max_depth_exceeded))

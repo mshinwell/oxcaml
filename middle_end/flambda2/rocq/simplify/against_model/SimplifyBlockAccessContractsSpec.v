@@ -111,9 +111,9 @@
    conversion of the tests, as 2 above says. *)
 
 From Stdlib Require Import ZArith List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_primitive_result.
-From SimplifyPort.decl Require Bound_var Downwards_acc Downwards_env
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_primitive_result.
+From Simplify.decl Require Bound_var Downwards_acc Downwards_env
   Flambda Flambda2_types Flambda_kind Flambda_primitive Mutability
   Or_invalid Or_unknown Simple Simplified_named Simplify_primitive_result
   Tag Target_ocaml_int.
@@ -121,7 +121,7 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaValueSpec FlambdaSemanticsSpec.
 From OxCamlFlambda2 Require FlambdaPrimitiveModel.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv.
-From SimplifyPortAgainstModel Require Export SimplifyResultBindsSpec
+From SimplifyAgainstModel Require Export SimplifyResultBindsSpec
   FlambdaModelBlockLoadRunsSpec FlambdaModelBlockSetRunsSpec.
 Import ListNotations.
 
@@ -133,11 +133,11 @@ Record block_readings : Type := {
   (* A tag of a block that is scanned, as an integer. MEANT: the tag
      itself (the conversion of the tests of the terms reads it by
      [Tag.Scannable.to_int]: tests/tools/flsemantics.ml 744). *)
-  tag_of : SimplifyPort.decl.Tag.Scannable.t -> Z;
+  tag_of : Simplify.decl.Tag.Scannable.t -> Z;
   (* A number of the target, as an integer: the size of a block, the
      number of a field. MEANT: the number itself (the same file, 741
      and 750). *)
-  int_of : SimplifyPort.decl.Target_ocaml_int.t -> Z;
+  int_of : Simplify.decl.Target_ocaml_int.t -> Z;
   (* The mark of a store, as the model's, if it reads. MEANT: an
      assignment is the model's [Assignment], whatever its mode, and an
      initialization does not read (the same file, 2490 to 2509: the
@@ -152,10 +152,10 @@ Record block_readings : Type := {
 
 (* What is known is the integer that it reads as. *)
 Definition known_of {A : Type} (read : A -> Z)
-    (known : SimplifyPort.decl.Or_unknown.t A) : option Z :=
+    (known : Simplify.decl.Or_unknown.t A) : option Z :=
   match known with
-  | SimplifyPort.decl.Or_unknown.Known a => Some (read a)
-  | SimplifyPort.decl.Or_unknown.Unknown => None
+  | Simplify.decl.Or_unknown.Known a => Some (read a)
+  | Simplify.decl.Or_unknown.Unknown => None
   end.
 
 Definition field_kind_of_compiler (k : P.Block_access_field_kind.t)
@@ -165,13 +165,13 @@ Definition field_kind_of_compiler (k : P.Block_access_field_kind.t)
   | P.Block_access_field_kind.Immediate => FlambdaPrimitiveModel.Immediate
   end.
 
-Definition mutability_of_compiler (m : SimplifyPort.decl.Mutability.t)
+Definition mutability_of_compiler (m : Simplify.decl.Mutability.t)
     : FlambdaPrimitiveModel.mutability :=
   match m with
-  | SimplifyPort.decl.Mutability.Mutable => FlambdaPrimitiveModel.Mutable
-  | SimplifyPort.decl.Mutability.Immutable =>
+  | Simplify.decl.Mutability.Mutable => FlambdaPrimitiveModel.Mutable
+  | Simplify.decl.Mutability.Immutable =>
     FlambdaPrimitiveModel.Immutable
-  | SimplifyPort.decl.Mutability.Immutable_unique =>
+  | Simplify.decl.Mutability.Immutable_unique =>
     FlambdaPrimitiveModel.Immutable_unique
   end.
 
@@ -232,14 +232,14 @@ Definition block_set_reads (R : readings) (B : block_readings)
 (* The term of a result reads as the model's term [d']: a load or a
    store that reads. *)
 Definition block_result_term_reads (R : readings) (B : block_readings)
-    (term : SimplifyPort.decl.Simplified_named.simplified_named)
+    (term : Simplify.decl.Simplified_named.simplified_named)
     (d' : named) : Prop :=
   match term with
-  | SimplifyPort.decl.Simplified_named.Prim prim _ =>
+  | Simplify.decl.Simplified_named.Prim prim _ =>
     block_load_reads R B prim d' \/ block_set_reads R B prim d'
-  | SimplifyPort.decl.Simplified_named.Simple _
-  | SimplifyPort.decl.Simplified_named.Set_of_closures _ _
-  | SimplifyPort.decl.Simplified_named.Rec_info _ =>
+  | Simplify.decl.Simplified_named.Simple _
+  | Simplify.decl.Simplified_named.Set_of_closures _ _
+  | Simplify.decl.Simplified_named.Rec_info _ =>
     False
   end.
 
@@ -251,18 +251,18 @@ Definition block_result_term_reads (R : readings) (B : block_readings)
    environment that follows the [Let]. *)
 Definition result_binds_as
     (reads :
-       SimplifyPort.decl.Simplified_named.simplified_named -> named -> Prop)
+       Simplify.decl.Simplified_named.simplified_named -> named -> Prop)
     (good good' : Typing_env.t -> static_env -> env -> Prop) (R : readings)
     (x_m : variable) (kind : flambda_kind) (tenv : Typing_env.t) (d : named)
     (r : SPR.t) : Prop :=
   match r with
-  | SimplifyPort.decl.Simplified_named.Rewritten _ => False
-  | SimplifyPort.decl.Simplified_named.Simplified simplified =>
+  | Simplify.decl.Simplified_named.Rewritten _ => False
+  | Simplify.decl.Simplified_named.Simplified simplified =>
     match SPR.simplified_named simplified with
-    | SimplifyPort.decl.Or_invalid.Invalid => never_runs tenv d
-    | SimplifyPort.decl.Or_invalid.Ok sn =>
+    | Simplify.decl.Or_invalid.Invalid => never_runs tenv d
+    | Simplify.decl.Or_invalid.Ok sn =>
       exists (d' : named) (tenv' : Typing_env.t),
-        reads (SimplifyPort.decl.Simplified_named.named sn) d'
+        reads (Simplify.decl.Simplified_named.named sn) d'
         /\ runs_as tenv d d'
         /\ accumulator_reads R (SPR.dacc simplified) tenv'
         /\ let_starts good good' tenv x_m kind d tenv'
@@ -277,18 +277,18 @@ Definition result_binds_as
    Simplify (Simplify_primitive_result.v): field for field. (As
    [simples_result_text] of SimplifyExprContractsSpec.v.) *)
 Definition result_text (r : SPR.t)
-    : SimplifyPort.Simplify_primitive_result.t :=
+    : Simplify.Simplify_primitive_result.t :=
   match r with
-  | SimplifyPort.decl.Simplified_named.Simplified simplified =>
-    SimplifyPort.decl.Simplified_named.Simplified
-      {| SimplifyPort.Simplify_primitive_result.simplified_named :=
+  | Simplify.decl.Simplified_named.Simplified simplified =>
+    Simplify.decl.Simplified_named.Simplified
+      {| Simplify.Simplify_primitive_result.simplified_named :=
            SPR.simplified_named simplified;
-         SimplifyPort.Simplify_primitive_result.try_reify :=
+         Simplify.Simplify_primitive_result.try_reify :=
            SPR.try_reify simplified;
-         SimplifyPort.Simplify_primitive_result.dacc := SPR.dacc simplified
+         Simplify.Simplify_primitive_result.dacc := SPR.dacc simplified
       |}
-  | SimplifyPort.decl.Simplified_named.Rewritten f =>
-    SimplifyPort.decl.Simplified_named.Rewritten f
+  | Simplify.decl.Simplified_named.Rewritten f =>
+    Simplify.decl.Simplified_named.Rewritten f
   end.
 
 (* ======================================================================== *)
@@ -322,13 +322,13 @@ Record block_access (R : readings) : Prop := {
      the control (an access kind of floats) answers another kind on 3
      of 3. *)
   result_kind_of_load :
-    forall (tag : SimplifyPort.decl.Or_unknown.t
-                    SimplifyPort.decl.Tag.Scannable.t)
-      (size : SimplifyPort.decl.Or_unknown.t
-                SimplifyPort.decl.Target_ocaml_int.t)
+    forall (tag : Simplify.decl.Or_unknown.t
+                    Simplify.decl.Tag.Scannable.t)
+      (size : Simplify.decl.Or_unknown.t
+                Simplify.decl.Target_ocaml_int.t)
       (field_kind : P.Block_access_field_kind.t)
-      (mut : SimplifyPort.decl.Mutability.t)
-      (field : SimplifyPort.decl.Target_ocaml_int.t) (arg : Simple.t),
+      (mut : Simplify.decl.Mutability.t)
+      (field : Simplify.decl.Target_ocaml_int.t) (arg : Simple.t),
       if_returns
         (P.result_kind'
            (P.Unary
@@ -362,7 +362,7 @@ Record block_access (R : readings) : Prop := {
      are compared): the field claims nothing there. *)
   type_this_tagged_zero :
     forall machine_width : Target_system.Machine_width.t,
-      if_returns (SimplifyPort.decl.Target_ocaml_int.zero machine_width)
+      if_returns (Simplify.decl.Target_ocaml_int.zero machine_width)
         (fun i =>
            if_returns (T.this_tagged_immediate i)
              (fun ty =>
@@ -384,9 +384,9 @@ Record block_access (R : readings) : Prop := {
      the next input) fails on 11 of 11. *)
   named_of_term :
     forall (machine_width : Target_system.Machine_width.t) (term : Named.t),
-      if_returns (SimplifyPort.decl.Simplified_named.create machine_width term)
+      if_returns (Simplify.decl.Simplified_named.create machine_width term)
         (fun sn =>
-           is_the_term term (SimplifyPort.decl.Simplified_named.named sn));
+           is_the_term term (Simplify.decl.Simplified_named.named sn));
   (* [SPR.create_unknown] runs as its text. *)
   (* ASSUMED. Text: Simplify_primitive_result.v 91 to 95, with 46 to
      57 ([create]); the original: simplify/simplify_primitive_result.ml
@@ -415,7 +415,7 @@ Record block_access (R : readings) : Prop := {
   text_create_unknown :
     forall (dacc : DA.t) (x : Bound_var.t) (kind : K.t) (term : Named.t),
       runs_as_text (SPR.create_unknown dacc x kind term) result_text
-        (SimplifyPort.Simplify_primitive_result.create_unknown dacc x kind
+        (Simplify.Simplify_primitive_result.create_unknown dacc x kind
            term);
   (* [SPR.create_unit] runs as its text. *)
   (* ASSUMED. Text: Simplify_primitive_result.v 77 to 88, with 46 to
@@ -444,5 +444,5 @@ Record block_access (R : readings) : Prop := {
   text_create_unit :
     forall (dacc : DA.t) (x : Bound_var.t) (term : Named.t),
       runs_as_text (SPR.create_unit dacc x term) result_text
-        (SimplifyPort.Simplify_primitive_result.create_unit dacc x term)
+        (Simplify.Simplify_primitive_result.create_unit dacc x term)
 }.

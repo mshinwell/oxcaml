@@ -99,14 +99,14 @@ From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel.
 From OxCamlFlambda2Types Require Import FlambdaSimplifyArithSpec.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaProversSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_binary_primitive.
-From SimplifyPort.contracts Require List.
-From SimplifyPort.decl Require Bound_var Debuginfo Downwards_acc
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_binary_primitive.
+From Simplify.contracts Require List.
+From Simplify.decl Require Bound_var Debuginfo Downwards_acc
   Downwards_env Flambda Flambda2_types Flambda_kind Flambda_primitive
   Number_adjuncts Or_invalid Scalar Simple Simplified_named
   Simplify_primitive_result Target_system.
-From SimplifyPortAgainstModel Require Export
+From SimplifyAgainstModel Require Export
   FlambdaPortIntArithTwoNumbersResultSpec SimplifyReadingsSpec.
 Import ListNotations.
 
@@ -278,10 +278,10 @@ Record lists : Prop := {
   (* [List.length] runs as the text of the library's function. *)
   (* ASSUMED. Read: stdlib/list.ml 25 to 29 (the text is in
      contracts/List.v of the Rocq text of Simplify). *)
-  list_length : SimplifyPort.contracts.List.length_is_its_text;
+  list_length : Simplify.contracts.List.length_is_its_text;
   (* [List.filter_map] runs as the text of the library's function. *)
   (* ASSUMED. Read: stdlib/list.ml 283 to 288 (the same file). *)
-  list_filter_map : SimplifyPort.contracts.List.filter_map_is_its_text
+  list_filter_map : Simplify.contracts.List.filter_map_is_its_text
 }.
 
 (* ======================================================================== *)
@@ -298,15 +298,15 @@ Definition number_simple (R : readings) (i : Num.t) (s : Simple.t) : Prop :=
    or the same primitive with the same debugging information. Nothing is
    said of a term of another form. *)
 Definition is_the_term (term : Named.t)
-    (sn : SimplifyPort.decl.Simplified_named.simplified_named) : Prop :=
+    (sn : Simplify.decl.Simplified_named.simplified_named) : Prop :=
   match term with
-  | SimplifyPort.decl.Flambda.Simple s =>
-    sn = SimplifyPort.decl.Simplified_named.Simple s
-  | SimplifyPort.decl.Flambda.Prim prim dbg =>
-    sn = SimplifyPort.decl.Simplified_named.Prim prim dbg
-  | SimplifyPort.decl.Flambda.Set_of_closures _ _
-  | SimplifyPort.decl.Flambda.Static_consts _
-  | SimplifyPort.decl.Flambda.Rec_info _ =>
+  | Simplify.decl.Flambda.Simple s =>
+    sn = Simplify.decl.Simplified_named.Simple s
+  | Simplify.decl.Flambda.Prim prim dbg =>
+    sn = Simplify.decl.Simplified_named.Prim prim dbg
+  | Simplify.decl.Flambda.Set_of_closures _ _
+  | Simplify.decl.Flambda.Static_consts _
+  | Simplify.decl.Flambda.Rec_info _ =>
     True
   end.
 
@@ -320,7 +320,7 @@ Record makers (R : readings) : Prop := {
   make_prim :
     forall (prim : P.t) (dbg : Debuginfo.t),
       if_returns (Named.create_prim prim dbg)
-        (fun term => term = SimplifyPort.decl.Flambda.Prim prim dbg);
+        (fun term => term = Simplify.decl.Flambda.Prim prim dbg);
   (* [P.compare] returns 0 only on two primitives of which the second
      reads as every term that the first reads as. *)
   (* ASSUMED. Read: terms/flambda_primitive.ml 2698 to 2760 (the
@@ -364,15 +364,15 @@ Record makers (R : readings) : Prop := {
       if_returns (SPR.create term try_reify dacc)
         (fun r =>
            match r with
-           | SimplifyPort.decl.Simplified_named.Simplified simplified =>
+           | Simplify.decl.Simplified_named.Simplified simplified =>
              SPR.dacc simplified = dacc
              /\ match SPR.simplified_named simplified with
-                | SimplifyPort.decl.Or_invalid.Ok sn =>
+                | Simplify.decl.Or_invalid.Ok sn =>
                   is_the_term term
-                    (SimplifyPort.decl.Simplified_named.named sn)
-                | SimplifyPort.decl.Or_invalid.Invalid => False
+                    (Simplify.decl.Simplified_named.named sn)
+                | Simplify.decl.Or_invalid.Invalid => False
                 end
-           | SimplifyPort.decl.Simplified_named.Rewritten _ => False
+           | Simplify.decl.Simplified_named.Rewritten _ => False
            end);
   (* [SPR.create_invalid] returns a result whose field is Invalid. *)
   (* ASSUMED. Read: simplify/simplify_primitive_result.ml 38 to 39. *)
@@ -466,11 +466,11 @@ Record makers (R : readings) : Prop := {
      the tagged immediates. *)
   (* ASSUMED. Read: simplify/number_adjuncts.ml 278 and 280. *)
   kind_is_tagged :
-    SimplifyPort.decl.Number_adjuncts.For_tagged_immediates
+    Simplify.decl.Number_adjuncts.For_tagged_immediates
       .standard_int_or_float_kind
     = K.Standard_int_or_float.Tagged_immediate;
   int_kind_is_tagged :
-    SimplifyPort.decl.Number_adjuncts.For_tagged_immediates
+    Simplify.decl.Number_adjuncts.For_tagged_immediates
       .standard_int_kind
     = K.Standard_int.Tagged_immediate;
   (* The compiler's type of any tagged immediate reads as the model's. *)
@@ -492,7 +492,7 @@ Record makers (R : readings) : Prop := {
   type_these :
     forall s : Num.Set_.t,
       if_returns
-        (SimplifyPort.decl.Number_adjuncts.For_tagged_immediates
+        (Simplify.decl.Number_adjuncts.For_tagged_immediates
            .these_unboxed s)
         (fun ty =>
            type_reads R ty
@@ -525,7 +525,7 @@ Definition prover_answers (R : readings)
     type_reads R ty ty_m ->
     FlambdaProversSpec.well_formed_input tenv ty_m ->
     if_returns
-      (SimplifyPort.decl.Number_adjuncts.For_tagged_immediates
+      (Simplify.decl.Number_adjuncts.For_tagged_immediates
          .unboxed_prover te ty)
       (holds tenv ty_m).
 

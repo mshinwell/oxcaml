@@ -55,9 +55,9 @@
    SimplifyTypingEnvContractsSpec.v, WHICH MEET). *)
 
 From Stdlib Require Import ZArith Bool List.
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Flambda2_types Name.
-From SimplifyPortAgainstModel Require Import SimplifyTypingEnvContractsSpec.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Flambda2_types Name.
+From SimplifyAgainstModel Require Import SimplifyTypingEnvContractsSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaTypingEnvKindedSpec FlambdaMeetEnv FlambdaMeet FlambdaMeetSpec
   FlambdaMeetKeepsSpec FlambdaJoinEnv FlambdaJoinMeet.
@@ -66,7 +66,7 @@ Import ListNotations.
 (* THE PREMISE THAT STAYS ASSUMED: the call answers as the model's. *)
 Definition add_equation_agrees_with_model (R : readings)
     (join : join_scoped_envs)
-    (te : T.Typing_env.t) (nm : SimplifyPort.decl.Name.t) (ty : T.t)
+    (te : T.Typing_env.t) (nm : Simplify.decl.Name.t) (ty : T.t)
     (n : name) (t : flambda_type) : Prop :=
   if_returns (T.Typing_env.add_equation te nm ty)
     (fun te' =>
@@ -89,9 +89,9 @@ Definition add_equation_inputs_fit (R : readings) (te : T.Typing_env.t)
     /\ simple_of_kind tenv (simple_of_name n) (kind t).
 
 Definition types_add_equation_preserves_well_formed_statement : Prop :=
-  forall (R : readings) (name_of : SimplifyPort.decl.Name.t -> option name)
+  forall (R : readings) (name_of : Simplify.decl.Name.t -> option name)
     (join : join_scoped_envs) (te : T.Typing_env.t)
-    (nm : SimplifyPort.decl.Name.t) (ty : T.t) (n : name)
+    (nm : Simplify.decl.Name.t) (ty : T.t) (n : name)
     (t : flambda_type),
     join_scoped_envs_keeps join ->
     name_of nm = Some n ->
@@ -103,9 +103,9 @@ Definition types_add_equation_preserves_well_formed_statement : Prop :=
 (* The same with the model's join: no premise on the join. *)
 Definition types_add_equation_preserves_well_formed_model_join_statement
     : Prop :=
-  forall (R : readings) (name_of : SimplifyPort.decl.Name.t -> option name)
+  forall (R : readings) (name_of : Simplify.decl.Name.t -> option name)
     (join_choices : Join_env.choices) (join_depth : nat) (fuel : fuels)
-    (te : T.Typing_env.t) (nm : SimplifyPort.decl.Name.t) (ty : T.t)
+    (te : T.Typing_env.t) (nm : Simplify.decl.Name.t) (ty : T.t)
     (n : name) (t : flambda_type),
     let join := model_join_scoped_envs join_choices join_depth fuel in
     name_of nm = Some n ->

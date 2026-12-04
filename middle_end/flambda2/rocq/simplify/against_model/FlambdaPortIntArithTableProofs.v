@@ -39,10 +39,10 @@ From OxCamlFlambda2 Require Import FlambdaKindModel FlambdaPrimitiveModel
   FlambdaPrimitiveSpec.
 From OxCamlFlambda2Types Require Import FlambdaSimplifyArithSpec
   FlambdaSimplifyArithProofs.
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPort Require Simplify_binary_primitive.
-From SimplifyPort.decl Require Flambda_primitive Scalar Target_system.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithTableSpec.
+From Simplify Require Import Port_monad Kit_laws.
+From Simplify Require Simplify_binary_primitive.
+From Simplify.decl Require Flambda_primitive Scalar Target_system.
+From SimplifyAgainstModel Require Import FlambdaPortIntArithTableSpec.
 
 Local Open Scope Z_scope.
 
@@ -124,10 +124,10 @@ Section Tagged_immediates.
     constant_reads_as value compatible constant c ->
     (forall z : Num.t,
        value z = c ->
-       R (SimplifyPort.Simplify_binary_primitive.Exactly z)) ->
+       R (Simplify.Simplify_binary_primitive.Exactly z)) ->
     pure_if_returns
       (bind constant
-         (fun tmp => ret (SimplifyPort.Simplify_binary_primitive.Exactly tmp)))
+         (fun tmp => ret (Simplify.Simplify_binary_primitive.Exactly tmp)))
       R.
   Proof.
     intros Hconstant HR.

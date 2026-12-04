@@ -131,11 +131,11 @@
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require FlambdaModel FlambdaSemanticsSpec
   FlambdaExitWorldSpec FlambdaUnusedParamsSpec FlambdaNominalSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPort.decl Require Continuation Upwards_acc.
-From SimplifyPortAgainstModel Require FlambdaModelExitsSpec
+From Simplify Require Import Port_monad Kit_laws.
+From Simplify.decl Require Continuation Upwards_acc.
+From SimplifyAgainstModel Require FlambdaModelExitsSpec
   FlambdaModelParamsDroppedSpec SimplifyExprContractsSpec.
-From SimplifyPortAgainstModel Require Export SimplifyExprRewriteReadingsSpec
+From SimplifyAgainstModel Require Export SimplifyExprRewriteReadingsSpec
   SimplifyExprInlineReadingsSpec.
 Import ListNotations.
 
@@ -156,10 +156,10 @@ Definition handler_body (h : FlambdaModel.continuation_handler)
 Definition uacc_relates (R : readings) (X : expr_readings)
     (U : up_readings) (W : rewrite_readings) (I : inline_readings)
     (handler_of :
-       SimplifyPort.decl.Continuation.t -> FlambdaModel.continuation_handler)
-    (uacc : SimplifyPort.decl.Upwards_acc.t)
+       Simplify.decl.Continuation.t -> FlambdaModel.continuation_handler)
+    (uacc : Simplify.decl.Upwards_acc.t)
     (after : FlambdaModelExitsSpec.answers) : Prop :=
-  forall (k : SimplifyPort.decl.Continuation.t)
+  forall (k : Simplify.decl.Continuation.t)
     (vars : FlambdaStateSpec.env)
     (w : FlambdaExitWorldSpec.exit_world)
     (o : FlambdaModelExitsSpec.ending),

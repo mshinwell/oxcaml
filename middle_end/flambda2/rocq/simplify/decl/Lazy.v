@@ -25,7 +25,7 @@
    (Git blob 5dd59fe587fbc75894ae0dc5176b35cf6e56831c). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
+From Simplify Require Import Port_monad.
 
 (* Lazy.force: in the kit (Port_monad.v). *)
 

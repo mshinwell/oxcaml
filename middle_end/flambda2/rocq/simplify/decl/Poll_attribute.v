@@ -18,7 +18,7 @@
    (Git blob c6a9aef3d5ec3e6270bba76a825b1f35e7ea5834). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
+From Simplify Require Import Port_monad.
 
 (* poll_attribute.mli:15  type t = | Default | Error *)
 Inductive t : Type :=

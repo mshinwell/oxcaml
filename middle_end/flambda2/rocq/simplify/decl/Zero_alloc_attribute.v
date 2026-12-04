@@ -17,8 +17,8 @@
    (Git blob 8b95288b0d94685b9bc0153627168f1eccc9f716). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Lambda.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Lambda.
 
 (* zero_alloc_attribute.mli:13  type t = Lambda.zero_alloc_attribute = | Default_zero_alloc | Check of { strict : bool; loc : Location.t; custom_error_msg : string option; partial : bool } | Assume of { strict : bool; never_returns_normally : bool; never_raises : bool; loc : Location.t } *)
 Definition t : Type := Lambda.zero_alloc_attribute.

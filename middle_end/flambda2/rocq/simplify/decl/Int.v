@@ -25,7 +25,7 @@
    (Git blob 227e221b52da7737400d04e447b1e49c9fc2986c). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
+From Simplify Require Import Port_monad.
 
 (* stdlib/int.mli  val neg : int -> int *)
 Parameter neg : int -> M int.

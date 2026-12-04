@@ -45,19 +45,19 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaTypeWellFormedSpec FlambdaBindingTime
   FlambdaTypingEnv FlambdaTypingEnvSpec FlambdaTypingEnvInvariantSpec
   FlambdaMeetSpec FlambdaMeetKeepsSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.env.Downwards_env.
-From SimplifyPort.decl Require Alloc_mode Bound_name Bound_parameter
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.env.Downwards_env.
+From Simplify.decl Require Alloc_mode Bound_name Bound_parameter
   Bound_parameters Bound_var Downwards_env Flambda2_types Flambda_kind List
   ListLabels Name Name_mode Target_system.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   FlambdaPortIntArithInvalidProofs FlambdaPortIntArithInvalidTermProofs
   SimplifyTactics SimplifyDefineVariableLemmas SimplifyJoinEquationsProofs
   SimplifyJoinDefineProofs SimplifyJoinUseEnvProofs
   SimplifyJoinUnknownTypesSpec.
 Import ListNotations.
 
-Module DEt := SimplifyPort.env.Downwards_env.
+Module DEt := Simplify.env.Downwards_env.
 
 (* ======================================================================== *)
 (* 1. Lists                                                                 *)
@@ -222,7 +222,7 @@ Qed.
 
 (* What the claims say of the type made for a parameter. *)
 Definition type_made (R : readings) (X : expr_readings) (J : join_readings)
-    (bp : SimplifyPort.decl.Bound_parameter.t) (ty : T.t) : Prop :=
+    (bp : Simplify.decl.Bound_parameter.t) (ty : T.t) : Prop :=
   exists (k : flambda_kind) (sk : param_subkind) (t : flambda_type),
     subkind_of X (snd (param_parts J bp)) = Some (k, sk)
     /\ type_reads R ty t
@@ -235,18 +235,18 @@ Definition type_made (R : readings) (X : expr_readings) (J : join_readings)
 
 Lemma type_made_shown (R : readings) (X : expr_readings) (J : join_readings)
     (HE : environments R (name_of J) (subkind_of X)) (HP : parameters R X J)
-    (bps : list SimplifyPort.decl.Bound_parameter.t)
+    (bps : list Simplify.decl.Bound_parameter.t)
     (kinds : list (flambda_kind * param_subkind))
-    (bp : SimplifyPort.decl.Bound_parameter.t)
-    (alloc_mode : SimplifyPort.decl.Alloc_mode.For_types.t) :
+    (bp : Simplify.decl.Bound_parameter.t)
+    (alloc_mode : Simplify.decl.Alloc_mode.For_types.t) :
   Forall2 (fun p k => subkind_of X (snd (param_parts J p)) = Some k) bps
     kinds ->
   In bp bps ->
-  if_returns (SimplifyPort.decl.Bound_parameter.kind bp)
+  if_returns (Simplify.decl.Bound_parameter.kind bp)
     (fun ks =>
        if_returns
          (T.unknown_with_subkind (Some alloc_mode)
-            SimplifyPort.decl.Target_system.Machine_width.mk_Sixty_four ks)
+            Simplify.decl.Target_system.Machine_width.mk_Sixty_four ks)
          (type_made R X J bp)).
 Proof.
   intros Hkinds Hin.
@@ -268,12 +268,12 @@ Qed.
    every property that holds of what the second call returns,
    wherever the first returns and then the second. *)
 Definition type_answered
-    (width : SimplifyPort.decl.Target_system.Machine_width.t)
-    (bp : SimplifyPort.decl.Bound_parameter.t)
-    (alloc_mode : SimplifyPort.decl.Alloc_mode.For_types.t) (ty : T.t)
+    (width : Simplify.decl.Target_system.Machine_width.t)
+    (bp : Simplify.decl.Bound_parameter.t)
+    (alloc_mode : Simplify.decl.Alloc_mode.For_types.t) (ty : T.t)
     : Prop :=
   forall Q : T.t -> Prop,
-    if_returns (SimplifyPort.decl.Bound_parameter.kind bp)
+    if_returns (Simplify.decl.Bound_parameter.kind bp)
       (fun ks =>
          if_returns (T.unknown_with_subkind (Some alloc_mode) width ks) Q) ->
     Q ty.
@@ -306,9 +306,9 @@ Qed.
 (* What is asked of the types made ([types_ask]) holds of types that
    the calls may return, pair by pair. *)
 Lemma types_asked
-    (width : SimplifyPort.decl.Target_system.Machine_width.t) :
-  forall (bps : list SimplifyPort.decl.Bound_parameter.t)
-    (modes : list SimplifyPort.decl.Alloc_mode.For_types.t) (tys : list T.t)
+    (width : Simplify.decl.Target_system.Machine_width.t) :
+  forall (bps : list Simplify.decl.Bound_parameter.t)
+    (modes : list Simplify.decl.Alloc_mode.For_types.t) (tys : list T.t)
     (asked : list T.t -> Prop),
     Datatypes.length bps = Datatypes.length modes ->
     Forall2 (fun ab ty => type_answered width (fst ab) (snd ab) ty)
@@ -403,7 +403,7 @@ Proof.
                           subkind_of X (snd (param_parts J p)) = Some k)
                        pa ks ->
                      params_typed tenv (map (param_var J) pa) ks tenv')
-               /\ forall (ra : list SimplifyPort.decl.Bound_parameter.t)
+               /\ forall (ra : list Simplify.decl.Bound_parameter.t)
                     (rb : list T.t),
                     params_of J params' = pa ++ ra ->
                     tys = pb ++ rb ->

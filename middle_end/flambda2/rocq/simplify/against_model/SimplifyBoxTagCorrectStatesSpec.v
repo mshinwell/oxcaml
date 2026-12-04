@@ -159,17 +159,17 @@
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith Bool List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_unary_primitive.
-From SimplifyPort.decl Require Alloc_mode Debuginfo.
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_unary_primitive.
+From Simplify.decl Require Alloc_mode Debuginfo.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaSemanticsSpec.
 From OxCamlFlambda2 Require FlambdaPrimitiveModel.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv.
 From OxCamlFlambda2Types Require FlambdaSimplifyPrimitivesSpec.
-From SimplifyPortAgainstModel Require Export
+From SimplifyAgainstModel Require Export
   SimplifyReinterpTaggedInt64StatesSpec.
-From SimplifyPortAgainstModel Require SimplifyUnaryPrimitivesSpec.
+From SimplifyAgainstModel Require SimplifyUnaryPrimitivesSpec.
 Import ListNotations.
 
 (* ======================================================================== *)
@@ -178,15 +178,15 @@ Import ListNotations.
 
 (* The two functions of the text. *)
 Definition box_number_simplify (kind : K.Boxable_number.t)
-    (alloc_mode : SimplifyPort.decl.Alloc_mode.For_allocations.t)
+    (alloc_mode : Simplify.decl.Alloc_mode.For_allocations.t)
     (dacc : DA.t) (term : Named.t) (arg : Simple.t) (arg_ty : T.t)
     (x : Bound_var.t) : M SPR.t :=
-  SimplifyPort.Simplify_unary_primitive.simplify_box_number kind alloc_mode
+  Simplify.Simplify_unary_primitive.simplify_box_number kind alloc_mode
     dacc term arg arg_ty x.
 
 Definition tag_immediate_simplify (dacc : DA.t) (term : Named.t)
     (arg : Simple.t) (arg_ty : T.t) (x : Bound_var.t) : M SPR.t :=
-  SimplifyPort.Simplify_unary_primitive.simplify_tag_immediate dacc term arg
+  Simplify.Simplify_unary_primitive.simplify_tag_immediate dacc term arg
     arg_ty x.
 
 (* The model's terms: the landed ones. *)
@@ -310,7 +310,7 @@ Definition simplify_box_number_correct_states_statement : Prop :=
     reinterp_correct_laws (record_states starts) Rs ->
     box_correct_claims (record_states starts) Rs Xs ->
     forall (kind : K.Boxable_number.t)
-      (alloc_mode : SimplifyPort.decl.Alloc_mode.For_allocations.t)
+      (alloc_mode : Simplify.decl.Alloc_mode.For_allocations.t)
       (dacc : DA.t) (term : Named.t) (arg : Simple.t) (arg_ty : T.t)
       (x : Bound_var.t) (tenv : Typing_env.t) (arg_m : simple)
       (ty_m : flambda_type),

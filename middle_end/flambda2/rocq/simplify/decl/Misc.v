@@ -19,8 +19,8 @@
    (Git blob 27176557249458e38b437558de36d46add4c57f0). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Format.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Format.
 
 (* Misc.fatal_error: in the kit (Port_monad.v). *)
 (* Misc.fatal_errorf: in the kit (Port_monad.v). *)

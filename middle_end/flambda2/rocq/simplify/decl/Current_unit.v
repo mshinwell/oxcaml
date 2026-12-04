@@ -19,8 +19,8 @@
    (Git blob 97faccf3d271b8c539e60ba07432a11c19d79adf). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Compilation_unit.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Compilation_unit.
 
 (* current_unit.mli:21  val get_cu_exn : unit -> Compilation_unit.t *)
 Parameter get_cu_exn : unit -> M Compilation_unit.t.

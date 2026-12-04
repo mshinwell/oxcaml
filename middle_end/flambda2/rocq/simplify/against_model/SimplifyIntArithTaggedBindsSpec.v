@@ -152,9 +152,9 @@
    follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_binary_primitive.
-From SimplifyPort.decl Require Bound_var Debuginfo Downwards_acc Flambda
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_binary_primitive.
+From Simplify.decl Require Bound_var Debuginfo Downwards_acc Flambda
   Flambda2_types Flambda_kind Flambda_primitive Name Simple
   Simplify_primitive_result Variable_.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
@@ -163,7 +163,7 @@ From OxCamlFlambda2Types Require Import FlambdaBindingTime
   FlambdaTypeGrammar FlambdaTypingEnv FlambdaTypingEnvInvariantSpec
   FlambdaMeetSpec.
 From OxCamlFlambda2Types Require FlambdaProversSpec.
-From SimplifyPortAgainstModel Require Export SimplifyResultBindsSpec.
+From SimplifyAgainstModel Require Export SimplifyResultBindsSpec.
 Import ListNotations.
 
 (* ======================================================================== *)
@@ -174,7 +174,7 @@ Import ListNotations.
    the text has it: what [K.Standard_int_or_float.to_kind] gives for
    the tagged immediates. *)
 Definition kind_of_tagged_results : K.t :=
-  SimplifyPort.Simplify_binary_primitive.K_Standard_int_or_float_to_kind
+  Simplify.Simplify_binary_primitive.K_Standard_int_or_float_to_kind
     K.Standard_int_or_float.Tagged_immediate.
 
 Record alias_types (R : readings) : Prop := {
@@ -228,8 +228,8 @@ Definition arith_result_type (arg1_m arg2_m : simple) (ty_m : flambda_type)
    [width_is_64]. *)
 Definition simplify_arith_tagged_binds_statement : Prop :=
   forall (R : readings) (X : expr_readings)
-    (name_of : SimplifyPort.decl.Name.t -> option name)
-    (var_of : SimplifyPort.decl.Variable_.t -> variable)
+    (name_of : Simplify.decl.Name.t -> option name)
+    (var_of : Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind)
     (subkind_of :
        K.With_subkind.t -> option (flambda_kind * param_subkind)),

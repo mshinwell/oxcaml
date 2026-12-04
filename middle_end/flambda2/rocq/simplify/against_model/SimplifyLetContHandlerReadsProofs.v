@@ -60,22 +60,22 @@
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2Types Require Import FlambdaTypingEnv.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.env.Downwards_acc SimplifyPort.env.Downwards_env.
-From SimplifyPort.decl Require Bound_parameters Continuation
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.env.Downwards_acc Simplify.env.Downwards_env.
+From Simplify.decl Require Bound_parameters Continuation
   Continuation_uses_env Downwards_acc Downwards_env Flambda2_types Flow
   Join_points.
-From SimplifyPortAgainstModel Require Import SimplifyReadingsSpec
+From SimplifyAgainstModel Require Import SimplifyReadingsSpec
   SimplifyExprContractsSpec SimplifyExprReadingsSpec SimplifyBindingSpec
   SimplifyExprStateLawsSpec SimplifyJoinUseEnvTextsSpec
   SimplifyJoinUseEnvTextsProofs SimplifyValueTextsStatesSpec
   SimplifyValueTextsStatesProofs.
-From SimplifyPortAgainstModel Require Import
+From SimplifyAgainstModel Require Import
   SimplifyLetContToBodyTraceSpec SimplifyLetContToHandlerTraceSpec
   SimplifyLetContHandlerEnvCallsSpec SimplifyLetContHandlerEnvCallsProofs
   SimplifyLetContHandlerStatesSpec SimplifyLetContHandlerStatesProofs
   SimplifyLetContHandlerReadsSpec.
-From SimplifyPortAgainstModel Require Import SimplifyCodesSpec
+From SimplifyAgainstModel Require Import SimplifyCodesSpec
   SimplifyCodesDecl SimplifyStatesSpec SimplifyReachedSpec
   SimplifyTextCallsSpec.
 Import ListNotations.

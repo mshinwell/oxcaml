@@ -18,8 +18,8 @@
    (Git blob ff0a4ae6713436238ab62fe312708445d861eecd). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Oxcaml_flags Stdlib_.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Oxcaml_flags Stdlib_.
 
 (* flambda_features.mli:17  val debug_flambda2 : unit -> bool *)
 Parameter debug_flambda2 : unit -> M bool.

@@ -20,8 +20,8 @@
    (Git blob 72deba8f248f4d3bc03efa1df305e93e24bf2203). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Alloc_mode Bound_pattern Code_id Cost_metrics Debuginfo Flambda Flambda_primitive Format Name_occurrences Rec_info_expr Simple Target_system.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Alloc_mode Bound_pattern Code_id Cost_metrics Debuginfo Flambda Flambda_primitive Format Name_occurrences Rec_info_expr Simple Target_system.
 
 (* simplified_named.mli:21  type simplified_named = private | Simple of Simple.t | Prim of Flambda_primitive.t * Debuginfo.t | Set_of_closures of Set_of_closures.t * Alloc_mode.For_allocations.t | Rec_info of Rec_info_expr.t *)
 Inductive simplified_named : Type :=

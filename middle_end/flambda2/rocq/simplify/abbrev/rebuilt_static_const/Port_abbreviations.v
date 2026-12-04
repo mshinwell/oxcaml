@@ -25,7 +25,7 @@
    extracted file that needs it, and runtime/port_abbreviations.ml is that
    (empty) module. *)
 
-From SimplifyPort.decl Require Are_rebuilding_terms Static_const.
+From Simplify.decl Require Are_rebuilding_terms Static_const.
 
 Module ART := Are_rebuilding_terms.
 Module SC := Static_const.

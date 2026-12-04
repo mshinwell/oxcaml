@@ -122,7 +122,7 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaJoinStateSpec FlambdaJoinDefineSpec FlambdaMeetEnv FlambdaMeetSpec
   FlambdaJoinMeet FlambdaJoinMeetSpec FlambdaJoinMeetFitsSpec
   FlambdaJoinInTermsSpec.
-From SimplifyPortAgainstModel Require Import FlambdaModelJoinOnRunsSpec.
+From SimplifyAgainstModel Require Import FlambdaModelJoinOnRunsSpec.
 Import ListNotations.
 
 (* Each use knows every variable that the source knows: one direction

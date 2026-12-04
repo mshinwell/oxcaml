@@ -25,6 +25,6 @@
    extracted file that needs it, and runtime/port_abbreviations.ml is that
    (empty) module. *)
 
-From SimplifyPort.decl Require Simplify_set_of_closures_context.
+From Simplify.decl Require Simplify_set_of_closures_context.
 
 Module C := Simplify_set_of_closures_context.

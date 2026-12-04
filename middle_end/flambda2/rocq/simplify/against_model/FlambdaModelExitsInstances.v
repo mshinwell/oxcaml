@@ -64,7 +64,7 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypingEnvOperationsSpec FlambdaTypingEnvOperationsProofs
   FlambdaSimplifyPassSpec.
 From OxCamlFlambda2 Require FlambdaClosuresSpec.
-From SimplifyPortAgainstModel Require Import FlambdaModelParamsDroppedSpec
+From SimplifyAgainstModel Require Import FlambdaModelParamsDroppedSpec
   FlambdaModelTagsSpec FlambdaModelExitsSpec FlambdaModelExitsProofs.
 Import ListNotations.
 

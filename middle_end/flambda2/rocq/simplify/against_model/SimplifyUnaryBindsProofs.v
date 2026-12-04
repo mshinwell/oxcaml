@@ -47,12 +47,12 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeWellFormedSpec FlambdaTypeWellFormedProofs
   FlambdaTypeCreatorsProofs FlambdaTypingEnv FlambdaTypingEnvSpec
   FlambdaMeetSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_unary_primitive.
-From SimplifyPort.decl Require Bound_var Debuginfo Downwards_acc Flambda
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_unary_primitive.
+From Simplify.decl Require Bound_var Debuginfo Downwards_acc Flambda
   Flambda2_types Flambda_kind Flambda_primitive Number_adjuncts Or_invalid
   Simple Simplified_named Simplify_primitive_result.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   FlambdaPortIntArithInvalidProofs FlambdaPortIntArithInvalidTermProofs
   FlambdaModelTagsSpec SimplifyReadingsSpec SimplifyContractsSpec
   SimplifyTactics SimplifyUnaryContractsSpec SimplifyUnaryKindsContractsSpec
@@ -69,7 +69,7 @@ Import ListNotations.
 Local Open Scope Z_scope.
 
 (* A short name for the Rocq text of the file of Simplify. *)
-Module U := SimplifyPort.Simplify_unary_primitive.
+Module U := Simplify.Simplify_unary_primitive.
 
 (* ======================================================================== *)
 (* The unknown type of a kind                                               *)
@@ -191,8 +191,8 @@ Qed.
 Section Under_the_contracts.
 
   Context (R : readings) (X : expr_readings)
-    (name_of : SimplifyPort.decl.Name.t -> option FlambdaTypeGrammar.name)
-    (var_of : SimplifyPort.decl.Variable_.t -> variable)
+    (name_of : Simplify.decl.Name.t -> option FlambdaTypeGrammar.name)
+    (var_of : Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind)
     (subkind_of : K.With_subkind.t -> option (flambda_kind * param_subkind))
     (HM : makers R) (HB : unary_binders R) (HF : result_flags)
@@ -290,10 +290,10 @@ Section Under_the_contracts.
       (kind_m : flambda_kind) (tenv tenv' : Typing_env.t)
       (d : FlambdaModel.named) (prim : P.t) (dbg : Debuginfo.t) (b : bool)
       (dacc' : DA.t) :
-    result_term_reads R (SimplifyPort.decl.Simplified_named.Prim prim dbg) d ->
+    result_term_reads R (Simplify.decl.Simplified_named.Prim prim dbg) d ->
     accumulator_reads R dacc' tenv' ->
     let_starts good good' tenv x_m kind_m d tenv' ->
-    if_returns (SPR.create (SimplifyPort.decl.Flambda.Prim prim dbg) b dacc')
+    if_returns (SPR.create (Simplify.decl.Flambda.Prim prim dbg) b dacc')
       (fun r =>
          result_binds good good' R x_m kind_m tenv d r
          /\ (b = false -> does_not_reify r)).
@@ -301,8 +301,8 @@ Section Under_the_contracts.
     intros Hterm Hacc' Hstarts.
     m_weaken
       (if_returns_both _ _ _
-         (make_result R HM (SimplifyPort.decl.Flambda.Prim prim dbg) b dacc')
-         (flag_of_create HF (SimplifyPort.decl.Flambda.Prim prim dbg) b
+         (make_result R HM (Simplify.decl.Flambda.Prim prim dbg) b dacc')
+         (flag_of_create HF (Simplify.decl.Flambda.Prim prim dbg) b
             dacc'))
       as r [Hr Hflag].
     destruct r as [simplified | f]; [ | contradiction].
@@ -323,9 +323,9 @@ Section Under_the_contracts.
   Lemma kinds_result_term (term : Named.t) (d : FlambdaModel.named) :
     kinds_term_reads R term d ->
     exists (prim : P.t) (dbg : Debuginfo.t),
-      term = SimplifyPort.decl.Flambda.Prim prim dbg
+      term = Simplify.decl.Flambda.Prim prim dbg
       /\ result_term_reads R
-           (SimplifyPort.decl.Simplified_named.Prim prim dbg) d.
+           (Simplify.decl.Simplified_named.Prim prim dbg) d.
   Proof.
     destruct term; cbn [kinds_term_reads]; try contradiction.
     intros H. eexists _, _. split; [reflexivity | ].
@@ -335,9 +335,9 @@ Section Under_the_contracts.
   Lemma unary_result_term (term : Named.t) (d : FlambdaModel.named) :
     unary_term_reads R term d ->
     exists (prim : P.t) (dbg : Debuginfo.t),
-      term = SimplifyPort.decl.Flambda.Prim prim dbg
+      term = Simplify.decl.Flambda.Prim prim dbg
       /\ result_term_reads R
-           (SimplifyPort.decl.Simplified_named.Prim prim dbg) d.
+           (Simplify.decl.Simplified_named.Prim prim dbg) d.
   Proof.
     destruct term; cbn [unary_term_reads]; try contradiction.
     intros H. eexists _, _. split; [reflexivity | ].
@@ -370,7 +370,7 @@ Section Under_the_contracts.
       (x : Bound_var.t) (tenv : Typing_env.t) (x_m : variable)
       (cprim : P.t) (dbg : Debuginfo.t) (p : prim) (args : list simple)
       (kind : K.t) (types : flambda_type -> Prop) :
-    result_term_reads R (SimplifyPort.decl.Simplified_named.Prim cprim dbg)
+    result_term_reads R (Simplify.decl.Simplified_named.Prim cprim dbg)
       (Prim p args) ->
     kind_of_compiler kind = prim_result_kind p ->
     accumulator_reads R dacc tenv ->
@@ -379,7 +379,7 @@ Section Under_the_contracts.
       (prim_result_kind p) types ->
     if_returns
       (SPR.create_unknown dacc x kind
-         (SimplifyPort.decl.Flambda.Prim cprim dbg))
+         (Simplify.decl.Flambda.Prim cprim dbg))
       (fun r =>
          result_binds good good' R x_m (prim_result_kind p) tenv
            (Prim p args) r
@@ -389,7 +389,7 @@ Section Under_the_contracts.
     m_weaken
       (if_returns_both _ _ _
          (create_unknown_adds R HB dacc x kind
-            (SimplifyPort.decl.Flambda.Prim cprim dbg) _
+            (Simplify.decl.Flambda.Prim cprim dbg) _
             (if_returns_weaken _ _ _ (type_unknown R HB kind)
                (fun ty Hty =>
                   add_unknown_starts_any good good' dacc x ty tenv x_m p args
@@ -398,7 +398,7 @@ Section Under_the_contracts.
                        Hkind)
                     Htypes Hbinds)))
          (flag_of_create_unknown HF dacc x kind
-            (SimplifyPort.decl.Flambda.Prim cprim dbg)))
+            (Simplify.decl.Flambda.Prim cprim dbg)))
       as r [Hr Hflag].
     destruct r as [simplified | f]; [ | contradiction].
     destruct Hr as [(tenv' & Hacc' & Hstarts) Hnamed].
@@ -1064,7 +1064,7 @@ Ltac int_conv_cases_steps R X name_of var_of kind_of subkind_of HG good
     eapply if_returns_bind; [exact (make_simple R HM arg) | intros t ->];
     eapply if_returns_weaken;
     [ exact
-        (make_result R HM (SimplifyPort.decl.Flambda.Simple arg) false dacc')
+        (make_result R HM (Simplify.decl.Flambda.Simple arg) false dacc')
     | ];
     intros r Hr;
     right; left;

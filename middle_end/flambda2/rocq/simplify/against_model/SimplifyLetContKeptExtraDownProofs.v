@@ -60,12 +60,12 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypingEnv FlambdaTypingEnvSpec FlambdaTypingEnvInvariantSpec
   FlambdaTypingEnvKindedSpec FlambdaTypingEnvRefinementProofs FlambdaMeetSpec
   FlambdaMeetKeepsSpec FlambdaMeetEnvProofs FlambdaJoinSpec FlambdaJoinProofs.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_expr SimplifyPort.Simplify_let_cont_expr.
-From SimplifyPort.decl Require Continuation Downwards_acc Flambda
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_expr Simplify.Simplify_let_cont_expr.
+From Simplify.decl Require Continuation Downwards_acc Flambda
   Num_occurrences Or_unknown Simplified_expr Simplify_common
   Simplify_let_cont_expr.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   FlambdaPortIntArithInvalidProofs FlambdaPortIntArithInvalidTermProofs
   SimplifyTactics FlambdaModelExitsSpec FlambdaModelExitsProofs
   FlambdaModelLetContExtraSpec FlambdaModelLetContExtraMaskedSpec
@@ -73,9 +73,9 @@ From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   FlambdaModelJoinExitsSpec SimplifyJoinEquationsProofs
   SimplifyJoinDefineProofs SimplifyJoinUseEnvProofs
   SimplifyJoinHandlerNoJoinProofs SimplifyApplyContProofs.
-From SimplifyPortAgainstModel Require Import SimplifyExprStateLawsSpec
+From SimplifyAgainstModel Require Import SimplifyExprStateLawsSpec
   SimplifyJoinUseEnvSpec SimplifyExprInductionSpec.
-From SimplifyPortAgainstModel Require Import SimplifyLetContToBodyTraceSpec
+From SimplifyAgainstModel Require Import SimplifyLetContToBodyTraceSpec
   SimplifyLetContToBodyTraceProofs SimplifyLetContToHandlerTraceSpec
   SimplifyLetContToHandlerTraceProofs SimplifyLetContToKeptHandlerTraceSpec
   SimplifyLetContToKeptHandlerTraceProofs SimplifyLetContToEndTraceSpec
@@ -85,16 +85,16 @@ From SimplifyPortAgainstModel Require Import SimplifyLetContToBodyTraceSpec
   SimplifyLetContDownProofs SimplifyLetContKeptDownSpec
   SimplifyLetContBothDownSpec SimplifyLetContBothDownProofs
   SimplifyLetContKeptExtraDownSpec.
-From SimplifyPortAgainstModel Require Import SimplifyCodesSpec
+From SimplifyAgainstModel Require Import SimplifyCodesSpec
   SimplifyCodesDecl SimplifyStatesSpec SimplifyStatesProofs
   SimplifyReachedSpec SimplifyReachedProofs SimplifyDeclCallsSpec
   SimplifyTextCallsSpec SimplifyListTactics SimplifyHeldLawsSpec
   SimplifyHeldLawsProofs.
 Import ListNotations.
 
-Local Abbreviation DAt := SimplifyPort.decl.Downwards_acc.t.
-Local Abbreviation SEt := SimplifyPort.decl.Simplified_expr.t.
-Local Abbreviation Kc := SimplifyPort.decl.Continuation.t.
+Local Abbreviation DAt := Simplify.decl.Downwards_acc.t.
+Local Abbreviation SEt := Simplify.decl.Simplified_expr.t.
+Local Abbreviation Kc := Simplify.decl.Continuation.t.
 
 (* ======================================================================== *)
 (* 1. Of the model                                                          *)
@@ -155,9 +155,9 @@ Proof.
   held_split L.
   (* One fuel spent. *)
   destruct f as [ | f1].
-  { cbn [SimplifyPort.Simplify_expr.simplify_expr] in H.
+  { cbn [Simplify.Simplify_expr.simplify_expr] in H.
     exact (False_ind _ (run_out_inv _ _ _ _ H)). }
-  cbn [SimplifyPort.Simplify_expr.simplify_expr] in H.
+  cbn [Simplify.Simplify_expr.simplify_expr] in H.
   (* [Expr.descr] answers a [Let_cont] that is not recursive. *)
   rstep L (k_descr_let_cont starts expr) in H as d s1 R1.
   destruct (later_ok_returned St s expr _ _ n s d s1 Rc Hok

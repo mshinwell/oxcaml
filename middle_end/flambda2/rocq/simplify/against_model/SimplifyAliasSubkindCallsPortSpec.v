@@ -99,8 +99,8 @@
    No function of the compiler is transcribed in this file. *)
 
 From Stdlib Require Import ZArith Bool List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPort.decl Require Alloc_mode Flambda2_types Flambda_kind Name
+From Simplify Require Import Port_monad Kit_laws.
+From Simplify.decl Require Alloc_mode Flambda2_types Flambda_kind Name
   Or_bottom Target_system.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaMapSpec FlambdaValueSpec FlambdaHeapSpec FlambdaSemanticsSpec
@@ -110,9 +110,9 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaTypingEnvKindedSpec FlambdaProversSpec
   FlambdaMeetSpec FlambdaMeetKeepsSpec.
-From SimplifyPortAgainstModel Require Import FlambdaModelTagsSpec
+From SimplifyAgainstModel Require Import FlambdaModelTagsSpec
   SimplifyTypingEnvContractsSpec.
-From SimplifyPortAgainstModel Require Export SimplifyReadingsSpec
+From SimplifyAgainstModel Require Export SimplifyReadingsSpec
   SimplifyMachineSpec SimplifyCodesSpec SimplifyCodesDecl SimplifyStatesSpec
   SimplifyMachineReadingsSpec SimplifyEnvironmentsMachineSpec
   SimplifyEnvironmentsPortSpec SimplifyAliasSubkindCallsSpec.
@@ -137,7 +137,7 @@ Definition meet_alias_left_calls (St : states) (Rs : ocaml_state -> readings)
            Typing_env.mem_simple
              (Some FlambdaBindingTime.Name_mode.normal) tenv s_m
            = true ->
-           answer = SimplifyPort.decl.Or_bottom.Ok (ty, te') ->
+           answer = Simplify.decl.Or_bottom.Ok (ty, te') ->
            ty = ty1).
 
 (* THE INSTANCE OF THE FORM OVER A MACHINE, at the declared call. *)
@@ -166,13 +166,13 @@ Definition port_meet_alias_left_calls_iff_statement : Prop :=
 Definition subkind_type_witness_calls (St : states)
     (Rs : ocaml_state -> readings)
     (subkind_of : K.With_subkind.t -> option (flambda_kind * param_subkind))
-    (alloc_mode : option SimplifyPort.decl.Alloc_mode.For_types.t)
+    (alloc_mode : option Simplify.decl.Alloc_mode.For_types.t)
     (ks : K.With_subkind.t) (s0 : ocaml_state) : Prop :=
   later_ok St s0
-    (alloc_mode, SimplifyPort.decl.Target_system.Machine_width.mk_Sixty_four,
+    (alloc_mode, Simplify.decl.Target_system.Machine_width.mk_Sixty_four,
      ks)
     (T.unknown_with_subkind alloc_mode
-       SimplifyPort.decl.Target_system.Machine_width.mk_Sixty_four ks)
+       Simplify.decl.Target_system.Machine_width.mk_Sixty_four ks)
     (fun _ ty s' =>
        forall (k : flambda_kind) (sk : param_subkind),
          subkind_of ks = Some (k, sk) ->
@@ -191,20 +191,20 @@ Definition subkind_type_witness_calls (St : states)
 Definition port_subkind_type_witness_calls (St : states)
     (Rs : ocaml_state -> readings)
     (subkind_of : K.With_subkind.t -> option (flambda_kind * param_subkind))
-    (alloc_mode : option SimplifyPort.decl.Alloc_mode.For_types.t)
+    (alloc_mode : option Simplify.decl.Alloc_mode.For_types.t)
     (ks : K.With_subkind.t) (s0 : ocaml_state) : Prop :=
   gsubkind_type_witness_calls opaque0 El_o0 opaque1 El_o1 port_machine St
-    (dcode_of SimplifyPort.decl.Alloc_mode.For_types.t)
-    (dcode_of SimplifyPort.decl.Target_system.Machine_width.t)
+    (dcode_of Simplify.decl.Alloc_mode.For_types.t)
+    (dcode_of Simplify.decl.Target_system.Machine_width.t)
     (dcode_of K.With_subkind.t) (fun s => port_readings (Rs s)) subkind_of
-    SimplifyPort.decl.Target_system.Machine_width.mk_Sixty_four
+    Simplify.decl.Target_system.Machine_width.mk_Sixty_four
     T.unknown_with_subkind alloc_mode ks s0.
 
 (* THE INSTANCE IS THE PREMISE IN THE FORM OF THE STATES. *)
 Definition port_subkind_type_witness_calls_iff_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
     (subkind_of : K.With_subkind.t -> option (flambda_kind * param_subkind))
-    (alloc_mode : option SimplifyPort.decl.Alloc_mode.For_types.t)
+    (alloc_mode : option Simplify.decl.Alloc_mode.For_types.t)
     (ks : K.With_subkind.t) (s0 : ocaml_state),
     port_subkind_type_witness_calls St Rs subkind_of alloc_mode ks s0
     <-> subkind_type_witness_calls St Rs subkind_of alloc_mode ks s0.
@@ -239,7 +239,7 @@ Definition meet_alias_left_calls_give_field_statement : Prop :=
              Typing_env.mem_simple
                (Some FlambdaBindingTime.Name_mode.normal) tenv s_m
              = true ->
-             answer = SimplifyPort.decl.Or_bottom.Ok (ty, te') ->
+             answer = Simplify.decl.Or_bottom.Ok (ty, te') ->
              ty = ty1).
 
 (* THE GROUP [subkind_claims] GIVES THE PREMISE OF THE SUBKIND, of each
@@ -248,7 +248,7 @@ Definition subkind_claims_give_calls_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
     (subkind_of : K.With_subkind.t -> option (flambda_kind * param_subkind)),
     subkind_claims St Rs subkind_of ->
-    forall (alloc_mode : option SimplifyPort.decl.Alloc_mode.For_types.t)
+    forall (alloc_mode : option Simplify.decl.Alloc_mode.For_types.t)
       (ks : K.With_subkind.t) (s0 : ocaml_state),
       subkind_type_witness_calls St Rs subkind_of alloc_mode ks s0.
 
@@ -258,7 +258,7 @@ Definition subkind_calls_give_claims_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
     (subkind_of : K.With_subkind.t -> option (flambda_kind * param_subkind)),
     (forall s : ocaml_state, stays St s s) ->
-    (forall (alloc_mode : option SimplifyPort.decl.Alloc_mode.For_types.t)
+    (forall (alloc_mode : option Simplify.decl.Alloc_mode.For_types.t)
        (ks : K.With_subkind.t) (s0 : ocaml_state),
        subkind_type_witness_calls St Rs subkind_of alloc_mode ks s0) ->
     subkind_claims St Rs subkind_of.

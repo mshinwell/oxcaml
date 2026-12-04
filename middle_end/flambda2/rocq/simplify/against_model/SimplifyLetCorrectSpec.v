@@ -201,19 +201,19 @@
    claims write of the compiler's text (the CR above). *)
 
 From Stdlib Require Import ZArith List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_expr SimplifyPort.Simplify_let_expr.
-Require SimplifyPort.env.Upwards_acc.
-From SimplifyPort.decl Require Bound_pattern Closure_info Downwards_acc
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_expr Simplify.Simplify_let_expr.
+Require Simplify.env.Upwards_acc.
+From Simplify.decl Require Bound_pattern Closure_info Downwards_acc
   Flambda Lifted_constant_state Name_mode Name_occurrences Named_rewrite_id
   Removed_operations Simplified_expr Simplified_named Simplify_named
   Simplify_named_result Upwards_acc Variable_.
-From SimplifyPortAgainstModel Require Import SimplifyStatesSpec
+From SimplifyAgainstModel Require Import SimplifyStatesSpec
   SimplifyReachedSpec SimplifyExprFormsSpec SimplifyExprCorrectSpec
   SimplifyLetDownSpec SimplifyLetClausesSpec SimplifyLetRebuildSpec.
-From SimplifyPortAgainstModel Require SimplifyLetStaticCaseSpec
+From SimplifyAgainstModel Require SimplifyLetStaticCaseSpec
   SimplifyExprInlineUseReadingsSpec SimplifyExprExtraUseReadingsSpec.
-From SimplifyPortAgainstModel Require SimplifyExprGeneralChoiceSpec.
+From SimplifyAgainstModel Require SimplifyExprGeneralChoiceSpec.
 
 (* SIX CLAIMS ON THE CALLS OF A [Let] THAT THE LIST OF RECORD DOES NOT
    HAVE, at a record of states. *)
@@ -225,12 +225,12 @@ Record let_run_claims (St : states) : Prop := {
   (* ASSUMED. Read: flambda.ml, Let_expr.pattern_match (the binder is
      opened, then [f] is applied). Not tested. *)
   let_opens_as :
-    forall (B : Type) (le : SimplifyPort.decl.Flambda.Let.t)
-      (f : SimplifyPort.decl.Bound_pattern.t ->
-           SimplifyPort.decl.Flambda.Expr.t -> M B)
+    forall (B : Type) (le : Simplify.decl.Flambda.Let.t)
+      (f : Simplify.decl.Bound_pattern.t ->
+           Simplify.decl.Flambda.Expr.t -> M B)
       (n : nat) (s : ocaml_state),
       ok St s ->
-      run (SimplifyPort.decl.Flambda.Let.pattern_match le f) n s
+      run (Simplify.decl.Flambda.Let.pattern_match le f) n s
       = run (bind (open_let le) (fun opened => f (fst opened) (snd opened)))
           n s;
   (* The first-order instance of the opening keeps the states
@@ -238,7 +238,7 @@ Record let_run_claims (St : states) : Prop := {
   (* ASSUMED. An entry of the list of record would give it. Not
      tested. *)
   open_let_keeps :
-    forall le : SimplifyPort.decl.Flambda.Let.t,
+    forall le : Simplify.decl.Flambda.Let.t,
       call_keeps St le (open_let le);
   (* The declared [simplify_named], with the function of the text for
      the bodies of functions at every fuel, keeps the states
@@ -247,11 +247,11 @@ Record let_run_claims (St : states) : Prop := {
   (* ASSUMED. An entry of the list of record would give it. Not
      tested. *)
   simplify_named_keeps :
-    forall (dacc : DA.t) (pattern : SimplifyPort.decl.Bound_pattern.t)
-      (named : SimplifyPort.decl.Flambda.Named.t) (f : fuel),
+    forall (dacc : DA.t) (pattern : Simplify.decl.Bound_pattern.t)
+      (named : Simplify.decl.Flambda.Named.t) (f : fuel),
       call_keeps St (dacc, pattern, named)
-        (SimplifyPort.decl.Simplify_named.simplify_named dacc pattern named
-           (SimplifyPort.Simplify_expr.simplify_function_body f));
+        (Simplify.decl.Simplify_named.simplify_named dacc pattern named
+           (Simplify.Simplify_expr.simplify_function_body f));
   (* [DA.map_flow_acc], with the function of the text that records the
      binding (Simplify_let_expr.v, [update_data_flow]), keeps the
      states ([call_keeps], from a state with [ok] that holds the five
@@ -259,14 +259,14 @@ Record let_run_claims (St : states) : Prop := {
   (* ASSUMED. An entry of the list of record would give it. Not
      tested. *)
   map_flow_acc_keeps :
-    forall (dacc : DA.t) (closure_info : SimplifyPort.decl.Closure_info.t)
-      (lifted : SimplifyPort.decl.Lifted_constant_state.t)
-      (r : SimplifyPort.decl.Simplify_named_result.t)
-      (rewrite_id : SimplifyPort.decl.Named_rewrite_id.t),
+    forall (dacc : DA.t) (closure_info : Simplify.decl.Closure_info.t)
+      (lifted : Simplify.decl.Lifted_constant_state.t)
+      (r : Simplify.decl.Simplify_named_result.t)
+      (rewrite_id : Simplify.decl.Named_rewrite_id.t),
       call_keeps St (dacc, closure_info, lifted, r, rewrite_id)
-        (SimplifyPort.decl.Downwards_acc.map_flow_acc dacc
+        (Simplify.decl.Downwards_acc.map_flow_acc dacc
            (fun data_flow =>
-              SimplifyPort.Simplify_let_expr.update_data_flow dacc
+              Simplify.Simplify_let_expr.update_data_flow dacc
                 closure_info lifted r rewrite_id data_flow));
   (* At a state of record ([ok]), at every fuel, where it returns:
      [SNR.bindings_to_place] answers at the state at which it is
@@ -274,12 +274,12 @@ Record let_run_claims (St : states) : Prop := {
   (* ASSUMED. Read: simplify/simplify_named_result.ml (a field of a
      record). Not tested. *)
   bindings_to_place_same :
-    forall (r : SimplifyPort.decl.Simplify_named_result.t) (n : nat)
+    forall (r : Simplify.decl.Simplify_named_result.t) (n : nat)
       (s : ocaml_state)
-      (bindings : list SimplifyPort.decl.Simplified_named.binding_to_place)
+      (bindings : list Simplify.decl.Simplified_named.binding_to_place)
       (s' : ocaml_state),
       ok St s ->
-      run (SimplifyPort.decl.Simplify_named_result.bindings_to_place r) n s
+      run (Simplify.decl.Simplify_named_result.bindings_to_place r) n s
       = Returned bindings s' ->
       s' = s;
   (* At a state of record ([ok]), at every fuel, where it returns:
@@ -288,18 +288,18 @@ Record let_run_claims (St : states) : Prop := {
      is made). Not tested. *)
   simplified_let_same :
     forall
-      (bindings : list SimplifyPort.decl.Simplified_named.binding_to_place)
-      (removed : SimplifyPort.decl.Removed_operations.t)
-      (lifted : SimplifyPort.decl.Lifted_constant_state.t)
+      (bindings : list Simplify.decl.Simplified_named.binding_to_place)
+      (removed : Simplify.decl.Removed_operations.t)
+      (lifted : Simplify.decl.Lifted_constant_state.t)
       (at_unit_toplevel : bool)
-      (closure_info : SimplifyPort.decl.Closure_info.t)
-      (rewrite_id : SimplifyPort.decl.Named_rewrite_id.t)
-      (se_body : SimplifyPort.decl.Simplified_expr.t) (n : nat)
-      (s : ocaml_state) (se : SimplifyPort.decl.Simplified_expr.t)
+      (closure_info : Simplify.decl.Closure_info.t)
+      (rewrite_id : Simplify.decl.Named_rewrite_id.t)
+      (se_body : Simplify.decl.Simplified_expr.t) (n : nat)
+      (s : ocaml_state) (se : Simplify.decl.Simplified_expr.t)
       (s' : ocaml_state),
       ok St s ->
       run
-        (SimplifyPort.decl.Simplified_expr.simplified_let bindings removed
+        (Simplify.decl.Simplified_expr.simplified_let bindings removed
            lifted at_unit_toplevel closure_info rewrite_id se_body)
         n s
       = Returned se s' ->
@@ -322,9 +322,9 @@ Definition simplify_let_down_correct_statement : Prop :=
           SimplifyExprInlineUseReadingsSpec.inline_use_readings)
     (Ps : ocaml_state ->
           SimplifyExprExtraUseReadingsSpec.extra_use_readings)
-    (PRp : ocaml_state -> SimplifyPort.decl.Flambda_primitive.t ->
+    (PRp : ocaml_state -> Simplify.decl.Flambda_primitive.t ->
            FlambdaModel.named -> Prop)
-    (PRt : ocaml_state -> SimplifyPort.decl.Flambda.Named.t ->
+    (PRt : ocaml_state -> Simplify.decl.Flambda.Named.t ->
            FlambdaModel.named -> Prop)
     (good : good_type),
     (forall s : ocaml_state, let_texts (Xs s)) ->
@@ -350,9 +350,9 @@ Definition simplify_let_down_correct_gen_statement : Prop :=
           SimplifyExprInlineUseReadingsSpec.inline_use_readings)
     (Ps : ocaml_state ->
           SimplifyExprExtraUseReadingsSpec.extra_use_readings)
-    (PRp : ocaml_state -> SimplifyPort.decl.Flambda_primitive.t ->
+    (PRp : ocaml_state -> Simplify.decl.Flambda_primitive.t ->
            FlambdaModel.named -> Prop)
-    (PRt : ocaml_state -> SimplifyPort.decl.Flambda.Named.t ->
+    (PRt : ocaml_state -> Simplify.decl.Flambda.Named.t ->
            FlambdaModel.named -> Prop)
     (good : good_type),
     (forall s : ocaml_state, let_texts (Xs s)) ->
@@ -378,11 +378,11 @@ Definition simplify_let_down_correct_gen_statement : Prop :=
    the value). MAY FAIL IF [se_parts] reads a part that the value does
    not hold. Not tested. *)
 Definition let_parts_held_law (St : states) (X : expr_readings) : Prop :=
-  forall (s : ocaml_state) (se : SimplifyPort.decl.Simplified_expr.t)
+  forall (s : ocaml_state) (se : Simplify.decl.Simplified_expr.t)
     (sde : SEd.simplified_defining_expr)
     (rest : SEd.simplified_lets_and_let_conts_)
     (terminator : SEd.simplified_terminator_)
-    (removed : SimplifyPort.decl.Removed_operations.t) (is_cold : bool),
+    (removed : Simplify.decl.Removed_operations.t) (is_cold : bool),
     SimplifyStatesSpec.ok St s -> held St s se ->
     se_parts X se = (SEd.Simplified_let sde rest, terminator, removed,
                      is_cold) ->
@@ -422,15 +422,15 @@ Record let_up_claims (St : states) (X : expr_readings) (U : up_readings)
      variable is not in scope there unless the code is in its body).
      Not tested. *)
   no_phantom_occurrences :
-    forall (s : ocaml_state) (u : SimplifyPort.decl.Upwards_acc.t)
-      (se : SimplifyPort.decl.Simplified_expr.t)
+    forall (s : ocaml_state) (u : Simplify.decl.Upwards_acc.t)
+      (se : Simplify.decl.Simplified_expr.t)
       (sde : SEd.simplified_defining_expr)
       (rest : SEd.simplified_lets_and_let_conts_)
       (terminator : SEd.simplified_terminator_)
-      (removed : SimplifyPort.decl.Removed_operations.t) (is_cold : bool)
-      (xb : SimplifyPort.decl.Bound_var.t)
-      (sn : SimplifyPort.decl.Simplified_named.t)
-      (original : option SimplifyPort.decl.Flambda.Named.t),
+      (removed : Simplify.decl.Removed_operations.t) (is_cold : bool)
+      (xb : Simplify.decl.Bound_var.t)
+      (sn : Simplify.decl.Simplified_named.t)
+      (original : option Simplify.decl.Flambda.Named.t),
       SimplifyStatesSpec.ok St s -> held St s u ->
       se_parts X se = (SEd.Simplified_let sde rest, terminator, removed,
                        is_cold) ->
@@ -439,12 +439,12 @@ Record let_up_claims (St : states) (X : expr_readings) (U : up_readings)
       if_returns (UAt.generate_phantom_lets (ua_text X u))
         (fun g => g = false) ->
       if_returns
-        (SimplifyPort.decl.Name_occurrences.greatest_name_mode_var
+        (Simplify.decl.Name_occurrences.greatest_name_mode_var
            (UAt.name_occurrences (ua_text X u)) (bv_var I xb))
         (fun m =>
-           m = SimplifyPort.decl.Name_mode.Or_absent.Absent
-           \/ m = SimplifyPort.decl.Name_mode.Or_absent.Present
-                    SimplifyPort.decl.Name_mode.normal)
+           m = Simplify.decl.Name_mode.Or_absent.Absent
+           \/ m = Simplify.decl.Name_mode.Or_absent.Present
+                    Simplify.decl.Name_mode.normal)
 }.
 
 (* THE STATEMENT OF THE WAY UP: at the fixed parameters, at [R], [X],
@@ -464,9 +464,9 @@ Definition simplify_let_up_correct_statement : Prop :=
           SimplifyExprInlineUseReadingsSpec.inline_use_readings)
     (Ps : ocaml_state ->
           SimplifyExprExtraUseReadingsSpec.extra_use_readings)
-    (PRp : ocaml_state -> SimplifyPort.decl.Flambda_primitive.t ->
+    (PRp : ocaml_state -> Simplify.decl.Flambda_primitive.t ->
            FlambdaModel.named -> Prop)
-    (PRt : ocaml_state -> SimplifyPort.decl.Flambda.Named.t ->
+    (PRt : ocaml_state -> Simplify.decl.Flambda.Named.t ->
            FlambdaModel.named -> Prop)
     (good : good_type),
     let_rebuild_claims R X U I -> inline_texts X -> inline_terms R X U I ->
@@ -489,9 +489,9 @@ Definition simplify_let_up_correct_gen_statement : Prop :=
           SimplifyExprInlineUseReadingsSpec.inline_use_readings)
     (Ps : ocaml_state ->
           SimplifyExprExtraUseReadingsSpec.extra_use_readings)
-    (PRp : ocaml_state -> SimplifyPort.decl.Flambda_primitive.t ->
+    (PRp : ocaml_state -> Simplify.decl.Flambda_primitive.t ->
            FlambdaModel.named -> Prop)
-    (PRt : ocaml_state -> SimplifyPort.decl.Flambda.Named.t ->
+    (PRt : ocaml_state -> Simplify.decl.Flambda.Named.t ->
            FlambdaModel.named -> Prop)
     (good : good_type),
     let_rebuild_claims R X U I -> inline_texts X -> inline_terms R X U I ->

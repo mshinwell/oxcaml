@@ -18,8 +18,8 @@
    (Git blob 789ce673380fb55062e2229f09c74dade40ac0f5). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Bound_static Bound_var Format Name_mode.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Bound_static Bound_var Format Name_mode.
 
 (* bound_pattern.mli:18  type t = private | Singleton of Bound_var.t ( ** The binding of a single variable, which is statically scoped. This case is not used for sets of closures. * ) | Set_of_closures of Bound_var.t list ( ** The binding of one or more variables to the individual closures in a set of closures. The variables are statically scoped. * ) | Static of Bound_static.t *)
 Inductive t : Type :=

@@ -120,9 +120,9 @@ From Stdlib Require Import ZArith Bool.
 From OxCamlFlambda2 Require Import FlambdaPrimitiveModel
   FlambdaPrimitiveSpec.
 From OxCamlFlambda2Types Require Import FlambdaSimplifyArithSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPort Require Simplify_binary_primitive.
-From SimplifyPort.decl Require Flambda_primitive Scalar Target_system.
+From Simplify Require Import Port_monad Kit_laws.
+From Simplify Require Simplify_binary_primitive.
+From Simplify.decl Require Flambda_primitive Scalar Target_system.
 
 Local Open Scope Z_scope.
 
@@ -130,8 +130,8 @@ Local Open Scope Z_scope.
    written with its side. [P] is decl/Flambda_primitive.v of the port;
    [Model] is terms/FlambdaPrimitiveModel.v of the model. The names of the
    ported file Simplify_binary_primitive.v are written whole, from
-   [SimplifyPort]: decl/ has a file of that name too. *)
-Module P := SimplifyPort.decl.Flambda_primitive.
+   [Simplify]: decl/ has a file of that name too. *)
+Module P := Simplify.decl.Flambda_primitive.
 Module Model := OxCamlFlambda2.FlambdaPrimitiveModel.
 
 (* ======================================================================== *)
@@ -235,7 +235,7 @@ Definition contracts_have_a_model_statement : Prop :=
 (* The answers of the table, over a type of numbers: the port's
    [binary_arith_outcome_for_one_side_only]. *)
 Definition answer (num : Type) : Type :=
-  SimplifyPort.Simplify_binary_primitive.binary_arith_outcome_for_one_side_only
+  Simplify.Simplify_binary_primitive.binary_arith_outcome_for_one_side_only
     num.
 
 (* [result j] is the model's result when the unknown argument is [j]. The
@@ -249,16 +249,16 @@ Definition answer_is_sound {num : Type} (width : Z) (value : num -> Z)
   forall j : Z,
     in_range width j = true ->
     match a with
-    | SimplifyPort.Simplify_binary_primitive.Exactly r =>
+    | Simplify.Simplify_binary_primitive.Exactly r =>
       result j = Some (value r)
-    | SimplifyPort.Simplify_binary_primitive.The_other_side =>
+    | Simplify.Simplify_binary_primitive.The_other_side =>
       result j = Some j
-    | SimplifyPort.Simplify_binary_primitive.Invalid =>
+    | Simplify.Simplify_binary_primitive.Invalid =>
       result j = None
-    | SimplifyPort.Simplify_binary_primitive.Negation_of_the_other_side
-    | SimplifyPort.Simplify_binary_primitive.Bitwise_not_of_the_other_side _
-    | SimplifyPort.Simplify_binary_primitive.Float_negation_of_the_other_side _
-    | SimplifyPort.Simplify_binary_primitive.Cannot_simplify =>
+    | Simplify.Simplify_binary_primitive.Negation_of_the_other_side
+    | Simplify.Simplify_binary_primitive.Bitwise_not_of_the_other_side _
+    | Simplify.Simplify_binary_primitive.Float_negation_of_the_other_side _
+    | Simplify.Simplify_binary_primitive.Cannot_simplify =>
       True
     end.
 
@@ -271,7 +271,7 @@ Definition answer_is_sound {num : Type} (width : Z) (value : num -> Z)
    decl/Number_adjuncts.v: declared entries, not the definitions of the
    ported Number_adjuncts.v. *)
 Module Tagged :=
-  SimplifyPort.Simplify_binary_primitive
+  Simplify.Simplify_binary_primitive
     .Int_ops_for_binary_arith_tagged_immediate.
 Module Num := Tagged.Num.
 

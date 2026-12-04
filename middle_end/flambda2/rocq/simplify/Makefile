@@ -203,11 +203,11 @@ $(B)/id/%.v: %.v
 # (clean, list, given, lines, shells, exceptions, follows, portgen,
 # letorder), each asked alone, do not ask for one.
 $(B)/real/depend: $(REAL_V)
-	@cd $(B)/real && $(ROCQ) dep -Q . SimplifyPort $(patsubst $(B)/real/%,%,$(REAL_V)) > depend.rocq \
+	@cd $(B)/real && $(ROCQ) dep -Q . Simplify $(patsubst $(B)/real/%,%,$(REAL_V)) > depend.rocq \
 	  && sed -E 's#(^| )([^ /][^ ]*)#\1$(B)/real/\2#g' depend.rocq > depend.tmp \
 	  && mv depend.tmp depend
 $(B)/id/depend: $(ID_V)
-	@cd $(B)/id && $(ROCQ) dep -Q . SimplifyPort $(patsubst $(B)/id/%,%,$(ID_V)) > depend.rocq \
+	@cd $(B)/id && $(ROCQ) dep -Q . Simplify $(patsubst $(B)/id/%,%,$(ID_V)) > depend.rocq \
 	  && sed -E 's#(^| )([^ /][^ ]*)#\1$(B)/id/\2#g' depend.rocq > depend.tmp \
 	  && mv depend.tmp depend
 
@@ -233,9 +233,9 @@ endif
 endif
 
 $(B)/real/%.vo: $(B)/real/%.v
-	cd $(B)/real && $(ROCQ) compile -q -Q . SimplifyPort $*.v
+	cd $(B)/real && $(ROCQ) compile -q -Q . Simplify $*.v
 $(B)/id/%.vo: $(B)/id/%.v
-	cd $(B)/id && $(ROCQ) compile -q -Q . SimplifyPort $*.v
+	cd $(B)/id && $(ROCQ) compile -q -Q . Simplify $*.v
 
 # ---- extraction and ocamlformat ---------------------------------------
 
@@ -262,8 +262,8 @@ $(B)/id/out/%.ml: $(B)/id/%.vo Makefile tools/aliases.py $(DECL_V) runtime/port_
 	@mkdir -p $(dir $@) $(dir $(B)/id/extract/$*)
 	@rm -f $@ $(B)/id/out/$*0.ml
 	@printf '%s\n' \
-	  'From SimplifyPort Require Import Port_monad.' \
-	  'Require SimplifyPort.$(subst /,.,$*).' > $(B)/id/extract/$*_extract.v
+	  'From Simplify Require Import Port_monad.' \
+	  'Require Simplify.$(subst /,.,$*).' > $(B)/id/extract/$*_extract.v
 	@$(PYTHON) tools/aliases.py $*.v decl abbrev >> $(B)/id/extract/$*_extract.v
 	@printf '%s\n' \
 	  'Set Extraction Output Directory "out/$(patsubst %/,%,$(call reldir,$*))".' \
@@ -271,7 +271,7 @@ $(B)/id/out/%.ml: $(B)/id/%.vo Makefile tools/aliases.py $(DECL_V) runtime/port_
 	  'Unset Extraction AutoInline.' \
 	  'Set Extraction KeepSingleton.' \
 	  'Extraction Library $(notdir $*).' >> $(B)/id/extract/$*_extract.v
-	cd $(B)/id && $(ROCQ) compile -q -Q . SimplifyPort -w -extraction extract/$*_extract.v
+	cd $(B)/id && $(ROCQ) compile -q -Q . Simplify -w -extraction extract/$*_extract.v
 	@[ -e $@ ] || mv $(B)/id/out/$*0.ml $@
 
 # extracted/DIR/foo.ml: the header of the donor, a line that says where the

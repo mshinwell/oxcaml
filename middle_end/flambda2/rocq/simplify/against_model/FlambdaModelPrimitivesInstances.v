@@ -109,7 +109,7 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypingEnvRefinementSpec FlambdaMeetSpec FlambdaProvers
   FlambdaProversSpec FlambdaSimplifyPrimitivesSpec
   FlambdaSimplifyPrimitivesProofs FlambdaSimplifyArithSpec.
-From SimplifyPortAgainstModel Require Import
+From SimplifyAgainstModel Require Import
   FlambdaModelFitsWitnessSpec FlambdaModelFitsWitnessProofs
   FlambdaModelIntArithOtherPrimitiveSpec
   FlambdaModelIntArithOtherPrimitiveProofs

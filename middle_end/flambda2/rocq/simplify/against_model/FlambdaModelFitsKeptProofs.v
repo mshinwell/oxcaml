@@ -54,7 +54,7 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaBindingTime
   FlambdaMeetEnvProofs FlambdaMeetKeepsSpec FlambdaMeetKeepsProofs
   FlambdaJoinEnv FlambdaJoinTypes FlambdaJoinMeet FlambdaJoinMeetSpec
   FlambdaJoinMeetFitsSpec FlambdaJoinMeetFitsProofs.
-From SimplifyPortAgainstModel Require Import FlambdaModelFitsKeptSpec.
+From SimplifyAgainstModel Require Import FlambdaModelFitsKeptSpec.
 Import ListNotations.
 
 Theorem defined_variable_fits : defined_variable_fits_statement.

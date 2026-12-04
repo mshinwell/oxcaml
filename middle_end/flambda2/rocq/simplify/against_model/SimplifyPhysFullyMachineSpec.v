@@ -60,7 +60,7 @@
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith Bool List.
-From SimplifyPort Require Import Port_monad.
+From Simplify Require Import Port_monad.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaMapSpec FlambdaValueSpec FlambdaHeapSpec FlambdaSemanticsSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
@@ -68,7 +68,7 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypingEnvInvariantSpec FlambdaMeetSpec FlambdaMeetKeepsSpec.
 From OxCamlFlambda2Types Require FlambdaProvers FlambdaProversSpec
   FlambdaSimplifyPassSpec.
-From SimplifyPortAgainstModel Require Import FlambdaModelPrimitiveRunsSpec
+From SimplifyAgainstModel Require Import FlambdaModelPrimitiveRunsSpec
   SimplifyPhysEqualContractsSpec SimplifyBindingSpec SimplifyMachineSpec
   SimplifyCodesSpec SimplifyMachineReadingsSpec SimplifyNameReadingsSpec
   SimplifyStateLawsMachineSpec SimplifyValueTextsMachineSpec

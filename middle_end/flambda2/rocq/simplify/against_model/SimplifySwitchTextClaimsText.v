@@ -48,16 +48,16 @@
    above). *)
 
 From Stdlib Require Import List.
-From SimplifyPort Require Import Port_monad.
-Require SimplifyPort.Simplify_switch_expr.
-From SimplifyPort.decl Require Simplify_import Downwards_acc Flow Flambda
+From Simplify Require Import Port_monad.
+Require Simplify.Simplify_switch_expr.
+From Simplify.decl Require Simplify_import Downwards_acc Flow Flambda
   Flambda2_types Flambda_arity Flambda_kind List Name_occurrences Simple
   Target_ocaml_int Apply_cont_rewrite_id Continuation Are_lifting_conts
   Switch_arm Or_bottom.
 Import ListNotations.
 
 Module Text.
-Import SimplifyPort.decl.Simplify_import.
+Import Simplify.decl.Simplify_import.
 
 (* Simplify_switch_expr.v 1716 to 1717, the branch of more than one arm
    kept, with the free names of 1715 named. *)
@@ -90,15 +90,15 @@ Definition arm_arity_text (arg_types : list Flambda2_types.t)
 Definition specialize_text (dacc : DA.t) (switch : Flambda.Switch.t)
     (scrutinee : Simple.t) : M DA.t :=
   let! tmp1 :=
-    SimplifyPort.Simplify_switch_expr.decide_continuation_specialization
+    Simplify.Simplify_switch_expr.decide_continuation_specialization
       dacc switch scrutinee
   in
   match tmp1 with
-  | SimplifyPort.Simplify_switch_expr.Specialized continuation lifting_cost =>
+  | Simplify.Simplify_switch_expr.Specialized continuation lifting_cost =>
     let* dacc := DA.decrease_continuation_lifting_budget dacc lifting_cost in
     let* dacc :=
       let! tmp1 :=
-        SimplifyPort.decl.Are_lifting_conts.lift_continuations_out_of
+        Simplify.decl.Are_lifting_conts.lift_continuations_out_of
           continuation
       in
       DA.with_are_lifting_conts dacc tmp1

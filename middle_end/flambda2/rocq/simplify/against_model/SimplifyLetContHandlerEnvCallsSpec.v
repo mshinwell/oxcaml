@@ -198,22 +198,22 @@
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2Types Require Import FlambdaTypingEnv.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.env.Downwards_env.
-From SimplifyPort.decl Require Downwards_env Flambda2_types.
-From SimplifyPortAgainstModel Require Import SimplifyReadingsSpec
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.env.Downwards_env.
+From Simplify.decl Require Downwards_env Flambda2_types.
+From SimplifyAgainstModel Require Import SimplifyReadingsSpec
   SimplifyJoinUseEnvTextsSpec.
 (* The names of the states, last. *)
-From SimplifyPortAgainstModel Require Import SimplifyStatesSpec
+From SimplifyAgainstModel Require Import SimplifyStatesSpec
   SimplifyCodesDecl SimplifyReachedSpec SimplifyTextCallsSpec.
 Import ListNotations.
 
-Module DEd := SimplifyPort.decl.Downwards_env.
-Module DEt := SimplifyPort.env.Downwards_env.
-Module TEd := SimplifyPort.decl.Flambda2_types.Typing_env.
+Module DEd := Simplify.decl.Downwards_env.
+Module DEt := Simplify.env.Downwards_env.
+Module TEd := Simplify.decl.Flambda2_types.Typing_env.
 
 Local Abbreviation CARt :=
-  SimplifyPort.decl.Flambda2_types.Code_age_relation.t.
+  Simplify.decl.Flambda2_types.Code_age_relation.t.
 
 (* ======================================================================== *)
 (* 1. The two claims of text                                                *)

@@ -158,11 +158,11 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaTypeWellFormedSpec FlambdaBindingTime
   FlambdaTypingEnv FlambdaTypingEnvSpec FlambdaTypingEnvKindedSpec
   FlambdaMeetSpec FlambdaMeetKeepsSpec.
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Or_bottom.
-From SimplifyPortAgainstModel Require Import FlambdaModelTagsSpec
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Or_bottom.
+From SimplifyAgainstModel Require Import FlambdaModelTagsSpec
   SimplifyTypingEnvContractsSpec.
-From SimplifyPortAgainstModel Require Export SimplifyMachineSpec
+From SimplifyAgainstModel Require Export SimplifyMachineSpec
   SimplifyCodesSpec SimplifyMachineReadingsSpec SimplifyEquationClaimsSpec.
 Import ListNotations.
 
@@ -201,10 +201,10 @@ Section Environment_claims.
       (Rs : m_state MC -> greadings Dacc (El te_c) (El ty_c) Smp BVar)
       (meet :
          El te_c -> El ty_c -> El ty_c ->
-         m_comp MC (SimplifyPort.decl.Or_bottom.t (El ty_c * El te_c)))
+         m_comp MC (Simplify.decl.Or_bottom.t (El ty_c * El te_c)))
       (holds :
          Typing_env.t -> flambda_type -> flambda_type ->
-         SimplifyPort.decl.Or_bottom.t (El ty_c * El te_c) -> m_state MC ->
+         Simplify.decl.Or_bottom.t (El ty_c * El te_c) -> m_state MC ->
          Prop)
       : Prop :=
     forall (te : El te_c) (ty1 ty2 : El ty_c) (tenv : Typing_env.t)
@@ -221,7 +221,7 @@ Section Environment_claims.
       (Rs : m_state MC -> greadings Dacc (El te_c) (El ty_c) Smp BVar)
       (meet :
          El te_c -> El ty_c -> El ty_c ->
-         m_comp MC (SimplifyPort.decl.Or_bottom.t (El ty_c * El te_c)))
+         m_comp MC (Simplify.decl.Or_bottom.t (El ty_c * El te_c)))
       (holds :
          Typing_env.t -> flambda_type -> flambda_type -> Typing_env.t ->
          flambda_type -> Prop)
@@ -229,7 +229,7 @@ Section Environment_claims.
     gmeet_answers St te_c ty_c Rs meet
       (fun tenv t1 t2 answer s' =>
          forall (ty : El ty_c) (te' : El te_c),
-           answer = SimplifyPort.decl.Or_bottom.Ok (ty, te') ->
+           answer = Simplify.decl.Or_bottom.Ok (ty, te') ->
            exists (tenv' : Typing_env.t) (t : flambda_type),
              r_env (Rs s') te' tenv'
              /\ r_type (Rs s') ty = Some t
@@ -242,7 +242,7 @@ Section Environment_claims.
       (Rs : m_state MC -> greadings Dacc (El te_c) (El ty_c) Smp BVar)
       (meet :
          El te_c -> El ty_c -> El ty_c ->
-         m_comp MC (SimplifyPort.decl.Or_bottom.t (El ty_c * El te_c)))
+         m_comp MC (Simplify.decl.Or_bottom.t (El ty_c * El te_c)))
       : Prop := {
     (* Where the meet answers a type and an environment, ONE reading
        of the two at the state after has TWO THINGS.
@@ -283,7 +283,7 @@ Section Environment_claims.
     g_meet_bottom :
       gmeet_answers St te_c ty_c Rs meet
         (fun tenv t1 t2 answer _ =>
-           answer = SimplifyPort.decl.Or_bottom.Bottom ->
+           answer = Simplify.decl.Or_bottom.Bottom ->
            forall (statics : static_env) (valuation : env) (v : value),
              meet_valued statics valuation tenv t1 t2 ->
              ~ (type_satisfied statics valuation v t1
@@ -298,7 +298,7 @@ Section Environment_claims.
       (Rs : m_state MC -> greadings Dacc (El te_c) (El ty_c) Smp BVar)
       (meet :
          El te_c -> El ty_c -> El ty_c ->
-         m_comp MC (SimplifyPort.decl.Or_bottom.t (El ty_c * El te_c)))
+         m_comp MC (Simplify.decl.Or_bottom.t (El ty_c * El te_c)))
       : Prop := {
     (* The meet of an alias of a simple that may occur in terms, as its
        first type: THE TYPE ANSWERED IS THE FIRST TYPE GIVEN. An
@@ -328,7 +328,7 @@ Section Environment_claims.
                Typing_env.mem_simple
                  (Some FlambdaBindingTime.Name_mode.normal) tenv s_m
                = true ->
-               answer = SimplifyPort.decl.Or_bottom.Ok (ty, te') ->
+               answer = Simplify.decl.Or_bottom.Ok (ty, te') ->
                ty = ty1);
     (* WHAT A MEET WITH THE TYPE OF ONE CONSTANT KEEPS, where no type
        of the environment and neither type met has an extension: where
@@ -364,7 +364,7 @@ Section Environment_claims.
       (Rs : m_state MC -> greadings Dacc (El te_c) (El ty_c) Smp BVar)
       (meet :
          El te_c -> El ty_c -> El ty_c ->
-         m_comp MC (SimplifyPort.decl.Or_bottom.t (El ty_c * El te_c)))
+         m_comp MC (Simplify.decl.Or_bottom.t (El ty_c * El te_c)))
       (holds :
          Typing_env.t -> flambda_type -> flambda_type -> Typing_env.t ->
          flambda_type -> Prop)
@@ -373,7 +373,7 @@ Section Environment_claims.
       (fun tenv t1 t2 answer s' =>
          forall (ty : El ty_c) (te' : El te_c) (tenv' : Typing_env.t)
            (t : flambda_type),
-           answer = SimplifyPort.decl.Or_bottom.Ok (ty, te') ->
+           answer = Simplify.decl.Or_bottom.Ok (ty, te') ->
            r_env (Rs s') te' tenv' ->
            r_type (Rs s') ty = Some t ->
            holds tenv t1 t2 tenv' t).
@@ -387,13 +387,13 @@ Section Environment_claims.
       (Rs : m_state MC -> greadings Dacc (El te_c) (El ty_c) Smp BVar)
       (meet :
          El te_c -> El ty_c -> El ty_c ->
-         m_comp MC (SimplifyPort.decl.Or_bottom.t (El ty_c * El te_c)))
+         m_comp MC (Simplify.decl.Or_bottom.t (El ty_c * El te_c)))
       : Prop := {
     ge_meet_answer_reads :
       gmeet_answers St te_c ty_c Rs meet
         (fun _ _ _ answer s' =>
            forall (ty : El ty_c) (te' : El te_c),
-             answer = SimplifyPort.decl.Or_bottom.Ok (ty, te') ->
+             answer = Simplify.decl.Or_bottom.Ok (ty, te') ->
              (exists t : flambda_type, r_type (Rs s') ty = Some t)
              /\ exists tenv' : Typing_env.t, r_env (Rs s') te' tenv');
     ge_meet_ok :
@@ -412,7 +412,7 @@ Section Environment_claims.
     ge_meet_bottom :
       gmeet_answers St te_c ty_c Rs meet
         (fun tenv t1 t2 answer _ =>
-           answer = SimplifyPort.decl.Or_bottom.Bottom ->
+           answer = Simplify.decl.Or_bottom.Bottom ->
            forall (statics : static_env) (valuation : env) (v : value),
              meet_valued statics valuation tenv t1 t2 ->
              ~ (type_satisfied statics valuation v t1
@@ -436,7 +436,7 @@ Section Environment_claims.
                Typing_env.mem_simple
                  (Some FlambdaBindingTime.Name_mode.normal) tenv s_m
                = true ->
-               answer = SimplifyPort.decl.Or_bottom.Ok (ty, te') ->
+               answer = Simplify.decl.Or_bottom.Ok (ty, te') ->
                ty = ty1);
     ge_meet_kept :
       gok_answers St te_c ty_c Rs meet
@@ -561,7 +561,7 @@ Definition gmeet_every_gives_one_statement : Prop :=
        SimplifyCodesSpec.El El_o El_o1 ty_c ->
        SimplifyCodesSpec.El El_o El_o1 ty_c ->
        m_comp MC
-         (SimplifyPort.decl.Or_bottom.t
+         (Simplify.decl.Or_bottom.t
             (SimplifyCodesSpec.El El_o El_o1 ty_c
              * SimplifyCodesSpec.El El_o El_o1 te_c))),
     gmeet_every_claims O El_o O1 El_o1 MC St te_c ty_c Rs meet ->
@@ -582,7 +582,7 @@ Definition gmeet_every_gives_kept_statement : Prop :=
        SimplifyCodesSpec.El El_o El_o1 ty_c ->
        SimplifyCodesSpec.El El_o El_o1 ty_c ->
        m_comp MC
-         (SimplifyPort.decl.Or_bottom.t
+         (Simplify.decl.Or_bottom.t
             (SimplifyCodesSpec.El El_o El_o1 ty_c
              * SimplifyCodesSpec.El El_o El_o1 te_c))),
     gmeet_every_claims O El_o O1 El_o1 MC St te_c ty_c Rs meet ->

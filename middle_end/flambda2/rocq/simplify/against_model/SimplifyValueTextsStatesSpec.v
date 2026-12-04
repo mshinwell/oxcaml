@@ -68,11 +68,11 @@
 
    This file follows no file of the compiler. *)
 
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.env.Downwards_acc SimplifyPort.env.Downwards_env.
-From SimplifyPort.decl Require Downwards_acc Downwards_env Flambda2_types.
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.env.Downwards_acc Simplify.env.Downwards_env.
+From Simplify.decl Require Downwards_acc Downwards_env Flambda2_types.
 From OxCamlFlambda2Types Require Import FlambdaTypingEnv.
-From SimplifyPortAgainstModel Require Export SimplifyBindingSpec
+From SimplifyAgainstModel Require Export SimplifyBindingSpec
   SimplifyMachineSpec SimplifyValueTextsMachineSpec.
 
 (* THE TWO CLAIMS, at a reading of expressions, each in its landed
@@ -80,14 +80,14 @@ From SimplifyPortAgainstModel Require Export SimplifyBindingSpec
 Record value_text_claims (X : expr_readings) : Prop := {
   (* ASSUMED. The evidence of [text_da_denv] of the group [texts]. *)
   reify_text_da_denv :
-    forall dacc : SimplifyPort.decl.Downwards_acc.t,
-      runs_as_text (SimplifyPort.decl.Downwards_acc.denv dacc) (fun d => d)
-        (ret (SimplifyPort.env.Downwards_acc.denv (da_text X dacc)));
+    forall dacc : Simplify.decl.Downwards_acc.t,
+      runs_as_text (Simplify.decl.Downwards_acc.denv dacc) (fun d => d)
+        (ret (Simplify.env.Downwards_acc.denv (da_text X dacc)));
   (* ASSUMED. The evidence of [text_de_typing_env] of the group
      [texts]. *)
   reify_text_de_typing_env :
-    forall denv : SimplifyPort.decl.Downwards_env.t,
-      runs_as_text (SimplifyPort.decl.Downwards_env.typing_env denv)
+    forall denv : Simplify.decl.Downwards_env.t,
+      runs_as_text (Simplify.decl.Downwards_env.typing_env denv)
         (fun te => te) (ret (denv_typing_env X denv))
 }.
 
@@ -97,10 +97,10 @@ Record value_text_claims (X : expr_readings) : Prop := {
 Definition port_value_text_claims (Xs : ocaml_state -> expr_readings)
     : Prop :=
   gvalue_text_claims port_machine (fun s => da_text (Xs s))
-    SimplifyPort.env.Downwards_acc.denv
+    Simplify.env.Downwards_acc.denv
     (fun s denv => denv_typing_env (Xs s) denv)
-    SimplifyPort.decl.Downwards_acc.denv
-    SimplifyPort.decl.Downwards_env.typing_env.
+    Simplify.decl.Downwards_acc.denv
+    Simplify.decl.Downwards_env.typing_env.
 
 (* The instance is the group at the reading of every state. *)
 Definition port_value_text_claims_iff_statement : Prop :=
@@ -119,7 +119,7 @@ Definition texts_give_value_text_claims_statement : Prop :=
 Definition accumulator_gives_text_env_statement : Prop :=
   forall (R : readings) (X : expr_readings),
     value_text_claims X ->
-    forall (dacc : SimplifyPort.decl.Downwards_acc.t) (tenv : Typing_env.t)
+    forall (dacc : Simplify.decl.Downwards_acc.t) (tenv : Typing_env.t)
       (s : ocaml_state),
       accumulator_reads R dacc tenv ->
       env_reads R (accumulator_typing_env X dacc) tenv.
@@ -129,6 +129,6 @@ Definition accumulator_gives_text_env_statement : Prop :=
 Definition text_env_gives_accumulator_statement : Prop :=
   forall (R : readings) (X : expr_readings),
     value_text_claims X ->
-    forall (dacc : SimplifyPort.decl.Downwards_acc.t) (tenv : Typing_env.t),
+    forall (dacc : Simplify.decl.Downwards_acc.t) (tenv : Typing_env.t),
       env_reads R (accumulator_typing_env X dacc) tenv ->
       accumulator_reads R dacc tenv.

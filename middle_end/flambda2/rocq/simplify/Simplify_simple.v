@@ -22,14 +22,14 @@
    not import Simplify_import, which the compiler's file does not open: its
    three abbreviations of modules are its own. No proof. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Coercion Downwards_acc Flambda2_types List
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Coercion Downwards_acc Flambda2_types List
   Name_mode Simple Simplify_coercion.
 Local Open Scope string_scope.
 Local Open Scope Z_scope.
 
 (* 17-19 *)
-From SimplifyPort.abbrev.simplify_simple Require Import Port_abbreviations.
+From Simplify.abbrev.simplify_simple Require Import Port_abbreviations.
 (*OCAML
 module DA = Downwards_acc
 module T = Flambda2_types

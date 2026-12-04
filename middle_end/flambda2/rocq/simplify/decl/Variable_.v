@@ -20,8 +20,8 @@
    (Git blob 0263b4a8588e4d451ef856633137f0f194407d83). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Flambda_kind Format Int_ids Or_null.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Flambda_kind Format Int_ids Or_null.
 
 (* int_ids.mli:110  type t = private Table_by_int_id.Id.t *)
 Definition t : Type := Int_ids.Variable_.t.

@@ -25,6 +25,6 @@
    extracted file that needs it, and runtime/port_abbreviations.ml is that
    (empty) module. *)
 
-From SimplifyPort.decl Require Number_adjuncts.
+From Simplify.decl Require Number_adjuncts.
 
 Module A := Number_adjuncts.

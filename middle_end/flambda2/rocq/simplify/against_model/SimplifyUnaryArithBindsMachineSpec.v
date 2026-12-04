@@ -49,8 +49,8 @@
    This file follows no file of the compiler. *)
 
 From OxCamlFlambda2Types Require FlambdaTypingEnv.
-From SimplifyPort Require Import Port_monad.
-From SimplifyPortAgainstModel Require Import SimplifyMachineSpec
+From Simplify Require Import Port_monad.
+From SimplifyAgainstModel Require Import SimplifyMachineSpec
   SimplifyCodesSpec SimplifyMachineReadingsSpec SimplifyUnaryMachineSpec.
 
 Section Unary_arith_premises.

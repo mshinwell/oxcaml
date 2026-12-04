@@ -61,7 +61,7 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaBindingTime FlambdaTypingEnv
   FlambdaTypingEnvKindedSpec FlambdaMeetSpec.
-From SimplifyPortAgainstModel Require Import FlambdaModelExitsSpec.
+From SimplifyAgainstModel Require Import FlambdaModelExitsSpec.
 
 (* The two types are inputs of a meet. *)
 Definition switch_arm_meet_inputs_statement : Prop :=

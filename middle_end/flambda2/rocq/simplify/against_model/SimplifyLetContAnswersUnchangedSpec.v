@@ -63,18 +63,18 @@ From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaValueSpec FlambdaSemanticsSpec FlambdaBindersSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypingEnv.
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPort.decl Require Continuation Upwards_acc.
-From SimplifyPortAgainstModel Require Import FlambdaModelExitsSpec.
-From SimplifyPortAgainstModel Require Import SimplifyExprInductionSpec
+From Simplify Require Import Port_monad Kit_laws.
+From Simplify.decl Require Continuation Upwards_acc.
+From SimplifyAgainstModel Require Import FlambdaModelExitsSpec.
+From SimplifyAgainstModel Require Import SimplifyExprInductionSpec
   SimplifyLetContUpClausesSpec SimplifyExprRewriteUnchangedSpec.
 (* The names of the states, last. *)
-From SimplifyPortAgainstModel Require Import SimplifyStatesSpec
+From SimplifyAgainstModel Require Import SimplifyStatesSpec
   SimplifyCodesDecl SimplifyReachedSpec SimplifyTextCallsSpec.
 Import ListNotations.
 
-Local Abbreviation UAt := SimplifyPort.decl.Upwards_acc.t.
-Local Abbreviation Kc := SimplifyPort.decl.Continuation.t.
+Local Abbreviation UAt := Simplify.decl.Upwards_acc.t.
+Local Abbreviation Kc := Simplify.decl.Continuation.t.
 
 (* THE ACCUMULATOR IS RELATED TO THE ANSWERS, ALSO WHERE A REWRITE
    CHANGES NOTHING, AND EACH INLINABLE ENTRY HAS WHAT THE WAY UP OF ITS

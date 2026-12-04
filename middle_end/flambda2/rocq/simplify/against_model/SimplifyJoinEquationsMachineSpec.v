@@ -436,10 +436,10 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaBindingTime FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaMeetSpec FlambdaMeetKeepsSpec.
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Or_bottom.
-From SimplifyPortAgainstModel Require Import SimplifyJoinUseEnvSpec.
-From SimplifyPortAgainstModel Require Export SimplifyMachineSpec
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Or_bottom.
+From SimplifyAgainstModel Require Import SimplifyJoinUseEnvSpec.
+From SimplifyAgainstModel Require Export SimplifyMachineSpec
   SimplifyCodesSpec SimplifyMachineReadingsSpec SimplifyEquationClaimsSpec
   SimplifyTermsCallsSpec.
 Import ListNotations.
@@ -472,7 +472,7 @@ Section Loop_nests.
     option (El am_c) -> El mw_c -> El ks_c -> m_comp MC (El ty_c).
   Variable meet :
     El te_c -> El ty_c -> El ty_c ->
-    m_comp MC (SimplifyPort.decl.Or_bottom.t (El ty_c * El te_c)).
+    m_comp MC (Simplify.decl.Or_bottom.t (El ty_c * El te_c)).
   Variable bottom : El kd_c -> m_comp MC (El ty_c).
   Variable add_equation :
     El te_c -> El nm_c -> El ty_c -> m_comp MC (El te_c).
@@ -491,7 +491,7 @@ Section Loop_nests.
       (fun s answer s' =>
          forall (ty : El ty_c) (te' : El te_c) (tenv tenv' : Typing_env.t)
            (t1 t : flambda_type),
-           answer = SimplifyPort.decl.Or_bottom.Ok (ty, te') ->
+           answer = Simplify.decl.Or_bottom.Ok (ty, te') ->
            r_env (Rs s) te tenv ->
            r_env (Rs s') te' tenv' ->
            r_type (Rs s) ty1 = Some t1 ->
@@ -559,14 +559,14 @@ Section Loop_nests.
                                               (meet te ty_kind ty)
                                               (fun _ answer s7 =>
                                                  match answer with
-                                                 | SimplifyPort.decl.Or_bottom
+                                                 | Simplify.decl.Or_bottom
                                                    .Bottom =>
                                                    glater_ok St s7 raw_kind
                                                      (bottom raw_kind)
                                                      (fun _ ty_bottom s8 =>
                                                         step te nm ty_bottom
                                                           s8)
-                                                 | SimplifyPort.decl.Or_bottom
+                                                 | Simplify.decl.Or_bottom
                                                    .Ok (meet_ty, te1) =>
                                                    step te1 nm meet_ty s7
                                                  end))))
@@ -587,7 +587,7 @@ Section Loop_nests.
     glater_ok St s0 (te, ty1, ty2) (meet te ty1 ty2)
       (fun s answer s' =>
          forall (ty : El ty_c) (te' : El te_c) (tenv tenv' : Typing_env.t),
-           answer = SimplifyPort.decl.Or_bottom.Ok (ty, te') ->
+           answer = Simplify.decl.Or_bottom.Ok (ty, te') ->
            r_env (Rs s) te tenv ->
            r_env (Rs s') te' tenv' ->
            no_new_name tenv tenv').
@@ -640,13 +640,13 @@ Section Loop_nests.
                                            (meet te ty_kind ty)
                                            (fun _ answer s7 =>
                                               match answer with
-                                              | SimplifyPort.decl.Or_bottom
+                                              | Simplify.decl.Or_bottom
                                                 .Bottom =>
                                                 glater_ok St s7 raw_kind
                                                   (bottom raw_kind)
                                                   (fun _ ty_bottom s8 =>
                                                      step te nm ty_bottom s8)
-                                              | SimplifyPort.decl.Or_bottom
+                                              | Simplify.decl.Or_bottom
                                                 .Ok (meet_ty, te1) =>
                                                 step te1 nm meet_ty s7
                                               end))))

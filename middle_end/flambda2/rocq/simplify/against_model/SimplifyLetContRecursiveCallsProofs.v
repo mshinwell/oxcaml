@@ -82,11 +82,11 @@
    The CR above is for it. *)
 
 From Stdlib Require Import ZArith List Bool.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_expr SimplifyPort.Simplify_let_cont_expr.
-From SimplifyPort.decl Require Simplify_common Downwards_acc Flambda
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_expr Simplify.Simplify_let_cont_expr.
+From Simplify.decl Require Simplify_common Downwards_acc Flambda
   Simplified_expr.
-From SimplifyPortAgainstModel Require Import SimplifyLetContToBodyTraceSpec
+From SimplifyAgainstModel Require Import SimplifyLetContToBodyTraceSpec
   SimplifyLetContToBodyTraceProofs SimplifyLetContRecursiveCallsSpec.
 Import ListNotations.
 
@@ -231,7 +231,7 @@ Proof.
     (Hh :
       run
         (LCx.simplify_handlers g1
-           (SimplifyPort.Simplify_expr.simplify_expr f1) dtu a7 se_b
+           (Simplify.Simplify_expr.simplify_expr f1) dtu a7 se_b
            {| LCx.denv_for_join := a7; LCx.prior_lifted_constants := q0;
               LCx.handlers__ := rec_handlers p a2 |}
            dacc_ab)

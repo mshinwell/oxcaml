@@ -58,12 +58,12 @@
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Join_points SimplifyPort.env.Downwards_env
-  SimplifyPort.env.One_continuation_use.
-From SimplifyPort.decl Require Bound_parameters Downwards_env
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Join_points Simplify.env.Downwards_env
+  Simplify.env.One_continuation_use.
+From Simplify.decl Require Bound_parameters Downwards_env
   Flambda2_types One_continuation_use Replay_history.
-From SimplifyPortAgainstModel Require Import SimplifyExprContractsSpec
+From SimplifyAgainstModel Require Import SimplifyExprContractsSpec
   SimplifyExprReadingsSpec SimplifyExprUpReadingsSpec
   SimplifyExprRewriteReadingsSpec SimplifyMachineSpec SimplifyCodesSpec
   SimplifyCodesDecl SimplifyStatesSpec SimplifyReachedSpec
@@ -73,9 +73,9 @@ From SimplifyPortAgainstModel Require Import SimplifyExprContractsSpec
   SimplifyJoinUseEnvTextsSpec.
 Import ListNotations.
 
-Module DEd := SimplifyPort.decl.Downwards_env.
-Module DEt := SimplifyPort.env.Downwards_env.
-Module Ud := SimplifyPort.decl.One_continuation_use.
+Module DEd := Simplify.decl.Downwards_env.
+Module DEt := Simplify.env.Downwards_env.
+Module Ud := Simplify.decl.One_continuation_use.
 
 (* A run at the machine of the text returns where the run of the monad
    returns. *)

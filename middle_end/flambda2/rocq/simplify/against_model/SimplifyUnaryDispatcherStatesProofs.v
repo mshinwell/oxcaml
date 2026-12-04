@@ -61,9 +61,9 @@
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_unary_primitive.
-From SimplifyPortAgainstModel Require Import SimplifyMachineSpec
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_unary_primitive.
+From SimplifyAgainstModel Require Import SimplifyMachineSpec
   SimplifyCodesSpec SimplifyCodesDecl SimplifyStatesSpec SimplifyStatesProofs
   SimplifyReachedSpec SimplifyReachedProofs SimplifyDeclCallsSpec
   SimplifyTextCallsSpec SimplifyListTactics SimplifyStateLawsSpec
@@ -110,7 +110,7 @@ Proof.
       exact Hnone. }
   assert (Hprim :
             term_is_prim
-              (SimplifyPort.decl.Flambda.Prim (P.Unary prim arg) dbg))
+              (Simplify.decl.Flambda.Prim (P.Unary prim arg) dbg))
     by (eexists _, _; reflexivity).
   pose proof (Hother s2 Hok2 Hst2 ltac:(held_solve L)) as Ho2.
   destruct prim; cbv iota.

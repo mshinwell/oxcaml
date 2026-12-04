@@ -42,7 +42,7 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
 From OxCamlFlambda2 Require FlambdaUnusedParamsProofs.
 From OxCamlFlambda2Types Require Import FlambdaTypingEnv
   FlambdaTypingEnvRefinementSpec FlambdaTypingEnvRefinementProofs.
-From SimplifyPortAgainstModel Require Import FlambdaModelParamsDroppedSpec.
+From SimplifyAgainstModel Require Import FlambdaModelParamsDroppedSpec.
 Import ListNotations.
 
 (* Each rule of the relation is the rule of the same place of [drops].

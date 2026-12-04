@@ -150,10 +150,10 @@ def sentences(text):
 skip = {'Port_monad.v', 'Kit_laws.v', 'Kit_refuses.v', 'Kit_exception_cases.v'}
 files = []
 for f in sorted(glob.glob(os.path.join(real, '*.v'))):
-    if os.path.basename(f) not in skip: files.append((f, 'SimplifyPort.' + os.path.basename(f)[:-2]))
+    if os.path.basename(f) not in skip: files.append((f, 'Simplify.' + os.path.basename(f)[:-2]))
 for sub in ['env', 'flow', 'inlining', 'lifting', 'unboxing']:
     for f in sorted(glob.glob(os.path.join(real, sub, '*.v'))):
-        files.append((f, 'SimplifyPort.%s.%s' % (sub, os.path.basename(f)[:-2])))
+        files.append((f, 'Simplify.%s.%s' % (sub, os.path.basename(f)[:-2])))
 aliases = []
 def alias(pre):
     p = pre.rstrip('.')
@@ -221,8 +221,8 @@ def wrap(text):
     return '\n'.join(res)
 with open(out, 'w') as o:
     o.write(open(sys.argv[3]).read())
-    o.write('From SimplifyPort Require Import Port_monad.\n')
-    o.write('From SimplifyPortAgainstModel Require Import SimplifyCodesSpec\n  SimplifyCodesDecl SimplifyReachedSpec SimplifyDeclCallsSpec.\n')
+    o.write('From Simplify Require Import Port_monad.\n')
+    o.write('From SimplifyAgainstModel Require Import SimplifyCodesSpec\n  SimplifyCodesDecl SimplifyReachedSpec SimplifyDeclCallsSpec.\n')
     for md, _ in groups: o.write('Require %s.\n' % md)
     o.write('\n(* Short names of the modules of the text. *)\n')
     fmods = [md for _, md in files]

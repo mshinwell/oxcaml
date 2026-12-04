@@ -347,14 +347,14 @@ From OxCamlFlambda2Types Require Import FlambdaSimplifyArithSpec.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaTypingEnvInvariantSpec FlambdaTypingEnvRefinementSpec
   FlambdaSimplifyPrimitivesSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_binary_primitive
-  SimplifyPort.Simplify_primitive_result SimplifyPort.Simplified_named.
-From SimplifyPort.decl Require Bound_var Debuginfo Downwards_acc
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_binary_primitive
+  Simplify.Simplify_primitive_result Simplify.Simplified_named.
+From Simplify.decl Require Bound_var Debuginfo Downwards_acc
   Downwards_env Flambda Flambda2_types Flambda_kind Flambda_primitive List
   Number_adjuncts Or_invalid Simple Simplified_named
   Simplify_primitive_result Target_system.
-From SimplifyPortAgainstModel Require Export
+From SimplifyAgainstModel Require Export
   FlambdaPortIntArithOtherSideSpec.
 Import ListNotations.
 
@@ -366,8 +366,8 @@ Local Open Scope Z_scope.
    are of FlambdaPortIntArithTableSpec.v: the short names of the files
    before. Two files of the port and two of decl/ have the names
    [Simplified_named] and [Simplify_primitive_result]: each is written
-   here with its library, [SimplifyPort] for the ported text and
-   [SimplifyPort.decl] for the declared entries. *)
+   here with its library, [Simplify] for the ported text and
+   [Simplify.decl] for the declared entries. *)
 
 (* ======================================================================== *)
 (* A result that is the term of a simple                                    *)
@@ -380,14 +380,14 @@ Local Open Scope Z_scope.
    result and a [Rewritten] one are not such a term. *)
 Definition is_simple_result (s : Simple.t) (r : SPR.t) : Prop :=
   match r with
-  | SimplifyPort.decl.Simplified_named.Simplified simplified =>
+  | Simplify.decl.Simplified_named.Simplified simplified =>
     match SPR.simplified_named simplified with
-    | SimplifyPort.decl.Or_invalid.Ok sn =>
-      SimplifyPort.decl.Simplified_named.named sn
-      = SimplifyPort.decl.Simplified_named.Simple s
-    | SimplifyPort.decl.Or_invalid.Invalid => False
+    | Simplify.decl.Or_invalid.Ok sn =>
+      Simplify.decl.Simplified_named.named sn
+      = Simplify.decl.Simplified_named.Simple s
+    | Simplify.decl.Or_invalid.Invalid => False
     end
-  | SimplifyPort.decl.Simplified_named.Rewritten _ => False
+  | Simplify.decl.Simplified_named.Rewritten _ => False
   end.
 
 (* ======================================================================== *)
@@ -400,7 +400,7 @@ Definition is_simple_result (s : Simple.t) (r : SPR.t) : Prop :=
 Definition create_simple_is_simple : Prop :=
   forall s : Simple.t,
     if_returns (Named.create_simple s)
-      (fun named => named = SimplifyPort.decl.Flambda.Simple s).
+      (fun named => named = Simplify.decl.Flambda.Simple s).
 
 (* A CLAIM ABOUT THE COMPILER THAT IS NOT PROVED: the declared
    [SPR.create] of the named [Simple s], if it returns, returns a result
@@ -408,7 +408,7 @@ Definition create_simple_is_simple : Prop :=
 Definition create_of_simple_is_simple : Prop :=
   forall (s : Simple.t) (try_reify : bool) (dacc : DA.t),
     if_returns
-      (SPR.create (SimplifyPort.decl.Flambda.Simple s) try_reify dacc)
+      (SPR.create (Simplify.decl.Flambda.Simple s) try_reify dacc)
       (is_simple_result s).
 
 (* A CLAIM ABOUT THE STANDARD LIBRARY OF OCAML THAT IS NOT PROVED: the
@@ -418,14 +418,14 @@ Definition create_of_simple_is_simple : Prop :=
 Definition filter_map_of_none : Prop :=
   forall (A B : Type) (f : A -> M (option B)) (l : list A),
     (forall a : A, In a l -> f a = ret None) ->
-    if_returns (SimplifyPort.decl.List.filter_map f l) (fun r => r = []).
+    if_returns (Simplify.decl.List.filter_map f l) (fun r => r = []).
 
 (* A CLAIM ABOUT THE STANDARD LIBRARY OF OCAML THAT IS NOT PROVED: the
    declared [List.length], if it returns, returns the length of the
    list. *)
 Definition length_is_length : Prop :=
   forall (A : Type) (l : list A),
-    if_returns (SimplifyPort.decl.List.length l)
+    if_returns (Simplify.decl.List.length l)
       (fun n => n = Z.of_nat (Datatypes.length l)).
 
 (* ======================================================================== *)
@@ -485,9 +485,9 @@ Definition gives_other_side_right_known_statement : Prop :=
       if_returns (DE.machine_width denv) (fun w => w = machine_width) ->
       if_returns (Tagged.op_lhs_unknown machine_width op c)
         (fun a =>
-           a = SimplifyPort.Simplify_binary_primitive.The_other_side) ->
+           a = Simplify.Simplify_binary_primitive.The_other_side) ->
       if_returns
-        (SimplifyPort.Simplify_binary_primitive
+        (Simplify.Simplify_binary_primitive
            .Binary_int_arith_tagged_immediate.simplify op dacc
            original_term dbg arg1 arg1_ty arg2 arg2_ty result_var)
         (is_simple_result arg1).
@@ -517,9 +517,9 @@ Definition gives_other_side_left_known_statement : Prop :=
       if_returns (DE.machine_width denv) (fun w => w = machine_width) ->
       if_returns (Tagged.op_rhs_unknown machine_width op c)
         (fun a =>
-           a = SimplifyPort.Simplify_binary_primitive.The_other_side) ->
+           a = Simplify.Simplify_binary_primitive.The_other_side) ->
       if_returns
-        (SimplifyPort.Simplify_binary_primitive
+        (Simplify.Simplify_binary_primitive
            .Binary_int_arith_tagged_immediate.simplify op dacc
            original_term dbg arg1 arg1_ty arg2 arg2_ty result_var)
         (is_simple_result arg2).
@@ -535,24 +535,24 @@ Definition gives_other_side_left_known_statement : Prop :=
    [Simplified] of a record whose [simplified_named] is [Ok] of a record
    that has [R]. *)
 Definition ported_create_keeps_statement : Prop :=
-  forall (R : SimplifyPort.decl.Simplified_named.t -> Prop)
+  forall (R : Simplify.decl.Simplified_named.t -> Prop)
     (named : Named.t) (try_reify : bool) (dacc : DA.t),
     (forall machine_width : Target_system.Machine_width.t,
        if_returns
-         (SimplifyPort.decl.Simplified_named.create machine_width named) R) ->
+         (Simplify.decl.Simplified_named.create machine_width named) R) ->
     if_returns
-      (SimplifyPort.Simplify_primitive_result.create named try_reify dacc)
+      (Simplify.Simplify_primitive_result.create named try_reify dacc)
       (fun r =>
          match r with
-         | SimplifyPort.decl.Simplified_named.Simplified simplified =>
+         | Simplify.decl.Simplified_named.Simplified simplified =>
            match
-             SimplifyPort.Simplify_primitive_result.simplified_named
+             Simplify.Simplify_primitive_result.simplified_named
                simplified
            with
-           | SimplifyPort.decl.Or_invalid.Ok sn => R sn
-           | SimplifyPort.decl.Or_invalid.Invalid => False
+           | Simplify.decl.Or_invalid.Ok sn => R sn
+           | Simplify.decl.Or_invalid.Invalid => False
            end
-         | SimplifyPort.decl.Simplified_named.Rewritten _ => False
+         | Simplify.decl.Simplified_named.Rewritten _ => False
          end).
 
 (* The port's text of [Simplified_named.create] (Simplified_named.v, over
@@ -562,11 +562,11 @@ Definition ported_create_keeps_statement : Prop :=
 Definition ported_named_of_simple_statement : Prop :=
   forall (machine_width : Target_system.Machine_width.t) (s : Simple.t),
     if_returns
-      (SimplifyPort.Simplified_named.create machine_width
-         (SimplifyPort.decl.Flambda.Simple s))
+      (Simplify.Simplified_named.create machine_width
+         (Simplify.decl.Flambda.Simple s))
       (fun sn =>
-         SimplifyPort.Simplified_named.named sn
-         = SimplifyPort.Simplified_named.Simple s).
+         Simplify.Simplified_named.named sn
+         = Simplify.Simplified_named.Simple s).
 
 (* ======================================================================== *)
 (* 6 and 7. Both together: the port's answer and the model's refinement     *)
@@ -619,7 +619,7 @@ Definition both_other_side_right_known_statement : Prop :=
         if_returns (DE.machine_width denv) (fun w => w = machine_width) ->
         if_returns (Tagged.op_lhs_unknown machine_width op c)
           (fun a =>
-             a = SimplifyPort.Simplify_binary_primitive.The_other_side) ->
+             a = Simplify.Simplify_binary_primitive.The_other_side) ->
         (* THE READING, at [n]. *)
         forall (tenv : FlambdaTypingEnv.Typing_env.t)
           (ty1_m ty2_m : FlambdaTypeGrammar.flambda_type)
@@ -634,7 +634,7 @@ Definition both_other_side_right_known_statement : Prop :=
           FlambdaSimplifyPrimitivesSpec.argument_type tenv arg2_m ty2_m ->
           FlambdaTypingEnvInvariantSpec.types_well_formed tenv ->
           if_returns
-            (SimplifyPort.Simplify_binary_primitive
+            (Simplify.Simplify_binary_primitive
                .Binary_int_arith_tagged_immediate.simplify op dacc
                original_term dbg arg1 arg1_ty arg2 arg2_ty result_var)
             (fun r =>
@@ -683,7 +683,7 @@ Definition both_other_side_left_known_statement : Prop :=
         if_returns (DE.machine_width denv) (fun w => w = machine_width) ->
         if_returns (Tagged.op_rhs_unknown machine_width op c)
           (fun a =>
-             a = SimplifyPort.Simplify_binary_primitive.The_other_side) ->
+             a = Simplify.Simplify_binary_primitive.The_other_side) ->
         (* THE READING, at [n]. *)
         forall (tenv : FlambdaTypingEnv.Typing_env.t)
           (ty1_m ty2_m : FlambdaTypeGrammar.flambda_type)
@@ -698,7 +698,7 @@ Definition both_other_side_left_known_statement : Prop :=
           FlambdaSimplifyPrimitivesSpec.argument_type tenv arg2_m ty2_m ->
           FlambdaTypingEnvInvariantSpec.types_well_formed tenv ->
           if_returns
-            (SimplifyPort.Simplify_binary_primitive
+            (Simplify.Simplify_binary_primitive
                .Binary_int_arith_tagged_immediate.simplify op dacc
                original_term dbg arg1 arg1_ty arg2 arg2_ty result_var)
             (fun r =>

@@ -265,13 +265,13 @@
      is not proved here (GUIDE.md of the port, section 8). *)
 
 From Stdlib Require Import List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_binary_primitive.
-From SimplifyPort.contracts Require List.
-From SimplifyPort.decl Require Bound_var Debuginfo Downwards_acc
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_binary_primitive.
+From Simplify.contracts Require List.
+From Simplify.decl Require Bound_var Debuginfo Downwards_acc
   Downwards_env Flambda Flambda_kind Flambda_primitive Number_adjuncts
   Simple Simplify_primitive_result.
-From SimplifyPortAgainstModel Require Export
+From SimplifyAgainstModel Require Export
   FlambdaPortIntArithOtherSideResultSpec.
 Import ListNotations.
 
@@ -280,9 +280,9 @@ Import ListNotations.
    [DE], [K], [Named] are modules of decl/; [P] and [Num] are of
    FlambdaPortIntArithTableSpec.v: the short names of the files before.
    [Num] is the declared module of the numbers of the tagged
-   immediates. [SimplifyPort.contracts.List] is the port's file of the
+   immediates. [Simplify.contracts.List] is the port's file of the
    contracts of [List]; it is written whole, since this folder also
-   sees the declared [List] and Rocq's. [SimplifyPort.decl.Simple] is
+   sees the declared [List] and Rocq's. [Simplify.decl.Simple] is
    the declared file of the simples, written whole where a function of
    it is named: a possible result and a named have a constructor of
    that name. [is_simple_result], [create_simple_is_simple] and
@@ -314,11 +314,11 @@ Definition term_of_a_number (num_simple : Num.t -> Simple.t -> Prop)
     : Prop :=
   forall i : Num.t,
     if_returns
-      (SimplifyPort.decl.Number_adjuncts.For_tagged_immediates.term_unboxed
+      (Simplify.decl.Number_adjuncts.For_tagged_immediates.term_unboxed
          i)
       (fun named : Named.t =>
          exists s : Simple.t,
-           named = SimplifyPort.decl.Flambda.Simple s /\ num_simple i s).
+           named = Simplify.decl.Flambda.Simple s /\ num_simple i s).
 
 (* A CLAIM ABOUT THE COMPILER AND THE READER'S RELATION THAT IS NOT
    PROVED: the declared [to_const] of the number [i], and then the
@@ -328,7 +328,7 @@ Definition term_of_a_number (num_simple : Num.t -> Simple.t -> Prop)
 Definition constant_of_a_number (num_simple : Num.t -> Simple.t -> Prop)
     : Prop :=
   forall i : Num.t,
-    if_returns (bind (Num.to_const i) SimplifyPort.decl.Simple.const)
+    if_returns (bind (Num.to_const i) Simplify.decl.Simple.const)
       (fun s : Simple.t => num_simple i s).
 
 (* ======================================================================== *)
@@ -345,8 +345,8 @@ Definition constant_of_a_number (num_simple : Num.t -> Simple.t -> Prop)
    definition takes; [result_invalid] is ANY function. *)
 Definition check_of_one_number_statement : Prop :=
   forall num_simple : Num.t -> Simple.t -> Prop,
-  SimplifyPort.contracts.List.length_is_its_text ->
-  SimplifyPort.contracts.List.filter_map_is_its_text ->
+  Simplify.contracts.List.length_is_its_text ->
+  Simplify.contracts.List.filter_map_is_its_text ->
   create_simple_is_simple ->
   create_of_simple_is_simple ->
   set_of_one_number ->

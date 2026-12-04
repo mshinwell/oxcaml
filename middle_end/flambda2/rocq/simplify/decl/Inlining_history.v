@@ -16,8 +16,8 @@
    (Git blob 18608a9d5212b220657f20f9e9c462d03a17e424). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Compilation_unit Debuginfo.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Compilation_unit Debuginfo.
 
 Module Absolute.
   (* inlining_history.mli:52  type t *)

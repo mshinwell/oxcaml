@@ -34,18 +34,18 @@
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require FlambdaModel FlambdaBindersSpec.
 From OxCamlFlambda2Types Require FlambdaTypingEnv.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_apply_expr SimplifyPort.Simplify_expr.
-From SimplifyPort.decl Require Continuation Simplified_expr
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_apply_expr Simplify.Simplify_expr.
+From Simplify.decl Require Continuation Simplified_expr
   Simplify_apply_expr Simplify_common Expr_builder Upwards_acc
   Rebuilt_expr Removed_operations Apply_cont_rewrite_id Flambda_arity.
-From SimplifyPortAgainstModel Require Import SimplifyCodesSpec
+From SimplifyAgainstModel Require Import SimplifyCodesSpec
   SimplifyCodesDecl SimplifyReachedSpec SimplifyReachedProofs
   SimplifyHeldLawsSpec SimplifyHeldLawsProofs SimplifyDeclCallsSpec
   SimplifyTextCallsSpec SimplifyListTactics SimplifyStatesProofs
   FlambdaModelExitsSpec FlambdaModelCallsSpec FlambdaModelCallsProofs
   SimplifyApplyUpCorrectSpec.
-From SimplifyPortAgainstModel Require SimplifyExprCorrectSpec
+From SimplifyAgainstModel Require SimplifyExprCorrectSpec
   SimplifyExprCorrectProofs SimplifyLetContAnswersExtraProofs
   SimplifyApplyCasesJoinProofs.
 Import ListNotations.
@@ -81,63 +81,63 @@ Section Keeps.
          (simplify_seed starts)).
   Qed.
 
-  Lemma up_keeps_update_exn (uacc : SimplifyPort.decl.Upwards_acc.t)
-      (id : SimplifyPort.decl.Apply_cont_rewrite_id.t)
-      (apply : SimplifyPort.decl.Apply_expr.t) :
+  Lemma up_keeps_update_exn (uacc : Simplify.decl.Upwards_acc.t)
+      (id : Simplify.decl.Apply_cont_rewrite_id.t)
+      (apply : Simplify.decl.Apply_expr.t) :
     call_keeps St (uacc, id, apply)
-      (SimplifyPort.decl.Simplify_common.update_exn_continuation_extra_args
+      (Simplify.decl.Simplify_common.update_exn_continuation_extra_args
          uacc id apply).
   Proof.
     keeps_by
       (mk_call _ _
          (fun p =>
-            SimplifyPort.decl.Simplify_common
+            Simplify.decl.Simplify_common
               .update_exn_continuation_extra_args (F (F p)) (S (F p)) (S p)))
       (uacc, id, apply) using (in_list calls_Simplify_common).
   Qed.
 
-  Lemma up_keeps_unarize (a : SimplifyPort.decl.Flambda_arity.t_Complex) :
-    call_keeps St a (SimplifyPort.decl.Flambda_arity.unarize_t a).
+  Lemma up_keeps_unarize (a : Simplify.decl.Flambda_arity.t_Complex) :
+    call_keeps St a (Simplify.decl.Flambda_arity.unarize_t a).
   Proof.
     keeps_by
-      (mk_call _ _ (fun p => SimplifyPort.decl.Flambda_arity.unarize_t p))
+      (mk_call _ _ (fun p => Simplify.decl.Flambda_arity.unarize_t p))
       a using (in_list calls_Flambda_arity).
   Qed.
 
-  Lemma up_keeps_rewrite_apply (uacc : SimplifyPort.decl.Upwards_acc.t)
-      (uid : option SimplifyPort.decl.Apply_cont_rewrite_id.t)
-      (is_cold : bool) (arity : SimplifyPort.decl.Flambda_arity.t_Unarized)
-      (apply : SimplifyPort.decl.Apply_expr.t) :
+  Lemma up_keeps_rewrite_apply (uacc : Simplify.decl.Upwards_acc.t)
+      (uid : option Simplify.decl.Apply_cont_rewrite_id.t)
+      (is_cold : bool) (arity : Simplify.decl.Flambda_arity.t_Unarized)
+      (apply : Simplify.decl.Apply_expr.t) :
     call_keeps St (uacc, uid, is_cold, arity, apply)
-      (SimplifyPort.decl.Expr_builder.rewrite_fixed_arity_apply uacc uid
+      (Simplify.decl.Expr_builder.rewrite_fixed_arity_apply uacc uid
          is_cold arity apply).
   Proof.
     keeps_by
       (mk_call _ _
          (fun p =>
-            SimplifyPort.decl.Expr_builder.rewrite_fixed_arity_apply
+            Simplify.decl.Expr_builder.rewrite_fixed_arity_apply
               (F (F (F (F p)))) (S (F (F (F p)))) (S (F (F p))) (S (F p))
               (S p)))
       (uacc, uid, is_cold, arity, apply) using (in_list calls_Expr_builder).
   Qed.
 
-  Lemma up_keeps_mark_as_cold (re : SimplifyPort.decl.Rebuilt_expr.t) :
-    call_keeps St re (SimplifyPort.decl.Rebuilt_expr.mark_as_cold re).
+  Lemma up_keeps_mark_as_cold (re : Simplify.decl.Rebuilt_expr.t) :
+    call_keeps St re (Simplify.decl.Rebuilt_expr.mark_as_cold re).
   Proof.
     keeps_by
-      (mk_call _ _ (fun p => SimplifyPort.decl.Rebuilt_expr.mark_as_cold p))
+      (mk_call _ _ (fun p => Simplify.decl.Rebuilt_expr.mark_as_cold p))
       re using (in_list calls_Rebuilt_expr).
   Qed.
 
   Lemma up_keeps_notify_removed
-      (op : SimplifyPort.decl.Removed_operations.t)
-      (uacc : SimplifyPort.decl.Upwards_acc.t) :
+      (op : Simplify.decl.Removed_operations.t)
+      (uacc : Simplify.decl.Upwards_acc.t) :
     call_keeps St (op, uacc)
-      (SimplifyPort.decl.Upwards_acc.notify_removed op uacc).
+      (Simplify.decl.Upwards_acc.notify_removed op uacc).
   Proof.
     keeps_by
       (mk_call _ _
-         (fun p => SimplifyPort.decl.Upwards_acc.notify_removed (F p) (S p)))
+         (fun p => Simplify.decl.Upwards_acc.notify_removed (F p) (S p)))
       (op, uacc) using (in_list calls_Upwards_acc).
   Qed.
 End Keeps.
@@ -172,21 +172,21 @@ Proof.
     as [Hhsa Hhrm].
   destruct f as [| g].
   { cbn in Hrun. discriminate. }
-  cbn [SimplifyPort.Simplify_expr.rebuild_expr] in Hrun.
+  cbn [Simplify.Simplify_expr.rebuild_expr] in Hrun.
   rewrite (SimplifyExprFormsSpec.match_t_parts _ SE) in Hrun.
   rewrite Hparts in Hrun.
   destruct g as [| g'].
   { cbn in Hrun. discriminate. }
-  cbn beta iota zeta delta [SimplifyPort.Simplify_expr.rebuild_terminator]
+  cbn beta iota zeta delta [Simplify.Simplify_expr.rebuild_terminator]
     in Hrun.
   rewrite <- run_bind_ret_up in Hrun.
   rewrite (au_text_rebuild_apply _ _ _ _ _ AU sa uacc _ n s) in Hrun.
-  unfold SimplifyPort.Simplify_apply_expr.rebuild_apply in Hrun.
+  unfold Simplify.Simplify_apply_expr.rebuild_apply in Hrun.
   destruct sa as [apply use_id exn_id rarity cold'].
-  cbn [SimplifyPort.decl.Simplified_expr.apply
-       SimplifyPort.decl.Simplified_expr.use_id
-       SimplifyPort.decl.Simplified_expr.exn_cont_use_id
-       SimplifyPort.decl.Simplified_expr.result_arity] in Huse, Hhsa, Hcr.
+  cbn [Simplify.decl.Simplified_expr.apply
+       Simplify.decl.Simplified_expr.use_id
+       Simplify.decl.Simplified_expr.exn_cont_use_id
+       Simplify.decl.Simplified_expr.result_arity] in Huse, Hhsa, Hcr.
   subst use_id.
   cbv beta iota zeta in Hrun.
   (* [update_exn_continuation_extra_args] *)
@@ -197,7 +197,7 @@ Proof.
     as K1.
   pose proof (au_update_exn _ _ _ _ _ AU uacc exn_id apply n s Hok Hx1) as C1.
   unfold wp, ends in K1, C1.
-  destruct (run (SimplifyPort.decl.Simplify_common
+  destruct (run (Simplify.decl.Simplify_common
                    .update_exn_continuation_extra_args uacc exn_id apply)
               n s) as [a1 s1 | e1 s1 |] eqn:E1;
     try discriminate.
@@ -214,7 +214,7 @@ Proof.
   pose proof (up_keeps_unarize starts rarity n s1 Hok1
                 ltac:(hs Lr)) as K2.
   unfold wp, ends in K2.
-  destruct (run (SimplifyPort.decl.Flambda_arity.unarize_t rarity) n s1)
+  destruct (run (Simplify.decl.Flambda_arity.unarize_t rarity) n s1)
     as [ar1 s2 | e2 s2 |] eqn:E2; try discriminate.
   destruct K2 as (Hok2 & Har1 & G2 & St2).
   (* [EB.rewrite_fixed_arity_apply] *)
@@ -226,7 +226,7 @@ Proof.
   pose proof (au_rewrite_apply _ _ _ _ _ AU uacc id cold' ar1 apply n s2 Hok2
                 Hx3) as C3.
   unfold wp, ends in K3, C3.
-  destruct (run (SimplifyPort.decl.Expr_builder.rewrite_fixed_arity_apply
+  destruct (run (Simplify.decl.Expr_builder.rewrite_fixed_arity_apply
                    uacc (Some id) cold' ar1 apply) n s2)
     as [[u3 re3] s3 | e3 s3 |] eqn:E3; try discriminate.
   destruct K3 as (Hok3 & [Hu3 Hre3] & G3 & St3).
@@ -250,13 +250,13 @@ Proof.
     as K4.
   pose proof (au_notify_removed _ _ _ _ _ AU removed u3 n s3) as C4.
   unfold wp, ends in K4, C4.
-  destruct (run (SimplifyPort.decl.Upwards_acc.notify_removed removed u3)
+  destruct (run (Simplify.decl.Upwards_acc.notify_removed removed u3)
               n s3) as [u4 s4 | e4 s4 |] eqn:E4; try discriminate.
   destruct K4 as (Hok4 & Hu4 & G4 & St4).
   destruct C4 as [cm Hcm].
   rewrite run_bind in Hrun.
   (* [RE.mark_as_cold] where the call is cold *)
-  assert (Hc : exists (re' : SimplifyPort.decl.Rebuilt_expr.t)
+  assert (Hc : exists (re' : Simplify.decl.Rebuilt_expr.t)
                  (s5 : ocaml_state),
              ok (record_states starts) s5
              /\ SimplifyStatesSpec.stays (record_states starts) s4 s5
@@ -270,7 +270,7 @@ Proof.
                     (held_later _ s3 s4 _ Hre3 G4)) as K5.
       pose proof (au_mark_as_cold _ _ _ _ _ AU re3 _ Hrd3 n s4) as C5.
       unfold wp, ends in K5, C5.
-      destruct (run (SimplifyPort.decl.Rebuilt_expr.mark_as_cold re3) n s4)
+      destruct (run (Simplify.decl.Rebuilt_expr.mark_as_cold re3) n s4)
         as [re5 s5 | e5 s5 |] eqn:E5; try discriminate.
       destruct K5 as (Hok5 & Hre5 & G5 & St5).
       exists re5, s5. split; [exact Hok5 |]. split; [exact St5 |].

@@ -20,8 +20,8 @@
    (Git blob 245d3e30386f77602bfcc0df73a150ad04527726). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Bound_parameters Continuation_extra_params_and_args Continuation_uses Downwards_env Flambda2_types Format Target_system.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Bound_parameters Continuation_extra_params_and_args Continuation_uses Downwards_env Flambda2_types Format Target_system.
 
 Module Decisions.
   (* unbox_continuation_params.mli:20  type t *)

@@ -151,16 +151,16 @@
    follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_unary_primitive.
-From SimplifyPort.decl Require Bound_var Debuginfo Downwards_acc Flambda
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_unary_primitive.
+From Simplify.decl Require Bound_var Debuginfo Downwards_acc Flambda
   Flambda2_types Flambda_kind Flambda_primitive Mutability Name Simple
   Simplified_named Simplify_primitive_result Target_ocaml_int Variable_.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaValueSpec FlambdaSemanticsSpec FlambdaSubkindSpec.
 From OxCamlFlambda2 Require FlambdaPrimitiveModel.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv.
-From SimplifyPortAgainstModel Require Export
+From SimplifyAgainstModel Require Export
   SimplifyBlockAccessContractsSpec.
 Import ListNotations.
 
@@ -173,15 +173,15 @@ Definition block_load_inputs_read (R : readings) (B : block_readings)
     (dacc : DA.t) (term : Named.t) (original_prim : P.t) (arg : Simple.t)
     (tenv : Typing_env.t)
     (kind_m : FlambdaPrimitiveModel.block_access_kind)
-    (mut : SimplifyPort.decl.Mutability.t) (field_m : Z) (arg_m : simple)
+    (mut : Simplify.decl.Mutability.t) (field_m : Z) (arg_m : simple)
     : Prop :=
   accumulator_reads R dacc tenv
   /\ simple_reads R arg arg_m
   /\ exists (kind : P.Block_access_kind.t)
-       (field : SimplifyPort.decl.Target_ocaml_int.t) (a : Simple.t)
+       (field : Simplify.decl.Target_ocaml_int.t) (a : Simple.t)
        (dbg0 : Debuginfo.t),
        original_prim = P.Unary (P.Block_load kind mut field) a
-       /\ term = SimplifyPort.decl.Flambda.Prim original_prim dbg0
+       /\ term = Simplify.decl.Flambda.Prim original_prim dbg0
        /\ access_kind_of_compiler B kind = Some kind_m
        /\ int_of B field = field_m
        /\ simple_reads R a arg_m.
@@ -200,8 +200,8 @@ Definition unknown_value (ty_m : flambda_type) : Prop :=
    (FlambdaModelExitsSpec.v). *)
 Definition simplify_mutable_load_binds_statement : Prop :=
   forall (R : readings) (X : expr_readings) (B : block_readings)
-    (name_of : SimplifyPort.decl.Name.t -> option name)
-    (var_of : SimplifyPort.decl.Variable_.t -> variable)
+    (name_of : Simplify.decl.Name.t -> option name)
+    (var_of : Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind)
     (subkind_of :
        K.With_subkind.t -> option (flambda_kind * param_subkind)),
@@ -210,11 +210,11 @@ Definition simplify_mutable_load_binds_statement : Prop :=
     environments R name_of subkind_of -> block_access R ->
     forall (good good' : Typing_env.t -> static_env -> env -> Prop)
       (access_kind : P.Block_access_kind.t)
-      (field : SimplifyPort.decl.Target_ocaml_int.t) (original_prim : P.t)
+      (field : Simplify.decl.Target_ocaml_int.t) (original_prim : P.t)
       (dacc : DA.t) (term : Named.t) (dbg : Debuginfo.t) (arg : Simple.t)
       (arg_ty : T.t) (x : Bound_var.t) (tenv : Typing_env.t)
       (kind_m : FlambdaPrimitiveModel.block_access_kind)
-      (mut : SimplifyPort.decl.Mutability.t) (field_m : Z) (arg_m : simple)
+      (mut : Simplify.decl.Mutability.t) (field_m : Z) (arg_m : simple)
       (x_m : variable),
       let d :=
         block_load kind_m (mutability_of_compiler mut) field_m arg_m
@@ -224,7 +224,7 @@ Definition simplify_mutable_load_binds_statement : Prop :=
       binds_premises R X var_of good good' dacc x tenv x_m d Value
         unknown_value ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive.simplify_mutable_block_load
+        (Simplify.Simplify_unary_primitive.simplify_mutable_block_load
            access_kind field original_prim dacc term dbg arg arg_ty x)
         (fun r : SPR.t =>
            result_binds_as (block_result_term_reads R B) good good' R x_m

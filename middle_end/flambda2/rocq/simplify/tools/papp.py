@@ -653,7 +653,7 @@ def decl_abbreviations():
 
 
 def without_library(p):
-    for lib in ("SimplifyPort.decl.", "decl."):
+    for lib in ("Simplify.decl.", "decl."):
         if p.startswith(lib):
             return p[len(lib):]
     return p
@@ -753,10 +753,10 @@ Use = collections.namedtuple("Use", "pos shown plain n name verdict marked")
 PAPP = re.compile(r"(?<![A-Za-z_0-9'])papp([1-4])(?![A-Za-z_0-9'])")
 ABBREVIATION = re.compile(r"Module\s+(%s)\s*:=\s*(%s)\s*" % (PNAME, PPATH))
 FROM_ABBREV = re.compile(
-    r"From\s+SimplifyPort\.abbrev\.(%s)\s+Require\s+Import\s+Port_abbreviations\s*" % PNAME
+    r"From\s+Simplify\.abbrev\.(%s)\s+Require\s+Import\s+Port_abbreviations\s*" % PNAME
 )
 IMPORT_OF_DECL = re.compile(
-    r"From\s+SimplifyPort\.decl\s+Require\s+Import\s+([^.]+)|Import\s+(%s)\s*" % PPATH
+    r"From\s+Simplify\.decl\s+Require\s+Import\s+([^.]+)|Import\s+(%s)\s*" % PPATH
 )
 FUNCTION = re.compile(r"\s+(%s)(?![A-Za-z_0-9'.])" % PPATH)
 DEFINITION = re.compile(r"Definition(?![A-Za-z_0-9'])")

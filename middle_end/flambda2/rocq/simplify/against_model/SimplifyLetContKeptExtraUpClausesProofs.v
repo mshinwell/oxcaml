@@ -39,14 +39,14 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaValueSpec FlambdaSemanticsSpec FlambdaExitWorldSpec
   FlambdaBindersSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypingEnv.
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPortAgainstModel Require Import FlambdaModelExitsSpec
+From Simplify Require Import Port_monad Kit_laws.
+From SimplifyAgainstModel Require Import FlambdaModelExitsSpec
   FlambdaModelLetContExtraSpec FlambdaModelLetContExtraMaskedSpec.
-From SimplifyPortAgainstModel Require Import SimplifyExprInductionSpec
+From SimplifyAgainstModel Require Import SimplifyExprInductionSpec
   SimplifyLetContRebuildCallsSpec SimplifyLetContKeptRebuildCallsSpec
   SimplifyLetContUpClausesSpec SimplifyLetContKeptUpClausesSpec
   SimplifyLetContKeptExtraUpClausesSpec.
-From SimplifyPortAgainstModel Require Import SimplifyStatesSpec
+From SimplifyAgainstModel Require Import SimplifyStatesSpec
   SimplifyCodesDecl SimplifyReachedSpec SimplifyTextCallsSpec.
 Import ListNotations.
 

@@ -41,7 +41,7 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeGrammarProofs FlambdaTypeMeaningSpec FlambdaTypeMeaningProofs
   FlambdaTypeMeaningBoolProofs FlambdaBindingTime FlambdaTypingEnv.
-From SimplifyPortAgainstModel Require Import FlambdaModelTagsReadSpec
+From SimplifyAgainstModel Require Import FlambdaModelTagsReadSpec
   FlambdaModelTagsReadTestSpec.
 Import ListNotations.
 

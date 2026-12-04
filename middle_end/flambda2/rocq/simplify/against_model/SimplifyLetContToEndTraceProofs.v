@@ -54,28 +54,28 @@
    function of it. *)
 
 From Stdlib Require Import ZArith List Bool.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_expr SimplifyPort.Simplify_let_cont_expr.
-From SimplifyPort.decl Require Continuation Continuation_uses
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_expr Simplify.Simplify_let_cont_expr.
+From Simplify.decl Require Continuation Continuation_uses
   Continuation_uses_env Downwards_acc Flambda One_continuation_use
   Simplified_expr Simplify_common.
 (* The proofs of the first part (its tactics and its lemmas of a
    run), then the files of the second part and of this one, last. *)
-From SimplifyPortAgainstModel Require Import
+From SimplifyAgainstModel Require Import
   SimplifyLetContToBodyTraceSpec SimplifyLetContToBodyTraceProofs
   SimplifyLetContToHandlerTextCopy SimplifyLetContToHandlerTraceSpec
   SimplifyLetContToEndTextCopy SimplifyLetContToEndTraceSpec.
 Import ListNotations.
 
-Local Abbreviation DAt := SimplifyPort.decl.Downwards_acc.t.
-Local Abbreviation SEt := SimplifyPort.decl.Simplified_expr.t.
+Local Abbreviation DAt := Simplify.decl.Downwards_acc.t.
+Local Abbreviation SEt := Simplify.decl.Simplified_expr.t.
 Local Abbreviation DTt :=
   LC.after_downwards_traversal_of_body_and_handlers_data.
 Local Abbreviation HDt := LC.handler_after_downwards_traversal.
-Local Abbreviation CUt := SimplifyPort.decl.Continuation_uses.t.
-Local Abbreviation Ut := SimplifyPort.decl.One_continuation_use.t.
+Local Abbreviation CUt := Simplify.decl.Continuation_uses.t.
+Local Abbreviation Ut := Simplify.decl.One_continuation_use.t.
 Local Abbreviation dtu_type :=
-  (SimplifyPort.decl.Simplify_common.down_to_up SEt).
+  (Simplify.decl.Simplify_common.down_to_up SEt).
 
 (* ======================================================================== *)
 (* 1. Of a run that is out of fuel                                          *)
@@ -99,8 +99,8 @@ Proof. intro H. cbv [run out_of_fuel] in H. discriminate H. Qed.
    at that fuel. The two fatal errors of the text do not return
    ([fatal_errorf_args_never_returns], Kit_laws.v). *)
 Lemma spec_test_walk (f5 : fuel)
-    (se : SimplifyPort.decl.Simplify_common.expr_simplifier
-            SimplifyPort.decl.Flambda.Expr.t)
+    (se : Simplify.decl.Simplify_common.expr_simplifier
+            Simplify.decl.Flambda.Expr.t)
     (dacc : DAt) (data : DTt) (k : DAt -> DTt -> M (SEt * DAt)) (n : nat)
     (v8 : ocaml_state) (r : SEt * DAt) (s' : ocaml_state) :
   (forall (cont : Kd.Map.key) (handler : HDt) (v9 : ocaml_state)
@@ -259,13 +259,13 @@ Proof.
   change
     (run
        (LC.specialize_continuation_if_needed (More f5)
-          (SimplifyPort.Simplify_expr.simplify_expr f1) dacc5
+          (Simplify.Simplify_expr.simplify_expr f1) dacc5
           (head_data tr ht eh) (end_k_text (en_dtu c)))
        n v8
      = Returned r s')
     in H.
   destruct
-    (spec_test_walk f5 (SimplifyPort.Simplify_expr.simplify_expr f1) dacc5
+    (spec_test_walk f5 (Simplify.Simplify_expr.simplify_expr f1) dacc5
        (head_data tr ht eh) (end_k_text (en_dtu c)) n v8 r s'
        (fun cont handler v9 set u2 u3 uses u4 x u5 Ha Hb Hc Hd He =>
           Cspec eh dacc5 v8 cont handler v9 set u2 u3 uses u4 x u5 Hfrom

@@ -108,12 +108,12 @@ From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require FlambdaModel FlambdaValueSpec
   FlambdaSemanticsSpec FlambdaBindersSpec.
 From OxCamlFlambda2Types Require FlambdaTypingEnv FlambdaMeetSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_expr SimplifyPort.env.Upwards_acc.
-From SimplifyPort.decl Require Continuation Downwards_acc Flambda
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_expr Simplify.env.Upwards_acc.
+From Simplify.decl Require Continuation Downwards_acc Flambda
   Rebuilt_expr Simplified_expr Simplify_common Upwards_acc.
-From SimplifyPortAgainstModel Require FlambdaModelExitsSpec.
-From SimplifyPortAgainstModel Require Export SimplifyMachineSpec
+From SimplifyAgainstModel Require FlambdaModelExitsSpec.
+From SimplifyAgainstModel Require Export SimplifyMachineSpec
   SimplifyCodesSpec SimplifyCodesDecl SimplifyStatesSpec
   SimplifyReachedSpec SimplifyTextCallsSpec SimplifyExprFormsSpec
   SimplifyExprUpRelationSpec.
@@ -238,9 +238,9 @@ Definition uses_type : Type :=
 Record down_world : Type := {
   dw_term : FlambdaModel.expr;
   dw_tenv : FlambdaTypingEnv.Typing_env.t;
-  dw_old : SimplifyPort.decl.Continuation.t -> uses_type;
+  dw_old : Simplify.decl.Continuation.t -> uses_type;
   dw_metadata_of :
-    SimplifyPort.decl.Continuation.t -> FlambdaModel.handler_metadata
+    Simplify.decl.Continuation.t -> FlambdaModel.handler_metadata
 }.
 
 (* WHAT THE WAY UP IS GIVEN BESIDE THE ARGUMENTS: the environment, the
@@ -261,23 +261,23 @@ Definition good_type : Type :=
 Definition down_pre (St : states) (Rs : ocaml_state -> readings)
     (covered : FlambdaModel.expr -> Prop)
     (uses_of :
-       ocaml_state -> DA.t -> SimplifyPort.decl.Continuation.t ->
+       ocaml_state -> DA.t -> Simplify.decl.Continuation.t ->
        uses_type -> Prop)
     (reads :
-       ocaml_state -> SimplifyPort.decl.Flambda.Expr.t ->
+       ocaml_state -> Simplify.decl.Flambda.Expr.t ->
        FlambdaModel.expr -> Prop)
     (asks :
        ocaml_state -> DA.t -> FlambdaTypingEnv.Typing_env.t ->
-       (SimplifyPort.decl.Continuation.t -> FlambdaModel.handler_metadata) ->
-       SimplifyPort.decl.Flambda.Expr.t -> FlambdaModel.expr -> Prop)
+       (Simplify.decl.Continuation.t -> FlambdaModel.handler_metadata) ->
+       Simplify.decl.Flambda.Expr.t -> FlambdaModel.expr -> Prop)
     (w : down_world) (s : ocaml_state) (dacc : DA.t)
-    (expr : SimplifyPort.decl.Flambda.Expr.t) : Prop :=
+    (expr : Simplify.decl.Flambda.Expr.t) : Prop :=
   held St s (dacc, expr)
   /\ covered (dw_term w)
   /\ reads s expr (dw_term w)
   /\ accumulator_reads (Rs s) dacc (dw_tenv w)
   /\ FlambdaMeetSpec.typing_env_fits (dw_tenv w)
-  /\ (forall k : SimplifyPort.decl.Continuation.t,
+  /\ (forall k : Simplify.decl.Continuation.t,
         uses_of s dacc k (dw_old w k))
   /\ asks s dacc (dw_tenv w) (dw_metadata_of w) expr (dw_term w).
 
@@ -287,16 +287,16 @@ Definition down_post (St : states) (Rs : ocaml_state -> readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
     (good : good_type)
     (uses_of :
-       ocaml_state -> DA.t -> SimplifyPort.decl.Continuation.t ->
+       ocaml_state -> DA.t -> Simplify.decl.Continuation.t ->
        uses_type -> Prop)
     (kept : ocaml_state -> DA.t -> ocaml_state -> DA.t -> Prop)
     (w : down_world) (s : ocaml_state) (dacc : DA.t)
-    (expr : SimplifyPort.decl.Flambda.Expr.t) (s1 : ocaml_state)
-    (dacc1 : DA.t) (se : SimplifyPort.decl.Simplified_expr.t) : Prop :=
+    (expr : Simplify.decl.Flambda.Expr.t) (s1 : ocaml_state)
+    (dacc1 : DA.t) (se : Simplify.decl.Simplified_expr.t) : Prop :=
   held St s1 (dacc1, se)
   /\ exists e_m' : FlambdaModel.expr,
        variant (dw_term w) e_m'
-       /\ (forall k : SimplifyPort.decl.Continuation.t,
+       /\ (forall k : Simplify.decl.Continuation.t,
              held St s k ->
              exists new : uses_type,
                uses_of s1 dacc1 k (new ++ dw_old w k)
@@ -312,29 +312,29 @@ Definition down_at (St : states) (Rs : ocaml_state -> readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
     (good : good_type) (covered : FlambdaModel.expr -> Prop)
     (uses_of :
-       ocaml_state -> DA.t -> SimplifyPort.decl.Continuation.t ->
+       ocaml_state -> DA.t -> Simplify.decl.Continuation.t ->
        uses_type -> Prop)
     (kept : ocaml_state -> DA.t -> ocaml_state -> DA.t -> Prop)
     (reads :
-       ocaml_state -> SimplifyPort.decl.Flambda.Expr.t ->
+       ocaml_state -> Simplify.decl.Flambda.Expr.t ->
        FlambdaModel.expr -> Prop)
     (asks :
        ocaml_state -> DA.t -> FlambdaTypingEnv.Typing_env.t ->
-       (SimplifyPort.decl.Continuation.t -> FlambdaModel.handler_metadata) ->
-       SimplifyPort.decl.Flambda.Expr.t -> FlambdaModel.expr -> Prop)
+       (Simplify.decl.Continuation.t -> FlambdaModel.handler_metadata) ->
+       Simplify.decl.Flambda.Expr.t -> FlambdaModel.expr -> Prop)
     (simplify : down_function) : Prop :=
   forall (w : down_world) (dacc : DA.t)
-    (expr : SimplifyPort.decl.Flambda.Expr.t)
+    (expr : Simplify.decl.Flambda.Expr.t)
     (down_to_up :
-       SimplifyPort.decl.Simplify_common.down_to_up
-         SimplifyPort.decl.Simplified_expr.t)
+       Simplify.decl.Simplify_common.down_to_up
+         Simplify.decl.Simplified_expr.t)
     (n : nat) (s : ocaml_state)
-    (out : SimplifyPort.decl.Simplified_expr.t * DA.t) (s' : ocaml_state),
+    (out : Simplify.decl.Simplified_expr.t * DA.t) (s' : ocaml_state),
     ok St s ->
     down_pre St Rs covered uses_of reads asks w s dacc expr ->
     run (simplify dacc expr down_to_up) n s = Returned out s' ->
     exists (s1 : ocaml_state) (dacc1 : DA.t)
-      (se : SimplifyPort.decl.Simplified_expr.t),
+      (se : Simplify.decl.Simplified_expr.t),
       ok St s1 /\ SimplifyStatesSpec.stays St s s1
       /\ down_post St Rs Xs Ss Wks good uses_of kept w s dacc expr s1 dacc1
            se
@@ -346,10 +346,10 @@ Definition relates_at (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) (Us : ocaml_state -> up_readings)
     (Ws : ocaml_state -> rewrite_readings)
     (Is : ocaml_state -> inline_readings) (s : ocaml_state)
-    (uacc : SimplifyPort.decl.Upwards_acc.t)
+    (uacc : Simplify.decl.Upwards_acc.t)
     (after : FlambdaModelExitsSpec.answers) : Prop :=
   exists handler_of :
-      SimplifyPort.decl.Continuation.t -> FlambdaModel.continuation_handler,
+      Simplify.decl.Continuation.t -> FlambdaModel.continuation_handler,
     uacc_relates (Rs s) (Xs s) (Us s) (Ws s) (Is s) handler_of uacc after.
 
 (* THE RELATION OF AN UPWARDS ACCUMULATOR AND THE ANSWERS, AN ARGUMENT
@@ -357,7 +357,7 @@ Definition relates_at (Rs : ocaml_state -> readings)
    environment and the answers. The one choice sets it (to
    [relates_at] and what more the way up of a case needs). *)
 Definition answers_of_type : Type :=
-  ocaml_state -> SimplifyPort.decl.Upwards_acc.t ->
+  ocaml_state -> Simplify.decl.Upwards_acc.t ->
   FlambdaTypingEnv.Typing_env.t -> FlambdaModelExitsSpec.answers -> Prop.
 
 (* [pre] OF THE WAY UP, at the state [s] of the call. *)
@@ -372,13 +372,13 @@ Definition up_pre (St : states) (Rs : ocaml_state -> readings)
        FlambdaModel.expr -> FlambdaModelExitsSpec.answers -> Prop)
     (covered : FlambdaModel.expr -> Prop)
     (asks_up :
-       ocaml_state -> SimplifyPort.decl.Upwards_acc.t ->
+       ocaml_state -> Simplify.decl.Upwards_acc.t ->
        FlambdaTypingEnv.Typing_env.t ->
-       SimplifyPort.decl.Simplified_expr.t -> FlambdaModel.expr -> Prop)
-    (acc_ok : ocaml_state -> SimplifyPort.decl.Upwards_acc.t -> Prop)
+       Simplify.decl.Simplified_expr.t -> FlambdaModel.expr -> Prop)
+    (acc_ok : ocaml_state -> Simplify.decl.Upwards_acc.t -> Prop)
     (w : up_world) (s : ocaml_state)
-    (se : SimplifyPort.decl.Simplified_expr.t)
-    (uacc : SimplifyPort.decl.Upwards_acc.t) : Prop :=
+    (se : Simplify.decl.Simplified_expr.t)
+    (uacc : Simplify.decl.Upwards_acc.t) : Prop :=
   held St s (se, uacc)
   /\ covered (uw_term w)
   /\ term_data (Rs s) (Xs s) (Ss s) (Wks s) good (uw_term w) (uw_tenv w) se
@@ -394,18 +394,18 @@ Definition up_pre (St : states) (Rs : ocaml_state -> readings)
    of the way up of an expression writes that field). *)
 Definition up_post (St : states) (Xs : ocaml_state -> expr_readings)
     (Us : ocaml_state -> up_readings) (good : good_type)
-    (acc_ok : ocaml_state -> SimplifyPort.decl.Upwards_acc.t -> Prop)
+    (acc_ok : ocaml_state -> Simplify.decl.Upwards_acc.t -> Prop)
     (w : up_world) (s : ocaml_state)
-    (se : SimplifyPort.decl.Simplified_expr.t)
-    (uacc : SimplifyPort.decl.Upwards_acc.t) (s1 : ocaml_state)
-    (re : SimplifyPort.decl.Rebuilt_expr.t)
-    (uacc1 : SimplifyPort.decl.Upwards_acc.t) : Prop :=
+    (se : Simplify.decl.Simplified_expr.t)
+    (uacc : Simplify.decl.Upwards_acc.t) (s1 : ocaml_state)
+    (re : Simplify.decl.Rebuilt_expr.t)
+    (uacc1 : Simplify.decl.Upwards_acc.t) : Prop :=
   held St s1 (re, uacc1)
   /\ ue_of (Xs s1) uacc1 = ue_of (Xs s) uacc
-  /\ SimplifyPort.env.Upwards_acc.creation_dacc (ua_text (Xs s1) uacc1)
-     = SimplifyPort.env.Upwards_acc.creation_dacc (ua_text (Xs s) uacc)
-  /\ SimplifyPort.env.Upwards_acc.flow_result (ua_text (Xs s1) uacc1)
-     = SimplifyPort.env.Upwards_acc.flow_result (ua_text (Xs s) uacc)
+  /\ Simplify.env.Upwards_acc.creation_dacc (ua_text (Xs s1) uacc1)
+     = Simplify.env.Upwards_acc.creation_dacc (ua_text (Xs s) uacc)
+  /\ Simplify.env.Upwards_acc.flow_result (ua_text (Xs s1) uacc1)
+     = Simplify.env.Upwards_acc.flow_result (ua_text (Xs s) uacc)
   /\ exists e' : FlambdaModel.expr,
        rebuilt_reads (Xs s1) re e'
        /\ FlambdaModelExitsSpec.rebuilt_under good (uw_tenv w) (uw_after w)
@@ -426,25 +426,25 @@ Definition up_at (St : states) (Rs : ocaml_state -> readings)
        FlambdaModel.expr -> FlambdaModelExitsSpec.answers -> Prop)
     (covered : FlambdaModel.expr -> Prop)
     (asks_up :
-       ocaml_state -> SimplifyPort.decl.Upwards_acc.t ->
+       ocaml_state -> Simplify.decl.Upwards_acc.t ->
        FlambdaTypingEnv.Typing_env.t ->
-       SimplifyPort.decl.Simplified_expr.t -> FlambdaModel.expr -> Prop)
-    (acc_ok : ocaml_state -> SimplifyPort.decl.Upwards_acc.t -> Prop)
+       Simplify.decl.Simplified_expr.t -> FlambdaModel.expr -> Prop)
+    (acc_ok : ocaml_state -> Simplify.decl.Upwards_acc.t -> Prop)
     (rebuild : up_function) : Prop :=
-  forall (w : up_world) (se : SimplifyPort.decl.Simplified_expr.t)
-    (uacc : SimplifyPort.decl.Upwards_acc.t)
-    (after_rebuild : SimplifyPort.decl.Simplify_common.after_rebuild)
+  forall (w : up_world) (se : Simplify.decl.Simplified_expr.t)
+    (uacc : Simplify.decl.Upwards_acc.t)
+    (after_rebuild : Simplify.decl.Simplify_common.after_rebuild)
     (n : nat) (s : ocaml_state)
-    (out : SimplifyPort.decl.Rebuilt_expr.t
-           * SimplifyPort.decl.Upwards_acc.t)
+    (out : Simplify.decl.Rebuilt_expr.t
+           * Simplify.decl.Upwards_acc.t)
     (s' : ocaml_state),
     ok St s ->
     up_pre St Rs Xs Ss Wks Us Ws Is good answers_of answers_ok covered asks_up
       acc_ok
       w s se uacc ->
     run (rebuild se uacc after_rebuild) n s = Returned out s' ->
-    exists (s1 : ocaml_state) (re : SimplifyPort.decl.Rebuilt_expr.t)
-      (uacc1 : SimplifyPort.decl.Upwards_acc.t),
+    exists (s1 : ocaml_state) (re : Simplify.decl.Rebuilt_expr.t)
+      (uacc1 : Simplify.decl.Upwards_acc.t),
       ok St s1 /\ SimplifyStatesSpec.stays St s s1
       /\ up_post St Xs Us good acc_ok w s se uacc s1 re uacc1
       /\ run (after_rebuild re uacc1) n s1 = Returned out s'.
@@ -462,30 +462,30 @@ Definition both_at (St : states) (Rs : ocaml_state -> readings)
     (Is : ocaml_state -> inline_readings) (good : good_type)
     (covered : FlambdaModel.expr -> Prop)
     (uses_of :
-       ocaml_state -> DA.t -> SimplifyPort.decl.Continuation.t ->
+       ocaml_state -> DA.t -> Simplify.decl.Continuation.t ->
        uses_type -> Prop)
     (kept : ocaml_state -> DA.t -> ocaml_state -> DA.t -> Prop)
     (reads :
-       ocaml_state -> SimplifyPort.decl.Flambda.Expr.t ->
+       ocaml_state -> Simplify.decl.Flambda.Expr.t ->
        FlambdaModel.expr -> Prop)
     (asks :
        ocaml_state -> DA.t -> FlambdaTypingEnv.Typing_env.t ->
-       (SimplifyPort.decl.Continuation.t -> FlambdaModel.handler_metadata) ->
-       SimplifyPort.decl.Flambda.Expr.t -> FlambdaModel.expr -> Prop)
+       (Simplify.decl.Continuation.t -> FlambdaModel.handler_metadata) ->
+       Simplify.decl.Flambda.Expr.t -> FlambdaModel.expr -> Prop)
     (answers_of : answers_of_type)
     (answers_ok :
        FlambdaModel.expr -> FlambdaModelExitsSpec.answers -> Prop)
     (asks_up :
-       ocaml_state -> SimplifyPort.decl.Upwards_acc.t ->
+       ocaml_state -> Simplify.decl.Upwards_acc.t ->
        FlambdaTypingEnv.Typing_env.t ->
-       SimplifyPort.decl.Simplified_expr.t -> FlambdaModel.expr -> Prop)
-    (acc_ok : ocaml_state -> SimplifyPort.decl.Upwards_acc.t -> Prop)
+       Simplify.decl.Simplified_expr.t -> FlambdaModel.expr -> Prop)
+    (acc_ok : ocaml_state -> Simplify.decl.Upwards_acc.t -> Prop)
     (f : fuel) : Prop :=
   down_at St Rs Xs Ss Wks good covered uses_of kept reads asks
-    (SimplifyPort.Simplify_expr.simplify_expr f)
+    (Simplify.Simplify_expr.simplify_expr f)
   /\ up_at St Rs Xs Ss Wks Us Ws Is good answers_of answers_ok covered asks_up
     acc_ok
-       (SimplifyPort.Simplify_expr.rebuild_expr f).
+       (Simplify.Simplify_expr.rebuild_expr f).
 
 (* THE HYPOTHESIS OF THE WAY UP AT [f]: the way up at every smaller
    fuel. *)
@@ -499,14 +499,14 @@ Definition up_below (St : states) (Rs : ocaml_state -> readings)
     (answers_ok :
        FlambdaModel.expr -> FlambdaModelExitsSpec.answers -> Prop)
     (asks_up :
-       ocaml_state -> SimplifyPort.decl.Upwards_acc.t ->
+       ocaml_state -> Simplify.decl.Upwards_acc.t ->
        FlambdaTypingEnv.Typing_env.t ->
-       SimplifyPort.decl.Simplified_expr.t -> FlambdaModel.expr -> Prop)
-    (acc_ok : ocaml_state -> SimplifyPort.decl.Upwards_acc.t -> Prop)
+       Simplify.decl.Simplified_expr.t -> FlambdaModel.expr -> Prop)
+    (acc_ok : ocaml_state -> Simplify.decl.Upwards_acc.t -> Prop)
     (f : fuel) : Prop :=
   forall f' : fuel, below f' f ->
     up_at St Rs Xs Ss Wks Us Ws Is good answers_of answers_ok covered asks_up
-      acc_ok (SimplifyPort.Simplify_expr.rebuild_expr f').
+      acc_ok (Simplify.Simplify_expr.rebuild_expr f').
 
 (* THE HYPOTHESIS OF THE WAY DOWN AT [f]: the way down at every smaller
    fuel, AND THE WAY UP AT EVERY FUEL. *)
@@ -518,31 +518,31 @@ Definition down_below (St : states) (Rs : ocaml_state -> readings)
     (Is : ocaml_state -> inline_readings) (good : good_type)
     (covered : FlambdaModel.expr -> Prop)
     (uses_of :
-       ocaml_state -> DA.t -> SimplifyPort.decl.Continuation.t ->
+       ocaml_state -> DA.t -> Simplify.decl.Continuation.t ->
        uses_type -> Prop)
     (kept : ocaml_state -> DA.t -> ocaml_state -> DA.t -> Prop)
     (reads :
-       ocaml_state -> SimplifyPort.decl.Flambda.Expr.t ->
+       ocaml_state -> Simplify.decl.Flambda.Expr.t ->
        FlambdaModel.expr -> Prop)
     (asks :
        ocaml_state -> DA.t -> FlambdaTypingEnv.Typing_env.t ->
-       (SimplifyPort.decl.Continuation.t -> FlambdaModel.handler_metadata) ->
-       SimplifyPort.decl.Flambda.Expr.t -> FlambdaModel.expr -> Prop)
+       (Simplify.decl.Continuation.t -> FlambdaModel.handler_metadata) ->
+       Simplify.decl.Flambda.Expr.t -> FlambdaModel.expr -> Prop)
     (answers_of : answers_of_type)
     (answers_ok :
        FlambdaModel.expr -> FlambdaModelExitsSpec.answers -> Prop)
     (asks_up :
-       ocaml_state -> SimplifyPort.decl.Upwards_acc.t ->
+       ocaml_state -> Simplify.decl.Upwards_acc.t ->
        FlambdaTypingEnv.Typing_env.t ->
-       SimplifyPort.decl.Simplified_expr.t -> FlambdaModel.expr -> Prop)
-    (acc_ok : ocaml_state -> SimplifyPort.decl.Upwards_acc.t -> Prop)
+       Simplify.decl.Simplified_expr.t -> FlambdaModel.expr -> Prop)
+    (acc_ok : ocaml_state -> Simplify.decl.Upwards_acc.t -> Prop)
     (f : fuel) : Prop :=
   (forall f' : fuel, below f' f ->
      down_at St Rs Xs Ss Wks good covered uses_of kept reads asks
-       (SimplifyPort.Simplify_expr.simplify_expr f'))
+       (Simplify.Simplify_expr.simplify_expr f'))
   /\ (forall f' : fuel,
         up_at St Rs Xs Ss Wks Us Ws Is good answers_of answers_ok covered
-          asks_up acc_ok (SimplifyPort.Simplify_expr.rebuild_expr f')).
+          asks_up acc_ok (Simplify.Simplify_expr.rebuild_expr f')).
 
 (* THE PREMISE OF THE WAY DOWN AT ONE CONSTRUCTOR ([is_c]): the way
    down at every smaller fuel and the way up at every fuel
@@ -556,30 +556,30 @@ Definition down_case (St : states) (Rs : ocaml_state -> readings)
     (Is : ocaml_state -> inline_readings) (good : good_type)
     (covered : FlambdaModel.expr -> Prop)
     (uses_of :
-       ocaml_state -> DA.t -> SimplifyPort.decl.Continuation.t ->
+       ocaml_state -> DA.t -> Simplify.decl.Continuation.t ->
        uses_type -> Prop)
     (kept : ocaml_state -> DA.t -> ocaml_state -> DA.t -> Prop)
     (reads :
-       ocaml_state -> SimplifyPort.decl.Flambda.Expr.t ->
+       ocaml_state -> Simplify.decl.Flambda.Expr.t ->
        FlambdaModel.expr -> Prop)
     (asks :
        ocaml_state -> DA.t -> FlambdaTypingEnv.Typing_env.t ->
-       (SimplifyPort.decl.Continuation.t -> FlambdaModel.handler_metadata) ->
-       SimplifyPort.decl.Flambda.Expr.t -> FlambdaModel.expr -> Prop)
+       (Simplify.decl.Continuation.t -> FlambdaModel.handler_metadata) ->
+       Simplify.decl.Flambda.Expr.t -> FlambdaModel.expr -> Prop)
     (answers_of : answers_of_type)
     (answers_ok :
        FlambdaModel.expr -> FlambdaModelExitsSpec.answers -> Prop)
     (asks_up :
-       ocaml_state -> SimplifyPort.decl.Upwards_acc.t ->
+       ocaml_state -> Simplify.decl.Upwards_acc.t ->
        FlambdaTypingEnv.Typing_env.t ->
-       SimplifyPort.decl.Simplified_expr.t -> FlambdaModel.expr -> Prop)
-    (acc_ok : ocaml_state -> SimplifyPort.decl.Upwards_acc.t -> Prop)
+       Simplify.decl.Simplified_expr.t -> FlambdaModel.expr -> Prop)
+    (acc_ok : ocaml_state -> Simplify.decl.Upwards_acc.t -> Prop)
     (is_c : FlambdaModel.expr -> Prop) : Prop :=
   forall f : fuel,
     down_below St Rs Xs Ss Wks Us Ws Is good covered uses_of kept reads asks
       answers_of answers_ok asks_up acc_ok f ->
     down_at St Rs Xs Ss Wks good (fun e_m => covered e_m /\ is_c e_m)
-      uses_of kept reads asks (SimplifyPort.Simplify_expr.simplify_expr f).
+      uses_of kept reads asks (Simplify.Simplify_expr.simplify_expr f).
 
 (* THE PREMISE OF THE WAY UP AT ONE CONSTRUCTOR: the way up at every
    smaller fuel ([up_below]) gives the way up at the fuel at the terms
@@ -592,31 +592,31 @@ Definition up_case (St : states) (Rs : ocaml_state -> readings)
     (Is : ocaml_state -> inline_readings) (good : good_type)
     (covered : FlambdaModel.expr -> Prop)
     (uses_of :
-       ocaml_state -> DA.t -> SimplifyPort.decl.Continuation.t ->
+       ocaml_state -> DA.t -> Simplify.decl.Continuation.t ->
        uses_type -> Prop)
     (kept : ocaml_state -> DA.t -> ocaml_state -> DA.t -> Prop)
     (reads :
-       ocaml_state -> SimplifyPort.decl.Flambda.Expr.t ->
+       ocaml_state -> Simplify.decl.Flambda.Expr.t ->
        FlambdaModel.expr -> Prop)
     (asks :
        ocaml_state -> DA.t -> FlambdaTypingEnv.Typing_env.t ->
-       (SimplifyPort.decl.Continuation.t -> FlambdaModel.handler_metadata) ->
-       SimplifyPort.decl.Flambda.Expr.t -> FlambdaModel.expr -> Prop)
+       (Simplify.decl.Continuation.t -> FlambdaModel.handler_metadata) ->
+       Simplify.decl.Flambda.Expr.t -> FlambdaModel.expr -> Prop)
     (answers_of : answers_of_type)
     (answers_ok :
        FlambdaModel.expr -> FlambdaModelExitsSpec.answers -> Prop)
     (asks_up :
-       ocaml_state -> SimplifyPort.decl.Upwards_acc.t ->
+       ocaml_state -> Simplify.decl.Upwards_acc.t ->
        FlambdaTypingEnv.Typing_env.t ->
-       SimplifyPort.decl.Simplified_expr.t -> FlambdaModel.expr -> Prop)
-    (acc_ok : ocaml_state -> SimplifyPort.decl.Upwards_acc.t -> Prop)
+       Simplify.decl.Simplified_expr.t -> FlambdaModel.expr -> Prop)
+    (acc_ok : ocaml_state -> Simplify.decl.Upwards_acc.t -> Prop)
     (is_c : FlambdaModel.expr -> Prop) : Prop :=
   forall f : fuel,
     up_below St Rs Xs Ss Wks Us Ws Is good covered answers_of answers_ok
       asks_up acc_ok f ->
     up_at St Rs Xs Ss Wks Us Ws Is good answers_of answers_ok
       (fun e_m => covered e_m /\ is_c e_m) asks_up acc_ok
-      (SimplifyPort.Simplify_expr.rebuild_expr f).
+      (Simplify.Simplify_expr.rebuild_expr f).
 
 (* A [Let_static]. *)
 Definition is_let_static (e_m : FlambdaModel.expr) : Prop :=
@@ -643,24 +643,24 @@ Definition simplify_expr_induction_statement : Prop :=
     (Is : ocaml_state -> inline_readings) (good : good_type)
     (covered : FlambdaModel.expr -> Prop)
     (uses_of :
-       ocaml_state -> DA.t -> SimplifyPort.decl.Continuation.t ->
+       ocaml_state -> DA.t -> Simplify.decl.Continuation.t ->
        uses_type -> Prop)
     (kept : ocaml_state -> DA.t -> ocaml_state -> DA.t -> Prop)
     (reads :
-       ocaml_state -> SimplifyPort.decl.Flambda.Expr.t ->
+       ocaml_state -> Simplify.decl.Flambda.Expr.t ->
        FlambdaModel.expr -> Prop)
     (asks :
        ocaml_state -> DA.t -> FlambdaTypingEnv.Typing_env.t ->
-       (SimplifyPort.decl.Continuation.t -> FlambdaModel.handler_metadata) ->
-       SimplifyPort.decl.Flambda.Expr.t -> FlambdaModel.expr -> Prop)
+       (Simplify.decl.Continuation.t -> FlambdaModel.handler_metadata) ->
+       Simplify.decl.Flambda.Expr.t -> FlambdaModel.expr -> Prop)
     (answers_of : answers_of_type)
     (answers_ok :
        FlambdaModel.expr -> FlambdaModelExitsSpec.answers -> Prop)
     (asks_up :
-       ocaml_state -> SimplifyPort.decl.Upwards_acc.t ->
+       ocaml_state -> Simplify.decl.Upwards_acc.t ->
        FlambdaTypingEnv.Typing_env.t ->
-       SimplifyPort.decl.Simplified_expr.t -> FlambdaModel.expr -> Prop)
-    (acc_ok : ocaml_state -> SimplifyPort.decl.Upwards_acc.t -> Prop),
+       Simplify.decl.Simplified_expr.t -> FlambdaModel.expr -> Prop)
+    (acc_ok : ocaml_state -> Simplify.decl.Upwards_acc.t -> Prop),
     in_eight covered ->
     down_case (record_states starts) Rs Xs Ss Wks Us Ws Is good covered
       uses_of kept reads asks answers_of answers_ok asks_up acc_ok is_let ->
@@ -717,16 +717,16 @@ Definition down_at_gcalled_statement : Prop :=
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
     (good : good_type) (covered : FlambdaModel.expr -> Prop)
     (uses_of :
-       ocaml_state -> DA.t -> SimplifyPort.decl.Continuation.t ->
+       ocaml_state -> DA.t -> Simplify.decl.Continuation.t ->
        uses_type -> Prop)
     (kept : ocaml_state -> DA.t -> ocaml_state -> DA.t -> Prop)
     (reads :
-       ocaml_state -> SimplifyPort.decl.Flambda.Expr.t ->
+       ocaml_state -> Simplify.decl.Flambda.Expr.t ->
        FlambdaModel.expr -> Prop)
     (asks :
        ocaml_state -> DA.t -> FlambdaTypingEnv.Typing_env.t ->
-       (SimplifyPort.decl.Continuation.t -> FlambdaModel.handler_metadata) ->
-       SimplifyPort.decl.Flambda.Expr.t -> FlambdaModel.expr -> Prop)
+       (Simplify.decl.Continuation.t -> FlambdaModel.handler_metadata) ->
+       Simplify.decl.Flambda.Expr.t -> FlambdaModel.expr -> Prop)
     (simplify : down_function),
     down_at St Rs Xs Ss Wks good covered uses_of kept reads asks simplify
     <-> gcalled port_machine (ok St) (SimplifyStatesSpec.stays St)
@@ -746,10 +746,10 @@ Definition up_at_gcalled_statement : Prop :=
        FlambdaModel.expr -> FlambdaModelExitsSpec.answers -> Prop)
     (covered : FlambdaModel.expr -> Prop)
     (asks_up :
-       ocaml_state -> SimplifyPort.decl.Upwards_acc.t ->
+       ocaml_state -> Simplify.decl.Upwards_acc.t ->
        FlambdaTypingEnv.Typing_env.t ->
-       SimplifyPort.decl.Simplified_expr.t -> FlambdaModel.expr -> Prop)
-    (acc_ok : ocaml_state -> SimplifyPort.decl.Upwards_acc.t -> Prop)
+       Simplify.decl.Simplified_expr.t -> FlambdaModel.expr -> Prop)
+    (acc_ok : ocaml_state -> Simplify.decl.Upwards_acc.t -> Prop)
     (rebuild : up_function),
     up_at St Rs Xs Ss Wks Us Ws Is good answers_of answers_ok covered asks_up
       acc_ok

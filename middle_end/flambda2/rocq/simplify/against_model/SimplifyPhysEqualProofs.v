@@ -40,13 +40,13 @@ From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaProversSpec FlambdaSimplifyPrimitivesSpec
   FlambdaSimplifyPrimitivesProofs FlambdaSimplifyPassSpec
   FlambdaSimplifyPassProofs.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_binary_primitive.
-From SimplifyPort.decl Require Bound_var Debuginfo Downwards_acc
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_binary_primitive.
+From Simplify.decl Require Bound_var Debuginfo Downwards_acc
   Downwards_env Flambda Flambda2_types Flambda_primitive Simple
   Simplified_named Or_invalid Simplify_primitive_result Target_ocaml_int
   Target_system.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   FlambdaPortIntArithInvalidProofs SimplifyOutcomeSpec SimplifyOutcomeProofs
   SimplifyReadingsSpec SimplifyContractsSpec SimplifyTactics
   SimplifyAccumulatorContractsSpec SimplifyPhysEqualContractsSpec
@@ -115,7 +115,7 @@ Proof.
     ty1_m arg2_m ty2_m Hin Hty1 Hty2 Hwf1 Hwf2 Hpoison
     Hnot_bottom Hfresh.
   destruct Hin as (Hacc & _ & Ht1 & _ & Ht2 & a1 & a2 & dbg0 & Hterm & _ & _).
-  unfold SimplifyPort.Simplify_binary_primitive.simplify_phys_equal.
+  unfold Simplify.Simplify_binary_primitive.simplify_phys_equal.
   m_with (typing_env_of_accumulator R HA dacc tenv Hacc) as te Hte.
   m_assoc. m_any denv. m_any machine_width.
   m_with
@@ -129,7 +129,7 @@ Proof.
               match op with P.Eq_ => b | P.Neq_ => negb b end)
       as s Hs.
     m_with (make_simple R HM s) as named ->.
-    m_weaken (make_result R HM (SimplifyPort.decl.Flambda.Simple s) false
+    m_weaken (make_result R HM (Simplify.decl.Flambda.Simple s) false
                 dacc')
       as r Hr.
     destruct r as [simplified | f]; [ | contradiction].

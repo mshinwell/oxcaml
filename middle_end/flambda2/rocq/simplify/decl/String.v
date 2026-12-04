@@ -25,8 +25,8 @@
    (Git blob 8c6c8b17ffe122f382ea9c8242867f2547e76f43). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Stdlib_.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Stdlib_.
 
 (* stdlib/string.mli  type t *)
 Definition t : Type := string.

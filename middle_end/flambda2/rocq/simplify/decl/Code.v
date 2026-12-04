@@ -20,8 +20,8 @@
    (Git blob 75d86b34c989b0b0b7cb7bbfcf967c25c4e58c0d). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Alloc_mode Code0 Code_id Code_metadata Debuginfo First_complex_local_param Flambda Flambda_arity Format Inline_attribute Inlining_arguments Inlining_history Lambda Loopify_attribute Name_occurrences Poll_attribute Regalloc_attribute Regalloc_param_attribute Zero_alloc_attribute.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Alloc_mode Code0 Code_id Code_metadata Debuginfo First_complex_local_param Flambda Flambda_arity Format Inline_attribute Inlining_arguments Inlining_history Lambda Loopify_attribute Name_occurrences Poll_attribute Regalloc_attribute Regalloc_param_attribute Zero_alloc_attribute.
 
 (* code.mli:21  type t = Flambda.Function_params_and_body.t Code0.t *)
 Definition t : Type := Code0.t Flambda.Function_params_and_body.t.

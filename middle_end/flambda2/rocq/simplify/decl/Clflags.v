@@ -19,7 +19,7 @@
    (Git blob 7a9959e3007bce61ac4cd33e5a5820957ec5caf9). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
+From Simplify Require Import Port_monad.
 
 (* clflags.mli:223  val target_is_jsir : unit -> bool *)
 Parameter target_is_jsir : unit -> M bool.

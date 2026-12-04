@@ -473,12 +473,12 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaBindingTime FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaMeetSpec FlambdaMeetKeepsSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPort.decl Require Alloc_mode Flambda2_types Flambda_kind List
+From Simplify Require Import Port_monad Kit_laws.
+From Simplify.decl Require Alloc_mode Flambda2_types Flambda_kind List
   Misc Name Or_bottom Target_system.
-From SimplifyPortAgainstModel Require Import SimplifyExprContractsSpec
+From SimplifyAgainstModel Require Import SimplifyExprContractsSpec
   SimplifyTypingEnvContractsSpec SimplifyApplyContSpec.
-From SimplifyPortAgainstModel Require Export SimplifyMachineSpec
+From SimplifyAgainstModel Require Export SimplifyMachineSpec
   SimplifyCodesSpec SimplifyCodesDecl SimplifyStatesSpec
   SimplifyMachineReadingsSpec SimplifyReachedSpec SimplifyTextCallsSpec
   SimplifyEnvironmentsPortSpec SimplifyJoinEquationsStatesSpec
@@ -495,14 +495,14 @@ Import ListNotations.
    (SimplifyExprInlineContractsSpec.v), which says this. *)
 Definition list_rev_claim : Prop :=
   forall (A : Type) (l : list A),
-    runs_as_text (SimplifyPort.decl.List.rev l) (fun r => r) (ret (rev l)).
+    runs_as_text (Simplify.decl.List.rev l) (fun r => r) (ret (rev l)).
 
 (* WHAT THE FUNCTION GIVEN TO THE FOLD DOES, at the machine width [w]:
    the type of the kind, then the meet; where the meet answers
    [Bottom], the environment and the type given; where it answers a
    type and an environment, those two. *)
 Definition meets_fold_step
-    (w : SimplifyPort.decl.Target_system.Machine_width.t)
+    (w : Simplify.decl.Target_system.Machine_width.t)
     (te : T.Typing_env.t) (ty : T.t) (ks : K.With_subkind.t)
     : M (T.Typing_env.t * T.t) :=
   bind (T.unknown_with_subkind None w ks)
@@ -511,8 +511,8 @@ Definition meets_fold_step
          (fun r =>
             ret
               match r with
-              | SimplifyPort.decl.Or_bottom.Bottom => (te, ty)
-              | SimplifyPort.decl.Or_bottom.Ok (ty', te') => (te', ty')
+              | Simplify.decl.Or_bottom.Bottom => (te, ty)
+              | Simplify.decl.Or_bottom.Ok (ty', te') => (te', ty')
               end)).
 
 (* A FUNCTION RUNS AS THAT STEP AT THE WIDTH OF 64 BITS: with each
@@ -527,7 +527,7 @@ Definition runs_as_meets_fold_step
     run (f te ty ks) n s
     = run
         (meets_fold_step
-           SimplifyPort.decl.Target_system.Machine_width.mk_Sixty_four te ty
+           Simplify.decl.Target_system.Machine_width.mk_Sixty_four te ty
            ks)
         n s.
 
@@ -554,19 +554,19 @@ Fixpoint fold_meets_calls (St : states) (Rs : ocaml_state -> readings)
   match tys, kss with
   | ty :: tys, ks :: kss =>
     later_ok St s0
-      (@None SimplifyPort.decl.Alloc_mode.For_types.t,
-       SimplifyPort.decl.Target_system.Machine_width.mk_Sixty_four, ks)
+      (@None Simplify.decl.Alloc_mode.For_types.t,
+       Simplify.decl.Target_system.Machine_width.mk_Sixty_four, ks)
       (T.unknown_with_subkind None
-         SimplifyPort.decl.Target_system.Machine_width.mk_Sixty_four ks)
+         Simplify.decl.Target_system.Machine_width.mk_Sixty_four ks)
       (fun _ kind_ty s1 =>
          meet_keeps_calls St Rs te ty kind_ty s1
          /\ meet_terms_calls St Rs te ty kind_ty s1
          /\ later_ok St s1 (te, ty, kind_ty) (T.meet te ty kind_ty)
               (fun _ r s2 =>
                  match r with
-                 | SimplifyPort.decl.Or_bottom.Bottom =>
+                 | Simplify.decl.Or_bottom.Bottom =>
                    fold_meets_calls St Rs te tys kss s2
-                 | SimplifyPort.decl.Or_bottom.Ok (_, te') =>
+                 | Simplify.decl.Or_bottom.Ok (_, te') =>
                    fold_meets_calls St Rs te' tys kss s2
                  end))
   | _, _ => True
@@ -648,7 +648,7 @@ Definition fold_meets_states_statement : Prop :=
           args_m ->
         Forall2 (fun ks k_m => subkind_of ks = Some k_m) kss kinds ->
         if_returns_ok (record_states starts) (te, tys, kss)
-          (SimplifyPort.decl.Misc.Stdlib.List.fold_left_map2 f te tys kss)
+          (Simplify.decl.Misc.Stdlib.List.fold_left_map2 f te tys kss)
           (fun s p s' =>
              env_reads (Rs s) te tenv ->
              Forall2 (alias_read (Rs s)) tys args_m ->
@@ -678,7 +678,7 @@ Definition fold_meets_keeps_statement : Prop :=
       forall (te : T.Typing_env.t) (tys : list T.t)
         (kss : list K.With_subkind.t),
         call_keeps (record_states starts) (te, tys, kss)
-          (SimplifyPort.decl.Misc.Stdlib.List.fold_left_map2 f te tys kss).
+          (Simplify.decl.Misc.Stdlib.List.fold_left_map2 f te tys kss).
 
 (* ======================================================================== *)
 (* 4. From the group [environments], at a reading that is the same at each  *)
@@ -691,7 +691,7 @@ Definition fold_meets_keeps_statement : Prop :=
    which [fold_meets_keep] gives at the fold) gives the calls of the
    fold at each anchor. *)
 Definition environments_give_fold_meets_calls_statement : Prop :=
-  forall (R : readings) (name_of : SimplifyPort.decl.Name.t -> option name)
+  forall (R : readings) (name_of : Simplify.decl.Name.t -> option name)
     (subkind_of : K.With_subkind.t -> option (flambda_kind * param_subkind)),
     environments R name_of subkind_of ->
     forall (St : states) (Rs : ocaml_state -> readings),

@@ -45,11 +45,11 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaTypeMeaningProofs FlambdaTypeWellFormedSpec
   FlambdaBindingTime FlambdaTypingEnv FlambdaTypingEnvSpec
   FlambdaTypingEnvKindedSpec FlambdaMeetSpec FlambdaMeetKeepsSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Join_points.
-From SimplifyPort.decl Require Bound_parameter Bound_parameters
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Join_points.
+From Simplify.decl Require Bound_parameter Bound_parameters
   Flambda2_types Flambda_kind Name Or_bottom Target_system.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   FlambdaPortIntArithInvalidProofs FlambdaPortIntArithInvalidTermProofs
   SimplifyTactics SimplifyJoinEquationsSpec.
 Import ListNotations.
@@ -427,7 +427,7 @@ Variable J : join_readings.
 Hypothesis HE : environments R (name_of J) (subkind_of X).
 
 (* An equation on a variable that holds a value of the type. *)
-Lemma equation_shown (te : T.Typing_env.t) (nm : SimplifyPort.decl.Name.t)
+Lemma equation_shown (te : T.Typing_env.t) (nm : Simplify.decl.Name.t)
     (ty : T.t) (tenv : Typing_env.t) (x : variable) (t : flambda_type) :
   env_reads R te tenv ->
   name_of J nm = Some (Name_var x) ->
@@ -484,12 +484,12 @@ Lemma meet_shown (te : T.Typing_env.t) (ty1 ty2 : T.t) (tenv : Typing_env.t)
   if_returns (T.meet te ty1 ty2)
     (fun answer =>
        match answer with
-       | SimplifyPort.decl.Or_bottom.Bottom =>
+       | Simplify.decl.Or_bottom.Bottom =>
          forall (statics : static_env) (valuation : env) (v : value),
            meet_valued statics valuation tenv t1 t2 ->
            ~ (type_satisfied statics valuation v t1
               /\ type_satisfied statics valuation v t2)
-       | SimplifyPort.decl.Or_bottom.Ok (ty, te1) =>
+       | Simplify.decl.Or_bottom.Ok (ty, te1) =>
          exists (t : flambda_type) (tenv1 : Typing_env.t),
            type_reads R ty t
            /\ env_reads R te1 tenv1
@@ -554,8 +554,8 @@ Qed.
 (* The equation of a step of the loop, after what was shown before it:
    the environment that it answers is shown from the environment of
    the start of the step, and the loop goes on from it. *)
-Lemma equation_step (bps : list SimplifyPort.decl.Bound_parameter.t)
-    (tys : list T.t) (te1 : T.Typing_env.t) (nm : SimplifyPort.decl.Name.t)
+Lemma equation_step (bps : list Simplify.decl.Bound_parameter.t)
+    (tys : list T.t) (te1 : T.Typing_env.t) (nm : Simplify.decl.Name.t)
     (ty1 : T.t) (tenv tenv1 : Typing_env.t) (i : item) (t1 : flambda_type) :
   env_reads R te1 tenv1 ->
   name_of J nm = Some (Name_var (fst (fst i))) ->
@@ -601,7 +601,7 @@ Proof.
   intros R X J HE HP te is_recursive params' tys tenv params kinds args
     Hte [Hparams Hkinds] Hargs (Hfits & Hknown & Htys) Hasks.
   destruct (arg_types_split R tys args Hargs) as (ts & Hts & Halias).
-  unfold SimplifyPort.Join_points.add_equations_on_params.
+  unfold Simplify.Join_points.add_equations_on_params.
   m_with (params_to_list R X J HP params') as bps Hbps.
   cbv zeta.
   rewrite <- Hbps in Hparams, Hkinds, Hasks. clear Hbps. subst params.

@@ -20,8 +20,8 @@
    (Git blob f4bd65fc47813c288fc4e813ec3984a25d4a9aa2). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Compilation_unit Flambda_kind Format.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Compilation_unit Flambda_kind Format.
 
 (* value_slot.mli:22  include Slot.S with type payload := Flambda_kind.t * is_always_immediate:bool *)
 Parameter t : Type.

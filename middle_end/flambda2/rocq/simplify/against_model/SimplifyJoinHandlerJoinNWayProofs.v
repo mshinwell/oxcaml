@@ -39,14 +39,14 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaBindingTime FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaMeetSpec FlambdaMeetKeepsSpec FlambdaJoinEnv
   FlambdaJoinSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Join_points SimplifyPort.env.Downwards_env
-  SimplifyPort.env.One_continuation_use.
-From SimplifyPort.decl Require Apply_cont_rewrite_id Bound_parameters
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Join_points Simplify.env.Downwards_env
+  Simplify.env.One_continuation_use.
+From Simplify.decl Require Apply_cont_rewrite_id Bound_parameters
   Continuation_extra_params_and_args Continuation_use_kind Downwards_env
   Flambda_features Lifted_constant_state List One_continuation_use
   Replay_history Scope Target_system.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   FlambdaPortIntArithInvalidProofs FlambdaPortIntArithInvalidTermProofs
   SimplifyTactics SimplifyJoinEquationsProofs SimplifyJoinDefineProofs
   SimplifyJoinUseEnvProofs SimplifyJoinUnknownTypesProofs
@@ -56,7 +56,7 @@ From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   SimplifyJoinPointsJoinNWayProofs SimplifyJoinHandlerJoinNWaySpec.
 Import ListNotations.
 
-Module DEt := SimplifyPort.env.Downwards_env.
+Module DEt := Simplify.env.Downwards_env.
 
 Theorem compute_handler_env_at_fork_n_way_correct : compute_handler_env_at_fork_n_way_correct_statement.
 Proof.
@@ -66,7 +66,7 @@ Proof.
     Hfresh Hnot Hextra Hempty Hkeeps Hconcat Hasks.
   pose proof Hextra as Hextra0.
   unfold handler_asks_n_way in Hasks. unfold no_extra_params in Hextra.
-  unfold SimplifyPort.Join_points.compute_handler_env.
+  unfold Simplify.Join_points.compute_handler_env.
   (* THE CASE THAT STARTS FROM THE ENVIRONMENT OF THE FORK, for any
      uses: the text has it once, as a local function; it is taken here
      from the branch of no use. *)
@@ -183,7 +183,7 @@ Proof.
       m_any only_cold_uses.
       apply
         (if_returns_bind _ _
-           (fun denv6 : SimplifyPort.decl.Downwards_env.t =>
+           (fun denv6 : Simplify.decl.Downwards_env.t =>
               DEt.typing_env (de_text X denv6)
               = DEt.typing_env (de_text X denv5))).
       { destruct only_cold_uses; [ | m_ret; reflexivity].
@@ -193,9 +193,9 @@ Proof.
              (text_de_mark_as_cold X HH denv5) (mark_as_cold_typing_env _)). }
       intros denv6 Hte6.
       m_any escapes. m_ret.
-      cbn [SimplifyPort.Join_points.handler_env
-           SimplifyPort.Join_points.is_single_inlinable_use
-           SimplifyPort.Join_points.extra_params_and_args].
+      cbn [Simplify.Join_points.handler_env
+           Simplify.Join_points.is_single_inlinable_use
+           Simplify.Join_points.extra_params_and_args].
       split; [reflexivity | split; [reflexivity | ]].
       exists target. split.
       + unfold denv_typing_env. rewrite Hte6, Hte5. exact Htarget.
@@ -209,7 +209,7 @@ Proof.
         (Hwidth' :
            params <> [] ->
            DEt.machine_width (de_text X denv2)
-           = SimplifyPort.decl.Target_system.Machine_width.mk_Sixty_four).
+           = Simplify.decl.Target_system.Machine_width.mk_Sixty_four).
       { intro Hne. apply Hwidth. intro Hnil. apply Hne.
         rewrite (proj1 Hparams), Hnil. reflexivity. }
       m_assoc.
@@ -243,7 +243,7 @@ Proof.
       m_any only_cold_uses.
       apply
         (if_returns_bind _ _
-           (fun denv6 : SimplifyPort.decl.Downwards_env.t =>
+           (fun denv6 : Simplify.decl.Downwards_env.t =>
               DEt.typing_env (de_text X denv6)
               = DEt.typing_env (de_text X denv5))).
       { destruct only_cold_uses; [ | m_ret; reflexivity].
@@ -253,9 +253,9 @@ Proof.
              (text_de_mark_as_cold X HH denv5) (mark_as_cold_typing_env _)). }
       intros denv6 Hte6.
       m_any escapes. m_ret.
-      cbn [SimplifyPort.Join_points.handler_env
-           SimplifyPort.Join_points.is_single_inlinable_use
-           SimplifyPort.Join_points.extra_params_and_args].
+      cbn [Simplify.Join_points.handler_env
+           Simplify.Join_points.is_single_inlinable_use
+           Simplify.Join_points.extra_params_and_args].
       split; [reflexivity | split; [reflexivity | ]].
       exists tenv4. split.
       + unfold denv_typing_env. rewrite Hte6, Hte5. exact Hte4.

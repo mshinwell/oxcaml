@@ -148,9 +148,9 @@
    THE LINES are of Simplify_let_cont_expr.v of the Rocq text. *)
 
 From Stdlib Require Import ZArith List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_expr SimplifyPort.Simplify_let_cont_expr.
-From SimplifyPort.decl Require Bound_parameters Continuation
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_expr Simplify.Simplify_let_cont_expr.
+From Simplify.decl Require Bound_parameters Continuation
   Continuation_extra_params_and_args Continuation_uses
   Continuation_uses_env Downwards_acc Downwards_env Flow Join_points
   Lifted_constant_state Lifted_cont_params One_continuation_use
@@ -158,33 +158,33 @@ From SimplifyPort.decl Require Bound_parameters Continuation
 (* The first trace; the closures and the second trace; the closure
    written out for the third. No file of the states is required
    here. *)
-From SimplifyPortAgainstModel Require Import
+From SimplifyAgainstModel Require Import
   SimplifyLetContToBodyTraceSpec SimplifyLetContToHandlerTextCopy
   SimplifyLetContToHandlerTraceSpec SimplifyLetContToEndTextCopy.
 Import ListNotations.
 
-Module SEd := SimplifyPort.decl.Simplified_expr.
+Module SEd := Simplify.decl.Simplified_expr.
 
-Local Abbreviation DAt := SimplifyPort.decl.Downwards_acc.t.
-Local Abbreviation DEt := SimplifyPort.decl.Downwards_env.t.
-Local Abbreviation SEt := SimplifyPort.decl.Simplified_expr.t.
-Local Abbreviation Kc := SimplifyPort.decl.Continuation.t.
-Local Abbreviation BPs := SimplifyPort.decl.Bound_parameters.t.
-Local Abbreviation LCSt := SimplifyPort.decl.Lifted_constant_state.t.
-Local Abbreviation CUEt := SimplifyPort.decl.Continuation_uses_env.t.
-Local Abbreviation CUt := SimplifyPort.decl.Continuation_uses.t.
-Local Abbreviation Ut := SimplifyPort.decl.One_continuation_use.t.
-Local Abbreviation FAt := SimplifyPort.decl.Flow.Acc.t.
-Local Abbreviation OHt := SimplifyPort.decl.Original_handlers.t.
+Local Abbreviation DAt := Simplify.decl.Downwards_acc.t.
+Local Abbreviation DEt := Simplify.decl.Downwards_env.t.
+Local Abbreviation SEt := Simplify.decl.Simplified_expr.t.
+Local Abbreviation Kc := Simplify.decl.Continuation.t.
+Local Abbreviation BPs := Simplify.decl.Bound_parameters.t.
+Local Abbreviation LCSt := Simplify.decl.Lifted_constant_state.t.
+Local Abbreviation CUEt := Simplify.decl.Continuation_uses_env.t.
+Local Abbreviation CUt := Simplify.decl.Continuation_uses.t.
+Local Abbreviation Ut := Simplify.decl.One_continuation_use.t.
+Local Abbreviation FAt := Simplify.decl.Flow.Acc.t.
+Local Abbreviation OHt := Simplify.decl.Original_handlers.t.
 (* The record of a handler after the way down, and the record of the
    data, of the text. *)
 Local Abbreviation HDt := LC.handler_after_downwards_traversal.
 Local Abbreviation DTt :=
   LC.after_downwards_traversal_of_body_and_handlers_data.
 (* The handlers made on the way up of the declarations. *)
-Local Abbreviation SHt := SimplifyPort.decl.Simplified_expr.simplified_handler_.
+Local Abbreviation SHt := Simplify.decl.Simplified_expr.simplified_handler_.
 Local Abbreviation SGt :=
-  SimplifyPort.decl.Simplified_expr.simplified_handlers_group.
+  Simplify.decl.Simplified_expr.simplified_handlers_group.
 
 (* ======================================================================== *)
 (* 1. Three short sub-expressions of the text, typed here                   *)

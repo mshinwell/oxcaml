@@ -157,9 +157,9 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaTypeWellFormedSpec FlambdaBindingTime
   FlambdaTypingEnv FlambdaTypingEnvSpec FlambdaTypingEnvKindedSpec
   FlambdaMeetSpec FlambdaMeetKeepsSpec.
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Or_bottom.
-From SimplifyPortAgainstModel Require Import FlambdaModelTagsSpec
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Or_bottom.
+From SimplifyAgainstModel Require Import FlambdaModelTagsSpec
   SimplifyTypingEnvContractsSpec SimplifyMachineSpec SimplifyCodesSpec
   SimplifyMachineReadingsSpec SimplifyEquationClaimsSpec
   SimplifyEnvironmentsMachineSpec.
@@ -180,7 +180,7 @@ Definition gmeet_alias_left_guarded {O : Type} {El_o : O -> Type} {O1 : Type}
     (te : El El_o El_o1 te_c) (ty1 ty2 : El El_o El_o1 ty_c)
     (s : m_state MC)
     (answer :
-       SimplifyPort.decl.Or_bottom.t
+       Simplify.decl.Or_bottom.t
          (El El_o El_o1 ty_c * El El_o El_o1 te_c))
     (s' : m_state MC) : Prop :=
   forall (tenv : Typing_env.t) (t1 t2 : flambda_type),
@@ -191,7 +191,7 @@ Definition gmeet_alias_left_guarded {O : Type} {El_o : O -> Type} {O1 : Type}
       Typing_env.mem_simple (Some FlambdaBindingTime.Name_mode.normal) tenv
         s_m
       = true ->
-      answer = SimplifyPort.decl.Or_bottom.Ok (ty, te') ->
+      answer = Simplify.decl.Or_bottom.Ok (ty, te') ->
       ty = ty1.
 
 (* THE PREMISE "THIS MEET OF AN ALIAS ANSWERS THE TYPE GIVEN": asked
@@ -207,7 +207,7 @@ Definition gmeet_alias_left_calls (O : Type) (El_o : O -> Type) (O1 : Type)
     (meet :
        El El_o El_o1 te_c -> El El_o El_o1 ty_c -> El El_o El_o1 ty_c ->
        m_comp MC
-         (SimplifyPort.decl.Or_bottom.t
+         (Simplify.decl.Or_bottom.t
             (El El_o El_o1 ty_c * El El_o El_o1 te_c)))
     (te : El El_o El_o1 te_c) (ty1 ty2 : El El_o El_o1 ty_c)
     (s0 : m_state MC) : Prop :=
@@ -278,7 +278,7 @@ Definition gmeet_kept_claims_give_alias_left_calls_statement : Prop :=
     (meet :
        El El_o El_o1 te_c -> El El_o El_o1 ty_c -> El El_o El_o1 ty_c ->
        m_comp MC
-         (SimplifyPort.decl.Or_bottom.t
+         (Simplify.decl.Or_bottom.t
             (El El_o El_o1 ty_c * El El_o El_o1 te_c))),
     gmeet_kept_claims O El_o O1 El_o1 MC St te_c ty_c Rs meet ->
     forall (te : El El_o El_o1 te_c) (ty1 ty2 : El El_o El_o1 ty_c)
@@ -300,7 +300,7 @@ Definition gmeet_alias_left_calls_give_field_statement : Prop :=
     (meet :
        El El_o El_o1 te_c -> El El_o El_o1 ty_c -> El El_o El_o1 ty_c ->
        m_comp MC
-         (SimplifyPort.decl.Or_bottom.t
+         (Simplify.decl.Or_bottom.t
             (El El_o El_o1 ty_c * El El_o El_o1 te_c))),
     (forall s : m_state MC, gstays St s s) ->
     (forall (te : El El_o El_o1 te_c) (ty1 ty2 : El El_o El_o1 ty_c)
@@ -318,7 +318,7 @@ Definition gmeet_alias_left_calls_give_field_statement : Prop :=
              Typing_env.mem_simple
                (Some FlambdaBindingTime.Name_mode.normal) tenv s_m
              = true ->
-             answer = SimplifyPort.decl.Or_bottom.Ok (ty, te') ->
+             answer = Simplify.decl.Or_bottom.Ok (ty, te') ->
              ty = ty1).
 
 (* THE GROUP [gsubkind_claims] GIVES THE PREMISE OF THE SUBKIND, of

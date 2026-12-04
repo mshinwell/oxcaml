@@ -97,7 +97,7 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaBindingTime FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaMeetSpec FlambdaProvers FlambdaProversSpec
   FlambdaSimplifyProjectionsSpec.
-From SimplifyPortAgainstModel Require Import FlambdaModelPrimitiveRunsSpec
+From SimplifyAgainstModel Require Import FlambdaModelPrimitiveRunsSpec
   FlambdaModelBlockLoadRunsSpec FlambdaModelTagsSpec.
 Import ListNotations.
 

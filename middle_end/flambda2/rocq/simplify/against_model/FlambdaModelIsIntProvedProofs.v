@@ -44,7 +44,7 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaProvers FlambdaProversSpec FlambdaProversProofs
   FlambdaSimplifyPrimitivesSpec FlambdaSimplifyPrimitivesProofs
   FlambdaSimplifyPassSpec FlambdaSimplifyPassProofs.
-From SimplifyPortAgainstModel Require Import FlambdaModelIsIntProvedSpec.
+From SimplifyAgainstModel Require Import FlambdaModelIsIntProvedSpec.
 Import ListNotations.
 
 Local Open Scope Z_scope.

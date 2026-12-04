@@ -122,12 +122,12 @@ From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require FlambdaModel.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaProversSpec FlambdaSimplifyPrimitivesSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_binary_primitive.
-From SimplifyPort.decl Require Bound_var Debuginfo Downwards_acc Flambda
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_binary_primitive.
+From Simplify.decl Require Bound_var Debuginfo Downwards_acc Flambda
   Flambda2_types Flambda_kind Flambda_primitive Simple
   Simplify_primitive_result.
-From SimplifyPortAgainstModel Require Export SimplifyIntArithTaggedSpec
+From SimplifyAgainstModel Require Export SimplifyIntArithTaggedSpec
   SimplifyIntCompTaggedSpec SimplifyPhysEqualSpec.
 
 (* WHY A CASE IS NOT COVERED. *)
@@ -147,7 +147,7 @@ Definition binary_not_covered (g : binary_gap) : Prop := True.
 Definition recovers_nothing (dacc : DA.t) (prim : P.binary_primitive)
     (arg1 arg2 : Simple.t) : Prop :=
   if_returns
-    (SimplifyPort.Simplify_binary_primitive.recover_comparison_primitive
+    (Simplify.Simplify_binary_primitive.recover_comparison_primitive
        dacc prim arg1 arg2)
     (fun answer : option P.t => answer = None).
 
@@ -247,8 +247,8 @@ Definition binary_primitive_correct_statement : Prop :=
       type_of_variable R dacc x = None ->
       binary_premises R dacc prim arg1 arg1_ty arg2 arg2_ty ty1_m ty2_m ->
       if_returns
-        (SimplifyPort.Simplify_binary_primitive.simplify_binary_primitive
+        (Simplify.Simplify_binary_primitive.simplify_binary_primitive
            dacc original_prim prim arg1 arg1_ty arg2 arg2_ty dbg x)
         (fun r : SPR.t =>
            binary_answer R prim arg1_m arg2_m
-             (SimplifyPort.decl.Flambda.Prim original_prim dbg) x tenv r).
+             (Simplify.decl.Flambda.Prim original_prim dbg) x tenv r).

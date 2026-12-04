@@ -156,14 +156,14 @@
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith Bool List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_unary_primitive.
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_unary_primitive.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaSemanticsSpec.
 From OxCamlFlambda2 Require FlambdaPrimitiveModel.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv.
-From SimplifyPortAgainstModel Require Import SimplifyBoxTagBindsStatesSpec.
-From SimplifyPortAgainstModel Require SimplifyUnaryBindsSpec
+From SimplifyAgainstModel Require Import SimplifyBoxTagBindsStatesSpec.
+From SimplifyAgainstModel Require SimplifyUnaryBindsSpec
   SimplifyUnaryKindsSpec.
 Import ListNotations.
 
@@ -217,9 +217,9 @@ Qed.
    ABOVE WAS PUT IN IT. *)
 
 From Stdlib Require Import ZArith Bool List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_unary_primitive.
-From SimplifyPort.decl Require Alloc_mode.
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_unary_primitive.
+From Simplify.decl Require Alloc_mode.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaMapSpec FlambdaValueSpec FlambdaHeapSpec FlambdaSemanticsSpec.
 From OxCamlFlambda2 Require FlambdaPrimitiveModel.
@@ -229,7 +229,7 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaMeetSpec FlambdaMeetKeepsSpec FlambdaSimplifyPrimitivesSpec
   FlambdaSimplifyBoxingSpec FlambdaSimplifyBoxingProofs
   FlambdaSimplifyPassSpec.
-From SimplifyPortAgainstModel Require Import SimplifyMachineSpec
+From SimplifyAgainstModel Require Import SimplifyMachineSpec
   SimplifyCodesSpec SimplifyCodesDecl SimplifyStatesSpec SimplifyStatesProofs
   SimplifyReachedSpec SimplifyReachedProofs SimplifyDeclCallsSpec
   SimplifyTextCallsSpec SimplifyListTactics SimplifyStateLawsSpec
@@ -238,9 +238,9 @@ From SimplifyPortAgainstModel Require Import SimplifyMachineSpec
   SimplifyDefinitionsStatesProofs SimplifyEquationClaimsPortProofs
   SimplifyBindingStatesProofs SimplifyBoxTagCorrectStatesProofs
   SimplifyBoxTagBindsStatesSpec.
-From SimplifyPortAgainstModel Require Import FlambdaModelPrimitiveRunsSpec
+From SimplifyAgainstModel Require Import FlambdaModelPrimitiveRunsSpec
   FlambdaModelArgumentFitsProofs.
-From SimplifyPortAgainstModel Require SimplifyUnaryPrimitivesProofs
+From SimplifyAgainstModel Require SimplifyUnaryPrimitivesProofs
   SimplifyUnaryBindsProofs SimplifyUnaryBindsSpec SimplifyUnaryKindsSpec.
 Import ListNotations.
 
@@ -358,9 +358,9 @@ Section The_binds.
 
   Context (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
-    (Dn : Type) (tnm : table_view SimplifyPort.decl.Name.t Dn)
+    (Dn : Type) (tnm : table_view Simplify.decl.Name.t Dn)
     (nmr : Dn -> name -> Prop)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind).
 
   #[local] Abbreviation St := (record_states starts).

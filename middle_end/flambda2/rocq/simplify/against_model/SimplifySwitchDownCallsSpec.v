@@ -138,18 +138,18 @@ From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel FlambdaMapSpec
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaBindingTime FlambdaTypingEnvRefinementSpec
   FlambdaTypingEnvKindedSpec FlambdaTypeMeaningSpec FlambdaMeetSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_switch_expr.
-From SimplifyPort.decl Require Continuation Continuation_uses_env Flambda
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_switch_expr.
+From Simplify.decl Require Continuation Continuation_uses_env Flambda
   Flambda2_types Flow Name Name_mode Or_bottom Simplified_expr
   Simplify_common Target_system Simplify_simple Continuation_use_kind
   Downwards_env Downwards_acc Are_lifting_conts Switch_arm
   Target_ocaml_int.
-Require SimplifyPort.env.Downwards_acc SimplifyPort.env.Downwards_env
-  SimplifyPort.env.Continuation_uses_env.
-From SimplifyPortAgainstModel Require FlambdaModelExitsSpec
+Require Simplify.env.Downwards_acc Simplify.env.Downwards_env
+  Simplify.env.Continuation_uses_env.
+From SimplifyAgainstModel Require FlambdaModelExitsSpec
   SimplifyExprFormsSpec SimplifyApplyClausesSpec.
-From SimplifyPortAgainstModel Require Export SimplifySwitchWithinSpec
+From SimplifyAgainstModel Require Export SimplifySwitchWithinSpec
   SimplifyStatesSpec SimplifyCodesDecl SimplifyReachedSpec
   SimplifyTextCallsSpec SimplifySimplesCallsPortSpec
   SimplifyTermsCallsPortSpec SimplifyArmMeetCallsPortSpec
@@ -159,12 +159,12 @@ From SimplifyPortAgainstModel Require Export SimplifySwitchWithinSpec
   SimplifyRecordUseStatesSpec SimplifySwitchTextClaimsSpec.
 Import ListNotations.
 
-Module DA := SimplifyPort.decl.Downwards_acc.
-Module DE := SimplifyPort.decl.Downwards_env.
-Module AC := SimplifyPort.decl.Flambda.Apply_cont.
-Module SA := SimplifyPort.decl.Switch_arm.
-Module TI := SimplifyPort.decl.Target_ocaml_int.
-Module SS := SimplifyPort.decl.Simplify_simple.
+Module DA := Simplify.decl.Downwards_acc.
+Module DE := Simplify.decl.Downwards_env.
+Module AC := Simplify.decl.Flambda.Apply_cont.
+Module SA := Simplify.decl.Switch_arm.
+Module TI := Simplify.decl.Target_ocaml_int.
+Module SS := Simplify.decl.Simplify_simple.
 
 (* ======================================================================== *)
 (* 2. The premises at the calls                                             *)
@@ -204,9 +204,9 @@ Fixpoint arms_meet_calls (St : states) (Rs : ocaml_state -> readings)
    state after. *)
 Definition arm_calls (St : states) (Rs : ocaml_state -> readings)
     (X : expr_readings) (i : TI.t) (sarm : SA.t) (env : T.Typing_env.t)
-    (arms_acc : TI.Map.t SimplifyPort.decl.Simplified_expr.arms_tuple)
+    (arms_acc : TI.Map.t Simplify.decl.Simplified_expr.arms_tuple)
     (dacc : DA.t)
-    (K : TI.Map.t SimplifyPort.decl.Simplified_expr.arms_tuple -> DA.t ->
+    (K : TI.Map.t Simplify.decl.Simplified_expr.arms_tuple -> DA.t ->
          ocaml_state -> Prop)
     (s0 : ocaml_state) : Prop :=
   later_ok St s0 sarm (SA.action sarm)
@@ -244,7 +244,7 @@ Definition arm_calls (St : states) (Rs : ocaml_state -> readings)
                                                use_at denv2 s8)
                                         else use_at denv_at_use s7)))))))
   /\ later_ok St s0 (i, sarm, env, arms_acc, dacc)
-       (SimplifyPort.Simplify_switch_expr.simplify_arm i (sarm, env)
+       (Simplify.Simplify_switch_expr.simplify_arm i (sarm, env)
           (arms_acc, dacc))
        (fun _ p s' => K (fst p) (snd p) s').
 
@@ -252,7 +252,7 @@ Definition arm_calls (St : states) (Rs : ocaml_state -> readings)
    state [s0], each arm from the state after the arm before. *)
 Fixpoint arms_calls (St : states) (Rs : ocaml_state -> readings)
     (X : expr_readings) (l : list (TI.t * (SA.t * T.Typing_env.t)))
-    (arms_acc : TI.Map.t SimplifyPort.decl.Simplified_expr.arms_tuple)
+    (arms_acc : TI.Map.t Simplify.decl.Simplified_expr.arms_tuple)
     (dacc : DA.t) (s0 : ocaml_state) {struct l} : Prop :=
   match l with
   | [] => True
@@ -308,18 +308,18 @@ Definition one_arm_calls (St : states) (Rs : ocaml_state -> readings)
    OF A STATEMENT. *)
 Definition switch_down_calls (St : states) (Rs : ocaml_state -> readings)
     (X : expr_readings) (S : switch_readings) (dacc : DA.t)
-    (sw : SimplifyPort.decl.Flambda.Switch.t)
+    (sw : Simplify.decl.Flambda.Switch.t)
     (tenv : FlambdaTypingEnv.Typing_env.t) (s0 : ocaml_state) : Prop :=
-  later_ok St s0 sw (SimplifyPort.decl.Flambda.Switch.scrutinee sw)
+  later_ok St s0 sw (Simplify.decl.Flambda.Switch.scrutinee sw)
     (fun _ scr s1 =>
-       simple_calls St Rs dacc scr SimplifyPort.decl.Name_mode.normal tenv s1
-       /\ later_ok St s1 (dacc, scr, SimplifyPort.decl.Name_mode.normal)
-            (SS.simplify_simple dacc scr SimplifyPort.decl.Name_mode.normal)
+       simple_calls St Rs dacc scr Simplify.decl.Name_mode.normal tenv s1
+       /\ later_ok St s1 (dacc, scr, Simplify.decl.Name_mode.normal)
+            (SS.simplify_simple dacc scr Simplify.decl.Name_mode.normal)
             (fun _ p s2 =>
                later_ok St s2 dacc (DA.typing_env dacc)
                  (fun _ te s3 =>
                     later_ok St s3 sw
-                      (SimplifyPort.decl.Flambda.Switch.arms sw)
+                      (Simplify.decl.Flambda.Switch.arms sw)
                       (fun _ arms s4 =>
                          arms_meet_calls St Rs te (fst p)
                            (ti_bindings S _ arms) s4
@@ -364,33 +364,33 @@ Definition switch_down_states_statement : Prop :=
     switch_bindings_held (record_states starts) S ->
     cue_parts_held (record_states starts) X ->
     forall (Q : ocaml_state ->
-                SimplifyPort.decl.Simplified_expr.t * DA.t -> ocaml_state ->
+                Simplify.decl.Simplified_expr.t * DA.t -> ocaml_state ->
                 Prop)
-      (dacc : DA.t) (sw : SimplifyPort.decl.Flambda.Switch.t)
+      (dacc : DA.t) (sw : Simplify.decl.Flambda.Switch.t)
       (s_m : FlambdaModel.simple)
       (arms_m : list (Z * FlambdaModel.apply_cont))
       (tenv : FlambdaTypingEnv.Typing_env.t)
-      (old : SimplifyPort.decl.Continuation.t ->
+      (old : Simplify.decl.Continuation.t ->
              list (FlambdaTypingEnv.Typing_env.t * list FlambdaModel.simple))
       (metadata_of :
-         SimplifyPort.decl.Continuation.t -> FlambdaModel.handler_metadata)
+         Simplify.decl.Continuation.t -> FlambdaModel.handler_metadata)
       (down_to_up :
-         SimplifyPort.decl.Simplify_common.down_to_up
-           SimplifyPort.decl.Simplified_expr.t)
+         Simplify.decl.Simplify_common.down_to_up
+           Simplify.decl.Simplified_expr.t)
       (kept : DA.t -> DA.t -> Prop),
       (forall d : DA.t, kept d d) ->
       (forall d1 d2 d3 : DA.t, kept d1 d2 -> kept d2 d3 -> kept d1 d3) ->
-      (forall (d : DA.t) (cont : SimplifyPort.decl.Continuation.t)
-         (kind : SimplifyPort.decl.Continuation_use_kind.t)
-         (denv : SimplifyPort.decl.Downwards_env.t)
-         (tys : list SimplifyPort.decl.Flambda2_types.t),
+      (forall (d : DA.t) (cont : Simplify.decl.Continuation.t)
+         (kind : Simplify.decl.Continuation_use_kind.t)
+         (denv : Simplify.decl.Downwards_env.t)
+         (tys : list Simplify.decl.Flambda2_types.t),
          if_returns
-           (SimplifyPort.decl.Downwards_acc.record_continuation_use d cont
+           (Simplify.decl.Downwards_acc.record_continuation_use d cont
               kind denv tys)
            (fun r => kept d (fst r))) ->
       (forall (d : DA.t)
-         (f : SimplifyPort.decl.Flow.Acc.t -> M SimplifyPort.decl.Flow.Acc.t),
-         if_returns (SimplifyPort.decl.Downwards_acc.map_flow_acc d f)
+         (f : Simplify.decl.Flow.Acc.t -> M Simplify.decl.Flow.Acc.t),
+         if_returns (Simplify.decl.Downwards_acc.map_flow_acc d f)
            (fun d' => kept d d')) ->
       arm_env_kept R X S dacc sw kept ->
       specialized_kept R X S dacc sw kept ->
@@ -424,11 +424,11 @@ Definition switch_down_states_statement : Prop :=
         switch_down_calls (record_states starts) (fun _ => R) X S dacc sw tenv
           s0 ->
         (forall (s1 : ocaml_state) (dacc' : DA.t)
-           (se : SimplifyPort.decl.Simplified_expr.t) (n : nat),
+           (se : Simplify.decl.Simplified_expr.t) (n : nat),
            ok (record_states starts) s1 ->
            stays (record_states starts) s0 s1 ->
            held (record_states starts) s1 (dacc', se) ->
-           (forall k : SimplifyPort.decl.Continuation.t,
+           (forall k : Simplify.decl.Continuation.t,
               exists new,
                 SimplifyApplyClausesSpec.uses_read_wide R X dacc' k
                   (new ++ old k)
@@ -440,7 +440,7 @@ Definition switch_down_states_statement : Prop :=
            switch_described R X S good tenv s_m arms_m se ->
            wp (down_to_up dacc' se) (Q s0) any_exn n s1) ->
         forall n : nat,
-          wp (SimplifyPort.Simplify_switch_expr.simplify_switch dacc sw
+          wp (Simplify.Simplify_switch_expr.simplify_switch dacc sw
                 down_to_up)
             (Q s0) any_exn n s0.
 
@@ -479,7 +479,7 @@ Definition switch_down_states_statement : Prop :=
    [list_rev_claim] or [variable_type_held]. *)
 Definition switch_groups_give_calls_statement : Prop :=
   forall (R : readings) (X : expr_readings) (S : switch_readings)
-    (name_of : SimplifyPort.decl.Name.t -> option FlambdaTypeGrammar.name)
+    (name_of : Simplify.decl.Name.t -> option FlambdaTypeGrammar.name)
     (good : FlambdaTypingEnv.Typing_env.t -> FlambdaValueSpec.static_env ->
             FlambdaStateSpec.env -> Prop),
     texts X -> cmaps X -> apply_conts X -> simplified X -> accumulator R ->
@@ -487,11 +487,11 @@ Definition switch_groups_give_calls_statement : Prop :=
     environments R name_of (subkind_of X) ->
     good_meet_valued good -> good_kept_by_meets good ->
     forall (St : states) (dacc : DA.t)
-      (sw : SimplifyPort.decl.Flambda.Switch.t) (s_m : FlambdaModel.simple)
+      (sw : Simplify.decl.Flambda.Switch.t) (s_m : FlambdaModel.simple)
       (arms_m : list (Z * FlambdaModel.apply_cont))
       (tenv : FlambdaTypingEnv.Typing_env.t)
       (metadata_of :
-         SimplifyPort.decl.Continuation.t -> FlambdaModel.handler_metadata)
+         Simplify.decl.Continuation.t -> FlambdaModel.handler_metadata)
       (kept : DA.t -> DA.t -> Prop),
       arm_env_kept R X S dacc sw kept ->
       accumulator_reads R dacc tenv ->

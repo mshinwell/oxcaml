@@ -59,17 +59,17 @@ From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaTypingEnvRefinementSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.env.Downwards_acc SimplifyPort.env.Downwards_env
-  SimplifyPort.env.Continuation_uses_env SimplifyPort.env.Continuation_uses
-  SimplifyPort.env.One_continuation_use SimplifyPort.env.Upwards_acc
-  SimplifyPort.env.Upwards_env.
-From SimplifyPort.decl Require Apply_cont_expr Apply_cont_rewrite_id
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.env.Downwards_acc Simplify.env.Downwards_env
+  Simplify.env.Continuation_uses_env Simplify.env.Continuation_uses
+  Simplify.env.One_continuation_use Simplify.env.Upwards_acc
+  Simplify.env.Upwards_env.
+From Simplify.decl Require Apply_cont_expr Apply_cont_rewrite_id
   Continuation Continuation_uses Continuation_uses_env Downwards_acc
   Downwards_env Flambda Flambda2_types Flambda_arity Flambda_kind
   One_continuation_use Rebuilt_expr Removed_operations Simple
   Simplified_expr Trap_action Upwards_acc Upwards_env.
-From SimplifyPortAgainstModel Require Export SimplifyReadingsSpec.
+From SimplifyAgainstModel Require Export SimplifyReadingsSpec.
 Import ListNotations.
 
 (* ======================================================================== *)
@@ -79,28 +79,28 @@ Import ListNotations.
 (* The parts of an [Apply_cont] that the model has: the continuation,
    the arguments, the trap action. *)
 Definition ac_parts_type : Type :=
-  (SimplifyPort.decl.Continuation.t * list SimplifyPort.decl.Simple.t
-   * option SimplifyPort.decl.Trap_action.t)%type.
+  (Simplify.decl.Continuation.t * list Simplify.decl.Simple.t
+   * option Simplify.decl.Trap_action.t)%type.
 
 (* The parts of a simplified expression, as its eliminator gives them. *)
 Definition se_parts_type : Type :=
-  (SimplifyPort.decl.Simplified_expr.simplified_lets_and_let_conts_
-   * SimplifyPort.decl.Simplified_expr.simplified_terminator_
-   * SimplifyPort.decl.Removed_operations.t * bool)%type.
+  (Simplify.decl.Simplified_expr.simplified_lets_and_let_conts_
+   * Simplify.decl.Simplified_expr.simplified_terminator_
+   * Simplify.decl.Removed_operations.t * bool)%type.
 
 Record expr_readings : Type := {
   (* A continuation, as the model's. If two read as one, the claim that
      no two do (SimplifyExprContractsSpec.v) is false. *)
-  cont_of : SimplifyPort.decl.Continuation.t -> FlambdaModel.continuation;
+  cont_of : Simplify.decl.Continuation.t -> FlambdaModel.continuation;
   (* The parts of an [Apply_cont]. If they are wrong, the claims of the
      getters of [Apply_cont] are false. *)
-  ac_parts : SimplifyPort.decl.Apply_cont_expr.t -> ac_parts_type;
+  ac_parts : Simplify.decl.Apply_cont_expr.t -> ac_parts_type;
   (* What a map of continuations holds for a continuation. If it holds
      nothing, the claims of [find_opt] and [update] are false. *)
   cmap_find :
     forall A : Type,
-      SimplifyPort.decl.Continuation.Map.t A ->
-      SimplifyPort.decl.Continuation.t -> option A;
+      Simplify.decl.Continuation.Map.t A ->
+      Simplify.decl.Continuation.t -> option A;
   (* A subkind of the compiler, as the model's kind and the subkind of a
      parameter, if it reads. If none reads, no arity reads. MEANT: a
      subkind that the model has not (the arrays, a block of floats, a
@@ -112,39 +112,39 @@ Record expr_readings : Type := {
      unknown type of a subkind are false (a test compares them), and a
      theorem that takes them says nothing. *)
   subkind_of :
-    SimplifyPort.decl.Flambda_kind.With_subkind.t ->
+    Simplify.decl.Flambda_kind.With_subkind.t ->
     option (FlambdaKindModel.flambda_kind * FlambdaKindModel.param_subkind);
   (* The declared accumulators and environments, as the records of their
      texts. If one is read wrongly, the claim that the declared functions
      run as their texts through it is false. *)
   da_text :
-    SimplifyPort.decl.Downwards_acc.t -> SimplifyPort.env.Downwards_acc.t;
+    Simplify.decl.Downwards_acc.t -> Simplify.env.Downwards_acc.t;
   de_text :
-    SimplifyPort.decl.Downwards_env.t -> SimplifyPort.env.Downwards_env.t;
+    Simplify.decl.Downwards_env.t -> Simplify.env.Downwards_env.t;
   cue_text :
-    SimplifyPort.decl.Continuation_uses_env.t ->
-    SimplifyPort.env.Continuation_uses_env.t;
+    Simplify.decl.Continuation_uses_env.t ->
+    Simplify.env.Continuation_uses_env.t;
   cu_text :
-    SimplifyPort.decl.Continuation_uses.t ->
-    SimplifyPort.env.Continuation_uses.t;
+    Simplify.decl.Continuation_uses.t ->
+    Simplify.env.Continuation_uses.t;
   ocu_text :
-    SimplifyPort.decl.One_continuation_use.t ->
-    SimplifyPort.env.One_continuation_use.t;
+    Simplify.decl.One_continuation_use.t ->
+    Simplify.env.One_continuation_use.t;
   ua_text :
-    SimplifyPort.decl.Upwards_acc.t -> SimplifyPort.env.Upwards_acc.t;
+    Simplify.decl.Upwards_acc.t -> Simplify.env.Upwards_acc.t;
   ue_text :
-    SimplifyPort.decl.Upwards_env.t -> SimplifyPort.env.Upwards_env.t;
+    Simplify.decl.Upwards_env.t -> Simplify.env.Upwards_env.t;
   (* The parts of a simplified expression, and of the [Apply_cont] of
      its terminator. If they are wrong, the claims of the eliminators
      are false. *)
-  se_parts : SimplifyPort.decl.Simplified_expr.t -> se_parts_type;
+  se_parts : Simplify.decl.Simplified_expr.t -> se_parts_type;
   sac_parts :
-    SimplifyPort.decl.Simplified_expr.simplified_apply_cont_ ->
-    (SimplifyPort.decl.Apply_cont_expr.t * list SimplifyPort.decl.Simple.t
-     * SimplifyPort.decl.Apply_cont_rewrite_id.t);
+    Simplify.decl.Simplified_expr.simplified_apply_cont_ ->
+    (Simplify.decl.Apply_cont_expr.t * list Simplify.decl.Simple.t
+     * Simplify.decl.Apply_cont_rewrite_id.t);
   (* A rebuilt term, as the model's term, if it reads. If none reads, no
      theorem of the way up has a conclusion that holds. *)
-  rebuilt_of : SimplifyPort.decl.Rebuilt_expr.t -> option FlambdaModel.expr
+  rebuilt_of : Simplify.decl.Rebuilt_expr.t -> option FlambdaModel.expr
 }.
 
 (* ======================================================================== *)
@@ -154,12 +154,12 @@ Record expr_readings : Type := {
 (* A raise kind of the compiler as the model's: [Regular], [Reraise] and
    [No_trace] (terms/trap_action.ml, Raise_kind) as the model's
    constructors of the same names. *)
-Definition raise_kind_of (k : SimplifyPort.decl.Trap_action.Raise_kind.t)
+Definition raise_kind_of (k : Simplify.decl.Trap_action.Raise_kind.t)
     : FlambdaModel.raise_kind :=
   match k with
-  | SimplifyPort.decl.Trap_action.Raise_kind.Regular => FlambdaModel.Regular
-  | SimplifyPort.decl.Trap_action.Raise_kind.Reraise => FlambdaModel.Reraise
-  | SimplifyPort.decl.Trap_action.Raise_kind.No_trace =>
+  | Simplify.decl.Trap_action.Raise_kind.Regular => FlambdaModel.Regular
+  | Simplify.decl.Trap_action.Raise_kind.Reraise => FlambdaModel.Reraise
+  | Simplify.decl.Trap_action.Raise_kind.No_trace =>
     FlambdaModel.No_trace
   end.
 
@@ -167,14 +167,14 @@ Definition raise_kind_of (k : SimplifyPort.decl.Trap_action.Raise_kind.t)
    handler and WITH ITS RAISE KIND (none as none), so that one trap
    action reads as one of the model. *)
 Definition trap_reads (X : expr_readings)
-    (t : option SimplifyPort.decl.Trap_action.t)
+    (t : option Simplify.decl.Trap_action.t)
     (t_m : option FlambdaModel.trap_action) : Prop :=
   match t, t_m with
   | None, None => True
-  | Some (SimplifyPort.decl.Trap_action.Push h),
+  | Some (Simplify.decl.Trap_action.Push h),
     Some (FlambdaModel.Push h_m) =>
     cont_of X h = h_m
-  | Some (SimplifyPort.decl.Trap_action.Pop h rk),
+  | Some (Simplify.decl.Trap_action.Pop h rk),
     Some (FlambdaModel.Pop h_m rk_m) =>
     cont_of X h = h_m /\ option_map raise_kind_of rk = rk_m
   | _, _ => False
@@ -184,7 +184,7 @@ Definition trap_reads (X : expr_readings)
    and its trap action, a raise kind with it. Its debugging information
    is not read. *)
 Definition apply_cont_reads (R : readings) (X : expr_readings)
-    (ac : SimplifyPort.decl.Apply_cont_expr.t)
+    (ac : Simplify.decl.Apply_cont_expr.t)
     (ac_m : FlambdaModel.apply_cont) : Prop :=
   let '(k, args, t) := ac_parts X ac in
   cont_of X k = FlambdaModel.ac_continuation ac_m
@@ -198,16 +198,16 @@ Definition apply_cont_reads (R : readings) (X : expr_readings)
 (* The typing environment of a downwards environment, as its text has
    it. *)
 Definition denv_typing_env (X : expr_readings)
-    (denv : SimplifyPort.decl.Downwards_env.t)
-    : SimplifyPort.decl.Flambda2_types.Typing_env.t :=
-  SimplifyPort.env.Downwards_env.typing_env (de_text X denv).
+    (denv : Simplify.decl.Downwards_env.t)
+    : Simplify.decl.Flambda2_types.Typing_env.t :=
+  Simplify.env.Downwards_env.typing_env (de_text X denv).
 
 (* The argument types of a use read as its arguments: each type reads as
    a type of the model that is an alias of the argument. (Simplify
    records, for each argument, the type that [type_simple_in_term_exn]
    answers, which is an alias of the canonical element.) *)
 Definition arg_types_read (R : readings)
-    (tys : list SimplifyPort.decl.Flambda2_types.t)
+    (tys : list Simplify.decl.Flambda2_types.t)
     (args_m : list FlambdaModel.simple) : Prop :=
   Forall2
     (fun ty s_m =>
@@ -219,19 +219,19 @@ Definition arg_types_read (R : readings)
 (* A use reads as an environment and arguments of the model: the
    typing environment recorded with it, and its argument types. *)
 Definition use_reads (R : readings) (X : expr_readings)
-    (u : SimplifyPort.decl.One_continuation_use.t)
+    (u : Simplify.decl.One_continuation_use.t)
     (use_m : FlambdaTypingEnv.Typing_env.t * list FlambdaModel.simple)
     : Prop :=
   let t := ocu_text X u in
-  env_reads R (denv_typing_env X (SimplifyPort.env.One_continuation_use.env t))
+  env_reads R (denv_typing_env X (Simplify.env.One_continuation_use.env t))
     (fst use_m)
-  /\ arg_types_read R (SimplifyPort.env.One_continuation_use.arg_types t)
+  /\ arg_types_read R (Simplify.env.One_continuation_use.arg_types t)
        (snd use_m).
 
 (* The record of the uses in an accumulator. *)
 Definition cue_of (X : expr_readings) (dacc : DA.t)
-    : SimplifyPort.env.Continuation_uses_env.t :=
-  cue_text X (SimplifyPort.env.Downwards_acc.continuation_uses_env
+    : Simplify.env.Continuation_uses_env.t :=
+  cue_text X (Simplify.env.Downwards_acc.continuation_uses_env
                 (da_text X dacc)).
 
 (* THE USES RECORDED FOR [k] read as the list [uses]: none if the
@@ -242,34 +242,34 @@ Definition cue_of (X : expr_readings) (dacc : DA.t)
    NEWEST USE. (The join is given this list reversed.) This list is the
    list of [exits_shown]. *)
 Definition uses_read (R : readings) (X : expr_readings) (dacc : DA.t)
-    (k : SimplifyPort.decl.Continuation.t)
+    (k : Simplify.decl.Continuation.t)
     (uses : list (FlambdaTypingEnv.Typing_env.t * list FlambdaModel.simple))
     : Prop :=
   match cmap_find X _
-          (SimplifyPort.env.Continuation_uses_env.continuation_uses
+          (Simplify.env.Continuation_uses_env.continuation_uses
              (cue_of X dacc)) k with
   | None => uses = []
   | Some cu =>
     Forall2 (use_reads R X)
-      (SimplifyPort.env.Continuation_uses.uses (cu_text X cu)) uses
+      (Simplify.env.Continuation_uses.uses (cu_text X cu)) uses
   end.
 
 (* An arity reads as the kinds and the subkinds of its components. *)
 Definition arity_reads (X : expr_readings)
-    (arity : SimplifyPort.decl.Flambda_arity.t_Unarized)
+    (arity : Simplify.decl.Flambda_arity.t_Unarized)
     (kinds : list (FlambdaKindModel.flambda_kind
                    * FlambdaKindModel.param_subkind)) : Prop :=
-  if_returns (SimplifyPort.decl.Flambda_arity.unarized_components arity)
+  if_returns (Simplify.decl.Flambda_arity.unarized_components arity)
     (fun ks => Forall2 (fun ks k_m => subkind_of X ks = Some k_m) ks kinds).
 
 (* THE ARITY RECORDED FOR [k] in the accumulator reads as [kinds]. *)
 Definition arity_recorded (X : expr_readings) (dacc : DA.t)
-    (k : SimplifyPort.decl.Continuation.t)
+    (k : Simplify.decl.Continuation.t)
     (kinds : list (FlambdaKindModel.flambda_kind
                    * FlambdaKindModel.param_subkind)) : Prop :=
-  exists arity : SimplifyPort.decl.Flambda_arity.t_Unarized,
+  exists arity : Simplify.decl.Flambda_arity.t_Unarized,
     cmap_find X _
-      (SimplifyPort.env.Continuation_uses_env.continuation_arities
+      (Simplify.env.Continuation_uses_env.continuation_arities
          (cue_of X dacc)) k
     = Some arity
     /\ arity_reads X arity kinds.
@@ -278,7 +278,7 @@ Definition arity_recorded (X : expr_readings) (dacc : DA.t)
    the parameters of a handler's metadata. Whether the handler is an
    exception handler is not read. *)
 Definition arity_recorded_as (X : expr_readings) (dacc : DA.t)
-    (k : SimplifyPort.decl.Continuation.t)
+    (k : Simplify.decl.Continuation.t)
     (metadata : FlambdaModel.handler_metadata) : Prop :=
   exists kinds : list (FlambdaKindModel.flambda_kind
                        * FlambdaKindModel.param_subkind),
@@ -293,15 +293,15 @@ Definition arity_recorded_as (X : expr_readings) (dacc : DA.t)
 (* The simplified expression is an [Apply_cont] and nothing around it:
    the [Apply_cont] [ac], the arguments [args] and the rewrite id [id]. *)
 Definition is_simplified_apply_cont (X : expr_readings)
-    (se : SimplifyPort.decl.Simplified_expr.t)
-    (ac : SimplifyPort.decl.Apply_cont_expr.t)
-    (args : list SimplifyPort.decl.Simple.t)
-    (id : SimplifyPort.decl.Apply_cont_rewrite_id.t) : Prop :=
-  exists (sac : SimplifyPort.decl.Simplified_expr.simplified_apply_cont_)
-    (removed : SimplifyPort.decl.Removed_operations.t) (is_cold : bool),
+    (se : Simplify.decl.Simplified_expr.t)
+    (ac : Simplify.decl.Apply_cont_expr.t)
+    (args : list Simplify.decl.Simple.t)
+    (id : Simplify.decl.Apply_cont_rewrite_id.t) : Prop :=
+  exists (sac : Simplify.decl.Simplified_expr.simplified_apply_cont_)
+    (removed : Simplify.decl.Removed_operations.t) (is_cold : bool),
     se_parts X se
-    = (SimplifyPort.decl.Simplified_expr.Simplified_terminator,
-       SimplifyPort.decl.Simplified_expr.Simplified_apply_cont sac, removed,
+    = (Simplify.decl.Simplified_expr.Simplified_terminator,
+       Simplify.decl.Simplified_expr.Simplified_apply_cont sac, removed,
        is_cold)
     /\ sac_parts X sac = (ac, args, id).
 
@@ -312,8 +312,8 @@ Definition is_simplified_apply_cont (X : expr_readings)
    [apply_cont_canonical_statement] says that this is right). *)
 Definition apply_cont_described (R : readings) (X : expr_readings)
     (tenv : FlambdaTypingEnv.Typing_env.t) (ac_m : FlambdaModel.apply_cont)
-    (ac : SimplifyPort.decl.Apply_cont_expr.t)
-    (args : list SimplifyPort.decl.Simple.t) : Prop :=
+    (ac : Simplify.decl.Apply_cont_expr.t)
+    (args : list Simplify.decl.Simple.t) : Prop :=
   apply_cont_reads R X ac ac_m
   /\ exists args_m : list FlambdaModel.simple,
        Forall2 (simple_reads R) args args_m

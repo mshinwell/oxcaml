@@ -41,14 +41,14 @@
    review: no statement of a unit is here. *)
 
 From Stdlib Require Import ZArith Bool List Lia.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_binary_primitive.
-Require SimplifyPort.env.Downwards_acc SimplifyPort.env.Downwards_env.
-From SimplifyPort.decl Require Bound_var Debuginfo Downwards_acc
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_binary_primitive.
+Require Simplify.env.Downwards_acc Simplify.env.Downwards_env.
+From Simplify.decl Require Bound_var Debuginfo Downwards_acc
   Downwards_env Flambda Flambda2_types Flambda_kind Flambda_primitive
   Number_adjuncts Or_invalid Reg_width_const Simple Simplified_named
   Simplify_primitive_result Target_system Scalar.
-From SimplifyPort.contracts Require List.
+From Simplify.contracts Require List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaPrimitiveSpec FlambdaValueSpec FlambdaSemanticsSpec.
 From OxCamlFlambda2 Require FlambdaPrimitiveModel.
@@ -56,7 +56,7 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaMeetSpec FlambdaProvers FlambdaProversSpec FlambdaTypingEnvSpec
   FlambdaTypeMeaningSpec FlambdaTypeMeaningProofs
   FlambdaSimplifyArithSpec FlambdaSimplifyArithProofs.
-From SimplifyPortAgainstModel Require Import FlambdaModelPrimitiveRunsSpec
+From SimplifyAgainstModel Require Import FlambdaModelPrimitiveRunsSpec
   FlambdaModelPrimitiveRunsProofs FlambdaModelIntArithOtherPrimitiveSpec
   FlambdaModelIntArithOtherPrimitiveProofs FlambdaModelArgumentFitsSpec
   FlambdaModelArgumentFitsProofs FlambdaModelArgumentInTermsSpec
@@ -79,8 +79,8 @@ Import ListNotations.
 
 Local Open Scope Z_scope.
 
-Module DAt := SimplifyPort.env.Downwards_acc.
-Module DEt := SimplifyPort.env.Downwards_env.
+Module DAt := Simplify.env.Downwards_acc.
+Module DEt := Simplify.env.Downwards_env.
 Module BA := SBP.Binary_int_arith_naked_immediate.
 Module PR := BA.Possible_result.
 Module IO := SBP.Int_ops_for_binary_arith_naked_immediate.
@@ -132,7 +132,7 @@ Section Keeps.
            entries_calls_Downwards_acc_some 19%nat).
   Qed.
 
-  Lemma keeps_const (c : SimplifyPort.decl.Reg_width_const.t) :
+  Lemma keeps_const (c : Simplify.decl.Reg_width_const.t) :
     call_keeps St c (Simple.const c).
   Proof.
     keeps_by (mk_call _ _ (fun p => Simple.const p)) c

@@ -25,7 +25,7 @@
    (Git blob 99859244f347221409d5d129e6eca5217e24d9ff). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
+From Simplify Require Import Port_monad.
 
 (* stdlib/hashtbl.mli  val hash : 'a -> int *)
 Parameter hash : forall {A : Type}, A -> M int.

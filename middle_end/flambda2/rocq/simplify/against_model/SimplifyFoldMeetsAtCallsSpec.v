@@ -127,17 +127,17 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaBindingTime FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaMeetSpec FlambdaMeetKeepsSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPort.decl Require Alloc_mode Flambda2_types Flambda_kind List
+From Simplify Require Import Port_monad Kit_laws.
+From Simplify.decl Require Alloc_mode Flambda2_types Flambda_kind List
   Misc Name Or_bottom Target_system.
-From SimplifyPortAgainstModel Require Import SimplifyExprContractsSpec
+From SimplifyAgainstModel Require Import SimplifyExprContractsSpec
   SimplifyTypingEnvContractsSpec SimplifyApplyContSpec.
-From SimplifyPortAgainstModel Require Export SimplifyMachineSpec
+From SimplifyAgainstModel Require Export SimplifyMachineSpec
   SimplifyCodesSpec SimplifyCodesDecl SimplifyStatesSpec
   SimplifyMachineReadingsSpec SimplifyReachedSpec SimplifyTextCallsSpec
   SimplifyEnvironmentsPortSpec SimplifyJoinEquationsStatesSpec
   SimplifyTermsCallsPortSpec SimplifyFoldLeftMap2TextSpec.
-From SimplifyPortAgainstModel Require Export SimplifyFoldMeetsStatesSpec
+From SimplifyAgainstModel Require Export SimplifyFoldMeetsStatesSpec
   SimplifyMeetClaimsCallsSpec SimplifyMeetClaimsCallsPortSpec
   SimplifyAliasSubkindCallsSpec SimplifyAliasSubkindCallsPortSpec.
 Import ListNotations.
@@ -167,19 +167,19 @@ Fixpoint fold_meets_claims_calls (St : states)
   | ty :: tys, ks :: kss =>
     subkind_type_witness_calls St Rs subkind_of None ks s0
     /\ later_ok St s0
-         (@None SimplifyPort.decl.Alloc_mode.For_types.t,
-          SimplifyPort.decl.Target_system.Machine_width.mk_Sixty_four, ks)
+         (@None Simplify.decl.Alloc_mode.For_types.t,
+          Simplify.decl.Target_system.Machine_width.mk_Sixty_four, ks)
          (T.unknown_with_subkind None
-            SimplifyPort.decl.Target_system.Machine_width.mk_Sixty_four ks)
+            Simplify.decl.Target_system.Machine_width.mk_Sixty_four ks)
          (fun _ kind_ty s1 =>
             meet_witness_calls St Rs te ty kind_ty s1
             /\ meet_alias_left_calls St Rs te ty kind_ty s1
             /\ later_ok St s1 (te, ty, kind_ty) (T.meet te ty kind_ty)
                  (fun _ r s2 =>
                     match r with
-                    | SimplifyPort.decl.Or_bottom.Bottom =>
+                    | Simplify.decl.Or_bottom.Bottom =>
                       fold_meets_claims_calls St Rs subkind_of te tys kss s2
-                    | SimplifyPort.decl.Or_bottom.Ok (_, te') =>
+                    | Simplify.decl.Or_bottom.Ok (_, te') =>
                       fold_meets_claims_calls St Rs subkind_of te' tys kss s2
                     end))
   | _, _ => True
@@ -215,7 +215,7 @@ Definition fold_meets_at_calls_statement : Prop :=
           args_m ->
         Forall2 (fun ks k_m => subkind_of ks = Some k_m) kss kinds ->
         if_returns_ok (record_states starts) (te, tys, kss)
-          (SimplifyPort.decl.Misc.Stdlib.List.fold_left_map2 f te tys kss)
+          (Simplify.decl.Misc.Stdlib.List.fold_left_map2 f te tys kss)
           (fun s p s' =>
              env_reads (Rs s) te tenv ->
              Forall2 (alias_read (Rs s)) tys args_m ->

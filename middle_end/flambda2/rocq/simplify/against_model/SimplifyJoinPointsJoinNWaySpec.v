@@ -121,19 +121,19 @@ From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require Import FlambdaModel.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaJoinEnv FlambdaJoinSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Join_points.
-From SimplifyPort.decl Require Apply_cont_rewrite_id Bound_parameters
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Join_points.
+From Simplify.decl Require Apply_cont_rewrite_id Bound_parameters
   Continuation_extra_params_and_args Continuation_use_kind Downwards_env
   Flambda2_types Flambda_kind Lifted_constant_state Name Name_occurrences
   Option Scope Symbol.
-From SimplifyPortAgainstModel Require Export SimplifyJoinPointsJoinSpec
+From SimplifyAgainstModel Require Export SimplifyJoinPointsJoinSpec
   SimplifyJoinUseEnvContractsSpec.
-From SimplifyPortAgainstModel Require Import SimplifyJoinHandlerNoJoinSpec
+From SimplifyAgainstModel Require Import SimplifyJoinHandlerNoJoinSpec
   SimplifyTypesJoinAnalysisSoundSpec.
 Import ListNotations.
 
-Abbreviation rewrite_id := SimplifyPort.decl.Apply_cont_rewrite_id.t.
+Abbreviation rewrite_id := Simplify.decl.Apply_cont_rewrite_id.t.
 
 (* ======================================================================== *)
 (* 1. The premises about the calls                                          *)
@@ -146,29 +146,29 @@ Abbreviation rewrite_id := SimplifyPort.decl.Apply_cont_rewrite_id.t.
    to the parameters, [P] holds of the parameters appended, the scope
    and the symbols. *)
 Definition at_the_join_call
-    (cut_after : option SimplifyPort.decl.Scope.t)
-    (denv : SimplifyPort.decl.Downwards_env.t)
-    (params' : SimplifyPort.decl.Bound_parameters.t)
-    (lifted : SimplifyPort.decl.Lifted_constant_state.t)
-    (extra : SimplifyPort.decl.Continuation_extra_params_and_args.t)
-    (P : SimplifyPort.decl.Bound_parameters.t ->
-         SimplifyPort.decl.Scope.t -> SimplifyPort.decl.Symbol.Set_.t ->
+    (cut_after : option Simplify.decl.Scope.t)
+    (denv : Simplify.decl.Downwards_env.t)
+    (params' : Simplify.decl.Bound_parameters.t)
+    (lifted : Simplify.decl.Lifted_constant_state.t)
+    (extra : Simplify.decl.Continuation_extra_params_and_args.t)
+    (P : Simplify.decl.Bound_parameters.t ->
+         Simplify.decl.Scope.t -> Simplify.decl.Symbol.Set_.t ->
          Prop)
     : Prop :=
-  if_returns (SimplifyPort.decl.Downwards_env.get_continuation_scope denv)
+  if_returns (Simplify.decl.Downwards_env.get_continuation_scope denv)
     (fun definition_scope =>
        if_returns
-         (SimplifyPort.decl.Lifted_constant_state.all_defined_symbols lifted)
+         (Simplify.decl.Lifted_constant_state.all_defined_symbols lifted)
          (fun consts =>
             if_returns
-              (SimplifyPort.decl.Option.value cut_after definition_scope)
+              (Simplify.decl.Option.value cut_after definition_scope)
               (fun cut =>
                  if_returns
-                   (SimplifyPort.decl.Continuation_extra_params_and_args
+                   (Simplify.decl.Continuation_extra_params_and_args
                     .extra_params extra)
                    (fun extra_params =>
                       if_returns
-                        (SimplifyPort.decl.Bound_parameters.append params'
+                        (Simplify.decl.Bound_parameters.append params'
                            extra_params)
                         (fun params2 => P params2 cut consts))))).
 
@@ -176,16 +176,16 @@ Definition at_the_join_call
    over the variables created at the join returns, with any function
    and from any value, it returns that value. *)
 Definition creates_no_variable
-    (a : SimplifyPort.decl.Flambda2_types.Join_analysis.t rewrite_id)
+    (a : Simplify.decl.Flambda2_types.Join_analysis.t rewrite_id)
     : Prop :=
   forall (B : Type)
-    (f : SimplifyPort.decl.Name.t ->
-         SimplifyPort.decl.Flambda2_types.Join_analysis.Simples_at_join.t
+    (f : Simplify.decl.Name.t ->
+         Simplify.decl.Flambda2_types.Join_analysis.Simples_at_join.t
            rewrite_id ->
-         SimplifyPort.decl.Flambda_kind.t -> B -> M B)
+         Simplify.decl.Flambda_kind.t -> B -> M B)
     (init : B),
     if_returns
-      (SimplifyPort.decl.Flambda2_types.Join_analysis
+      (Simplify.decl.Flambda2_types.Join_analysis
        .fold_variables_created_at_join f a init)
       (fun r => r = init).
 
@@ -193,20 +193,20 @@ Definition creates_no_variable
    join of typing environments returns, every analysis that it
    answers creates no variable at the join. *)
 Definition no_variable_created (X : expr_readings)
-    (denv : SimplifyPort.decl.Downwards_env.t)
+    (denv : Simplify.decl.Downwards_env.t)
     (use_envs :
        list
-         (tuple3 SimplifyPort.decl.Downwards_env.t rewrite_id
-            SimplifyPort.decl.Continuation_use_kind.t))
-    (params2 : SimplifyPort.decl.Bound_parameters.t)
-    (cut : SimplifyPort.decl.Scope.t)
-    (consts : SimplifyPort.decl.Symbol.Set_.t) : Prop :=
+         (tuple3 Simplify.decl.Downwards_env.t rewrite_id
+            Simplify.decl.Continuation_use_kind.t))
+    (params2 : Simplify.decl.Bound_parameters.t)
+    (cut : Simplify.decl.Scope.t)
+    (consts : Simplify.decl.Symbol.Set_.t) : Prop :=
   if_returns
-    (SimplifyPort.decl.Flambda2_types.cut_and_n_way_join
+    (Simplify.decl.Flambda2_types.cut_and_n_way_join
        (denv_typing_env X denv) (use_tes X use_envs) params2 cut consts
-       SimplifyPort.decl.Name_occurrences.empty)
+       Simplify.decl.Name_occurrences.empty)
     (fun answer =>
-       forall a : SimplifyPort.decl.Flambda2_types.Join_analysis.t rewrite_id,
+       forall a : Simplify.decl.Flambda2_types.Join_analysis.t rewrite_id,
          snd answer = Some a -> creates_no_variable a).
 
 (* A PREMISE ABOUT A CALL, NOT COVERED BY A CONTRACT: wherever the
@@ -214,23 +214,23 @@ Definition no_variable_created (X : expr_readings)
    what it returns reads as every environment of the model that the
    one given read as. *)
 Definition empty_extension_keeps (R : readings) : Prop :=
-  forall (te : SimplifyPort.decl.Flambda2_types.Typing_env.t)
+  forall (te : Simplify.decl.Flambda2_types.Typing_env.t)
     (tenv : Typing_env.t),
     env_reads R te tenv ->
     if_returns
-      (SimplifyPort.decl.Flambda2_types.Typing_env.add_env_extension te
-         SimplifyPort.decl.Flambda2_types.Typing_env_extension.empty)
+      (Simplify.decl.Flambda2_types.Typing_env.add_env_extension te
+         Simplify.decl.Flambda2_types.Typing_env_extension.empty)
       (fun te' => env_reads R te' tenv).
 
 (* A PREMISE ABOUT A CALL, NOT COVERED BY A CONTRACT: wherever the
    addition of the empty extra parameters and arguments to those given
    returns, it returns those given. *)
 Definition concat_empty
-    (extra : SimplifyPort.decl.Continuation_extra_params_and_args.t)
+    (extra : Simplify.decl.Continuation_extra_params_and_args.t)
     : Prop :=
   if_returns
-    (SimplifyPort.decl.Continuation_extra_params_and_args.concat extra
-       SimplifyPort.decl.Continuation_extra_params_and_args.empty)
+    (Simplify.decl.Continuation_extra_params_and_args.concat extra
+       Simplify.decl.Continuation_extra_params_and_args.empty)
     (fun r => r = extra).
 
 (* ======================================================================== *)
@@ -266,18 +266,18 @@ Definition join_points_join_n_way_correct_statement : Prop :=
     param_definitions J ->
     join_calls ->
     forall (an_reads :
-              SimplifyPort.decl.Flambda2_types.Join_analysis.t rewrite_id ->
+              Simplify.decl.Flambda2_types.Join_analysis.t rewrite_id ->
               Analysis.t rewrite_id -> Prop)
       (shown : Typing_env.t -> Analysis.t rewrite_id -> Prop)
-      (cut_after : option SimplifyPort.decl.Scope.t)
-      (denv : SimplifyPort.decl.Downwards_env.t)
-      (params' : SimplifyPort.decl.Bound_parameters.t)
-      (lifted : SimplifyPort.decl.Lifted_constant_state.t)
+      (cut_after : option Simplify.decl.Scope.t)
+      (denv : Simplify.decl.Downwards_env.t)
+      (params' : Simplify.decl.Bound_parameters.t)
+      (lifted : Simplify.decl.Lifted_constant_state.t)
       (use_envs :
          list
-           (tuple3 SimplifyPort.decl.Downwards_env.t rewrite_id
-              SimplifyPort.decl.Continuation_use_kind.t))
-      (extra : SimplifyPort.decl.Continuation_extra_params_and_args.t),
+           (tuple3 Simplify.decl.Downwards_env.t rewrite_id
+              Simplify.decl.Continuation_use_kind.t))
+      (extra : Simplify.decl.Continuation_extra_params_and_args.t),
       no_extra_params J extra ->
       extra_args_ok extra use_envs ->
       cse_join_nothing X denv use_envs params' ->
@@ -286,15 +286,15 @@ Definition join_points_join_n_way_correct_statement : Prop :=
       at_the_join_call cut_after denv params' lifted extra
         (no_variable_created X denv use_envs) ->
       no_extra_params J
-        SimplifyPort.decl.Continuation_extra_params_and_args.empty ->
+        Simplify.decl.Continuation_extra_params_and_args.empty ->
       empty_extension_keeps R ->
       concat_empty extra ->
       if_returns
-        (SimplifyPort.Join_points.join cut_after denv params' lifted use_envs
+        (Simplify.Join_points.join cut_after denv params' lifted use_envs
            extra)
         (fun '(T3 handler_denv analysis extra') =>
            extra' = extra
-           /\ exists (a : SimplifyPort.decl.Flambda2_types.Join_analysis.t
+           /\ exists (a : Simplify.decl.Flambda2_types.Join_analysis.t
                          rewrite_id)
                 (analysis_m : Analysis.t rewrite_id) (target : Typing_env.t),
                 analysis = Some a

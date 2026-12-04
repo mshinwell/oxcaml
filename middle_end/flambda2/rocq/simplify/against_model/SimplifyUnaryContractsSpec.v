@@ -55,12 +55,12 @@ From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel
   FlambdaPrimitiveModel.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaProvers FlambdaProversSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPort.decl Require Alloc_mode Bound_var Downwards_acc
+From Simplify Require Import Port_monad Kit_laws.
+From Simplify.decl Require Alloc_mode Bound_var Downwards_acc
   Downwards_env Flambda Flambda2_types Flambda_kind Flambda_primitive
   Or_invalid Simple Simplified_named Simplify_primitive_result
   Target_ocaml_int Target_system.
-From SimplifyPortAgainstModel Require Export SimplifyContractsSpec.
+From SimplifyAgainstModel Require Export SimplifyContractsSpec.
 Import ListNotations.
 
 Local Open Scope Z_scope.
@@ -150,7 +150,7 @@ Definition unary_primitive_reads (R : readings) (prim : P.t)
 Definition unary_term_reads (R : readings) (term : Named.t)
     (d : FlambdaModel.named) : Prop :=
   match term with
-  | SimplifyPort.decl.Flambda.Prim prim _ => unary_primitive_reads R prim d
+  | Simplify.decl.Flambda.Prim prim _ => unary_primitive_reads R prim d
   | _ => False
   end.
 
@@ -325,18 +325,18 @@ Record unary_makers (R : readings) : Prop := {
       if_returns (SPR.create_unknown dacc x kind term)
         (fun r =>
            match r with
-           | SimplifyPort.decl.Simplified_named.Simplified simplified =>
+           | Simplify.decl.Simplified_named.Simplified simplified =>
              (exists ty : T.t,
                 type_of_variable R (SPR.dacc simplified) x = Some ty
                 /\ type_reads R ty
                      (FlambdaTypeGrammar.unknown (kind_of_compiler kind)))
              /\ match SPR.simplified_named simplified with
-                | SimplifyPort.decl.Or_invalid.Ok sn =>
+                | Simplify.decl.Or_invalid.Ok sn =>
                   is_the_term term
-                    (SimplifyPort.decl.Simplified_named.named sn)
-                | SimplifyPort.decl.Or_invalid.Invalid => False
+                    (Simplify.decl.Simplified_named.named sn)
+                | Simplify.decl.Or_invalid.Invalid => False
                 end
-           | SimplifyPort.decl.Simplified_named.Rewritten _ => False
+           | Simplify.decl.Simplified_named.Rewritten _ => False
            end);
   (* The constant [K.naked_immediate] is the kind of the naked
      immediates. *)

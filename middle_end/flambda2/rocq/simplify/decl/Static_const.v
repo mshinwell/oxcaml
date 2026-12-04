@@ -20,8 +20,8 @@
    (Git blob d7156bd8916163ac5f8c951acc409c19f351f5aa). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Empty_array_kind Flambda_kind Format Int32 Int64 Mutability Name_occurrences Numeric_types Or_variable Set_of_closures Simple Tag Target_ocaml_int Targetint_32_64 Vector_types.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Empty_array_kind Flambda_kind Format Int32 Int64 Mutability Name_occurrences Numeric_types Or_variable Set_of_closures Simple Tag Target_ocaml_int Targetint_32_64 Vector_types.
 
 (* static_const.mli:25  type t = private | Set_of_closures of Set_of_closures.t | Block of Tag.Scannable.t * Mutability.t * Flambda_kind.Scannable_block_shape.t * Simple.With_debuginfo.t list | Boxed_float32 of Numeric_types.Float32_by_bit_pattern.t Or_variable.t | Boxed_float of Numeric_types.Float_by_bit_pattern.t Or_variable.t | Boxed_int32 of Int32.t Or_variable.t | Boxed_int64 of Int64.t Or_variable.t | Boxed_nat... *)
 Inductive t : Type :=

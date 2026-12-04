@@ -87,10 +87,10 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaBindingTime FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaMeetSpec FlambdaMeetKeepsSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.env.Downwards_env.
-From SimplifyPort.decl Require Bound_parameters Downwards_env.
-From SimplifyPortAgainstModel Require Export SimplifyBindingSpec
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.env.Downwards_env.
+From Simplify.decl Require Bound_parameters Downwards_env.
+From SimplifyAgainstModel Require Export SimplifyBindingSpec
   SimplifyJoinContractsSpec SimplifyJoinDefineContractsSpec.
 Import ListNotations.
 
@@ -135,8 +135,8 @@ Definition define_parameters_statement : Prop :=
     parameter_variables J ->
     denv_texts X ->
     folds ->
-    forall (extra : bool) (denv : SimplifyPort.decl.Downwards_env.t)
-      (params' : SimplifyPort.decl.Bound_parameters.t) (tenv : Typing_env.t)
+    forall (extra : bool) (denv : Simplify.decl.Downwards_env.t)
+      (params' : Simplify.decl.Bound_parameters.t) (tenv : Typing_env.t)
       (params : list variable) (kinds : list (flambda_kind * param_subkind)),
       env_reads R (denv_typing_env X denv) tenv ->
       params_read X J params' params kinds ->
@@ -144,7 +144,7 @@ Definition define_parameters_statement : Prop :=
       NoDup params ->
       Forall (fun x => Typing_env.mem None tenv (Name_var x) = false) params ->
       if_returns
-        (SimplifyPort.decl.Downwards_env.define_parameters extra denv params')
+        (Simplify.decl.Downwards_env.define_parameters extra denv params')
         (fun denv' =>
            exists tenv' : Typing_env.t,
              env_reads R (denv_typing_env X denv') tenv'

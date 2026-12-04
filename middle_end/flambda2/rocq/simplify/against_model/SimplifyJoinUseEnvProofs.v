@@ -48,19 +48,19 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaBindingTime FlambdaTypingEnv FlambdaTypingEnvSpec
   FlambdaTypingEnvKindedSpec FlambdaMeetSpec FlambdaMeetKeepsSpec
   FlambdaJoinSpec FlambdaJoinProofs.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Join_points SimplifyPort.env.Downwards_env
-  SimplifyPort.env.One_continuation_use.
-From SimplifyPort.decl Require Bound_parameter Bound_parameters
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Join_points Simplify.env.Downwards_env
+  Simplify.env.One_continuation_use.
+From Simplify.decl Require Bound_parameter Bound_parameters
   Downwards_env Flambda2_types Flambda_kind Name One_continuation_use
   Or_bottom Replay_history Target_system.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   FlambdaPortIntArithInvalidProofs FlambdaPortIntArithInvalidTermProofs
   SimplifyTactics SimplifyJoinEquationsProofs SimplifyJoinDefineProofs
   FlambdaModelExitsSpec SimplifyJoinUseEnvSpec.
 Import ListNotations.
 
-Module DEt := SimplifyPort.env.Downwards_env.
+Module DEt := Simplify.env.Downwards_env.
 
 (* ======================================================================== *)
 (* 1. The loop, with the names                                              *)
@@ -72,8 +72,8 @@ Module DEt := SimplifyPort.env.Downwards_env.
    the step did not. *)
 Lemma equation_step_names (R : readings) (X : expr_readings)
     (J : join_readings) (HE : environments R (name_of J) (subkind_of X))
-    (bps : list SimplifyPort.decl.Bound_parameter.t) (tys : list T.t)
-    (te1 : T.Typing_env.t) (nm : SimplifyPort.decl.Name.t) (ty1 : T.t)
+    (bps : list Simplify.decl.Bound_parameter.t) (tys : list T.t)
+    (te1 : T.Typing_env.t) (nm : Simplify.decl.Name.t) (ty1 : T.t)
     (tenv tenv1 : Typing_env.t) (i : item) (t1 : flambda_type) :
   env_reads R te1 tenv1 ->
   name_of J nm = Some (Name_var (fst (fst i))) ->
@@ -120,7 +120,7 @@ Proof.
   intros R X J HE HP te is_recursive params' tys tenv params kinds args
     Hte [Hparams Hkinds] Hargs (Hfits & Hknown & Htys) Hasks Hadds.
   destruct (arg_types_split R tys args Hargs) as (ts & Hts & Halias).
-  unfold SimplifyPort.Join_points.add_equations_on_params.
+  unfold Simplify.Join_points.add_equations_on_params.
   m_with (params_to_list R X J HP params') as bps Hbps.
   cbv zeta.
   rewrite <- Hbps in Hparams, Hkinds, Hasks, Hadds. clear Hbps. subst params.
@@ -504,7 +504,7 @@ Qed.
 (* The text of [with_replay_history] returns a record with the typing
    environment of the record given. *)
 Lemma with_replay_history_typing_env
-    (replay : option (SimplifyPort.decl.Replay_history.t * bool))
+    (replay : option (Simplify.decl.Replay_history.t * bool))
     (t : DEt.t) :
   if_returns (DEt.with_replay_history replay t)
     (fun t' => DEt.typing_env t' = DEt.typing_env t).
@@ -523,7 +523,7 @@ Proof.
     (Hfits & Hnodup & Hfresh & Hargs & Htys) Hasks.
   cbn [fst snd] in Hread, Hargs_read.
   unfold use_asks in Hasks.
-  unfold SimplifyPort.Join_points.compute_use_env_with_ids. cbv zeta.
+  unfold Simplify.Join_points.compute_use_env_with_ids. cbv zeta.
   apply
     (if_returns_bind _ _
        (fun denv' =>
@@ -541,7 +541,7 @@ Proof.
                DEt.typing_env t'
                = DEt.typing_env
                    (de_text X
-                      (SimplifyPort.env.One_continuation_use.env
+                      (Simplify.env.One_continuation_use.env
                          (ocu_text X use))))
             (text_de_with_replay_history X HUD replay _)
             (with_replay_history_typing_env replay _))
@@ -570,7 +570,7 @@ Proof.
     assert
       (Hinputs :
          equations_inputs_fit R tenv1 params kinds
-           (SimplifyPort.env.One_continuation_use.arg_types (ocu_text X use))).
+           (Simplify.env.One_continuation_use.arg_types (ocu_text X use))).
     { destruct Hdefined as ((Hfits1 & Htyfits & _ & _) & Hnames1 & _).
       split; [exact Hfits1 | ]. split.
       - rewrite Forall_forall. intros x Hx.

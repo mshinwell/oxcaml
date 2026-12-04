@@ -114,8 +114,8 @@
 From Stdlib Require Import List Arith ZArith PArith Lia.
 From OxCamlFlambda2 Require FlambdaModel.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv.
-From SimplifyPort Require Import Port_monad.
-From SimplifyPortAgainstModel Require Import SimplifyMachineSpec
+From Simplify Require Import Port_monad.
+From SimplifyAgainstModel Require Import SimplifyMachineSpec
   SimplifyCodesSpec SimplifyMachineReadingsSpec SimplifyNameReadingsSpec
   SimplifyStateLawsMachineSpec SimplifyStateLawsMachineProofs
   SimplifyExprStateLawsSpec.

@@ -20,8 +20,8 @@
    (Git blob 55e6a871a43ccea4fa2ff5eb33caedf9e240b968). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Bound_var Format Name Name_mode Symbol.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Bound_var Format Name Name_mode Symbol.
 
 (* bound_name.mli:20  type t *)
 Parameter t : Type.

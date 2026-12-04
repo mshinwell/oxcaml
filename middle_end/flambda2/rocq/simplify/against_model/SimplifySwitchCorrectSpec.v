@@ -91,19 +91,19 @@
 
    This file follows no file of the compiler. *)
 
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_switch_expr.
-From SimplifyPort.decl Require Name Flambda Simplified_expr Simplify_common
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_switch_expr.
+From Simplify.decl Require Name Flambda Simplified_expr Simplify_common
   Simplify_switch_expr.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar.
-From SimplifyPortAgainstModel Require SimplifyApplyContSpec
+From SimplifyAgainstModel Require SimplifyApplyContSpec
   SimplifySwitchContractsSpec.
-From SimplifyPortAgainstModel Require Export SimplifyExprCorrectSpec.
-From SimplifyPortAgainstModel Require SimplifyExprGeneralChoiceSpec.
+From SimplifyAgainstModel Require Export SimplifyExprCorrectSpec.
+From SimplifyAgainstModel Require SimplifyExprGeneralChoiceSpec.
 
 (* The [down_to_up] that answers what it is given. *)
-Definition answer_pair : SimplifyPort.decl.Simplify_common.down_to_up
-    SimplifyPort.decl.Simplified_expr.t :=
+Definition answer_pair : Simplify.decl.Simplify_common.down_to_up
+    Simplify.decl.Simplified_expr.t :=
   fun dacc se => ret (se, dacc).
 
 (* THE CLAIM: the declared [Simplify_switch_expr.simplify_switch] runs as
@@ -112,24 +112,24 @@ Definition answer_pair : SimplifyPort.decl.Simplify_common.down_to_up
    simplify/simplify_switch_expr.ml 1040 to 1096 (simplify_switch).
    Not tested. *)
 Definition text_simplify_switch : Prop :=
-  forall (dacc : DA.t) (sw : SimplifyPort.decl.Flambda.Switch.t)
+  forall (dacc : DA.t) (sw : Simplify.decl.Flambda.Switch.t)
     (down_to_up :
-       SimplifyPort.decl.Simplify_common.down_to_up
-         SimplifyPort.decl.Simplified_expr.t),
+       Simplify.decl.Simplify_common.down_to_up
+         Simplify.decl.Simplified_expr.t),
     runs_as_text
-      (SimplifyPort.decl.Simplify_switch_expr.simplify_switch dacc sw
+      (Simplify.decl.Simplify_switch_expr.simplify_switch dacc sw
          down_to_up)
       (fun p => p)
-      (SimplifyPort.Simplify_switch_expr.simplify_switch dacc sw down_to_up).
+      (Simplify.Simplify_switch_expr.simplify_switch dacc sw down_to_up).
 
 (* THE WALK OWED: the text with [answer_pair] keeps the states of
    record. *)
 Definition switch_text_keeps (starts : run_start -> Prop) : Prop :=
-  forall (dacc : DA.t) (sw : SimplifyPort.decl.Flambda.Switch.t) (n : nat)
+  forall (dacc : DA.t) (sw : Simplify.decl.Flambda.Switch.t) (n : nat)
     (s : ocaml_state),
     ok (record_states starts) s ->
     held (record_states starts) s (dacc, sw) ->
-    wp (SimplifyPort.Simplify_switch_expr.simplify_switch dacc sw
+    wp (Simplify.Simplify_switch_expr.simplify_switch dacc sw
           answer_pair)
       (fun p s1 =>
          ok (record_states starts) s1
@@ -145,13 +145,13 @@ Definition simplify_switch_down_correct_statement : Prop :=
     (Is : ocaml_state -> inline_readings)
     (Iu : ocaml_state -> SimplifyExprInlineUseReadingsSpec.inline_use_readings)
     (Ps : ocaml_state -> SimplifyExprExtraUseReadingsSpec.extra_use_readings)
-    (PRp : ocaml_state -> SimplifyPort.decl.Flambda_primitive.t ->
+    (PRp : ocaml_state -> Simplify.decl.Flambda_primitive.t ->
            FlambdaModel.named -> Prop)
-    (PRt : ocaml_state -> SimplifyPort.decl.Flambda.Named.t ->
+    (PRt : ocaml_state -> Simplify.decl.Flambda.Named.t ->
            FlambdaModel.named -> Prop)
     (good : good_type)
     (name_of :
-       SimplifyPort.decl.Name.t -> option FlambdaTypeGrammar.name),
+       Simplify.decl.Name.t -> option FlambdaTypeGrammar.name),
     texts X -> cmaps X -> apply_conts X -> simplified X -> accumulator R ->
     simples R -> library -> SimplifySwitchContractsSpec.switches R X S ->
     environments R name_of (subkind_of X) ->
@@ -173,13 +173,13 @@ Definition simplify_switch_down_correct_gen_statement : Prop :=
     (Is : ocaml_state -> inline_readings)
     (Iu : ocaml_state -> SimplifyExprInlineUseReadingsSpec.inline_use_readings)
     (Ps : ocaml_state -> SimplifyExprExtraUseReadingsSpec.extra_use_readings)
-    (PRp : ocaml_state -> SimplifyPort.decl.Flambda_primitive.t ->
+    (PRp : ocaml_state -> Simplify.decl.Flambda_primitive.t ->
            FlambdaModel.named -> Prop)
-    (PRt : ocaml_state -> SimplifyPort.decl.Flambda.Named.t ->
+    (PRt : ocaml_state -> Simplify.decl.Flambda.Named.t ->
            FlambdaModel.named -> Prop)
     (good : good_type)
     (name_of :
-       SimplifyPort.decl.Name.t -> option FlambdaTypeGrammar.name),
+       Simplify.decl.Name.t -> option FlambdaTypeGrammar.name),
     texts X -> cmaps X -> apply_conts X -> simplified X -> accumulator R ->
     simples R -> library -> SimplifySwitchContractsSpec.switches R X S ->
     environments R name_of (subkind_of X) ->

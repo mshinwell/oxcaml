@@ -25,7 +25,7 @@
    extracted file that needs it, and runtime/port_abbreviations.ml is that
    (empty) module. *)
 
-From SimplifyPort.decl Require Downwards_acc Downwards_env Flambda_kind
+From Simplify.decl Require Downwards_acc Downwards_env Flambda_kind
   Flambda2_types.
 
 Module DA := Downwards_acc.

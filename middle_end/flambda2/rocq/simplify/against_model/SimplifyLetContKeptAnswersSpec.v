@@ -50,11 +50,11 @@
 
 From Stdlib Require Import List.
 From OxCamlFlambda2 Require FlambdaModel.
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPortAgainstModel Require FlambdaModelExitsSpec
+From Simplify Require Import Port_monad Kit_laws.
+From SimplifyAgainstModel Require FlambdaModelExitsSpec
   SimplifyExprUpRelationSpec SimplifyLetContKeptUpClausesSpec
   SimplifyLetContKeptUpSpec.
-From SimplifyPortAgainstModel Require Export SimplifyExprCorrectBaseSpec.
+From SimplifyAgainstModel Require Export SimplifyExprCorrectBaseSpec.
 
 (* [the_answers_ok] OF A [Let_cont] THAT IS NOT RECURSIVE gives the
    premise [answers_ok_gives_kept] of the case. *)

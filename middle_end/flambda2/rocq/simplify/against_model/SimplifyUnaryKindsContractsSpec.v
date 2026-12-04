@@ -50,10 +50,10 @@ From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel
   FlambdaPrimitiveModel.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv.
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPort.decl Require Bound_var Downwards_acc Flambda
+From Simplify Require Import Port_monad Kit_laws.
+From Simplify.decl Require Bound_var Downwards_acc Flambda
   Flambda2_types Flambda_kind Flambda_primitive Number_adjuncts Simple.
-From SimplifyPortAgainstModel Require Export SimplifyUnaryContractsSpec.
+From SimplifyAgainstModel Require Export SimplifyUnaryContractsSpec.
 Import ListNotations.
 
 (* ======================================================================== *)
@@ -178,7 +178,7 @@ Definition kinds_primitive_reads (R : readings) (prim : P.t)
 Definition kinds_term_reads (R : readings) (term : Named.t)
     (d : FlambdaModel.named) : Prop :=
   match term with
-  | SimplifyPort.decl.Flambda.Prim prim _ => kinds_primitive_reads R prim d
+  | Simplify.decl.Flambda.Prim prim _ => kinds_primitive_reads R prim d
   | _ => False
   end.
 
@@ -215,23 +215,23 @@ Record kind_contracts (R : readings) : Prop := {
      and 1015. Tested: a test outside this tree read each of the six
      constants of the compiler: each is the constructor named. *)
   kind_naked_immediates :
-    SimplifyPort.decl.Number_adjuncts.For_naked_immediates
+    Simplify.decl.Number_adjuncts.For_naked_immediates
       .standard_int_or_float_kind
     = K.Standard_int_or_float.Naked_immediate;
   kind_int8s :
-    SimplifyPort.decl.Number_adjuncts.For_int8s.standard_int_or_float_kind
+    Simplify.decl.Number_adjuncts.For_int8s.standard_int_or_float_kind
     = K.Standard_int_or_float.Naked_int8;
   kind_int16s :
-    SimplifyPort.decl.Number_adjuncts.For_int16s.standard_int_or_float_kind
+    Simplify.decl.Number_adjuncts.For_int16s.standard_int_or_float_kind
     = K.Standard_int_or_float.Naked_int16;
   kind_int32s :
-    SimplifyPort.decl.Number_adjuncts.For_int32s.standard_int_or_float_kind
+    Simplify.decl.Number_adjuncts.For_int32s.standard_int_or_float_kind
     = K.Standard_int_or_float.Naked_int32;
   kind_int64s :
-    SimplifyPort.decl.Number_adjuncts.For_int64s.standard_int_or_float_kind
+    Simplify.decl.Number_adjuncts.For_int64s.standard_int_or_float_kind
     = K.Standard_int_or_float.Naked_int64;
   kind_nativeints :
-    SimplifyPort.decl.Number_adjuncts.For_nativeints
+    Simplify.decl.Number_adjuncts.For_nativeints
       .standard_int_or_float_kind
     = K.Standard_int_or_float.Naked_nativeint;
   (* [T.any_naked_int64] reads as the model's unknown type of the naked

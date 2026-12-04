@@ -46,10 +46,10 @@
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith Bool List.
-From SimplifyPort Require Import Port_monad Kit_laws.
+From Simplify Require Import Port_monad Kit_laws.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv.
-From SimplifyPortAgainstModel Require Import SimplifyMachineSpec
+From SimplifyAgainstModel Require Import SimplifyMachineSpec
   SimplifyCodesSpec SimplifyCodesDecl SimplifyStatesSpec SimplifyStatesProofs
   SimplifyMachineReadingsSpec SimplifyDefinitionsMachineSpec
   SimplifyDefinitionsMachineProofs SimplifyDefinitionsStatesSpec.
@@ -62,7 +62,7 @@ Import ListNotations.
 Theorem var_reads_after_iff : port_bound_variable_reads_after_iff_statement.
 Proof.
   intros St Vs s0 x x_m.
-  pose (cx := dcode_of SimplifyPort.decl.Bound_var.t).
+  pose (cx := dcode_of Simplify.decl.Bound_var.t).
   unfold port_bound_variable_reads, gbound_variable_reads,
     bound_variable_reads_after.
   split.
@@ -91,25 +91,25 @@ Qed.
 (* ======================================================================== *)
 
 Lemma port_definition_nest_iff (St : states) (Rs : ocaml_state -> readings)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind)
     (says :
        ocaml_state -> T.Typing_env.t -> Typing_env.t -> variable ->
        flambda_kind -> Prop) :
   definition_nest St Rs Vs kind_of says
   <-> gdefinition_nest opaque0 El_o0 opaque1 El_o1 port_machine St
-        (dcode_of T.Typing_env.t) (dcode_of SimplifyPort.decl.Bound_var.t)
-        (dcode_of SimplifyPort.decl.Bound_name.t) (dcode_of K.t)
+        (dcode_of T.Typing_env.t) (dcode_of Simplify.decl.Bound_var.t)
+        (dcode_of Simplify.decl.Bound_name.t) (dcode_of K.t)
         (fun s => port_readings (Rs s)) Vs kind_of
-        SimplifyPort.decl.Name_mode.normal SimplifyPort.decl.Bound_var.var
-        SimplifyPort.decl.Bound_var.name_mode
-        SimplifyPort.decl.Bound_name.create_var T.Typing_env.add_definition
+        Simplify.decl.Name_mode.normal Simplify.decl.Bound_var.var
+        Simplify.decl.Bound_var.name_mode
+        Simplify.decl.Bound_name.create_var T.Typing_env.add_definition
         says.
 Proof.
-  pose (c_bv := dcode_of SimplifyPort.decl.Bound_var.t).
+  pose (c_bv := dcode_of Simplify.decl.Bound_var.t).
   pose
     (c_in :=
-       dcode_of (T.Typing_env.t * SimplifyPort.decl.Bound_name.t * K.t)).
+       dcode_of (T.Typing_env.t * Simplify.decl.Bound_name.t * K.t)).
   unfold definition_nest, gdefinition_nest. split.
   - intros H te x k tenv x_m s0 Hbv.
     exact
@@ -143,12 +143,12 @@ Proof.
   exact
     (proj2 (port_definition_nest_iff St Rs Vs kind_of _)
        (gfive_give_joined opaque0 El_o0 opaque1 El_o1 port_machine St
-          (dcode_of T.Typing_env.t) (dcode_of SimplifyPort.decl.Bound_var.t)
-          (dcode_of SimplifyPort.decl.Bound_name.t) (dcode_of K.t) _ _ _ _ _
+          (dcode_of T.Typing_env.t) (dcode_of Simplify.decl.Bound_var.t)
+          (dcode_of Simplify.decl.Bound_name.t) (dcode_of K.t) _ _ _ _ _
           (fun s => port_readings (Rs s)) Vs kind_of
-          SimplifyPort.decl.Name_mode.normal SimplifyPort.decl.Bound_var.var
-          SimplifyPort.decl.Bound_var.name_mode
-          SimplifyPort.decl.Bound_name.create_var
+          Simplify.decl.Name_mode.normal Simplify.decl.Bound_var.var
+          Simplify.decl.Bound_var.name_mode
+          Simplify.decl.Bound_name.create_var
           T.Typing_env.add_definition
           (proj1 (port_definition_nest_iff St Rs Vs kind_of _) Hr)
           (proj1 (port_definition_nest_iff St Rs Vs kind_of _) H1)
@@ -167,8 +167,8 @@ Proof.
   pose
     (c_vu :=
        dcode_of
-         (SimplifyPort.decl.Variable_.t
-          * SimplifyPort.decl.Flambda_debug_uid.t)).
+         (Simplify.decl.Variable_.t
+          * Simplify.decl.Flambda_debug_uid.t)).
   split.
   - intros [H2 H4]. constructor.
     + intros v uid.
@@ -200,7 +200,7 @@ Proof.
   pose (c_res := dcode_of (Named.t * bool * DA.t)).
   pose
     (c_unk :=
-       dcode_of (DA.t * SimplifyPort.decl.Bound_var.t * K.t * Named.t)).
+       dcode_of (DA.t * Simplify.decl.Bound_var.t * K.t * Named.t)).
   split.
   - intros [H1 H2]. constructor.
     + intros term try_reify dacc.

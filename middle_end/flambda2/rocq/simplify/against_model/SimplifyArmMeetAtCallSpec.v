@@ -103,8 +103,8 @@
    No function of the compiler is transcribed in this file. *)
 
 From Stdlib Require Import ZArith Bool List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPort.decl Require Flambda2_types Name Or_bottom.
+From Simplify Require Import Port_monad Kit_laws.
+From Simplify.decl Require Flambda2_types Name Or_bottom.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaMapSpec FlambdaValueSpec FlambdaHeapSpec FlambdaSemanticsSpec
   FlambdaClosuresSpec.
@@ -112,10 +112,10 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaBindingTime FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaTypingEnvKindedSpec FlambdaProversSpec
   FlambdaMeetSpec FlambdaMeetKeepsSpec.
-From SimplifyPortAgainstModel Require Import FlambdaModelTagsSpec
+From SimplifyAgainstModel Require Import FlambdaModelTagsSpec
   FlambdaModelExitsSpec SimplifyTypingEnvContractsSpec
   SimplifyApplyContSpec.
-From SimplifyPortAgainstModel Require Export SimplifyReadingsSpec
+From SimplifyAgainstModel Require Export SimplifyReadingsSpec
   SimplifyMachineSpec SimplifyCodesSpec SimplifyCodesDecl SimplifyStatesSpec
   SimplifyMachineReadingsSpec SimplifyEnvironmentsMachineSpec
   SimplifyEnvironmentsPortSpec SimplifyJoinEquationsStatesSpec
@@ -154,9 +154,9 @@ Definition arm_meet_at_call_statement : Prop :=
              type_reads (Rs s) ty ty_m ->
              type_reads (Rs s) sty (this_naked_immediate d) ->
              match r with
-             | SimplifyPort.decl.Or_bottom.Bottom =>
+             | Simplify.decl.Or_bottom.Bottom =>
                arm_not_taken good tenv s_m d
-             | SimplifyPort.decl.Or_bottom.Ok (_, env_d) =>
+             | Simplify.decl.Or_bottom.Ok (_, env_d) =>
                exists tenv_d : Typing_env.t,
                  env_reads (Rs s') env_d tenv_d
                  /\ (forall outers : list (Typing_env.t * env),

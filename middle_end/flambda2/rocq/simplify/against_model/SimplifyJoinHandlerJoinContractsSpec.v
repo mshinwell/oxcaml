@@ -48,9 +48,9 @@
    folder, at those words. *)
 
 From Stdlib Require Import ZArith List String.
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPort.decl Require Profile.
-From SimplifyPortAgainstModel Require Export FlambdaPortIntArithInvalidSpec.
+From Simplify Require Import Port_monad Kit_laws.
+From Simplify.decl Require Profile.
+From SimplifyAgainstModel Require Export FlambdaPortIntArithInvalidSpec.
 Import ListNotations.
 
 (* ======================================================================== *)
@@ -77,5 +77,5 @@ Record timed_calls : Prop := {
     forall (A : Type) (accumulate : option bool) (name : string)
       (f : unit -> M A) (Q : A -> Prop),
       if_returns (f tt) Q ->
-      if_returns (SimplifyPort.decl.Profile.record_call accumulate name f) Q
+      if_returns (Simplify.decl.Profile.record_call accumulate name f) Q
 }.

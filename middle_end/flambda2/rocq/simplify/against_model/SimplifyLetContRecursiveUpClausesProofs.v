@@ -38,27 +38,27 @@ From Stdlib Require Import ZArith List Bool.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaMapSpec FlambdaValueSpec FlambdaSemanticsSpec FlambdaBindersSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypingEnv.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_expr SimplifyPort.env.Upwards_acc.
-From SimplifyPort.decl Require Apply_cont_rewrite_id Bound_parameters
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_expr Simplify.env.Upwards_acc.
+From Simplify.decl Require Apply_cont_rewrite_id Bound_parameters
   Continuation Continuation_extra_params_and_args Cost_metrics
   Name_occurrences Rebuilt_expr Simplified_expr Upwards_acc Upwards_env.
-From SimplifyPortAgainstModel Require Import FlambdaModelExitsSpec.
-From SimplifyPortAgainstModel Require Import SimplifyExprInductionSpec
+From SimplifyAgainstModel Require Import FlambdaModelExitsSpec.
+From SimplifyAgainstModel Require Import SimplifyExprInductionSpec
   SimplifyLetContRebuildCallsSpec SimplifyLetContUpClausesSpec
   SimplifyLetContRecursiveRebuildCallsSpec
   SimplifyLetContRecursiveUpClausesSpec.
 (* The names of the states, last. *)
-From SimplifyPortAgainstModel Require Import SimplifyStatesSpec
+From SimplifyAgainstModel Require Import SimplifyStatesSpec
   SimplifyCodesDecl SimplifyReachedSpec SimplifyTextCallsSpec.
 Import ListNotations.
 
-Local Abbreviation SEt := SimplifyPort.decl.Simplified_expr.t.
-Local Abbreviation UAt := SimplifyPort.decl.Upwards_acc.t.
-Local Abbreviation UEt := SimplifyPort.decl.Upwards_env.t.
-Local Abbreviation NOt := SimplifyPort.decl.Name_occurrences.t.
-Local Abbreviation CMt := SimplifyPort.decl.Cost_metrics.t.
-Local Abbreviation BPs := SimplifyPort.decl.Bound_parameters.t.
+Local Abbreviation SEt := Simplify.decl.Simplified_expr.t.
+Local Abbreviation UAt := Simplify.decl.Upwards_acc.t.
+Local Abbreviation UEt := Simplify.decl.Upwards_env.t.
+Local Abbreviation NOt := Simplify.decl.Name_occurrences.t.
+Local Abbreviation CMt := Simplify.decl.Cost_metrics.t.
+Local Abbreviation BPs := Simplify.decl.Bound_parameters.t.
 Local Abbreviation HMAP := (KMu.t SEu.simplified_handler_).
 Local Abbreviation RBS := (KLu.t LCu.rebuilt_handler).
 Local Abbreviation group_type :=

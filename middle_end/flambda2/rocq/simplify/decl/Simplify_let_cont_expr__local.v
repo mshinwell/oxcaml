@@ -23,8 +23,8 @@
    Made by tools/declgen (see decl/README.md): a change is made there,
    not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Continuation.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Continuation.
 
 (* module SCC, lines 1048-1048 of the file *)
 Module SCC.

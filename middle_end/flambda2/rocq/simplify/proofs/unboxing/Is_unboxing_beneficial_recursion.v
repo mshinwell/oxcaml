@@ -36,12 +36,12 @@
 
    WHAT IS ASSUMED: nothing. *)
 
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPort.decl Require Unboxing_types.
-From SimplifyPort.unboxing Require Is_unboxing_beneficial.
+From Simplify Require Import Port_monad Kit_laws.
+From Simplify.decl Require Unboxing_types.
+From Simplify.unboxing Require Is_unboxing_beneficial.
 
-Module U := SimplifyPort.decl.Unboxing_types.
-Module B := SimplifyPort.unboxing.Is_unboxing_beneficial.
+Module U := Simplify.decl.Unboxing_types.
+Module B := Simplify.unboxing.Is_unboxing_beneficial.
 
 (* A decision not to unbox is returned as it is, in the state as it was,
    and nothing is raised: for every fuel of the function and every fuel of

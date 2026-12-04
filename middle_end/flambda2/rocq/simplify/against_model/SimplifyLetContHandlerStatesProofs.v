@@ -44,23 +44,23 @@
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith List Bool.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_expr SimplifyPort.Simplify_let_cont_expr.
-From SimplifyPort.decl Require Are_lifting_conts Bound_parameters
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_expr Simplify.Simplify_let_cont_expr.
+From Simplify.decl Require Are_lifting_conts Bound_parameters
   Continuation Continuation_extra_params_and_args Continuation_uses
   Continuation_uses_env Downwards_acc Downwards_env Flambda Flambda2_types
   Flow Join_points Lifted_constant_state Lifted_cont_params List
   Non_recursive_handler One_continuation_use Original_handlers
   Replay_history Scope Simplified_expr Simplify_common
   Unbox_continuation_params.
-From SimplifyPortAgainstModel Require Import
+From SimplifyAgainstModel Require Import
   SimplifyLetContToBodyTraceSpec.
-From SimplifyPortAgainstModel Require Import SimplifyCodesSpec
+From SimplifyAgainstModel Require Import SimplifyCodesSpec
   SimplifyCodesDecl SimplifyStatesSpec SimplifyStatesProofs
   SimplifyReachedSpec SimplifyReachedProofs SimplifyDeclCallsSpec
   SimplifyTextCallsSpec SimplifyCallSites SimplifyListTactics
   SimplifyHeldLawsSpec SimplifyHeldLawsProofs.
-From SimplifyPortAgainstModel Require Import
+From SimplifyAgainstModel Require Import
   SimplifyLetContToBodyTraceProofs SimplifyLetContToHandlerTextCopy
   SimplifyLetContToHandlerTraceSpec SimplifyLetContToHandlerTraceProofs
   SimplifyLetContHandlerStatesSpec.

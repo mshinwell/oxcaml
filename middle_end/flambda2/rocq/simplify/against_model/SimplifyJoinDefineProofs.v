@@ -45,17 +45,17 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypingEnv FlambdaTypingEnvSpec FlambdaTypingEnvProofs
   FlambdaTypingEnvInvariantSpec FlambdaTypingEnvInvariantProofs
   FlambdaTypingEnvRefinementProofs FlambdaMeetSpec FlambdaMeetKeepsSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.env.Downwards_env.
-From SimplifyPort.decl Require Bound_name Bound_parameter Bound_parameters
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.env.Downwards_env.
+From Simplify.decl Require Bound_name Bound_parameter Bound_parameters
   Bound_var Downwards_env Flambda2_types Flambda_kind.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   FlambdaPortIntArithInvalidProofs FlambdaPortIntArithInvalidTermProofs
   SimplifyTactics SimplifyDefineVariableLemmas SimplifyJoinEquationsProofs
   SimplifyJoinDefineSpec.
 Import ListNotations.
 
-Module DEt := SimplifyPort.env.Downwards_env.
+Module DEt := Simplify.env.Downwards_env.
 
 (* ======================================================================== *)
 (* 1. Rules of the monad                                                    *)
@@ -255,15 +255,15 @@ Qed.
 (* ======================================================================== *)
 
 Lemma definition_shown (R : readings)
-    (name_of : SimplifyPort.decl.Name.t -> option name)
-    (var_of : SimplifyPort.decl.Variable_.t -> variable)
+    (name_of : Simplify.decl.Name.t -> option name)
+    (var_of : Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind)
     (HD : definitions R name_of var_of kind_of) (te : T.Typing_env.t)
-    (x : SimplifyPort.decl.Bound_var.t) (k : K.t) (tenv : Typing_env.t)
+    (x : Simplify.decl.Bound_var.t) (k : K.t) (tenv : Typing_env.t)
     (x_m : variable) :
   definition_asked R var_of te x tenv x_m ->
   typing_env_fits tenv ->
-  if_returns (SimplifyPort.decl.Bound_name.create_var x)
+  if_returns (Simplify.decl.Bound_name.create_var x)
     (fun the_name =>
        if_returns (T.Typing_env.add_definition te the_name k)
          (fun te' =>

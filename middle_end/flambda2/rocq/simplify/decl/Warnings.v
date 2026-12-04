@@ -19,8 +19,8 @@
    (Git blob ab4998e25334b508d4fe7c8f516ac9ade5d6e4f4). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Format_doc.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Format_doc.
 
 (* warnings.mli:23  type loc = { loc_start: Lexing.position; loc_end: Lexing.position; loc_ghost: bool; } *)
 Parameter loc : Type.

@@ -121,16 +121,16 @@
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith Bool List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_unary_primitive.
-From SimplifyPort.decl Require Debuginfo.
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_unary_primitive.
+From Simplify.decl Require Debuginfo.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaSemanticsSpec.
 From OxCamlFlambda2 Require FlambdaPrimitiveModel.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv.
-From SimplifyPortAgainstModel Require Export
+From SimplifyAgainstModel Require Export
   SimplifyUnaryArithBindsFixedKindsStatesSpec SimplifyMakersStatesSpec.
-From SimplifyPortAgainstModel Require SimplifyUnaryBindsSpec
+From SimplifyAgainstModel Require SimplifyUnaryBindsSpec
   SimplifyUnaryKindsSpec SimplifyUnaryPrimitivesSpec.
 Import ListNotations.
 
@@ -140,8 +140,8 @@ Import ListNotations.
 
 (* THE TERM IS A PRIMITIVE (no state). *)
 Definition term_is_prim (term : Named.t) : Prop :=
-  exists (prim : P.t) (dbg : SimplifyPort.decl.Debuginfo.t),
-    term = SimplifyPort.decl.Flambda.Prim prim dbg.
+  exists (prim : P.t) (dbg : Simplify.decl.Debuginfo.t),
+    term = Simplify.decl.Flambda.Prim prim dbg.
 
 (* THE CALLS OF THE BRANCH OF [Known_result] KEEP THE STATES: [is_empty]
    of a set, the map of a set by each of the two operations, [these] of
@@ -181,7 +181,7 @@ Definition split_start (St : states) (Rs : ocaml_state -> readings)
    (SimplifyUnaryArithBindsFullStatesSpec.v) LESS THE NEST. *)
 Definition cases_start (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (dacc : DA.t) (term : Named.t) (x : Bound_var.t) (tenv : Typing_env.t)
     (x_m : variable) (d : named) (s : ocaml_state) : Prop :=
   (forall s' : ocaml_state,
@@ -274,9 +274,9 @@ Definition unary_arith_correct_fixed_statement : Prop :=
 Definition unary_arith_cases_fixed_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
-    (Dn : Type) (tnm : table_view SimplifyPort.decl.Name.t Dn)
+    (Dn : Type) (tnm : table_view Simplify.decl.Name.t Dn)
     (nmr : Dn -> name -> Prop)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind),
     type_env_follow (record_states starts) Rs ->
     reading_held (record_states starts) (fun s => da_text (Xs s)) ->
@@ -376,9 +376,9 @@ Definition cases_fixed_states (cs : dcode) (kind_m : standard_int)
        Bound_var.t -> M SPR.t) : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
-    (Dn : Type) (tnm : table_view SimplifyPort.decl.Name.t Dn)
+    (Dn : Type) (tnm : table_view Simplify.decl.Name.t Dn)
     (nmr : Dn -> name -> Prop)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind),
     type_env_follow (record_states starts) Rs ->
     reading_held (record_states starts) (fun s => da_text (Xs s)) ->

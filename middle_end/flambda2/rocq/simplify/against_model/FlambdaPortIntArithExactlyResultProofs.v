@@ -41,13 +41,13 @@ From OxCamlFlambda2Types Require Import FlambdaSimplifyArithSpec.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaTypingEnvInvariantSpec FlambdaTypingEnvRefinementSpec
   FlambdaSimplifyPrimitivesSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_binary_primitive.
-From SimplifyPort.contracts Require List.
-From SimplifyPort.decl Require Bound_var Debuginfo Downwards_acc
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_binary_primitive.
+From Simplify.contracts Require List.
+From Simplify.decl Require Bound_var Debuginfo Downwards_acc
   Downwards_env Flambda Flambda2_types Flambda_kind Flambda_primitive
   Number_adjuncts Simple Simplify_primitive_result Target_system.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithTableSpec
+From SimplifyAgainstModel Require Import FlambdaPortIntArithTableSpec
   FlambdaPortIntArithInvalidSpec FlambdaPortIntArithInvalidProofs
   FlambdaPortIntArithInvalidTermSpec FlambdaPortIntArithInvalidTermProofs
   FlambdaPortIntArithOtherSideResultSpec FlambdaPortIntArithExactlySpec
@@ -95,7 +95,7 @@ Lemma one_exactly_step (num_simple : Num.t -> Simple.t -> Prop)
     (number_has : Num.t -> Prop) (nums : Num.Set_.t) (c : Num.t)
     (table :
        Num.t ->
-       M (SimplifyPort.Simplify_binary_primitive
+       M (Simplify.Simplify_binary_primitive
             .binary_arith_outcome_for_one_side_only Num.t))
     (check : Possible_result.Set_.t -> M SPR.t) :
   fold_visits Num.t Num.Set_.t (@Num.Set_.fold) nums [c] ->
@@ -107,7 +107,7 @@ Lemma one_exactly_step (num_simple : Num.t -> Simple.t -> Prop)
     if_returns (table c)
       (fun a =>
          exists e : Num.t,
-           a = SimplifyPort.Simplify_binary_primitive.Exactly e
+           a = Simplify.Simplify_binary_primitive.Exactly e
            /\ number_has e) ->
     if_returns
       (Tagged_arith.simplify_only_one_side_known (num := Num.t)
@@ -136,7 +136,7 @@ Proof.
         apply (if_returns_bind _ _
                  (fun a =>
                     exists e : Num.t,
-                      a = SimplifyPort.Simplify_binary_primitive.Exactly e
+                      a = Simplify.Simplify_binary_primitive.Exactly e
                       /\ number_has e));
           [exact Hline | ].
         intros a (e & -> & He). cbv beta iota.

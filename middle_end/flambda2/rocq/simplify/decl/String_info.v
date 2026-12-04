@@ -20,7 +20,7 @@
    (Git blob d6bdb401478bed09efa73df5ec6a5e90d7e3d444). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
+From Simplify Require Import Port_monad.
 
 (* string_info.mli:17  type t = string *)
 Definition t : Type := string.

@@ -33,8 +33,8 @@
    This file follows no file of the compiler. *)
 
 From OxCamlFlambda2 Require Import FlambdaModel.
-From SimplifyPort Require Import Port_monad.
-From SimplifyPortAgainstModel Require Import SimplifyMachineSpec
+From Simplify Require Import Port_monad.
+From SimplifyAgainstModel Require Import SimplifyMachineSpec
   SimplifyCodesSpec SimplifyEquationClaimsSpec.
 
 Theorem gnames_view_reads : gnames_view_reads_statement.

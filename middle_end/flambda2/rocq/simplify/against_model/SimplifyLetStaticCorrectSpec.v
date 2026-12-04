@@ -98,14 +98,14 @@
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPortAgainstModel Require Import SimplifyStatesSpec
+From Simplify Require Import Port_monad Kit_laws.
+From SimplifyAgainstModel Require Import SimplifyStatesSpec
   SimplifyReachedSpec SimplifyExprFormsSpec SimplifyExprCorrectSpec
   SimplifyLetDownSpec SimplifyLetRebuildSpec SimplifyLetCorrectSpec.
-From SimplifyPortAgainstModel Require SimplifyLetStaticCaseSpec
+From SimplifyAgainstModel Require SimplifyLetStaticCaseSpec
   SimplifyExprInlineUseReadingsSpec SimplifyExprExtraUseReadingsSpec.
 Import ListNotations.
-From SimplifyPortAgainstModel Require SimplifyExprGeneralChoiceSpec.
+From SimplifyAgainstModel Require SimplifyExprGeneralChoiceSpec.
 
 (* THE STATEMENT OF THE WAY DOWN: at the one choice, from the landed
    groups at the readings of every state and the claims of the calls of a
@@ -122,9 +122,9 @@ Definition simplify_let_static_down_correct_statement : Prop :=
           SimplifyExprInlineUseReadingsSpec.inline_use_readings)
     (Ps : ocaml_state ->
           SimplifyExprExtraUseReadingsSpec.extra_use_readings)
-    (PRp : ocaml_state -> SimplifyPort.decl.Flambda_primitive.t ->
+    (PRp : ocaml_state -> Simplify.decl.Flambda_primitive.t ->
            FlambdaModel.named -> Prop)
-    (PRt : ocaml_state -> SimplifyPort.decl.Flambda.Named.t ->
+    (PRt : ocaml_state -> Simplify.decl.Flambda.Named.t ->
            FlambdaModel.named -> Prop)
     (good : good_type),
     (forall s : ocaml_state, let_texts (Xs s)) ->
@@ -149,9 +149,9 @@ Definition simplify_let_static_down_correct_gen_statement : Prop :=
           SimplifyExprInlineUseReadingsSpec.inline_use_readings)
     (Ps : ocaml_state ->
           SimplifyExprExtraUseReadingsSpec.extra_use_readings)
-    (PRp : ocaml_state -> SimplifyPort.decl.Flambda_primitive.t ->
+    (PRp : ocaml_state -> Simplify.decl.Flambda_primitive.t ->
            FlambdaModel.named -> Prop)
-    (PRt : ocaml_state -> SimplifyPort.decl.Flambda.Named.t ->
+    (PRt : ocaml_state -> Simplify.decl.Flambda.Named.t ->
            FlambdaModel.named -> Prop)
     (good : good_type),
     (forall s : ocaml_state, let_texts (Xs s)) ->
@@ -174,9 +174,9 @@ Definition simplify_let_static_up_correct_statement : Prop :=
           SimplifyExprInlineUseReadingsSpec.inline_use_readings)
     (Ps : ocaml_state ->
           SimplifyExprExtraUseReadingsSpec.extra_use_readings)
-    (PRp : ocaml_state -> SimplifyPort.decl.Flambda_primitive.t ->
+    (PRp : ocaml_state -> Simplify.decl.Flambda_primitive.t ->
            FlambdaModel.named -> Prop)
-    (PRt : ocaml_state -> SimplifyPort.decl.Flambda.Named.t ->
+    (PRt : ocaml_state -> Simplify.decl.Flambda.Named.t ->
            FlambdaModel.named -> Prop)
     (good : good_type),
     let_rebuild_claims R X U I -> inline_texts X -> inline_terms R X U I ->
@@ -199,9 +199,9 @@ Definition simplify_let_static_up_correct_gen_statement : Prop :=
           SimplifyExprInlineUseReadingsSpec.inline_use_readings)
     (Ps : ocaml_state ->
           SimplifyExprExtraUseReadingsSpec.extra_use_readings)
-    (PRp : ocaml_state -> SimplifyPort.decl.Flambda_primitive.t ->
+    (PRp : ocaml_state -> Simplify.decl.Flambda_primitive.t ->
            FlambdaModel.named -> Prop)
-    (PRt : ocaml_state -> SimplifyPort.decl.Flambda.Named.t ->
+    (PRt : ocaml_state -> Simplify.decl.Flambda.Named.t ->
            FlambdaModel.named -> Prop)
     (good : good_type),
     let_rebuild_claims R X U I -> inline_texts X -> inline_terms R X U I ->

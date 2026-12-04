@@ -168,13 +168,13 @@
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require Import FlambdaModel.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Join_points.
-From SimplifyPort.decl Require Apply_cont_rewrite_id Bound_parameters
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Join_points.
+From Simplify.decl Require Apply_cont_rewrite_id Bound_parameters
   Common_subexpression_elimination Continuation_extra_params_and_args
   Continuation_use_kind Downwards_env Flambda2_types Lifted_constant_state
   Name_occurrences Option Or_invalid Scope Symbol.
-From SimplifyPortAgainstModel Require Export SimplifyJoinHandlerOneUseSpec
+From SimplifyAgainstModel Require Export SimplifyJoinHandlerOneUseSpec
   SimplifyJoinPointsContractsSpec.
 Import ListNotations.
 
@@ -188,13 +188,13 @@ Import ListNotations.
 Definition use_tes (X : expr_readings)
     (use_envs :
        list
-         (tuple3 SimplifyPort.decl.Downwards_env.t
-            SimplifyPort.decl.Apply_cont_rewrite_id.t
-            SimplifyPort.decl.Continuation_use_kind.t))
+         (tuple3 Simplify.decl.Downwards_env.t
+            Simplify.decl.Apply_cont_rewrite_id.t
+            Simplify.decl.Continuation_use_kind.t))
     : list
-        (tuple3 SimplifyPort.decl.Flambda2_types.Typing_env.t
-           SimplifyPort.decl.Apply_cont_rewrite_id.t
-           SimplifyPort.decl.Continuation_use_kind.t) :=
+        (tuple3 Simplify.decl.Flambda2_types.Typing_env.t
+           Simplify.decl.Apply_cont_rewrite_id.t
+           Simplify.decl.Continuation_use_kind.t) :=
   map
     (fun u =>
        match u with
@@ -208,23 +208,23 @@ Definition use_tes (X : expr_readings)
    returns, and wherever the lookup of the id in what it returned
    then returns, it returns [Ok] of some arguments. *)
 Definition extra_args_ok
-    (extra : SimplifyPort.decl.Continuation_extra_params_and_args.t)
+    (extra : Simplify.decl.Continuation_extra_params_and_args.t)
     (use_envs :
        list
-         (tuple3 SimplifyPort.decl.Downwards_env.t
-            SimplifyPort.decl.Apply_cont_rewrite_id.t
-            SimplifyPort.decl.Continuation_use_kind.t))
+         (tuple3 Simplify.decl.Downwards_env.t
+            Simplify.decl.Apply_cont_rewrite_id.t
+            Simplify.decl.Continuation_use_kind.t))
     : Prop :=
-  forall (denv_use : SimplifyPort.decl.Downwards_env.t)
-    (id : SimplifyPort.decl.Apply_cont_rewrite_id.t)
-    (kind : SimplifyPort.decl.Continuation_use_kind.t),
+  forall (denv_use : Simplify.decl.Downwards_env.t)
+    (id : Simplify.decl.Apply_cont_rewrite_id.t)
+    (kind : Simplify.decl.Continuation_use_kind.t),
     In (T3 denv_use id kind) use_envs ->
     if_returns
-      (SimplifyPort.decl.Continuation_extra_params_and_args.extra_args extra)
+      (Simplify.decl.Continuation_extra_params_and_args.extra_args extra)
       (fun args =>
-         if_returns (SimplifyPort.decl.Apply_cont_rewrite_id.Map.find id args)
+         if_returns (Simplify.decl.Apply_cont_rewrite_id.Map.find id args)
            (fun answer =>
-              exists l, answer = SimplifyPort.decl.Or_invalid.Ok l)).
+              exists l, answer = Simplify.decl.Or_invalid.Ok l)).
 
 (* THE THREE GETTERS THAT THE JOIN OF THE EQUATIONS OF COMMON
    SUBEXPRESSIONS IS GIVEN, SAID BY WHAT THEY DO ON THE USES OF THE
@@ -237,35 +237,35 @@ Definition extra_args_ok
 Definition getters_of_uses
     (use_envs :
        list
-         (tuple3 SimplifyPort.decl.Downwards_env.t
-            SimplifyPort.decl.Apply_cont_rewrite_id.t
-            SimplifyPort.decl.Continuation_use_kind.t))
+         (tuple3 Simplify.decl.Downwards_env.t
+            Simplify.decl.Apply_cont_rewrite_id.t
+            Simplify.decl.Continuation_use_kind.t))
     (get_te :
-       tuple3 SimplifyPort.decl.Downwards_env.t
-         SimplifyPort.decl.Apply_cont_rewrite_id.t
-         SimplifyPort.decl.Continuation_use_kind.t ->
-       M SimplifyPort.decl.Flambda2_types.Typing_env.t)
+       tuple3 Simplify.decl.Downwards_env.t
+         Simplify.decl.Apply_cont_rewrite_id.t
+         Simplify.decl.Continuation_use_kind.t ->
+       M Simplify.decl.Flambda2_types.Typing_env.t)
     (get_id :
-       tuple3 SimplifyPort.decl.Downwards_env.t
-         SimplifyPort.decl.Apply_cont_rewrite_id.t
-         SimplifyPort.decl.Continuation_use_kind.t ->
-       M SimplifyPort.decl.Apply_cont_rewrite_id.t)
+       tuple3 Simplify.decl.Downwards_env.t
+         Simplify.decl.Apply_cont_rewrite_id.t
+         Simplify.decl.Continuation_use_kind.t ->
+       M Simplify.decl.Apply_cont_rewrite_id.t)
     (get_cse :
-       tuple3 SimplifyPort.decl.Downwards_env.t
-         SimplifyPort.decl.Apply_cont_rewrite_id.t
-         SimplifyPort.decl.Continuation_use_kind.t ->
-       M SimplifyPort.decl.Common_subexpression_elimination.t)
+       tuple3 Simplify.decl.Downwards_env.t
+         Simplify.decl.Apply_cont_rewrite_id.t
+         Simplify.decl.Continuation_use_kind.t ->
+       M Simplify.decl.Common_subexpression_elimination.t)
     : Prop :=
-  forall (denv_use : SimplifyPort.decl.Downwards_env.t)
-    (id : SimplifyPort.decl.Apply_cont_rewrite_id.t)
-    (kind : SimplifyPort.decl.Continuation_use_kind.t),
+  forall (denv_use : Simplify.decl.Downwards_env.t)
+    (id : Simplify.decl.Apply_cont_rewrite_id.t)
+    (kind : Simplify.decl.Continuation_use_kind.t),
     In (T3 denv_use id kind) use_envs ->
     runs_as (get_te (T3 denv_use id kind))
-      (SimplifyPort.decl.Downwards_env.typing_env denv_use)
+      (Simplify.decl.Downwards_env.typing_env denv_use)
     /\ (forall (n : nat) (s : ocaml_state),
           run (get_id (T3 denv_use id kind)) n s = Returned id s)
     /\ runs_as (get_cse (T3 denv_use id kind))
-         (SimplifyPort.decl.Downwards_env.cse denv_use).
+         (Simplify.decl.Downwards_env.cse denv_use).
 
 (* THE JOIN OF THE EQUATIONS OF COMMON SUBEXPRESSIONS ANSWERS NOTHING:
    A PREMISE ABOUT THAT CALL, NOT COVERED BY A CONTRACT. FOR SOME
@@ -276,19 +276,19 @@ Definition getters_of_uses
    it returns nothing. The claim [cse_join_getters] takes this to
    the call of the text. *)
 Definition cse_join_nothing (X : expr_readings)
-    (denv : SimplifyPort.decl.Downwards_env.t)
+    (denv : Simplify.decl.Downwards_env.t)
     (use_envs :
        list
-         (tuple3 SimplifyPort.decl.Downwards_env.t
-            SimplifyPort.decl.Apply_cont_rewrite_id.t
-            SimplifyPort.decl.Continuation_use_kind.t))
-    (params' : SimplifyPort.decl.Bound_parameters.t) : Prop :=
+         (tuple3 Simplify.decl.Downwards_env.t
+            Simplify.decl.Apply_cont_rewrite_id.t
+            Simplify.decl.Continuation_use_kind.t))
+    (params' : Simplify.decl.Bound_parameters.t) : Prop :=
   exists get_te get_id get_cse,
     getters_of_uses use_envs get_te get_id get_cse
-    /\ if_returns (SimplifyPort.decl.Downwards_env.cse denv)
+    /\ if_returns (Simplify.decl.Downwards_env.cse denv)
          (fun cse =>
             if_returns
-              (SimplifyPort.decl.Common_subexpression_elimination.join
+              (Simplify.decl.Common_subexpression_elimination.join
                  (denv_typing_env X denv) cse use_envs get_te get_id get_cse
                  params')
               (fun result => result = None)).
@@ -301,20 +301,20 @@ Definition cse_join_nothing (X : expr_readings)
    ANALYSIS, and an environment that reads as an environment of the
    model that has [shown]. *)
 Definition join_call_answers (R : readings) (X : expr_readings)
-    (denv : SimplifyPort.decl.Downwards_env.t)
+    (denv : Simplify.decl.Downwards_env.t)
     (use_envs :
        list
-         (tuple3 SimplifyPort.decl.Downwards_env.t
-            SimplifyPort.decl.Apply_cont_rewrite_id.t
-            SimplifyPort.decl.Continuation_use_kind.t))
+         (tuple3 Simplify.decl.Downwards_env.t
+            Simplify.decl.Apply_cont_rewrite_id.t
+            Simplify.decl.Continuation_use_kind.t))
     (shown : Typing_env.t -> Prop)
-    (params2 : SimplifyPort.decl.Bound_parameters.t)
-    (cut : SimplifyPort.decl.Scope.t)
-    (consts : SimplifyPort.decl.Symbol.Set_.t) : Prop :=
+    (params2 : Simplify.decl.Bound_parameters.t)
+    (cut : Simplify.decl.Scope.t)
+    (consts : Simplify.decl.Symbol.Set_.t) : Prop :=
   if_returns
-    (SimplifyPort.decl.Flambda2_types.cut_and_n_way_join
+    (Simplify.decl.Flambda2_types.cut_and_n_way_join
        (denv_typing_env X denv) (use_tes X use_envs) params2 cut consts
-       SimplifyPort.decl.Name_occurrences.empty)
+       Simplify.decl.Name_occurrences.empty)
     (fun answer =>
        snd answer = None
        /\ exists target : Typing_env.t,
@@ -324,21 +324,21 @@ Definition join_call_answers (R : readings) (X : expr_readings)
    extra parameters returns, and the appending of them to the
    parameters, the join answers so for the parameters appended. *)
 Definition join_answers_from (R : readings) (X : expr_readings)
-    (denv : SimplifyPort.decl.Downwards_env.t)
-    (params' : SimplifyPort.decl.Bound_parameters.t)
+    (denv : Simplify.decl.Downwards_env.t)
+    (params' : Simplify.decl.Bound_parameters.t)
     (use_envs :
        list
-         (tuple3 SimplifyPort.decl.Downwards_env.t
-            SimplifyPort.decl.Apply_cont_rewrite_id.t
-            SimplifyPort.decl.Continuation_use_kind.t))
-    (extra : SimplifyPort.decl.Continuation_extra_params_and_args.t)
-    (shown : Typing_env.t -> Prop) (cut : SimplifyPort.decl.Scope.t)
-    (consts : SimplifyPort.decl.Symbol.Set_.t) : Prop :=
+         (tuple3 Simplify.decl.Downwards_env.t
+            Simplify.decl.Apply_cont_rewrite_id.t
+            Simplify.decl.Continuation_use_kind.t))
+    (extra : Simplify.decl.Continuation_extra_params_and_args.t)
+    (shown : Typing_env.t -> Prop) (cut : Simplify.decl.Scope.t)
+    (consts : Simplify.decl.Symbol.Set_.t) : Prop :=
   if_returns
-    (SimplifyPort.decl.Continuation_extra_params_and_args.extra_params extra)
+    (Simplify.decl.Continuation_extra_params_and_args.extra_params extra)
     (fun extra_params =>
        if_returns
-         (SimplifyPort.decl.Bound_parameters.append params' extra_params)
+         (Simplify.decl.Bound_parameters.append params' extra_params)
          (fun params2 =>
             join_call_answers R X denv use_envs shown params2 cut consts)).
 
@@ -349,24 +349,24 @@ Definition join_answers_from (R : readings) (X : expr_readings)
    of typing environments answers as [join_answers_from] says, for
    what those calls returned. *)
 Definition join_answers (R : readings) (X : expr_readings)
-    (cut_after : option SimplifyPort.decl.Scope.t)
-    (denv : SimplifyPort.decl.Downwards_env.t)
-    (params' : SimplifyPort.decl.Bound_parameters.t)
-    (lifted : SimplifyPort.decl.Lifted_constant_state.t)
+    (cut_after : option Simplify.decl.Scope.t)
+    (denv : Simplify.decl.Downwards_env.t)
+    (params' : Simplify.decl.Bound_parameters.t)
+    (lifted : Simplify.decl.Lifted_constant_state.t)
     (use_envs :
        list
-         (tuple3 SimplifyPort.decl.Downwards_env.t
-            SimplifyPort.decl.Apply_cont_rewrite_id.t
-            SimplifyPort.decl.Continuation_use_kind.t))
-    (extra : SimplifyPort.decl.Continuation_extra_params_and_args.t)
+         (tuple3 Simplify.decl.Downwards_env.t
+            Simplify.decl.Apply_cont_rewrite_id.t
+            Simplify.decl.Continuation_use_kind.t))
+    (extra : Simplify.decl.Continuation_extra_params_and_args.t)
     (shown : Typing_env.t -> Prop) : Prop :=
-  if_returns (SimplifyPort.decl.Downwards_env.get_continuation_scope denv)
+  if_returns (Simplify.decl.Downwards_env.get_continuation_scope denv)
     (fun definition_scope =>
        if_returns
-         (SimplifyPort.decl.Lifted_constant_state.all_defined_symbols lifted)
+         (Simplify.decl.Lifted_constant_state.all_defined_symbols lifted)
          (fun consts =>
             if_returns
-              (SimplifyPort.decl.Option.value cut_after definition_scope)
+              (Simplify.decl.Option.value cut_after definition_scope)
               (fun cut =>
                  join_answers_from R X denv params' use_envs extra shown cut
                    consts))).
@@ -386,22 +386,22 @@ Definition join_points_join_statement : Prop :=
     param_definitions J ->
     join_calls ->
     forall (shown : Typing_env.t -> Prop)
-      (cut_after : option SimplifyPort.decl.Scope.t)
-      (denv : SimplifyPort.decl.Downwards_env.t)
-      (params' : SimplifyPort.decl.Bound_parameters.t)
-      (lifted : SimplifyPort.decl.Lifted_constant_state.t)
+      (cut_after : option Simplify.decl.Scope.t)
+      (denv : Simplify.decl.Downwards_env.t)
+      (params' : Simplify.decl.Bound_parameters.t)
+      (lifted : Simplify.decl.Lifted_constant_state.t)
       (use_envs :
          list
-           (tuple3 SimplifyPort.decl.Downwards_env.t
-              SimplifyPort.decl.Apply_cont_rewrite_id.t
-              SimplifyPort.decl.Continuation_use_kind.t))
-      (extra : SimplifyPort.decl.Continuation_extra_params_and_args.t),
+           (tuple3 Simplify.decl.Downwards_env.t
+              Simplify.decl.Apply_cont_rewrite_id.t
+              Simplify.decl.Continuation_use_kind.t))
+      (extra : Simplify.decl.Continuation_extra_params_and_args.t),
       no_extra_params J extra ->
       extra_args_ok extra use_envs ->
       cse_join_nothing X denv use_envs params' ->
       join_answers R X cut_after denv params' lifted use_envs extra shown ->
       if_returns
-        (SimplifyPort.Join_points.join cut_after denv params' lifted use_envs
+        (Simplify.Join_points.join cut_after denv params' lifted use_envs
            extra)
         (fun '(T3 handler_denv analysis extra') =>
            analysis = None

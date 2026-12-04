@@ -91,21 +91,21 @@
 
    This file follows no file of the compiler. *)
 
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPortAgainstModel Require Import SimplifyStatesSpec
+From Simplify Require Import Port_monad Kit_laws.
+From SimplifyAgainstModel Require Import SimplifyStatesSpec
   SimplifyReachedSpec
   SimplifyDeclCallsSpec SimplifyTextValuesSpec.
-Require SimplifyPort.abbrev.simplify_unary_primitive.Port_abbreviations.
-Require SimplifyPort.Simplify_unary_primitive.
-Require SimplifyPort.Simplify_binary_primitive.
-Require SimplifyPort.Rebuilt_expr SimplifyPort.Simplified_expr
-  SimplifyPort.Simplify SimplifyPort.Simplify_switch_expr
-  SimplifyPort.Continuation_extra_params_and_args
-  SimplifyPort.unboxing.Unboxing_types SimplifyPort.flow.Flow_analysis
-  SimplifyPort.flow.Control_flow_graph
-  SimplifyPort.inlining.Call_site_inlining_decision
-  SimplifyPort.Simplify_unary_primitive SimplifyPort.Simplify_apply_expr.
-From SimplifyPort.decl Require Simplify_import Downwards_env
+Require Simplify.abbrev.simplify_unary_primitive.Port_abbreviations.
+Require Simplify.Simplify_unary_primitive.
+Require Simplify.Simplify_binary_primitive.
+Require Simplify.Rebuilt_expr Simplify.Simplified_expr
+  Simplify.Simplify Simplify.Simplify_switch_expr
+  Simplify.Continuation_extra_params_and_args
+  Simplify.unboxing.Unboxing_types Simplify.flow.Flow_analysis
+  Simplify.flow.Control_flow_graph
+  Simplify.inlining.Call_site_inlining_decision
+  Simplify.Simplify_unary_primitive Simplify.Simplify_apply_expr.
+From Simplify.decl Require Simplify_import Downwards_env
   Flambda2_types Option Number_adjuncts Numeric_types String
   String_info Target_ocaml_int Target_system Targetint_32_64 ListLabels
   Simple Simplified_named Flambda_kind Flambda_primitive Upwards_acc
@@ -115,7 +115,7 @@ From SimplifyPort.decl Require Simplify_import Downwards_env
   Simplify_simple Stdlib_ Simplify_import Or_unknown Tag
   Symbol_projection Simplify_common Alloc_mode Mutability Variable_
   Simplify_primitive_result List Flambda_features Apply_cont_rewrite_id.
-From SimplifyPortAgainstModel Require SimplifyCallSites.
+From SimplifyAgainstModel Require SimplifyCallSites.
 
 (* THE CALL SITES OF THE LIFTING. *)
 Definition text_calls_lifting (c : call) : Prop :=
@@ -124,19 +124,19 @@ Definition text_calls_lifting (c : call) : Prop :=
      ((denv, typing_env), ty). *)
   c = mk_call _ _
         (fun p =>
-           SimplifyPort.decl.Flambda2_types.reify (S (F p))
+           Simplify.decl.Flambda2_types.reify (S (F p))
              (fun var =>
-                SimplifyPort.decl.Downwards_env.is_defined_at_toplevel
+                Simplify.decl.Downwards_env.is_defined_at_toplevel
                   (F (F p)) var)
              (fun var =>
                 let! tmp1 :=
-                  SimplifyPort.decl.Downwards_env.find_symbol_projection
+                  Simplify.decl.Downwards_env.find_symbol_projection
                     (F (F p)) var in
-                SimplifyPort.decl.Option.is_some tmp1)
+                Simplify.decl.Option.is_some tmp1)
              (S (F p)) (S p)).
 
 (* THE CALL SITES OF THE BINARY PRIMITIVES. *)
-Module SBP := SimplifyPort.Simplify_binary_primitive.
+Module SBP := Simplify.Simplify_binary_primitive.
 Module CT := SBP.Int_ops_for_binary_comp_tagged_immediate.
 Module CTR := SBP.Binary_int_comp_tagged_immediate.Possible_result.
 Definition text_calls_binary (c : call) : Prop :=
@@ -149,7 +149,7 @@ Definition text_calls_binary (c : call) : Prop :=
            CT.Pair.Set_.fold
              (fun '(i1, i2) possible_results =>
                 let* machine_width :=
-                  SimplifyPort.decl.Downwards_env.machine_width (F (F p))
+                  Simplify.decl.Downwards_env.machine_width (F (F p))
                 in
                 let! tmp7 := CT.op machine_width (S (F p)) i1 i2 in
                 match tmp7 with

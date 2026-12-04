@@ -70,12 +70,12 @@
    SimplifyContractsSpec.v. *)
 
 From Stdlib Require Import ZArith List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_common.
-From SimplifyPort.decl Require Apply_cont_expr Continuation Flambda
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_common.
+From Simplify.decl Require Apply_cont_expr Continuation Flambda
   Simplify_common Trap_action Upwards_acc.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec.
-From SimplifyPortAgainstModel Require Export SimplifyExprUpContractsSpec.
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec.
+From SimplifyAgainstModel Require Export SimplifyExprUpContractsSpec.
 Import ListNotations.
 
 Record traps (X : expr_readings) : Prop := {
@@ -88,29 +88,29 @@ Record traps (X : expr_readings) : Prop := {
      the function does not return (a raise with no argument), and the
      text does not either, with the same outcome. *)
   text_sc_clear_demoted :
-    forall (uacc : SimplifyPort.decl.Upwards_acc.t)
-      (ac : SimplifyPort.decl.Apply_cont_expr.t),
+    forall (uacc : Simplify.decl.Upwards_acc.t)
+      (ac : Simplify.decl.Apply_cont_expr.t),
       runs_as_text
-        (SimplifyPort.decl.Simplify_common
+        (Simplify.decl.Simplify_common
            .clear_demoted_trap_action_and_patch_unused_exn_bucket uacc ac)
         (fun a => a)
-        (SimplifyPort.Simplify_common
+        (Simplify.Simplify_common
            .clear_demoted_trap_action_and_patch_unused_exn_bucket uacc ac);
   (* [trap_action] answers the trap action of the parts. *)
   (* ASSUMED. Read: terms/apply_cont_expr.ml (trap_action). The field of
      that name of [switches_up]. Tested outside this tree: 672 inputs,
      none against it (the run serves both groups). *)
   ac_trap_action :
-    forall ac : SimplifyPort.decl.Apply_cont_expr.t,
-      if_returns (SimplifyPort.decl.Flambda.Apply_cont.trap_action ac)
+    forall ac : Simplify.decl.Apply_cont_expr.t,
+      if_returns (Simplify.decl.Flambda.Apply_cont.trap_action ac)
         (fun t => t = snd (ac_parts X ac));
   (* [clear_trap_action] keeps the continuation and the arguments and
      has no trap action. *)
   (* ASSUMED. Read: terms/apply_cont_expr.ml (clear_trap_action).
      Tested outside this tree: 672 inputs, none against it. *)
   ac_clear_trap_action :
-    forall ac : SimplifyPort.decl.Apply_cont_expr.t,
-      if_returns (SimplifyPort.decl.Flambda.Apply_cont.clear_trap_action ac)
+    forall ac : Simplify.decl.Apply_cont_expr.t,
+      if_returns (Simplify.decl.Flambda.Apply_cont.clear_trap_action ac)
         (fun ac' => ac_parts X ac' = (fst (ac_parts X ac), None));
   (* [is_raise] answers [true] only of a [Pop] of the handler that the
      application applies; the raise kind is not looked at. *)
@@ -121,13 +121,13 @@ Record traps (X : expr_readings) : Prop := {
      application applies, with a raise kind or not, so the form stated
      here holds on the 672. *)
   ac_is_raise :
-    forall ac : SimplifyPort.decl.Apply_cont_expr.t,
-      if_returns (SimplifyPort.decl.Flambda.Apply_cont.is_raise ac)
+    forall ac : Simplify.decl.Apply_cont_expr.t,
+      if_returns (Simplify.decl.Flambda.Apply_cont.is_raise ac)
         (fun b =>
            b = true ->
-           exists (h : SimplifyPort.decl.Continuation.t)
-             (rk : option SimplifyPort.decl.Trap_action.Raise_kind.t),
+           exists (h : Simplify.decl.Continuation.t)
+             (rk : option Simplify.decl.Trap_action.Raise_kind.t),
              snd (ac_parts X ac)
-             = Some (SimplifyPort.decl.Trap_action.Pop h rk)
+             = Some (Simplify.decl.Trap_action.Pop h rk)
              /\ h = fst (fst (ac_parts X ac)))
 }.

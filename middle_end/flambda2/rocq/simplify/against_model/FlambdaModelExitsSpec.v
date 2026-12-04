@@ -241,7 +241,7 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypingEnvKindedSpec FlambdaTypingEnvRefinementSpec
   FlambdaSimplifyPassSpec FlambdaSimplifyPrimitivesSpec FlambdaMeetSpec.
 From OxCamlFlambda2 Require FlambdaApplySpec FlambdaClosuresSpec.
-From SimplifyPortAgainstModel Require Import FlambdaModelParamsDroppedSpec
+From SimplifyAgainstModel Require Import FlambdaModelParamsDroppedSpec
   FlambdaModelTagsSpec.
 Import ListNotations.
 

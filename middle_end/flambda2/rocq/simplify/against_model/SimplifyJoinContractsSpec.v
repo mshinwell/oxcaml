@@ -47,10 +47,10 @@
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar.
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPort.decl Require Bound_parameter Bound_parameters
+From Simplify Require Import Port_monad Kit_laws.
+From Simplify.decl Require Bound_parameter Bound_parameters
   Flambda2_types Flambda_kind Name.
-From SimplifyPortAgainstModel Require Export SimplifyContractsSpec
+From SimplifyAgainstModel Require Export SimplifyContractsSpec
   SimplifyJoinReadingsSpec.
 Import ListNotations.
 
@@ -62,8 +62,8 @@ Record parameters (R : readings) (X : expr_readings) (J : join_readings)
      outside the tree: on 400 lists of 0 to 6 parameters, read as the
      list that the parameters were made of. *)
   params_to_list :
-    forall params' : SimplifyPort.decl.Bound_parameters.t,
-      if_returns (SimplifyPort.decl.Bound_parameters.to_list params')
+    forall params' : Simplify.decl.Bound_parameters.t,
+      if_returns (Simplify.decl.Bound_parameters.to_list params')
         (fun l => l = params_of J params');
   (* [Bound_parameter.name] returns a name that reads as the variable
      of the parameter. *)
@@ -72,8 +72,8 @@ Record parameters (R : readings) (X : expr_readings) (J : join_readings)
      the tree: on 1197 parameters, the name read by the converter of
      the tests, which Rocq does not have. *)
   param_name :
-    forall p : SimplifyPort.decl.Bound_parameter.t,
-      if_returns (SimplifyPort.decl.Bound_parameter.name p)
+    forall p : Simplify.decl.Bound_parameter.t,
+      if_returns (Simplify.decl.Bound_parameter.name p)
         (fun nm =>
            name_of J nm
            = Some (FlambdaTypeGrammar.Name_var (param_var J p)));
@@ -83,8 +83,8 @@ Record parameters (R : readings) (X : expr_readings) (J : join_readings)
      of the record). Tested, outside the tree: on 1197 parameters, of
      24 kinds with a subkind. *)
   param_kind :
-    forall p : SimplifyPort.decl.Bound_parameter.t,
-      if_returns (SimplifyPort.decl.Bound_parameter.kind p)
+    forall p : Simplify.decl.Bound_parameter.t,
+      if_returns (Simplify.decl.Bound_parameter.kind p)
         (fun ks => ks = snd (param_parts J p));
   (* [K.With_subkind.kind] of a kind with a subkind that reads returns
      a kind that reads as the kind of the reading. *)

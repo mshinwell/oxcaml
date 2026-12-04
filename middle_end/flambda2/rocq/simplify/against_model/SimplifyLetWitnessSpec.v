@@ -89,14 +89,14 @@
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPort.decl Require Continuation Downwards_acc.
+From Simplify Require Import Port_monad Kit_laws.
+From Simplify.decl Require Continuation Downwards_acc.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaValueSpec FlambdaSemanticsSpec.
 From OxCamlFlambda2 Require FlambdaAlphaSpec.
 From OxCamlFlambda2Types Require Import FlambdaBindingTime
   FlambdaTypeGrammar FlambdaTypingEnv FlambdaMeetSpec FlambdaMeetKeepsSpec.
-From SimplifyPortAgainstModel Require Import FlambdaModelExitsSpec
+From SimplifyAgainstModel Require Import FlambdaModelExitsSpec
   SimplifyBindsWitnessSpec SimplifyLetDownSpec.
 Import ListNotations.
 

@@ -20,8 +20,8 @@
    (Git blob 47a2054fee29fc01e37dea2f603996e2d5dc5188). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Alloc_mode Apply_cont_expr Apply_expr Bound_parameters Bound_pattern Bound_static Call_kind Code0 Code_id Code_metadata Continuation Debuginfo Exn_continuation Flambda_arity Flambda_primitive Format Function_declarations Function_slot Inlined_attribute Inlining_arguments Inlining_history Inlining_state Name_occurrences Num_occurrences Or_unknown Probe Rec_info_expr Recursive Renaming Set_of_closures Simple Static_const Switch_arm Switch_expr Symbol Target_ocaml_int Trap_action Value_slot Variable_.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Alloc_mode Apply_cont_expr Apply_expr Bound_parameters Bound_pattern Bound_static Call_kind Code0 Code_id Code_metadata Continuation Debuginfo Exn_continuation Flambda_arity Flambda_primitive Format Function_declarations Function_slot Inlined_attribute Inlining_arguments Inlining_history Inlining_state Name_occurrences Num_occurrences Or_unknown Probe Rec_info_expr Recursive Renaming Set_of_closures Simple Static_const Switch_arm Switch_expr Symbol Target_ocaml_int Trap_action Value_slot Variable_.
 
 (* flambda.mli:41  type expr *)
 Parameter expr : Type.

@@ -18,8 +18,8 @@
    (Git blob 44f1094bb1b90e6d13e3439552deabd16e4218d0). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Code_id Continuation Continuation_callsite_map Flambda2_types Flow_types Name_occurrences Or_unknown Target_system.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Code_id Continuation Continuation_callsite_map Flambda2_types Flow_types Name_occurrences Or_unknown Target_system.
 
 (* flow_analysis.mli:26  val analyze : ?speculative:bool -> ?print_name:string -> machine_width:Target_system.Machine_width.t -> return_continuation:Continuation.t -> exn_continuation:Continuation.t -> code_age_relation:Code_age_relation.t -> used_value_slots:Name_occurrences.t Or_unknown.t -> code_ids_to_never_delete:Code_id.Set.t -> specialization_map:Continuation.t Continuation_callsite_map.t -> Flow_types.Acc.t -> ... *)
 Parameter analyze : option bool -> option string -> Target_system.Machine_width.t -> Continuation.t -> Continuation.t -> Flambda2_types.Code_age_relation.t -> Or_unknown.t Name_occurrences.t -> Code_id.Set_.t -> Continuation_callsite_map.t Continuation.t -> Flow_types.Acc.t -> M Flow_types.Flow_result.t.

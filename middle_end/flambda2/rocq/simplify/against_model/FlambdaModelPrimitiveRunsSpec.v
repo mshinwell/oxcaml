@@ -148,7 +148,7 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypingEnvSpec FlambdaTypingEnvInvariantSpec
   FlambdaTypingEnvExamplesSpec FlambdaTypingEnvRefinementSpec FlambdaProvers
   FlambdaProversSpec FlambdaSimplifyPrimitivesSpec FlambdaSimplifyArithSpec.
-From SimplifyPortAgainstModel Require Import
+From SimplifyAgainstModel Require Import
   FlambdaModelIntArithOtherPrimitiveSpec.
 Import ListNotations.
 

@@ -83,8 +83,8 @@
    No function of the compiler is transcribed in this file. *)
 
 From Stdlib Require Import ZArith Bool List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPort.decl Require Flambda2_types Name Or_bottom.
+From Simplify Require Import Port_monad Kit_laws.
+From Simplify.decl Require Flambda2_types Name Or_bottom.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaMapSpec FlambdaValueSpec FlambdaHeapSpec FlambdaSemanticsSpec
   FlambdaClosuresSpec.
@@ -92,9 +92,9 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaBindingTime FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaTypingEnvKindedSpec FlambdaProversSpec
   FlambdaMeetSpec FlambdaMeetKeepsSpec.
-From SimplifyPortAgainstModel Require Import FlambdaModelTagsSpec
+From SimplifyAgainstModel Require Import FlambdaModelTagsSpec
   SimplifyTypingEnvContractsSpec.
-From SimplifyPortAgainstModel Require Export SimplifyReadingsSpec
+From SimplifyAgainstModel Require Export SimplifyReadingsSpec
   SimplifyMachineSpec SimplifyCodesSpec SimplifyCodesDecl SimplifyStatesSpec
   SimplifyMachineReadingsSpec SimplifyEnvironmentsMachineSpec
   SimplifyEnvironmentsPortSpec SimplifyMeetClaimsCallsSpec.
@@ -116,7 +116,7 @@ Definition meet_witness_calls (St : states) (Rs : ocaml_state -> readings)
        forall (tenv : Typing_env.t) (t1 t2 : flambda_type),
          meet_asked (Rs s) te ty1 ty2 tenv t1 t2 ->
          forall (ty : T.t) (te' : T.Typing_env.t),
-           answer = SimplifyPort.decl.Or_bottom.Ok (ty, te') ->
+           answer = Simplify.decl.Or_bottom.Ok (ty, te') ->
            exists (tenv' : Typing_env.t) (t : flambda_type),
              env_reads (Rs s') te' tenv'
              /\ type_reads (Rs s') ty t
@@ -157,7 +157,7 @@ Definition meet_bottom_calls (St : states) (Rs : ocaml_state -> readings)
     (fun s answer _ =>
        forall (tenv : Typing_env.t) (t1 t2 : flambda_type),
          meet_asked (Rs s) te ty1 ty2 tenv t1 t2 ->
-         answer = SimplifyPort.decl.Or_bottom.Bottom ->
+         answer = Simplify.decl.Or_bottom.Bottom ->
          forall (statics : static_env) (valuation : env) (v : value),
            meet_valued statics valuation tenv t1 t2 ->
            ~ (type_satisfied statics valuation v t1

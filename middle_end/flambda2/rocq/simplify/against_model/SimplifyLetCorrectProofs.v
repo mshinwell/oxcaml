@@ -69,9 +69,9 @@
    function of it. *)
 
 From Stdlib Require Import ZArith List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_expr SimplifyPort.Simplify_let_expr.
-From SimplifyPort.decl Require Bound_pattern Bound_var Closure_info
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_expr Simplify.Simplify_let_expr.
+From Simplify.decl Require Bound_pattern Bound_var Closure_info
   Downwards_acc Downwards_env Flambda Lifted_constant_state Named_rewrite_id
   Or_invalid Removed_operations Simplified_expr Simplified_named
   Simplify_named Simplify_named_result.
@@ -79,7 +79,7 @@ From OxCamlFlambda2 Require Import FlambdaModel.
 From OxCamlFlambda2 Require FlambdaAlphaSpec FlambdaContextSpec.
 From OxCamlFlambda2Types Require FlambdaTypingEnv FlambdaMeetKeepsSpec
   FlambdaTypeGrammar FlambdaMeetSpec.
-From SimplifyPortAgainstModel Require Import SimplifyMachineSpec
+From SimplifyAgainstModel Require Import SimplifyMachineSpec
   SimplifyCodesSpec SimplifyCodesDecl SimplifyStatesSpec
   SimplifyStatesProofs SimplifyReachedSpec SimplifyReachedProofs
   SimplifyDeclCallsSpec SimplifyTextValuesSpec SimplifyTextCallsSpec
@@ -89,11 +89,11 @@ From SimplifyPortAgainstModel Require Import SimplifyMachineSpec
   SimplifyExprFormsSpec SimplifyLetRebuildSpec.
 From OxCamlFlambda2 Require FlambdaBindersSpec FlambdaNominalSpec
   FlambdaFreeNamesProofs FlambdaMapSpec FlambdaMapProofs.
-From SimplifyPortAgainstModel Require SimplifyExprCorrectProofs
+From SimplifyAgainstModel Require SimplifyExprCorrectProofs
   SimplifyLetRebuildProofs SimplifyLetRebuildFlowProofs.
 Import ListNotations.
-From SimplifyPortAgainstModel Require Import SimplifyExprGeneralChoiceSpec.
-From SimplifyPortAgainstModel Require SimplifyExprGeneralChoiceProofs.
+From SimplifyAgainstModel Require Import SimplifyExprGeneralChoiceSpec.
+From SimplifyAgainstModel Require SimplifyExprGeneralChoiceProofs.
 
 (* ======================================================================== *)
 (* 1. Of the monad                                                          *)
@@ -184,145 +184,145 @@ Section The_let.
   (* 2. The calls of the list that the walk makes keep the states          *)
   (* ====================================================================== *)
 
-  Lemma let_keeps_descr (e : SimplifyPort.decl.Flambda.Expr.t) :
-    call_keeps St e (SimplifyPort.decl.Flambda.Expr.descr e).
+  Lemma let_keeps_descr (e : Simplify.decl.Flambda.Expr.t) :
+    call_keeps St e (Simplify.decl.Flambda.Expr.descr e).
   Proof.
-    keeps_by (mk_call _ _ (fun p => SimplifyPort.decl.Flambda.Expr.descr p))
+    keeps_by (mk_call _ _ (fun p => Simplify.decl.Flambda.Expr.descr p))
       e using (in_list calls_Flambda).
   Qed.
 
-  Lemma let_keeps_defining_expr (le : SimplifyPort.decl.Flambda.Let.t) :
-    call_keeps St le (SimplifyPort.decl.Flambda.Let.defining_expr le).
+  Lemma let_keeps_defining_expr (le : Simplify.decl.Flambda.Let.t) :
+    call_keeps St le (Simplify.decl.Flambda.Let.defining_expr le).
   Proof.
     keeps_by
-      (mk_call _ _ (fun p => SimplifyPort.decl.Flambda.Let.defining_expr p))
+      (mk_call _ _ (fun p => Simplify.decl.Flambda.Let.defining_expr p))
       le using (in_list calls_Flambda).
   Qed.
 
   Lemma let_keeps_clear (dacc : DA.t) :
     call_keeps St dacc
-      (SimplifyPort.decl.Downwards_acc.get_and_clear_lifted_constants dacc).
+      (Simplify.decl.Downwards_acc.get_and_clear_lifted_constants dacc).
   Proof.
     keeps_by
       (mk_call _ _
          (fun p =>
-            SimplifyPort.decl.Downwards_acc.get_and_clear_lifted_constants p))
+            Simplify.decl.Downwards_acc.get_and_clear_lifted_constants p))
       dacc using (in_list calls_Downwards_acc).
   Qed.
 
   Lemma let_keeps_lifted (dacc : DA.t) :
     call_keeps St dacc
-      (SimplifyPort.decl.Downwards_acc.get_lifted_constants dacc).
+      (Simplify.decl.Downwards_acc.get_lifted_constants dacc).
   Proof.
     keeps_by
       (mk_call _ _
-         (fun p => SimplifyPort.decl.Downwards_acc.get_lifted_constants p))
+         (fun p => Simplify.decl.Downwards_acc.get_lifted_constants p))
       dacc using (in_list calls_Downwards_acc).
   Qed.
 
   Lemma let_keeps_add (o : option unit) (dacc : DA.t)
-      (c : SimplifyPort.decl.Lifted_constant_state.t) :
+      (c : Simplify.decl.Lifted_constant_state.t) :
     call_keeps St (o, dacc, c)
-      (SimplifyPort.decl.Downwards_acc.add_to_lifted_constant_accumulator o
+      (Simplify.decl.Downwards_acc.add_to_lifted_constant_accumulator o
          dacc c).
   Proof.
     keeps_by
       (mk_call _ _
          (fun p =>
-            SimplifyPort.decl.Downwards_acc.add_to_lifted_constant_accumulator
+            Simplify.decl.Downwards_acc.add_to_lifted_constant_accumulator
               (F (F p)) (S (F p)) (S p)))
       (o, dacc, c) using (in_list calls_Downwards_acc).
   Qed.
 
   Lemma let_keeps_denv (dacc : DA.t) :
-    call_keeps St dacc (SimplifyPort.decl.Downwards_acc.denv dacc).
+    call_keeps St dacc (Simplify.decl.Downwards_acc.denv dacc).
   Proof.
-    keeps_by (mk_call _ _ (fun p => SimplifyPort.decl.Downwards_acc.denv p))
+    keeps_by (mk_call _ _ (fun p => Simplify.decl.Downwards_acc.denv p))
       dacc using (in_list calls_Downwards_acc).
   Qed.
 
-  Lemma let_keeps_closure_info (denv : SimplifyPort.decl.Downwards_env.t) :
-    call_keeps St denv (SimplifyPort.decl.Downwards_env.closure_info denv).
+  Lemma let_keeps_closure_info (denv : Simplify.decl.Downwards_env.t) :
+    call_keeps St denv (Simplify.decl.Downwards_env.closure_info denv).
   Proof.
     keeps_by
-      (mk_call _ _ (fun p => SimplifyPort.decl.Downwards_env.closure_info p))
+      (mk_call _ _ (fun p => Simplify.decl.Downwards_env.closure_info p))
       denv using (in_list calls_Downwards_env).
   Qed.
 
-  Lemma let_keeps_toplevel (denv : SimplifyPort.decl.Downwards_env.t) :
+  Lemma let_keeps_toplevel (denv : Simplify.decl.Downwards_env.t) :
     call_keeps St denv
-      (SimplifyPort.decl.Downwards_env.at_unit_toplevel denv).
+      (Simplify.decl.Downwards_env.at_unit_toplevel denv).
   Proof.
     keeps_by
       (mk_call _ _
-         (fun p => SimplifyPort.decl.Downwards_env.at_unit_toplevel p))
+         (fun p => Simplify.decl.Downwards_env.at_unit_toplevel p))
       denv using (in_list calls_Downwards_env).
   Qed.
 
   Lemma let_keeps_rewrite_id :
-    call_keeps St tt (SimplifyPort.decl.Named_rewrite_id.create tt).
+    call_keeps St tt (Simplify.decl.Named_rewrite_id.create tt).
   Proof.
     keeps_by
-      (mk_call _ _ (fun p => SimplifyPort.decl.Named_rewrite_id.create p))
+      (mk_call _ _ (fun p => Simplify.decl.Named_rewrite_id.create p))
       tt using (in_list calls_Named_rewrite_id).
   Qed.
 
-  Lemma let_keeps_result_dacc (r : SimplifyPort.decl.Simplify_named_result.t)
-      : call_keeps St r (SimplifyPort.decl.Simplify_named_result.dacc r).
+  Lemma let_keeps_result_dacc (r : Simplify.decl.Simplify_named_result.t)
+      : call_keeps St r (Simplify.decl.Simplify_named_result.dacc r).
   Proof.
     keeps_by
       (mk_call _ _
-         (fun p => SimplifyPort.decl.Simplify_named_result.dacc p))
+         (fun p => Simplify.decl.Simplify_named_result.dacc p))
       r using (in_list calls_Simplify_named_result).
   Qed.
 
-  Lemma let_keeps_bindings (r : SimplifyPort.decl.Simplify_named_result.t) :
+  Lemma let_keeps_bindings (r : Simplify.decl.Simplify_named_result.t) :
     call_keeps St r
-      (SimplifyPort.decl.Simplify_named_result.bindings_to_place r).
+      (Simplify.decl.Simplify_named_result.bindings_to_place r).
   Proof.
     keeps_by
       (mk_call _ _
-         (fun p => SimplifyPort.decl.Simplify_named_result.bindings_to_place p))
+         (fun p => Simplify.decl.Simplify_named_result.bindings_to_place p))
       r using (in_list calls_Simplify_named_result).
   Qed.
 
-  Lemma let_keeps_invalid (inv : SimplifyPort.decl.Flambda.Invalid.t) :
+  Lemma let_keeps_invalid (inv : Simplify.decl.Flambda.Invalid.t) :
     call_keeps St inv
-      (SimplifyPort.decl.Simplified_expr.simplified_invalid inv).
+      (Simplify.decl.Simplified_expr.simplified_invalid inv).
   Proof.
     keeps_by
       (mk_call _ _
-         (fun p => SimplifyPort.decl.Simplified_expr.simplified_invalid p))
+         (fun p => Simplify.decl.Simplified_expr.simplified_invalid p))
       inv using (in_list calls_Simplified_expr).
   Qed.
 
-  Lemma let_keeps_notify (r : SimplifyPort.decl.Removed_operations.t)
-      (se : SimplifyPort.decl.Simplified_expr.t) :
+  Lemma let_keeps_notify (r : Simplify.decl.Removed_operations.t)
+      (se : Simplify.decl.Simplified_expr.t) :
     call_keeps St (r, se)
-      (SimplifyPort.decl.Simplified_expr.notify_removed r se).
+      (Simplify.decl.Simplified_expr.notify_removed r se).
   Proof.
     keeps_by
       (mk_call _ _
          (fun p =>
-            SimplifyPort.decl.Simplified_expr.notify_removed (F p) (S p)))
+            Simplify.decl.Simplified_expr.notify_removed (F p) (S p)))
       (r, se) using (in_list calls_Simplified_expr).
   Qed.
 
   Lemma let_keeps_simplified_let
-      (bs : list SimplifyPort.decl.Simplified_named.binding_to_place)
-      (removed : SimplifyPort.decl.Removed_operations.t)
-      (lifted : SimplifyPort.decl.Lifted_constant_state.t) (top : bool)
-      (ci : SimplifyPort.decl.Closure_info.t)
-      (rid : SimplifyPort.decl.Named_rewrite_id.t)
-      (se : SimplifyPort.decl.Simplified_expr.t) :
+      (bs : list Simplify.decl.Simplified_named.binding_to_place)
+      (removed : Simplify.decl.Removed_operations.t)
+      (lifted : Simplify.decl.Lifted_constant_state.t) (top : bool)
+      (ci : Simplify.decl.Closure_info.t)
+      (rid : Simplify.decl.Named_rewrite_id.t)
+      (se : Simplify.decl.Simplified_expr.t) :
     call_keeps St (bs, removed, lifted, top, ci, rid, se)
-      (SimplifyPort.decl.Simplified_expr.simplified_let bs removed lifted top
+      (Simplify.decl.Simplified_expr.simplified_let bs removed lifted top
          ci rid se).
   Proof.
     keeps_by
       (mk_call _ _
          (fun p =>
-            SimplifyPort.decl.Simplified_expr.simplified_let
+            Simplify.decl.Simplified_expr.simplified_let
               (F (F (F (F (F (F p)))))) (S (F (F (F (F (F p))))))
               (S (F (F (F (F p))))) (S (F (F (F p)))) (S (F (F p)))
               (S (F p)) (S p)))
@@ -335,123 +335,123 @@ Section The_let.
   (* ====================================================================== *)
 
   Lemma let_held_simplified (s : ocaml_state)
-      (x : SimplifyPort.decl.Or_invalid.t
-             SimplifyPort.decl.Simplify_named_result.t
-           * SimplifyPort.decl.Removed_operations.t) :
+      (x : Simplify.decl.Or_invalid.t
+             Simplify.decl.Simplify_named_result.t
+           * Simplify.decl.Removed_operations.t) :
     SimplifyStatesSpec.ok St s ->
-    held St s (SimplifyPort.decl.Simplified_named.Simplified x) ->
+    held St s (Simplify.decl.Simplified_named.Simplified x) ->
     held St s x.
   Proof.
     intros Hok H.
     assert
       (Hk :
-         call_keeps St (SimplifyPort.decl.Simplified_named.Simplified x)
+         call_keeps St (Simplify.decl.Simplified_named.Simplified x)
            (ret (Some x))).
     { keeps_by
         (mk_call _ _
-           (fun r : SimplifyPort.decl.Simplified_named.or_rewritten
-                      (SimplifyPort.decl.Or_invalid.t
-                         SimplifyPort.decl.Simplify_named_result.t
-                       * SimplifyPort.decl.Removed_operations.t) =>
+           (fun r : Simplify.decl.Simplified_named.or_rewritten
+                      (Simplify.decl.Or_invalid.t
+                         Simplify.decl.Simplify_named_result.t
+                       * Simplify.decl.Removed_operations.t) =>
               ret (match r with
-                   | SimplifyPort.decl.Simplified_named.Simplified x1 =>
+                   | Simplify.decl.Simplified_named.Simplified x1 =>
                      Some x1
                    | _ => None
                    end)))
-        (SimplifyPort.decl.Simplified_named.Simplified x)
+        (Simplify.decl.Simplified_named.Simplified x)
         using (in_values values_Simplified_named). }
     pose (cx := dcode_of
-                  (SimplifyPort.decl.Simplified_named.or_rewritten
-                     (SimplifyPort.decl.Or_invalid.t
-                        SimplifyPort.decl.Simplify_named_result.t
-                      * SimplifyPort.decl.Removed_operations.t))).
+                  (Simplify.decl.Simplified_named.or_rewritten
+                     (Simplify.decl.Or_invalid.t
+                        Simplify.decl.Simplify_named_result.t
+                      * Simplify.decl.Removed_operations.t))).
     pose (ca := dcode_of
                   (option
-                     (SimplifyPort.decl.Or_invalid.t
-                        SimplifyPort.decl.Simplify_named_result.t
-                      * SimplifyPort.decl.Removed_operations.t))).
+                     (Simplify.decl.Or_invalid.t
+                        Simplify.decl.Simplify_named_result.t
+                      * Simplify.decl.Removed_operations.t))).
     exact
       (held_by_ret_call St cx ca
-         (SimplifyPort.decl.Simplified_named.Simplified x) (Some x) s Hk Hok
+         (Simplify.decl.Simplified_named.Simplified x) (Some x) s Hk Hok
          H).
   Qed.
 
   Lemma let_held_ok (s : ocaml_state)
-      (r : SimplifyPort.decl.Simplify_named_result.t) :
+      (r : Simplify.decl.Simplify_named_result.t) :
     SimplifyStatesSpec.ok St s ->
-    held St s (SimplifyPort.decl.Or_invalid.Ok r) -> held St s r.
+    held St s (Simplify.decl.Or_invalid.Ok r) -> held St s r.
   Proof.
     intros Hok H.
     assert
-      (Hk : call_keeps St (SimplifyPort.decl.Or_invalid.Ok r) (ret (Some r))).
+      (Hk : call_keeps St (Simplify.decl.Or_invalid.Ok r) (ret (Some r))).
     { keeps_by
         (mk_call _ _
-           (fun x : SimplifyPort.decl.Or_invalid.t
-                      SimplifyPort.decl.Simplify_named_result.t =>
+           (fun x : Simplify.decl.Or_invalid.t
+                      Simplify.decl.Simplify_named_result.t =>
               ret (match x with
-                   | SimplifyPort.decl.Or_invalid.Ok x1 => Some x1
+                   | Simplify.decl.Or_invalid.Ok x1 => Some x1
                    | _ => None
                    end)))
-        (SimplifyPort.decl.Or_invalid.Ok r)
+        (Simplify.decl.Or_invalid.Ok r)
         using (in_values values_Or_invalid). }
     pose (cx := dcode_of
-                  (SimplifyPort.decl.Or_invalid.t
-                     SimplifyPort.decl.Simplify_named_result.t)).
-    pose (ca := dcode_of (option SimplifyPort.decl.Simplify_named_result.t)).
+                  (Simplify.decl.Or_invalid.t
+                     Simplify.decl.Simplify_named_result.t)).
+    pose (ca := dcode_of (option Simplify.decl.Simplify_named_result.t)).
     exact
-      (held_by_ret_call St cx ca (SimplifyPort.decl.Or_invalid.Ok r) (Some r)
+      (held_by_ret_call St cx ca (Simplify.decl.Or_invalid.Ok r) (Some r)
          s Hk Hok H).
   Qed.
 
-  Lemma let_held_let (s : ocaml_state) (le : SimplifyPort.decl.Flambda.Let.t)
+  Lemma let_held_let (s : ocaml_state) (le : Simplify.decl.Flambda.Let.t)
       : SimplifyStatesSpec.ok St s ->
-        held St s (SimplifyPort.decl.Flambda.Let le) -> held St s le.
+        held St s (Simplify.decl.Flambda.Let le) -> held St s le.
   Proof.
     intros Hok H.
     assert
-      (Hk : call_keeps St (SimplifyPort.decl.Flambda.Let le) (ret (Some le))).
+      (Hk : call_keeps St (Simplify.decl.Flambda.Let le) (ret (Some le))).
     { keeps_by
         (mk_call _ _
-           (fun r : SimplifyPort.decl.Flambda.expr_descr =>
+           (fun r : Simplify.decl.Flambda.expr_descr =>
               ret (match r with
-                   | SimplifyPort.decl.Flambda.Let x1 => Some x1
+                   | Simplify.decl.Flambda.Let x1 => Some x1
                    | _ => None
                    end)))
-        (SimplifyPort.decl.Flambda.Let le)
+        (Simplify.decl.Flambda.Let le)
         using (in_values values_Flambda). }
-    pose (cx := dcode_of SimplifyPort.decl.Flambda.expr_descr).
-    pose (ca := dcode_of (option SimplifyPort.decl.Flambda.Let.t)).
+    pose (cx := dcode_of Simplify.decl.Flambda.expr_descr).
+    pose (ca := dcode_of (option Simplify.decl.Flambda.Let.t)).
     exact
-      (held_by_ret_call St cx ca (SimplifyPort.decl.Flambda.Let le) (Some le)
+      (held_by_ret_call St cx ca (Simplify.decl.Flambda.Let le) (Some le)
          s Hk Hok H).
   Qed.
 
   Lemma let_held_invalid (s : ocaml_state)
-      (bp : SimplifyPort.decl.Bound_pattern.t)
-      (named : SimplifyPort.decl.Flambda.Named.t) :
+      (bp : Simplify.decl.Bound_pattern.t)
+      (named : Simplify.decl.Flambda.Named.t) :
     SimplifyStatesSpec.ok St s -> held St s (bp, named) ->
     held St s
-      (SimplifyPort.decl.Flambda.Invalid.Defining_expr_of_let bp named).
+      (Simplify.decl.Flambda.Invalid.Defining_expr_of_let bp named).
   Proof.
     intros Hok H.
     assert
       (Hk :
          call_keeps St (bp, named)
-           (ret (SimplifyPort.decl.Flambda.Invalid.Defining_expr_of_let bp
+           (ret (Simplify.decl.Flambda.Invalid.Defining_expr_of_let bp
                    named))).
     { keeps_by
         (mk_call _ _
            (fun p =>
-              ret (@SimplifyPort.decl.Flambda.Invalid.Defining_expr_of_let
+              ret (@Simplify.decl.Flambda.Invalid.Defining_expr_of_let
                      (F p) (S p))))
         (bp, named) using (in_values values_Flambda). }
     pose (cx := dcode_of
-                  (SimplifyPort.decl.Bound_pattern.t
-                   * SimplifyPort.decl.Flambda.Named.t)).
-    pose (ca := dcode_of SimplifyPort.decl.Flambda.Invalid.t).
+                  (Simplify.decl.Bound_pattern.t
+                   * Simplify.decl.Flambda.Named.t)).
+    pose (ca := dcode_of Simplify.decl.Flambda.Invalid.t).
     exact
       (held_by_ret_call St cx ca (bp, named)
-         (SimplifyPort.decl.Flambda.Invalid.Defining_expr_of_let bp named) s
+         (Simplify.decl.Flambda.Invalid.Defining_expr_of_let bp named) s
          Hk Hok H).
   Qed.
 
@@ -462,8 +462,8 @@ Lemma reads_covered (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings)
     (Gs : ocaml_state -> SimplifyLetStaticCaseSpec.static_readings)
-    (P : ocaml_state * SimplifyPort.decl.Flambda.Expr.t * expr -> Prop)
-    (s : ocaml_state) (e : SimplifyPort.decl.Flambda.Expr.t) (e_m : expr) :
+    (P : ocaml_state * Simplify.decl.Flambda.Expr.t * expr -> Prop)
+    (s : ocaml_state) (e : Simplify.decl.Flambda.Expr.t) (e_m : expr) :
   (forall u, P u -> reads_step St Rs Xs Ss Gs P u) -> P (s, e, e_m) ->
   the_covered e_m.
 Proof.
@@ -478,8 +478,8 @@ Lemma reads_covered_gen (D : direct_clauses) (St : states)
     (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings)
     (Gs : ocaml_state -> SimplifyLetStaticCaseSpec.static_readings)
-    (P : ocaml_state * SimplifyPort.decl.Flambda.Expr.t * expr -> Prop)
-    (s : ocaml_state) (e : SimplifyPort.decl.Flambda.Expr.t) (e_m : expr) :
+    (P : ocaml_state * Simplify.decl.Flambda.Expr.t * expr -> Prop)
+    (s : ocaml_state) (e : Simplify.decl.Flambda.Expr.t) (e_m : expr) :
   (forall u, P u -> reads_step_gen D St Rs Xs Ss Gs P u) -> P (s, e, e_m) ->
   the_covered e_m.
 Proof.
@@ -509,7 +509,7 @@ Proof.
   pose proof (let_Lr starts) as L.
   held_split L.
   destruct f as [ | f1]; [exact I | ].
-  cbn [SimplifyPort.Simplify_expr.simplify_expr].
+  cbn [Simplify.Simplify_expr.simplify_expr].
   unfold let_reads_arm, descr_then in Hr.
   unfold let_asks_arm, descr_then in Ha.
   eapply (wp_step _ _ _ _ _ _ _ _ (let_keeps_descr starts expr));
@@ -522,12 +522,12 @@ Proof.
     by (apply let_held_let; assumption).
   cbv beta iota.
   destruct f1 as [ | f2]; [exact I | ].
-  cbn [SimplifyPort.Simplify_expr.simplify_let].
+  cbn [Simplify.Simplify_expr.simplify_let].
   unfold papp1. apply wp_ret_bind. cbv beta. apply wp_ret_bind. cbv beta.
   apply (wp_by_runs _ _ _ _ _
            (runs_as_itself _ _ n s1
               (text_simplify_let (Xs s1) (HLt s1) _ _ dacc le k))).
-  unfold SimplifyPort.Simplify_let_expr.simplify_let.
+  unfold Simplify.Simplify_let_expr.simplify_let.
   apply (wp_by_runs _ _ _ _ _ (let_opens_as _ HC _ le _ n s1 Hok1)).
   eapply (wp_step _ _ _ _ _ _ _ _ (open_let_keeps _ HC le));
     [assumption | walk_side L
@@ -538,13 +538,13 @@ Proof.
   specialize (HA xb x' b' eq_refl Halpha).
   held_split L.
   cbv beta. cbn [fst snd].
-  unfold SimplifyPort.Simplify_let_expr.simplify_let0. cbv zeta.
+  unfold Simplify.Simplify_let_expr.simplify_let0. cbv zeta.
   go L (let_keeps_clear starts dacc) with HA as cleared s3 HC3.
   destruct cleared as [dacc0 prior]. cbv beta iota. cbn [fst snd] in HC3.
   held_split L.
   go L (let_keeps_defining_expr starts le) with HC3 as named s4 HC4.
   go L (simplify_named_keeps _ HC dacc0
-          (SimplifyPort.decl.Bound_pattern.Singleton xb) named f2)
+          (Simplify.decl.Bound_pattern.Singleton xb) named f2)
     with (HC4 f2) as answer s5 HC5.
   destruct HC5 as [Hbinds Hafter].
   assert (Hok5 : ok (record_states starts) s5) by assumption.
@@ -592,7 +592,7 @@ Proof.
     pose (wb := {| dw_term := b'; dw_tenv := tenv'; dw_old := dw_old w;
                    dw_metadata_of := dw_metadata_of w |}).
     match type of Eb with
-    | run (SimplifyPort.Simplify_expr.simplify_expr _ _ _ ?kk) _ _ = _ =>
+    | run (Simplify.Simplify_expr.simplify_expr _ _ _ ?kk) _ _ = _ =>
         destruct (Hdown wb dacc3 body kk n s8b out s' Hokb) as
           (sp & daccp & seb & Hokp & Hstp & Hpostp & Ep); [ | exact Eb | ]
     end.
@@ -683,8 +683,8 @@ Proof.
     assert
       (Hinv :
          held (record_states starts) s5
-           (SimplifyPort.decl.Flambda.Invalid.Defining_expr_of_let
-              (SimplifyPort.decl.Bound_pattern.Singleton xb) named))
+           (Simplify.decl.Flambda.Invalid.Defining_expr_of_let
+              (Simplify.decl.Bound_pattern.Singleton xb) named))
       by (apply let_held_invalid; [exact Hok5 | held_solve L]).
     go L (let_keeps_invalid starts _)
       with (wp_every _ (fun sX se1 _ => is_simplified_invalid (Xs sX) se1) _ _
@@ -696,7 +696,7 @@ Proof.
       with (wp_every _
               (fun sX se2 _ =>
                  let '(lets, terminator, _, is_cold) := se_parts (Xs sX) se1 in
-                 exists removed' : SimplifyPort.decl.Removed_operations.t,
+                 exists removed' : Simplify.decl.Removed_operations.t,
                    se_parts (Xs sX) se2 = (lets, terminator, removed', is_cold))
               _ _
               (fun sX =>
@@ -712,7 +712,7 @@ Proof.
     assert (Hnone : named_no_value good (dw_tenv w) kind d)
       by exact (Hbinds s5 Hok5 (stays_refl _ L s5)).
     assert (Hu7 :
-              forall (k0 : SimplifyPort.decl.Continuation.t) (u : uses_type),
+              forall (k0 : Simplify.decl.Continuation.t) (u : uses_type),
                 the_uses_of Rs Xs s dacc k0 u ->
                 the_uses_of Rs Xs s7 dacc k0 u)
       by (apply Hafter; [exact Hok7 | stays_chain L]).
@@ -846,9 +846,9 @@ Proof.
     pose proof (Hrest d' Hrd) as Hfn.
     (* Two units of fuel: [rebuild_expr], then its local function. *)
     destruct f as [ | f1].
-    { cbn [SimplifyPort.Simplify_expr.rebuild_expr] in Hrun.
+    { cbn [Simplify.Simplify_expr.rebuild_expr] in Hrun.
       exact (False_ind _ (out_of_fuel_returns_not _ _ _ _ Hrun)). }
-    cbn [SimplifyPort.Simplify_expr.rebuild_expr] in Hrun.
+    cbn [Simplify.Simplify_expr.rebuild_expr] in Hrun.
     rewrite (match_t_parts X HX) in Hrun. rewrite Hp in Hrun.
     cbv beta iota zeta in Hrun.
     destruct f1 as [ | g]; cbv beta iota zeta in Hrun.
@@ -856,15 +856,15 @@ Proof.
     (* The local function on the rest runs as [rebuild_expr] one unit
        above on the body. *)
     eassert (Hrb :
-               run (SimplifyPort.Simplify_expr.rebuild_expr (More g) se_body
+               run (Simplify.Simplify_expr.rebuild_expr (More g) se_body
                       uacc ?[k]) n s
                = Returned out s').
-    { cbn [SimplifyPort.Simplify_expr.rebuild_expr].
+    { cbn [Simplify.Simplify_expr.rebuild_expr].
       rewrite (match_t_parts X HX). rewrite Hpb. cbv beta iota zeta.
       exact Hrun. }
     pose proof (IH (More g) (Below_one _)) as IHb.
     match type of Hrb with
-    | run (SimplifyPort.Simplify_expr.rebuild_expr _ _ _ ?kk) _ _ = _ =>
+    | run (Simplify.Simplify_expr.rebuild_expr _ _ _ ?kk) _ _ = _ =>
       destruct
         (IHb
            {| uw_tenv := tenv'; uw_after := after; uw_names := names;

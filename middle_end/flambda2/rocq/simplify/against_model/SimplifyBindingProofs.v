@@ -42,9 +42,9 @@
    one; the model's rule [let_starts_extended] makes the start. *)
 
 From Stdlib Require Import ZArith Bool List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.env.Downwards_acc SimplifyPort.env.Downwards_env.
-From SimplifyPort.decl Require Bound_name Bound_var Downwards_acc
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.env.Downwards_acc Simplify.env.Downwards_env.
+From Simplify.decl Require Bound_name Bound_var Downwards_acc
   Downwards_env Flambda2_types Flambda_kind Int_ids Name.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaMapSpec FlambdaValueSpec FlambdaHeapSpec FlambdaSemanticsSpec
@@ -53,14 +53,14 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaBindingTime FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaTypingEnvInvariantSpec FlambdaMeetSpec
   FlambdaMeetKeepsSpec.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   FlambdaPortIntArithInvalidProofs SimplifyTactics SimplifyApplyContProofs
   FlambdaModelExitsProofs FlambdaModelPrimitiveRunsProofs
   SimplifyDefineVariableLemmas SimplifyBindingSpec.
 Import ListNotations.
 
-Module DAt := SimplifyPort.env.Downwards_acc.
-Module DEt := SimplifyPort.env.Downwards_env.
+Module DAt := Simplify.env.Downwards_acc.
+Module DEt := Simplify.env.Downwards_env.
 
 (* A declared function that runs as a text: what the text returns says
    what the function returns. *)
@@ -80,7 +80,7 @@ Qed.
    as [tenv], reads as [tenv]. *)
 Lemma text_env_accumulator (R : readings) (X : expr_readings) :
   texts X ->
-  forall (dacc : SimplifyPort.decl.Downwards_acc.t) (tenv : Typing_env.t),
+  forall (dacc : Simplify.decl.Downwards_acc.t) (tenv : Typing_env.t),
     env_reads R (accumulator_typing_env X dacc) tenv ->
     accumulator_reads R dacc tenv.
 Proof.
@@ -95,18 +95,18 @@ Qed.
 (* THE DEFINITION: what the claims say of the environment that it
    answers, together, with what else is known of it ([rest]). *)
 Lemma definition_step (R : readings)
-    (name_of : SimplifyPort.decl.Name.t -> option name)
-    (var_of : SimplifyPort.decl.Variable_.t -> variable)
+    (name_of : Simplify.decl.Name.t -> option name)
+    (var_of : Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind)
     (HD : definitions R name_of var_of kind_of) (te : T.Typing_env.t)
-    (x : SimplifyPort.decl.Bound_var.t) (k : K.t) (tenv : Typing_env.t)
+    (x : Simplify.decl.Bound_var.t) (k : K.t) (tenv : Typing_env.t)
     (x_m : variable) (rest : T.Typing_env.t -> Prop) :
   definition_asked R var_of te x tenv x_m ->
   typing_env_fits tenv ->
-  if_returns (SimplifyPort.decl.Bound_name.create_var x)
+  if_returns (Simplify.decl.Bound_name.create_var x)
     (fun the_name =>
        if_returns (T.Typing_env.add_definition te the_name k) rest) ->
-  if_returns (SimplifyPort.decl.Bound_name.create_var x)
+  if_returns (Simplify.decl.Bound_name.create_var x)
     (fun the_name =>
        if_returns (T.Typing_env.add_definition te the_name k)
          (fun te' =>
@@ -168,11 +168,11 @@ Qed.
 (* THE EQUATION: what the shared claims and the premise about the run
    say of the environment that it answers, together. *)
 Lemma equation_step (R : readings)
-    (name_of : SimplifyPort.decl.Name.t -> option name)
+    (name_of : Simplify.decl.Name.t -> option name)
     (subkind_of :
        K.With_subkind.t -> option (flambda_kind * param_subkind))
     (HE : environments R name_of subkind_of) (te : T.Typing_env.t)
-    (nm : SimplifyPort.decl.Name.t) (ty : T.t) (tenv : Typing_env.t)
+    (nm : Simplify.decl.Name.t) (ty : T.t) (tenv : Typing_env.t)
     (n : name) (t : flambda_type) :
   equation_asked R name_of te nm ty tenv n t ->
   equation_keeps R te nm ty ->
@@ -261,9 +261,9 @@ Proof.
             (definition_step R name_of var_of kind_of HD
                (accumulator_typing_env X dacc) x k tenv x_m
                (fun te' =>
-                  if_returns (SimplifyPort.decl.Bound_var.var x)
+                  if_returns (Simplify.decl.Bound_var.var x)
                     (fun v =>
-                       if_returns (SimplifyPort.decl.Name.var v)
+                       if_returns (Simplify.decl.Name.var v)
                          (fun nm => equation_keeps R te' nm ty)))
                (conj Henv (conj Hx Hfresh)) Hfits Hekeeps))
     as t1 Ht1.

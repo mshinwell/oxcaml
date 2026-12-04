@@ -20,8 +20,8 @@
    (Git blob 9c0c6a95c181cddf21711bf9c2fced918fe1b411). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Format.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Format.
 
 (* name_mode.mli:20  type t = private | Normal | Phantom | In_types *)
 Inductive t : Type :=

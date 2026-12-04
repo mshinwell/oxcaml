@@ -67,7 +67,7 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaSemanticsSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaTypingEnvInvariantSpec FlambdaJoinEnv
   FlambdaJoinSpec.
-From SimplifyPortAgainstModel Require Import FlambdaModelJoinOnRunsSpec.
+From SimplifyAgainstModel Require Import FlambdaModelJoinOnRunsSpec.
 
 (* ======================================================================== *)
 (* The contract, for any algorithm, and the addendum of the n-way join      *)

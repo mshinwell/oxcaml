@@ -30,10 +30,10 @@
    the 16 case theorems at the one reading, and [simplify_expr_correct].
    This file follows no file of the compiler. *)
 
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPortAgainstModel Require Import
+From Simplify Require Import Port_monad Kit_laws.
+From SimplifyAgainstModel Require Import
   SimplifyExprCorrectAtOneReadingSpec.
-From SimplifyPortAgainstModel Require SimplifyStatesSpec
+From SimplifyAgainstModel Require SimplifyStatesSpec
   SimplifyExprStateLawsSpec SimplifyInvalidCorrectSpec
   SimplifyExprCorrectProofs SimplifyLetCorrectProofs
   SimplifyLetContCorrectProofs SimplifyApplyCorrectProofs
@@ -41,7 +41,7 @@ From SimplifyPortAgainstModel Require SimplifyStatesSpec
   SimplifyApplyContUpCorrectProofs SimplifySwitchCorrectProofs
   SimplifySwitchUpCorrectProofs SimplifyInvalidCorrectProofs
   SimplifyLetStaticCorrectProofs.
-From SimplifyPortAgainstModel Require Import
+From SimplifyAgainstModel Require Import
   SimplifyLetContRecursiveCorrectProofs
   SimplifyLetContRecursiveUpCorrectProofs.
 

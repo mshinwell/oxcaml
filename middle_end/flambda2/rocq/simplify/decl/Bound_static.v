@@ -20,8 +20,8 @@
    (Git blob 74fe1edef73f38a5df3049fa975c14acd7208f2c). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Code_id Code_id_or_symbol Format Function_slot Symbol.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Code_id Code_id_or_symbol Format Function_slot Symbol.
 
 Module Pattern.
   (* bound_static.mli:22  type t = private | Code of Code_id.t | Set_of_closures of Symbol.t Function_slot.Lmap.t | Block_like of Symbol.t *)

@@ -25,9 +25,9 @@
    PORT-GAP stands at each place where the text departs from that file. No
    comment of that file is copied but the notice above. No proof. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Import Simplify_import.
-From SimplifyPort.decl Require Alloc_mode Bound_parameter Bound_parameters
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Import Simplify_import.
+From Simplify.decl Require Alloc_mode Bound_parameter Bound_parameters
   Bound_pattern Bound_var Call_kind Code_id Code_or_metadata Coercion
   Continuation Debuginfo Exn_continuation Flambda Flambda_arity
   Flambda_debug_uid Flambda_kind Inlining_helpers Lambda List ListLabels
@@ -44,7 +44,7 @@ open! Simplify_import
 OCAML*)
 
 (* 18-21 *)
-From SimplifyPort.abbrev.inlining_transforms Require Import Port_abbreviations.
+From Simplify.abbrev.inlining_transforms Require Import Port_abbreviations.
 
 (*OCAML
 module DA = Downwards_acc

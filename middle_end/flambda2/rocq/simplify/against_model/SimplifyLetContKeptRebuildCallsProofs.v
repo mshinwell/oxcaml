@@ -66,14 +66,14 @@
    the count is what the CR above is about. *)
 
 From Stdlib Require Import ZArith List Bool.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_expr SimplifyPort.Simplify_let_cont_expr.
-From SimplifyPort.decl Require Apply_cont_rewrite Apply_cont_rewrite_id
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_expr Simplify.Simplify_let_cont_expr.
+From Simplify.decl Require Apply_cont_rewrite Apply_cont_rewrite_id
   Are_rebuilding_terms Bound_parameter Bound_parameters Continuation
   Continuation_extra_params_and_args Cost_metrics Flambda Name_occurrences
   Num_occurrences Option Or_unknown Rebuilt_expr Simplified_expr
   Simplify_common Simplify_let_cont_expr Upwards_acc Upwards_env.
-From SimplifyPortAgainstModel Require Import SimplifyExprFormsSpec
+From SimplifyAgainstModel Require Import SimplifyExprFormsSpec
   SimplifyLetContToBodyTraceSpec SimplifyLetContToBodyTraceProofs
   SimplifyLetContRebuildCallsSpec SimplifyLetContRebuildCallsProofs
   SimplifyLetContKeptRebuildCallsSpec.
@@ -85,9 +85,9 @@ Proof.
     epa0 iepa0 rids oip iep se_b HX [Hel1 Hel2] Htext Hse Hseb H.
   (* Two units of fuel: [rebuild_expr], then its local function. *)
   destruct f as [ | f1].
-  { cbn [SimplifyPort.Simplify_expr.rebuild_expr] in H.
+  { cbn [Simplify.Simplify_expr.rebuild_expr] in H.
     exact (False_ind _ (out_of_fuel_no_return _ _ _ _ H)). }
-  cbn [SimplifyPort.Simplify_expr.rebuild_expr] in H.
+  cbn [Simplify.Simplify_expr.rebuild_expr] in H.
   rewrite (match_t_parts X HX) in H. rewrite Hse in H. rnorm H.
   destruct f1 as [ | g].
   { rnorm H. exact (False_ind _ (out_of_fuel_no_return _ _ _ _ H)). }
@@ -191,7 +191,7 @@ Proof.
   split.
   { (* The local function on the rest runs as [rebuild_expr] one unit
        above on [se_b]. *)
-    cbn [SimplifyPort.Simplify_expr.rebuild_expr].
+    cbn [Simplify.Simplify_expr.rebuild_expr].
     rewrite (match_t_parts X HX). rewrite Hseb. cbv beta iota zeta.
     exact H. }
   clear H.
@@ -208,7 +208,7 @@ Proof.
   assert
     (Hm :
       match num with
-      | SimplifyPort.decl.Num_occurrences.Zero => ret true
+      | Simplify.decl.Num_occurrences.Zero => ret true
       | _ => ret false
       end
       = ret false).

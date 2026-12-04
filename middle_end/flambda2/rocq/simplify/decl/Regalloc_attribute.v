@@ -20,8 +20,8 @@
    (Git blob 502966207b898c75cda40eb122caefdea7b7f619). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Lambda.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Lambda.
 
 (* regalloc_attribute.mli:17  type t = Lambda.regalloc_attribute *)
 Definition t : Type := Lambda.regalloc_attribute.

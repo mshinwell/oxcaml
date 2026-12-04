@@ -157,8 +157,8 @@ From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaProvers FlambdaProversSpec.
 From OxCamlFlambda2Types Require Import FlambdaSimplifyArithSpec.
-From SimplifyPort Require Import Port_monad.
-From SimplifyPortAgainstModel Require Import SimplifyMachineSpec
+From Simplify Require Import Port_monad.
+From SimplifyAgainstModel Require Import SimplifyMachineSpec
   SimplifyCodesSpec SimplifyMachineReadingsSpec SimplifyNameReadingsSpec
   SimplifyStateLawsMachineSpec SimplifyUnaryMachineSpec
   SimplifyUnaryArithBindsMachineSpec SimplifyMakersMachineSpec

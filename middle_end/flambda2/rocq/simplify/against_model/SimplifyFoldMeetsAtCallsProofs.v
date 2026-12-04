@@ -57,10 +57,10 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeGrammarProofs FlambdaTypeMeaningSpec FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaTypingEnvKindedSpec FlambdaMeetSpec
   FlambdaMeetKeepsSpec FlambdaBindingTime FlambdaTypeWellFormedSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPort.decl Require Alloc_mode Flambda2_types Flambda_kind List
+From Simplify Require Import Port_monad Kit_laws.
+From Simplify.decl Require Alloc_mode Flambda2_types Flambda_kind List
   Misc Or_bottom Stdlib_ Target_system.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   SimplifyExprReadingsSpec SimplifyExprContractsSpec
   SimplifyTypingEnvContractsSpec SimplifyApplyContSpec
   SimplifyApplyContProofs SimplifyCodesSpec SimplifyCodesDecl
@@ -111,10 +111,10 @@ Lemma fold_meet_step_wp_calls (starts : run_start -> Prop)
   env_reads (Rs s0) te tenv_i ->
   type_reads (Rs s0) ty t1 ->
   later_ok (record_states starts) s0
-    (@None SimplifyPort.decl.Alloc_mode.For_types.t,
-     SimplifyPort.decl.Target_system.Machine_width.mk_Sixty_four, ks)
+    (@None Simplify.decl.Alloc_mode.For_types.t,
+     Simplify.decl.Target_system.Machine_width.mk_Sixty_four, ks)
     (T.unknown_with_subkind None
-       SimplifyPort.decl.Target_system.Machine_width.mk_Sixty_four ks)
+       Simplify.decl.Target_system.Machine_width.mk_Sixty_four ks)
     (fun _ kind_ty s1 =>
        meet_keeps_calls (record_states starts) Rs te ty kind_ty s1
        /\ meet_terms_calls (record_states starts) Rs te ty kind_ty s1
@@ -122,16 +122,16 @@ Lemma fold_meet_step_wp_calls (starts : run_start -> Prop)
             (T.meet te ty kind_ty)
             (fun _ r s2 =>
                match r with
-               | SimplifyPort.decl.Or_bottom.Bottom => N te s2
-               | SimplifyPort.decl.Or_bottom.Ok (_, te') => N te' s2
+               | Simplify.decl.Or_bottom.Bottom => N te s2
+               | Simplify.decl.Or_bottom.Ok (_, te') => N te' s2
                end)) ->
   subkind_type_witness_calls (record_states starts) Rs subkind_of None ks
     s0 ->
   later_ok (record_states starts) s0
-    (@None SimplifyPort.decl.Alloc_mode.For_types.t,
-     SimplifyPort.decl.Target_system.Machine_width.mk_Sixty_four, ks)
+    (@None Simplify.decl.Alloc_mode.For_types.t,
+     Simplify.decl.Target_system.Machine_width.mk_Sixty_four, ks)
     (T.unknown_with_subkind None
-       SimplifyPort.decl.Target_system.Machine_width.mk_Sixty_four ks)
+       Simplify.decl.Target_system.Machine_width.mk_Sixty_four ks)
     (fun _ kind_ty s1 =>
        meet_witness_calls (record_states starts) Rs te ty kind_ty s1
        /\ meet_alias_left_calls (record_states starts) Rs te ty kind_ty s1
@@ -139,8 +139,8 @@ Lemma fold_meet_step_wp_calls (starts : run_start -> Prop)
             (T.meet te ty kind_ty)
             (fun _ r s2 =>
                match r with
-               | SimplifyPort.decl.Or_bottom.Bottom => N' te s2
-               | SimplifyPort.decl.Or_bottom.Ok (_, te') => N' te' s2
+               | Simplify.decl.Or_bottom.Bottom => N' te s2
+               | Simplify.decl.Or_bottom.Ok (_, te') => N' te' s2
                end)) ->
   (forall (te' : T.Typing_env.t) (ty' : T.t) (s2 : ocaml_state),
      ok (record_states starts) s2 ->
@@ -157,7 +157,7 @@ Lemma fold_meet_step_wp_calls (starts : run_start -> Prop)
      Q (te', ty') s2) ->
   wp
     (meets_fold_step
-       SimplifyPort.decl.Target_system.Machine_width.mk_Sixty_four te ty ks)
+       Simplify.decl.Target_system.Machine_width.mk_Sixty_four te ty ks)
     Q any_exn n s0.
 Proof.
   intros Hok Hhte Hhty Hhks Hlen Hchain Hal Hfit1 Hk1 Hmemc Hsk Hte0 Hty0
@@ -168,8 +168,8 @@ Proof.
   assert
     (Hhx :
        held (record_states starts) s0
-         (@None SimplifyPort.decl.Alloc_mode.For_types.t,
-          SimplifyPort.decl.Target_system.Machine_width.mk_Sixty_four, ks))
+         (@None Simplify.decl.Alloc_mode.For_types.t,
+          Simplify.decl.Target_system.Machine_width.mk_Sixty_four, ks))
     by held_solve L.
   unfold meets_fold_step.
   apply wp_bind.
@@ -182,7 +182,7 @@ Proof.
   pose proof
     (wp_weaken _ _ _ _ any_exn n s0
        (k_unknown _ LK None
-          SimplifyPort.decl.Target_system.Machine_width.mk_Sixty_four ks n s0
+          Simplify.decl.Target_system.Machine_width.mk_Sixty_four ks n s0
           Hok Hhx)
        (fun a s' H => H) (fun e s' _ => I)) as W3.
   eapply wp_weaken;
@@ -476,7 +476,7 @@ Proof.
   destruct
     (Port_monad.run
        (T.unknown_with_subkind None
-          SimplifyPort.decl.Target_system.Machine_width.mk_Sixty_four ks)
+          Simplify.decl.Target_system.Machine_width.mk_Sixty_four ks)
        n s)
     as [kind_ty s1 | e s1 | ]; [ | exact I | exact I].
   split; [exact (proj1 (meet_claims_give_calls St Rs HM te ty kind_ty s1)) | ].

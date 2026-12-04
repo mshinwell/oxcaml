@@ -20,8 +20,8 @@
    (Git blob 02934d8c25979ff3dccc8c9e18821e9f37dab407). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Flambda_kind Int32 Int64 Numeric_types Or_infinity Target_ocaml_int Targetint_32_64 Vector_types.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Flambda_kind Int32 Int64 Numeric_types Or_infinity Target_ocaml_int Targetint_32_64 Vector_types.
 
 Module Const.
   (* int_ids.mli:22  type t = private Table_by_int_id.Id.t *)

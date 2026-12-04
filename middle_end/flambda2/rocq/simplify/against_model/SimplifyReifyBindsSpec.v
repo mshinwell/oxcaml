@@ -284,10 +284,10 @@
    of its declarations, and writes out no line of them. *)
 
 From Stdlib Require Import ZArith Bool List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.lifting.Reification.
-Require SimplifyPort.env.Downwards_acc SimplifyPort.env.Downwards_env.
-From SimplifyPort.decl Require Bound_var Debuginfo Downwards_acc
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.lifting.Reification.
+Require Simplify.env.Downwards_acc Simplify.env.Downwards_env.
+From Simplify.decl Require Bound_var Debuginfo Downwards_acc
   Downwards_env Flambda2_types Flambda_kind Name Name_mode Option
   Or_invalid Simple Simplified_named Variable_.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
@@ -296,7 +296,7 @@ From OxCamlFlambda2 Require Import FlambdaHeapLawsSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaBindingTime FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaMeetSpec FlambdaMeetKeepsSpec.
-From SimplifyPortAgainstModel Require Export SimplifyReifyContractsSpec
+From SimplifyAgainstModel Require Export SimplifyReifyContractsSpec
   SimplifyReifyKeepsSpec.
 Import ListNotations.
 
@@ -314,13 +314,13 @@ Import ListNotations.
    typing environment of the accumulator, keeps. The form is that of
    [binding_keeps] (SimplifyBindingSpec.v). *)
 Definition alias_equation_keeps (R : readings) (X : expr_readings)
-    (dacc : DA.t) (v : SimplifyPort.decl.Variable_.t) (ty : T.t)
+    (dacc : DA.t) (v : Simplify.decl.Variable_.t) (ty : T.t)
     (s : Simple.t) : Prop :=
   if_returns (T.kind ty)
     (fun k =>
        if_returns (T.alias_type_of k s)
          (fun alias =>
-            if_returns (SimplifyPort.decl.Name.var v)
+            if_returns (Simplify.decl.Name.var v)
               (fun nm =>
                  equation_keeps R (accumulator_typing_env X dacc) nm
                    alias))).
@@ -332,18 +332,18 @@ Definition alias_equation_keeps (R : readings) (X : expr_readings)
    [Simple.equal] answers false with the variable, that the equation
    keeps; and of Invalid, nothing. *)
 Definition answer_binds (R : readings) (X : expr_readings) (dacc : DA.t)
-    (mode : SimplifyPort.decl.Name_mode.t)
-    (v : SimplifyPort.decl.Variable_.t) (ty : T.t) (allow_lifting : bool)
+    (mode : Simplify.decl.Name_mode.t)
+    (v : Simplify.decl.Variable_.t) (ty : T.t) (allow_lifting : bool)
     (answer : T.reification_result) : Prop :=
   match answer with
   | T.Cannot_reify => True
   | T.Lift _ =>
-    if_returns (SimplifyPort.decl.Name_mode.is_normal mode)
+    if_returns (Simplify.decl.Name_mode.is_normal mode)
       (fun normal => normal && allow_lifting = false)
   | T.Simple s =>
-    if_returns (SimplifyPort.decl.Simple.var v)
+    if_returns (Simplify.decl.Simple.var v)
       (fun sv =>
-         if_returns (SimplifyPort.decl.Simple.equal s sv)
+         if_returns (Simplify.decl.Simple.equal s sv)
            (fun same => same = false -> alias_equation_keeps R X dacc v ty s))
   | T.Invalid_ => True
   end.
@@ -352,15 +352,15 @@ Definition answer_binds (R : readings) (X : expr_readings) (dacc : DA.t)
    of the text: the nest of [reify_keeps] (SimplifyReifyKeepsSpec.v),
    with [answer_binds] of the answer of [T.reify]. *)
 Definition reify_binds_asks (R : readings) (X : expr_readings) (dacc : DA.t)
-    (x : SimplifyPort.decl.Bound_var.t) (kind : K.t) (allow_lifting : bool)
+    (x : Simplify.decl.Bound_var.t) (kind : K.t) (allow_lifting : bool)
     : Prop :=
-  if_returns (SimplifyPort.decl.Bound_var.name_mode x)
+  if_returns (Simplify.decl.Bound_var.name_mode x)
     (fun mode =>
-     if_returns (SimplifyPort.decl.Bound_var.var x)
+     if_returns (Simplify.decl.Bound_var.var x)
        (fun v =>
         if_returns (DA.denv dacc)
           (fun denv =>
-           if_returns (SimplifyPort.decl.Name.var v)
+           if_returns (Simplify.decl.Name.var v)
              (fun nm =>
               if_returns (DE.typing_env denv)
                 (fun te =>
@@ -368,7 +368,7 @@ Definition reify_binds_asks (R : readings) (X : expr_readings) (dacc : DA.t)
                    (fun ty =>
                     if_returns (DE.typing_env denv)
                       (fun te' =>
-                       forall f g : SimplifyPort.decl.Variable_.t -> M bool,
+                       forall f g : Simplify.decl.Variable_.t -> M bool,
                          tests_defined_at_toplevel denv f ->
                          tests_symbol_projection denv g ->
                          if_returns (T.reify te' f g te' ty)
@@ -408,14 +408,14 @@ Definition reify_binds_asks (R : readings) (X : expr_readings) (dacc : DA.t)
      that loses no valuation ([good_kept_by_equation]), [tenv2]
      follows the [Let] ([let_starts]). *)
 Definition reified_binds (R : readings) (X : expr_readings) (x_m : variable)
-    (tenv1 : Typing_env.t) (term : SimplifyPort.decl.Simplified_named.t)
+    (tenv1 : Typing_env.t) (term : Simplify.decl.Simplified_named.t)
     (dacc : DA.t)
     (out :
-       SimplifyPort.decl.Or_invalid.t SimplifyPort.decl.Simplified_named.t
+       Simplify.decl.Or_invalid.t Simplify.decl.Simplified_named.t
        * DA.t)
     : Prop :=
   match fst out with
-  | SimplifyPort.decl.Or_invalid.Invalid =>
+  | Simplify.decl.Or_invalid.Invalid =>
     forall (good good' : Typing_env.t -> static_env -> env -> Prop)
       (tenv : Typing_env.t) (kind : flambda_kind) (d : named),
       let_starts good good' tenv x_m kind d tenv1 ->
@@ -425,11 +425,11 @@ Definition reified_binds (R : readings) (X : expr_readings) (x_m : variable)
         named_run_in_range vars statics hp v hp' ->
         exec_named statics hp rd vars d = Some (v, hp', rd') ->
         kind_of_value v <> kind
-  | SimplifyPort.decl.Or_invalid.Ok sn =>
-    out = (SimplifyPort.decl.Or_invalid.Ok term, dacc)
+  | Simplify.decl.Or_invalid.Ok sn =>
+    out = (Simplify.decl.Or_invalid.Ok term, dacc)
     \/ exists (s : Simple.t) (s_m : simple) (tenv2 : Typing_env.t),
-         SimplifyPort.decl.Simplified_named.named sn
-         = SimplifyPort.decl.Simplified_named.Simple s
+         Simplify.decl.Simplified_named.named sn
+         = Simplify.decl.Simplified_named.Simple s
          /\ simple_reads R s s_m
          /\ accumulator_reads R (snd out) tenv2
          /\ cue_of X (snd out) = cue_of X dacc
@@ -452,17 +452,17 @@ Definition reified_binds (R : readings) (X : expr_readings) (x_m : variable)
    one after the binding of the variable. *)
 Definition try_to_reify_binds_statement : Prop :=
   forall (R : readings) (X : expr_readings)
-    (name_of : SimplifyPort.decl.Name.t -> option name)
-    (var_of : SimplifyPort.decl.Variable_.t -> variable)
+    (name_of : Simplify.decl.Name.t -> option name)
+    (var_of : Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind)
     (subkind_of :
        K.With_subkind.t -> option (flambda_kind * param_subkind)),
     texts X -> definitions R name_of var_of kind_of ->
     environments R name_of subkind_of ->
     reification R X name_of var_of kind_of ->
-    forall (dacc : DA.t) (dbg : SimplifyPort.decl.Debuginfo.t)
-      (term : SimplifyPort.decl.Simplified_named.t)
-      (x : SimplifyPort.decl.Bound_var.t) (kind_c : K.t)
+    forall (dacc : DA.t) (dbg : Simplify.decl.Debuginfo.t)
+      (term : Simplify.decl.Simplified_named.t)
+      (x : Simplify.decl.Bound_var.t) (kind_c : K.t)
       (allow_lifting : bool) (tenv1 : Typing_env.t) (x_m : variable),
       accumulator_reads R dacc tenv1 ->
       bound_variable_reads var_of x x_m ->
@@ -470,6 +470,6 @@ Definition try_to_reify_binds_statement : Prop :=
       typing_env_fits tenv1 ->
       reify_binds_asks R X dacc x kind_c allow_lifting ->
       if_returns
-        (SimplifyPort.lifting.Reification.try_to_reify dacc dbg term x kind_c
+        (Simplify.lifting.Reification.try_to_reify dacc dbg term x kind_c
            allow_lifting)
         (fun out => reified_binds R X x_m tenv1 term dacc out).

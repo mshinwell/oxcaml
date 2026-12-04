@@ -114,7 +114,7 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaBindingTime
   FlambdaTypingEnv FlambdaTypingEnvSpec FlambdaTypingEnvInvariantSpec
   FlambdaTypingEnvRefinementSpec FlambdaMeetSpec
   FlambdaSimplifyPrimitivesSpec.
-From SimplifyPortAgainstModel Require Import FlambdaModelPrimitiveRunsSpec.
+From SimplifyAgainstModel Require Import FlambdaModelPrimitiveRunsSpec.
 Import ListNotations.
 
 (* The canonical element that a well-formed environment answers, at the

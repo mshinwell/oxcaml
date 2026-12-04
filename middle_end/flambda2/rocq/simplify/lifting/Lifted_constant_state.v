@@ -23,19 +23,19 @@
    its extraction directives; the two declarations of OCaml's array
    literals. No proof. *)
 
-From SimplifyPort Require Import Port_monad.
+From Simplify Require Import Port_monad.
 (* The compiler's file does not open [Simplify_import], which uses it: the
    declarations of that module are not loaded here. *)
-From SimplifyPort.decl Require Array ArrayLabels Bound_static
+From Simplify.decl Require Array ArrayLabels Bound_static
   Code_id_or_symbol Format Function_slot Lifted_constant List ListLabels
   Name_mode Name_occurrences Symbol.
-From SimplifyPort.decl Require Import Lifted_constant_state__local.
+From Simplify.decl Require Import Lifted_constant_state__local.
 (* CONSTRUCTORS-WITHOUT-MODULE: Lifted_constant.Definition_.descr_ *)
 Local Open Scope string_scope.
 Local Open Scope Z_scope.
 
 (* 17 *)
-From SimplifyPort.abbrev.lifted_constant_state Require Import Port_abbreviations.
+From Simplify.abbrev.lifted_constant_state Require Import Port_abbreviations.
 (*OCAML
 module LC = Lifted_constant
 OCAML*)

@@ -46,9 +46,9 @@
 
 From Stdlib Require Import ZArith Bool List.
 From OxCamlFlambda2 Require FlambdaModel.
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPort.decl Require Simple Variable_.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
+From Simplify Require Import Port_monad Kit_laws.
+From Simplify.decl Require Simple Variable_.
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   SimplifyReadingsSpec SimplifyExprInlineReadingsSpec
   SimplifyExprInlineContractsSpec SimplifyMachineSpec SimplifyCodesSpec
   SimplifyCodesDecl SimplifyStatesSpec SimplifyStatesProofs
@@ -60,7 +60,7 @@ Proof.
   intros St Rs s1 s2 s0. apply iff_sym.
   pose
     (cx :=
-       dcode_of (SimplifyPort.decl.Simple.t * SimplifyPort.decl.Simple.t)).
+       dcode_of (Simplify.decl.Simple.t * Simplify.decl.Simple.t)).
   exact
     (port_later_ok_iff St s0 cx _ (s1, s2) _ _ _ (fun _ _ _ => iff_refl _)).
 Qed.
@@ -85,7 +85,7 @@ Theorem simple_equal_is_equality_gives_var_calls : simple_equal_is_equality_give
 Proof.
   intros R SE St Rs HR s1 s2 s0 n s Hok Hst Hheld.
   unfold wp, ends.
-  destruct (run (SimplifyPort.decl.Simple.equal s1 s2) n s)
+  destruct (run (Simplify.decl.Simple.equal s1 s2) n s)
     as [e s' | ex s' | ] eqn:Hrun; [ | exact Logic.I | exact Logic.I].
   intros a x Ha Hx. rewrite (HR s) in Ha, Hx.
   (* What the simple given after reads as is taken from [Hx]. *)

@@ -20,8 +20,8 @@
    (Git blob 2bad159abfc256a6bd556259aa7d68593643cd89). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Unboxing_types.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Unboxing_types.
 
 (* is_unboxing_beneficial.mli:20  val filter_non_beneficial_decisions : Unboxing_types.decision -> Unboxing_types.decision *)
 Parameter filter_non_beneficial_decisions : Unboxing_types.decision_ -> M Unboxing_types.decision_.

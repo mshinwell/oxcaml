@@ -165,11 +165,11 @@
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith Bool List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_unary_primitive
-  SimplifyPort.Simplify_primitive_result.
-Require SimplifyPort.env.Downwards_acc SimplifyPort.env.Downwards_env.
-From SimplifyPort.decl Require Bound_name Bound_var Debuginfo Downwards_acc
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_unary_primitive
+  Simplify.Simplify_primitive_result.
+Require Simplify.env.Downwards_acc Simplify.env.Downwards_env.
+From Simplify.decl Require Bound_name Bound_var Debuginfo Downwards_acc
   Downwards_env Flambda Flambda2_types Flambda_kind Flambda_primitive
   Int_ids Mutability Name Name_mode Or_invalid Simple Simplified_named
   Simplify_primitive_result Target_ocaml_int Target_system Variable_.
@@ -179,7 +179,7 @@ From OxCamlFlambda2 Require FlambdaPrimitiveModel.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaTypingEnv FlambdaTypingEnvSpec
   FlambdaTypingEnvInvariantSpec FlambdaMeetSpec FlambdaMeetKeepsSpec.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   SimplifyCodesSpec SimplifyCodesDecl SimplifyStatesSpec SimplifyStatesProofs
   SimplifyStateLawsSpec SimplifyMachineSpec SimplifyStateLawsMachineSpec
   SimplifyStateLawsMachineProofs SimplifyValueTextsStatesSpec
@@ -190,7 +190,7 @@ From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   SimplifyBindingStatesProofs SimplifyReturnsAsTextSpec
   SimplifyBlockSetBoundStatesSpec SimplifyBlockSetBoundStatesProofs
   SimplifyMutableLoadBoundMachineSpec SimplifyMutableLoadBoundStatesSpec.
-From SimplifyPortAgainstModel Require Import SimplifyReturnsAsTextProofs.
+From SimplifyAgainstModel Require Import SimplifyReturnsAsTextProofs.
 Import ListNotations.
 
 (* ======================================================================== *)
@@ -204,7 +204,7 @@ Definition c_ml_kd : dcode := dcode_of K.t.
 Definition c_ml_in : dcode :=
   dcode_of (DA.t * Bound_var.t * K.t * Named.t).
 Definition c_ml_mt : dcode :=
-  dcode_of (SimplifyPort.decl.Target_system.Machine_width.t * Named.t).
+  dcode_of (Simplify.decl.Target_system.Machine_width.t * Named.t).
 
 Theorem mutable_load_claims_iff : port_mutable_load_bound_claims_iff_statement.
 Proof.
@@ -286,13 +286,13 @@ Qed.
 (* A load with an access kind of values, written out. *)
 Lemma load_of_values_inv (p : P.t) :
   port_load_of_values p ->
-  exists (tag : SimplifyPort.decl.Or_unknown.t
-                  SimplifyPort.decl.Tag.Scannable.t)
-    (size : SimplifyPort.decl.Or_unknown.t
-              SimplifyPort.decl.Target_ocaml_int.t)
+  exists (tag : Simplify.decl.Or_unknown.t
+                  Simplify.decl.Tag.Scannable.t)
+    (size : Simplify.decl.Or_unknown.t
+              Simplify.decl.Target_ocaml_int.t)
     (field_kind : P.Block_access_field_kind.t)
-    (mut : SimplifyPort.decl.Mutability.t)
-    (field : SimplifyPort.decl.Target_ocaml_int.t) (arg : Simple.t),
+    (mut : Simplify.decl.Mutability.t)
+    (field : Simplify.decl.Target_ocaml_int.t) (arg : Simple.t),
     p
     = P.Unary
         (P.Block_load (P.Block_access_kind.Values tag size field_kind) mut
@@ -434,11 +434,11 @@ Qed.
    ABOVE WAS PUT IN IT. *)
 
 From Stdlib Require Import ZArith Bool List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_unary_primitive
-  SimplifyPort.Simplify_primitive_result.
-Require SimplifyPort.env.Downwards_acc SimplifyPort.env.Downwards_env.
-From SimplifyPort.decl Require Bound_name Bound_var Debuginfo Downwards_acc
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_unary_primitive
+  Simplify.Simplify_primitive_result.
+Require Simplify.env.Downwards_acc Simplify.env.Downwards_env.
+From Simplify.decl Require Bound_name Bound_var Debuginfo Downwards_acc
   Downwards_env Flambda Flambda2_types Flambda_kind Flambda_primitive
   Int_ids Mutability Name Name_mode Or_invalid Simple Simplified_named
   Simplify_primitive_result Target_ocaml_int Target_system Variable_.
@@ -448,7 +448,7 @@ From OxCamlFlambda2 Require FlambdaPrimitiveModel.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaTypingEnv FlambdaTypingEnvSpec
   FlambdaTypingEnvInvariantSpec FlambdaMeetSpec FlambdaMeetKeepsSpec.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   FlambdaModelTagsSpec FlambdaModelBlockLoadRunsProofs SimplifyCodesSpec
   SimplifyCodesDecl SimplifyStatesSpec SimplifyStatesProofs
   SimplifyReachedSpec SimplifyReachedProofs SimplifyDeclCallsSpec
@@ -509,9 +509,9 @@ Section The_bound.
 
   Context (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) (B : block_readings)
-    (Dn : Type) (tnm : table_view SimplifyPort.decl.Name.t Dn)
+    (Dn : Type) (tnm : table_view Simplify.decl.Name.t Dn)
     (nmr : Dn -> name -> Prop)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind).
 
   Local Abbreviation St := (record_states starts).
@@ -592,14 +592,14 @@ Section The_bound.
      of SimplifyStatesSpec.v). BY AN ENTRY OF THE LIST OF RECORD, a call
      that returns at once: for the first, the one that answers
      [Some] of the arguments of [Prim] ([values_Flambda],
-     SimplifyDeclCallsSpec.v 2916 to 2921); for the second, the one
+     SimplifyDeclCallsSpec.v 2914 to 2919); for the second, the one
      that answers [Some] of the arguments of [Unary]
-     ([values_Flambda_primitive], 5576 to 5581). What such a call
+     ([values_Flambda_primitive], 5574 to 5579). What such a call
      answers, from a state with [ok] that holds its input, is held at
      that state ([held_of_inverse], SimplifyHeldLawsProofs.v). NO
      PREMISE IS ADDED FOR IT. *)
   Lemma held_prim_of_term (p : P.t) (dbg' : Debuginfo.t) (s : ocaml_state) :
-    ok St s -> held St s (SimplifyPort.decl.Flambda.Prim p dbg') ->
+    ok St s -> held St s (Simplify.decl.Flambda.Prim p dbg') ->
     held St s p.
   Proof.
     intros Hok Ht.
@@ -608,12 +608,12 @@ Section The_bound.
     pose proof
       (held_of_inverse list_of_record (simplify_start starts)
          (simplify_seed starts) c_t c_pd
-         (fun r : SimplifyPort.decl.Flambda.named =>
+         (fun r : Simplify.decl.Flambda.named =>
             match r with
-            | SimplifyPort.decl.Flambda.Prim x1 x2 => Some (x1, x2)
+            | Simplify.decl.Flambda.Prim x1 x2 => Some (x1, x2)
             | _ => None
             end)
-         (SimplifyPort.decl.Flambda.Prim p dbg') (p, dbg') s
+         (Simplify.decl.Flambda.Prim p dbg') (p, dbg') s
          ltac:(in_values values_Flambda) Hok Ht eq_refl)
       as Hp.
     change (held St s (p, dbg')) in Hp.
@@ -703,17 +703,17 @@ Section The_bound.
      an accumulator whose text reads, at that state and at every
      later state, as an environment under which the variable is in
      scope and the [Let] starts. (As [kept] of the unit before.) *)
-  Let kept (rt : SimplifyPort.Simplify_primitive_result.t)
+  Let kept (rt : Simplify.Simplify_primitive_result.t)
       (s' : ocaml_state) : Prop :=
     stays St s0 s'
-    /\ exists (sn : SimplifyPort.decl.Simplified_named.t) (dacc' : DA.t)
+    /\ exists (sn : Simplify.decl.Simplified_named.t) (dacc' : DA.t)
          (tenv' : Typing_env.t),
          rt
-         = SimplifyPort.decl.Simplified_named.Simplified
-             {| SimplifyPort.Simplify_primitive_result.simplified_named :=
-                  SimplifyPort.decl.Or_invalid.Ok sn;
-                SimplifyPort.Simplify_primitive_result.try_reify := false;
-                SimplifyPort.Simplify_primitive_result.dacc := dacc' |}
+         = Simplify.decl.Simplified_named.Simplified
+             {| Simplify.Simplify_primitive_result.simplified_named :=
+                  Simplify.decl.Or_invalid.Ok sn;
+                Simplify.Simplify_primitive_result.try_reify := false;
+                Simplify.Simplify_primitive_result.dacc := dacc' |}
          /\ port_is_term term sn
          /\ env_reads (Rs s') (accumulator_typing_env (Xs s') dacc') tenv'
          /\ in_scope_in_terms tenv' x_m
@@ -732,12 +732,12 @@ Section The_bound.
        stays St s s1 ->
        env_reads (Rs s1) (accumulator_typing_env (Xs s1) dacc') tenv') ->
     let_starts good good' tenv x_m Value d tenv' ->
-    wp (SimplifyPort.Simplify_primitive_result.create term false dacc') kept
+    wp (Simplify.Simplify_primitive_result.create term false dacc') kept
       any_exn n s.
   Proof.
     intros Hok Hst Hheld Hterm Hscope Hlater Hstarts.
     pose proof Lk as L.
-    unfold SimplifyPort.Simplify_primitive_result.create.
+    unfold Simplify.Simplify_primitive_result.create.
     walk L (keeps_denv starts dacc') as denv s1.
     walk L (k_machine_width starts denv) as mw s2.
     walk L (k_named_create starts mw term)
@@ -797,10 +797,10 @@ Section The_bound.
   (* ---------------------------------------------------------------- *)
 
   Lemma simplify_bound_st (access_kind : P.Block_access_kind.t)
-      (field : SimplifyPort.decl.Target_ocaml_int.t) (dbg : Debuginfo.t)
+      (field : Simplify.decl.Target_ocaml_int.t) (dbg : Debuginfo.t)
       (arg_ty : T.t) (n : nat) :
     wp
-      (SimplifyPort.Simplify_unary_primitive.simplify_mutable_block_load
+      (Simplify.Simplify_unary_primitive.simplify_mutable_block_load
          access_kind field prim dacc term dbg arg arg_ty x)
       bound any_exn n s0.
   Proof.
@@ -813,7 +813,7 @@ Section The_bound.
     { apply (held_prim_of_term prim dbg0 s0 Hok0).
       rewrite <- Hterm. exact Ht0. }
     pose proof Hok0 as Hok0'.
-    unfold SimplifyPort.Simplify_unary_primitive.simplify_mutable_block_load.
+    unfold Simplify.Simplify_unary_primitive.simplify_mutable_block_load.
     walk L (k_is_const starts arg)
       with (load_constant_is_constant_ok St Rs kind_of HC arg) as b s1 Hb.
     destruct b.
@@ -842,7 +842,7 @@ Section The_bound.
            ltac:(assumption));
         [ held_solve L | | exact kept_bound ].
       cbv beta.
-      unfold SimplifyPort.Simplify_primitive_result.create_unknown.
+      unfold Simplify.Simplify_primitive_result.create_unknown.
       walk L (k_unknown starts k)
         with (load_type_unknown_ok St Rs kind_of HC k) as ty s3 Hty.
       rewrite Hk in Hty.

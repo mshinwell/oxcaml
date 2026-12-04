@@ -24,13 +24,13 @@
    compiler's file cannot open: its twelve abbreviations of modules are its
    own. No proof. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Apply_cont_rewrite_id Bound_name Bound_parameter
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Apply_cont_rewrite_id Bound_name Bound_parameter
   Bound_parameters Continuation_extra_params_and_args Flambda2_types
   Flambda_debug_uid Flambda_features Flambda_kind Flambda_primitive Format
   ListLabels Name Name_mode Name_occurrences Or_invalid Scope Simple Stdlib_
   Target_system Variable_.
-From SimplifyPort.decl Require Import Common_subexpression_elimination__local.
+From Simplify.decl Require Import Common_subexpression_elimination__local.
 (* CONSTRUCTORS-WITHOUT-MODULE: Continuation_extra_params_and_args.t
    Flambda_primitive.t Flambda_primitive.unary_primitive Or_invalid.t *)
 Local Open Scope string_scope.
@@ -38,7 +38,7 @@ Local Open Scope Z_scope.
 
 (* 17: [Simplify_import] cannot be used owing to a circular dependency. *)
 (* 18-29 *)
-From SimplifyPort.abbrev.common_subexpression_elimination Require Import Port_abbreviations.
+From Simplify.abbrev.common_subexpression_elimination Require Import Port_abbreviations.
 (*OCAML
 module EA = Continuation_extra_params_and_args.Extra_arg
 module EP = Flambda_primitive.Eligible_for_cse

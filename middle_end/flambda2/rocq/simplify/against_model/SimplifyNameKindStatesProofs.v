@@ -38,10 +38,10 @@
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith Bool List.
-From SimplifyPort Require Import Port_monad Kit_laws.
+From Simplify Require Import Port_monad Kit_laws.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar.
-From SimplifyPortAgainstModel Require Import SimplifyMachineSpec
+From SimplifyAgainstModel Require Import SimplifyMachineSpec
   SimplifyCodesSpec SimplifyCodesDecl SimplifyStatesSpec SimplifyStatesProofs
   SimplifyMachineReadingsSpec SimplifyNameKindMachineSpec
   SimplifyNameKindStatesSpec.
@@ -50,7 +50,7 @@ Import ListNotations.
 Theorem port_name_kind_claims_iff : port_name_kind_claims_iff_statement.
 Proof.
   intros St Rs ND tnm nmr Vs kind_of. unfold port_name_kind_claims.
-  pose (c_v := dcode_of SimplifyPort.decl.Variable_.t).
+  pose (c_v := dcode_of Simplify.decl.Variable_.t).
   pose (c_ty := dcode_of T.t).
   split.
   - intros [H1 H2]. constructor.

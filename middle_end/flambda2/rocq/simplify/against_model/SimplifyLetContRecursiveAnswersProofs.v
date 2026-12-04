@@ -41,10 +41,10 @@
 From Stdlib Require Import List.
 From OxCamlFlambda2 Require FlambdaModel FlambdaMapSpec FlambdaMapProofs
   FlambdaExitWorldSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPortAgainstModel Require Import SimplifyExprCorrectProofs
+From Simplify Require Import Port_monad Kit_laws.
+From SimplifyAgainstModel Require Import SimplifyExprCorrectProofs
   SimplifyLetContRecursiveAnswersSpec.
-From SimplifyPortAgainstModel Require FlambdaModelExitsSpec
+From SimplifyAgainstModel Require FlambdaModelExitsSpec
   FlambdaModelExitsProofs SimplifyLetContRecursiveUpClausesSpec.
 
 Theorem let_cont_rec_answers_ok_inside : let_cont_rec_answers_ok_inside_statement.

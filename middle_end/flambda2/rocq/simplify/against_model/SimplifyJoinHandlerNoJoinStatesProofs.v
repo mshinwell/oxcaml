@@ -177,15 +177,15 @@
 From Stdlib Require Import ZArith List String.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Join_points SimplifyPort.env.Downwards_env.
-From SimplifyPort.decl Require Alloc_mode Apply_cont_rewrite_id Bound_name
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Join_points Simplify.env.Downwards_env.
+From Simplify.decl Require Alloc_mode Apply_cont_rewrite_id Bound_name
   Bound_parameter Bound_parameters Bound_var
   Continuation_extra_params_and_args Continuation_use_kind Downwards_acc
   Downwards_env Flambda2_types Flambda_debug_uid Flambda_features
   Flambda_kind Lifted_constant_state List ListLabels Name Name_mode
   One_continuation_use Replay_history Scope Simple Target_system Variable_.
-From SimplifyPortAgainstModel Require Import SimplifyMachineSpec
+From SimplifyAgainstModel Require Import SimplifyMachineSpec
   SimplifyCodesSpec SimplifyCodesDecl SimplifyStatesSpec SimplifyStatesProofs
   SimplifyMachineReadingsSpec SimplifyJoinEquationsStatesProofs
   SimplifyJoinUseEnvTextsSpec SimplifyJoinHandlerOneUseStatesSpec
@@ -322,15 +322,15 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaTypeWellFormedSpec FlambdaBindingTime
   FlambdaTypingEnv FlambdaTypingEnvSpec FlambdaMeetSpec FlambdaMeetKeepsSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Join_points SimplifyPort.env.Downwards_env.
-From SimplifyPort.decl Require Alloc_mode Apply_cont_rewrite_id Bound_name
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Join_points Simplify.env.Downwards_env.
+From Simplify.decl Require Alloc_mode Apply_cont_rewrite_id Bound_name
   Bound_parameter Bound_parameters Bound_var
   Continuation_extra_params_and_args Continuation_use_kind Downwards_acc
   Downwards_env Flambda2_types Flambda_debug_uid Flambda_features
   Flambda_kind Lifted_constant_state List ListLabels Name Name_mode
   One_continuation_use Replay_history Scope Simple Target_system Variable_.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   FlambdaPortIntArithInvalidProofs SimplifyTactics SimplifyJoinEquationsProofs
   SimplifyJoinDefineProofs SimplifyJoinUnknownTypesProofs
   SimplifyJoinHandlerNoJoinProofs SimplifyMachineSpec SimplifyMachineProofs
@@ -403,7 +403,7 @@ Section The_calls.
 
   Lemma keeps_only_cold_uses (l : list (tuple3 DEd.t ARI.t CUK.t)) :
     call_keeps St l
-      (SimplifyPort.decl.List.for_all
+      (Simplify.decl.List.for_all
          (fun '(T3 use_env _ _) => DEd.is_cold use_env) l).
   Proof.
     keeps_by Handler_sites.site_only_cold_uses l
@@ -412,7 +412,7 @@ Section The_calls.
 
   Lemma keeps_escapes (l : list (tuple3 DEd.t ARI.t CUK.t)) :
     call_keeps St l
-      (SimplifyPort.decl.List.exists_
+      (Simplify.decl.List.exists_
          (fun '(T3 _ _ cont_use_kind) =>
             match (cont_use_kind : CUK.t) with
             | CUK.Inlinable | CUK.Non_inlinable false => ret false
@@ -425,17 +425,17 @@ Section The_calls.
   Qed.
 
   Lemma keeps_join_points :
-    call_keeps St tt (SimplifyPort.decl.Flambda_features.join_points tt).
+    call_keeps St tt (Simplify.decl.Flambda_features.join_points tt).
   Proof.
     keeps_by
-      (mk_call _ _ (fun p => SimplifyPort.decl.Flambda_features.join_points p))
+      (mk_call _ _ (fun p => Simplify.decl.Flambda_features.join_points p))
       tt using (in_list calls_Flambda_features).
   Qed.
 
   Lemma keeps_add_unknown (extra : bool) (denv : DEd.t) (params' : BPsd.t) :
     call_keeps St
-      (extra, @None (list SimplifyPort.decl.Alloc_mode.For_types.t),
-       @None SimplifyPort.decl.Name_mode.t, denv, params')
+      (extra, @None (list Simplify.decl.Alloc_mode.For_types.t),
+       @None Simplify.decl.Name_mode.t, denv, params')
       (DEd.add_parameters_with_unknown_types extra None None denv params').
   Proof.
     keeps_by
@@ -443,8 +443,8 @@ Section The_calls.
          (fun p =>
             DEd.add_parameters_with_unknown_types (F (F (F (F p))))
               (S (F (F (F p)))) (S (F (F p))) (S (F p)) (S p)))
-      (extra, @None (list SimplifyPort.decl.Alloc_mode.For_types.t),
-       @None SimplifyPort.decl.Name_mode.t, denv, params')
+      (extra, @None (list Simplify.decl.Alloc_mode.For_types.t),
+       @None Simplify.decl.Name_mode.t, denv, params')
       using (in_list calls_Downwards_env).
   Qed.
 
@@ -509,7 +509,7 @@ Section The_walk.
     (X : expr_readings) (Xs : ocaml_state -> expr_readings)
     (J : join_readings) {Dv Dn : Type} (tv : table_view VS.t Dv)
     (vr : Dv -> variable -> Prop)
-    (tnm : table_view SimplifyPort.decl.Name.t Dn) (nmr : Dn -> name -> Prop)
+    (tnm : table_view Simplify.decl.Name.t Dn) (nmr : Dn -> name -> Prop)
     (Vs : ocaml_state -> VS.t -> variable).
 
   Local Abbreviation St := (record_states starts).
@@ -586,7 +586,7 @@ Section The_walk.
   (* THE CASE, from a state with [ok] that holds the inputs and at
      which the conditions on the caller and the start hold. *)
   Lemma no_join_walk (replay : option (RHd.t * bool))
-      (cut_after : option SimplifyPort.decl.Scope.t) (uses : list Ud.t)
+      (cut_after : option Simplify.decl.Scope.t) (uses : list Ud.t)
       (is_recursive : bool) (env_at_fork : DEd.t) (lifted : LCS.t)
       (params' : BPsd.t) (extra : EPA.t) (tenv : Typing_env.t)
       (params : list variable) (kinds : list (flambda_kind * param_subkind))
@@ -599,15 +599,15 @@ Section The_walk.
     no_join_asks_calls St Rs Xs J replay env_at_fork lifted params' s ->
     no_join_start Rs X Xs J tv vr env_at_fork params' tenv params kinds s ->
     wp
-      (SimplifyPort.Join_points.compute_handler_env replay cut_after uses
+      (Simplify.Join_points.compute_handler_env replay cut_after uses
          is_recursive env_at_fork lifted params' extra)
       (fun result s' =>
-         SimplifyPort.Join_points.is_single_inlinable_use result = false
-         /\ SimplifyPort.Join_points.extra_params_and_args result = extra
+         Simplify.Join_points.is_single_inlinable_use result = false
+         /\ Simplify.Join_points.extra_params_and_args result = extra
          /\ exists target : Typing_env.t,
               env_reads (Rs s')
                 (port_de_te Xs s'
-                   (SimplifyPort.Join_points.handler_env result))
+                   (Simplify.Join_points.handler_env result))
                 target
               /\ handler_made tenv params kinds target)
       any_exn n s.
@@ -634,7 +634,7 @@ Section The_walk.
     unfold no_join_asks_calls in Hasks.
     destruct uses as [ | use1 [ | use2 uses]];
       [exfalso; cbn in Huses; lia | exfalso; cbn in Huses; lia | ].
-    unfold SimplifyPort.Join_points.compute_handler_env.
+    unfold Simplify.Join_points.compute_handler_env.
     cbv beta iota zeta.
     (* The environments of the uses: as many as the uses. *)
     walk L (keeps_use_envs_map starts is_recursive params'
@@ -764,9 +764,9 @@ Section The_walk.
       (text_reads_later s10 s11 denv6 tenv4 Hok10 Hd6 Hst1011 Hread10)
       as Hread11.
     apply wp_ret.
-    cbn [SimplifyPort.Join_points.handler_env
-         SimplifyPort.Join_points.is_single_inlinable_use
-         SimplifyPort.Join_points.extra_params_and_args].
+    cbn [Simplify.Join_points.handler_env
+         Simplify.Join_points.is_single_inlinable_use
+         Simplify.Join_points.extra_params_and_args].
     split; [reflexivity | split; [reflexivity | ]].
     exists tenv4. split; [exact Hread11 | ].
     apply (handler_shown tenv tenv4 params kinds Hnodup).

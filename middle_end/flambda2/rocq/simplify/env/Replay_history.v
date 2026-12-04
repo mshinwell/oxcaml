@@ -20,8 +20,8 @@
    temporaries [tmpN] and their order, the arguments by place, the type [t]
    kept as OCaml text) is that of GUIDE.md. No proof. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Apply_expr Call_site_inlining_decision_type
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Apply_expr Call_site_inlining_decision_type
   Continuation Format List Misc Variable_.
 Local Open Scope string_scope.
 Local Open Scope Z_scope.

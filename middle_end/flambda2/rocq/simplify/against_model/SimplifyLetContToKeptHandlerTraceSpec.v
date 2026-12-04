@@ -120,50 +120,50 @@
    folder, at those words. *)
 
 From Stdlib Require Import ZArith List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_expr SimplifyPort.Simplify_let_cont_expr.
-From SimplifyPort.decl Require Are_lifting_conts Bound_parameters
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_expr Simplify.Simplify_let_cont_expr.
+From Simplify.decl Require Are_lifting_conts Bound_parameters
   Continuation Continuation_extra_params_and_args Continuation_uses
   Continuation_uses_env Downwards_acc Downwards_env Flambda Flambda2_types
   Flow Join_points Lifted_constant_state Lifted_cont_params List
   Non_recursive_handler One_continuation_use Original_handlers
   Simplified_expr Simplify_common Unbox_continuation_params.
-From SimplifyPortAgainstModel Require Import
+From SimplifyAgainstModel Require Import
   SimplifyLetContToBodyTraceSpec SimplifyLetContToHandlerTextCopy
   SimplifyLetContToHandlerTraceSpec.
 (* The names of the states, last. *)
-From SimplifyPortAgainstModel Require Import SimplifyStatesSpec
+From SimplifyAgainstModel Require Import SimplifyStatesSpec
   SimplifyCodesDecl SimplifyReachedSpec SimplifyTextCallsSpec.
 Import ListNotations.
 
-Local Abbreviation DAt := SimplifyPort.decl.Downwards_acc.t.
-Local Abbreviation DEt := SimplifyPort.decl.Downwards_env.t.
-Local Abbreviation SEt := SimplifyPort.decl.Simplified_expr.t.
-Local Abbreviation Kc := SimplifyPort.decl.Continuation.t.
-Local Abbreviation FlE := SimplifyPort.decl.Flambda.Expr.t.
-Local Abbreviation BPs := SimplifyPort.decl.Bound_parameters.t.
-Local Abbreviation LCSt := SimplifyPort.decl.Lifted_constant_state.t.
-Local Abbreviation LCPt := SimplifyPort.decl.Lifted_cont_params.t.
-Local Abbreviation NRt := SimplifyPort.decl.Non_recursive_handler.t.
-Local Abbreviation CUEt := SimplifyPort.decl.Continuation_uses_env.t.
-Local Abbreviation CUt := SimplifyPort.decl.Continuation_uses.t.
-Local Abbreviation ALCt := SimplifyPort.decl.Are_lifting_conts.t.
-Local Abbreviation Ut := SimplifyPort.decl.One_continuation_use.t.
+Local Abbreviation DAt := Simplify.decl.Downwards_acc.t.
+Local Abbreviation DEt := Simplify.decl.Downwards_env.t.
+Local Abbreviation SEt := Simplify.decl.Simplified_expr.t.
+Local Abbreviation Kc := Simplify.decl.Continuation.t.
+Local Abbreviation FlE := Simplify.decl.Flambda.Expr.t.
+Local Abbreviation BPs := Simplify.decl.Bound_parameters.t.
+Local Abbreviation LCSt := Simplify.decl.Lifted_constant_state.t.
+Local Abbreviation LCPt := Simplify.decl.Lifted_cont_params.t.
+Local Abbreviation NRt := Simplify.decl.Non_recursive_handler.t.
+Local Abbreviation CUEt := Simplify.decl.Continuation_uses_env.t.
+Local Abbreviation CUt := Simplify.decl.Continuation_uses.t.
+Local Abbreviation ALCt := Simplify.decl.Are_lifting_conts.t.
+Local Abbreviation Ut := Simplify.decl.One_continuation_use.t.
 Local Abbreviation ATt :=
-  SimplifyPort.decl.Continuation_uses.arg_types_by_use_id.
+  Simplify.decl.Continuation_uses.arg_types_by_use_id.
 Local Abbreviation EPAt :=
-  SimplifyPort.decl.Continuation_extra_params_and_args.t.
-Local Abbreviation JRt := SimplifyPort.decl.Join_points.result.
-Local Abbreviation TEt := SimplifyPort.decl.Flambda2_types.Typing_env.t.
+  Simplify.decl.Continuation_extra_params_and_args.t.
+Local Abbreviation JRt := Simplify.decl.Join_points.result.
+Local Abbreviation TEt := Simplify.decl.Flambda2_types.Typing_env.t.
 Local Abbreviation CARt :=
-  SimplifyPort.decl.Flambda2_types.Code_age_relation.t.
+  Simplify.decl.Flambda2_types.Code_age_relation.t.
 Local Abbreviation UDt :=
-  SimplifyPort.decl.Unbox_continuation_params.Decisions.t.
+  Simplify.decl.Unbox_continuation_params.Decisions.t.
 Local Abbreviation dtu_type :=
-  (SimplifyPort.decl.Simplify_common.down_to_up SEt).
+  (Simplify.decl.Simplify_common.down_to_up SEt).
 Local Abbreviation k_type := (DAt -> SEt -> CUEt -> M (SEt * DAt)).
 
-Local Abbreviation Tyt := SimplifyPort.decl.Flambda2_types.t.
+Local Abbreviation Tyt := Simplify.decl.Flambda2_types.t.
 
 (* ======================================================================== *)
 (* 1. The second trace on the arm of a handler that is kept                 *)

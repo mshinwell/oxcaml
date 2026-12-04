@@ -44,8 +44,8 @@
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith String List Lia.
-Require SimplifyPort.Port_monad.
-From SimplifyPortAgainstModel Require Import SimplifyMachineSpec
+Require Simplify.Port_monad.
+From SimplifyAgainstModel Require Import SimplifyMachineSpec
   SimplifyExprInductionSpec SimplifyExprCorrectExampleSpec
   SimplifyExprCorrectExampleProofs.
 (* The names of the model, last. *)
@@ -58,11 +58,11 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaSimplifyHandlersSpec.
 From OxCamlFlambda2Types Require FlambdaSimplifyCodeEnvSpec
   FlambdaSimplifyClosuresUnionProofs.
-From SimplifyPortAgainstModel Require Import FlambdaModelExitsSpec
+From SimplifyAgainstModel Require Import FlambdaModelExitsSpec
   FlambdaModelJoinExitsSpec FlambdaModelEntriesSpec.
-From SimplifyPortAgainstModel Require FlambdaModelJoinExitsProofs
+From SimplifyAgainstModel Require FlambdaModelJoinExitsProofs
   FlambdaModelEntriesProofs.
-From SimplifyPortAgainstModel Require Import SimplifyRecDownExampleSpec.
+From SimplifyAgainstModel Require Import SimplifyRecDownExampleSpec.
 Import ListNotations.
 
 #[local] Abbreviation fuel := Port_monad.fuel.

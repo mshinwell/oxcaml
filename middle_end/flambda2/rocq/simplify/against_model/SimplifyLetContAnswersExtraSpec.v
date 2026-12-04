@@ -107,20 +107,20 @@ From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaValueSpec FlambdaSemanticsSpec FlambdaBindersSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypingEnv.
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPort.decl Require Apply_cont_rewrite_id Continuation
+From Simplify Require Import Port_monad Kit_laws.
+From Simplify.decl Require Apply_cont_rewrite_id Continuation
   Upwards_acc.
-From SimplifyPortAgainstModel Require Import FlambdaModelExitsSpec.
-From SimplifyPortAgainstModel Require Import SimplifyExprInductionSpec
+From SimplifyAgainstModel Require Import FlambdaModelExitsSpec.
+From SimplifyAgainstModel Require Import SimplifyExprInductionSpec
   SimplifyLetContUpClausesSpec SimplifyExprRewriteUnchangedSpec
   SimplifyLetContAnswersUnchangedSpec SimplifyExprInlineUseReadingsSpec
   SimplifyLetContAnswersAtUseSpec SimplifyExprExtraUseReadingsSpec.
 (* The names of the states, last. *)
-From SimplifyPortAgainstModel Require Import SimplifyStatesSpec
+From SimplifyAgainstModel Require Import SimplifyStatesSpec
   SimplifyCodesDecl SimplifyReachedSpec SimplifyTextCallsSpec.
 Import ListNotations.
 
-Local Abbreviation UAt := SimplifyPort.decl.Upwards_acc.t.
+Local Abbreviation UAt := Simplify.decl.Upwards_acc.t.
 
 (* THE ACCUMULATOR IS RELATED TO THE ANSWERS, ALSO AT A CONTINUATION
    WHOSE REWRITE ADDS EXTRA ARGUMENTS: [answers_related_at_use]

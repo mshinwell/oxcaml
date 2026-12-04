@@ -34,10 +34,10 @@
 
    This file follows no file of the compiler. *)
 
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPortAgainstModel Require Import SimplifyExprCorrectProofs
+From Simplify Require Import Port_monad Kit_laws.
+From SimplifyAgainstModel Require Import SimplifyExprCorrectProofs
   SimplifyLetContRecursiveUpCorrectSpec.
-From SimplifyPortAgainstModel Require SimplifyLetContRecursiveUpProofs.
+From SimplifyAgainstModel Require SimplifyLetContRecursiveUpProofs.
 
 Theorem simplify_let_cont_recursive_up_correct : simplify_let_cont_recursive_up_correct_statement.
 Proof.

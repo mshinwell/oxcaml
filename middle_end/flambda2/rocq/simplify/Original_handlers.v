@@ -20,8 +20,8 @@
    temporaries [tmpN], the arguments by place) is that of GUIDE.md; the Rocq
    form of the type [t] is that of decl/Original_handlers.v. No proof. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Bound_parameters Continuation Flambda Format
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Bound_parameters Continuation Flambda Format
   Lifted_cont_params Non_recursive_handler One_recursive_handler.
 Local Open Scope string_scope.
 Local Open Scope Z_scope.

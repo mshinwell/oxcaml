@@ -31,7 +31,7 @@
 From Stdlib Require Import ZArith List Lia.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaValueSpec
   FlambdaSemanticsSpec FlambdaExitWorldSpec FlambdaUnusedParamsSpec.
-From SimplifyPortAgainstModel Require Import FlambdaModelExitsSpec
+From SimplifyAgainstModel Require Import FlambdaModelExitsSpec
   FlambdaModelLetContExtraSpec FlambdaModelLetContExtraMaskedSpec
   FlambdaModelMaskedKeptSpec.
 Import ListNotations.

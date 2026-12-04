@@ -45,10 +45,10 @@ From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel FlambdaValueSpec
   FlambdaSemanticsSpec.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaBindingTime.
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPort.decl Require Are_lifting_conts Continuation_use_kind
+From Simplify Require Import Port_monad Kit_laws.
+From Simplify.decl Require Are_lifting_conts Continuation_use_kind
   Flambda_arity Flow.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   FlambdaPortIntArithInvalidProofs SimplifyTactics SimplifyReadingsSpec
   SimplifyExprReadingsSpec SimplifyExprContractsSpec SimplifyApplyContSpec
   SimplifyApplyContProofs SimplifySwitchReadingsSpec
@@ -59,15 +59,15 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaBindingTime FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaTypingEnvKindedSpec FlambdaMeetSpec
   FlambdaSimplifySwitchProofs FlambdaMeetKeepsSpec.
-From SimplifyPortAgainstModel Require Import FlambdaModelExitsSpec
+From SimplifyAgainstModel Require Import FlambdaModelExitsSpec
   FlambdaModelSwitchArmSpec FlambdaModelSwitchArmProofs
   SimplifyTypingEnvContractsSpec SimplifySwitchSpec.
-From SimplifyPortAgainstModel Require Import SimplifyApplyContProofs
+From SimplifyAgainstModel Require Import SimplifyApplyContProofs
   FlambdaModelExitsProofs.
-From SimplifyPortAgainstModel Require Import SimplifySimpleProofs
+From SimplifyAgainstModel Require Import SimplifySimpleProofs
   SimplifySwitchProofs SimplifyApplyContWithinProofs SimplifySwitchWithinSpec
   SimplifySwitchWithinProofs.
-From SimplifyPortAgainstModel Require Import SimplifyCodesSpec
+From SimplifyAgainstModel Require Import SimplifyCodesSpec
   SimplifyCodesDecl SimplifyStatesSpec SimplifyStatesProofs
   SimplifyEnvironmentsPortSpec SimplifyJoinEquationsStatesSpec
   SimplifyTermsCallsSpec SimplifyTermsCallsPortSpec SimplifyArmMeetCallsSpec

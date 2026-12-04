@@ -82,467 +82,467 @@
 
    This file follows no file of the compiler. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPortAgainstModel Require Import SimplifyCodesSpec
+From Simplify Require Import Port_monad.
+From SimplifyAgainstModel Require Import SimplifyCodesSpec
   SimplifyCodesDecl SimplifyReachedSpec.
 
-Require SimplifyPort.decl.Alloc_mode.
-Require SimplifyPort.decl.Apply_cont_expr.
-Require SimplifyPort.decl.Apply_cont_rewrite.
-Require SimplifyPort.decl.Apply_cont_rewrite_id.
-Require SimplifyPort.decl.Apply_expr.
-Require SimplifyPort.decl.Are_lifting_conts.
-Require SimplifyPort.decl.Are_rebuilding_terms.
-Require SimplifyPort.decl.Array.
-Require SimplifyPort.decl.ArrayLabels.
-Require SimplifyPort.decl.Asttypes.
-Require SimplifyPort.decl.Bool.
-Require SimplifyPort.decl.Bound_name.
-Require SimplifyPort.decl.Bound_parameter.
-Require SimplifyPort.decl.Bound_parameters.
-Require SimplifyPort.decl.Bound_pattern.
-Require SimplifyPort.decl.Bound_static.
-Require SimplifyPort.decl.Bound_var.
-Require SimplifyPort.decl.Branch_annotations.
-Require SimplifyPort.decl.Build_unboxing_denv.
-Require SimplifyPort.decl.Call_kind.
-Require SimplifyPort.decl.Call_site_inlining_decision.
-Require SimplifyPort.decl.Call_site_inlining_decision_type.
-Require SimplifyPort.decl.Clflags.
-Require SimplifyPort.decl.Closure_info.
-Require SimplifyPort.decl.Code.
-Require SimplifyPort.decl.Code0.
-Require SimplifyPort.decl.Code_id.
-Require SimplifyPort.decl.Code_id_or_symbol.
-Require SimplifyPort.decl.Code_metadata.
-Require SimplifyPort.decl.Code_or_metadata.
-Require SimplifyPort.decl.Code_size.
-Require SimplifyPort.decl.Coeffects.
-Require SimplifyPort.decl.Coercion.
-Require SimplifyPort.decl.Common_subexpression_elimination.
-Require SimplifyPort.decl.Common_subexpression_elimination__local.
-Require SimplifyPort.decl.Comparison_result.
-Require SimplifyPort.decl.Compilation_unit.
-Require SimplifyPort.decl.Container_types.
-Require SimplifyPort.decl.Continuation.
-Require SimplifyPort.decl.Continuation_callsite_map.
-Require SimplifyPort.decl.Continuation_extra_params_and_args.
-Require SimplifyPort.decl.Continuation_in_env.
-Require SimplifyPort.decl.Continuation_shortcut.
-Require SimplifyPort.decl.Continuation_use_kind.
-Require SimplifyPort.decl.Continuation_uses.
-Require SimplifyPort.decl.Continuation_uses_env.
-Require SimplifyPort.decl.Continuation_uses_env_intf.
-Require SimplifyPort.decl.Control_flow_graph.
-Require SimplifyPort.decl.Control_flow_graph__local.
-Require SimplifyPort.decl.Cost_metrics.
-Require SimplifyPort.decl.Current_unit.
-Require SimplifyPort.decl.Data_flow_graph.
-Require SimplifyPort.decl.Debuginfo.
-Require SimplifyPort.decl.Dominator_graph.
-Require SimplifyPort.decl.Dominator_graph__local.
-Require SimplifyPort.decl.Downwards_acc.
-Require SimplifyPort.decl.Downwards_env.
-Require SimplifyPort.decl.Dwarf_flags.
-Require SimplifyPort.decl.Effects.
-Require SimplifyPort.decl.Empty_array_kind.
-Require SimplifyPort.decl.Exn_continuation.
-Require SimplifyPort.decl.Exported_code.
-Require SimplifyPort.decl.Expr_builder.
-Require SimplifyPort.decl.First_complex_local_param.
-Require SimplifyPort.decl.Flambda.
-Require SimplifyPort.decl.Flambda2_types.
-Require SimplifyPort.decl.Flambda_arity.
-Require SimplifyPort.decl.Flambda_cmx.
-Require SimplifyPort.decl.Flambda_colours.
-Require SimplifyPort.decl.Flambda_debug_uid.
-Require SimplifyPort.decl.Flambda_features.
-Require SimplifyPort.decl.Flambda_kind.
-Require SimplifyPort.decl.Flambda_primitive.
-Require SimplifyPort.decl.Flambda_unit.
-Require SimplifyPort.decl.Float.
-Require SimplifyPort.decl.Flow.
-Require SimplifyPort.decl.Flow_acc.
-Require SimplifyPort.decl.Flow_analysis.
-Require SimplifyPort.decl.Flow_types.
-Require SimplifyPort.decl.Format.
-Require SimplifyPort.decl.Format_doc.
-Require SimplifyPort.decl.Function_decl_inlining_decision.
-Require SimplifyPort.decl.Function_decl_inlining_decision_type.
-Require SimplifyPort.decl.Function_declarations.
-Require SimplifyPort.decl.Function_slot.
-Require SimplifyPort.decl.Hashtbl.
-Require SimplifyPort.decl.Inline_attribute.
-Require SimplifyPort.decl.Inlined_attribute.
-Require SimplifyPort.decl.Inlined_debuginfo.
-Require SimplifyPort.decl.Inlining_arguments.
-Require SimplifyPort.decl.Inlining_helpers.
-Require SimplifyPort.decl.Inlining_history.
-Require SimplifyPort.decl.Inlining_report.
-Require SimplifyPort.decl.Inlining_state.
-Require SimplifyPort.decl.Inlining_transforms.
-Require SimplifyPort.decl.Int.
-Require SimplifyPort.decl.Int32.
-Require SimplifyPort.decl.Int64.
-Require SimplifyPort.decl.Int_ids.
-Require SimplifyPort.decl.Is_unboxing_beneficial.
-Require SimplifyPort.decl.Join_points.
-Require SimplifyPort.decl.Lambda.
-Require SimplifyPort.decl.Lazy.
-Require SimplifyPort.decl.Lifted_constant.
-Require SimplifyPort.decl.Lifted_constant_state.
-Require SimplifyPort.decl.Lifted_constant_state__local.
-Require SimplifyPort.decl.Lifted_cont_params.
-Require SimplifyPort.decl.Likelihood.
-Require SimplifyPort.decl.Linkage_name.
-Require SimplifyPort.decl.List.
-Require SimplifyPort.decl.ListLabels.
-Require SimplifyPort.decl.Location.
-Require SimplifyPort.decl.Loopify_attribute.
-Require SimplifyPort.decl.Loopify_state.
-Require SimplifyPort.decl.Misc.
-Require SimplifyPort.decl.Mutability.
-Require SimplifyPort.decl.Mutable_unboxing.
-Require SimplifyPort.decl.Name.
-Require SimplifyPort.decl.Name_mode.
-Require SimplifyPort.decl.Name_occurrences.
-Require SimplifyPort.decl.Named_rewrite.
-Require SimplifyPort.decl.Named_rewrite_id.
-Require SimplifyPort.decl.Non_constructed_code.
-Require SimplifyPort.decl.Non_recursive_handler.
-Require SimplifyPort.decl.Num_occurrences.
-Require SimplifyPort.decl.Number_adjuncts.
-Require SimplifyPort.decl.Number_adjuncts__local.
-Require SimplifyPort.decl.Numeric_types.
-Require SimplifyPort.decl.One_continuation_use.
-Require SimplifyPort.decl.One_recursive_handler.
-Require SimplifyPort.decl.Optimistic_unboxing_decision.
-Require SimplifyPort.decl.Option.
-Require SimplifyPort.decl.Or_bottom.
-Require SimplifyPort.decl.Or_infinity.
-Require SimplifyPort.decl.Or_invalid.
-Require SimplifyPort.decl.Or_null.
-Require SimplifyPort.decl.Or_unknown.
-Require SimplifyPort.decl.Or_unknown_or_bottom.
-Require SimplifyPort.decl.Or_variable.
-Require SimplifyPort.decl.Original_handlers.
-Require SimplifyPort.decl.Oxcaml_args.
-Require SimplifyPort.decl.Oxcaml_flags.
-Require SimplifyPort.decl.Poll_attribute.
-Require SimplifyPort.decl.Printexc.
-Require SimplifyPort.decl.Printf.
-Require SimplifyPort.decl.Probe.
-Require SimplifyPort.decl.Profile.
-Require SimplifyPort.decl.Queue.
-Require SimplifyPort.decl.Rebuilt_expr.
-Require SimplifyPort.decl.Rebuilt_expr__local.
-Require SimplifyPort.decl.Rebuilt_static_const.
-Require SimplifyPort.decl.Rec_info_expr.
-Require SimplifyPort.decl.Recursive.
-Require SimplifyPort.decl.Reg_width_const.
-Require SimplifyPort.decl.Regalloc_attribute.
-Require SimplifyPort.decl.Regalloc_param_attribute.
-Require SimplifyPort.decl.Reification.
-Require SimplifyPort.decl.Removed_operations.
-Require SimplifyPort.decl.Renaming.
-Require SimplifyPort.decl.Replay_history.
-Require SimplifyPort.decl.Result_types.
-Require SimplifyPort.decl.Scalar.
-Require SimplifyPort.decl.Scope.
-Require SimplifyPort.decl.Seq.
-Require SimplifyPort.decl.Set_of_closures.
-Require SimplifyPort.decl.Simple.
-Require SimplifyPort.decl.Simplified_expr.
-Require SimplifyPort.decl.Simplified_named.
-Require SimplifyPort.decl.Simplify.
-Require SimplifyPort.decl.Simplify_apply_cont_expr.
-Require SimplifyPort.decl.Simplify_apply_expr.
-Require SimplifyPort.decl.Simplify_binary_primitive.
-Require SimplifyPort.decl.Simplify_coercion.
-Require SimplifyPort.decl.Simplify_common.
-Require SimplifyPort.decl.Simplify_expr.
-Require SimplifyPort.decl.Simplify_extcall.
-Require SimplifyPort.decl.Simplify_import.
-Require SimplifyPort.decl.Simplify_let_cont_expr.
-Require SimplifyPort.decl.Simplify_let_cont_expr__local.
-Require SimplifyPort.decl.Simplify_let_expr.
-Require SimplifyPort.decl.Simplify_named.
-Require SimplifyPort.decl.Simplify_named_result.
-Require SimplifyPort.decl.Simplify_nullary_primitive.
-Require SimplifyPort.decl.Simplify_primitive.
-Require SimplifyPort.decl.Simplify_primitive_result.
-Require SimplifyPort.decl.Simplify_quaternary_primitive.
-Require SimplifyPort.decl.Simplify_rec_info_expr.
-Require SimplifyPort.decl.Simplify_set_of_closures.
-Require SimplifyPort.decl.Simplify_set_of_closures_context.
-Require SimplifyPort.decl.Simplify_simple.
-Require SimplifyPort.decl.Simplify_static_const.
-Require SimplifyPort.decl.Simplify_switch_expr.
-Require SimplifyPort.decl.Simplify_ternary_primitive.
-Require SimplifyPort.decl.Simplify_unary_primitive.
-Require SimplifyPort.decl.Simplify_variadic_primitive.
-Require SimplifyPort.decl.Slot_offsets.
-Require SimplifyPort.decl.Specialization_cost.
-Require SimplifyPort.decl.Static_const.
-Require SimplifyPort.decl.Stdlib_.
-Require SimplifyPort.decl.String.
-Require SimplifyPort.decl.String_info.
-Require SimplifyPort.decl.Switch_arm.
-Require SimplifyPort.decl.Switch_expr.
-Require SimplifyPort.decl.Symbol.
-Require SimplifyPort.decl.Symbol_projection.
-Require SimplifyPort.decl.Tag.
-Require SimplifyPort.decl.Target_ocaml_int.
-Require SimplifyPort.decl.Target_system.
-Require SimplifyPort.decl.Targetint_32_64.
-Require SimplifyPort.decl.Trap_action.
-Require SimplifyPort.decl.Unbox_continuation_params.
-Require SimplifyPort.decl.Unboxers.
-Require SimplifyPort.decl.Unboxing_epa.
-Require SimplifyPort.decl.Unboxing_types.
-Require SimplifyPort.decl.Unit.
-Require SimplifyPort.decl.Upwards_acc.
-Require SimplifyPort.decl.Upwards_env.
-Require SimplifyPort.decl.Value_slot.
-Require SimplifyPort.decl.Variable_.
-Require SimplifyPort.decl.Vector_types.
-Require SimplifyPort.decl.Warnings.
-Require SimplifyPort.decl.Zero_alloc_attribute.
-Require SimplifyPort.Port_monad.
+Require Simplify.decl.Alloc_mode.
+Require Simplify.decl.Apply_cont_expr.
+Require Simplify.decl.Apply_cont_rewrite.
+Require Simplify.decl.Apply_cont_rewrite_id.
+Require Simplify.decl.Apply_expr.
+Require Simplify.decl.Are_lifting_conts.
+Require Simplify.decl.Are_rebuilding_terms.
+Require Simplify.decl.Array.
+Require Simplify.decl.ArrayLabels.
+Require Simplify.decl.Asttypes.
+Require Simplify.decl.Bool.
+Require Simplify.decl.Bound_name.
+Require Simplify.decl.Bound_parameter.
+Require Simplify.decl.Bound_parameters.
+Require Simplify.decl.Bound_pattern.
+Require Simplify.decl.Bound_static.
+Require Simplify.decl.Bound_var.
+Require Simplify.decl.Branch_annotations.
+Require Simplify.decl.Build_unboxing_denv.
+Require Simplify.decl.Call_kind.
+Require Simplify.decl.Call_site_inlining_decision.
+Require Simplify.decl.Call_site_inlining_decision_type.
+Require Simplify.decl.Clflags.
+Require Simplify.decl.Closure_info.
+Require Simplify.decl.Code.
+Require Simplify.decl.Code0.
+Require Simplify.decl.Code_id.
+Require Simplify.decl.Code_id_or_symbol.
+Require Simplify.decl.Code_metadata.
+Require Simplify.decl.Code_or_metadata.
+Require Simplify.decl.Code_size.
+Require Simplify.decl.Coeffects.
+Require Simplify.decl.Coercion.
+Require Simplify.decl.Common_subexpression_elimination.
+Require Simplify.decl.Common_subexpression_elimination__local.
+Require Simplify.decl.Comparison_result.
+Require Simplify.decl.Compilation_unit.
+Require Simplify.decl.Container_types.
+Require Simplify.decl.Continuation.
+Require Simplify.decl.Continuation_callsite_map.
+Require Simplify.decl.Continuation_extra_params_and_args.
+Require Simplify.decl.Continuation_in_env.
+Require Simplify.decl.Continuation_shortcut.
+Require Simplify.decl.Continuation_use_kind.
+Require Simplify.decl.Continuation_uses.
+Require Simplify.decl.Continuation_uses_env.
+Require Simplify.decl.Continuation_uses_env_intf.
+Require Simplify.decl.Control_flow_graph.
+Require Simplify.decl.Control_flow_graph__local.
+Require Simplify.decl.Cost_metrics.
+Require Simplify.decl.Current_unit.
+Require Simplify.decl.Data_flow_graph.
+Require Simplify.decl.Debuginfo.
+Require Simplify.decl.Dominator_graph.
+Require Simplify.decl.Dominator_graph__local.
+Require Simplify.decl.Downwards_acc.
+Require Simplify.decl.Downwards_env.
+Require Simplify.decl.Dwarf_flags.
+Require Simplify.decl.Effects.
+Require Simplify.decl.Empty_array_kind.
+Require Simplify.decl.Exn_continuation.
+Require Simplify.decl.Exported_code.
+Require Simplify.decl.Expr_builder.
+Require Simplify.decl.First_complex_local_param.
+Require Simplify.decl.Flambda.
+Require Simplify.decl.Flambda2_types.
+Require Simplify.decl.Flambda_arity.
+Require Simplify.decl.Flambda_cmx.
+Require Simplify.decl.Flambda_colours.
+Require Simplify.decl.Flambda_debug_uid.
+Require Simplify.decl.Flambda_features.
+Require Simplify.decl.Flambda_kind.
+Require Simplify.decl.Flambda_primitive.
+Require Simplify.decl.Flambda_unit.
+Require Simplify.decl.Float.
+Require Simplify.decl.Flow.
+Require Simplify.decl.Flow_acc.
+Require Simplify.decl.Flow_analysis.
+Require Simplify.decl.Flow_types.
+Require Simplify.decl.Format.
+Require Simplify.decl.Format_doc.
+Require Simplify.decl.Function_decl_inlining_decision.
+Require Simplify.decl.Function_decl_inlining_decision_type.
+Require Simplify.decl.Function_declarations.
+Require Simplify.decl.Function_slot.
+Require Simplify.decl.Hashtbl.
+Require Simplify.decl.Inline_attribute.
+Require Simplify.decl.Inlined_attribute.
+Require Simplify.decl.Inlined_debuginfo.
+Require Simplify.decl.Inlining_arguments.
+Require Simplify.decl.Inlining_helpers.
+Require Simplify.decl.Inlining_history.
+Require Simplify.decl.Inlining_report.
+Require Simplify.decl.Inlining_state.
+Require Simplify.decl.Inlining_transforms.
+Require Simplify.decl.Int.
+Require Simplify.decl.Int32.
+Require Simplify.decl.Int64.
+Require Simplify.decl.Int_ids.
+Require Simplify.decl.Is_unboxing_beneficial.
+Require Simplify.decl.Join_points.
+Require Simplify.decl.Lambda.
+Require Simplify.decl.Lazy.
+Require Simplify.decl.Lifted_constant.
+Require Simplify.decl.Lifted_constant_state.
+Require Simplify.decl.Lifted_constant_state__local.
+Require Simplify.decl.Lifted_cont_params.
+Require Simplify.decl.Likelihood.
+Require Simplify.decl.Linkage_name.
+Require Simplify.decl.List.
+Require Simplify.decl.ListLabels.
+Require Simplify.decl.Location.
+Require Simplify.decl.Loopify_attribute.
+Require Simplify.decl.Loopify_state.
+Require Simplify.decl.Misc.
+Require Simplify.decl.Mutability.
+Require Simplify.decl.Mutable_unboxing.
+Require Simplify.decl.Name.
+Require Simplify.decl.Name_mode.
+Require Simplify.decl.Name_occurrences.
+Require Simplify.decl.Named_rewrite.
+Require Simplify.decl.Named_rewrite_id.
+Require Simplify.decl.Non_constructed_code.
+Require Simplify.decl.Non_recursive_handler.
+Require Simplify.decl.Num_occurrences.
+Require Simplify.decl.Number_adjuncts.
+Require Simplify.decl.Number_adjuncts__local.
+Require Simplify.decl.Numeric_types.
+Require Simplify.decl.One_continuation_use.
+Require Simplify.decl.One_recursive_handler.
+Require Simplify.decl.Optimistic_unboxing_decision.
+Require Simplify.decl.Option.
+Require Simplify.decl.Or_bottom.
+Require Simplify.decl.Or_infinity.
+Require Simplify.decl.Or_invalid.
+Require Simplify.decl.Or_null.
+Require Simplify.decl.Or_unknown.
+Require Simplify.decl.Or_unknown_or_bottom.
+Require Simplify.decl.Or_variable.
+Require Simplify.decl.Original_handlers.
+Require Simplify.decl.Oxcaml_args.
+Require Simplify.decl.Oxcaml_flags.
+Require Simplify.decl.Poll_attribute.
+Require Simplify.decl.Printexc.
+Require Simplify.decl.Printf.
+Require Simplify.decl.Probe.
+Require Simplify.decl.Profile.
+Require Simplify.decl.Queue.
+Require Simplify.decl.Rebuilt_expr.
+Require Simplify.decl.Rebuilt_expr__local.
+Require Simplify.decl.Rebuilt_static_const.
+Require Simplify.decl.Rec_info_expr.
+Require Simplify.decl.Recursive.
+Require Simplify.decl.Reg_width_const.
+Require Simplify.decl.Regalloc_attribute.
+Require Simplify.decl.Regalloc_param_attribute.
+Require Simplify.decl.Reification.
+Require Simplify.decl.Removed_operations.
+Require Simplify.decl.Renaming.
+Require Simplify.decl.Replay_history.
+Require Simplify.decl.Result_types.
+Require Simplify.decl.Scalar.
+Require Simplify.decl.Scope.
+Require Simplify.decl.Seq.
+Require Simplify.decl.Set_of_closures.
+Require Simplify.decl.Simple.
+Require Simplify.decl.Simplified_expr.
+Require Simplify.decl.Simplified_named.
+Require Simplify.decl.Simplify.
+Require Simplify.decl.Simplify_apply_cont_expr.
+Require Simplify.decl.Simplify_apply_expr.
+Require Simplify.decl.Simplify_binary_primitive.
+Require Simplify.decl.Simplify_coercion.
+Require Simplify.decl.Simplify_common.
+Require Simplify.decl.Simplify_expr.
+Require Simplify.decl.Simplify_extcall.
+Require Simplify.decl.Simplify_import.
+Require Simplify.decl.Simplify_let_cont_expr.
+Require Simplify.decl.Simplify_let_cont_expr__local.
+Require Simplify.decl.Simplify_let_expr.
+Require Simplify.decl.Simplify_named.
+Require Simplify.decl.Simplify_named_result.
+Require Simplify.decl.Simplify_nullary_primitive.
+Require Simplify.decl.Simplify_primitive.
+Require Simplify.decl.Simplify_primitive_result.
+Require Simplify.decl.Simplify_quaternary_primitive.
+Require Simplify.decl.Simplify_rec_info_expr.
+Require Simplify.decl.Simplify_set_of_closures.
+Require Simplify.decl.Simplify_set_of_closures_context.
+Require Simplify.decl.Simplify_simple.
+Require Simplify.decl.Simplify_static_const.
+Require Simplify.decl.Simplify_switch_expr.
+Require Simplify.decl.Simplify_ternary_primitive.
+Require Simplify.decl.Simplify_unary_primitive.
+Require Simplify.decl.Simplify_variadic_primitive.
+Require Simplify.decl.Slot_offsets.
+Require Simplify.decl.Specialization_cost.
+Require Simplify.decl.Static_const.
+Require Simplify.decl.Stdlib_.
+Require Simplify.decl.String.
+Require Simplify.decl.String_info.
+Require Simplify.decl.Switch_arm.
+Require Simplify.decl.Switch_expr.
+Require Simplify.decl.Symbol.
+Require Simplify.decl.Symbol_projection.
+Require Simplify.decl.Tag.
+Require Simplify.decl.Target_ocaml_int.
+Require Simplify.decl.Target_system.
+Require Simplify.decl.Targetint_32_64.
+Require Simplify.decl.Trap_action.
+Require Simplify.decl.Unbox_continuation_params.
+Require Simplify.decl.Unboxers.
+Require Simplify.decl.Unboxing_epa.
+Require Simplify.decl.Unboxing_types.
+Require Simplify.decl.Unit.
+Require Simplify.decl.Upwards_acc.
+Require Simplify.decl.Upwards_env.
+Require Simplify.decl.Value_slot.
+Require Simplify.decl.Variable_.
+Require Simplify.decl.Vector_types.
+Require Simplify.decl.Warnings.
+Require Simplify.decl.Zero_alloc_attribute.
+Require Simplify.Port_monad.
 
 (* The parts of a tuple, short. *)
 Definition F {A B : Type} (p : A * B) : A := fst p.
 Definition S {A B : Type} (p : A * B) : B := snd p.
 
 (* Short names of the declared modules. *)
-Module D0 := SimplifyPort.decl.Alloc_mode.
-Module D1 := SimplifyPort.decl.Apply_cont_expr.
-Module D2 := SimplifyPort.decl.Apply_cont_rewrite.
-Module D3 := SimplifyPort.decl.Apply_cont_rewrite_id.
-Module D4 := SimplifyPort.decl.Apply_expr.
-Module D5 := SimplifyPort.decl.Are_lifting_conts.
-Module D6 := SimplifyPort.decl.Are_rebuilding_terms.
-Module D7 := SimplifyPort.decl.Array.
-Module D8 := SimplifyPort.decl.ArrayLabels.
-Module D9 := SimplifyPort.decl.Asttypes.
-Module D10 := SimplifyPort.decl.Bool.
-Module D11 := SimplifyPort.decl.Bound_name.
-Module D12 := SimplifyPort.decl.Bound_parameter.
-Module D13 := SimplifyPort.decl.Bound_parameters.
-Module D14 := SimplifyPort.decl.Bound_pattern.
-Module D15 := SimplifyPort.decl.Bound_static.
-Module D16 := SimplifyPort.decl.Bound_var.
-Module D17 := SimplifyPort.decl.Branch_annotations.
-Module D18 := SimplifyPort.decl.Build_unboxing_denv.
-Module D19 := SimplifyPort.decl.Call_kind.
-Module D20 := SimplifyPort.decl.Call_site_inlining_decision.
-Module D21 := SimplifyPort.decl.Call_site_inlining_decision_type.
-Module D22 := SimplifyPort.decl.Clflags.
-Module D23 := SimplifyPort.decl.Closure_info.
-Module D24 := SimplifyPort.decl.Code.
-Module D25 := SimplifyPort.decl.Code0.
-Module D26 := SimplifyPort.decl.Code_id.
-Module D27 := SimplifyPort.decl.Code_id_or_symbol.
-Module D28 := SimplifyPort.decl.Code_metadata.
-Module D29 := SimplifyPort.decl.Code_or_metadata.
-Module D30 := SimplifyPort.decl.Code_size.
-Module D31 := SimplifyPort.decl.Coeffects.
-Module D32 := SimplifyPort.decl.Coercion.
-Module D33 := SimplifyPort.decl.Common_subexpression_elimination.
-Module D34 := SimplifyPort.decl.Common_subexpression_elimination__local.
-Module D35 := SimplifyPort.decl.Comparison_result.
-Module D36 := SimplifyPort.decl.Compilation_unit.
-Module D37 := SimplifyPort.decl.Container_types.
-Module D38 := SimplifyPort.decl.Continuation.
-Module D39 := SimplifyPort.decl.Continuation_callsite_map.
-Module D40 := SimplifyPort.decl.Continuation_extra_params_and_args.
-Module D41 := SimplifyPort.decl.Continuation_in_env.
-Module D42 := SimplifyPort.decl.Continuation_shortcut.
-Module D43 := SimplifyPort.decl.Continuation_use_kind.
-Module D44 := SimplifyPort.decl.Continuation_uses.
-Module D45 := SimplifyPort.decl.Continuation_uses_env.
-Module D46 := SimplifyPort.decl.Continuation_uses_env_intf.
-Module D47 := SimplifyPort.decl.Control_flow_graph.
-Module D48 := SimplifyPort.decl.Control_flow_graph__local.
-Module D49 := SimplifyPort.decl.Cost_metrics.
-Module D50 := SimplifyPort.decl.Current_unit.
-Module D51 := SimplifyPort.decl.Data_flow_graph.
-Module D52 := SimplifyPort.decl.Debuginfo.
-Module D53 := SimplifyPort.decl.Dominator_graph.
-Module D54 := SimplifyPort.decl.Dominator_graph__local.
-Module D55 := SimplifyPort.decl.Downwards_acc.
-Module D56 := SimplifyPort.decl.Downwards_env.
-Module D57 := SimplifyPort.decl.Dwarf_flags.
-Module D58 := SimplifyPort.decl.Effects.
-Module D59 := SimplifyPort.decl.Empty_array_kind.
-Module D60 := SimplifyPort.decl.Exn_continuation.
-Module D61 := SimplifyPort.decl.Exported_code.
-Module D62 := SimplifyPort.decl.Expr_builder.
-Module D63 := SimplifyPort.decl.First_complex_local_param.
-Module D64 := SimplifyPort.decl.Flambda.
-Module D65 := SimplifyPort.decl.Flambda2_types.
-Module D66 := SimplifyPort.decl.Flambda_arity.
-Module D67 := SimplifyPort.decl.Flambda_cmx.
-Module D68 := SimplifyPort.decl.Flambda_colours.
-Module D69 := SimplifyPort.decl.Flambda_debug_uid.
-Module D70 := SimplifyPort.decl.Flambda_features.
-Module D71 := SimplifyPort.decl.Flambda_kind.
-Module D72 := SimplifyPort.decl.Flambda_primitive.
-Module D73 := SimplifyPort.decl.Flambda_unit.
-Module D74 := SimplifyPort.decl.Float.
-Module D75 := SimplifyPort.decl.Flow.
-Module D76 := SimplifyPort.decl.Flow_acc.
-Module D77 := SimplifyPort.decl.Flow_analysis.
-Module D78 := SimplifyPort.decl.Flow_types.
-Module D79 := SimplifyPort.decl.Format.
-Module D80 := SimplifyPort.decl.Format_doc.
-Module D81 := SimplifyPort.decl.Function_decl_inlining_decision.
-Module D82 := SimplifyPort.decl.Function_decl_inlining_decision_type.
-Module D83 := SimplifyPort.decl.Function_declarations.
-Module D84 := SimplifyPort.decl.Function_slot.
-Module D85 := SimplifyPort.decl.Hashtbl.
-Module D86 := SimplifyPort.decl.Inline_attribute.
-Module D87 := SimplifyPort.decl.Inlined_attribute.
-Module D88 := SimplifyPort.decl.Inlined_debuginfo.
-Module D89 := SimplifyPort.decl.Inlining_arguments.
-Module D90 := SimplifyPort.decl.Inlining_helpers.
-Module D91 := SimplifyPort.decl.Inlining_history.
-Module D92 := SimplifyPort.decl.Inlining_report.
-Module D93 := SimplifyPort.decl.Inlining_state.
-Module D94 := SimplifyPort.decl.Inlining_transforms.
-Module D95 := SimplifyPort.decl.Int.
-Module D96 := SimplifyPort.decl.Int32.
-Module D97 := SimplifyPort.decl.Int64.
-Module D98 := SimplifyPort.decl.Int_ids.
-Module D99 := SimplifyPort.decl.Is_unboxing_beneficial.
-Module D100 := SimplifyPort.decl.Join_points.
-Module D101 := SimplifyPort.decl.Lambda.
-Module D102 := SimplifyPort.decl.Lazy.
-Module D103 := SimplifyPort.decl.Lifted_constant.
-Module D104 := SimplifyPort.decl.Lifted_constant_state.
-Module D105 := SimplifyPort.decl.Lifted_constant_state__local.
-Module D106 := SimplifyPort.decl.Lifted_cont_params.
-Module D107 := SimplifyPort.decl.Likelihood.
-Module D108 := SimplifyPort.decl.Linkage_name.
-Module D109 := SimplifyPort.decl.List.
-Module D110 := SimplifyPort.decl.ListLabels.
-Module D111 := SimplifyPort.decl.Location.
-Module D112 := SimplifyPort.decl.Loopify_attribute.
-Module D113 := SimplifyPort.decl.Loopify_state.
-Module D114 := SimplifyPort.decl.Misc.
-Module D115 := SimplifyPort.decl.Mutability.
-Module D116 := SimplifyPort.decl.Mutable_unboxing.
-Module D117 := SimplifyPort.decl.Name.
-Module D118 := SimplifyPort.decl.Name_mode.
-Module D119 := SimplifyPort.decl.Name_occurrences.
-Module D120 := SimplifyPort.decl.Named_rewrite.
-Module D121 := SimplifyPort.decl.Named_rewrite_id.
-Module D122 := SimplifyPort.decl.Non_constructed_code.
-Module D123 := SimplifyPort.decl.Non_recursive_handler.
-Module D124 := SimplifyPort.decl.Num_occurrences.
-Module D125 := SimplifyPort.decl.Number_adjuncts.
-Module D126 := SimplifyPort.decl.Number_adjuncts__local.
-Module D127 := SimplifyPort.decl.Numeric_types.
-Module D128 := SimplifyPort.decl.One_continuation_use.
-Module D129 := SimplifyPort.decl.One_recursive_handler.
-Module D130 := SimplifyPort.decl.Optimistic_unboxing_decision.
-Module D131 := SimplifyPort.decl.Option.
-Module D132 := SimplifyPort.decl.Or_bottom.
-Module D133 := SimplifyPort.decl.Or_infinity.
-Module D134 := SimplifyPort.decl.Or_invalid.
-Module D135 := SimplifyPort.decl.Or_null.
-Module D136 := SimplifyPort.decl.Or_unknown.
-Module D137 := SimplifyPort.decl.Or_unknown_or_bottom.
-Module D138 := SimplifyPort.decl.Or_variable.
-Module D139 := SimplifyPort.decl.Original_handlers.
-Module D140 := SimplifyPort.decl.Oxcaml_args.
-Module D141 := SimplifyPort.decl.Oxcaml_flags.
-Module D142 := SimplifyPort.decl.Poll_attribute.
-Module D143 := SimplifyPort.decl.Printexc.
-Module D144 := SimplifyPort.decl.Printf.
-Module D145 := SimplifyPort.decl.Probe.
-Module D146 := SimplifyPort.decl.Profile.
-Module D147 := SimplifyPort.decl.Queue.
-Module D148 := SimplifyPort.decl.Rebuilt_expr.
-Module D149 := SimplifyPort.decl.Rebuilt_expr__local.
-Module D150 := SimplifyPort.decl.Rebuilt_static_const.
-Module D151 := SimplifyPort.decl.Rec_info_expr.
-Module D152 := SimplifyPort.decl.Recursive.
-Module D153 := SimplifyPort.decl.Reg_width_const.
-Module D154 := SimplifyPort.decl.Regalloc_attribute.
-Module D155 := SimplifyPort.decl.Regalloc_param_attribute.
-Module D156 := SimplifyPort.decl.Reification.
-Module D157 := SimplifyPort.decl.Removed_operations.
-Module D158 := SimplifyPort.decl.Renaming.
-Module D159 := SimplifyPort.decl.Replay_history.
-Module D160 := SimplifyPort.decl.Result_types.
-Module D161 := SimplifyPort.decl.Scalar.
-Module D162 := SimplifyPort.decl.Scope.
-Module D163 := SimplifyPort.decl.Seq.
-Module D164 := SimplifyPort.decl.Set_of_closures.
-Module D165 := SimplifyPort.decl.Simple.
-Module D166 := SimplifyPort.decl.Simplified_expr.
-Module D167 := SimplifyPort.decl.Simplified_named.
-Module D168 := SimplifyPort.decl.Simplify.
-Module D169 := SimplifyPort.decl.Simplify_apply_cont_expr.
-Module D170 := SimplifyPort.decl.Simplify_apply_expr.
-Module D171 := SimplifyPort.decl.Simplify_binary_primitive.
-Module D172 := SimplifyPort.decl.Simplify_coercion.
-Module D173 := SimplifyPort.decl.Simplify_common.
-Module D174 := SimplifyPort.decl.Simplify_expr.
-Module D175 := SimplifyPort.decl.Simplify_extcall.
-Module D176 := SimplifyPort.decl.Simplify_import.
-Module D177 := SimplifyPort.decl.Simplify_let_cont_expr.
-Module D178 := SimplifyPort.decl.Simplify_let_cont_expr__local.
-Module D179 := SimplifyPort.decl.Simplify_let_expr.
-Module D180 := SimplifyPort.decl.Simplify_named.
-Module D181 := SimplifyPort.decl.Simplify_named_result.
-Module D182 := SimplifyPort.decl.Simplify_nullary_primitive.
-Module D183 := SimplifyPort.decl.Simplify_primitive.
-Module D184 := SimplifyPort.decl.Simplify_primitive_result.
-Module D185 := SimplifyPort.decl.Simplify_quaternary_primitive.
-Module D186 := SimplifyPort.decl.Simplify_rec_info_expr.
-Module D187 := SimplifyPort.decl.Simplify_set_of_closures.
-Module D188 := SimplifyPort.decl.Simplify_set_of_closures_context.
-Module D189 := SimplifyPort.decl.Simplify_simple.
-Module D190 := SimplifyPort.decl.Simplify_static_const.
-Module D191 := SimplifyPort.decl.Simplify_switch_expr.
-Module D192 := SimplifyPort.decl.Simplify_ternary_primitive.
-Module D193 := SimplifyPort.decl.Simplify_unary_primitive.
-Module D194 := SimplifyPort.decl.Simplify_variadic_primitive.
-Module D195 := SimplifyPort.decl.Slot_offsets.
-Module D196 := SimplifyPort.decl.Specialization_cost.
-Module D197 := SimplifyPort.decl.Static_const.
-Module D198 := SimplifyPort.decl.Stdlib_.
-Module D199 := SimplifyPort.decl.String.
-Module D200 := SimplifyPort.decl.String_info.
-Module D201 := SimplifyPort.decl.Switch_arm.
-Module D202 := SimplifyPort.decl.Switch_expr.
-Module D203 := SimplifyPort.decl.Symbol.
-Module D204 := SimplifyPort.decl.Symbol_projection.
-Module D205 := SimplifyPort.decl.Tag.
-Module D206 := SimplifyPort.decl.Target_ocaml_int.
-Module D207 := SimplifyPort.decl.Target_system.
-Module D208 := SimplifyPort.decl.Targetint_32_64.
-Module D209 := SimplifyPort.decl.Trap_action.
-Module D210 := SimplifyPort.decl.Unbox_continuation_params.
-Module D211 := SimplifyPort.decl.Unboxers.
-Module D212 := SimplifyPort.decl.Unboxing_epa.
-Module D213 := SimplifyPort.decl.Unboxing_types.
-Module D214 := SimplifyPort.decl.Unit.
-Module D215 := SimplifyPort.decl.Upwards_acc.
-Module D216 := SimplifyPort.decl.Upwards_env.
-Module D217 := SimplifyPort.decl.Value_slot.
-Module D218 := SimplifyPort.decl.Variable_.
-Module D219 := SimplifyPort.decl.Vector_types.
-Module D220 := SimplifyPort.decl.Warnings.
-Module D221 := SimplifyPort.decl.Zero_alloc_attribute.
-Module D222 := SimplifyPort.Port_monad.
+Module D0 := Simplify.decl.Alloc_mode.
+Module D1 := Simplify.decl.Apply_cont_expr.
+Module D2 := Simplify.decl.Apply_cont_rewrite.
+Module D3 := Simplify.decl.Apply_cont_rewrite_id.
+Module D4 := Simplify.decl.Apply_expr.
+Module D5 := Simplify.decl.Are_lifting_conts.
+Module D6 := Simplify.decl.Are_rebuilding_terms.
+Module D7 := Simplify.decl.Array.
+Module D8 := Simplify.decl.ArrayLabels.
+Module D9 := Simplify.decl.Asttypes.
+Module D10 := Simplify.decl.Bool.
+Module D11 := Simplify.decl.Bound_name.
+Module D12 := Simplify.decl.Bound_parameter.
+Module D13 := Simplify.decl.Bound_parameters.
+Module D14 := Simplify.decl.Bound_pattern.
+Module D15 := Simplify.decl.Bound_static.
+Module D16 := Simplify.decl.Bound_var.
+Module D17 := Simplify.decl.Branch_annotations.
+Module D18 := Simplify.decl.Build_unboxing_denv.
+Module D19 := Simplify.decl.Call_kind.
+Module D20 := Simplify.decl.Call_site_inlining_decision.
+Module D21 := Simplify.decl.Call_site_inlining_decision_type.
+Module D22 := Simplify.decl.Clflags.
+Module D23 := Simplify.decl.Closure_info.
+Module D24 := Simplify.decl.Code.
+Module D25 := Simplify.decl.Code0.
+Module D26 := Simplify.decl.Code_id.
+Module D27 := Simplify.decl.Code_id_or_symbol.
+Module D28 := Simplify.decl.Code_metadata.
+Module D29 := Simplify.decl.Code_or_metadata.
+Module D30 := Simplify.decl.Code_size.
+Module D31 := Simplify.decl.Coeffects.
+Module D32 := Simplify.decl.Coercion.
+Module D33 := Simplify.decl.Common_subexpression_elimination.
+Module D34 := Simplify.decl.Common_subexpression_elimination__local.
+Module D35 := Simplify.decl.Comparison_result.
+Module D36 := Simplify.decl.Compilation_unit.
+Module D37 := Simplify.decl.Container_types.
+Module D38 := Simplify.decl.Continuation.
+Module D39 := Simplify.decl.Continuation_callsite_map.
+Module D40 := Simplify.decl.Continuation_extra_params_and_args.
+Module D41 := Simplify.decl.Continuation_in_env.
+Module D42 := Simplify.decl.Continuation_shortcut.
+Module D43 := Simplify.decl.Continuation_use_kind.
+Module D44 := Simplify.decl.Continuation_uses.
+Module D45 := Simplify.decl.Continuation_uses_env.
+Module D46 := Simplify.decl.Continuation_uses_env_intf.
+Module D47 := Simplify.decl.Control_flow_graph.
+Module D48 := Simplify.decl.Control_flow_graph__local.
+Module D49 := Simplify.decl.Cost_metrics.
+Module D50 := Simplify.decl.Current_unit.
+Module D51 := Simplify.decl.Data_flow_graph.
+Module D52 := Simplify.decl.Debuginfo.
+Module D53 := Simplify.decl.Dominator_graph.
+Module D54 := Simplify.decl.Dominator_graph__local.
+Module D55 := Simplify.decl.Downwards_acc.
+Module D56 := Simplify.decl.Downwards_env.
+Module D57 := Simplify.decl.Dwarf_flags.
+Module D58 := Simplify.decl.Effects.
+Module D59 := Simplify.decl.Empty_array_kind.
+Module D60 := Simplify.decl.Exn_continuation.
+Module D61 := Simplify.decl.Exported_code.
+Module D62 := Simplify.decl.Expr_builder.
+Module D63 := Simplify.decl.First_complex_local_param.
+Module D64 := Simplify.decl.Flambda.
+Module D65 := Simplify.decl.Flambda2_types.
+Module D66 := Simplify.decl.Flambda_arity.
+Module D67 := Simplify.decl.Flambda_cmx.
+Module D68 := Simplify.decl.Flambda_colours.
+Module D69 := Simplify.decl.Flambda_debug_uid.
+Module D70 := Simplify.decl.Flambda_features.
+Module D71 := Simplify.decl.Flambda_kind.
+Module D72 := Simplify.decl.Flambda_primitive.
+Module D73 := Simplify.decl.Flambda_unit.
+Module D74 := Simplify.decl.Float.
+Module D75 := Simplify.decl.Flow.
+Module D76 := Simplify.decl.Flow_acc.
+Module D77 := Simplify.decl.Flow_analysis.
+Module D78 := Simplify.decl.Flow_types.
+Module D79 := Simplify.decl.Format.
+Module D80 := Simplify.decl.Format_doc.
+Module D81 := Simplify.decl.Function_decl_inlining_decision.
+Module D82 := Simplify.decl.Function_decl_inlining_decision_type.
+Module D83 := Simplify.decl.Function_declarations.
+Module D84 := Simplify.decl.Function_slot.
+Module D85 := Simplify.decl.Hashtbl.
+Module D86 := Simplify.decl.Inline_attribute.
+Module D87 := Simplify.decl.Inlined_attribute.
+Module D88 := Simplify.decl.Inlined_debuginfo.
+Module D89 := Simplify.decl.Inlining_arguments.
+Module D90 := Simplify.decl.Inlining_helpers.
+Module D91 := Simplify.decl.Inlining_history.
+Module D92 := Simplify.decl.Inlining_report.
+Module D93 := Simplify.decl.Inlining_state.
+Module D94 := Simplify.decl.Inlining_transforms.
+Module D95 := Simplify.decl.Int.
+Module D96 := Simplify.decl.Int32.
+Module D97 := Simplify.decl.Int64.
+Module D98 := Simplify.decl.Int_ids.
+Module D99 := Simplify.decl.Is_unboxing_beneficial.
+Module D100 := Simplify.decl.Join_points.
+Module D101 := Simplify.decl.Lambda.
+Module D102 := Simplify.decl.Lazy.
+Module D103 := Simplify.decl.Lifted_constant.
+Module D104 := Simplify.decl.Lifted_constant_state.
+Module D105 := Simplify.decl.Lifted_constant_state__local.
+Module D106 := Simplify.decl.Lifted_cont_params.
+Module D107 := Simplify.decl.Likelihood.
+Module D108 := Simplify.decl.Linkage_name.
+Module D109 := Simplify.decl.List.
+Module D110 := Simplify.decl.ListLabels.
+Module D111 := Simplify.decl.Location.
+Module D112 := Simplify.decl.Loopify_attribute.
+Module D113 := Simplify.decl.Loopify_state.
+Module D114 := Simplify.decl.Misc.
+Module D115 := Simplify.decl.Mutability.
+Module D116 := Simplify.decl.Mutable_unboxing.
+Module D117 := Simplify.decl.Name.
+Module D118 := Simplify.decl.Name_mode.
+Module D119 := Simplify.decl.Name_occurrences.
+Module D120 := Simplify.decl.Named_rewrite.
+Module D121 := Simplify.decl.Named_rewrite_id.
+Module D122 := Simplify.decl.Non_constructed_code.
+Module D123 := Simplify.decl.Non_recursive_handler.
+Module D124 := Simplify.decl.Num_occurrences.
+Module D125 := Simplify.decl.Number_adjuncts.
+Module D126 := Simplify.decl.Number_adjuncts__local.
+Module D127 := Simplify.decl.Numeric_types.
+Module D128 := Simplify.decl.One_continuation_use.
+Module D129 := Simplify.decl.One_recursive_handler.
+Module D130 := Simplify.decl.Optimistic_unboxing_decision.
+Module D131 := Simplify.decl.Option.
+Module D132 := Simplify.decl.Or_bottom.
+Module D133 := Simplify.decl.Or_infinity.
+Module D134 := Simplify.decl.Or_invalid.
+Module D135 := Simplify.decl.Or_null.
+Module D136 := Simplify.decl.Or_unknown.
+Module D137 := Simplify.decl.Or_unknown_or_bottom.
+Module D138 := Simplify.decl.Or_variable.
+Module D139 := Simplify.decl.Original_handlers.
+Module D140 := Simplify.decl.Oxcaml_args.
+Module D141 := Simplify.decl.Oxcaml_flags.
+Module D142 := Simplify.decl.Poll_attribute.
+Module D143 := Simplify.decl.Printexc.
+Module D144 := Simplify.decl.Printf.
+Module D145 := Simplify.decl.Probe.
+Module D146 := Simplify.decl.Profile.
+Module D147 := Simplify.decl.Queue.
+Module D148 := Simplify.decl.Rebuilt_expr.
+Module D149 := Simplify.decl.Rebuilt_expr__local.
+Module D150 := Simplify.decl.Rebuilt_static_const.
+Module D151 := Simplify.decl.Rec_info_expr.
+Module D152 := Simplify.decl.Recursive.
+Module D153 := Simplify.decl.Reg_width_const.
+Module D154 := Simplify.decl.Regalloc_attribute.
+Module D155 := Simplify.decl.Regalloc_param_attribute.
+Module D156 := Simplify.decl.Reification.
+Module D157 := Simplify.decl.Removed_operations.
+Module D158 := Simplify.decl.Renaming.
+Module D159 := Simplify.decl.Replay_history.
+Module D160 := Simplify.decl.Result_types.
+Module D161 := Simplify.decl.Scalar.
+Module D162 := Simplify.decl.Scope.
+Module D163 := Simplify.decl.Seq.
+Module D164 := Simplify.decl.Set_of_closures.
+Module D165 := Simplify.decl.Simple.
+Module D166 := Simplify.decl.Simplified_expr.
+Module D167 := Simplify.decl.Simplified_named.
+Module D168 := Simplify.decl.Simplify.
+Module D169 := Simplify.decl.Simplify_apply_cont_expr.
+Module D170 := Simplify.decl.Simplify_apply_expr.
+Module D171 := Simplify.decl.Simplify_binary_primitive.
+Module D172 := Simplify.decl.Simplify_coercion.
+Module D173 := Simplify.decl.Simplify_common.
+Module D174 := Simplify.decl.Simplify_expr.
+Module D175 := Simplify.decl.Simplify_extcall.
+Module D176 := Simplify.decl.Simplify_import.
+Module D177 := Simplify.decl.Simplify_let_cont_expr.
+Module D178 := Simplify.decl.Simplify_let_cont_expr__local.
+Module D179 := Simplify.decl.Simplify_let_expr.
+Module D180 := Simplify.decl.Simplify_named.
+Module D181 := Simplify.decl.Simplify_named_result.
+Module D182 := Simplify.decl.Simplify_nullary_primitive.
+Module D183 := Simplify.decl.Simplify_primitive.
+Module D184 := Simplify.decl.Simplify_primitive_result.
+Module D185 := Simplify.decl.Simplify_quaternary_primitive.
+Module D186 := Simplify.decl.Simplify_rec_info_expr.
+Module D187 := Simplify.decl.Simplify_set_of_closures.
+Module D188 := Simplify.decl.Simplify_set_of_closures_context.
+Module D189 := Simplify.decl.Simplify_simple.
+Module D190 := Simplify.decl.Simplify_static_const.
+Module D191 := Simplify.decl.Simplify_switch_expr.
+Module D192 := Simplify.decl.Simplify_ternary_primitive.
+Module D193 := Simplify.decl.Simplify_unary_primitive.
+Module D194 := Simplify.decl.Simplify_variadic_primitive.
+Module D195 := Simplify.decl.Slot_offsets.
+Module D196 := Simplify.decl.Specialization_cost.
+Module D197 := Simplify.decl.Static_const.
+Module D198 := Simplify.decl.Stdlib_.
+Module D199 := Simplify.decl.String.
+Module D200 := Simplify.decl.String_info.
+Module D201 := Simplify.decl.Switch_arm.
+Module D202 := Simplify.decl.Switch_expr.
+Module D203 := Simplify.decl.Symbol.
+Module D204 := Simplify.decl.Symbol_projection.
+Module D205 := Simplify.decl.Tag.
+Module D206 := Simplify.decl.Target_ocaml_int.
+Module D207 := Simplify.decl.Target_system.
+Module D208 := Simplify.decl.Targetint_32_64.
+Module D209 := Simplify.decl.Trap_action.
+Module D210 := Simplify.decl.Unbox_continuation_params.
+Module D211 := Simplify.decl.Unboxers.
+Module D212 := Simplify.decl.Unboxing_epa.
+Module D213 := Simplify.decl.Unboxing_types.
+Module D214 := Simplify.decl.Unit.
+Module D215 := Simplify.decl.Upwards_acc.
+Module D216 := Simplify.decl.Upwards_env.
+Module D217 := Simplify.decl.Value_slot.
+Module D218 := Simplify.decl.Variable_.
+Module D219 := Simplify.decl.Vector_types.
+Module D220 := Simplify.decl.Warnings.
+Module D221 := Simplify.decl.Zero_alloc_attribute.
+Module D222 := Simplify.Port_monad.
 Module L0 := D105.SCC_lifted_constants.
 Module L1 := D149.Matching_for_unique_handler.Match_permutable_parameters.HV.
 
-(* The values of SimplifyPort.decl.Alloc_mode: constants, constructors made
-    and taken
+(* The values of Simplify.decl.Alloc_mode: constants, constructors made and
+    taken
    apart, records made and projected. *)
 
 Definition values_Alloc_mode (c : call) : Prop :=
@@ -595,7 +595,7 @@ Definition values_Alloc_mode (c : call) : Prop :=
               | _ => None
               end)).
 
-(* The calls of SimplifyPort.decl.Alloc_mode. *)
+(* The calls of Simplify.decl.Alloc_mode. *)
 
 Definition calls_Alloc_mode (c : call) : Prop :=
   c = mk_call _ _ (fun p => D0.For_types.unknown p)
@@ -614,14 +614,14 @@ Definition calls_Alloc_mode (c : call) : Prop :=
   \/ c = mk_call _ _ (fun p => D0.For_allocations.local (F p) (S p))
   \/ c = mk_call _ _ (fun p => D0.For_allocations.as_type p).
 
-(* The values of SimplifyPort.decl.Apply_cont_expr: constants, constructors
-    made and taken
+(* The values of Simplify.decl.Apply_cont_expr: constants, constructors made
+    and taken
    apart, records made and projected. *)
 
 Definition values_Apply_cont_expr (c : call) : Prop :=
   c = mk_call _ _ (fun _ : unit => ret (D1.Set_.empty)).
 
-(* The calls of SimplifyPort.decl.Apply_cont_expr. *)
+(* The calls of Simplify.decl.Apply_cont_expr. *)
 
 Definition calls_Apply_cont_expr (c : call) : Prop :=
   c = mk_call _ _
@@ -634,8 +634,8 @@ Definition calls_Apply_cont_expr (c : call) : Prop :=
   \/ c = mk_call _ _ (fun p => D1.Set_.add (F p) (S p))
   \/ c = mk_call _ _ (fun p => D1.Set_.get_singleton p).
 
-(* The values of SimplifyPort.decl.Apply_cont_rewrite: constants,
-    constructors made and taken
+(* The values of Simplify.decl.Apply_cont_rewrite: constants, constructors
+    made and taken
    apart, records made and projected. *)
 
 Definition values_Apply_cont_rewrite (c : call) : Prop :=
@@ -654,7 +654,7 @@ Definition values_Apply_cont_rewrite (c : call) : Prop :=
               | _ => None
               end)).
 
-(* The calls of SimplifyPort.decl.Apply_cont_rewrite. *)
+(* The calls of Simplify.decl.Apply_cont_rewrite. *)
 
 Definition calls_Apply_cont_rewrite (c : call) : Prop :=
   c = mk_call _ _ (fun p => D2.print (F p) (S p))
@@ -677,8 +677,8 @@ Definition calls_Apply_cont_rewrite (c : call) : Prop :=
            (S (F p))
            (S p)).
 
-(* The values of SimplifyPort.decl.Apply_cont_rewrite_id: constants,
-    constructors made and taken
+(* The values of Simplify.decl.Apply_cont_rewrite_id: constants, constructors
+    made and taken
    apart, records made and projected. *)
 
 Definition values_Apply_cont_rewrite_id (c : call) : Prop :=
@@ -686,7 +686,7 @@ Definition values_Apply_cont_rewrite_id (c : call) : Prop :=
   \/ (exists (A : dcode),
      c = mk_call _ _ (fun _ : unit => ret (@D3.Map.empty (dEl A)))).
 
-(* The calls of SimplifyPort.decl.Apply_cont_rewrite_id. *)
+(* The calls of Simplify.decl.Apply_cont_rewrite_id. *)
 
 Definition calls_Apply_cont_rewrite_id (c : call) : Prop :=
   c = mk_call _ _ (fun p => D3.print (F p) (S p))
@@ -711,8 +711,8 @@ Definition calls_Apply_cont_rewrite_id (c : call) : Prop :=
      c = mk_call _ _ (fun p => @D3.Map.data (dEl A) p))
   \/ c = mk_call _ _ (fun p => D3.create p).
 
-(* The values of SimplifyPort.decl.Apply_expr: constants, constructors made
-    and taken
+(* The values of Simplify.decl.Apply_expr: constants, constructors made and
+    taken
    apart, records made and projected. *)
 
 Definition values_Apply_expr (c : call) : Prop :=
@@ -731,7 +731,7 @@ Definition values_Apply_expr (c : call) : Prop :=
   \/ c = mk_call _ _ (fun _ : unit => ret (@D4.Position.Normal))
   \/ c = mk_call _ _ (fun _ : unit => ret (@D4.Position.Nontail)).
 
-(* The calls of SimplifyPort.decl.Apply_expr. *)
+(* The calls of Simplify.decl.Apply_expr. *)
 
 Definition calls_Apply_expr (c : call) : Prop :=
   c = mk_call _ _ (fun p => D4.print (F p) (S p))
@@ -740,7 +740,7 @@ Definition calls_Apply_expr (c : call) : Prop :=
   \/ c = mk_call _ _ (fun p => D4.with_call_kind (F p) (S p))
   \/ c = mk_call _ _ (fun p => D4.with_inlined_attribute (F p) (S p)).
 
-(* The values of SimplifyPort.decl.Are_lifting_conts: constants, constructors
+(* The values of Simplify.decl.Are_lifting_conts: constants, constructors
     made and taken
    apart, records made and projected. *)
 
@@ -784,7 +784,7 @@ Definition values_Are_lifting_conts (c : call) : Prop :=
               | _ => None
               end)).
 
-(* The calls of SimplifyPort.decl.Are_lifting_conts. *)
+(* The calls of Simplify.decl.Are_lifting_conts. *)
 
 Definition calls_Are_lifting_conts (c : call) : Prop :=
   c = mk_call _ _ (fun p => D5.print (F p) (S p))
@@ -797,22 +797,22 @@ Definition calls_Are_lifting_conts (c : call) : Prop :=
            (S p))
   \/ c = mk_call _ _ (fun p => D5.lift_continuations_out_of p).
 
-(* The values of SimplifyPort.decl.Are_rebuilding_terms: constants,
-    constructors made and taken
+(* The values of Simplify.decl.Are_rebuilding_terms: constants, constructors
+    made and taken
    apart, records made and projected. *)
 
 Definition values_Are_rebuilding_terms (c : call) : Prop :=
   c = mk_call _ _ (fun _ : unit => ret (D6.are_rebuilding))
   \/ c = mk_call _ _ (fun _ : unit => ret (D6.are_not_rebuilding)).
 
-(* The calls of SimplifyPort.decl.Are_rebuilding_terms. *)
+(* The calls of Simplify.decl.Are_rebuilding_terms. *)
 
 Definition calls_Are_rebuilding_terms (c : call) : Prop :=
   c = mk_call _ _ (fun p => D6.print (F p) (S p))
   \/ c = mk_call _ _ (fun p => D6.do_rebuild_terms p)
   \/ c = mk_call _ _ (fun p => D6.do_not_rebuild_terms p).
 
-(* The calls of SimplifyPort.decl.Array. *)
+(* The calls of Simplify.decl.Array. *)
 
 Definition calls_Array (c : call) : Prop :=
   (exists (A : dcode),
@@ -824,13 +824,13 @@ Definition calls_Array (c : call) : Prop :=
   \/ (exists (A : dcode),
      c = mk_call _ _ (fun p => @D7.of_list (dEl A) p)).
 
-(* The calls of SimplifyPort.decl.Bool. *)
+(* The calls of Simplify.decl.Bool. *)
 
 Definition calls_Bool (c : call) : Prop :=
   c = mk_call _ _ (fun p => D10.equal (F p) (S p))
   \/ c = mk_call _ _ (fun p => D10.hash p).
 
-(* The calls of SimplifyPort.decl.Bound_name. *)
+(* The calls of Simplify.decl.Bound_name. *)
 
 Definition calls_Bound_name (c : call) : Prop :=
   c = mk_call _ _ (fun p => D11.create (F p) (S p))
@@ -841,15 +841,15 @@ Definition calls_Bound_name (c : call) : Prop :=
   \/ c = mk_call _ _ (fun p => D11.is_symbol p)
   \/ c = mk_call _ _ (fun p => D11.print (F p) (S p)).
 
-(* The values of SimplifyPort.decl.Bound_parameter: constants, constructors
-    made and taken
+(* The values of Simplify.decl.Bound_parameter: constants, constructors made
+    and taken
    apart, records made and projected. *)
 
 Definition values_Bound_parameter (c : call) : Prop :=
   (exists (A : dcode),
      c = mk_call _ _ (fun _ : unit => ret (@D12.Map.empty (dEl A)))).
 
-(* The calls of SimplifyPort.decl.Bound_parameter. *)
+(* The calls of Simplify.decl.Bound_parameter. *)
 
 Definition calls_Bound_parameter (c : call) : Prop :=
   c = mk_call _ _ (fun p => D12.create (F (F p)) (S (F p)) (S p))
@@ -870,14 +870,14 @@ Definition calls_Bound_parameter (c : call) : Prop :=
   \/ (exists (A : dcode),
      c = mk_call _ _ (fun p => @D12.Map.of_list (dEl A) p)).
 
-(* The values of SimplifyPort.decl.Bound_parameters: constants, constructors
-    made and taken
+(* The values of Simplify.decl.Bound_parameters: constants, constructors made
+    and taken
    apart, records made and projected. *)
 
 Definition values_Bound_parameters (c : call) : Prop :=
   c = mk_call _ _ (fun _ : unit => ret (D13.empty)).
 
-(* The calls of SimplifyPort.decl.Bound_parameters. *)
+(* The calls of Simplify.decl.Bound_parameters. *)
 
 Definition calls_Bound_parameters (c : call) : Prop :=
   c = mk_call _ _ (fun p => D13.create p)
@@ -899,8 +899,8 @@ Definition calls_Bound_parameters (c : call) : Prop :=
   \/ c = mk_call _ _ (fun p => D13.rename p)
   \/ c = mk_call _ _ (fun p => D13.renaming (F p) (S p)).
 
-(* The values of SimplifyPort.decl.Bound_pattern: constants, constructors
-    made and taken
+(* The values of Simplify.decl.Bound_pattern: constants, constructors made
+    and taken
    apart, records made and projected. *)
 
 Definition values_Bound_pattern (c : call) : Prop :=
@@ -935,7 +935,7 @@ Definition values_Bound_pattern (c : call) : Prop :=
               | _ => None
               end)).
 
-(* The calls of SimplifyPort.decl.Bound_pattern. *)
+(* The calls of Simplify.decl.Bound_pattern. *)
 
 Definition calls_Bound_pattern (c : call) : Prop :=
   c = mk_call _ _ (fun p => D14.singleton p)
@@ -949,8 +949,8 @@ Definition calls_Bound_pattern (c : call) : Prop :=
   \/ c = mk_call _ _ (fun p => D14.with_name_mode (F p) (S p))
   \/ c = mk_call _ _ (fun p => D14.print (F p) (S p)).
 
-(* The values of SimplifyPort.decl.Bound_static: constants, constructors made
-    and taken
+(* The values of Simplify.decl.Bound_static: constants, constructors made and
+    taken
    apart, records made and projected. *)
 
 Definition values_Bound_static (c : call) : Prop :=
@@ -986,7 +986,7 @@ Definition values_Bound_static (c : call) : Prop :=
               end))
   \/ c = mk_call _ _ (fun _ : unit => ret (D15.empty)).
 
-(* The calls of SimplifyPort.decl.Bound_static. *)
+(* The calls of Simplify.decl.Bound_static. *)
 
 Definition calls_Bound_static (c : call) : Prop :=
   c = mk_call _ _ (fun p => D15.Pattern.code p)
@@ -1004,7 +1004,7 @@ Definition calls_Bound_static (c : call) : Prop :=
   \/ c = mk_call _ _ (fun p => D15.concat (F p) (S p))
   \/ c = mk_call _ _ (fun p => D15.print (F p) (S p)).
 
-(* The calls of SimplifyPort.decl.Bound_var. *)
+(* The calls of Simplify.decl.Bound_var. *)
 
 Definition calls_Bound_var (c : call) : Prop :=
   c = mk_call _ _ (fun p => D16.create (F (F p)) (S (F p)) (S p))
@@ -1013,18 +1013,18 @@ Definition calls_Bound_var (c : call) : Prop :=
   \/ c = mk_call _ _ (fun p => D16.name_mode p)
   \/ c = mk_call _ _ (fun p => D16.print (F p) (S p)).
 
-(* The calls of SimplifyPort.decl.Branch_annotations. *)
+(* The calls of Simplify.decl.Branch_annotations. *)
 
 Definition calls_Branch_annotations (c : call) : Prop :=
   c = mk_call _ _ (fun p => D17.with_likelihood (F p) (S p)).
 
-(* The calls of SimplifyPort.decl.Build_unboxing_denv. *)
+(* The calls of Simplify.decl.Build_unboxing_denv. *)
 
 Definition calls_Build_unboxing_denv (c : call) : Prop :=
   c = mk_call _ _ (fun p => D18.denv_of_decision (F (F p)) (S (F p)) (S p)).
 
-(* The values of SimplifyPort.decl.Call_kind: constants, constructors made
-    and taken
+(* The values of Simplify.decl.Call_kind: constants, constructors made and
+    taken
    apart, records made and projected. *)
 
 Definition values_Call_kind (c : call) : Prop :=
@@ -1185,7 +1185,7 @@ Definition values_Call_kind (c : call) : Prop :=
   \/ c = mk_call _ _ (fun _ : unit => ret
       (D19.indirect_function_call_unknown_arity)).
 
-(* The calls of SimplifyPort.decl.Call_kind. *)
+(* The calls of Simplify.decl.Call_kind. *)
 
 Definition calls_Call_kind (c : call) : Prop :=
   c = mk_call _ _ (fun p => D19.Function_call.indirect_known_arity p)
@@ -1220,13 +1220,13 @@ Definition calls_Call_kind (c : call) : Prop :=
   \/ c = mk_call _ _ (fun p => D19.indirect_function_call_known_arity p)
   \/ c = mk_call _ _ (fun p => D19.effect_ p).
 
-(* The calls of SimplifyPort.decl.Call_site_inlining_decision. *)
+(* The calls of Simplify.decl.Call_site_inlining_decision. *)
 
 Definition calls_Call_site_inlining_decision (c : call) : Prop :=
   c = mk_call _ _ (fun p => D20.get_rec_info (F p) (S p)).
 
-(* The values of SimplifyPort.decl.Call_site_inlining_decision_type:
-    constants, constructors made and taken
+(* The values of Simplify.decl.Call_site_inlining_decision_type: constants,
+    constructors made and taken
    apart, records made and projected. *)
 
 Definition values_Call_site_inlining_decision_type (c : call) : Prop :=
@@ -1324,19 +1324,19 @@ Definition values_Call_site_inlining_decision_type (c : call) : Prop :=
               | _ => None
               end)).
 
-(* The calls of SimplifyPort.decl.Call_site_inlining_decision_type. *)
+(* The calls of Simplify.decl.Call_site_inlining_decision_type. *)
 
 Definition calls_Call_site_inlining_decision_type (c : call) : Prop :=
   c = mk_call _ _ (fun p => D21.print (F p) (S p))
   \/ c = mk_call _ _ (fun p => D21.can_inline p).
 
-(* The calls of SimplifyPort.decl.Clflags. *)
+(* The calls of Simplify.decl.Clflags. *)
 
 Definition calls_Clflags (c : call) : Prop :=
   c = mk_call _ _ (fun p => D22.target_is_jsir p).
 
-(* The values of SimplifyPort.decl.Closure_info: constants, constructors made
-    and taken
+(* The values of Simplify.decl.Closure_info: constants, constructors made and
+    taken
    apart, records made and projected. *)
 
 Definition values_Closure_info (c : call) : Prop :=
@@ -1362,7 +1362,7 @@ Definition values_Closure_info (c : call) : Prop :=
   \/ c = mk_call _ _ (fun _ : unit => ret (@D23.In_a_closure))
   \/ c = mk_call _ _ (fun _ : unit => ret (@D23.Not_in_a_closure_)).
 
-(* The calls of SimplifyPort.decl.Closure_info. *)
+(* The calls of Simplify.decl.Closure_info. *)
 
 Definition calls_Closure_info (c : call) : Prop :=
   c = mk_call _ _ (fun p => D23.print (F p) (S p))
@@ -1376,7 +1376,7 @@ Definition calls_Closure_info (c : call) : Prop :=
            (S p))
   \/ c = mk_call _ _ (fun p => D23.in_or_out_of_closure p).
 
-(* The calls of SimplifyPort.decl.Code. *)
+(* The calls of Simplify.decl.Code. *)
 
 Definition calls_Code (c : call) : Prop :=
   c = mk_call _ _ (fun p => D24.code_metadata p)
@@ -1414,7 +1414,7 @@ Definition calls_Code (c : call) : Prop :=
   \/ c = mk_call _ _ (fun p => D24.print (F p) (S p))
   \/ c = mk_call _ _ (fun p => D24.free_names p).
 
-(* The calls of SimplifyPort.decl.Code0. *)
+(* The calls of Simplify.decl.Code0. *)
 
 Definition calls_Code0 (c : call) : Prop :=
   (exists (A : dcode),
@@ -1422,8 +1422,7 @@ Definition calls_Code0 (c : call) : Prop :=
   \/ (exists (A : dcode),
      c = mk_call _ _ (fun p => @D25.free_names (dEl A) p)).
 
-(* The values of SimplifyPort.decl.Code_id: constants, constructors made and
-    taken
+(* The values of Simplify.decl.Code_id: constants, constructors made and taken
    apart, records made and projected. *)
 
 Definition values_Code_id (c : call) : Prop :=
@@ -1432,7 +1431,7 @@ Definition values_Code_id (c : call) : Prop :=
   \/ (exists (A : dcode),
      c = mk_call _ _ (fun _ : unit => ret (@D26.Map.empty (dEl A)))).
 
-(* The calls of SimplifyPort.decl.Code_id. *)
+(* The calls of Simplify.decl.Code_id. *)
 
 Definition calls_Code_id (c : call) : Prop :=
   c = mk_call _ _ (fun p => D26.equal (F p) (S p))
@@ -1564,7 +1563,7 @@ Definition calls_Code_id (c : call) : Prop :=
   \/ c = mk_call _ _ (fun p => D26.name p)
   \/ c = mk_call _ _ (fun p => D26.rename p).
 
-(* The values of SimplifyPort.decl.Code_id_or_symbol: constants, constructors
+(* The values of Simplify.decl.Code_id_or_symbol: constants, constructors
     made and taken
    apart, records made and projected. *)
 
@@ -1575,7 +1574,7 @@ Definition values_Code_id_or_symbol (c : call) : Prop :=
   \/ (exists (A : dcode),
      c = mk_call _ _ (fun _ : unit => ret (@D27.Lmap.empty (dEl A)))).
 
-(* The calls of SimplifyPort.decl.Code_id_or_symbol. *)
+(* The calls of Simplify.decl.Code_id_or_symbol. *)
 
 Definition calls_Code_id_or_symbol (c : call) : Prop :=
   c = mk_call _ _ (fun p => D27.Set_.mem (F p) (S p))
@@ -1592,7 +1591,7 @@ Definition calls_Code_id_or_symbol (c : call) : Prop :=
   \/ c = mk_call _ _ (fun p => D27.set_of_code_id_set p)
   \/ c = mk_call _ _ (fun p => D27.set_of_symbol_set p).
 
-(* The calls of SimplifyPort.decl.Code_metadata. *)
+(* The calls of Simplify.decl.Code_metadata. *)
 
 Definition calls_Code_metadata (c : call) : Prop :=
   c = mk_call _ _ (fun p => D28.code_id p)
@@ -1616,8 +1615,8 @@ Definition calls_Code_metadata (c : call) : Prop :=
   \/ c = mk_call _ _ (fun p => D28.function_slot_size p)
   \/ c = mk_call _ _ (fun p => D28.with_cost_metrics (F p) (S p)).
 
-(* The values of SimplifyPort.decl.Code_or_metadata: constants, constructors
-    made and taken
+(* The values of Simplify.decl.Code_or_metadata: constants, constructors made
+    and taken
    apart, records made and projected. *)
 
 Definition values_Code_or_metadata (c : call) : Prop :=
@@ -1642,7 +1641,7 @@ Definition values_Code_or_metadata (c : call) : Prop :=
               | _ => None
               end)).
 
-(* The calls of SimplifyPort.decl.Code_or_metadata. *)
+(* The calls of Simplify.decl.Code_or_metadata. *)
 
 Definition calls_Code_or_metadata (c : call) : Prop :=
   c = mk_call _ _ (fun p => D29.view p)
@@ -1651,15 +1650,15 @@ Definition calls_Code_or_metadata (c : call) : Prop :=
   \/ c = mk_call _ _ (fun p => D29.code_metadata p)
   \/ c = mk_call _ _ (fun p => D29.code_present p).
 
-(* The values of SimplifyPort.decl.Code_size: constants, constructors made
-    and taken
+(* The values of Simplify.decl.Code_size: constants, constructors made and
+    taken
    apart, records made and projected. *)
 
 Definition values_Code_size (c : call) : Prop :=
   c = mk_call _ _ (fun _ : unit => ret (D30.zero))
   \/ c = mk_call _ _ (fun _ : unit => ret (D30.invalid)).
 
-(* The calls of SimplifyPort.decl.Code_size. *)
+(* The calls of Simplify.decl.Code_size. *)
 
 Definition calls_Code_size (c : call) : Prop :=
   c = mk_call _ _ (fun p => D30.of_int p)
@@ -1675,14 +1674,14 @@ Definition calls_Code_size (c : call) : Prop :=
   \/ c = mk_call _ _ (fun p => D30.apply_cont p)
   \/ c = mk_call _ _ (fun p => D30.switch p).
 
-(* The values of SimplifyPort.decl.Coercion: constants, constructors made and
+(* The values of Simplify.decl.Coercion: constants, constructors made and
     taken
    apart, records made and projected. *)
 
 Definition values_Coercion (c : call) : Prop :=
   c = mk_call _ _ (fun _ : unit => ret (D32.id)).
 
-(* The calls of SimplifyPort.decl.Coercion. *)
+(* The calls of Simplify.decl.Coercion. *)
 
 Definition calls_Coercion (c : call) : Prop :=
   c = mk_call _ _ (fun p => D32.change_depth (F p) (S p))
@@ -1691,8 +1690,8 @@ Definition calls_Coercion (c : call) : Prop :=
   \/ c = mk_call _ _ (fun p => D32.free_names p)
   \/ c = mk_call _ _ (fun p => D32.compose_exn (F p) (S p)).
 
-(* The values of SimplifyPort.decl.Common_subexpression_elimination:
-    constants, constructors made and taken
+(* The values of Simplify.decl.Common_subexpression_elimination: constants,
+    constructors made and taken
    apart, records made and projected. *)
 
 Definition values_Common_subexpression_elimination (c : call) : Prop :=
@@ -1713,7 +1712,7 @@ Definition values_Common_subexpression_elimination (c : call) : Prop :=
   \/ c = mk_call _ _ (fun r : D33.Join_result.t => ret
       (D33.Join_result.extra_allowed_names r)).
 
-(* The calls of SimplifyPort.decl.Common_subexpression_elimination. *)
+(* The calls of Simplify.decl.Common_subexpression_elimination. *)
 
 Definition calls_Common_subexpression_elimination (c : call) : Prop :=
   c = mk_call _ _ (fun p => D33.print (F p) (S p))
@@ -1726,7 +1725,7 @@ Definition calls_Common_subexpression_elimination (c : call) : Prop :=
            (S p))
   \/ c = mk_call _ _ (fun p => D33.find (F p) (S p)).
 
-(* The values of SimplifyPort.decl.Common_subexpression_elimination__local:
+(* The values of Simplify.decl.Common_subexpression_elimination__local:
     constants, constructors made and taken
    apart, records made and projected. *)
 
@@ -1752,14 +1751,14 @@ Definition values_Common_subexpression_elimination__local (c : call) : Prop :=
               | _ => None
               end)).
 
-(* The calls of SimplifyPort.decl.Common_subexpression_elimination__local. *)
+(* The calls of Simplify.decl.Common_subexpression_elimination__local. *)
 
 Definition calls_Common_subexpression_elimination__local (c : call) : Prop :=
   c = mk_call _ _ (fun p => D34.Rhs_kind.bound_to p)
   \/ c = mk_call _ _ (fun p => D34.Rhs_kind.Set_.of_list p)
   \/ c = mk_call _ _ (fun p => D34.Rhs_kind.Set_.get_singleton p).
 
-(* The calls of SimplifyPort.decl.Comparison_result. *)
+(* The calls of Simplify.decl.Comparison_result. *)
 
 Definition calls_Comparison_result (c : call) : Prop :=
   c = mk_call _ _ (fun p => D35.create (F p) (S p))
@@ -1770,8 +1769,8 @@ Definition calls_Comparison_result (c : call) : Prop :=
            (F p)
            (S p)).
 
-(* The values of SimplifyPort.decl.Continuation: constants, constructors made
-    and taken
+(* The values of Simplify.decl.Continuation: constants, constructors made and
+    taken
    apart, records made and projected. *)
 
 Definition values_Continuation (c : call) : Prop :=
@@ -1785,7 +1784,7 @@ Definition values_Continuation (c : call) : Prop :=
   \/ c = mk_call _ _ (fun _ : unit => ret (@D38.Sort.Define_root_symbol))
   \/ c = mk_call _ _ (fun _ : unit => ret (@D38.Sort.Toplevel_return)).
 
-(* The calls of SimplifyPort.decl.Continuation. *)
+(* The calls of Simplify.decl.Continuation. *)
 
 Definition calls_Continuation (c : call) : Prop :=
   c = mk_call _ _ (fun p => D38.equal (F p) (S p))
@@ -1837,7 +1836,7 @@ Definition calls_Continuation (c : call) : Prop :=
   \/ c = mk_call _ _ (fun p => D38.name p)
   \/ c = mk_call _ _ (fun p => D38.sort p).
 
-(* The calls of SimplifyPort.decl.Continuation_callsite_map. *)
+(* The calls of Simplify.decl.Continuation_callsite_map. *)
 
 Definition calls_Continuation_callsite_map (c : call) : Prop :=
   (exists (A : dcode),
@@ -1851,8 +1850,8 @@ Definition calls_Continuation_callsite_map (c : call) : Prop :=
             (S (F p))
             (S p))).
 
-(* The values of SimplifyPort.decl.Continuation_extra_params_and_args:
-    constants, constructors made and taken
+(* The values of Simplify.decl.Continuation_extra_params_and_args: constants,
+    constructors made and taken
    apart, records made and projected. *)
 
 Definition values_Continuation_extra_params_and_args (c : call) : Prop :=
@@ -1891,7 +1890,7 @@ Definition values_Continuation_extra_params_and_args (c : call) : Prop :=
               end))
   \/ c = mk_call _ _ (fun _ : unit => ret (D40.empty)).
 
-(* The calls of SimplifyPort.decl.Continuation_extra_params_and_args. *)
+(* The calls of Simplify.decl.Continuation_extra_params_and_args. *)
 
 Definition calls_Continuation_extra_params_and_args (c : call) : Prop :=
   c = mk_call _ _ (fun p => D40.Extra_arg.print (F p) (S p))
@@ -1917,8 +1916,8 @@ Definition calls_Continuation_extra_params_and_args (c : call) : Prop :=
   \/ c = mk_call _ _ (fun p => D40.extra_params p)
   \/ c = mk_call _ _ (fun p => D40.extra_args p).
 
-(* The values of SimplifyPort.decl.Continuation_in_env: constants,
-    constructors made and taken
+(* The values of Simplify.decl.Continuation_in_env: constants, constructors
+    made and taken
    apart, records made and projected. *)
 
 Definition values_Continuation_in_env (c : call) : Prop :=
@@ -1978,13 +1977,13 @@ Definition values_Continuation_in_env (c : call) : Prop :=
               | _ => None
               end)).
 
-(* The calls of SimplifyPort.decl.Continuation_in_env. *)
+(* The calls of Simplify.decl.Continuation_in_env. *)
 
 Definition calls_Continuation_in_env (c : call) : Prop :=
   c = mk_call _ _ (fun p => D41.print (F (F p)) (S (F p)) (S p))
   \/ c = mk_call _ _ (fun p => D41.arity p).
 
-(* The calls of SimplifyPort.decl.Continuation_shortcut. *)
+(* The calls of Simplify.decl.Continuation_shortcut. *)
 
 Definition calls_Continuation_shortcut (c : call) : Prop :=
   c = mk_call _ _ (fun p => D42.print (F p) (S p))
@@ -1993,8 +1992,8 @@ Definition calls_Continuation_shortcut (c : call) : Prop :=
   \/ c = mk_call _ _ (fun p => D42.continuation p)
   \/ c = mk_call _ _ (fun p => D42.to_alias p).
 
-(* The values of SimplifyPort.decl.Continuation_use_kind: constants,
-    constructors made and taken
+(* The values of Simplify.decl.Continuation_use_kind: constants, constructors
+    made and taken
    apart, records made and projected. *)
 
 Definition values_Continuation_use_kind (c : call) : Prop :=
@@ -2010,7 +2009,7 @@ Definition values_Continuation_use_kind (c : call) : Prop :=
               | _ => None
               end)).
 
-(* The values of SimplifyPort.decl.Continuation_uses: constants, constructors
+(* The values of Simplify.decl.Continuation_uses: constants, constructors
     made and taken
    apart, records made and projected. *)
 
@@ -2023,7 +2022,7 @@ Definition values_Continuation_uses (c : call) : Prop :=
   \/ c = mk_call _ _ (fun r : D44.arg_at_use => ret (D44.arg_type r))
   \/ c = mk_call _ _ (fun r : D44.arg_at_use => ret (D44.typing_env r)).
 
-(* The calls of SimplifyPort.decl.Continuation_uses. *)
+(* The calls of Simplify.decl.Continuation_uses. *)
 
 Definition calls_Continuation_uses (c : call) : Prop :=
   c = mk_call _ _ (fun p => D44.create (F p) (S p))
@@ -2045,14 +2044,14 @@ Definition calls_Continuation_uses (c : call) : Prop :=
   \/ c = mk_call _ _ (fun p => D44.mark_non_inlinable p)
   \/ c = mk_call _ _ (fun p => D44.clear_uses p).
 
-(* The values of SimplifyPort.decl.Continuation_uses_env: constants,
-    constructors made and taken
+(* The values of Simplify.decl.Continuation_uses_env: constants, constructors
+    made and taken
    apart, records made and projected. *)
 
 Definition values_Continuation_uses_env (c : call) : Prop :=
   c = mk_call _ _ (fun _ : unit => ret (D45.empty)).
 
-(* The calls of SimplifyPort.decl.Continuation_uses_env. *)
+(* The calls of Simplify.decl.Continuation_uses_env. *)
 
 Definition calls_Continuation_uses_env (c : call) : Prop :=
   c = mk_call _ _ (fun p => D45.print (F p) (S p))
@@ -2095,7 +2094,7 @@ Definition calls_Continuation_uses_env (c : call) : Prop :=
            (S (F p))
            (S p)).
 
-(* The calls of SimplifyPort.decl.Control_flow_graph. *)
+(* The calls of Simplify.decl.Control_flow_graph. *)
 
 Definition calls_Control_flow_graph (c : call) : Prop :=
   c = mk_call _ _ (fun p => D47.create (F p) (S p))
@@ -2109,7 +2108,7 @@ Definition calls_Control_flow_graph (c : call) : Prop :=
            (S (F p))
            (S p)).
 
-(* The values of SimplifyPort.decl.Control_flow_graph__local: constants,
+(* The values of Simplify.decl.Control_flow_graph__local: constants,
     constructors made and taken
    apart, records made and projected. *)
 
@@ -2135,7 +2134,7 @@ Definition values_Control_flow_graph__local (c : call) : Prop :=
               | _ => None
               end)).
 
-(* The calls of SimplifyPort.decl.Control_flow_graph__local. *)
+(* The calls of Simplify.decl.Control_flow_graph__local. *)
 
 Definition calls_Control_flow_graph__local (c : call) : Prop :=
   c = mk_call _ _
@@ -2143,8 +2142,8 @@ Definition calls_Control_flow_graph__local (c : call) : Prop :=
          D48.G.connected_components_sorted_from_roots_to_leaf
            p).
 
-(* The values of SimplifyPort.decl.Cost_metrics: constants, constructors made
-    and taken
+(* The values of Simplify.decl.Cost_metrics: constants, constructors made and
+    taken
    apart, records made and projected. *)
 
 Definition values_Cost_metrics (c : call) : Prop :=
@@ -2159,7 +2158,7 @@ Definition values_Cost_metrics (c : call) : Prop :=
   \/ c = mk_call _ _ (fun r : D49.code_characteristics => ret
       (D49.function_slot_size r)).
 
-(* The calls of SimplifyPort.decl.Cost_metrics. *)
+(* The calls of Simplify.decl.Cost_metrics. *)
 
 Definition calls_Cost_metrics (c : call) : Prop :=
   c = mk_call _ _ (fun p => D49.from_size p)
@@ -2174,12 +2173,12 @@ Definition calls_Cost_metrics (c : call) : Prop :=
   \/ c = mk_call _ _ (fun p => D49.notify_removed (F p) (S p))
   \/ c = mk_call _ _ (fun p => D49.evaluate (F p) (S p)).
 
-(* The calls of SimplifyPort.decl.Current_unit. *)
+(* The calls of Simplify.decl.Current_unit. *)
 
 Definition calls_Current_unit (c : call) : Prop :=
   c = mk_call _ _ (fun p => D50.get_cu_exn p).
 
-(* The calls of SimplifyPort.decl.Data_flow_graph. *)
+(* The calls of Simplify.decl.Data_flow_graph. *)
 
 Definition calls_Data_flow_graph (c : call) : Prop :=
   c = mk_call _ _ (fun p => D51.print (F p) (S p))
@@ -2194,22 +2193,22 @@ Definition calls_Data_flow_graph (c : call) : Prop :=
            (S p))
   \/ c = mk_call _ _ (fun p => D51.required_names p).
 
-(* The values of SimplifyPort.decl.Debuginfo: constants, constructors made
-    and taken
+(* The values of Simplify.decl.Debuginfo: constants, constructors made and
+    taken
    apart, records made and projected. *)
 
 Definition values_Debuginfo (c : call) : Prop :=
   c = mk_call _ _ (fun _ : unit => ret (D52.none)).
 
-(* The calls of SimplifyPort.decl.Debuginfo. *)
+(* The calls of Simplify.decl.Debuginfo. *)
 
 Definition calls_Debuginfo (c : call) : Prop :=
   c = mk_call _ _ (fun p => D52.to_location p)
   \/ c = mk_call _ _ (fun p => D52.print_compact (F p) (S p))
   \/ c = mk_call _ _ (fun p => D52.merge (F p) (S p)).
 
-(* The values of SimplifyPort.decl.Dominator_graph: constants, constructors
-    made and taken
+(* The values of Simplify.decl.Dominator_graph: constants, constructors made
+    and taken
    apart, records made and projected. *)
 
 Definition values_Dominator_graph (c : call) : Prop :=
@@ -2225,7 +2224,7 @@ Definition values_Dominator_graph (c : call) : Prop :=
   \/ c = mk_call _ _ (fun r : D53.t => ret (D53.graph r))
   \/ c = mk_call _ _ (fun r : D53.t => ret (D53.dominator_roots r)).
 
-(* The calls of SimplifyPort.decl.Dominator_graph. *)
+(* The calls of Simplify.decl.Dominator_graph. *)
 
 Definition calls_Dominator_graph (c : call) : Prop :=
   c = mk_call _ _
@@ -2255,7 +2254,7 @@ Definition calls_Dominator_graph (c : call) : Prop :=
            (S (F p))
            (S p)).
 
-(* The values of SimplifyPort.decl.Dominator_graph__local: constants,
+(* The values of Simplify.decl.Dominator_graph__local: constants,
     constructors made and taken
    apart, records made and projected. *)
 
@@ -2281,7 +2280,7 @@ Definition values_Dominator_graph__local (c : call) : Prop :=
               | _ => None
               end)).
 
-(* The calls of SimplifyPort.decl.Dominator_graph__local. *)
+(* The calls of Simplify.decl.Dominator_graph__local. *)
 
 Definition calls_Dominator_graph__local (c : call) : Prop :=
   c = mk_call _ _
@@ -2289,7 +2288,7 @@ Definition calls_Dominator_graph__local (c : call) : Prop :=
          D54.G.connected_components_sorted_from_roots_to_leaf
            p).
 
-(* The calls of SimplifyPort.decl.Downwards_acc. *)
+(* The calls of Simplify.decl.Downwards_acc. *)
 
 Definition calls_Downwards_acc (c : call) : Prop :=
   c = mk_call _ _ (fun p => D55.print (F p) (S p))
@@ -2403,8 +2402,8 @@ Definition calls_Downwards_acc (c : call) : Prop :=
            (S (F p))
            (S p)).
 
-(* The values of SimplifyPort.decl.Downwards_env: constants, constructors
-    made and taken
+(* The values of Simplify.decl.Downwards_env: constants, constructors made
+    and taken
    apart, records made and projected. *)
 
 Definition values_Downwards_env (c : call) : Prop :=
@@ -2434,7 +2433,7 @@ Definition values_Downwards_env (c : call) : Prop :=
               | D56.Forwarded_from_tuple x1 x2 => Some (x1, x2)
               end)).
 
-(* The calls of SimplifyPort.decl.Downwards_env. *)
+(* The calls of Simplify.decl.Downwards_env. *)
 
 Definition calls_Downwards_env (c : call) : Prop :=
   c = mk_call _ _ (fun p => D56.print (F p) (S p))
@@ -2628,14 +2627,14 @@ Definition calls_Downwards_env (c : call) : Prop :=
   \/ c = mk_call _ _ (fun p => D56.is_cold p)
   \/ c = mk_call _ _ (fun p => D56.mark_as_cold p).
 
-(* The values of SimplifyPort.decl.Dwarf_flags: constants, constructors made
-    and taken
+(* The values of Simplify.decl.Dwarf_flags: constants, constructors made and
+    taken
    apart, records made and projected. *)
 
 Definition values_Dwarf_flags (c : call) : Prop :=
   c = mk_call _ _ (fun _ : unit => ret (D57.gdwarf_may_alter_codegen)).
 
-(* The calls of SimplifyPort.decl.Exn_continuation. *)
+(* The calls of Simplify.decl.Exn_continuation. *)
 
 Definition calls_Exn_continuation (c : call) : Prop :=
   c = mk_call _ _ (fun p => D60.equal (F p) (S p))
@@ -2647,14 +2646,14 @@ Definition calls_Exn_continuation (c : call) : Prop :=
   \/ c = mk_call _ _ (fun p => D60.with_exn_handler (F p) (S p))
   \/ c = mk_call _ _ (fun p => D60.without_extra_args p).
 
-(* The values of SimplifyPort.decl.Exported_code: constants, constructors
-    made and taken
+(* The values of Simplify.decl.Exported_code: constants, constructors made
+    and taken
    apart, records made and projected. *)
 
 Definition values_Exported_code (c : call) : Prop :=
   c = mk_call _ _ (fun _ : unit => ret (D61.empty)).
 
-(* The calls of SimplifyPort.decl.Exported_code. *)
+(* The calls of Simplify.decl.Exported_code. *)
 
 Definition calls_Exported_code (c : call) : Prop :=
   c = mk_call _ _ (fun p => D61.mark_as_imported p)
@@ -2662,8 +2661,8 @@ Definition calls_Exported_code (c : call) : Prop :=
   \/ c = mk_call _ _ (fun p => D61.mem (F p) (S p))
   \/ c = mk_call _ _ (fun p => D61.find_exn (F p) (S p)).
 
-(* The values of SimplifyPort.decl.Expr_builder: constants, constructors made
-    and taken
+(* The values of Simplify.decl.Expr_builder: constants, constructors made and
+    taken
    apart, records made and projected. *)
 
 Definition values_Expr_builder (c : call) : Prop :=
@@ -2731,7 +2730,7 @@ Definition values_Expr_builder (c : call) : Prop :=
               | _ => None
               end)).
 
-(* The calls of SimplifyPort.decl.Expr_builder. *)
+(* The calls of Simplify.decl.Expr_builder. *)
 
 Definition calls_Expr_builder (c : call) : Prop :=
   c = mk_call _ _
@@ -2793,7 +2792,7 @@ Definition calls_Expr_builder (c : call) : Prop :=
            (S (F p))
            (S p)).
 
-(* The values of SimplifyPort.decl.First_complex_local_param: constants,
+(* The values of Simplify.decl.First_complex_local_param: constants,
     constructors made and taken
    apart, records made and projected. *)
 
@@ -2810,8 +2809,7 @@ Definition values_First_complex_local_param (c : call) : Prop :=
               end))
   \/ c = mk_call _ _ (fun _ : unit => ret (@D63.Never_partially_applied)).
 
-(* The values of SimplifyPort.decl.Flambda: constants, constructors made and
-    taken
+(* The values of Simplify.decl.Flambda: constants, constructors made and taken
    apart, records made and projected. *)
 
 Definition values_Flambda (c : call) : Prop :=
@@ -3131,7 +3129,7 @@ Definition values_Flambda (c : call) : Prop :=
   \/ c = mk_call _ _ (fun _ : unit => ret
       (D64.Static_const_or_code.deleted_code)).
 
-(* The calls of SimplifyPort.decl.Flambda. *)
+(* The calls of Simplify.decl.Flambda. *)
 
 Definition calls_Flambda (c : call) : Prop :=
   c = mk_call _ _ (fun p => D64.Expr.print (F p) (S p))
@@ -3431,8 +3429,8 @@ Definition calls_Flambda (c : call) : Prop :=
            (S (F p))
            (S p)).
 
-(* The values of SimplifyPort.decl.Flambda2_types: constants, constructors
-    made and taken
+(* The values of Simplify.decl.Flambda2_types: constants, constructors made
+    and taken
    apart, records made and projected. *)
 
 Definition values_Flambda2_types (c : call) : Prop :=
@@ -3825,7 +3823,7 @@ Definition values_Flambda2_types (c : call) : Prop :=
   \/ c = mk_call _ _ (fun _ : unit => ret (@D65.Cannot_reify))
   \/ c = mk_call _ _ (fun _ : unit => ret (@D65.Invalid_)).
 
-(* The calls of SimplifyPort.decl.Flambda2_types. *)
+(* The calls of Simplify.decl.Flambda2_types. *)
 
 Definition calls_Flambda2_types (c : call) : Prop :=
   c = mk_call _ _ (fun p => D65.print (F p) (S p))
@@ -4323,14 +4321,14 @@ Definition calls_Flambda2_types (c : call) : Prop :=
            (S p))
   \/ c = mk_call _ _ (fun p => D65.remove_outermost_alias (F p) (S p)).
 
-(* The values of SimplifyPort.decl.Flambda_arity: constants, constructors
-    made and taken
+(* The values of Simplify.decl.Flambda_arity: constants, constructors made
+    and taken
    apart, records made and projected. *)
 
 Definition values_Flambda_arity (c : call) : Prop :=
   c = mk_call _ _ (fun _ : unit => ret (D66.nullary)).
 
-(* The calls of SimplifyPort.decl.Flambda_arity. *)
+(* The calls of Simplify.decl.Flambda_arity. *)
 
 Definition calls_Flambda_arity (c : call) : Prop :=
   c = mk_call _ _ (fun p => D66.print (F p) (S p))
@@ -4347,28 +4345,28 @@ Definition calls_Flambda_arity (c : call) : Prop :=
   \/ c = mk_call _ _ (fun p => D66.partially_apply (F p) (S p))
   \/ c = mk_call _ _ (fun p => D66.concat (F p) (S p)).
 
-(* The calls of SimplifyPort.decl.Flambda_cmx. *)
+(* The calls of Simplify.decl.Flambda_cmx. *)
 
 Definition calls_Flambda_cmx (c : call) : Prop :=
   c = mk_call _ _ (fun p => D67.get_imported_code (F p) (S p))
   \/ c = mk_call _ _ (fun p => D67.load_cmx_file_contents (F p) (S p)).
 
-(* The values of SimplifyPort.decl.Flambda_colours: constants, constructors
-    made and taken
+(* The values of Simplify.decl.Flambda_colours: constants, constructors made
+    and taken
    apart, records made and projected. *)
 
 Definition values_Flambda_colours (c : call) : Prop :=
   False.
 
-(* The values of SimplifyPort.decl.Flambda_debug_uid: constants, constructors
+(* The values of Simplify.decl.Flambda_debug_uid: constants, constructors
     made and taken
    apart, records made and projected. *)
 
 Definition values_Flambda_debug_uid (c : call) : Prop :=
   c = mk_call _ _ (fun _ : unit => ret (D69.none)).
 
-(* The values of SimplifyPort.decl.Flambda_features: constants, constructors
-    made and taken
+(* The values of Simplify.decl.Flambda_features: constants, constructors made
+    and taken
    apart, records made and projected. *)
 
 Definition values_Flambda_features (c : call) : Prop :=
@@ -4395,7 +4393,7 @@ Definition values_Flambda_features (c : call) : Prop :=
   \/ c = mk_call _ _ (fun _ : unit => ret
       (D70.Inlining.depth_scaling_factor)).
 
-(* The calls of SimplifyPort.decl.Flambda_features. *)
+(* The calls of Simplify.decl.Flambda_features. *)
 
 Definition calls_Flambda_features (c : call) : Prop :=
   c = mk_call _ _ (fun p => D70.debug_flambda2 p)
@@ -4429,8 +4427,8 @@ Definition calls_Flambda_features (c : call) : Prop :=
   \/ c = mk_call _ _ (fun p => D70.Expert.cont_lifting_budget p)
   \/ c = mk_call _ _ (fun p => D70.Expert.cont_spec_threshold p).
 
-(* The values of SimplifyPort.decl.Flambda_kind: constants, constructors made
-    and taken
+(* The values of Simplify.decl.Flambda_kind: constants, constructors made and
+    taken
    apart, records made and projected. *)
 
 Definition values_Flambda_kind (c : call) : Prop :=
@@ -4640,7 +4638,7 @@ Definition values_Flambda_kind (c : call) : Prop :=
   \/ c = mk_call _ _ (fun _ : unit => ret
       (@D71.Standard_int_or_float.Naked_nativeint)).
 
-(* The calls of SimplifyPort.decl.Flambda_kind. *)
+(* The calls of Simplify.decl.Flambda_kind. *)
 
 Definition calls_Flambda_kind (c : call) : Prop :=
   c = mk_call _ _ (fun p => D71.Naked_number_kind.print (F p) (S p))
@@ -4674,7 +4672,7 @@ Definition calls_Flambda_kind (c : call) : Prop :=
   \/ c = mk_call _ _ (fun p => D71.Standard_int_or_float.to_kind p)
   \/ c = mk_call _ _ (fun p => D71.Standard_int_or_float.equal (F p) (S p)).
 
-(* The values of SimplifyPort.decl.Flambda_primitive: constants, constructors
+(* The values of Simplify.decl.Flambda_primitive: constants, constructors
     made and taken
    apart, records made and projected. *)
 
@@ -5673,7 +5671,7 @@ Definition values_Flambda_primitive (c : call) : Prop :=
      c = mk_call _ _ (fun _ : unit => ret (@D72.Eligible_for_cse.Map.empty
          (dEl A)))).
 
-(* The calls of SimplifyPort.decl.Flambda_primitive. *)
+(* The calls of Simplify.decl.Flambda_primitive. *)
 
 Definition calls_Flambda_primitive (c : call) : Prop :=
   c = mk_call _ _ (fun p => D72.Block_kind.to_shape p)
@@ -5741,7 +5739,7 @@ Definition calls_Flambda_primitive (c : call) : Prop :=
   \/ c = mk_call _ _ (fun p => D72.print (F p) (S p))
   \/ c = mk_call _ _ (fun p => D72.is_end_region p).
 
-(* The calls of SimplifyPort.decl.Flambda_unit. *)
+(* The calls of Simplify.decl.Flambda_unit. *)
 
 Definition calls_Flambda_unit (c : call) : Prop :=
   c = mk_call _ _
@@ -5758,12 +5756,12 @@ Definition calls_Flambda_unit (c : call) : Prop :=
   \/ c = mk_call _ _ (fun p => D73.module_symbol p)
   \/ c = mk_call _ _ (fun p => D73.body p).
 
-(* The calls of SimplifyPort.decl.Float. *)
+(* The calls of Simplify.decl.Float. *)
 
 Definition calls_Float (c : call) : Prop :=
   c = mk_call _ _ (fun p => D74.compare (F p) (S p)).
 
-(* The calls of SimplifyPort.decl.Flow. *)
+(* The calls of Simplify.decl.Flow. *)
 
 Definition calls_Flow (c : call) : Prop :=
   c = mk_call _ _ (fun p => D75.Acc.print (F p) (S p))
@@ -5863,14 +5861,14 @@ Definition calls_Flow (c : call) : Prop :=
            (S (F p))
            (S p)).
 
-(* The values of SimplifyPort.decl.Flow_acc: constants, constructors made and
+(* The values of Simplify.decl.Flow_acc: constants, constructors made and
     taken
    apart, records made and projected. *)
 
 Definition values_Flow_acc (c : call) : Prop :=
   c = mk_call _ _ (fun _ : unit => ret (D76.wrong_dummy_toplevel_cont_name)).
 
-(* The calls of SimplifyPort.decl.Flow_acc. *)
+(* The calls of Simplify.decl.Flow_acc. *)
 
 Definition calls_Flow_acc (c : call) : Prop :=
   c = mk_call _ _ (fun p => D76.print (F p) (S p))
@@ -5950,7 +5948,7 @@ Definition calls_Flow_acc (c : call) : Prop :=
            (S (F p))
            (S p)).
 
-(* The calls of SimplifyPort.decl.Flow_analysis. *)
+(* The calls of Simplify.decl.Flow_analysis. *)
 
 Definition calls_Flow_analysis (c : call) : Prop :=
   c = mk_call _ _
@@ -5974,8 +5972,8 @@ Definition calls_Flow_analysis (c : call) : Prop :=
            (S (F p))
            (S p)).
 
-(* The values of SimplifyPort.decl.Flow_types: constants, constructors made
-    and taken
+(* The values of Simplify.decl.Flow_types: constants, constructors made and
+    taken
    apart, records made and projected. *)
 
 Definition values_Flow_types (c : call) : Prop :=
@@ -6206,7 +6204,7 @@ Definition values_Flow_types (c : call) : Prop :=
   \/ c = mk_call _ _ (fun r : D78.Flow_result.t => ret
       (D78.Flow_result.mutable_unboxing_result r)).
 
-(* The calls of SimplifyPort.decl.Flow_types. *)
+(* The calls of Simplify.decl.Flow_types. *)
 
 Definition calls_Flow_types (c : call) : Prop :=
   c = mk_call _ _ (fun p => D78.Cont_arg.print (F p) (S p))
@@ -6227,7 +6225,7 @@ Definition calls_Flow_types (c : call) : Prop :=
   \/ c = mk_call _ _ (fun p => D78.Mutable_unboxing_result.print (F p) (S p))
   \/ c = mk_call _ _ (fun p => D78.Flow_result.print (F p) (S p)).
 
-(* The calls of SimplifyPort.decl.Format. *)
+(* The calls of Simplify.decl.Format. *)
 
 Definition calls_Format (c : call) : Prop :=
   c = mk_call _ _ (fun p => D79.pp_print_space (F p) (S p))
@@ -7264,7 +7262,7 @@ Definition calls_Format (c : call) : Prop :=
             (S (F p))
             (S p))).
 
-(* The calls of SimplifyPort.decl.Function_decl_inlining_decision. *)
+(* The calls of Simplify.decl.Function_decl_inlining_decision. *)
 
 Definition calls_Function_decl_inlining_decision (c : call) : Prop :=
   c = mk_call _ _
@@ -7277,7 +7275,7 @@ Definition calls_Function_decl_inlining_decision (c : call) : Prop :=
            (S (F p))
            (S p)).
 
-(* The values of SimplifyPort.decl.Function_decl_inlining_decision_type:
+(* The values of Simplify.decl.Function_decl_inlining_decision_type:
     constants, constructors made and taken
    apart, records made and projected. *)
 
@@ -7356,15 +7354,15 @@ Definition values_Function_decl_inlining_decision_type (c : call) : Prop :=
   \/ c = mk_call _ _ (fun _ : unit => ret (@D82.Recursive))
   \/ c = mk_call _ _ (fun _ : unit => ret (@D82.Jsir_inlining_disabled)).
 
-(* The calls of SimplifyPort.decl.Function_decl_inlining_decision_type. *)
+(* The calls of Simplify.decl.Function_decl_inlining_decision_type. *)
 
 Definition calls_Function_decl_inlining_decision_type (c : call) : Prop :=
   c = mk_call _ _ (fun p => D82.must_be_inlined p)
   \/ c = mk_call _ _ (fun p => D82.has_attribute_inline p)
   \/ c = mk_call _ _ (fun p => D82.cannot_be_inlined p).
 
-(* The values of SimplifyPort.decl.Function_declarations: constants,
-    constructors made and taken
+(* The values of Simplify.decl.Function_declarations: constants, constructors
+    made and taken
    apart, records made and projected. *)
 
 Definition values_Function_declarations (c : call) : Prop :=
@@ -7391,20 +7389,20 @@ Definition values_Function_declarations (c : call) : Prop :=
               | _ => None
               end)).
 
-(* The calls of SimplifyPort.decl.Function_declarations. *)
+(* The calls of Simplify.decl.Function_declarations. *)
 
 Definition calls_Function_declarations (c : call) : Prop :=
   c = mk_call _ _ (fun p => D83.free_names p).
 
-(* The values of SimplifyPort.decl.Function_slot: constants, constructors
-    made and taken
+(* The values of Simplify.decl.Function_slot: constants, constructors made
+    and taken
    apart, records made and projected. *)
 
 Definition values_Function_slot (c : call) : Prop :=
   (exists (A : dcode),
      c = mk_call _ _ (fun _ : unit => ret (@D84.Map.empty (dEl A)))).
 
-(* The calls of SimplifyPort.decl.Function_slot. *)
+(* The calls of Simplify.decl.Function_slot. *)
 
 Definition calls_Function_slot (c : call) : Prop :=
   c = mk_call _ _ (fun p => D84.print (F p) (S p))
@@ -7432,14 +7430,14 @@ Definition calls_Function_slot (c : call) : Prop :=
   \/ c = mk_call _ _ (fun p => D84.create (F (F p)) (S (F p)) (S p))
   \/ c = mk_call _ _ (fun p => D84.size_from_arity (F p) (S p)).
 
-(* The calls of SimplifyPort.decl.Hashtbl. *)
+(* The calls of Simplify.decl.Hashtbl. *)
 
 Definition calls_Hashtbl (c : call) : Prop :=
   (exists (A : dcode),
      c = mk_call _ _ (fun p => @D85.hash (dEl A) p)).
 
-(* The values of SimplifyPort.decl.Inline_attribute: constants, constructors
-    made and taken
+(* The values of Simplify.decl.Inline_attribute: constants, constructors made
+    and taken
    apart, records made and projected. *)
 
 Definition values_Inline_attribute (c : call) : Prop :=
@@ -7458,7 +7456,7 @@ Definition values_Inline_attribute (c : call) : Prop :=
               end))
   \/ c = mk_call _ _ (fun _ : unit => ret (@D86.Default_inline)).
 
-(* The values of SimplifyPort.decl.Inlined_attribute: constants, constructors
+(* The values of Simplify.decl.Inlined_attribute: constants, constructors
     made and taken
    apart, records made and projected. *)
 
@@ -7496,21 +7494,21 @@ Definition values_Inlined_attribute (c : call) : Prop :=
               end))
   \/ c = mk_call _ _ (fun _ : unit => ret (@D87.Default_inlined)).
 
-(* The calls of SimplifyPort.decl.Inlined_attribute. *)
+(* The calls of Simplify.decl.Inlined_attribute. *)
 
 Definition calls_Inlined_attribute (c : call) : Prop :=
   c = mk_call _ _ (fun p => D87.print (F p) (S p))
   \/ c = mk_call _ _ (fun p => D87.with_use_info (F p) (S p))
   \/ c = mk_call _ _ (fun p => D87.forward_inlined p).
 
-(* The values of SimplifyPort.decl.Inlined_debuginfo: constants, constructors
+(* The values of Simplify.decl.Inlined_debuginfo: constants, constructors
     made and taken
    apart, records made and projected. *)
 
 Definition values_Inlined_debuginfo (c : call) : Prop :=
   c = mk_call _ _ (fun _ : unit => ret (D88.none)).
 
-(* The calls of SimplifyPort.decl.Inlined_debuginfo. *)
+(* The calls of Simplify.decl.Inlined_debuginfo. *)
 
 Definition calls_Inlined_debuginfo (c : call) : Prop :=
   c = mk_call _ _ (fun p => D88.print (F p) (S p))
@@ -7518,21 +7516,21 @@ Definition calls_Inlined_debuginfo (c : call) : Prop :=
   \/ c = mk_call _ _ (fun p => D88.merge (F p) (S p))
   \/ c = mk_call _ _ (fun p => D88.rewrite (F p) (S p)).
 
-(* The calls of SimplifyPort.decl.Inlining_arguments. *)
+(* The calls of Simplify.decl.Inlining_arguments. *)
 
 Definition calls_Inlining_arguments (c : call) : Prop :=
   c = mk_call _ _ (fun p => D89.combine (F p) (S p))
   \/ c = mk_call _ _ (fun p => D89.threshold p).
 
-(* The values of SimplifyPort.decl.Inlining_helpers: constants, constructors
-    made and taken
+(* The values of Simplify.decl.Inlining_helpers: constants, constructors made
+    and taken
    apart, records made and projected. *)
 
 Definition values_Inlining_helpers (c : call) : Prop :=
   c = mk_call _ _ (fun _ : unit => ret (@D90.Inlined))
   \/ c = mk_call _ _ (fun _ : unit => ret (@D90.Unrolled)).
 
-(* The calls of SimplifyPort.decl.Inlining_helpers. *)
+(* The calls of Simplify.decl.Inlining_helpers. *)
 
 Definition calls_Inlining_helpers (c : call) : Prop :=
   c = mk_call _ _
@@ -7540,14 +7538,14 @@ Definition calls_Inlining_helpers (c : call) : Prop :=
          D90.inlined_attribute_on_partial_application_msg
            p).
 
-(* The values of SimplifyPort.decl.Inlining_history: constants, constructors
-    made and taken
+(* The values of Simplify.decl.Inlining_history: constants, constructors made
+    and taken
    apart, records made and projected. *)
 
 Definition values_Inlining_history (c : call) : Prop :=
   c = mk_call _ _ (fun _ : unit => ret (D91.Relative.empty)).
 
-(* The calls of SimplifyPort.decl.Inlining_history. *)
+(* The calls of Simplify.decl.Inlining_history. *)
 
 Definition calls_Inlining_history (c : call) : Prop :=
   c = mk_call _ _ (fun p => D91.Relative.concat (F p) (S p))
@@ -7569,8 +7567,8 @@ Definition calls_Inlining_history (c : call) : Prop :=
            (S p))
   \/ c = mk_call _ _ (fun p => D91.Tracker.inside_function p).
 
-(* The values of SimplifyPort.decl.Inlining_report: constants, constructors
-    made and taken
+(* The values of Simplify.decl.Inlining_report: constants, constructors made
+    and taken
    apart, records made and projected. *)
 
 Definition values_Inlining_report (c : call) : Prop :=
@@ -7578,7 +7576,7 @@ Definition values_Inlining_report (c : call) : Prop :=
   \/ c = mk_call _ _ (fun _ : unit => ret (@D92.Pass.Before_simplify))
   \/ c = mk_call _ _ (fun _ : unit => ret (@D92.Pass.After_simplify)).
 
-(* The calls of SimplifyPort.decl.Inlining_report. *)
+(* The calls of Simplify.decl.Inlining_report. *)
 
 Definition calls_Inlining_report (c : call) : Prop :=
   c = mk_call _ _
@@ -7608,7 +7606,7 @@ Definition calls_Inlining_report (c : call) : Prop :=
            (S (F p))
            (S p)).
 
-(* The calls of SimplifyPort.decl.Inlining_state. *)
+(* The calls of Simplify.decl.Inlining_state. *)
 
 Definition calls_Inlining_state (c : call) : Prop :=
   c = mk_call _ _ (fun p => D93.print (F p) (S p))
@@ -7620,7 +7618,7 @@ Definition calls_Inlining_state (c : call) : Prop :=
   \/ c = mk_call _ _ (fun p => D93.with_arguments (F p) (S p))
   \/ c = mk_call _ _ (fun p => D93.arguments p).
 
-(* The calls of SimplifyPort.decl.Inlining_transforms. *)
+(* The calls of Simplify.decl.Inlining_transforms. *)
 
 Definition calls_Inlining_transforms (c : call) : Prop :=
   c = mk_call _ _
@@ -7632,7 +7630,7 @@ Definition calls_Inlining_transforms (c : call) : Prop :=
            (S (F p))
            (S p)).
 
-(* The calls of SimplifyPort.decl.Int. *)
+(* The calls of Simplify.decl.Int. *)
 
 Definition calls_Int (c : call) : Prop :=
   c = mk_call _ _ (fun p => D95.neg p)
@@ -7650,8 +7648,7 @@ Definition calls_Int (c : call) : Prop :=
   \/ c = mk_call _ _ (fun p => D95.shift_right_logical (F p) (S p))
   \/ c = mk_call _ _ (fun p => D95.compare (F p) (S p)).
 
-(* The values of SimplifyPort.decl.Int_ids: constants, constructors made and
-    taken
+(* The values of Simplify.decl.Int_ids: constants, constructors made and taken
    apart, records made and projected. *)
 
 Definition values_Int_ids (c : call) : Prop :=
@@ -7866,13 +7863,13 @@ Definition values_Int_ids (c : call) : Prop :=
               | _ => None
               end)).
 
-(* The calls of SimplifyPort.decl.Is_unboxing_beneficial. *)
+(* The calls of Simplify.decl.Is_unboxing_beneficial. *)
 
 Definition calls_Is_unboxing_beneficial (c : call) : Prop :=
   c = mk_call _ _ (fun p => D99.filter_non_beneficial_decisions p).
 
-(* The values of SimplifyPort.decl.Join_points: constants, constructors made
-    and taken
+(* The values of Simplify.decl.Join_points: constants, constructors made and
+    taken
    apart, records made and projected. *)
 
 Definition values_Join_points (c : call) : Prop :=
@@ -7890,7 +7887,7 @@ Definition values_Join_points (c : call) : Prop :=
       (D100.is_single_inlinable_use r))
   \/ c = mk_call _ _ (fun r : D100.result => ret (D100.escapes r)).
 
-(* The calls of SimplifyPort.decl.Join_points. *)
+(* The calls of Simplify.decl.Join_points. *)
 
 Definition calls_Join_points (c : call) : Prop :=
   c = mk_call _ _
@@ -7905,8 +7902,7 @@ Definition calls_Join_points (c : call) : Prop :=
            (S (F p))
            (S p)).
 
-(* The values of SimplifyPort.decl.Lambda: constants, constructors made and
-    taken
+(* The values of Simplify.decl.Lambda: constants, constructors made and taken
    apart, records made and projected. *)
 
 Definition values_Lambda (c : call) : Prop :=
@@ -7962,8 +7958,8 @@ Definition values_Lambda (c : call) : Prop :=
               | _ => None
               end)).
 
-(* The values of SimplifyPort.decl.Lifted_constant: constants, constructors
-    made and taken
+(* The values of Simplify.decl.Lifted_constant: constants, constructors made
+    and taken
    apart, records made and projected. *)
 
 Definition values_Lifted_constant (c : call) : Prop :=
@@ -8004,7 +8000,7 @@ Definition values_Lifted_constant (c : call) : Prop :=
               | _ => None
               end)).
 
-(* The calls of SimplifyPort.decl.Lifted_constant. *)
+(* The calls of Simplify.decl.Lifted_constant. *)
 
 Definition calls_Lifted_constant (c : call) : Prop :=
   c = mk_call _ _ (fun p => D103.Definition_.descr p)
@@ -8058,8 +8054,8 @@ Definition calls_Lifted_constant (c : call) : Prop :=
   \/ c = mk_call _ _ (fun p => D103.free_names_of_defining_exprs p)
   \/ c = mk_call _ _ (fun p => D103.apply_projection (F p) (S p)).
 
-(* The values of SimplifyPort.decl.Lifted_constant_state: constants,
-    constructors made and taken
+(* The values of Simplify.decl.Lifted_constant_state: constants, constructors
+    made and taken
    apart, records made and projected. *)
 
 Definition values_Lifted_constant_state (c : call) : Prop :=
@@ -8071,7 +8067,7 @@ Definition values_Lifted_constant_state (c : call) : Prop :=
   \/ c = mk_call _ _ (fun r : D104.sort_result => ret (D104.innermost_first
       r)).
 
-(* The calls of SimplifyPort.decl.Lifted_constant_state. *)
+(* The calls of Simplify.decl.Lifted_constant_state. *)
 
 Definition calls_Lifted_constant_state (c : call) : Prop :=
   c = mk_call _ _ (fun p => D104.is_empty p)
@@ -8083,7 +8079,7 @@ Definition calls_Lifted_constant_state (c : call) : Prop :=
   \/ c = mk_call _ _ (fun p => D104.all_defined_symbols p)
   \/ c = mk_call _ _ (fun p => D104.sort p).
 
-(* The values of SimplifyPort.decl.Lifted_constant_state__local: constants,
+(* The values of Simplify.decl.Lifted_constant_state__local: constants,
     constructors made and taken
    apart, records made and projected. *)
 
@@ -8109,7 +8105,7 @@ Definition values_Lifted_constant_state__local (c : call) : Prop :=
               | _ => None
               end)).
 
-(* The calls of SimplifyPort.decl.Lifted_constant_state__local. *)
+(* The calls of Simplify.decl.Lifted_constant_state__local. *)
 
 Definition calls_Lifted_constant_state__local (c : call) : Prop :=
   c = mk_call _ _
@@ -8117,14 +8113,14 @@ Definition calls_Lifted_constant_state__local (c : call) : Prop :=
          L0.stable_connected_components_sorted_from_roots_to_leaf
            p).
 
-(* The values of SimplifyPort.decl.Lifted_cont_params: constants,
-    constructors made and taken
+(* The values of Simplify.decl.Lifted_cont_params: constants, constructors
+    made and taken
    apart, records made and projected. *)
 
 Definition values_Lifted_cont_params (c : call) : Prop :=
   c = mk_call _ _ (fun _ : unit => ret (D106.empty)).
 
-(* The calls of SimplifyPort.decl.Lifted_cont_params. *)
+(* The calls of Simplify.decl.Lifted_cont_params. *)
 
 Definition calls_Lifted_cont_params (c : call) : Prop :=
   c = mk_call _ _ (fun p => D106.print (F p) (S p))
@@ -8135,19 +8131,19 @@ Definition calls_Lifted_cont_params (c : call) : Prop :=
   \/ c = mk_call _ _ (fun p => D106.args (F p) (S p))
   \/ c = mk_call _ _ (fun p => D106.bound_parameters p).
 
-(* The values of SimplifyPort.decl.Likelihood: constants, constructors made
-    and taken
+(* The values of Simplify.decl.Likelihood: constants, constructors made and
+    taken
    apart, records made and projected. *)
 
 Definition values_Likelihood (c : call) : Prop :=
   c = mk_call _ _ (fun _ : unit => ret (D107.cold)).
 
-(* The calls of SimplifyPort.decl.Linkage_name. *)
+(* The calls of Simplify.decl.Linkage_name. *)
 
 Definition calls_Linkage_name (c : call) : Prop :=
   c = mk_call _ _ (fun p => D108.to_string p).
 
-(* The calls of SimplifyPort.decl.List. *)
+(* The calls of Simplify.decl.List. *)
 
 Definition calls_List (c : call) : Prop :=
   (exists (A : dcode),
@@ -8174,12 +8170,12 @@ Definition calls_List (c : call) : Prop :=
   \/ (exists (A B : dcode),
      c = mk_call _ _ (fun p => @D109.combine (dEl A) (dEl B) (F p) (S p))).
 
-(* The calls of SimplifyPort.decl.Location. *)
+(* The calls of Simplify.decl.Location. *)
 
 Definition calls_Location (c : call) : Prop :=
   c = mk_call _ _ (fun p => D111.prerr_warning (F p) (S p)).
 
-(* The values of SimplifyPort.decl.Loopify_attribute: constants, constructors
+(* The values of Simplify.decl.Loopify_attribute: constants, constructors
     made and taken
    apart, records made and projected. *)
 
@@ -8191,13 +8187,13 @@ Definition values_Loopify_attribute (c : call) : Prop :=
   \/ c = mk_call _ _ (fun _ : unit => ret
       (@D112.Default_loopify_and_not_tailrec)).
 
-(* The calls of SimplifyPort.decl.Loopify_attribute. *)
+(* The calls of Simplify.decl.Loopify_attribute. *)
 
 Definition calls_Loopify_attribute (c : call) : Prop :=
   c = mk_call _ _ (fun p => D112.should_loopify p).
 
-(* The values of SimplifyPort.decl.Loopify_state: constants, constructors
-    made and taken
+(* The values of Simplify.decl.Loopify_state: constants, constructors made
+    and taken
    apart, records made and projected. *)
 
 Definition values_Loopify_state (c : call) : Prop :=
@@ -8214,21 +8210,21 @@ Definition values_Loopify_state (c : call) : Prop :=
               end))
   \/ c = mk_call _ _ (fun _ : unit => ret (D113.do_not_loopify)).
 
-(* The calls of SimplifyPort.decl.Loopify_state. *)
+(* The calls of Simplify.decl.Loopify_state. *)
 
 Definition calls_Loopify_state (c : call) : Prop :=
   c = mk_call _ _ (fun p => D113.print (F p) (S p))
   \/ c = mk_call _ _ (fun p => D113.loopify p).
 
-(* The calls of SimplifyPort.decl.Misc. *)
+(* The calls of Simplify.decl.Misc. *)
 
 Definition calls_Misc (c : call) : Prop :=
   (exists (A : dcode),
      c = mk_call _ _ (fun p => @D114.Stdlib.List.split_at (dEl A) (F p) (S p)))
   \/ c = mk_call _ _ (fun p => D114.Sexp.print (F p) (S p)).
 
-(* The values of SimplifyPort.decl.Mutability: constants, constructors made
-    and taken
+(* The values of Simplify.decl.Mutability: constants, constructors made and
+    taken
    apart, records made and projected. *)
 
 Definition values_Mutability (c : call) : Prop :=
@@ -8236,12 +8232,12 @@ Definition values_Mutability (c : call) : Prop :=
   \/ c = mk_call _ _ (fun _ : unit => ret (@D115.Immutable))
   \/ c = mk_call _ _ (fun _ : unit => ret (@D115.Immutable_unique)).
 
-(* The calls of SimplifyPort.decl.Mutability. *)
+(* The calls of Simplify.decl.Mutability. *)
 
 Definition calls_Mutability (c : call) : Prop :=
   c = mk_call _ _ (fun p => D115.print (F p) (S p)).
 
-(* The calls of SimplifyPort.decl.Mutable_unboxing. *)
+(* The calls of Simplify.decl.Mutable_unboxing. *)
 
 Definition calls_Mutable_unboxing (c : call) : Prop :=
   c = mk_call _ _
@@ -8258,8 +8254,7 @@ Definition calls_Mutable_unboxing (c : call) : Prop :=
   \/ c = mk_call _ _ (fun p => D116.make_result p)
   \/ c = mk_call _ _ (fun p => D116.pp_node (F (F p)) (S (F p)) (S p)).
 
-(* The values of SimplifyPort.decl.Name: constants, constructors made and
-    taken
+(* The values of Simplify.decl.Name: constants, constructors made and taken
    apart, records made and projected. *)
 
 Definition values_Name (c : call) : Prop :=
@@ -8268,7 +8263,7 @@ Definition values_Name (c : call) : Prop :=
   \/ (exists (A : dcode),
      c = mk_call _ _ (fun _ : unit => ret (@D117.Map.empty (dEl A)))).
 
-(* The calls of SimplifyPort.decl.Name. *)
+(* The calls of Simplify.decl.Name. *)
 
 Definition calls_Name (c : call) : Prop :=
   c = mk_call _ _ (fun p => D117.equal (F p) (S p))
@@ -8399,8 +8394,8 @@ Definition calls_Name (c : call) : Prop :=
   \/ c = mk_call _ _ (fun p => D117.set_of_var_set p)
   \/ c = mk_call _ _ (fun p => D117.set_of_symbol_set p).
 
-(* The values of SimplifyPort.decl.Name_mode: constants, constructors made
-    and taken
+(* The values of Simplify.decl.Name_mode: constants, constructors made and
+    taken
    apart, records made and projected. *)
 
 Definition values_Name_mode (c : call) : Prop :=
@@ -8423,7 +8418,7 @@ Definition values_Name_mode (c : call) : Prop :=
               end))
   \/ c = mk_call _ _ (fun _ : unit => ret (D118.Or_absent.absent)).
 
-(* The calls of SimplifyPort.decl.Name_mode. *)
+(* The calls of Simplify.decl.Name_mode. *)
 
 Definition calls_Name_mode (c : call) : Prop :=
   c = mk_call _ _ (fun p => D118.is_normal p)
@@ -8441,14 +8436,14 @@ Definition calls_Name_mode (c : call) : Prop :=
            (S p))
   \/ c = mk_call _ _ (fun p => D118.Or_absent.join_in_terms (F p) (S p)).
 
-(* The values of SimplifyPort.decl.Name_occurrences: constants, constructors
-    made and taken
+(* The values of Simplify.decl.Name_occurrences: constants, constructors made
+    and taken
    apart, records made and projected. *)
 
 Definition values_Name_occurrences (c : call) : Prop :=
   c = mk_call _ _ (fun _ : unit => ret (D119.empty)).
 
-(* The calls of SimplifyPort.decl.Name_occurrences. *)
+(* The calls of Simplify.decl.Name_occurrences. *)
 
 Definition calls_Name_occurrences (c : call) : Prop :=
   c = mk_call _ _ (fun p => D119.print (F p) (S p))
@@ -8495,8 +8490,8 @@ Definition calls_Name_occurrences (c : call) : Prop :=
            (S p))
   \/ c = mk_call _ _ (fun p => D119.increase_counts p).
 
-(* The values of SimplifyPort.decl.Named_rewrite: constants, constructors
-    made and taken
+(* The values of Simplify.decl.Named_rewrite: constants, constructors made
+    and taken
    apart, records made and projected. *)
 
 Definition values_Named_rewrite (c : call) : Prop :=
@@ -8533,7 +8528,7 @@ Definition values_Named_rewrite (c : call) : Prop :=
               | D120.Prim_rewrite x1 => Some x1
               end)).
 
-(* The calls of SimplifyPort.decl.Named_rewrite. *)
+(* The calls of Simplify.decl.Named_rewrite. *)
 
 Definition calls_Named_rewrite (c : call) : Prop :=
   c = mk_call _ _ (fun p => D120.Prim_rewrite.print (F p) (S p))
@@ -8546,15 +8541,15 @@ Definition calls_Named_rewrite (c : call) : Prop :=
   \/ c = mk_call _ _ (fun p => D120.print (F p) (S p))
   \/ c = mk_call _ _ (fun p => D120.prim_rewrite p).
 
-(* The values of SimplifyPort.decl.Named_rewrite_id: constants, constructors
-    made and taken
+(* The values of Simplify.decl.Named_rewrite_id: constants, constructors made
+    and taken
    apart, records made and projected. *)
 
 Definition values_Named_rewrite_id (c : call) : Prop :=
   (exists (A : dcode),
      c = mk_call _ _ (fun _ : unit => ret (@D121.Map.empty (dEl A)))).
 
-(* The calls of SimplifyPort.decl.Named_rewrite_id. *)
+(* The calls of Simplify.decl.Named_rewrite_id. *)
 
 Definition calls_Named_rewrite_id (c : call) : Prop :=
   (exists (A : dcode),
@@ -8563,7 +8558,7 @@ Definition calls_Named_rewrite_id (c : call) : Prop :=
      c = mk_call _ _ (fun p => @D121.Map.find (dEl A) (F p) (S p)))
   \/ c = mk_call _ _ (fun p => D121.create p).
 
-(* The calls of SimplifyPort.decl.Non_constructed_code. *)
+(* The calls of Simplify.decl.Non_constructed_code. *)
 
 Definition calls_Non_constructed_code (c : call) : Prop :=
   c = mk_call _ _ (fun p => D122.code_metadata p)
@@ -8600,8 +8595,8 @@ Definition calls_Non_constructed_code (c : call) : Prop :=
   \/ c = mk_call _ _ (fun p => D122.apply_renaming (F p) (S p))
   \/ c = mk_call _ _ (fun p => D122.print (F p) (S p)).
 
-(* The values of SimplifyPort.decl.Non_recursive_handler: constants,
-    constructors made and taken
+(* The values of Simplify.decl.Non_recursive_handler: constants, constructors
+    made and taken
    apart, records made and projected. *)
 
 Definition values_Non_recursive_handler (c : call) : Prop :=
@@ -8623,7 +8618,7 @@ Definition values_Non_recursive_handler (c : call) : Prop :=
   \/ c = mk_call _ _ (fun r : D123.t => ret (D123.can_be_lifted r))
   \/ c = mk_call _ _ (fun r : D123.t => ret (D123.is_cold r)).
 
-(* The calls of SimplifyPort.decl.Non_recursive_handler. *)
+(* The calls of Simplify.decl.Non_recursive_handler. *)
 
 Definition calls_Non_recursive_handler (c : call) : Prop :=
   c = mk_call _ _
@@ -8641,8 +8636,8 @@ Definition calls_Non_recursive_handler (c : call) : Prop :=
   \/ c = mk_call _ _ (fun p => D123.rename_params p)
   \/ c = mk_call _ _ (fun p => D123.with_can_be_lifted (F p) (S p)).
 
-(* The values of SimplifyPort.decl.Num_occurrences: constants, constructors
-    made and taken
+(* The values of Simplify.decl.Num_occurrences: constants, constructors made
+    and taken
    apart, records made and projected. *)
 
 Definition values_Num_occurrences (c : call) : Prop :=
@@ -8650,8 +8645,8 @@ Definition values_Num_occurrences (c : call) : Prop :=
   \/ c = mk_call _ _ (fun _ : unit => ret (@D124.One))
   \/ c = mk_call _ _ (fun _ : unit => ret (@D124.More_than_one)).
 
-(* The values of SimplifyPort.decl.Number_adjuncts: constants, constructors
-    made and taken
+(* The values of Simplify.decl.Number_adjuncts: constants, constructors made
+    and taken
    apart, records made and projected. *)
 
 Definition values_Number_adjuncts (c : call) : Prop :=
@@ -8813,7 +8808,7 @@ Definition values_Number_adjuncts (c : call) : Prop :=
   \/ c = mk_call _ _ (fun _ : unit => ret
       (D125.For_nativeints.boxable_number_kind)).
 
-(* The calls of SimplifyPort.decl.Number_adjuncts. *)
+(* The calls of Simplify.decl.Number_adjuncts. *)
 
 Definition calls_Number_adjuncts (c : call) : Prop :=
   c = mk_call _ _
@@ -14792,7 +14787,7 @@ Definition calls_Number_adjuncts (c : call) : Prop :=
   \/ c = mk_call _ _ (fun p => D125.For_nativeints.these_boxed (F p) (S p))
   \/ c = mk_call _ _ (fun p => D125.For_nativeints.box (F p) (S p)).
 
-(* The calls of SimplifyPort.decl.Number_adjuncts__local. *)
+(* The calls of Simplify.decl.Number_adjuncts__local. *)
 
 Definition calls_Number_adjuncts__local (c : call) : Prop :=
   c = mk_call _ _
@@ -14806,8 +14801,8 @@ Definition calls_Number_adjuncts__local (c : call) : Prop :=
            (F p)
            (S p)).
 
-(* The values of SimplifyPort.decl.Numeric_types: constants, constructors
-    made and taken
+(* The values of Simplify.decl.Numeric_types: constants, constructors made
+    and taken
    apart, records made and projected. *)
 
 Definition values_Numeric_types (c : call) : Prop :=
@@ -14876,7 +14871,7 @@ Definition values_Numeric_types (c : call) : Prop :=
      c = mk_call _ _ (fun _ : unit => ret
          (@D127.Float32_by_bit_pattern.Pair.Map.empty (dEl A)))).
 
-(* The calls of SimplifyPort.decl.Numeric_types. *)
+(* The calls of Simplify.decl.Numeric_types. *)
 
 Definition calls_Numeric_types (c : call) : Prop :=
   (exists (A : dcode),
@@ -17159,7 +17154,7 @@ Definition calls_Numeric_types (c : call) : Prop :=
            (F p)
            (S p)).
 
-(* The calls of SimplifyPort.decl.One_continuation_use. *)
+(* The calls of Simplify.decl.One_continuation_use. *)
 
 Definition calls_One_continuation_use (c : call) : Prop :=
   c = mk_call _ _
@@ -17176,8 +17171,8 @@ Definition calls_One_continuation_use (c : call) : Prop :=
   \/ c = mk_call _ _ (fun p => D128.env_at_use p)
   \/ c = mk_call _ _ (fun p => D128.mark_non_inlinable p).
 
-(* The values of SimplifyPort.decl.One_recursive_handler: constants,
-    constructors made and taken
+(* The values of Simplify.decl.One_recursive_handler: constants, constructors
+    made and taken
    apart, records made and projected. *)
 
 Definition values_One_recursive_handler (c : call) : Prop :=
@@ -17191,14 +17186,14 @@ Definition values_One_recursive_handler (c : call) : Prop :=
   \/ c = mk_call _ _ (fun r : D129.t => ret (D129.handler r))
   \/ c = mk_call _ _ (fun r : D129.t => ret (D129.is_cold r)).
 
-(* The calls of SimplifyPort.decl.One_recursive_handler. *)
+(* The calls of Simplify.decl.One_recursive_handler. *)
 
 Definition calls_One_recursive_handler (c : call) : Prop :=
   c = mk_call _ _ (fun p => D129.create (F (F p)) (S (F p)) (S p))
   \/ c = mk_call _ _ (fun p => D129.print (F p) (S p))
   \/ c = mk_call _ _ (fun p => D129.with_handler (F p) (S p)).
 
-(* The calls of SimplifyPort.decl.Optimistic_unboxing_decision. *)
+(* The calls of Simplify.decl.Optimistic_unboxing_decision. *)
 
 Definition calls_Optimistic_unboxing_decision (c : call) : Prop :=
   c = mk_call _ _
@@ -17209,7 +17204,7 @@ Definition calls_Optimistic_unboxing_decision (c : call) : Prop :=
            (S (F p))
            (S p)).
 
-(* The calls of SimplifyPort.decl.Option. *)
+(* The calls of Simplify.decl.Option. *)
 
 Definition calls_Option (c : call) : Prop :=
   (exists (A : dcode),
@@ -17221,8 +17216,8 @@ Definition calls_Option (c : call) : Prop :=
   \/ (exists (A : dcode),
      c = mk_call _ _ (fun p => @D131.is_some (dEl A) p)).
 
-(* The values of SimplifyPort.decl.Or_bottom: constants, constructors made
-    and taken
+(* The values of Simplify.decl.Or_bottom: constants, constructors made and
+    taken
    apart, records made and projected. *)
 
 Definition values_Or_bottom (c : call) : Prop :=
@@ -17241,8 +17236,8 @@ Definition values_Or_bottom (c : call) : Prop :=
   \/ (exists (A : dcode),
      c = mk_call _ _ (fun _ : unit => ret (@D132.Bottom (dEl A)))).
 
-(* The values of SimplifyPort.decl.Or_infinity: constants, constructors made
-    and taken
+(* The values of Simplify.decl.Or_infinity: constants, constructors made and
+    taken
    apart, records made and projected. *)
 
 Definition values_Or_infinity (c : call) : Prop :=
@@ -17261,8 +17256,8 @@ Definition values_Or_infinity (c : call) : Prop :=
   \/ (exists (A : dcode),
      c = mk_call _ _ (fun _ : unit => ret (@D133.Infinity (dEl A)))).
 
-(* The values of SimplifyPort.decl.Or_invalid: constants, constructors made
-    and taken
+(* The values of Simplify.decl.Or_invalid: constants, constructors made and
+    taken
    apart, records made and projected. *)
 
 Definition values_Or_invalid (c : call) : Prop :=
@@ -17281,8 +17276,7 @@ Definition values_Or_invalid (c : call) : Prop :=
   \/ (exists (A : dcode),
      c = mk_call _ _ (fun _ : unit => ret (@D134.Invalid (dEl A)))).
 
-(* The values of SimplifyPort.decl.Or_null: constants, constructors made and
-    taken
+(* The values of Simplify.decl.Or_null: constants, constructors made and taken
    apart, records made and projected. *)
 
 Definition values_Or_null (c : call) : Prop :=
@@ -17303,7 +17297,7 @@ Definition values_Or_null (c : call) : Prop :=
   \/ (exists (A : dcode),
      c = mk_call _ _ (fun _ : unit => ret (@D135.null (dEl A)))).
 
-(* The calls of SimplifyPort.decl.Or_null. *)
+(* The calls of Simplify.decl.Or_null. *)
 
 Definition calls_Or_null (c : call) : Prop :=
   (exists (A : dcode),
@@ -17311,8 +17305,8 @@ Definition calls_Or_null (c : call) : Prop :=
   \/ (exists (A : dcode),
      c = mk_call _ _ (fun p => @D135.of_option (dEl A) p)).
 
-(* The values of SimplifyPort.decl.Or_unknown: constants, constructors made
-    and taken
+(* The values of Simplify.decl.Or_unknown: constants, constructors made and
+    taken
    apart, records made and projected. *)
 
 Definition values_Or_unknown (c : call) : Prop :=
@@ -17331,8 +17325,8 @@ Definition values_Or_unknown (c : call) : Prop :=
   \/ (exists (A : dcode),
      c = mk_call _ _ (fun _ : unit => ret (@D136.Unknown (dEl A)))).
 
-(* The values of SimplifyPort.decl.Or_unknown_or_bottom: constants,
-    constructors made and taken
+(* The values of Simplify.decl.Or_unknown_or_bottom: constants, constructors
+    made and taken
    apart, records made and projected. *)
 
 Definition values_Or_unknown_or_bottom (c : call) : Prop :=
@@ -17353,8 +17347,8 @@ Definition values_Or_unknown_or_bottom (c : call) : Prop :=
   \/ (exists (A : dcode),
      c = mk_call _ _ (fun _ : unit => ret (@D137.Bottom (dEl A)))).
 
-(* The values of SimplifyPort.decl.Or_variable: constants, constructors made
-    and taken
+(* The values of Simplify.decl.Or_variable: constants, constructors made and
+    taken
    apart, records made and projected. *)
 
 Definition values_Or_variable (c : call) : Prop :=
@@ -17384,13 +17378,13 @@ Definition values_Or_variable (c : call) : Prop :=
                | _ => None
                end))).
 
-(* The calls of SimplifyPort.decl.Or_variable. *)
+(* The calls of Simplify.decl.Or_variable. *)
 
 Definition calls_Or_variable (c : call) : Prop :=
   (exists (A : dcode),
      c = mk_call _ _ (fun p => @D138.free_names (dEl A) p)).
 
-(* The values of SimplifyPort.decl.Original_handlers: constants, constructors
+(* The values of Simplify.decl.Original_handlers: constants, constructors
     made and taken
    apart, records made and projected. *)
 
@@ -17419,7 +17413,7 @@ Definition values_Original_handlers (c : call) : Prop :=
               | _ => None
               end)).
 
-(* The calls of SimplifyPort.decl.Original_handlers. *)
+(* The calls of Simplify.decl.Original_handlers. *)
 
 Definition calls_Original_handlers (c : call) : Prop :=
   c = mk_call _ _
@@ -17435,7 +17429,7 @@ Definition calls_Original_handlers (c : call) : Prop :=
   \/ c = mk_call _ _ (fun p => D139.can_be_lifted p)
   \/ c = mk_call _ _ (fun p => D139.add_params_to_lift (F p) (S p)).
 
-(* The calls of SimplifyPort.decl.Oxcaml_args. *)
+(* The calls of Simplify.decl.Oxcaml_args. *)
 
 Definition calls_Oxcaml_args (c : call) : Prop :=
   (exists (A : dcode),
@@ -17448,22 +17442,22 @@ Definition calls_Oxcaml_args (c : call) : Prop :=
             (S (F p))
             (S p))).
 
-(* The values of SimplifyPort.decl.Poll_attribute: constants, constructors
-    made and taken
+(* The values of Simplify.decl.Poll_attribute: constants, constructors made
+    and taken
    apart, records made and projected. *)
 
 Definition values_Poll_attribute (c : call) : Prop :=
   c = mk_call _ _ (fun _ : unit => ret (@D142.Default))
   \/ c = mk_call _ _ (fun _ : unit => ret (@D142.Error)).
 
-(* The calls of SimplifyPort.decl.Printexc. *)
+(* The calls of Simplify.decl.Printexc. *)
 
 Definition calls_Printexc (c : call) : Prop :=
   c = mk_call _ _ (fun p => D143.get_raw_backtrace p)
   \/ (exists (A : dcode),
      c = mk_call _ _ (fun p => @D143.raise_with_backtrace (dEl A) (F p) (S p))).
 
-(* The calls of SimplifyPort.decl.Printf. *)
+(* The calls of Simplify.decl.Printf. *)
 
 Definition calls_Printf (c : call) : Prop :=
   c = mk_call _ _ (fun p => D144.sprintf0 p)
@@ -17692,20 +17686,19 @@ Definition calls_Printf (c : call) : Prop :=
             (S (F p))
             (S p))).
 
-(* The calls of SimplifyPort.decl.Profile. *)
+(* The calls of Simplify.decl.Profile. *)
 
 Definition calls_Profile (c : call) : Prop :=
   c = mk_call _ _ (fun p => D146.Counters.create p)
   \/ c = mk_call _ _ (fun p => D146.Counters.incr (F p) (S p)).
 
-(* The values of SimplifyPort.decl.Queue: constants, constructors made and
-    taken
+(* The values of Simplify.decl.Queue: constants, constructors made and taken
    apart, records made and projected. *)
 
 Definition values_Queue (c : call) : Prop :=
   False.
 
-(* The calls of SimplifyPort.decl.Queue. *)
+(* The calls of Simplify.decl.Queue. *)
 
 Definition calls_Queue (c : call) : Prop :=
   (exists (A : dcode),
@@ -17721,8 +17714,8 @@ Definition calls_Queue (c : call) : Prop :=
   \/ (exists (A : dcode),
      c = mk_call _ _ (fun p => @D147.is_empty (dEl A) p)).
 
-(* The values of SimplifyPort.decl.Rebuilt_expr: constants, constructors made
-    and taken
+(* The values of Simplify.decl.Rebuilt_expr: constants, constructors made and
+    taken
    apart, records made and projected. *)
 
 Definition values_Rebuilt_expr (c : call) : Prop :=
@@ -17731,7 +17724,7 @@ Definition values_Rebuilt_expr (c : call) : Prop :=
      c = mk_call _ _ (fun _ : unit => ret
          (@D148.Unique_continuation_handlers.empty (dEl A)))).
 
-(* The calls of SimplifyPort.decl.Rebuilt_expr. *)
+(* The calls of Simplify.decl.Rebuilt_expr. *)
 
 Definition calls_Rebuilt_expr (c : call) : Prop :=
   c = mk_call _ _ (fun p => D148.print (F (F p)) (S (F p)) (S p))
@@ -17849,7 +17842,7 @@ Definition calls_Rebuilt_expr (c : call) : Prop :=
             (S (F p))
             (S p))).
 
-(* The calls of SimplifyPort.decl.Rebuilt_expr__local. *)
+(* The calls of Simplify.decl.Rebuilt_expr__local. *)
 
 Definition calls_Rebuilt_expr__local (c : call) : Prop :=
   (exists (A : dcode),
@@ -17871,14 +17864,14 @@ Definition calls_Rebuilt_expr__local (c : call) : Prop :=
             (S (F p))
             (S p))).
 
-(* The values of SimplifyPort.decl.Rebuilt_static_const: constants,
-    constructors made and taken
+(* The values of Simplify.decl.Rebuilt_static_const: constants, constructors
+    made and taken
    apart, records made and projected. *)
 
 Definition values_Rebuilt_static_const (c : call) : Prop :=
   c = mk_call _ _ (fun _ : unit => ret (D150.Group.empty)).
 
-(* The calls of SimplifyPort.decl.Rebuilt_static_const. *)
+(* The calls of Simplify.decl.Rebuilt_static_const. *)
 
 Definition calls_Rebuilt_static_const (c : call) : Prop :=
   c = mk_call _ _ (fun p => D150.print (F p) (S p))
@@ -17988,8 +17981,8 @@ Definition calls_Rebuilt_static_const (c : call) : Prop :=
   \/ c = mk_call _ _ (fun p => D150.Group.add (F p) (S p))
   \/ c = mk_call _ _ (fun p => D150.Group.concat (F p) (S p)).
 
-(* The values of SimplifyPort.decl.Rec_info_expr: constants, constructors
-    made and taken
+(* The values of Simplify.decl.Rec_info_expr: constants, constructors made
+    and taken
    apart, records made and projected. *)
 
 Definition values_Rec_info_expr (c : call) : Prop :=
@@ -17997,7 +17990,7 @@ Definition values_Rec_info_expr (c : call) : Prop :=
   \/ c = mk_call _ _ (fun _ : unit => ret (D151.unknown))
   \/ c = mk_call _ _ (fun _ : unit => ret (D151.do_not_inline)).
 
-(* The calls of SimplifyPort.decl.Rec_info_expr. *)
+(* The calls of Simplify.decl.Rec_info_expr. *)
 
 Definition calls_Rec_info_expr (c : call) : Prop :=
   c = mk_call _ _ (fun p => D151.Unrolling_state.unrolling p)
@@ -18007,15 +18000,15 @@ Definition calls_Rec_info_expr (c : call) : Prop :=
   \/ c = mk_call _ _ (fun p => D151.unroll_to (F p) (S p))
   \/ c = mk_call _ _ (fun p => D151.print (F p) (S p)).
 
-(* The values of SimplifyPort.decl.Recursive: constants, constructors made
-    and taken
+(* The values of Simplify.decl.Recursive: constants, constructors made and
+    taken
    apart, records made and projected. *)
 
 Definition values_Recursive (c : call) : Prop :=
   c = mk_call _ _ (fun _ : unit => ret (@D152.Non_recursive))
   \/ c = mk_call _ _ (fun _ : unit => ret (@D152.Recursive)).
 
-(* The calls of SimplifyPort.decl.Reg_width_const. *)
+(* The calls of Simplify.decl.Reg_width_const. *)
 
 Definition calls_Reg_width_const (c : call) : Prop :=
   c = mk_call _ _ (fun p => D153.equal (F p) (S p))
@@ -18051,7 +18044,7 @@ Definition calls_Reg_width_const (c : call) : Prop :=
   \/ c = mk_call _ _ (fun p => D153.of_int_of_kind (F (F p)) (S (F p)) (S p))
   \/ c = mk_call _ _ (fun p => D153.kind p).
 
-(* The calls of SimplifyPort.decl.Reification. *)
+(* The calls of Simplify.decl.Reification. *)
 
 Definition calls_Reification (c : call) : Prop :=
   c = mk_call _ _
@@ -18064,8 +18057,8 @@ Definition calls_Reification (c : call) : Prop :=
            (S (F p))
            (S p)).
 
-(* The values of SimplifyPort.decl.Removed_operations: constants,
-    constructors made and taken
+(* The values of Simplify.decl.Removed_operations: constants, constructors
+    made and taken
    apart, records made and projected. *)
 
 Definition values_Removed_operations (c : call) : Prop :=
@@ -18077,28 +18070,28 @@ Definition values_Removed_operations (c : call) : Prop :=
   \/ c = mk_call _ _ (fun _ : unit => ret (D157.updated_direct_call))
   \/ c = mk_call _ _ (fun _ : unit => ret (D157.specialized_poly_compare)).
 
-(* The calls of SimplifyPort.decl.Removed_operations. *)
+(* The calls of Simplify.decl.Removed_operations. *)
 
 Definition calls_Removed_operations (c : call) : Prop :=
   c = mk_call _ _ (fun p => D157.prim p)
   \/ c = mk_call _ _ (fun p => D157.op_plus (F p) (S p))
   \/ c = mk_call _ _ (fun p => D157.equal (F p) (S p)).
 
-(* The values of SimplifyPort.decl.Renaming: constants, constructors made and
+(* The values of Simplify.decl.Renaming: constants, constructors made and
     taken
    apart, records made and projected. *)
 
 Definition values_Renaming (c : call) : Prop :=
   c = mk_call _ _ (fun _ : unit => ret (D158.empty)).
 
-(* The calls of SimplifyPort.decl.Renaming. *)
+(* The calls of Simplify.decl.Renaming. *)
 
 Definition calls_Renaming (c : call) : Prop :=
   c = mk_call _ _ (fun p => D158.compose (F p) (S p))
   \/ c = mk_call _ _ (fun p => D158.add_variable (F (F p)) (S (F p)) (S p)).
 
-(* The values of SimplifyPort.decl.Replay_history: constants, constructors
-    made and taken
+(* The values of Simplify.decl.Replay_history: constants, constructors made
+    and taken
    apart, records made and projected. *)
 
 Definition values_Replay_history (c : call) : Prop :=
@@ -18118,7 +18111,7 @@ Definition values_Replay_history (c : call) : Prop :=
                | _ => None
                end))).
 
-(* The calls of SimplifyPort.decl.Replay_history. *)
+(* The calls of Simplify.decl.Replay_history. *)
 
 Definition calls_Replay_history (c : call) : Prop :=
   c = mk_call _ _ (fun p => D159.print (F p) (S p))
@@ -18141,29 +18134,27 @@ Definition calls_Replay_history (c : call) : Prop :=
   \/ c = mk_call _ _ (fun p => D159.replay_continuation_mapping p)
   \/ c = mk_call _ _ (fun p => D159.replay_inlining_decision p).
 
-(* The calls of SimplifyPort.decl.Result_types. *)
+(* The calls of Simplify.decl.Result_types. *)
 
 Definition calls_Result_types (c : call) : Prop :=
   c = mk_call _ _ (fun p => D160.create (F (F p)) (S (F p)) (S p))
   \/ c = mk_call _ _ (fun p => D160.print (F p) (S p)).
 
-(* The values of SimplifyPort.decl.Scalar: constants, constructors made and
-    taken
+(* The values of Simplify.decl.Scalar: constants, constructors made and taken
    apart, records made and projected. *)
 
 Definition values_Scalar (c : call) : Prop :=
   c = mk_call _ _ (fun _ : unit => ret (@D161.Signedness.Signed))
   \/ c = mk_call _ _ (fun _ : unit => ret (@D161.Signedness.Unsigned)).
 
-(* The values of SimplifyPort.decl.Scope: constants, constructors made and
-    taken
+(* The values of Simplify.decl.Scope: constants, constructors made and taken
    apart, records made and projected. *)
 
 Definition values_Scope (c : call) : Prop :=
   (exists (A : dcode),
      c = mk_call _ _ (fun _ : unit => ret (@D162.Map.empty (dEl A)))).
 
-(* The calls of SimplifyPort.decl.Scope. *)
+(* The calls of Simplify.decl.Scope. *)
 
 Definition calls_Scope (c : call) : Prop :=
   c = mk_call _ _ (fun p => D162.equal (F p) (S p))
@@ -18177,14 +18168,13 @@ Definition calls_Scope (c : call) : Prop :=
   \/ c = mk_call _ _ (fun p => D162.prev p)
   \/ c = mk_call _ _ (fun p => D162.next p).
 
-(* The calls of SimplifyPort.decl.Set_of_closures. *)
+(* The calls of Simplify.decl.Set_of_closures. *)
 
 Definition calls_Set_of_closures (c : call) : Prop :=
   c = mk_call _ _ (fun p => D164.function_decls p)
   \/ c = mk_call _ _ (fun p => D164.value_slots p).
 
-(* The values of SimplifyPort.decl.Simple: constants, constructors made and
-    taken
+(* The values of Simplify.decl.Simple: constants, constructors made and taken
    apart, records made and projected. *)
 
 Definition values_Simple (c : call) : Prop :=
@@ -18192,7 +18182,7 @@ Definition values_Simple (c : call) : Prop :=
   \/ (exists (A : dcode),
      c = mk_call _ _ (fun _ : unit => ret (@D165.Map.empty (dEl A)))).
 
-(* The calls of SimplifyPort.decl.Simple. *)
+(* The calls of Simplify.decl.Simple. *)
 
 Definition calls_Simple (c : call) : Prop :=
   c = mk_call _ _ (fun p => D165.equal (F p) (S p))
@@ -18258,8 +18248,8 @@ Definition calls_Simple (c : call) : Prop :=
   \/ c = mk_call _ _ (fun p => D165.With_debuginfo.dbg p)
   \/ c = mk_call _ _ (fun p => D165.With_debuginfo.free_names p).
 
-(* The values of SimplifyPort.decl.Simplified_expr: constants, constructors
-    made and taken
+(* The values of Simplify.decl.Simplified_expr: constants, constructors made
+    and taken
    apart, records made and projected. *)
 
 Definition values_Simplified_expr (c : call) : Prop :=
@@ -18421,7 +18411,7 @@ Definition values_Simplified_expr (c : call) : Prop :=
               | _ => None
               end)).
 
-(* The calls of SimplifyPort.decl.Simplified_expr. *)
+(* The calls of Simplify.decl.Simplified_expr. *)
 
 Definition calls_Simplified_expr (c : call) : Prop :=
   c = mk_call _ _ (fun p => D166.notify_removed (F p) (S p))
@@ -18463,8 +18453,8 @@ Definition calls_Simplified_expr (c : call) : Prop :=
            (S p))
   \/ c = mk_call _ _ (fun p => D166.simplified_invalid p).
 
-(* The values of SimplifyPort.decl.Simplified_named: constants, constructors
-    made and taken
+(* The values of Simplify.decl.Simplified_named: constants, constructors made
+    and taken
    apart, records made and projected. *)
 
 Definition values_Simplified_named (c : call) : Prop :=
@@ -18554,7 +18544,7 @@ Definition values_Simplified_named (c : call) : Prop :=
               | _ => None
               end)).
 
-(* The calls of SimplifyPort.decl.Simplified_named. *)
+(* The calls of Simplify.decl.Simplified_named. *)
 
 Definition calls_Simplified_named (c : call) : Prop :=
   c = mk_call _ _ (fun p => D167.to_named p)
@@ -18563,7 +18553,7 @@ Definition calls_Simplified_named (c : call) : Prop :=
   \/ c = mk_call _ _ (fun p => D167.cost_metrics_ p)
   \/ c = mk_call _ _ (fun p => D167.update_cost_metrics (F p) (S p)).
 
-(* The calls of SimplifyPort.decl.Simplify. *)
+(* The calls of Simplify.decl.Simplify. *)
 
 Definition calls_Simplify (c : call) : Prop :=
   c = mk_call _ _
@@ -18575,21 +18565,21 @@ Definition calls_Simplify (c : call) : Prop :=
            (S (F p))
            (S p)).
 
-(* The values of SimplifyPort.decl.Simplify_apply_cont_expr: constants,
+(* The values of Simplify.decl.Simplify_apply_cont_expr: constants,
     constructors made and taken
    apart, records made and projected. *)
 
 Definition values_Simplify_apply_cont_expr (c : call) : Prop :=
   False.
 
-(* The values of SimplifyPort.decl.Simplify_apply_expr: constants,
-    constructors made and taken
+(* The values of Simplify.decl.Simplify_apply_expr: constants, constructors
+    made and taken
    apart, records made and projected. *)
 
 Definition values_Simplify_apply_expr (c : call) : Prop :=
   False.
 
-(* The calls of SimplifyPort.decl.Simplify_binary_primitive. *)
+(* The calls of Simplify.decl.Simplify_binary_primitive. *)
 
 Definition calls_Simplify_binary_primitive (c : call) : Prop :=
   c = mk_call _ _
@@ -18605,20 +18595,20 @@ Definition calls_Simplify_binary_primitive (c : call) : Prop :=
            (S (F p))
            (S p)).
 
-(* The calls of SimplifyPort.decl.Simplify_coercion. *)
+(* The calls of Simplify.decl.Simplify_coercion. *)
 
 Definition calls_Simplify_coercion (c : call) : Prop :=
   c = mk_call _ _ (fun p => D172.simplify_coercion (F p) (S p)).
 
-(* The values of SimplifyPort.decl.Simplify_common: constants, constructors
-    made and taken
+(* The values of Simplify.decl.Simplify_common: constants, constructors made
+    and taken
    apart, records made and projected. *)
 
 Definition values_Simplify_common (c : call) : Prop :=
   c = mk_call _ _ (fun _ : unit => ret (@D173.Apply_cont_expr))
   \/ c = mk_call _ _ (fun _ : unit => ret (@D173.Switch_branch)).
 
-(* The calls of SimplifyPort.decl.Simplify_common. *)
+(* The calls of Simplify.decl.Simplify_common. *)
 
 Definition calls_Simplify_common (c : call) : Prop :=
   c = mk_call _ _
@@ -18671,15 +18661,15 @@ Definition calls_Simplify_common (c : call) : Prop :=
            (S (F p))
            (S p)).
 
-(* The values of SimplifyPort.decl.Simplify_expr: constants, constructors
-    made and taken
+(* The values of Simplify.decl.Simplify_expr: constants, constructors made
+    and taken
    apart, records made and projected. *)
 
 Definition values_Simplify_expr (c : call) : Prop :=
   False.
 
-(* The values of SimplifyPort.decl.Simplify_extcall: constants, constructors
-    made and taken
+(* The values of Simplify.decl.Simplify_extcall: constants, constructors made
+    and taken
    apart, records made and projected. *)
 
 Definition values_Simplify_extcall (c : call) : Prop :=
@@ -18707,7 +18697,7 @@ Definition values_Simplify_extcall (c : call) : Prop :=
               end))
   \/ c = mk_call _ _ (fun _ : unit => ret (@D175.Invalid)).
 
-(* The calls of SimplifyPort.decl.Simplify_extcall. *)
+(* The calls of Simplify.decl.Simplify_extcall. *)
 
 Definition calls_Simplify_extcall (c : call) : Prop :=
   c = mk_call _ _
@@ -18718,12 +18708,12 @@ Definition calls_Simplify_extcall (c : call) : Prop :=
            (S (F p))
            (S p)).
 
-(* The calls of SimplifyPort.decl.Simplify_import. *)
+(* The calls of Simplify.decl.Simplify_import. *)
 
 Definition calls_Simplify_import (c : call) : Prop :=
   c = mk_call _ _ (fun p => D176.debug p).
 
-(* The values of SimplifyPort.decl.Simplify_let_cont_expr__local: constants,
+(* The values of Simplify.decl.Simplify_let_cont_expr__local: constants,
     constructors made and taken
    apart, records made and projected. *)
 
@@ -18749,7 +18739,7 @@ Definition values_Simplify_let_cont_expr__local (c : call) : Prop :=
               | _ => None
               end)).
 
-(* The calls of SimplifyPort.decl.Simplify_let_cont_expr__local. *)
+(* The calls of Simplify.decl.Simplify_let_cont_expr__local. *)
 
 Definition calls_Simplify_let_cont_expr__local (c : call) : Prop :=
   c = mk_call _ _
@@ -18757,19 +18747,19 @@ Definition calls_Simplify_let_cont_expr__local (c : call) : Prop :=
          D178.SCC.connected_components_sorted_from_roots_to_leaf
            p).
 
-(* The values of SimplifyPort.decl.Simplify_let_expr: constants, constructors
+(* The values of Simplify.decl.Simplify_let_expr: constants, constructors
     made and taken
    apart, records made and projected. *)
 
 Definition values_Simplify_let_expr (c : call) : Prop :=
   False.
 
-(* The calls of SimplifyPort.decl.Simplify_named. *)
+(* The calls of Simplify.decl.Simplify_named. *)
 
 Definition calls_Simplify_named (c : call) : Prop :=
   False.
 
-(* The calls of SimplifyPort.decl.Simplify_named_result. *)
+(* The calls of Simplify.decl.Simplify_named_result. *)
 
 Definition calls_Simplify_named_result (c : call) : Prop :=
   c = mk_call _ _ (fun p => D181.create (F p) (S p))
@@ -18786,7 +18776,7 @@ Definition calls_Simplify_named_result (c : call) : Prop :=
   \/ c = mk_call _ _ (fun p => D181.was_lifted_set_of_closures p)
   \/ c = mk_call _ _ (fun p => D181.with_dacc (F p) (S p)).
 
-(* The calls of SimplifyPort.decl.Simplify_nullary_primitive. *)
+(* The calls of Simplify.decl.Simplify_nullary_primitive. *)
 
 Definition calls_Simplify_nullary_primitive (c : call) : Prop :=
   c = mk_call _ _
@@ -18798,7 +18788,7 @@ Definition calls_Simplify_nullary_primitive (c : call) : Prop :=
            (S (F p))
            (S p)).
 
-(* The calls of SimplifyPort.decl.Simplify_primitive. *)
+(* The calls of Simplify.decl.Simplify_primitive. *)
 
 Definition calls_Simplify_primitive (c : call) : Prop :=
   c = mk_call _ _
@@ -18809,7 +18799,7 @@ Definition calls_Simplify_primitive (c : call) : Prop :=
            (S (F p))
            (S p)).
 
-(* The values of SimplifyPort.decl.Simplify_primitive_result: constants,
+(* The values of Simplify.decl.Simplify_primitive_result: constants,
     constructors made and taken
    apart, records made and projected. *)
 
@@ -18825,7 +18815,7 @@ Definition values_Simplify_primitive_result (c : call) : Prop :=
   \/ c = mk_call _ _ (fun r : D184.t_simplified => ret (D184.try_reify r))
   \/ c = mk_call _ _ (fun r : D184.t_simplified => ret (D184.dacc r)).
 
-(* The calls of SimplifyPort.decl.Simplify_primitive_result. *)
+(* The calls of Simplify.decl.Simplify_primitive_result. *)
 
 Definition calls_Simplify_primitive_result (c : call) : Prop :=
   c = mk_call _ _ (fun p => D184.create (F (F p)) (S (F p)) (S p))
@@ -18846,7 +18836,7 @@ Definition calls_Simplify_primitive_result (c : call) : Prop :=
            (S p))
   \/ c = mk_call _ _ (fun p => D184.is_invalid p).
 
-(* The calls of SimplifyPort.decl.Simplify_quaternary_primitive. *)
+(* The calls of Simplify.decl.Simplify_quaternary_primitive. *)
 
 Definition calls_Simplify_quaternary_primitive (c : call) : Prop :=
   c = mk_call _ _
@@ -18917,7 +18907,7 @@ Definition calls_Simplify_quaternary_primitive (c : call) : Prop :=
             (S (F p))
             (S p))).
 
-(* The calls of SimplifyPort.decl.Simplify_rec_info_expr. *)
+(* The calls of Simplify.decl.Simplify_rec_info_expr. *)
 
 Definition calls_Simplify_rec_info_expr (c : call) : Prop :=
   c = mk_call _ _ (fun p => D186.simplify_rec_info_expr (F p) (S p))
@@ -18932,12 +18922,12 @@ Definition calls_Simplify_rec_info_expr (c : call) : Prop :=
            (S p))
   \/ c = mk_call _ _ (fun p => D186.can_unroll (F p) (S p)).
 
-(* The calls of SimplifyPort.decl.Simplify_set_of_closures. *)
+(* The calls of Simplify.decl.Simplify_set_of_closures. *)
 
 Definition calls_Simplify_set_of_closures (c : call) : Prop :=
   False.
 
-(* The calls of SimplifyPort.decl.Simplify_set_of_closures_context. *)
+(* The calls of Simplify.decl.Simplify_set_of_closures_context. *)
 
 Definition calls_Simplify_set_of_closures_context (c : call) : Prop :=
   c = mk_call _ _ (fun p => D188.dacc_inside_functions p)
@@ -18961,8 +18951,8 @@ Definition calls_Simplify_set_of_closures_context (c : call) : Prop :=
   \/ c = mk_call _ _ (fun p => D188.stub_can_be_simplified p)
   \/ c = mk_call _ _ (fun p => D188.single_set_of_size_one p).
 
-(* The values of SimplifyPort.decl.Simplify_simple: constants, constructors
-    made and taken
+(* The values of Simplify.decl.Simplify_simple: constants, constructors made
+    and taken
    apart, records made and projected. *)
 
 Definition values_Simplify_simple (c : call) : Prop :=
@@ -18976,7 +18966,7 @@ Definition values_Simplify_simple (c : call) : Prop :=
   \/ c = mk_call _ _ (fun r : D189.simplify_simples_result => ret
       (D189.simple_tys r)).
 
-(* The calls of SimplifyPort.decl.Simplify_simple. *)
+(* The calls of Simplify.decl.Simplify_simple. *)
 
 Definition calls_Simplify_simple (c : call) : Prop :=
   c = mk_call _ _ (fun p => D189.simplify_simple (F (F p)) (S (F p)) (S p))
@@ -18988,19 +18978,19 @@ Definition calls_Simplify_simple (c : call) : Prop :=
            (S p))
   \/ c = mk_call _ _ (fun p => D189.simplify_simples (F p) (S p)).
 
-(* The calls of SimplifyPort.decl.Simplify_static_const. *)
+(* The calls of Simplify.decl.Simplify_static_const. *)
 
 Definition calls_Simplify_static_const (c : call) : Prop :=
   False.
 
-(* The values of SimplifyPort.decl.Simplify_switch_expr: constants,
-    constructors made and taken
+(* The values of Simplify.decl.Simplify_switch_expr: constants, constructors
+    made and taken
    apart, records made and projected. *)
 
 Definition values_Simplify_switch_expr (c : call) : Prop :=
   False.
 
-(* The calls of SimplifyPort.decl.Simplify_ternary_primitive. *)
+(* The calls of Simplify.decl.Simplify_ternary_primitive. *)
 
 Definition calls_Simplify_ternary_primitive (c : call) : Prop :=
   c = mk_call _ _
@@ -19018,7 +19008,7 @@ Definition calls_Simplify_ternary_primitive (c : call) : Prop :=
            (S (F p))
            (S p)).
 
-(* The calls of SimplifyPort.decl.Simplify_unary_primitive. *)
+(* The calls of Simplify.decl.Simplify_unary_primitive. *)
 
 Definition calls_Simplify_unary_primitive (c : call) : Prop :=
   c = mk_call _ _
@@ -19032,7 +19022,7 @@ Definition calls_Simplify_unary_primitive (c : call) : Prop :=
            (S (F p))
            (S p)).
 
-(* The calls of SimplifyPort.decl.Simplify_variadic_primitive. *)
+(* The calls of Simplify.decl.Simplify_variadic_primitive. *)
 
 Definition calls_Simplify_variadic_primitive (c : call) : Prop :=
   c = mk_call _ _
@@ -19045,14 +19035,14 @@ Definition calls_Simplify_variadic_primitive (c : call) : Prop :=
            (S (F p))
            (S p)).
 
-(* The values of SimplifyPort.decl.Slot_offsets: constants, constructors made
-    and taken
+(* The values of Simplify.decl.Slot_offsets: constants, constructors made and
+    taken
    apart, records made and projected. *)
 
 Definition values_Slot_offsets (c : call) : Prop :=
   c = mk_call _ _ (fun _ : unit => ret (D195.empty)).
 
-(* The calls of SimplifyPort.decl.Slot_offsets. *)
+(* The calls of Simplify.decl.Slot_offsets. *)
 
 Definition calls_Slot_offsets (c : call) : Prop :=
   c = mk_call _ _ (fun p => D195.print (F p) (S p))
@@ -19064,8 +19054,8 @@ Definition calls_Slot_offsets (c : call) : Prop :=
            (S p))
   \/ c = mk_call _ _ (fun p => D195.add_offsets_from_function (F p) (S p)).
 
-(* The values of SimplifyPort.decl.Specialization_cost: constants,
-    constructors made and taken
+(* The values of Simplify.decl.Specialization_cost: constants, constructors
+    made and taken
    apart, records made and projected. *)
 
 Definition values_Specialization_cost (c : call) : Prop :=
@@ -19094,7 +19084,7 @@ Definition values_Specialization_cost (c : call) : Prop :=
               | _ => None
               end)).
 
-(* The calls of SimplifyPort.decl.Specialization_cost. *)
+(* The calls of Simplify.decl.Specialization_cost. *)
 
 Definition calls_Specialization_cost (c : call) : Prop :=
   c = mk_call _ _ (fun p => D196.print (F p) (S p))
@@ -19119,8 +19109,8 @@ Definition calls_Specialization_cost (c : call) : Prop :=
            (S (F p))
            (S p)).
 
-(* The values of SimplifyPort.decl.Static_const: constants, constructors made
-    and taken
+(* The values of Simplify.decl.Static_const: constants, constructors made and
+    taken
    apart, records made and projected. *)
 
 Definition values_Static_const (c : call) : Prop :=
@@ -19400,7 +19390,7 @@ Definition values_Static_const (c : call) : Prop :=
   \/ (exists (A : dcode),
      c = mk_call _ _ (fun _ : unit => ret (@D197.Map.empty (dEl A)))).
 
-(* The calls of SimplifyPort.decl.Static_const. *)
+(* The calls of Simplify.decl.Static_const. *)
 
 Definition calls_Static_const (c : call) : Prop :=
   c = mk_call _ _ (fun p => D197.print (F p) (S p))
@@ -19445,15 +19435,14 @@ Definition calls_Static_const (c : call) : Prop :=
   \/ c = mk_call _ _ (fun p => D197.can_share p)
   \/ c = mk_call _ _ (fun p => D197.must_be_set_of_closures p).
 
-(* The values of SimplifyPort.decl.Stdlib_: constants, constructors made and
-    taken
+(* The values of Simplify.decl.Stdlib_: constants, constructors made and taken
    apart, records made and projected. *)
 
 Definition values_Stdlib_ (c : call) : Prop :=
   c = mk_call _ _ (fun _ : unit => ret (D198.__LOC__))
   \/ c = mk_call _ _ (fun _ : unit => ret (D198.max_int)).
 
-(* The calls of SimplifyPort.decl.Stdlib_. *)
+(* The calls of Simplify.decl.Stdlib_. *)
 
 Definition calls_Stdlib_ (c : call) : Prop :=
   (exists (A : dcode),
@@ -19472,19 +19461,19 @@ Definition calls_Stdlib_ (c : call) : Prop :=
   \/ c = mk_call _ _ (fun p => D198.close_out p)
   \/ c = mk_call _ _ (fun p => D198.incr p).
 
-(* The calls of SimplifyPort.decl.String. *)
+(* The calls of Simplify.decl.String. *)
 
 Definition calls_String (c : call) : Prop :=
   c = mk_call _ _ (fun p => D199.length p)
   \/ c = mk_call _ _ (fun p => D199.equal (F p) (S p))
   \/ c = mk_call _ _ (fun p => D199.hash p).
 
-(* The calls of SimplifyPort.decl.String_info. *)
+(* The calls of Simplify.decl.String_info. *)
 
 Definition calls_String_info (c : call) : Prop :=
   c = mk_call _ _ (fun p => D200.Set_.is_empty p).
 
-(* The calls of SimplifyPort.decl.Switch_arm. *)
+(* The calls of Simplify.decl.Switch_arm. *)
 
 Definition calls_Switch_arm (c : call) : Prop :=
   c = mk_call _ _ (fun p => D201.create (F p) (S p))
@@ -19492,8 +19481,7 @@ Definition calls_Switch_arm (c : call) : Prop :=
   \/ c = mk_call _ _ (fun p => D201.action p)
   \/ c = mk_call _ _ (fun p => D201.is_cold p).
 
-(* The values of SimplifyPort.decl.Symbol: constants, constructors made and
-    taken
+(* The values of Simplify.decl.Symbol: constants, constructors made and taken
    apart, records made and projected. *)
 
 Definition values_Symbol (c : call) : Prop :=
@@ -19501,7 +19489,7 @@ Definition values_Symbol (c : call) : Prop :=
   \/ (exists (A : dcode),
      c = mk_call _ _ (fun _ : unit => ret (@D203.Map.empty (dEl A)))).
 
-(* The calls of SimplifyPort.decl.Symbol. *)
+(* The calls of Simplify.decl.Symbol. *)
 
 Definition calls_Symbol (c : call) : Prop :=
   c = mk_call _ _ (fun p => D203.equal (F p) (S p))
@@ -19521,7 +19509,7 @@ Definition calls_Symbol (c : call) : Prop :=
   \/ c = mk_call _ _ (fun p => D203.linkage_name p)
   \/ c = mk_call _ _ (fun p => D203.manufacture (F p) (S p)).
 
-(* The values of SimplifyPort.decl.Symbol_projection: constants, constructors
+(* The values of Simplify.decl.Symbol_projection: constants, constructors
     made and taken
    apart, records made and projected. *)
 
@@ -19549,7 +19537,7 @@ Definition values_Symbol_projection (c : call) : Prop :=
               | _ => None
               end)).
 
-(* The calls of SimplifyPort.decl.Symbol_projection. *)
+(* The calls of Simplify.decl.Symbol_projection. *)
 
 Definition calls_Symbol_projection (c : call) : Prop :=
   c = mk_call _ _ (fun p => D204.Projection.block_load (F p) (S p))
@@ -19562,7 +19550,7 @@ Definition calls_Symbol_projection (c : call) : Prop :=
   \/ c = mk_call _ _ (fun p => D204.equal (F p) (S p))
   \/ c = mk_call _ _ (fun p => D204.free_names p).
 
-(* The values of SimplifyPort.decl.Tag: constants, constructors made and taken
+(* The values of Simplify.decl.Tag: constants, constructors made and taken
    apart, records made and projected. *)
 
 Definition values_Tag (c : call) : Prop :=
@@ -19571,7 +19559,7 @@ Definition values_Tag (c : call) : Prop :=
   \/ (exists (A : dcode),
      c = mk_call _ _ (fun _ : unit => ret (@D205.Scannable.Map.empty (dEl A)))).
 
-(* The calls of SimplifyPort.decl.Tag. *)
+(* The calls of Simplify.decl.Tag. *)
 
 Definition calls_Tag (c : call) : Prop :=
   c = mk_call _ _ (fun p => D205.print (F p) (S p))
@@ -19586,8 +19574,8 @@ Definition calls_Tag (c : call) : Prop :=
   \/ (exists (A : dcode),
      c = mk_call _ _ (fun p => @D205.Scannable.Map.get_singleton (dEl A) p)).
 
-(* The values of SimplifyPort.decl.Target_ocaml_int: constants, constructors
-    made and taken
+(* The values of Simplify.decl.Target_ocaml_int: constants, constructors made
+    and taken
    apart, records made and projected. *)
 
 Definition values_Target_ocaml_int (c : call) : Prop :=
@@ -19596,7 +19584,7 @@ Definition values_Target_ocaml_int (c : call) : Prop :=
   \/ (exists (A : dcode),
      c = mk_call _ _ (fun _ : unit => ret (@D206.Map.empty (dEl A)))).
 
-(* The calls of SimplifyPort.decl.Target_ocaml_int. *)
+(* The calls of Simplify.decl.Target_ocaml_int. *)
 
 Definition calls_Target_ocaml_int (c : call) : Prop :=
   c = mk_call _ _ (fun p => D206.T.equal (F p) (S p))
@@ -19769,22 +19757,22 @@ Definition calls_Target_ocaml_int (c : call) : Prop :=
   \/ c = mk_call _ _ (fun p => D206.shift_right_logical (F p) (S p))
   \/ c = mk_call _ _ (fun p => D206.is_non_negative p).
 
-(* The values of SimplifyPort.decl.Target_system: constants, constructors
-    made and taken
+(* The values of Simplify.decl.Target_system: constants, constructors made
+    and taken
    apart, records made and projected. *)
 
 Definition values_Target_system (c : call) : Prop :=
   c = mk_call _ _ (fun _ : unit => ret (D207.Machine_width.mk_Sixty_four)).
 
-(* The calls of SimplifyPort.decl.Target_system. *)
+(* The calls of Simplify.decl.Target_system. *)
 
 Definition calls_Target_system (c : call) : Prop :=
   c = mk_call _ _ (fun p => D207.is_32_bit p)
   \/ c = mk_call _ _ (fun p => D207.Machine_width.print (F p) (S p))
   \/ c = mk_call _ _ (fun p => D207.Machine_width.equal (F p) (S p)).
 
-(* The values of SimplifyPort.decl.Targetint_32_64: constants, constructors
-    made and taken
+(* The values of Simplify.decl.Targetint_32_64: constants, constructors made
+    and taken
    apart, records made and projected. *)
 
 Definition values_Targetint_32_64 (c : call) : Prop :=
@@ -19793,7 +19781,7 @@ Definition values_Targetint_32_64 (c : call) : Prop :=
   \/ (exists (A : dcode),
      c = mk_call _ _ (fun _ : unit => ret (@D208.Map.empty (dEl A)))).
 
-(* The calls of SimplifyPort.decl.Targetint_32_64. *)
+(* The calls of Simplify.decl.Targetint_32_64. *)
 
 Definition calls_Targetint_32_64 (c : call) : Prop :=
   c = mk_call _ _ (fun p => D208.zero_like p)
@@ -19946,8 +19934,8 @@ Definition calls_Targetint_32_64 (c : call) : Prop :=
   \/ (exists (A : dcode),
      c = mk_call _ _ (fun p => @D208.Map.get_singleton (dEl A) p)).
 
-(* The values of SimplifyPort.decl.Trap_action: constants, constructors made
-    and taken
+(* The values of Simplify.decl.Trap_action: constants, constructors made and
+    taken
    apart, records made and projected. *)
 
 Definition values_Trap_action (c : call) : Prop :=
@@ -19976,7 +19964,7 @@ Definition values_Trap_action (c : call) : Prop :=
               | _ => None
               end)).
 
-(* The values of SimplifyPort.decl.Unbox_continuation_params: constants,
+(* The values of Simplify.decl.Unbox_continuation_params: constants,
     constructors made and taken
    apart, records made and projected. *)
 
@@ -19993,7 +19981,7 @@ Definition values_Unbox_continuation_params (c : call) : Prop :=
               | _ => None
               end)).
 
-(* The calls of SimplifyPort.decl.Unbox_continuation_params. *)
+(* The calls of Simplify.decl.Unbox_continuation_params. *)
 
 Definition calls_Unbox_continuation_params (c : call) : Prop :=
   c = mk_call _ _ (fun p => D210.Decisions.print (F p) (S p))
@@ -20013,7 +20001,7 @@ Definition calls_Unbox_continuation_params (c : call) : Prop :=
            (S (F p))
            (S p)).
 
-(* The values of SimplifyPort.decl.Unboxers: constants, constructors made and
+(* The values of Simplify.decl.Unboxers: constants, constructors made and
     taken
    apart, records made and projected. *)
 
@@ -20044,7 +20032,7 @@ Definition values_Unboxers (c : call) : Prop :=
   \/ c = mk_call _ _ (fun _ : unit => ret (D211.Mask.decider))
   \/ c = mk_call _ _ (fun _ : unit => ret (D211.Mask.unboxer)).
 
-(* The calls of SimplifyPort.decl.Unboxers. *)
+(* The calls of Simplify.decl.Unboxers. *)
 
 Definition calls_Unboxers (c : call) : Prop :=
   c = mk_call _ _
@@ -20072,8 +20060,8 @@ Definition calls_Unboxers (c : call) : Prop :=
   \/ c = mk_call _ _ (fun p => D211.Vec512.unboxing_prim p)
   \/ c = mk_call _ _ (fun p => D211.Mask.unboxing_prim p).
 
-(* The values of SimplifyPort.decl.Unboxing_epa: constants, constructors made
-    and taken
+(* The values of Simplify.decl.Unboxing_epa: constants, constructors made and
+    taken
    apart, records made and projected. *)
 
 Definition values_Unboxing_epa (c : call) : Prop :=
@@ -20109,7 +20097,7 @@ Definition values_Unboxing_epa (c : call) : Prop :=
               | _ => None
               end)).
 
-(* The calls of SimplifyPort.decl.Unboxing_epa. *)
+(* The calls of Simplify.decl.Unboxing_epa. *)
 
 Definition calls_Unboxing_epa (c : call) : Prop :=
   c = mk_call _ _
@@ -20128,8 +20116,8 @@ Definition calls_Unboxing_epa (c : call) : Prop :=
            (S (F p))
            (S p)).
 
-(* The values of SimplifyPort.decl.Unboxing_types: constants, constructors
-    made and taken
+(* The values of Simplify.decl.Unboxing_types: constants, constructors made
+    and taken
    apart, records made and projected. *)
 
 Definition values_Unboxing_types (c : call) : Prop :=
@@ -20214,7 +20202,7 @@ Definition values_Unboxing_types (c : call) : Prop :=
   \/ c = mk_call _ _ (fun _ : unit => ret (@D213.Filter))
   \/ c = mk_call _ _ (fun _ : unit => ret (@D213.Compute_all_extra_args)).
 
-(* The calls of SimplifyPort.decl.Unboxing_types. *)
+(* The calls of Simplify.decl.Unboxing_types. *)
 
 Definition calls_Unboxing_types (c : call) : Prop :=
   c = mk_call _ _
@@ -20233,12 +20221,12 @@ Definition calls_Unboxing_types (c : call) : Prop :=
   \/ c = mk_call _ _ (fun p => D213.print_decision (F p) (S p))
   \/ c = mk_call _ _ (fun p => D213.Decisions.print (F p) (S p)).
 
-(* The calls of SimplifyPort.decl.Unit. *)
+(* The calls of Simplify.decl.Unit. *)
 
 Definition calls_Unit (c : call) : Prop :=
   c = mk_call _ _ (fun p => D214.print (F p) (S p)).
 
-(* The calls of SimplifyPort.decl.Upwards_acc. *)
+(* The calls of Simplify.decl.Upwards_acc. *)
 
 Definition calls_Upwards_acc (c : call) : Prop :=
   c = mk_call _ _ (fun p => D215.print (F p) (S p))
@@ -20296,8 +20284,8 @@ Definition calls_Upwards_acc (c : call) : Prop :=
   \/ c = mk_call _ _ (fun p => D215.resimplify p)
   \/ c = mk_call _ _ (fun p => D215.specialization_map p).
 
-(* The values of SimplifyPort.decl.Upwards_env: constants, constructors made
-    and taken
+(* The values of Simplify.decl.Upwards_env: constants, constructors made and
+    taken
    apart, records made and projected. *)
 
 Definition values_Upwards_env (c : call) : Prop :=
@@ -20313,7 +20301,7 @@ Definition values_Upwards_env (c : call) : Prop :=
               | D216.Handler_tuple x1 x2 x3 => Some (x1, x2, x3)
               end)).
 
-(* The calls of SimplifyPort.decl.Upwards_env. *)
+(* The calls of Simplify.decl.Upwards_env. *)
 
 Definition calls_Upwards_env (c : call) : Prop :=
   c = mk_call _ _ (fun p => D216.create (F p) (S p))
@@ -20385,15 +20373,15 @@ Definition calls_Upwards_env (c : call) : Prop :=
            (S p))
   \/ c = mk_call _ _ (fun p => D216.find_apply_cont_rewrite (F p) (S p)).
 
-(* The values of SimplifyPort.decl.Value_slot: constants, constructors made
-    and taken
+(* The values of Simplify.decl.Value_slot: constants, constructors made and
+    taken
    apart, records made and projected. *)
 
 Definition values_Value_slot (c : call) : Prop :=
   (exists (A : dcode),
      c = mk_call _ _ (fun _ : unit => ret (@D217.Map.empty (dEl A)))).
 
-(* The calls of SimplifyPort.decl.Value_slot. *)
+(* The calls of Simplify.decl.Value_slot. *)
 
 Definition calls_Value_slot (c : call) : Prop :=
   (exists (A : dcode),
@@ -20412,8 +20400,8 @@ Definition calls_Value_slot (c : call) : Prop :=
            (S p))
   \/ c = mk_call _ _ (fun p => D217.kind p).
 
-(* The values of SimplifyPort.decl.Variable_: constants, constructors made
-    and taken
+(* The values of Simplify.decl.Variable_: constants, constructors made and
+    taken
    apart, records made and projected. *)
 
 Definition values_Variable_ (c : call) : Prop :=
@@ -20423,7 +20411,7 @@ Definition values_Variable_ (c : call) : Prop :=
   \/ (exists (A : dcode),
      c = mk_call _ _ (fun _ : unit => ret (@D218.Lmap.empty (dEl A)))).
 
-(* The calls of SimplifyPort.decl.Variable_. *)
+(* The calls of Simplify.decl.Variable_. *)
 
 Definition calls_Variable_ (c : call) : Prop :=
   c = mk_call _ _ (fun p => D218.equal (F p) (S p))
@@ -20460,7 +20448,7 @@ Definition calls_Variable_ (c : call) : Prop :=
   \/ c = mk_call _ _ (fun p => D218.is_renamed_version_of (F p) (S p))
   \/ c = mk_call _ _ (fun p => D218.canonical_name p).
 
-(* The values of SimplifyPort.decl.Warnings: constants, constructors made and
+(* The values of Simplify.decl.Warnings: constants, constructors made and
     taken
    apart, records made and projected. *)
 
@@ -21119,15 +21107,14 @@ Definition values_Warnings (c : call) : Prop :=
               | _ => None
               end)).
 
-(* The values of SimplifyPort.Port_monad: constants, constructors made and
-    taken
+(* The values of Simplify.Port_monad: constants, constructors made and taken
    apart, records made and projected. *)
 
 Definition values_Port_monad (c : call) : Prop :=
   (exists (A : dcode),
      c = mk_call _ _ (fun _ : unit => ret (@D222.array_empty (dEl A)))).
 
-(* The calls of SimplifyPort.Port_monad. *)
+(* The calls of Simplify.Port_monad. *)
 
 Definition calls_Port_monad (c : call) : Prop :=
   (exists (A : dcode),

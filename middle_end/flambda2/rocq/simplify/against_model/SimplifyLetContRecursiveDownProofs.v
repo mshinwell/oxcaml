@@ -86,44 +86,44 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypingEnv FlambdaTypingEnvSpec FlambdaTypingEnvInvariantSpec
   FlambdaTypingEnvKindedSpec FlambdaTypingEnvRefinementProofs FlambdaMeetSpec
   FlambdaMeetKeepsSpec FlambdaMeetEnvProofs FlambdaJoinSpec FlambdaJoinProofs.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_expr SimplifyPort.Simplify_let_cont_expr.
-From SimplifyPort.decl Require Continuation Downwards_acc Flambda
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_expr Simplify.Simplify_let_cont_expr.
+From Simplify.decl Require Continuation Downwards_acc Flambda
   Num_occurrences Or_unknown Simplified_expr Simplify_common
   Simplify_let_cont_expr.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   FlambdaPortIntArithInvalidProofs FlambdaPortIntArithInvalidTermProofs
   SimplifyTactics FlambdaModelExitsSpec FlambdaModelExitsProofs
   FlambdaModelJoinExitsSpec SimplifyJoinEquationsProofs
   SimplifyJoinDefineProofs SimplifyJoinUseEnvProofs
   SimplifyJoinHandlerNoJoinProofs SimplifyApplyContProofs.
-From SimplifyPortAgainstModel Require Import SimplifyExprStateLawsSpec
+From SimplifyAgainstModel Require Import SimplifyExprStateLawsSpec
   SimplifyJoinUseEnvSpec SimplifyExprInductionSpec.
-From SimplifyPortAgainstModel Require Import SimplifyLetContToBodyTraceProofs
+From SimplifyAgainstModel Require Import SimplifyLetContToBodyTraceProofs
   SimplifyLetContToHandlerTraceProofs.
-From SimplifyPortAgainstModel Require Import SimplifyLetContDownSpec
+From SimplifyAgainstModel Require Import SimplifyLetContDownSpec
   SimplifyLetContDownProofs SimplifyLetContRecursiveCallsSpec
   SimplifyLetContRecursiveCallsProofs SimplifyLetContRecursiveClausesSpec
   SimplifyLetContRecursiveDownSpec.
-From SimplifyPortAgainstModel Require Import SimplifyCodesSpec
+From SimplifyAgainstModel Require Import SimplifyCodesSpec
   SimplifyCodesDecl SimplifyStatesSpec SimplifyStatesProofs
   SimplifyReachedSpec SimplifyReachedProofs SimplifyDeclCallsSpec
   SimplifyTextCallsSpec SimplifyListTactics SimplifyHeldLawsSpec
   SimplifyHeldLawsProofs.
 Import ListNotations.
 
-Local Abbreviation DAt := SimplifyPort.decl.Downwards_acc.t.
-Local Abbreviation SEt := SimplifyPort.decl.Simplified_expr.t.
-Local Abbreviation Kc := SimplifyPort.decl.Continuation.t.
-Local Abbreviation FlE := SimplifyPort.decl.Flambda.Expr.t.
-Local Abbreviation BPs := SimplifyPort.decl.Bound_parameters.t.
-Local Abbreviation LCSt := SimplifyPort.decl.Lifted_constant_state.t.
-Local Abbreviation CUEt := SimplifyPort.decl.Continuation_uses_env.t.
+Local Abbreviation DAt := Simplify.decl.Downwards_acc.t.
+Local Abbreviation SEt := Simplify.decl.Simplified_expr.t.
+Local Abbreviation Kc := Simplify.decl.Continuation.t.
+Local Abbreviation FlE := Simplify.decl.Flambda.Expr.t.
+Local Abbreviation BPs := Simplify.decl.Bound_parameters.t.
+Local Abbreviation LCSt := Simplify.decl.Lifted_constant_state.t.
+Local Abbreviation CUEt := Simplify.decl.Continuation_uses_env.t.
 Local Abbreviation HADT := LCx.handler_after_downwards_traversal.
 Local Abbreviation UDt :=
-  SimplifyPort.decl.Unbox_continuation_params.Decisions.t.
+  Simplify.decl.Unbox_continuation_params.Decisions.t.
 Local Abbreviation dtu_type :=
-  (SimplifyPort.decl.Simplify_common.down_to_up SEt).
+  (Simplify.decl.Simplify_common.down_to_up SEt).
 Local Abbreviation group_type :=
   (list (continuation * continuation_handler)).
 Local Abbreviation uses_of_type :=
@@ -272,7 +272,7 @@ Definition rec_loop_calls (f1 : fuel) (cx : rec_context) (dtu : dtu_type)
              /\ rec_enter_station (rc_common cx) c dacc_l (rc_ip cx) cont hp
                   hc p x1 cold decisions dacc_h x2
              /\ run
-                  (SimplifyPort.Simplify_expr.simplify_expr f1 dacc_h hh cbh)
+                  (Simplify.Simplify_expr.simplify_expr f1 dacc_h hh cbh)
                   p x2
                 = Returned r2 t2
              /\ forall (dacc_ah : DAt) (se_h : SEt) (q : nat)
@@ -342,7 +342,7 @@ Lemma rec_loop_down (starts : run_start -> Prop)
     (LOOP : loop_type) (out : SEt * DAt) (s' : ocaml_state) :
   let St := record_states starts in
   down_at St Rs Xs Ss Wks good covered uses_of kept reads asks
-    (SimplifyPort.Simplify_expr.simplify_expr f1) ->
+    (Simplify.Simplify_expr.simplify_expr f1) ->
   rec_loop_calls f1 cx dtu LOOP ->
   forall (fl : fuel) (hist : list rec_turn) (c : LCSt) (cue : CUEt)
     (reach done : KSx.t) (hs : KMx.t HADT) (dacc_l : DAt) (xl : ocaml_state),
@@ -516,9 +516,9 @@ Proof.
   held_split L.
   (* One fuel spent. *)
   destruct f as [ | f1].
-  { cbn [SimplifyPort.Simplify_expr.simplify_expr] in H.
+  { cbn [Simplify.Simplify_expr.simplify_expr] in H.
     exact (False_ind _ (run_out_inv _ _ _ _ H)). }
-  cbn [SimplifyPort.Simplify_expr.simplify_expr] in H.
+  cbn [Simplify.Simplify_expr.simplify_expr] in H.
   (* [Expr.descr] answers a recursive [Let_cont]. *)
   rstep L (k_descr_let_cont starts expr) in H as d s1 R1.
   destruct (later_ok_returned St s expr _ _ n s d s1 Rc Hok

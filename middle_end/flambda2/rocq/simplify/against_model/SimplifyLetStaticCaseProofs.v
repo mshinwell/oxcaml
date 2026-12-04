@@ -58,28 +58,28 @@
 
 From Stdlib Require Import ZArith List String.
 From OxCamlFlambda2 Require Import FlambdaModel.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_let_expr SimplifyPort.Expr_builder
-  SimplifyPort.env.Upwards_acc.
-From SimplifyPort.decl Require Closure_info Flow_types
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_let_expr Simplify.Expr_builder
+  Simplify.env.Upwards_acc.
+From Simplify.decl Require Closure_info Flow_types
   Lifted_constant_state List ListLabels Named_rewrite_id Rebuilt_expr
   Removed_operations Simplified_expr Simplify_common Simplify_let_expr
   Upwards_acc.
-From SimplifyPortAgainstModel Require Import SimplifyMachineSpec
+From SimplifyAgainstModel Require Import SimplifyMachineSpec
   SimplifyCodesSpec SimplifyCodesDecl SimplifyStatesSpec
   SimplifyStatesProofs SimplifyReachedSpec SimplifyReachedProofs
   SimplifyDeclCallsSpec SimplifyTextValuesSpec SimplifyTextCallsSpec
   SimplifyListTactics SimplifyNamedReachProofs SimplifyReadingsSpec
   SimplifyLetRebuildSpec SimplifyLetRebuildProofs
   SimplifyLetStaticCaseSpec.
-From SimplifyPortAgainstModel Require FlambdaModelExitsSpec
+From SimplifyAgainstModel Require FlambdaModelExitsSpec
   FlambdaModelExitsProofs FlambdaModelLetStaticBindingsSpec
   FlambdaModelLetStaticBindingsProofs.
 Import ListNotations.
 
-Module UAd := SimplifyPort.decl.Upwards_acc.
-Module LCSp := SimplifyPort.decl.Lifted_constant_state.
-Module SEp := SimplifyPort.decl.Simplified_expr.
+Module UAd := Simplify.decl.Upwards_acc.
+Module LCSp := Simplify.decl.Lifted_constant_state.
+Module SEp := Simplify.decl.Simplified_expr.
 
 Section The_walk.
 
@@ -121,7 +121,7 @@ Proof.
        SEp.closure_info SEp.removed_operations SEp.at_unit_toplevel]
     in Hbind, Hlcs, Htop, Hci, Hfold, Hci0, Hlc0.
   subst bs0 top.
-  unfold SimplifyPort.Simplify_let_expr.rebuild_let. cbv beta iota zeta.
+  unfold Simplify.Simplify_let_expr.rebuild_let. cbv beta iota zeta.
   (* Not in a closure: the fold keeps the group. *)
   go L (k_in_or_out starts ci) with (wp_of_if_returns _ _ _ _ Hci)
     as io s1 Hio.
@@ -160,7 +160,7 @@ Proof.
   (* The run of [put_bindings_around_body]: the body, and the text of the
      accumulator but for its cost metrics. *)
   assert (Hp : body1 = re_b
-               /\ exists cm : SimplifyPort.decl.Cost_metrics.t,
+               /\ exists cm : Simplify.decl.Cost_metrics.t,
                     ua_text X uacc1
                     = UAt.update_cost_metrics (ua_text X u2) cm).
   { refine (run_by_wp _ n s4 (body1, uacc1) s6 _ _ Hput). clear Hput.
@@ -181,12 +181,12 @@ Proof.
              (wp_text_ret _ _ _ _
                 (text_ua_mutable_unboxing_result _ _ _ _ HC u3))).
     intros r s10 Er.
-    assert (Elr : SimplifyPort.decl.Flow_types.Mutable_unboxing_result
+    assert (Elr : Simplify.decl.Flow_types.Mutable_unboxing_result
                     .let_rewrites r
-                  = SimplifyPort.decl.Named_rewrite_id.Map.empty).
+                  = Simplify.decl.Named_rewrite_id.Map.empty).
     { destruct Hacc as [_ Hlr]. rewrite Er, Ht3, Hrt. exact Hlr. }
     destruct r as [dub epa lr].
-    assert (Elr' : lr = SimplifyPort.decl.Named_rewrite_id.Map.empty)
+    assert (Elr' : lr = Simplify.decl.Named_rewrite_id.Map.empty)
       by exact Elr.
     subst lr. cbv iota.
     apply wp_bind. apply wp_match_exn. cbv beta.
@@ -197,7 +197,7 @@ Proof.
     apply (wp_runs _ _ _ _ _
              (runs_as_itself _ _ n s10
                 (text_eb_make_new_let_bindings _ HIT u3 [] re_b))).
-    unfold SimplifyPort.Expr_builder.make_new_let_bindings. cbv beta zeta.
+    unfold Simplify.Expr_builder.make_new_let_bindings. cbv beta zeta.
     walk_assoc.
     apply (wp_bind_runs _ _ _ _ _ _
              (runs_as_itself _ _ n s10 (list_rev _ _ _ _ HIM _ []))).

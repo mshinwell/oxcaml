@@ -79,11 +79,11 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypingEnvSpec FlambdaMeetSpec FlambdaMeetKeepsSpec.
 From OxCamlFlambda2Types Require FlambdaTypingEnvRefinementSpec
   FlambdaSimplifyPrimitivesSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_simple.
-From SimplifyPort.decl Require Downwards_acc Flambda2_types Name_mode Simple
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_simple.
+From Simplify.decl Require Downwards_acc Flambda2_types Name_mode Simple
   Simplify_simple.
-From SimplifyPortAgainstModel Require Import SimplifyExprContractsSpec
+From SimplifyAgainstModel Require Import SimplifyExprContractsSpec
   SimplifyApplyContSpec SimplifyApplyContProofs SimplifySwitchContractsSpec
   SimplifyCodesSpec SimplifyCodesDecl SimplifyStatesSpec SimplifyStatesProofs
   SimplifyReachedSpec SimplifyReachedProofs SimplifyHeldLawsSpec
@@ -114,29 +114,29 @@ Qed.
 (* ======================================================================== *)
 
 Lemma simplify_simples_keeps (starts : run_start -> Prop)
-    (dacc : SimplifyPort.decl.Downwards_acc.t)
-    (args : list SimplifyPort.decl.Simple.t) :
+    (dacc : Simplify.decl.Downwards_acc.t)
+    (args : list Simplify.decl.Simple.t) :
   call_keeps (record_states starts) (dacc, args)
-    (SimplifyPort.decl.Simplify_simple.simplify_simples dacc args).
+    (Simplify.decl.Simplify_simple.simplify_simples dacc args).
 Proof.
   keeps_by
     (mk_call _ _
        (fun p =>
-          SimplifyPort.decl.Simplify_simple.simplify_simples (F p) (S p)))
+          Simplify.decl.Simplify_simple.simplify_simples (F p) (S p)))
     (dacc, args) using (in_list calls_Simplify_simple).
 Qed.
 
 Lemma simplify_simple_keeps (starts : run_start -> Prop)
-    (dacc : SimplifyPort.decl.Downwards_acc.t)
-    (smp : SimplifyPort.decl.Simple.t)
-    (mode : SimplifyPort.decl.Name_mode.t) :
+    (dacc : Simplify.decl.Downwards_acc.t)
+    (smp : Simplify.decl.Simple.t)
+    (mode : Simplify.decl.Name_mode.t) :
   call_keeps (record_states starts) (dacc, smp, mode)
-    (SimplifyPort.decl.Simplify_simple.simplify_simple dacc smp mode).
+    (Simplify.decl.Simplify_simple.simplify_simple dacc smp mode).
 Proof.
   keeps_by
     (mk_call _ _
        (fun p =>
-          SimplifyPort.decl.Simplify_simple.simplify_simple (F (F p))
+          Simplify.decl.Simplify_simple.simplify_simple (F (F p))
             (S (F p)) (S p)))
     (dacc, smp, mode) using (in_list calls_Simplify_simple).
 Qed.
@@ -150,7 +150,7 @@ Qed.
    [simplify_simples_read] (SimplifyApplyContProofs.v). *)
 Lemma aliases_of_canonicals (R : readings) (tenv : Typing_env.t) :
   forall (args_m : list simple)
-    (tys : list SimplifyPort.decl.Flambda2_types.t)
+    (tys : list Simplify.decl.Flambda2_types.t)
     (tys_m : list flambda_type) (cs_m : list simple),
     Forall2 (type_reads R) tys tys_m ->
     Forall2 (FlambdaSimplifyPrimitivesSpec.argument_type tenv) args_m tys_m ->
@@ -188,14 +188,14 @@ Proof.
   destruct (H args_m Hargs Hmem) as (tys_m & cs_m & Htys & Hcs & Harg & Hcan).
   destruct
     (kinds_of_args (Rs s') tenv args_m
-       (SimplifyPort.decl.Simplify_simple.simple_tys r) tys_m cs_m ks_m Htys
+       (Simplify.decl.Simplify_simple.simple_tys r) tys_m cs_m ks_m Htys
        Harg Hcan Hks)
     as [Hk Hm].
   exists cs_m. split; [exact Hcs | split; [exact Hcan | ]].
   split; [ | exact (conj Hk Hm)].
   exact
     (aliases_of_canonicals (Rs s') tenv args_m
-       (SimplifyPort.decl.Simplify_simple.simple_tys r) tys_m cs_m Htys Harg
+       (Simplify.decl.Simplify_simple.simple_tys r) tys_m cs_m Htys Harg
        Hcan).
 Qed.
 

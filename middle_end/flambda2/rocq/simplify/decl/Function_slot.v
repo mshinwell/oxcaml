@@ -20,8 +20,8 @@
    (Git blob 0c94a2c2c872569eb7a97dfb2f6ef929048ffbb7). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Compilation_unit Format.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Compilation_unit Format.
 
 (* function_slot.mli:26  include Slot.S with type payload := int *)
 Parameter t : Type.

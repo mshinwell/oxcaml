@@ -22,7 +22,7 @@
    (Git blob 9932d9e02e5c52d041c80e6f21822eb154111052). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
+From Simplify Require Import Port_monad.
 
 (* coeffects.mli:20  type t = | No_coeffects ( ** 'No coeffects' means that the primitive does not observe the effects (in the sense described above) of other expressions. For example, it must not read from any mutable storage or call arbitrary external functions. It is assumed in Flambda that, subject to data dependencies, expressions with neither effects nor coeffects may be reordered with respect to other expres... *)
 Parameter t : Type.

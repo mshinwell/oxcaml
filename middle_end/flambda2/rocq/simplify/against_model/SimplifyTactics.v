@@ -42,9 +42,9 @@ From Stdlib Require Import List.
 From OxCamlFlambda2 Require FlambdaModel.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaTypeMeaningSpec FlambdaTypeMeaningProofs FlambdaSimplifyPassSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPort.decl Require Bound_var Downwards_acc Flambda2_types.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
+From Simplify Require Import Port_monad Kit_laws.
+From Simplify.decl Require Bound_var Downwards_acc Flambda2_types.
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   FlambdaPortIntArithInvalidProofs FlambdaPortIntArithInvalidTermProofs
   SimplifyContractsSpec.
 Import ListNotations.

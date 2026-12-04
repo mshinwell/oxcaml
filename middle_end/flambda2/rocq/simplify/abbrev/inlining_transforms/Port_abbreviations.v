@@ -26,7 +26,7 @@
    needs it, and runtime/port_abbreviations.ml is that (empty) module.
    tools/portgen wrote this file. *)
 
-From SimplifyPort.decl Require Bound_var Downwards_acc Downwards_env
+From Simplify.decl Require Bound_var Downwards_acc Downwards_env
   Flambda2_types.
 
 Module DA := Downwards_acc.

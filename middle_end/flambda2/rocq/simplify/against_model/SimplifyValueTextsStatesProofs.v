@@ -38,11 +38,11 @@
 
    This file follows no file of the compiler. *)
 
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.env.Downwards_acc SimplifyPort.env.Downwards_env.
-From SimplifyPort.decl Require Downwards_acc Downwards_env Flambda2_types.
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.env.Downwards_acc Simplify.env.Downwards_env.
+From Simplify.decl Require Downwards_acc Downwards_env Flambda2_types.
 From OxCamlFlambda2Types Require Import FlambdaTypingEnv.
-From SimplifyPortAgainstModel Require Import
+From SimplifyAgainstModel Require Import
   FlambdaPortIntArithInvalidProofs SimplifyTactics SimplifyApplyContProofs
   SimplifyBindingSpec SimplifyMachineSpec SimplifyRunsAsTextSpec
   SimplifyRunsAsTextProofs SimplifyValueTextsMachineSpec
@@ -80,7 +80,7 @@ Proof.
   destruct
     (rat_ret_returns _ _ _ 0 s
        (reify_text_de_typing_env X HT
-          (SimplifyPort.env.Downwards_acc.denv (da_text X dacc))))
+          (Simplify.env.Downwards_acc.denv (da_text X dacc))))
     as (te & Hrun' & Hte).
   cbv beta in Hte. subst te.
   specialize (Hacc 0 s). unfold wp, ends in Hacc. rewrite Hrun' in Hacc.

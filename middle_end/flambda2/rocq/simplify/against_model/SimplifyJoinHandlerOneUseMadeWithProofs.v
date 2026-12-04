@@ -48,14 +48,14 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypingEnvSpec FlambdaTypingEnvInvariantProofs
   FlambdaTypingEnvRefinementProofs FlambdaMeetSpec FlambdaMeetKeepsSpec
   FlambdaMeetEnvProofs FlambdaJoinSpec FlambdaJoinProofs.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Join_points SimplifyPort.env.Downwards_env
-  SimplifyPort.env.One_continuation_use.
-From SimplifyPort.decl Require Apply_cont_rewrite_id Bound_parameters
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Join_points Simplify.env.Downwards_env
+  Simplify.env.One_continuation_use.
+From Simplify.decl Require Apply_cont_rewrite_id Bound_parameters
   Continuation_extra_params_and_args Continuation_use_kind Downwards_env
   Flambda2_types Inlining_history Inlining_state Lifted_constant_state List
   One_continuation_use Or_invalid Replay_history Scope.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   FlambdaPortIntArithInvalidProofs FlambdaPortIntArithInvalidTermProofs
   SimplifyTactics SimplifyApplyContProofs SimplifyJoinEquationsProofs
   SimplifyJoinDefineProofs FlambdaModelExitsSpec FlambdaModelJoinExitsSpec
@@ -154,7 +154,7 @@ Proof.
     Hhold replay cut_after use env_at_fork lifted params' extra tenv_use args
     params kinds Huse Hparams Hinputs Hasks Hinl Hextra Hone.
   unfold use_inlinable in Hinl. unfold one_use_asks_symbols in Hone.
-  unfold SimplifyPort.Join_points.compute_handler_env.
+  unfold Simplify.Join_points.compute_handler_env.
   cbv beta iota zeta. unfold and_then. cbn [negb]. cbv beta iota.
   (* The guard: the use is inlinable. *)
   m_assoc. m_with Hinl as use_kind Hkind. cbv beta in Hkind. subst use_kind.
@@ -228,9 +228,9 @@ Proof.
     as denv7 Hte7.
   cbv beta in Hte7.
   m_ret.
-  cbn [SimplifyPort.Join_points.handler_env
-       SimplifyPort.Join_points.is_single_inlinable_use
-       SimplifyPort.Join_points.extra_params_and_args].
+  cbn [Simplify.Join_points.handler_env
+       Simplify.Join_points.is_single_inlinable_use
+       Simplify.Join_points.extra_params_and_args].
   split; [reflexivity | split; [reflexivity | ]].
   exists tenv''. split.
   - unfold denv_typing_env. rewrite Hte7, Hte6, Hte5, Hte4. exact Hread3.

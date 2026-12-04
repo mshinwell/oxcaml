@@ -32,7 +32,7 @@
    (Git blob 8c53197298ca6dd67223735b894c615998a0333c). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
+From Simplify Require Import Port_monad.
 
 (* or_null.mli:29  type 'a t = | Null | This of 'a [@@or_null] *)
 Inductive t (A : Type) : Type :=

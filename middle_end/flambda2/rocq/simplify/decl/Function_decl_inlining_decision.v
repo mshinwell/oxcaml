@@ -20,8 +20,8 @@
    (Git blob b63179bbd7ff0877522643e7c70703b9ecfda94c). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Cost_metrics Function_decl_inlining_decision_type Inline_attribute Inlining_arguments Recursive.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Cost_metrics Function_decl_inlining_decision_type Inline_attribute Inlining_arguments Recursive.
 
 (* function_decl_inlining_decision.mli:17  val make_decision : inlining_arguments:Inlining_arguments.t -> inline:Inline_attribute.t -> stub:bool -> cost_metrics:Cost_metrics.t -> is_a_functor:bool -> recursive:Recursive.t -> Function_decl_inlining_decision_type.t *)
 Parameter make_decision : Inlining_arguments.t -> Inline_attribute.t -> bool -> Cost_metrics.t -> bool -> Recursive.t -> M Function_decl_inlining_decision_type.t.

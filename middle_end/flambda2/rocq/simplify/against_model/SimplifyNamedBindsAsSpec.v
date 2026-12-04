@@ -98,16 +98,16 @@
    the Rocq text of Simplify, and writes out no function of it. *)
 
 From Stdlib Require Import ZArith List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.env.Downwards_acc.
-From SimplifyPort.decl Require Bound_pattern Continuation Downwards_acc
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.env.Downwards_acc.
+From Simplify.decl Require Bound_pattern Continuation Downwards_acc
   Flambda Or_invalid Removed_operations Simplified_named
   Simplify_named_result.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaValueSpec FlambdaSemanticsSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypingEnv FlambdaMeetSpec.
-From SimplifyPortAgainstModel Require Export SimplifyNamedBinaryBindsSpec.
+From SimplifyAgainstModel Require Export SimplifyNamedBinaryBindsSpec.
 Import ListNotations.
 
 (* ======================================================================== *)
@@ -175,29 +175,29 @@ Definition no_value_goes_wrong_statement : Prop :=
    returns. WHAT [named_binds] SAYS OF THE ACCUMULATOR OF A RESULT IS
    LEFT OUT (the head). *)
 Definition named_binds_as
-    (rd : SimplifyPort.decl.Simplified_named.simplified_named -> named ->
+    (rd : Simplify.decl.Simplified_named.simplified_named -> named ->
           Prop)
     (good : Typing_env.t -> static_env -> env -> Prop) (tenv : Typing_env.t)
     (kind : flambda_kind) (d : named)
-    (pattern : SimplifyPort.decl.Bound_pattern.t) (original : Named.t)
+    (pattern : Simplify.decl.Bound_pattern.t) (original : Named.t)
     (answer :
-       SimplifyPort.decl.Simplified_named.or_rewritten
-         (SimplifyPort.decl.Or_invalid.t SNR.t
-          * SimplifyPort.decl.Removed_operations.t))
+       Simplify.decl.Simplified_named.or_rewritten
+         (Simplify.decl.Or_invalid.t SNR.t
+          * Simplify.decl.Removed_operations.t))
     : Prop :=
   match answer with
-  | SimplifyPort.decl.Simplified_named.Rewritten _ => False
-  | SimplifyPort.decl.Simplified_named.Simplified (outcome, _) =>
+  | Simplify.decl.Simplified_named.Rewritten _ => False
+  | Simplify.decl.Simplified_named.Simplified (outcome, _) =>
     match outcome with
-    | SimplifyPort.decl.Or_invalid.Invalid => named_no_value good tenv kind d
-    | SimplifyPort.decl.Or_invalid.Ok named_result =>
+    | Simplify.decl.Or_invalid.Invalid => named_no_value good tenv kind d
+    | Simplify.decl.Or_invalid.Ok named_result =>
       if_returns (SNR.bindings_to_place named_result)
         (fun bindings =>
-           exists (sn : SimplifyPort.decl.Simplified_named.t) (d' : named),
+           exists (sn : Simplify.decl.Simplified_named.t) (d' : named),
              bindings
-             = [SimplifyPort.decl.Simplified_named.Keep_binding pattern sn
+             = [Simplify.decl.Simplified_named.Keep_binding pattern sn
                   (Some original)]
-             /\ rd (SimplifyPort.decl.Simplified_named.named sn) d'
+             /\ rd (Simplify.decl.Simplified_named.named sn) d'
              /\ named_as good tenv kind d d')
     end
   end.
@@ -208,11 +208,11 @@ Definition named_binds_as_itself_statement : Prop :=
   forall (R : readings)
     (good good' : Typing_env.t -> static_env -> env -> Prop)
     (x_m : variable) (kind : flambda_kind) (tenv : Typing_env.t) (d : named)
-    (pattern : SimplifyPort.decl.Bound_pattern.t) (original : Named.t)
+    (pattern : Simplify.decl.Bound_pattern.t) (original : Named.t)
     (answer :
-       SimplifyPort.decl.Simplified_named.or_rewritten
-         (SimplifyPort.decl.Or_invalid.t SNR.t
-          * SimplifyPort.decl.Removed_operations.t)),
+       Simplify.decl.Simplified_named.or_rewritten
+         (Simplify.decl.Or_invalid.t SNR.t
+          * Simplify.decl.Removed_operations.t)),
     named_binds R good good' x_m kind tenv d pattern original answer ->
     named_binds_as (result_term_reads R) good tenv kind d pattern original
       answer.

@@ -56,10 +56,10 @@
      that the environment follows. *)
 
 From Stdlib Require Import ZArith Bool List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.lifting.Reification.
-Require SimplifyPort.env.Downwards_acc SimplifyPort.env.Downwards_env.
-From SimplifyPort.decl Require Bound_var Debuginfo Downwards_acc
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.lifting.Reification.
+Require Simplify.env.Downwards_acc Simplify.env.Downwards_env.
+From Simplify.decl Require Bound_var Debuginfo Downwards_acc
   Downwards_env Flambda Flambda2_types Flambda_kind Name Name_mode Option
   Or_invalid Simple Simplified_named Variable_.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
@@ -69,23 +69,23 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaBindingTime FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaTypingEnvKindedSpec FlambdaProversSpec
   FlambdaMeetSpec FlambdaMeetKeepsSpec FlambdaMeetEnvProofs.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   FlambdaPortIntArithInvalidProofs SimplifyTactics SimplifyApplyContProofs
   FlambdaModelTagsSpec FlambdaModelArgumentFitsProofs SimplifyBindingProofs
   FlambdaModelReifyRunsProofs SimplifyReifyBindsSpec.
 Import ListNotations.
 
-Module DAt := SimplifyPort.env.Downwards_acc.
-Module DEt := SimplifyPort.env.Downwards_env.
+Module DAt := Simplify.env.Downwards_acc.
+Module DEt := Simplify.env.Downwards_env.
 
 (* [T.reify]: what the four claims say of its answer, together, with
    what else is known of it ([rest]). *)
 Lemma reify_step (R : readings) (X : expr_readings)
-    (name_of : SimplifyPort.decl.Name.t -> option name)
-    (var_of : SimplifyPort.decl.Variable_.t -> variable)
+    (name_of : Simplify.decl.Name.t -> option name)
+    (var_of : Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind)
     (HR : reification R X name_of var_of kind_of) (te : T.Typing_env.t)
-    (f g : SimplifyPort.decl.Variable_.t -> M bool) (ty : T.t)
+    (f g : Simplify.decl.Variable_.t -> M bool) (ty : T.t)
     (tenv : Typing_env.t) (t : flambda_type)
     (rest : T.reification_result -> Prop) :
   env_reads R te tenv ->
@@ -133,7 +133,7 @@ Proof.
   pose proof (accumulator_text_env R X HT dacc tenv1 s0 Hacc) as Henv.
   destruct Hx as (Hxvar & _).
   unfold reify_binds_asks in Hasks.
-  unfold SimplifyPort.lifting.Reification.try_to_reify.
+  unfold Simplify.lifting.Reification.try_to_reify.
   (* The name mode, the variable, the environment. *)
   m_with Hasks as mode Hmode.
   m_with (if_returns_conj _ _ _ Hxvar Hmode) as v Hv.
@@ -280,7 +280,7 @@ Proof.
         Hcreated.
       rewrite Hcreated.
       m_with (term_of_created R X name_of var_of kind_of HR machine_width
-                (SimplifyPort.decl.Flambda.Simple s))
+                (Simplify.decl.Flambda.Simple s))
         as sn Hsn.
       cbn [is_the_term] in Hsn.
       m_ret. right. exists s, s_m, tenv2.

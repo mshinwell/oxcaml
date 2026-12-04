@@ -79,7 +79,7 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaMapSpec FlambdaValueSpec FlambdaHeapSpec FlambdaSemanticsSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaTypingEnv FlambdaTypingEnvSpec.
-From SimplifyPortAgainstModel Require Import SimplifyBindingSpec
+From SimplifyAgainstModel Require Import SimplifyBindingSpec
   SimplifyMachineSpec SimplifyCodesSpec SimplifyMachineReadingsSpec
   SimplifyNameReadingsSpec SimplifyStateLawsMachineSpec
   SimplifyValueTextsMachineSpec SimplifyNameKindMachineSpec

@@ -46,13 +46,13 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaSimplifyPrimitivesProofs FlambdaSimplifyBoxingSpec
   FlambdaSimplifyBoxingProofs FlambdaSimplifyPassSpec
   FlambdaSimplifyPassProofs.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_unary_primitive.
-From SimplifyPort.decl Require Alloc_mode Bound_var Debuginfo
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_unary_primitive.
+From Simplify.decl Require Alloc_mode Bound_var Debuginfo
   Downwards_acc Downwards_env Flambda Flambda2_types Flambda_kind
   Flambda_primitive Or_invalid Simple Simplified_named
   Simplify_primitive_result Target_ocaml_int.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   FlambdaPortIntArithInvalidProofs FlambdaPortIntArithInvalidTermSpec
   FlambdaPortIntArithInvalidTermProofs FlambdaModelIsIntProvedSpec
   FlambdaModelIsIntProvedProofs SimplifyOutcomeSpec SimplifyOutcomeProofs
@@ -71,7 +71,7 @@ Section Under_the_contracts.
   Lemma unary_term_is_prim (term : Named.t) (d : FlambdaModel.named) :
     unary_term_reads R term d ->
     exists (prim : P.t) (dbg : Debuginfo.t),
-      term = SimplifyPort.decl.Flambda.Prim prim dbg.
+      term = Simplify.decl.Flambda.Prim prim dbg.
   Proof.
     destruct term; cbn [unary_term_reads]; try contradiction.
     intros _. eexists _, _. reflexivity.
@@ -92,7 +92,7 @@ Section Under_the_contracts.
   Proof.
     intros Hterm Hx Hty Hok.
     destruct (unary_term_is_prim term d Hterm) as (prim & dbg & ->).
-    m_weaken (make_result R HM (SimplifyPort.decl.Flambda.Prim prim dbg) b
+    m_weaken (make_result R HM (Simplify.decl.Flambda.Prim prim dbg) b
                 dacc') as r Hr.
     destruct r as [simplified | f]; [ | contradiction].
     destruct Hr as [Hdacc Hnamed].
@@ -113,7 +113,7 @@ Section Under_the_contracts.
   Proof.
     intros Hterm.
     destruct (unary_term_is_prim term d Hterm) as (prim & dbg & ->).
-    m_weaken (make_result R HM (SimplifyPort.decl.Flambda.Prim prim dbg) b
+    m_weaken (make_result R HM (Simplify.decl.Flambda.Prim prim dbg) b
                 dacc') as r Hr.
     destruct r as [simplified | f]; [ | contradiction].
     destruct Hr as [_ Hnamed]. unfold kept_type_not_read.
@@ -153,7 +153,7 @@ Theorem simplify_tag_immediate_correct : simplify_tag_immediate_correct_statemen
 Proof.
   intros R HM HU dacc term arg arg_ty x tenv arg_m ty_m d
     (Hacc & Harg & Hty & Hterm) Hargty Hnot_bottom Hfresh.
-  unfold SimplifyPort.Simplify_unary_primitive.simplify_tag_immediate.
+  unfold Simplify.Simplify_unary_primitive.simplify_tag_immediate.
   m_with (type_tag_immediate R HU arg_ty ty_m Hty) as ty Hty'.
   (* Every value of [Tag_immediate] has the type of the tagged
      immediates. *)
@@ -204,7 +204,7 @@ Theorem simplify_box_number_correct : simplify_box_number_correct_statement.
 Proof.
   intros R HM HU kind alloc_mode dacc term arg arg_ty x tenv arg_m ty_m d
     (Hacc & Harg & Hty & Hterm) Hargty Hnot_bottom Hfresh.
-  unfold SimplifyPort.Simplify_unary_primitive.simplify_box_number.
+  unfold Simplify.Simplify_unary_primitive.simplify_box_number.
   m_assoc. m_any mode.
   (* The type made, of each kind: the field of that kind. *)
   destruct kind;
@@ -255,11 +255,11 @@ Theorem simplify_is_int_correct : simplify_is_int_correct_statement.
 Proof.
   intros R HA HM HU HP variant_only dacc term arg arg_ty x tenv arg_m ty_m d
     (Hacc & Harg & Hty & Hterm) Hargty Hwf Hnot_bottom Hfresh.
-  unfold SimplifyPort.Simplify_unary_primitive.simplify_is_int.
+  unfold Simplify.Simplify_unary_primitive.simplify_is_int.
   destruct variant_only.
   - (* The relation: NOT COVERED, the term is kept. *)
     unfold
-      SimplifyPort.Simplify_unary_primitive.simplify_relational_primitive.
+      Simplify.Simplify_unary_primitive.simplify_relational_primitive.
     m_any dacc'.
     m_weaken (create_kept R HM term d true dacc' Hterm) as r Hr.
     right. split; [reflexivity | exact Hr].
@@ -314,7 +314,7 @@ Theorem simplify_get_tag_correct : simplify_get_tag_correct_statement.
 Proof.
   intros R HA HM HU HP dacc term arg arg_ty x tenv arg_m ty_m d
     (Hacc & Harg & Hty & Hterm) Hargty Hwf _ _.
-  unfold SimplifyPort.Simplify_unary_primitive.simplify_get_tag.
+  unfold Simplify.Simplify_unary_primitive.simplify_get_tag.
   m_with (typing_env_of_accumulator R HA dacc tenv Hacc) as te Hte.
   m_with (prove_is_int_proved R HP te arg_ty tenv ty_m true Hte Hty Hwf)
     as answer Htrue.
@@ -330,12 +330,12 @@ Proof.
                Hargty (Htrue eq_refl)).
   - (* The relation: NOT COVERED, the term is kept. *)
     unfold
-      SimplifyPort.Simplify_unary_primitive.simplify_relational_primitive.
+      Simplify.Simplify_unary_primitive.simplify_relational_primitive.
     m_any dacc'.
     m_weaken (create_kept R HM term d true dacc' Hterm) as r Hr.
     right. exact Hr.
   - unfold
-      SimplifyPort.Simplify_unary_primitive.simplify_relational_primitive.
+      Simplify.Simplify_unary_primitive.simplify_relational_primitive.
     m_any dacc'.
     m_weaken (create_kept R HM term d true dacc' Hterm) as r Hr.
     right. exact Hr.

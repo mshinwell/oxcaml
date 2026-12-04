@@ -46,18 +46,18 @@ From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel FlambdaBindersSpec
   FlambdaRunUnderSpec FlambdaNominalSpec FlambdaUnusedParamsSpec.
 From OxCamlFlambda2Types Require FlambdaTypingEnv
   FlambdaTypingEnvRefinementSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_apply_cont_expr SimplifyPort.Apply_cont_rewrite.
-Require SimplifyPort.env.Upwards_acc.
-From SimplifyPort.decl Require Apply_cont_expr Apply_cont_rewrite
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_apply_cont_expr Simplify.Apply_cont_rewrite.
+Require Simplify.env.Upwards_acc.
+From Simplify.decl Require Apply_cont_expr Apply_cont_rewrite
   Apply_cont_rewrite_id Continuation Flambda Flambda_primitive Rebuilt_expr
   Simple Simplify_common Upwards_acc.
-From SimplifyPortAgainstModel Require FlambdaModelExitsSpec
+From SimplifyAgainstModel Require FlambdaModelExitsSpec
   FlambdaModelLetContExtraMaskedSpec SimplifyExprInlineReadingsSpec
   SimplifyExprInlineContractsSpec.
-From SimplifyPortAgainstModel Require Import SimplifyApplyContExtraSpec
+From SimplifyAgainstModel Require Import SimplifyApplyContExtraSpec
   SimplifyApplyContExtraLetSpec.
-From SimplifyPortAgainstModel Require Export SimplifyExprRewriteContractsSpec.
+From SimplifyAgainstModel Require Export SimplifyExprRewriteContractsSpec.
 Import ListNotations.
 
 Local Abbreviation Lt :=
@@ -135,9 +135,9 @@ Definition rebuild_apply_cont_extra_lets_acc_statement : Prop :=
   forall (R : readings) (X : expr_readings) (U : up_readings)
     (W : rewrite_readings)
     (I : SimplifyExprInlineReadingsSpec.inline_readings)
-    (PRp : SimplifyPort.decl.Flambda_primitive.t -> FlambdaModel.named ->
+    (PRp : Simplify.decl.Flambda_primitive.t -> FlambdaModel.named ->
            Prop)
-    (PRt : SimplifyPort.decl.Flambda.Named.t -> FlambdaModel.named -> Prop),
+    (PRt : Simplify.decl.Flambda.Named.t -> FlambdaModel.named -> Prop),
     cmaps X -> apply_conts X -> up_texts X -> up_terms R X U ->
     SimplifyExprInlineContractsSpec.inline_texts X ->
     SimplifyExprInlineContractsSpec.inline_terms R X U I ->
@@ -154,14 +154,14 @@ Definition rebuild_apply_cont_extra_lets_acc_statement : Prop :=
          FlambdaStateSpec.env -> FlambdaExitWorldSpec.exit_world ->
          list FlambdaValueSpec.value -> Prop)
       (names : list FlambdaModel.variable) (ac_m : FlambdaModel.apply_cont)
-      (ac : SimplifyPort.decl.Apply_cont_expr.t)
-      (args : list SimplifyPort.decl.Simple.t)
-      (id : SimplifyPort.decl.Apply_cont_rewrite_id.t)
-      (uacc : SimplifyPort.decl.Upwards_acc.t)
-      (rw : SimplifyPort.decl.Apply_cont_rewrite.t)
+      (ac : Simplify.decl.Apply_cont_expr.t)
+      (args : list Simplify.decl.Simple.t)
+      (id : Simplify.decl.Apply_cont_rewrite_id.t)
+      (uacc : Simplify.decl.Upwards_acc.t)
+      (rw : Simplify.decl.Apply_cont_rewrite.t)
       (extra_m : list FlambdaModel.simple) (lets : list Lt)
-      (after_rebuild : SimplifyPort.decl.Simplify_common.after_rebuild)
-      (Q : SimplifyPort.decl.Rebuilt_expr.t * SimplifyPort.decl.Upwards_acc.t
+      (after_rebuild : Simplify.decl.Simplify_common.after_rebuild)
+      (Q : Simplify.decl.Rebuilt_expr.t * Simplify.decl.Upwards_acc.t
            -> Prop),
       apply_cont_described R X tenv ac_m ac args ->
       FlambdaModel.ac_trap_action ac_m = None ->
@@ -190,8 +190,8 @@ Definition rebuild_apply_cont_extra_lets_acc_statement : Prop :=
       SimplifyApplyContExtraSpec.passes_at_use good tenv_in metadata
         extra_mask passes ac_m extra_m ->
       uacc_names X U uacc names ->
-      (forall (re : SimplifyPort.decl.Rebuilt_expr.t)
-         (uacc' : SimplifyPort.decl.Upwards_acc.t) (e' : FlambdaModel.expr),
+      (forall (re : Simplify.decl.Rebuilt_expr.t)
+         (uacc' : Simplify.decl.Upwards_acc.t) (e' : FlambdaModel.expr),
          rebuilt_reads X re e' ->
          FlambdaModelExitsSpec.rebuilt_under good tenv
            (FlambdaModelLetContExtraMaskedSpec.answers_masked_at
@@ -200,17 +200,17 @@ Definition rebuild_apply_cont_extra_lets_acc_statement : Prop :=
               (Some extra_mask) passes after)
            (FlambdaModel.Apply_cont ac_m) e' ->
          ue_of X uacc' = ue_of X uacc ->
-         SimplifyPort.env.Upwards_acc.creation_dacc (ua_text X uacc')
-         = SimplifyPort.env.Upwards_acc.creation_dacc (ua_text X uacc) ->
+         Simplify.env.Upwards_acc.creation_dacc (ua_text X uacc')
+         = Simplify.env.Upwards_acc.creation_dacc (ua_text X uacc) ->
          uacc_names X U uacc'
            (names ++ FlambdaBindersSpec.free_variables_of_expr e') ->
-         SimplifyPort.env.Upwards_acc.lifted_constants (ua_text X uacc')
-         = SimplifyPort.env.Upwards_acc.lifted_constants (ua_text X uacc)
-         /\ SimplifyPort.env.Upwards_acc.flow_result (ua_text X uacc')
-            = SimplifyPort.env.Upwards_acc.flow_result (ua_text X uacc) ->
+         Simplify.env.Upwards_acc.lifted_constants (ua_text X uacc')
+         = Simplify.env.Upwards_acc.lifted_constants (ua_text X uacc)
+         /\ Simplify.env.Upwards_acc.flow_result (ua_text X uacc')
+            = Simplify.env.Upwards_acc.flow_result (ua_text X uacc) ->
          if_returns (after_rebuild re uacc') Q) ->
       if_returns
-        (SimplifyPort.Simplify_apply_cont_expr.rebuild_apply_cont args id ac
+        (Simplify.Simplify_apply_cont_expr.rebuild_apply_cont args id ac
            uacc after_rebuild)
         Q.
 
@@ -266,14 +266,14 @@ Definition rebuild_apply_cont_extra_unreachable_acc_statement : Prop :=
       (tenv : FlambdaTypingEnv.Typing_env.t)
       (after : FlambdaModelExitsSpec.answers) (mask extra_mask : list bool)
       (names : list FlambdaModel.variable) (ac_m : FlambdaModel.apply_cont)
-      (ac : SimplifyPort.decl.Apply_cont_expr.t)
-      (args : list SimplifyPort.decl.Simple.t)
-      (id : SimplifyPort.decl.Apply_cont_rewrite_id.t)
-      (uacc : SimplifyPort.decl.Upwards_acc.t)
-      (rw : SimplifyPort.decl.Apply_cont_rewrite.t)
+      (ac : Simplify.decl.Apply_cont_expr.t)
+      (args : list Simplify.decl.Simple.t)
+      (id : Simplify.decl.Apply_cont_rewrite_id.t)
+      (uacc : Simplify.decl.Upwards_acc.t)
+      (rw : Simplify.decl.Apply_cont_rewrite.t)
       (extra_m : list FlambdaModel.simple)
-      (after_rebuild : SimplifyPort.decl.Simplify_common.after_rebuild)
-      (Q : SimplifyPort.decl.Rebuilt_expr.t * SimplifyPort.decl.Upwards_acc.t
+      (after_rebuild : Simplify.decl.Simplify_common.after_rebuild)
+      (Q : Simplify.decl.Rebuilt_expr.t * Simplify.decl.Upwards_acc.t
            -> Prop),
       apply_cont_described R X tenv ac_m ac args ->
       FlambdaModel.ac_trap_action ac_m = None ->
@@ -291,22 +291,22 @@ Definition rebuild_apply_cont_extra_unreachable_acc_statement : Prop :=
          FlambdaExitWorldSpec.exit_cont w = FlambdaModel.ac_continuation ac_m
          -> after vars w o) ->
       uacc_names X U uacc names ->
-      (forall (re : SimplifyPort.decl.Rebuilt_expr.t)
-         (uacc' : SimplifyPort.decl.Upwards_acc.t) (e' : FlambdaModel.expr),
+      (forall (re : Simplify.decl.Rebuilt_expr.t)
+         (uacc' : Simplify.decl.Upwards_acc.t) (e' : FlambdaModel.expr),
          rebuilt_reads X re e' ->
          FlambdaModelExitsSpec.rebuilt_under good tenv after
            (FlambdaModel.Apply_cont ac_m) e' ->
          ue_of X uacc' = ue_of X uacc ->
-         SimplifyPort.env.Upwards_acc.creation_dacc (ua_text X uacc')
-         = SimplifyPort.env.Upwards_acc.creation_dacc (ua_text X uacc) ->
+         Simplify.env.Upwards_acc.creation_dacc (ua_text X uacc')
+         = Simplify.env.Upwards_acc.creation_dacc (ua_text X uacc) ->
          uacc_names X U uacc'
            (names ++ FlambdaBindersSpec.free_variables_of_expr e') ->
-         SimplifyPort.env.Upwards_acc.lifted_constants (ua_text X uacc')
-         = SimplifyPort.env.Upwards_acc.lifted_constants (ua_text X uacc)
-         /\ SimplifyPort.env.Upwards_acc.flow_result (ua_text X uacc')
-            = SimplifyPort.env.Upwards_acc.flow_result (ua_text X uacc) ->
+         Simplify.env.Upwards_acc.lifted_constants (ua_text X uacc')
+         = Simplify.env.Upwards_acc.lifted_constants (ua_text X uacc)
+         /\ Simplify.env.Upwards_acc.flow_result (ua_text X uacc')
+            = Simplify.env.Upwards_acc.flow_result (ua_text X uacc) ->
          if_returns (after_rebuild re uacc') Q) ->
       if_returns
-        (SimplifyPort.Simplify_apply_cont_expr.rebuild_apply_cont args id ac
+        (Simplify.Simplify_apply_cont_expr.rebuild_apply_cont args id ac
            uacc after_rebuild)
         Q.

@@ -25,7 +25,7 @@
    (Git blob b1e9f03a9bd0615c420bd744ceb70a91936aee3e). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
+From Simplify Require Import Port_monad.
 
 (* stdlib/bool.mli  val equal : bool -> bool -> bool *)
 Parameter equal : bool -> bool -> M bool.

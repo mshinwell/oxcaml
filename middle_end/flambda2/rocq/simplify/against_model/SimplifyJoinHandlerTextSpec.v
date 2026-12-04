@@ -54,16 +54,16 @@
    folder, at those words. *)
 
 From Stdlib Require Import ZArith List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Join_points.
-From SimplifyPort.decl Require Bound_parameters
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Join_points.
+From Simplify.decl Require Bound_parameters
   Continuation_extra_params_and_args Downwards_env Join_points
   Lifted_constant_state One_continuation_use Replay_history Scope.
-From SimplifyPortAgainstModel Require Import SimplifyExprContractsSpec.
+From SimplifyAgainstModel Require Import SimplifyExprContractsSpec.
 Import ListNotations.
 
-Module JPd := SimplifyPort.decl.Join_points.
-Module JPt := SimplifyPort.Join_points.
+Module JPd := Simplify.decl.Join_points.
+Module JPt := Simplify.Join_points.
 
 (* The declared record, as the record of the text. *)
 Definition result_text (r : JPd.result) : JPt.result :=
@@ -83,14 +83,14 @@ Record handler_env_texts : Prop := {
      is of the whole function, so it is tested as such.
      TESTED outside this tree, by the extraction (eight sets). *)
   text_compute_handler_env :
-    forall (replay : option (SimplifyPort.decl.Replay_history.t * bool))
-      (cut_after : option SimplifyPort.decl.Scope.t)
-      (uses : list SimplifyPort.decl.One_continuation_use.t)
+    forall (replay : option (Simplify.decl.Replay_history.t * bool))
+      (cut_after : option Simplify.decl.Scope.t)
+      (uses : list Simplify.decl.One_continuation_use.t)
       (is_recursive : bool)
-      (env_at_fork : SimplifyPort.decl.Downwards_env.t)
-      (lifted : SimplifyPort.decl.Lifted_constant_state.t)
-      (params : SimplifyPort.decl.Bound_parameters.t)
-      (extra : SimplifyPort.decl.Continuation_extra_params_and_args.t),
+      (env_at_fork : Simplify.decl.Downwards_env.t)
+      (lifted : Simplify.decl.Lifted_constant_state.t)
+      (params : Simplify.decl.Bound_parameters.t)
+      (extra : Simplify.decl.Continuation_extra_params_and_args.t),
       runs_as_text
         (JPd.compute_handler_env replay cut_after uses is_recursive
            env_at_fork lifted params extra)
@@ -101,13 +101,13 @@ Record handler_env_texts : Prop := {
 
 Definition compute_handler_env_declared_correct_statement : Prop :=
   handler_env_texts ->
-  forall (replay : option (SimplifyPort.decl.Replay_history.t * bool))
-    (cut_after : option SimplifyPort.decl.Scope.t)
-    (uses : list SimplifyPort.decl.One_continuation_use.t)
-    (is_recursive : bool) (env_at_fork : SimplifyPort.decl.Downwards_env.t)
-    (lifted : SimplifyPort.decl.Lifted_constant_state.t)
-    (params : SimplifyPort.decl.Bound_parameters.t)
-    (extra : SimplifyPort.decl.Continuation_extra_params_and_args.t)
+  forall (replay : option (Simplify.decl.Replay_history.t * bool))
+    (cut_after : option Simplify.decl.Scope.t)
+    (uses : list Simplify.decl.One_continuation_use.t)
+    (is_recursive : bool) (env_at_fork : Simplify.decl.Downwards_env.t)
+    (lifted : Simplify.decl.Lifted_constant_state.t)
+    (params : Simplify.decl.Bound_parameters.t)
+    (extra : Simplify.decl.Continuation_extra_params_and_args.t)
     (Q : JPt.result -> Prop),
     if_returns
       (JPt.compute_handler_env replay cut_after uses is_recursive env_at_fork

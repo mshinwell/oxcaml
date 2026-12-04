@@ -20,8 +20,8 @@
    (Git blob 0ffc6b49614033ccd36fa1cc7cbc1d018ada064d). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Bound_pattern Downwards_acc Flambda Or_invalid Removed_operations Simplified_named Simplify_common Simplify_named_result.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Bound_pattern Downwards_acc Flambda Or_invalid Removed_operations Simplified_named Simplify_common Simplify_named_result.
 
 (* simplify_named.mli:19  val simplify_named : Downwards_acc.t -> Bound_pattern.t -> Flambda.Named.t -> simplify_function_body:Simplify_common.simplify_function_body -> (Simplify_named_result.t Or_invalid.t * Removed_operations.t) Simplified_named.or_rewritten *)
 Parameter simplify_named : Downwards_acc.t -> Bound_pattern.t -> Flambda.Named.t -> Simplify_common.simplify_function_body -> M (Simplified_named.or_rewritten (Or_invalid.t Simplify_named_result.t * Removed_operations.t)).

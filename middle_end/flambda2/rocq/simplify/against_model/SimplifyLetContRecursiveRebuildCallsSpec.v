@@ -149,32 +149,32 @@
    THE LINES are of Simplify_let_cont_expr.v of the Rocq text. *)
 
 From Stdlib Require Import ZArith List Bool.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_expr SimplifyPort.Simplify_let_cont_expr.
-From SimplifyPort.decl Require Apply_cont_rewrite Apply_cont_rewrite_id
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_expr Simplify.Simplify_let_cont_expr.
+From Simplify.decl Require Apply_cont_rewrite Apply_cont_rewrite_id
   Are_rebuilding_terms Bound_parameter Bound_parameters Continuation
   Continuation_extra_params_and_args Cost_metrics Name_occurrences
   Num_occurrences Rebuilt_expr Simplified_expr Simplify_common
   Simplify_let_cont_expr Upwards_acc Upwards_env.
-From SimplifyPortAgainstModel Require Import SimplifyExprFormsSpec
+From SimplifyAgainstModel Require Import SimplifyExprFormsSpec
   SimplifyLetContRebuildCallsSpec.
 Import ListNotations.
 
-Module KMu := SimplifyPort.decl.Continuation.Map.
-Module KLu := SimplifyPort.decl.Continuation.Lmap.
+Module KMu := Simplify.decl.Continuation.Map.
+Module KLu := Simplify.decl.Continuation.Lmap.
 
-Local Abbreviation SEt := SimplifyPort.decl.Simplified_expr.t.
-Local Abbreviation UAt := SimplifyPort.decl.Upwards_acc.t.
-Local Abbreviation UEt := SimplifyPort.decl.Upwards_env.t.
-Local Abbreviation REt := SimplifyPort.decl.Rebuilt_expr.t.
-Local Abbreviation NOt := SimplifyPort.decl.Name_occurrences.t.
-Local Abbreviation CMt := SimplifyPort.decl.Cost_metrics.t.
-Local Abbreviation Kc := SimplifyPort.decl.Continuation.t.
-Local Abbreviation BPs := SimplifyPort.decl.Bound_parameters.t.
+Local Abbreviation SEt := Simplify.decl.Simplified_expr.t.
+Local Abbreviation UAt := Simplify.decl.Upwards_acc.t.
+Local Abbreviation UEt := Simplify.decl.Upwards_env.t.
+Local Abbreviation REt := Simplify.decl.Rebuilt_expr.t.
+Local Abbreviation NOt := Simplify.decl.Name_occurrences.t.
+Local Abbreviation CMt := Simplify.decl.Cost_metrics.t.
+Local Abbreviation Kc := Simplify.decl.Continuation.t.
+Local Abbreviation BPs := Simplify.decl.Bound_parameters.t.
 Local Abbreviation EPAt :=
-  SimplifyPort.decl.Continuation_extra_params_and_args.t.
-Local Abbreviation RIDs := SimplifyPort.decl.Apply_cont_rewrite_id.Set_.t.
-Local Abbreviation ar_type := SimplifyPort.decl.Simplify_common.after_rebuild.
+  Simplify.decl.Continuation_extra_params_and_args.t.
+Local Abbreviation RIDs := Simplify.decl.Apply_cont_rewrite_id.Set_.t.
+Local Abbreviation ar_type := Simplify.decl.Simplify_common.after_rebuild.
 
 (* ======================================================================== *)
 (* 1. The claim, the types of the loop, and a record that the text makes    *)
@@ -409,7 +409,7 @@ Definition rebuild_let_cont_recursive_calls_statement : Prop :=
     (after_rebuild : ar_type) (n : nat) (s : ocaml_state) (out : REt * UAt)
     (s' : ocaml_state) (rest : SEu.simplified_lets_and_let_conts_)
     (t : SEu.simplified_terminator_)
-    (r : SimplifyPort.decl.Removed_operations.t) (c : bool)
+    (r : Simplify.decl.Removed_operations.t) (c : bool)
     (at_unit_toplevel : bool) (hsmap : KMu.t SEu.simplified_handler_)
     (original_invariant_params invariant_extra_params : BPs) (se_b : SEt),
     simplified_eliminator X ->
@@ -423,7 +423,7 @@ Definition rebuild_let_cont_recursive_calls_statement : Prop :=
          rest,
        t, r, c) ->
     se_parts X se_b = (rest, t, r, c) ->
-    run (SimplifyPort.Simplify_expr.rebuild_expr f se uacc after_rebuild) n s
+    run (Simplify.Simplify_expr.rebuild_expr f se uacc after_rebuild) n s
     = Returned out s' ->
     exists (g g0 : fuel) (no1 : NOt) (cm1 : CMt) (ue1 : UEt) (uacc_r : UAt)
       (v : ocaml_state) (LOOP : up_loop_type) (K : up_k_type),
@@ -448,7 +448,7 @@ Definition rebuild_let_cont_recursive_calls_statement : Prop :=
                        epa iepa rids remaining1 x1
                      /\ rec_up_enter_station uacc_l p x1 uacc2 x2
                      /\ run
-                          (SimplifyPort.Simplify_expr.rebuild_expr g sh uacc2
+                          (Simplify.Simplify_expr.rebuild_expr g sh uacc2
                              cbh)
                           p x2
                         = Returned r2 t2
@@ -481,7 +481,7 @@ Definition rebuild_let_cont_recursive_calls_statement : Prop :=
            exists (uacc_b : UAt) (w : ocaml_state) (cb2 : ar_type),
              rec_up_body_station uacc_k m w0 uacc_b w
              /\ run
-                  (SimplifyPort.Simplify_expr.rebuild_expr (More g) se_b
+                  (Simplify.Simplify_expr.rebuild_expr (More g) se_b
                      uacc_b cb2)
                   m w
                 = Returned r1 t1

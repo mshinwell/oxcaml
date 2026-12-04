@@ -31,8 +31,8 @@
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPortAgainstModel Require Import SimplifyMachineSpec
+From Simplify Require Import Port_monad Kit_laws.
+From SimplifyAgainstModel Require Import SimplifyMachineSpec
   SimplifyMachineProofs SimplifyCodesSpec SimplifyCodesDecl
   SimplifyStatesSpec SimplifyReachedSpec.
 

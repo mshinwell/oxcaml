@@ -93,11 +93,11 @@
 From OxCamlFlambda2 Require FlambdaModel.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaProversSpec FlambdaSimplifyPrimitivesSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_binary_primitive.
-From SimplifyPort.decl Require Bound_var Debuginfo Downwards_acc Flambda
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_binary_primitive.
+From Simplify.decl Require Bound_var Debuginfo Downwards_acc Flambda
   Flambda2_types Flambda_primitive Simple Simplify_primitive_result.
-From SimplifyPortAgainstModel Require Export
+From SimplifyAgainstModel Require Export
   SimplifyAccumulatorContractsSpec SimplifyPhysEqualContractsSpec.
 
 (* [term] is the term that Simplify is given, [x] the variable of the
@@ -124,7 +124,7 @@ Definition simplify_phys_equal_correct_statement : Prop :=
       FlambdaTypingEnv.Typing_env.is_bottom tenv = false ->
       type_of_variable R dacc x = None ->
       if_returns
-        (SimplifyPort.Simplify_binary_primitive.simplify_phys_equal op dacc
+        (Simplify.Simplify_binary_primitive.simplify_phys_equal op dacc
            term dbg arg1 arg1_ty arg2 arg2_ty x)
         (fun r : SPR.t =>
            exists a : decision,

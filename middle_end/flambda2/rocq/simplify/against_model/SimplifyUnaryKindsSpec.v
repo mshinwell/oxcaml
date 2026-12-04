@@ -165,12 +165,12 @@ From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel
   FlambdaPrimitiveModel.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaProversSpec FlambdaSimplifyPrimitivesSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_unary_primitive.
-From SimplifyPort.decl Require Bound_var Debuginfo Downwards_acc
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_unary_primitive.
+From Simplify.decl Require Bound_var Debuginfo Downwards_acc
   Downwards_env Flambda Flambda2_types Flambda_kind Flambda_primitive
   Mutability Or_invalid Simple Simplified_named Simplify_primitive_result.
-From SimplifyPortAgainstModel Require Export SimplifyAccumulatorContractsSpec
+From SimplifyAgainstModel Require Export SimplifyAccumulatorContractsSpec
   SimplifyUnaryPrimitivesSpec SimplifyUnaryKindsContractsSpec.
 Import ListNotations.
 
@@ -180,39 +180,39 @@ Import ListNotations.
    VARIABLE GETS. *)
 Definition computed_type_not_read (term : Named.t) (r : SPR.t) : Prop :=
   match r with
-  | SimplifyPort.decl.Simplified_named.Simplified simplified =>
+  | Simplify.decl.Simplified_named.Simplified simplified =>
     match SPR.simplified_named simplified with
-    | SimplifyPort.decl.Or_invalid.Ok sn =>
+    | Simplify.decl.Or_invalid.Ok sn =>
       exists (prim : P.t) (dbg : Debuginfo.t),
-        term = SimplifyPort.decl.Flambda.Prim prim dbg
-        /\ SimplifyPort.decl.Simplified_named.named sn
-           = SimplifyPort.decl.Simplified_named.Prim prim dbg
-    | SimplifyPort.decl.Or_invalid.Invalid => False
+        term = Simplify.decl.Flambda.Prim prim dbg
+        /\ Simplify.decl.Simplified_named.named sn
+           = Simplify.decl.Simplified_named.Prim prim dbg
+    | Simplify.decl.Or_invalid.Invalid => False
     end
-  | SimplifyPort.decl.Simplified_named.Rewritten _ => False
+  | Simplify.decl.Simplified_named.Rewritten _ => False
   end.
 
 (* NOT COVERED: the result is Invalid, and that it is right is not
    shown. *)
 Definition invalid_not_shown (r : SPR.t) : Prop :=
   match r with
-  | SimplifyPort.decl.Simplified_named.Simplified simplified =>
-    SPR.simplified_named simplified = SimplifyPort.decl.Or_invalid.Invalid
-  | SimplifyPort.decl.Simplified_named.Rewritten _ => False
+  | Simplify.decl.Simplified_named.Simplified simplified =>
+    SPR.simplified_named simplified = Simplify.decl.Or_invalid.Invalid
+  | Simplify.decl.Simplified_named.Rewritten _ => False
   end.
 
 (* NOT COVERED: the term becomes the argument [arg], and that it is
    right is not shown. *)
 Definition argument_not_shown (arg : Simple.t) (r : SPR.t) : Prop :=
   match r with
-  | SimplifyPort.decl.Simplified_named.Simplified simplified =>
+  | Simplify.decl.Simplified_named.Simplified simplified =>
     match SPR.simplified_named simplified with
-    | SimplifyPort.decl.Or_invalid.Ok sn =>
-      SimplifyPort.decl.Simplified_named.named sn
-      = SimplifyPort.decl.Simplified_named.Simple arg
-    | SimplifyPort.decl.Or_invalid.Invalid => False
+    | Simplify.decl.Or_invalid.Ok sn =>
+      Simplify.decl.Simplified_named.named sn
+      = Simplify.decl.Simplified_named.Simple arg
+    | Simplify.decl.Or_invalid.Invalid => False
     end
-  | SimplifyPort.decl.Simplified_named.Rewritten _ => False
+  | Simplify.decl.Simplified_named.Rewritten _ => False
   end.
 
 (* The premises of every statement here, of the inputs: the inputs read
@@ -249,7 +249,7 @@ Definition opaque_identity_correct_statement : Prop :=
       in
       kinds_premises R dacc term arg x tenv d arg_m ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive.simplify_opaque_identity dacc
+        (Simplify.Simplify_unary_primitive.simplify_opaque_identity dacc
            kind term arg arg_ty x)
         (fun r : SPR.t => result_correct R term x tenv d r).
 
@@ -282,7 +282,7 @@ Definition unary_int_arith_correct_statement : Prop :=
       in
       kinds_premises R dacc term arg x tenv d arg_m ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive.Unary_int_arith.simplify
+        (Simplify.Simplify_unary_primitive.Unary_int_arith.simplify
            is_empty map swap_byte_endianness not_ kind prover these op dacc
            term arg arg_ty x)
         (fun r : SPR.t =>
@@ -307,7 +307,7 @@ Definition int_arith_tagged_correct_statement : Prop :=
       in
       kinds_premises R dacc term arg x tenv d arg_m ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive
+        (Simplify.Simplify_unary_primitive
            .Unary_int_arith_tagged_immediate.simplify op dacc term arg arg_ty x)
         (fun r : SPR.t =>
            result_correct R term x tenv d r
@@ -331,7 +331,7 @@ Definition int_arith_naked_imm_correct_statement : Prop :=
       in
       kinds_premises R dacc term arg x tenv d arg_m ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive
+        (Simplify.Simplify_unary_primitive
            .Unary_int_arith_naked_immediate.simplify op dacc term arg arg_ty x)
         (fun r : SPR.t =>
            result_correct R term x tenv d r
@@ -355,7 +355,7 @@ Definition int_arith_int8_correct_statement : Prop :=
       in
       kinds_premises R dacc term arg x tenv d arg_m ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive
+        (Simplify.Simplify_unary_primitive
            .Unary_int_arith_naked_int8.simplify op dacc term arg arg_ty x)
         (fun r : SPR.t =>
            result_correct R term x tenv d r
@@ -379,7 +379,7 @@ Definition int_arith_int16_correct_statement : Prop :=
       in
       kinds_premises R dacc term arg x tenv d arg_m ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive
+        (Simplify.Simplify_unary_primitive
            .Unary_int_arith_naked_int16.simplify op dacc term arg arg_ty x)
         (fun r : SPR.t =>
            result_correct R term x tenv d r
@@ -403,7 +403,7 @@ Definition int_arith_int32_correct_statement : Prop :=
       in
       kinds_premises R dacc term arg x tenv d arg_m ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive
+        (Simplify.Simplify_unary_primitive
            .Unary_int_arith_naked_int32.simplify op dacc term arg arg_ty x)
         (fun r : SPR.t =>
            result_correct R term x tenv d r
@@ -427,7 +427,7 @@ Definition int_arith_int64_correct_statement : Prop :=
       in
       kinds_premises R dacc term arg x tenv d arg_m ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive
+        (Simplify.Simplify_unary_primitive
            .Unary_int_arith_naked_int64.simplify op dacc term arg arg_ty x)
         (fun r : SPR.t =>
            result_correct R term x tenv d r
@@ -451,7 +451,7 @@ Definition int_arith_nativeint_correct_statement : Prop :=
       in
       kinds_premises R dacc term arg x tenv d arg_m ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive
+        (Simplify.Simplify_unary_primitive
            .Unary_int_arith_naked_nativeint.simplify op dacc term arg arg_ty x)
         (fun r : SPR.t =>
            result_correct R term x tenv d r
@@ -471,7 +471,7 @@ Definition string_length_correct_statement : Prop :=
       let d := unary_term FlambdaPrimitiveModel.String_length arg_m in
       kinds_premises R dacc term arg x tenv d arg_m ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive.simplify_string_length dacc
+        (Simplify.Simplify_unary_primitive.simplify_string_length dacc
            term arg arg_ty x)
         (fun r : SPR.t =>
            result_correct R term x tenv d r
@@ -500,7 +500,7 @@ Definition int_conv_tagged_correct_statement : Prop :=
       in
       kinds_premises R dacc term arg x tenv d arg_m ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive
+        (Simplify.Simplify_unary_primitive
            .Simplify_int_conv_tagged_immediate.simplify dst dacc term arg
            arg_ty x)
         (fun r : SPR.t =>
@@ -527,7 +527,7 @@ Definition int_conv_naked_imm_correct_statement : Prop :=
       in
       kinds_premises R dacc term arg x tenv d arg_m ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive
+        (Simplify.Simplify_unary_primitive
            .Simplify_int_conv_naked_immediate.simplify dst dacc term arg
            arg_ty x)
         (fun r : SPR.t =>
@@ -554,7 +554,7 @@ Definition int_conv_int8_correct_statement : Prop :=
       in
       kinds_premises R dacc term arg x tenv d arg_m ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive
+        (Simplify.Simplify_unary_primitive
            .Simplify_int_conv_naked_int8.simplify dst dacc term arg
            arg_ty x)
         (fun r : SPR.t =>
@@ -581,7 +581,7 @@ Definition int_conv_int16_correct_statement : Prop :=
       in
       kinds_premises R dacc term arg x tenv d arg_m ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive
+        (Simplify.Simplify_unary_primitive
            .Simplify_int_conv_naked_int16.simplify dst dacc term arg
            arg_ty x)
         (fun r : SPR.t =>
@@ -608,7 +608,7 @@ Definition int_conv_int32_correct_statement : Prop :=
       in
       kinds_premises R dacc term arg x tenv d arg_m ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive
+        (Simplify.Simplify_unary_primitive
            .Simplify_int_conv_naked_int32.simplify dst dacc term arg
            arg_ty x)
         (fun r : SPR.t =>
@@ -635,7 +635,7 @@ Definition int_conv_int64_correct_statement : Prop :=
       in
       kinds_premises R dacc term arg x tenv d arg_m ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive
+        (Simplify.Simplify_unary_primitive
            .Simplify_int_conv_naked_int64.simplify dst dacc term arg
            arg_ty x)
         (fun r : SPR.t =>
@@ -662,7 +662,7 @@ Definition int_conv_nativeint_correct_statement : Prop :=
       in
       kinds_premises R dacc term arg x tenv d arg_m ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive
+        (Simplify.Simplify_unary_primitive
            .Simplify_int_conv_naked_nativeint.simplify dst dacc term arg
            arg_ty x)
         (fun r : SPR.t =>
@@ -689,7 +689,7 @@ Definition reinterp_tagged_int64_correct_statement : Prop :=
       in
       kinds_premises R dacc term arg x tenv d arg_m ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive
+        (Simplify.Simplify_unary_primitive
            .Simplify_reinterpret_tagged_int63_as_unboxed_int64.simplify dacc
            term arg arg_ty x)
         (fun r : SPR.t =>
@@ -752,7 +752,7 @@ Definition unary_int_arith_unknown_statement : Prop :=
       if_returns (DA.typing_env dacc)
         (fun te => need_meet_answered (prover te arg_ty)) ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive.Unary_int_arith.simplify
+        (Simplify.Simplify_unary_primitive.Unary_int_arith.simplify
            is_empty map swap_byte_endianness not_ kind prover these op dacc
            term arg arg_ty x)
         (fun r : SPR.t => result_correct R term x tenv d r).
@@ -775,10 +775,10 @@ Definition int_arith_tagged_unknown_statement : Prop :=
       if_returns (DA.typing_env dacc)
         (fun te =>
            need_meet_answered
-             (SimplifyPort.decl.Number_adjuncts.For_tagged_immediates
+             (Simplify.decl.Number_adjuncts.For_tagged_immediates
                 .unboxed_prover te arg_ty)) ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive
+        (Simplify.Simplify_unary_primitive
            .Unary_int_arith_tagged_immediate.simplify op dacc term arg arg_ty x)
         (fun r : SPR.t => result_correct R term x tenv d r).
 
@@ -800,10 +800,10 @@ Definition int_arith_naked_imm_unknown_statement : Prop :=
       if_returns (DA.typing_env dacc)
         (fun te =>
            need_meet_answered
-             (SimplifyPort.decl.Number_adjuncts.For_naked_immediates
+             (Simplify.decl.Number_adjuncts.For_naked_immediates
                 .unboxed_prover te arg_ty)) ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive
+        (Simplify.Simplify_unary_primitive
            .Unary_int_arith_naked_immediate.simplify op dacc term arg arg_ty x)
         (fun r : SPR.t => result_correct R term x tenv d r).
 
@@ -825,10 +825,10 @@ Definition int_arith_int8_unknown_statement : Prop :=
       if_returns (DA.typing_env dacc)
         (fun te =>
            need_meet_answered
-             (SimplifyPort.decl.Number_adjuncts.For_int8s
+             (Simplify.decl.Number_adjuncts.For_int8s
                 .unboxed_prover te arg_ty)) ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive
+        (Simplify.Simplify_unary_primitive
            .Unary_int_arith_naked_int8.simplify op dacc term arg arg_ty x)
         (fun r : SPR.t => result_correct R term x tenv d r).
 
@@ -850,10 +850,10 @@ Definition int_arith_int16_unknown_statement : Prop :=
       if_returns (DA.typing_env dacc)
         (fun te =>
            need_meet_answered
-             (SimplifyPort.decl.Number_adjuncts.For_int16s
+             (Simplify.decl.Number_adjuncts.For_int16s
                 .unboxed_prover te arg_ty)) ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive
+        (Simplify.Simplify_unary_primitive
            .Unary_int_arith_naked_int16.simplify op dacc term arg arg_ty x)
         (fun r : SPR.t => result_correct R term x tenv d r).
 
@@ -875,10 +875,10 @@ Definition int_arith_int32_unknown_statement : Prop :=
       if_returns (DA.typing_env dacc)
         (fun te =>
            need_meet_answered
-             (SimplifyPort.decl.Number_adjuncts.For_int32s
+             (Simplify.decl.Number_adjuncts.For_int32s
                 .unboxed_prover te arg_ty)) ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive
+        (Simplify.Simplify_unary_primitive
            .Unary_int_arith_naked_int32.simplify op dacc term arg arg_ty x)
         (fun r : SPR.t => result_correct R term x tenv d r).
 
@@ -900,10 +900,10 @@ Definition int_arith_int64_unknown_statement : Prop :=
       if_returns (DA.typing_env dacc)
         (fun te =>
            need_meet_answered
-             (SimplifyPort.decl.Number_adjuncts.For_int64s
+             (Simplify.decl.Number_adjuncts.For_int64s
                 .unboxed_prover te arg_ty)) ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive
+        (Simplify.Simplify_unary_primitive
            .Unary_int_arith_naked_int64.simplify op dacc term arg arg_ty x)
         (fun r : SPR.t => result_correct R term x tenv d r).
 
@@ -925,10 +925,10 @@ Definition int_arith_nativeint_unknown_statement : Prop :=
       if_returns (DA.typing_env dacc)
         (fun te =>
            need_meet_answered
-             (SimplifyPort.decl.Number_adjuncts.For_nativeints
+             (Simplify.decl.Number_adjuncts.For_nativeints
                 .unboxed_prover te arg_ty)) ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive
+        (Simplify.Simplify_unary_primitive
            .Unary_int_arith_naked_nativeint.simplify op dacc term arg arg_ty x)
         (fun r : SPR.t => result_correct R term x tenv d r).
 
@@ -943,7 +943,7 @@ Definition string_length_unknown_statement : Prop :=
       if_returns (DA.typing_env dacc)
         (fun te => need_meet_answered (T.meet_strings te arg_ty)) ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive.simplify_string_length dacc
+        (Simplify.Simplify_unary_primitive.simplify_string_length dacc
            term arg arg_ty x)
         (fun r : SPR.t => result_correct R term x tenv d r).
 
@@ -964,16 +964,16 @@ Definition int_conv_tagged_unknown_statement : Prop :=
       in
       kinds_premises R dacc term arg x tenv d arg_m ->
       kinds_differ
-        (SimplifyPort.decl.Number_adjuncts.For_tagged_immediates
+        (Simplify.decl.Number_adjuncts.For_tagged_immediates
            .standard_int_or_float_kind)
         dst ->
       if_returns (DA.typing_env dacc)
         (fun te =>
            need_meet_answered
-             (SimplifyPort.decl.Number_adjuncts.For_tagged_immediates
+             (Simplify.decl.Number_adjuncts.For_tagged_immediates
                 .unboxed_prover te arg_ty)) ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive
+        (Simplify.Simplify_unary_primitive
            .Simplify_int_conv_tagged_immediate.simplify dst dacc term arg
            arg_ty x)
         (fun r : SPR.t => result_correct R term x tenv d r).
@@ -995,16 +995,16 @@ Definition int_conv_naked_imm_unknown_statement : Prop :=
       in
       kinds_premises R dacc term arg x tenv d arg_m ->
       kinds_differ
-        (SimplifyPort.decl.Number_adjuncts.For_naked_immediates
+        (Simplify.decl.Number_adjuncts.For_naked_immediates
            .standard_int_or_float_kind)
         dst ->
       if_returns (DA.typing_env dacc)
         (fun te =>
            need_meet_answered
-             (SimplifyPort.decl.Number_adjuncts.For_naked_immediates
+             (Simplify.decl.Number_adjuncts.For_naked_immediates
                 .unboxed_prover te arg_ty)) ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive
+        (Simplify.Simplify_unary_primitive
            .Simplify_int_conv_naked_immediate.simplify dst dacc term arg
            arg_ty x)
         (fun r : SPR.t => result_correct R term x tenv d r).
@@ -1026,16 +1026,16 @@ Definition int_conv_int8_unknown_statement : Prop :=
       in
       kinds_premises R dacc term arg x tenv d arg_m ->
       kinds_differ
-        (SimplifyPort.decl.Number_adjuncts.For_int8s
+        (Simplify.decl.Number_adjuncts.For_int8s
            .standard_int_or_float_kind)
         dst ->
       if_returns (DA.typing_env dacc)
         (fun te =>
            need_meet_answered
-             (SimplifyPort.decl.Number_adjuncts.For_int8s
+             (Simplify.decl.Number_adjuncts.For_int8s
                 .unboxed_prover te arg_ty)) ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive
+        (Simplify.Simplify_unary_primitive
            .Simplify_int_conv_naked_int8.simplify dst dacc term arg
            arg_ty x)
         (fun r : SPR.t => result_correct R term x tenv d r).
@@ -1057,16 +1057,16 @@ Definition int_conv_int16_unknown_statement : Prop :=
       in
       kinds_premises R dacc term arg x tenv d arg_m ->
       kinds_differ
-        (SimplifyPort.decl.Number_adjuncts.For_int16s
+        (Simplify.decl.Number_adjuncts.For_int16s
            .standard_int_or_float_kind)
         dst ->
       if_returns (DA.typing_env dacc)
         (fun te =>
            need_meet_answered
-             (SimplifyPort.decl.Number_adjuncts.For_int16s
+             (Simplify.decl.Number_adjuncts.For_int16s
                 .unboxed_prover te arg_ty)) ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive
+        (Simplify.Simplify_unary_primitive
            .Simplify_int_conv_naked_int16.simplify dst dacc term arg
            arg_ty x)
         (fun r : SPR.t => result_correct R term x tenv d r).
@@ -1088,16 +1088,16 @@ Definition int_conv_int32_unknown_statement : Prop :=
       in
       kinds_premises R dacc term arg x tenv d arg_m ->
       kinds_differ
-        (SimplifyPort.decl.Number_adjuncts.For_int32s
+        (Simplify.decl.Number_adjuncts.For_int32s
            .standard_int_or_float_kind)
         dst ->
       if_returns (DA.typing_env dacc)
         (fun te =>
            need_meet_answered
-             (SimplifyPort.decl.Number_adjuncts.For_int32s
+             (Simplify.decl.Number_adjuncts.For_int32s
                 .unboxed_prover te arg_ty)) ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive
+        (Simplify.Simplify_unary_primitive
            .Simplify_int_conv_naked_int32.simplify dst dacc term arg
            arg_ty x)
         (fun r : SPR.t => result_correct R term x tenv d r).
@@ -1119,16 +1119,16 @@ Definition int_conv_int64_unknown_statement : Prop :=
       in
       kinds_premises R dacc term arg x tenv d arg_m ->
       kinds_differ
-        (SimplifyPort.decl.Number_adjuncts.For_int64s
+        (Simplify.decl.Number_adjuncts.For_int64s
            .standard_int_or_float_kind)
         dst ->
       if_returns (DA.typing_env dacc)
         (fun te =>
            need_meet_answered
-             (SimplifyPort.decl.Number_adjuncts.For_int64s
+             (Simplify.decl.Number_adjuncts.For_int64s
                 .unboxed_prover te arg_ty)) ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive
+        (Simplify.Simplify_unary_primitive
            .Simplify_int_conv_naked_int64.simplify dst dacc term arg
            arg_ty x)
         (fun r : SPR.t => result_correct R term x tenv d r).
@@ -1150,16 +1150,16 @@ Definition int_conv_nativeint_unknown_statement : Prop :=
       in
       kinds_premises R dacc term arg x tenv d arg_m ->
       kinds_differ
-        (SimplifyPort.decl.Number_adjuncts.For_nativeints
+        (Simplify.decl.Number_adjuncts.For_nativeints
            .standard_int_or_float_kind)
         dst ->
       if_returns (DA.typing_env dacc)
         (fun te =>
            need_meet_answered
-             (SimplifyPort.decl.Number_adjuncts.For_nativeints
+             (Simplify.decl.Number_adjuncts.For_nativeints
                 .unboxed_prover te arg_ty)) ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive
+        (Simplify.Simplify_unary_primitive
            .Simplify_int_conv_naked_nativeint.simplify dst dacc term arg
            arg_ty x)
         (fun r : SPR.t => result_correct R term x tenv d r).
@@ -1184,7 +1184,7 @@ Definition reinterp_tagged_int64_unknown_statement : Prop :=
                 need_meet_answered
                   (T.meet_equals_tagged_immediates te arg_ty))) ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive
+        (Simplify.Simplify_unary_primitive
            .Simplify_reinterpret_tagged_int63_as_unboxed_int64.simplify dacc
            term arg arg_ty x)
         (fun r : SPR.t => result_correct R term x tenv d r).
@@ -1316,8 +1316,8 @@ Definition unary_primitive_correct_statement : Prop :=
       FlambdaTypingEnv.Typing_env.is_bottom tenv = false ->
       type_of_variable R dacc x = None ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive.simplify_unary_primitive dacc
+        (Simplify.Simplify_unary_primitive.simplify_unary_primitive dacc
            original_prim prim arg arg_ty dbg x)
         (fun r : SPR.t =>
            unary_answer R prim arg arg_m
-             (SimplifyPort.decl.Flambda.Prim original_prim dbg) x tenv r).
+             (Simplify.decl.Flambda.Prim original_prim dbg) x tenv r).

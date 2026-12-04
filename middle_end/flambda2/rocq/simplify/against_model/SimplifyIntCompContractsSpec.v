@@ -78,12 +78,12 @@ From OxCamlFlambda2 Require Import FlambdaPrimitiveModel
 From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel.
 From OxCamlFlambda2Types Require Import FlambdaSimplifyArithSpec.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_binary_primitive.
-From SimplifyPort.decl Require Debuginfo Downwards_acc Flambda
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_binary_primitive.
+From Simplify.decl Require Debuginfo Downwards_acc Flambda
   Flambda2_types Flambda_kind Flambda_primitive Number_adjuncts
   Reg_width_const Simple Target_ocaml_int Target_system.
-From SimplifyPortAgainstModel Require Export SimplifyContractsSpec.
+From SimplifyAgainstModel Require Export SimplifyContractsSpec.
 Import ListNotations.
 
 Local Open Scope Z_scope.
@@ -92,12 +92,12 @@ Local Open Scope Z_scope.
    of its operations, its possible results, and the compiler's module
    of the result numbers. *)
 Module Tagged_comp :=
-  SimplifyPort.Simplify_binary_primitive.Binary_int_comp_tagged_immediate.
+  Simplify.Simplify_binary_primitive.Binary_int_comp_tagged_immediate.
 Module Tagged_comp_ops :=
-  SimplifyPort.Simplify_binary_primitive
+  Simplify.Simplify_binary_primitive
     .Int_ops_for_binary_comp_tagged_immediate.
 Module Comp_result := Tagged_comp.Possible_result.
-Module Imm := SimplifyPort.decl.Target_ocaml_int.
+Module Imm := Simplify.decl.Target_ocaml_int.
 
 (* ======================================================================== *)
 (* 1. The term and the inputs                                               *)
@@ -164,7 +164,7 @@ Definition int_comp_inputs_read (R : readings) (dacc : DA.t)
   /\ type_reads R arg2_ty ty2_m
   /\ exists (a1 a2 : Simple.t) (dbg : Debuginfo.t),
        term
-       = SimplifyPort.decl.Flambda.Prim
+       = Simplify.decl.Flambda.Prim
            (P.Binary
               (P.Int_comp K.Standard_int.Tagged_immediate behaviour) a1 a2)
            dbg
@@ -365,9 +365,9 @@ Record result_makers (R : readings) (Q : result_readings) : Prop := {
      functions on its 98 numbers: none fails. *)
   make_naked_constant :
     forall i : Imm.t,
-      if_returns (SimplifyPort.decl.Reg_width_const.naked_immediate i)
+      if_returns (Simplify.decl.Reg_width_const.naked_immediate i)
         (fun c =>
-           if_returns (SimplifyPort.decl.Simple.const c)
+           if_returns (Simplify.decl.Simple.const c)
              (fun s =>
                 simple_reads R s
                   (FlambdaModel.Const

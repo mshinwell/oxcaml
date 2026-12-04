@@ -20,9 +20,9 @@
    file. What is not from that file: the form (the monad, the temporaries [tmpN]
    and their order) is that of GUIDE.md. No proof. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Import Simplify_import.
-From SimplifyPort.decl Require Code_id Continuation_uses_env Exported_code
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Import Simplify_import.
+From Simplify.decl Require Code_id Continuation_uses_env Exported_code
   Flambda_arity Flambda_cmx Flambda_features Name Name_occurrences Or_unknown
   Simplify_expr Slot_offsets Target_system Variable_.
 (* CONSTRUCTORS-WITHOUT-MODULE: Or_unknown.t *)

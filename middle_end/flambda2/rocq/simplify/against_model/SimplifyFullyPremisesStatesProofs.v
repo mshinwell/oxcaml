@@ -48,10 +48,10 @@
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith Bool List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.env.Downwards_acc SimplifyPort.env.Downwards_env
-  SimplifyPort.env.Continuation_uses_env.
-From SimplifyPort.decl Require Bound_name Bound_var Continuation_uses_env
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.env.Downwards_acc Simplify.env.Downwards_env
+  Simplify.env.Continuation_uses_env.
+From Simplify.decl Require Bound_name Bound_var Continuation_uses_env
   Downwards_acc Downwards_env Flambda Flambda2_types Flambda_kind Name
   Name_mode Or_invalid Simple Simplified_named Simplify_primitive_result
   Variable_.
@@ -61,7 +61,7 @@ From OxCamlFlambda2 Require FlambdaBindersSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaTypingEnv FlambdaTypingEnvSpec
   FlambdaTypingEnvInvariantSpec FlambdaMeetSpec FlambdaMeetKeepsSpec.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   SimplifyNamedBindsAsSpec SimplifyNamedBindsAsProofs SimplifyBindsFullySpec
   SimplifyCodesSpec SimplifyCodesDecl SimplifyStatesSpec SimplifyStatesProofs
   SimplifyStateLawsSpec SimplifyExprStateLawsSpec SimplifyMachineSpec
@@ -106,7 +106,7 @@ Proof.
   unfold wp, Kit_laws.ends in H. unfold wp, Kit_laws.ends.
   destruct
     (Port_monad.run
-       (SimplifyPort.decl.Downwards_acc.add_variable dacc x ty) n sb)
+       (Simplify.decl.Downwards_acc.add_variable dacc x ty) n sb)
     as [dacc' sb' | e sb' | ]; [ | exact I | exact I].
   intros s1 _. exact H.
 Qed.
@@ -119,7 +119,7 @@ Proof.
   unfold wp, Kit_laws.ends.
   destruct
     (Port_monad.run
-       (SimplifyPort.decl.Downwards_acc.add_variable dacc x ty) n sb)
+       (Simplify.decl.Downwards_acc.add_variable dacc x ty) n sb)
     as [dacc' sb' | e sb' | ] eqn:E; [ | exact I | exact I].
   cbv beta iota.
   destruct (wp_returned _ _ _ n sb dacc' sb' Hc E)

@@ -45,11 +45,11 @@
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv.
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPort.decl Require Alloc_mode Bound_parameter Bound_parameters
+From Simplify Require Import Port_monad Kit_laws.
+From Simplify.decl Require Alloc_mode Bound_parameter Bound_parameters
   Bound_var Downwards_acc Flambda2_types Flambda_kind Name Or_bottom Simple
   Target_system Variable_.
-From SimplifyPortAgainstModel Require Import SimplifyMachineSpec
+From SimplifyAgainstModel Require Import SimplifyMachineSpec
   SimplifyCodesSpec SimplifyCodesDecl SimplifyStatesSpec SimplifyStatesProofs
   SimplifyMachineReadingsSpec SimplifyEquationClaimsSpec
   SimplifyEquationClaimsPortSpec SimplifyEquationClaimsPortProofs
@@ -62,17 +62,17 @@ Import ListNotations.
 #[local] Abbreviation c_te := (dcode_of T.Typing_env.t).
 #[local] Abbreviation c_ty := (dcode_of T.t).
 #[local] Abbreviation c_bp :=
-  (dcode_of SimplifyPort.decl.Bound_parameter.t).
-#[local] Abbreviation c_nm := (dcode_of SimplifyPort.decl.Name.t).
+  (dcode_of Simplify.decl.Bound_parameter.t).
+#[local] Abbreviation c_nm := (dcode_of Simplify.decl.Name.t).
 #[local] Abbreviation c_ks := (dcode_of K.With_subkind.t).
 #[local] Abbreviation c_kd := (dcode_of K.t).
 #[local] Abbreviation c_mw :=
-  (dcode_of SimplifyPort.decl.Target_system.Machine_width.t).
+  (dcode_of Simplify.decl.Target_system.Machine_width.t).
 #[local] Abbreviation c_am :=
-  (dcode_of SimplifyPort.decl.Alloc_mode.For_types.t).
-#[local] Abbreviation t_da := SimplifyPort.decl.Downwards_acc.t.
-#[local] Abbreviation t_smp := SimplifyPort.decl.Simple.t.
-#[local] Abbreviation t_bv := SimplifyPort.decl.Bound_var.t.
+  (dcode_of Simplify.decl.Alloc_mode.For_types.t).
+#[local] Abbreviation t_da := Simplify.decl.Downwards_acc.t.
+#[local] Abbreviation t_smp := Simplify.decl.Simple.t.
+#[local] Abbreviation t_bv := Simplify.decl.Bound_var.t.
 
 Lemma and_iff2 (A B C D : Prop) :
   (A <-> C) -> (B <-> D) -> (A /\ B <-> C /\ D).
@@ -102,7 +102,7 @@ Qed.
    instance of the form over a machine: the theorem of
    SimplifyEquationClaimsPortProofs.v, the other way round. *)
 Lemma equation_keeps_calls_port (St : states) (Rs : ocaml_state -> readings)
-    (te : T.Typing_env.t) (nm : SimplifyPort.decl.Name.t) (ty : T.t)
+    (te : T.Typing_env.t) (nm : Simplify.decl.Name.t) (ty : T.t)
     (s0 : ocaml_state) :
   equation_keeps_calls St Rs te nm ty s0
   <-> port_equation_keeps_calls St Rs te nm ty s0.
@@ -112,7 +112,7 @@ Proof. exact (iff_sym (port_equation_keeps_calls_iff St Rs te nm ty s0)). Qed.
    the states, are their instances of the form over a machine: the
    theorems of SimplifyTermsCallsPortProofs.v, the other way round. *)
 Lemma equation_terms_calls_port (St : states) (Rs : ocaml_state -> readings)
-    (te : T.Typing_env.t) (nm : SimplifyPort.decl.Name.t) (ty : T.t)
+    (te : T.Typing_env.t) (nm : Simplify.decl.Name.t) (ty : T.t)
     (s0 : ocaml_state) :
   equation_terms_calls St Rs te nm ty s0
   <-> port_equation_terms_calls St Rs te nm ty s0.
@@ -141,14 +141,14 @@ Qed.
 
 Lemma equation_adds_no_name_calls_iff (St : states)
     (Rs : ocaml_state -> readings) (te : T.Typing_env.t)
-    (nm : SimplifyPort.decl.Name.t) (ty : T.t) (s0 : ocaml_state) :
+    (nm : Simplify.decl.Name.t) (ty : T.t) (s0 : ocaml_state) :
   equation_adds_no_name_calls St Rs te nm ty s0
   <-> gequation_adds_no_name_calls opaque0 El_o0 opaque1 El_o1 port_machine
         St c_te c_ty c_nm t_da t_smp t_bv (fun s => port_readings (Rs s))
         T.Typing_env.add_equation te nm ty s0.
 Proof.
   unfold equation_adds_no_name_calls, gequation_adds_no_name_calls.
-  pose (cx := dcode_of (T.Typing_env.t * SimplifyPort.decl.Name.t * T.t)).
+  pose (cx := dcode_of (T.Typing_env.t * Simplify.decl.Name.t * T.t)).
   exact
     (port_later_ok_iff St s0 cx _ (te, nm, ty) _ _ _
        (fun _ _ _ => iff_refl _)).
@@ -159,7 +159,7 @@ Qed.
 (* ======================================================================== *)
 
 Lemma loop_asks_calls_iff (St : states) (Rs : ocaml_state -> readings)
-    (params : list SimplifyPort.decl.Bound_parameter.t) :
+    (params : list Simplify.decl.Bound_parameter.t) :
   forall (tys : list T.t) (te : T.Typing_env.t) (s0 : ocaml_state),
     loop_asks_calls St Rs te params tys s0
     <-> port_loop_asks_calls St Rs te params tys s0.
@@ -171,7 +171,7 @@ Proof.
   cbn [loop_asks_calls gloop_asks_calls].
   assert
     (Hstep :
-      forall (te1 : T.Typing_env.t) (nm : SimplifyPort.decl.Name.t)
+      forall (te1 : T.Typing_env.t) (nm : Simplify.decl.Name.t)
         (ty1 : T.t) (sa : ocaml_state) (G1 G1' G2 : Prop),
         (equation_keeps_calls St Rs te1 nm ty1 sa <-> G1) ->
         (equation_terms_calls St Rs te1 nm ty1 sa <-> G1') ->
@@ -196,7 +196,7 @@ Proof.
   apply (port_later_ok_iff St s1 cp _ param). intros _ ks s2.
   pose (ck := c_ks). apply (port_later_ok_iff St s2 ck _ ks).
   intros _ useful s3.
-  pose (ce := dcode_of (T.Typing_env.t * SimplifyPort.decl.Name.t * T.t)).
+  pose (ce := dcode_of (T.Typing_env.t * Simplify.decl.Name.t * T.t)).
   destruct useful.
   - apply (port_later_ok_iff St s3 ck _ ks). intros _ raw_kind s4.
     pose (cte := c_te). apply (port_later_ok_iff St s4 cte _ te).
@@ -204,12 +204,12 @@ Proof.
     pose
       (cu :=
          dcode_of
-           (option SimplifyPort.decl.Alloc_mode.For_types.t
-            * SimplifyPort.decl.Target_system.Machine_width.t
+           (option Simplify.decl.Alloc_mode.For_types.t
+            * Simplify.decl.Target_system.Machine_width.t
             * K.With_subkind.t)).
     apply
       (port_later_ok_iff St s5 cu _
-         (@None SimplifyPort.decl.Alloc_mode.For_types.t, width, ks)).
+         (@None Simplify.decl.Alloc_mode.For_types.t, width, ks)).
     intros _ ty_kind s6.
     apply and_iff2; [apply meet_keeps_calls_iff | ].
     apply and_iff2; [exact (meet_terms_calls_port St Rs _ _ _ _) | ].
@@ -250,7 +250,7 @@ Qed.
 
 Lemma loop_adds_no_name_calls_iff (St : states)
     (Rs : ocaml_state -> readings)
-    (params : list SimplifyPort.decl.Bound_parameter.t) :
+    (params : list Simplify.decl.Bound_parameter.t) :
   forall (tys : list T.t) (te : T.Typing_env.t) (s0 : ocaml_state),
     loop_adds_no_name_calls St Rs te params tys s0
     <-> port_loop_adds_no_name_calls St Rs te params tys s0.
@@ -262,7 +262,7 @@ Proof.
   cbn [loop_adds_no_name_calls gloop_adds_no_name_calls].
   assert
     (Hstep :
-      forall (te1 : T.Typing_env.t) (nm : SimplifyPort.decl.Name.t)
+      forall (te1 : T.Typing_env.t) (nm : Simplify.decl.Name.t)
         (ty1 : T.t) (sa : ocaml_state) (G1 G2 : Prop),
         (equation_adds_no_name_calls St Rs te1 nm ty1 sa <-> G1) ->
         ((forall (te' : T.Typing_env.t) (sb : ocaml_state),
@@ -285,7 +285,7 @@ Proof.
   apply (port_later_ok_iff St s1 cp _ param). intros _ ks s2.
   pose (ck := c_ks). apply (port_later_ok_iff St s2 ck _ ks).
   intros _ useful s3.
-  pose (ce := dcode_of (T.Typing_env.t * SimplifyPort.decl.Name.t * T.t)).
+  pose (ce := dcode_of (T.Typing_env.t * Simplify.decl.Name.t * T.t)).
   destruct useful.
   - apply (port_later_ok_iff St s3 ck _ ks). intros _ raw_kind s4.
     pose (cte := c_te). apply (port_later_ok_iff St s4 cte _ te).
@@ -293,12 +293,12 @@ Proof.
     pose
       (cu :=
          dcode_of
-           (option SimplifyPort.decl.Alloc_mode.For_types.t
-            * SimplifyPort.decl.Target_system.Machine_width.t
+           (option Simplify.decl.Alloc_mode.For_types.t
+            * Simplify.decl.Target_system.Machine_width.t
             * K.With_subkind.t)).
     apply
       (port_later_ok_iff St s5 cu _
-         (@None SimplifyPort.decl.Alloc_mode.For_types.t, width, ks)).
+         (@None Simplify.decl.Alloc_mode.For_types.t, width, ks)).
     intros _ ty_kind s6.
     apply and_iff2; [apply meet_adds_no_name_calls_iff | ].
     pose (cm := dcode_of (T.Typing_env.t * T.t * T.t)).

@@ -20,8 +20,8 @@
    (Git blob 67ec1623bf0b6f849fd1535f0c3bca858439f32a). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Downwards_acc Format Rec_info_expr.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Downwards_acc Format Rec_info_expr.
 
 (* simplify_rec_info_expr.mli:19  val simplify_rec_info_expr : Downwards_acc.t -> Rec_info_expr.t -> Rec_info_expr.t *)
 Parameter simplify_rec_info_expr : Downwards_acc.t -> Rec_info_expr.t -> M Rec_info_expr.t.

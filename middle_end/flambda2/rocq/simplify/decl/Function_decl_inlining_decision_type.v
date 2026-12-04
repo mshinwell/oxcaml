@@ -20,8 +20,8 @@
    (Git blob b3a01ed05d02c8510dbb3c0246794a000f052e18). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Code_size.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Code_size.
 
 (* function_decl_inlining_decision_type.mli:17  type t = | Not_yet_decided | Never_inline_attribute | Function_body_too_large of Code_size.t | Functor_body_too_large of Code_size.t | Stub | Attribute_inline ( * CR mshinwell/bclement: we could consider combining Small_function and Small_functor in the future, with a flag for functors * ) | Small_function of { size : Code_size.t; small_function_size : Code_size.t } | Small_functor of { size : ... *)
 Inductive t : Type :=

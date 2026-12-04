@@ -257,8 +257,8 @@
    No function of the compiler is transcribed in this file. *)
 
 From Stdlib Require Import ZArith Bool List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPort.decl Require Flambda2_types Name Or_bottom.
+From Simplify Require Import Port_monad Kit_laws.
+From Simplify.decl Require Flambda2_types Name Or_bottom.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaMapSpec FlambdaValueSpec FlambdaHeapSpec FlambdaSemanticsSpec
   FlambdaClosuresSpec.
@@ -266,10 +266,10 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaBindingTime FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaTypingEnvKindedSpec FlambdaProversSpec
   FlambdaMeetSpec FlambdaMeetKeepsSpec.
-From SimplifyPortAgainstModel Require Import FlambdaModelTagsSpec
+From SimplifyAgainstModel Require Import FlambdaModelTagsSpec
   FlambdaModelExitsSpec SimplifyTypingEnvContractsSpec
   SimplifyApplyContSpec.
-From SimplifyPortAgainstModel Require Export SimplifyReadingsSpec
+From SimplifyAgainstModel Require Export SimplifyReadingsSpec
   SimplifyMachineSpec SimplifyCodesSpec SimplifyCodesDecl SimplifyStatesSpec
   SimplifyMachineReadingsSpec SimplifyEnvironmentsMachineSpec
   SimplifyEnvironmentsPortSpec SimplifyJoinEquationsStatesSpec
@@ -296,7 +296,7 @@ Definition meet_kept_calls (St : states) (Rs : ocaml_state -> readings)
          meet_asked (Rs s) te ty1 ty2 tenv t1 t2 ->
          forall (ty : T.t) (te' : T.Typing_env.t) (tenv' : Typing_env.t)
            (t : flambda_type),
-           answer = SimplifyPort.decl.Or_bottom.Ok (ty, te') ->
+           answer = Simplify.decl.Or_bottom.Ok (ty, te') ->
            env_reads (Rs s') te' tenv' ->
            type_reads (Rs s') ty t ->
            no_extensions tenv ->
@@ -361,9 +361,9 @@ Definition arm_meet_states_statement : Prop :=
              type_reads (Rs s) ty ty_m ->
              type_reads (Rs s) sty (this_naked_immediate d) ->
              match r with
-             | SimplifyPort.decl.Or_bottom.Bottom =>
+             | Simplify.decl.Or_bottom.Bottom =>
                arm_not_taken good tenv s_m d
-             | SimplifyPort.decl.Or_bottom.Ok (_, env_d) =>
+             | Simplify.decl.Or_bottom.Ok (_, env_d) =>
                exists tenv_d : Typing_env.t,
                  env_reads (Rs s') env_d tenv_d
                  /\ (forall outers : list (Typing_env.t * env),
@@ -387,9 +387,9 @@ Definition arm_meet_states_statement : Prop :=
    CALL, at each [s0] and of each meet, where the reading of each
    state is the reading of the group. *)
 Definition environments_give_arm_meet_calls_statement : Prop :=
-  forall (R : readings) (name_of : SimplifyPort.decl.Name.t -> option name)
+  forall (R : readings) (name_of : Simplify.decl.Name.t -> option name)
     (subkind_of :
-       SimplifyPort.decl.Flambda_kind.With_subkind.t ->
+       Simplify.decl.Flambda_kind.With_subkind.t ->
        option (flambda_kind * param_subkind)),
     environments R name_of subkind_of ->
     forall (St : states) (Rs : ocaml_state -> readings),
@@ -402,9 +402,9 @@ Definition environments_give_arm_meet_calls_statement : Prop :=
    GROUP [meet_claims], where the reading of each state is the reading
    of the group. *)
 Definition environments_give_meet_claims_statement : Prop :=
-  forall (R : readings) (name_of : SimplifyPort.decl.Name.t -> option name)
+  forall (R : readings) (name_of : Simplify.decl.Name.t -> option name)
     (subkind_of :
-       SimplifyPort.decl.Flambda_kind.With_subkind.t ->
+       Simplify.decl.Flambda_kind.With_subkind.t ->
        option (flambda_kind * param_subkind)),
     environments R name_of subkind_of ->
     forall (St : states) (Rs : ocaml_state -> readings),

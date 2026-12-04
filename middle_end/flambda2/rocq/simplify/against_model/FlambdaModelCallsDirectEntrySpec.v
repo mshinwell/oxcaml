@@ -72,7 +72,7 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaValueSpec
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaTypingEnv FlambdaTypingEnvSpec
   FlambdaProvers FlambdaProversSpec FlambdaSimplifyApplySpec.
-From SimplifyPortAgainstModel Require Import FlambdaModelExitsSpec
+From SimplifyAgainstModel Require Import FlambdaModelExitsSpec
   FlambdaModelCallsSpec.
 Import ListNotations.
 

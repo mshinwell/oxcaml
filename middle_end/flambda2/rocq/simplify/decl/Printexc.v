@@ -25,7 +25,7 @@
    (Git blob d0eb692bd05629139d4a8edda2b8d6360bacdc80). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
+From Simplify Require Import Port_monad.
 
 (* stdlib/printexc.mli  type raw_backtrace *)
 Parameter raw_backtrace : Type.

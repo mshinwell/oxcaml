@@ -34,13 +34,13 @@ From Stdlib Require Import ZArith List Bool.
 From OxCamlFlambda2 Require Import FlambdaModel.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaJoinEnv FlambdaJoinSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Join_points SimplifyPort.env.Downwards_env.
-From SimplifyPort.decl Require Apply_cont_rewrite_id Bound_parameters
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Join_points Simplify.env.Downwards_env.
+From Simplify.decl Require Apply_cont_rewrite_id Bound_parameters
   Common_subexpression_elimination Continuation_extra_params_and_args
   Continuation_use_kind Downwards_env Flambda2_types Lifted_constant_state
   List Name_occurrences Option Or_invalid Scope Symbol.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   FlambdaPortIntArithInvalidProofs FlambdaPortIntArithInvalidTermProofs
   SimplifyTactics SimplifyApplyContProofs SimplifyJoinEquationsProofs
   SimplifyJoinDefineProofs SimplifyJoinUseEnvProofs
@@ -51,17 +51,17 @@ From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   SimplifyJoinHandlerOneUseContractsSpec.
 Import ListNotations.
 
-Module DEt := SimplifyPort.env.Downwards_env.
+Module DEt := Simplify.env.Downwards_env.
 
 (* Two premises at the join call are one. *)
 Lemma at_the_join_call_both
-    (cut_after : option SimplifyPort.decl.Scope.t)
-    (denv : SimplifyPort.decl.Downwards_env.t)
-    (params' : SimplifyPort.decl.Bound_parameters.t)
-    (lifted : SimplifyPort.decl.Lifted_constant_state.t)
-    (extra : SimplifyPort.decl.Continuation_extra_params_and_args.t)
-    (P Q : SimplifyPort.decl.Bound_parameters.t ->
-           SimplifyPort.decl.Scope.t -> SimplifyPort.decl.Symbol.Set_.t ->
+    (cut_after : option Simplify.decl.Scope.t)
+    (denv : Simplify.decl.Downwards_env.t)
+    (params' : Simplify.decl.Bound_parameters.t)
+    (lifted : Simplify.decl.Lifted_constant_state.t)
+    (extra : Simplify.decl.Continuation_extra_params_and_args.t)
+    (P Q : Simplify.decl.Bound_parameters.t ->
+           Simplify.decl.Scope.t -> Simplify.decl.Symbol.Set_.t ->
            Prop) :
   at_the_join_call cut_after denv params' lifted extra P ->
   at_the_join_call cut_after denv params' lifted extra Q ->
@@ -82,26 +82,26 @@ Qed.
 Lemma no_extra_params_from_analysis (R : readings) (X : expr_readings)
     (J : join_readings) (HP : parameters R X J) (HT : denv_texts X)
     (HF : folds) (HTE : typing_env_texts X) (HUD : use_denv_texts X)
-    (denv : SimplifyPort.decl.Downwards_env.t)
-    (a : SimplifyPort.decl.Flambda2_types.Join_analysis.t rewrite_id)
+    (denv : Simplify.decl.Downwards_env.t)
+    (a : Simplify.decl.Flambda2_types.Join_analysis.t rewrite_id)
     (us :
        list
-         (tuple3 SimplifyPort.decl.Flambda2_types.Typing_env.t rewrite_id
-            SimplifyPort.decl.Continuation_use_kind.t))
+         (tuple3 Simplify.decl.Flambda2_types.Typing_env.t rewrite_id
+            Simplify.decl.Continuation_use_kind.t))
     (target : Typing_env.t) :
   creates_no_variable a ->
   no_extra_params J
-    SimplifyPort.decl.Continuation_extra_params_and_args.empty ->
+    Simplify.decl.Continuation_extra_params_and_args.empty ->
   empty_extension_keeps R ->
   env_reads R (denv_typing_env X denv) target ->
-  if_returns (SimplifyPort.Join_points.add_extra_params_from_join_analysis
+  if_returns (Simplify.Join_points.add_extra_params_from_join_analysis
                 denv a us)
     (fun r =>
-       snd r = SimplifyPort.decl.Continuation_extra_params_and_args.empty
+       snd r = Simplify.decl.Continuation_extra_params_and_args.empty
        /\ env_reads R (denv_typing_env X (fst r)) target).
 Proof.
   intros Hnone Hempty Hkeeps Hreads.
-  unfold SimplifyPort.Join_points.add_extra_params_from_join_analysis.
+  unfold Simplify.Join_points.add_extra_params_from_join_analysis.
   m_any handler_env. cbv zeta.
   eapply if_returns_bind; [apply Hnone | intros r Hr].
   cbv beta in Hr. subst r. cbv beta iota.
@@ -133,7 +133,7 @@ Proof.
   unfold cse_join_nothing in Hcse.
   destruct Hcse as (get_te & get_id & get_cse & Hgetters & Hcse).
   unfold at_the_join_call in Hjoin.
-  unfold SimplifyPort.Join_points.join.
+  unfold Simplify.Join_points.join.
   m_with Hjoin as definition_scope Hjoin1.
   m_with Hjoin1 as consts Hjoin2.
   (* The join of the equations of common subexpressions. *)

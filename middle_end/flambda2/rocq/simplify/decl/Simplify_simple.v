@@ -20,8 +20,8 @@
    (Git blob 3a881c3a4d3216f474b00482a31811772e8e1e80). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Downwards_acc Flambda2_types Name_mode Simple.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Downwards_acc Flambda2_types Name_mode Simple.
 
 (* simplify_simple.mli:20  val simplify_simple : Downwards_acc.t -> Simple.t -> min_name_mode:Name_mode.t -> Flambda2_types.t * Simple.t *)
 Parameter simplify_simple : Downwards_acc.t -> Simple.t -> Name_mode.t -> M (Flambda2_types.t * Simple.t).

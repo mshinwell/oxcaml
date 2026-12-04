@@ -21,8 +21,8 @@
    print (an inline record, a record with a mutable field) and the
    declarations marked PORT-GAP(decl) are written for this file. No proof. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Alloc_mode Are_rebuilding_terms Bool
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Alloc_mode Are_rebuilding_terms Bool
   Bound_parameter Bound_parameters Bound_pattern Bound_var Code_size Coercion
   Continuation Cost_metrics Flambda Flambda_features Flambda_kind
   Flambda_primitive Format Hashtbl List ListLabels Name Name_mode
@@ -40,7 +40,7 @@ open! Flambda.Import
 OCAML*)
 Import Flambda.Import_.
 (* 16 *)
-From SimplifyPort.abbrev.rebuilt_expr Require Import Port_abbreviations.
+From Simplify.abbrev.rebuilt_expr Require Import Port_abbreviations.
 (*OCAML
 module ART = Are_rebuilding_terms
 OCAML*)

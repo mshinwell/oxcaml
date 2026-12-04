@@ -22,12 +22,12 @@
    [Flambda.Import] and then [Simplify_import]: so does this file. No
    proof. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Flambda.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Flambda.
 Import Flambda.Import_.
-From SimplifyPort.decl Require Import Simplify_import.
-From SimplifyPort.decl Require Simplified_expr Simplify_simple.
-From SimplifyPort.decl Require Alloc_mode Apply_cont_expr Apply_cont_rewrite_id
+From Simplify.decl Require Import Simplify_import.
+From Simplify.decl Require Simplified_expr Simplify_simple.
+From Simplify.decl Require Alloc_mode Apply_cont_expr Apply_cont_rewrite_id
   Apply_expr Are_rebuilding_terms Bound_parameters Bound_pattern Bound_var
   Call_kind Call_site_inlining_decision Call_site_inlining_decision_type
   Closure_info Code_id Code_metadata Continuation Continuation_use_kind
@@ -37,7 +37,7 @@ From SimplifyPort.decl Require Alloc_mode Apply_cont_expr Apply_cont_rewrite_id
   Loopify_state Name_mode Or_bottom Or_unknown Or_unknown_or_bottom Recursive
   Removed_operations Result_types Simple Simplify_apply_cont_expr
   Simplify_common Simplify_extcall Simplify_rec_info_expr Variable_.
-From SimplifyPort.decl Require Bound_parameter Bound_static Code_size Coercion
+From Simplify.decl Require Bound_parameter Bound_static Code_size Coercion
   Cost_metrics Current_unit Debuginfo Function_decl_inlining_decision_type
   Function_declarations Inline_attribute Inlining_helpers Lambda Location
   Loopify_attribute Misc Option Poll_attribute Reg_width_const Symbol

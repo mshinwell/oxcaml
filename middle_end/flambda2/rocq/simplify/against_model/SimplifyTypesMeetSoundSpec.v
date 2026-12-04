@@ -59,9 +59,9 @@
    head of SimplifyTypingEnvContractsSpec.v, WHICH MEET). *)
 
 From Stdlib Require Import ZArith Bool List.
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Flambda2_types Or_bottom.
-From SimplifyPortAgainstModel Require Import SimplifyTypingEnvContractsSpec.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Flambda2_types Or_bottom.
+From SimplifyAgainstModel Require Import SimplifyTypingEnvContractsSpec.
 From OxCamlFlambda2 Require Import FlambdaSemanticsSpec FlambdaClosuresSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaTypingEnv FlambdaTypingEnvSpec
@@ -77,10 +77,10 @@ Definition meet_agrees_with_model (R : readings) (join : join_scoped_envs)
          env_reads R te tenv ->
          exists fuel : nat,
            match answer with
-           | SimplifyPort.decl.Or_bottom.Bottom =>
+           | Simplify.decl.Or_bottom.Bottom =>
              meet_to_prove join fuel tenv t1 t2
              = Some FlambdaTypeGrammar.Or_bottom.Bottom
-           | SimplifyPort.decl.Or_bottom.Ok (ty, te') =>
+           | Simplify.decl.Or_bottom.Ok (ty, te') =>
              forall (tenv' : Typing_env.t) (t : flambda_type),
                env_reads R te' tenv' ->
                type_reads R ty t ->
@@ -97,7 +97,7 @@ Definition types_meet_bottom_sound_statement : Prop :=
     meet_agrees_with_model R join te ty1 ty2 t1 t2 ->
     if_returns (T.meet te ty1 ty2)
       (fun answer =>
-         answer = SimplifyPort.decl.Or_bottom.Bottom ->
+         answer = Simplify.decl.Or_bottom.Bottom ->
          forall (statics : static_env) (valuation : env) (v : value),
            meet_valued statics valuation tenv t1 t2 ->
            ~ (type_satisfied statics valuation v t1
@@ -114,7 +114,7 @@ Definition types_meet_sound_statement : Prop :=
       (fun answer =>
          forall (ty : T.t) (te' : T.Typing_env.t) (tenv' : Typing_env.t)
            (t : flambda_type),
-           answer = SimplifyPort.decl.Or_bottom.Ok (ty, te') ->
+           answer = Simplify.decl.Or_bottom.Ok (ty, te') ->
            env_reads R te' tenv' ->
            type_reads R ty t ->
            forall (statics : static_env) (valuation : env) (v : value),

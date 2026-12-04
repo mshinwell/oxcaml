@@ -218,11 +218,11 @@
    text of Simplify, and writes out none of them. *)
 
 From Stdlib Require Import ZArith List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_binary_primitive SimplifyPort.Simplify_primitive
-  SimplifyPort.Simplify_simple.
-Require SimplifyPort.env.Downwards_acc SimplifyPort.env.Downwards_env.
-From SimplifyPort.decl Require Bound_var Debuginfo Downwards_acc
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_binary_primitive Simplify.Simplify_primitive
+  Simplify.Simplify_simple.
+Require Simplify.env.Downwards_acc Simplify.env.Downwards_env.
+From Simplify.decl Require Bound_var Debuginfo Downwards_acc
   Downwards_env Flambda Flambda2_types Flambda_kind Flambda_primitive Name
   Name_mode Simple Simplify_binary_primitive Simplify_primitive_result
   Simplify_simple Variable_.
@@ -233,13 +233,13 @@ From OxCamlFlambda2Types Require Import FlambdaBindingTime
   FlambdaTypeGrammar FlambdaTypingEnv FlambdaTypingEnvInvariantSpec
   FlambdaTypingEnvRefinementSpec FlambdaMeetSpec
   FlambdaSimplifyPrimitivesSpec.
-From SimplifyPortAgainstModel Require Export
+From SimplifyAgainstModel Require Export
   SimplifyBinaryPrimitiveBindsSpec SimplifySimpleContractsSpec
   SimplifyArgKindMismatchSpec.
 Import ListNotations.
 
 (* A short name of the file of the text. *)
-Module SP := SimplifyPort.Simplify_primitive.
+Module SP := Simplify.Simplify_primitive.
 
 (* ======================================================================== *)
 (* 1. Five declared functions run as their texts                            *)
@@ -257,11 +257,11 @@ Record primitive_texts (X : expr_readings) : Prop := {
      control (the text on another simple) differs on 13 of 13. *)
   text_simplify_simple :
     forall (dacc : DA.t) (simple : Simple.t)
-      (mode : SimplifyPort.decl.Name_mode.t),
+      (mode : Simplify.decl.Name_mode.t),
       runs_as_text
-        (SimplifyPort.decl.Simplify_simple.simplify_simple dacc simple mode)
+        (Simplify.decl.Simplify_simple.simplify_simple dacc simple mode)
         (fun answer => answer)
-        (SimplifyPort.Simplify_simple.simplify_simple dacc simple mode);
+        (Simplify.Simplify_simple.simplify_simple dacc simple mode);
   (* [Simplify_binary_primitive.simplify_binary_primitive] runs as its
      text. THE TEXT IS THE WHOLE DISPATCHER, with the functions of the
      file that it calls. *)
@@ -284,10 +284,10 @@ Record primitive_texts (X : expr_readings) : Prop := {
       (arg1 : Simple.t) (arg1_ty : T.t) (arg2 : Simple.t) (arg2_ty : T.t)
       (dbg : Debuginfo.t) (x : Bound_var.t),
       runs_as_text
-        (SimplifyPort.decl.Simplify_binary_primitive.simplify_binary_primitive
+        (Simplify.decl.Simplify_binary_primitive.simplify_binary_primitive
            dacc original_prim prim arg1 arg1_ty arg2 arg2_ty dbg x)
         (fun r => r)
-        (SimplifyPort.Simplify_binary_primitive.simplify_binary_primitive
+        (Simplify.Simplify_binary_primitive.simplify_binary_primitive
            dacc original_prim prim arg1 arg1_ty arg2 arg2_ty dbg x);
   (* [DA.map_denv] runs as its text. *)
   (* ASSUMED. Text: env/Downwards_acc.v 234 to 237; the original:
@@ -299,12 +299,12 @@ Record primitive_texts (X : expr_readings) : Prop := {
      raises): the two agree on each (on 13 of them neither returns);
      the control differs on 13 of 13. *)
   text_da_map_denv :
-    forall (dacc : SimplifyPort.decl.Downwards_acc.t)
-      (f : SimplifyPort.decl.Downwards_env.t ->
-           M SimplifyPort.decl.Downwards_env.t),
-      runs_as_text (SimplifyPort.decl.Downwards_acc.map_denv dacc f)
+    forall (dacc : Simplify.decl.Downwards_acc.t)
+      (f : Simplify.decl.Downwards_env.t ->
+           M Simplify.decl.Downwards_env.t),
+      runs_as_text (Simplify.decl.Downwards_acc.map_denv dacc f)
         (da_text X)
-        (SimplifyPort.env.Downwards_acc.map_denv (da_text X dacc) f);
+        (Simplify.env.Downwards_acc.map_denv (da_text X dacc) f);
   (* [DA.merge_debuginfo_rewrite] runs as its text. *)
   (* ASSUMED. Text: env/Downwards_acc.v 729 to 740; the original:
      simplify/env/downwards_acc.ml 275 to 284.
@@ -313,13 +313,13 @@ Record primitive_texts (X : expr_readings) : Prop := {
      informations; 9 inputs have an earlier rewrite for the simple):
      the two agree on each; the control differs on 93 of 96. *)
   text_da_merge_debuginfo_rewrite :
-    forall (dacc : SimplifyPort.decl.Downwards_acc.t) (bound_to : Simple.t)
+    forall (dacc : Simplify.decl.Downwards_acc.t) (bound_to : Simple.t)
       (dbg : Debuginfo.t),
       runs_as_text
-        (SimplifyPort.decl.Downwards_acc.merge_debuginfo_rewrite dacc
+        (Simplify.decl.Downwards_acc.merge_debuginfo_rewrite dacc
            bound_to dbg)
         (da_text X)
-        (SimplifyPort.env.Downwards_acc.merge_debuginfo_rewrite
+        (Simplify.env.Downwards_acc.merge_debuginfo_rewrite
            (da_text X dacc) bound_to dbg);
   (* [DE.add_cse] runs as its text. *)
   (* ASSUMED. Text: env/Downwards_env.v 1349 to 1370; the original:
@@ -329,13 +329,13 @@ Record primitive_texts (X : expr_readings) : Prop := {
      primitives that are eligible; 5 simples; 3 name modes): the two
      agree on each; the control differs on 88 of 88. *)
   text_de_add_cse :
-    forall (denv : SimplifyPort.decl.Downwards_env.t)
+    forall (denv : Simplify.decl.Downwards_env.t)
       (prim : P.Eligible_for_cse.t) (bound_to : Simple.t)
-      (mode : SimplifyPort.decl.Name_mode.t),
+      (mode : Simplify.decl.Name_mode.t),
       runs_as_text
-        (SimplifyPort.decl.Downwards_env.add_cse denv prim bound_to mode)
+        (Simplify.decl.Downwards_env.add_cse denv prim bound_to mode)
         (de_text X)
-        (SimplifyPort.env.Downwards_env.add_cse (de_text X denv) prim
+        (Simplify.env.Downwards_env.add_cse (de_text X denv) prim
            bound_to mode)
 }.
 
@@ -395,7 +395,7 @@ Record primitive_checks (kind_of : K.t -> flambda_kind) : Prop := {
      which the extracted program has in the place of [phys_equal]. *)
   same_simple :
     forall a b : Simple.t,
-      if_returns (SimplifyPort.Port_monad.phys_equal a b)
+      if_returns (Simplify.Port_monad.phys_equal a b)
         (fun same => same = true -> a = b)
 }.
 
@@ -411,12 +411,12 @@ Record primitive_checks (kind_of : K.t -> flambda_kind) : Prop := {
 Definition arguments_simplified (dacc : DA.t) (o1 o2 : Simple.t)
     (holds : T.t -> Simple.t -> T.t -> Simple.t -> Prop) : Prop :=
   if_returns
-    (SimplifyPort.decl.Simplify_simple.simplify_simple dacc o1
-       SimplifyPort.decl.Name_mode.normal)
+    (Simplify.decl.Simplify_simple.simplify_simple dacc o1
+       Simplify.decl.Name_mode.normal)
     (fun answer1 =>
        if_returns
-         (SimplifyPort.decl.Simplify_simple.simplify_simple dacc o2
-            SimplifyPort.decl.Name_mode.normal)
+         (Simplify.decl.Simplify_simple.simplify_simple dacc o2
+            Simplify.decl.Name_mode.normal)
          (fun answer2 =>
             holds (fst answer1) (snd answer1) (fst answer2) (snd answer2))).
 
@@ -438,7 +438,7 @@ Definition cse_finds_nothing (dacc : DA.t) (prim : P.binary_primitive)
    element, likewise the second, and the two types are of the kinds
    that the model's primitive takes. *)
 Definition premises_after_cse (R : readings) (X : expr_readings)
-    (var_of : SimplifyPort.decl.Variable_.t -> variable)
+    (var_of : Simplify.decl.Variable_.t -> variable)
     (good good' : Typing_env.t -> static_env -> env -> Prop) (dacc : DA.t)
     (prim : P.binary_primitive) (o1 o2 : Simple.t) (dbg : Debuginfo.t)
     (x : Bound_var.t) (tenv : Typing_env.t) (x_m : variable)
@@ -447,7 +447,7 @@ Definition premises_after_cse (R : readings) (X : expr_readings)
     (fun ty1 a1 ty2 a2 =>
        if_returns
          (SP.try_cse dacc dbg (P.Binary prim a1 a2)
-            SimplifyPort.decl.Name_mode.normal x)
+            Simplify.decl.Name_mode.normal x)
          (fun answer =>
             match answer with
             | SP.Applied _ => True
@@ -496,8 +496,8 @@ Definition mismatch_not_found (dacc : DA.t) (prim : P.binary_primitive)
    and [o2_m]. *)
 Definition simplify_prim_binary_binds_statement : Prop :=
   forall (R : readings) (Q : result_readings) (X : expr_readings)
-    (name_of : SimplifyPort.decl.Name.t -> option name)
-    (var_of : SimplifyPort.decl.Variable_.t -> variable)
+    (name_of : Simplify.decl.Name.t -> option name)
+    (var_of : Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind)
     (subkind_of :
        K.With_subkind.t -> option (flambda_kind * param_subkind)),
@@ -507,9 +507,9 @@ Definition simplify_prim_binary_binds_statement : Prop :=
     texts X -> binding_texts X -> definitions R name_of var_of kind_of ->
     environments R name_of subkind_of -> result_flags -> alias_types R ->
     simples R -> primitive_texts X -> primitive_checks kind_of ->
-    SimplifyPort.contracts.Port_monad.mk_ref_holds ->
-    SimplifyPort.contracts.Port_monad.set_holds ->
-    SimplifyPort.contracts.List.iter_is_its_text ->
+    Simplify.contracts.Port_monad.mk_ref_holds ->
+    Simplify.contracts.Port_monad.set_holds ->
+    Simplify.contracts.List.iter_is_its_text ->
     writes_no_reference ->
     forall (good good' : Typing_env.t -> static_env -> env -> Prop)
       (dacc : DA.t) (prim : P.binary_primitive) (o1 o2 : Simple.t)

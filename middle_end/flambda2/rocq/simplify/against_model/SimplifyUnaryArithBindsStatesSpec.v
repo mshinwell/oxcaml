@@ -131,18 +131,18 @@
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_unary_primitive.
-From SimplifyPort.decl Require Bound_var Downwards_acc Flambda
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_unary_primitive.
+From Simplify.decl Require Bound_var Downwards_acc Flambda
   Flambda2_types Flambda_kind Flambda_primitive Simple
   Simplify_primitive_result.
-From SimplifyPortAgainstModel Require Export SimplifyUnaryGroupsStatesSpec
+From SimplifyAgainstModel Require Export SimplifyUnaryGroupsStatesSpec
   SimplifyStateLawsSpec SimplifyReachedSpec SimplifyDeclCallsSpec
   SimplifyTextCallsSpec SimplifyUnaryArithBindsMachineSpec
   SimplifyUnaryArithPremisesStatesSpec.
 Import ListNotations.
 
-Module U := SimplifyPort.Simplify_unary_primitive.
+Module U := Simplify.Simplify_unary_primitive.
 
 (* ======================================================================== *)
 (* 1. The start condition                                                   *)

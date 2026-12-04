@@ -140,8 +140,8 @@
 
 From Stdlib Require Import List.
 Require Stdlib.Strings.String.
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require ListLabels Stdlib_.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require ListLabels Stdlib_.
 Import ListNotations.
 
 (* ======================================================================== *)
@@ -162,7 +162,7 @@ Fixpoint list_map2_text {A B C : Type} (f : A -> B -> M C) (l1 : list A)
     let* r2 := f a2 b2 in
     let! tmp1 := list_map2_text f l1 l2 in
     ret (r1 :: r2 :: tmp1)
-  | _, _ => SimplifyPort.decl.Stdlib_.invalid_arg "List.map2"%string
+  | _, _ => Simplify.decl.Stdlib_.invalid_arg "List.map2"%string
   end.
 
 (* ======================================================================== *)
@@ -179,5 +179,5 @@ Fixpoint list_map2_text {A B C : Type} (f : A -> B -> M C) (l1 : list A)
 Definition listlabels_map2_text_claim : Prop :=
   forall (A B C : Type) (f : A -> B -> M C) (l1 : list A) (l2 : list B)
     (n : nat) (st : ocaml_state),
-    run (SimplifyPort.decl.ListLabels.map2 f l1 l2) n st
+    run (Simplify.decl.ListLabels.map2 f l1 l2) n st
     = run (list_map2_text f l1 l2) n st.

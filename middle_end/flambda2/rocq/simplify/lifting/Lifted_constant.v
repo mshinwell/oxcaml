@@ -24,10 +24,10 @@
    [Definition] is a word of Rocq, and the last line of the extracted file
    gives it the compiler's name. No proof. *)
 
-From SimplifyPort Require Import Port_monad.
+From Simplify Require Import Port_monad.
 (* The compiler's file does not open [Simplify_import], which uses it: the
    declarations of that module are not loaded here. *)
-From SimplifyPort.decl Require Bound_static Code_id Flambda2_types
+From Simplify.decl Require Bound_static Code_id Flambda2_types
   Flambda_kind Format Function_slot List ListLabels Name_mode
   Name_occurrences Rebuilt_static_const Simple Stdlib_ Symbol
   Symbol_projection Variable_.
@@ -38,7 +38,7 @@ Local Open Scope Z_scope.
 Local Open Scope list_scope.
 
 (* 17 *)
-From SimplifyPort.abbrev.lifted_constant Require Import Port_abbreviations.
+From Simplify.abbrev.lifted_constant Require Import Port_abbreviations.
 (*OCAML
 module T = Flambda2_types
 OCAML*)

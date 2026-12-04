@@ -54,10 +54,10 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypingEnvInvariantSpec FlambdaTypingEnvOperationsSpec
   FlambdaTypingEnvOperationsProofs FlambdaMeetSpec FlambdaMeetKeepsSpec
   FlambdaJoinEnv FlambdaJoinSpec FlambdaJoinInTermsSpec.
-From SimplifyPortAgainstModel Require Import FlambdaModelJoinOnRunsSpec
+From SimplifyAgainstModel Require Import FlambdaModelJoinOnRunsSpec
   FlambdaModelExitsSpec FlambdaModelExitsProofs FlambdaModelJoinExitsSpec
   FlambdaModelJoinExitsProofs.
-From SimplifyPortAgainstModel Require Import SimplifyJoinDefineSpec
+From SimplifyAgainstModel Require Import SimplifyJoinDefineSpec
   SimplifyJoinUseEnvSpec SimplifyJoinUseEnvProofs
   SimplifyJoinHandlerNoJoinSpec SimplifyJoinHandlerNoJoinProofs
   SimplifyExprFormsSpec SimplifyLetContKeptJoinSpec.

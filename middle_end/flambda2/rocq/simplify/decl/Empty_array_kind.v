@@ -19,7 +19,7 @@
    (Git blob b498799a865133d47ed5a7e62f458e5dd90592d7). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
+From Simplify Require Import Port_monad.
 
 (* empty_array_kind.mli:16  type t = | Values_or_immediates_or_naked_floats ( ** Traditional OCaml arrays. * ) | Unboxed_products | Naked_float32s | Naked_ints | Naked_int8s | Naked_int16s | Naked_int32s | Naked_int64s | Naked_nativeints | Naked_vec128s | Naked_vec256s | Naked_vec512s | Naked_masks *)
 Parameter t : Type.

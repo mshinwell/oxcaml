@@ -168,14 +168,14 @@
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_unary_primitive.
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_unary_primitive.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaSemanticsSpec.
 From OxCamlFlambda2 Require FlambdaPrimitiveModel.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv.
 From OxCamlFlambda2Types Require FlambdaTypeCreatorsProofs.
-From SimplifyPortAgainstModel Require Import SimplifyMachineSpec
+From SimplifyAgainstModel Require Import SimplifyMachineSpec
   SimplifyCodesSpec SimplifyCodesDecl SimplifyStatesSpec SimplifyStatesProofs
   SimplifyStateLawsSpec SimplifyStateLawsMachineProofs
   SimplifyValueTextsStatesProofs SimplifyNameKindStatesProofs
@@ -183,7 +183,7 @@ From SimplifyPortAgainstModel Require Import SimplifyMachineSpec
   SimplifyBindingStatesProofs SimplifyUnaryGroupsStatesProofs
   SimplifyUnaryArithPremisesStatesProofs SimplifyOpaqueIdentityMachineSpec
   SimplifyOpaqueIdentityStatesSpec.
-From SimplifyPortAgainstModel Require SimplifyUnaryKindsProofs
+From SimplifyAgainstModel Require SimplifyUnaryKindsProofs
   SimplifyUnaryBindsProofs.
 Import ListNotations.
 
@@ -500,15 +500,15 @@ Qed.
    ABOVE WAS PUT IN IT. *)
 
 From Stdlib Require Import ZArith List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_unary_primitive.
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_unary_primitive.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaSemanticsSpec.
 From OxCamlFlambda2 Require FlambdaPrimitiveModel.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaSimplifyPassSpec.
 From OxCamlFlambda2Types Require FlambdaTypeCreatorsProofs.
-From SimplifyPortAgainstModel Require Import SimplifyMachineSpec
+From SimplifyAgainstModel Require Import SimplifyMachineSpec
   SimplifyCodesSpec SimplifyCodesDecl SimplifyStatesSpec SimplifyStatesProofs
   SimplifyReachedSpec SimplifyReachedProofs SimplifyDeclCallsSpec
   SimplifyTextCallsSpec SimplifyListTactics SimplifyStateLawsSpec
@@ -518,7 +518,7 @@ From SimplifyPortAgainstModel Require Import SimplifyMachineSpec
   SimplifyEquationClaimsPortProofs SimplifyBindingStatesProofs
   SimplifyUnaryGroupsStatesProofs SimplifyUnaryArithBindsStatesProofs
   SimplifyOpaqueIdentityMachineSpec SimplifyOpaqueIdentityStatesSpec.
-From SimplifyPortAgainstModel Require SimplifyUnaryKindsProofs
+From SimplifyAgainstModel Require SimplifyUnaryKindsProofs
   SimplifyOutcomeSpec SimplifyReadingsSpec.
 Import ListNotations.
 

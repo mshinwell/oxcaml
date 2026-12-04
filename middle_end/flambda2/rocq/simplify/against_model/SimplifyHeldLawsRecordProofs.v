@@ -31,9 +31,9 @@
 
    This file follows no file of the compiler. *)
 
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_binary_primitive.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_binary_primitive.
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   SimplifyReadingsSpec SimplifyCodesSpec SimplifyCodesDecl
   SimplifyStatesSpec SimplifyReachedSpec SimplifyReachedProofs
   SimplifyDeclCallsSpec SimplifyTextValuesSpec SimplifyTextCallsSpec
@@ -75,8 +75,8 @@ Theorem naked_immediate_held : naked_immediate_held_statement.
 Proof.
   intros starts s Hok.
   exact (held_of_constant list_of_record (simplify_start starts)
-           (simplify_seed starts) (dcode_of SimplifyPort.decl.Flambda_kind.t)
-           SimplifyPort.decl.Flambda_kind.naked_immediate s
+           (simplify_seed starts) (dcode_of Simplify.decl.Flambda_kind.t)
+           Simplify.decl.Flambda_kind.naked_immediate s
            ltac:(in_values values_Flambda_kind) Hok).
 Qed.
 

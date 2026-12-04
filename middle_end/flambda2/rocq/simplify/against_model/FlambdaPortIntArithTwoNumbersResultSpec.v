@@ -313,13 +313,13 @@ From OxCamlFlambda2Types Require Import FlambdaSimplifyArithSpec.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaTypingEnvInvariantSpec FlambdaTypingEnvRefinementSpec
   FlambdaSimplifyPrimitivesSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_binary_primitive.
-From SimplifyPort.contracts Require List.
-From SimplifyPort.decl Require Bound_var Debuginfo Downwards_acc
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_binary_primitive.
+From Simplify.contracts Require List.
+From Simplify.decl Require Bound_var Debuginfo Downwards_acc
   Downwards_env Flambda Flambda2_types Flambda_kind Flambda_primitive
   Number_adjuncts Simple Simplify_primitive_result Target_system.
-From SimplifyPortAgainstModel Require Export
+From SimplifyAgainstModel Require Export
   FlambdaPortIntArithExactlyResultSpec FlambdaPortIntArithBothKnownSpec
   FlambdaPortIntArithTwoNumbersSpec.
 Import ListNotations.
@@ -329,7 +329,7 @@ Local Open Scope Z_scope.
 (* THE NAMES. Those of the model are written with their files, as in
    FlambdaPortIntArithExactlyResultSpec.v. The short names [P],
    [Tagged], [Num], [DA], [DE], [T], [Named], [SPR] are those of the
-   files before. [SimplifyPort.contracts.List] is the port's file of
+   files before. [Simplify.contracts.List] is the port's file of
    the contracts of [List], written whole. The seven premises of the
    kernel, [is_simple_result] and [simple_reads] are as in
    FlambdaPortIntArithExactlyResultSpec.v, and the law
@@ -364,8 +364,8 @@ Local Open Scope Z_scope.
    each of the two sets, and the law. *)
 Definition both_of_two_numbers_statement : Prop :=
   forall num_simple : Num.t -> Simple.t -> Prop,
-  SimplifyPort.contracts.List.length_is_its_text ->
-  SimplifyPort.contracts.List.filter_map_is_its_text ->
+  Simplify.contracts.List.length_is_its_text ->
+  Simplify.contracts.List.filter_map_is_its_text ->
   create_simple_is_simple ->
   create_of_simple_is_simple ->
   set_of_one_number ->
@@ -434,7 +434,7 @@ Definition both_of_two_numbers_statement : Prop :=
             FlambdaSimplifyPrimitivesSpec.argument_type tenv arg2_m ty2_m ->
             FlambdaTypingEnvInvariantSpec.types_well_formed tenv ->
             if_returns
-              (SimplifyPort.Simplify_binary_primitive
+              (Simplify.Simplify_binary_primitive
                  .Binary_int_arith_tagged_immediate.simplify op dacc
                  original_term dbg arg1 arg1_ty arg2 arg2_ty result_var)
               (fun r : SPR.t =>
@@ -458,8 +458,8 @@ Definition both_of_two_numbers_statement : Prop :=
    FlambdaPortIntArithTwoNumbersSpec.v). The conclusion is the same. *)
 Definition both_of_two_numbers_no_div_statement : Prop :=
   forall num_simple : Num.t -> Simple.t -> Prop,
-  SimplifyPort.contracts.List.length_is_its_text ->
-  SimplifyPort.contracts.List.filter_map_is_its_text ->
+  Simplify.contracts.List.length_is_its_text ->
+  Simplify.contracts.List.filter_map_is_its_text ->
   create_simple_is_simple ->
   create_of_simple_is_simple ->
   set_of_one_number ->
@@ -528,7 +528,7 @@ Definition both_of_two_numbers_no_div_statement : Prop :=
             FlambdaSimplifyPrimitivesSpec.argument_type tenv arg2_m ty2_m ->
             FlambdaTypingEnvInvariantSpec.types_well_formed tenv ->
             if_returns
-              (SimplifyPort.Simplify_binary_primitive
+              (Simplify.Simplify_binary_primitive
                  .Binary_int_arith_tagged_immediate.simplify op dacc
                  original_term dbg arg1 arg1_ty arg2 arg2_ty result_var)
               (fun r : SPR.t =>

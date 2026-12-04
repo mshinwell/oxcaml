@@ -87,16 +87,16 @@ From OxCamlFlambda2 Require FlambdaModel FlambdaBindersSpec FlambdaValueSpec
   FlambdaSemanticsSpec FlambdaExitWorldSpec FlambdaRunUnderSpec
   FlambdaUnusedParamsSpec.
 From OxCamlFlambda2Types Require FlambdaTypingEnv.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_apply_cont_expr SimplifyPort.Apply_cont_rewrite.
-Require SimplifyPort.env.Upwards_acc.
-From SimplifyPort.decl Require Apply_cont_expr Apply_cont_rewrite
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_apply_cont_expr Simplify.Apply_cont_rewrite.
+Require Simplify.env.Upwards_acc.
+From Simplify.decl Require Apply_cont_expr Apply_cont_rewrite
   Apply_cont_rewrite_id Continuation Continuation_extra_params_and_args
   Continuation_in_env Or_invalid Rebuilt_expr Simple Simplify_common
   Upwards_acc.
-From SimplifyPortAgainstModel Require FlambdaModelExitsSpec
+From SimplifyAgainstModel Require FlambdaModelExitsSpec
   FlambdaModelLetContExtraSpec FlambdaModelLetContExtraMaskedSpec.
-From SimplifyPortAgainstModel Require Export SimplifyExprRewriteContractsSpec.
+From SimplifyAgainstModel Require Export SimplifyExprRewriteContractsSpec.
 Import ListNotations.
 
 (* ======================================================================== *)
@@ -105,43 +105,43 @@ Import ListNotations.
 
 (* A usage reads as kept ([true]) or dropped ([false]); an invariant
    does not read. *)
-Definition used_reads (u : SimplifyPort.Apply_cont_rewrite.used) (b : bool)
+Definition used_reads (u : Simplify.Apply_cont_rewrite.used) (b : bool)
     : Prop :=
-  (u = SimplifyPort.Apply_cont_rewrite.Used /\ b = true)
-  \/ (u = SimplifyPort.Apply_cont_rewrite.Unused /\ b = false).
+  (u = Simplify.Apply_cont_rewrite.Used /\ b = true)
+  \/ (u = Simplify.Apply_cont_rewrite.Unused /\ b = false).
 
 (* A rewrite reads as the mask [mask] of the original parameters and
    the mask [extra_mask] of its extra parameters. *)
 Definition rewrite_reads_extra (W : rewrite_readings)
-    (rw : SimplifyPort.decl.Apply_cont_rewrite.t)
+    (rw : Simplify.decl.Apply_cont_rewrite.t)
     (mask extra_mask : list bool) : Prop :=
   let t := acr_text W rw in
-  Forall2 used_reads (SimplifyPort.Apply_cont_rewrite.original_params_usage t)
+  Forall2 used_reads (Simplify.Apply_cont_rewrite.original_params_usage t)
     mask
-  /\ Forall2 used_reads (SimplifyPort.Apply_cont_rewrite.extra_params_usage t)
+  /\ Forall2 used_reads (Simplify.Apply_cont_rewrite.extra_params_usage t)
        extra_mask.
 
 (* An extra argument is in scope and reads as [s_m]. *)
 Definition extra_in_scope (R : readings)
-    (ea : SimplifyPort.decl.Continuation_extra_params_and_args.Extra_arg.t)
+    (ea : Simplify.decl.Continuation_extra_params_and_args.Extra_arg.t)
     (s_m : FlambdaModel.simple) : Prop :=
-  exists s : SimplifyPort.decl.Simple.t,
-    ea = SimplifyPort.decl.Continuation_extra_params_and_args.Extra_arg
+  exists s : Simplify.decl.Simple.t,
+    ea = Simplify.decl.Continuation_extra_params_and_args.Extra_arg
            .Already_in_scope s
     /\ simple_reads R s s_m.
 
 (* The rewrite records, for the use [id], extra arguments that are in
    scope and read as [extra_m]. *)
 Definition use_extras (R : readings) (W : rewrite_readings)
-    (rw : SimplifyPort.decl.Apply_cont_rewrite.t)
-    (id : SimplifyPort.decl.Apply_cont_rewrite_id.t)
+    (rw : Simplify.decl.Apply_cont_rewrite.t)
+    (id : Simplify.decl.Apply_cont_rewrite_id.t)
     (extra_m : list FlambdaModel.simple) : Prop :=
   exists eas : list
-                 SimplifyPort.decl.Continuation_extra_params_and_args
+                 Simplify.decl.Continuation_extra_params_and_args
                  .Extra_arg.t,
-    rid_find W _ (SimplifyPort.Apply_cont_rewrite.extra_args (acr_text W rw))
+    rid_find W _ (Simplify.Apply_cont_rewrite.extra_args (acr_text W rw))
       id
-    = Some (SimplifyPort.decl.Or_invalid.Ok eas)
+    = Some (Simplify.decl.Or_invalid.Ok eas)
     /\ Forall2 (extra_in_scope R) eas extra_m.
 
 (* The places: the kept arguments, then the kept extra arguments. *)
@@ -152,13 +152,13 @@ Definition places_of (mask extra_mask : list bool) : list bool :=
 (* [k] stays: it is not inlinable, or a return or exception
    continuation. *)
 Definition stays_kept (X : expr_readings)
-    (uacc : SimplifyPort.decl.Upwards_acc.t)
-    (k : SimplifyPort.decl.Continuation.t) : Prop :=
+    (uacc : Simplify.decl.Upwards_acc.t)
+    (k : Simplify.decl.Continuation.t) : Prop :=
   match cont_in_env X uacc k with
-  | Some (SimplifyPort.decl.Continuation_in_env.Non_inlinable_zero_arity _)
-  | Some (SimplifyPort.decl.Continuation_in_env
+  | Some (Simplify.decl.Continuation_in_env.Non_inlinable_zero_arity _)
+  | Some (Simplify.decl.Continuation_in_env
             .Non_inlinable_non_zero_arity _)
-  | Some (SimplifyPort.decl.Continuation_in_env
+  | Some (Simplify.decl.Continuation_in_env
             .Toplevel_or_function_return_or_exn_continuation _) =>
     True
   | _ => False
@@ -166,10 +166,10 @@ Definition stays_kept (X : expr_readings)
 
 (* [k] is unreachable. *)
 Definition unreachable_kept (X : expr_readings)
-    (uacc : SimplifyPort.decl.Upwards_acc.t)
-    (k : SimplifyPort.decl.Continuation.t) : Prop :=
+    (uacc : Simplify.decl.Upwards_acc.t)
+    (k : Simplify.decl.Continuation.t) : Prop :=
   match cont_in_env X uacc k with
-  | Some (SimplifyPort.decl.Continuation_in_env.Invalid _) => True
+  | Some (Simplify.decl.Continuation_in_env.Invalid _) => True
   | _ => False
   end.
 
@@ -193,22 +193,22 @@ Record lists_extra : Prop := {
       (l1 : list A) (y : B) (l2 : list B) (Q : Acc -> Prop),
       if_returns
         (bind (f a x y)
-           (fun a' => SimplifyPort.decl.List.fold_left2 f a' l1 l2))
+           (fun a' => Simplify.decl.List.fold_left2 f a' l1 l2))
         Q ->
-      if_returns (SimplifyPort.decl.List.fold_left2 f a (x :: l1) (y :: l2))
+      if_returns (Simplify.decl.List.fold_left2 f a (x :: l1) (y :: l2))
         Q;
   (* [List.rev] answers the reverse (rev). The three are for the fold
      of [make_rewrite] over extra arguments that are not none. *)
   list_rev_any :
     forall (A : Type) (l : list A),
-      if_returns (SimplifyPort.decl.List.rev l)
+      if_returns (Simplify.decl.List.rev l)
         (fun l' => l' = Stdlib.Lists.List.rev l);
   (* [List.rev_append] answers the reverse of the first, then the
      second (rev_append). The group [rewrites] has the empty lists
      only. *)
   list_rev_append_any :
     forall (A : Type) (l l' : list A),
-      if_returns (SimplifyPort.decl.List.rev_append l l')
+      if_returns (Simplify.decl.List.rev_append l l')
         (fun r => r = Stdlib.Lists.List.rev_append l l')
 }.
 
@@ -270,14 +270,14 @@ Definition rebuild_apply_cont_extra_statement : Prop :=
          FlambdaStateSpec.env -> FlambdaExitWorldSpec.exit_world ->
          list FlambdaValueSpec.value -> Prop)
       (names : list FlambdaModel.variable) (ac_m : FlambdaModel.apply_cont)
-      (ac : SimplifyPort.decl.Apply_cont_expr.t)
-      (args : list SimplifyPort.decl.Simple.t)
-      (id : SimplifyPort.decl.Apply_cont_rewrite_id.t)
-      (uacc : SimplifyPort.decl.Upwards_acc.t)
-      (rw : SimplifyPort.decl.Apply_cont_rewrite.t)
+      (ac : Simplify.decl.Apply_cont_expr.t)
+      (args : list Simplify.decl.Simple.t)
+      (id : Simplify.decl.Apply_cont_rewrite_id.t)
+      (uacc : Simplify.decl.Upwards_acc.t)
+      (rw : Simplify.decl.Apply_cont_rewrite.t)
       (extra_m : list FlambdaModel.simple)
-      (after_rebuild : SimplifyPort.decl.Simplify_common.after_rebuild)
-      (Q : SimplifyPort.decl.Rebuilt_expr.t * SimplifyPort.decl.Upwards_acc.t
+      (after_rebuild : Simplify.decl.Simplify_common.after_rebuild)
+      (Q : Simplify.decl.Rebuilt_expr.t * Simplify.decl.Upwards_acc.t
            -> Prop),
       apply_cont_described R X tenv ac_m ac args ->
       FlambdaModel.ac_trap_action ac_m = None ->
@@ -291,8 +291,8 @@ Definition rebuild_apply_cont_extra_statement : Prop :=
       length extra_m = length extra_mask ->
       passes_at_use good tenv metadata extra_mask passes ac_m extra_m ->
       uacc_names X U uacc names ->
-      (forall (re : SimplifyPort.decl.Rebuilt_expr.t)
-         (uacc' : SimplifyPort.decl.Upwards_acc.t) (e' : FlambdaModel.expr),
+      (forall (re : Simplify.decl.Rebuilt_expr.t)
+         (uacc' : Simplify.decl.Upwards_acc.t) (e' : FlambdaModel.expr),
          rebuilt_reads X re e' ->
          FlambdaModelExitsSpec.rebuilt_under good tenv
            (FlambdaModelLetContExtraMaskedSpec.answers_masked_at
@@ -300,13 +300,13 @@ Definition rebuild_apply_cont_extra_statement : Prop :=
               (places_of mask extra_mask) (Some extra_mask) passes after)
            (FlambdaModel.Apply_cont ac_m) e' ->
          ue_of X uacc' = ue_of X uacc ->
-         SimplifyPort.env.Upwards_acc.creation_dacc (ua_text X uacc')
-         = SimplifyPort.env.Upwards_acc.creation_dacc (ua_text X uacc) ->
+         Simplify.env.Upwards_acc.creation_dacc (ua_text X uacc')
+         = Simplify.env.Upwards_acc.creation_dacc (ua_text X uacc) ->
          uacc_names X U uacc'
            (names ++ FlambdaBindersSpec.free_variables_of_expr e') ->
          if_returns (after_rebuild re uacc') Q) ->
       if_returns
-        (SimplifyPort.Simplify_apply_cont_expr.rebuild_apply_cont args id ac
+        (Simplify.Simplify_apply_cont_expr.rebuild_apply_cont args id ac
            uacc after_rebuild)
         Q.
 
@@ -323,14 +323,14 @@ Definition rebuild_apply_cont_extra_unreachable_statement : Prop :=
       (tenv : FlambdaTypingEnv.Typing_env.t)
       (after : FlambdaModelExitsSpec.answers) (mask extra_mask : list bool)
       (names : list FlambdaModel.variable) (ac_m : FlambdaModel.apply_cont)
-      (ac : SimplifyPort.decl.Apply_cont_expr.t)
-      (args : list SimplifyPort.decl.Simple.t)
-      (id : SimplifyPort.decl.Apply_cont_rewrite_id.t)
-      (uacc : SimplifyPort.decl.Upwards_acc.t)
-      (rw : SimplifyPort.decl.Apply_cont_rewrite.t)
+      (ac : Simplify.decl.Apply_cont_expr.t)
+      (args : list Simplify.decl.Simple.t)
+      (id : Simplify.decl.Apply_cont_rewrite_id.t)
+      (uacc : Simplify.decl.Upwards_acc.t)
+      (rw : Simplify.decl.Apply_cont_rewrite.t)
       (extra_m : list FlambdaModel.simple)
-      (after_rebuild : SimplifyPort.decl.Simplify_common.after_rebuild)
-      (Q : SimplifyPort.decl.Rebuilt_expr.t * SimplifyPort.decl.Upwards_acc.t
+      (after_rebuild : Simplify.decl.Simplify_common.after_rebuild)
+      (Q : Simplify.decl.Rebuilt_expr.t * Simplify.decl.Upwards_acc.t
            -> Prop),
       apply_cont_described R X tenv ac_m ac args ->
       FlambdaModel.ac_trap_action ac_m = None ->
@@ -348,18 +348,18 @@ Definition rebuild_apply_cont_extra_unreachable_statement : Prop :=
          FlambdaExitWorldSpec.exit_cont w = FlambdaModel.ac_continuation ac_m
          -> after vars w o) ->
       uacc_names X U uacc names ->
-      (forall (re : SimplifyPort.decl.Rebuilt_expr.t)
-         (uacc' : SimplifyPort.decl.Upwards_acc.t) (e' : FlambdaModel.expr),
+      (forall (re : Simplify.decl.Rebuilt_expr.t)
+         (uacc' : Simplify.decl.Upwards_acc.t) (e' : FlambdaModel.expr),
          rebuilt_reads X re e' ->
          FlambdaModelExitsSpec.rebuilt_under good tenv after
            (FlambdaModel.Apply_cont ac_m) e' ->
          ue_of X uacc' = ue_of X uacc ->
-         SimplifyPort.env.Upwards_acc.creation_dacc (ua_text X uacc')
-         = SimplifyPort.env.Upwards_acc.creation_dacc (ua_text X uacc) ->
+         Simplify.env.Upwards_acc.creation_dacc (ua_text X uacc')
+         = Simplify.env.Upwards_acc.creation_dacc (ua_text X uacc) ->
          uacc_names X U uacc'
            (names ++ FlambdaBindersSpec.free_variables_of_expr e') ->
          if_returns (after_rebuild re uacc') Q) ->
       if_returns
-        (SimplifyPort.Simplify_apply_cont_expr.rebuild_apply_cont args id ac
+        (Simplify.Simplify_apply_cont_expr.rebuild_apply_cont args id ac
            uacc after_rebuild)
         Q.

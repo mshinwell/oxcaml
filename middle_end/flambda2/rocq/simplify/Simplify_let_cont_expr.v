@@ -24,10 +24,10 @@
    [rebuild_let_cont] ([rebuild_let_cont_]); the three setters [update_...]
    that stand for the compiler's [{ data with ... }]. No proof. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Import Simplify_import.
-From SimplifyPort.decl Require Import Simplify_let_cont_expr__local.
-From SimplifyPort.decl Require Apply_cont_rewrite Apply_cont_rewrite_id
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Import Simplify_import.
+From Simplify.decl Require Import Simplify_let_cont_expr__local.
+From Simplify.decl Require Apply_cont_rewrite Apply_cont_rewrite_id
   Are_lifting_conts Array Bound_parameter Bound_parameters Bound_pattern
   Bound_var Continuation Continuation_use_kind Continuation_uses
   Continuation_uses_env Cost_metrics Debuginfo Flambda Flambda_debug_uid

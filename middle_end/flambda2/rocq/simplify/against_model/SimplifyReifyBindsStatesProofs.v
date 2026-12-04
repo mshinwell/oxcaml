@@ -158,10 +158,10 @@
    function of it. *)
 
 From Stdlib Require Import ZArith Bool List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.lifting.Reification.
-Require SimplifyPort.env.Downwards_acc SimplifyPort.env.Downwards_env.
-From SimplifyPort.decl Require Bound_var Debuginfo Downwards_acc
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.lifting.Reification.
+Require Simplify.env.Downwards_acc Simplify.env.Downwards_env.
+From Simplify.decl Require Bound_var Debuginfo Downwards_acc
   Downwards_env Flambda Flambda2_types Flambda_kind Int_ids Name Name_mode
   Option Or_invalid Simple Simplified_named Symbol_projection Target_system
   Variable_.
@@ -172,7 +172,7 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaBindingTime FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaTypingEnvKindedSpec FlambdaProversSpec
   FlambdaMeetSpec FlambdaMeetKeepsSpec FlambdaMeetEnvProofs.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   FlambdaPortIntArithInvalidProofs SimplifyTactics SimplifyApplyContProofs
   FlambdaModelTagsSpec FlambdaModelArgumentFitsProofs SimplifyBindingProofs
   FlambdaModelReifyRunsProofs SimplifyMachineSpec SimplifyMachineProofs
@@ -188,20 +188,20 @@ From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   SimplifyNameKindStatesProofs SimplifyEquationClaimsPortSpec
   SimplifyEquationClaimsPortProofs SimplifyReifyBindsMachineSpec
   SimplifyReifyBindsStatesSpec.
-From SimplifyPortAgainstModel Require SimplifyExprRewriteReadingsSpec.
+From SimplifyAgainstModel Require SimplifyExprRewriteReadingsSpec.
 Import ListNotations.
 
 (* Short names for the Rocq text of two files of Simplify. *)
-Module DAt := SimplifyPort.env.Downwards_acc.
-Module DEt := SimplifyPort.env.Downwards_env.
+Module DAt := Simplify.env.Downwards_acc.
+Module DEt := Simplify.env.Downwards_env.
 
 (* The codes of the inputs of the calls. *)
-#[local] Abbreviation c_bv := (dcode_of SimplifyPort.decl.Bound_var.t).
-#[local] Abbreviation c_vr := (dcode_of SimplifyPort.decl.Variable_.t).
+#[local] Abbreviation c_bv := (dcode_of Simplify.decl.Bound_var.t).
+#[local] Abbreviation c_vr := (dcode_of Simplify.decl.Variable_.t).
 #[local] Abbreviation c_da := (dcode_of DA.t).
 #[local] Abbreviation c_de := (dcode_of DE.t).
 #[local] Abbreviation c_ty := (dcode_of T.t).
-#[local] Abbreviation c_mode := (dcode_of SimplifyPort.decl.Name_mode.t).
+#[local] Abbreviation c_mode := (dcode_of Simplify.decl.Name_mode.t).
 #[local] Abbreviation c_smp := (dcode_of Simple.t).
 
 (* ======================================================================== *)
@@ -241,13 +241,13 @@ Qed.
 
 Lemma port_alias_equation_keeps_calls_iff (St : states)
     (Rs : ocaml_state -> readings) (te0 : T.Typing_env.t)
-    (v : SimplifyPort.decl.Variable_.t) (ty : T.t) (s : Simple.t)
+    (v : Simplify.decl.Variable_.t) (ty : T.t) (s : Simple.t)
     (s0 : ocaml_state) :
   alias_equation_keeps_calls St Rs te0 v ty s s0
   <-> galias_equation_keeps_calls opaque0 El_o0 opaque1 El_o1 port_machine St
         c_da (dcode_of T.Typing_env.t) c_ty c_smp c_bv
-        (dcode_of SimplifyPort.decl.Name.t) c_vr (dcode_of K.t)
-        (fun st => port_readings (Rs st)) SimplifyPort.decl.Name.var T.kind
+        (dcode_of Simplify.decl.Name.t) c_vr (dcode_of K.t)
+        (fun st => port_readings (Rs st)) Simplify.decl.Name.var T.kind
         T.alias_type_of T.Typing_env.add_equation te0 v ty s s0.
 Proof.
   unfold alias_equation_keeps_calls, galias_equation_keeps_calls.
@@ -257,7 +257,7 @@ Proof.
   apply (port_later_ok_iff St s1 c2 _ (k, s)). intros _ alias s2.
   pose (c3 := c_vr). apply (port_later_ok_iff St s2 c3 _ v).
   intros _ nm s3.
-  pose (c4 := dcode_of (T.Typing_env.t * SimplifyPort.decl.Name.t * T.t)).
+  pose (c4 := dcode_of (T.Typing_env.t * Simplify.decl.Name.t * T.t)).
   exact
     (port_later_ok_iff St s3 c4 _ (te0, nm, alias) _ _ _
        (fun _ _ _ => iff_refl _)).
@@ -265,17 +265,17 @@ Qed.
 
 Lemma port_answer_binds_calls_iff (St : states)
     (Rs : ocaml_state -> readings) (te0 : T.Typing_env.t)
-    (mode : SimplifyPort.decl.Name_mode.t)
-    (v : SimplifyPort.decl.Variable_.t) (ty : T.t) (allow_lifting : bool)
+    (mode : Simplify.decl.Name_mode.t)
+    (v : Simplify.decl.Variable_.t) (ty : T.t) (allow_lifting : bool)
     (answer : T.reification_result) (s0 : ocaml_state) :
   answer_binds_calls St Rs te0 mode v ty allow_lifting answer s0
   <-> ganswer_binds_calls opaque0 El_o0 opaque1 El_o1 port_machine St c_da
         (dcode_of T.Typing_env.t) c_ty c_smp c_bv
-        (dcode_of SimplifyPort.decl.Name.t) c_vr (dcode_of K.t)
+        (dcode_of Simplify.decl.Name.t) c_vr (dcode_of K.t)
         (dcode_of T.reification_result) c_mode
         (fun st => port_readings (Rs st)) answer_case
-        SimplifyPort.decl.Name.var SimplifyPort.decl.Name_mode.is_normal
-        SimplifyPort.decl.Simple.var SimplifyPort.decl.Simple.equal T.kind
+        Simplify.decl.Name.var Simplify.decl.Name_mode.is_normal
+        Simplify.decl.Simple.var Simplify.decl.Simple.equal T.kind
         T.alias_type_of T.Typing_env.add_equation te0 mode v ty allow_lifting
         answer s0.
 Proof.
@@ -312,7 +312,7 @@ Proof.
   intros _ te s5.
   pose
     (c6 :=
-       dcode_of (T.Typing_env.t * SimplifyPort.decl.Name.t * option K.t)).
+       dcode_of (T.Typing_env.t * Simplify.decl.Name.t * option K.t)).
   apply (port_later_ok_iff St s5 c6 _ (te, nm, Some kind)). intros sc ty s6.
   (* The reading of the type found is the same on the two sides, by
      the definitions. *)
@@ -340,7 +340,7 @@ Proof.
   intros _ te s5.
   pose
     (c6 :=
-       dcode_of (T.Typing_env.t * SimplifyPort.decl.Name.t * option K.t)).
+       dcode_of (T.Typing_env.t * Simplify.decl.Name.t * option K.t)).
   apply (port_later_ok_iff St s5 c6 _ (te, nm, Some kind)). intros _ ty s6.
   apply (port_later_ok_iff St s6 c5 _ denv). intros _ te' s7.
   pose (c8 := dcode_of (DE.t * T.Typing_env.t * T.t)).
@@ -429,7 +429,7 @@ Proof.
   pose
     (c9 :=
        dcode_of
-         (SimplifyPort.decl.Target_system.Machine_width.t * Named.t)).
+         (Simplify.decl.Target_system.Machine_width.t * Named.t)).
   split.
   - intros [H2 H3 H4 H7 H8 H9]. constructor.
     + intros denv te ty tenv t.
@@ -534,17 +534,17 @@ Section The_calls.
          (simplify_seed starts)).
   Qed.
 
-  Lemma keeps_name_mode (x : SimplifyPort.decl.Bound_var.t) :
-    call_keeps St x (SimplifyPort.decl.Bound_var.name_mode x).
+  Lemma keeps_name_mode (x : Simplify.decl.Bound_var.t) :
+    call_keeps St x (Simplify.decl.Bound_var.name_mode x).
   Proof.
-    keeps_by (mk_call _ _ (fun p => SimplifyPort.decl.Bound_var.name_mode p))
+    keeps_by (mk_call _ _ (fun p => Simplify.decl.Bound_var.name_mode p))
       x using (in_list calls_Bound_var).
   Qed.
 
-  Lemma keeps_bound_var (x : SimplifyPort.decl.Bound_var.t) :
-    call_keeps St x (SimplifyPort.decl.Bound_var.var x).
+  Lemma keeps_bound_var (x : Simplify.decl.Bound_var.t) :
+    call_keeps St x (Simplify.decl.Bound_var.var x).
   Proof.
-    keeps_by (mk_call _ _ (fun p => SimplifyPort.decl.Bound_var.var p)) x
+    keeps_by (mk_call _ _ (fun p => Simplify.decl.Bound_var.var p)) x
       using (in_list calls_Bound_var).
   Qed.
 
@@ -554,10 +554,10 @@ Section The_calls.
       using (in_list calls_Downwards_acc).
   Qed.
 
-  Lemma keeps_name_var (v : SimplifyPort.decl.Variable_.t) :
-    call_keeps St v (SimplifyPort.decl.Name.var v).
+  Lemma keeps_name_var (v : Simplify.decl.Variable_.t) :
+    call_keeps St v (Simplify.decl.Name.var v).
   Proof.
-    keeps_by (mk_call _ _ (fun p => SimplifyPort.decl.Name.var p)) v
+    keeps_by (mk_call _ _ (fun p => Simplify.decl.Name.var p)) v
       using (in_list calls_Name).
   Qed.
 
@@ -568,7 +568,7 @@ Section The_calls.
       using (in_list calls_Downwards_env).
   Qed.
 
-  Lemma keeps_find (te : T.Typing_env.t) (nm : SimplifyPort.decl.Name.t)
+  Lemma keeps_find (te : T.Typing_env.t) (nm : Simplify.decl.Name.t)
       (k : K.t) :
     call_keeps St (te, nm, Some k) (T.Typing_env.find te nm (Some k)).
   Proof.
@@ -586,26 +586,26 @@ Section The_calls.
       (denv, te, ty) using (in_text text_calls_lifting).
   Qed.
 
-  Lemma keeps_is_normal (mode : SimplifyPort.decl.Name_mode.t) :
-    call_keeps St mode (SimplifyPort.decl.Name_mode.is_normal mode).
+  Lemma keeps_is_normal (mode : Simplify.decl.Name_mode.t) :
+    call_keeps St mode (Simplify.decl.Name_mode.is_normal mode).
   Proof.
     keeps_by
-      (mk_call _ _ (fun p => SimplifyPort.decl.Name_mode.is_normal p)) mode
+      (mk_call _ _ (fun p => Simplify.decl.Name_mode.is_normal p)) mode
       using (in_list calls_Name_mode).
   Qed.
 
-  Lemma keeps_simple_var (v : SimplifyPort.decl.Variable_.t) :
-    call_keeps St v (SimplifyPort.decl.Simple.var v).
+  Lemma keeps_simple_var (v : Simplify.decl.Variable_.t) :
+    call_keeps St v (Simplify.decl.Simple.var v).
   Proof.
-    keeps_by (mk_call _ _ (fun p => SimplifyPort.decl.Simple.var p)) v
+    keeps_by (mk_call _ _ (fun p => Simplify.decl.Simple.var p)) v
       using (in_list calls_Simple).
   Qed.
 
   Lemma keeps_simple_equal (s t : Simple.t) :
-    call_keeps St (s, t) (SimplifyPort.decl.Simple.equal s t).
+    call_keeps St (s, t) (Simplify.decl.Simple.equal s t).
   Proof.
     keeps_by
-      (mk_call _ _ (fun p => SimplifyPort.decl.Simple.equal (F p) (S p)))
+      (mk_call _ _ (fun p => Simplify.decl.Simple.equal (F p) (S p)))
       (s, t) using (in_list calls_Simple).
   Qed.
 
@@ -623,20 +623,20 @@ Section The_calls.
   Qed.
 
   Lemma keeps_add_equation_on_variable (denv : DE.t)
-      (v : SimplifyPort.decl.Variable_.t) (ty : T.t) :
+      (v : Simplify.decl.Variable_.t) (ty : T.t) :
     call_keeps St (denv, v, ty)
-      (SimplifyPort.decl.Downwards_env.add_equation_on_variable denv v ty).
+      (Simplify.decl.Downwards_env.add_equation_on_variable denv v ty).
   Proof.
     keeps_by
       (mk_call _ _
          (fun p =>
-            SimplifyPort.decl.Downwards_env.add_equation_on_variable
+            Simplify.decl.Downwards_env.add_equation_on_variable
               (F (F p)) (S (F p)) (S p)))
       (denv, v, ty) using (in_list calls_Downwards_env).
   Qed.
 
   Lemma keeps_add_equation (te : T.Typing_env.t)
-      (nm : SimplifyPort.decl.Name.t) (ty : T.t) :
+      (nm : Simplify.decl.Name.t) (ty : T.t) :
     call_keeps St (te, nm, ty) (T.Typing_env.add_equation te nm ty).
   Proof.
     keeps_by
@@ -647,11 +647,11 @@ Section The_calls.
 
   Lemma keeps_with_denv (dacc : DA.t) (denv : DE.t) :
     call_keeps St (dacc, denv)
-      (SimplifyPort.decl.Downwards_acc.with_denv dacc denv).
+      (Simplify.decl.Downwards_acc.with_denv dacc denv).
   Proof.
     keeps_by
       (mk_call _ _
-         (fun p => SimplifyPort.decl.Downwards_acc.with_denv (F p) (S p)))
+         (fun p => Simplify.decl.Downwards_acc.with_denv (F p) (S p)))
       (dacc, denv) using (in_list calls_Downwards_acc).
   Qed.
 
@@ -670,14 +670,14 @@ Section The_calls.
   Qed.
 
   Lemma keeps_create
-      (machine_width : SimplifyPort.decl.Target_system.Machine_width.t)
+      (machine_width : Simplify.decl.Target_system.Machine_width.t)
       (term : Named.t) :
     call_keeps St (machine_width, term)
-      (SimplifyPort.decl.Simplified_named.create machine_width term).
+      (Simplify.decl.Simplified_named.create machine_width term).
   Proof.
     keeps_by
       (mk_call _ _
-         (fun p => SimplifyPort.decl.Simplified_named.create (F p) (S p)))
+         (fun p => Simplify.decl.Simplified_named.create (F p) (S p)))
       (machine_width, term) using (in_list calls_Simplified_named).
   Qed.
 
@@ -705,54 +705,54 @@ Section The_calls.
   (* A term in [Or_invalid.Ok], and [Or_invalid.Invalid], are held: the
      list has the constructor and the constant, and each keeps. *)
   Lemma held_ok_made (s : ocaml_state)
-      (v : SimplifyPort.decl.Simplified_named.t) :
-    ok St s -> held St s v -> held St s (SimplifyPort.decl.Or_invalid.Ok v).
+      (v : Simplify.decl.Simplified_named.t) :
+    ok St s -> held St s v -> held St s (Simplify.decl.Or_invalid.Ok v).
   Proof.
     intros Hok H.
     assert
-      (Hk : call_keeps St v (ret (SimplifyPort.decl.Or_invalid.Ok v))).
+      (Hk : call_keeps St v (ret (Simplify.decl.Or_invalid.Ok v))).
     { keeps_by
         (mk_call _ _
-           (fun p : SimplifyPort.decl.Simplified_named.t =>
-              ret (SimplifyPort.decl.Or_invalid.Ok p)))
+           (fun p : Simplify.decl.Simplified_named.t =>
+              ret (Simplify.decl.Or_invalid.Ok p)))
         v using (in_values values_Or_invalid). }
-    pose (cx := dcode_of SimplifyPort.decl.Simplified_named.t).
+    pose (cx := dcode_of Simplify.decl.Simplified_named.t).
     pose
       (ca :=
          dcode_of
-           (SimplifyPort.decl.Or_invalid.t
-              SimplifyPort.decl.Simplified_named.t)).
+           (Simplify.decl.Or_invalid.t
+              Simplify.decl.Simplified_named.t)).
     exact
-      (held_of_keeps_ret St cx ca v (SimplifyPort.decl.Or_invalid.Ok v) s Hk
+      (held_of_keeps_ret St cx ca v (Simplify.decl.Or_invalid.Ok v) s Hk
          Hok H).
   Qed.
 
   Lemma held_invalid_made (s : ocaml_state) :
     ok St s ->
     held St s
-      (@SimplifyPort.decl.Or_invalid.Invalid
-         SimplifyPort.decl.Simplified_named.t).
+      (@Simplify.decl.Or_invalid.Invalid
+         Simplify.decl.Simplified_named.t).
   Proof.
     intro Hok.
     assert
       (Hk :
          call_keeps St tt
            (ret
-              (@SimplifyPort.decl.Or_invalid.Invalid
-                 SimplifyPort.decl.Simplified_named.t))).
+              (@Simplify.decl.Or_invalid.Invalid
+                 Simplify.decl.Simplified_named.t))).
     { keeps_by
         (mk_call _ _
            (fun _ : unit =>
               ret
-                (@SimplifyPort.decl.Or_invalid.Invalid
-                   SimplifyPort.decl.Simplified_named.t)))
+                (@Simplify.decl.Or_invalid.Invalid
+                   Simplify.decl.Simplified_named.t)))
         tt using (in_values values_Or_invalid). }
     pose (cx := dcode_of unit).
     pose
       (ca :=
          dcode_of
-           (SimplifyPort.decl.Or_invalid.t
-              SimplifyPort.decl.Simplified_named.t)).
+           (Simplify.decl.Or_invalid.t
+              Simplify.decl.Simplified_named.t)).
     exact (held_of_keeps_ret St cx ca tt _ s Hk Hok I).
   Qed.
 
@@ -829,7 +829,7 @@ Proof.
   destruct (proj1 (held_pair_at St c c st s sv) Hheld) as [Hs Hsv].
   pose proof (Hself s n st Hok Hs) as Hrefl.
   unfold wp, ends in *.
-  destruct (Port_monad.run (SimplifyPort.decl.Simple.equal s sv) n st)
+  destruct (Port_monad.run (Simplify.decl.Simple.equal s sv) n st)
     as [e st' | ex st' | ] eqn:Erun; [ | exact I | exact I].
   intros Hr Hrv He Heq. subst s_m.
   (* The two identifiers are one. *)
@@ -893,7 +893,7 @@ Proof.
   pose proof (held_accumulator_env starts Xs dacc s0 HH Hok0 Hd0) as Hte0.
   unfold accumulator_typing_env in Henv0, Hte0.
   unfold reify_binds_calls in Hasks.
-  unfold SimplifyPort.lifting.Reification.try_to_reify.
+  unfold Simplify.lifting.Reification.try_to_reify.
   (* The name mode, the variable, the environment. *)
   walk_nest L (keeps_name_mode starts x) with Hasks as mode s1 Hmode.
   walk_nest2 L (keeps_bound_var starts x) with Hxv and Hmode as v s2 Hvx Hv.
@@ -1078,7 +1078,7 @@ Proof.
          reading of every state. *)
       walk L (keeps_with_denv starts dacc denv2)
         with (if_returns_all
-                (SimplifyPort.decl.Downwards_acc.with_denv dacc denv2)
+                (Simplify.decl.Downwards_acc.with_denv dacc denv2)
                 (fun (si : ocaml_state) (a : DA.t) =>
                    da_text (Xs si) a
                    = DAt.update_denv (da_text (Xs si) dacc) denv2)
@@ -1094,7 +1094,7 @@ Proof.
       subst created.
       walk L (keeps_create starts machine_width _)
         with (term_of_created_ok _ _ _ _ _ _ G machine_width
-                (SimplifyPort.decl.Flambda.Simple s))
+                (Simplify.decl.Flambda.Simple s))
         as sn s18 Hsn.
       cbn [is_the_term] in Hsn.
       apply wp_ret. right. exists s, s_m, tenv2.
@@ -1185,7 +1185,7 @@ Proof.
   pose proof (Lr starts) as L.
   cbv beta in Hasks. unfold reify_does_not_lift_calls in Hasks.
   held_split L.
-  unfold SimplifyPort.lifting.Reification.try_to_reify.
+  unfold Simplify.lifting.Reification.try_to_reify.
   walk_nest L (keeps_name_mode starts x) with Hasks as mode s1 Hmode.
   walk_nest L (keeps_bound_var starts x) with Hmode as v s2 Hv.
   walk_nest L (keeps_denv starts dacc) with Hv as denv s3 Hdenv.
@@ -1203,7 +1203,7 @@ Proof.
     split; [assumption | split; [grows_chain | split; [stays_chain L | ]]].
     assert
       (Hout :
-         held (record_states starts) s9 (SimplifyPort.decl.Or_invalid.Ok term)).
+         held (record_states starts) s9 (Simplify.decl.Or_invalid.Ok term)).
     { apply (held_ok_made starts); [assumption | held_solve L]. }
     held_solve L.
   - (* A simple. *)
@@ -1217,7 +1217,7 @@ Proof.
       assert
         (Hout :
            held (record_states starts) s10
-             (SimplifyPort.decl.Or_invalid.Ok term)).
+             (Simplify.decl.Or_invalid.Ok term)).
       { apply (held_ok_made starts); [assumption | held_solve L]. }
       held_solve L.
     + walk L (keeps_kind starts ty) as k s11.
@@ -1234,7 +1234,7 @@ Proof.
       assert
         (Hout :
            held (record_states starts) s18
-             (SimplifyPort.decl.Or_invalid.Ok sn)).
+             (Simplify.decl.Or_invalid.Ok sn)).
       { apply (held_ok_made starts); [assumption | held_solve L]. }
       held_solve L.
   - (* Nothing is known. *)
@@ -1242,7 +1242,7 @@ Proof.
     split; [assumption | split; [grows_chain | split; [stays_chain L | ]]].
     assert
       (Hout :
-         held (record_states starts) s8 (SimplifyPort.decl.Or_invalid.Ok term)).
+         held (record_states starts) s8 (Simplify.decl.Or_invalid.Ok term)).
     { apply (held_ok_made starts); [assumption | held_solve L]. }
     held_solve L.
   - (* Invalid. *)

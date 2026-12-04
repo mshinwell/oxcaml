@@ -51,9 +51,9 @@
    THE CLAUSE ON TAGS IS NOT COVERED: NO THEOREM OF THE MODEL GIVES IT. *)
 
 From Stdlib Require Import ZArith Bool List.
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Flambda2_types Name.
-From SimplifyPortAgainstModel Require Import SimplifyTypingEnvContractsSpec
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Flambda2_types Name.
+From SimplifyAgainstModel Require Import SimplifyTypingEnvContractsSpec
   SimplifyTypesAddEquationPreservesSpec.
 From OxCamlFlambda2 Require Import FlambdaSemanticsSpec FlambdaClosuresSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
@@ -63,9 +63,9 @@ Import ListNotations.
 
 (* The part of [equation_ok] that is of values, of one call. *)
 Definition types_add_equation_sound_statement : Prop :=
-  forall (R : readings) (name_of : SimplifyPort.decl.Name.t -> option name)
+  forall (R : readings) (name_of : Simplify.decl.Name.t -> option name)
     (join : join_scoped_envs) (te : T.Typing_env.t)
-    (nm : SimplifyPort.decl.Name.t) (ty : T.t) (tenv : Typing_env.t)
+    (nm : Simplify.decl.Name.t) (ty : T.t) (tenv : Typing_env.t)
     (n : name) (t : flambda_type),
     join_scoped_envs_sound join ->
     equation_asked R name_of te nm ty tenv n t ->

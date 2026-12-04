@@ -233,13 +233,13 @@
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith Bool List.
-From SimplifyPort Require Import Port_monad.
+From Simplify Require Import Port_monad.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaValueSpec FlambdaSemanticsSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaBindingTime FlambdaTypingEnv FlambdaTypingEnvSpec FlambdaMeetSpec
   FlambdaMeetKeepsSpec.
-From SimplifyPortAgainstModel Require Import SimplifyResultBindsSpec
+From SimplifyAgainstModel Require Import SimplifyResultBindsSpec
   SimplifyMachineSpec SimplifyCodesSpec SimplifyMachineReadingsSpec.
 Import ListNotations.
 

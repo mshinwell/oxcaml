@@ -20,8 +20,8 @@
    (Git blob 193927d6e81c9246a81e79a4742d6962c81d187d). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Apply_cont_expr Apply_expr Flambda_kind Flambda_primitive Simple Switch_expr Target_system.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Apply_cont_expr Apply_expr Flambda_kind Flambda_primitive Simple Switch_expr Target_system.
 
 (* code_size.mli:22  type t *)
 Parameter t : Type.

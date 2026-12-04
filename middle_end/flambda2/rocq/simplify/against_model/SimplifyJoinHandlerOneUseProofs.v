@@ -44,14 +44,14 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaBindingTime FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaTypingEnvRefinementProofs FlambdaMeetSpec
   FlambdaMeetKeepsSpec FlambdaJoinSpec FlambdaJoinProofs.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Join_points SimplifyPort.env.Downwards_env
-  SimplifyPort.env.One_continuation_use.
-From SimplifyPort.decl Require Apply_cont_rewrite_id Bound_parameters
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Join_points Simplify.env.Downwards_env
+  Simplify.env.One_continuation_use.
+From Simplify.decl Require Apply_cont_rewrite_id Bound_parameters
   Continuation_extra_params_and_args Continuation_use_kind Downwards_env
   Flambda2_types Inlining_history Inlining_state Lifted_constant_state List
   One_continuation_use Or_invalid Replay_history Scope.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   FlambdaPortIntArithInvalidProofs FlambdaPortIntArithInvalidTermProofs
   SimplifyTactics SimplifyApplyContProofs SimplifyJoinEquationsProofs
   SimplifyJoinDefineProofs FlambdaModelExitsSpec SimplifyJoinUseEnvProofs
@@ -59,7 +59,7 @@ From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   SimplifyJoinHandlerOneUseSpec.
 Import ListNotations.
 
-Module DEt := SimplifyPort.env.Downwards_env.
+Module DEt := Simplify.env.Downwards_env.
 
 (* ======================================================================== *)
 (* 1. The application starts the handler                                    *)
@@ -139,13 +139,13 @@ Proof. unfold DEt.with_typing_env. m_ret. reflexivity. Qed.
 (* Each of the four setters returns a record with the typing
    environment of the record given. *)
 Lemma set_inlining_state_typing_env (t : DEt.t)
-    (inlining_state : SimplifyPort.decl.Inlining_state.t) :
+    (inlining_state : Simplify.decl.Inlining_state.t) :
   if_returns (DEt.set_inlining_state t inlining_state)
     (fun t' => DEt.typing_env t' = DEt.typing_env t).
 Proof. unfold DEt.set_inlining_state. m_ret. reflexivity. Qed.
 
 Lemma set_inlining_history_tracker_typing_env
-    (tracker : SimplifyPort.decl.Inlining_history.Tracker.t) (t : DEt.t) :
+    (tracker : Simplify.decl.Inlining_history.Tracker.t) (t : DEt.t) :
   if_returns (DEt.set_inlining_history_tracker tracker t)
     (fun t' => DEt.typing_env t' = DEt.typing_env t).
 Proof. unfold DEt.set_inlining_history_tracker. m_ret. reflexivity. Qed.
@@ -171,13 +171,13 @@ Proof. unfold DEt.set_at_unit_toplevel_state. m_ret. reflexivity. Qed.
 Lemma no_extra_params_introduced (R : readings) (X : expr_readings)
     (J : join_readings) (HP : parameters R X J) (HTE : typing_env_texts X)
     (HL : two_lists) (HPD : param_definitions J)
-    (extra : SimplifyPort.decl.Continuation_extra_params_and_args.t)
-    (denv : SimplifyPort.decl.Downwards_env.t)
-    (use_id : SimplifyPort.decl.Apply_cont_rewrite_id.t)
-    (kind : SimplifyPort.decl.Continuation_use_kind.t) :
+    (extra : Simplify.decl.Continuation_extra_params_and_args.t)
+    (denv : Simplify.decl.Downwards_env.t)
+    (use_id : Simplify.decl.Apply_cont_rewrite_id.t)
+    (kind : Simplify.decl.Continuation_use_kind.t) :
   no_extra_params J extra ->
   if_returns
-    (SimplifyPort.Join_points.introduce_extra_params_in_use_env extra
+    (Simplify.Join_points.introduce_extra_params_in_use_env extra
        (T3 denv use_id kind))
     (fun answer =>
        match answer with
@@ -186,7 +186,7 @@ Lemma no_extra_params_introduced (R : readings) (X : expr_readings)
        end).
 Proof.
   intros Hextra. unfold no_extra_params in Hextra.
-  unfold SimplifyPort.Join_points.introduce_extra_params_in_use_env.
+  unfold Simplify.Join_points.introduce_extra_params_in_use_env.
   cbv beta iota.
   m_with
     (via_text _ (fun te => te) _ (fun te => te = denv_typing_env X denv)
@@ -227,7 +227,7 @@ Proof.
     cut_after use env_at_fork lifted params' extra tenv_use args params kinds
     Huse Hparams Hinputs Hasks Hinl Hextra Hone.
   unfold use_inlinable in Hinl. unfold one_use_asks in Hone.
-  unfold SimplifyPort.Join_points.compute_handler_env.
+  unfold Simplify.Join_points.compute_handler_env.
   cbv beta iota zeta. unfold and_then. cbn [negb]. cbv beta iota.
   (* The guard: the use is inlinable. *)
   m_assoc. m_with Hinl as use_kind Hkind. cbv beta in Hkind. subst use_kind.
@@ -301,9 +301,9 @@ Proof.
     as denv7 Hte7.
   cbv beta in Hte7.
   m_ret.
-  cbn [SimplifyPort.Join_points.handler_env
-       SimplifyPort.Join_points.is_single_inlinable_use
-       SimplifyPort.Join_points.extra_params_and_args].
+  cbn [Simplify.Join_points.handler_env
+       Simplify.Join_points.is_single_inlinable_use
+       Simplify.Join_points.extra_params_and_args].
   split; [reflexivity | split; [reflexivity | ]].
   exists tenv'. split.
   - unfold denv_typing_env. rewrite Hte7, Hte6, Hte5, Hte4. exact Hread3.

@@ -114,31 +114,31 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaBindingTime FlambdaTypingEnv FlambdaTypingEnvSpec
   FlambdaTypingEnvInvariantSpec FlambdaMeetSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_expr SimplifyPort.Simplify_let_cont_expr.
-From SimplifyPort.decl Require Continuation Downwards_acc Flambda
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_expr Simplify.Simplify_let_cont_expr.
+From Simplify.decl Require Continuation Downwards_acc Flambda
   Num_occurrences Or_unknown Simplified_expr Simplify_common.
-From SimplifyPortAgainstModel Require Import SimplifyExprStateLawsSpec
+From SimplifyAgainstModel Require Import SimplifyExprStateLawsSpec
   SimplifyJoinUseEnvSpec SimplifyJoinHandlerOneUseMadeWithSpec
   SimplifyExprInductionSpec.
-From SimplifyPortAgainstModel Require Import SimplifyLetContToBodyTraceSpec
+From SimplifyAgainstModel Require Import SimplifyLetContToBodyTraceSpec
   SimplifyLetContToHandlerTraceSpec SimplifyLetContToEndTraceSpec
   SimplifyLetContClausesSpec.
 (* The names of the states, last. *)
-From SimplifyPortAgainstModel Require Import SimplifyStatesSpec
+From SimplifyAgainstModel Require Import SimplifyStatesSpec
   SimplifyCodesDecl SimplifyReachedSpec SimplifyTextCallsSpec.
 Import ListNotations.
 
-Local Abbreviation DAt := SimplifyPort.decl.Downwards_acc.t.
-Local Abbreviation SEt := SimplifyPort.decl.Simplified_expr.t.
-Local Abbreviation Kc := SimplifyPort.decl.Continuation.t.
-Local Abbreviation FlE := SimplifyPort.decl.Flambda.Expr.t.
+Local Abbreviation DAt := Simplify.decl.Downwards_acc.t.
+Local Abbreviation SEt := Simplify.decl.Simplified_expr.t.
+Local Abbreviation Kc := Simplify.decl.Continuation.t.
+Local Abbreviation FlE := Simplify.decl.Flambda.Expr.t.
 Local Abbreviation NRHt :=
-  SimplifyPort.decl.Flambda.Non_recursive_let_cont_handler.t.
+  Simplify.decl.Flambda.Non_recursive_let_cont_handler.t.
 Local Abbreviation OCCt :=
-  (SimplifyPort.decl.Or_unknown.t SimplifyPort.decl.Num_occurrences.t).
+  (Simplify.decl.Or_unknown.t Simplify.decl.Num_occurrences.t).
 Local Abbreviation dtu_type :=
-  (SimplifyPort.decl.Simplify_common.down_to_up SEt).
+  (Simplify.decl.Simplify_common.down_to_up SEt).
 Local Abbreviation uses_of_type :=
   (ocaml_state -> DAt -> Kc -> uses_type -> Prop).
 Local Abbreviation kept_type :=
@@ -249,12 +249,12 @@ Definition let_cont_symbols_asks_clause (St : states)
     (h_m : continuation_handler) (body_m : FlambdaModel.expr) : Prop :=
   (forall (k : Kc) (us : uses_type),
      held St s k -> uses_of s dacc k us -> us = [])
-  /\ later_ok St s expr (SimplifyPort.decl.Flambda.Expr.descr expr)
+  /\ later_ok St s expr (Simplify.decl.Flambda.Expr.descr expr)
        (fun _ d s1 =>
           forall (handler : NRHt) (occurrences : OCCt)
             (traps can_be_lifted : bool) (down_to_up : dtu_type) (n : nat),
             d
-            = SimplifyPort.decl.Flambda.Let_cont
+            = Simplify.decl.Flambda.Let_cont
                 (lc_term handler occurrences traps can_be_lifted) ->
             let c := {| en_s := s; en_dacc := dacc; en_dtu := down_to_up |} in
             still_recording_from St c n s1

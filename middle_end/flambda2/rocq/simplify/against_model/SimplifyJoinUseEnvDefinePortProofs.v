@@ -52,8 +52,8 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaBindingTime FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaMeetSpec FlambdaMeetKeepsSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPortAgainstModel Require Import SimplifyMachineSpec
+From Simplify Require Import Port_monad Kit_laws.
+From SimplifyAgainstModel Require Import SimplifyMachineSpec
   SimplifyCodesSpec SimplifyCodesDecl SimplifyStatesSpec SimplifyReachedSpec
   SimplifyTextCallsSpec SimplifyExprStateLawsSpec
   SimplifyJoinUseEnvPremiseSpec SimplifyJoinUseEnvTextsSpec
@@ -67,11 +67,11 @@ Import ListNotations.
 Lemma port_use_definition_gives (St : states) (Rs : ocaml_state -> readings)
     (X : expr_readings) (Xs : ocaml_state -> expr_readings)
     (J : join_readings) (Dv Dn : Type)
-    (tv : table_view SimplifyPort.decl.Variable_.t Dv)
+    (tv : table_view Simplify.decl.Variable_.t Dv)
     (vr : Dv -> variable -> Prop)
-    (tnm : table_view SimplifyPort.decl.Name.t Dn)
+    (tnm : table_view Simplify.decl.Name.t Dn)
     (nmr : Dn -> name -> Prop)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable) :
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable) :
   port_use_definition_gives_statement St Rs X Xs J tv vr tnm nmr Vs.
 Proof. apply guse_definition_gives_premise. Qed.
 

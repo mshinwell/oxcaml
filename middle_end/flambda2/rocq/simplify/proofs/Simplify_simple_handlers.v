@@ -35,17 +35,17 @@
    (contracts/ported/Simplify_simple.v), by the two lemmas that say so. The
    other lemmas assume nothing. *)
 
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPort.decl Require Downwards_acc Flambda2_types Name_mode Simple.
-From SimplifyPort Require Simplify_simple.
-From SimplifyPort.contracts.ported Require Simplify_simple.
+From Simplify Require Import Port_monad Kit_laws.
+From Simplify.decl Require Downwards_acc Flambda2_types Name_mode Simple.
+From Simplify Require Simplify_simple.
+From Simplify.contracts.ported Require Simplify_simple.
 Local Open Scope string_scope.
 
 Module DA := Downwards_acc.
 Module T := Flambda2_types.
 Module TE := T.Typing_env.
-Module S := SimplifyPort.Simplify_simple.
-Module Contract := SimplifyPort.contracts.ported.Simplify_simple.
+Module S := Simplify.Simplify_simple.
+Module Contract := Simplify.contracts.ported.Simplify_simple.
 
 Section Handlers.
 

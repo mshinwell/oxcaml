@@ -68,12 +68,12 @@
    folder, at those words. *)
 
 From Stdlib Require Import ZArith List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPort.decl Require Downwards_env Flambda2_types Join_points.
-From SimplifyPortAgainstModel Require Import
+From Simplify Require Import Port_monad Kit_laws.
+From Simplify.decl Require Downwards_env Flambda2_types Join_points.
+From SimplifyAgainstModel Require Import
   SimplifyLetContToBodyTraceSpec SimplifyLetContToHandlerTraceSpec.
 (* The names of the states, last. *)
-From SimplifyPortAgainstModel Require Import SimplifyStatesSpec
+From SimplifyAgainstModel Require Import SimplifyStatesSpec
   SimplifyCodesDecl SimplifyReachedSpec SimplifyTextCallsSpec.
 Import ListNotations.
 

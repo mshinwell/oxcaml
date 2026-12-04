@@ -399,12 +399,12 @@ From OxCamlFlambda2Types Require Import FlambdaSimplifyArithSpec.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaTypingEnvInvariantSpec FlambdaTypingEnvRefinementSpec
   FlambdaSimplifyPrimitivesSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_binary_primitive.
-From SimplifyPort.decl Require Bound_var Debuginfo Downwards_acc
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_binary_primitive.
+From Simplify.decl Require Bound_var Debuginfo Downwards_acc
   Downwards_env Flambda Flambda2_types Flambda_primitive Number_adjuncts
   Simple Target_system.
-From SimplifyPortAgainstModel Require Export
+From SimplifyAgainstModel Require Export
   FlambdaPortIntArithInvalidTermSpec.
 Import ListNotations.
 
@@ -503,7 +503,7 @@ Definition term_exactly_right_known_statement : Prop :=
            if_returns (Tagged.op_lhs_unknown machine_width op c)
              (fun a =>
                 exists e : Num.t,
-                  a = SimplifyPort.Simplify_binary_primitive.Exactly e
+                  a = Simplify.Simplify_binary_primitive.Exactly e
                   /\ value e = result)) ->
         (* THE READING, at [n]. *)
         forall (tenv : FlambdaTypingEnv.Typing_env.t)
@@ -517,7 +517,7 @@ Definition term_exactly_right_known_statement : Prop :=
             FlambdaSimplifyPrimitivesSpec.argument_type tenv arg2_m ty2_m ->
             FlambdaTypingEnvInvariantSpec.types_well_formed tenv ->
             if_returns
-              (SimplifyPort.Simplify_binary_primitive
+              (Simplify.Simplify_binary_primitive
                  .Binary_int_arith_tagged_immediate.simplify op dacc
                  original_term dbg arg1 arg1_ty arg2 arg2_ty result_var)
               (fun _ =>
@@ -568,7 +568,7 @@ Definition term_exactly_left_known_statement : Prop :=
            if_returns (Tagged.op_rhs_unknown machine_width op c)
              (fun a =>
                 exists e : Num.t,
-                  a = SimplifyPort.Simplify_binary_primitive.Exactly e
+                  a = Simplify.Simplify_binary_primitive.Exactly e
                   /\ value e = result)) ->
         (* THE READING, at [n]. *)
         forall (tenv : FlambdaTypingEnv.Typing_env.t)
@@ -582,7 +582,7 @@ Definition term_exactly_left_known_statement : Prop :=
             FlambdaSimplifyPrimitivesSpec.argument_type tenv arg2_m ty2_m ->
             FlambdaTypingEnvInvariantSpec.types_well_formed tenv ->
             if_returns
-              (SimplifyPort.Simplify_binary_primitive
+              (Simplify.Simplify_binary_primitive
                  .Binary_int_arith_tagged_immediate.simplify op dacc
                  original_term dbg arg1 arg1_ty arg2 arg2_ty result_var)
               (fun _ =>

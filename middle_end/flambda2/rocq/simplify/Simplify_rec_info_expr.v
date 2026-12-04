@@ -23,8 +23,8 @@
    compiler's file does not open: its five abbreviations of modules are its
    own. No proof. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Downwards_acc Downwards_env Flambda2_types
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Downwards_acc Downwards_env Flambda2_types
   Flambda_features Flambda_kind Format Int Int_ids Name Name_mode Or_infinity
   Rec_info_expr Simple.
 (* CONSTRUCTORS-WITHOUT-MODULE: Flambda2_types.meet_shortcut
@@ -34,7 +34,7 @@ Local Open Scope string_scope.
 Local Open Scope Z_scope.
 
 (* 17-21 *)
-From SimplifyPort.abbrev.simplify_rec_info_expr Require Import Port_abbreviations.
+From Simplify.abbrev.simplify_rec_info_expr Require Import Port_abbreviations.
 (*OCAML
 module DA = Downwards_acc
 module DE = Downwards_env

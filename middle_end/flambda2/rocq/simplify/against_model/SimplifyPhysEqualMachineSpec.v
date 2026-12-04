@@ -61,13 +61,13 @@ From OxCamlFlambda2 Require FlambdaModel.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaProvers FlambdaProversSpec FlambdaSimplifyPrimitivesSpec
   FlambdaSimplifyPassSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_binary_primitive.
-From SimplifyPort.decl Require Bound_var Debuginfo Downwards_acc
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_binary_primitive.
+From Simplify.decl Require Bound_var Debuginfo Downwards_acc
   Downwards_env Flambda Flambda2_types Flambda_kind Flambda_primitive
   Int_ids Simple Simplified_named Or_invalid Simplify_primitive_result
   Target_ocaml_int Target_system.
-From SimplifyPortAgainstModel Require Export SimplifyPhysEqualStatesSpec
+From SimplifyAgainstModel Require Export SimplifyPhysEqualStatesSpec
   SimplifyMachineSpec SimplifyMachineReadingsSpec SimplifyNameReadingsSpec
   SimplifyStateLawsMachineSpec.
 
@@ -246,14 +246,14 @@ End Machine.
 Definition port_result_is (r : SPR.t) (term : Named.t) (dacc : DA.t)
     : Prop :=
   match r with
-  | SimplifyPort.decl.Simplified_named.Simplified simplified =>
+  | Simplify.decl.Simplified_named.Simplified simplified =>
     SPR.dacc simplified = dacc
     /\ match SPR.simplified_named simplified with
-       | SimplifyPort.decl.Or_invalid.Ok sn =>
-         is_the_term term (SimplifyPort.decl.Simplified_named.named sn)
-       | SimplifyPort.decl.Or_invalid.Invalid => False
+       | Simplify.decl.Or_invalid.Ok sn =>
+         is_the_term term (Simplify.decl.Simplified_named.named sn)
+       | Simplify.decl.Or_invalid.Invalid => False
        end
-  | SimplifyPort.decl.Simplified_named.Rewritten _ => False
+  | Simplify.decl.Simplified_named.Rewritten _ => False
   end.
 
 (* The term of a physical equality [op] of two simples, of Simplify's
@@ -261,7 +261,7 @@ Definition port_result_is (r : SPR.t) (term : Named.t) (dacc : DA.t)
 Definition port_prim_args (op : P.equality_comparison) (term : Named.t)
     (a1 a2 : Simple.t) : Prop :=
   exists dbg : Debuginfo.t,
-    term = SimplifyPort.decl.Flambda.Prim (P.Binary (P.Phys_equal op) a1 a2)
+    term = Simplify.decl.Flambda.Prim (P.Binary (P.Phys_equal op) a1 a2)
              dbg.
 
 (* THE INSTANCES OF SIMPLIFY'S ROCQ TEXT. *)
@@ -270,14 +270,14 @@ Definition port_phys_equal_claims (St : states)
   gphys_equal_claims opaque0 El_o0 opaque1 El_o1 port_machine
     (dcode_of DA.t) (dcode_of T.Typing_env.t) (dcode_of T.t)
     (dcode_of Simple.t) (dcode_of Bound_var.t)
-    (dcode_of SimplifyPort.decl.Target_system.Machine_width.t)
-    (dcode_of SimplifyPort.decl.Target_ocaml_int.Set_.t)
+    (dcode_of Simplify.decl.Target_system.Machine_width.t)
+    (dcode_of Simplify.decl.Target_ocaml_int.Set_.t)
     (dcode_of (T.proof_of_property bool)) (dcode_of Named.t)
     (dcode_of SPR.t)
     St (fun s => port_readings (Rs s)) (@T.Proved bool)
-    SimplifyPort.decl.Flambda.Simple port_result_is DA.typing_env
+    Simplify.decl.Flambda.Simple port_result_is DA.typing_env
     T.prove_physical_equality Simple.untagged_const_bool
-    SimplifyPort.decl.Target_ocaml_int.all_bools T.these_naked_immediates
+    Simplify.decl.Target_ocaml_int.all_bools T.these_naked_immediates
     Named.create_simple SPR.create DA.add_variable.
 
 Definition port_phys_equal_start (Rs : ocaml_state -> readings)
@@ -295,8 +295,8 @@ Definition port_phys_equal_start (Rs : ocaml_state -> readings)
 
 Definition port_phys_equal_premise (St : states)
     (Rs : ocaml_state -> readings)
-    (tc : table_view Simple.t SimplifyPort.decl.Int_ids.Const.Descr.t)
-    (cr : SimplifyPort.decl.Int_ids.Const.Descr.t -> FlambdaModel.const ->
+    (tc : table_view Simple.t Simplify.decl.Int_ids.Const.Descr.t)
+    (cr : Simplify.decl.Int_ids.Const.Descr.t -> FlambdaModel.const ->
           Prop)
     {N : Type} (tn : table_view Simple.t N)
     (nr : N -> FlambdaModel.variable -> Prop)
@@ -309,17 +309,17 @@ Definition port_phys_equal_premise (St : states)
   gphys_equal_premise opaque0 El_o0 opaque1 El_o1 port_machine
     (dcode_of DA.t) (dcode_of T.Typing_env.t) (dcode_of T.t)
     (dcode_of Simple.t) (dcode_of Bound_var.t)
-    (dcode_of SimplifyPort.decl.Target_system.Machine_width.t)
-    (dcode_of SimplifyPort.decl.Target_ocaml_int.Set_.t)
+    (dcode_of Simplify.decl.Target_system.Machine_width.t)
+    (dcode_of Simplify.decl.Target_ocaml_int.Set_.t)
     (dcode_of (T.proof_of_property bool)) (dcode_of Named.t)
     (dcode_of SPR.t) (dcode_of Num.t) (dcode_of Num.Set_.t)
     (dcode_of Num.Pair.Set_.t)
-    (dcode_of SimplifyPort.decl.Flambda_kind.t)
+    (dcode_of Simplify.decl.Flambda_kind.t)
     St (fun s => port_readings (Rs s)) (fun s => port_num_readings (Rs s))
     tc cr tn nr T.alias_type_of Num.Set_.elements Num.Pair.Set_.elements
-    (@T.Proved bool) SimplifyPort.decl.Flambda.Simple port_result_is
+    (@T.Proved bool) Simplify.decl.Flambda.Simple port_result_is
     (port_prim_args op) DA.typing_env T.prove_physical_equality
-    Simple.untagged_const_bool SimplifyPort.decl.Target_ocaml_int.all_bools
+    Simple.untagged_const_bool Simplify.decl.Target_ocaml_int.all_bools
     T.these_naked_immediates Named.create_simple SPR.create DA.add_variable
     dacc term arg1 arg1_ty arg2 arg2_ty x tenv arg1_m ty1_m arg2_m ty2_m s0.
 
@@ -329,7 +329,7 @@ Definition port_phys_equal_claims_iff_statement : Prop :=
     port_phys_equal_claims St Rs
     <-> phys_equal_state_claims St Rs DA.typing_env T.prove_physical_equality
           Simple.untagged_const_bool
-          SimplifyPort.decl.Target_ocaml_int.all_bools
+          Simplify.decl.Target_ocaml_int.all_bools
           T.these_naked_immediates Named.create_simple SPR.create
           DA.add_variable.
 
@@ -347,8 +347,8 @@ Definition port_phys_equal_start_iff_statement : Prop :=
 
 Definition port_phys_equal_premise_iff_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
-    (tc : table_view Simple.t SimplifyPort.decl.Int_ids.Const.Descr.t)
-    (cr : SimplifyPort.decl.Int_ids.Const.Descr.t -> FlambdaModel.const ->
+    (tc : table_view Simple.t Simplify.decl.Int_ids.Const.Descr.t)
+    (cr : Simplify.decl.Int_ids.Const.Descr.t -> FlambdaModel.const ->
           Prop)
     (N : Type) (tn : table_view Simple.t N)
     (nr : N -> FlambdaModel.variable -> Prop)
@@ -363,7 +363,7 @@ Definition port_phys_equal_premise_iff_statement : Prop :=
     <-> (state_laws St Rs tc cr tn nr T.alias_type_of
          /\ phys_equal_state_claims St Rs DA.typing_env
               T.prove_physical_equality Simple.untagged_const_bool
-              SimplifyPort.decl.Target_ocaml_int.all_bools
+              Simplify.decl.Target_ocaml_int.all_bools
               T.these_naked_immediates Named.create_simple SPR.create
               DA.add_variable
          /\ FlambdaSimplifyPrimitivesSpec.argument_type tenv arg1_m ty1_m
@@ -382,8 +382,8 @@ Definition port_phys_equal_premise_iff_statement : Prop :=
    state after as a decision right of the model's term. *)
 Definition phys_equal_correct_machine_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
-    (tc : table_view Simple.t SimplifyPort.decl.Int_ids.Const.Descr.t)
-    (cr : SimplifyPort.decl.Int_ids.Const.Descr.t -> FlambdaModel.const ->
+    (tc : table_view Simple.t Simplify.decl.Int_ids.Const.Descr.t)
+    (cr : Simplify.decl.Int_ids.Const.Descr.t -> FlambdaModel.const ->
           Prop)
     (N : Type) (tn : table_view Simple.t N)
     (nr : N -> FlambdaModel.variable -> Prop)
@@ -395,7 +395,7 @@ Definition phys_equal_correct_machine_statement : Prop :=
     (n : nat) (s0 : ocaml_state),
     port_phys_equal_premise (record_states starts) Rs tc cr tn nr op dacc term
       arg1 arg1_ty arg2 arg2_ty x tenv arg1_m ty1_m arg2_m ty2_m s0 ->
-    wp (SimplifyPort.Simplify_binary_primitive.simplify_phys_equal op dacc term
+    wp (Simplify.Simplify_binary_primitive.simplify_phys_equal op dacc term
           dbg arg1 arg1_ty arg2 arg2_ty x)
       (fun r s' =>
          exists a : decision,

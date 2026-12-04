@@ -151,11 +151,11 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaBindingTime FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaMeetSpec FlambdaMeetKeepsSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPort.decl Require Alloc_mode Bound_parameter Bound_parameters
+From Simplify Require Import Port_monad Kit_laws.
+From Simplify.decl Require Alloc_mode Bound_parameter Bound_parameters
   Bound_var Downwards_acc Flambda2_types Flambda_kind Name Or_bottom Simple
   Target_system Variable_.
-From SimplifyPortAgainstModel Require Export SimplifyJoinUseEnvSpec
+From SimplifyAgainstModel Require Export SimplifyJoinUseEnvSpec
   SimplifyMachineSpec SimplifyCodesSpec SimplifyCodesDecl SimplifyStatesSpec
   SimplifyMachineReadingsSpec SimplifyEquationClaimsSpec
   SimplifyEquationClaimsPortSpec SimplifyEnvironmentsMachineSpec
@@ -173,9 +173,9 @@ Import ListNotations.
    [kinds], one for each: the variable of each parameter is read
    through the view [tv] of the table of variables, at that state. *)
 Definition params_read_at (X : expr_readings) (J : join_readings)
-    {Dv : Type} (tv : table_view SimplifyPort.decl.Variable_.t Dv)
+    {Dv : Type} (tv : table_view Simplify.decl.Variable_.t Dv)
     (vr : Dv -> variable -> Prop) (s : ocaml_state)
-    (params' : SimplifyPort.decl.Bound_parameters.t) (params : list variable)
+    (params' : Simplify.decl.Bound_parameters.t) (params : list variable)
     (kinds : list (flambda_kind * param_subkind)) : Prop :=
   Forall2 (fun p x => reads_at tv vr s (fst (param_parts J p)) x)
     (params_of J params') params
@@ -196,7 +196,7 @@ Definition meet_keeps_calls (St : states) (Rs : ocaml_state -> readings)
     (fun s answer s' =>
        forall (ty : T.t) (te' : T.Typing_env.t) (tenv tenv' : Typing_env.t)
          (t1 t : flambda_type),
-         answer = SimplifyPort.decl.Or_bottom.Ok (ty, te') ->
+         answer = Simplify.decl.Or_bottom.Ok (ty, te') ->
          env_reads (Rs s) te tenv ->
          env_reads (Rs s') te' tenv' ->
          type_reads (Rs s) ty1 t1 ->
@@ -222,12 +222,12 @@ Definition meet_keeps_calls (St : states) (Rs : ocaml_state -> readings)
    the equation answers, after the state after the equation. *)
 Fixpoint loop_asks_calls (St : states) (Rs : ocaml_state -> readings)
     (te : T.Typing_env.t)
-    (params : list SimplifyPort.decl.Bound_parameter.t) (tys : list T.t)
+    (params : list Simplify.decl.Bound_parameter.t) (tys : list T.t)
     (s0 : ocaml_state) {struct params} : Prop :=
   match params, tys with
   | param :: params, ty :: tys =>
     let step :=
-      fun (te1 : T.Typing_env.t) (nm : SimplifyPort.decl.Name.t)
+      fun (te1 : T.Typing_env.t) (nm : Simplify.decl.Name.t)
         (ty1 : T.t) (sa : ocaml_state) =>
         equation_keeps_calls St Rs te1 nm ty1 sa
         /\ equation_terms_calls St Rs te1 nm ty1 sa
@@ -235,9 +235,9 @@ Fixpoint loop_asks_calls (St : states) (Rs : ocaml_state -> readings)
              (T.Typing_env.add_equation te1 nm ty1)
              (fun _ te' sb => loop_asks_calls St Rs te' params tys sb)
     in
-    later_ok St s0 param (SimplifyPort.decl.Bound_parameter.name param)
+    later_ok St s0 param (Simplify.decl.Bound_parameter.name param)
       (fun _ nm s1 =>
-         later_ok St s1 param (SimplifyPort.decl.Bound_parameter.kind param)
+         later_ok St s1 param (Simplify.decl.Bound_parameter.kind param)
            (fun _ ks s2 =>
               later_ok St s2 ks (K.With_subkind.has_useful_subkind_info ks)
                 (fun _ useful s3 =>
@@ -248,11 +248,11 @@ Fixpoint loop_asks_calls (St : states) (Rs : ocaml_state -> readings)
                           later_ok St s4 te (T.Typing_env.machine_width te)
                             (fun _ width s5 =>
                                width
-                               = SimplifyPort.decl.Target_system
+                               = Simplify.decl.Target_system
                                  .Machine_width.mk_Sixty_four
                                /\ later_ok St s5
                                     (@None
-                                       SimplifyPort.decl.Alloc_mode.For_types
+                                       Simplify.decl.Alloc_mode.For_types
                                        .t,
                                      width, ks)
                                     (T.unknown_with_subkind None width ks)
@@ -264,13 +264,13 @@ Fixpoint loop_asks_calls (St : states) (Rs : ocaml_state -> readings)
                                             (T.meet te ty_kind ty)
                                             (fun _ answer s7 =>
                                                match answer with
-                                               | SimplifyPort.decl.Or_bottom
+                                               | Simplify.decl.Or_bottom
                                                  .Bottom =>
                                                  later_ok St s7 raw_kind
                                                    (T.bottom raw_kind)
                                                    (fun _ ty_bottom s8 =>
                                                       step te nm ty_bottom s8)
-                                               | SimplifyPort.decl.Or_bottom
+                                               | Simplify.decl.Or_bottom
                                                  .Ok (meet_ty, te1) =>
                                                  step te1 nm meet_ty s7
                                                end))))
@@ -282,29 +282,29 @@ Fixpoint loop_asks_calls (St : states) (Rs : ocaml_state -> readings)
    codes of the declared types and the readings of each state. *)
 Definition port_loop_asks_calls (St : states) (Rs : ocaml_state -> readings)
     (te : T.Typing_env.t)
-    (params : list SimplifyPort.decl.Bound_parameter.t) (tys : list T.t)
+    (params : list Simplify.decl.Bound_parameter.t) (tys : list T.t)
     (s0 : ocaml_state) : Prop :=
   gloop_asks_calls opaque0 El_o0 opaque1 El_o1 port_machine St
     (dcode_of T.Typing_env.t) (dcode_of T.t)
-    (dcode_of SimplifyPort.decl.Bound_parameter.t)
-    (dcode_of SimplifyPort.decl.Name.t) (dcode_of K.With_subkind.t)
+    (dcode_of Simplify.decl.Bound_parameter.t)
+    (dcode_of Simplify.decl.Name.t) (dcode_of K.With_subkind.t)
     (dcode_of K.t)
-    (dcode_of SimplifyPort.decl.Target_system.Machine_width.t)
-    (dcode_of SimplifyPort.decl.Alloc_mode.For_types.t)
-    SimplifyPort.decl.Downwards_acc.t SimplifyPort.decl.Simple.t
-    SimplifyPort.decl.Bound_var.t (fun s => port_readings (Rs s))
-    SimplifyPort.decl.Bound_parameter.name
-    SimplifyPort.decl.Bound_parameter.kind
+    (dcode_of Simplify.decl.Target_system.Machine_width.t)
+    (dcode_of Simplify.decl.Alloc_mode.For_types.t)
+    Simplify.decl.Downwards_acc.t Simplify.decl.Simple.t
+    Simplify.decl.Bound_var.t (fun s => port_readings (Rs s))
+    Simplify.decl.Bound_parameter.name
+    Simplify.decl.Bound_parameter.kind
     K.With_subkind.has_useful_subkind_info K.With_subkind.kind
     T.Typing_env.machine_width
-    SimplifyPort.decl.Target_system.Machine_width.mk_Sixty_four
+    Simplify.decl.Target_system.Machine_width.mk_Sixty_four
     T.unknown_with_subkind T.meet T.bottom T.Typing_env.add_equation te
     params tys s0.
 
 (* The instance is the nest in the form of the states. *)
 Definition port_loop_asks_calls_iff_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings) (te : T.Typing_env.t)
-    (params : list SimplifyPort.decl.Bound_parameter.t) (tys : list T.t)
+    (params : list Simplify.decl.Bound_parameter.t) (tys : list T.t)
     (s0 : ocaml_state),
     port_loop_asks_calls St Rs te params tys s0
     <-> loop_asks_calls St Rs te params tys s0.
@@ -323,7 +323,7 @@ Definition meet_adds_no_name_calls (St : states)
   later_ok St s0 (te, ty1, ty2) (T.meet te ty1 ty2)
     (fun s answer s' =>
        forall (ty : T.t) (te' : T.Typing_env.t) (tenv tenv' : Typing_env.t),
-         answer = SimplifyPort.decl.Or_bottom.Ok (ty, te') ->
+         answer = Simplify.decl.Or_bottom.Ok (ty, te') ->
          env_reads (Rs s) te tenv ->
          env_reads (Rs s') te' tenv' ->
          no_new_name tenv tenv').
@@ -331,7 +331,7 @@ Definition meet_adds_no_name_calls (St : states)
 (* The same of what this equation answers. *)
 Definition equation_adds_no_name_calls (St : states)
     (Rs : ocaml_state -> readings) (te : T.Typing_env.t)
-    (nm : SimplifyPort.decl.Name.t) (ty : T.t) (s0 : ocaml_state) : Prop :=
+    (nm : Simplify.decl.Name.t) (ty : T.t) (s0 : ocaml_state) : Prop :=
   later_ok St s0 (te, nm, ty) (T.Typing_env.add_equation te nm ty)
     (fun s te' s' =>
        forall tenv tenv' : Typing_env.t,
@@ -345,12 +345,12 @@ Definition equation_adds_no_name_calls (St : states)
    that they add no name. The width is not asked here. *)
 Fixpoint loop_adds_no_name_calls (St : states)
     (Rs : ocaml_state -> readings) (te : T.Typing_env.t)
-    (params : list SimplifyPort.decl.Bound_parameter.t) (tys : list T.t)
+    (params : list Simplify.decl.Bound_parameter.t) (tys : list T.t)
     (s0 : ocaml_state) {struct params} : Prop :=
   match params, tys with
   | param :: params, ty :: tys =>
     let step :=
-      fun (te1 : T.Typing_env.t) (nm : SimplifyPort.decl.Name.t)
+      fun (te1 : T.Typing_env.t) (nm : Simplify.decl.Name.t)
         (ty1 : T.t) (sa : ocaml_state) =>
         equation_adds_no_name_calls St Rs te1 nm ty1 sa
         /\ later_ok St sa (te1, nm, ty1)
@@ -358,9 +358,9 @@ Fixpoint loop_adds_no_name_calls (St : states)
              (fun _ te' sb =>
                 loop_adds_no_name_calls St Rs te' params tys sb)
     in
-    later_ok St s0 param (SimplifyPort.decl.Bound_parameter.name param)
+    later_ok St s0 param (Simplify.decl.Bound_parameter.name param)
       (fun _ nm s1 =>
-         later_ok St s1 param (SimplifyPort.decl.Bound_parameter.kind param)
+         later_ok St s1 param (Simplify.decl.Bound_parameter.kind param)
            (fun _ ks s2 =>
               later_ok St s2 ks (K.With_subkind.has_useful_subkind_info ks)
                 (fun _ useful s3 =>
@@ -372,7 +372,7 @@ Fixpoint loop_adds_no_name_calls (St : states)
                             (fun _ width s5 =>
                                later_ok St s5
                                  (@None
-                                    SimplifyPort.decl.Alloc_mode.For_types.t,
+                                    Simplify.decl.Alloc_mode.For_types.t,
                                   width, ks)
                                  (T.unknown_with_subkind None width ks)
                                  (fun _ ty_kind s6 =>
@@ -382,13 +382,13 @@ Fixpoint loop_adds_no_name_calls (St : states)
                                          (T.meet te ty_kind ty)
                                          (fun _ answer s7 =>
                                             match answer with
-                                            | SimplifyPort.decl.Or_bottom
+                                            | Simplify.decl.Or_bottom
                                               .Bottom =>
                                               later_ok St s7 raw_kind
                                                 (T.bottom raw_kind)
                                                 (fun _ ty_bottom s8 =>
                                                    step te nm ty_bottom s8)
-                                            | SimplifyPort.decl.Or_bottom.Ok
+                                            | Simplify.decl.Or_bottom.Ok
                                                 (meet_ty, te1) =>
                                               step te1 nm meet_ty s7
                                             end))))
@@ -399,26 +399,26 @@ Fixpoint loop_adds_no_name_calls (St : states)
 (* THE INSTANCE OF THE FORM OVER A MACHINE. *)
 Definition port_loop_adds_no_name_calls (St : states)
     (Rs : ocaml_state -> readings) (te : T.Typing_env.t)
-    (params : list SimplifyPort.decl.Bound_parameter.t) (tys : list T.t)
+    (params : list Simplify.decl.Bound_parameter.t) (tys : list T.t)
     (s0 : ocaml_state) : Prop :=
   gloop_adds_no_name_calls opaque0 El_o0 opaque1 El_o1 port_machine St
     (dcode_of T.Typing_env.t) (dcode_of T.t)
-    (dcode_of SimplifyPort.decl.Bound_parameter.t)
-    (dcode_of SimplifyPort.decl.Name.t) (dcode_of K.With_subkind.t)
+    (dcode_of Simplify.decl.Bound_parameter.t)
+    (dcode_of Simplify.decl.Name.t) (dcode_of K.With_subkind.t)
     (dcode_of K.t)
-    (dcode_of SimplifyPort.decl.Target_system.Machine_width.t)
-    (dcode_of SimplifyPort.decl.Alloc_mode.For_types.t)
-    SimplifyPort.decl.Downwards_acc.t SimplifyPort.decl.Simple.t
-    SimplifyPort.decl.Bound_var.t (fun s => port_readings (Rs s))
-    SimplifyPort.decl.Bound_parameter.name
-    SimplifyPort.decl.Bound_parameter.kind
+    (dcode_of Simplify.decl.Target_system.Machine_width.t)
+    (dcode_of Simplify.decl.Alloc_mode.For_types.t)
+    Simplify.decl.Downwards_acc.t Simplify.decl.Simple.t
+    Simplify.decl.Bound_var.t (fun s => port_readings (Rs s))
+    Simplify.decl.Bound_parameter.name
+    Simplify.decl.Bound_parameter.kind
     K.With_subkind.has_useful_subkind_info K.With_subkind.kind
     T.Typing_env.machine_width T.unknown_with_subkind T.meet T.bottom
     T.Typing_env.add_equation te params tys s0.
 
 Definition port_loop_adds_no_name_calls_iff_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings) (te : T.Typing_env.t)
-    (params : list SimplifyPort.decl.Bound_parameter.t) (tys : list T.t)
+    (params : list Simplify.decl.Bound_parameter.t) (tys : list T.t)
     (s0 : ocaml_state),
     port_loop_adds_no_name_calls St Rs te params tys s0
     <-> loop_adds_no_name_calls St Rs te params tys s0.
@@ -434,9 +434,9 @@ Definition port_loop_adds_no_name_calls_iff_statement : Prop :=
    follow [s]. *)
 Definition equations_start (St : states) (Rs : ocaml_state -> readings)
     (X : expr_readings) (J : join_readings) {Dv : Type}
-    (tv : table_view SimplifyPort.decl.Variable_.t Dv)
+    (tv : table_view Simplify.decl.Variable_.t Dv)
     (vr : Dv -> variable -> Prop) (te : T.Typing_env.t)
-    (params' : SimplifyPort.decl.Bound_parameters.t) (tys : list T.t)
+    (params' : Simplify.decl.Bound_parameters.t) (tys : list T.t)
     (tenv : Typing_env.t) (params : list variable)
     (kinds : list (flambda_kind * param_subkind)) (args : list simple)
     (s : ocaml_state) : Prop :=
@@ -453,38 +453,38 @@ Definition equations_start (St : states) (Rs : ocaml_state -> readings)
    the declared calls. *)
 Definition port_equations_start (St : states)
     (Rs : ocaml_state -> readings) (X : expr_readings) (J : join_readings)
-    {Dv : Type} (tv : table_view SimplifyPort.decl.Variable_.t Dv)
+    {Dv : Type} (tv : table_view Simplify.decl.Variable_.t Dv)
     (vr : Dv -> variable -> Prop) (te : T.Typing_env.t)
-    (params' : SimplifyPort.decl.Bound_parameters.t) (tys : list T.t)
+    (params' : Simplify.decl.Bound_parameters.t) (tys : list T.t)
     (tenv : Typing_env.t) (params : list variable)
     (kinds : list (flambda_kind * param_subkind)) (args : list simple)
     (s : ocaml_state) : Prop :=
   gequations_start opaque0 El_o0 opaque1 El_o1 port_machine St
     (dcode_of T.Typing_env.t) (dcode_of T.t)
-    (dcode_of SimplifyPort.decl.Bound_parameters.t)
-    (dcode_of SimplifyPort.decl.Bound_parameter.t)
-    (dcode_of SimplifyPort.decl.Name.t) (dcode_of K.With_subkind.t)
+    (dcode_of Simplify.decl.Bound_parameters.t)
+    (dcode_of Simplify.decl.Bound_parameter.t)
+    (dcode_of Simplify.decl.Name.t) (dcode_of K.With_subkind.t)
     (dcode_of K.t)
-    (dcode_of SimplifyPort.decl.Target_system.Machine_width.t)
-    (dcode_of SimplifyPort.decl.Alloc_mode.For_types.t)
-    (dcode_of SimplifyPort.decl.Downwards_acc.t)
-    (dcode_of SimplifyPort.decl.Simple.t)
-    (dcode_of SimplifyPort.decl.Bound_var.t) SimplifyPort.decl.Variable_.t Dv
+    (dcode_of Simplify.decl.Target_system.Machine_width.t)
+    (dcode_of Simplify.decl.Alloc_mode.For_types.t)
+    (dcode_of Simplify.decl.Downwards_acc.t)
+    (dcode_of Simplify.decl.Simple.t)
+    (dcode_of Simplify.decl.Bound_var.t) Simplify.decl.Variable_.t Dv
     (fun st => port_readings (Rs st)) (port_param_readings J) tv vr
-    (subkind_of X) SimplifyPort.decl.Bound_parameter.name
-    SimplifyPort.decl.Bound_parameter.kind
+    (subkind_of X) Simplify.decl.Bound_parameter.name
+    Simplify.decl.Bound_parameter.kind
     K.With_subkind.has_useful_subkind_info K.With_subkind.kind
     T.Typing_env.machine_width
-    SimplifyPort.decl.Target_system.Machine_width.mk_Sixty_four
+    Simplify.decl.Target_system.Machine_width.mk_Sixty_four
     T.unknown_with_subkind T.meet T.bottom T.Typing_env.add_equation te
     params' tys tenv params kinds args s.
 
 Definition port_equations_start_iff_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings) (X : expr_readings)
     (J : join_readings) (Dv : Type)
-    (tv : table_view SimplifyPort.decl.Variable_.t Dv)
+    (tv : table_view Simplify.decl.Variable_.t Dv)
     (vr : Dv -> variable -> Prop) (te : T.Typing_env.t)
-    (params' : SimplifyPort.decl.Bound_parameters.t) (tys : list T.t)
+    (params' : Simplify.decl.Bound_parameters.t) (tys : list T.t)
     (tenv : Typing_env.t) (params : list variable)
     (kinds : list (flambda_kind * param_subkind)) (args : list simple)
     (s : ocaml_state),
@@ -497,9 +497,9 @@ Definition port_equations_start_iff_statement : Prop :=
    the second nest, asked from the states that follow [s]. *)
 Definition equations_names_start (St : states)
     (Rs : ocaml_state -> readings) (X : expr_readings) (J : join_readings)
-    {Dv : Type} (tv : table_view SimplifyPort.decl.Variable_.t Dv)
+    {Dv : Type} (tv : table_view Simplify.decl.Variable_.t Dv)
     (vr : Dv -> variable -> Prop) (te : T.Typing_env.t)
-    (params' : SimplifyPort.decl.Bound_parameters.t) (tys : list T.t)
+    (params' : Simplify.decl.Bound_parameters.t) (tys : list T.t)
     (tenv : Typing_env.t) (params : list variable)
     (kinds : list (flambda_kind * param_subkind)) (args : list simple)
     (s : ocaml_state) : Prop :=
@@ -508,38 +508,38 @@ Definition equations_names_start (St : states)
 
 Definition port_equations_names_start (St : states)
     (Rs : ocaml_state -> readings) (X : expr_readings) (J : join_readings)
-    {Dv : Type} (tv : table_view SimplifyPort.decl.Variable_.t Dv)
+    {Dv : Type} (tv : table_view Simplify.decl.Variable_.t Dv)
     (vr : Dv -> variable -> Prop) (te : T.Typing_env.t)
-    (params' : SimplifyPort.decl.Bound_parameters.t) (tys : list T.t)
+    (params' : Simplify.decl.Bound_parameters.t) (tys : list T.t)
     (tenv : Typing_env.t) (params : list variable)
     (kinds : list (flambda_kind * param_subkind)) (args : list simple)
     (s : ocaml_state) : Prop :=
   gequations_names_start opaque0 El_o0 opaque1 El_o1 port_machine St
     (dcode_of T.Typing_env.t) (dcode_of T.t)
-    (dcode_of SimplifyPort.decl.Bound_parameters.t)
-    (dcode_of SimplifyPort.decl.Bound_parameter.t)
-    (dcode_of SimplifyPort.decl.Name.t) (dcode_of K.With_subkind.t)
+    (dcode_of Simplify.decl.Bound_parameters.t)
+    (dcode_of Simplify.decl.Bound_parameter.t)
+    (dcode_of Simplify.decl.Name.t) (dcode_of K.With_subkind.t)
     (dcode_of K.t)
-    (dcode_of SimplifyPort.decl.Target_system.Machine_width.t)
-    (dcode_of SimplifyPort.decl.Alloc_mode.For_types.t)
-    (dcode_of SimplifyPort.decl.Downwards_acc.t)
-    (dcode_of SimplifyPort.decl.Simple.t)
-    (dcode_of SimplifyPort.decl.Bound_var.t) SimplifyPort.decl.Variable_.t Dv
+    (dcode_of Simplify.decl.Target_system.Machine_width.t)
+    (dcode_of Simplify.decl.Alloc_mode.For_types.t)
+    (dcode_of Simplify.decl.Downwards_acc.t)
+    (dcode_of Simplify.decl.Simple.t)
+    (dcode_of Simplify.decl.Bound_var.t) Simplify.decl.Variable_.t Dv
     (fun st => port_readings (Rs st)) (port_param_readings J) tv vr
-    (subkind_of X) SimplifyPort.decl.Bound_parameter.name
-    SimplifyPort.decl.Bound_parameter.kind
+    (subkind_of X) Simplify.decl.Bound_parameter.name
+    Simplify.decl.Bound_parameter.kind
     K.With_subkind.has_useful_subkind_info K.With_subkind.kind
     T.Typing_env.machine_width
-    SimplifyPort.decl.Target_system.Machine_width.mk_Sixty_four
+    Simplify.decl.Target_system.Machine_width.mk_Sixty_four
     T.unknown_with_subkind T.meet T.bottom T.Typing_env.add_equation te
     params' tys tenv params kinds args s.
 
 Definition port_equations_names_start_iff_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings) (X : expr_readings)
     (J : join_readings) (Dv : Type)
-    (tv : table_view SimplifyPort.decl.Variable_.t Dv)
+    (tv : table_view Simplify.decl.Variable_.t Dv)
     (vr : Dv -> variable -> Prop) (te : T.Typing_env.t)
-    (params' : SimplifyPort.decl.Bound_parameters.t) (tys : list T.t)
+    (params' : Simplify.decl.Bound_parameters.t) (tys : list T.t)
     (tenv : Typing_env.t) (params : list variable)
     (kinds : list (flambda_kind * param_subkind)) (args : list simple)
     (s : ocaml_state),

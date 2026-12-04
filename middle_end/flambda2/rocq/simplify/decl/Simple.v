@@ -20,8 +20,8 @@
    (Git blob 22fdec392db2024d83b184e8bf61ae912133aeac). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Coercion Debuginfo Flambda_kind Format Int_ids Name_occurrences Or_null Reg_width_const Symbol Target_ocaml_int Target_system Variable_.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Coercion Debuginfo Flambda_kind Format Int_ids Name_occurrences Or_null Reg_width_const Symbol Target_ocaml_int Target_system Variable_.
 
 (* int_ids.mli:200  type t = private Table_by_int_id.Id.t *)
 Definition t : Type := Int_ids.Simple.t.

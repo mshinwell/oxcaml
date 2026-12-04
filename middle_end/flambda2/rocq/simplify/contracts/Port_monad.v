@@ -42,7 +42,7 @@
    nothing; then a read after [mk_ref x] or after [set r x] returns [x].
    ROCQ DOES NOT CHECK THIS ARGUMENT. *)
 
-From SimplifyPort Require Import Port_monad Kit_laws.
+From Simplify Require Import Port_monad Kit_laws.
 Local Open Scope string_scope.
 
 (* ------------------------------------------------------------------ *)

@@ -31,21 +31,21 @@
    Nothing here needs review: no statement of a unit is here. *)
 
 From Stdlib Require Import ZArith Bool List Lia.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_binary_primitive.
-Require SimplifyPort.env.Downwards_acc SimplifyPort.env.Downwards_env.
-From SimplifyPort.decl Require Bound_var Debuginfo Downwards_acc
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_binary_primitive.
+Require Simplify.env.Downwards_acc Simplify.env.Downwards_env.
+From Simplify.decl Require Bound_var Debuginfo Downwards_acc
   Downwards_env Flambda Flambda2_types Flambda_kind Flambda_primitive
   Number_adjuncts Or_invalid Reg_width_const Simple Simplified_named
   Simplify_primitive_result Target_system.
-From SimplifyPort.contracts Require List.
+From Simplify.contracts Require List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaPrimitiveSpec.
 From OxCamlFlambda2 Require FlambdaPrimitiveModel.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaMeetSpec FlambdaProvers FlambdaProversSpec FlambdaTypingEnvSpec
   FlambdaSimplifyArithSpec FlambdaSimplifyArithProofs.
-From SimplifyPortAgainstModel Require Import FlambdaModelPrimitiveRunsSpec
+From SimplifyAgainstModel Require Import FlambdaModelPrimitiveRunsSpec
   FlambdaModelPrimitiveRunsProofs FlambdaModelIntArithOtherPrimitiveSpec
   FlambdaModelIntArithOtherPrimitiveProofs FlambdaModelArgumentFitsSpec
   FlambdaModelArgumentFitsProofs FlambdaModelArgumentInTermsSpec
@@ -57,14 +57,14 @@ From SimplifyPortAgainstModel Require Import FlambdaModelPrimitiveRunsSpec
   SimplifyHeldLawsSpec SimplifyHeldLawsProofs SimplifyApplyContProofs
   SimplifyValueTextsStatesSpec SimplifyValueTextsStatesProofs
   SimplifyBinaryIntArithKindsCorrectSpec.
-From SimplifyPortAgainstModel Require Import SimplifyExprContractsSpec
+From SimplifyAgainstModel Require Import SimplifyExprContractsSpec
   FlambdaPortIntArithTableSpec FlambdaPortIntArithInvalidSpec.
 Import ListNotations.
 
 Local Open Scope Z_scope.
 
-Module DAt := SimplifyPort.env.Downwards_acc.
-Module DEt := SimplifyPort.env.Downwards_env.
+Module DAt := Simplify.env.Downwards_acc.
+Module DEt := Simplify.env.Downwards_env.
 
 (* ======================================================================== *)
 (* 1. Of the monad                                                          *)
@@ -207,10 +207,10 @@ Qed.
 (* What [kept] keeps: the values of the elements it keeps, and as many
    as the list only where it keeps every element. *)
 Lemma kept_in {A B : Type} (g : A -> option B) (l : list A) (b : B) :
-  In b (SimplifyPort.contracts.List.kept g l)
+  In b (Simplify.contracts.List.kept g l)
   <-> exists a : A, In a l /\ g a = Some b.
 Proof.
-  induction l as [ | a l IH ]; cbn [SimplifyPort.contracts.List.kept].
+  induction l as [ | a l IH ]; cbn [Simplify.contracts.List.kept].
   - split; [ intros [] | intros (a & [] & _) ].
   - destruct (g a) as [b' | ] eqn:Hg.
     + cbn [In]. rewrite IH. split.
@@ -229,16 +229,16 @@ Proof.
 Qed.
 
 Lemma kept_length {A B : Type} (g : A -> option B) (l : list A) :
-  Datatypes.length (SimplifyPort.contracts.List.kept g l)
+  Datatypes.length (Simplify.contracts.List.kept g l)
   = Datatypes.length l ->
   forall a : A, In a l -> exists b : B, g a = Some b.
 Proof.
   assert (Hle : forall l' : list A,
-    (Datatypes.length (SimplifyPort.contracts.List.kept g l')
+    (Datatypes.length (Simplify.contracts.List.kept g l')
      <= Datatypes.length l')%nat).
-  { induction l' as [ | a l' IH ]; cbn [SimplifyPort.contracts.List.kept];
+  { induction l' as [ | a l' IH ]; cbn [Simplify.contracts.List.kept];
       [ apply le_n | destruct (g a); cbn; lia ]. }
-  induction l as [ | a l IH ]; cbn [SimplifyPort.contracts.List.kept];
+  induction l as [ | a l IH ]; cbn [Simplify.contracts.List.kept];
     intros Hlen a' Ha'; [ destruct Ha' | ].
   destruct (g a) as [b | ] eqn:Hg.
   - cbn in Hlen. injection Hlen as Hlen.

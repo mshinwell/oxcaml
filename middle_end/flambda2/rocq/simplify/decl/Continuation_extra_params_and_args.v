@@ -20,8 +20,8 @@
    (Git blob 26e254eeca3281320c3558670becbbffd9e1ada9). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Apply_cont_rewrite_id Bound_parameter Bound_parameters Flambda_primitive Format Or_invalid Simple Variable_.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Apply_cont_rewrite_id Bound_parameter Bound_parameters Flambda_primitive Format Or_invalid Simple Variable_.
 
 Module Extra_arg.
   (* continuation_extra_params_and_args.mli:18  type t = | Already_in_scope of Simple.t | New_let_binding of Variable.t * Flambda_primitive.t | New_let_binding_with_named_args of Variable.t * (Simple.t list -> Flambda_primitive.t) *)

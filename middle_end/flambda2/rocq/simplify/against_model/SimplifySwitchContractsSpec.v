@@ -65,14 +65,14 @@
 From Stdlib Require Import ZArith List Sorting.
 From OxCamlFlambda2 Require FlambdaModel.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_simple SimplifyPort.Simplify_apply_cont_expr.
-Require SimplifyPort.env.Downwards_acc SimplifyPort.env.Downwards_env.
-From SimplifyPort.decl Require Apply_cont_expr Are_lifting_conts
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_simple Simplify.Simplify_apply_cont_expr.
+Require Simplify.env.Downwards_acc Simplify.env.Downwards_env.
+From Simplify.decl Require Apply_cont_expr Are_lifting_conts
   Continuation Downwards_acc Downwards_env Flambda Flambda2_types
   Name_mode Removed_operations Simple Simplified_expr Simplify_apply_cont_expr
   Simplify_common Simplify_simple Switch_arm Target_ocaml_int.
-From SimplifyPortAgainstModel Require Export SimplifyExprContractsSpec
+From SimplifyAgainstModel Require Export SimplifyExprContractsSpec
   SimplifySwitchReadingsSpec.
 Import ListNotations.
 
@@ -116,47 +116,47 @@ Record switches (R : readings) (X : expr_readings) (S : switch_readings)
      original: simplify/simplify_simple.ml 22 to 45.
      Tested outside this tree: 297 inputs, none against it. *)
   text_simplify_simple :
-    forall (dacc : DA.t) (s : SimplifyPort.decl.Simple.t)
-      (mode : SimplifyPort.decl.Name_mode.t),
+    forall (dacc : DA.t) (s : Simplify.decl.Simple.t)
+      (mode : Simplify.decl.Name_mode.t),
       runs_as_text
-        (SimplifyPort.decl.Simplify_simple.simplify_simple dacc s mode)
+        (Simplify.decl.Simplify_simple.simplify_simple dacc s mode)
         (fun p => p)
-        (SimplifyPort.Simplify_simple.simplify_simple dacc s mode);
+        (Simplify.Simplify_simple.simplify_simple dacc s mode);
   (* The declared [Simplify_apply_cont_expr.simplify_apply_cont] runs as
      its text, with every [down_to_up]. *)
   (* ASSUMED. Text: Simplify_apply_cont_expr.v 243 to 277; the
      original: simplify/simplify_apply_cont_expr.ml (simplify_apply_cont).
      Tested outside this tree: 3696 inputs, none against it. *)
   text_simplify_apply_cont :
-    forall (dacc : DA.t) (ac : SimplifyPort.decl.Apply_cont_expr.t)
+    forall (dacc : DA.t) (ac : Simplify.decl.Apply_cont_expr.t)
       (down_to_up :
-         SimplifyPort.decl.Simplify_common.down_to_up
-           SimplifyPort.decl.Simplified_expr.t),
+         Simplify.decl.Simplify_common.down_to_up
+           Simplify.decl.Simplified_expr.t),
       runs_as_text
-        (SimplifyPort.decl.Simplify_apply_cont_expr.simplify_apply_cont dacc
+        (Simplify.decl.Simplify_apply_cont_expr.simplify_apply_cont dacc
            ac down_to_up)
         (fun p => p)
-        (SimplifyPort.Simplify_apply_cont_expr.simplify_apply_cont dacc ac
+        (Simplify.Simplify_apply_cont_expr.simplify_apply_cont dacc ac
            down_to_up);
   (* [DA.with_denv] runs as its text. *)
   (* ASSUMED. Text: env/Downwards_acc.v 240 to 241; the original:
      simplify/env/downwards_acc.ml 124.
      Tested outside this tree: 121 inputs, none against it. *)
   text_da_with_denv :
-    forall (dacc : DA.t) (denv : SimplifyPort.decl.Downwards_env.t),
-      runs_as_text (SimplifyPort.decl.Downwards_acc.with_denv dacc denv)
+    forall (dacc : DA.t) (denv : Simplify.decl.Downwards_env.t),
+      runs_as_text (Simplify.decl.Downwards_acc.with_denv dacc denv)
         (da_text X)
-        (SimplifyPort.env.Downwards_acc.with_denv (da_text X dacc) denv);
+        (Simplify.env.Downwards_acc.with_denv (da_text X dacc) denv);
   (* [DA.with_are_lifting_conts] runs as its text. *)
   (* ASSUMED. Text: env/Downwards_acc.v 768 to 770; the original:
      simplify/env/downwards_acc.ml 288.
      Tested outside this tree: 44 inputs, none against it. *)
   text_da_with_are_lifting_conts :
-    forall (dacc : DA.t) (a : SimplifyPort.decl.Are_lifting_conts.t),
+    forall (dacc : DA.t) (a : Simplify.decl.Are_lifting_conts.t),
       runs_as_text
-        (SimplifyPort.decl.Downwards_acc.with_are_lifting_conts dacc a)
+        (Simplify.decl.Downwards_acc.with_are_lifting_conts dacc a)
         (da_text X)
-        (SimplifyPort.env.Downwards_acc.with_are_lifting_conts
+        (Simplify.env.Downwards_acc.with_are_lifting_conts
            (da_text X dacc) a);
   (* [DA.decrease_continuation_lifting_budget] answers an accumulator
      with the uses of the one given, at every cost. *)
@@ -180,7 +180,7 @@ Record switches (R : readings) (X : expr_readings) (S : switch_readings)
   da_decrease_lifting_budget_uses :
     forall (dacc : DA.t) (cost : int),
       if_returns
-        (SimplifyPort.decl.Downwards_acc.decrease_continuation_lifting_budget
+        (Simplify.decl.Downwards_acc.decrease_continuation_lifting_budget
            dacc cost)
         (fun d => cue_of X d = cue_of X dacc);
   (* [DA.add_continuation_to_specialize] runs as its text. *)
@@ -188,30 +188,30 @@ Record switches (R : readings) (X : expr_readings) (S : switch_readings)
      simplify/env/downwards_acc.ml 330 to 334.
      Tested outside this tree: 48 inputs, none against it. *)
   text_da_add_continuation_to_specialize :
-    forall (dacc : DA.t) (k : SimplifyPort.decl.Continuation.t),
+    forall (dacc : DA.t) (k : Simplify.decl.Continuation.t),
       runs_as_text
-        (SimplifyPort.decl.Downwards_acc.add_continuation_to_specialize dacc
+        (Simplify.decl.Downwards_acc.add_continuation_to_specialize dacc
            k)
         (da_text X)
-        (SimplifyPort.env.Downwards_acc.add_continuation_to_specialize
+        (Simplify.env.Downwards_acc.add_continuation_to_specialize
            (da_text X dacc) k);
   (* [DE.mark_as_cold] runs as its text. *)
   (* ASSUMED. Text: env/Downwards_env.v 2234 to 2238; the original:
      simplify/env/downwards_env.ml 880.
      Tested outside this tree: 11 inputs, none against it. *)
   text_de_mark_as_cold :
-    forall denv : SimplifyPort.decl.Downwards_env.t,
-      runs_as_text (SimplifyPort.decl.Downwards_env.mark_as_cold denv)
+    forall denv : Simplify.decl.Downwards_env.t,
+      runs_as_text (Simplify.decl.Downwards_env.mark_as_cold denv)
         (de_text X)
-        (SimplifyPort.env.Downwards_env.mark_as_cold (de_text X denv));
+        (Simplify.env.Downwards_env.mark_as_cold (de_text X denv));
   (* [Apply_cont.update_args] answers the [Apply_cont] with the
      arguments given and its other parts. *)
   (* ASSUMED. Read: terms/apply_cont_expr.ml 150.
      Tested outside this tree: 168 inputs, none against it. *)
   ac_update_args :
-    forall (ac : SimplifyPort.decl.Apply_cont_expr.t)
-      (args : list SimplifyPort.decl.Simple.t),
-      if_returns (SimplifyPort.decl.Flambda.Apply_cont.update_args ac args)
+    forall (ac : Simplify.decl.Apply_cont_expr.t)
+      (args : list Simplify.decl.Simple.t),
+      if_returns (Simplify.decl.Flambda.Apply_cont.update_args ac args)
         (fun ac' =>
            ac_parts X ac'
            = (fst (fst (ac_parts X ac)), args, snd (ac_parts X ac)));
@@ -219,16 +219,16 @@ Record switches (R : readings) (X : expr_readings) (S : switch_readings)
   (* ASSUMED. Read: terms/switch_expr.ml 113 and 115;
      terms/switch_arm.ml 39. *)
   sw_get_scrutinee :
-    forall sw : SimplifyPort.decl.Flambda.Switch.t,
-      if_returns (SimplifyPort.decl.Flambda.Switch.scrutinee sw)
+    forall sw : Simplify.decl.Flambda.Switch.t,
+      if_returns (Simplify.decl.Flambda.Switch.scrutinee sw)
         (fun s => s = fst (switch_parts S sw));
   sw_get_arms :
-    forall sw : SimplifyPort.decl.Flambda.Switch.t,
-      if_returns (SimplifyPort.decl.Flambda.Switch.arms sw)
+    forall sw : Simplify.decl.Flambda.Switch.t,
+      if_returns (Simplify.decl.Flambda.Switch.arms sw)
         (fun arms => arms = snd (switch_parts S sw));
   arm_get_action :
-    forall arm : SimplifyPort.decl.Switch_arm.t,
-      if_returns (SimplifyPort.decl.Switch_arm.action arm)
+    forall arm : Simplify.decl.Switch_arm.t,
+      if_returns (Simplify.decl.Switch_arm.action arm)
         (fun ac => ac = arm_action S arm);
   (* The bindings of a map from numbers are in the strictly increasing
      order of what the numbers read as. *)
@@ -237,7 +237,7 @@ Record switches (R : readings) (X : expr_readings) (S : switch_readings)
      order is that of the integers).
      Tested outside this tree: 7 maps, none against it. *)
   ti_sorted :
-    forall (A : Type) (m : SimplifyPort.decl.Target_ocaml_int.Map.t A),
+    forall (A : Type) (m : Simplify.decl.Target_ocaml_int.Map.t A),
       StronglySorted (fun b1 b2 => ti_value S (fst b1) < ti_value S (fst b2))
         (ti_bindings S A m);
   (* [empty] has no binding. *)
@@ -245,17 +245,17 @@ Record switches (R : readings) (X : expr_readings) (S : switch_readings)
      Tested outside this tree: 1 input, none against it. *)
   ti_empty :
     forall A : Type,
-      ti_bindings S A SimplifyPort.decl.Target_ocaml_int.Map.empty = [];
+      ti_bindings S A Simplify.decl.Target_ocaml_int.Map.empty = [];
   (* [add] of a number greater than every number of the map puts its
      binding last. *)
   (* ASSUMED. Read: stdlib/map.ml (add).
      Tested outside this tree: 24 inputs, none against it. *)
   ti_add_last :
-    forall (A : Type) (i : SimplifyPort.decl.Target_ocaml_int.t) (a : A)
-      (m : SimplifyPort.decl.Target_ocaml_int.Map.t A),
+    forall (A : Type) (i : Simplify.decl.Target_ocaml_int.t) (a : A)
+      (m : Simplify.decl.Target_ocaml_int.Map.t A),
       (forall b, In b (ti_bindings S A m) ->
          ti_value S (fst b) < ti_value S i) ->
-      if_returns (SimplifyPort.decl.Target_ocaml_int.Map.add i a m)
+      if_returns (Simplify.decl.Target_ocaml_int.Map.add i a m)
         (fun m' => ti_bindings S A m' = ti_bindings S A m ++ [(i, a)]);
   (* [filter_map]: what holds of each call of the function holds of
      the bindings answered, as [filtered_as] says. *)
@@ -264,20 +264,20 @@ Record switches (R : readings) (X : expr_readings) (S : switch_readings)
      Tested outside this tree: 28 inputs, none against it. *)
   ti_filter_map :
     forall (A B : Type)
-      (f : SimplifyPort.decl.Target_ocaml_int.t -> A -> M (option B))
-      (m : SimplifyPort.decl.Target_ocaml_int.Map.t A)
-      (P : SimplifyPort.decl.Target_ocaml_int.t -> A -> option B -> Prop),
+      (f : Simplify.decl.Target_ocaml_int.t -> A -> M (option B))
+      (m : Simplify.decl.Target_ocaml_int.Map.t A)
+      (P : Simplify.decl.Target_ocaml_int.t -> A -> option B -> Prop),
       (forall i a, In (i, a) (ti_bindings S A m) -> if_returns (f i a) (P i a))
       ->
-      if_returns (SimplifyPort.decl.Target_ocaml_int.Map.filter_map f m)
+      if_returns (Simplify.decl.Target_ocaml_int.Map.filter_map f m)
         (fun m' => filtered_as P (ti_bindings S A m) (ti_bindings S B m'));
   (* [get_singleton] answers the one binding of a map that has one,
      and nothing of any other. *)
   (* ASSUMED. Read: algorithms/container_types.ml 228 to 233.
      Tested outside this tree: 7 maps, none against it. *)
   ti_get_singleton :
-    forall (A : Type) (m : SimplifyPort.decl.Target_ocaml_int.Map.t A),
-      if_returns (SimplifyPort.decl.Target_ocaml_int.Map.get_singleton m)
+    forall (A : Type) (m : Simplify.decl.Target_ocaml_int.Map.t A),
+      if_returns (Simplify.decl.Target_ocaml_int.Map.get_singleton m)
         (fun answer =>
            match answer with
            | Some b => ti_bindings S A m = [b]
@@ -288,17 +288,17 @@ Record switches (R : readings) (X : expr_readings) (S : switch_readings)
      Tested outside this tree: 7 maps, none against it. *)
   ti_fold :
     forall (A B : Type)
-      (f : SimplifyPort.decl.Target_ocaml_int.t -> A -> B -> M B)
-      (m : SimplifyPort.decl.Target_ocaml_int.Map.t A) (init : B)
+      (f : Simplify.decl.Target_ocaml_int.t -> A -> B -> M B)
+      (m : Simplify.decl.Target_ocaml_int.Map.t A) (init : B)
       (n : nat) (st : ocaml_state),
-      run (SimplifyPort.decl.Target_ocaml_int.Map.fold f m init) n st
+      run (Simplify.decl.Target_ocaml_int.Map.fold f m init) n st
       = run (fold_bindings f (ti_bindings S A m) init) n st;
   (* [cardinal] answers the number of bindings. *)
   (* ASSUMED. Read: stdlib/map.ml (cardinal).
      Tested outside this tree: 7 maps, none against it. *)
   ti_cardinal :
-    forall (A : Type) (m : SimplifyPort.decl.Target_ocaml_int.Map.t A),
-      if_returns (SimplifyPort.decl.Target_ocaml_int.Map.cardinal m)
+    forall (A : Type) (m : Simplify.decl.Target_ocaml_int.Map.t A),
+      if_returns (Simplify.decl.Target_ocaml_int.Map.cardinal m)
         (fun c => c = Z.of_nat (length (ti_bindings S A m)));
   (* [SE.simplified_switch] makes the simplified expression of a
      [Switch] with these fields and nothing around it. *)
@@ -307,30 +307,30 @@ Record switches (R : readings) (X : expr_readings) (S : switch_readings)
   se_simplified_switch :
     forall arms dbg scrutinee scrutinee_ty shareable te cse,
       if_returns
-        (SimplifyPort.decl.Simplified_expr.simplified_switch arms dbg
+        (Simplify.decl.Simplified_expr.simplified_switch arms dbg
            scrutinee scrutinee_ty shareable te cse)
         (fun se =>
            is_simplified_switch X se
-             {| SimplifyPort.decl.Simplified_expr.arms := arms;
-                SimplifyPort.decl.Simplified_expr.condition_dbg := dbg;
-                SimplifyPort.decl.Simplified_expr.scrutinee := scrutinee;
-                SimplifyPort.decl.Simplified_expr.scrutinee_ty :=
+             {| Simplify.decl.Simplified_expr.arms := arms;
+                Simplify.decl.Simplified_expr.condition_dbg := dbg;
+                Simplify.decl.Simplified_expr.scrutinee := scrutinee;
+                Simplify.decl.Simplified_expr.scrutinee_ty :=
                   scrutinee_ty;
-                SimplifyPort.decl.Simplified_expr.shareable_constants :=
+                Simplify.decl.Simplified_expr.shareable_constants :=
                   shareable;
-                SimplifyPort.decl.Simplified_expr.typing_env_before_switch :=
+                Simplify.decl.Simplified_expr.typing_env_before_switch :=
                   te;
-                SimplifyPort.decl.Simplified_expr.cse_before_switch := cse |});
+                Simplify.decl.Simplified_expr.cse_before_switch := cse |});
   (* [SE.notify_removed] changes the count of removed operations only. *)
   (* ASSUMED. Read: simplify/simplified_expr.ml 123 to 126.
      Tested outside this tree: 42 inputs, none against it. *)
   se_notify_removed :
-    forall (r : SimplifyPort.decl.Removed_operations.t)
-      (se : SimplifyPort.decl.Simplified_expr.t),
-      if_returns (SimplifyPort.decl.Simplified_expr.notify_removed r se)
+    forall (r : Simplify.decl.Removed_operations.t)
+      (se : Simplify.decl.Simplified_expr.t),
+      if_returns (Simplify.decl.Simplified_expr.notify_removed r se)
         (fun se' =>
            let '(lets, terminator, _, is_cold) := se_parts X se in
-           exists removed : SimplifyPort.decl.Removed_operations.t,
+           exists removed : Simplify.decl.Removed_operations.t,
              se_parts X se' = (lets, terminator, removed, is_cold));
   (* The type of one naked immediate reads as the model's. *)
   (* ASSUMED. Tested: the creator is run in the model and in the
@@ -339,8 +339,8 @@ Record switches (R : readings) (X : expr_readings) (S : switch_readings)
      types_difftest.expected 134: all agree).
      Tested outside this tree: 2216 numbers, none against it. *)
   type_this_naked_immediate :
-    forall i : SimplifyPort.decl.Target_ocaml_int.t,
-      if_returns (SimplifyPort.decl.Flambda2_types.this_naked_immediate i)
+    forall i : Simplify.decl.Target_ocaml_int.t,
+      if_returns (Simplify.decl.Flambda2_types.this_naked_immediate i)
         (fun ty =>
            type_reads R ty
              (FlambdaTypeGrammar.this_naked_immediate (ti_value S i)))

@@ -149,16 +149,16 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaBindingTime FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaMeetSpec FlambdaMeetKeepsSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.env.Downwards_acc SimplifyPort.env.Continuation_uses_env.
-From SimplifyPort.decl Require Continuation Continuation_uses
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.env.Downwards_acc Simplify.env.Continuation_uses_env.
+From Simplify.decl Require Continuation Continuation_uses
   Continuation_use_kind Downwards_acc Downwards_env Flambda2_types
   Flambda_arity One_continuation_use Target_system.
-From SimplifyPortAgainstModel Require SimplifyRecordUseStatesText.
-From SimplifyPortAgainstModel Require Import SimplifyExprReadingsSpec
+From SimplifyAgainstModel Require SimplifyRecordUseStatesText.
+From SimplifyAgainstModel Require Import SimplifyExprReadingsSpec
   SimplifyExprContractsSpec SimplifyTypingEnvContractsSpec
   SimplifyApplyContSpec SimplifyApplyContProofs.
-From SimplifyPortAgainstModel Require Export SimplifyStatesSpec
+From SimplifyAgainstModel Require Export SimplifyStatesSpec
   SimplifyCodesDecl SimplifyReachedSpec SimplifyTextCallsSpec
   SimplifyEnvironmentsPortSpec SimplifyJoinEquationsStatesSpec
   SimplifyTermsCallsPortSpec SimplifyFoldLeftMap2TextSpec
@@ -175,12 +175,12 @@ Module Text := SimplifyRecordUseStatesText.Text.
 
 (* ASSUMED where a statement takes it. Not tested. *)
 Definition cue_update_keeps (St : states) : Prop :=
-  forall (cont : SimplifyPort.decl.Continuation.t)
-    (arity : SimplifyPort.decl.Flambda_arity.t_Unarized)
-    (use : SimplifyPort.decl.One_continuation_use.t)
+  forall (cont : Simplify.decl.Continuation.t)
+    (arity : Simplify.decl.Flambda_arity.t_Unarized)
+    (use : Simplify.decl.One_continuation_use.t)
     (uses_map :
-       SimplifyPort.decl.Continuation.Map.t
-         SimplifyPort.decl.Continuation_uses.t),
+       Simplify.decl.Continuation.Map.t
+         Simplify.decl.Continuation_uses.t),
     call_keeps St (cont, arity, use, uses_map)
       (Text.cue_update_text cont arity use uses_map).
 
@@ -192,13 +192,13 @@ Definition cue_update_keeps (St : states) : Prop :=
    so no proved law of [held] gives it. *)
 (* ASSUMED where a statement takes it. *)
 Definition cue_parts_held (St : states) (X : expr_readings) : Prop :=
-  forall (s : ocaml_state) (dacc : SimplifyPort.decl.Downwards_acc.t),
+  forall (s : ocaml_state) (dacc : Simplify.decl.Downwards_acc.t),
     ok St s -> held St s dacc ->
     held St s
-      (SimplifyPort.env.Continuation_uses_env.continuation_arities
+      (Simplify.env.Continuation_uses_env.continuation_arities
          (cue_of X dacc))
     /\ held St s
-         (SimplifyPort.env.Continuation_uses_env.continuation_uses
+         (Simplify.env.Continuation_uses_env.continuation_uses
             (cue_of X dacc)).
 
 (* ======================================================================== *)
@@ -213,24 +213,24 @@ Definition cue_parts_held (St : states) (X : expr_readings) : Prop :=
    calls of the fold on the components answered, as [fold_meets_calls]
    and [fold_meets_claims_calls] ask. *)
 Definition record_use_calls (St : states) (Rs : ocaml_state -> readings)
-    (X : expr_readings) (dacc : SimplifyPort.decl.Downwards_acc.t)
-    (cont : SimplifyPort.decl.Continuation.t)
-    (denv : SimplifyPort.decl.Downwards_env.t)
-    (tys : list SimplifyPort.decl.Flambda2_types.t) (s0 : ocaml_state)
+    (X : expr_readings) (dacc : Simplify.decl.Downwards_acc.t)
+    (cont : Simplify.decl.Continuation.t)
+    (denv : Simplify.decl.Downwards_env.t)
+    (tys : list Simplify.decl.Flambda2_types.t) (s0 : ocaml_state)
     : Prop :=
-  later_ok St s0 denv (SimplifyPort.decl.Downwards_env.typing_env denv)
+  later_ok St s0 denv (Simplify.decl.Downwards_env.typing_env denv)
     (fun _ te s1 =>
        later_ok St s1 te (T.Typing_env.machine_width te)
          (fun _ width s2 =>
             width
-            = SimplifyPort.decl.Target_system.Machine_width.mk_Sixty_four
-            /\ forall arity : SimplifyPort.decl.Flambda_arity.t_Unarized,
+            = Simplify.decl.Target_system.Machine_width.mk_Sixty_four
+            /\ forall arity : Simplify.decl.Flambda_arity.t_Unarized,
                  cmap_find X _
-                   (SimplifyPort.env.Continuation_uses_env
+                   (Simplify.env.Continuation_uses_env
                     .continuation_arities (cue_of X dacc)) cont
                  = Some arity ->
                  later_ok St s2 arity
-                   (SimplifyPort.decl.Flambda_arity.unarized_components arity)
+                   (Simplify.decl.Flambda_arity.unarized_components arity)
                    (fun _ kss s3 =>
                       fold_meets_calls St Rs te tys kss s3
                       /\ fold_meets_claims_calls St Rs (subkind_of X) te tys
@@ -260,17 +260,17 @@ Definition record_use_states_statement : Prop :=
     good_meet_valued good -> good_kept_by_meets good ->
     cue_update_keeps (record_states starts) ->
     cue_parts_held (record_states starts) X ->
-    forall (dacc : SimplifyPort.decl.Downwards_acc.t)
-      (cont : SimplifyPort.decl.Continuation.t)
-      (use_kind : SimplifyPort.decl.Continuation_use_kind.t)
-      (denv : SimplifyPort.decl.Downwards_env.t)
-      (tys : list SimplifyPort.decl.Flambda2_types.t)
+    forall (dacc : Simplify.decl.Downwards_acc.t)
+      (cont : Simplify.decl.Continuation.t)
+      (use_kind : Simplify.decl.Continuation_use_kind.t)
+      (denv : Simplify.decl.Downwards_env.t)
+      (tys : list Simplify.decl.Flambda2_types.t)
       (tenv : Typing_env.t) (args_m : list simple)
       (kinds : list (flambda_kind * param_subkind)),
       if_returns_okp (record_states starts)
         (record_use_calls (record_states starts) Rs X dacc cont denv tys)
         (dacc, cont, use_kind, denv, tys)
-        (SimplifyPort.decl.Downwards_acc.record_continuation_use dacc cont
+        (Simplify.decl.Downwards_acc.record_continuation_use dacc cont
            use_kind denv tys)
         (fun s p s' =>
            env_reads (Rs s) (denv_typing_env X denv) tenv ->
@@ -293,7 +293,7 @@ Definition record_use_states_statement : Prop :=
               = cmap_find X _ (cuses X dacc) k)
            /\ exists cu' u tenv_u,
                 cmap_find X _ (cuses X (fst p)) cont = Some cu'
-                /\ SimplifyPort.env.Continuation_uses.uses (cu_text X cu')
+                /\ Simplify.env.Continuation_uses.uses (cu_text X cu')
                    = u :: old_uses X (cuses X dacc) cont
                 /\ use_reads (Rs s') X u (tenv_u, args_m)
                 /\ meets_chain good tenv tenv_u args_m kinds).
@@ -310,24 +310,24 @@ Definition record_use_states_statement : Prop :=
    anchor, the calls are as [record_use_calls] asks at every anchor. *)
 Definition environments_give_record_use_calls_statement : Prop :=
   forall (R : readings) (X : expr_readings)
-    (name_of : SimplifyPort.decl.Name.t -> option name),
+    (name_of : Simplify.decl.Name.t -> option name),
     texts X -> environments R name_of (subkind_of X) ->
     forall (St : states) (Rs : ocaml_state -> readings),
       (forall s : ocaml_state, Rs s = R) ->
-      forall (dacc : SimplifyPort.decl.Downwards_acc.t)
-        (cont : SimplifyPort.decl.Continuation.t)
-        (denv : SimplifyPort.decl.Downwards_env.t)
-        (tys : list SimplifyPort.decl.Flambda2_types.t) (s0 : ocaml_state),
+      forall (dacc : Simplify.decl.Downwards_acc.t)
+        (cont : Simplify.decl.Continuation.t)
+        (denv : Simplify.decl.Downwards_env.t)
+        (tys : list Simplify.decl.Flambda2_types.t) (s0 : ocaml_state),
         if_returns (T.Typing_env.machine_width (denv_typing_env X denv))
           (fun w =>
-             w = SimplifyPort.decl.Target_system.Machine_width.mk_Sixty_four)
+             w = Simplify.decl.Target_system.Machine_width.mk_Sixty_four)
         ->
-        (forall arity : SimplifyPort.decl.Flambda_arity.t_Unarized,
+        (forall arity : Simplify.decl.Flambda_arity.t_Unarized,
            cmap_find X _
-             (SimplifyPort.env.Continuation_uses_env.continuation_arities
+             (Simplify.env.Continuation_uses_env.continuation_arities
                 (cue_of X dacc)) cont
            = Some arity ->
-           if_returns (SimplifyPort.decl.Flambda_arity.unarized_components
+           if_returns (Simplify.decl.Flambda_arity.unarized_components
                          arity)
              (fun kss =>
                 subkind_meets_keep R (denv_typing_env X denv) tys kss)) ->
@@ -348,9 +348,9 @@ Definition environments_give_record_use_calls_statement : Prop :=
    reading (it READS AS the alias type); the first bridge retains the
    explicit [meet_alias_left_calls] premise. *)
 Definition environments_give_subkind_claims_statement : Prop :=
-  forall (R : readings) (name_of : SimplifyPort.decl.Name.t -> option name)
+  forall (R : readings) (name_of : Simplify.decl.Name.t -> option name)
     (subkind_of :
-       SimplifyPort.decl.Flambda_kind.With_subkind.t ->
+       Simplify.decl.Flambda_kind.With_subkind.t ->
        option (flambda_kind * param_subkind)),
     environments R name_of subkind_of ->
     forall (St : states) (Rs : ocaml_state -> readings),

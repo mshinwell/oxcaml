@@ -44,10 +44,10 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaValueSpec
   FlambdaSemanticsSpec FlambdaSemanticsLawsProofs FlambdaBindersSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypingEnv FlambdaTypingEnvSpec
   FlambdaTypingEnvRefinementSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_switch_expr SimplifyPort.Expr_builder.
-Require SimplifyPort.env.Upwards_acc SimplifyPort.env.Upwards_env.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_switch_expr Simplify.Expr_builder.
+Require Simplify.env.Upwards_acc Simplify.env.Upwards_env.
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   FlambdaPortIntArithInvalidProofs SimplifyTactics SimplifyExprReadingsSpec
   SimplifyExprContractsSpec SimplifyExprUpReadingsSpec
   SimplifyExprUpContractsSpec SimplifySwitchReadingsSpec
@@ -78,30 +78,30 @@ Qed.
 Lemma rewrite_switch_arm_same (R : readings) (X : expr_readings)
     (S : switch_readings) (U : up_readings) (SU : switch_up_readings) :
   cmaps X -> up_texts X -> up_terms R X U -> switches_up R X S U SU ->
-  forall (uacc : SimplifyPort.decl.Upwards_acc.t)
-    (ac : SimplifyPort.decl.Apply_cont_expr.t)
-    (id : SimplifyPort.decl.Apply_cont_rewrite_id.t)
-    (arity : SimplifyPort.decl.Flambda_arity.t_Unarized),
+  forall (uacc : Simplify.decl.Upwards_acc.t)
+    (ac : Simplify.decl.Apply_cont_expr.t)
+    (id : Simplify.decl.Apply_cont_rewrite_id.t)
+    (arity : Simplify.decl.Flambda_arity.t_Unarized),
     specialised_to X U uacc (fst (fst (ac_parts X ac))) id = None ->
     rewrite_of X uacc (fst (fst (ac_parts X ac))) = None ->
     shortcut_of X uacc (fst (fst (ac_parts X ac))) = None ->
     if_returns
-      (SimplifyPort.decl.Expr_builder.rewrite_switch_arm uacc ac id arity)
+      (Simplify.decl.Expr_builder.rewrite_switch_arm uacc ac id arity)
       (fun r =>
-         exists ac' : SimplifyPort.decl.Apply_cont_expr.t,
-           r = SimplifyPort.decl.Expr_builder.Apply_cont_ ac'
+         exists ac' : Simplify.decl.Apply_cont_expr.t,
+           r = Simplify.decl.Expr_builder.Apply_cont_ ac'
            /\ ac_parts X ac' = ac_parts X ac).
 Proof.
   intros C T TM SW uacc ac id arity Hspec Hrw Hsc.
   eapply if_returns_weaken.
   { apply (runs_related_if_returns _ _ _
              (fun r_t =>
-                exists ac' : SimplifyPort.decl.Apply_cont_expr.t,
-                  r_t = SimplifyPort.Expr_builder.Apply_cont___ ac'
+                exists ac' : Simplify.decl.Apply_cont_expr.t,
+                  r_t = Simplify.Expr_builder.Apply_cont___ ac'
                   /\ ac_parts X ac' = ac_parts X ac)
              (text_eb_rewrite_switch_arm R X S U SU SW uacc ac id arity)).
-    unfold SimplifyPort.Expr_builder.rewrite_switch_arm,
-      SimplifyPort.Expr_builder.rewrite_fixed_arity_continuation0.
+    unfold Simplify.Expr_builder.rewrite_switch_arm,
+      Simplify.Expr_builder.rewrite_fixed_arity_continuation0.
     repeat m_assoc.
     eapply if_returns_bind;
       [exact (rat_ret _ _ _ (text_ua_uenv X T uacc)) | ].
@@ -134,7 +134,7 @@ Proof.
                 (rat_ret _ _ _ (cmap_find_opt X C _ _ _))) | ].
     intros r Hr. cbv beta in Hr. unfold rewrite_of, ue_of in Hrw.
     rewrite Hrw in Hr. subst r. cbv iota beta.
-    unfold SimplifyPort.Expr_builder.apply_continuation_shortcuts.
+    unfold Simplify.Expr_builder.apply_continuation_shortcuts.
     repeat m_assoc.
     eapply if_returns_bind;
       [exact (rat_ret _ _ _ (ac_import_continuation R X U TM ac2)) | ].
@@ -143,7 +143,7 @@ Proof.
     eapply if_returns_bind.
     { refine (rat_if_returns _ _ _ (fun o => o = None)
                 (text_ue_find_continuation_shortcut X T _ _) _).
-      unfold SimplifyPort.env.Upwards_env.find_continuation_shortcut.
+      unfold Simplify.env.Upwards_env.find_continuation_shortcut.
       eapply if_returns_bind;
         [exact (rat_ret _ _ _ (cmap_find_or_null R X U TM _ _ _)) | ].
       intros o Ho. cbv beta in Ho. unfold shortcut_of, ue_of in Hsc.
@@ -233,7 +233,7 @@ Qed.
 (* What [List.filter_map] keeps, by its text. *)
 Lemma filter_map_text_runs {A B : Type} (f : A -> M (option B)) :
   forall (l : list A) (n : nat) (s : ocaml_state) (l' : list B) s',
-    run (SimplifyPort.contracts.List.filter_map_text f l) n s
+    run (Simplify.contracts.List.filter_map_text f l) n s
     = Returned l' s' ->
     (length l' <= length l)%nat
     /\ (length l' = length l ->
@@ -241,14 +241,14 @@ Lemma filter_map_text_runs {A B : Type} (f : A -> M (option B)) :
     /\ (forall y, In y l' -> exists a, In a l /\ answer_of (f a) (Some y)).
 Proof.
   induction l as [ | x l IH]; intros n s l' s' E;
-    cbn [SimplifyPort.contracts.List.filter_map_text] in E.
+    cbn [Simplify.contracts.List.filter_map_text] in E.
   - rewrite run_ret in E. injection E as <- _. cbn.
     split; [lia | split; [intros _ a [] | intros y []]].
   - rewrite run_bind in E.
     destruct (run (f x) n s) as [o s1 | e s1 | ] eqn:Ef; try discriminate.
     destruct o as [v | ].
     + rewrite run_bind in E.
-      destruct (run (SimplifyPort.contracts.List.filter_map_text f l) n s1)
+      destruct (run (Simplify.contracts.List.filter_map_text f l) n s1)
         as [l0 s2 | e s2 | ] eqn:E0; try discriminate.
       rewrite run_ret in E. injection E as <- _.
       destruct (IH n s1 l0 s2 E0) as (Hle & Heq & Hfrom).
@@ -270,7 +270,7 @@ Qed.
 Lemma filter_map_facts {A B : Type} :
   lists ->
   forall (f : A -> M (option B)) (l : list A),
-    if_returns (SimplifyPort.decl.List.filter_map f l)
+    if_returns (Simplify.decl.List.filter_map f l)
       (fun l' =>
          (length l' <= length l)%nat
          /\ (length l' = length l ->
@@ -286,23 +286,23 @@ Qed.
 Lemma length_answers {A : Type} :
   lists ->
   forall l : list A,
-    if_returns (SimplifyPort.decl.List.length l)
+    if_returns (Simplify.decl.List.length l)
       (fun c => c = Z.of_nat (length l)).
 Proof.
   intros Ls l. apply if_returns_of_runs. intros n s c s' E.
-  rewrite (SimplifyPort.contracts.List.length_returns_the_length
+  rewrite (Simplify.contracts.List.length_returns_the_length
              (list_length Ls) A l n s) in E.
   injection E as <- _. reflexivity.
 Qed.
 
 Lemma data_arm_continuation_action (X : expr_readings)
-    (a : SimplifyPort.decl.Simplified_expr.arms_tuple) :
+    (a : Simplify.decl.Simplified_expr.arms_tuple) :
   data_arm_continuation X a = fst (fst (ac_parts X (data_action a))).
 Proof. destruct a; reflexivity. Qed.
 
 Lemma stays_not_unreachable (X : expr_readings)
-    (uacc : SimplifyPort.decl.Upwards_acc.t)
-    (k : SimplifyPort.decl.Continuation.t) :
+    (uacc : Simplify.decl.Upwards_acc.t)
+    (k : Simplify.decl.Continuation.t) :
   stays X uacc k -> unreachable X uacc k -> False.
 Proof.
   unfold stays, unreachable. intros (_ & _ & H) (_ & _ & H').
@@ -311,19 +311,19 @@ Qed.
 
 (* What the arms gone through say of the state of the merge. *)
 Definition merge_inv (X : expr_readings) (S : switch_readings)
-    (uacc : SimplifyPort.decl.Upwards_acc.t)
-    (seen : list (SimplifyPort.decl.Target_ocaml_int.t
-                  * SimplifyPort.decl.Simplified_expr.arms_tuple))
-    (ms : SimplifyPort.Simplify_switch_expr.mergeable_arms) : Prop :=
+    (uacc : Simplify.decl.Upwards_acc.t)
+    (seen : list (Simplify.decl.Target_ocaml_int.t
+                  * Simplify.decl.Simplified_expr.arms_tuple))
+    (ms : Simplify.Simplify_switch_expr.mergeable_arms) : Prop :=
   match ms with
-  | SimplifyPort.Simplify_switch_expr.No_arms =>
+  | Simplify.Simplify_switch_expr.No_arms =>
     forall b, In b seen -> ~ stays X uacc (data_arm_continuation X (snd b))
-  | SimplifyPort.Simplify_switch_expr.Mergeable c args =>
+  | Simplify.Simplify_switch_expr.Mergeable c args =>
     (exists b, In b seen /\ stays X uacc (data_arm_continuation X (snd b)))
     /\ (forall b, In b seen -> stays X uacc (data_arm_continuation X (snd b))
         -> data_arm_continuation X (snd b) = c)
     /\ exists sl, stays_filtered X uacc seen sl /\ merge_args X S sl args
-  | SimplifyPort.Simplify_switch_expr.Not_mergeable =>
+  | Simplify.Simplify_switch_expr.Not_mergeable =>
     exists b1 b2,
       In b1 seen /\ In b2 seen
       /\ stays X uacc (data_arm_continuation X (snd b1))
@@ -335,13 +335,13 @@ Definition merge_inv (X : expr_readings) (S : switch_readings)
    arms rebuilt are those of [seen] that stay, with the parts of their
    [Apply_cont]s; the state of the merge as [merge_inv]. *)
 Definition rebuilt_inv (X : expr_readings) (S : switch_readings)
-    (uacc : SimplifyPort.decl.Upwards_acc.t)
-    (seen : list (SimplifyPort.decl.Target_ocaml_int.t
-                  * SimplifyPort.decl.Simplified_expr.arms_tuple))
-    (st : tuple3 (list SimplifyPort.decl.Expr_builder.new_let_cont)
-            (SimplifyPort.decl.Target_ocaml_int.Map.t
-               SimplifyPort.decl.Switch_arm.t)
-            SimplifyPort.Simplify_switch_expr.mergeable_arms) : Prop :=
+    (uacc : Simplify.decl.Upwards_acc.t)
+    (seen : list (Simplify.decl.Target_ocaml_int.t
+                  * Simplify.decl.Simplified_expr.arms_tuple))
+    (st : tuple3 (list Simplify.decl.Expr_builder.new_let_cont)
+            (Simplify.decl.Target_ocaml_int.Map.t
+               Simplify.decl.Switch_arm.t)
+            Simplify.Simplify_switch_expr.mergeable_arms) : Prop :=
   match st with
   | T3 nlc m ms =>
     nlc = []
@@ -374,7 +374,7 @@ Proof. apply in_or_app. right. left. reflexivity. Qed.
 
 (* An arm that does not stay leaves the state as it is. *)
 Lemma inv_skip (X : expr_readings) (S : switch_readings)
-    (uacc : SimplifyPort.decl.Upwards_acc.t) seen e nlc m ms :
+    (uacc : Simplify.decl.Upwards_acc.t) seen e nlc m ms :
   rebuilt_inv X S uacc seen (T3 nlc m ms) ->
   ~ stays X uacc (data_arm_continuation X (snd e)) ->
   rebuilt_inv X S uacc (seen ++ [e]) (T3 nlc m ms).
@@ -405,8 +405,8 @@ Qed.
 
 (* An arm that stays is added last. *)
 Lemma inv_add (X : expr_readings) (S : switch_readings)
-    (uacc : SimplifyPort.decl.Upwards_acc.t) seen e m m' ms ms'
-    (arm' : SimplifyPort.decl.Switch_arm.t) :
+    (uacc : Simplify.decl.Upwards_acc.t) seen e m m' ms ms'
+    (arm' : Simplify.decl.Switch_arm.t) :
   rebuilt_inv X S uacc seen (T3 [] m ms) ->
   stays X uacc (data_arm_continuation X (snd e)) ->
   ti_bindings S _ m' = ti_bindings S _ m ++ [(fst e, arm')] ->
@@ -439,9 +439,9 @@ Lemma rebuild_arm_step (R : readings) (X : expr_readings)
     (S : switch_readings) (U : up_readings) (SU : switch_up_readings) :
   cmaps X -> apply_conts X -> up_texts X -> up_terms R X U ->
   switches R X S -> switches_up R X S U SU ->
-  forall (uacc : SimplifyPort.decl.Upwards_acc.t)
-    (l : list (SimplifyPort.decl.Target_ocaml_int.t
-               * SimplifyPort.decl.Simplified_expr.arms_tuple)),
+  forall (uacc : Simplify.decl.Upwards_acc.t)
+    (l : list (Simplify.decl.Target_ocaml_int.t
+               * Simplify.decl.Simplified_expr.arms_tuple)),
     StronglySorted
       (fun b1 b2 => (ti_value S (fst b1) < ti_value S (fst b2))%Z) l
     ->
@@ -451,7 +451,7 @@ Lemma rebuild_arm_step (R : readings) (X : expr_readings)
     forall seen e rest st,
       l = seen ++ e :: rest -> rebuilt_inv X S uacc seen st ->
       if_returns
-        (SimplifyPort.Simplify_switch_expr.rebuild_arm uacc (fst e) (snd e) st)
+        (Simplify.Simplify_switch_expr.rebuild_arm uacc (fst e) (snd e) st)
         (rebuilt_inv X S uacc (seen ++ [e])).
 Proof.
   intros C A T TM SW SWU uacc l Hs Hok seen [i a] rest st El Hinv.
@@ -468,7 +468,7 @@ Proof.
   destruct st as [nlc m ms].
   pose proof Hinv as Hinv0.
   destruct Hinv as (Hnlc & Hfrom & Hto & Hmerge). subst nlc.
-  unfold SimplifyPort.Simplify_switch_expr.rebuild_arm.
+  unfold Simplify.Simplify_switch_expr.rebuild_arm.
   m_pure. m_pure.
   m_with (clear_demoted_no_trap R X U TM uacc action Htrap) as action1 Hp1.
   cbv zeta.
@@ -498,7 +498,7 @@ Proof.
       eapply if_returns_bind.
       { refine (rat_if_returns _ _ _ (fun c => c = cie)
                   (text_ue_find_continuation X T _ _) _).
-        unfold SimplifyPort.env.Upwards_env.find_continuation.
+        unfold Simplify.env.Upwards_env.find_continuation.
         refine (if_returns_match_exn _ _ _ _ (fun c => c = cie) _ _ _ _).
         - exact (rat_ret _ _ _ (cmap_find_found R X U TM _ _ _ cie Ecie)).
         - intros u. apply if_returns_never. intros n s a0 s'.
@@ -538,16 +538,16 @@ Proof.
     intros m' (arm' & Hm' & Harm).
     assert (Hpa : ac_parts X (arm_action S arm')
                   = ac_parts X (data_action
-                                  (SimplifyPort.decl.Simplified_expr.Arms_tuple
+                                  (Simplify.decl.Simplified_expr.Arms_tuple
                                      action ann id arity env))).
     { rewrite Harm. exact Hp2. }
     m_with (ac_trap_action R X S U SU SWU ac2) as t Ht.
     rewrite Hp2, Htrap in Ht. subst t.
-    m_with (option_is_some R X S U SU SWU SimplifyPort.decl.Trap_action.t None)
+    m_with (option_is_some R X S U SU SWU Simplify.decl.Trap_action.t None)
       as bq Hbq.
     cbn in Hbq. subst bq. cbv iota.
     pose proof (inv_add X S uacc seen
-                  (i, SimplifyPort.decl.Simplified_expr.Arms_tuple action ann
+                  (i, Simplify.decl.Simplified_expr.Arms_tuple action ann
                         id arity env)) as Hadd.
     destruct ms as [ | c args | ].
     + (* No_arms *)
@@ -561,18 +561,18 @@ Proof.
       m_ret.
       apply (Hadd m m' _ _ arm' Hinv0 Hst Hm' Hpa).
       cbn [merge_inv]. split; [ | split].
-      * exists (i, SimplifyPort.decl.Simplified_expr.Arms_tuple action ann id
+      * exists (i, Simplify.decl.Simplified_expr.Arms_tuple action ann id
                      arity env).
         split; [apply in_seen_r | exact Hst].
       * intros b Hb Hstb.
         destruct (in_seen_last _ _ _ Hb) as [Hb' | ->];
           [exfalso; exact (Hmerge b Hb' Hstb) | reflexivity].
-      * exists [(i, SimplifyPort.decl.Simplified_expr.Arms_tuple action ann id
+      * exists [(i, Simplify.decl.Simplified_expr.Arms_tuple action ann id
                       arity env)].
         split.
         -- unfold stays_filtered.
            apply (filtered_snoc _ seen [] i _
-                    (Some (SimplifyPort.decl.Simplified_expr.Arms_tuple
+                    (Some (Simplify.decl.Simplified_expr.Arms_tuple
                              action ann id arity env))).
            ++ apply filtered_none. intros b Hb.
               right. split; [exact (Hmerge b Hb) | reflexivity].
@@ -608,12 +608,12 @@ Proof.
         -- intros b Hb Hstb.
            destruct (in_seen_last _ _ _ Hb) as [Hb' | ->];
              [exact (Hall b Hb' Hstb) | exact (eq_sym Ec)].
-        -- exists (sl ++ [(i, SimplifyPort.decl.Simplified_expr.Arms_tuple
+        -- exists (sl ++ [(i, Simplify.decl.Simplified_expr.Arms_tuple
                                 action ann id arity env)]).
            split.
            ++ unfold stays_filtered in Hsl |- *.
               apply (filtered_snoc _ seen sl i _
-                       (Some (SimplifyPort.decl.Simplified_expr.Arms_tuple
+                       (Some (Simplify.decl.Simplified_expr.Arms_tuple
                                 action ann id arity env)) Hsl).
               left. split; [exact Hst | reflexivity].
            ++ destruct Hma as [Hlen Hma].
@@ -643,7 +643,7 @@ Proof.
       * m_ret.
         apply (Hadd m m' _ _ arm' Hinv0 Hst Hm' Hpa).
         cbn [merge_inv].
-        exists b0, (i, SimplifyPort.decl.Simplified_expr.Arms_tuple action ann
+        exists b0, (i, Simplify.decl.Simplified_expr.Arms_tuple action ann
                          id arity env).
         split; [apply in_seen_l; exact Hb0 | ].
         split; [apply in_seen_r | ].
@@ -668,12 +668,12 @@ Proof.
       eapply if_returns_bind.
       { refine (rat_if_returns _ _ _
                   (fun c =>
-                     c = SimplifyPort.decl.Continuation_in_env.Invalid ar)
+                     c = Simplify.decl.Continuation_in_env.Invalid ar)
                   (text_ue_find_continuation X T _ _) _).
-        unfold SimplifyPort.env.Upwards_env.find_continuation.
+        unfold Simplify.env.Upwards_env.find_continuation.
         refine (if_returns_match_exn _ _ _ _
                   (fun c =>
-                     c = SimplifyPort.decl.Continuation_in_env.Invalid ar)
+                     c = Simplify.decl.Continuation_in_env.Invalid ar)
                   _ _ _ _).
         - exact (rat_ret _ _ _ (cmap_find_found R X U TM _ _ _ _ Ecie)).
         - intros u. apply if_returns_never. intros n s a0 s'.
@@ -727,7 +727,7 @@ Qed.
 
 (* Two bindings of a list sorted by number, with one number, are one. *)
 Lemma sorted_unique {T : Type} (S : switch_readings)
-    (l : list (SimplifyPort.decl.Target_ocaml_int.t * T)) :
+    (l : list (Simplify.decl.Target_ocaml_int.t * T)) :
   StronglySorted
     (fun b1 b2 => (ti_value S (fst b1) < ti_value S (fst b2))%Z) l ->
   forall b1 b2, In b1 l -> In b2 l ->
@@ -744,7 +744,7 @@ Qed.
 
 (* The numbers of a list sorted by number are not repeated. *)
 Lemma sorted_nodup {T : Type} (S : switch_readings)
-    (l : list (SimplifyPort.decl.Target_ocaml_int.t * T)) :
+    (l : list (Simplify.decl.Target_ocaml_int.t * T)) :
   StronglySorted
     (fun b1 b2 => (ti_value S (fst b1) < ti_value S (fst b2))%Z) l ->
   NoDup (map (fun b => ti_value S (fst b)) l).
@@ -757,13 +757,13 @@ Qed.
 (* A SET HOLDS ONE WITH THE PARTS OF [a]: a member whose [ac_parts] are
    those of [a]. *)
 Definition set_has_parts (X : expr_readings) (SU : switch_up_readings)
-    (s : SimplifyPort.decl.Apply_cont_expr.Set_.t)
-    (a : SimplifyPort.decl.Apply_cont_expr.t) : Prop :=
+    (s : Simplify.decl.Apply_cont_expr.Set_.t)
+    (a : Simplify.decl.Apply_cont_expr.t) : Prop :=
   exists a', In a' (set_elems SU s) /\ ac_parts X a' = ac_parts X a.
 
 Lemma set_has_parts_kept (X : expr_readings) (SU : switch_up_readings)
-    (s s' : SimplifyPort.decl.Apply_cont_expr.Set_.t)
-    (a : SimplifyPort.decl.Apply_cont_expr.t) :
+    (s s' : Simplify.decl.Apply_cont_expr.Set_.t)
+    (a : Simplify.decl.Apply_cont_expr.t) :
   (forall b, In b (set_elems SU s) -> In b (set_elems SU s')) ->
   set_has_parts X SU s a -> set_has_parts X SU s' a.
 Proof.
@@ -773,8 +773,8 @@ Qed.
 (* Where every member is [a0], one with the parts of [a] has those of
    [a0]. *)
 Lemma set_singleton_parts (X : expr_readings) (SU : switch_up_readings)
-    (s : SimplifyPort.decl.Apply_cont_expr.Set_.t)
-    (a0 a : SimplifyPort.decl.Apply_cont_expr.t) :
+    (s : Simplify.decl.Apply_cont_expr.Set_.t)
+    (a0 a : Simplify.decl.Apply_cont_expr.t) :
   (forall b, In b (set_elems SU s) -> b = a0) ->
   set_has_parts X SU s a -> ac_parts X a = ac_parts X a0.
 Proof.
@@ -782,14 +782,14 @@ Proof.
 Qed.
 
 Lemma apply_cont_reads_parts (R : readings) (X : expr_readings)
-    (a b : SimplifyPort.decl.Apply_cont_expr.t)
+    (a b : Simplify.decl.Apply_cont_expr.t)
     (ac_m : FlambdaModel.apply_cont) :
   ac_parts X a = ac_parts X b ->
   apply_cont_reads R X a ac_m -> apply_cont_reads R X b ac_m.
 Proof. unfold apply_cont_reads. intros ->. exact (fun H => H). Qed.
 
 Lemma simples_read_functional (R : readings)
-    (args : list SimplifyPort.decl.Simple.t) :
+    (args : list Simplify.decl.Simple.t) :
   forall l1 l2,
     Forall2 (simple_reads R) args l1 -> Forall2 (simple_reads R) args l2 ->
     l1 = l2.
@@ -803,7 +803,7 @@ Qed.
 
 (* Without a trap action, an [Apply_cont] reads as one of the model. *)
 Lemma apply_cont_reads_functional (R : readings) (X : expr_readings)
-    (a : SimplifyPort.decl.Apply_cont_expr.t)
+    (a : Simplify.decl.Apply_cont_expr.t)
     (m1 m2 : FlambdaModel.apply_cont) :
   snd (ac_parts X a) = None ->
   apply_cont_reads R X a m1 -> apply_cont_reads R X a m2 -> m1 = m2.
@@ -830,33 +830,33 @@ Qed.
 (* What an accumulator keeps of another: its upwards environment, its
    creation accumulator and its free names. *)
 Definition ua_keeps (X : expr_readings)
-    (uacc uacc' : SimplifyPort.decl.Upwards_acc.t) : Prop :=
-  SimplifyPort.env.Upwards_acc.uenv (ua_text X uacc')
-  = SimplifyPort.env.Upwards_acc.uenv (ua_text X uacc)
-  /\ SimplifyPort.env.Upwards_acc.creation_dacc (ua_text X uacc')
-     = SimplifyPort.env.Upwards_acc.creation_dacc (ua_text X uacc)
-  /\ SimplifyPort.env.Upwards_acc.name_occurrences (ua_text X uacc')
-     = SimplifyPort.env.Upwards_acc.name_occurrences (ua_text X uacc).
+    (uacc uacc' : Simplify.decl.Upwards_acc.t) : Prop :=
+  Simplify.env.Upwards_acc.uenv (ua_text X uacc')
+  = Simplify.env.Upwards_acc.uenv (ua_text X uacc)
+  /\ Simplify.env.Upwards_acc.creation_dacc (ua_text X uacc')
+     = Simplify.env.Upwards_acc.creation_dacc (ua_text X uacc)
+  /\ Simplify.env.Upwards_acc.name_occurrences (ua_text X uacc')
+     = Simplify.env.Upwards_acc.name_occurrences (ua_text X uacc).
 
 Lemma notify_removed_keeps (R : readings) (X : expr_readings)
     (S : switch_readings) (U : up_readings) (SU : switch_up_readings) :
   switches_up R X S U SU ->
   forall op uacc,
-    if_returns (SimplifyPort.decl.Upwards_acc.notify_removed op uacc)
+    if_returns (Simplify.decl.Upwards_acc.notify_removed op uacc)
       (ua_keeps X uacc).
 Proof.
   intros SWU op uacc.
   refine (rat_if_returns _ _ _
             (fun t =>
-               SimplifyPort.env.Upwards_acc.uenv t
-               = SimplifyPort.env.Upwards_acc.uenv (ua_text X uacc)
-               /\ SimplifyPort.env.Upwards_acc.creation_dacc t
-                  = SimplifyPort.env.Upwards_acc.creation_dacc (ua_text X uacc)
-               /\ SimplifyPort.env.Upwards_acc.name_occurrences t
-                  = SimplifyPort.env.Upwards_acc.name_occurrences
+               Simplify.env.Upwards_acc.uenv t
+               = Simplify.env.Upwards_acc.uenv (ua_text X uacc)
+               /\ Simplify.env.Upwards_acc.creation_dacc t
+                  = Simplify.env.Upwards_acc.creation_dacc (ua_text X uacc)
+               /\ Simplify.env.Upwards_acc.name_occurrences t
+                  = Simplify.env.Upwards_acc.name_occurrences
                       (ua_text X uacc))
             (text_ua_notify_removed R X S U SU SWU op uacc) _).
-  unfold SimplifyPort.env.Upwards_acc.notify_removed.
+  unfold Simplify.env.Upwards_acc.notify_removed.
   m_any x. m_ret. cbn. auto.
 Qed.
 
@@ -864,21 +864,21 @@ Lemma notify_added_keeps (R : readings) (X : expr_readings)
     (S : switch_readings) (U : up_readings) (SU : switch_up_readings) :
   switches_up R X S U SU ->
   forall cs uacc,
-    if_returns (SimplifyPort.decl.Upwards_acc.notify_added cs uacc)
+    if_returns (Simplify.decl.Upwards_acc.notify_added cs uacc)
       (ua_keeps X uacc).
 Proof.
   intros SWU cs uacc.
   refine (rat_if_returns _ _ _
             (fun t =>
-               SimplifyPort.env.Upwards_acc.uenv t
-               = SimplifyPort.env.Upwards_acc.uenv (ua_text X uacc)
-               /\ SimplifyPort.env.Upwards_acc.creation_dacc t
-                  = SimplifyPort.env.Upwards_acc.creation_dacc (ua_text X uacc)
-               /\ SimplifyPort.env.Upwards_acc.name_occurrences t
-                  = SimplifyPort.env.Upwards_acc.name_occurrences
+               Simplify.env.Upwards_acc.uenv t
+               = Simplify.env.Upwards_acc.uenv (ua_text X uacc)
+               /\ Simplify.env.Upwards_acc.creation_dacc t
+                  = Simplify.env.Upwards_acc.creation_dacc (ua_text X uacc)
+               /\ Simplify.env.Upwards_acc.name_occurrences t
+                  = Simplify.env.Upwards_acc.name_occurrences
                       (ua_text X uacc))
             (text_ua_notify_added R X S U SU SWU cs uacc) _).
-  unfold SimplifyPort.env.Upwards_acc.notify_added.
+  unfold Simplify.env.Upwards_acc.notify_added.
   m_any x. m_ret. cbn. auto.
 Qed.
 
@@ -887,36 +887,36 @@ Lemma add_free_names_adds (R : readings) (X : expr_readings)
     (U : up_readings) :
   up_texts X -> up_terms R X U ->
   forall uacc no,
-    if_returns (SimplifyPort.decl.Upwards_acc.add_free_names uacc no)
+    if_returns (Simplify.decl.Upwards_acc.add_free_names uacc no)
       (fun uacc' =>
-         SimplifyPort.env.Upwards_acc.uenv (ua_text X uacc')
-         = SimplifyPort.env.Upwards_acc.uenv (ua_text X uacc)
-         /\ SimplifyPort.env.Upwards_acc.creation_dacc (ua_text X uacc')
-            = SimplifyPort.env.Upwards_acc.creation_dacc (ua_text X uacc)
+         Simplify.env.Upwards_acc.uenv (ua_text X uacc')
+         = Simplify.env.Upwards_acc.uenv (ua_text X uacc)
+         /\ Simplify.env.Upwards_acc.creation_dacc (ua_text X uacc')
+            = Simplify.env.Upwards_acc.creation_dacc (ua_text X uacc)
          /\ forall x,
-              In x (names_of U (SimplifyPort.env.Upwards_acc.name_occurrences
+              In x (names_of U (Simplify.env.Upwards_acc.name_occurrences
                                   (ua_text X uacc')))
-              <-> In x (names_of U (SimplifyPort.env.Upwards_acc
+              <-> In x (names_of U (Simplify.env.Upwards_acc
                                       .name_occurrences (ua_text X uacc)))
                   \/ In x (names_of U no)).
 Proof.
   intros T TM uacc no.
   refine (rat_if_returns _ _ _
             (fun t =>
-               SimplifyPort.env.Upwards_acc.uenv t
-               = SimplifyPort.env.Upwards_acc.uenv (ua_text X uacc)
-               /\ SimplifyPort.env.Upwards_acc.creation_dacc t
-                  = SimplifyPort.env.Upwards_acc.creation_dacc (ua_text X uacc)
+               Simplify.env.Upwards_acc.uenv t
+               = Simplify.env.Upwards_acc.uenv (ua_text X uacc)
+               /\ Simplify.env.Upwards_acc.creation_dacc t
+                  = Simplify.env.Upwards_acc.creation_dacc (ua_text X uacc)
                /\ forall x,
                     In x (names_of U
-                            (SimplifyPort.env.Upwards_acc.name_occurrences t))
-                    <-> In x (names_of U (SimplifyPort.env.Upwards_acc
+                            (Simplify.env.Upwards_acc.name_occurrences t))
+                    <-> In x (names_of U (Simplify.env.Upwards_acc
                                             .name_occurrences (ua_text X uacc)))
                         \/ In x (names_of U no))
             (text_ua_add_free_names X T uacc no) _).
-  unfold SimplifyPort.env.Upwards_acc.add_free_names.
+  unfold Simplify.env.Upwards_acc.add_free_names.
   m_with (names_union R X U TM
-            (SimplifyPort.env.Upwards_acc.name_occurrences (ua_text X uacc))
+            (Simplify.env.Upwards_acc.name_occurrences (ua_text X uacc))
             no) as c Hc.
   m_ret. cbn. split; [reflexivity | split; [reflexivity | exact Hc]].
 Qed.
@@ -925,8 +925,8 @@ Qed.
    arm with canonical arguments, and has no trap action. *)
 Lemma kept_arm_reads (R : readings) (X : expr_readings)
     (S : switch_readings)
-    (b : SimplifyPort.decl.Target_ocaml_int.t
-         * SimplifyPort.decl.Simplified_expr.arms_tuple)
+    (b : Simplify.decl.Target_ocaml_int.t
+         * Simplify.decl.Simplified_expr.arms_tuple)
     (d : Z) (ac : FlambdaModel.apply_cont)
     (tenv_d : FlambdaTypingEnv.Typing_env.t) :
   data_arm_reads R X S b d ac tenv_d ->
@@ -972,11 +972,11 @@ Lemma arms_rebuilt (R : readings) (X : expr_readings) (S : switch_readings)
     (arms_m : list (Z * FlambdaModel.apply_cont))
     (kept : list (Z * FlambdaModel.apply_cont
                   * FlambdaTypingEnv.Typing_env.t))
-    (uacc : SimplifyPort.decl.Upwards_acc.t)
-    (l : list (SimplifyPort.decl.Target_ocaml_int.t
-               * SimplifyPort.decl.Simplified_expr.arms_tuple))
-    (bm : list (SimplifyPort.decl.Target_ocaml_int.t
-                * SimplifyPort.decl.Switch_arm.t))
+    (uacc : Simplify.decl.Upwards_acc.t)
+    (l : list (Simplify.decl.Target_ocaml_int.t
+               * Simplify.decl.Simplified_expr.arms_tuple))
+    (bm : list (Simplify.decl.Target_ocaml_int.t
+                * Simplify.decl.Switch_arm.t))
     (arms'_m : list (Z * FlambdaModel.apply_cont)) :
   Forall2
     (fun arm kept_arm =>
@@ -1073,15 +1073,15 @@ Qed.
 
 (* What is known of the term and the accumulator that a step answers. *)
 Definition rebuilt_post (X : expr_readings) (U : up_readings)
-    (uacc : SimplifyPort.decl.Upwards_acc.t)
+    (uacc : Simplify.decl.Upwards_acc.t)
     (names : list FlambdaModel.variable) (e' : FlambdaModel.expr)
-    (p : SimplifyPort.decl.Rebuilt_expr.t * SimplifyPort.decl.Upwards_acc.t)
+    (p : Simplify.decl.Rebuilt_expr.t * Simplify.decl.Upwards_acc.t)
     : Prop :=
   rebuilt_reads X (fst p) e'
-  /\ SimplifyPort.env.Upwards_acc.uenv (ua_text X (snd p))
-     = SimplifyPort.env.Upwards_acc.uenv (ua_text X uacc)
-  /\ SimplifyPort.env.Upwards_acc.creation_dacc (ua_text X (snd p))
-     = SimplifyPort.env.Upwards_acc.creation_dacc (ua_text X uacc)
+  /\ Simplify.env.Upwards_acc.uenv (ua_text X (snd p))
+     = Simplify.env.Upwards_acc.uenv (ua_text X uacc)
+  /\ Simplify.env.Upwards_acc.creation_dacc (ua_text X (snd p))
+     = Simplify.env.Upwards_acc.creation_dacc (ua_text X uacc)
   /\ uacc_names X U (snd p)
        (names ++ FlambdaBindersSpec.free_variables_of_expr e').
 
@@ -1091,13 +1091,13 @@ Proof.
     uacc after_rebuild Q Hdesc Htraps Harms Hns Hmf Hreb Hans Hnames Hafter.
   destruct Hdesc as (c_m & kept & (Hscr & _ & Hfa) & Hcan & Hkept & Hothers).
   destruct data as [arms cdbg scr sty sh te cse].
-  cbn [SimplifyPort.decl.Simplified_expr.arms
-       SimplifyPort.decl.Simplified_expr.scrutinee] in Hscr, Hfa, Harms, Hns.
+  cbn [Simplify.decl.Simplified_expr.arms
+       Simplify.decl.Simplified_expr.scrutinee] in Hscr, Hfa, Harms, Hns.
   unfold merge_fails in Hmf.
-  cbn [SimplifyPort.decl.Simplified_expr.arms
-       SimplifyPort.decl.Simplified_expr.scrutinee
-       SimplifyPort.decl.Simplified_expr.condition_dbg
-       SimplifyPort.decl.Simplified_expr.typing_env_before_switch] in Hmf.
+  cbn [Simplify.decl.Simplified_expr.arms
+       Simplify.decl.Simplified_expr.scrutinee
+       Simplify.decl.Simplified_expr.condition_dbg
+       Simplify.decl.Simplified_expr.typing_env_before_switch] in Hmf.
   set (l := ti_bindings S _ arms) in *.
   assert (Hsl : StronglySorted
                   (fun b1 b2 => (ti_value S (fst b1) < ti_value S (fst b2))%Z)
@@ -1117,7 +1117,7 @@ Proof.
   { intros b Hb. pose proof (Harms b Hb) as H.
     destruct b as [i [action ann id arity env]]. cbn in H |- *.
     exact (proj1 (proj2 H)). }
-  unfold SimplifyPort.Simplify_switch_expr.rebuild_switch.
+  unfold Simplify.Simplify_switch_expr.rebuild_switch.
   m_pure.
   eapply if_returns_bind; [apply returns_answer | intros mw Hmw].
   eapply if_returns_bind with (R := rebuilt_inv X S uacc l).
@@ -1135,8 +1135,8 @@ Proof.
   m_with (ti_cardinal R X S SW _ m) as n Hn.
   cbv beta in Hn. subst n.
   eapply if_returns_bind with
-    (R := fun o : option (SimplifyPort.decl.Continuation.t
-                          * list SimplifyPort.Simplify_switch_expr
+    (R := fun o : option (Simplify.decl.Continuation.t
+                          * list Simplify.Simplify_switch_expr
                                    .mergeable_argument) => o = None).
   { destruct ms as [ | c args | ]; cbv iota;
       [m_ret; reflexivity | | m_ret; reflexivity].
@@ -1196,7 +1196,7 @@ Proof.
           apply in_map_iff. exists (i, a'). split; [ | exact Ha'].
           cbn [fst] in Hfst |- *. rewrite Hfst. reflexivity. }
       destruct y; try contradiction;
-        unfold SimplifyPort.Simplify_switch_expr.enough_arms in Htrue;
+        unfold Simplify.Simplify_switch_expr.enough_arms in Htrue;
         apply answer_ret in Htrue; unfold i3 in Htrue;
         symmetry in Htrue; apply Z.geb_le in Htrue; lia. }
   intros o Ho. subst o. cbv beta iota.
@@ -1210,9 +1210,9 @@ Proof.
       (R := fun p => rebuilt_reads X (fst p) FlambdaModel.Invalid
                      /\ ua_keeps X uacc (snd p)).
     { m_with (notify_removed_keeps R X S U SU SWU
-                SimplifyPort.decl.Removed_operations.branch uacc) as u Hu.
+                Simplify.decl.Removed_operations.branch uacc) as u Hu.
       m_with (re_create_invalid R X U TM
-                SimplifyPort.decl.Flambda.Invalid.Zero_switch_arms) as re Hre.
+                Simplify.decl.Flambda.Invalid.Zero_switch_arms) as re Hre.
       m_ret. split; [exact Hre | exact Hu]. }
     intros [re u] (Hre & Hu1 & Hu2 & Hu3). cbv beta iota.
     cbn [fst snd] in Hre, Hu1, Hu2, Hu3.
@@ -1265,7 +1265,7 @@ Proof.
     { refine (rat_if_returns _ _ _
                 (rebuilt_post X U uacc names (FlambdaModel.Switch c_m arms'_m))
                 (text_eb_create_switch R X S U SU SWU uacc cdbg scr m) _).
-      unfold SimplifyPort.Expr_builder.create_switch.
+      unfold Simplify.Expr_builder.create_switch.
       m_with (ti_cardinal R X S SW _ m) as n Hn. cbv beta in Hn. subst n.
       rewrite E. cbv zeta iota.
       m_with (ti_get_singleton R X S SW _ m) as gs Hgs.
@@ -1316,15 +1316,15 @@ Proof.
       m_any is_cold.
       assert (Hreb2 :
                 if_returns
-                  (SimplifyPort.env.Upwards_acc.are_rebuilding_terms
+                  (Simplify.env.Upwards_acc.are_rebuilding_terms
                      (ua_text X u2))
                   (fun art =>
                      if_returns
-                       (SimplifyPort.decl.Are_rebuilding_terms.do_rebuild_terms
+                       (Simplify.decl.Are_rebuilding_terms.do_rebuild_terms
                           art)
                        (fun b => b = true))).
       { unfold rebuilds_terms in Hreb.
-        unfold SimplifyPort.env.Upwards_acc.are_rebuilding_terms in Hreb |- *.
+        unfold Simplify.env.Upwards_acc.are_rebuilding_terms in Hreb |- *.
         rewrite Hu2b, Hu1b. exact Hreb. }
       m_with (rat_if_returns _ _ _ _
                 (text_ua_are_rebuilding_terms R X S U SU SWU u2) Hreb2)
@@ -1379,7 +1379,7 @@ Proof.
     + apply Hne'.
       assert (Hin : forall b, In b
                       (ti_bindings S _
-                         (SimplifyPort.decl.Simplified_expr.arms data)) ->
+                         (Simplify.decl.Simplified_expr.arms data)) ->
                     stays X uacc (data_arm_continuation X (snd b)) ->
                     exists b', In b' ((i, a) :: sl)
                                /\ snd b' = snd b).

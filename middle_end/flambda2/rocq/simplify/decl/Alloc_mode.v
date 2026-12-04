@@ -18,8 +18,8 @@
    (Git blob d3c8da53c1ac5a6afd35992b782e5d6ecafb3901). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Format Name_occurrences Variable_.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Format Name_occurrences Variable_.
 
 Module For_types.
   (* alloc_mode.mli:17  type t = private | Heap ( ** Normal allocation on the OCaml heap. * ) | Local ( ** Allocation on the local allocation stack. * ) | Heap_or_local ( ** Allocation with unknown location * ) *)

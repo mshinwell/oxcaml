@@ -284,9 +284,9 @@
    This file follows no file of the compiler. *)
 
 From OxCamlFlambda2 Require FlambdaModel.
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPort.decl Require Int_ids Simple.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
+From Simplify Require Import Port_monad Kit_laws.
+From Simplify.decl Require Int_ids Simple.
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   SimplifyReadingsSpec SimplifyMachineSpec SimplifyCodesSpec
   SimplifyCodesDecl.
 
@@ -454,26 +454,26 @@ Definition down_rest_ok (St : states) (cd ca : dcode) {R : Type}
 Record readings_follow (St : states) (Rs : ocaml_state -> readings)
     : Prop := {
   simple_follows :
-    forall (s s' : ocaml_state) (v : SimplifyPort.decl.Simple.t),
+    forall (s s' : ocaml_state) (v : Simplify.decl.Simple.t),
       stays St s s' -> held St s v -> simple_of (Rs s') v = simple_of (Rs s) v;
   type_follows :
-    forall (s s' : ocaml_state) (t : SimplifyPort.decl.Flambda2_types.t),
+    forall (s s' : ocaml_state) (t : Simplify.decl.Flambda2_types.t),
       stays St s s' -> held St s t -> type_of (Rs s') t = type_of (Rs s) t;
   env_follows :
     forall (s s' : ocaml_state)
-      (te : SimplifyPort.decl.Flambda2_types.Typing_env.t)
+      (te : Simplify.decl.Flambda2_types.Typing_env.t)
       (tenv : OxCamlFlambda2Types.FlambdaTypingEnv.Typing_env.t),
       stays St s s' -> held St s te ->
       (env_reads (Rs s') te tenv <-> env_reads (Rs s) te tenv);
   variable_follows :
-    forall (s s' : ocaml_state) (dacc : SimplifyPort.decl.Downwards_acc.t)
-      (x : SimplifyPort.decl.Bound_var.t),
+    forall (s s' : ocaml_state) (dacc : Simplify.decl.Downwards_acc.t)
+      (x : Simplify.decl.Bound_var.t),
       stays St s s' -> held St s (dacc, x) ->
       type_of_variable (Rs s') dacc x = type_of_variable (Rs s) dacc x;
   variable_type_held :
-    forall (s : ocaml_state) (dacc : SimplifyPort.decl.Downwards_acc.t)
-      (x : SimplifyPort.decl.Bound_var.t)
-      (ty : SimplifyPort.decl.Flambda2_types.t),
+    forall (s : ocaml_state) (dacc : Simplify.decl.Downwards_acc.t)
+      (x : Simplify.decl.Bound_var.t)
+      (ty : Simplify.decl.Flambda2_types.t),
       ok St s -> held St s (dacc, x) ->
       type_of_variable (Rs s) dacc x = Some ty -> held St s ty
 }.
@@ -485,11 +485,11 @@ Record readings_follow (St : states) (Rs : ocaml_state -> readings)
 Record type_env_follow (St : states) (Rs : ocaml_state -> readings)
     : Prop := {
   te_type_follows :
-    forall (s s' : ocaml_state) (t : SimplifyPort.decl.Flambda2_types.t),
+    forall (s s' : ocaml_state) (t : Simplify.decl.Flambda2_types.t),
       stays St s s' -> held St s t -> type_of (Rs s') t = type_of (Rs s) t;
   te_env_follows :
     forall (s s' : ocaml_state)
-      (te : SimplifyPort.decl.Flambda2_types.Typing_env.t)
+      (te : Simplify.decl.Flambda2_types.Typing_env.t)
       (tenv : OxCamlFlambda2Types.FlambdaTypingEnv.Typing_env.t),
       stays St s s' -> held St s te ->
       (env_reads (Rs s') te tenv <-> env_reads (Rs s) te tenv)
@@ -733,12 +733,12 @@ Definition port_call_keeps_iff_statement : Prop :=
    says that what the call answers reads, at the state after, as the
    constant made, whatever identifier the table gave it. *)
 Record consts_read (St : states) (Rs : ocaml_state -> readings)
-    (tc : table_view SimplifyPort.decl.Simple.t
-            SimplifyPort.decl.Int_ids.Const.Descr.t)
-    (cr : SimplifyPort.decl.Int_ids.Const.Descr.t -> FlambdaModel.const ->
+    (tc : table_view Simplify.decl.Simple.t
+            Simplify.decl.Int_ids.Const.Descr.t)
+    (cr : Simplify.decl.Int_ids.Const.Descr.t -> FlambdaModel.const ->
           Prop) : Prop := {
   const_reads_by_table :
-    forall (s : ocaml_state) (v : SimplifyPort.decl.Simple.t)
+    forall (s : ocaml_state) (v : Simplify.decl.Simple.t)
       (c : FlambdaModel.const),
       ok St s -> held St s v ->
       (simple_reads (Rs s) v (FlambdaModel.Const c) <-> reads_at tc cr s v c);
@@ -749,12 +749,12 @@ Record consts_read (St : states) (Rs : ocaml_state -> readings)
    state gives it. *)
 Definition table_reads_const_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
-    (tc : table_view SimplifyPort.decl.Simple.t
-            SimplifyPort.decl.Int_ids.Const.Descr.t)
-    (cr : SimplifyPort.decl.Int_ids.Const.Descr.t -> FlambdaModel.const ->
+    (tc : table_view Simplify.decl.Simple.t
+            Simplify.decl.Int_ids.Const.Descr.t)
+    (cr : Simplify.decl.Int_ids.Const.Descr.t -> FlambdaModel.const ->
           Prop)
-    (s : ocaml_state) (v : SimplifyPort.decl.Simple.t)
-    (d : SimplifyPort.decl.Int_ids.Const.Descr.t) (c : FlambdaModel.const),
+    (s : ocaml_state) (v : Simplify.decl.Simple.t)
+    (d : Simplify.decl.Int_ids.Const.Descr.t) (c : FlambdaModel.const),
     consts_read St Rs tc cr -> ok St s -> held St s v ->
     lookup tc s v = Some d -> cr d c ->
     simple_reads (Rs s) v (FlambdaModel.Const c).
@@ -763,12 +763,12 @@ Definition table_reads_const_statement : Prop :=
    after, as the constant that its description reads as. *)
 Definition interns_reads_const_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
-    (tc : table_view SimplifyPort.decl.Simple.t
-            SimplifyPort.decl.Int_ids.Const.Descr.t)
-    (cr : SimplifyPort.decl.Int_ids.Const.Descr.t -> FlambdaModel.const ->
+    (tc : table_view Simplify.decl.Simple.t
+            Simplify.decl.Int_ids.Const.Descr.t)
+    (cr : Simplify.decl.Int_ids.Const.Descr.t -> FlambdaModel.const ->
           Prop)
-    (cx : dcode) (x : dEl cx) (m : M SimplifyPort.decl.Simple.t)
-    (d : SimplifyPort.decl.Int_ids.Const.Descr.t) (c : FlambdaModel.const),
+    (cx : dcode) (x : dEl cx) (m : M Simplify.decl.Simple.t)
+    (d : Simplify.decl.Int_ids.Const.Descr.t) (c : FlambdaModel.const),
     consts_read St Rs tc cr -> interns St tc x m d -> cr d c ->
     if_returns_ok St x m
       (fun _ v s' => simple_reads (Rs s') v (FlambdaModel.Const c)).

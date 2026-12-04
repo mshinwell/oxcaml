@@ -20,7 +20,7 @@
    (Git blob 0f827e3c20832f21b6bba051988528bbe3a22445). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
+From Simplify Require Import Port_monad.
 
 (* compilation_unit.mli:100  type t *)
 Parameter t : Type.

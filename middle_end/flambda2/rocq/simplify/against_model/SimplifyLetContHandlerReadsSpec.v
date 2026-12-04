@@ -134,23 +134,23 @@
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2Types Require Import FlambdaTypingEnv.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.env.Downwards_acc SimplifyPort.env.Downwards_env.
-From SimplifyPort.decl Require Bound_parameters Continuation
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.env.Downwards_acc Simplify.env.Downwards_env.
+From Simplify.decl Require Bound_parameters Continuation
   Continuation_uses_env Downwards_acc Downwards_env Flambda2_types Flow
   Join_points.
-From SimplifyPortAgainstModel Require Import SimplifyReadingsSpec
+From SimplifyAgainstModel Require Import SimplifyReadingsSpec
   SimplifyExprStateLawsSpec SimplifyJoinUseEnvTextsSpec
   SimplifyValueTextsStatesSpec.
-From SimplifyPortAgainstModel Require Import
+From SimplifyAgainstModel Require Import
   SimplifyLetContToBodyTraceSpec SimplifyLetContToHandlerTraceSpec
   SimplifyLetContHandlerEnvCallsSpec SimplifyLetContHandlerStatesSpec.
 (* The names of the states, last. *)
-From SimplifyPortAgainstModel Require Import SimplifyStatesSpec
+From SimplifyAgainstModel Require Import SimplifyStatesSpec
   SimplifyCodesDecl SimplifyReachedSpec SimplifyTextCallsSpec.
 Import ListNotations.
 
-Module DAt := SimplifyPort.env.Downwards_acc.
+Module DAt := Simplify.env.Downwards_acc.
 
 (* ======================================================================== *)
 (* 1. Three claims of text on the accumulator                               *)

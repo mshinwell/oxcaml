@@ -68,11 +68,11 @@ From OxCamlFlambda2 Require FlambdaModel.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaBindingTime
   FlambdaTypingEnv FlambdaTypingEnvRefinementSpec
   FlambdaSimplifyPrimitivesSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_simple.
-From SimplifyPort.decl Require Coercion Downwards_acc Flambda2_types List
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_simple.
+From Simplify.decl Require Coercion Downwards_acc Flambda2_types List
   Name_mode Simple.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   SimplifyReadingsSpec SimplifyAccumulatorContractsSpec
   SimplifySimpleContractsSpec SimplifySimpleProofs SimplifyMachineSpec
   SimplifyCodesSpec
@@ -92,7 +92,7 @@ Proof.
   intros St Rs te mode smp s0. apply iff_sym.
   pose
     (cx :=
-       dcode_of (T.Typing_env.t * SimplifyPort.decl.Name_mode.t * Simple.t)).
+       dcode_of (T.Typing_env.t * Simplify.decl.Name_mode.t * Simple.t)).
   exact
     (port_later_ok_iff St s0 cx _ (te, mode, smp) _ _ _
        (fun _ _ _ => iff_refl _)).
@@ -103,7 +103,7 @@ Proof.
   intros St Rs smp s0. apply iff_sym.
   unfold port_coercion_calls, gcoercion_calls, coercion_calls.
   pose (cs := dcode_of Simple.t).
-  pose (cc := dcode_of SimplifyPort.decl.Coercion.t).
+  pose (cc := dcode_of Simplify.decl.Coercion.t).
   apply (port_later_ok_iff St s0 cs _ smp).
   intros s co s1.
   split; intros H c_m Hc.
@@ -189,7 +189,7 @@ Proof.
 Qed.
 
 Lemma sc_keeps_type_simple (starts : run_start -> Prop)
-    (te : T.Typing_env.t) (o : option SimplifyPort.decl.Name_mode.t)
+    (te : T.Typing_env.t) (o : option Simplify.decl.Name_mode.t)
     (smp : Simple.t) :
   call_keeps (record_states starts) (te, o, smp)
     (T.Typing_env.type_simple_in_term_exn te o smp).
@@ -209,22 +209,22 @@ Proof.
 Qed.
 
 Lemma sc_keeps_is_id (starts : run_start -> Prop)
-    (co : SimplifyPort.decl.Coercion.t) :
-  call_keeps (record_states starts) co (SimplifyPort.decl.Coercion.is_id co).
+    (co : Simplify.decl.Coercion.t) :
+  call_keeps (record_states starts) co (Simplify.decl.Coercion.is_id co).
 Proof.
-  keeps_by (mk_call _ _ (fun p => SimplifyPort.decl.Coercion.is_id p)) co
+  keeps_by (mk_call _ _ (fun p => Simplify.decl.Coercion.is_id p)) co
     using (in_list calls_Coercion).
 Qed.
 
 Lemma sc_held_normal (starts : run_start -> Prop) (s : ocaml_state) :
   ok (record_states starts) s ->
-  held (record_states starts) s SimplifyPort.decl.Name_mode.normal.
+  held (record_states starts) s Simplify.decl.Name_mode.normal.
 Proof.
   intro Hok.
   exact
     (held_of_constant list_of_record (simplify_start starts)
-       (simplify_seed starts) (dcode_of SimplifyPort.decl.Name_mode.t)
-       SimplifyPort.decl.Name_mode.normal s
+       (simplify_seed starts) (dcode_of Simplify.decl.Name_mode.t)
+       Simplify.decl.Name_mode.normal s
        ltac:(in_values values_Name_mode) Hok).
 Qed.
 
@@ -234,7 +234,7 @@ Qed.
 
 (* The conclusion of the statement for one model's simple. *)
 Definition simple_typed_as (Rs : ocaml_state -> readings)
-    (mode : SimplifyPort.decl.Name_mode.t)
+    (mode : Simplify.decl.Name_mode.t)
     (tenv : FlambdaTypingEnv.Typing_env.t) (arg_m : FlambdaModel.simple)
     (answer : T.t * Simple.t) (s' : ocaml_state) : Prop :=
   exists (ty_m : FlambdaTypeGrammar.flambda_type)
@@ -244,7 +244,7 @@ Definition simple_typed_as (Rs : ocaml_state -> readings)
     /\ FlambdaTypingEnv.Typing_env.type_simple_in_term_exn tenv
          (Some (name_mode_of mode)) arg_m
        = Some (Some (ty_m, c_m))
-    /\ (mode = SimplifyPort.decl.Name_mode.normal ->
+    /\ (mode = Simplify.decl.Name_mode.normal ->
         FlambdaTypingEnv.Typing_env.mem_simple
           (Some FlambdaBindingTime.Name_mode.normal) tenv arg_m
         = true ->
@@ -266,7 +266,7 @@ Qed.
 (* From the state [s], which stays from the anchor [sa] of the calls. *)
 Lemma simple_walk (starts : run_start -> Prop)
     (Rs : ocaml_state -> readings) (dacc : DA.t) (smp : Simple.t)
-    (mode : SimplifyPort.decl.Name_mode.t)
+    (mode : Simplify.decl.Name_mode.t)
     (tenv : FlambdaTypingEnv.Typing_env.t) (arg_m : FlambdaModel.simple)
     (sa s : ocaml_state) (n : nat) :
   readings_follow (record_states starts) Rs ->
@@ -277,7 +277,7 @@ Lemma simple_walk (starts : run_start -> Prop)
   held (record_states starts) s (dacc, smp, mode) ->
   simple_reads (Rs s) smp arg_m ->
   FlambdaTypingEnv.Typing_env.mem_simple None tenv arg_m = true ->
-  wp (SimplifyPort.Simplify_simple.simplify_simple dacc smp mode)
+  wp (Simplify.Simplify_simple.simplify_simple dacc smp mode)
     (fun answer s' =>
        simple_typed_as Rs mode tenv arg_m answer s'
        /\ ok (record_states starts) s'
@@ -289,11 +289,11 @@ Proof.
   intros Fo Hn Hnest Hok Hsa Hheld Hs Hmem.
   pose proof (sc_stays_laws starts) as L.
   held_split L.
-  unfold SimplifyPort.Simplify_simple.simplify_simple.
+  unfold Simplify.Simplify_simple.simplify_simple.
   apply wp_match_exn.
   refine (wp_weaken _ _ _ any_exn _ n s _ (fun _ _ H => H) _);
     [ | intros e s' _; apply handled_fatal].
-  unfold SimplifyPort.Simplify_simple.simplify_simple0.
+  unfold Simplify.Simplify_simple.simplify_simple0.
   unfold simple_calls in Hnest.
   walk L (sc_keeps_typing_env starts dacc) with Hnest as te s1 Hte.
   destruct Hte as (Henv & Hts & Hco).
@@ -337,7 +337,7 @@ Theorem simplify_simple_states : simplify_simple_states_statement.
 Proof.
   intros starts Rs Fo Hn dacc smp mode tenv n s Hok Hnest Hheld.
   unfold wp, ends.
-  destruct (run (SimplifyPort.Simplify_simple.simplify_simple dacc smp mode)
+  destruct (run (Simplify.Simplify_simple.simplify_simple dacc smp mode)
               n s) as [answer s' | e s' | ] eqn:Hrun; [ | exact I | exact I].
   intros arg_m Hs Hmem.
   pose proof
@@ -386,11 +386,11 @@ Proof.
   intros starts Rs Fo Hn Hfold dacc args tenv n s Hok Hnest Hheld.
   pose proof (sc_stays_laws starts) as L.
   unfold wp, ends.
-  destruct (run (SimplifyPort.Simplify_simple.simplify_simples dacc args) n s)
+  destruct (run (Simplify.Simplify_simple.simplify_simples dacc args) n s)
     as [result s' | e s' | ] eqn:Hrun; [ | exact I | exact I].
   intros args_m Hargs Hmem.
   pose (cs := dcode_of Simple.t).
-  unfold SimplifyPort.Simplify_simple.simplify_simples in Hrun.
+  unfold Simplify.Simplify_simple.simplify_simples in Hrun.
   rewrite Hfold in Hrun.
   held_split L.
   match type of Hrun with
@@ -418,9 +418,9 @@ Proof.
               (exists (tys_m : list FlambdaTypeGrammar.flambda_type)
                  (canonicals_m : list FlambdaModel.simple),
                  Forall2 (type_reads (Rs sy))
-                   (SimplifyPort.Simplify_simple.simple_tys r) tys_m
+                   (Simplify.Simplify_simple.simple_tys r) tys_m
                  /\ Forall2 (simple_reads (Rs sy))
-                      (SimplifyPort.Simplify_simple.simples r) canonicals_m
+                      (Simplify.Simplify_simple.simples r) canonicals_m
                  /\ Forall2
                       (FlambdaSimplifyPrimitivesSpec.argument_type tenv) l_m
                       tys_m
@@ -432,16 +432,16 @@ Proof.
               /\ grows (record_states starts) sx sy
               /\ stays (record_states starts) sx sy
               /\ held (record_states starts) sy
-                   (SimplifyPort.Simplify_simple.simples r)
+                   (Simplify.Simplify_simple.simples r)
               /\ held (record_states starts) sy
-                   (SimplifyPort.Simplify_simple.simple_tys r))
+                   (Simplify.Simplify_simple.simple_tys r))
            any_exn n sx).
   { induction l as [ | arg l IH]; intros l_m sx Hc Hokx Hstx Hhd Hhl Hl Hm;
       inversion Hl as [ | arg' arg_m l' l_m' Harg Hrest]; subst;
       cbn [fold_right_text].
     - apply wp_ret. unfold i0. cbv beta.
-      cbn [SimplifyPort.Simplify_simple.simples
-             SimplifyPort.Simplify_simple.simple_tys].
+      cbn [Simplify.Simplify_simple.simples
+             Simplify.Simplify_simple.simple_tys].
       split.
       + exists [], [].
         split; [constructor | split; [constructor | split; constructor]].
@@ -459,19 +459,19 @@ Proof.
       intros [simples0 tys0] s1
         ((tys_m & canonicals_m & Htys & Hsimples & Htypes & Hcanonicals)
          & Hok1 & Hg1 & Hst1 & Hhs & Hht).
-      cbn [SimplifyPort.Simplify_simple.simples
-             SimplifyPort.Simplify_simple.simple_tys] in *.
+      cbn [Simplify.Simplify_simple.simples
+             Simplify.Simplify_simple.simple_tys] in *.
       unfold f0. cbv beta iota.
       apply wp_bind.
       assert (Harg1 : simple_reads (Rs s1) arg arg_m)
         by exact (simple_reads_later _ Rs Fo sx s1 arg arg_m Harg Hst1 Hha).
       assert (Hh1 : held (record_states starts) s1
-                      (dacc, arg, SimplifyPort.decl.Name_mode.normal)).
+                      (dacc, arg, Simplify.decl.Name_mode.normal)).
       { pose proof (sc_held_normal starts s1 Hok1) as Hnm. held_solve L. }
       eapply wp_weaken;
         [ exact
             (simple_walk starts Rs dacc arg
-               SimplifyPort.decl.Name_mode.normal tenv arg_m s s1 n Fo Hn
+               Simplify.decl.Name_mode.normal tenv arg_m s s1 n Fo Hn
                Hc_arg Hok1 ltac:(stays_chain L) Hh1 Harg1
                (mem_normal_mem_none tenv arg_m Hm_arg))
         | | intros e sy _; exact I].
@@ -481,8 +481,8 @@ Proof.
       held_split L.
       destruct (Hnormal eq_refl Hm_arg) as [Htype Hcanonical].
       apply wp_ret. cbv beta.
-      cbn [SimplifyPort.Simplify_simple.simples
-             SimplifyPort.Simplify_simple.simple_tys].
+      cbn [Simplify.Simplify_simple.simples
+             Simplify.Simplify_simple.simple_tys].
       split.
       + exists (ty_m :: tys_m), (c_m :: canonicals_m).
         split;

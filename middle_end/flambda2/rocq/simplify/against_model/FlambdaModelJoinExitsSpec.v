@@ -151,7 +151,7 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypingEnvSpec FlambdaTypingEnvInvariantSpec
   FlambdaTypingEnvRefinementSpec FlambdaJoinEnv FlambdaJoinSpec
   FlambdaJoinInTermsSpec FlambdaSimplifyHandlersSpec FlambdaSimplifyPassSpec.
-From SimplifyPortAgainstModel Require Import FlambdaModelJoinOnRunsSpec
+From SimplifyAgainstModel Require Import FlambdaModelJoinOnRunsSpec
   FlambdaModelExitsSpec.
 Import ListNotations.
 

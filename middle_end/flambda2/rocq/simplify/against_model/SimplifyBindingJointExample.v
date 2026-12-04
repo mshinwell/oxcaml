@@ -302,8 +302,8 @@ From OxCamlFlambda2Types Require Import FlambdaBindingTime
   FlambdaTypingEnvInvariantSpec FlambdaTypingEnvInvariantProofs
   FlambdaTypingEnvOperationsSpec FlambdaTypingEnvOperationsProofs
   FlambdaMeetSpec FlambdaMeetKeepsSpec FlambdaMeetStepsProofs.
-From SimplifyPort Require Import Port_monad.
-From SimplifyPortAgainstModel Require Import FlambdaModelTagsSpec
+From Simplify Require Import Port_monad.
+From SimplifyAgainstModel Require Import FlambdaModelTagsSpec
   SimplifyBindingSpec SimplifyUnaryBindsProofs SimplifyMachineSpec
   SimplifyCodesSpec SimplifyMachineReadingsSpec SimplifyNameReadingsSpec
   SimplifyStateLawsMachineSpec SimplifyValueTextsMachineSpec

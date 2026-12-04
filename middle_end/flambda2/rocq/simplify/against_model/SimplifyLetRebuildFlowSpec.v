@@ -40,15 +40,15 @@
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require Import FlambdaModel.
 From OxCamlFlambda2 Require FlambdaBindersSpec FlambdaHeapSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_let_expr SimplifyPort.Expr_builder
-  SimplifyPort.env.Upwards_acc.
-From SimplifyPort.decl Require Bound_pattern Bound_var Debuginfo
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_let_expr Simplify.Expr_builder
+  Simplify.env.Upwards_acc.
+From Simplify.decl Require Bound_pattern Bound_var Debuginfo
   Downwards_acc Downwards_env Flambda Flambda_primitive Flow_types
   Lifted_constant Lifted_constant_state List Name_mode Name_occurrences
   Named_rewrite_id Rebuilt_expr Simplified_expr Simplified_named
   Simplify_common Simplify_let_expr Target_system Upwards_acc Variable_.
-From SimplifyPortAgainstModel Require Import SimplifyStatesSpec
+From SimplifyAgainstModel Require Import SimplifyStatesSpec
   SimplifyReachedSpec SimplifyTextCallsSpec SimplifyResultBindsSpec
   SimplifyExprInlineContractsSpec SimplifyLetRebuildSpec.
 Import ListNotations.
@@ -58,16 +58,16 @@ Definition rebuild_let_one_binding_flow_statement : Prop :=
     (U : up_readings) (I : inline_readings),
     let_rebuild_claims R X U I -> inline_texts X -> inline_terms R X U I ->
     forall (sde : SEd.simplified_defining_expr)
-      (xb : SimplifyPort.decl.Bound_var.t)
-      (sn : SimplifyPort.decl.Simplified_named.t)
-      (original : option SimplifyPort.decl.Flambda.Import_.Named.t)
+      (xb : Simplify.decl.Bound_var.t)
+      (sn : Simplify.decl.Simplified_named.t)
+      (original : option Simplify.decl.Flambda.Import_.Named.t)
       (x : variable) (d' : FlambdaModel.named)
-      (re_b : SimplifyPort.decl.Rebuilt_expr.t)
-      (e_b : FlambdaModel.expr) (uacc : SimplifyPort.decl.Upwards_acc.t)
-      (after_rebuild : SimplifyPort.decl.Simplify_common.after_rebuild)
+      (re_b : Simplify.decl.Rebuilt_expr.t)
+      (e_b : FlambdaModel.expr) (uacc : Simplify.decl.Upwards_acc.t)
+      (after_rebuild : Simplify.decl.Simplify_common.after_rebuild)
       (n : nat) (s : ocaml_state)
-      (out : SimplifyPort.decl.Rebuilt_expr.t
-             * SimplifyPort.decl.Upwards_acc.t)
+      (out : Simplify.decl.Rebuilt_expr.t
+             * Simplify.decl.Upwards_acc.t)
       (s' : ocaml_state),
       SimplifyStatesSpec.ok (record_states starts) s ->
       held (record_states starts) s (sde, re_b, uacc) ->
@@ -75,7 +75,7 @@ Definition rebuild_let_one_binding_flow_statement : Prop :=
       = [SNd.Keep_binding (BPd.Singleton xb) sn original] ->
       SEd.lifted_constants_from_defining_expr sde = LCSd.empty ->
       var_of I (bv_var I xb) = Some x ->
-      bv_mode I xb = SimplifyPort.decl.Name_mode.normal ->
+      bv_mode I xb = Simplify.decl.Name_mode.normal ->
       result_term_reads R (SNd.named sn) d' ->
       names_read U (SNd.free_names sn)
         (FlambdaBindersSpec.free_variables_of_named d') ->
@@ -84,20 +84,20 @@ Definition rebuild_let_one_binding_flow_statement : Prop :=
         (fun b => b = false) ->
       if_returns (UAt.are_rebuilding_terms (ua_text X uacc)) (art_rebuilds I) ->
       if_returns
-        (SimplifyPort.decl.Name_occurrences.greatest_name_mode_var
+        (Simplify.decl.Name_occurrences.greatest_name_mode_var
            (UAt.name_occurrences (ua_text X uacc)) (bv_var I xb))
         (fun m =>
-           m = SimplifyPort.decl.Name_mode.Or_absent.Absent
-           \/ m = SimplifyPort.decl.Name_mode.Or_absent.Present
-                    SimplifyPort.decl.Name_mode.normal) ->
+           m = Simplify.decl.Name_mode.Or_absent.Absent
+           \/ m = Simplify.decl.Name_mode.Or_absent.Present
+                    Simplify.decl.Name_mode.normal) ->
       rebuilt_reads X re_b e_b ->
       run
-        (SimplifyPort.decl.Simplify_let_expr.rebuild_let (sde, re_b) uacc
+        (Simplify.decl.Simplify_let_expr.rebuild_let (sde, re_b) uacc
            after_rebuild)
         n s
       = Returned out s' ->
-      exists (s1 : ocaml_state) (re : SimplifyPort.decl.Rebuilt_expr.t)
-        (uacc' : SimplifyPort.decl.Upwards_acc.t),
+      exists (s1 : ocaml_state) (re : Simplify.decl.Rebuilt_expr.t)
+        (uacc' : Simplify.decl.Upwards_acc.t),
         SimplifyStatesSpec.ok (record_states starts) s1
         /\ SimplifyStatesSpec.stays (record_states starts) s s1
         /\ held (record_states starts) s1 (re, uacc')

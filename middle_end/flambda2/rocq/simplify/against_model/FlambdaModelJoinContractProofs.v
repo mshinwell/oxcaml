@@ -29,7 +29,7 @@
 
 From OxCamlStdlib Require Import OxCamlLogic.
 From OxCamlFlambda2Types Require Import FlambdaJoinSpec.
-From SimplifyPortAgainstModel Require Import FlambdaModelJoinOnRunsSpec
+From SimplifyAgainstModel Require Import FlambdaModelJoinOnRunsSpec
   FlambdaModelJoinContractSpec.
 
 Theorem join_guarantees_on_is_contract_and_addendum : join_guarantees_on_is_contract_and_addendum_statement.

@@ -42,12 +42,12 @@ From OxCamlFlambda2 Require Import FlambdaPrimitiveLawsSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaTypeMeaningProofs FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaSimplifyPassSpec FlambdaSimplifyPassProofs.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_unary_primitive.
-From SimplifyPort.decl Require Bound_var Debuginfo Downwards_acc Flambda
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_unary_primitive.
+From Simplify.decl Require Bound_var Debuginfo Downwards_acc Flambda
   Flambda2_types Flambda_kind Flambda_primitive Number_adjuncts Or_invalid
   Simple Simplified_named Simplify_primitive_result.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   FlambdaPortIntArithInvalidProofs FlambdaPortIntArithInvalidTermSpec
   SimplifyOutcomeSpec SimplifyOutcomeProofs SimplifyReadingsSpec
   SimplifyContractsSpec SimplifyTactics SimplifyAccumulatorContractsSpec
@@ -60,7 +60,7 @@ Import ListNotations.
 Local Open Scope Z_scope.
 
 (* A short name for the Rocq text of the file of Simplify. *)
-Module U := SimplifyPort.Simplify_unary_primitive.
+Module U := Simplify.Simplify_unary_primitive.
 
 (* ======================================================================== *)
 (* What a result says                                                       *)
@@ -79,7 +79,7 @@ Lemma kinds_term_is_prim (R : readings) (term : Named.t)
     (d : FlambdaModel.named) :
   kinds_term_reads R term d ->
   exists (prim : P.t) (dbg : Debuginfo.t),
-    term = SimplifyPort.decl.Flambda.Prim prim dbg.
+    term = Simplify.decl.Flambda.Prim prim dbg.
 Proof.
   destruct term; cbn [kinds_term_reads]; try contradiction.
   intros _. eexists _, _. reflexivity.
@@ -119,7 +119,7 @@ Section Under_the_contracts.
       (args : list FlambdaModel.simple) (dacc : DA.t) (tenv : Typing_env.t)
       (x : Bound_var.t) (kind : K.t) (d : FlambdaModel.named) :
     (exists (prim : P.t) (dbg : Debuginfo.t),
-       term = SimplifyPort.decl.Flambda.Prim prim dbg) ->
+       term = Simplify.decl.Flambda.Prim prim dbg) ->
     d = Prim p args ->
     kind_of_compiler kind = prim_result_kind p ->
     accumulator_reads R dacc tenv ->
@@ -131,7 +131,7 @@ Section Under_the_contracts.
     intros (prim & dbg & ->) -> Hkind Hacc Hnot_bottom Hfresh.
     m_weaken
       (make_unknown R HU dacc tenv x kind
-         (SimplifyPort.decl.Flambda.Prim prim dbg) Hacc Hnot_bottom Hfresh)
+         (Simplify.decl.Flambda.Prim prim dbg) Hacc Hnot_bottom Hfresh)
       as r Hr.
     destruct r as [simplified | f]; [ | contradiction].
     destruct Hr as [(ty & Hx & Hty) Hnamed].
@@ -154,7 +154,7 @@ Section Under_the_contracts.
       (tenv : Typing_env.t) (x : Bound_var.t) (ty : T.t)
       (d : FlambdaModel.named) :
     (exists (prim : P.t) (dbg : Debuginfo.t),
-       term = SimplifyPort.decl.Flambda.Prim prim dbg) ->
+       term = Simplify.decl.Flambda.Prim prim dbg) ->
     d = Prim p args ->
     type_of_variable R dacc' x = Some ty ->
     type_reads R ty (unknown (prim_result_kind p)) ->
@@ -162,7 +162,7 @@ Section Under_the_contracts.
       (fun r => result_correct R term x tenv d r).
   Proof.
     intros (prim & dbg & ->) -> Hx Hty.
-    m_weaken (make_result R HM (SimplifyPort.decl.Flambda.Prim prim dbg) b
+    m_weaken (make_result R HM (Simplify.decl.Flambda.Prim prim dbg) b
                 dacc') as r Hr.
     destruct r as [simplified | f]; [ | contradiction].
     destruct Hr as [Hdacc Hnamed].
@@ -180,11 +180,11 @@ Section Under_the_contracts.
   (* [SPR.create] of the term: NOT COVERED, the term is kept. *)
   Lemma create_computed (term : Named.t) (b : bool) (dacc' : DA.t) :
     (exists (prim : P.t) (dbg : Debuginfo.t),
-       term = SimplifyPort.decl.Flambda.Prim prim dbg) ->
+       term = Simplify.decl.Flambda.Prim prim dbg) ->
     if_returns (SPR.create term b dacc') (computed_type_not_read term).
   Proof.
     intros (prim & dbg & ->).
-    m_weaken (make_result R HM (SimplifyPort.decl.Flambda.Prim prim dbg) b
+    m_weaken (make_result R HM (Simplify.decl.Flambda.Prim prim dbg) b
                 dacc') as r Hr.
     destruct r as [simplified | f]; [ | contradiction].
     destruct Hr as [_ Hnamed]. unfold computed_type_not_read.
@@ -211,7 +211,7 @@ Theorem opaque_identity_correct : opaque_identity_correct_statement.
 Proof.
   intros R HM HU dacc kind term arg arg_ty x tenv arg_m d
     ((Hacc & Harg & Hterm) & Hnot_bottom & Hfresh).
-  unfold SimplifyPort.Simplify_unary_primitive.simplify_opaque_identity.
+  unfold Simplify.Simplify_unary_primitive.simplify_opaque_identity.
   exact (create_unknown_correct R HU term _ [arg_m] dacc tenv x kind d
            (kinds_term_is_prim R term d Hterm) eq_refl eq_refl Hacc
            Hnot_bottom Hfresh).
@@ -227,7 +227,7 @@ Proof.
     kind prover these kind_m op dacc term arg arg_ty x tenv arg_m Hkind d
     ((Hacc & Harg & Hterm) & Hnot_bottom & Hfresh).
   pose proof (kinds_term_is_prim R term d Hterm) as Hprim.
-  unfold SimplifyPort.Simplify_unary_primitive.Unary_int_arith.simplify.
+  unfold Simplify.Simplify_unary_primitive.Unary_int_arith.simplify.
   m_any te. m_any answer.
   destruct answer as [ints | | ].
   - (* Known: NOT COVERED, Simplify computes. *)
@@ -362,7 +362,7 @@ Ltac int_conv_steps R HM HU HK dst dst_m dacc term arg arg_ty x tenv arg_m
     eapply if_returns_bind; [exact (make_simple R HM arg) | intros t ->];
     eapply if_returns_weaken;
     [ exact
-        (make_result R HM (SimplifyPort.decl.Flambda.Simple arg) false dacc')
+        (make_result R HM (Simplify.decl.Flambda.Simple arg) false dacc')
     | ];
     intros r Hr;
     right; left;
@@ -732,7 +732,7 @@ Lemma unary_reads_prim (R : readings) (u : P.unary_primitive)
     (dbg : Debuginfo.t) :
   unary_of_compiler u = Some u_m ->
   simple_reads R arg arg_m ->
-  unary_term_reads R (SimplifyPort.decl.Flambda.Prim (P.Unary u arg) dbg)
+  unary_term_reads R (Simplify.decl.Flambda.Prim (P.Unary u arg) dbg)
     (unary_term u_m arg_m).
 Proof.
   intros Hu Harg. cbn [unary_term_reads unary_primitive_reads].
@@ -744,7 +744,7 @@ Lemma kinds_reads_prim (R : readings) (u : P.unary_primitive)
     (dbg : Debuginfo.t) :
   kinds_unary_of_compiler u = Some u_m ->
   simple_reads R arg arg_m ->
-  kinds_term_reads R (SimplifyPort.decl.Flambda.Prim (P.Unary u arg) dbg)
+  kinds_term_reads R (Simplify.decl.Flambda.Prim (P.Unary u arg) dbg)
     (unary_term u_m arg_m).
 Proof.
   intros Hu Harg. cbn [kinds_term_reads kinds_primitive_reads].

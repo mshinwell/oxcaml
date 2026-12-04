@@ -20,8 +20,8 @@
    (Git blob 035a6d8c9c83506029bf142be3116e405ab58f4b). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Bound_static Downwards_acc Flambda Rebuilt_static_const Simplify_common.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Bound_static Downwards_acc Flambda Rebuilt_static_const Simplify_common.
 
 (* simplify_static_const.mli:21  val simplify_static_consts : Downwards_acc.t -> Bound_static.t -> Static_const_group.t -> simplify_function_body:Simplify_common.simplify_function_body -> Bound_static.t * Rebuilt_static_const.Group.t * Downwards_acc.t *)
 Parameter simplify_static_consts : Downwards_acc.t -> Bound_static.t -> Flambda.Static_const_group.t -> Simplify_common.simplify_function_body -> M (tuple3 Bound_static.t Rebuilt_static_const.Group.t Downwards_acc.t).

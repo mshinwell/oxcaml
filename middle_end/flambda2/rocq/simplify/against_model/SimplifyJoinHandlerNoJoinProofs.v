@@ -43,20 +43,20 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaBindingTime FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaMeetSpec FlambdaMeetKeepsSpec FlambdaJoinSpec
   FlambdaJoinProofs.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Join_points SimplifyPort.env.Downwards_env.
-From SimplifyPort.decl Require Bound_parameters
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Join_points Simplify.env.Downwards_env.
+From Simplify.decl Require Bound_parameters
   Continuation_extra_params_and_args Downwards_env Flambda_features
   Lifted_constant_state List One_continuation_use Replay_history Scope
   Target_system.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   FlambdaPortIntArithInvalidProofs FlambdaPortIntArithInvalidTermProofs
   SimplifyTactics SimplifyJoinEquationsProofs SimplifyJoinDefineProofs
   FlambdaModelExitsSpec SimplifyJoinUseEnvProofs
   SimplifyJoinUnknownTypesProofs SimplifyJoinHandlerNoJoinSpec.
 Import ListNotations.
 
-Module DEt := SimplifyPort.env.Downwards_env.
+Module DEt := Simplify.env.Downwards_env.
 
 (* ======================================================================== *)
 (* 1. The parameters bound over two environments                            *)
@@ -191,8 +191,8 @@ Qed.
 Lemma with_join_analysis_typing_env
     (join_analysis :
        option
-         (SimplifyPort.decl.Flambda2_types.Join_analysis.t
-            SimplifyPort.decl.Apply_cont_rewrite_id.t))
+         (Simplify.decl.Flambda2_types.Join_analysis.t
+            Simplify.decl.Apply_cont_rewrite_id.t))
     (t : DEt.t) :
   if_returns (DEt.with_join_analysis join_analysis t)
     (fun t' => DEt.typing_env t' = DEt.typing_env t).
@@ -216,7 +216,7 @@ Proof.
     Hnodup Hfresh Huses Hflag Hextra Hasks.
   unfold join_flag_off in Hflag. unfold no_extra_params in Hextra.
   unfold no_join_asks in Hasks.
-  unfold SimplifyPort.Join_points.compute_handler_env.
+  unfold Simplify.Join_points.compute_handler_env.
   destruct uses as [ | use1 [ | use2 uses]];
     [exfalso; simpl in Huses; lia | exfalso; simpl in Huses; lia | ].
   cbv beta iota zeta.
@@ -244,7 +244,7 @@ Proof.
     (Hwidth' :
        params <> [] ->
        DEt.machine_width (de_text X denv2)
-       = SimplifyPort.decl.Target_system.Machine_width.mk_Sixty_four).
+       = Simplify.decl.Target_system.Machine_width.mk_Sixty_four).
   { intro Hne. apply Hwidth. intro Hnil. apply Hne.
     rewrite (proj1 Hparams), Hnil. reflexivity. }
   (* The flag: no join is made. *)
@@ -281,7 +281,7 @@ Proof.
   m_any only_cold_uses.
   apply
     (if_returns_bind _ _
-       (fun denv6 : SimplifyPort.decl.Downwards_env.t =>
+       (fun denv6 : Simplify.decl.Downwards_env.t =>
           DEt.typing_env (de_text X denv6) = DEt.typing_env (de_text X denv5))).
   { destruct only_cold_uses; [ | m_ret; reflexivity].
     exact
@@ -290,9 +290,9 @@ Proof.
          (text_de_mark_as_cold X HH denv5) (mark_as_cold_typing_env _)). }
   intros denv6 Hte6.
   m_any escapes. m_ret.
-  cbn [SimplifyPort.Join_points.handler_env
-       SimplifyPort.Join_points.is_single_inlinable_use
-       SimplifyPort.Join_points.extra_params_and_args].
+  cbn [Simplify.Join_points.handler_env
+       Simplify.Join_points.is_single_inlinable_use
+       Simplify.Join_points.extra_params_and_args].
   split; [reflexivity | split; [reflexivity | ]].
   exists tenv4. split.
   - unfold denv_typing_env. rewrite Hte6, Hte5. exact Hte4.

@@ -20,8 +20,8 @@
    (Git blob aa955093363fa4d8fc60eab59354979077beb6db). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Format Or_null Seq Stdlib_ Target_system Targetint_32_64.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Format Or_null Seq Stdlib_ Target_system Targetint_32_64.
 
 (* target_ocaml_int.mli:21  type t *)
 Parameter t : Type.

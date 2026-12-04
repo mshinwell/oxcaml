@@ -25,7 +25,7 @@
    (Git blob 636456d520c9ff8e11e2ce8a579de3e075f64010). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
+From Simplify Require Import Port_monad.
 
 (* stdlib/queue.mli  type t *)
 Parameter t : Type -> Type.

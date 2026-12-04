@@ -45,10 +45,10 @@
    weaker form ([invalid_fully]). *)
 
 From Stdlib Require Import ZArith Bool List Lia.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_binary_primitive.
-From SimplifyPort.contracts Require List.
-From SimplifyPort.decl Require Bound_var Debuginfo Downwards_acc
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_binary_primitive.
+From Simplify.contracts Require List.
+From Simplify.decl Require Bound_var Debuginfo Downwards_acc
   Downwards_env Flambda Flambda2_types Flambda_kind Flambda_primitive
   Name Number_adjuncts Or_invalid Reg_width_const Simple Simplified_named
   Simplify_primitive_result Target_ocaml_int Target_system Variable_.
@@ -58,7 +58,7 @@ From OxCamlFlambda2 Require FlambdaPrimitiveModel.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaTypingEnvInvariantSpec FlambdaMeetSpec FlambdaSimplifyArithSpec.
 From OxCamlFlambda2Types Require FlambdaProversSpec.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   FlambdaPortIntArithInvalidProofs FlambdaPortIntArithInvalidTermSpec
   FlambdaPortIntArithInvalidTermProofs
   FlambdaPortIntArithExactlyKernelProofs FlambdaModelIntCompPossibleSpec
@@ -78,8 +78,8 @@ Local Abbreviation type_of := SimplifyIntCompTaggedBindsProofs.type_of.
 Section Under_the_contracts.
 
   Context (R : readings) (Q : result_readings) (X : expr_readings)
-    (name_of : SimplifyPort.decl.Name.t -> option name)
-    (var_of : SimplifyPort.decl.Variable_.t -> variable)
+    (name_of : Simplify.decl.Name.t -> option name)
+    (var_of : Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind)
     (subkind_of :
        K.With_subkind.t -> option (flambda_kind * param_subkind)).
@@ -215,12 +215,12 @@ Section Under_the_contracts.
     accumulator_reads R dacc' tenv' ->
     after_binding kept good good' tenv x_m the_kind d dacc tenv' dacc' ->
     if_returns
-      (SPR.create (SimplifyPort.decl.Flambda.Simple s0) false dacc') binds.
+      (SPR.create (Simplify.decl.Flambda.Simple s0) false dacc') binds.
   Proof.
     intros Hreads Hruns Hacc Hstarts.
     apply
       (created_fully R U HM HF HNm kept good good' x_m the_kind tenv d dacc
-         (SimplifyPort.decl.Flambda.Simple s0) (FlambdaModel.Simple s_m)
+         (Simplify.decl.Flambda.Simple s0) (FlambdaModel.Simple s_m)
          dacc').
     - intros sn Hsn. cbn [is_the_term] in Hsn. rewrite Hsn.
       exists s_m. split; [exact Hreads | reflexivity].
@@ -349,12 +349,12 @@ Section Under_the_contracts.
       unfold Comp_result.Set_.cardinal.
       m_with
         (if_returns_of_run _ _
-           (SimplifyPort.contracts.List.length_returns_the_length
+           (Simplify.contracts.List.length_returns_the_length
               (list_length HL) _ (pr1 :: rest)))
         as tmp4 ->.
       m_with
         (if_returns_of_run _ _
-           (SimplifyPort.contracts.List.length_returns_the_length
+           (Simplify.contracts.List.length_returns_the_length
               (list_length HL) _ numbers))
         as tmp5 ->.
       destruct
@@ -459,7 +459,7 @@ Section Under_the_contracts.
      if_returns (check Comp_result.Set_.empty) binds) ->
     (forall c : Num.t,
        table c
-       = ret SimplifyPort.Simplify_binary_primitive.Cannot_simplify) ->
+       = ret Simplify.Simplify_binary_primitive.Cannot_simplify) ->
     if_returns
       (Tagged_comp.simplify_only_one_side_known denv unknown check table
          nums
@@ -516,14 +516,14 @@ Section Under_the_contracts.
         type_reads R ty ty_m ->
         FlambdaProversSpec.well_formed_input tenv ty_m ->
         if_returns
-          (SimplifyPort.decl.Number_adjuncts.For_tagged_immediates
+          (Simplify.decl.Number_adjuncts.For_tagged_immediates
              .unboxed_prover te ty)
           (fun answer =>
              forall nums : Num.Set_.t,
                answer = T.Known_result nums ->
                forall c : Num.t, In c (contents_of R nums) -> fits R c) ->
         if_returns
-          (SimplifyPort.decl.Number_adjuncts.For_tagged_immediates
+          (Simplify.decl.Number_adjuncts.For_tagged_immediates
              .unboxed_prover te ty)
           (fun answer =>
              match answer with

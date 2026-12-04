@@ -110,23 +110,23 @@ From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel FlambdaBindersSpec
   FlambdaRunUnderSpec FlambdaNominalSpec FlambdaUnusedParamsSpec.
 From OxCamlFlambda2Types Require FlambdaTypingEnv
   FlambdaTypingEnvRefinementSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_apply_cont_expr SimplifyPort.Apply_cont_rewrite.
-Require SimplifyPort.env.Upwards_acc.
-From SimplifyPort.decl Require Apply_cont_expr Apply_cont_rewrite
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_apply_cont_expr Simplify.Apply_cont_rewrite.
+Require Simplify.env.Upwards_acc.
+From Simplify.decl Require Apply_cont_expr Apply_cont_rewrite
   Apply_cont_rewrite_id Are_rebuilding_terms Bound_var Code_size Continuation
   Continuation_extra_params_and_args Cost_metrics Debuginfo Flambda
   Flambda_debug_uid Flambda_primitive Name_mode Name_occurrences Or_invalid
   Rebuilt_expr Simple Simplify_common Upwards_acc Variable_.
-From SimplifyPortAgainstModel Require FlambdaModelExitsSpec
+From SimplifyAgainstModel Require FlambdaModelExitsSpec
   FlambdaModelLetContExtraSpec FlambdaModelLetContExtraMaskedSpec
   SimplifyExprInlineReadingsSpec SimplifyExprInlineContractsSpec
   SimplifyApplyContExtraSpec.
-From SimplifyPortAgainstModel Require Export SimplifyExprRewriteContractsSpec.
+From SimplifyAgainstModel Require Export SimplifyExprRewriteContractsSpec.
 Import ListNotations.
 
 Local Abbreviation EAt :=
-  SimplifyPort.decl.Continuation_extra_params_and_args.Extra_arg.t.
+  Simplify.decl.Continuation_extra_params_and_args.Extra_arg.t.
 Local Abbreviation Lt :=
   (FlambdaModel.variable * FlambdaKindModel.flambda_kind
    * FlambdaModel.named)%type.
@@ -148,21 +148,21 @@ Fixpoint nest_lets (lets : list Lt) (e : FlambdaModel.expr)
    bound to a primitive that reads, that [Let]. *)
 Definition extra_arg_reads (R : readings)
     (I : SimplifyExprInlineReadingsSpec.inline_readings)
-    (PRp : SimplifyPort.decl.Flambda_primitive.t -> FlambdaModel.named ->
+    (PRp : Simplify.decl.Flambda_primitive.t -> FlambdaModel.named ->
            Prop)
     (ea : EAt) (s_m : FlambdaModel.simple) (lt : option Lt) : Prop :=
   match ea with
-  | SimplifyPort.decl.Continuation_extra_params_and_args.Extra_arg
+  | Simplify.decl.Continuation_extra_params_and_args.Extra_arg
       .Already_in_scope s =>
     simple_reads R s s_m /\ lt = None
-  | SimplifyPort.decl.Continuation_extra_params_and_args.Extra_arg
+  | Simplify.decl.Continuation_extra_params_and_args.Extra_arg
       .New_let_binding v prim =>
     exists (x : FlambdaModel.variable) (d : FlambdaModel.named),
       SimplifyExprInlineReadingsSpec.var_of I v = Some x
       /\ s_m = FlambdaModel.Var x
       /\ PRp prim d
       /\ lt = Some (x, SimplifyExprInlineReadingsSpec.var_kind I v, d)
-  | SimplifyPort.decl.Continuation_extra_params_and_args.Extra_arg
+  | Simplify.decl.Continuation_extra_params_and_args.Extra_arg
       .New_let_binding_with_named_args _ _ =>
     False
   end.
@@ -179,16 +179,16 @@ Fixpoint lets_of (lts : list (option Lt)) : list Lt :=
    [extra_m] with the [Let]s [lets]; each that has a [Let] is used. *)
 Definition use_extra_lets (R : readings)
     (I : SimplifyExprInlineReadingsSpec.inline_readings)
-    (PRp : SimplifyPort.decl.Flambda_primitive.t -> FlambdaModel.named ->
+    (PRp : Simplify.decl.Flambda_primitive.t -> FlambdaModel.named ->
            Prop)
-    (W : rewrite_readings) (rw : SimplifyPort.decl.Apply_cont_rewrite.t)
-    (id : SimplifyPort.decl.Apply_cont_rewrite_id.t)
+    (W : rewrite_readings) (rw : Simplify.decl.Apply_cont_rewrite.t)
+    (id : Simplify.decl.Apply_cont_rewrite_id.t)
     (extra_mask : list bool) (extra_m : list FlambdaModel.simple)
     (lets : list Lt) : Prop :=
   exists (eas : list EAt) (lts : list (option Lt)),
-    rid_find W _ (SimplifyPort.Apply_cont_rewrite.extra_args (acr_text W rw))
+    rid_find W _ (Simplify.Apply_cont_rewrite.extra_args (acr_text W rw))
       id
-    = Some (SimplifyPort.decl.Or_invalid.Ok eas)
+    = Some (Simplify.decl.Or_invalid.Ok eas)
     /\ length eas = length extra_m
     /\ length eas = length lts
     /\ (forall (n : nat) (ea : EAt) (s_m : FlambdaModel.simple)
@@ -208,24 +208,24 @@ Definition use_extra_lets (R : readings)
    middle_end/flambda2/bound_identifiers/bound_var.ml (create). *)
 Record extra_let_texts (X : expr_readings) (U : up_readings)
     (I : SimplifyExprInlineReadingsSpec.inline_readings)
-    (PRp : SimplifyPort.decl.Flambda_primitive.t -> FlambdaModel.named ->
+    (PRp : Simplify.decl.Flambda_primitive.t -> FlambdaModel.named ->
            Prop)
-    (PRt : SimplifyPort.decl.Flambda.Named.t -> FlambdaModel.named -> Prop)
+    (PRt : Simplify.decl.Flambda.Named.t -> FlambdaModel.named -> Prop)
     : Prop := {
   (* Tested: create_prim answers Prim of the primitive and debug info given. *)
   named_create_prim_reads :
-    forall (prim : SimplifyPort.decl.Flambda_primitive.t)
-      (dbg : SimplifyPort.decl.Debuginfo.t) (d : FlambdaModel.named),
+    forall (prim : Simplify.decl.Flambda_primitive.t)
+      (dbg : Simplify.decl.Debuginfo.t) (d : FlambdaModel.named),
       PRp prim d ->
-      if_returns (SimplifyPort.decl.Flambda.Named.create_prim prim dbg)
+      if_returns (Simplify.decl.Flambda.Named.create_prim prim dbg)
         (fun t => PRt t d);
   (* Tested: the var of what Bound_var.create answers is the variable given. *)
   bound_var_create_var :
-    forall (v : SimplifyPort.decl.Variable_.t)
-      (duid : SimplifyPort.decl.Flambda_debug_uid.t),
+    forall (v : Simplify.decl.Variable_.t)
+      (duid : Simplify.decl.Flambda_debug_uid.t),
       if_returns
-        (SimplifyPort.decl.Bound_var.create v duid
-           SimplifyPort.decl.Name_mode.normal)
+        (Simplify.decl.Bound_var.create v duid
+           Simplify.decl.Name_mode.normal)
         (fun bv => SimplifyExprInlineReadingsSpec.bv_var I bv = v);
   (* Read: simplify/rebuilt_expr.ml 313 to 340 (a fold over [List.rev
      bindings], each step [create_let] around the term so far); Rocq
@@ -236,20 +236,20 @@ Record extra_let_texts (X : expr_readings) (U : up_readings)
      term. The compiler's own calls have at most two bindings; the order
      was also asked at made-up calls of two to four bindings. *)
   re_bind_lets :
-    forall (art : SimplifyPort.decl.Are_rebuilding_terms.t)
+    forall (art : Simplify.decl.Are_rebuilding_terms.t)
       (bindings :
-         list (tuple3 SimplifyPort.decl.Bound_var.t
-                 SimplifyPort.decl.Code_size.t
-                 SimplifyPort.decl.Flambda.Named.t))
-      (body : SimplifyPort.decl.Rebuilt_expr.t)
-      (cm : SimplifyPort.decl.Cost_metrics.t)
-      (fnb : SimplifyPort.decl.Name_occurrences.t) (lets : list Lt)
+         list (tuple3 Simplify.decl.Bound_var.t
+                 Simplify.decl.Code_size.t
+                 Simplify.decl.Flambda.Named.t))
+      (body : Simplify.decl.Rebuilt_expr.t)
+      (cm : Simplify.decl.Cost_metrics.t)
+      (fnb : Simplify.decl.Name_occurrences.t) (lets : list Lt)
       (b : FlambdaModel.expr),
       SimplifyExprInlineReadingsSpec.art_rebuilds I art ->
       Forall2
-        (fun (bi : tuple3 SimplifyPort.decl.Bound_var.t
-                     SimplifyPort.decl.Code_size.t
-                     SimplifyPort.decl.Flambda.Named.t) (lt : Lt) =>
+        (fun (bi : tuple3 Simplify.decl.Bound_var.t
+                     Simplify.decl.Code_size.t
+                     Simplify.decl.Flambda.Named.t) (lt : Lt) =>
            let '(T3 bv _ t) := bi in
            let '(x, kind, d) := lt in
            SimplifyExprInlineReadingsSpec.var_of I
@@ -263,7 +263,7 @@ Record extra_let_texts (X : expr_readings) (U : up_readings)
       rebuilt_reads X body b ->
       names_read U fnb (FlambdaBindersSpec.free_variables_of_expr b) ->
       if_returns
-        (SimplifyPort.decl.Rebuilt_expr.bind_no_simplification art bindings
+        (Simplify.decl.Rebuilt_expr.bind_no_simplification art bindings
            body cm fnb)
         (fun r =>
            match r with
@@ -304,9 +304,9 @@ Definition rebuild_apply_cont_extra_lets_statement : Prop :=
   forall (R : readings) (X : expr_readings) (U : up_readings)
     (W : rewrite_readings)
     (I : SimplifyExprInlineReadingsSpec.inline_readings)
-    (PRp : SimplifyPort.decl.Flambda_primitive.t -> FlambdaModel.named ->
+    (PRp : Simplify.decl.Flambda_primitive.t -> FlambdaModel.named ->
            Prop)
-    (PRt : SimplifyPort.decl.Flambda.Named.t -> FlambdaModel.named -> Prop),
+    (PRt : Simplify.decl.Flambda.Named.t -> FlambdaModel.named -> Prop),
     cmaps X -> apply_conts X -> up_texts X -> up_terms R X U ->
     SimplifyExprInlineContractsSpec.inline_texts X ->
     SimplifyExprInlineContractsSpec.inline_terms R X U I ->
@@ -323,14 +323,14 @@ Definition rebuild_apply_cont_extra_lets_statement : Prop :=
          FlambdaStateSpec.env -> FlambdaExitWorldSpec.exit_world ->
          list FlambdaValueSpec.value -> Prop)
       (names : list FlambdaModel.variable) (ac_m : FlambdaModel.apply_cont)
-      (ac : SimplifyPort.decl.Apply_cont_expr.t)
-      (args : list SimplifyPort.decl.Simple.t)
-      (id : SimplifyPort.decl.Apply_cont_rewrite_id.t)
-      (uacc : SimplifyPort.decl.Upwards_acc.t)
-      (rw : SimplifyPort.decl.Apply_cont_rewrite.t)
+      (ac : Simplify.decl.Apply_cont_expr.t)
+      (args : list Simplify.decl.Simple.t)
+      (id : Simplify.decl.Apply_cont_rewrite_id.t)
+      (uacc : Simplify.decl.Upwards_acc.t)
+      (rw : Simplify.decl.Apply_cont_rewrite.t)
       (extra_m : list FlambdaModel.simple) (lets : list Lt)
-      (after_rebuild : SimplifyPort.decl.Simplify_common.after_rebuild)
-      (Q : SimplifyPort.decl.Rebuilt_expr.t * SimplifyPort.decl.Upwards_acc.t
+      (after_rebuild : Simplify.decl.Simplify_common.after_rebuild)
+      (Q : Simplify.decl.Rebuilt_expr.t * Simplify.decl.Upwards_acc.t
            -> Prop),
       apply_cont_described R X tenv ac_m ac args ->
       FlambdaModel.ac_trap_action ac_m = None ->
@@ -359,8 +359,8 @@ Definition rebuild_apply_cont_extra_lets_statement : Prop :=
       SimplifyApplyContExtraSpec.passes_at_use good tenv_in metadata
         extra_mask passes ac_m extra_m ->
       uacc_names X U uacc names ->
-      (forall (re : SimplifyPort.decl.Rebuilt_expr.t)
-         (uacc' : SimplifyPort.decl.Upwards_acc.t) (e' : FlambdaModel.expr),
+      (forall (re : Simplify.decl.Rebuilt_expr.t)
+         (uacc' : Simplify.decl.Upwards_acc.t) (e' : FlambdaModel.expr),
          rebuilt_reads X re e' ->
          FlambdaModelExitsSpec.rebuilt_under good tenv
            (FlambdaModelLetContExtraMaskedSpec.answers_masked_at
@@ -369,12 +369,12 @@ Definition rebuild_apply_cont_extra_lets_statement : Prop :=
               (Some extra_mask) passes after)
            (FlambdaModel.Apply_cont ac_m) e' ->
          ue_of X uacc' = ue_of X uacc ->
-         SimplifyPort.env.Upwards_acc.creation_dacc (ua_text X uacc')
-         = SimplifyPort.env.Upwards_acc.creation_dacc (ua_text X uacc) ->
+         Simplify.env.Upwards_acc.creation_dacc (ua_text X uacc')
+         = Simplify.env.Upwards_acc.creation_dacc (ua_text X uacc) ->
          uacc_names X U uacc'
            (names ++ FlambdaBindersSpec.free_variables_of_expr e') ->
          if_returns (after_rebuild re uacc') Q) ->
       if_returns
-        (SimplifyPort.Simplify_apply_cont_expr.rebuild_apply_cont args id ac
+        (Simplify.Simplify_apply_cont_expr.rebuild_apply_cont args id ac
            uacc after_rebuild)
         Q.

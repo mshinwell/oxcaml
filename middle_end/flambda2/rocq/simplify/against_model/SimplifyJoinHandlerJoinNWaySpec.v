@@ -124,16 +124,16 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaBindingTime FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaMeetSpec FlambdaMeetKeepsSpec FlambdaJoinEnv
   FlambdaJoinSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Join_points SimplifyPort.env.Downwards_env
-  SimplifyPort.env.One_continuation_use.
-From SimplifyPort.decl Require Apply_cont_rewrite_id Bound_parameters
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Join_points Simplify.env.Downwards_env
+  Simplify.env.One_continuation_use.
+From Simplify.decl Require Apply_cont_rewrite_id Bound_parameters
   Continuation_extra_params_and_args Continuation_use_kind Downwards_env
   Flambda2_types Flambda_features Lifted_constant_state One_continuation_use
   Replay_history Scope Target_system.
-From SimplifyPortAgainstModel Require Export SimplifyJoinHandlerJoinSpec
+From SimplifyAgainstModel Require Export SimplifyJoinHandlerJoinSpec
   SimplifyJoinPointsJoinNWaySpec.
-From SimplifyPortAgainstModel Require Import SimplifyJoinHandlerNoJoinSpec
+From SimplifyAgainstModel Require Import SimplifyJoinHandlerNoJoinSpec
   SimplifyTypesJoinAnalysisSoundSpec.
 Import ListNotations.
 
@@ -154,18 +154,18 @@ Import ListNotations.
 Definition join_side_n_way (R : readings) (X : expr_readings)
     (J : join_readings)
     (an_reads :
-       SimplifyPort.decl.Flambda2_types.Join_analysis.t rewrite_id ->
+       Simplify.decl.Flambda2_types.Join_analysis.t rewrite_id ->
        Analysis.t rewrite_id -> Prop)
-    (cut_after : option SimplifyPort.decl.Scope.t)
-    (denv2 : SimplifyPort.decl.Downwards_env.t)
-    (lifted : SimplifyPort.decl.Lifted_constant_state.t)
-    (params' : SimplifyPort.decl.Bound_parameters.t)
-    (extra : SimplifyPort.decl.Continuation_extra_params_and_args.t)
-    (uses : list SimplifyPort.decl.One_continuation_use.t)
+    (cut_after : option Simplify.decl.Scope.t)
+    (denv2 : Simplify.decl.Downwards_env.t)
+    (lifted : Simplify.decl.Lifted_constant_state.t)
+    (params' : Simplify.decl.Bound_parameters.t)
+    (extra : Simplify.decl.Continuation_extra_params_and_args.t)
+    (uses : list Simplify.decl.One_continuation_use.t)
     (use_envs :
        list
-         (tuple3 SimplifyPort.decl.Downwards_env.t rewrite_id
-            SimplifyPort.decl.Continuation_use_kind.t))
+         (tuple3 Simplify.decl.Downwards_env.t rewrite_id
+            Simplify.decl.Continuation_use_kind.t))
     (params : list variable) (kinds : list (flambda_kind * param_subkind))
     (applications : list (Typing_env.t * list simple))
     (joined :
@@ -174,7 +174,7 @@ Definition join_side_n_way (R : readings) (X : expr_readings)
     : Prop :=
   uses_fit R X J params' params kinds uses applications
   /\ if_returns
-       (SimplifyPort.decl.Downwards_env.define_parameters false denv2
+       (Simplify.decl.Downwards_env.define_parameters false denv2
           params')
        (fun denv3 =>
           extra_args_ok extra use_envs
@@ -197,15 +197,15 @@ Definition join_side_n_way (R : readings) (X : expr_readings)
 Definition handler_asks_n_way (R : readings) (X : expr_readings)
     (J : join_readings)
     (an_reads :
-       SimplifyPort.decl.Flambda2_types.Join_analysis.t rewrite_id ->
+       Simplify.decl.Flambda2_types.Join_analysis.t rewrite_id ->
        Analysis.t rewrite_id -> Prop)
-    (replay : option (SimplifyPort.decl.Replay_history.t * bool))
-    (cut_after : option SimplifyPort.decl.Scope.t) (is_recursive : bool)
-    (env_at_fork : SimplifyPort.decl.Downwards_env.t)
-    (lifted : SimplifyPort.decl.Lifted_constant_state.t)
-    (params' : SimplifyPort.decl.Bound_parameters.t)
-    (extra : SimplifyPort.decl.Continuation_extra_params_and_args.t)
-    (uses : list SimplifyPort.decl.One_continuation_use.t)
+    (replay : option (Simplify.decl.Replay_history.t * bool))
+    (cut_after : option Simplify.decl.Scope.t) (is_recursive : bool)
+    (env_at_fork : Simplify.decl.Downwards_env.t)
+    (lifted : Simplify.decl.Lifted_constant_state.t)
+    (params' : Simplify.decl.Bound_parameters.t)
+    (extra : Simplify.decl.Continuation_extra_params_and_args.t)
+    (uses : list Simplify.decl.One_continuation_use.t)
     (params : list variable) (kinds : list (flambda_kind * param_subkind))
     (applications : list (Typing_env.t * list simple))
     (joined :
@@ -215,11 +215,11 @@ Definition handler_asks_n_way (R : readings) (X : expr_readings)
   use_envs_ask is_recursive params' uses
     (fun use_envs =>
        if_returns
-         (SimplifyPort.decl.Downwards_env.with_replay_history replay
+         (Simplify.decl.Downwards_env.with_replay_history replay
             env_at_fork)
          (fun denv1 =>
             if_returns
-              (SimplifyPort.decl.Downwards_env.add_lifted_constant_state None
+              (Simplify.decl.Downwards_env.add_lifted_constant_state None
                  denv1 lifted)
               (fun denv2 =>
                  (forall tenv : Typing_env.t,
@@ -279,19 +279,19 @@ Definition compute_handler_env_at_fork_n_way_correct_statement : Prop :=
       (forall (tenv : Typing_env.t) (statics : static_env) (valuation : env),
          good tenv statics valuation -> use_good tenv statics valuation) ->
       forall (an_reads :
-                SimplifyPort.decl.Flambda2_types.Join_analysis.t rewrite_id ->
+                Simplify.decl.Flambda2_types.Join_analysis.t rewrite_id ->
                 Analysis.t rewrite_id -> Prop)
         (joined :
            Typing_env.t -> list Typing_env.t -> Typing_env.t ->
            Analysis.t rewrite_id -> Prop)
-        (replay : option (SimplifyPort.decl.Replay_history.t * bool))
-        (cut_after : option SimplifyPort.decl.Scope.t)
-        (uses : list SimplifyPort.decl.One_continuation_use.t)
+        (replay : option (Simplify.decl.Replay_history.t * bool))
+        (cut_after : option Simplify.decl.Scope.t)
+        (uses : list Simplify.decl.One_continuation_use.t)
         (is_recursive : bool)
-        (env_at_fork : SimplifyPort.decl.Downwards_env.t)
-        (lifted : SimplifyPort.decl.Lifted_constant_state.t)
-        (params' : SimplifyPort.decl.Bound_parameters.t)
-        (extra : SimplifyPort.decl.Continuation_extra_params_and_args.t)
+        (env_at_fork : Simplify.decl.Downwards_env.t)
+        (lifted : Simplify.decl.Lifted_constant_state.t)
+        (params' : Simplify.decl.Bound_parameters.t)
+        (extra : Simplify.decl.Continuation_extra_params_and_args.t)
         (tenv : Typing_env.t) (params : list variable)
         (kinds : list (flambda_kind * param_subkind))
         (applications : list (Typing_env.t * list simple)),
@@ -304,22 +304,22 @@ Definition compute_handler_env_at_fork_n_way_correct_statement : Prop :=
         not_one_inlinable is_recursive uses ->
         no_extra_params J extra ->
         no_extra_params J
-          SimplifyPort.decl.Continuation_extra_params_and_args.empty ->
+          Simplify.decl.Continuation_extra_params_and_args.empty ->
         empty_extension_keeps R ->
         concat_empty extra ->
         handler_asks_n_way R X J an_reads replay cut_after is_recursive
           env_at_fork lifted params' extra uses params kinds applications
           joined ->
         if_returns
-          (SimplifyPort.Join_points.compute_handler_env replay cut_after uses
+          (Simplify.Join_points.compute_handler_env replay cut_after uses
              is_recursive env_at_fork lifted params' extra)
           (fun result =>
-             SimplifyPort.Join_points.is_single_inlinable_use result = false
-             /\ SimplifyPort.Join_points.extra_params_and_args result = extra
+             Simplify.Join_points.is_single_inlinable_use result = false
+             /\ Simplify.Join_points.extra_params_and_args result = extra
              /\ exists target : Typing_env.t,
                   env_reads R
                     (denv_typing_env X
-                       (SimplifyPort.Join_points.handler_env result))
+                       (Simplify.Join_points.handler_env result))
                     target
                   /\ ((2 <= Datatypes.length uses
                        /\ handler_made tenv params kinds target)

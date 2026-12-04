@@ -393,13 +393,13 @@ From OxCamlFlambda2Types Require Import FlambdaSimplifyArithSpec.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaTypingEnvInvariantSpec FlambdaTypingEnvRefinementSpec
   FlambdaSimplifyPrimitivesSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_binary_primitive.
-From SimplifyPort.contracts Require List.
-From SimplifyPort.decl Require Bound_var Debuginfo Downwards_acc
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_binary_primitive.
+From Simplify.contracts Require List.
+From Simplify.decl Require Bound_var Debuginfo Downwards_acc
   Downwards_env Flambda Flambda2_types Flambda_kind Flambda_primitive
   Number_adjuncts Simple Simplify_primitive_result Target_system.
-From SimplifyPortAgainstModel Require Export
+From SimplifyAgainstModel Require Export
   FlambdaPortIntArithExactlySpec FlambdaPortIntArithExactlyKernelSpec.
 Import ListNotations.
 
@@ -412,7 +412,7 @@ Local Open Scope Z_scope.
    model's constant of a tagged immediate. [Simple.t] is the COMPILER's
    type (decl/Simple.v). The short names [P], [Tagged], [Num], [DA],
    [DE], [T], [Named], [SPR] are those of the files before.
-   [SimplifyPort.contracts.List] is the port's file of the contracts of
+   [Simplify.contracts.List] is the port's file of the contracts of
    [List], written whole. [is_simple_result] and the two claims on the
    makers are of FlambdaPortIntArithOtherSideResultSpec.v;
    [simple_reads] is a variable of statements 3 and 4 here, as of
@@ -438,8 +438,8 @@ Local Open Scope Z_scope.
    kernel; the rule of the fold is for the list of the one number. *)
 Definition gives_exactly_right_known_statement : Prop :=
   forall num_simple : Num.t -> Simple.t -> Prop,
-  SimplifyPort.contracts.List.length_is_its_text ->
-  SimplifyPort.contracts.List.filter_map_is_its_text ->
+  Simplify.contracts.List.length_is_its_text ->
+  Simplify.contracts.List.filter_map_is_its_text ->
   create_simple_is_simple ->
   create_of_simple_is_simple ->
   set_of_one_number ->
@@ -464,10 +464,10 @@ Definition gives_exactly_right_known_statement : Prop :=
       if_returns (Tagged.op_lhs_unknown machine_width op c)
         (fun a =>
            exists e : Num.t,
-             a = SimplifyPort.Simplify_binary_primitive.Exactly e
+             a = Simplify.Simplify_binary_primitive.Exactly e
              /\ number_has e) ->
       if_returns
-        (SimplifyPort.Simplify_binary_primitive
+        (Simplify.Simplify_binary_primitive
            .Binary_int_arith_tagged_immediate.simplify op dacc
            original_term dbg arg1 arg1_ty arg2 arg2_ty result_var)
         (fun r : SPR.t =>
@@ -481,8 +481,8 @@ Definition gives_exactly_right_known_statement : Prop :=
    conclusion is the same. *)
 Definition gives_exactly_left_known_statement : Prop :=
   forall num_simple : Num.t -> Simple.t -> Prop,
-  SimplifyPort.contracts.List.length_is_its_text ->
-  SimplifyPort.contracts.List.filter_map_is_its_text ->
+  Simplify.contracts.List.length_is_its_text ->
+  Simplify.contracts.List.filter_map_is_its_text ->
   create_simple_is_simple ->
   create_of_simple_is_simple ->
   set_of_one_number ->
@@ -507,10 +507,10 @@ Definition gives_exactly_left_known_statement : Prop :=
       if_returns (Tagged.op_rhs_unknown machine_width op c)
         (fun a =>
            exists e : Num.t,
-             a = SimplifyPort.Simplify_binary_primitive.Exactly e
+             a = Simplify.Simplify_binary_primitive.Exactly e
              /\ number_has e) ->
       if_returns
-        (SimplifyPort.Simplify_binary_primitive
+        (Simplify.Simplify_binary_primitive
            .Binary_int_arith_tagged_immediate.simplify op dacc
            original_term dbg arg1 arg1_ty arg2 arg2_ty result_var)
         (fun r : SPR.t =>
@@ -553,8 +553,8 @@ Definition constants_read_as_constants (numbering : Type)
    mode, are the two model types ([argument_type], twice). *)
 Definition both_exactly_right_known_statement : Prop :=
   forall num_simple : Num.t -> Simple.t -> Prop,
-  SimplifyPort.contracts.List.length_is_its_text ->
-  SimplifyPort.contracts.List.filter_map_is_its_text ->
+  Simplify.contracts.List.length_is_its_text ->
+  Simplify.contracts.List.filter_map_is_its_text ->
   create_simple_is_simple ->
   create_of_simple_is_simple ->
   set_of_one_number ->
@@ -598,7 +598,7 @@ Definition both_exactly_right_known_statement : Prop :=
         if_returns (Tagged.op_lhs_unknown machine_width op c)
           (fun a =>
              exists e : Num.t,
-               a = SimplifyPort.Simplify_binary_primitive.Exactly e
+               a = Simplify.Simplify_binary_primitive.Exactly e
                /\ value e = result) ->
         (* THE READING, at [n]. *)
         forall (tenv : FlambdaTypingEnv.Typing_env.t)
@@ -612,7 +612,7 @@ Definition both_exactly_right_known_statement : Prop :=
             FlambdaSimplifyPrimitivesSpec.argument_type tenv arg2_m ty2_m ->
             FlambdaTypingEnvInvariantSpec.types_well_formed tenv ->
             if_returns
-              (SimplifyPort.Simplify_binary_primitive
+              (Simplify.Simplify_binary_primitive
                  .Binary_int_arith_tagged_immediate.simplify op dacc
                  original_term dbg arg1 arg1_ty arg2 arg2_ty result_var)
               (fun r : SPR.t =>
@@ -629,8 +629,8 @@ Definition both_exactly_right_known_statement : Prop :=
    [term_exactly_left_known_statement]. The conclusion is the same. *)
 Definition both_exactly_left_known_statement : Prop :=
   forall num_simple : Num.t -> Simple.t -> Prop,
-  SimplifyPort.contracts.List.length_is_its_text ->
-  SimplifyPort.contracts.List.filter_map_is_its_text ->
+  Simplify.contracts.List.length_is_its_text ->
+  Simplify.contracts.List.filter_map_is_its_text ->
   create_simple_is_simple ->
   create_of_simple_is_simple ->
   set_of_one_number ->
@@ -674,7 +674,7 @@ Definition both_exactly_left_known_statement : Prop :=
         if_returns (Tagged.op_rhs_unknown machine_width op c)
           (fun a =>
              exists e : Num.t,
-               a = SimplifyPort.Simplify_binary_primitive.Exactly e
+               a = Simplify.Simplify_binary_primitive.Exactly e
                /\ value e = result) ->
         (* THE READING, at [n]. *)
         forall (tenv : FlambdaTypingEnv.Typing_env.t)
@@ -688,7 +688,7 @@ Definition both_exactly_left_known_statement : Prop :=
             FlambdaSimplifyPrimitivesSpec.argument_type tenv arg2_m ty2_m ->
             FlambdaTypingEnvInvariantSpec.types_well_formed tenv ->
             if_returns
-              (SimplifyPort.Simplify_binary_primitive
+              (Simplify.Simplify_binary_primitive
                  .Binary_int_arith_tagged_immediate.simplify op dacc
                  original_term dbg arg1 arg1_ty arg2 arg2_ty result_var)
               (fun r : SPR.t =>

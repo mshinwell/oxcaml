@@ -20,8 +20,8 @@
    [Flambda.Import] and not [Simplify_import]: so does this file. No
    proof. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Bound_pattern Bound_var Downwards_acc
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Bound_pattern Bound_var Downwards_acc
   Downwards_env Flambda List Simple Simplified_named Symbol.
 Import Flambda.Import_.
 Local Open Scope string_scope.

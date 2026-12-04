@@ -176,12 +176,12 @@ From OxCamlFlambda2 Require FlambdaModel FlambdaValueSpec
   FlambdaSemanticsSpec FlambdaBindersSpec FlambdaAlphaSpec.
 From OxCamlFlambda2Types Require FlambdaTypingEnv FlambdaMeetSpec
   FlambdaTypeGrammar FlambdaMeetKeepsSpec FlambdaBindingTime.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_expr SimplifyPort.env.Upwards_acc.
-From SimplifyPort.decl Require Continuation Downwards_acc Flambda
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_expr Simplify.env.Upwards_acc.
+From Simplify.decl Require Continuation Downwards_acc Flambda
   Rebuilt_expr Simplified_expr Simplify_common Upwards_acc.
-From SimplifyPortAgainstModel Require FlambdaModelExitsSpec.
-From SimplifyPortAgainstModel Require Export SimplifySwitchSpec
+From SimplifyAgainstModel Require FlambdaModelExitsSpec.
+From SimplifyAgainstModel Require Export SimplifySwitchSpec
   SimplifyExprUpReadingsSpec.
 Import ListNotations.
 
@@ -192,12 +192,12 @@ Import ListNotations.
 (* The simplified expression is the terminator Invalid and nothing
    around it. *)
 Definition is_simplified_invalid (X : expr_readings)
-    (se : SimplifyPort.decl.Simplified_expr.t) : Prop :=
-  exists (inv : SimplifyPort.decl.Flambda.Invalid.t)
-    (removed : SimplifyPort.decl.Removed_operations.t) (is_cold : bool),
+    (se : Simplify.decl.Simplified_expr.t) : Prop :=
+  exists (inv : Simplify.decl.Flambda.Invalid.t)
+    (removed : Simplify.decl.Removed_operations.t) (is_cold : bool),
     se_parts X se
-    = (SimplifyPort.decl.Simplified_expr.Simplified_terminator,
-       SimplifyPort.decl.Simplified_expr.Simplified_invalid inv, removed,
+    = (Simplify.decl.Simplified_expr.Simplified_terminator,
+       Simplify.decl.Simplified_expr.Simplified_invalid inv, removed,
        is_cold).
 
 (* THE TERMS OF EACH CONSTRUCTOR. *)
@@ -227,7 +227,7 @@ Definition is_invalid (e_m : FlambdaModel.expr) : Prop :=
 (* What the data of a term inside says: under an environment, of a
    simplified expression. *)
 Definition inner_data : Type :=
-  FlambdaTypingEnv.Typing_env.t -> SimplifyPort.decl.Simplified_expr.t ->
+  FlambdaTypingEnv.Typing_env.t -> Simplify.decl.Simplified_expr.t ->
   Prop.
 
 (* THE DATA OF A TERM OF EACH OF THOSE CONSTRUCTORS, AN ARGUMENT: one
@@ -238,29 +238,29 @@ Record in_work : Type := {
   let_data :
     inner_data -> FlambdaTypingEnv.Typing_env.t -> FlambdaModel.variable ->
     FlambdaKindModel.flambda_kind -> FlambdaModel.named ->
-    FlambdaModel.expr -> SimplifyPort.decl.Simplified_expr.t -> Prop;
+    FlambdaModel.expr -> Simplify.decl.Simplified_expr.t -> Prop;
   (* [Let_cont_non_recursive k handler body], given the data of the
      handler's term and of [body]. *)
   let_cont_data :
     inner_data -> inner_data -> FlambdaTypingEnv.Typing_env.t ->
     FlambdaModel.continuation -> FlambdaModel.continuation_handler ->
-    FlambdaModel.expr -> SimplifyPort.decl.Simplified_expr.t -> Prop;
+    FlambdaModel.expr -> Simplify.decl.Simplified_expr.t -> Prop;
   (* [Let_cont_recursive handlers body], given the data of the term of
      each handler (by its continuation) and of [body]. *)
   let_cont_recursive_data :
     (FlambdaModel.continuation -> inner_data) -> inner_data ->
     FlambdaTypingEnv.Typing_env.t ->
     list (FlambdaModel.continuation * FlambdaModel.continuation_handler) ->
-    FlambdaModel.expr -> SimplifyPort.decl.Simplified_expr.t -> Prop;
+    FlambdaModel.expr -> Simplify.decl.Simplified_expr.t -> Prop;
   (* [Apply ap]. *)
   apply_data :
     FlambdaTypingEnv.Typing_env.t -> FlambdaModel.apply_expr ->
-    SimplifyPort.decl.Simplified_expr.t -> Prop;
+    Simplify.decl.Simplified_expr.t -> Prop;
   (* [Let_static bindings body], given the data of [body]. *)
   let_static_data :
     inner_data -> FlambdaTypingEnv.Typing_env.t ->
     list FlambdaModel.static_binding ->
-    SimplifyPort.decl.Simplified_expr.t -> Prop
+    Simplify.decl.Simplified_expr.t -> Prop
 }.
 
 (* The term of a handler. *)
@@ -353,10 +353,10 @@ Definition kept_by {A : Type} (kept : DA.t -> DA.t -> Prop) (dacc : DA.t)
 
 (* The shape of a function on the way down: [simplify_expr] at a fuel. *)
 Definition down_function : Type :=
-  DA.t -> SimplifyPort.decl.Flambda.Expr.t ->
-  SimplifyPort.decl.Simplify_common.down_to_up
-    SimplifyPort.decl.Simplified_expr.t ->
-  M (SimplifyPort.decl.Simplified_expr.t * DA.t).
+  DA.t -> Simplify.decl.Flambda.Expr.t ->
+  Simplify.decl.Simplify_common.down_to_up
+    Simplify.decl.Simplified_expr.t ->
+  M (Simplify.decl.Simplified_expr.t * DA.t).
 
 (* THE WAY DOWN, at the terms that [covered] admits. *)
 Definition down (R : readings) (X : expr_readings)
@@ -364,37 +364,37 @@ Definition down (R : readings) (X : expr_readings)
             FlambdaStateSpec.env -> Prop)
     (covered : FlambdaModel.expr -> Prop)
     (uses_of :
-       DA.t -> SimplifyPort.decl.Continuation.t ->
+       DA.t -> Simplify.decl.Continuation.t ->
        list (FlambdaTypingEnv.Typing_env.t * list FlambdaModel.simple) ->
        Prop)
     (kept : DA.t -> DA.t -> Prop)
-    (reads : SimplifyPort.decl.Flambda.Expr.t -> FlambdaModel.expr -> Prop)
+    (reads : Simplify.decl.Flambda.Expr.t -> FlambdaModel.expr -> Prop)
     (asks : DA.t -> FlambdaTypingEnv.Typing_env.t ->
-            (SimplifyPort.decl.Continuation.t ->
+            (Simplify.decl.Continuation.t ->
              FlambdaModel.handler_metadata) ->
-            SimplifyPort.decl.Flambda.Expr.t -> FlambdaModel.expr -> Prop)
+            Simplify.decl.Flambda.Expr.t -> FlambdaModel.expr -> Prop)
     (data : FlambdaModel.expr -> inner_data) (simplify : down_function)
     : Prop :=
-  forall (Q : SimplifyPort.decl.Simplified_expr.t * DA.t -> Prop)
-    (dacc : DA.t) (expr : SimplifyPort.decl.Flambda.Expr.t)
+  forall (Q : Simplify.decl.Simplified_expr.t * DA.t -> Prop)
+    (dacc : DA.t) (expr : Simplify.decl.Flambda.Expr.t)
     (e_m : FlambdaModel.expr) (tenv : FlambdaTypingEnv.Typing_env.t)
-    (old : SimplifyPort.decl.Continuation.t ->
+    (old : Simplify.decl.Continuation.t ->
            list (FlambdaTypingEnv.Typing_env.t * list FlambdaModel.simple))
     (metadata_of :
-       SimplifyPort.decl.Continuation.t -> FlambdaModel.handler_metadata)
+       Simplify.decl.Continuation.t -> FlambdaModel.handler_metadata)
     (down_to_up :
-       SimplifyPort.decl.Simplify_common.down_to_up
-         SimplifyPort.decl.Simplified_expr.t),
+       Simplify.decl.Simplify_common.down_to_up
+         Simplify.decl.Simplified_expr.t),
     covered e_m ->
     reads expr e_m ->
     accumulator_reads R dacc tenv ->
     FlambdaMeetSpec.typing_env_fits tenv ->
     (forall k, uses_of dacc k (old k)) ->
     asks dacc tenv metadata_of expr e_m ->
-    (forall (dacc' : DA.t) (se : SimplifyPort.decl.Simplified_expr.t)
+    (forall (dacc' : DA.t) (se : Simplify.decl.Simplified_expr.t)
        (e_m' : FlambdaModel.expr),
        variant e_m e_m' ->
-       (forall k : SimplifyPort.decl.Continuation.t,
+       (forall k : Simplify.decl.Continuation.t,
           exists new,
             uses_of dacc' k (new ++ old k)
             /\ FlambdaModelExitsSpec.exits_shown_all good tenv e_m'
@@ -426,52 +426,52 @@ Record simplified_eliminator (X : expr_readings) : Prop := {
      first two parts swapped; the terminator of another expression) are
      seen. Not a run of Simplify on a unit. *)
   match_t_parts :
-    forall (A : Type) (se : SimplifyPort.decl.Simplified_expr.t)
-      (f : SimplifyPort.decl.Simplified_expr.simplified_lets_and_let_conts_ ->
-           SimplifyPort.decl.Simplified_expr.simplified_terminator_ ->
-           SimplifyPort.decl.Removed_operations.t -> bool -> M A)
+    forall (A : Type) (se : Simplify.decl.Simplified_expr.t)
+      (f : Simplify.decl.Simplified_expr.simplified_lets_and_let_conts_ ->
+           Simplify.decl.Simplified_expr.simplified_terminator_ ->
+           Simplify.decl.Removed_operations.t -> bool -> M A)
       (n : nat) (s : ocaml_state),
-      SimplifyPort.Port_monad.run
-        (SimplifyPort.decl.Simplified_expr.match_t se f) n s
-      = SimplifyPort.Port_monad.run
+      Simplify.Port_monad.run
+        (Simplify.decl.Simplified_expr.match_t se f) n s
+      = Simplify.Port_monad.run
           (let '(l, t, r, c) := se_parts X se in f l t r c) n s
 }.
 
 (* THE PROPERTY OF AN UPWARDS ACCUMULATOR THAT ALWAYS HOLDS: at it,
    [up] is the form without [acc_ok]. *)
-Definition acc_always : SimplifyPort.decl.Upwards_acc.t -> Prop :=
+Definition acc_always : Simplify.decl.Upwards_acc.t -> Prop :=
   fun _ => True.
 
 (* The shape of a function on the way up: [rebuild_expr] at a fuel. *)
 Definition up_function : Type :=
-  SimplifyPort.decl.Simplified_expr.t -> SimplifyPort.decl.Upwards_acc.t ->
-  SimplifyPort.decl.Simplify_common.after_rebuild ->
-  M (SimplifyPort.decl.Rebuilt_expr.t * SimplifyPort.decl.Upwards_acc.t).
+  Simplify.decl.Simplified_expr.t -> Simplify.decl.Upwards_acc.t ->
+  Simplify.decl.Simplify_common.after_rebuild ->
+  M (Simplify.decl.Rebuilt_expr.t * Simplify.decl.Upwards_acc.t).
 
 (* THE WAY UP, at the terms that [covered] admits. *)
 Definition up (X : expr_readings) (U : up_readings)
     (good : FlambdaTypingEnv.Typing_env.t -> FlambdaValueSpec.static_env ->
             FlambdaStateSpec.env -> Prop)
     (answers_of :
-       SimplifyPort.decl.Upwards_acc.t -> FlambdaModelExitsSpec.answers ->
+       Simplify.decl.Upwards_acc.t -> FlambdaModelExitsSpec.answers ->
        Prop)
     (answers_ok : FlambdaModel.expr -> FlambdaModelExitsSpec.answers -> Prop)
     (covered : FlambdaModel.expr -> Prop)
-    (asks_up : SimplifyPort.decl.Upwards_acc.t ->
+    (asks_up : Simplify.decl.Upwards_acc.t ->
                FlambdaTypingEnv.Typing_env.t ->
-               SimplifyPort.decl.Simplified_expr.t -> FlambdaModel.expr ->
+               Simplify.decl.Simplified_expr.t -> FlambdaModel.expr ->
                Prop)
-    (acc_ok : SimplifyPort.decl.Upwards_acc.t -> Prop)
+    (acc_ok : Simplify.decl.Upwards_acc.t -> Prop)
     (data : FlambdaModel.expr -> inner_data) (rebuild : up_function)
     : Prop :=
-  forall (Q : SimplifyPort.decl.Rebuilt_expr.t
-              * SimplifyPort.decl.Upwards_acc.t -> Prop)
+  forall (Q : Simplify.decl.Rebuilt_expr.t
+              * Simplify.decl.Upwards_acc.t -> Prop)
     (tenv : FlambdaTypingEnv.Typing_env.t)
     (after : FlambdaModelExitsSpec.answers)
     (names : list FlambdaModel.variable) (e_m : FlambdaModel.expr)
-    (se : SimplifyPort.decl.Simplified_expr.t)
-    (uacc : SimplifyPort.decl.Upwards_acc.t)
-    (after_rebuild : SimplifyPort.decl.Simplify_common.after_rebuild),
+    (se : Simplify.decl.Simplified_expr.t)
+    (uacc : Simplify.decl.Upwards_acc.t)
+    (after_rebuild : Simplify.decl.Simplify_common.after_rebuild),
     covered e_m ->
     data e_m tenv se ->
     asks_up uacc tenv se e_m ->
@@ -479,13 +479,13 @@ Definition up (X : expr_readings) (U : up_readings)
     answers_of uacc after ->
     answers_ok e_m after ->
     uacc_names X U uacc names ->
-    (forall (re : SimplifyPort.decl.Rebuilt_expr.t)
-       (uacc' : SimplifyPort.decl.Upwards_acc.t) (e' : FlambdaModel.expr),
+    (forall (re : Simplify.decl.Rebuilt_expr.t)
+       (uacc' : Simplify.decl.Upwards_acc.t) (e' : FlambdaModel.expr),
        rebuilt_reads X re e' ->
        FlambdaModelExitsSpec.rebuilt_under good tenv after e_m e' ->
        ue_of X uacc' = ue_of X uacc ->
-       SimplifyPort.env.Upwards_acc.creation_dacc (ua_text X uacc')
-       = SimplifyPort.env.Upwards_acc.creation_dacc (ua_text X uacc) ->
+       Simplify.env.Upwards_acc.creation_dacc (ua_text X uacc')
+       = Simplify.env.Upwards_acc.creation_dacc (ua_text X uacc) ->
        uacc_names X U uacc'
          (names ++ FlambdaBindersSpec.free_variables_of_expr e') ->
        acc_ok uacc' ->
@@ -510,43 +510,43 @@ Definition down_step (R : readings) (X : expr_readings)
             FlambdaStateSpec.env -> Prop)
     (covered is_c : FlambdaModel.expr -> Prop)
     (uses_of :
-       DA.t -> SimplifyPort.decl.Continuation.t ->
+       DA.t -> Simplify.decl.Continuation.t ->
        list (FlambdaTypingEnv.Typing_env.t * list FlambdaModel.simple) ->
        Prop)
     (kept : DA.t -> DA.t -> Prop)
-    (reads : SimplifyPort.decl.Flambda.Expr.t -> FlambdaModel.expr -> Prop)
+    (reads : Simplify.decl.Flambda.Expr.t -> FlambdaModel.expr -> Prop)
     (asks : DA.t -> FlambdaTypingEnv.Typing_env.t ->
-            (SimplifyPort.decl.Continuation.t ->
+            (Simplify.decl.Continuation.t ->
              FlambdaModel.handler_metadata) ->
-            SimplifyPort.decl.Flambda.Expr.t -> FlambdaModel.expr -> Prop)
+            Simplify.decl.Flambda.Expr.t -> FlambdaModel.expr -> Prop)
     (data : FlambdaModel.expr -> inner_data) : Prop :=
   forall f : fuel,
     (forall f' : fuel,
        below f' f ->
        down R X good covered uses_of kept reads asks data
-         (SimplifyPort.Simplify_expr.simplify_expr f')) ->
+         (Simplify.Simplify_expr.simplify_expr f')) ->
     down R X good (fun e_m => covered e_m /\ is_c e_m) uses_of kept reads
-      asks data (SimplifyPort.Simplify_expr.simplify_expr f).
+      asks data (Simplify.Simplify_expr.simplify_expr f).
 
 (* THE WAY UP AT ONE CONSTRUCTOR, in the same form, of [rebuild_expr]. *)
 Definition up_step (X : expr_readings) (U : up_readings)
     (good : FlambdaTypingEnv.Typing_env.t -> FlambdaValueSpec.static_env ->
             FlambdaStateSpec.env -> Prop)
     (answers_of :
-       SimplifyPort.decl.Upwards_acc.t -> FlambdaModelExitsSpec.answers ->
+       Simplify.decl.Upwards_acc.t -> FlambdaModelExitsSpec.answers ->
        Prop)
     (answers_ok : FlambdaModel.expr -> FlambdaModelExitsSpec.answers -> Prop)
     (covered is_c : FlambdaModel.expr -> Prop)
-    (asks_up : SimplifyPort.decl.Upwards_acc.t ->
+    (asks_up : Simplify.decl.Upwards_acc.t ->
                FlambdaTypingEnv.Typing_env.t ->
-               SimplifyPort.decl.Simplified_expr.t -> FlambdaModel.expr ->
+               Simplify.decl.Simplified_expr.t -> FlambdaModel.expr ->
                Prop)
-    (acc_ok : SimplifyPort.decl.Upwards_acc.t -> Prop)
+    (acc_ok : Simplify.decl.Upwards_acc.t -> Prop)
     (data : FlambdaModel.expr -> inner_data) : Prop :=
   forall f : fuel,
     (forall f' : fuel,
        below f' f ->
        up X U good answers_of answers_ok covered asks_up acc_ok data
-         (SimplifyPort.Simplify_expr.rebuild_expr f')) ->
+         (Simplify.Simplify_expr.rebuild_expr f')) ->
     up X U good answers_of answers_ok (fun e_m => covered e_m /\ is_c e_m)
-      asks_up acc_ok data (SimplifyPort.Simplify_expr.rebuild_expr f).
+      asks_up acc_ok data (Simplify.Simplify_expr.rebuild_expr f).

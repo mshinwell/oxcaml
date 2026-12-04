@@ -25,7 +25,7 @@
    (Git blob 71551f2d4c10d4b7c9b49d3cb6dd64c0fbe4fd3f). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
+From Simplify Require Import Port_monad.
 
 (* the type [char] that OCaml defines before any module *)
 Parameter char : Type.

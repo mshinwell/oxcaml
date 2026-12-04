@@ -25,7 +25,7 @@
    (Git blob 62432ce2d5815d5946fa727a595af2284a5081be). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
+From Simplify Require Import Port_monad.
 
 (* stdlib/option.mli  val value : 'a option -> default:'a -> 'a *)
 Parameter value : forall {A : Type}, option A -> A -> M A.

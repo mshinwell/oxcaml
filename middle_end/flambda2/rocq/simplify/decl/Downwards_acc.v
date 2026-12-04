@@ -20,8 +20,8 @@
    (Git blob 2649cd6975802d4b3a184024b3068e60c2e77234). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Apply_cont_rewrite_id Are_lifting_conts Are_rebuilding_terms Bound_var Code_id Continuation Continuation_use_kind Continuation_uses_env Debuginfo Downwards_env Flambda2_types Flambda_arity Flow Format Lifted_constant_state Name_occurrences Original_handlers Simple Slot_offsets Static_const Symbol Value_slot.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Apply_cont_rewrite_id Are_lifting_conts Are_rebuilding_terms Bound_var Code_id Continuation Continuation_use_kind Continuation_uses_env Debuginfo Downwards_env Flambda2_types Flambda_arity Flow Format Lifted_constant_state Name_occurrences Original_handlers Simple Slot_offsets Static_const Symbol Value_slot.
 
 (* downwards_acc.mli:17  type t *)
 Parameter t : Type.

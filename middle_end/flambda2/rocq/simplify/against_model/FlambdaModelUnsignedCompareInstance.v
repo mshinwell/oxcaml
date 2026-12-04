@@ -51,7 +51,7 @@
 From Stdlib Require Import ZArith.
 From OxCamlFlambda2 Require Import FlambdaPrimitiveModel FlambdaPrimitiveSpec.
 From OxCamlFlambda2Types Require Import FlambdaSimplifyArithSpec.
-From SimplifyPortAgainstModel Require Import
+From SimplifyAgainstModel Require Import
   FlambdaModelUnsignedCompareSpec FlambdaModelUnsignedCompareProofs.
 
 Local Open Scope Z_scope.

@@ -38,14 +38,14 @@ From Stdlib Require Import ZArith Bool List Permutation.
 From OxCamlFlambda2 Require Import FlambdaKindModel FlambdaPrimitiveModel
   FlambdaPrimitiveSpec.
 From OxCamlFlambda2Types Require Import FlambdaSimplifyArithSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_binary_primitive
-  SimplifyPort.Simplify_primitive_result.
-From SimplifyPort.decl Require Bound_var Debuginfo Downwards_acc
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_binary_primitive
+  Simplify.Simplify_primitive_result.
+From Simplify.decl Require Bound_var Debuginfo Downwards_acc
   Downwards_env Flambda Flambda2_types Flambda_kind Flambda_primitive
   Number_adjuncts Or_invalid Simple Simplified_named
   Simplify_primitive_result Target_system.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithTableSpec
+From SimplifyAgainstModel Require Import FlambdaPortIntArithTableSpec
   FlambdaPortIntArithTableProofs FlambdaPortIntArithInvalidSpec.
 Import ListNotations.
 
@@ -122,7 +122,7 @@ Qed.
 Theorem ported_create_is_not_invalid : ported_create_is_not_invalid_statement.
 Proof.
   intros named try_reify dacc.
-  unfold SimplifyPort.Simplify_primitive_result.create.
+  unfold Simplify.Simplify_primitive_result.create.
   apply if_returns_bind_any. intro machine_width.
   apply if_returns_bind_any. intro simplified_named.
   apply if_returns_ret. cbn. exists simplified_named. reflexivity.

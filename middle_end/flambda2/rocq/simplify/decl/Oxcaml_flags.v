@@ -20,7 +20,7 @@
    (Git blob 12f7cda927ac7fd3a929a22105d9b79b7dcae732). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
+From Simplify Require Import Port_monad.
 
 (* oxcaml_flags.mli:132  type opt_level = Oclassic | O2 | O3 | O4 *)
 Parameter opt_level_ : Type.

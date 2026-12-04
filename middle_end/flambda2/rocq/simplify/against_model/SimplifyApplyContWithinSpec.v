@@ -104,52 +104,52 @@ From OxCamlFlambda2 Require FlambdaModel FlambdaValueSpec
   FlambdaSemanticsSpec.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaBindingTime FlambdaMeetSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_apply_cont_expr.
-From SimplifyPort.decl Require Apply_cont_expr Continuation Simplified_expr
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_apply_cont_expr.
+From Simplify.decl Require Apply_cont_expr Continuation Simplified_expr
   Simplify_common Continuation_use_kind Downwards_env Downwards_acc
   Flambda2_types Flow.
-From SimplifyPortAgainstModel Require FlambdaModelExitsSpec.
-From SimplifyPortAgainstModel Require SimplifyExprFormsSpec.
-From SimplifyPortAgainstModel Require Export SimplifyApplyContSpec.
+From SimplifyAgainstModel Require FlambdaModelExitsSpec.
+From SimplifyAgainstModel Require SimplifyExprFormsSpec.
+From SimplifyAgainstModel Require Export SimplifyApplyContSpec.
 Import ListNotations.
 
 (* (D), with every list of outer places kept. *)
 Definition simplify_apply_cont_within_statement : Prop :=
   forall (R : readings) (X : expr_readings),
-    forall name_of : SimplifyPort.decl.Name.t -> option FlambdaTypeGrammar.name,
+    forall name_of : Simplify.decl.Name.t -> option FlambdaTypeGrammar.name,
     texts X -> cmaps X -> apply_conts X -> simplified X -> accumulator R ->
     simples R -> library -> environments R name_of (subkind_of X) ->
     forall (good : FlambdaTypingEnv.Typing_env.t ->
                    FlambdaValueSpec.static_env -> FlambdaStateSpec.env ->
                    Prop),
       good_meet_valued good -> good_kept_by_meets good ->
-      forall (Q : SimplifyPort.decl.Simplified_expr.t * DA.t -> Prop)
-        (dacc : DA.t) (ac : SimplifyPort.decl.Apply_cont_expr.t)
+      forall (Q : Simplify.decl.Simplified_expr.t * DA.t -> Prop)
+        (dacc : DA.t) (ac : Simplify.decl.Apply_cont_expr.t)
         (ac_m : FlambdaModel.apply_cont)
         (tenv : FlambdaTypingEnv.Typing_env.t)
-        (old : SimplifyPort.decl.Continuation.t ->
+        (old : Simplify.decl.Continuation.t ->
                list (FlambdaTypingEnv.Typing_env.t
                      * list FlambdaModel.simple))
         (metadata_of :
-           SimplifyPort.decl.Continuation.t -> FlambdaModel.handler_metadata)
+           Simplify.decl.Continuation.t -> FlambdaModel.handler_metadata)
         (down_to_up :
-           SimplifyPort.decl.Simplify_common.down_to_up
-             SimplifyPort.decl.Simplified_expr.t)
+           Simplify.decl.Simplify_common.down_to_up
+             Simplify.decl.Simplified_expr.t)
         (kept : DA.t -> DA.t -> Prop),
         (forall d1 d2 d3 : DA.t, kept d1 d2 -> kept d2 d3 -> kept d1 d3) ->
-        (forall (d : DA.t) (cont : SimplifyPort.decl.Continuation.t)
-           (kind : SimplifyPort.decl.Continuation_use_kind.t)
-           (denv : SimplifyPort.decl.Downwards_env.t)
-           (tys : list SimplifyPort.decl.Flambda2_types.t),
+        (forall (d : DA.t) (cont : Simplify.decl.Continuation.t)
+           (kind : Simplify.decl.Continuation_use_kind.t)
+           (denv : Simplify.decl.Downwards_env.t)
+           (tys : list Simplify.decl.Flambda2_types.t),
            if_returns
-             (SimplifyPort.decl.Downwards_acc.record_continuation_use d cont
+             (Simplify.decl.Downwards_acc.record_continuation_use d cont
                 kind denv tys)
              (fun r => kept d (fst r))) ->
         (forall (d : DA.t)
-           (f : SimplifyPort.decl.Flow.Acc.t ->
-                M SimplifyPort.decl.Flow.Acc.t),
-           if_returns (SimplifyPort.decl.Downwards_acc.map_flow_acc d f)
+           (f : Simplify.decl.Flow.Acc.t ->
+                M Simplify.decl.Flow.Acc.t),
+           if_returns (Simplify.decl.Downwards_acc.map_flow_acc d f)
              (fun d' => kept d d')) ->
         accumulator_reads R dacc tenv ->
         use_width_is_64 X dacc ->
@@ -168,8 +168,8 @@ Definition simplify_apply_cont_within_statement : Prop :=
           (FlambdaModel.hm_params_kinds
              (metadata_of (fst (fst (ac_parts X ac))))) ->
         fold_meets_keep R X dacc ac ->
-        (forall (dacc' : DA.t) (se : SimplifyPort.decl.Simplified_expr.t),
-           (forall k : SimplifyPort.decl.Continuation.t,
+        (forall (dacc' : DA.t) (se : Simplify.decl.Simplified_expr.t),
+           (forall k : Simplify.decl.Continuation.t,
               exists new,
                 uses_read R X dacc' k (new ++ old k)
                 /\ FlambdaModelExitsSpec.exits_shown_all good tenv
@@ -180,6 +180,6 @@ Definition simplify_apply_cont_within_statement : Prop :=
            apply_cont_data R X tenv ac_m se ->
            if_returns (down_to_up dacc' se) Q) ->
         if_returns
-          (SimplifyPort.Simplify_apply_cont_expr.simplify_apply_cont dacc ac
+          (Simplify.Simplify_apply_cont_expr.simplify_apply_cont dacc ac
              down_to_up)
           Q.

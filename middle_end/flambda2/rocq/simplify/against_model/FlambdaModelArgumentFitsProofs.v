@@ -43,7 +43,7 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypingEnvRefinementSpec FlambdaMeetSpec FlambdaMeetEnvProofs
   FlambdaSimplifyPrimitivesSpec FlambdaSimplifySwitchSpec
   FlambdaSimplifySwitchProofs.
-From SimplifyPortAgainstModel Require Import FlambdaModelPrimitiveRunsSpec
+From SimplifyAgainstModel Require Import FlambdaModelPrimitiveRunsSpec
   FlambdaModelArgumentFitsSpec.
 Import ListNotations.
 

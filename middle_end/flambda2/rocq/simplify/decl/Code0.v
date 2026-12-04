@@ -20,8 +20,8 @@
    (Git blob 169604bfffc8e79174777a4aeadc0a1e18ffe7a7). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Code_metadata Format Name_occurrences Renaming.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Code_metadata Format Name_occurrences Renaming.
 
 (* code0.mli:17  type 'function_params_and_body t *)
 Parameter t : Type -> Type.

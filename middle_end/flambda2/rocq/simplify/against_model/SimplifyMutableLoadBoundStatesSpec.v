@@ -159,11 +159,11 @@
    of the Rocq text of Simplify, and writes out none of them. *)
 
 From Stdlib Require Import ZArith Bool List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_unary_primitive
-  SimplifyPort.Simplify_primitive_result.
-Require SimplifyPort.env.Downwards_acc SimplifyPort.env.Downwards_env.
-From SimplifyPort.decl Require Bound_name Bound_var Debuginfo Downwards_acc
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_unary_primitive
+  Simplify.Simplify_primitive_result.
+Require Simplify.env.Downwards_acc Simplify.env.Downwards_env.
+From Simplify.decl Require Bound_name Bound_var Debuginfo Downwards_acc
   Downwards_env Flambda Flambda2_types Flambda_kind Flambda_primitive
   Int_ids Mutability Name Name_mode Or_invalid Simple Simplified_named
   Simplify_primitive_result Target_ocaml_int Target_system Variable_.
@@ -173,7 +173,7 @@ From OxCamlFlambda2 Require FlambdaPrimitiveModel.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaTypingEnv FlambdaTypingEnvSpec
   FlambdaTypingEnvInvariantSpec FlambdaMeetSpec FlambdaMeetKeepsSpec.
-From SimplifyPortAgainstModel Require Export SimplifyResultBindsSpec
+From SimplifyAgainstModel Require Export SimplifyResultBindsSpec
   SimplifyMutableBlockLoadSpec SimplifyReturnsAsTextSpec
   SimplifyDefinitionsStatesSpec SimplifyBindingStatesSpec
   SimplifyBlockSetBoundStatesSpec SimplifyMutableLoadBoundMachineSpec.
@@ -246,7 +246,7 @@ Record mutable_load_bound_claims (St : states)
      with [ok] that holds the accumulator, the variable, the kind and
      the term: where the declared function returns a result at a
      state, the text of the function
-     (SimplifyPort.Simplify_primitive_result.create_unknown) returns,
+     (Simplify.Simplify_primitive_result.create_unknown) returns,
      from the same state, WITH THE SAME FUEL, at that state, that
      result as the text has it ([result_text]). ONE WAY, OF A RETURN
      ONLY: nothing of an exception or of a run out of fuel; no
@@ -265,7 +265,7 @@ Record mutable_load_bound_claims (St : states)
       returns_as_text St (dacc, x, k, term) (SPR.create_unknown dacc x k term)
         (fun _ r => result_text r)
         (fun _ =>
-           SimplifyPort.Simplify_primitive_result.create_unknown dacc x k
+           Simplify.Simplify_primitive_result.create_unknown dacc x k
              term);
   (* [Simplified_named.create] of a term that is a simple or a
      primitive, IF IT RETURNS, returns a record whose term is that
@@ -275,10 +275,10 @@ Record mutable_load_bound_claims (St : states)
      form). *)
   (* ASSUMED. It is the landed field [named_of_term]. *)
   load_named_of_term_ok :
-    forall (mw : SimplifyPort.decl.Target_system.Machine_width.t)
+    forall (mw : Simplify.decl.Target_system.Machine_width.t)
       (term : Named.t),
       if_returns_ok St (mw, term)
-        (SimplifyPort.decl.Simplified_named.create mw term)
+        (Simplify.decl.Simplified_named.create mw term)
         (fun _ sn _ => port_is_term term sn)
 }.
 
@@ -290,15 +290,15 @@ Definition port_mutable_load_bound_claims (St : states)
   gmutable_load_claims opaque0 El_o0 opaque1 El_o1 port_machine St
     (dcode_of DA.t) (dcode_of T.Typing_env.t) (dcode_of T.t)
     (dcode_of Simple.t) (dcode_of Bound_var.t) (dcode_of K.t)
-    (dcode_of SimplifyPort.decl.Target_system.Machine_width.t)
+    (dcode_of Simplify.decl.Target_system.Machine_width.t)
     (dcode_of P.t) (dcode_of Named.t)
-    (dcode_of SimplifyPort.decl.Simplified_named.t) SPR.t
-    SimplifyPort.Simplify_primitive_result.t
+    (dcode_of Simplify.decl.Simplified_named.t) SPR.t
+    Simplify.Simplify_primitive_result.t
     (fun st => port_readings (Rs st)) kind_of result_text is_invalid_result
     port_is_term port_load_of_values Simple.is_const SPR.create_invalid
     P.result_kind' T.unknown SPR.create_unknown
-    SimplifyPort.Simplify_primitive_result.create_unknown
-    SimplifyPort.decl.Simplified_named.create.
+    Simplify.Simplify_primitive_result.create_unknown
+    Simplify.decl.Simplified_named.create.
 
 (* The instance is the group in the form of the states. *)
 Definition port_mutable_load_bound_claims_iff_statement : Prop :=
@@ -328,11 +328,11 @@ Definition landed_give_load_claims_statement : Prop :=
 Definition port_load_reads (B : block_readings) (term : Named.t)
     (prim : P.t) (a : Simple.t) (arg_m : simple) (d : named) : Prop :=
   exists (kind : P.Block_access_kind.t)
-    (mut : SimplifyPort.decl.Mutability.t)
-    (field : SimplifyPort.decl.Target_ocaml_int.t) (dbg0 : Debuginfo.t)
+    (mut : Simplify.decl.Mutability.t)
+    (field : Simplify.decl.Target_ocaml_int.t) (dbg0 : Debuginfo.t)
     (kind_m : FlambdaPrimitiveModel.block_access_kind),
     prim = P.Unary (P.Block_load kind mut field) a
-    /\ term = SimplifyPort.decl.Flambda.Prim prim dbg0
+    /\ term = Simplify.decl.Flambda.Prim prim dbg0
     /\ access_kind_of_compiler B kind = Some kind_m
     /\ d
        = block_load kind_m (mutability_of_compiler mut) (int_of B field)
@@ -362,7 +362,7 @@ Definition block_load_inputs_read_of_text_statement : Prop :=
     value_text_claims X ->
     block_load_inputs_read_text R X B dacc term prim arg tenv arg_m d ->
     exists (kind_m : FlambdaPrimitiveModel.block_access_kind)
-      (mut : SimplifyPort.decl.Mutability.t) (field_m : Z),
+      (mut : Simplify.decl.Mutability.t) (field_m : Z),
       block_load_inputs_read R B dacc term prim arg tenv kind_m mut field_m
         arg_m
       /\ d = block_load kind_m (mutability_of_compiler mut) field_m arg_m.
@@ -382,9 +382,9 @@ Definition block_load_inputs_read_of_text_statement : Prop :=
    variable at a state; [kind_of] the reading of a kind. *)
 Definition mutable_load_bound_premise (St : states)
     (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
-    {Dn : Type} (tnm : table_view SimplifyPort.decl.Name.t Dn)
+    {Dn : Type} (tnm : table_view Simplify.decl.Name.t Dn)
     (nmr : Dn -> name -> Prop)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind) : Prop :=
   readings_follow St Rs
   /\ reading_held St (fun s => da_text (Xs s))
@@ -402,7 +402,7 @@ Definition mutable_load_bound_premise (St : states)
    the result reads as [x_m], at the normal mode. *)
 Definition mutable_load_bound_start (St : states)
     (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (B : block_readings) (dacc : DA.t) (term : Named.t) (prim : P.t)
     (arg : Simple.t) (x : Bound_var.t) (tenv : Typing_env.t) (d : named)
     (arg_m : simple) (x_m : variable) (s : ocaml_state) : Prop :=
@@ -425,15 +425,15 @@ Definition mutable_load_bound_start (St : states)
 Definition mutable_load_bound_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) (B : block_readings)
-    (Dn : Type) (tnm : table_view SimplifyPort.decl.Name.t Dn)
+    (Dn : Type) (tnm : table_view Simplify.decl.Name.t Dn)
     (nmr : Dn -> name -> Prop)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind),
     mutable_load_bound_premise (record_states starts) Rs Xs tnm nmr Vs
       kind_of ->
     forall (good good' : Typing_env.t -> static_env -> env -> Prop)
       (access_kind : P.Block_access_kind.t)
-      (field : SimplifyPort.decl.Target_ocaml_int.t) (original_prim : P.t)
+      (field : Simplify.decl.Target_ocaml_int.t) (original_prim : P.t)
       (dacc : DA.t) (term : Named.t) (dbg : Debuginfo.t) (arg : Simple.t)
       (arg_ty : T.t) (x : Bound_var.t) (tenv : Typing_env.t) (d : named)
       (arg_m : simple) (x_m : variable),
@@ -442,7 +442,7 @@ Definition mutable_load_bound_statement : Prop :=
         (mutable_load_bound_start (record_states starts) Rs Xs Vs B dacc term
            original_prim arg x tenv d arg_m x_m)
         (dacc, term, arg, x)
-        (SimplifyPort.Simplify_unary_primitive.simplify_mutable_block_load
+        (Simplify.Simplify_unary_primitive.simplify_mutable_block_load
            access_kind field original_prim dacc term dbg arg arg_ty x)
         (fun _ r s' =>
            result_binds_as_text (fun R => block_result_term_reads R B) good
@@ -456,15 +456,15 @@ Definition mutable_load_bound_statement : Prop :=
 Definition mutable_load_binds_scoped_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) (B : block_readings)
-    (Dn : Type) (tnm : table_view SimplifyPort.decl.Name.t Dn)
+    (Dn : Type) (tnm : table_view Simplify.decl.Name.t Dn)
     (nmr : Dn -> name -> Prop)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind),
     mutable_load_bound_premise (record_states starts) Rs Xs tnm nmr Vs
       kind_of ->
     forall (good good' : Typing_env.t -> static_env -> env -> Prop)
       (access_kind : P.Block_access_kind.t)
-      (field : SimplifyPort.decl.Target_ocaml_int.t) (original_prim : P.t)
+      (field : Simplify.decl.Target_ocaml_int.t) (original_prim : P.t)
       (dacc : DA.t) (term : Named.t) (dbg : Debuginfo.t) (arg : Simple.t)
       (arg_ty : T.t) (x : Bound_var.t) (tenv : Typing_env.t) (d : named)
       (arg_m : simple) (x_m : variable),
@@ -473,7 +473,7 @@ Definition mutable_load_binds_scoped_statement : Prop :=
         (mutable_load_bound_start (record_states starts) Rs Xs Vs B dacc term
            original_prim arg x tenv d arg_m x_m)
         (dacc, term, arg, x)
-        (SimplifyPort.Simplify_unary_primitive.simplify_mutable_block_load
+        (Simplify.Simplify_unary_primitive.simplify_mutable_block_load
            access_kind field original_prim dacc term dbg arg arg_ty x)
         (fun _ r s' =>
            result_binds_as (block_result_term_reads (Rs s') B) good good'
@@ -496,9 +496,9 @@ Definition mutable_load_binds_scoped_statement : Prop :=
 Definition port_mutable_load_bound_premise (St : states)
     (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
     (B : block_readings)
-    {Dn : Type} (tnm : table_view SimplifyPort.decl.Name.t Dn)
+    {Dn : Type} (tnm : table_view Simplify.decl.Name.t Dn)
     (nmr : Dn -> name -> Prop)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind)
     (good good' : Typing_env.t -> static_env -> env -> Prop) (dacc : DA.t)
     (term : Named.t) (prim : P.t) (arg : Simple.t) (x : Bound_var.t)
@@ -507,34 +507,34 @@ Definition port_mutable_load_bound_premise (St : states)
   gmutable_load_bound_premise opaque0 El_o0 opaque1 El_o1 port_machine St
     (dcode_of DA.t) (dcode_of T.Typing_env.t) (dcode_of T.t)
     (dcode_of Simple.t) (dcode_of Bound_var.t) (dcode_of K.t)
-    (dcode_of SimplifyPort.decl.Target_system.Machine_width.t)
+    (dcode_of Simplify.decl.Target_system.Machine_width.t)
     (dcode_of P.t) (dcode_of Named.t)
-    (dcode_of SimplifyPort.decl.Simplified_named.t)
-    (dcode_of SimplifyPort.decl.Name.t)
-    (dcode_of SimplifyPort.decl.Variable_.t)
-    (dcode_of SimplifyPort.decl.Bound_name.t)
-    (dcode_of SimplifyPort.decl.Downwards_env.t)
-    (dcode_of SimplifyPort.env.Downwards_acc.t)
-    (dcode_of SimplifyPort.env.Downwards_env.t)
-    Dn SPR.t SimplifyPort.Simplify_primitive_result.t
-    SimplifyPort.decl.Name_mode.t (fun st => port_readings (Rs st))
+    (dcode_of Simplify.decl.Simplified_named.t)
+    (dcode_of Simplify.decl.Name.t)
+    (dcode_of Simplify.decl.Variable_.t)
+    (dcode_of Simplify.decl.Bound_name.t)
+    (dcode_of Simplify.decl.Downwards_env.t)
+    (dcode_of Simplify.env.Downwards_acc.t)
+    (dcode_of Simplify.env.Downwards_env.t)
+    Dn SPR.t Simplify.Simplify_primitive_result.t
+    Simplify.decl.Name_mode.t (fun st => port_readings (Rs st))
     tnm nmr Vs kind_of
-    SimplifyPort.decl.Name_mode.normal (fun st => da_text (Xs st))
-    (fun st => de_text (Xs st)) SimplifyPort.env.Downwards_acc.denv
+    Simplify.decl.Name_mode.normal (fun st => da_text (Xs st))
+    (fun st => de_text (Xs st)) Simplify.env.Downwards_acc.denv
     (fun st denv => denv_typing_env (Xs st) denv) result_text
     is_invalid_result port_is_term port_load_of_values (port_load_reads B)
-    SimplifyPort.decl.Downwards_acc.denv
-    SimplifyPort.decl.Downwards_env.typing_env
-    SimplifyPort.decl.Downwards_acc.add_variable
-    SimplifyPort.env.Downwards_acc.add_variable
-    SimplifyPort.decl.Downwards_env.add_variable
-    SimplifyPort.env.Downwards_env.add_variable Simple.is_const
+    Simplify.decl.Downwards_acc.denv
+    Simplify.decl.Downwards_env.typing_env
+    Simplify.decl.Downwards_acc.add_variable
+    Simplify.env.Downwards_acc.add_variable
+    Simplify.decl.Downwards_env.add_variable
+    Simplify.env.Downwards_env.add_variable Simple.is_const
     SPR.create_invalid P.result_kind' T.unknown SPR.create_unknown
-    SimplifyPort.Simplify_primitive_result.create_unknown
-    SimplifyPort.decl.Simplified_named.create SimplifyPort.decl.Name.var
-    T.kind SimplifyPort.decl.Bound_var.var
-    SimplifyPort.decl.Bound_var.name_mode
-    SimplifyPort.decl.Bound_name.create_var T.Typing_env.add_definition
+    Simplify.Simplify_primitive_result.create_unknown
+    Simplify.decl.Simplified_named.create Simplify.decl.Name.var
+    T.kind Simplify.decl.Bound_var.var
+    Simplify.decl.Bound_var.name_mode
+    Simplify.decl.Bound_name.create_var T.Typing_env.add_definition
     T.Typing_env.add_equation good good' dacc term prim arg x tenv x_m arg_m
     d s.
 
@@ -543,20 +543,20 @@ Definition port_mutable_load_bound_premise (St : states)
 Definition mutable_load_bound_machine_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) (B : block_readings)
-    (Dn : Type) (tnm : table_view SimplifyPort.decl.Name.t Dn)
+    (Dn : Type) (tnm : table_view Simplify.decl.Name.t Dn)
     (nmr : Dn -> name -> Prop)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind)
     (good good' : Typing_env.t -> static_env -> env -> Prop)
     (access_kind : P.Block_access_kind.t)
-    (field : SimplifyPort.decl.Target_ocaml_int.t) (original_prim : P.t)
+    (field : Simplify.decl.Target_ocaml_int.t) (original_prim : P.t)
     (dacc : DA.t) (term : Named.t) (dbg : Debuginfo.t) (arg : Simple.t)
     (arg_ty : T.t) (x : Bound_var.t) (tenv : Typing_env.t) (d : named)
     (arg_m : simple) (x_m : variable) (n : nat) (s : ocaml_state),
     port_mutable_load_bound_premise (record_states starts) Rs Xs B tnm nmr Vs
       kind_of good good' dacc term original_prim arg x tenv x_m arg_m d s ->
     wp
-      (SimplifyPort.Simplify_unary_primitive.simplify_mutable_block_load
+      (Simplify.Simplify_unary_primitive.simplify_mutable_block_load
          access_kind field original_prim dacc term dbg arg arg_ty x)
       (fun r s' =>
          result_binds_as_text (fun R => block_result_term_reads R B) good

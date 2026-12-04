@@ -184,12 +184,12 @@ From OxCamlFlambda2 Require FlambdaPrimitiveModel FlambdaPrimitiveSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaTypingEnvInvariantSpec FlambdaMeetSpec.
 From OxCamlFlambda2Types Require FlambdaProversSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_unary_primitive.
-From SimplifyPort.decl Require Alloc_mode Bound_var Downwards_acc
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_unary_primitive.
+From Simplify.decl Require Alloc_mode Bound_var Downwards_acc
   Downwards_env Flambda Flambda2_types Flambda_kind Flambda_primitive Name
   Number_adjuncts Simple Simplify_primitive_result.
-From SimplifyPortAgainstModel Require Export SimplifyResultBindsSpec
+From SimplifyAgainstModel Require Export SimplifyResultBindsSpec
   SimplifyUnaryKindsSpec SimplifyUnaryBindsContractsSpec.
 Import ListNotations.
 
@@ -210,8 +210,8 @@ Definition only (ty_m : flambda_type) : flambda_type -> Prop :=
 
 (* The groups of contracts of every statement here but Get_tag's. *)
 Definition unary_binds_groups (R : readings) (X : expr_readings)
-    (name_of : SimplifyPort.decl.Name.t -> option FlambdaTypeGrammar.name)
-    (var_of : SimplifyPort.decl.Variable_.t -> FlambdaModel.variable)
+    (name_of : Simplify.decl.Name.t -> option FlambdaTypeGrammar.name)
+    (var_of : Simplify.decl.Variable_.t -> FlambdaModel.variable)
     (kind_of : K.t -> flambda_kind)
     (subkind_of : K.With_subkind.t -> option (flambda_kind * param_subkind))
     : Prop :=
@@ -222,8 +222,8 @@ Definition unary_binds_groups (R : readings) (X : expr_readings)
 
 Definition opaque_identity_binds_statement : Prop :=
   forall (R : readings) (X : expr_readings)
-    (name_of : SimplifyPort.decl.Name.t -> option FlambdaTypeGrammar.name)
-    (var_of : SimplifyPort.decl.Variable_.t -> FlambdaModel.variable)
+    (name_of : Simplify.decl.Name.t -> option FlambdaTypeGrammar.name)
+    (var_of : Simplify.decl.Variable_.t -> FlambdaModel.variable)
     (kind_of : K.t -> flambda_kind)
     (subkind_of : K.With_subkind.t -> option (flambda_kind * param_subkind)),
     unary_binds_groups R X name_of var_of kind_of subkind_of ->
@@ -240,7 +240,7 @@ Definition opaque_identity_binds_statement : Prop :=
       binds_premises R X var_of good good' dacc x tenv x_m d (unary_kind u)
         (only (unknown (unary_kind u))) ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive.simplify_opaque_identity dacc
+        (Simplify.Simplify_unary_primitive.simplify_opaque_identity dacc
            kind term arg arg_ty x)
         (fun r : SPR.t =>
            result_binds good good' R x_m (unary_kind u) tenv d r
@@ -248,8 +248,8 @@ Definition opaque_identity_binds_statement : Prop :=
 
 Definition unary_int_arith_binds_statement : Prop :=
   forall (R : readings) (X : expr_readings)
-    (name_of : SimplifyPort.decl.Name.t -> option FlambdaTypeGrammar.name)
-    (var_of : SimplifyPort.decl.Variable_.t -> FlambdaModel.variable)
+    (name_of : Simplify.decl.Name.t -> option FlambdaTypeGrammar.name)
+    (var_of : Simplify.decl.Variable_.t -> FlambdaModel.variable)
     (kind_of : K.t -> flambda_kind)
     (subkind_of : K.With_subkind.t -> option (flambda_kind * param_subkind)),
     unary_binds_groups R X name_of var_of kind_of subkind_of ->
@@ -276,7 +276,7 @@ Definition unary_int_arith_binds_statement : Prop :=
       if_returns (DA.typing_env dacc)
         (fun te => need_meet_answered (prover te arg_ty)) ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive.Unary_int_arith.simplify
+        (Simplify.Simplify_unary_primitive.Unary_int_arith.simplify
            is_empty map swap_byte_endianness not_ kind prover these op dacc
            term arg arg_ty x)
         (fun r : SPR.t =>
@@ -285,8 +285,8 @@ Definition unary_int_arith_binds_statement : Prop :=
 
 Definition int_arith_tagged_binds_statement : Prop :=
   forall (R : readings) (X : expr_readings)
-    (name_of : SimplifyPort.decl.Name.t -> option FlambdaTypeGrammar.name)
-    (var_of : SimplifyPort.decl.Variable_.t -> FlambdaModel.variable)
+    (name_of : Simplify.decl.Name.t -> option FlambdaTypeGrammar.name)
+    (var_of : Simplify.decl.Variable_.t -> FlambdaModel.variable)
     (kind_of : K.t -> flambda_kind)
     (subkind_of : K.With_subkind.t -> option (flambda_kind * param_subkind)),
     unary_binds_groups R X name_of var_of kind_of subkind_of ->
@@ -307,10 +307,10 @@ Definition int_arith_tagged_binds_statement : Prop :=
       if_returns (DA.typing_env dacc)
         (fun te =>
            need_meet_answered
-             (SimplifyPort.decl.Number_adjuncts.For_tagged_immediates
+             (Simplify.decl.Number_adjuncts.For_tagged_immediates
                 .unboxed_prover te arg_ty)) ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive
+        (Simplify.Simplify_unary_primitive
            .Unary_int_arith_tagged_immediate.simplify op dacc term arg arg_ty x)
         (fun r : SPR.t =>
            result_binds good good' R x_m (unary_kind u) tenv d r
@@ -318,8 +318,8 @@ Definition int_arith_tagged_binds_statement : Prop :=
 
 Definition int_arith_naked_imm_binds_statement : Prop :=
   forall (R : readings) (X : expr_readings)
-    (name_of : SimplifyPort.decl.Name.t -> option FlambdaTypeGrammar.name)
-    (var_of : SimplifyPort.decl.Variable_.t -> FlambdaModel.variable)
+    (name_of : Simplify.decl.Name.t -> option FlambdaTypeGrammar.name)
+    (var_of : Simplify.decl.Variable_.t -> FlambdaModel.variable)
     (kind_of : K.t -> flambda_kind)
     (subkind_of : K.With_subkind.t -> option (flambda_kind * param_subkind)),
     unary_binds_groups R X name_of var_of kind_of subkind_of ->
@@ -340,10 +340,10 @@ Definition int_arith_naked_imm_binds_statement : Prop :=
       if_returns (DA.typing_env dacc)
         (fun te =>
            need_meet_answered
-             (SimplifyPort.decl.Number_adjuncts.For_naked_immediates
+             (Simplify.decl.Number_adjuncts.For_naked_immediates
                 .unboxed_prover te arg_ty)) ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive
+        (Simplify.Simplify_unary_primitive
            .Unary_int_arith_naked_immediate.simplify op dacc term arg arg_ty x)
         (fun r : SPR.t =>
            result_binds good good' R x_m (unary_kind u) tenv d r
@@ -351,8 +351,8 @@ Definition int_arith_naked_imm_binds_statement : Prop :=
 
 Definition int_arith_int8_binds_statement : Prop :=
   forall (R : readings) (X : expr_readings)
-    (name_of : SimplifyPort.decl.Name.t -> option FlambdaTypeGrammar.name)
-    (var_of : SimplifyPort.decl.Variable_.t -> FlambdaModel.variable)
+    (name_of : Simplify.decl.Name.t -> option FlambdaTypeGrammar.name)
+    (var_of : Simplify.decl.Variable_.t -> FlambdaModel.variable)
     (kind_of : K.t -> flambda_kind)
     (subkind_of : K.With_subkind.t -> option (flambda_kind * param_subkind)),
     unary_binds_groups R X name_of var_of kind_of subkind_of ->
@@ -373,10 +373,10 @@ Definition int_arith_int8_binds_statement : Prop :=
       if_returns (DA.typing_env dacc)
         (fun te =>
            need_meet_answered
-             (SimplifyPort.decl.Number_adjuncts.For_int8s
+             (Simplify.decl.Number_adjuncts.For_int8s
                 .unboxed_prover te arg_ty)) ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive
+        (Simplify.Simplify_unary_primitive
            .Unary_int_arith_naked_int8.simplify op dacc term arg arg_ty x)
         (fun r : SPR.t =>
            result_binds good good' R x_m (unary_kind u) tenv d r
@@ -384,8 +384,8 @@ Definition int_arith_int8_binds_statement : Prop :=
 
 Definition int_arith_int16_binds_statement : Prop :=
   forall (R : readings) (X : expr_readings)
-    (name_of : SimplifyPort.decl.Name.t -> option FlambdaTypeGrammar.name)
-    (var_of : SimplifyPort.decl.Variable_.t -> FlambdaModel.variable)
+    (name_of : Simplify.decl.Name.t -> option FlambdaTypeGrammar.name)
+    (var_of : Simplify.decl.Variable_.t -> FlambdaModel.variable)
     (kind_of : K.t -> flambda_kind)
     (subkind_of : K.With_subkind.t -> option (flambda_kind * param_subkind)),
     unary_binds_groups R X name_of var_of kind_of subkind_of ->
@@ -406,10 +406,10 @@ Definition int_arith_int16_binds_statement : Prop :=
       if_returns (DA.typing_env dacc)
         (fun te =>
            need_meet_answered
-             (SimplifyPort.decl.Number_adjuncts.For_int16s
+             (Simplify.decl.Number_adjuncts.For_int16s
                 .unboxed_prover te arg_ty)) ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive
+        (Simplify.Simplify_unary_primitive
            .Unary_int_arith_naked_int16.simplify op dacc term arg arg_ty x)
         (fun r : SPR.t =>
            result_binds good good' R x_m (unary_kind u) tenv d r
@@ -417,8 +417,8 @@ Definition int_arith_int16_binds_statement : Prop :=
 
 Definition int_arith_int32_binds_statement : Prop :=
   forall (R : readings) (X : expr_readings)
-    (name_of : SimplifyPort.decl.Name.t -> option FlambdaTypeGrammar.name)
-    (var_of : SimplifyPort.decl.Variable_.t -> FlambdaModel.variable)
+    (name_of : Simplify.decl.Name.t -> option FlambdaTypeGrammar.name)
+    (var_of : Simplify.decl.Variable_.t -> FlambdaModel.variable)
     (kind_of : K.t -> flambda_kind)
     (subkind_of : K.With_subkind.t -> option (flambda_kind * param_subkind)),
     unary_binds_groups R X name_of var_of kind_of subkind_of ->
@@ -439,10 +439,10 @@ Definition int_arith_int32_binds_statement : Prop :=
       if_returns (DA.typing_env dacc)
         (fun te =>
            need_meet_answered
-             (SimplifyPort.decl.Number_adjuncts.For_int32s
+             (Simplify.decl.Number_adjuncts.For_int32s
                 .unboxed_prover te arg_ty)) ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive
+        (Simplify.Simplify_unary_primitive
            .Unary_int_arith_naked_int32.simplify op dacc term arg arg_ty x)
         (fun r : SPR.t =>
            result_binds good good' R x_m (unary_kind u) tenv d r
@@ -450,8 +450,8 @@ Definition int_arith_int32_binds_statement : Prop :=
 
 Definition int_arith_int64_binds_statement : Prop :=
   forall (R : readings) (X : expr_readings)
-    (name_of : SimplifyPort.decl.Name.t -> option FlambdaTypeGrammar.name)
-    (var_of : SimplifyPort.decl.Variable_.t -> FlambdaModel.variable)
+    (name_of : Simplify.decl.Name.t -> option FlambdaTypeGrammar.name)
+    (var_of : Simplify.decl.Variable_.t -> FlambdaModel.variable)
     (kind_of : K.t -> flambda_kind)
     (subkind_of : K.With_subkind.t -> option (flambda_kind * param_subkind)),
     unary_binds_groups R X name_of var_of kind_of subkind_of ->
@@ -472,10 +472,10 @@ Definition int_arith_int64_binds_statement : Prop :=
       if_returns (DA.typing_env dacc)
         (fun te =>
            need_meet_answered
-             (SimplifyPort.decl.Number_adjuncts.For_int64s
+             (Simplify.decl.Number_adjuncts.For_int64s
                 .unboxed_prover te arg_ty)) ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive
+        (Simplify.Simplify_unary_primitive
            .Unary_int_arith_naked_int64.simplify op dacc term arg arg_ty x)
         (fun r : SPR.t =>
            result_binds good good' R x_m (unary_kind u) tenv d r
@@ -483,8 +483,8 @@ Definition int_arith_int64_binds_statement : Prop :=
 
 Definition int_arith_nativeint_binds_statement : Prop :=
   forall (R : readings) (X : expr_readings)
-    (name_of : SimplifyPort.decl.Name.t -> option FlambdaTypeGrammar.name)
-    (var_of : SimplifyPort.decl.Variable_.t -> FlambdaModel.variable)
+    (name_of : Simplify.decl.Name.t -> option FlambdaTypeGrammar.name)
+    (var_of : Simplify.decl.Variable_.t -> FlambdaModel.variable)
     (kind_of : K.t -> flambda_kind)
     (subkind_of : K.With_subkind.t -> option (flambda_kind * param_subkind)),
     unary_binds_groups R X name_of var_of kind_of subkind_of ->
@@ -505,10 +505,10 @@ Definition int_arith_nativeint_binds_statement : Prop :=
       if_returns (DA.typing_env dacc)
         (fun te =>
            need_meet_answered
-             (SimplifyPort.decl.Number_adjuncts.For_nativeints
+             (Simplify.decl.Number_adjuncts.For_nativeints
                 .unboxed_prover te arg_ty)) ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive
+        (Simplify.Simplify_unary_primitive
            .Unary_int_arith_naked_nativeint.simplify op dacc term arg arg_ty x)
         (fun r : SPR.t =>
            result_binds good good' R x_m (unary_kind u) tenv d r
@@ -516,8 +516,8 @@ Definition int_arith_nativeint_binds_statement : Prop :=
 
 Definition string_length_binds_statement : Prop :=
   forall (R : readings) (X : expr_readings)
-    (name_of : SimplifyPort.decl.Name.t -> option FlambdaTypeGrammar.name)
-    (var_of : SimplifyPort.decl.Variable_.t -> FlambdaModel.variable)
+    (name_of : Simplify.decl.Name.t -> option FlambdaTypeGrammar.name)
+    (var_of : Simplify.decl.Variable_.t -> FlambdaModel.variable)
     (kind_of : K.t -> flambda_kind)
     (subkind_of : K.With_subkind.t -> option (flambda_kind * param_subkind)),
     unary_binds_groups R X name_of var_of kind_of subkind_of ->
@@ -533,7 +533,7 @@ Definition string_length_binds_statement : Prop :=
       if_returns (DA.typing_env dacc)
         (fun te => need_meet_answered (T.meet_strings te arg_ty)) ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive.simplify_string_length dacc
+        (Simplify.Simplify_unary_primitive.simplify_string_length dacc
            term arg arg_ty x)
         (fun r : SPR.t =>
            result_binds good good' R x_m (unary_kind u) tenv d r
@@ -541,8 +541,8 @@ Definition string_length_binds_statement : Prop :=
 
 Definition int_conv_tagged_binds_statement : Prop :=
   forall (R : readings) (X : expr_readings)
-    (name_of : SimplifyPort.decl.Name.t -> option FlambdaTypeGrammar.name)
-    (var_of : SimplifyPort.decl.Variable_.t -> FlambdaModel.variable)
+    (name_of : Simplify.decl.Name.t -> option FlambdaTypeGrammar.name)
+    (var_of : Simplify.decl.Variable_.t -> FlambdaModel.variable)
     (kind_of : K.t -> flambda_kind)
     (subkind_of : K.With_subkind.t -> option (flambda_kind * param_subkind)),
     unary_binds_groups R X name_of var_of kind_of subkind_of ->
@@ -562,16 +562,16 @@ Definition int_conv_tagged_binds_statement : Prop :=
       binds_premises R X var_of good good' dacc x tenv x_m d (unary_kind u)
         (only (unknown (unary_kind u))) ->
       kinds_differ
-        (SimplifyPort.decl.Number_adjuncts.For_tagged_immediates
+        (Simplify.decl.Number_adjuncts.For_tagged_immediates
            .standard_int_or_float_kind)
         dst ->
       if_returns (DA.typing_env dacc)
         (fun te =>
            need_meet_answered
-             (SimplifyPort.decl.Number_adjuncts.For_tagged_immediates
+             (Simplify.decl.Number_adjuncts.For_tagged_immediates
                 .unboxed_prover te arg_ty)) ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive
+        (Simplify.Simplify_unary_primitive
            .Simplify_int_conv_tagged_immediate.simplify dst dacc term arg
            arg_ty x)
         (fun r : SPR.t =>
@@ -580,8 +580,8 @@ Definition int_conv_tagged_binds_statement : Prop :=
 
 Definition int_conv_naked_imm_binds_statement : Prop :=
   forall (R : readings) (X : expr_readings)
-    (name_of : SimplifyPort.decl.Name.t -> option FlambdaTypeGrammar.name)
-    (var_of : SimplifyPort.decl.Variable_.t -> FlambdaModel.variable)
+    (name_of : Simplify.decl.Name.t -> option FlambdaTypeGrammar.name)
+    (var_of : Simplify.decl.Variable_.t -> FlambdaModel.variable)
     (kind_of : K.t -> flambda_kind)
     (subkind_of : K.With_subkind.t -> option (flambda_kind * param_subkind)),
     unary_binds_groups R X name_of var_of kind_of subkind_of ->
@@ -601,16 +601,16 @@ Definition int_conv_naked_imm_binds_statement : Prop :=
       binds_premises R X var_of good good' dacc x tenv x_m d (unary_kind u)
         (only (unknown (unary_kind u))) ->
       kinds_differ
-        (SimplifyPort.decl.Number_adjuncts.For_naked_immediates
+        (Simplify.decl.Number_adjuncts.For_naked_immediates
            .standard_int_or_float_kind)
         dst ->
       if_returns (DA.typing_env dacc)
         (fun te =>
            need_meet_answered
-             (SimplifyPort.decl.Number_adjuncts.For_naked_immediates
+             (Simplify.decl.Number_adjuncts.For_naked_immediates
                 .unboxed_prover te arg_ty)) ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive
+        (Simplify.Simplify_unary_primitive
            .Simplify_int_conv_naked_immediate.simplify dst dacc term arg
            arg_ty x)
         (fun r : SPR.t =>
@@ -619,8 +619,8 @@ Definition int_conv_naked_imm_binds_statement : Prop :=
 
 Definition int_conv_int8_binds_statement : Prop :=
   forall (R : readings) (X : expr_readings)
-    (name_of : SimplifyPort.decl.Name.t -> option FlambdaTypeGrammar.name)
-    (var_of : SimplifyPort.decl.Variable_.t -> FlambdaModel.variable)
+    (name_of : Simplify.decl.Name.t -> option FlambdaTypeGrammar.name)
+    (var_of : Simplify.decl.Variable_.t -> FlambdaModel.variable)
     (kind_of : K.t -> flambda_kind)
     (subkind_of : K.With_subkind.t -> option (flambda_kind * param_subkind)),
     unary_binds_groups R X name_of var_of kind_of subkind_of ->
@@ -640,16 +640,16 @@ Definition int_conv_int8_binds_statement : Prop :=
       binds_premises R X var_of good good' dacc x tenv x_m d (unary_kind u)
         (only (unknown (unary_kind u))) ->
       kinds_differ
-        (SimplifyPort.decl.Number_adjuncts.For_int8s
+        (Simplify.decl.Number_adjuncts.For_int8s
            .standard_int_or_float_kind)
         dst ->
       if_returns (DA.typing_env dacc)
         (fun te =>
            need_meet_answered
-             (SimplifyPort.decl.Number_adjuncts.For_int8s
+             (Simplify.decl.Number_adjuncts.For_int8s
                 .unboxed_prover te arg_ty)) ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive
+        (Simplify.Simplify_unary_primitive
            .Simplify_int_conv_naked_int8.simplify dst dacc term arg
            arg_ty x)
         (fun r : SPR.t =>
@@ -658,8 +658,8 @@ Definition int_conv_int8_binds_statement : Prop :=
 
 Definition int_conv_int16_binds_statement : Prop :=
   forall (R : readings) (X : expr_readings)
-    (name_of : SimplifyPort.decl.Name.t -> option FlambdaTypeGrammar.name)
-    (var_of : SimplifyPort.decl.Variable_.t -> FlambdaModel.variable)
+    (name_of : Simplify.decl.Name.t -> option FlambdaTypeGrammar.name)
+    (var_of : Simplify.decl.Variable_.t -> FlambdaModel.variable)
     (kind_of : K.t -> flambda_kind)
     (subkind_of : K.With_subkind.t -> option (flambda_kind * param_subkind)),
     unary_binds_groups R X name_of var_of kind_of subkind_of ->
@@ -679,16 +679,16 @@ Definition int_conv_int16_binds_statement : Prop :=
       binds_premises R X var_of good good' dacc x tenv x_m d (unary_kind u)
         (only (unknown (unary_kind u))) ->
       kinds_differ
-        (SimplifyPort.decl.Number_adjuncts.For_int16s
+        (Simplify.decl.Number_adjuncts.For_int16s
            .standard_int_or_float_kind)
         dst ->
       if_returns (DA.typing_env dacc)
         (fun te =>
            need_meet_answered
-             (SimplifyPort.decl.Number_adjuncts.For_int16s
+             (Simplify.decl.Number_adjuncts.For_int16s
                 .unboxed_prover te arg_ty)) ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive
+        (Simplify.Simplify_unary_primitive
            .Simplify_int_conv_naked_int16.simplify dst dacc term arg
            arg_ty x)
         (fun r : SPR.t =>
@@ -697,8 +697,8 @@ Definition int_conv_int16_binds_statement : Prop :=
 
 Definition int_conv_int32_binds_statement : Prop :=
   forall (R : readings) (X : expr_readings)
-    (name_of : SimplifyPort.decl.Name.t -> option FlambdaTypeGrammar.name)
-    (var_of : SimplifyPort.decl.Variable_.t -> FlambdaModel.variable)
+    (name_of : Simplify.decl.Name.t -> option FlambdaTypeGrammar.name)
+    (var_of : Simplify.decl.Variable_.t -> FlambdaModel.variable)
     (kind_of : K.t -> flambda_kind)
     (subkind_of : K.With_subkind.t -> option (flambda_kind * param_subkind)),
     unary_binds_groups R X name_of var_of kind_of subkind_of ->
@@ -718,16 +718,16 @@ Definition int_conv_int32_binds_statement : Prop :=
       binds_premises R X var_of good good' dacc x tenv x_m d (unary_kind u)
         (only (unknown (unary_kind u))) ->
       kinds_differ
-        (SimplifyPort.decl.Number_adjuncts.For_int32s
+        (Simplify.decl.Number_adjuncts.For_int32s
            .standard_int_or_float_kind)
         dst ->
       if_returns (DA.typing_env dacc)
         (fun te =>
            need_meet_answered
-             (SimplifyPort.decl.Number_adjuncts.For_int32s
+             (Simplify.decl.Number_adjuncts.For_int32s
                 .unboxed_prover te arg_ty)) ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive
+        (Simplify.Simplify_unary_primitive
            .Simplify_int_conv_naked_int32.simplify dst dacc term arg
            arg_ty x)
         (fun r : SPR.t =>
@@ -736,8 +736,8 @@ Definition int_conv_int32_binds_statement : Prop :=
 
 Definition int_conv_int64_binds_statement : Prop :=
   forall (R : readings) (X : expr_readings)
-    (name_of : SimplifyPort.decl.Name.t -> option FlambdaTypeGrammar.name)
-    (var_of : SimplifyPort.decl.Variable_.t -> FlambdaModel.variable)
+    (name_of : Simplify.decl.Name.t -> option FlambdaTypeGrammar.name)
+    (var_of : Simplify.decl.Variable_.t -> FlambdaModel.variable)
     (kind_of : K.t -> flambda_kind)
     (subkind_of : K.With_subkind.t -> option (flambda_kind * param_subkind)),
     unary_binds_groups R X name_of var_of kind_of subkind_of ->
@@ -757,16 +757,16 @@ Definition int_conv_int64_binds_statement : Prop :=
       binds_premises R X var_of good good' dacc x tenv x_m d (unary_kind u)
         (only (unknown (unary_kind u))) ->
       kinds_differ
-        (SimplifyPort.decl.Number_adjuncts.For_int64s
+        (Simplify.decl.Number_adjuncts.For_int64s
            .standard_int_or_float_kind)
         dst ->
       if_returns (DA.typing_env dacc)
         (fun te =>
            need_meet_answered
-             (SimplifyPort.decl.Number_adjuncts.For_int64s
+             (Simplify.decl.Number_adjuncts.For_int64s
                 .unboxed_prover te arg_ty)) ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive
+        (Simplify.Simplify_unary_primitive
            .Simplify_int_conv_naked_int64.simplify dst dacc term arg
            arg_ty x)
         (fun r : SPR.t =>
@@ -775,8 +775,8 @@ Definition int_conv_int64_binds_statement : Prop :=
 
 Definition int_conv_nativeint_binds_statement : Prop :=
   forall (R : readings) (X : expr_readings)
-    (name_of : SimplifyPort.decl.Name.t -> option FlambdaTypeGrammar.name)
-    (var_of : SimplifyPort.decl.Variable_.t -> FlambdaModel.variable)
+    (name_of : Simplify.decl.Name.t -> option FlambdaTypeGrammar.name)
+    (var_of : Simplify.decl.Variable_.t -> FlambdaModel.variable)
     (kind_of : K.t -> flambda_kind)
     (subkind_of : K.With_subkind.t -> option (flambda_kind * param_subkind)),
     unary_binds_groups R X name_of var_of kind_of subkind_of ->
@@ -796,16 +796,16 @@ Definition int_conv_nativeint_binds_statement : Prop :=
       binds_premises R X var_of good good' dacc x tenv x_m d (unary_kind u)
         (only (unknown (unary_kind u))) ->
       kinds_differ
-        (SimplifyPort.decl.Number_adjuncts.For_nativeints
+        (Simplify.decl.Number_adjuncts.For_nativeints
            .standard_int_or_float_kind)
         dst ->
       if_returns (DA.typing_env dacc)
         (fun te =>
            need_meet_answered
-             (SimplifyPort.decl.Number_adjuncts.For_nativeints
+             (Simplify.decl.Number_adjuncts.For_nativeints
                 .unboxed_prover te arg_ty)) ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive
+        (Simplify.Simplify_unary_primitive
            .Simplify_int_conv_naked_nativeint.simplify dst dacc term arg
            arg_ty x)
         (fun r : SPR.t =>
@@ -814,8 +814,8 @@ Definition int_conv_nativeint_binds_statement : Prop :=
 
 Definition reinterp_tagged_int64_binds_statement : Prop :=
   forall (R : readings) (X : expr_readings)
-    (name_of : SimplifyPort.decl.Name.t -> option FlambdaTypeGrammar.name)
-    (var_of : SimplifyPort.decl.Variable_.t -> FlambdaModel.variable)
+    (name_of : Simplify.decl.Name.t -> option FlambdaTypeGrammar.name)
+    (var_of : Simplify.decl.Variable_.t -> FlambdaModel.variable)
     (kind_of : K.t -> flambda_kind)
     (subkind_of : K.With_subkind.t -> option (flambda_kind * param_subkind)),
     unary_binds_groups R X name_of var_of kind_of subkind_of ->
@@ -838,7 +838,7 @@ Definition reinterp_tagged_int64_binds_statement : Prop :=
                 need_meet_answered
                   (T.meet_equals_tagged_immediates te arg_ty))) ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive
+        (Simplify.Simplify_unary_primitive
            .Simplify_reinterpret_tagged_int63_as_unboxed_int64.simplify dacc
            term arg arg_ty x)
         (fun r : SPR.t =>
@@ -862,8 +862,8 @@ Definition reinterp_tagged_int64_binds_statement : Prop :=
    statement concludes [result_binds] only. *)
 Definition simplify_tag_immediate_binds_statement : Prop :=
   forall (R : readings) (X : expr_readings)
-    (name_of : SimplifyPort.decl.Name.t -> option FlambdaTypeGrammar.name)
-    (var_of : SimplifyPort.decl.Variable_.t -> FlambdaModel.variable)
+    (name_of : Simplify.decl.Name.t -> option FlambdaTypeGrammar.name)
+    (var_of : Simplify.decl.Variable_.t -> FlambdaModel.variable)
     (kind_of : K.t -> flambda_kind)
     (subkind_of : K.With_subkind.t -> option (flambda_kind * param_subkind)),
     unary_binds_groups R X name_of var_of kind_of subkind_of ->
@@ -879,7 +879,7 @@ Definition simplify_tag_immediate_binds_statement : Prop :=
       binds_premises R X var_of good good' dacc x tenv x_m d (unary_kind u)
         (only (tag_immediate ty_m)) ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive.simplify_tag_immediate dacc
+        (Simplify.Simplify_unary_primitive.simplify_tag_immediate dacc
            term arg arg_ty x)
         (fun r : SPR.t =>
            result_binds good good' R x_m (unary_kind u) tenv d r).
@@ -896,14 +896,14 @@ Definition boxed_types (k : boxable_number) (ty_m : flambda_type)
    is true: the statement concludes [result_binds] only. *)
 Definition simplify_box_number_binds_statement : Prop :=
   forall (R : readings) (X : expr_readings)
-    (name_of : SimplifyPort.decl.Name.t -> option FlambdaTypeGrammar.name)
-    (var_of : SimplifyPort.decl.Variable_.t -> FlambdaModel.variable)
+    (name_of : Simplify.decl.Name.t -> option FlambdaTypeGrammar.name)
+    (var_of : Simplify.decl.Variable_.t -> FlambdaModel.variable)
     (kind_of : K.t -> flambda_kind)
     (subkind_of : K.With_subkind.t -> option (flambda_kind * param_subkind)),
     unary_binds_groups R X name_of var_of kind_of subkind_of ->
     forall (good good' : start_property) (x_m : FlambdaModel.variable)
       (kind : K.Boxable_number.t)
-      (alloc_mode : SimplifyPort.decl.Alloc_mode.For_allocations.t)
+      (alloc_mode : Simplify.decl.Alloc_mode.For_allocations.t)
       (dacc : DA.t) (term : Named.t) (arg : Simple.t) (arg_ty : T.t)
       (x : Bound_var.t) (tenv : FlambdaTypingEnv.Typing_env.t)
       (arg_m : FlambdaModel.simple) (ty_m : flambda_type),
@@ -916,7 +916,7 @@ Definition simplify_box_number_binds_statement : Prop :=
       binds_premises R X var_of good good' dacc x tenv x_m d (unary_kind u)
         (boxed_types (boxable_of_compiler kind) ty_m) ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive.simplify_box_number kind
+        (Simplify.Simplify_unary_primitive.simplify_box_number kind
            alloc_mode dacc term arg arg_ty x)
         (fun r : SPR.t =>
            result_binds good good' R x_m (unary_kind u) tenv d r).
@@ -935,8 +935,8 @@ Definition is_int_types : flambda_type -> Prop :=
    conclusion of [simplify_is_int_cases]. The flag is false. *)
 Definition simplify_is_int_binds_statement : Prop :=
   forall (R : readings) (X : expr_readings)
-    (name_of : SimplifyPort.decl.Name.t -> option FlambdaTypeGrammar.name)
-    (var_of : SimplifyPort.decl.Variable_.t -> FlambdaModel.variable)
+    (name_of : Simplify.decl.Name.t -> option FlambdaTypeGrammar.name)
+    (var_of : Simplify.decl.Variable_.t -> FlambdaModel.variable)
     (kind_of : K.t -> flambda_kind)
     (subkind_of : K.With_subkind.t -> option (flambda_kind * param_subkind)),
     unary_binds_groups R X name_of var_of kind_of subkind_of ->
@@ -953,7 +953,7 @@ Definition simplify_is_int_binds_statement : Prop :=
       binds_premises R X var_of good good' dacc x tenv x_m d (unary_kind u)
         is_int_types ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive.simplify_is_int false dacc
+        (Simplify.Simplify_unary_primitive.simplify_is_int false dacc
            term arg arg_ty x)
         (fun r : SPR.t =>
            result_binds good good' R x_m (unary_kind u) tenv d r
@@ -974,8 +974,8 @@ Definition simplify_is_int_binds_statement : Prop :=
 
 Definition unary_int_arith_cases_statement : Prop :=
   forall (R : readings) (X : expr_readings)
-    (name_of : SimplifyPort.decl.Name.t -> option FlambdaTypeGrammar.name)
-    (var_of : SimplifyPort.decl.Variable_.t -> FlambdaModel.variable)
+    (name_of : Simplify.decl.Name.t -> option FlambdaTypeGrammar.name)
+    (var_of : Simplify.decl.Variable_.t -> FlambdaModel.variable)
     (kind_of : K.t -> flambda_kind)
     (subkind_of : K.With_subkind.t -> option (flambda_kind * param_subkind)),
     unary_binds_groups R X name_of var_of kind_of subkind_of ->
@@ -1000,7 +1000,7 @@ Definition unary_int_arith_cases_statement : Prop :=
       binds_premises R X var_of good good' dacc x tenv x_m d (unary_kind u)
         (only (unknown (unary_kind u))) ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive.Unary_int_arith.simplify
+        (Simplify.Simplify_unary_primitive.Unary_int_arith.simplify
            is_empty map swap_byte_endianness not_ kind prover these op dacc
            term arg arg_ty x)
         (fun r : SPR.t =>
@@ -1011,8 +1011,8 @@ Definition unary_int_arith_cases_statement : Prop :=
 
 Definition int_arith_tagged_cases_statement : Prop :=
   forall (R : readings) (X : expr_readings)
-    (name_of : SimplifyPort.decl.Name.t -> option FlambdaTypeGrammar.name)
-    (var_of : SimplifyPort.decl.Variable_.t -> FlambdaModel.variable)
+    (name_of : Simplify.decl.Name.t -> option FlambdaTypeGrammar.name)
+    (var_of : Simplify.decl.Variable_.t -> FlambdaModel.variable)
     (kind_of : K.t -> flambda_kind)
     (subkind_of : K.With_subkind.t -> option (flambda_kind * param_subkind)),
     unary_binds_groups R X name_of var_of kind_of subkind_of ->
@@ -1031,7 +1031,7 @@ Definition int_arith_tagged_cases_statement : Prop :=
       binds_premises R X var_of good good' dacc x tenv x_m d (unary_kind u)
         (only (unknown (unary_kind u))) ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive
+        (Simplify.Simplify_unary_primitive
            .Unary_int_arith_tagged_immediate.simplify op dacc term arg arg_ty x)
         (fun r : SPR.t =>
            (result_binds good good' R x_m (unary_kind u) tenv d r
@@ -1041,8 +1041,8 @@ Definition int_arith_tagged_cases_statement : Prop :=
 
 Definition int_arith_naked_imm_cases_statement : Prop :=
   forall (R : readings) (X : expr_readings)
-    (name_of : SimplifyPort.decl.Name.t -> option FlambdaTypeGrammar.name)
-    (var_of : SimplifyPort.decl.Variable_.t -> FlambdaModel.variable)
+    (name_of : Simplify.decl.Name.t -> option FlambdaTypeGrammar.name)
+    (var_of : Simplify.decl.Variable_.t -> FlambdaModel.variable)
     (kind_of : K.t -> flambda_kind)
     (subkind_of : K.With_subkind.t -> option (flambda_kind * param_subkind)),
     unary_binds_groups R X name_of var_of kind_of subkind_of ->
@@ -1061,7 +1061,7 @@ Definition int_arith_naked_imm_cases_statement : Prop :=
       binds_premises R X var_of good good' dacc x tenv x_m d (unary_kind u)
         (only (unknown (unary_kind u))) ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive
+        (Simplify.Simplify_unary_primitive
            .Unary_int_arith_naked_immediate.simplify op dacc term arg arg_ty x)
         (fun r : SPR.t =>
            (result_binds good good' R x_m (unary_kind u) tenv d r
@@ -1071,8 +1071,8 @@ Definition int_arith_naked_imm_cases_statement : Prop :=
 
 Definition int_arith_int8_cases_statement : Prop :=
   forall (R : readings) (X : expr_readings)
-    (name_of : SimplifyPort.decl.Name.t -> option FlambdaTypeGrammar.name)
-    (var_of : SimplifyPort.decl.Variable_.t -> FlambdaModel.variable)
+    (name_of : Simplify.decl.Name.t -> option FlambdaTypeGrammar.name)
+    (var_of : Simplify.decl.Variable_.t -> FlambdaModel.variable)
     (kind_of : K.t -> flambda_kind)
     (subkind_of : K.With_subkind.t -> option (flambda_kind * param_subkind)),
     unary_binds_groups R X name_of var_of kind_of subkind_of ->
@@ -1091,7 +1091,7 @@ Definition int_arith_int8_cases_statement : Prop :=
       binds_premises R X var_of good good' dacc x tenv x_m d (unary_kind u)
         (only (unknown (unary_kind u))) ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive
+        (Simplify.Simplify_unary_primitive
            .Unary_int_arith_naked_int8.simplify op dacc term arg arg_ty x)
         (fun r : SPR.t =>
            (result_binds good good' R x_m (unary_kind u) tenv d r
@@ -1101,8 +1101,8 @@ Definition int_arith_int8_cases_statement : Prop :=
 
 Definition int_arith_int16_cases_statement : Prop :=
   forall (R : readings) (X : expr_readings)
-    (name_of : SimplifyPort.decl.Name.t -> option FlambdaTypeGrammar.name)
-    (var_of : SimplifyPort.decl.Variable_.t -> FlambdaModel.variable)
+    (name_of : Simplify.decl.Name.t -> option FlambdaTypeGrammar.name)
+    (var_of : Simplify.decl.Variable_.t -> FlambdaModel.variable)
     (kind_of : K.t -> flambda_kind)
     (subkind_of : K.With_subkind.t -> option (flambda_kind * param_subkind)),
     unary_binds_groups R X name_of var_of kind_of subkind_of ->
@@ -1121,7 +1121,7 @@ Definition int_arith_int16_cases_statement : Prop :=
       binds_premises R X var_of good good' dacc x tenv x_m d (unary_kind u)
         (only (unknown (unary_kind u))) ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive
+        (Simplify.Simplify_unary_primitive
            .Unary_int_arith_naked_int16.simplify op dacc term arg arg_ty x)
         (fun r : SPR.t =>
            (result_binds good good' R x_m (unary_kind u) tenv d r
@@ -1131,8 +1131,8 @@ Definition int_arith_int16_cases_statement : Prop :=
 
 Definition int_arith_int32_cases_statement : Prop :=
   forall (R : readings) (X : expr_readings)
-    (name_of : SimplifyPort.decl.Name.t -> option FlambdaTypeGrammar.name)
-    (var_of : SimplifyPort.decl.Variable_.t -> FlambdaModel.variable)
+    (name_of : Simplify.decl.Name.t -> option FlambdaTypeGrammar.name)
+    (var_of : Simplify.decl.Variable_.t -> FlambdaModel.variable)
     (kind_of : K.t -> flambda_kind)
     (subkind_of : K.With_subkind.t -> option (flambda_kind * param_subkind)),
     unary_binds_groups R X name_of var_of kind_of subkind_of ->
@@ -1151,7 +1151,7 @@ Definition int_arith_int32_cases_statement : Prop :=
       binds_premises R X var_of good good' dacc x tenv x_m d (unary_kind u)
         (only (unknown (unary_kind u))) ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive
+        (Simplify.Simplify_unary_primitive
            .Unary_int_arith_naked_int32.simplify op dacc term arg arg_ty x)
         (fun r : SPR.t =>
            (result_binds good good' R x_m (unary_kind u) tenv d r
@@ -1161,8 +1161,8 @@ Definition int_arith_int32_cases_statement : Prop :=
 
 Definition int_arith_int64_cases_statement : Prop :=
   forall (R : readings) (X : expr_readings)
-    (name_of : SimplifyPort.decl.Name.t -> option FlambdaTypeGrammar.name)
-    (var_of : SimplifyPort.decl.Variable_.t -> FlambdaModel.variable)
+    (name_of : Simplify.decl.Name.t -> option FlambdaTypeGrammar.name)
+    (var_of : Simplify.decl.Variable_.t -> FlambdaModel.variable)
     (kind_of : K.t -> flambda_kind)
     (subkind_of : K.With_subkind.t -> option (flambda_kind * param_subkind)),
     unary_binds_groups R X name_of var_of kind_of subkind_of ->
@@ -1181,7 +1181,7 @@ Definition int_arith_int64_cases_statement : Prop :=
       binds_premises R X var_of good good' dacc x tenv x_m d (unary_kind u)
         (only (unknown (unary_kind u))) ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive
+        (Simplify.Simplify_unary_primitive
            .Unary_int_arith_naked_int64.simplify op dacc term arg arg_ty x)
         (fun r : SPR.t =>
            (result_binds good good' R x_m (unary_kind u) tenv d r
@@ -1191,8 +1191,8 @@ Definition int_arith_int64_cases_statement : Prop :=
 
 Definition int_arith_nativeint_cases_statement : Prop :=
   forall (R : readings) (X : expr_readings)
-    (name_of : SimplifyPort.decl.Name.t -> option FlambdaTypeGrammar.name)
-    (var_of : SimplifyPort.decl.Variable_.t -> FlambdaModel.variable)
+    (name_of : Simplify.decl.Name.t -> option FlambdaTypeGrammar.name)
+    (var_of : Simplify.decl.Variable_.t -> FlambdaModel.variable)
     (kind_of : K.t -> flambda_kind)
     (subkind_of : K.With_subkind.t -> option (flambda_kind * param_subkind)),
     unary_binds_groups R X name_of var_of kind_of subkind_of ->
@@ -1211,7 +1211,7 @@ Definition int_arith_nativeint_cases_statement : Prop :=
       binds_premises R X var_of good good' dacc x tenv x_m d (unary_kind u)
         (only (unknown (unary_kind u))) ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive
+        (Simplify.Simplify_unary_primitive
            .Unary_int_arith_naked_nativeint.simplify op dacc term arg arg_ty x)
         (fun r : SPR.t =>
            (result_binds good good' R x_m (unary_kind u) tenv d r
@@ -1221,8 +1221,8 @@ Definition int_arith_nativeint_cases_statement : Prop :=
 
 Definition string_length_cases_statement : Prop :=
   forall (R : readings) (X : expr_readings)
-    (name_of : SimplifyPort.decl.Name.t -> option FlambdaTypeGrammar.name)
-    (var_of : SimplifyPort.decl.Variable_.t -> FlambdaModel.variable)
+    (name_of : Simplify.decl.Name.t -> option FlambdaTypeGrammar.name)
+    (var_of : Simplify.decl.Variable_.t -> FlambdaModel.variable)
     (kind_of : K.t -> flambda_kind)
     (subkind_of : K.With_subkind.t -> option (flambda_kind * param_subkind)),
     unary_binds_groups R X name_of var_of kind_of subkind_of ->
@@ -1236,7 +1236,7 @@ Definition string_length_cases_statement : Prop :=
       binds_premises R X var_of good good' dacc x tenv x_m d (unary_kind u)
         (only (unknown (unary_kind u))) ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive.simplify_string_length dacc
+        (Simplify.Simplify_unary_primitive.simplify_string_length dacc
            term arg arg_ty x)
         (fun r : SPR.t =>
            (result_binds good good' R x_m (unary_kind u) tenv d r
@@ -1246,8 +1246,8 @@ Definition string_length_cases_statement : Prop :=
 
 Definition int_conv_tagged_cases_statement : Prop :=
   forall (R : readings) (X : expr_readings)
-    (name_of : SimplifyPort.decl.Name.t -> option FlambdaTypeGrammar.name)
-    (var_of : SimplifyPort.decl.Variable_.t -> FlambdaModel.variable)
+    (name_of : Simplify.decl.Name.t -> option FlambdaTypeGrammar.name)
+    (var_of : Simplify.decl.Variable_.t -> FlambdaModel.variable)
     (kind_of : K.t -> flambda_kind)
     (subkind_of : K.With_subkind.t -> option (flambda_kind * param_subkind)),
     unary_binds_groups R X name_of var_of kind_of subkind_of ->
@@ -1267,7 +1267,7 @@ Definition int_conv_tagged_cases_statement : Prop :=
       binds_premises R X var_of good good' dacc x tenv x_m d (unary_kind u)
         (only (unknown (unary_kind u))) ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive
+        (Simplify.Simplify_unary_primitive
            .Simplify_int_conv_tagged_immediate.simplify dst dacc term arg
            arg_ty x)
         (fun r : SPR.t =>
@@ -1279,8 +1279,8 @@ Definition int_conv_tagged_cases_statement : Prop :=
 
 Definition int_conv_naked_imm_cases_statement : Prop :=
   forall (R : readings) (X : expr_readings)
-    (name_of : SimplifyPort.decl.Name.t -> option FlambdaTypeGrammar.name)
-    (var_of : SimplifyPort.decl.Variable_.t -> FlambdaModel.variable)
+    (name_of : Simplify.decl.Name.t -> option FlambdaTypeGrammar.name)
+    (var_of : Simplify.decl.Variable_.t -> FlambdaModel.variable)
     (kind_of : K.t -> flambda_kind)
     (subkind_of : K.With_subkind.t -> option (flambda_kind * param_subkind)),
     unary_binds_groups R X name_of var_of kind_of subkind_of ->
@@ -1300,7 +1300,7 @@ Definition int_conv_naked_imm_cases_statement : Prop :=
       binds_premises R X var_of good good' dacc x tenv x_m d (unary_kind u)
         (only (unknown (unary_kind u))) ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive
+        (Simplify.Simplify_unary_primitive
            .Simplify_int_conv_naked_immediate.simplify dst dacc term arg
            arg_ty x)
         (fun r : SPR.t =>
@@ -1312,8 +1312,8 @@ Definition int_conv_naked_imm_cases_statement : Prop :=
 
 Definition int_conv_int8_cases_statement : Prop :=
   forall (R : readings) (X : expr_readings)
-    (name_of : SimplifyPort.decl.Name.t -> option FlambdaTypeGrammar.name)
-    (var_of : SimplifyPort.decl.Variable_.t -> FlambdaModel.variable)
+    (name_of : Simplify.decl.Name.t -> option FlambdaTypeGrammar.name)
+    (var_of : Simplify.decl.Variable_.t -> FlambdaModel.variable)
     (kind_of : K.t -> flambda_kind)
     (subkind_of : K.With_subkind.t -> option (flambda_kind * param_subkind)),
     unary_binds_groups R X name_of var_of kind_of subkind_of ->
@@ -1333,7 +1333,7 @@ Definition int_conv_int8_cases_statement : Prop :=
       binds_premises R X var_of good good' dacc x tenv x_m d (unary_kind u)
         (only (unknown (unary_kind u))) ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive
+        (Simplify.Simplify_unary_primitive
            .Simplify_int_conv_naked_int8.simplify dst dacc term arg
            arg_ty x)
         (fun r : SPR.t =>
@@ -1345,8 +1345,8 @@ Definition int_conv_int8_cases_statement : Prop :=
 
 Definition int_conv_int16_cases_statement : Prop :=
   forall (R : readings) (X : expr_readings)
-    (name_of : SimplifyPort.decl.Name.t -> option FlambdaTypeGrammar.name)
-    (var_of : SimplifyPort.decl.Variable_.t -> FlambdaModel.variable)
+    (name_of : Simplify.decl.Name.t -> option FlambdaTypeGrammar.name)
+    (var_of : Simplify.decl.Variable_.t -> FlambdaModel.variable)
     (kind_of : K.t -> flambda_kind)
     (subkind_of : K.With_subkind.t -> option (flambda_kind * param_subkind)),
     unary_binds_groups R X name_of var_of kind_of subkind_of ->
@@ -1366,7 +1366,7 @@ Definition int_conv_int16_cases_statement : Prop :=
       binds_premises R X var_of good good' dacc x tenv x_m d (unary_kind u)
         (only (unknown (unary_kind u))) ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive
+        (Simplify.Simplify_unary_primitive
            .Simplify_int_conv_naked_int16.simplify dst dacc term arg
            arg_ty x)
         (fun r : SPR.t =>
@@ -1378,8 +1378,8 @@ Definition int_conv_int16_cases_statement : Prop :=
 
 Definition int_conv_int32_cases_statement : Prop :=
   forall (R : readings) (X : expr_readings)
-    (name_of : SimplifyPort.decl.Name.t -> option FlambdaTypeGrammar.name)
-    (var_of : SimplifyPort.decl.Variable_.t -> FlambdaModel.variable)
+    (name_of : Simplify.decl.Name.t -> option FlambdaTypeGrammar.name)
+    (var_of : Simplify.decl.Variable_.t -> FlambdaModel.variable)
     (kind_of : K.t -> flambda_kind)
     (subkind_of : K.With_subkind.t -> option (flambda_kind * param_subkind)),
     unary_binds_groups R X name_of var_of kind_of subkind_of ->
@@ -1399,7 +1399,7 @@ Definition int_conv_int32_cases_statement : Prop :=
       binds_premises R X var_of good good' dacc x tenv x_m d (unary_kind u)
         (only (unknown (unary_kind u))) ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive
+        (Simplify.Simplify_unary_primitive
            .Simplify_int_conv_naked_int32.simplify dst dacc term arg
            arg_ty x)
         (fun r : SPR.t =>
@@ -1411,8 +1411,8 @@ Definition int_conv_int32_cases_statement : Prop :=
 
 Definition int_conv_int64_cases_statement : Prop :=
   forall (R : readings) (X : expr_readings)
-    (name_of : SimplifyPort.decl.Name.t -> option FlambdaTypeGrammar.name)
-    (var_of : SimplifyPort.decl.Variable_.t -> FlambdaModel.variable)
+    (name_of : Simplify.decl.Name.t -> option FlambdaTypeGrammar.name)
+    (var_of : Simplify.decl.Variable_.t -> FlambdaModel.variable)
     (kind_of : K.t -> flambda_kind)
     (subkind_of : K.With_subkind.t -> option (flambda_kind * param_subkind)),
     unary_binds_groups R X name_of var_of kind_of subkind_of ->
@@ -1432,7 +1432,7 @@ Definition int_conv_int64_cases_statement : Prop :=
       binds_premises R X var_of good good' dacc x tenv x_m d (unary_kind u)
         (only (unknown (unary_kind u))) ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive
+        (Simplify.Simplify_unary_primitive
            .Simplify_int_conv_naked_int64.simplify dst dacc term arg
            arg_ty x)
         (fun r : SPR.t =>
@@ -1444,8 +1444,8 @@ Definition int_conv_int64_cases_statement : Prop :=
 
 Definition int_conv_nativeint_cases_statement : Prop :=
   forall (R : readings) (X : expr_readings)
-    (name_of : SimplifyPort.decl.Name.t -> option FlambdaTypeGrammar.name)
-    (var_of : SimplifyPort.decl.Variable_.t -> FlambdaModel.variable)
+    (name_of : Simplify.decl.Name.t -> option FlambdaTypeGrammar.name)
+    (var_of : Simplify.decl.Variable_.t -> FlambdaModel.variable)
     (kind_of : K.t -> flambda_kind)
     (subkind_of : K.With_subkind.t -> option (flambda_kind * param_subkind)),
     unary_binds_groups R X name_of var_of kind_of subkind_of ->
@@ -1465,7 +1465,7 @@ Definition int_conv_nativeint_cases_statement : Prop :=
       binds_premises R X var_of good good' dacc x tenv x_m d (unary_kind u)
         (only (unknown (unary_kind u))) ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive
+        (Simplify.Simplify_unary_primitive
            .Simplify_int_conv_naked_nativeint.simplify dst dacc term arg
            arg_ty x)
         (fun r : SPR.t =>
@@ -1477,8 +1477,8 @@ Definition int_conv_nativeint_cases_statement : Prop :=
 
 Definition reinterp_tagged_int64_cases_statement : Prop :=
   forall (R : readings) (X : expr_readings)
-    (name_of : SimplifyPort.decl.Name.t -> option FlambdaTypeGrammar.name)
-    (var_of : SimplifyPort.decl.Variable_.t -> FlambdaModel.variable)
+    (name_of : Simplify.decl.Name.t -> option FlambdaTypeGrammar.name)
+    (var_of : Simplify.decl.Variable_.t -> FlambdaModel.variable)
     (kind_of : K.t -> flambda_kind)
     (subkind_of : K.With_subkind.t -> option (flambda_kind * param_subkind)),
     unary_binds_groups R X name_of var_of kind_of subkind_of ->
@@ -1495,7 +1495,7 @@ Definition reinterp_tagged_int64_cases_statement : Prop :=
       binds_premises R X var_of good good' dacc x tenv x_m d (unary_kind u)
         (only (unknown (unary_kind u))) ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive
+        (Simplify.Simplify_unary_primitive
            .Simplify_reinterpret_tagged_int63_as_unboxed_int64.simplify dacc
            term arg arg_ty x)
         (fun r : SPR.t =>
@@ -1510,8 +1510,8 @@ Definition reinterp_tagged_int64_cases_statement : Prop :=
    type nor of the accumulator). *)
 Definition simplify_is_int_cases_statement : Prop :=
   forall (R : readings) (X : expr_readings)
-    (name_of : SimplifyPort.decl.Name.t -> option FlambdaTypeGrammar.name)
-    (var_of : SimplifyPort.decl.Variable_.t -> FlambdaModel.variable)
+    (name_of : Simplify.decl.Name.t -> option FlambdaTypeGrammar.name)
+    (var_of : Simplify.decl.Variable_.t -> FlambdaModel.variable)
     (kind_of : K.t -> flambda_kind)
     (subkind_of : K.With_subkind.t -> option (flambda_kind * param_subkind)),
     unary_binds_groups R X name_of var_of kind_of subkind_of ->
@@ -1528,7 +1528,7 @@ Definition simplify_is_int_cases_statement : Prop :=
       binds_premises R X var_of good good' dacc x tenv x_m d (unary_kind u)
         is_int_types ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive.simplify_is_int variant_only
+        (Simplify.Simplify_unary_primitive.simplify_is_int variant_only
            dacc term arg arg_ty x)
         (fun r : SPR.t =>
            (result_binds good good' R x_m (unary_kind u) tenv d r
@@ -1553,7 +1553,7 @@ Definition simplify_get_tag_cases_statement : Prop :=
       argument_typed tenv arg_m ty_m ->
       FlambdaProversSpec.well_formed_input tenv ty_m ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive.simplify_get_tag dacc term arg
+        (Simplify.Simplify_unary_primitive.simplify_get_tag dacc term arg
            arg_ty x)
         (fun r : SPR.t =>
            (result_binds good good' R x_m (unary_kind u) tenv d r

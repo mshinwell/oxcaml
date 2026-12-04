@@ -25,7 +25,7 @@
    extracted file that needs it, and runtime/port_abbreviations.ml is that
    (empty) module. *)
 
-From SimplifyPort.decl Require Continuation_extra_params_and_args
+From Simplify.decl Require Continuation_extra_params_and_args
   Apply_cont_rewrite_id.
 
 Module EPA := Continuation_extra_params_and_args.

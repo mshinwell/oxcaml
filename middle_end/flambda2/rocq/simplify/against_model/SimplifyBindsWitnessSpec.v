@@ -118,8 +118,8 @@
    compiler. *)
 
 From Stdlib Require Import ZArith List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPort.decl Require Bound_var Downwards_acc Flambda2_types
+From Simplify Require Import Port_monad Kit_laws.
+From Simplify.decl Require Bound_var Downwards_acc Flambda2_types
   Variable_.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaValueSpec FlambdaSemanticsSpec FlambdaClosuresSpec
@@ -128,7 +128,7 @@ From OxCamlFlambda2Types Require Import FlambdaBindingTime
   FlambdaTypeGrammar FlambdaTypingEnv FlambdaTypingEnvInvariantSpec
   FlambdaMeetSpec.
 From OxCamlFlambda2Types Require FlambdaProversSpec.
-From SimplifyPortAgainstModel Require Export SimplifyResultBindsSpec.
+From SimplifyAgainstModel Require Export SimplifyResultBindsSpec.
 Import ListNotations.
 
 (* ======================================================================== *)
@@ -138,7 +138,7 @@ Import ListNotations.
 (* The conjuncts of [binds_premises] (SimplifyResultBindsSpec.v) that
    are about what calls return. *)
 Definition binds_calls_side (R : readings) (X : expr_readings)
-    (var_of : SimplifyPort.decl.Variable_.t -> variable) (dacc : DA.t)
+    (var_of : Simplify.decl.Variable_.t -> variable) (dacc : DA.t)
     (x : Bound_var.t) (x_m : variable) (may_give : flambda_type -> Prop)
     : Prop :=
   bound_variable_reads var_of x x_m
@@ -161,7 +161,7 @@ Definition binds_model_side
 (* [binds_premises] is the two sides, and no more. *)
 Definition binds_premises_split_statement : Prop :=
   forall (R : readings) (X : expr_readings)
-    (var_of : SimplifyPort.decl.Variable_.t -> variable)
+    (var_of : Simplify.decl.Variable_.t -> variable)
     (good good' : Typing_env.t -> static_env -> env -> Prop) (dacc : DA.t)
     (x : Bound_var.t) (tenv : Typing_env.t) (x_m : variable) (d : named)
     (kind_m : flambda_kind) (may_give : flambda_type -> Prop),

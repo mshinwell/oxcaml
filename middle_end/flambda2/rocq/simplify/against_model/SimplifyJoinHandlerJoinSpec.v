@@ -223,14 +223,14 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaBindingTime FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaMeetSpec FlambdaMeetKeepsSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Join_points SimplifyPort.env.Downwards_env
-  SimplifyPort.env.One_continuation_use.
-From SimplifyPort.decl Require Apply_cont_rewrite_id Bound_parameters
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Join_points Simplify.env.Downwards_env
+  Simplify.env.One_continuation_use.
+From Simplify.decl Require Apply_cont_rewrite_id Bound_parameters
   Continuation_extra_params_and_args Continuation_use_kind Downwards_env
   Flambda_features Lifted_constant_state One_continuation_use
   Replay_history Scope Target_system.
-From SimplifyPortAgainstModel Require Export SimplifyJoinPointsJoinSpec
+From SimplifyAgainstModel Require Export SimplifyJoinPointsJoinSpec
   SimplifyJoinHandlerJoinContractsSpec.
 Import ListNotations.
 
@@ -244,15 +244,15 @@ Import ListNotations.
    the kind of the use returns, it returns [Non_inlinable]. Of no
    use, and of two uses or more, nothing is asked. *)
 Definition not_one_inlinable (is_recursive : bool)
-    (uses : list SimplifyPort.decl.One_continuation_use.t) : Prop :=
-  forall use : SimplifyPort.decl.One_continuation_use.t,
+    (uses : list Simplify.decl.One_continuation_use.t) : Prop :=
+  forall use : Simplify.decl.One_continuation_use.t,
     uses = [use] ->
     is_recursive = true
-    \/ if_returns (SimplifyPort.decl.One_continuation_use.use_kind use)
+    \/ if_returns (Simplify.decl.One_continuation_use.use_kind use)
          (fun kind =>
             exists escapes : bool,
               kind
-              = SimplifyPort.decl.Continuation_use_kind.Non_inlinable escapes).
+              = Simplify.decl.Continuation_use_kind.Non_inlinable escapes).
 
 (* WHAT IS ASKED AT THE FLAG OF THE JOIN AT JOIN POINTS: A PART OF THE
    PREMISE BELOW. Of no use and of one use, [with_join] is asked (the
@@ -262,11 +262,11 @@ Definition not_one_inlinable (is_recursive : bool)
    asked if it returns [true], and [without_join] if it returns
    [false]. NOTHING IS SUPPOSED OF THE VALUE OF THE FLAG. *)
 Definition flag_asks
-    (uses : list SimplifyPort.decl.One_continuation_use.t)
+    (uses : list Simplify.decl.One_continuation_use.t)
     (with_join without_join : Prop) : Prop :=
   (Datatypes.length uses <= 1 -> with_join)
   /\ (2 <= Datatypes.length uses ->
-      if_returns (SimplifyPort.decl.Flambda_features.join_points tt)
+      if_returns (Simplify.decl.Flambda_features.join_points tt)
         (fun flag =>
            (flag = true -> with_join) /\ (flag = false -> without_join))).
 
@@ -275,9 +275,9 @@ Definition flag_asks
 Definition use_envs_read (R : readings) (X : expr_readings)
     (use_envs :
        list
-         (tuple3 SimplifyPort.decl.Downwards_env.t
-            SimplifyPort.decl.Apply_cont_rewrite_id.t
-            SimplifyPort.decl.Continuation_use_kind.t))
+         (tuple3 Simplify.decl.Downwards_env.t
+            Simplify.decl.Apply_cont_rewrite_id.t
+            Simplify.decl.Continuation_use_kind.t))
     (use_ms : list Typing_env.t) : Prop :=
   Forall2
     (fun u use_m =>
@@ -293,20 +293,20 @@ Definition use_envs_read (R : readings) (X : expr_readings)
    [asked] is asked of the environments that the calls returned, in
    the order of the uses. It does not say that a call returns. *)
 Fixpoint use_envs_ask (is_recursive : bool)
-    (params' : SimplifyPort.decl.Bound_parameters.t)
-    (uses : list SimplifyPort.decl.One_continuation_use.t)
+    (params' : Simplify.decl.Bound_parameters.t)
+    (uses : list Simplify.decl.One_continuation_use.t)
     (asked :
        list
-         (tuple3 SimplifyPort.decl.Downwards_env.t
-            SimplifyPort.decl.Apply_cont_rewrite_id.t
-            SimplifyPort.decl.Continuation_use_kind.t) ->
+         (tuple3 Simplify.decl.Downwards_env.t
+            Simplify.decl.Apply_cont_rewrite_id.t
+            Simplify.decl.Continuation_use_kind.t) ->
        Prop)
     {struct uses} : Prop :=
   match uses with
   | [] => asked []
   | use :: uses =>
     if_returns
-      (SimplifyPort.Join_points.compute_use_env_with_ids None is_recursive
+      (Simplify.Join_points.compute_use_env_with_ids None is_recursive
          params' use)
       (fun u =>
          use_envs_ask is_recursive params' uses (fun us => asked (u :: us)))
@@ -317,15 +317,15 @@ Fixpoint use_envs_ask (is_recursive : bool)
    environment of a use (SimplifyJoinUseEnvSpec.v), with no replay
    history. *)
 Definition uses_fit (R : readings) (X : expr_readings) (J : join_readings)
-    (params' : SimplifyPort.decl.Bound_parameters.t)
+    (params' : Simplify.decl.Bound_parameters.t)
     (params : list variable) (kinds : list (flambda_kind * param_subkind))
-    (uses : list SimplifyPort.decl.One_continuation_use.t)
+    (uses : list Simplify.decl.One_continuation_use.t)
     (applications : list (Typing_env.t * list simple)) : Prop :=
   Forall2
     (fun use application =>
        use_reads R X use application
        /\ use_inputs_fit R (fst application) params kinds (snd application)
-            (SimplifyPort.env.One_continuation_use.arg_types
+            (Simplify.env.One_continuation_use.arg_types
                (ocu_text X use))
        /\ use_asks R X J None params' use)
     uses applications.
@@ -342,24 +342,24 @@ Definition uses_fit (R : readings) (X : expr_readings) (J : join_readings)
    that the environments made for the uses read as, and of the
    answer. *)
 Definition join_side (R : readings) (X : expr_readings) (J : join_readings)
-    (cut_after : option SimplifyPort.decl.Scope.t)
-    (denv2 : SimplifyPort.decl.Downwards_env.t)
-    (lifted : SimplifyPort.decl.Lifted_constant_state.t)
-    (params' : SimplifyPort.decl.Bound_parameters.t)
-    (extra : SimplifyPort.decl.Continuation_extra_params_and_args.t)
-    (uses : list SimplifyPort.decl.One_continuation_use.t)
+    (cut_after : option Simplify.decl.Scope.t)
+    (denv2 : Simplify.decl.Downwards_env.t)
+    (lifted : Simplify.decl.Lifted_constant_state.t)
+    (params' : Simplify.decl.Bound_parameters.t)
+    (extra : Simplify.decl.Continuation_extra_params_and_args.t)
+    (uses : list Simplify.decl.One_continuation_use.t)
     (use_envs :
        list
-         (tuple3 SimplifyPort.decl.Downwards_env.t
-            SimplifyPort.decl.Apply_cont_rewrite_id.t
-            SimplifyPort.decl.Continuation_use_kind.t))
+         (tuple3 Simplify.decl.Downwards_env.t
+            Simplify.decl.Apply_cont_rewrite_id.t
+            Simplify.decl.Continuation_use_kind.t))
     (params : list variable) (kinds : list (flambda_kind * param_subkind))
     (applications : list (Typing_env.t * list simple))
     (joined : Typing_env.t -> list Typing_env.t -> Typing_env.t -> Prop)
     : Prop :=
   uses_fit R X J params' params kinds uses applications
   /\ if_returns
-       (SimplifyPort.decl.Downwards_env.define_parameters false denv2
+       (Simplify.decl.Downwards_env.define_parameters false denv2
           params')
        (fun denv3 =>
           extra_args_ok extra use_envs
@@ -379,11 +379,11 @@ Definition join_side (R : readings) (X : expr_readings) (J : join_readings)
    the parameters are asked [unknown_types_asks]
    (SimplifyJoinUnknownTypesSpec.v). *)
 Definition no_join_side (R : readings) (X : expr_readings)
-    (J : join_readings) (denv2 : SimplifyPort.decl.Downwards_env.t)
-    (params' : SimplifyPort.decl.Bound_parameters.t) : Prop :=
+    (J : join_readings) (denv2 : Simplify.decl.Downwards_env.t)
+    (params' : Simplify.decl.Bound_parameters.t) : Prop :=
   (params_of J params' <> [] ->
-   SimplifyPort.env.Downwards_env.machine_width (de_text X denv2)
-   = SimplifyPort.decl.Target_system.Machine_width.mk_Sixty_four)
+   Simplify.env.Downwards_env.machine_width (de_text X denv2)
+   = Simplify.decl.Target_system.Machine_width.mk_Sixty_four)
   /\ unknown_types_asks R X J denv2 params'.
 
 (* WHAT IS ASKED OF THE CALLS: A PREMISE, NOT COVERED BY A CONTRACT.
@@ -398,13 +398,13 @@ Definition no_join_side (R : readings) (X : expr_readings)
    where it is not. It does not say that a call returns. *)
 Definition handler_asks (R : readings) (X : expr_readings)
     (J : join_readings)
-    (replay : option (SimplifyPort.decl.Replay_history.t * bool))
-    (cut_after : option SimplifyPort.decl.Scope.t) (is_recursive : bool)
-    (env_at_fork : SimplifyPort.decl.Downwards_env.t)
-    (lifted : SimplifyPort.decl.Lifted_constant_state.t)
-    (params' : SimplifyPort.decl.Bound_parameters.t)
-    (extra : SimplifyPort.decl.Continuation_extra_params_and_args.t)
-    (uses : list SimplifyPort.decl.One_continuation_use.t)
+    (replay : option (Simplify.decl.Replay_history.t * bool))
+    (cut_after : option Simplify.decl.Scope.t) (is_recursive : bool)
+    (env_at_fork : Simplify.decl.Downwards_env.t)
+    (lifted : Simplify.decl.Lifted_constant_state.t)
+    (params' : Simplify.decl.Bound_parameters.t)
+    (extra : Simplify.decl.Continuation_extra_params_and_args.t)
+    (uses : list Simplify.decl.One_continuation_use.t)
     (params : list variable) (kinds : list (flambda_kind * param_subkind))
     (applications : list (Typing_env.t * list simple))
     (joined : Typing_env.t -> list Typing_env.t -> Typing_env.t -> Prop)
@@ -412,11 +412,11 @@ Definition handler_asks (R : readings) (X : expr_readings)
   use_envs_ask is_recursive params' uses
     (fun use_envs =>
        if_returns
-         (SimplifyPort.decl.Downwards_env.with_replay_history replay
+         (Simplify.decl.Downwards_env.with_replay_history replay
             env_at_fork)
          (fun denv1 =>
             if_returns
-              (SimplifyPort.decl.Downwards_env.add_lifted_constant_state None
+              (Simplify.decl.Downwards_env.add_lifted_constant_state None
                  denv1 lifted)
               (fun denv2 =>
                  (forall tenv : Typing_env.t,
@@ -454,14 +454,14 @@ Definition compute_handler_env_at_fork_statement : Prop :=
          good tenv statics valuation -> use_good tenv statics valuation) ->
       forall (joined :
                 Typing_env.t -> list Typing_env.t -> Typing_env.t -> Prop)
-        (replay : option (SimplifyPort.decl.Replay_history.t * bool))
-        (cut_after : option SimplifyPort.decl.Scope.t)
-        (uses : list SimplifyPort.decl.One_continuation_use.t)
+        (replay : option (Simplify.decl.Replay_history.t * bool))
+        (cut_after : option Simplify.decl.Scope.t)
+        (uses : list Simplify.decl.One_continuation_use.t)
         (is_recursive : bool)
-        (env_at_fork : SimplifyPort.decl.Downwards_env.t)
-        (lifted : SimplifyPort.decl.Lifted_constant_state.t)
-        (params' : SimplifyPort.decl.Bound_parameters.t)
-        (extra : SimplifyPort.decl.Continuation_extra_params_and_args.t)
+        (env_at_fork : Simplify.decl.Downwards_env.t)
+        (lifted : Simplify.decl.Lifted_constant_state.t)
+        (params' : Simplify.decl.Bound_parameters.t)
+        (extra : Simplify.decl.Continuation_extra_params_and_args.t)
         (tenv : Typing_env.t) (params : list variable)
         (kinds : list (flambda_kind * param_subkind))
         (applications : list (Typing_env.t * list simple)),
@@ -476,15 +476,15 @@ Definition compute_handler_env_at_fork_statement : Prop :=
         handler_asks R X J replay cut_after is_recursive env_at_fork lifted
           params' extra uses params kinds applications joined ->
         if_returns
-          (SimplifyPort.Join_points.compute_handler_env replay cut_after uses
+          (Simplify.Join_points.compute_handler_env replay cut_after uses
              is_recursive env_at_fork lifted params' extra)
           (fun result =>
-             SimplifyPort.Join_points.is_single_inlinable_use result = false
-             /\ SimplifyPort.Join_points.extra_params_and_args result = extra
+             Simplify.Join_points.is_single_inlinable_use result = false
+             /\ Simplify.Join_points.extra_params_and_args result = extra
              /\ exists target : Typing_env.t,
                   env_reads R
                     (denv_typing_env X
-                       (SimplifyPort.Join_points.handler_env result))
+                       (Simplify.Join_points.handler_env result))
                     target
                   /\ ((2 <= Datatypes.length uses
                        /\ handler_made tenv params kinds target)

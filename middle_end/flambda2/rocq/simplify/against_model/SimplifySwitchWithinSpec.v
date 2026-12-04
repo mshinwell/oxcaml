@@ -136,17 +136,17 @@ From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel FlambdaMapSpec
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaBindingTime FlambdaTypingEnvRefinementSpec
   FlambdaTypingEnvKindedSpec FlambdaTypeMeaningSpec FlambdaMeetSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_switch_expr.
-From SimplifyPort.decl Require Continuation Continuation_uses_env Flambda
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_switch_expr.
+From Simplify.decl Require Continuation Continuation_uses_env Flambda
   Flambda2_types Flow Name Or_bottom Simplified_expr Simplify_common
   Target_system Simplify_simple Continuation_use_kind Downwards_env
   Downwards_acc Are_lifting_conts.
-Require SimplifyPort.env.Downwards_acc SimplifyPort.env.Downwards_env
-  SimplifyPort.env.Continuation_uses_env.
-From SimplifyPortAgainstModel Require FlambdaModelExitsSpec
+Require Simplify.env.Downwards_acc Simplify.env.Downwards_env
+  Simplify.env.Continuation_uses_env.
+From SimplifyAgainstModel Require FlambdaModelExitsSpec
   SimplifyExprFormsSpec.
-From SimplifyPortAgainstModel Require Export SimplifySwitchSpec.
+From SimplifyAgainstModel Require Export SimplifySwitchSpec.
 Import ListNotations.
 
 (* [DA.with_denv] KEEPS [kept] AT THE ENVIRONMENT OF AN ARM: the
@@ -155,11 +155,11 @@ Import ListNotations.
    return, at every fuel and state. *)
 Definition env_given_kept (dacc : DA.t) (te' : T.Typing_env.t)
     (kept : DA.t -> DA.t -> Prop) : Prop :=
-  if_returns (SimplifyPort.decl.Downwards_acc.denv dacc)
+  if_returns (Simplify.decl.Downwards_acc.denv dacc)
     (fun denv =>
-       if_returns (SimplifyPort.decl.Downwards_env.with_typing_env denv te')
+       if_returns (Simplify.decl.Downwards_env.with_typing_env denv te')
          (fun denv' =>
-            if_returns (SimplifyPort.decl.Downwards_acc.with_denv dacc denv')
+            if_returns (Simplify.decl.Downwards_acc.with_denv dacc denv')
               (fun dacc' => kept dacc dacc'))).
 
 (* WHERE THE BRANCH OF ONE ARM HANDS ON AN ACCUMULATOR WITH AN ARM'S
@@ -168,11 +168,11 @@ Definition env_given_kept (dacc : DA.t) (te' : T.Typing_env.t)
    that the meet of an arm answers, [env_given_kept]. *)
 Definition arm_env_kept (R : readings) (X : expr_readings)
     (S : switch_readings) (dacc : DA.t)
-    (sw : SimplifyPort.decl.Flambda.Switch.t)
+    (sw : Simplify.decl.Flambda.Switch.t)
     (kept : DA.t -> DA.t -> Prop) : Prop :=
   if_returns
-    (SimplifyPort.decl.Simplify_simple.simplify_simple dacc
-       (fst (switch_parts S sw)) SimplifyPort.decl.Name_mode.normal)
+    (Simplify.decl.Simplify_simple.simplify_simple dacc
+       (fst (switch_parts S sw)) Simplify.decl.Name_mode.normal)
     (fun p =>
        if_returns (DA.typing_env dacc)
          (fun te =>
@@ -183,8 +183,8 @@ Definition arm_env_kept (R : readings) (X : expr_readings)
                    if_returns (T.meet te (fst p) shape)
                      (fun r =>
                         match r with
-                        | SimplifyPort.decl.Or_bottom.Bottom => True
-                        | SimplifyPort.decl.Or_bottom.Ok (_, te') =>
+                        | Simplify.decl.Or_bottom.Bottom => True
+                        | Simplify.decl.Or_bottom.Ok (_, te') =>
                           env_given_kept dacc te' kept
                         end)))).
 
@@ -196,15 +196,15 @@ Definition arm_env_kept (R : readings) (X : expr_readings)
    only), and more; it is not shown that each is reached. *)
 Definition choosing_accumulator (X : expr_readings) (dacc dacc' : DA.t)
     : Prop :=
-  exists (cue : SimplifyPort.decl.Continuation_uses_env.t)
-    (fa : SimplifyPort.decl.Flow.Acc.t),
-    SimplifyPort.env.Continuation_uses_env.continuation_arities
+  exists (cue : Simplify.decl.Continuation_uses_env.t)
+    (fa : Simplify.decl.Flow.Acc.t),
+    Simplify.env.Continuation_uses_env.continuation_arities
       (cue_text X cue)
-    = SimplifyPort.env.Continuation_uses_env.continuation_arities
+    = Simplify.env.Continuation_uses_env.continuation_arities
         (cue_of X dacc)
     /\ da_text X dacc'
-       = SimplifyPort.env.Downwards_acc.update_flow_acc
-           (SimplifyPort.env.Downwards_acc.update_continuation_uses_env
+       = Simplify.env.Downwards_acc.update_flow_acc
+           (Simplify.env.Downwards_acc.update_continuation_uses_env
               (da_text X dacc) cue)
            fa.
 
@@ -222,35 +222,35 @@ Definition choosing_accumulator (X : expr_readings) (dacc dacc' : DA.t)
    [Are_lifting_conts.lift_continuations_out_of] gives.) *)
 Definition specialized_kept (R : readings) (X : expr_readings)
     (S : switch_readings) (dacc : DA.t)
-    (sw : SimplifyPort.decl.Flambda.Switch.t)
+    (sw : Simplify.decl.Flambda.Switch.t)
     (kept : DA.t -> DA.t -> Prop) : Prop :=
   if_returns
-    (SimplifyPort.decl.Simplify_simple.simplify_simple dacc
-       (fst (switch_parts S sw)) SimplifyPort.decl.Name_mode.normal)
+    (Simplify.decl.Simplify_simple.simplify_simple dacc
+       (fst (switch_parts S sw)) Simplify.decl.Name_mode.normal)
     (fun p =>
        forall dacc' : DA.t,
          choosing_accumulator X dacc dacc' ->
          if_returns
-           (SimplifyPort.Simplify_switch_expr
+           (Simplify.Simplify_switch_expr
               .decide_continuation_specialization dacc' sw (snd p))
            (fun r =>
               match r with
-              | SimplifyPort.Simplify_switch_expr.Specialized _ _ =>
+              | Simplify.Simplify_switch_expr.Specialized _ _ =>
                 (forall (d : DA.t) (cost : int),
                    if_returns
-                     (SimplifyPort.decl.Downwards_acc
+                     (Simplify.decl.Downwards_acc
                         .decrease_continuation_lifting_budget d cost)
                      (fun d' => kept d d'))
                 /\ (forall (d : DA.t)
-                      (a : SimplifyPort.decl.Are_lifting_conts.t),
+                      (a : Simplify.decl.Are_lifting_conts.t),
                       if_returns
-                        (SimplifyPort.decl.Downwards_acc
+                        (Simplify.decl.Downwards_acc
                            .with_are_lifting_conts d a)
                         (fun d' => kept d d'))
                 /\ (forall (d : DA.t)
-                      (cont : SimplifyPort.decl.Continuation.t),
+                      (cont : Simplify.decl.Continuation.t),
                       if_returns
-                        (SimplifyPort.decl.Downwards_acc
+                        (Simplify.decl.Downwards_acc
                            .add_continuation_to_specialize d cont)
                         (fun d' => kept d d'))
               | _ => True
@@ -260,40 +260,40 @@ Definition simplify_switch_down_within_statement : Prop :=
   forall (R : readings) (X : expr_readings) (S : switch_readings),
     texts X -> cmaps X -> apply_conts X -> simplified X -> accumulator R ->
     simples R -> library -> switches R X S ->
-    forall name_of : SimplifyPort.decl.Name.t -> option FlambdaTypeGrammar.name,
+    forall name_of : Simplify.decl.Name.t -> option FlambdaTypeGrammar.name,
       environments R name_of (subkind_of X) ->
     forall (good : FlambdaTypingEnv.Typing_env.t ->
                    FlambdaValueSpec.static_env -> FlambdaStateSpec.env ->
                    Prop),
       good_meet_valued good -> good_kept_by_meets good ->
-      forall (Q : SimplifyPort.decl.Simplified_expr.t * DA.t -> Prop)
-        (dacc : DA.t) (sw : SimplifyPort.decl.Flambda.Switch.t)
+      forall (Q : Simplify.decl.Simplified_expr.t * DA.t -> Prop)
+        (dacc : DA.t) (sw : Simplify.decl.Flambda.Switch.t)
         (s_m : FlambdaModel.simple)
         (arms_m : list (Z * FlambdaModel.apply_cont))
         (tenv : FlambdaTypingEnv.Typing_env.t)
-        (old : SimplifyPort.decl.Continuation.t ->
+        (old : Simplify.decl.Continuation.t ->
                list (FlambdaTypingEnv.Typing_env.t
                      * list FlambdaModel.simple))
         (metadata_of :
-           SimplifyPort.decl.Continuation.t -> FlambdaModel.handler_metadata)
+           Simplify.decl.Continuation.t -> FlambdaModel.handler_metadata)
         (down_to_up :
-           SimplifyPort.decl.Simplify_common.down_to_up
-             SimplifyPort.decl.Simplified_expr.t)
+           Simplify.decl.Simplify_common.down_to_up
+             Simplify.decl.Simplified_expr.t)
         (kept : DA.t -> DA.t -> Prop),
         (forall d : DA.t, kept d d) ->
         (forall d1 d2 d3 : DA.t, kept d1 d2 -> kept d2 d3 -> kept d1 d3) ->
-        (forall (d : DA.t) (cont : SimplifyPort.decl.Continuation.t)
-           (kind : SimplifyPort.decl.Continuation_use_kind.t)
-           (denv : SimplifyPort.decl.Downwards_env.t)
-           (tys : list SimplifyPort.decl.Flambda2_types.t),
+        (forall (d : DA.t) (cont : Simplify.decl.Continuation.t)
+           (kind : Simplify.decl.Continuation_use_kind.t)
+           (denv : Simplify.decl.Downwards_env.t)
+           (tys : list Simplify.decl.Flambda2_types.t),
            if_returns
-             (SimplifyPort.decl.Downwards_acc.record_continuation_use d cont
+             (Simplify.decl.Downwards_acc.record_continuation_use d cont
                 kind denv tys)
              (fun r => kept d (fst r))) ->
         (forall (d : DA.t)
-           (f : SimplifyPort.decl.Flow.Acc.t ->
-                M SimplifyPort.decl.Flow.Acc.t),
-           if_returns (SimplifyPort.decl.Downwards_acc.map_flow_acc d f)
+           (f : Simplify.decl.Flow.Acc.t ->
+                M Simplify.decl.Flow.Acc.t),
+           if_returns (Simplify.decl.Downwards_acc.map_flow_acc d f)
              (fun d' => kept d d')) ->
         arm_env_kept R X S dacc sw kept ->
         specialized_kept R X S dacc sw kept ->
@@ -321,8 +321,8 @@ Definition simplify_switch_down_within_statement : Prop :=
            arity_recorded_as X dacc (arm_continuation X S (snd arm))
              (metadata_of (arm_continuation X S (snd arm)))) ->
         arms_run_ok R X S dacc sw metadata_of ->
-        (forall (dacc' : DA.t) (se : SimplifyPort.decl.Simplified_expr.t),
-           (forall k : SimplifyPort.decl.Continuation.t,
+        (forall (dacc' : DA.t) (se : Simplify.decl.Simplified_expr.t),
+           (forall k : Simplify.decl.Continuation.t,
               exists new,
                 uses_read R X dacc' k (new ++ old k)
                 /\ FlambdaModelExitsSpec.exits_shown_all good tenv
@@ -333,6 +333,6 @@ Definition simplify_switch_down_within_statement : Prop :=
            switch_described R X S good tenv s_m arms_m se ->
            if_returns (down_to_up dacc' se) Q) ->
         if_returns
-          (SimplifyPort.Simplify_switch_expr.simplify_switch dacc sw
+          (Simplify.Simplify_switch_expr.simplify_switch dacc sw
              down_to_up)
           Q.

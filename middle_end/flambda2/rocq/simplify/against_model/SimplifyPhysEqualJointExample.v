@@ -121,8 +121,8 @@ From OxCamlFlambda2 Require FlambdaModel FlambdaCompareProofs.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaProvers FlambdaProversSpec FlambdaSimplifyPrimitivesSpec
   FlambdaSimplifyPassSpec FlambdaTypeWellFormedSpec.
-From SimplifyPort Require Import Port_monad.
-From SimplifyPortAgainstModel Require Import SimplifyMachineSpec
+From Simplify Require Import Port_monad.
+From SimplifyAgainstModel Require Import SimplifyMachineSpec
   SimplifyCodesSpec SimplifyMachineReadingsSpec SimplifyNameReadingsSpec
   SimplifyStateLawsMachineSpec SimplifyPhysEqualContractsSpec
   SimplifyPhysEqualMachineSpec.

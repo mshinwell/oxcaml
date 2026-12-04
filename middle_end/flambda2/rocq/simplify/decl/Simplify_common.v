@@ -20,8 +20,8 @@
    (Git blob afe17717c16e6ed2c1e7f335572fa4c1bb26e9d5). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Apply_cont_rewrite_id Apply_expr Bound_parameters Bound_var Code_id Code_metadata Continuation Continuation_use_kind Debuginfo Downwards_acc Flambda Flambda2_types Flambda_arity Flambda_kind Flambda_primitive Loopify_state Or_bottom Rebuilt_expr Simple Simplified_expr Simplify_primitive_result Symbol_projection Target_system Upwards_acc.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Apply_cont_rewrite_id Apply_expr Bound_parameters Bound_var Code_id Code_metadata Continuation Continuation_use_kind Debuginfo Downwards_acc Flambda Flambda2_types Flambda_arity Flambda_kind Flambda_primitive Loopify_state Or_bottom Rebuilt_expr Simple Simplified_expr Simplify_primitive_result Symbol_projection Target_system Upwards_acc.
 
 (* simplify_common.mli:35  type after_rebuild = Rebuilt_expr.t -> Upwards_acc.t -> Rebuilt_expr.t * Upwards_acc.t *)
 Definition after_rebuild : Type := Rebuilt_expr.t -> Upwards_acc.t -> M (Rebuilt_expr.t * Upwards_acc.t).

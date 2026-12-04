@@ -64,15 +64,15 @@
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_unary_primitive.
-From SimplifyPort.decl Require Numeric_types.
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_unary_primitive.
+From Simplify.decl Require Numeric_types.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaSemanticsSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv.
 From OxCamlFlambda2Types Require FlambdaTypeCreatorsProofs
   FlambdaSimplifyPassSpec.
-From SimplifyPortAgainstModel Require Import SimplifyMachineSpec
+From SimplifyAgainstModel Require Import SimplifyMachineSpec
   SimplifyCodesSpec SimplifyCodesDecl SimplifyStatesSpec SimplifyStatesProofs
   SimplifyReachedSpec SimplifyReachedProofs SimplifyDeclCallsSpec
   SimplifyTextCallsSpec SimplifyListTactics SimplifyStateLawsSpec
@@ -87,7 +87,7 @@ From SimplifyPortAgainstModel Require Import SimplifyMachineSpec
   SimplifyUnaryArithSplitListedLemmas SimplifyUnaryArithSplitStatesProofs
   SimplifyStringLengthListedLemmas SimplifyNumConvStatesSpec
   SimplifyNumConvListedLemmas.
-From SimplifyPortAgainstModel Require SimplifyUnaryKindsProofs
+From SimplifyAgainstModel Require SimplifyUnaryKindsProofs
   SimplifyOutcomeSpec.
 Import ListNotations.
 
@@ -137,7 +137,7 @@ Qed.
 
 (* A RESULT MADE OF THE SIMPLE [arg]: the term becomes the argument. *)
 Lemma made_argument (arg : Simple.t) (r : SPR.t) (dacc' : DA.t) :
-  result_made_of r (SimplifyPort.decl.Flambda.Simple arg) dacc' ->
+  result_made_of r (Simplify.decl.Flambda.Simple arg) dacc' ->
   SimplifyUnaryKindsSpec.argument_not_shown arg r.
 Proof.
   intros Hr. unfold SimplifyUnaryKindsSpec.argument_not_shown.
@@ -171,34 +171,34 @@ Section Conv.
               M Target_ocaml_int.Set_.t) ->
              dEl cs -> Target_ocaml_int.Set_.t -> M Target_ocaml_int.Set_.t)
     (f_f32 : (dEl cn ->
-      SimplifyPort.decl.Numeric_types.Float32_by_bit_pattern.Set_.t ->
-              M SimplifyPort.decl.Numeric_types.Float32_by_bit_pattern.Set_.t)
+      Simplify.decl.Numeric_types.Float32_by_bit_pattern.Set_.t ->
+              M Simplify.decl.Numeric_types.Float32_by_bit_pattern.Set_.t)
                 ->
              dEl cs ->
-               SimplifyPort.decl.Numeric_types.Float32_by_bit_pattern.Set_.t ->
-             M SimplifyPort.decl.Numeric_types.Float32_by_bit_pattern.Set_.t)
+               Simplify.decl.Numeric_types.Float32_by_bit_pattern.Set_.t ->
+             M Simplify.decl.Numeric_types.Float32_by_bit_pattern.Set_.t)
     (f_f : (dEl cn ->
-      SimplifyPort.decl.Numeric_types.Float_by_bit_pattern.Set_.t ->
-            M SimplifyPort.decl.Numeric_types.Float_by_bit_pattern.Set_.t) ->
-           dEl cs -> SimplifyPort.decl.Numeric_types.Float_by_bit_pattern.Set_.t
+      Simplify.decl.Numeric_types.Float_by_bit_pattern.Set_.t ->
+            M Simplify.decl.Numeric_types.Float_by_bit_pattern.Set_.t) ->
+           dEl cs -> Simplify.decl.Numeric_types.Float_by_bit_pattern.Set_.t
              ->
-           M SimplifyPort.decl.Numeric_types.Float_by_bit_pattern.Set_.t)
-    (f_i8 : (dEl cn -> SimplifyPort.decl.Numeric_types.Int8.Set_.t -> M
-      SimplifyPort.decl.Numeric_types.Int8.Set_.t) ->
-            dEl cs -> SimplifyPort.decl.Numeric_types.Int8.Set_.t -> M
-              SimplifyPort.decl.Numeric_types.Int8.Set_.t)
-    (f_i16 : (dEl cn -> SimplifyPort.decl.Numeric_types.Int16.Set_.t -> M
-      SimplifyPort.decl.Numeric_types.Int16.Set_.t) ->
-             dEl cs -> SimplifyPort.decl.Numeric_types.Int16.Set_.t -> M
-               SimplifyPort.decl.Numeric_types.Int16.Set_.t)
-    (f_i32 : (dEl cn -> SimplifyPort.decl.Numeric_types.Int32.Set_.t -> M
-      SimplifyPort.decl.Numeric_types.Int32.Set_.t) ->
-             dEl cs -> SimplifyPort.decl.Numeric_types.Int32.Set_.t -> M
-               SimplifyPort.decl.Numeric_types.Int32.Set_.t)
-    (f_i64 : (dEl cn -> SimplifyPort.decl.Numeric_types.Int64.Set_.t -> M
-      SimplifyPort.decl.Numeric_types.Int64.Set_.t) ->
-             dEl cs -> SimplifyPort.decl.Numeric_types.Int64.Set_.t -> M
-               SimplifyPort.decl.Numeric_types.Int64.Set_.t)
+           M Simplify.decl.Numeric_types.Float_by_bit_pattern.Set_.t)
+    (f_i8 : (dEl cn -> Simplify.decl.Numeric_types.Int8.Set_.t -> M
+      Simplify.decl.Numeric_types.Int8.Set_.t) ->
+            dEl cs -> Simplify.decl.Numeric_types.Int8.Set_.t -> M
+              Simplify.decl.Numeric_types.Int8.Set_.t)
+    (f_i16 : (dEl cn -> Simplify.decl.Numeric_types.Int16.Set_.t -> M
+      Simplify.decl.Numeric_types.Int16.Set_.t) ->
+             dEl cs -> Simplify.decl.Numeric_types.Int16.Set_.t -> M
+               Simplify.decl.Numeric_types.Int16.Set_.t)
+    (f_i32 : (dEl cn -> Simplify.decl.Numeric_types.Int32.Set_.t -> M
+      Simplify.decl.Numeric_types.Int32.Set_.t) ->
+             dEl cs -> Simplify.decl.Numeric_types.Int32.Set_.t -> M
+               Simplify.decl.Numeric_types.Int32.Set_.t)
+    (f_i64 : (dEl cn -> Simplify.decl.Numeric_types.Int64.Set_.t -> M
+      Simplify.decl.Numeric_types.Int64.Set_.t) ->
+             dEl cs -> Simplify.decl.Numeric_types.Int64.Set_.t -> M
+               Simplify.decl.Numeric_types.Int64.Set_.t)
     (f_ni : (dEl cn -> Targetint_32_64.Set_.t ->
              M Targetint_32_64.Set_.t) ->
             dEl cs -> Targetint_32_64.Set_.t -> M Targetint_32_64.Set_.t).
@@ -206,12 +206,12 @@ Section Conv.
     (t_imm : dEl cn -> Target_system.Machine_width.t ->
              M Target_ocaml_int.t)
     (t_f32 : dEl cn -> M
-      SimplifyPort.decl.Numeric_types.Float32_by_bit_pattern.t)
-    (t_f : dEl cn -> M SimplifyPort.decl.Numeric_types.Float_by_bit_pattern.t)
-    (t_i8 : dEl cn -> M SimplifyPort.decl.Numeric_types.Int8.t) (t_i16 : dEl cn
-      -> M SimplifyPort.decl.Numeric_types.Int16.t)
-    (t_i32 : dEl cn -> M SimplifyPort.decl.Numeric_types.Int32.t) (t_i64 : dEl
-      cn -> M SimplifyPort.decl.Numeric_types.Int64.t)
+      Simplify.decl.Numeric_types.Float32_by_bit_pattern.t)
+    (t_f : dEl cn -> M Simplify.decl.Numeric_types.Float_by_bit_pattern.t)
+    (t_i8 : dEl cn -> M Simplify.decl.Numeric_types.Int8.t) (t_i16 : dEl cn
+      -> M Simplify.decl.Numeric_types.Int16.t)
+    (t_i32 : dEl cn -> M Simplify.decl.Numeric_types.Int32.t) (t_i64 : dEl
+      cn -> M Simplify.decl.Numeric_types.Int64.t)
     (t_ni : dEl cn -> Target_system.Machine_width.t ->
             M Targetint_32_64.t).
   Context (skind : K.Standard_int_or_float.t)
@@ -291,10 +291,10 @@ Section Conv.
       walk L (keeps_create_simple starts arg) with (sm_make_simple _ HS arg)
         as t s3 Ht.
       subst t.
-      walk_end L (keeps_create starts (SimplifyPort.decl.Flambda.Simple arg)
+      walk_end L (keeps_create starts (Simplify.decl.Flambda.Simple arg)
         false
                     dacc')
-        with (rm_make_result _ HR (SimplifyPort.decl.Flambda.Simple arg) false
+        with (rm_make_result _ HR (Simplify.decl.Flambda.Simple arg) false
                 dacc') as r s4 Hr.
       right; left. exact (made_argument arg r dacc' Hr).
 
@@ -516,10 +516,10 @@ Section Conv.
       walk L (keeps_create_simple starts arg) with (sm_make_simple _ HS arg)
         as t s3 Ht.
       subst t.
-      walk_end L (keeps_create starts (SimplifyPort.decl.Flambda.Simple arg)
+      walk_end L (keeps_create starts (Simplify.decl.Flambda.Simple arg)
         false
                     dacc')
-        with (rm_make_result _ HR (SimplifyPort.decl.Flambda.Simple arg) false
+        with (rm_make_result _ HR (Simplify.decl.Flambda.Simple arg) false
                 dacc') as r s4 Hr.
       right; left. exact (made_argument arg r dacc' Hr).
 

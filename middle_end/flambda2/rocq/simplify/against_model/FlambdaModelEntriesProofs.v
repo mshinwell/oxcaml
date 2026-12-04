@@ -54,9 +54,9 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaBindingTime FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaTypingEnvInvariantSpec
   FlambdaTypingEnvRefinementProofs.
-From SimplifyPortAgainstModel Require Import FlambdaModelExitsSpec
+From SimplifyAgainstModel Require Import FlambdaModelExitsSpec
   FlambdaModelJoinExitsSpec FlambdaModelEntriesSpec.
-From SimplifyPortAgainstModel Require FlambdaModelExitsProofs.
+From SimplifyAgainstModel Require FlambdaModelExitsProofs.
 Import ListNotations.
 
 Theorem entry_good_always : entry_good_always_statement.

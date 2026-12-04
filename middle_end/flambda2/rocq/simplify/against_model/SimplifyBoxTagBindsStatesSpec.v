@@ -147,15 +147,15 @@
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith Bool List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_unary_primitive.
-From SimplifyPort.decl Require Alloc_mode Debuginfo.
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_unary_primitive.
+From Simplify.decl Require Alloc_mode Debuginfo.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaSemanticsSpec.
 From OxCamlFlambda2 Require FlambdaPrimitiveModel.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv.
-From SimplifyPortAgainstModel Require Export SimplifyBoxTagCorrectStatesSpec.
-From SimplifyPortAgainstModel Require SimplifyUnaryBindsSpec
+From SimplifyAgainstModel Require Export SimplifyBoxTagCorrectStatesSpec.
+From SimplifyAgainstModel Require SimplifyUnaryBindsSpec
   SimplifyUnaryKindsSpec FlambdaModelPrimitiveRunsSpec.
 Import ListNotations.
 
@@ -221,7 +221,7 @@ Record box_binds_claims (St : states) (Rs : ocaml_state -> readings)
    [s] as [ty_m]. *)
 Definition typed_binds_start (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (dacc : DA.t) (term : Named.t) (arg_ty : T.t) (x : Bound_var.t)
     (tenv : Typing_env.t) (x_m : variable) (d : named) (ty_m : flambda_type)
     (s : ocaml_state) : Prop :=
@@ -236,9 +236,9 @@ Definition typed_binds_start (St : states) (Rs : ocaml_state -> readings)
 Definition simplify_tag_immediate_binds_states_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
-    (Dn : Type) (tnm : table_view SimplifyPort.decl.Name.t Dn)
+    (Dn : Type) (tnm : table_view Simplify.decl.Name.t Dn)
     (nmr : Dn -> name -> Prop)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind),
     type_env_follow (record_states starts) Rs ->
     reading_held (record_states starts) (fun s => da_text (Xs s)) ->
@@ -273,9 +273,9 @@ Definition simplify_tag_immediate_binds_states_statement : Prop :=
 Definition simplify_box_number_binds_states_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
-    (Dn : Type) (tnm : table_view SimplifyPort.decl.Name.t Dn)
+    (Dn : Type) (tnm : table_view Simplify.decl.Name.t Dn)
     (nmr : Dn -> name -> Prop)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind),
     type_env_follow (record_states starts) Rs ->
     reading_held (record_states starts) (fun s => da_text (Xs s)) ->
@@ -288,7 +288,7 @@ Definition simplify_box_number_binds_states_statement : Prop :=
     box_binds_claims (record_states starts) Rs ->
     forall (good good' : Typing_env.t -> static_env -> env -> Prop)
       (kind : K.Boxable_number.t)
-      (alloc_mode : SimplifyPort.decl.Alloc_mode.For_allocations.t)
+      (alloc_mode : Simplify.decl.Alloc_mode.For_allocations.t)
       (dacc : DA.t) (term : Named.t) (arg : Simple.t) (arg_ty : T.t)
       (x : Bound_var.t) (tenv : Typing_env.t) (x_m : variable)
       (arg_m : simple) (ty_m : flambda_type),

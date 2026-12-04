@@ -26,6 +26,6 @@
    needs it, and runtime/port_abbreviations.ml is that (empty) module.
    tools/portgen wrote this file. *)
 
-From SimplifyPort.decl Require Unboxing_types.
+From Simplify.decl Require Unboxing_types.
 
 Module U := Unboxing_types.

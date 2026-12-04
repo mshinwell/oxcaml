@@ -24,7 +24,7 @@
    because Rocq writes [open Port_abbreviations] in an extracted file that
    needs it, and runtime/port_abbreviations.ml is that (empty) module. *)
 
-From SimplifyPort.decl Require Downwards_acc Flambda2_types.
+From Simplify.decl Require Downwards_acc Flambda2_types.
 
 Module DA := Downwards_acc.
 Module T := Flambda2_types.

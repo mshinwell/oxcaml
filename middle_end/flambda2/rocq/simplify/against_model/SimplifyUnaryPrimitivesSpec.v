@@ -130,13 +130,13 @@ From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require FlambdaModel FlambdaPrimitiveModel.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaProversSpec FlambdaSimplifyPrimitivesSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_unary_primitive.
-From SimplifyPort.decl Require Alloc_mode Bound_var Debuginfo Flambda
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_unary_primitive.
+From Simplify.decl Require Alloc_mode Bound_var Debuginfo Flambda
   Flambda2_types
   Flambda_kind Or_invalid Simple Simplified_named
   Simplify_primitive_result.
-From SimplifyPortAgainstModel Require Export SimplifyAccumulatorContractsSpec
+From SimplifyAgainstModel Require Export SimplifyAccumulatorContractsSpec
   SimplifyUnaryContractsSpec.
 Import ListNotations.
 
@@ -155,16 +155,16 @@ Definition result_correct (R : readings) (term : Named.t) (x : Bound_var.t)
    RELATION. *)
 Definition kept_type_not_read (term : Named.t) (r : SPR.t) : Prop :=
   match r with
-  | SimplifyPort.decl.Simplified_named.Simplified simplified =>
+  | Simplify.decl.Simplified_named.Simplified simplified =>
     match SPR.simplified_named simplified with
-    | SimplifyPort.decl.Or_invalid.Ok sn =>
+    | Simplify.decl.Or_invalid.Ok sn =>
       exists (prim : P.t) (dbg : Debuginfo.t),
-        term = SimplifyPort.decl.Flambda.Prim prim dbg
-        /\ SimplifyPort.decl.Simplified_named.named sn
-           = SimplifyPort.decl.Simplified_named.Prim prim dbg
-    | SimplifyPort.decl.Or_invalid.Invalid => False
+        term = Simplify.decl.Flambda.Prim prim dbg
+        /\ Simplify.decl.Simplified_named.named sn
+           = Simplify.decl.Simplified_named.Prim prim dbg
+    | Simplify.decl.Or_invalid.Invalid => False
     end
-  | SimplifyPort.decl.Simplified_named.Rewritten _ => False
+  | Simplify.decl.Simplified_named.Rewritten _ => False
   end.
 
 (* [term] is the term that Simplify is given, [arg] its argument, [x]
@@ -187,7 +187,7 @@ Definition simplify_tag_immediate_correct_statement : Prop :=
       FlambdaTypingEnv.Typing_env.is_bottom tenv = false ->
       type_of_variable R dacc x = None ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive.simplify_tag_immediate dacc
+        (Simplify.Simplify_unary_primitive.simplify_tag_immediate dacc
            term arg arg_ty x)
         (fun r : SPR.t => result_correct R term x tenv d r).
 
@@ -215,7 +215,7 @@ Definition simplify_box_number_correct_statement : Prop :=
       FlambdaTypingEnv.Typing_env.is_bottom tenv = false ->
       type_of_variable R dacc x = None ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive.simplify_box_number kind
+        (Simplify.Simplify_unary_primitive.simplify_box_number kind
            alloc_mode dacc term arg arg_ty x)
         (fun r : SPR.t => result_correct R term x tenv d r).
 
@@ -241,7 +241,7 @@ Definition simplify_is_int_correct_statement : Prop :=
       FlambdaTypingEnv.Typing_env.is_bottom tenv = false ->
       type_of_variable R dacc x = None ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive.simplify_is_int variant_only
+        (Simplify.Simplify_unary_primitive.simplify_is_int variant_only
            dacc term arg arg_ty x)
         (fun r : SPR.t =>
            result_correct R term x tenv d r
@@ -269,7 +269,7 @@ Definition simplify_get_tag_correct_statement : Prop :=
       FlambdaTypingEnv.Typing_env.is_bottom tenv = false ->
       type_of_variable R dacc x = None ->
       if_returns
-        (SimplifyPort.Simplify_unary_primitive.simplify_get_tag dacc term arg
+        (Simplify.Simplify_unary_primitive.simplify_get_tag dacc term arg
            arg_ty x)
         (fun r : SPR.t =>
            result_correct R term x tenv d r \/ kept_type_not_read term r).

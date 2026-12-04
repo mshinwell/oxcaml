@@ -18,8 +18,8 @@
    (Git blob 46e5c874aefed1045ec0f1220caa26cc8c533ed4). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Continuation Format.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Continuation Format.
 
 (* loopify_state.mli:15  type t = private | Do_not_loopify | Loopify of Continuation.t *)
 Inductive t : Type :=

@@ -24,8 +24,8 @@
    [mk_t], [consts], [get_free_names] and [set_free_names]) is written for
    this file. No proof. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Alloc_mode Are_rebuilding_terms
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Alloc_mode Are_rebuilding_terms
   Bound_parameters Code Code_id Code_metadata Code_size Continuation
   Cost_metrics Empty_array_kind Flambda Flambda_kind Format Int32 Int64 List
   ListLabels Mutability Name_occurrences Non_constructed_code Numeric_types
@@ -43,7 +43,7 @@ open! Flambda
 OCAML*)
 Import Flambda.
 (* 18-19 *)
-From SimplifyPort.abbrev.rebuilt_static_const Require Import Port_abbreviations.
+From Simplify.abbrev.rebuilt_static_const Require Import Port_abbreviations.
 (*OCAML
 module ART = Are_rebuilding_terms
 module SC = Static_const

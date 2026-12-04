@@ -137,8 +137,8 @@
    itself. *)
 
 From Stdlib Require Import ZArith List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPort.decl Require List.
+From Simplify Require Import Port_monad Kit_laws.
+From Simplify.decl Require List.
 Import ListNotations.
 Local Open Scope Z_scope.
 

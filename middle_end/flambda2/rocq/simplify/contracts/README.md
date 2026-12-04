@@ -86,10 +86,10 @@ says how many it has and what they are about.
 | `contracts/NAME.v` | the parameters of `decl/NAME.v` |
 | `contracts/ported/DIR/Foo.v` | the parameters that the ported file `DIR/Foo.v` declares itself |
 
-The Rocq name of `contracts/NAME.v` is `SimplifyPort.contracts.NAME`. A
-file that requires it says `From SimplifyPort.contracts Require NAME.` and
+The Rocq name of `contracts/NAME.v` is `Simplify.contracts.NAME`. A
+file that requires it says `From Simplify.contracts Require NAME.` and
 then gives it a name of its own (`Module Contract :=
-SimplifyPort.contracts.NAME.`), since `NAME` alone is also the declared
+Simplify.contracts.NAME.`), since `NAME` alone is also the declared
 module, and often a ported file.
 
 ## The name of an exception

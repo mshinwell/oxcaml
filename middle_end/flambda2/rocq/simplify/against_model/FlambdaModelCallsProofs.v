@@ -154,7 +154,7 @@ From OxCamlFlambda2Types Require Import FlambdaTypingEnvOperationsProofs
 From OxCamlFlambda2 Require FlambdaApplyProofs FlambdaForwardProofs
   FlambdaScopeProofs FlambdaWrapReturnsProofs FlambdaUnboxParamsProofs.
 From OxCamlFlambda2Types Require FlambdaSimplifyApplySpec.
-From SimplifyPortAgainstModel Require Import FlambdaModelParamsDroppedSpec
+From SimplifyAgainstModel Require Import FlambdaModelParamsDroppedSpec
   FlambdaModelTagsSpec FlambdaModelExitsSpec FlambdaModelExitsProofs
   FlambdaModelCallsSpec.
 Import ListNotations.

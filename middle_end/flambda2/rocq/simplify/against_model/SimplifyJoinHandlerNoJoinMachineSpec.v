@@ -165,8 +165,8 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaBindingTime FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaMeetSpec FlambdaMeetKeepsSpec.
-From SimplifyPort Require Import Port_monad.
-From SimplifyPortAgainstModel Require Export SimplifyMachineSpec
+From Simplify Require Import Port_monad.
+From SimplifyAgainstModel Require Export SimplifyMachineSpec
   SimplifyCodesSpec SimplifyMachineReadingsSpec SimplifyStateLawsMachineSpec
   SimplifyEquationClaimsSpec SimplifyEnvironmentsMachineSpec
   SimplifyJoinParametersMachineSpec SimplifyJoinEquationsMachineSpec

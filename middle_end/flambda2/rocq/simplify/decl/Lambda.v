@@ -19,8 +19,8 @@
    (Git blob 5d8b6a63e7c95c3d422511f4e7826a5a55c41d83). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Clflags Location.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Clflags Location.
 
 (* lambda.mli:49  type return_mode = private | Maybe_alloc_stack | Not_alloc_stack *)
 Inductive return_mode : Type :=

@@ -19,8 +19,8 @@
    (Git blob 44aa0da4f86f0d0c8562cb36be39cfbb913ec063). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Bound_parameters Continuation Flambda Format Lifted_cont_params.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Bound_parameters Continuation Flambda Format Lifted_cont_params.
 
 (* non_recursive_handler.mli:16  type t = private { cont : Continuation.t; params : Bound_parameters.t; lifted_params : Lifted_cont_params.t; handler : Flambda.Expr.t; is_exn_handler : bool; can_be_lifted : bool; is_cold : bool } *)
 Record t : Type := { cont : Continuation.t; params : Bound_parameters.t; lifted_params : Lifted_cont_params.t; handler : Flambda.Expr.t; is_exn_handler : bool; can_be_lifted : bool; is_cold : bool }.

@@ -20,8 +20,8 @@
    (Git blob 9a64fc139d7fe89142ff9e6423b2dba87b1e039b). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Flambda_primitive.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Flambda_primitive.
 
 (* removed_operations.mli:17  type t = private { call : int; alloc : int; prim : int; branch : int; direct_call_of_indirect : int; updated_direct_call : int; ( ** Updated direct calls is the count of direct call changed from one code_id to another. It does not count in evaluate, but it matters for equal. * ) ( * CR pchambart: it should track in some way the difference between the called codes * ) specialized_poly_compare : ... *)
 Parameter t : Type.

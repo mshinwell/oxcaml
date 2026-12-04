@@ -20,8 +20,8 @@
    (Git blob bd55cb71e8213a7a361953458e55dd45bb730a02). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Alloc_mode Bound_parameters Code_id Continuation Debuginfo Exn_continuation Flambda Flambda_arity Flambda_kind Rec_info_expr Renaming Simple Trap_action Variable_.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Alloc_mode Bound_parameters Code_id Continuation Debuginfo Exn_continuation Flambda Flambda_arity Flambda_kind Rec_info_expr Renaming Simple Trap_action Variable_.
 
 (* inlining_helpers.mli:17  val make_inlined_body : callee:Simple.t option -> called_code_id:Code_id.t -> region_inlined_into:Alloc_mode.For_applications.t -> params:'param list -> args:Simple.List.t -> my_closure:'param -> my_alloc_mode:Alloc_mode.For_applications.t -> my_depth:Variable.t -> rec_info:Rec_info_expr.t -> body:'expr_with_acc -> exn_continuation:Continuation.t -> return_continuation:Continuation.t -> apply_e... *)
 Parameter make_inlined_body : forall {Param Expr_with_acc : Type}, option Simple.t -> Code_id.t -> Alloc_mode.For_applications.t -> list Param -> Simple.List.t -> Param -> Alloc_mode.For_applications.t -> Variable_.t -> Rec_info_expr.t -> Expr_with_acc -> Continuation.t -> Continuation.t -> Continuation.t -> Flambda.Apply.Result_continuation.t -> (list Param -> Simple.List.t -> Expr_with_acc -> M Expr_with_acc) -> (Variable_.t -> Rec_info_expr.t -> Expr_with_acc -> M Expr_with_acc) -> (Expr_with_acc -> Renaming.t -> M Expr_with_acc) -> M Expr_with_acc.

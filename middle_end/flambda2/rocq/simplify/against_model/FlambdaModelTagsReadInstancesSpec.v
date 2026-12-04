@@ -92,7 +92,7 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypingEnvSpec FlambdaJoinEnv FlambdaJoinSpec
   FlambdaJoinTypesExamplesSpec FlambdaMeetGrammar FlambdaMeetEnv FlambdaMeet
   FlambdaMeetSpec FlambdaJoinMeet FlambdaJoinMeetExamplesSpec.
-From SimplifyPortAgainstModel Require Import FlambdaModelTagsSpec
+From SimplifyAgainstModel Require Import FlambdaModelTagsSpec
   FlambdaModelTagsJoinInstanceSpec FlambdaModelTagsReadSpec.
 Import ListNotations.
 

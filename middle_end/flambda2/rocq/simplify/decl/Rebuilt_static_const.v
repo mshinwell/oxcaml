@@ -20,8 +20,8 @@
    (Git blob aa7309ebb14807bf440b18c46eac6dce77a0f0e6). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Are_rebuilding_terms Code Code_id Code_metadata Cost_metrics Empty_array_kind Flambda Flambda_kind Format Int32 Int64 Mutability Name_occurrences Numeric_types Or_variable Rebuilt_expr Simple Tag Target_ocaml_int Target_system Targetint_32_64 Vector_types.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Are_rebuilding_terms Code Code_id Code_metadata Cost_metrics Empty_array_kind Flambda Flambda_kind Format Int32 Int64 Mutability Name_occurrences Numeric_types Or_variable Rebuilt_expr Simple Tag Target_ocaml_int Target_system Targetint_32_64 Vector_types.
 
 (* rebuilt_static_const.mli:23  type t *)
 Parameter t : Type.

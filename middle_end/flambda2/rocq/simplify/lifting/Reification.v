@@ -24,11 +24,11 @@
    PORT-GAP stands at each place where the text departs from that file. No
    comment of that file is copied but the notice above. No proof. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Import Simplify_import.
-From SimplifyPort.decl Require Bound_var Coercion Current_unit Debuginfo
-  Flambda Flambda_features Int32 Int64 List ListLabels Mutability Name
-  Name_mode Numeric_types Option Or_invalid Or_variable Reg_width_const Simple
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Import Simplify_import.
+From Simplify.decl Require Bound_var Coercion Current_unit Debuginfo Flambda
+  Flambda_features Int32 Int64 List ListLabels Mutability Name Name_mode
+  Numeric_types Option Or_invalid Or_variable Reg_width_const Simple
   Simplified_named Symbol Symbol_projection Target_ocaml_int Targetint_32_64
   Variable_ Vector_types.
 (* CONSTRUCTORS-WITHOUT-MODULE: Flambda.static_const_or_code

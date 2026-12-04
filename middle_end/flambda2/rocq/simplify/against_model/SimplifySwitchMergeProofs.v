@@ -50,10 +50,10 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaValueSpec
   FlambdaBindersSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypingEnv FlambdaTypingEnvSpec
   FlambdaTypingEnvRefinementSpec FlambdaTypingEnvRefinementProofs.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_switch_expr SimplifyPort.Expr_builder.
-Require SimplifyPort.env.Upwards_acc SimplifyPort.env.Upwards_env.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_switch_expr Simplify.Expr_builder.
+Require Simplify.env.Upwards_acc Simplify.env.Upwards_env.
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   FlambdaPortIntArithInvalidProofs SimplifyTactics SimplifyReadingsSpec
   SimplifyExprReadingsSpec SimplifyExprContractsSpec
   SimplifyExprUpReadingsSpec SimplifyExprUpContractsSpec
@@ -64,7 +64,7 @@ From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   SimplifySwitchMergeContractsSpec SimplifySwitchMergeSpec.
 Import ListNotations.
 
-Module SSE := SimplifyPort.Simplify_switch_expr.
+Module SSE := Simplify.Simplify_switch_expr.
 
 (* ======================================================================== *)
 (* Part 1                                                                   *)
@@ -123,12 +123,12 @@ Qed.
 (* The alias set of a simple that reads as a variable holds only that
    simple. *)
 Definition aliases_of_only (AR : alias_readings)
-    (s : SimplifyPort.decl.Simple.t) (v : SSE.alias_set) : Prop :=
+    (s : Simplify.decl.Simple.t) (v : SSE.alias_set) : Prop :=
   exists a, v = SSE.Aliases a /\ forall y, In y (alias_elems AR a) -> y = s.
 
 Lemma find_all_aliases_var (R : readings) (AR : alias_readings)
-    (HM : merges R AR) (env : SimplifyPort.decl.Flambda2_types.Typing_env.t)
-    (s : SimplifyPort.decl.Simple.t) (x : FlambdaModel.variable) :
+    (HM : merges R AR) (env : Simplify.decl.Flambda2_types.Typing_env.t)
+    (s : Simplify.decl.Simple.t) (x : FlambdaModel.variable) :
   simple_reads R s (FlambdaModel.Var x) ->
   if_returns (SSE.find_all_aliases env s) (aliases_of_only AR s).
 Proof.
@@ -147,7 +147,7 @@ Qed.
    alias set holds only what every alias set seen holds; a poison is
    shared only where no alias set was seen. *)
 Definition shared_ok (AR : alias_readings)
-    (seen : list (SimplifyPort.decl.Target_ocaml_int.t * SSE.alias_set))
+    (seen : list (Simplify.decl.Target_ocaml_int.t * SSE.alias_set))
     (o : option SSE.alias_set) : Prop :=
   match o with
   | Some (SSE.Aliases sh) =>
@@ -159,8 +159,8 @@ Definition shared_ok (AR : alias_readings)
 
 Lemma inter_alias_set_ok (R : readings) (AR : alias_readings)
     (HM : merges R AR)
-    (seen : list (SimplifyPort.decl.Target_ocaml_int.t * SSE.alias_set))
-    (i : SimplifyPort.decl.Target_ocaml_int.t) (v sh : SSE.alias_set) :
+    (seen : list (Simplify.decl.Target_ocaml_int.t * SSE.alias_set))
+    (i : Simplify.decl.Target_ocaml_int.t) (v sh : SSE.alias_set) :
   shared_ok AR seen (Some sh) ->
   if_returns (SSE.inter_alias_set v sh)
     (fun r => shared_ok AR (seen ++ [(i, v)]) (Some r)).
@@ -199,9 +199,9 @@ Qed.
    proof of [recognize_invariant_none] applies it to the function that
    its goal shows. *)
 Lemma shared_fold_ok (AR : alias_readings)
-    (f : SimplifyPort.decl.Target_ocaml_int.t -> SSE.alias_set ->
+    (f : Simplify.decl.Target_ocaml_int.t -> SSE.alias_set ->
          option SSE.alias_set -> M (option SSE.alias_set))
-    (l : list (SimplifyPort.decl.Target_ocaml_int.t * SSE.alias_set)) :
+    (l : list (Simplify.decl.Target_ocaml_int.t * SSE.alias_set)) :
   (forall i v, if_returns (f i v None) (fun o => o = Some v)) ->
   (forall seen i v sh,
      shared_ok AR seen (Some sh) ->
@@ -225,10 +225,10 @@ Qed.
 Lemma recognize_invariant_none (R : readings) (X : expr_readings)
     (S : switch_readings) (AR : alias_readings)
     (HS : switches R X S) (HM : merges R AR)
-    (r : SimplifyPort.decl.Name.Set_.t)
-    (m : SimplifyPort.decl.Target_ocaml_int.Map.t SSE.alias_set)
-    (i1 i2 : SimplifyPort.decl.Target_ocaml_int.t)
-    (v1 v2 : SSE.alias_set) (s1 s2 : SimplifyPort.decl.Simple.t)
+    (r : Simplify.decl.Name.Set_.t)
+    (m : Simplify.decl.Target_ocaml_int.Map.t SSE.alias_set)
+    (i1 i2 : Simplify.decl.Target_ocaml_int.t)
+    (v1 v2 : SSE.alias_set) (s1 s2 : Simplify.decl.Simple.t)
     (x1 : FlambdaModel.variable) :
   In (i1, v1) (ti_bindings S _ m) -> In (i2, v2) (ti_bindings S _ m) ->
   aliases_of_only AR s1 v1 -> aliases_of_only AR s2 v2 -> s1 <> s2 ->
@@ -275,9 +275,9 @@ Lemma recognize_mergeable_none (R : readings) (X : expr_readings)
     (S : switch_readings) (AR : alias_readings)
     (HS : switches R X S) (HM : merges R AR)
     mw scrutinee r dbg
-    (m : SimplifyPort.decl.Target_ocaml_int.Map.t SSE.alias_set)
-    (i1 : SimplifyPort.decl.Target_ocaml_int.t) (v1 : SSE.alias_set)
-    (s1 : SimplifyPort.decl.Simple.t) (x1 : FlambdaModel.variable) :
+    (m : Simplify.decl.Target_ocaml_int.Map.t SSE.alias_set)
+    (i1 : Simplify.decl.Target_ocaml_int.t) (v1 : SSE.alias_set)
+    (s1 : Simplify.decl.Simple.t) (x1 : FlambdaModel.variable) :
   In (i1, v1) (ti_bindings S _ m) -> aliases_of_only AR s1 v1 ->
   simple_reads R s1 (FlambdaModel.Var x1) ->
   if_returns (SSE.recognize_invariant_argument r m) (fun o => o = None) ->
@@ -311,11 +311,11 @@ Qed.
 
 (* An arm that stays is among the arms that stay. *)
 Lemma stays_filtered_in (X : expr_readings)
-    (uacc : SimplifyPort.decl.Upwards_acc.t)
-    (l sl : list (SimplifyPort.decl.Target_ocaml_int.t
-                  * SimplifyPort.decl.Simplified_expr.arms_tuple))
-    (b : SimplifyPort.decl.Target_ocaml_int.t
-         * SimplifyPort.decl.Simplified_expr.arms_tuple) :
+    (uacc : Simplify.decl.Upwards_acc.t)
+    (l sl : list (Simplify.decl.Target_ocaml_int.t
+                  * Simplify.decl.Simplified_expr.arms_tuple))
+    (b : Simplify.decl.Target_ocaml_int.t
+         * Simplify.decl.Simplified_expr.arms_tuple) :
   stays_filtered X uacc l sl -> In b l ->
   stays X uacc (data_arm_continuation X (snd b)) -> In b sl.
 Proof.
@@ -334,9 +334,9 @@ Qed.
 (* At the place [j], the binding of an arm that stays has, as its alias
    set, an answer of [find_all_aliases] of the arm's argument at [j]. *)
 Lemma merge_arg_of_arm (X : expr_readings) (S : switch_readings)
-    sl args (b : SimplifyPort.decl.Target_ocaml_int.t
-                 * SimplifyPort.decl.Simplified_expr.arms_tuple)
-    (j : nat) (s : SimplifyPort.decl.Simple.t) :
+    sl args (b : Simplify.decl.Target_ocaml_int.t
+                 * Simplify.decl.Simplified_expr.arms_tuple)
+    (j : nat) (s : Simplify.decl.Simple.t) :
   merge_args X S sl args -> In b sl ->
   nth_error (data_arm_args X (snd b)) j = Some s ->
   exists m v,
@@ -391,18 +391,18 @@ Qed.
 Lemma filter_map_text_all {A B : Type} (f : A -> M (option B)) :
   forall (l : list A) (n : nat) (s : ocaml_state) (l' : list B) s',
     (forall a, In a l -> if_returns (f a) (fun o => o <> None)) ->
-    run (SimplifyPort.contracts.List.filter_map_text f l) n s
+    run (Simplify.contracts.List.filter_map_text f l) n s
     = Returned l' s' ->
     Forall2 (fun a y => answer_of (f a) (Some y)) l l'.
 Proof.
   induction l as [ | x l IH]; intros n s l' s' Hall E;
-    cbn [SimplifyPort.contracts.List.filter_map_text] in E.
+    cbn [Simplify.contracts.List.filter_map_text] in E.
   - rewrite run_ret in E. injection E as <- _. constructor.
   - rewrite run_bind in E.
     destruct (run (f x) n s) as [o s1 | e s1 | ] eqn:Ef; try discriminate.
     destruct o as [v | ].
     + rewrite run_bind in E.
-      destruct (run (SimplifyPort.contracts.List.filter_map_text f l) n s1)
+      destruct (run (Simplify.contracts.List.filter_map_text f l) n s1)
         as [l0 s2 | e s2 | ] eqn:E0; try discriminate.
       rewrite run_ret in E. injection E as <- _.
       constructor; [exists n, s, s1; exact Ef | ].
@@ -415,7 +415,7 @@ Lemma filter_map_all {A B : Type} :
   lists ->
   forall (f : A -> M (option B)) (l : list A),
     (forall a, In a l -> if_returns (f a) (fun o => o <> None)) ->
-    if_returns (SimplifyPort.decl.List.filter_map f l)
+    if_returns (Simplify.decl.List.filter_map f l)
       (Forall2 (fun a y => answer_of (f a) (Some y)) l).
 Proof.
   intros Ls f l Hall. apply if_returns_of_runs. intros n s l' s' E.
@@ -480,7 +480,7 @@ Qed.
 (* The answers of the merge, place by place: each is an invariant
    argument whose simple reads, with the property [P] of its place. *)
 Lemma invariant_answers {A : Type} (f : A -> M (option
-                                         SimplifyPort.Simplify_switch_expr
+                                         Simplify.Simplify_switch_expr
                                            .mergeable_argument))
     (R : readings) :
   forall (args : list A) margs (P : nat -> FlambdaModel.simple -> Prop),
@@ -488,10 +488,10 @@ Lemma invariant_answers {A : Type} (f : A -> M (option
     (forall j a mg, nth_error args j = Some a -> answer_of (f a) (Some mg) ->
        exists y y_m,
          Some mg
-         = Some (SimplifyPort.Simplify_switch_expr.Invariant_argument y)
+         = Some (Simplify.Simplify_switch_expr.Invariant_argument y)
          /\ simple_reads R y y_m /\ P j y_m) ->
     exists ys ys_m,
-      margs = map SimplifyPort.Simplify_switch_expr.Invariant_argument ys
+      margs = map Simplify.Simplify_switch_expr.Invariant_argument ys
       /\ Forall2 (simple_reads R) ys ys_m
       /\ forall j y_m, nth_error ys_m j = Some y_m -> P j y_m.
 Proof.
@@ -519,10 +519,10 @@ Proof.
   destruct Hdesc as (c_m & kept & (Hscr & _ & Hfa) & Hcan & Hkept & Hothers).
   destruct data as [arms cdbg scr sty sh te cse].
   unfold all_stay, one_continuation, merge_invariant in *.
-  cbn [SimplifyPort.decl.Simplified_expr.arms
-       SimplifyPort.decl.Simplified_expr.scrutinee
-       SimplifyPort.decl.Simplified_expr.condition_dbg
-       SimplifyPort.decl.Simplified_expr.typing_env_before_switch]
+  cbn [Simplify.decl.Simplified_expr.arms
+       Simplify.decl.Simplified_expr.scrutinee
+       Simplify.decl.Simplified_expr.condition_dbg
+       Simplify.decl.Simplified_expr.typing_env_before_switch]
     in Hscr, Hfa, Harms, Hall, Hone, Hinv.
   set (l := ti_bindings S _ arms) in *.
   assert (Hsl : StronglySorted
@@ -537,7 +537,7 @@ Proof.
     destruct (Hkept d ac e Hin) as [Hfind _].
     exact (proj1 (proj2 (kept_arm_reads R X S b d ac e Hrd
                            (Htraps d ac (find_arm_in d arms_m ac Hfind))))). }
-  unfold SimplifyPort.Simplify_switch_expr.rebuild_switch.
+  unfold Simplify.Simplify_switch_expr.rebuild_switch.
   m_pure.
   eapply if_returns_bind; [apply returns_answer | intros mw Hmw].
   eapply if_returns_bind with (R := rebuilt_inv X S uacc l).
@@ -570,12 +570,12 @@ Proof.
   eapply if_returns_bind with
     (R := fun o =>
             exists r margs,
-              answer_of (SimplifyPort.decl.Upwards_acc.required_names uacc) r
+              answer_of (Simplify.decl.Upwards_acc.required_names uacc) r
               /\ o = Some (c, margs)
               /\ Forall2
                    (fun arg mg =>
                       answer_of
-                        (SimplifyPort.Simplify_switch_expr
+                        (Simplify.Simplify_switch_expr
                            .recognize_mergeable_argument mw scr r cdbg arg)
                         (Some mg))
                    args margs).
@@ -584,7 +584,7 @@ Proof.
     eapply if_returns_bind; [apply returns_answer | intros r Hr].
     assert (Hsome : forall arg, In arg args ->
               if_returns
-                (SimplifyPort.Simplify_switch_expr.recognize_mergeable_argument
+                (Simplify.Simplify_switch_expr.recognize_mergeable_argument
                    mw scr r cdbg arg)
                 (fun o => o <> None)).
     { intros arg Harg. destruct (In_nth_error args arg Harg) as (j & Hj).
@@ -610,7 +610,7 @@ Proof.
                   (Hinv sl args mw r Hsls Hma Hmw Hr j arg Hj))
         as (y & y_m & Ey & _).
       injection Ey as ->.
-      unfold SimplifyPort.Simplify_switch_expr.enough_arms in Hf.
+      unfold Simplify.Simplify_switch_expr.enough_arms in Hf.
       apply answer_ret in Hf. discriminate Hf. }
   intros o (r & margs & Hr & -> & Hfm). cbv beta iota.
   (* The invariant simples, and what they read as. *)
@@ -634,7 +634,7 @@ Proof.
     destruct (ti_bindings S _ m); [destruct Hb0' | cbn in E; lia]. }
   cbv zeta iota. m_assoc.
   m_with (notify_removed_keeps R X S U SU SWU
-            SimplifyPort.decl.Removed_operations.branch uacc)
+            Simplify.decl.Removed_operations.branch uacc)
     as u0 (Hu0a & Hu0b & Hu0c).
   set (ac_m := FlambdaModel.Apply_cont_expr (cont_of X c) ys_m None).
   m_assoc.
@@ -644,7 +644,7 @@ Proof.
   assert (HF : forall ys0 ar zs_m,
             Forall2 (simple_reads R) (rev ar ++ ys0) zs_m ->
             if_returns
-              (FF (map SimplifyPort.Simplify_switch_expr.Invariant_argument
+              (FF (map Simplify.Simplify_switch_expr.Invariant_argument
                      ys0) ar)
               (fun rb =>
                  exists re no,
@@ -660,21 +660,21 @@ Proof.
                         if_returns (rb u a b d e)
                           (fun p =>
                              fst p = re
-                             /\ SimplifyPort.env.Upwards_acc.uenv
+                             /\ Simplify.env.Upwards_acc.uenv
                                   (ua_text X (snd p))
-                                = SimplifyPort.env.Upwards_acc.uenv
+                                = Simplify.env.Upwards_acc.uenv
                                     (ua_text X u)
-                             /\ SimplifyPort.env.Upwards_acc.creation_dacc
+                             /\ Simplify.env.Upwards_acc.creation_dacc
                                   (ua_text X (snd p))
-                                = SimplifyPort.env.Upwards_acc.creation_dacc
+                                = Simplify.env.Upwards_acc.creation_dacc
                                     (ua_text X u)
                              /\ forall x,
                                   In x (names_of U
-                                          (SimplifyPort.env.Upwards_acc
+                                          (Simplify.env.Upwards_acc
                                              .name_occurrences
                                              (ua_text X (snd p))))
                                   <-> In x (names_of U
-                                              (SimplifyPort.env.Upwards_acc
+                                              (Simplify.env.Upwards_acc
                                                  .name_occurrences
                                                  (ua_text X u)))
                                       \/ In x (names_of U no)))).
@@ -683,7 +683,7 @@ Proof.
       m_with (list_rev R X U MU _ ar) as a1 Ha1. cbv beta in Ha1. subst a1.
       m_assoc. m_any ue. m_any is_cold.
       m_with (ac_create R X U MU None c (rev ar)
-                SimplifyPort.decl.Debuginfo.none) as ac Hac.
+                Simplify.decl.Debuginfo.none) as ac Hac.
       assert (Hacr : apply_cont_reads R X ac
                        (FlambdaModel.Apply_cont_expr (cont_of X c) zs_m
                           None)).
@@ -693,7 +693,7 @@ Proof.
       m_with (re_create_apply_cont R X U TM is_cold ac _ Hacr) as re Hre.
       m_with (ac_free_names R X U TM ac _ Hacr) as no Hno.
       m_any size.
-      unfold SimplifyPort.Simplify_switch_expr.return_. m_ret.
+      unfold Simplify.Simplify_switch_expr.return_. m_ret.
       exists re, no.
       split; [exact Hre | split; [exact Hno | ]].
       intros u a b d e. cbv beta.
@@ -707,11 +707,11 @@ Proof.
     - (* One step of the fix that the goal shows, and the fix folded back
          under its name. *)
       cbn [map]. unfold FF. cbv fix beta iota. fold FF.
-      unfold SimplifyPort.Simplify_switch_expr.rebuild_mergeable_argument.
+      unfold Simplify.Simplify_switch_expr.rebuild_mergeable_argument.
       cbv zeta beta iota.
       apply IH. cbn [rev]. rewrite <- app_assoc. exact Hz. }
   m_with (HF ys [] ys_m Hys) as rb (re & no & Hre & Hno & Hrb).
-  unfold SimplifyPort.Simplify_switch_expr.run.
+  unfold Simplify.Simplify_switch_expr.run.
   eapply if_returns_bind; [exact (Hrb _ _ _ _ _) | ].
   intros [re' u2] (Hre' & Hu2a & Hu2b & Hu2c).
   cbn [fst snd] in Hre', Hu2a, Hu2b, Hu2c. subst re'.
@@ -776,12 +776,12 @@ Lemma collapse_rebuilt (R : readings) (X : expr_readings) (S : switch_readings)
     (arms_m : list (Z * FlambdaModel.apply_cont))
     (kept : list (Z * FlambdaModel.apply_cont
                   * FlambdaTypingEnv.Typing_env.t))
-    (uacc : SimplifyPort.decl.Upwards_acc.t)
-    (l : list (SimplifyPort.decl.Target_ocaml_int.t
-               * SimplifyPort.decl.Simplified_expr.arms_tuple))
-    (bm : list (SimplifyPort.decl.Target_ocaml_int.t
-                * SimplifyPort.decl.Switch_arm.t))
-    (action : SimplifyPort.decl.Apply_cont_expr.t)
+    (uacc : Simplify.decl.Upwards_acc.t)
+    (l : list (Simplify.decl.Target_ocaml_int.t
+               * Simplify.decl.Simplified_expr.arms_tuple))
+    (bm : list (Simplify.decl.Target_ocaml_int.t
+                * Simplify.decl.Switch_arm.t))
+    (action : Simplify.decl.Apply_cont_expr.t)
     (ac'' : FlambdaModel.apply_cont) :
   Forall2
     (fun arm kept_arm =>
@@ -846,14 +846,14 @@ Proof.
     uacc after_rebuild Q Hdesc Htraps Harms Hall Hmf Hreb Hans Hnames Hafter.
   destruct Hdesc as (c_m & kept & (Hscr & _ & Hfa) & Hcan & Hkept & Hothers).
   destruct data as [arms cdbg scr sty sh te cse].
-  cbn [SimplifyPort.decl.Simplified_expr.arms
-       SimplifyPort.decl.Simplified_expr.scrutinee] in Hscr, Hfa, Harms.
-  unfold all_stay in Hall. cbn [SimplifyPort.decl.Simplified_expr.arms] in Hall.
+  cbn [Simplify.decl.Simplified_expr.arms
+       Simplify.decl.Simplified_expr.scrutinee] in Hscr, Hfa, Harms.
+  unfold all_stay in Hall. cbn [Simplify.decl.Simplified_expr.arms] in Hall.
   unfold merge_fails in Hmf.
-  cbn [SimplifyPort.decl.Simplified_expr.arms
-       SimplifyPort.decl.Simplified_expr.scrutinee
-       SimplifyPort.decl.Simplified_expr.condition_dbg
-       SimplifyPort.decl.Simplified_expr.typing_env_before_switch] in Hmf.
+  cbn [Simplify.decl.Simplified_expr.arms
+       Simplify.decl.Simplified_expr.scrutinee
+       Simplify.decl.Simplified_expr.condition_dbg
+       Simplify.decl.Simplified_expr.typing_env_before_switch] in Hmf.
   set (l := ti_bindings S _ arms) in *.
   assert (Hsl : StronglySorted
                   (fun b1 b2 => (ti_value S (fst b1) < ti_value S (fst b2))%Z)
@@ -871,7 +871,7 @@ Proof.
                     stays X uacc (data_arm_continuation X (snd b))
                     \/ unreachable X uacc (data_arm_continuation X (snd b))).
   { intros b Hb. left. exact (Hall b Hb). }
-  unfold SimplifyPort.Simplify_switch_expr.rebuild_switch.
+  unfold Simplify.Simplify_switch_expr.rebuild_switch.
   m_pure.
   eapply if_returns_bind; [apply returns_answer | intros mw Hmw].
   eapply if_returns_bind with (R := rebuilt_inv X S uacc l).
@@ -889,8 +889,8 @@ Proof.
   m_with (ti_cardinal R X S SW _ m) as n Hn.
   cbv beta in Hn. subst n.
   eapply if_returns_bind with
-    (R := fun o : option (SimplifyPort.decl.Continuation.t
-                          * list SimplifyPort.Simplify_switch_expr
+    (R := fun o : option (Simplify.decl.Continuation.t
+                          * list Simplify.Simplify_switch_expr
                                    .mergeable_argument) => o = None).
   { destruct ms as [ | c args | ]; cbv iota;
       [m_ret; reflexivity | | m_ret; reflexivity].
@@ -950,7 +950,7 @@ Proof.
           apply in_map_iff. exists (i, a'). split; [ | exact Ha'].
           cbn [fst] in Hfst |- *. rewrite Hfst. reflexivity. }
       destruct y; try contradiction;
-        unfold SimplifyPort.Simplify_switch_expr.enough_arms in Htrue;
+        unfold Simplify.Simplify_switch_expr.enough_arms in Htrue;
         apply answer_ret in Htrue; unfold i3 in Htrue;
         symmetry in Htrue; apply Z.geb_le in Htrue; lia. }
   intros o Ho. subst o. cbv beta iota.
@@ -964,9 +964,9 @@ Proof.
       (R := fun p => rebuilt_reads X (fst p) FlambdaModel.Invalid
                      /\ ua_keeps X uacc (snd p)).
     { m_with (notify_removed_keeps R X S U SU SWU
-                SimplifyPort.decl.Removed_operations.branch uacc) as u Hu.
+                Simplify.decl.Removed_operations.branch uacc) as u Hu.
       m_with (re_create_invalid R X U TM
-                SimplifyPort.decl.Flambda.Invalid.Zero_switch_arms) as re Hre.
+                Simplify.decl.Flambda.Invalid.Zero_switch_arms) as re Hre.
       m_ret. split; [exact Hre | exact Hu]. }
     intros [re u] (Hre & Hu1 & Hu2 & Hu3). cbv beta iota.
     cbn [fst snd] in Hre, Hu1, Hu2, Hu3.
@@ -1015,7 +1015,7 @@ Proof.
                    /\ FlambdaModelExitsSpec.rebuilt_under good tenv after
                         (FlambdaModel.Switch s_m arms_m) e')
                 (text_eb_create_switch R X S U SU SWU uacc cdbg scr m) _).
-      unfold SimplifyPort.Expr_builder.create_switch.
+      unfold Simplify.Expr_builder.create_switch.
       m_with (ti_cardinal R X S SW _ m) as n Hn. cbv beta in Hn. subst n.
       rewrite E. cbv zeta iota.
       m_with (ti_get_singleton R X S SW _ m) as gs Hgs.
@@ -1133,15 +1133,15 @@ Proof.
       m_any is_cold.
       assert (Hreb2 :
                 if_returns
-                  (SimplifyPort.env.Upwards_acc.are_rebuilding_terms
+                  (Simplify.env.Upwards_acc.are_rebuilding_terms
                      (ua_text X u2))
                   (fun art =>
                      if_returns
-                       (SimplifyPort.decl.Are_rebuilding_terms.do_rebuild_terms
+                       (Simplify.decl.Are_rebuilding_terms.do_rebuild_terms
                           art)
                        (fun b => b = true))).
       { unfold rebuilds_terms in Hreb.
-        unfold SimplifyPort.env.Upwards_acc.are_rebuilding_terms in Hreb |- *.
+        unfold Simplify.env.Upwards_acc.are_rebuilding_terms in Hreb |- *.
         rewrite Hu2b, Hu1b. exact Hreb. }
       m_with (rat_if_returns _ _ _ _
                 (text_ua_are_rebuilding_terms R X S U SU SWU u2) Hreb2)

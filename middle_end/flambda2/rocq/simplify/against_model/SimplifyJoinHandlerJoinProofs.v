@@ -45,14 +45,14 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaBindingTime FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaMeetSpec FlambdaMeetKeepsSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Join_points SimplifyPort.env.Downwards_env
-  SimplifyPort.env.One_continuation_use.
-From SimplifyPort.decl Require Apply_cont_rewrite_id Bound_parameters
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Join_points Simplify.env.Downwards_env
+  Simplify.env.One_continuation_use.
+From Simplify.decl Require Apply_cont_rewrite_id Bound_parameters
   Continuation_extra_params_and_args Continuation_use_kind Downwards_env
   Flambda_features Lifted_constant_state List One_continuation_use
   Replay_history Scope Target_system.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   FlambdaPortIntArithInvalidProofs FlambdaPortIntArithInvalidTermProofs
   SimplifyTactics SimplifyJoinEquationsProofs SimplifyJoinDefineProofs
   SimplifyJoinUseEnvProofs SimplifyJoinUnknownTypesProofs
@@ -60,7 +60,7 @@ From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   SimplifyJoinPointsJoinProofs SimplifyJoinHandlerJoinSpec.
 Import ListNotations.
 
-Module DEt := SimplifyPort.env.Downwards_env.
+Module DEt := Simplify.env.Downwards_env.
 
 (* ======================================================================== *)
 (* 1. A property for every value of another thing                           *)
@@ -91,18 +91,18 @@ Qed.
 Definition use_env_made (R : readings) (X : expr_readings)
     (J : join_readings)
     (good : Typing_env.t -> static_env -> env -> Prop)
-    (params' : SimplifyPort.decl.Bound_parameters.t)
+    (params' : Simplify.decl.Bound_parameters.t)
     (params : list variable) (kinds : list (flambda_kind * param_subkind))
-    (use : SimplifyPort.decl.One_continuation_use.t)
+    (use : Simplify.decl.One_continuation_use.t)
     (u :
-       tuple3 SimplifyPort.decl.Downwards_env.t
-         SimplifyPort.decl.Apply_cont_rewrite_id.t
-         SimplifyPort.decl.Continuation_use_kind.t)
+       tuple3 Simplify.decl.Downwards_env.t
+         Simplify.decl.Apply_cont_rewrite_id.t
+         Simplify.decl.Continuation_use_kind.t)
     : Prop :=
   forall application : Typing_env.t * list simple,
     use_reads R X use application ->
     use_inputs_fit R (fst application) params kinds (snd application)
-      (SimplifyPort.env.One_continuation_use.arg_types (ocu_text X use)) ->
+      (Simplify.env.One_continuation_use.arg_types (ocu_text X use)) ->
     use_asks R X J None params' use ->
     exists use_m : Typing_env.t,
       match u with
@@ -121,12 +121,12 @@ Lemma use_env_made_shown (R : readings) (X : expr_readings)
     (Hgood :
        forall (tenv : Typing_env.t) (statics : static_env) (valuation : env),
          good tenv statics valuation -> use_good tenv statics valuation)
-    (is_recursive : bool) (params' : SimplifyPort.decl.Bound_parameters.t)
+    (is_recursive : bool) (params' : Simplify.decl.Bound_parameters.t)
     (params : list variable) (kinds : list (flambda_kind * param_subkind))
-    (use : SimplifyPort.decl.One_continuation_use.t) :
+    (use : Simplify.decl.One_continuation_use.t) :
   params_read X J params' params kinds ->
   if_returns
-    (SimplifyPort.Join_points.compute_use_env_with_ids None is_recursive
+    (Simplify.Join_points.compute_use_env_with_ids None is_recursive
        params' use)
     (use_env_made R X J good params' params kinds use).
 Proof.
@@ -146,14 +146,14 @@ Qed.
 (* The environments made for all the uses, with their applications. *)
 Lemma use_envs_made (R : readings) (X : expr_readings) (J : join_readings)
     (good : Typing_env.t -> static_env -> env -> Prop)
-    (params' : SimplifyPort.decl.Bound_parameters.t)
+    (params' : Simplify.decl.Bound_parameters.t)
     (params : list variable) (kinds : list (flambda_kind * param_subkind)) :
-  forall (uses : list SimplifyPort.decl.One_continuation_use.t)
+  forall (uses : list Simplify.decl.One_continuation_use.t)
     (use_envs :
        list
-         (tuple3 SimplifyPort.decl.Downwards_env.t
-            SimplifyPort.decl.Apply_cont_rewrite_id.t
-            SimplifyPort.decl.Continuation_use_kind.t))
+         (tuple3 Simplify.decl.Downwards_env.t
+            Simplify.decl.Apply_cont_rewrite_id.t
+            Simplify.decl.Continuation_use_kind.t))
     (applications : list (Typing_env.t * list simple)),
     Forall2 (use_env_made R X J good params' params kinds) uses use_envs ->
     uses_fit R X J params' params kinds uses applications ->
@@ -185,21 +185,21 @@ Qed.
    it has every property that holds of what the function returns,
    wherever it returns. *)
 Definition use_env_answered (is_recursive : bool)
-    (params' : SimplifyPort.decl.Bound_parameters.t)
-    (use : SimplifyPort.decl.One_continuation_use.t)
+    (params' : Simplify.decl.Bound_parameters.t)
+    (use : Simplify.decl.One_continuation_use.t)
     (u :
-       tuple3 SimplifyPort.decl.Downwards_env.t
-         SimplifyPort.decl.Apply_cont_rewrite_id.t
-         SimplifyPort.decl.Continuation_use_kind.t)
+       tuple3 Simplify.decl.Downwards_env.t
+         Simplify.decl.Apply_cont_rewrite_id.t
+         Simplify.decl.Continuation_use_kind.t)
     : Prop :=
   forall
     Q :
-      tuple3 SimplifyPort.decl.Downwards_env.t
-        SimplifyPort.decl.Apply_cont_rewrite_id.t
-        SimplifyPort.decl.Continuation_use_kind.t ->
+      tuple3 Simplify.decl.Downwards_env.t
+        Simplify.decl.Apply_cont_rewrite_id.t
+        Simplify.decl.Continuation_use_kind.t ->
       Prop,
     if_returns
-      (SimplifyPort.Join_points.compute_use_env_with_ids None is_recursive
+      (Simplify.Join_points.compute_use_env_with_ids None is_recursive
          params' use)
       Q ->
     Q u.
@@ -208,18 +208,18 @@ Definition use_env_answered (is_recursive : bool)
    ([use_envs_ask]) holds of environments that the function may
    return, use by use. *)
 Lemma use_envs_asked (is_recursive : bool)
-    (params' : SimplifyPort.decl.Bound_parameters.t) :
-  forall (uses : list SimplifyPort.decl.One_continuation_use.t)
+    (params' : Simplify.decl.Bound_parameters.t) :
+  forall (uses : list Simplify.decl.One_continuation_use.t)
     (use_envs :
        list
-         (tuple3 SimplifyPort.decl.Downwards_env.t
-            SimplifyPort.decl.Apply_cont_rewrite_id.t
-            SimplifyPort.decl.Continuation_use_kind.t))
+         (tuple3 Simplify.decl.Downwards_env.t
+            Simplify.decl.Apply_cont_rewrite_id.t
+            Simplify.decl.Continuation_use_kind.t))
     (asked :
        list
-         (tuple3 SimplifyPort.decl.Downwards_env.t
-            SimplifyPort.decl.Apply_cont_rewrite_id.t
-            SimplifyPort.decl.Continuation_use_kind.t) ->
+         (tuple3 Simplify.decl.Downwards_env.t
+            Simplify.decl.Apply_cont_rewrite_id.t
+            Simplify.decl.Continuation_use_kind.t) ->
        Prop),
     Forall2 (use_env_answered is_recursive params') uses use_envs ->
     use_envs_ask is_recursive params' uses asked -> asked use_envs.
@@ -242,7 +242,7 @@ Proof.
     extra tenv params kinds applications Hread Hparams Hfits Hnodup Hfresh
     Hnot Hextra Hasks.
   unfold handler_asks in Hasks. unfold no_extra_params in Hextra.
-  unfold SimplifyPort.Join_points.compute_handler_env.
+  unfold Simplify.Join_points.compute_handler_env.
   (* THE CASE THAT STARTS FROM THE ENVIRONMENT OF THE FORK, for any
      uses: the text has it once, as a local function; it is taken here
      from the branch of no use. *)
@@ -354,7 +354,7 @@ Proof.
       m_any only_cold_uses.
       apply
         (if_returns_bind _ _
-           (fun denv6 : SimplifyPort.decl.Downwards_env.t =>
+           (fun denv6 : Simplify.decl.Downwards_env.t =>
               DEt.typing_env (de_text X denv6)
               = DEt.typing_env (de_text X denv5))).
       { destruct only_cold_uses; [ | m_ret; reflexivity].
@@ -364,9 +364,9 @@ Proof.
              (text_de_mark_as_cold X HH denv5) (mark_as_cold_typing_env _)). }
       intros denv6 Hte6.
       m_any escapes. m_ret.
-      cbn [SimplifyPort.Join_points.handler_env
-           SimplifyPort.Join_points.is_single_inlinable_use
-           SimplifyPort.Join_points.extra_params_and_args].
+      cbn [Simplify.Join_points.handler_env
+           Simplify.Join_points.is_single_inlinable_use
+           Simplify.Join_points.extra_params_and_args].
       split; [reflexivity | split; [reflexivity | ]].
       exists target. split.
       + unfold denv_typing_env. rewrite Hte6, Hte5. exact Htarget.
@@ -380,7 +380,7 @@ Proof.
         (Hwidth' :
            params <> [] ->
            DEt.machine_width (de_text X denv2)
-           = SimplifyPort.decl.Target_system.Machine_width.mk_Sixty_four).
+           = Simplify.decl.Target_system.Machine_width.mk_Sixty_four).
       { intro Hne. apply Hwidth. intro Hnil. apply Hne.
         rewrite (proj1 Hparams), Hnil. reflexivity. }
       m_assoc.
@@ -414,7 +414,7 @@ Proof.
       m_any only_cold_uses.
       apply
         (if_returns_bind _ _
-           (fun denv6 : SimplifyPort.decl.Downwards_env.t =>
+           (fun denv6 : Simplify.decl.Downwards_env.t =>
               DEt.typing_env (de_text X denv6)
               = DEt.typing_env (de_text X denv5))).
       { destruct only_cold_uses; [ | m_ret; reflexivity].
@@ -424,9 +424,9 @@ Proof.
              (text_de_mark_as_cold X HH denv5) (mark_as_cold_typing_env _)). }
       intros denv6 Hte6.
       m_any escapes. m_ret.
-      cbn [SimplifyPort.Join_points.handler_env
-           SimplifyPort.Join_points.is_single_inlinable_use
-           SimplifyPort.Join_points.extra_params_and_args].
+      cbn [Simplify.Join_points.handler_env
+           Simplify.Join_points.is_single_inlinable_use
+           Simplify.Join_points.extra_params_and_args].
       split; [reflexivity | split; [reflexivity | ]].
       exists tenv4. split.
       + unfold denv_typing_env. rewrite Hte6, Hte5. exact Hte4.

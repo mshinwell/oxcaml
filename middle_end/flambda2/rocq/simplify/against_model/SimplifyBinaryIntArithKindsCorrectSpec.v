@@ -143,10 +143,10 @@
    file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith Bool List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_binary_primitive.
-Require SimplifyPort.env.Downwards_acc.
-From SimplifyPort.decl Require Bound_var Debuginfo Downwards_acc
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_binary_primitive.
+Require Simplify.env.Downwards_acc.
+From Simplify.decl Require Bound_var Debuginfo Downwards_acc
   Downwards_env Flambda Flambda2_types Flambda_kind Flambda_primitive
   Number_adjuncts Or_invalid Reg_width_const Simple Simplified_named
   Simplify_primitive_result Target_system.
@@ -155,21 +155,21 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
 From OxCamlFlambda2 Require FlambdaPrimitiveModel.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaMeetSpec FlambdaProvers FlambdaProversSpec FlambdaTypingEnvSpec.
-From SimplifyPortAgainstModel Require Import FlambdaModelPrimitiveRunsSpec.
-From SimplifyPortAgainstModel Require Export FlambdaModelIntArithKindsSpec
+From SimplifyAgainstModel Require Import FlambdaModelPrimitiveRunsSpec.
+From SimplifyAgainstModel Require Export FlambdaModelIntArithKindsSpec
   SimplifyContractsSpec SimplifyUnaryKindsContractsSpec
   FlambdaPortIntArithTableKindsSpec SimplifyStatesSpec SimplifyTextCallsSpec
   SimplifyStateLawsMachineSpec SimplifyValueTextsStatesSpec.
-From SimplifyPortAgainstModel Require Import SimplifyMachineSpec
+From SimplifyAgainstModel Require Import SimplifyMachineSpec
   SimplifyCodesSpec SimplifyCodesDecl SimplifyReachedSpec.
 Import ListNotations.
 
 Local Open Scope Z_scope.
 
-Module SBP := SimplifyPort.Simplify_binary_primitive.
-Module NAI := SimplifyPort.decl.Number_adjuncts.
-Module TS := SimplifyPort.decl.Target_system.
-Module SN := SimplifyPort.decl.Simplified_named.
+Module SBP := Simplify.Simplify_binary_primitive.
+Module NAI := Simplify.decl.Number_adjuncts.
+Module TS := Simplify.decl.Target_system.
+Module SN := Simplify.decl.Simplified_named.
 
 (* ======================================================================== *)
 (* 1. The reading of a term                                                 *)
@@ -212,12 +212,12 @@ Definition arith_kinds_term_reads (R : readings)
 Definition arith_kinds_named_reads (R : readings) (term : Named.t)
     (d : named) : Prop :=
   match term with
-  | SimplifyPort.decl.Flambda.Simple v =>
+  | Simplify.decl.Flambda.Simple v =>
     exists m : simple, simple_reads R v m /\ d = FlambdaModel.Simple m
-  | SimplifyPort.decl.Flambda.Prim prim _ => arith_kinds_prim_reads R prim d
-  | SimplifyPort.decl.Flambda.Set_of_closures _ _
-  | SimplifyPort.decl.Flambda.Static_consts _
-  | SimplifyPort.decl.Flambda.Rec_info _ =>
+  | Simplify.decl.Flambda.Prim prim _ => arith_kinds_prim_reads R prim d
+  | Simplify.decl.Flambda.Set_of_closures _ _
+  | Simplify.decl.Flambda.Static_consts _
+  | Simplify.decl.Flambda.Rec_info _ =>
     False
   end.
 
@@ -252,7 +252,7 @@ Record arith_kind_ops (cn cs cp : dcode) : Type := {
   ko_cross_product : dEl cs -> dEl cs -> M (dEl cp);
   ko_of_list : list (dEl cn) -> M (dEl cs);
   ko_get_singleton : dEl cs -> M (option (dEl cn));
-  ko_to_const : dEl cn -> M SimplifyPort.decl.Reg_width_const.t;
+  ko_to_const : dEl cn -> M Simplify.decl.Reg_width_const.t;
   ko_these : dEl cs -> M T.t;
   ko_term : dEl cn -> M Named.t;
   ko_prover : T.Typing_env.t -> T.t -> M (T.meet_shortcut (dEl cs));
@@ -453,7 +453,7 @@ Section Claims.
           (fun _ t s' =>
              n_fits Nk i ->
              exists v : Simple.t,
-               t = SimplifyPort.decl.Flambda.Simple v
+               t = Simplify.decl.Flambda.Simple v
                /\ held St s' v
                /\ simple_reads (Rs s') v
                     (FlambdaModel.Const (const_of_int km (n_value Nk i))));
@@ -514,11 +514,11 @@ Section Claims.
     km_create_simple :
       forall v : Simple.t,
         pure_if_returns (Named.create_simple v)
-          (fun t => t = SimplifyPort.decl.Flambda.Simple v);
+          (fun t => t = Simplify.decl.Flambda.Simple v);
     km_create_prim :
-      forall (prim : P.t) (dbg : SimplifyPort.decl.Debuginfo.t),
+      forall (prim : P.t) (dbg : Simplify.decl.Debuginfo.t),
         pure_if_returns (Named.create_prim prim dbg)
-          (fun t => t = SimplifyPort.decl.Flambda.Prim prim dbg);
+          (fun t => t = Simplify.decl.Flambda.Prim prim dbg);
     (* [SPR.create]: a result that is not Invalid, with the term given,
        the flag given and the accumulator given. *)
     km_create :
@@ -530,9 +530,9 @@ Section Claims.
                SPR.dacc simplified = dacc
                /\ SPR.try_reify simplified = try_reify
                /\ match SPR.simplified_named simplified with
-                  | SimplifyPort.decl.Or_invalid.Ok sn =>
+                  | Simplify.decl.Or_invalid.Ok sn =>
                     is_the_term term (SN.named sn)
-                  | SimplifyPort.decl.Or_invalid.Invalid => False
+                  | Simplify.decl.Or_invalid.Invalid => False
                   end
              | SN.Rewritten _ => False
              end);
@@ -544,7 +544,7 @@ Section Claims.
              match r with
              | SN.Simplified simplified =>
                SPR.simplified_named simplified
-               = SimplifyPort.decl.Or_invalid.Invalid
+               = Simplify.decl.Or_invalid.Invalid
              | SN.Rewritten _ => False
              end)
   }.
@@ -708,7 +708,7 @@ Definition arith_kind_start {cn cs cp : dcode} (o : arith_kind_ops cn cs cp)
         ok St s -> stays St s0 s -> held St s term ->
         arith_kinds_named_reads (Rs s) term d)
   /\ (let denv :=
-        SimplifyPort.env.Downwards_acc.denv (da_text (Xs s0) dacc) in
+        Simplify.env.Downwards_acc.denv (da_text (Xs s0) dacc) in
       later_ok St s0 denv (DE.machine_width denv)
         (fun _ mw _ => mw = TS.Machine_width.mk_Sixty_four))
   /\ (forall (te : T.Typing_env.t) (ty : T.t),
@@ -732,8 +732,8 @@ Definition arith_kind_result (St : states) (Rs : ocaml_state -> readings)
   | SN.Rewritten _ => False
   | SN.Simplified simplified =>
     match SPR.simplified_named simplified with
-    | SimplifyPort.decl.Or_invalid.Invalid => never_runs tenv d
-    | SimplifyPort.decl.Or_invalid.Ok sn =>
+    | Simplify.decl.Or_invalid.Invalid => never_runs tenv d
+    | Simplify.decl.Or_invalid.Ok sn =>
       SPR.try_reify simplified = false
       /\ (exists d' : named,
             arith_kinds_term_reads (Rs s') (SN.named sn) d'
@@ -756,7 +756,7 @@ Definition binary_int_arith_kind_correct {cn cs cp : dcode}
     (o : arith_kind_ops cn cs cp) (km : standard_int)
     (simplify :
        P.binary_int_arith_op -> DA.t -> Named.t ->
-       SimplifyPort.decl.Debuginfo.t -> Simple.t -> T.t -> Simple.t -> T.t ->
+       Simplify.decl.Debuginfo.t -> Simple.t -> T.t -> Simple.t -> T.t ->
        Bound_var.t -> M SPR.t) : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
@@ -771,7 +771,7 @@ Definition binary_int_arith_kind_correct {cn cs cp : dcode}
     arith_kind_prover o Nk (record_states starts) Rs km ->
     result_kind_is ->
     forall (op : P.binary_int_arith_op) (dacc : DA.t) (term : Named.t)
-      (dbg : SimplifyPort.decl.Debuginfo.t) (arg1 : Simple.t)
+      (dbg : Simplify.decl.Debuginfo.t) (arg1 : Simple.t)
       (arg1_ty : T.t) (arg2 : Simple.t) (arg2_ty : T.t) (x : Bound_var.t)
       (tenv : Typing_env.t) (arg1_m : simple) (ty1_m : flambda_type)
       (arg2_m : simple) (ty2_m : flambda_type)

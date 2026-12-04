@@ -18,7 +18,7 @@
    (Git blob c3de626ab65e2644862a86a9a8bc356f7eac7783). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
+From Simplify Require Import Port_monad.
 
 (* or_infinity.mli:15  type 'a t = | Finite of 'a | Infinity *)
 Inductive t (A : Type) : Type :=

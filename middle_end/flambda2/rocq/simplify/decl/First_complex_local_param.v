@@ -31,7 +31,7 @@
    (Git blob 4beb973f9ced96c6101bfbc6c3870129c1232513). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
+From Simplify Require Import Port_monad.
 
 (* first_complex_local_param.mli:35  type t = | Index of int | Never_partially_applied *)
 Inductive t : Type :=

@@ -222,30 +222,30 @@ From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel FlambdaMapSpec
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaBindingTime FlambdaMeetSpec FlambdaTypingEnvRefinementSpec
   FlambdaTypeMeaningSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_apply_expr SimplifyPort.Simplify_expr.
-From SimplifyPort.decl Require Continuation Downwards_acc Downwards_env
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_apply_expr Simplify.Simplify_expr.
+From Simplify.decl Require Continuation Downwards_acc Downwards_env
   Flambda Apply_expr Exn_continuation Call_kind Or_unknown Simplified_expr
   Simple Flambda_arity Flambda_kind Flambda2_types Simplify_apply_expr
   Simplify_simple Name_mode Continuation_use_kind Flow Alloc_mode
   Target_system Apply_cont_rewrite_id Inlined_attribute Inlining_state
   Debuginfo Probe Inlining_history Simplify_common Code_id.
-From SimplifyPortAgainstModel Require FlambdaModelCallsSpec.
-From SimplifyPortAgainstModel Require Export SimplifyApplyClausesSpec.
-From SimplifyPortAgainstModel Require SimplifyExprCorrectSpec.
+From SimplifyAgainstModel Require FlambdaModelCallsSpec.
+From SimplifyAgainstModel Require Export SimplifyApplyClausesSpec.
+From SimplifyAgainstModel Require SimplifyExprCorrectSpec.
 Import ListNotations.
 
-Local Abbreviation APt := SimplifyPort.decl.Apply_expr.t.
-Local Abbreviation Kc := SimplifyPort.decl.Continuation.t.
-Module FApply := SimplifyPort.decl.Flambda.Apply.
+Local Abbreviation APt := Simplify.decl.Apply_expr.t.
+Local Abbreviation Kc := Simplify.decl.Continuation.t.
+Module FApply := Simplify.decl.Flambda.Apply.
 Local Abbreviation TEm := FlambdaTypingEnv.Typing_env.t.
-Local Abbreviation Tt := SimplifyPort.decl.Flambda2_types.t.
-Local Abbreviation DEt := SimplifyPort.decl.Downwards_env.t.
-Local Abbreviation Smp := SimplifyPort.decl.Simple.t.
-Local Abbreviation RC := SimplifyPort.decl.Apply_expr.Result_continuation.t.
-Local Abbreviation EC := SimplifyPort.decl.Exn_continuation.t.
-Local Abbreviation CArity := SimplifyPort.decl.Flambda_arity.t_Complex.
-Local Abbreviation CK := SimplifyPort.decl.Call_kind.t.
+Local Abbreviation Tt := Simplify.decl.Flambda2_types.t.
+Local Abbreviation DEt := Simplify.decl.Downwards_env.t.
+Local Abbreviation Smp := Simplify.decl.Simple.t.
+Local Abbreviation RC := Simplify.decl.Apply_expr.Result_continuation.t.
+Local Abbreviation EC := Simplify.decl.Exn_continuation.t.
+Local Abbreviation CArity := Simplify.decl.Flambda_arity.t_Complex.
+Local Abbreviation CK := Simplify.decl.Call_kind.t.
 
 (* ======================================================================== *)
 (* 1. The premises                                                          *)
@@ -292,7 +292,7 @@ Definition good_declares_typed_fresh (good : good_type) : Prop :=
    that it answers reads as [tenv] (as the landed [accumulator_reads]
    of an accumulator, SimplifyReadingsSpec.v). *)
 Definition denv_reads (R : readings) (denv : DEt) (tenv : TEm) : Prop :=
-  if_returns (SimplifyPort.decl.Downwards_env.typing_env denv)
+  if_returns (Simplify.decl.Downwards_env.typing_env denv)
     (fun te => env_reads R te tenv).
 
 (* Seven getters of [a] (the callee, the arguments, the two
@@ -428,7 +428,7 @@ Definition call_results_typed (St : states) (Rs : ocaml_state -> readings)
        later_same St s a (FApply.return_arity a) (eq ra) ->
        forall mode w,
          later_ok St s (mode, w, ra)
-           (SimplifyPort.decl.Flambda2_types.unknown_types_from_arity mode w
+           (Simplify.decl.Flambda2_types.unknown_types_from_arity mode w
               ra)
            (fun _ tys s2 =>
               forall ts,
@@ -436,12 +436,12 @@ Definition call_results_typed (St : states) (Rs : ocaml_state -> readings)
                 returns_satisfy tenv ap (FlambdaModel.ap_continuation ap) ts))
     /\ (forall ec : EC,
           later_same St s a (FApply.exn_continuation a) (eq ec) ->
-          later_ok St s ec (SimplifyPort.decl.Exn_continuation.arity ec)
+          later_ok St s ec (Simplify.decl.Exn_continuation.arity ec)
             (fun _ ea s1 =>
                forall w,
                  later_ok St s1
-                   (@None SimplifyPort.decl.Alloc_mode.For_types.t, w, ea)
-                   (SimplifyPort.decl.Flambda2_types.unknown_types_from_arity
+                   (@None Simplify.decl.Alloc_mode.For_types.t, w, ea)
+                   (Simplify.decl.Flambda2_types.unknown_types_from_arity
                       None w ea)
                    (fun _ tys s2 =>
                       forall ts,
@@ -504,18 +504,18 @@ Record apply_kept_claims (St : states) (Rs : ocaml_state -> readings)
      Simplify_apply_expr.v of the text, which follows
      simplify/simplify_apply_expr.ml 1508 to 1539. *)
   ak_text_simplify_apply :
-    forall (se : SimplifyPort.decl.Simplify_common.expr_simplifier
-                   SimplifyPort.decl.Flambda.Expr.t)
-      (re : SimplifyPort.decl.Simplify_common.rebuild
-              SimplifyPort.decl.Simplified_expr.t)
+    forall (se : Simplify.decl.Simplify_common.expr_simplifier
+                   Simplify.decl.Flambda.Expr.t)
+      (re : Simplify.decl.Simplify_common.rebuild
+              Simplify.decl.Simplified_expr.t)
       (dacc : DA.t) (ap : APt)
-      (dtu : SimplifyPort.decl.Simplify_common.down_to_up
-               SimplifyPort.decl.Simplified_expr.t),
+      (dtu : Simplify.decl.Simplify_common.down_to_up
+               Simplify.decl.Simplified_expr.t),
       runs_as_text
-        (SimplifyPort.decl.Simplify_apply_expr.simplify_apply se re dacc ap
+        (Simplify.decl.Simplify_apply_expr.simplify_apply se re dacc ap
            dtu)
         (fun x => x)
-        (SimplifyPort.Simplify_apply_expr.simplify_apply se re dacc ap dtu);
+        (Simplify.Simplify_apply_expr.simplify_apply se re dacc ap dtu);
   (* Eight getters of what [Apply.create] answers (the callee, the
      arguments, the two continuations, the two arities, the probe, the
      call kind) answer the arguments given for them. Of the other parts
@@ -524,13 +524,13 @@ Record apply_kept_claims (St : states) (Rs : ocaml_state -> readings)
   ak_create :
     forall (c : option Smp) (rc : RC) (ec : EC) (args : list Smp)
       (aa ra : CArity) (ck : CK)
-      (rm : SimplifyPort.decl.Alloc_mode.For_applications.t)
-      (dbg : SimplifyPort.decl.Debuginfo.t)
-      (inl : SimplifyPort.decl.Inlined_attribute.t)
-      (ist : SimplifyPort.decl.Inlining_state.t)
-      (pr : SimplifyPort.decl.Probe.t)
-      (pos : SimplifyPort.decl.Flambda.Apply.Position.t)
-      (rh : SimplifyPort.decl.Inlining_history.Relative.t),
+      (rm : Simplify.decl.Alloc_mode.For_applications.t)
+      (dbg : Simplify.decl.Debuginfo.t)
+      (inl : Simplify.decl.Inlined_attribute.t)
+      (ist : Simplify.decl.Inlining_state.t)
+      (pr : Simplify.decl.Probe.t)
+      (pos : Simplify.decl.Flambda.Apply.Position.t)
+      (rh : Simplify.decl.Inlining_history.Relative.t),
       if_returns_ok St (c, rc, ec, args, aa, ra, ck, rm, dbg, inl, ist, pr,
                         pos, rh)
         (FApply.create c rc ec args aa ra ck rm dbg inl ist pr pos rh)
@@ -550,16 +550,16 @@ Record apply_kept_claims (St : states) (Rs : ocaml_state -> readings)
   ak_with_call_kind :
     forall (a : APt) (ck : CK),
       if_returns_ok St (a, ck)
-        (SimplifyPort.decl.Apply_expr.with_call_kind a ck)
+        (Simplify.decl.Apply_expr.with_call_kind a ck)
         (fun s a' s' => same_parts St s a s' a' (eq ck));
   (* [with_inlined_attribute] changes none of these parts: from a call
      of call kind [ck], the seven getters of [same_parts] answer as
      before and the call kind is [ck]. *)
   (* ASSUMED. Read: terms/apply_expr.ml, [with_inlined_attribute]. *)
   ak_with_inlined :
-    forall (a : APt) (i : SimplifyPort.decl.Inlined_attribute.t),
+    forall (a : APt) (i : Simplify.decl.Inlined_attribute.t),
       if_returns_ok St (a, i)
-        (SimplifyPort.decl.Apply_expr.with_inlined_attribute a i)
+        (Simplify.decl.Apply_expr.with_inlined_attribute a i)
         (fun s a' s' =>
            forall ck : CK,
              later_same St s a (FApply.call_kind a) (eq ck) ->
@@ -570,19 +570,19 @@ Record apply_kept_claims (St : states) (Rs : ocaml_state -> readings)
      it returns, the function call of known arity with no code ids. *)
   (* ASSUMED. Read: terms/call_kind.ml. *)
   ak_unknown_arity :
-    SimplifyPort.decl.Call_kind.indirect_function_call_unknown_arity
-    = SimplifyPort.decl.Call_kind.Function
-        SimplifyPort.decl.Call_kind.Function_call.Indirect_unknown_arity;
+    Simplify.decl.Call_kind.indirect_function_call_unknown_arity
+    = Simplify.decl.Call_kind.Function
+        Simplify.decl.Call_kind.Function_call.Indirect_unknown_arity;
   ak_known_arity :
     if_returns_ok St
-      (@SimplifyPort.decl.Or_unknown.Unknown
-         SimplifyPort.decl.Code_id.Set_.t)
-      (SimplifyPort.decl.Call_kind.indirect_function_call_known_arity
-         SimplifyPort.decl.Or_unknown.Unknown)
+      (@Simplify.decl.Or_unknown.Unknown
+         Simplify.decl.Code_id.Set_.t)
+      (Simplify.decl.Call_kind.indirect_function_call_known_arity
+         Simplify.decl.Or_unknown.Unknown)
       (fun _ ck _ =>
-         ck = SimplifyPort.decl.Call_kind.Function
-                (SimplifyPort.decl.Call_kind.Function_call.Indirect_known_arity
-                   SimplifyPort.decl.Or_unknown.Unknown));
+         ck = Simplify.decl.Call_kind.Function
+                (Simplify.decl.Call_kind.Function_call.Indirect_known_arity
+                   Simplify.decl.Or_unknown.Unknown));
   (* [simplify_simple] at the normal mode: the canonical element. Where
      it returns, at the normal mode, of an accumulator that reads as
      [tenv] and a simple that reads as one that [tenv] has at the normal
@@ -592,12 +592,12 @@ Record apply_kept_claims (St : states) (Rs : ocaml_state -> readings)
      (SimplifySimpleSpec.v), read at the state after. *)
   ak_simplify_simple :
     forall (dacc : DA.t) (smp : Smp)
-      (mode : SimplifyPort.decl.Name_mode.t),
+      (mode : Simplify.decl.Name_mode.t),
       if_returns_ok St (dacc, smp, mode)
-        (SimplifyPort.decl.Simplify_simple.simplify_simple dacc smp mode)
+        (Simplify.decl.Simplify_simple.simplify_simple dacc smp mode)
         (fun s answer s' =>
            forall (tenv : TEm) (arg_m : FlambdaModel.simple),
-             mode = SimplifyPort.decl.Name_mode.normal ->
+             mode = Simplify.decl.Name_mode.normal ->
              accumulator_reads (Rs s) dacc tenv ->
              simple_reads (Rs s) smp arg_m ->
              FlambdaTypingEnv.Typing_env.mem_simple
@@ -617,7 +617,7 @@ Record apply_kept_claims (St : states) (Rs : ocaml_state -> readings)
   ak_simplify_simples :
     forall (dacc : DA.t) (args : list Smp),
       if_returns_ok St (dacc, args)
-        (SimplifyPort.decl.Simplify_simple.simplify_simples dacc args)
+        (Simplify.decl.Simplify_simple.simplify_simples dacc args)
         (fun s r s' =>
            forall (tenv : TEm) (args_m : list FlambdaModel.simple),
              accumulator_reads (Rs s) dacc tenv ->
@@ -630,7 +630,7 @@ Record apply_kept_claims (St : states) (Rs : ocaml_state -> readings)
                args_m ->
              exists cs_m : list FlambdaModel.simple,
                Forall2 (simple_reads (Rs s'))
-                 (SimplifyPort.decl.Simplify_simple.simples r) cs_m
+                 (Simplify.decl.Simplify_simple.simples r) cs_m
                /\ Forall2
                     (FlambdaTypingEnvRefinementSpec.canonical_in_terms tenv)
                     args_m cs_m);
@@ -641,7 +641,7 @@ Record apply_kept_claims (St : states) (Rs : ocaml_state -> readings)
      [typing_env]. *)
   ak_denv :
     forall dacc : DA.t,
-      if_returns_ok St dacc (SimplifyPort.decl.Downwards_acc.denv dacc)
+      if_returns_ok St dacc (Simplify.decl.Downwards_acc.denv dacc)
         (fun s denv s' =>
            forall tenv : TEm,
              accumulator_reads (Rs s) dacc tenv ->
@@ -654,10 +654,10 @@ Record apply_kept_claims (St : states) (Rs : ocaml_state -> readings)
      (the unknown type of each component's subkind, with its
      nullability). *)
   ak_unknown_types :
-    forall (mode : option SimplifyPort.decl.Alloc_mode.For_types.t)
-      (w : SimplifyPort.decl.Target_system.Machine_width.t) (a : CArity),
+    forall (mode : option Simplify.decl.Alloc_mode.For_types.t)
+      (w : Simplify.decl.Target_system.Machine_width.t) (a : CArity),
       if_returns_ok St (mode, w, a)
-        (SimplifyPort.decl.Flambda2_types.unknown_types_from_arity mode w a)
+        (Simplify.decl.Flambda2_types.unknown_types_from_arity mode w a)
         (fun s tys s' =>
            forall a_m : FlambdaModel.arity,
              arity_reads_kinds St Xs s a a_m ->
@@ -670,21 +670,21 @@ Record apply_kept_claims (St : states) (Rs : ocaml_state -> readings)
   (* ASSUMED. Read: terms/exn_continuation.ml, [arity]. *)
   ak_exn_arity :
     forall e : EC,
-      if_returns_ok St e (SimplifyPort.decl.Exn_continuation.arity e)
+      if_returns_ok St e (Simplify.decl.Exn_continuation.arity e)
         (fun s a s1 =>
            forall extra_m : list (FlambdaModel.simple
                                   * FlambdaKindModel.flambda_kind),
-             later_ok St s e (SimplifyPort.decl.Exn_continuation.extra_args e)
+             later_ok St s e (Simplify.decl.Exn_continuation.extra_args e)
                (fun _ xs s' =>
                   Forall2
                     (fun x x_m =>
                        simple_reads (Rs s') (fst x) (fst x_m)
                        /\ kind_only_reads (Xs s') (snd x) (snd x_m))
                     xs extra_m) ->
-             forall w : SimplifyPort.decl.Target_system.Machine_width.t,
+             forall w : Simplify.decl.Target_system.Machine_width.t,
                later_ok St s1
-                 (@None SimplifyPort.decl.Alloc_mode.For_types.t, w, a)
-                 (SimplifyPort.decl.Flambda2_types.unknown_types_from_arity
+                 (@None Simplify.decl.Alloc_mode.For_types.t, w, a)
+                 (Simplify.decl.Flambda2_types.unknown_types_from_arity
                     None w a)
                  (fun _ tys s2 =>
                     exists ts : list FlambdaTypeGrammar.flambda_type,
@@ -710,10 +710,10 @@ Record apply_kept_claims (St : states) (Rs : ocaml_state -> readings)
   ak_record_use :
     forall (dacc : DA.t) (k : Kc) (denv : DEt) (tys : list Tt),
       if_returns_ok St
-        (dacc, k, SimplifyPort.decl.Continuation_use_kind.Non_inlinable true,
+        (dacc, k, Simplify.decl.Continuation_use_kind.Non_inlinable true,
          denv, tys)
-        (SimplifyPort.decl.Downwards_acc.record_continuation_use dacc k
-           (SimplifyPort.decl.Continuation_use_kind.Non_inlinable true) denv
+        (Simplify.decl.Downwards_acc.record_continuation_use dacc k
+           (Simplify.decl.Continuation_use_kind.Non_inlinable true) denv
            tys)
         (fun s r s' =>
            (forall k' : Kc, k' <> k -> uses_carried Rs Xs s dacc s' (fst r) k')
@@ -760,25 +760,25 @@ Record apply_kept_claims (St : states) (Rs : ocaml_state -> readings)
      field of the flow only). *)
   ak_map_flow_acc :
     forall (dacc : DA.t)
-      (f : SimplifyPort.decl.Flow.Acc.t -> M SimplifyPort.decl.Flow.Acc.t),
+      (f : Simplify.decl.Flow.Acc.t -> M Simplify.decl.Flow.Acc.t),
       if_returns_ok St dacc
-        (SimplifyPort.decl.Downwards_acc.map_flow_acc dacc f)
+        (Simplify.decl.Downwards_acc.map_flow_acc dacc f)
         (fun s d' s' => forall k : Kc, uses_carried Rs Xs s dacc s' d' k);
   (* [SE.simplified_apply]: a call and nothing around it, whose call is
      the call given. *)
   (* ASSUMED. Read: simplify/simplified_expr.ml, [simplified_apply]. *)
   ak_simplified_apply :
     forall (ra : option CArity) (a : APt)
-      (uid : option SimplifyPort.decl.Apply_cont_rewrite_id.t)
-      (eid : SimplifyPort.decl.Apply_cont_rewrite_id.t) (cold : bool),
+      (uid : option Simplify.decl.Apply_cont_rewrite_id.t)
+      (eid : Simplify.decl.Apply_cont_rewrite_id.t) (cold : bool),
       if_returns_ok St (ra, a, uid, eid, cold)
-        (SimplifyPort.decl.Simplified_expr.simplified_apply ra a uid eid cold)
+        (Simplify.decl.Simplified_expr.simplified_apply ra a uid eid cold)
         (fun _ se s' =>
-           exists sa : SimplifyPort.decl.Simplified_expr.simplified_apply_,
+           exists sa : Simplify.decl.Simplified_expr.simplified_apply_,
              fst (fst (se_parts (Xs s') se))
-             = (SimplifyPort.decl.Simplified_expr.Simplified_terminator,
-                SimplifyPort.decl.Simplified_expr.Simplified_apply sa)
-             /\ SimplifyPort.decl.Simplified_expr.apply sa = a);
+             = (Simplify.decl.Simplified_expr.Simplified_terminator,
+                Simplify.decl.Simplified_expr.Simplified_apply sa)
+             /\ Simplify.decl.Simplified_expr.apply sa = a);
   (* LAWS OF THE READINGS ALONG THE STATES, of what is held: from a
      state with [ok] that holds it, to every state that it stays to, the
      uses of an accumulator are carried ([uses_carried]), the
@@ -841,18 +841,18 @@ Definition apply_down_general_statement : Prop :=
     (covered : FlambdaModel.expr -> Prop)
     (kept : ocaml_state -> DA.t -> ocaml_state -> DA.t -> Prop)
     (reads :
-       ocaml_state -> SimplifyPort.decl.Flambda.Expr.t ->
+       ocaml_state -> Simplify.decl.Flambda.Expr.t ->
        FlambdaModel.expr -> Prop)
     (asks :
        ocaml_state -> DA.t -> TEm -> (Kc -> FlambdaModel.handler_metadata) ->
-       SimplifyPort.decl.Flambda.Expr.t -> FlambdaModel.expr -> Prop)
+       Simplify.decl.Flambda.Expr.t -> FlambdaModel.expr -> Prop)
     (answers_of : answers_of_type)
     (answers_ok :
        FlambdaModel.expr -> FlambdaModelExitsSpec.answers -> Prop)
     (asks_up :
-       ocaml_state -> SimplifyPort.decl.Upwards_acc.t -> TEm ->
-       SimplifyPort.decl.Simplified_expr.t -> FlambdaModel.expr -> Prop)
-    (acc_ok : ocaml_state -> SimplifyPort.decl.Upwards_acc.t -> Prop),
+       ocaml_state -> Simplify.decl.Upwards_acc.t -> TEm ->
+       Simplify.decl.Simplified_expr.t -> FlambdaModel.expr -> Prop)
+    (acc_ok : ocaml_state -> Simplify.decl.Upwards_acc.t -> Prop),
     apply_kept_claims (record_states starts) Rs Xs ->
     readings_follow (record_states starts) Rs ->
     good_declares_typed_fresh good ->
@@ -887,18 +887,18 @@ Definition apply_down_at_statement : Prop :=
     (covered : FlambdaModel.expr -> Prop)
     (kept : ocaml_state -> DA.t -> ocaml_state -> DA.t -> Prop)
     (reads :
-       ocaml_state -> SimplifyPort.decl.Flambda.Expr.t ->
+       ocaml_state -> Simplify.decl.Flambda.Expr.t ->
        FlambdaModel.expr -> Prop)
     (asks :
        ocaml_state -> DA.t -> TEm -> (Kc -> FlambdaModel.handler_metadata) ->
-       SimplifyPort.decl.Flambda.Expr.t -> FlambdaModel.expr -> Prop)
+       Simplify.decl.Flambda.Expr.t -> FlambdaModel.expr -> Prop)
     (answers_of : answers_of_type)
     (answers_ok :
        FlambdaModel.expr -> FlambdaModelExitsSpec.answers -> Prop)
     (asks_up :
-       ocaml_state -> SimplifyPort.decl.Upwards_acc.t -> TEm ->
-       SimplifyPort.decl.Simplified_expr.t -> FlambdaModel.expr -> Prop)
-    (acc_ok : ocaml_state -> SimplifyPort.decl.Upwards_acc.t -> Prop),
+       ocaml_state -> Simplify.decl.Upwards_acc.t -> TEm ->
+       Simplify.decl.Simplified_expr.t -> FlambdaModel.expr -> Prop)
+    (acc_ok : ocaml_state -> Simplify.decl.Upwards_acc.t -> Prop),
     apply_kept_claims (record_states starts) Rs Xs ->
     readings_follow (record_states starts) Rs ->
     good_declares_typed_fresh good ->
@@ -949,9 +949,9 @@ Definition simplify_apply_down_correct_statement : Prop :=
           SimplifyExprInlineUseReadingsSpec.inline_use_readings)
     (Ps : ocaml_state ->
           SimplifyExprExtraUseReadingsSpec.extra_use_readings)
-    (PRp : ocaml_state -> SimplifyPort.decl.Flambda_primitive.t ->
+    (PRp : ocaml_state -> Simplify.decl.Flambda_primitive.t ->
            FlambdaModel.named -> Prop)
-    (PRt : ocaml_state -> SimplifyPort.decl.Flambda.Named.t ->
+    (PRt : ocaml_state -> Simplify.decl.Flambda.Named.t ->
            FlambdaModel.named -> Prop)
     (good : good_type),
     apply_kept_claims (record_states starts) Rs Xs ->

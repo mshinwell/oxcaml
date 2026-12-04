@@ -77,14 +77,14 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaBindingTime FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaMeetSpec FlambdaMeetKeepsSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Join_points SimplifyPort.env.Downwards_env
-  SimplifyPort.env.One_continuation_use.
-From SimplifyPort.decl Require Alloc_mode Apply_cont_rewrite_id
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Join_points Simplify.env.Downwards_env
+  Simplify.env.One_continuation_use.
+From Simplify.decl Require Alloc_mode Apply_cont_rewrite_id
   Bound_parameter Bound_parameters Continuation_use_kind Downwards_env
   Flambda2_types Flambda_kind Int_ids Name One_continuation_use Or_bottom
   Replay_history Simple Target_system Variable_.
-From SimplifyPortAgainstModel Require Import SimplifyJoinEquationsProofs
+From SimplifyAgainstModel Require Import SimplifyJoinEquationsProofs
   SimplifyJoinUseEnvProofs SimplifyMachineSpec SimplifyMachineProofs
   SimplifyCodesSpec SimplifyCodesDecl SimplifyStatesSpec SimplifyStatesProofs
   SimplifyReachedSpec SimplifyReachedProofs SimplifyDeclCallsSpec
@@ -96,10 +96,10 @@ From SimplifyPortAgainstModel Require Import SimplifyJoinEquationsProofs
   SimplifyJoinUseEnvTextsProofs SimplifyJoinUseEnvPortSpec.
 Import ListNotations.
 
-Module DEd := SimplifyPort.decl.Downwards_env.
-Module Ud := SimplifyPort.decl.One_continuation_use.
-Module BPs := SimplifyPort.decl.Bound_parameters.
-Module RH := SimplifyPort.decl.Replay_history.
+Module DEd := Simplify.decl.Downwards_env.
+Module Ud := Simplify.decl.One_continuation_use.
+Module BPs := Simplify.decl.Bound_parameters.
+Module RH := Simplify.decl.Replay_history.
 
 (* ======================================================================== *)
 (* 1. A run taken apart                                                     *)
@@ -226,9 +226,9 @@ Qed.
 Lemma port_use_site_gives (St : states) (Rs : ocaml_state -> readings)
     (X : expr_readings) (Xs : ocaml_state -> expr_readings)
     (J : join_readings) (Dv Dn : Type)
-    (tv : table_view SimplifyPort.decl.Variable_.t Dv)
+    (tv : table_view Simplify.decl.Variable_.t Dv)
     (vr : Dv -> variable -> Prop)
-    (tnm : table_view SimplifyPort.decl.Name.t Dn)
+    (tnm : table_view Simplify.decl.Name.t Dn)
     (nmr : Dn -> name -> Prop) :
   port_use_site_gives_statement St Rs X Xs J tv vr tnm nmr.
 Proof. apply guse_site_gives_equations_premise. Qed.
@@ -250,7 +250,7 @@ Proof.
   assert (Hparams0 : held (record_states starts) s params')
     by exact (proj2 (proj1 Hheld0)).
   assert (Huse0 : held (record_states starts) s use) by exact (proj2 Hheld0).
-  unfold SimplifyPort.Join_points.compute_use_env_with_ids. cbv zeta.
+  unfold Simplify.Join_points.compute_use_env_with_ids. cbv zeta.
   apply wp_bind_run. intros denv3 s5 R.
   apply run_bind_returned in R. destruct R as (denv1 & s2 & R01 & R23).
   apply run_bind_returned in R01. destruct R01 as (denv0 & s1 & R0 & R1).
@@ -368,7 +368,7 @@ Proof.
   assert (Hparams' : held (record_states starts) s params')
     by exact (proj2 (proj1 Hheld)).
   assert (Huse : held (record_states starts) s use) by exact (proj2 Hheld).
-  unfold SimplifyPort.Join_points.compute_use_env_with_ids. cbv zeta.
+  unfold Simplify.Join_points.compute_use_env_with_ids. cbv zeta.
   walk L (keeps_env_at_use starts use) as denv0 s1.
   walk L (keeps_with_replay_history starts replay denv0) as denv1 s2.
   walk L (keeps_define_parameters starts false denv1 params') as denv2 s3.

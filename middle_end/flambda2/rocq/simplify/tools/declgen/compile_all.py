@@ -69,7 +69,7 @@ def requires(path):
         if question or s.startswith("(* CR "):
             question = not s.endswith("*)")
             continue
-        m = re.match(r"From SimplifyPort\.decl Require (.*)\.$", s)
+        m = re.match(r"From Simplify\.decl Require (.*)\.$", s)
         if m:
             out += m.group(1).split()
     return out
@@ -94,7 +94,7 @@ def visit(n, stack=()):
 for n in want:
     visit(n)
 def run(path):
-    return subprocess.run(["rocq", "compile", "-q", "-Q", ".", "SimplifyPort", path],
+    return subprocess.run(["rocq", "compile", "-q", "-Q", ".", "Simplify", path],
                           stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                           universal_newlines=True)
 if not os.path.exists("Port_monad.vo") or os.path.getmtime("Port_monad.vo") < os.path.getmtime("Port_monad.v"):
@@ -138,8 +138,8 @@ if not sys.argv[1:] and os.path.exists(os.path.join("..", "..", table)):
 if pairs and not bad:
     types = sorted(set(t for t, _ in pairs))
     units = sorted(set(x.split(".")[0] for pair in pairs for x in pair))
-    head = ["From SimplifyPort Require Import Port_monad.",
-            "From SimplifyPort.decl Require %s." % " ".join(units)]
+    head = ["From Simplify Require Import Port_monad.",
+            "From Simplify.decl Require %s." % " ".join(units)]
     head += ["Module Wants_%d (N : %s). End Wants_%d." % (i, t, i) for i, t in enumerate(types)]
     def given(lines):
         open("Functor_arguments_check.v", "w").write("\n".join(head + lines) + "\n")

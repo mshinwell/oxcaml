@@ -20,8 +20,8 @@
    (Git blob 278edd7a532fff7870341043832a60379d5939b8). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Bound_var Debuginfo Downwards_acc Flambda_primitive Simplify_primitive_result.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Bound_var Debuginfo Downwards_acc Flambda_primitive Simplify_primitive_result.
 
 (* simplify_primitive.mli:19  val simplify_primitive : Downwards_acc.t -> Flambda_primitive.t -> Debuginfo.t -> result_var:Bound_var.t -> Simplify_primitive_result.t *)
 Parameter simplify_primitive : Downwards_acc.t -> Flambda_primitive.t -> Debuginfo.t -> Bound_var.t -> M Simplify_primitive_result.t.

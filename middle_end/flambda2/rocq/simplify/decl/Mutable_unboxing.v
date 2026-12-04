@@ -18,8 +18,8 @@
    (Git blob e27855aa03b44fce9567db452fba597e8265097d). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Continuation Control_flow_graph Dominator_graph Flow_types Format Name Simple Target_system.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Continuation Control_flow_graph Dominator_graph Flow_types Format Name Simple Target_system.
 
 (* mutable_unboxing.mli:15  type t *)
 Parameter t : Type.

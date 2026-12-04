@@ -73,9 +73,9 @@
    This file follows no file of the compiler: the lines that it
    names as read are named, and none is taken. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Or_invalid.
-From SimplifyPortAgainstModel Require Export
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Or_invalid.
+From SimplifyAgainstModel Require Export
   FlambdaPortIntArithInvalidSpec.
 
 Record or_invalid_map : Prop := {
@@ -114,9 +114,9 @@ Record or_invalid_map : Prop := {
     forall (A B : Type) (a : A) (f : A -> M B) (Q : B -> Prop),
       if_returns (f a) Q ->
       if_returns
-        (SimplifyPort.decl.Or_invalid.map (SimplifyPort.decl.Or_invalid.Ok a)
+        (Simplify.decl.Or_invalid.map (Simplify.decl.Or_invalid.Ok a)
            f)
-        (fun r => exists b : B, r = SimplifyPort.decl.Or_invalid.Ok b /\ Q b);
+        (fun r => exists b : B, r = Simplify.decl.Or_invalid.Ok b /\ Q b);
   (* Of Invalid and a function: IF IT RETURNS, it returns Invalid. *)
   (* ASSUMED. Read: term_basics/or_invalid.ml 28 to 29 (of Invalid:
      Invalid).
@@ -129,7 +129,7 @@ Record or_invalid_map : Prop := {
   or_invalid_map_invalid :
     forall (A B : Type) (f : A -> M B),
       if_returns
-        (SimplifyPort.decl.Or_invalid.map
-           (SimplifyPort.decl.Or_invalid.Invalid (A := A)) f)
-        (fun r => r = SimplifyPort.decl.Or_invalid.Invalid)
+        (Simplify.decl.Or_invalid.map
+           (Simplify.decl.Or_invalid.Invalid (A := A)) f)
+        (fun r => r = Simplify.decl.Or_invalid.Invalid)
 }.

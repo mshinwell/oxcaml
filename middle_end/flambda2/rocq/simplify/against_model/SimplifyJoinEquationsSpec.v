@@ -124,11 +124,11 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaBindingTime FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaMeetSpec FlambdaMeetKeepsSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Join_points.
-From SimplifyPort.decl Require Bound_parameter Bound_parameters
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Join_points.
+From Simplify.decl Require Bound_parameter Bound_parameters
   Flambda2_types Flambda_kind Name Or_bottom Target_system.
-From SimplifyPortAgainstModel Require Export SimplifyJoinContractsSpec
+From SimplifyAgainstModel Require Export SimplifyJoinContractsSpec
   SimplifyTypingEnvContractsSpec.
 Import ListNotations.
 
@@ -168,20 +168,20 @@ Definition equations_inputs_fit (R : readings) (tenv : Typing_env.t)
    equation of the type of the argument keeps. And so on, from the
    environment that the equation answers. *)
 Fixpoint loop_asks (R : readings) (te : T.Typing_env.t)
-    (params : list SimplifyPort.decl.Bound_parameter.t) (tys : list T.t)
+    (params : list Simplify.decl.Bound_parameter.t) (tys : list T.t)
     {struct params} : Prop :=
   match params, tys with
   | param :: params, ty :: tys =>
     let step :=
-      fun (te1 : T.Typing_env.t) (nm : SimplifyPort.decl.Name.t)
+      fun (te1 : T.Typing_env.t) (nm : Simplify.decl.Name.t)
         (ty1 : T.t) =>
         equation_keeps R te1 nm ty1
         /\ if_returns (T.Typing_env.add_equation te1 nm ty1)
              (fun te' => loop_asks R te' params tys)
     in
-    if_returns (SimplifyPort.decl.Bound_parameter.name param)
+    if_returns (Simplify.decl.Bound_parameter.name param)
       (fun nm =>
-         if_returns (SimplifyPort.decl.Bound_parameter.kind param)
+         if_returns (Simplify.decl.Bound_parameter.kind param)
            (fun ks =>
               if_returns (K.With_subkind.has_useful_subkind_info ks)
                 (fun useful =>
@@ -192,7 +192,7 @@ Fixpoint loop_asks (R : readings) (te : T.Typing_env.t)
                           if_returns (T.Typing_env.machine_width te)
                             (fun width =>
                                width
-                               = SimplifyPort.decl.Target_system
+                               = Simplify.decl.Target_system
                                  .Machine_width.mk_Sixty_four
                                /\ if_returns
                                     (T.unknown_with_subkind None width ks)
@@ -202,13 +202,13 @@ Fixpoint loop_asks (R : readings) (te : T.Typing_env.t)
                                             (T.meet te ty_kind ty)
                                             (fun answer =>
                                                match answer with
-                                               | SimplifyPort.decl.Or_bottom
+                                               | Simplify.decl.Or_bottom
                                                  .Bottom =>
                                                  if_returns
                                                    (T.bottom raw_kind)
                                                    (fun ty_bottom =>
                                                       step te nm ty_bottom)
-                                               | SimplifyPort.decl.Or_bottom
+                                               | Simplify.decl.Or_bottom
                                                  .Ok (meet_ty, te1) =>
                                                  step te1 nm meet_ty
                                                end))))
@@ -269,7 +269,7 @@ Definition add_equations_on_params_statement : Prop :=
     environments R (name_of J) (subkind_of X) ->
     parameters R X J ->
     forall (te : T.Typing_env.t) (is_recursive : bool)
-      (params' : SimplifyPort.decl.Bound_parameters.t) (tys : list T.t)
+      (params' : Simplify.decl.Bound_parameters.t) (tys : list T.t)
       (tenv : Typing_env.t) (params : list variable)
       (kinds : list (flambda_kind * param_subkind)) (args : list simple),
       env_reads R te tenv ->
@@ -278,7 +278,7 @@ Definition add_equations_on_params_statement : Prop :=
       equations_inputs_fit R tenv params kinds tys ->
       loop_asks R te (params_of J params') tys ->
       if_returns
-        (SimplifyPort.Join_points.add_equations_on_params te is_recursive
+        (Simplify.Join_points.add_equations_on_params te is_recursive
            params' tys)
         (fun te' =>
            exists tenv' : Typing_env.t,

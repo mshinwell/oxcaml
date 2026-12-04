@@ -68,23 +68,23 @@
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_expr.
-From SimplifyPort.decl Require Bound_pattern Bound_var Downwards_acc Flambda
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_expr.
+From Simplify.decl Require Bound_pattern Bound_var Downwards_acc Flambda
   Lifted_constant_state Name_mode Or_invalid Removed_operations Simple
   Simplified_expr Simplified_named Simplify_named Simplify_named_result.
-Require SimplifyPort.env.Upwards_acc.
+Require Simplify.env.Upwards_acc.
 From OxCamlFlambda2 Require FlambdaModel FlambdaAlphaSpec FlambdaBindersSpec.
 From OxCamlFlambda2Types Require FlambdaTypingEnv FlambdaMeetKeepsSpec.
-From SimplifyPortAgainstModel Require Import SimplifyExprCorrectBaseSpec
+From SimplifyAgainstModel Require Import SimplifyExprCorrectBaseSpec
   SimplifyLetDownSpec SimplifyResultBindsSpec.
 Import ListNotations.
 
 (* The first-order instance of the opening of a [Let]. *)
-Definition open_let (le : SimplifyPort.decl.Flambda.Let.t)
-    : M (SimplifyPort.decl.Bound_pattern.t
-         * SimplifyPort.decl.Flambda.Expr.t) :=
-  SimplifyPort.decl.Flambda.Let.pattern_match le (fun p b => ret (p, b)).
+Definition open_let (le : Simplify.decl.Flambda.Let.t)
+    : M (Simplify.decl.Bound_pattern.t
+         * Simplify.decl.Flambda.Expr.t) :=
+  Simplify.decl.Flambda.Let.pattern_match le (fun p b => ret (p, b)).
 
 (* [P] at each state with [ok] that [s] stays to. *)
 Definition from_on (St : states) (s : ocaml_state)
@@ -95,14 +95,14 @@ Definition from_on (St : states) (s : ocaml_state)
 (* A bound variable reads as [x] under [R]: its variable, as a simple,
    reads as the model's variable [x]; its mode is normal. *)
 Definition var_reads_at (R : readings)
-    (xb : SimplifyPort.decl.Bound_var.t) (x : FlambdaModel.variable)
+    (xb : Simplify.decl.Bound_var.t) (x : FlambdaModel.variable)
     : Prop :=
-  if_returns (SimplifyPort.decl.Bound_var.var xb)
+  if_returns (Simplify.decl.Bound_var.var xb)
     (fun v =>
-       if_returns (SimplifyPort.decl.Simple.var v)
+       if_returns (Simplify.decl.Simple.var v)
          (fun sv => simple_reads R sv (FlambdaModel.Var x)))
-  /\ if_returns (SimplifyPort.decl.Bound_var.name_mode xb)
-       (fun m => m = SimplifyPort.decl.Name_mode.normal).
+  /\ if_returns (Simplify.decl.Bound_var.name_mode xb)
+       (fun m => m = Simplify.decl.Name_mode.normal).
 
 (* THE ARM OF A [Let] OF [reads_clause]: [Expr.descr] answers a [Let];
    its opening gives one bound variable [xb] and a body; for some [x']
@@ -111,16 +111,16 @@ Definition var_reads_at (R : readings)
    reads as [x'] and the body reads as [b'] ([A]). *)
 Definition let_reads_arm (St : states) (Rs : ocaml_state -> readings)
     (A : reads_type) (s : ocaml_state)
-    (expr : SimplifyPort.decl.Flambda.Expr.t) (x : FlambdaModel.variable)
+    (expr : Simplify.decl.Flambda.Expr.t) (x : FlambdaModel.variable)
     (kind : FlambdaKindModel.flambda_kind) (d : FlambdaModel.named)
     (b : FlambdaModel.expr) : Prop :=
   descr_then St s expr (fun dsc s1 =>
-    exists le : SimplifyPort.decl.Flambda.Let.t,
-      dsc = SimplifyPort.decl.Flambda.Let le
+    exists le : Simplify.decl.Flambda.Let.t,
+      dsc = Simplify.decl.Flambda.Let le
       /\ later_ok St s1 le (open_let le) (fun _ opened s2 =>
-           exists (xb : SimplifyPort.decl.Bound_var.t)
+           exists (xb : Simplify.decl.Bound_var.t)
              (x' : FlambdaModel.variable) (b' : FlambdaModel.expr),
-             fst opened = SimplifyPort.decl.Bound_pattern.Singleton xb
+             fst opened = Simplify.decl.Bound_pattern.Singleton xb
              /\ FlambdaAlphaSpec.alpha_equivalent
                   (FlambdaModel.Let x kind d b)
                   (FlambdaModel.Let x' kind d b')
@@ -142,24 +142,24 @@ Definition let_after_result (St : states) (Rs : ocaml_state -> readings)
     (A : asks_type) (s : ocaml_state) (dacc : DA.t)
     (tenv : FlambdaTypingEnv.Typing_env.t)
     (metadata_of :
-       SimplifyPort.decl.Continuation.t -> FlambdaModel.handler_metadata)
+       Simplify.decl.Continuation.t -> FlambdaModel.handler_metadata)
     (x' : FlambdaModel.variable) (kind : FlambdaKindModel.flambda_kind)
-    (d : FlambdaModel.named) (body : SimplifyPort.decl.Flambda.Expr.t)
+    (d : FlambdaModel.named) (body : Simplify.decl.Flambda.Expr.t)
     (b' : FlambdaModel.expr)
-    (prior : SimplifyPort.decl.Lifted_constant_state.t)
-    (r : SimplifyPort.decl.Simplify_named_result.t) (s5 : ocaml_state)
+    (prior : Simplify.decl.Lifted_constant_state.t)
+    (r : Simplify.decl.Simplify_named_result.t) (s5 : ocaml_state)
     : Prop :=
-  later_ok St s5 r (SimplifyPort.decl.Simplify_named_result.dacc r)
+  later_ok St s5 r (Simplify.decl.Simplify_named_result.dacc r)
     (fun _ dacc1 s6 =>
        later_ok St s6 (dacc1, prior)
-         (SimplifyPort.decl.Downwards_acc.add_to_lifted_constant_accumulator
+         (Simplify.decl.Downwards_acc.add_to_lifted_constant_accumulator
             None dacc1 prior)
          (fun _ dacc2 s7 =>
             forall
-              g : SimplifyPort.decl.Flow.Acc.t ->
-                  M SimplifyPort.decl.Flow.Acc.t,
+              g : Simplify.decl.Flow.Acc.t ->
+                  M Simplify.decl.Flow.Acc.t,
               later_ok St s7 dacc2
-                (SimplifyPort.decl.Downwards_acc.map_flow_acc dacc2 g)
+                (Simplify.decl.Downwards_acc.map_flow_acc dacc2 g)
                 (fun _ dacc3 s8 =>
                    exists tenv' : FlambdaTypingEnv.Typing_env.t,
                      FlambdaMeetKeepsSpec.typing_env_kept tenv tenv'
@@ -168,7 +168,7 @@ Definition let_after_result (St : states) (Rs : ocaml_state -> readings)
                           x' kind d tenv'
                      /\ from_on St s8 (fun s9 =>
                           accumulator_reads (Rs s9) dacc3 tenv'
-                          /\ (forall (k : SimplifyPort.decl.Continuation.t)
+                          /\ (forall (k : Simplify.decl.Continuation.t)
                                 (u : uses_type),
                                 the_uses_of Rs Xs s dacc k u ->
                                 the_uses_of Rs Xs s9 dacc3 k u)
@@ -190,47 +190,47 @@ Definition let_asks_arm (St : states) (Rs : ocaml_state -> readings)
     (A : asks_type) (s : ocaml_state) (dacc : DA.t)
     (tenv : FlambdaTypingEnv.Typing_env.t)
     (metadata_of :
-       SimplifyPort.decl.Continuation.t -> FlambdaModel.handler_metadata)
-    (expr : SimplifyPort.decl.Flambda.Expr.t) (x : FlambdaModel.variable)
+       Simplify.decl.Continuation.t -> FlambdaModel.handler_metadata)
+    (expr : Simplify.decl.Flambda.Expr.t) (x : FlambdaModel.variable)
     (kind : FlambdaKindModel.flambda_kind) (d : FlambdaModel.named)
     (b : FlambdaModel.expr) : Prop :=
   descr_then St s expr (fun dsc s1 =>
-    forall le : SimplifyPort.decl.Flambda.Let.t,
-      dsc = SimplifyPort.decl.Flambda.Let le ->
+    forall le : Simplify.decl.Flambda.Let.t,
+      dsc = Simplify.decl.Flambda.Let le ->
       later_ok St s1 le (open_let le) (fun _ opened s2 =>
-        forall (xb : SimplifyPort.decl.Bound_var.t)
+        forall (xb : Simplify.decl.Bound_var.t)
           (x' : FlambdaModel.variable) (b' : FlambdaModel.expr),
-          fst opened = SimplifyPort.decl.Bound_pattern.Singleton xb ->
+          fst opened = Simplify.decl.Bound_pattern.Singleton xb ->
           FlambdaAlphaSpec.alpha_equivalent (FlambdaModel.Let x kind d b)
             (FlambdaModel.Let x' kind d b') ->
           later_ok St s2 dacc
-            (SimplifyPort.decl.Downwards_acc.get_and_clear_lifted_constants
+            (Simplify.decl.Downwards_acc.get_and_clear_lifted_constants
                dacc)
             (fun _ cleared s3 =>
                later_ok St s3 le
-                 (SimplifyPort.decl.Flambda.Let.defining_expr le)
+                 (Simplify.decl.Flambda.Let.defining_expr le)
                  (fun _ named s4 =>
                     forall f : fuel,
                       later_ok St s4 (fst cleared, fst opened, named)
-                        (SimplifyPort.decl.Simplify_named.simplify_named
+                        (Simplify.decl.Simplify_named.simplify_named
                            (fst cleared) (fst opened) named
-                           (SimplifyPort.Simplify_expr.simplify_function_body
+                           (Simplify.Simplify_expr.simplify_function_body
                               f))
                         (fun _ answer s5 =>
                            from_on St s5 (fun s6 =>
                              named_binds_as (result_term_reads (Rs s6)) good
                                tenv kind d (fst opened) named answer)
                            /\ match answer with
-                              | SimplifyPort.decl.Simplified_named.Simplified
-                                  (SimplifyPort.decl.Or_invalid.Ok r, _) =>
+                              | Simplify.decl.Simplified_named.Simplified
+                                  (Simplify.decl.Or_invalid.Ok r, _) =>
                                 let_after_result St Rs Xs good A s dacc tenv
                                   metadata_of x' kind d (snd opened) b'
                                   (snd cleared) r s5
-                              | SimplifyPort.decl.Simplified_named.Simplified
-                                  (SimplifyPort.decl.Or_invalid.Invalid, _) =>
+                              | Simplify.decl.Simplified_named.Simplified
+                                  (Simplify.decl.Or_invalid.Invalid, _) =>
                                 from_on St s5 (fun s6 =>
                                   forall
-                                    (k : SimplifyPort.decl.Continuation.t)
+                                    (k : Simplify.decl.Continuation.t)
                                     (u : uses_type),
                                     the_uses_of Rs Xs s dacc k u ->
                                     the_uses_of Rs Xs s6 dacc k u)
@@ -247,27 +247,27 @@ Definition let_data_at (St : states) (s : ocaml_state) (R : readings)
     (X : expr_readings) (good : good_type) (inner : inner_data)
     (tenv : FlambdaTypingEnv.Typing_env.t) (x : FlambdaModel.variable)
     (kind : FlambdaKindModel.flambda_kind) (d : FlambdaModel.named)
-    (b : FlambdaModel.expr) (se : SimplifyPort.decl.Simplified_expr.t)
+    (b : FlambdaModel.expr) (se : Simplify.decl.Simplified_expr.t)
     : Prop :=
   (is_simplified_invalid X se
    /\ named_no_value good tenv kind d)
   \/ exists (sde : SE.simplified_defining_expr)
        (rest : SE.simplified_lets_and_let_conts_)
        (terminator : SE.simplified_terminator_)
-       (removed : SimplifyPort.decl.Removed_operations.t) (is_cold : bool)
-       (se_body : SE.t) (xb : SimplifyPort.decl.Bound_var.t)
-       (sn : SimplifyPort.decl.Simplified_named.t)
-       (original : option SimplifyPort.decl.Flambda.Named.t)
+       (removed : Simplify.decl.Removed_operations.t) (is_cold : bool)
+       (se_body : SE.t) (xb : Simplify.decl.Bound_var.t)
+       (sn : Simplify.decl.Simplified_named.t)
+       (original : option Simplify.decl.Flambda.Named.t)
        (d' : FlambdaModel.named) (tenv' : FlambdaTypingEnv.Typing_env.t),
        se_parts X se
        = (SE.Simplified_let sde rest, terminator, removed, is_cold)
        /\ se_parts X se_body = (rest, terminator, removed, is_cold)
        /\ held St s se_body
        /\ SE.bindings_to_place sde
-          = [SimplifyPort.decl.Simplified_named.Keep_binding
-               (SimplifyPort.decl.Bound_pattern.Singleton xb) sn original]
+          = [Simplify.decl.Simplified_named.Keep_binding
+               (Simplify.decl.Bound_pattern.Singleton xb) sn original]
        /\ var_reads_at R xb x
-       /\ result_term_reads R (SimplifyPort.decl.Simplified_named.named sn)
+       /\ result_term_reads R (Simplify.decl.Simplified_named.named sn)
             d'
        /\ FlambdaModelExitsSpec.named_as good tenv kind d d'
        /\ FlambdaModelExitsSpec.let_starts good good tenv x kind d tenv'
@@ -279,42 +279,42 @@ Definition let_data_at (St : states) (s : ocaml_state) (R : readings)
 Definition let_asks_up_arm (R : readings) (X : expr_readings)
     (U : up_readings) (I : inline_readings) (good : good_type)
     (A : asks_up_type) (s : ocaml_state)
-    (uacc : SimplifyPort.decl.Upwards_acc.t)
+    (uacc : Simplify.decl.Upwards_acc.t)
     (tenv : FlambdaTypingEnv.Typing_env.t)
-    (se : SimplifyPort.decl.Simplified_expr.t) (x : FlambdaModel.variable)
+    (se : Simplify.decl.Simplified_expr.t) (x : FlambdaModel.variable)
     (kind : FlambdaKindModel.flambda_kind) (d : FlambdaModel.named)
     (b : FlambdaModel.expr) : Prop :=
   forall (sde : SE.simplified_defining_expr)
     (rest : SE.simplified_lets_and_let_conts_)
     (terminator : SE.simplified_terminator_)
-    (removed : SimplifyPort.decl.Removed_operations.t) (is_cold : bool),
+    (removed : Simplify.decl.Removed_operations.t) (is_cold : bool),
     se_parts X se = (SE.Simplified_let sde rest, terminator, removed, is_cold)
     ->
     ~ In x (names_of U
-              (SimplifyPort.env.Upwards_acc.name_occurrences (ua_text X uacc)))
+              (Simplify.env.Upwards_acc.name_occurrences (ua_text X uacc)))
     /\ SE.lifted_constants_from_defining_expr sde
-       = SimplifyPort.decl.Lifted_constant_state.empty
+       = Simplify.decl.Lifted_constant_state.empty
     /\ if_returns
-         (SimplifyPort.env.Upwards_acc.generate_phantom_lets (ua_text X uacc))
+         (Simplify.env.Upwards_acc.generate_phantom_lets (ua_text X uacc))
          (fun g => g = false)
     /\ if_returns
-         (SimplifyPort.env.Upwards_acc.are_rebuilding_terms (ua_text X uacc))
+         (Simplify.env.Upwards_acc.are_rebuilding_terms (ua_text X uacc))
          (art_rebuilds I)
-    /\ (forall (xb : SimplifyPort.decl.Bound_var.t)
-          (sn : SimplifyPort.decl.Simplified_named.t)
-          (original : option SimplifyPort.decl.Flambda.Named.t),
+    /\ (forall (xb : Simplify.decl.Bound_var.t)
+          (sn : Simplify.decl.Simplified_named.t)
+          (original : option Simplify.decl.Flambda.Named.t),
           SE.bindings_to_place sde
-          = [SimplifyPort.decl.Simplified_named.Keep_binding
-               (SimplifyPort.decl.Bound_pattern.Singleton xb) sn original] ->
+          = [Simplify.decl.Simplified_named.Keep_binding
+               (Simplify.decl.Bound_pattern.Singleton xb) sn original] ->
           var_of I (bv_var I xb) = Some x
-          /\ bv_mode I xb = SimplifyPort.decl.Name_mode.normal
+          /\ bv_mode I xb = Simplify.decl.Name_mode.normal
           /\ var_kind I (bv_var I xb) = kind
           /\ forall d' : FlambdaModel.named,
                result_term_reads R
-                 (SimplifyPort.decl.Simplified_named.named sn) d' ->
-               names_read U (SimplifyPort.decl.Simplified_named.free_names sn)
+                 (Simplify.decl.Simplified_named.named sn) d' ->
+               names_read U (Simplify.decl.Simplified_named.free_names sn)
                  (FlambdaBindersSpec.free_variables_of_named d'))
-    /\ (forall (se_body : SimplifyPort.decl.Simplified_expr.t)
+    /\ (forall (se_body : Simplify.decl.Simplified_expr.t)
           (tenv' : FlambdaTypingEnv.Typing_env.t),
           se_parts X se_body = (rest, terminator, removed, is_cold) ->
           FlambdaModelExitsSpec.let_starts good good tenv x kind d tenv' ->

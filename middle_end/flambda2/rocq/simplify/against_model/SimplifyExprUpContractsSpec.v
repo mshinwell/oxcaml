@@ -56,38 +56,38 @@
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require FlambdaModel FlambdaBindersSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Expr_builder.
-Require SimplifyPort.env.Downwards_acc SimplifyPort.env.Upwards_acc
-  SimplifyPort.env.Upwards_env.
-From SimplifyPort.decl Require Apply_cont_expr Apply_cont_rewrite_id
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Expr_builder.
+Require Simplify.env.Downwards_acc Simplify.env.Upwards_acc
+  Simplify.env.Upwards_env.
+From Simplify.decl Require Apply_cont_expr Apply_cont_rewrite_id
   Continuation Continuation_callsite_map Continuation_shortcut Cost_metrics
   Downwards_acc Expr_builder Flambda Name_occurrences Or_null Rebuilt_expr
   Simple Simplify_common Upwards_acc Upwards_env.
-From SimplifyPortAgainstModel Require Export SimplifyExprContractsSpec
+From SimplifyAgainstModel Require Export SimplifyExprContractsSpec
   SimplifyExprUpReadingsSpec.
 Import ListNotations.
 
 (* The answer of [EB.no_rewrite_apply_cont] of the declaration, as the
    answer of its text. *)
 Definition rewrite_result_text
-    (r : SimplifyPort.decl.Expr_builder.rewrite_apply_cont_result)
-    : SimplifyPort.Expr_builder.rewrite_apply_cont_result :=
+    (r : Simplify.decl.Expr_builder.rewrite_apply_cont_result)
+    : Simplify.Expr_builder.rewrite_apply_cont_result :=
   match r with
-  | SimplifyPort.decl.Expr_builder.Invalid message =>
-    SimplifyPort.Expr_builder.Invalid message
-  | SimplifyPort.decl.Expr_builder.Apply_cont ac =>
-    SimplifyPort.Expr_builder.Apply_cont ac
-  | SimplifyPort.decl.Expr_builder.Expr f =>
-    SimplifyPort.Expr_builder.Expr f
+  | Simplify.decl.Expr_builder.Invalid message =>
+    Simplify.Expr_builder.Invalid message
+  | Simplify.decl.Expr_builder.Apply_cont ac =>
+    Simplify.Expr_builder.Apply_cont ac
+  | Simplify.decl.Expr_builder.Expr f =>
+    Simplify.Expr_builder.Expr f
   end.
 
 (* What a map holds for a key, as [Or_null]. *)
 Definition or_null_of {A : Type} (o : option A)
-    : SimplifyPort.decl.Or_null.t A :=
+    : Simplify.decl.Or_null.t A :=
   match o with
-  | None => SimplifyPort.decl.Or_null.Null
-  | Some a => SimplifyPort.decl.Or_null.This a
+  | None => Simplify.decl.Or_null.Null
+  | Some a => Simplify.decl.Or_null.This a
   end.
 
 (* ======================================================================== *)
@@ -101,88 +101,88 @@ Record up_texts (X : expr_readings) : Prop := {
      the declared type as the text's record is not the compiler's value
      field for field, or if the text no longer follows the original. *)
   text_ua_uenv :
-    forall uacc : SimplifyPort.decl.Upwards_acc.t,
-      runs_as_text (SimplifyPort.decl.Upwards_acc.uenv uacc) (fun u => u)
-        (ret (SimplifyPort.env.Upwards_acc.uenv (ua_text X uacc)));
+    forall uacc : Simplify.decl.Upwards_acc.t,
+      runs_as_text (Simplify.decl.Upwards_acc.uenv uacc) (fun u => u)
+        (ret (Simplify.env.Upwards_acc.uenv (ua_text X uacc)));
   (* [UA.specialization_map] runs as its text. *)
   (* ASSUMED. Text: env/Upwards_acc.v 420 to 422; the original:
      simplify/env/upwards_acc.ml (specialization_map). MAY FAIL IF as
      above. *)
   text_ua_specialization_map :
-    forall uacc : SimplifyPort.decl.Upwards_acc.t,
-      runs_as_text (SimplifyPort.decl.Upwards_acc.specialization_map uacc)
+    forall uacc : Simplify.decl.Upwards_acc.t,
+      runs_as_text (Simplify.decl.Upwards_acc.specialization_map uacc)
         (fun m => m)
-        (SimplifyPort.env.Upwards_acc.specialization_map (ua_text X uacc));
+        (Simplify.env.Upwards_acc.specialization_map (ua_text X uacc));
   (* [DA.specialization_map] is the projection of its field. *)
   (* ASSUMED. Text: env/Downwards_acc.v 162 to 165 (the projections);
      the original: simplify/env/downwards_acc.ml (specialization_map).
      MAY FAIL IF as above. *)
   text_da_specialization_map :
-    forall dacc : SimplifyPort.decl.Downwards_acc.t,
-      runs_as_text (SimplifyPort.decl.Downwards_acc.specialization_map dacc)
+    forall dacc : Simplify.decl.Downwards_acc.t,
+      runs_as_text (Simplify.decl.Downwards_acc.specialization_map dacc)
         (fun m => m)
-        (ret (SimplifyPort.env.Downwards_acc.specialization_map
+        (ret (Simplify.env.Downwards_acc.specialization_map
                 (da_text X dacc)));
   (* [UE.find_apply_cont_rewrite] runs as its text. *)
   (* ASSUMED. Text: env/Upwards_env.v 416 to 419; the original:
      simplify/env/upwards_env.ml 210 to 211. MAY FAIL IF as above. *)
   text_ue_find_apply_cont_rewrite :
-    forall (uenv : SimplifyPort.decl.Upwards_env.t)
-      (k : SimplifyPort.decl.Continuation.t),
+    forall (uenv : Simplify.decl.Upwards_env.t)
+      (k : Simplify.decl.Continuation.t),
       runs_as_text
-        (SimplifyPort.decl.Upwards_env.find_apply_cont_rewrite uenv k)
+        (Simplify.decl.Upwards_env.find_apply_cont_rewrite uenv k)
         (fun r => r)
-        (SimplifyPort.env.Upwards_env.find_apply_cont_rewrite (ue_text X uenv)
+        (Simplify.env.Upwards_env.find_apply_cont_rewrite (ue_text X uenv)
            k);
   (* [UE.find_continuation] runs as its text. *)
   (* ASSUMED. Text: env/Upwards_env.v 87 to 96; the original:
      simplify/env/upwards_env.ml 59 to 64. MAY FAIL IF as above. *)
   text_ue_find_continuation :
-    forall (uenv : SimplifyPort.decl.Upwards_env.t)
-      (k : SimplifyPort.decl.Continuation.t),
-      runs_as_text (SimplifyPort.decl.Upwards_env.find_continuation uenv k)
+    forall (uenv : Simplify.decl.Upwards_env.t)
+      (k : Simplify.decl.Continuation.t),
+      runs_as_text (Simplify.decl.Upwards_env.find_continuation uenv k)
         (fun c => c)
-        (SimplifyPort.env.Upwards_env.find_continuation (ue_text X uenv) k);
+        (Simplify.env.Upwards_env.find_continuation (ue_text X uenv) k);
   (* [UE.find_continuation_shortcut] runs as its text. *)
   (* ASSUMED. Text: env/Upwards_env.v 123 to 133; the original:
      simplify/env/upwards_env.ml 81 to 87. MAY FAIL IF as above. *)
   text_ue_find_continuation_shortcut :
-    forall (uenv : SimplifyPort.decl.Upwards_env.t)
-      (k : SimplifyPort.decl.Continuation.t),
+    forall (uenv : Simplify.decl.Upwards_env.t)
+      (k : Simplify.decl.Continuation.t),
       runs_as_text
-        (SimplifyPort.decl.Upwards_env.find_continuation_shortcut uenv k)
+        (Simplify.decl.Upwards_env.find_continuation_shortcut uenv k)
         (fun s => s)
-        (SimplifyPort.env.Upwards_env.find_continuation_shortcut
+        (Simplify.env.Upwards_env.find_continuation_shortcut
            (ue_text X uenv) k);
   (* [EB.no_rewrite_apply_cont] runs as its text. *)
   (* ASSUMED. Text: Expr_builder.v 817 to 820; the original:
      simplify/expr_builder.ml 580 to 582. MAY FAIL IF the text no longer
      follows the original. *)
   text_eb_no_rewrite_apply_cont :
-    forall (uenv : SimplifyPort.decl.Upwards_env.t)
-      (ac : SimplifyPort.decl.Apply_cont_expr.t),
+    forall (uenv : Simplify.decl.Upwards_env.t)
+      (ac : Simplify.decl.Apply_cont_expr.t),
       runs_as_text
-        (SimplifyPort.decl.Expr_builder.no_rewrite_apply_cont uenv ac)
+        (Simplify.decl.Expr_builder.no_rewrite_apply_cont uenv ac)
         rewrite_result_text
-        (SimplifyPort.Expr_builder.no_rewrite_apply_cont uenv ac);
+        (Simplify.Expr_builder.no_rewrite_apply_cont uenv ac);
   (* [UA.add_free_names] runs as its text. *)
   (* ASSUMED. Text: env/Upwards_acc.v 248 to 253; the original:
      simplify/env/upwards_acc.ml 127 to 129. MAY FAIL IF as above. *)
   text_ua_add_free_names :
-    forall (uacc : SimplifyPort.decl.Upwards_acc.t)
-      (no : SimplifyPort.decl.Name_occurrences.t),
-      runs_as_text (SimplifyPort.decl.Upwards_acc.add_free_names uacc no)
+    forall (uacc : Simplify.decl.Upwards_acc.t)
+      (no : Simplify.decl.Name_occurrences.t),
+      runs_as_text (Simplify.decl.Upwards_acc.add_free_names uacc no)
         (ua_text X)
-        (SimplifyPort.env.Upwards_acc.add_free_names (ua_text X uacc) no);
+        (Simplify.env.Upwards_acc.add_free_names (ua_text X uacc) no);
   (* [UA.add_cost_metrics] runs as its text. *)
   (* ASSUMED. Text: env/Upwards_acc.v 310 to 315; the original:
      simplify/env/upwards_acc.ml 153 to 154. MAY FAIL IF as above. *)
   text_ua_add_cost_metrics :
-    forall (cm : SimplifyPort.decl.Cost_metrics.t)
-      (uacc : SimplifyPort.decl.Upwards_acc.t),
-      runs_as_text (SimplifyPort.decl.Upwards_acc.add_cost_metrics cm uacc)
+    forall (cm : Simplify.decl.Cost_metrics.t)
+      (uacc : Simplify.decl.Upwards_acc.t),
+      runs_as_text (Simplify.decl.Upwards_acc.add_cost_metrics cm uacc)
         (ua_text X)
-        (SimplifyPort.env.Upwards_acc.add_cost_metrics cm (ua_text X uacc))
+        (Simplify.env.Upwards_acc.add_cost_metrics cm (ua_text X uacc))
 }.
 
 (* ======================================================================== *)
@@ -204,10 +204,10 @@ Record up_terms (R : readings) (X : expr_readings) (U : up_readings)
      39 of 39. NOT TRIED: two continuations that compare equal and
      differ; maps of more than six bindings. *)
   cmap_find_found :
-    forall (A : Type) (k : SimplifyPort.decl.Continuation.t)
-      (m : SimplifyPort.decl.Continuation.Map.t A) (a : A),
+    forall (A : Type) (k : Simplify.decl.Continuation.t)
+      (m : Simplify.decl.Continuation.Map.t A) (a : A),
       cmap_find X A m k = Some a ->
-      runs_as_text (SimplifyPort.decl.Continuation.Map.find k m) (fun b => b)
+      runs_as_text (Simplify.decl.Continuation.Map.find k m) (fun b => b)
         (ret a);
   (* [find_or_null] answers what the map holds. *)
   (* ASSUMED. As the field before this one: algorithms/patricia_tree.ml
@@ -218,9 +218,9 @@ Record up_terms (R : readings) (X : expr_readings) (U : up_readings)
      something) fails on 39 of 39. NOT TRIED: as the field before this
      one. *)
   cmap_find_or_null :
-    forall (A : Type) (k : SimplifyPort.decl.Continuation.t)
-      (m : SimplifyPort.decl.Continuation.Map.t A),
-      runs_as_text (SimplifyPort.decl.Continuation.Map.find_or_null k m)
+    forall (A : Type) (k : Simplify.decl.Continuation.t)
+      (m : Simplify.decl.Continuation.Map.t A),
+      runs_as_text (Simplify.decl.Continuation.Map.find_or_null k m)
         (fun o => o) (ret (or_null_of (cmap_find X A m k)));
   (* [Continuation_callsite_map.find] returns nothing where the map holds
      nothing. *)
@@ -233,28 +233,28 @@ Record up_terms (R : readings) (X : expr_readings) (U : up_readings)
      algorithms/container_types.ml 316 to 320 and 33 to 34: the standard
      library's Map.Make, whose [find] raises [Not_found]). *)
   callsite_find_none :
-    forall (m : SimplifyPort.decl.Continuation_callsite_map.t
-                  SimplifyPort.decl.Continuation.t)
-      (k : SimplifyPort.decl.Continuation.t)
-      (id : SimplifyPort.decl.Apply_cont_rewrite_id.t),
+    forall (m : Simplify.decl.Continuation_callsite_map.t
+                  Simplify.decl.Continuation.t)
+      (k : Simplify.decl.Continuation.t)
+      (id : Simplify.decl.Apply_cont_rewrite_id.t),
       callsite_find U m k id = None ->
-      if_returns (SimplifyPort.decl.Continuation_callsite_map.find k id m)
+      if_returns (Simplify.decl.Continuation_callsite_map.find k id m)
         (fun _ => False);
   (* The getter of the continuation of [Flambda.Import.Apply_cont]
      answers the part. *)
   (* ASSUMED. Read: terms/apply_cont_expr.ml (continuation). *)
   ac_import_continuation :
-    forall ac : SimplifyPort.decl.Apply_cont_expr.t,
+    forall ac : Simplify.decl.Apply_cont_expr.t,
       runs_as_text
-        (SimplifyPort.decl.Flambda.Import_.Apply_cont.continuation ac)
+        (Simplify.decl.Flambda.Import_.Apply_cont.continuation ac)
         (fun k => k) (ret (fst (fst (ac_parts X ac))));
   (* [update_args] keeps the continuation and the trap action, and puts
      the arguments given. *)
   (* ASSUMED. Read: terms/apply_cont_expr.ml (update_args). *)
   ac_update_args :
-    forall (ac : SimplifyPort.decl.Apply_cont_expr.t)
-      (args : list SimplifyPort.decl.Simple.t),
-      if_returns (SimplifyPort.decl.Flambda.Apply_cont.update_args ac args)
+    forall (ac : Simplify.decl.Apply_cont_expr.t)
+      (args : list Simplify.decl.Simple.t),
+      if_returns (Simplify.decl.Flambda.Apply_cont.update_args ac args)
         (fun ac' =>
            ac_parts X ac'
            = (fst (fst (ac_parts X ac)), args, snd (ac_parts X ac)));
@@ -264,11 +264,11 @@ Record up_terms (R : readings) (X : expr_readings) (U : up_readings)
      (clear_demoted_trap_action_and_patch_unused_exn_bucket: it changes
      only a trap action, and the argument of a raise). *)
   clear_demoted_no_trap :
-    forall (uacc : SimplifyPort.decl.Upwards_acc.t)
-      (ac : SimplifyPort.decl.Apply_cont_expr.t),
+    forall (uacc : Simplify.decl.Upwards_acc.t)
+      (ac : Simplify.decl.Apply_cont_expr.t),
       snd (ac_parts X ac) = None ->
       if_returns
-        (SimplifyPort.decl.Simplify_common
+        (Simplify.decl.Simplify_common
            .clear_demoted_trap_action_and_patch_unused_exn_bucket uacc ac)
         (fun ac' => ac_parts X ac' = ac_parts X ac);
   (* The free names of an [Apply_cont] that reads are the variables of
@@ -276,10 +276,10 @@ Record up_terms (R : readings) (X : expr_readings) (U : up_readings)
   (* ASSUMED. Read: terms/apply_cont_expr.ml (free_names); the model:
      terms/FlambdaBindersSpec.v (free_variables_of_apply_cont). *)
   ac_free_names :
-    forall (ac : SimplifyPort.decl.Apply_cont_expr.t)
+    forall (ac : Simplify.decl.Apply_cont_expr.t)
       (ac_m : FlambdaModel.apply_cont),
       apply_cont_reads R X ac ac_m ->
-      if_returns (SimplifyPort.decl.Flambda.Apply_cont.free_names ac)
+      if_returns (Simplify.decl.Flambda.Apply_cont.free_names ac)
         (fun no =>
            names_read U no
              (FlambdaBindersSpec.free_variables_of_apply_cont ac_m));
@@ -288,28 +288,28 @@ Record up_terms (R : readings) (X : expr_readings) (U : up_readings)
   (* ASSUMED. Read: simplify/rebuilt_expr.ml (create_apply_cont); its
      text: Rebuilt_expr.v 293. *)
   re_create_apply_cont :
-    forall (is_cold : bool) (ac : SimplifyPort.decl.Apply_cont_expr.t)
+    forall (is_cold : bool) (ac : Simplify.decl.Apply_cont_expr.t)
       (ac_m : FlambdaModel.apply_cont),
       apply_cont_reads R X ac ac_m ->
-      if_returns (SimplifyPort.decl.Rebuilt_expr.create_apply_cont is_cold ac)
+      if_returns (Simplify.decl.Rebuilt_expr.create_apply_cont is_cold ac)
         (fun re => rebuilt_reads X re (FlambdaModel.Apply_cont ac_m));
   (* [RE.create_invalid] is [Invalid]. *)
   (* ASSUMED. Read: simplify/rebuilt_expr.ml (create_invalid); its text:
      Rebuilt_expr.v 520 to 522. *)
   re_create_invalid :
-    forall reason : SimplifyPort.decl.Flambda.Invalid.t,
-      if_returns (SimplifyPort.decl.Rebuilt_expr.create_invalid reason)
+    forall reason : Simplify.decl.Flambda.Invalid.t,
+      if_returns (Simplify.decl.Rebuilt_expr.create_invalid reason)
         (fun re => rebuilt_reads X re FlambdaModel.Invalid);
   (* The union of name occurrences has the variables of both. *)
   (* ASSUMED. Read: nominal/name_occurrences.ml (union). *)
   names_union :
-    forall a b : SimplifyPort.decl.Name_occurrences.t,
-      if_returns (SimplifyPort.decl.Name_occurrences.union a b)
+    forall a b : Simplify.decl.Name_occurrences.t,
+      if_returns (Simplify.decl.Name_occurrences.union a b)
         (fun c =>
            forall x : FlambdaModel.variable,
              In x (names_of U c)
              <-> In x (names_of U a) \/ In x (names_of U b));
   (* The empty name occurrences have no variable. *)
   (* ASSUMED. Read: nominal/name_occurrences.ml (empty). *)
-  names_empty : names_of U SimplifyPort.decl.Name_occurrences.empty = []
+  names_empty : names_of U Simplify.decl.Name_occurrences.empty = []
 }.

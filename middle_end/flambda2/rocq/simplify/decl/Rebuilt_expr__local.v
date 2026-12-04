@@ -26,8 +26,8 @@
    Made by tools/declgen (see decl/README.md): a change is made there,
    not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Variable_.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Variable_.
 
 Module Matching_for_unique_handler.
   Module Match_permutable_parameters.

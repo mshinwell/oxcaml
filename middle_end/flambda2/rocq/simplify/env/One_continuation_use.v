@@ -21,15 +21,15 @@
    temporaries [tmpN], the arguments by place) is that of GUIDE.md. No
    proof. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Apply_cont_rewrite_id Continuation_use_kind
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Apply_cont_rewrite_id Continuation_use_kind
   Downwards_env Flambda2_types Format.
 (* CONSTRUCTORS-WITHOUT-MODULE: Continuation_use_kind.t *)
 Local Open Scope string_scope.
 Local Open Scope Z_scope.
 
 (* 17-18 *)
-From SimplifyPort.abbrev.one_continuation_use Require Import Port_abbreviations.
+From Simplify.abbrev.one_continuation_use Require Import Port_abbreviations.
 (*OCAML
 module DE = Downwards_env
 module T = Flambda2_types

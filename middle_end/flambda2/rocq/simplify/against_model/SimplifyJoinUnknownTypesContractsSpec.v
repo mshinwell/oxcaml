@@ -61,11 +61,11 @@
    as read are named, and none is taken. *)
 
 From Stdlib Require Import ZArith List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.env.Downwards_env.
-From SimplifyPort.decl Require Alloc_mode Bound_parameters Downwards_env
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.env.Downwards_env.
+From Simplify.decl Require Alloc_mode Bound_parameters Downwards_env
   List ListLabels Name_mode.
-From SimplifyPortAgainstModel Require Export SimplifyExprContractsSpec.
+From SimplifyAgainstModel Require Export SimplifyExprContractsSpec.
 Import ListNotations.
 
 (* ======================================================================== *)
@@ -93,15 +93,15 @@ Record unknown_types_texts (X : expr_readings) : Prop := {
      term. *)
   text_de_add_parameters_with_unknown_types :
     forall (extra : bool)
-      (alloc_modes : option (list SimplifyPort.decl.Alloc_mode.For_types.t))
-      (name_mode : option SimplifyPort.decl.Name_mode.t)
-      (denv : SimplifyPort.decl.Downwards_env.t)
-      (params : SimplifyPort.decl.Bound_parameters.t),
+      (alloc_modes : option (list Simplify.decl.Alloc_mode.For_types.t))
+      (name_mode : option Simplify.decl.Name_mode.t)
+      (denv : Simplify.decl.Downwards_env.t)
+      (params : Simplify.decl.Bound_parameters.t),
       runs_as_text
-        (SimplifyPort.decl.Downwards_env.add_parameters_with_unknown_types
+        (Simplify.decl.Downwards_env.add_parameters_with_unknown_types
            extra alloc_modes name_mode denv params)
         (de_text X)
-        (SimplifyPort.env.Downwards_env.add_parameters_with_unknown_types
+        (Simplify.env.Downwards_env.add_parameters_with_unknown_types
            extra alloc_modes name_mode (de_text X denv) params)
 }.
 
@@ -124,7 +124,7 @@ Record two_lists : Prop := {
       (holds : A -> B -> C -> Prop),
       (forall (a : A) (b : B),
          In (a, b) (combine la lb) -> if_returns (f a b) (holds a b)) ->
-      if_returns (SimplifyPort.decl.ListLabels.map2 f la lb)
+      if_returns (Simplify.decl.ListLabels.map2 f la lb)
         (fun lc =>
            Datatypes.length la = Datatypes.length lb
            /\ Forall2 (fun ab c => holds (fst ab) (snd ab) c)
@@ -149,7 +149,7 @@ Record two_lists : Prop := {
          Datatypes.length pa = Datatypes.length pb ->
          inv pa pb acc' ->
          if_returns (f acc' a b) (inv (pa ++ [a]) (pb ++ [b]))) ->
-      if_returns (SimplifyPort.decl.List.fold_left2 f acc la lb)
+      if_returns (Simplify.decl.List.fold_left2 f acc la lb)
         (fun acc' =>
            Datatypes.length la = Datatypes.length lb /\ inv la lb acc')
 }.

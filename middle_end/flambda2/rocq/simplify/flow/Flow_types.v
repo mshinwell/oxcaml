@@ -20,8 +20,8 @@
    the two types that Rocq cannot print itself keep the compiler's text in
    a directive of the extraction. No proof. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Alloc_mode Apply_cont_rewrite_id
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Alloc_mode Apply_cont_rewrite_id
   Bound_parameters Code_id Continuation Continuation_callsite_map
   Continuation_extra_params_and_args Flambda_kind Flambda_primitive Format
   Lifted_constant_state List Mutability Name Name_occurrences Named_rewrite

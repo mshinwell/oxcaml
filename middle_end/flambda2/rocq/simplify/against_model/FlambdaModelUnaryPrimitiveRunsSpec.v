@@ -82,7 +82,7 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaMapSpec FlambdaPrimitiveModel.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaProvers.
-From SimplifyPortAgainstModel Require Import FlambdaModelPrimitiveRunsSpec.
+From SimplifyAgainstModel Require Import FlambdaModelPrimitiveRunsSpec.
 Import ListNotations.
 
 (* [Simplify_unary_primitive.simplify_get_tag]: where the prover proves

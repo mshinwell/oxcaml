@@ -22,9 +22,9 @@
    function [run]) is that of GUIDE.md; the module [List_] stands for the
    module [List] that the compiler's file makes. No proof. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Import Simplify_import.
-From SimplifyPort.decl Require Alloc_mode Are_rebuilding_terms Bound_name
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Import Simplify_import.
+From Simplify.decl Require Alloc_mode Are_rebuilding_terms Bound_name
   Bound_parameters Bound_pattern Bound_static Bound_var Code_id
   Code_metadata Code_or_metadata Coercion Continuation Continuation_uses
   Cost_metrics Current_unit Debuginfo Flambda_arity Flambda_colours
@@ -49,7 +49,7 @@ open! Simplify_import
 OCAML*)
 
 (* 27 *)
-From SimplifyPort.abbrev.simplify_set_of_closures Require Import Port_abbreviations.
+From Simplify.abbrev.simplify_set_of_closures Require Import Port_abbreviations.
 (*OCAML
 module C = Simplify_set_of_closures_context
 OCAML*)

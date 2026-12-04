@@ -107,10 +107,10 @@
    writes out none of them. *)
 
 From Stdlib Require Import ZArith Bool List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.env.Downwards_acc SimplifyPort.env.Downwards_env
-  SimplifyPort.env.Continuation_uses_env.
-From SimplifyPort.decl Require Bound_name Bound_var Continuation_uses_env
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.env.Downwards_acc Simplify.env.Downwards_env
+  Simplify.env.Continuation_uses_env.
+From Simplify.decl Require Bound_name Bound_var Continuation_uses_env
   Downwards_acc Downwards_env Flambda2_types Flambda_kind Int_ids Name
   Name_mode Variable_.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
@@ -118,7 +118,7 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaTypingEnv FlambdaTypingEnvSpec
   FlambdaTypingEnvInvariantSpec FlambdaMeetSpec FlambdaMeetKeepsSpec.
-From SimplifyPortAgainstModel Require Export SimplifyBindingTermsSpec
+From SimplifyAgainstModel Require Export SimplifyBindingTermsSpec
   SimplifyBindingStatesSpec SimplifyBindingFullyMachineSpec.
 Import ListNotations.
 
@@ -137,20 +137,20 @@ Import ListNotations.
    answered at the state after. *)
 Definition binding_keeps_after (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
-    (dacc : SimplifyPort.decl.Downwards_acc.t)
-    (x : SimplifyPort.decl.Bound_var.t) (ty : T.t) (s0 : ocaml_state)
+    (dacc : Simplify.decl.Downwards_acc.t)
+    (x : Simplify.decl.Bound_var.t) (ty : T.t) (s0 : ocaml_state)
     : Prop :=
   later_ok St s0 (dacc, x, ty) (T.kind ty)
     (fun _ k s1 =>
-       later_ok St s1 x (SimplifyPort.decl.Bound_name.create_var x)
+       later_ok St s1 x (Simplify.decl.Bound_name.create_var x)
          (fun _ the_name s2 =>
             later_ok St s2 (accumulator_typing_env (Xs s0) dacc, the_name, k)
               (T.Typing_env.add_definition
                  (accumulator_typing_env (Xs s0) dacc) the_name k)
               (fun _ te' s3 =>
-                 later_ok St s3 x (SimplifyPort.decl.Bound_var.var x)
+                 later_ok St s3 x (Simplify.decl.Bound_var.var x)
                    (fun _ v s4 =>
-                      later_ok St s4 v (SimplifyPort.decl.Name.var v)
+                      later_ok St s4 v (Simplify.decl.Name.var v)
                         (fun _ nm s5 =>
                            later_ok St s5 (te', nm, ty)
                              (T.Typing_env.add_equation te' nm ty)
@@ -165,39 +165,39 @@ Definition binding_keeps_after (St : states) (Rs : ocaml_state -> readings)
    two functions of the text. *)
 Definition port_binding_keeps_after (St : states)
     (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
-    (dacc : SimplifyPort.decl.Downwards_acc.t)
-    (x : SimplifyPort.decl.Bound_var.t) (ty : T.t) (s0 : ocaml_state)
+    (dacc : Simplify.decl.Downwards_acc.t)
+    (x : Simplify.decl.Bound_var.t) (ty : T.t) (s0 : ocaml_state)
     : Prop :=
   gbinding_keeps_after opaque0 El_o0 opaque1 El_o1 port_machine St
-    (dcode_of SimplifyPort.decl.Downwards_acc.t) (dcode_of T.Typing_env.t)
+    (dcode_of Simplify.decl.Downwards_acc.t) (dcode_of T.Typing_env.t)
     (dcode_of T.t) (dcode_of Simple.t)
-    (dcode_of SimplifyPort.decl.Bound_var.t) (dcode_of K.t)
-    (dcode_of SimplifyPort.decl.Name.t)
-    (dcode_of SimplifyPort.decl.Variable_.t)
-    (dcode_of SimplifyPort.decl.Bound_name.t)
-    (dcode_of SimplifyPort.decl.Downwards_env.t)
-    (dcode_of SimplifyPort.env.Downwards_acc.t)
+    (dcode_of Simplify.decl.Bound_var.t) (dcode_of K.t)
+    (dcode_of Simplify.decl.Name.t)
+    (dcode_of Simplify.decl.Variable_.t)
+    (dcode_of Simplify.decl.Bound_name.t)
+    (dcode_of Simplify.decl.Downwards_env.t)
+    (dcode_of Simplify.env.Downwards_acc.t)
     (fun st => port_readings (Rs st)) (fun st => da_text (Xs st))
-    SimplifyPort.env.Downwards_acc.denv
+    Simplify.env.Downwards_acc.denv
     (fun st denv => denv_typing_env (Xs st) denv)
-    SimplifyPort.decl.Name.var T.kind SimplifyPort.decl.Bound_var.var
-    SimplifyPort.decl.Bound_name.create_var T.Typing_env.add_definition
+    Simplify.decl.Name.var T.kind Simplify.decl.Bound_var.var
+    Simplify.decl.Bound_name.create_var T.Typing_env.add_definition
     T.Typing_env.add_equation dacc x ty s0.
 
 (* The instance is the nest in the form of the states. *)
 Definition port_binding_keeps_after_iff_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
-    (dacc : SimplifyPort.decl.Downwards_acc.t)
-    (x : SimplifyPort.decl.Bound_var.t) (ty : T.t) (s0 : ocaml_state),
+    (dacc : Simplify.decl.Downwards_acc.t)
+    (x : Simplify.decl.Bound_var.t) (ty : T.t) (s0 : ocaml_state),
     port_binding_keeps_after St Rs Xs dacc x ty s0
     <-> binding_keeps_after St Rs Xs dacc x ty s0.
 
 (* THE RECORD OF THE USES OF CONTINUATIONS IS THE SAME: that of
    [dacc'], read at [s'], is that of [dacc], read at [s]. *)
 Definition uses_kept_states (Xs : ocaml_state -> expr_readings)
-    (s : ocaml_state) (dacc : SimplifyPort.decl.Downwards_acc.t)
-    (s' : ocaml_state) (dacc' : SimplifyPort.decl.Downwards_acc.t) : Prop :=
+    (s : ocaml_state) (dacc : Simplify.decl.Downwards_acc.t)
+    (s' : ocaml_state) (dacc' : Simplify.decl.Downwards_acc.t) : Prop :=
   cue_of (Xs s') dacc' = cue_of (Xs s) dacc.
 
 (* ======================================================================== *)
@@ -214,9 +214,9 @@ Definition uses_kept_states (Xs : ocaml_state -> expr_readings)
 Definition add_variable_keeps_terms_carried_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
-    (Dn : Type) (tnm : table_view SimplifyPort.decl.Name.t Dn)
+    (Dn : Type) (tnm : table_view Simplify.decl.Name.t Dn)
     (nmr : Dn -> name -> Prop)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind),
     type_env_follow (record_states starts) Rs ->
     reading_held (record_states starts) (fun s => da_text (Xs s)) ->
@@ -229,8 +229,8 @@ Definition add_variable_keeps_terms_carried_statement : Prop :=
     reading_follows (record_states starts) (fun s => da_text (Xs s)) ->
     reading_follows (record_states starts) (fun s => cue_text (Xs s)) ->
     forall (good good' : Typing_env.t -> static_env -> env -> Prop)
-      (dacc : SimplifyPort.decl.Downwards_acc.t)
-      (x : SimplifyPort.decl.Bound_var.t) (ty : T.t)
+      (dacc : Simplify.decl.Downwards_acc.t)
+      (x : Simplify.decl.Bound_var.t) (ty : T.t)
       (tenv : Typing_env.t) (x_m : variable) (ty_m : flambda_type)
       (d : named),
       typing_env_well_formed tenv = true ->
@@ -251,7 +251,7 @@ Definition add_variable_keeps_terms_carried_statement : Prop :=
            /\ bound_variable_reads_after (record_states starts) Vs s x x_m
            /\ binding_keeps_after (record_states starts) Rs Xs dacc x ty s)
         (dacc, x, ty)
-        (SimplifyPort.decl.Downwards_acc.add_variable dacc x ty)
+        (Simplify.decl.Downwards_acc.add_variable dacc x ty)
         (fun s dacc' s' =>
            uses_kept_states Xs s dacc s' dacc'
            /\ exists tenv' : Typing_env.t,
@@ -274,9 +274,9 @@ Definition add_variable_keeps_terms_carried_statement : Prop :=
 Definition add_variable_starts_fully_states_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
-    (Dn : Type) (tnm : table_view SimplifyPort.decl.Name.t Dn)
+    (Dn : Type) (tnm : table_view Simplify.decl.Name.t Dn)
     (nmr : Dn -> name -> Prop)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind),
     type_env_follow (record_states starts) Rs ->
     reading_held (record_states starts) (fun s => da_text (Xs s)) ->
@@ -289,8 +289,8 @@ Definition add_variable_starts_fully_states_statement : Prop :=
     reading_follows (record_states starts) (fun s => da_text (Xs s)) ->
     reading_follows (record_states starts) (fun s => cue_text (Xs s)) ->
     forall (good good' : Typing_env.t -> static_env -> env -> Prop)
-      (dacc : SimplifyPort.decl.Downwards_acc.t)
-      (x : SimplifyPort.decl.Bound_var.t) (ty : T.t)
+      (dacc : Simplify.decl.Downwards_acc.t)
+      (x : Simplify.decl.Bound_var.t) (ty : T.t)
       (tenv : Typing_env.t) (x_m : variable) (ty_m : flambda_type)
       (d : named),
       typing_env_well_formed tenv = true ->
@@ -311,7 +311,7 @@ Definition add_variable_starts_fully_states_statement : Prop :=
            /\ bound_variable_reads_after (record_states starts) Vs s x x_m
            /\ binding_keeps_after (record_states starts) Rs Xs dacc x ty s)
         (dacc, x, ty)
-        (SimplifyPort.decl.Downwards_acc.add_variable dacc x ty)
+        (Simplify.decl.Downwards_acc.add_variable dacc x ty)
         (fun s dacc' s' =>
            uses_kept_states Xs s dacc s' dacc'
            /\ exists tenv' : Typing_env.t,
@@ -334,40 +334,40 @@ Definition add_variable_starts_fully_states_statement : Prop :=
    conjunct is [port_binding_premise] of SimplifyBindingStatesSpec.v. *)
 Definition port_binding_fully_premise (St : states)
     (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
-    {Dn : Type} (tnm : table_view SimplifyPort.decl.Name.t Dn)
+    {Dn : Type} (tnm : table_view Simplify.decl.Name.t Dn)
     (nmr : Dn -> name -> Prop)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind)
     (good good' : Typing_env.t -> static_env -> env -> Prop)
-    (dacc : SimplifyPort.decl.Downwards_acc.t)
-    (x : SimplifyPort.decl.Bound_var.t) (ty : T.t) (tenv : Typing_env.t)
+    (dacc : Simplify.decl.Downwards_acc.t)
+    (x : Simplify.decl.Bound_var.t) (ty : T.t) (tenv : Typing_env.t)
     (x_m : variable) (ty_m : flambda_type) (d : named) (s : ocaml_state)
     : Prop :=
   gbinding_fully_premise opaque0 El_o0 opaque1 El_o1 port_machine St
-    (dcode_of SimplifyPort.decl.Downwards_acc.t) (dcode_of T.Typing_env.t)
+    (dcode_of Simplify.decl.Downwards_acc.t) (dcode_of T.Typing_env.t)
     (dcode_of T.t) (dcode_of Simple.t)
-    (dcode_of SimplifyPort.decl.Bound_var.t) (dcode_of K.t)
-    (dcode_of SimplifyPort.decl.Name.t)
-    (dcode_of SimplifyPort.decl.Variable_.t)
-    (dcode_of SimplifyPort.decl.Bound_name.t)
-    (dcode_of SimplifyPort.decl.Downwards_env.t)
-    (dcode_of SimplifyPort.env.Downwards_acc.t)
-    (dcode_of SimplifyPort.env.Downwards_env.t)
-    (dcode_of SimplifyPort.decl.Continuation_uses_env.t) Dn
-    SimplifyPort.decl.Name_mode.t SimplifyPort.env.Continuation_uses_env.t
+    (dcode_of Simplify.decl.Bound_var.t) (dcode_of K.t)
+    (dcode_of Simplify.decl.Name.t)
+    (dcode_of Simplify.decl.Variable_.t)
+    (dcode_of Simplify.decl.Bound_name.t)
+    (dcode_of Simplify.decl.Downwards_env.t)
+    (dcode_of Simplify.env.Downwards_acc.t)
+    (dcode_of Simplify.env.Downwards_env.t)
+    (dcode_of Simplify.decl.Continuation_uses_env.t) Dn
+    Simplify.decl.Name_mode.t Simplify.env.Continuation_uses_env.t
     (fun st => port_readings (Rs st)) tnm nmr Vs kind_of
-    SimplifyPort.decl.Name_mode.normal (fun st => da_text (Xs st))
-    (fun st => de_text (Xs st)) SimplifyPort.env.Downwards_acc.denv
+    Simplify.decl.Name_mode.normal (fun st => da_text (Xs st))
+    (fun st => de_text (Xs st)) Simplify.env.Downwards_acc.denv
     (fun st denv => denv_typing_env (Xs st) denv)
-    (fun st => cue_text (Xs st)) SimplifyPort.decl.Downwards_acc.denv
-    SimplifyPort.decl.Downwards_env.typing_env
-    SimplifyPort.decl.Downwards_acc.add_variable
-    SimplifyPort.env.Downwards_acc.add_variable
-    SimplifyPort.decl.Downwards_env.add_variable
-    SimplifyPort.env.Downwards_env.add_variable SimplifyPort.decl.Name.var
-    T.kind SimplifyPort.decl.Bound_var.var
-    SimplifyPort.decl.Bound_var.name_mode
-    SimplifyPort.decl.Bound_name.create_var T.Typing_env.add_definition
+    (fun st => cue_text (Xs st)) Simplify.decl.Downwards_acc.denv
+    Simplify.decl.Downwards_env.typing_env
+    Simplify.decl.Downwards_acc.add_variable
+    Simplify.env.Downwards_acc.add_variable
+    Simplify.decl.Downwards_env.add_variable
+    Simplify.env.Downwards_env.add_variable Simplify.decl.Name.var
+    T.kind Simplify.decl.Bound_var.var
+    Simplify.decl.Bound_var.name_mode
+    Simplify.decl.Bound_name.create_var T.Typing_env.add_definition
     T.Typing_env.add_equation good good' dacc x ty tenv x_m ty_m d s.
 
 (* THE STATEMENT WITH THAT CONJUNCTION AS ITS ONE PREMISE: no premise
@@ -375,18 +375,18 @@ Definition port_binding_fully_premise (St : states)
 Definition add_variable_keeps_terms_machine_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
-    (Dn : Type) (tnm : table_view SimplifyPort.decl.Name.t Dn)
+    (Dn : Type) (tnm : table_view Simplify.decl.Name.t Dn)
     (nmr : Dn -> name -> Prop)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind)
     (good good' : Typing_env.t -> static_env -> env -> Prop)
-    (dacc : SimplifyPort.decl.Downwards_acc.t)
-    (x : SimplifyPort.decl.Bound_var.t) (ty : T.t) (tenv : Typing_env.t)
+    (dacc : Simplify.decl.Downwards_acc.t)
+    (x : Simplify.decl.Bound_var.t) (ty : T.t) (tenv : Typing_env.t)
     (x_m : variable) (ty_m : flambda_type) (d : named) (n : nat)
     (s : ocaml_state),
     port_binding_fully_premise (record_states starts) Rs Xs tnm nmr Vs
       kind_of good good' dacc x ty tenv x_m ty_m d s ->
-    wp (SimplifyPort.decl.Downwards_acc.add_variable dacc x ty)
+    wp (Simplify.decl.Downwards_acc.add_variable dacc x ty)
       (fun dacc' s' =>
          uses_kept_states Xs s dacc s' dacc'
          /\ exists tenv' : Typing_env.t,

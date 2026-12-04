@@ -152,31 +152,31 @@ From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaMapSpec FlambdaValueSpec FlambdaSemanticsSpec FlambdaBindersSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypingEnv.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_expr SimplifyPort.env.Upwards_acc.
-From SimplifyPort.decl Require Apply_cont_rewrite_id Bound_parameters
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_expr Simplify.env.Upwards_acc.
+From Simplify.decl Require Apply_cont_rewrite_id Bound_parameters
   Continuation Continuation_extra_params_and_args Cost_metrics
   Name_occurrences Rebuilt_expr Simplified_expr Upwards_acc Upwards_env.
-From SimplifyPortAgainstModel Require Import FlambdaModelExitsSpec.
-From SimplifyPortAgainstModel Require Import SimplifyExprInductionSpec
+From SimplifyAgainstModel Require Import FlambdaModelExitsSpec.
+From SimplifyAgainstModel Require Import SimplifyExprInductionSpec
   SimplifyLetContRebuildCallsSpec SimplifyLetContUpClausesSpec
   SimplifyLetContRecursiveRebuildCallsSpec.
 (* The names of the states, last. *)
-From SimplifyPortAgainstModel Require Import SimplifyStatesSpec
+From SimplifyAgainstModel Require Import SimplifyStatesSpec
   SimplifyCodesDecl SimplifyReachedSpec SimplifyTextCallsSpec.
 Import ListNotations.
 
-Local Abbreviation SEt := SimplifyPort.decl.Simplified_expr.t.
-Local Abbreviation UAt := SimplifyPort.decl.Upwards_acc.t.
-Local Abbreviation UEt := SimplifyPort.decl.Upwards_env.t.
-Local Abbreviation REt := SimplifyPort.decl.Rebuilt_expr.t.
-Local Abbreviation NOt := SimplifyPort.decl.Name_occurrences.t.
-Local Abbreviation CMt := SimplifyPort.decl.Cost_metrics.t.
-Local Abbreviation Kc := SimplifyPort.decl.Continuation.t.
-Local Abbreviation BPs := SimplifyPort.decl.Bound_parameters.t.
+Local Abbreviation SEt := Simplify.decl.Simplified_expr.t.
+Local Abbreviation UAt := Simplify.decl.Upwards_acc.t.
+Local Abbreviation UEt := Simplify.decl.Upwards_env.t.
+Local Abbreviation REt := Simplify.decl.Rebuilt_expr.t.
+Local Abbreviation NOt := Simplify.decl.Name_occurrences.t.
+Local Abbreviation CMt := Simplify.decl.Cost_metrics.t.
+Local Abbreviation Kc := Simplify.decl.Continuation.t.
+Local Abbreviation BPs := Simplify.decl.Bound_parameters.t.
 Local Abbreviation EPAt :=
-  SimplifyPort.decl.Continuation_extra_params_and_args.t.
-Local Abbreviation RIDs := SimplifyPort.decl.Apply_cont_rewrite_id.Set_.t.
+  Simplify.decl.Continuation_extra_params_and_args.t.
+Local Abbreviation RIDs := Simplify.decl.Apply_cont_rewrite_id.Set_.t.
 Local Abbreviation HMAP := (KMu.t SEu.simplified_handler_).
 Local Abbreviation RBS := (KLu.t LCu.rebuilt_handler).
 Local Abbreviation group_type :=
@@ -197,7 +197,7 @@ Definition let_cont_rec_data_of (X : expr_readings)
     (se : SEt) : Prop :=
   exists (rest : SEu.simplified_lets_and_let_conts_)
     (t : SEu.simplified_terminator_)
-    (r : SimplifyPort.decl.Removed_operations.t) (c at_unit_toplevel : bool)
+    (r : Simplify.decl.Removed_operations.t) (c at_unit_toplevel : bool)
     (hsmap : HMAP) (original_invariant_params invariant_extra_params : BPs)
     (se_b : SEt),
     se_parts X se
@@ -288,10 +288,10 @@ Definition rec_up_end_asks (St : states) (Xs : ocaml_state -> expr_readings)
   /\ stays St x0 x
   /\ held St x (re_e, uacc_e)
   /\ ue_of (Xs x) uacc_e = ue_of (Xs s) uacc
-  /\ SimplifyPort.env.Upwards_acc.creation_dacc (ua_text (Xs x) uacc_e)
-     = SimplifyPort.env.Upwards_acc.creation_dacc (ua_text (Xs s) uacc)
-  /\ SimplifyPort.env.Upwards_acc.flow_result (ua_text (Xs x) uacc_e)
-     = SimplifyPort.env.Upwards_acc.flow_result (ua_text (Xs s) uacc)
+  /\ Simplify.env.Upwards_acc.creation_dacc (ua_text (Xs x) uacc_e)
+     = Simplify.env.Upwards_acc.creation_dacc (ua_text (Xs s) uacc)
+  /\ Simplify.env.Upwards_acc.flow_result (ua_text (Xs x) uacc_e)
+     = Simplify.env.Upwards_acc.flow_result (ua_text (Xs s) uacc)
   /\ acc_ok x uacc_e
   /\ forall body' : FlambdaModel.expr,
        rebuilt_reads (Xs x0) re_b body' ->
@@ -475,7 +475,7 @@ Definition let_cont_rec_asks_up_clause (St : states)
   code_closed (Let_cont_recursive handlers_m body_m) = true
   /\ forall (rest : SEu.simplified_lets_and_let_conts_)
        (t : SEu.simplified_terminator_)
-       (r : SimplifyPort.decl.Removed_operations.t)
+       (r : Simplify.decl.Removed_operations.t)
        (c at_unit_toplevel : bool) (hsmap : HMAP)
        (original_invariant_params invariant_extra_params : BPs) (se_b : SEt)
        (after : answers) (names : list variable) (n : nat) (no1 : NOt)

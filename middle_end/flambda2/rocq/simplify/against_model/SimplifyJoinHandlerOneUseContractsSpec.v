@@ -64,11 +64,11 @@
    as read are named, and none is taken. *)
 
 From Stdlib Require Import ZArith List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.env.Downwards_env.
-From SimplifyPort.decl Require Bound_parameters Downwards_env
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.env.Downwards_env.
+From Simplify.decl Require Bound_parameters Downwards_env
   Flambda2_types Inlining_history Inlining_state.
-From SimplifyPortAgainstModel Require Export SimplifyExprContractsSpec
+From SimplifyAgainstModel Require Export SimplifyExprContractsSpec
   SimplifyJoinReadingsSpec.
 Import ListNotations.
 
@@ -88,8 +88,8 @@ Record typing_env_texts (X : expr_readings) : Prop := {
      Tested for the field of [texts]: the head of that file says what
      was tested and the limits of it. *)
   text_de_typing_env :
-    forall denv : SimplifyPort.decl.Downwards_env.t,
-      runs_as_text (SimplifyPort.decl.Downwards_env.typing_env denv)
+    forall denv : Simplify.decl.Downwards_env.t,
+      runs_as_text (Simplify.decl.Downwards_env.typing_env denv)
         (fun te => te) (ret (denv_typing_env X denv));
   (* [DE.with_typing_env] runs as its text. A REPEAT: word for word
      the field [text_de_with_typing_env] of the group [texts]
@@ -98,11 +98,11 @@ Record typing_env_texts (X : expr_readings) : Prop := {
      simplify/env/downwards_env.ml 542.
      MAY FAIL IF: as above. Tested for the field of [texts]: as above. *)
   text_de_with_typing_env :
-    forall (denv : SimplifyPort.decl.Downwards_env.t)
-      (te : SimplifyPort.decl.Flambda2_types.Typing_env.t),
-      runs_as_text (SimplifyPort.decl.Downwards_env.with_typing_env denv te)
+    forall (denv : Simplify.decl.Downwards_env.t)
+      (te : Simplify.decl.Flambda2_types.Typing_env.t),
+      runs_as_text (Simplify.decl.Downwards_env.with_typing_env denv te)
         (de_text X)
-        (SimplifyPort.env.Downwards_env.with_typing_env (de_text X denv) te)
+        (Simplify.env.Downwards_env.with_typing_env (de_text X denv) te)
 }.
 
 (* ======================================================================== *)
@@ -124,13 +124,13 @@ Record setter_texts (X : expr_readings) : Prop := {
      as strings; the state after is not compared); a control differs
      on 4 of 4. Not a run of Simplify on a term. *)
   text_de_set_inlining_state :
-    forall (denv : SimplifyPort.decl.Downwards_env.t)
-      (inlining_state : SimplifyPort.decl.Inlining_state.t),
+    forall (denv : Simplify.decl.Downwards_env.t)
+      (inlining_state : Simplify.decl.Inlining_state.t),
       runs_as_text
-        (SimplifyPort.decl.Downwards_env.set_inlining_state denv
+        (Simplify.decl.Downwards_env.set_inlining_state denv
            inlining_state)
         (de_text X)
-        (SimplifyPort.env.Downwards_env.set_inlining_state (de_text X denv)
+        (Simplify.env.Downwards_env.set_inlining_state (de_text X denv)
            inlining_state);
   (* [DE.set_inlining_history_tracker] runs as its text. *)
   (* ASSUMED. Text: env/Downwards_env.v 706 to 709, with the update of
@@ -143,13 +143,13 @@ Record setter_texts (X : expr_readings) : Prop := {
      after is not compared); a control differs on 4 of 4. Not a run of
      Simplify on a term. *)
   text_de_set_inlining_history_tracker :
-    forall (tracker : SimplifyPort.decl.Inlining_history.Tracker.t)
-      (denv : SimplifyPort.decl.Downwards_env.t),
+    forall (tracker : Simplify.decl.Inlining_history.Tracker.t)
+      (denv : Simplify.decl.Downwards_env.t),
       runs_as_text
-        (SimplifyPort.decl.Downwards_env.set_inlining_history_tracker tracker
+        (Simplify.decl.Downwards_env.set_inlining_history_tracker tracker
            denv)
         (de_text X)
-        (SimplifyPort.env.Downwards_env.set_inlining_history_tracker tracker
+        (Simplify.env.Downwards_env.set_inlining_history_tracker tracker
            (de_text X denv));
   (* [DE.set_inlined_debuginfo] runs as its text: the second
      environment, from which the field is taken, is read as the text's
@@ -164,11 +164,11 @@ Record setter_texts (X : expr_readings) : Prop := {
      after is not compared); a control differs on 4 of 4. Not a run of
      Simplify on a term. *)
   text_de_set_inlined_debuginfo :
-    forall denv from : SimplifyPort.decl.Downwards_env.t,
+    forall denv from : Simplify.decl.Downwards_env.t,
       runs_as_text
-        (SimplifyPort.decl.Downwards_env.set_inlined_debuginfo denv from)
+        (Simplify.decl.Downwards_env.set_inlined_debuginfo denv from)
         (de_text X)
-        (SimplifyPort.env.Downwards_env.set_inlined_debuginfo (de_text X denv)
+        (Simplify.env.Downwards_env.set_inlined_debuginfo (de_text X denv)
            (de_text X from));
   (* [DE.set_at_unit_toplevel_state] runs as its text. *)
   (* ASSUMED. Text: env/Downwards_env.v 610 to 612, with the update of
@@ -181,13 +181,13 @@ Record setter_texts (X : expr_readings) : Prop := {
      after is not compared); a control differs on 8 of 8. Not a run of
      Simplify on a term. *)
   text_de_set_at_unit_toplevel_state :
-    forall (denv : SimplifyPort.decl.Downwards_env.t)
+    forall (denv : Simplify.decl.Downwards_env.t)
       (at_unit_toplevel : bool),
       runs_as_text
-        (SimplifyPort.decl.Downwards_env.set_at_unit_toplevel_state denv
+        (Simplify.decl.Downwards_env.set_at_unit_toplevel_state denv
            at_unit_toplevel)
         (de_text X)
-        (SimplifyPort.env.Downwards_env.set_at_unit_toplevel_state
+        (Simplify.env.Downwards_env.set_at_unit_toplevel_state
            (de_text X denv) at_unit_toplevel)
 }.
 
@@ -207,11 +207,11 @@ Record param_definitions (J : join_readings) : Prop := {
      the one given; a control (one parameter) is equal on 0 of 4.
      Not a run of Simplify on a term. *)
   definitions_of_no_param :
-    forall (te : SimplifyPort.decl.Flambda2_types.Typing_env.t)
-      (params : SimplifyPort.decl.Bound_parameters.t),
+    forall (te : Simplify.decl.Flambda2_types.Typing_env.t)
+      (params : Simplify.decl.Bound_parameters.t),
       params_of J params = [] ->
       if_returns
-        (SimplifyPort.decl.Flambda2_types.Typing_env.add_definitions_of_params
+        (Simplify.decl.Flambda2_types.Typing_env.add_definitions_of_params
            te params)
         (fun te' => te' = te)
 }.

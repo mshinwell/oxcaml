@@ -53,10 +53,10 @@
    folder, at those words. *)
 
 From Stdlib Require Import ZArith List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPort.decl Require Apply_cont_rewrite_id Bound_parameters
+From Simplify Require Import Port_monad Kit_laws.
+From Simplify.decl Require Apply_cont_rewrite_id Bound_parameters
   Common_subexpression_elimination Flambda2_types List.
-From SimplifyPortAgainstModel Require Export FlambdaPortIntArithInvalidSpec.
+From SimplifyAgainstModel Require Export FlambdaPortIntArithInvalidSpec.
 Import ListNotations.
 
 (* ======================================================================== *)
@@ -88,7 +88,7 @@ Record join_calls : Prop := {
       (forall a : A,
          In a l ->
          if_returns (f a) (fun r => exists b : B, r = Some b /\ holds a b)) ->
-      if_returns (SimplifyPort.decl.List.filter_map f l)
+      if_returns (Simplify.decl.List.filter_map f l)
         (fun l' => Forall2 holds l l');
   (* The join of the equations of common subexpressions
      ([Common_subexpression_elimination.join]) uses its three getters
@@ -132,27 +132,27 @@ Record join_calls : Prop := {
      variables at each call). A TEST OF SOME TRIPLES DOES NOT SHOW
      THE CLAIM OF EVERY TRIPLE. *)
   cse_join_getters :
-    forall (A : Type) (te : SimplifyPort.decl.Flambda2_types.Typing_env.t)
-      (cse : SimplifyPort.decl.Common_subexpression_elimination.t)
+    forall (A : Type) (te : Simplify.decl.Flambda2_types.Typing_env.t)
+      (cse : Simplify.decl.Common_subexpression_elimination.t)
       (uses : list A)
-      (get_te get_te' : A -> M SimplifyPort.decl.Flambda2_types.Typing_env.t)
-      (get_id get_id' : A -> M SimplifyPort.decl.Apply_cont_rewrite_id.t)
+      (get_te get_te' : A -> M Simplify.decl.Flambda2_types.Typing_env.t)
+      (get_id get_id' : A -> M Simplify.decl.Apply_cont_rewrite_id.t)
       (get_cse get_cse' :
-         A -> M SimplifyPort.decl.Common_subexpression_elimination.t)
-      (params : SimplifyPort.decl.Bound_parameters.t)
+         A -> M Simplify.decl.Common_subexpression_elimination.t)
+      (params : Simplify.decl.Bound_parameters.t)
       (Q :
          option
-           SimplifyPort.decl.Common_subexpression_elimination.Join_result.t ->
+           Simplify.decl.Common_subexpression_elimination.Join_result.t ->
          Prop),
       (forall u : A, In u uses -> runs_as (get_te u) (get_te' u)) ->
       (forall u : A, In u uses -> runs_as (get_id u) (get_id' u)) ->
       (forall u : A, In u uses -> runs_as (get_cse u) (get_cse' u)) ->
       if_returns
-        (SimplifyPort.decl.Common_subexpression_elimination.join te cse uses
+        (Simplify.decl.Common_subexpression_elimination.join te cse uses
            get_te get_id get_cse params)
         Q ->
       if_returns
-        (SimplifyPort.decl.Common_subexpression_elimination.join te cse uses
+        (Simplify.decl.Common_subexpression_elimination.join te cse uses
            get_te' get_id' get_cse' params)
         Q
 }.

@@ -204,16 +204,16 @@
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith Bool List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_unary_primitive.
-From SimplifyPort.decl Require Debuginfo.
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_unary_primitive.
+From Simplify.decl Require Debuginfo.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaSemanticsSpec.
 From OxCamlFlambda2 Require FlambdaPrimitiveModel.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv.
-From SimplifyPortAgainstModel Require Export
+From SimplifyAgainstModel Require Export
   SimplifyUnaryArithBindsFullStatesSpec SimplifyOpaqueIdentityMachineSpec.
-From SimplifyPortAgainstModel Require SimplifyUnaryBindsSpec
+From SimplifyAgainstModel Require SimplifyUnaryBindsSpec
   SimplifyUnaryKindsSpec SimplifyUnaryPrimitivesSpec SimplifyResultBindsSpec
   SimplifyUnaryContractsSpec.
 Import ListNotations.
@@ -295,15 +295,15 @@ Record opaque_correct_claims (St : states) (Rs : ocaml_state -> readings)
 
 (* THE TERM IS A PRIMITIVE (no state). *)
 Definition named_is_prim (term : Named.t) : Prop :=
-  exists (prim : P.t) (dbg : SimplifyPort.decl.Debuginfo.t),
-    term = SimplifyPort.decl.Flambda.Prim prim dbg.
+  exists (prim : P.t) (dbg : Simplify.decl.Debuginfo.t),
+    term = Simplify.decl.Flambda.Prim prim dbg.
 
 (* THE START OF THE STATEMENT OF THE [Let], of the state [s] of the
    call: the start of rows 92 to 99 ([need_meet_binds_start]) LESS THE
    NEST OF THE PROVER. *)
 Definition opaque_binds_start (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (dacc : DA.t) (term : Named.t) (x : Bound_var.t) (tenv : Typing_env.t)
     (x_m : variable) (d : named) (s : ocaml_state) : Prop :=
   (forall s' : ocaml_state,
@@ -341,9 +341,9 @@ Definition opaque_correct_start (Rs : ocaml_state -> readings)
 Definition opaque_identity_binds_states_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
-    (Dn : Type) (tnm : table_view SimplifyPort.decl.Name.t Dn)
+    (Dn : Type) (tnm : table_view Simplify.decl.Name.t Dn)
     (nmr : Dn -> name -> Prop)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind),
     type_env_follow (record_states starts) Rs ->
     reading_held (record_states starts) (fun s => da_text (Xs s)) ->
@@ -381,9 +381,9 @@ Definition opaque_identity_binds_states_statement : Prop :=
 Definition opaque_identity_binds_landed_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
-    (Dn : Type) (tnm : table_view SimplifyPort.decl.Name.t Dn)
+    (Dn : Type) (tnm : table_view Simplify.decl.Name.t Dn)
     (nmr : Dn -> name -> Prop)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind),
     type_env_follow (record_states starts) Rs ->
     reading_held (record_states starts) (fun s => da_text (Xs s)) ->
@@ -461,10 +461,10 @@ Definition port_opaque_correct_claims (St : states)
   gopaque_correct_claims opaque0 El_o0 opaque1 El_o1 port_machine St
     (dcode_of DA.t) (dcode_of T.Typing_env.t) (dcode_of T.t)
     (dcode_of Simple.t) (dcode_of Bound_var.t) (dcode_of K.t)
-    (dcode_of SimplifyPort.decl.Downwards_env.t)
-    (dcode_of SimplifyPort.env.Downwards_acc.t) (dcode_of Named.t) SPR.t
+    (dcode_of Simplify.decl.Downwards_env.t)
+    (dcode_of Simplify.env.Downwards_acc.t) (dcode_of Named.t) SPR.t
     (fun s => port_readings (Rs s)) (fun st => da_text (Xs st))
-    SimplifyPort.env.Downwards_acc.denv
+    Simplify.env.Downwards_acc.denv
     (fun st denv => denv_typing_env (Xs st) denv) kind_of_compiler
     port_result_is SPR.create_unknown.
 
@@ -477,9 +477,9 @@ Definition port_opaque_correct_claims (St : states)
    and the unit's readings and calls. *)
 Definition port_opaque_identity_binds_premise (St : states)
     (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
-    {Dn : Type} (tnm : table_view SimplifyPort.decl.Name.t Dn)
+    {Dn : Type} (tnm : table_view Simplify.decl.Name.t Dn)
     (nmr : Dn -> name -> Prop)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind)
     (good good' : Typing_env.t -> static_env -> env -> Prop) (dacc : DA.t)
     (kind : K.t) (term : Named.t) (x : Bound_var.t) (tenv : Typing_env.t)
@@ -487,26 +487,26 @@ Definition port_opaque_identity_binds_premise (St : states)
   gopaque_identity_binds_premise opaque0 El_o0 opaque1 El_o1 port_machine St
     (dcode_of DA.t) (dcode_of T.Typing_env.t) (dcode_of T.t)
     (dcode_of Simple.t) (dcode_of Bound_var.t) (dcode_of K.t)
-    (dcode_of SimplifyPort.decl.Name.t)
-    (dcode_of SimplifyPort.decl.Variable_.t)
-    (dcode_of SimplifyPort.decl.Bound_name.t)
-    (dcode_of SimplifyPort.decl.Downwards_env.t)
-    (dcode_of SimplifyPort.env.Downwards_acc.t)
-    (dcode_of SimplifyPort.env.Downwards_env.t) (dcode_of Named.t) Dn
-    SimplifyPort.decl.Name_mode.t SPR.t (fun st => port_readings (Rs st))
-    tnm nmr Vs kind_of SimplifyPort.decl.Name_mode.normal
+    (dcode_of Simplify.decl.Name.t)
+    (dcode_of Simplify.decl.Variable_.t)
+    (dcode_of Simplify.decl.Bound_name.t)
+    (dcode_of Simplify.decl.Downwards_env.t)
+    (dcode_of Simplify.env.Downwards_acc.t)
+    (dcode_of Simplify.env.Downwards_env.t) (dcode_of Named.t) Dn
+    Simplify.decl.Name_mode.t SPR.t (fun st => port_readings (Rs st))
+    tnm nmr Vs kind_of Simplify.decl.Name_mode.normal
     (fun st => da_text (Xs st)) (fun st => de_text (Xs st))
-    SimplifyPort.env.Downwards_acc.denv
+    Simplify.env.Downwards_acc.denv
     (fun st denv => denv_typing_env (Xs st) denv)
-    SimplifyPort.decl.Downwards_acc.denv
-    SimplifyPort.decl.Downwards_env.typing_env
-    SimplifyPort.decl.Downwards_acc.add_variable
-    SimplifyPort.env.Downwards_acc.add_variable
-    SimplifyPort.decl.Downwards_env.add_variable
-    SimplifyPort.env.Downwards_env.add_variable SimplifyPort.decl.Name.var
-    T.kind SimplifyPort.decl.Bound_var.var
-    SimplifyPort.decl.Bound_var.name_mode
-    SimplifyPort.decl.Bound_name.create_var T.Typing_env.add_definition
+    Simplify.decl.Downwards_acc.denv
+    Simplify.decl.Downwards_env.typing_env
+    Simplify.decl.Downwards_acc.add_variable
+    Simplify.env.Downwards_acc.add_variable
+    Simplify.decl.Downwards_env.add_variable
+    Simplify.env.Downwards_env.add_variable Simplify.decl.Name.var
+    T.kind Simplify.decl.Bound_var.var
+    Simplify.decl.Bound_var.name_mode
+    Simplify.decl.Bound_name.create_var T.Typing_env.add_definition
     T.Typing_env.add_equation kind_of_compiler port_result_is result_flag_is
     (fun st t dm => term_reads_as (Rs st) t dm) T.unknown
     port_unknown_then_add SPR.create_unknown good good' dacc kind term x tenv
@@ -522,10 +522,10 @@ Definition port_opaque_identity_correct_premise (St : states)
   gopaque_identity_correct_premise opaque0 El_o0 opaque1 El_o1 port_machine St
     (dcode_of DA.t) (dcode_of T.Typing_env.t) (dcode_of T.t)
     (dcode_of Simple.t) (dcode_of Bound_var.t) (dcode_of K.t)
-    (dcode_of SimplifyPort.decl.Downwards_env.t)
-    (dcode_of SimplifyPort.env.Downwards_acc.t) (dcode_of Named.t) SPR.t
+    (dcode_of Simplify.decl.Downwards_env.t)
+    (dcode_of Simplify.env.Downwards_acc.t) (dcode_of Named.t) SPR.t
     (fun st => port_readings (Rs st)) (fun st => da_text (Xs st))
-    SimplifyPort.env.Downwards_acc.denv
+    Simplify.env.Downwards_acc.denv
     (fun st denv => denv_typing_env (Xs st) denv) kind_of_compiler
     port_result_is named_is_prim SPR.create_unknown dacc term x tenv s.
 
@@ -535,9 +535,9 @@ Definition port_opaque_identity_correct_premise (St : states)
 Definition opaque_identity_binds_machine_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
-    (Dn : Type) (tnm : table_view SimplifyPort.decl.Name.t Dn)
+    (Dn : Type) (tnm : table_view Simplify.decl.Name.t Dn)
     (nmr : Dn -> name -> Prop)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind)
     (good good' : Typing_env.t -> static_env -> env -> Prop)
     (x_m : variable) (dacc : DA.t) (kind : K.t) (term : Named.t)

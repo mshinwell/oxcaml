@@ -20,7 +20,7 @@
    (Git blob 1d5fd1831df166451bf9e60349312f027b890de5). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
+From Simplify Require Import Port_monad.
 
 Module Vec128.
   Module Bit_pattern.

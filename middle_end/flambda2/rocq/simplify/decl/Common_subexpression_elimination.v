@@ -20,8 +20,8 @@
    (Git blob 389479cc2ad2b27c935f978673051b09879f0207). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Apply_cont_rewrite_id Bound_parameters Continuation_extra_params_and_args Flambda2_types Flambda_primitive Format Name_occurrences Scope Simple.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Apply_cont_rewrite_id Bound_parameters Continuation_extra_params_and_args Flambda2_types Flambda_primitive Format Name_occurrences Scope Simple.
 
 (* module EPA = Continuation_extra_params_and_args *)
 Module EPA := Continuation_extra_params_and_args.

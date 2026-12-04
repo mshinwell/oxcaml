@@ -25,7 +25,7 @@
    (Git blob 261ccce6389999d6ea6af2ccc2aad52879a07e30). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
+From Simplify Require Import Port_monad.
 
 (* stdlib/array.mli  val length : 'a array -> int *)
 Parameter length : forall {A : Type}, array A -> M int.

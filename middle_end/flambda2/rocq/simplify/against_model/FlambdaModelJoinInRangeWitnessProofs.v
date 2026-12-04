@@ -40,7 +40,7 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypingEnvSpec FlambdaTypingEnvProofs FlambdaTypingEnvInvariantSpec
   FlambdaTypingEnvInvariantProofs FlambdaJoinEnv FlambdaJoinSpec
   FlambdaJoinProofs FlambdaJoinInTermsSpec.
-From SimplifyPortAgainstModel Require Import FlambdaModelExitsSpec
+From SimplifyAgainstModel Require Import FlambdaModelExitsSpec
   FlambdaModelExitsProofs FlambdaModelJoinOnRunsSpec
   FlambdaModelJoinOnRunsProofs FlambdaModelJoinExitsSpec
   FlambdaModelJoinExitsProofs FlambdaModelJoinTargetRangeSpec

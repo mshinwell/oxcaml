@@ -37,8 +37,8 @@
    place that is given: a lookup in the list. *)
 
 From Stdlib Require Import List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPortAgainstModel Require Import SimplifyCodesSpec SimplifyCodesDecl
+From Simplify Require Import Port_monad Kit_laws.
+From SimplifyAgainstModel Require Import SimplifyCodesSpec SimplifyCodesDecl
   SimplifyStatesSpec SimplifyReachedSpec SimplifyReachedProofs
   SimplifyDeclCallsSpec SimplifyTextValuesSpec SimplifyTextCallsSpec
   SimplifyListTactics.

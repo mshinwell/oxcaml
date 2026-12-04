@@ -49,7 +49,7 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaNominalSpec FlambdaAlphaSpec FlambdaAlphaProofs
   FlambdaWellFormedSpec FlambdaRangeSpec FlambdaRangeProofs
   FlambdaImportsSpec.
-From SimplifyPortAgainstModel Require Import FlambdaModelAlphaVariantSpec.
+From SimplifyAgainstModel Require Import FlambdaModelAlphaVariantSpec.
 Import ListNotations.
 
 (* A term in a context: the numbers of the whole are in range together

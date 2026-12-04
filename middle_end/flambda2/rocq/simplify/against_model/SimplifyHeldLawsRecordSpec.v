@@ -49,10 +49,10 @@
 
    This file follows no file of the compiler. *)
 
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_binary_primitive.
-From SimplifyPort.decl Require Flambda2_types Flambda_kind Int_ids Simple.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_binary_primitive.
+From Simplify.decl Require Flambda2_types Flambda_kind Int_ids Simple.
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   SimplifyReadingsSpec SimplifyCodesSpec SimplifyCodesDecl
   SimplifyStatesSpec SimplifyReachedSpec SimplifyTextCallsSpec
   SimplifyStateLawsSpec.
@@ -62,11 +62,11 @@ From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
    there is held there. *)
 Definition contents_held_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
-    (tc : table_view SimplifyPort.decl.Simple.t
-            SimplifyPort.decl.Int_ids.Const.Descr.t)
-    (cr : SimplifyPort.decl.Int_ids.Const.Descr.t -> FlambdaModel.const ->
+    (tc : table_view Simplify.decl.Simple.t
+            Simplify.decl.Int_ids.Const.Descr.t)
+    (cr : Simplify.decl.Int_ids.Const.Descr.t -> FlambdaModel.const ->
           Prop)
-    (N : Type) (tn : table_view SimplifyPort.decl.Simple.t N)
+    (N : Type) (tn : table_view Simplify.decl.Simple.t N)
     (nr : N -> FlambdaModel.variable -> Prop)
     (s : ocaml_state) (nums : Num.Set_.t) (c : Num.t),
     state_laws (record_states starts) Rs tc cr tn nr T.alias_type_of ->
@@ -76,11 +76,11 @@ Definition contents_held_statement : Prop :=
 (* The same of a set of pairs of numbers. *)
 Definition pair_contents_held_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
-    (tc : table_view SimplifyPort.decl.Simple.t
-            SimplifyPort.decl.Int_ids.Const.Descr.t)
-    (cr : SimplifyPort.decl.Int_ids.Const.Descr.t -> FlambdaModel.const ->
+    (tc : table_view Simplify.decl.Simple.t
+            Simplify.decl.Int_ids.Const.Descr.t)
+    (cr : Simplify.decl.Int_ids.Const.Descr.t -> FlambdaModel.const ->
           Prop)
-    (N : Type) (tn : table_view SimplifyPort.decl.Simple.t N)
+    (N : Type) (tn : table_view Simplify.decl.Simple.t N)
     (nr : N -> FlambdaModel.variable -> Prop)
     (s : ocaml_state) (ps : Num.Pair.Set_.t) (p : Num.t * Num.t),
     state_laws (record_states starts) Rs tc cr tn nr T.alias_type_of ->
@@ -102,7 +102,7 @@ Definition naked_immediate_held_statement : Prop :=
   forall (starts : run_start -> Prop) (s : ocaml_state),
     ok (record_states starts) s ->
     held (record_states starts) s
-      SimplifyPort.decl.Flambda_kind.naked_immediate.
+      Simplify.decl.Flambda_kind.naked_immediate.
 
 (* At the states of record: where [CTR.Exactly e] is held at a state with
    [ok], [e] is held there. *)

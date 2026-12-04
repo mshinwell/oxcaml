@@ -23,9 +23,9 @@
    PORT-GAP stands at each place where the text departs from that file. No
    comment of that file is copied but the notice above. No proof. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Import Simplify_import.
-From SimplifyPort.decl Require Alloc_mode Bound_var Debuginfo Flambda_primitive
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Import Simplify_import.
+From Simplify.decl Require Alloc_mode Bound_var Debuginfo Flambda_primitive
   Simple.
 (* CONSTRUCTORS-WITHOUT-MODULE: Flambda2_types.proof_of_property
    Flambda_primitive.quaternary_primitive Flambda_primitive.t *)

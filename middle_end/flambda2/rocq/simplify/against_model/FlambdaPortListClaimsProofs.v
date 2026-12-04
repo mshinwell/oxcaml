@@ -44,9 +44,9 @@
    proofs name two theorems of that file. THE TWO CONTRACTS ARE
    PREMISES. Nothing here proves them of OCaml's [List]. *)
 
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPort.contracts Require List.
-From SimplifyPortAgainstModel Require Import
+From Simplify Require Import Port_monad Kit_laws.
+From Simplify.contracts Require List.
+From SimplifyAgainstModel Require Import
   FlambdaPortIntArithOtherSideResultSpec FlambdaPortListClaimsSpec.
 
 (* ======================================================================== *)
@@ -57,7 +57,7 @@ Theorem length_claim_follows : length_claim_follows_statement.
 Proof.
   intros Hlength A l n s. unfold wp.
   rewrite
-    (SimplifyPort.contracts.List.length_returns_the_length Hlength A l n s).
+    (Simplify.contracts.List.length_returns_the_length Hlength A l n s).
   exact eq_refl.
 Qed.
 
@@ -69,7 +69,7 @@ Theorem filter_map_claim_follows : filter_map_claim_follows_statement.
 Proof.
   intros Hfilter A B f l Hf n s. unfold wp.
   rewrite
-    (SimplifyPort.contracts.List.filter_map_of_ret_none Hfilter A B f l Hf n
+    (Simplify.contracts.List.filter_map_of_ret_none Hfilter A B f l Hf n
        s).
   exact eq_refl.
 Qed.

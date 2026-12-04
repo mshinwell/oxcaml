@@ -20,8 +20,8 @@
    (Git blob a022c9b8da10694f02844a85462bdc52f6cb3a99). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Compilation_unit Format Int_ids Linkage_name.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Compilation_unit Format Int_ids Linkage_name.
 
 (* int_ids.mli:145  type t = private Table_by_int_id.Id.t *)
 Definition t : Type := Int_ids.Symbol.t.

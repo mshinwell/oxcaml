@@ -23,8 +23,8 @@
    declarations of the module [Extra_arg] and of the type [t] have the form
    of decl/Continuation_extra_params_and_args.v. No proof. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Apply_cont_rewrite_id Bound_parameter
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Apply_cont_rewrite_id Bound_parameter
   Bound_parameters Flambda_primitive Format List Or_invalid Simple Variable_.
 Local Open Scope string_scope.
 Local Open Scope Z_scope.

@@ -197,10 +197,10 @@
    Simplify, and writes out none of them. *)
 
 From Stdlib Require Import ZArith List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_named SimplifyPort.Simplify_primitive.
-Require SimplifyPort.env.Downwards_acc SimplifyPort.env.Downwards_env.
-From SimplifyPort.decl Require Bound_pattern Bound_var Debuginfo
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_named Simplify.Simplify_primitive.
+Require Simplify.env.Downwards_acc Simplify.env.Downwards_env.
+From Simplify.decl Require Bound_pattern Bound_var Debuginfo
   Downwards_acc Downwards_env Flambda Flambda2_types Flambda_kind
   Flambda_primitive Name Name_mode Or_invalid Removed_operations
   Simple Simplified_named Simplify_common Simplify_named_result
@@ -212,14 +212,14 @@ From OxCamlFlambda2 Require FlambdaPrimitiveModel FlambdaPrimitiveSpec.
 From OxCamlFlambda2Types Require Import FlambdaBindingTime
   FlambdaTypeGrammar FlambdaTypingEnv FlambdaTypingEnvInvariantSpec
   FlambdaMeetSpec.
-From SimplifyPortAgainstModel Require Export
+From SimplifyAgainstModel Require Export
   SimplifyPrimitiveBinaryBindsSpec.
 Import ListNotations.
 
 (* Short names: the file of the text, and the declared module of the
    results. *)
-Module SN := SimplifyPort.Simplify_named.
-Module SNR := SimplifyPort.decl.Simplify_named_result.
+Module SN := Simplify.Simplify_named.
+Module SNR := Simplify.decl.Simplify_named_result.
 
 (* ======================================================================== *)
 (* 1. Two declared functions run as their texts                             *)
@@ -241,10 +241,10 @@ Record named_texts (X : expr_readings) : Prop := {
   text_simplify_primitive :
     forall (dacc : DA.t) (prim : P.t) (dbg : Debuginfo.t) (x : Bound_var.t),
       runs_as_text
-        (SimplifyPort.decl.Simplify_primitive.simplify_primitive dacc prim
+        (Simplify.decl.Simplify_primitive.simplify_primitive dacc prim
            dbg x)
         (fun r => r)
-        (SimplifyPort.Simplify_primitive.simplify_primitive dacc prim dbg x);
+        (Simplify.Simplify_primitive.simplify_primitive dacc prim dbg x);
   (* [DE.map_specialization_cost] runs as its text. *)
   (* ASSUMED. Text: env/Downwards_env.v 2291 to 2295; the original:
      simplify/env/downwards_env.ml 892 to 894.
@@ -256,13 +256,13 @@ Record named_texts (X : expr_readings) : Prop := {
      control differs on 8 of 8. *)
   text_de_map_specialization_cost :
     forall
-      (f : SimplifyPort.decl.Specialization_cost.t ->
-           M SimplifyPort.decl.Specialization_cost.t)
-      (denv : SimplifyPort.decl.Downwards_env.t),
+      (f : Simplify.decl.Specialization_cost.t ->
+           M Simplify.decl.Specialization_cost.t)
+      (denv : Simplify.decl.Downwards_env.t),
       runs_as_text
-        (SimplifyPort.decl.Downwards_env.map_specialization_cost f denv)
+        (Simplify.decl.Downwards_env.map_specialization_cost f denv)
         (de_text X)
-        (SimplifyPort.env.Downwards_env.map_specialization_cost f
+        (Simplify.env.Downwards_env.map_specialization_cost f
            (de_text X denv))
 }.
 
@@ -282,7 +282,7 @@ Record named_results : Prop := {
      the control (what [create_empty] returns) fails. *)
   created_bindings :
     forall (dacc : DA.t)
-      (binding : SimplifyPort.decl.Simplified_named.binding_to_place),
+      (binding : Simplify.decl.Simplified_named.binding_to_place),
       if_returns (SNR.create dacc binding)
         (fun result =>
            if_returns (SNR.bindings_to_place result)
@@ -293,7 +293,7 @@ Record named_results : Prop := {
      given; the control (what [with_dacc] returns) fails. *)
   created_dacc :
     forall (dacc : DA.t)
-      (binding : SimplifyPort.decl.Simplified_named.binding_to_place),
+      (binding : Simplify.decl.Simplified_named.binding_to_place),
       if_returns (SNR.create dacc binding)
         (fun result =>
            if_returns (SNR.dacc result) (fun dacc' => dacc' = dacc))
@@ -306,13 +306,13 @@ Record named_results : Prop := {
 (* THE PATTERN BINDS THE ONE VARIABLE [x] AT THE NORMAL NAME MODE: the
    name mode of the pattern is one that [Name_mode.is_normal] answers
    true of, and [Bound_pattern.must_be_singleton] returns [x]. *)
-Definition pattern_binds (pattern : SimplifyPort.decl.Bound_pattern.t)
+Definition pattern_binds (pattern : Simplify.decl.Bound_pattern.t)
     (x : Bound_var.t) : Prop :=
-  if_returns (SimplifyPort.decl.Bound_pattern.name_mode pattern)
+  if_returns (Simplify.decl.Bound_pattern.name_mode pattern)
     (fun mode =>
-       if_returns (SimplifyPort.decl.Name_mode.is_normal mode)
+       if_returns (Simplify.decl.Name_mode.is_normal mode)
          (fun normal => normal = true))
-  /\ if_returns (SimplifyPort.decl.Bound_pattern.must_be_singleton pattern)
+  /\ if_returns (Simplify.decl.Bound_pattern.must_be_singleton pattern)
        (fun v => v = x).
 
 (* THE TWO NESTS OF SimplifyPrimitiveBinaryBindsSpec.v, of the
@@ -321,21 +321,21 @@ Definition pattern_binds (pattern : SimplifyPort.decl.Bound_pattern.t)
    returns where the cost of specialization of the primitive is noted,
    and what [DE.add_inlined_debuginfo] returns of its environment. *)
 Definition primitive_premises (R : readings) (X : expr_readings)
-    (var_of : SimplifyPort.decl.Variable_.t -> variable)
+    (var_of : Simplify.decl.Variable_.t -> variable)
     (good good' : Typing_env.t -> static_env -> env -> Prop) (dacc : DA.t)
     (prim : P.binary_primitive) (o1 o2 : Simple.t) (dbg : Debuginfo.t)
     (x : Bound_var.t) (tenv : Typing_env.t) (x_m : variable)
     (o1_m o2_m : simple) : Prop :=
   if_returns
-    (SimplifyPort.decl.Downwards_acc.map_denv dacc
-       (SimplifyPort.decl.Downwards_env.map_specialization_cost
-          (SimplifyPort.decl.Specialization_cost.add_prim x
+    (Simplify.decl.Downwards_acc.map_denv dacc
+       (Simplify.decl.Downwards_env.map_specialization_cost
+          (Simplify.decl.Specialization_cost.add_prim x
              (P.Binary prim o1 o2))))
     (fun dacc1 =>
-       if_returns (SimplifyPort.decl.Downwards_acc.denv dacc1)
+       if_returns (Simplify.decl.Downwards_acc.denv dacc1)
          (fun denv1 =>
             if_returns
-              (SimplifyPort.decl.Downwards_env.add_inlined_debuginfo denv1
+              (Simplify.decl.Downwards_env.add_inlined_debuginfo denv1
                  dbg)
               (fun dbg1 =>
                  cse_finds_nothing dacc1 prim o1 o2
@@ -353,26 +353,26 @@ Definition primitive_premises (R : readings) (X : expr_readings)
 Definition named_binds (R : readings)
     (good good' : Typing_env.t -> static_env -> env -> Prop)
     (x_m : variable) (kind : flambda_kind) (tenv : Typing_env.t) (d : named)
-    (pattern : SimplifyPort.decl.Bound_pattern.t) (original : Named.t)
+    (pattern : Simplify.decl.Bound_pattern.t) (original : Named.t)
     (answer :
-       SimplifyPort.decl.Simplified_named.or_rewritten
-         (SimplifyPort.decl.Or_invalid.t SNR.t
-          * SimplifyPort.decl.Removed_operations.t))
+       Simplify.decl.Simplified_named.or_rewritten
+         (Simplify.decl.Or_invalid.t SNR.t
+          * Simplify.decl.Removed_operations.t))
     : Prop :=
   match answer with
-  | SimplifyPort.decl.Simplified_named.Rewritten _ => False
-  | SimplifyPort.decl.Simplified_named.Simplified (outcome, _) =>
+  | Simplify.decl.Simplified_named.Rewritten _ => False
+  | Simplify.decl.Simplified_named.Simplified (outcome, _) =>
     match outcome with
-    | SimplifyPort.decl.Or_invalid.Invalid => never_runs tenv d
-    | SimplifyPort.decl.Or_invalid.Ok named_result =>
+    | Simplify.decl.Or_invalid.Invalid => never_runs tenv d
+    | Simplify.decl.Or_invalid.Ok named_result =>
       if_returns (SNR.bindings_to_place named_result)
         (fun bindings =>
-           exists (sn : SimplifyPort.decl.Simplified_named.t) (d' : named),
+           exists (sn : Simplify.decl.Simplified_named.t) (d' : named),
              bindings
-             = [SimplifyPort.decl.Simplified_named.Keep_binding pattern sn
+             = [Simplify.decl.Simplified_named.Keep_binding pattern sn
                   (Some original)]
              /\ result_term_reads R
-                  (SimplifyPort.decl.Simplified_named.named sn) d'
+                  (Simplify.decl.Simplified_named.named sn) d'
              /\ runs_as tenv d d')
       /\ if_returns (SNR.dacc named_result)
            (fun dacc' =>
@@ -390,12 +390,12 @@ Definition named_binds (R : readings)
 Definition named_binary_answer (R : readings)
     (good good' : Typing_env.t -> static_env -> env -> Prop)
     (prim : P.binary_primitive) (o1_m o2_m : simple) (x_m : variable)
-    (tenv : Typing_env.t) (pattern : SimplifyPort.decl.Bound_pattern.t)
+    (tenv : Typing_env.t) (pattern : Simplify.decl.Bound_pattern.t)
     (original : Named.t)
     (answer :
-       SimplifyPort.decl.Simplified_named.or_rewritten
-         (SimplifyPort.decl.Or_invalid.t SNR.t
-          * SimplifyPort.decl.Removed_operations.t))
+       Simplify.decl.Simplified_named.or_rewritten
+         (Simplify.decl.Or_invalid.t SNR.t
+          * Simplify.decl.Removed_operations.t))
     : Prop :=
   match binary_primitive_reads prim with
   | Some prim_m =>
@@ -417,8 +417,8 @@ Definition named_binary_answer (R : readings)
    it. *)
 Definition simplify_named_binary_binds_statement : Prop :=
   forall (R : readings) (Q : result_readings) (X : expr_readings)
-    (name_of : SimplifyPort.decl.Name.t -> option name)
-    (var_of : SimplifyPort.decl.Variable_.t -> variable)
+    (name_of : Simplify.decl.Name.t -> option name)
+    (var_of : Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind)
     (subkind_of :
        K.With_subkind.t -> option (flambda_kind * param_subkind)),
@@ -428,15 +428,15 @@ Definition simplify_named_binary_binds_statement : Prop :=
     texts X -> binding_texts X -> definitions R name_of var_of kind_of ->
     environments R name_of subkind_of -> result_flags -> alias_types R ->
     simples R -> primitive_texts X -> primitive_checks kind_of ->
-    SimplifyPort.contracts.Port_monad.mk_ref_holds ->
-    SimplifyPort.contracts.Port_monad.set_holds ->
-    SimplifyPort.contracts.List.iter_is_its_text ->
+    Simplify.contracts.Port_monad.mk_ref_holds ->
+    Simplify.contracts.Port_monad.set_holds ->
+    Simplify.contracts.List.iter_is_its_text ->
     writes_no_reference -> library -> named_texts X -> named_results ->
     forall (good good' : Typing_env.t -> static_env -> env -> Prop)
-      (dacc : DA.t) (pattern : SimplifyPort.decl.Bound_pattern.t)
+      (dacc : DA.t) (pattern : Simplify.decl.Bound_pattern.t)
       (prim : P.binary_primitive) (o1 o2 : Simple.t) (dbg : Debuginfo.t)
       (simplify_function_body :
-         SimplifyPort.decl.Simplify_common.simplify_function_body)
+         Simplify.decl.Simplify_common.simplify_function_body)
       (x : Bound_var.t) (tenv : Typing_env.t) (o1_m o2_m : simple)
       (x_m : variable),
       accumulator_reads R dacc tenv ->
@@ -451,9 +451,9 @@ Definition simplify_named_binary_binds_statement : Prop :=
         x_m o1_m o2_m ->
       if_returns
         (SN.simplify_named dacc pattern
-           (SimplifyPort.decl.Flambda.Prim (P.Binary prim o1 o2) dbg)
+           (Simplify.decl.Flambda.Prim (P.Binary prim o1 o2) dbg)
            simplify_function_body)
         (fun answer =>
            named_binary_answer R good good' prim o1_m o2_m x_m tenv pattern
-             (SimplifyPort.decl.Flambda.Prim (P.Binary prim o1 o2) dbg)
+             (Simplify.decl.Flambda.Prim (P.Binary prim o1 o2) dbg)
              answer).

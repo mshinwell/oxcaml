@@ -122,7 +122,7 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaSimplifyPrimitivesProofs FlambdaMeetSpec.
 From OxCamlFlambda2 Require FlambdaApplySpec FlambdaApplyProofs
   FlambdaNominalProofs.
-From SimplifyPortAgainstModel Require Import FlambdaModelParamsDroppedSpec
+From SimplifyAgainstModel Require Import FlambdaModelParamsDroppedSpec
   FlambdaModelTagsSpec FlambdaModelExitsSpec.
 Import ListNotations.
 

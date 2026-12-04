@@ -56,8 +56,8 @@
      an accumulator that it keeps. *)
 
 From Stdlib Require Import ZArith Bool List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPort.decl Require Bound_var Downwards_acc Flambda
+From Simplify Require Import Port_monad Kit_laws.
+From Simplify.decl Require Bound_var Downwards_acc Flambda
   Flambda2_types Flambda_kind Name Or_invalid Simplified_named
   Simplify_primitive_result Variable_.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
@@ -67,7 +67,7 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaBindingTime FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaTypingEnvInvariantSpec FlambdaMeetSpec
   FlambdaMeetKeepsSpec.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   FlambdaPortIntArithInvalidProofs FlambdaPortIntArithInvalidTermProofs
   SimplifyTactics FlambdaModelExitsProofs SimplifyNamedBindsAsProofs
   SimplifyBindingFullySpec SimplifyBindingTermsProofs SimplifyBindsFullySpec.
@@ -121,8 +121,8 @@ Qed.
    PREMISES ARE IN THE ORDER OF [add_variable_starts], so that a proof
    that used that theorem uses this lemma in its place. *)
 Lemma add_variable_binds_fully (R : readings) (X : expr_readings)
-    (name_of : SimplifyPort.decl.Name.t -> option name)
-    (var_of : SimplifyPort.decl.Variable_.t -> variable)
+    (name_of : Simplify.decl.Name.t -> option name)
+    (var_of : Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind)
     (subkind_of :
        K.With_subkind.t -> option (flambda_kind * param_subkind))
@@ -131,8 +131,8 @@ Lemma add_variable_binds_fully (R : readings) (X : expr_readings)
     (HE : environments R name_of subkind_of)
     (kept : DA.t -> DA.t -> Prop) (Hkadd : kept_by_add_variable kept)
     (good good' : Typing_env.t -> static_env -> env -> Prop)
-    (dacc : SimplifyPort.decl.Downwards_acc.t)
-    (x : SimplifyPort.decl.Bound_var.t) (ty : T.t) (tenv : Typing_env.t)
+    (dacc : Simplify.decl.Downwards_acc.t)
+    (x : Simplify.decl.Bound_var.t) (ty : T.t) (tenv : Typing_env.t)
     (x_m : variable) (ty_m : flambda_type) (d : named) :
   accumulator_reads R dacc tenv ->
   bound_variable_reads var_of x x_m ->
@@ -148,7 +148,7 @@ Lemma add_variable_binds_fully (R : readings) (X : expr_readings)
   good_valid good ->
   type_tags_hold good tenv x_m d ty_m ->
   good_kept_by_binding good good' tenv x_m (FlambdaTypeGrammar.kind ty_m) d ->
-  if_returns (SimplifyPort.decl.Downwards_acc.add_variable dacc x ty)
+  if_returns (Simplify.decl.Downwards_acc.add_variable dacc x ty)
     (fun dacc' =>
        exists tenv' : Typing_env.t,
          accumulator_reads R dacc' tenv'
@@ -185,7 +185,7 @@ Qed.
 
 (* The same of a result. *)
 Lemma result_binds_fully_before
-    (rd : SimplifyPort.decl.Simplified_named.simplified_named -> named ->
+    (rd : Simplify.decl.Simplified_named.simplified_named -> named ->
           Prop)
     (U : up_readings) (kept : DA.t -> DA.t -> Prop)
     (good good' : Typing_env.t -> static_env -> env -> Prop) (R : readings)
@@ -212,7 +212,7 @@ Qed.
 
 (* What [binary_result_reads] reads, [result_term_reads] reads. *)
 Lemma binary_result_reads_wider (R : readings)
-    (sn : SimplifyPort.decl.Simplified_named.simplified_named)
+    (sn : Simplify.decl.Simplified_named.simplified_named)
     (d' : named) :
   binary_result_reads R sn d' -> result_term_reads R sn d'.
 Proof.
@@ -241,7 +241,7 @@ Section Results.
      [binary_result_reads], which does as [d] does, with an
      accumulator that has [binding_after]. *)
   Lemma created_fully (term : Named.t) (d' : named) (dacc' : DA.t) :
-    (forall sn : SimplifyPort.decl.Simplified_named.simplified_named,
+    (forall sn : Simplify.decl.Simplified_named.simplified_named,
        is_the_term term sn -> binary_result_reads R sn d') ->
     named_as good tenv kind d d' ->
     binding_after kept R good good' tenv x_m kind d dacc dacc' ->

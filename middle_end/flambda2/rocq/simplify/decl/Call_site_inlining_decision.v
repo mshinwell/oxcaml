@@ -20,8 +20,8 @@
    (Git blob 99e45f497410c58f3b106532e00f2004ec3ebcf0). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Call_site_inlining_decision_type Downwards_acc Flambda Flambda2_types Flambda_arity Rec_info_expr Simplified_expr Simplify_common.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Call_site_inlining_decision_type Downwards_acc Flambda Flambda2_types Flambda_arity Rec_info_expr Simplified_expr Simplify_common.
 
 (* call_site_inlining_decision.mli:19  val make_decision : Downwards_acc.t -> simplify_expr:Expr.t Simplify_common.expr_simplifier -> rebuild_expr:Simplified_expr.t Simplify_common.rebuild -> function_type:Flambda2_types.Function_type.t -> apply:Apply.t -> return_arity:[`Complex] Flambda_arity.t -> Call_site_inlining_decision_type.t *)
 Parameter make_decision : Downwards_acc.t -> Simplify_common.expr_simplifier Flambda.Import_.Expr.t -> Simplify_common.rebuild Simplified_expr.t -> Flambda2_types.Function_type.t -> Flambda.Import_.Apply.t -> Flambda_arity.t_Complex -> M Call_site_inlining_decision_type.t.

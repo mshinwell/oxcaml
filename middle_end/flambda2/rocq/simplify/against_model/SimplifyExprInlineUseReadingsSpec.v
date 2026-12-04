@@ -53,14 +53,14 @@
 From Stdlib Require Import List.
 From OxCamlFlambda2 Require FlambdaModel.
 From OxCamlFlambda2Types Require FlambdaTypingEnv.
-From SimplifyPort.decl Require Apply_cont_rewrite_id Continuation Upwards_acc.
+From Simplify.decl Require Apply_cont_rewrite_id Continuation Upwards_acc.
 
 Record inline_use_readings : Type := {
   (* The use of the entry to inline of a continuation, if it reads: its
      rewrite identifier, the environment and the arguments read at it. *)
   inlined_use :
-    SimplifyPort.decl.Upwards_acc.t -> SimplifyPort.decl.Continuation.t ->
+    Simplify.decl.Upwards_acc.t -> Simplify.decl.Continuation.t ->
     option
-      (SimplifyPort.decl.Apply_cont_rewrite_id.t
+      (Simplify.decl.Apply_cont_rewrite_id.t
        * FlambdaTypingEnv.Typing_env.t * list FlambdaModel.simple)
 }.

@@ -28,8 +28,8 @@
 (* The proofs of SimplifyTypesJoinContractSpec.v. *)
 
 From Stdlib Require Import ZArith Bool List.
-From SimplifyPort Require Import Port_monad.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidProofs
+From Simplify Require Import Port_monad.
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidProofs
   SimplifyJoinPointsJoinSpec SimplifyJoinHandlerJoinSpec
   SimplifyTypesJoinAnalysisSoundSpec SimplifyTypesJoinGuaranteesOnSpec
   SimplifyTypesJoinGuaranteesOnProofs FlambdaModelJoinOnRunsSpec

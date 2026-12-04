@@ -106,8 +106,8 @@
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import List ZArith String Bool Setoid.
-From SimplifyPort Require Import Port_monad.
-From SimplifyPortAgainstModel Require Import SimplifyMachineSpec.
+From Simplify Require Import Port_monad.
+From SimplifyAgainstModel Require Import SimplifyMachineSpec.
 Import ListNotations.
 
 (* Port_monad.v turns the making of the principles of induction off;

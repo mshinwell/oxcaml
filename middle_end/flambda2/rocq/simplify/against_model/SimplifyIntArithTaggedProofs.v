@@ -43,14 +43,14 @@ From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaTypingEnvRefinementSpec FlambdaProversSpec
   FlambdaSimplifyPrimitivesSpec FlambdaSimplifyArithProofs
   FlambdaSimplifyPassSpec FlambdaSimplifyPassProofs.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_binary_primitive.
-From SimplifyPort.contracts Require List.
-From SimplifyPort.decl Require Bound_var Debuginfo Downwards_acc
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_binary_primitive.
+From Simplify.contracts Require List.
+From Simplify.decl Require Bound_var Debuginfo Downwards_acc
   Downwards_env Flambda Flambda2_types Flambda_kind Flambda_primitive
   Number_adjuncts Or_invalid Scalar Simple Simplified_named
   Simplify_primitive_result Target_system.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithTableSpec
+From SimplifyAgainstModel Require Import FlambdaPortIntArithTableSpec
   FlambdaPortIntArithTableProofs FlambdaPortIntArithInvalidSpec
   FlambdaPortIntArithInvalidProofs FlambdaPortIntArithInvalidTermSpec
   FlambdaPortIntArithInvalidTermProofs
@@ -114,9 +114,9 @@ Definition covered (R : readings) (other : Simple.t)
 Definition other_primitive_answer (a : answer Num.t)
     (result : Z -> option Z) : Prop :=
   match a with
-  | SimplifyPort.Simplify_binary_primitive.Negation_of_the_other_side =>
+  | Simplify.Simplify_binary_primitive.Negation_of_the_other_side =>
     forall j : Z, result j = eval_int_arith tagged_width Model.Sub 0 j
-  | SimplifyPort.Simplify_binary_primitive.Bitwise_not_of_the_other_side
+  | Simplify.Simplify_binary_primitive.Bitwise_not_of_the_other_side
       kind =>
     kind = K.Standard_int.Tagged_immediate
     /\ forall j : Z,
@@ -124,13 +124,13 @@ Definition other_primitive_answer (a : answer Num.t)
          = Some
              (eval_unary_int_arith
                 FlambdaKindModel.Standard_tagged_immediate Model.Not j)
-  | SimplifyPort.Simplify_binary_primitive
+  | Simplify.Simplify_binary_primitive
       .Float_negation_of_the_other_side _ =>
     False
-  | SimplifyPort.Simplify_binary_primitive.Exactly _
-  | SimplifyPort.Simplify_binary_primitive.The_other_side
-  | SimplifyPort.Simplify_binary_primitive.Cannot_simplify
-  | SimplifyPort.Simplify_binary_primitive.Invalid =>
+  | Simplify.Simplify_binary_primitive.Exactly _
+  | Simplify.Simplify_binary_primitive.The_other_side
+  | Simplify.Simplify_binary_primitive.Cannot_simplify
+  | Simplify.Simplify_binary_primitive.Invalid =>
     True
   end.
 
@@ -150,7 +150,7 @@ Definition keeps_numbers (f : Possible_result.t -> M (option Num.t))
 Lemma filter_numbers (f : Possible_result.t -> M (option Num.t)) :
   keeps_numbers f ->
   forall l : list Possible_result.t,
-    if_returns (SimplifyPort.contracts.List.filter_map_text f l)
+    if_returns (Simplify.contracts.List.filter_map_text f l)
       (fun numbers : list Num.t =>
          (Datatypes.length numbers <= Datatypes.length l)%nat
          /\ (Datatypes.length numbers = Datatypes.length l ->
@@ -160,7 +160,7 @@ Lemma filter_numbers (f : Possible_result.t -> M (option Num.t)) :
                  pr = Possible_result.Exactly e /\ In e numbers)).
 Proof.
   intros Hf. induction l as [ | pr0 l IH];
-    cbn [SimplifyPort.contracts.List.filter_map_text].
+    cbn [Simplify.contracts.List.filter_map_text].
   - m_ret. split; [exact (le_n 0) | intros _ pr []].
   - destruct (Hf pr0) as (o & Hfo & Ho). rewrite Hfo. m_pure.
     destruct o as [e0 | ].
@@ -184,9 +184,9 @@ Definition named_for (R : readings) (term : Named.t) (dbg : Debuginfo.t)
   match s with
   | [Possible_result.Exactly i] =>
     exists s0 : Simple.t,
-      named = SimplifyPort.decl.Flambda.Simple s0 /\ number_simple R i s0
-  | [Possible_result.Prim p] => named = SimplifyPort.decl.Flambda.Prim p dbg
-  | [Possible_result.Simple s1] => named = SimplifyPort.decl.Flambda.Simple s1
+      named = Simplify.decl.Flambda.Simple s0 /\ number_simple R i s0
+  | [Possible_result.Prim p] => named = Simplify.decl.Flambda.Prim p dbg
+  | [Possible_result.Simple s1] => named = Simplify.decl.Flambda.Simple s1
   | _ => named = term
   end.
 
@@ -628,7 +628,7 @@ Section Under_the_contracts.
     (* The term that Simplify is given is a primitive. *)
     Lemma term_is_a_primitive :
       exists (prim : P.t) (dbg' : Debuginfo.t),
-        term = SimplifyPort.decl.Flambda.Prim prim dbg'.
+        term = Simplify.decl.Flambda.Prim prim dbg'.
     Proof.
       destruct Hin as (_ & _ & _ & _ & _ & Hterm).
       destruct term as [s | prim dbg' | | | ]; cbn [term_reads] in Hterm;
@@ -820,12 +820,12 @@ Section Under_the_contracts.
       simple_reads R s0 s_m ->
       outcome_correct tenv d (FlambdaSimplifyPassSpec.Becomes_simple s_m) ->
       if_returns
-        (SPR.create (SimplifyPort.decl.Flambda.Simple s0) false dacc')
+        (SPR.create (Simplify.decl.Flambda.Simple s0) false dacc')
         is_correct.
     Proof.
       intros Hreads Hright.
       m_weaken
-        (make_result R HM (SimplifyPort.decl.Flambda.Simple s0) false dacc')
+        (make_result R HM (Simplify.decl.Flambda.Simple s0) false dacc')
         as r Hr.
       destruct r as [simplified | f]; [ | contradiction].
       destruct Hr as [_ Hnamed].
@@ -845,18 +845,18 @@ Section Under_the_contracts.
         (ty' : T.t) (ty_m : FlambdaTypeGrammar.flambda_type) (a : decision) :
       type_of_variable R dacc' x = Some ty' ->
       type_reads R ty' ty_m ->
-      (term = SimplifyPort.decl.Flambda.Prim prim dbg0
+      (term = Simplify.decl.Flambda.Prim prim dbg0
        /\ a = Decides (FlambdaSimplifyPassSpec.Stays_with_type ty_m))
       \/ (exists d' : FlambdaModel.named,
             primitive_reads R prim d' /\ a = Becomes_primitive d' ty_m) ->
       decision_correct tenv d a ->
       if_returns
-        (SPR.create (SimplifyPort.decl.Flambda.Prim prim dbg0) false dacc')
+        (SPR.create (Simplify.decl.Flambda.Prim prim dbg0) false dacc')
         is_correct.
     Proof.
       intros Hvar Hty' Hcase Hright.
       m_weaken
-        (make_result R HM (SimplifyPort.decl.Flambda.Prim prim dbg0) false
+        (make_result R HM (Simplify.decl.Flambda.Prim prim dbg0) false
            dacc')
         as r Hr.
       destruct r as [simplified | f]; [ | contradiction].
@@ -1019,12 +1019,12 @@ Section Under_the_contracts.
         unfold Possible_result.Set_.cardinal.
         m_with
           (if_returns_of_run _ _
-             (SimplifyPort.contracts.List.length_returns_the_length
+             (Simplify.contracts.List.length_returns_the_length
                 (list_length HL) _ (pr1 :: rest)))
           as tmp4 ->.
         m_with
           (if_returns_of_run _ _
-             (SimplifyPort.contracts.List.length_returns_the_length
+             (Simplify.contracts.List.length_returns_the_length
                 (list_length HL) _ numbers))
           as tmp5 ->.
         destruct
@@ -1049,7 +1049,7 @@ Section Under_the_contracts.
             destruct answer as [c | ].
             - apply
                 (if_returns_bind_bind (Num.to_const c)
-                   SimplifyPort.decl.Simple.const).
+                   Simplify.decl.Simple.const).
               m_with (make_constant_of_number R HM c) as simple Hsimple.
               m_ret. exists c. split; [exact Hanswer | exact Hsimple].
             - m_ret. exact Hanswer. }
@@ -1382,14 +1382,14 @@ Section Under_the_contracts.
           type_reads R ty ty_m ->
           FlambdaProversSpec.well_formed_input tenv ty_m ->
           if_returns
-            (SimplifyPort.decl.Number_adjuncts.For_tagged_immediates
+            (Simplify.decl.Number_adjuncts.For_tagged_immediates
                .unboxed_prover te ty)
             (fun answer =>
                forall nums : Num.Set_.t,
                  answer = T.Known_result nums ->
                  forall c : Num.t, In c (contents_of R nums) -> fits R c) ->
           if_returns
-            (SimplifyPort.decl.Number_adjuncts.For_tagged_immediates
+            (Simplify.decl.Number_adjuncts.For_tagged_immediates
                .unboxed_prover te ty)
             (fun answer =>
                match answer with

@@ -23,8 +23,8 @@
    Made by tools/declgen (see decl/README.md): a change is made there,
    not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Numeric_types.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Numeric_types.
 
 Module For_int8s.
   Module Num.

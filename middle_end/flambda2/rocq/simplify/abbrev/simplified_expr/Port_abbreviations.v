@@ -36,7 +36,7 @@
    because Rocq writes [open Port_abbreviations] in an extracted file that
    needs it, and runtime/port_abbreviations.ml is that (empty) module. *)
 
-From SimplifyPort.decl Require Common_subexpression_elimination
+From Simplify.decl Require Common_subexpression_elimination
   Continuation_extra_params_and_args Flambda2_types Lifted_constant_state.
 
 Module CSE := Common_subexpression_elimination.

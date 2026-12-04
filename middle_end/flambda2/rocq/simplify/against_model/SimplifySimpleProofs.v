@@ -38,11 +38,11 @@ From OxCamlFlambda2 Require FlambdaModel.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaBindingTime
   FlambdaTypingEnv FlambdaTypingEnvRefinementSpec
   FlambdaSimplifyPrimitivesSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_simple.
-From SimplifyPort.decl Require Coercion Downwards_acc Flambda2_types List
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_simple.
+From Simplify.decl Require Coercion Downwards_acc Flambda2_types List
   Name_mode Simple.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   FlambdaPortIntArithInvalidProofs SimplifyReadingsSpec
   SimplifyContractsSpec SimplifyTactics SimplifyAccumulatorContractsSpec
   SimplifySimpleContractsSpec SimplifySimpleSpec.
@@ -103,7 +103,7 @@ Qed.
 Theorem simplify_simple_correct : simplify_simple_correct_statement.
 Proof.
   intros R HA HS dacc simple mode tenv arg_m Hacc Hs Hknown.
-  unfold SimplifyPort.Simplify_simple.simplify_simple.
+  unfold Simplify.Simplify_simple.simplify_simple.
   apply (if_returns_match_exn _ _ _ _ (fun answer : T.t * Simple.t =>
            exists (ty_m : FlambdaTypeGrammar.flambda_type)
              (c_m : FlambdaModel.simple),
@@ -112,14 +112,14 @@ Proof.
              /\ FlambdaTypingEnv.Typing_env.type_simple_in_term_exn tenv
                   (Some (name_mode_of mode)) arg_m
                 = Some (Some (ty_m, c_m))
-             /\ (mode = SimplifyPort.decl.Name_mode.normal ->
+             /\ (mode = Simplify.decl.Name_mode.normal ->
                  FlambdaTypingEnv.Typing_env.mem_simple
                    (Some FlambdaBindingTime.Name_mode.normal) tenv arg_m
                  = true ->
                  FlambdaSimplifyPrimitivesSpec.argument_type tenv arg_m ty_m
                  /\ FlambdaTypingEnvRefinementSpec.canonical_in_terms tenv
                       arg_m c_m))).
-  - unfold SimplifyPort.Simplify_simple.simplify_simple0.
+  - unfold Simplify.Simplify_simple.simplify_simple0.
     m_with (typing_env_of_accumulator R HA dacc tenv Hacc) as te Hte.
     apply (if_returns_match_exn _ _ _ _ _ _
              (type_simple_in_term R HS te tenv simple arg_m mode Hte Hs
@@ -160,7 +160,7 @@ Qed.
 Theorem simplify_simples_correct : simplify_simples_correct_statement.
 Proof.
   intros R HA HS dacc args tenv args_m Hacc Hargs Hmem.
-  unfold SimplifyPort.Simplify_simple.simplify_simples.
+  unfold Simplify.Simplify_simple.simplify_simples.
   eapply if_returns_as_run; [intros n s; apply (list_fold_right R HS) | ].
   revert args_m Hargs Hmem.
   induction args as [ | arg args IH]; intros args_m Hargs Hmem;
@@ -173,7 +173,7 @@ Proof.
       (tys_m & canonicals_m & Htys & Hsimples & Htypes & Hcanonicals).
     destruct result as [simples0 tys0]. cbv beta iota.
     m_with (simplify_simple_correct R HA HS dacc arg
-              SimplifyPort.decl.Name_mode.normal tenv arg_m Hacc Harg
+              Simplify.decl.Name_mode.normal tenv arg_m Hacc Harg
               (mem_normal_mem_none tenv arg_m Hmem_arg))
       as [ty s] (ty_m & c_m & Hty & Hs & _ & Hnormal).
     m_ret. destruct (Hnormal eq_refl Hmem_arg) as [Htype Hcanonical].

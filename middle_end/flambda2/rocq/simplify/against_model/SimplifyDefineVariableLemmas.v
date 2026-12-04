@@ -33,11 +33,11 @@
    name. *)
 
 From Stdlib Require Import ZArith List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.env.Downwards_env.
-From SimplifyPort.decl Require Bound_name Bound_var Downwards_env
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.env.Downwards_env.
+From Simplify.decl Require Bound_name Bound_var Downwards_env
   Flambda2_types Flambda_kind.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   FlambdaPortIntArithInvalidProofs FlambdaPortIntArithInvalidTermProofs
   SimplifyTactics.
 
@@ -46,20 +46,20 @@ From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
    one that [TE.add_definition] returned for the bound name of the
    variable. So what holds of every such environment holds of it. *)
 Lemma define_variable0_typing_env (extra : bool)
-    (t : SimplifyPort.env.Downwards_env.t)
-    (x : SimplifyPort.decl.Bound_var.t)
-    (k : SimplifyPort.decl.Flambda_kind.t)
-    (Q : SimplifyPort.decl.Flambda2_types.Typing_env.t -> Prop) :
-  if_returns (SimplifyPort.decl.Bound_name.create_var x)
+    (t : Simplify.env.Downwards_env.t)
+    (x : Simplify.decl.Bound_var.t)
+    (k : Simplify.decl.Flambda_kind.t)
+    (Q : Simplify.decl.Flambda2_types.Typing_env.t -> Prop) :
+  if_returns (Simplify.decl.Bound_name.create_var x)
     (fun the_name =>
        if_returns
-         (SimplifyPort.decl.Flambda2_types.Typing_env.add_definition
-            (SimplifyPort.env.Downwards_env.typing_env t) the_name k)
+         (Simplify.decl.Flambda2_types.Typing_env.add_definition
+            (Simplify.env.Downwards_env.typing_env t) the_name k)
          Q) ->
-  if_returns (SimplifyPort.env.Downwards_env.define_variable0 extra t x k)
-    (fun t' => Q (SimplifyPort.env.Downwards_env.typing_env t')).
+  if_returns (Simplify.env.Downwards_env.define_variable0 extra t x k)
+    (fun t' => Q (Simplify.env.Downwards_env.typing_env t')).
 Proof.
-  intros H. unfold SimplifyPort.env.Downwards_env.define_variable0.
+  intros H. unfold Simplify.env.Downwards_env.define_variable0.
   m_any replay_history. m_any defined_variables_by_scope.
   m_assoc. m_with H as the_name Hbn. m_with Hbn as te' Hte'.
   m_any variables_defined_at_toplevel. m_ret. exact Hte'.

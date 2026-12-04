@@ -41,36 +41,36 @@ From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel FlambdaMapSpec
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaBindingTime FlambdaMeetSpec FlambdaTypingEnvRefinementSpec
   FlambdaSimplifyApplySpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_apply_expr SimplifyPort.Simplify_expr.
-From SimplifyPort.decl Require Continuation Downwards_acc Downwards_env
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_apply_expr Simplify.Simplify_expr.
+From Simplify.decl Require Continuation Downwards_acc Downwards_env
   Flambda Apply_expr Exn_continuation Call_kind Or_unknown Simplified_expr
   Simple Flambda_arity Flambda_kind Flambda2_types Simplify_apply_expr
   Simplify_simple Name_mode Continuation_use_kind Flow Alloc_mode
   Target_system Apply_cont_rewrite_id Inlined_attribute Inlining_state
   Debuginfo Probe Inlining_history Inlining_report Are_rebuilding_terms
   Simplify_common Code_id.
-From SimplifyPortAgainstModel Require Import SimplifyCodesSpec
+From SimplifyAgainstModel Require Import SimplifyCodesSpec
   SimplifyCodesDecl SimplifyReachedSpec SimplifyReachedProofs
   SimplifyHeldLawsSpec SimplifyHeldLawsProofs SimplifyDeclCallsSpec
   SimplifyTextCallsSpec SimplifyListTactics SimplifyStatesProofs
   FlambdaModelExitsSpec FlambdaModelExitsProofs FlambdaModelCallsSpec
   FlambdaModelCallsProofs FlambdaModelParamsKeptSpec
   FlambdaModelParamsKeptProofs SimplifyApplyCorrectSpec.
-From SimplifyPortAgainstModel Require SimplifyExprCorrectSpec
+From SimplifyAgainstModel Require SimplifyExprCorrectSpec
   SimplifyExprCorrectProofs FlambdaModelCallUseTypedProofs
   SimplifyApplyCasesJoinProofs.
 Import ListNotations.
 
-Module FApply := SimplifyPort.decl.Flambda.Apply.
-Module SAE := SimplifyPort.Simplify_apply_expr.
-Module DAd := SimplifyPort.decl.Downwards_acc.
-Module DEd := SimplifyPort.decl.Downwards_env.
-Module T2 := SimplifyPort.decl.Flambda2_types.
-Module CKd := SimplifyPort.decl.Call_kind.
-Module ECd := SimplifyPort.decl.Exn_continuation.
-Module SSd := SimplifyPort.decl.Simplify_simple.
-Module SEd := SimplifyPort.decl.Simplified_expr.
+Module FApply := Simplify.decl.Flambda.Apply.
+Module SAE := Simplify.Simplify_apply_expr.
+Module DAd := Simplify.decl.Downwards_acc.
+Module DEd := Simplify.decl.Downwards_env.
+Module T2 := Simplify.decl.Flambda2_types.
+Module CKd := Simplify.decl.Call_kind.
+Module ECd := Simplify.decl.Exn_continuation.
+Module SSd := Simplify.decl.Simplify_simple.
+Module SEd := Simplify.decl.Simplified_expr.
 
 (* ======================================================================== *)
 (* 1. Of the monad                                                          *)
@@ -186,9 +186,9 @@ Section Keeps.
   Variable starts : run_start -> Prop.
   #[local] Abbreviation St := (record_states starts).
 
-  Lemma k_descr (e : SimplifyPort.decl.Flambda.Expr.t) :
-    call_keeps St e (SimplifyPort.decl.Flambda.Expr.descr e).
-  Proof. kd (fun p => SimplifyPort.decl.Flambda.Expr.descr p) e calls_Flambda.
+  Lemma k_descr (e : Simplify.decl.Flambda.Expr.t) :
+    call_keeps St e (Simplify.decl.Flambda.Expr.descr e).
+  Proof. kd (fun p => Simplify.decl.Flambda.Expr.descr p) e calls_Flambda.
   Qed.
 
   Lemma k_callee (a : FApply.t) : call_keeps St a (FApply.callee a).
@@ -263,10 +263,10 @@ Section Keeps.
       calls_Simplify_simple.
   Qed.
 
-  Lemma k_unarize (a : SimplifyPort.decl.Flambda_arity.t) :
-    call_keeps St a (SimplifyPort.decl.Flambda_arity.unarize a).
+  Lemma k_unarize (a : Simplify.decl.Flambda_arity.t) :
+    call_keeps St a (Simplify.decl.Flambda_arity.unarize a).
   Proof.
-    kd (fun p => SimplifyPort.decl.Flambda_arity.unarize p) a
+    kd (fun p => Simplify.decl.Flambda_arity.unarize p) a
       calls_Flambda_arity.
   Qed.
 
@@ -303,16 +303,16 @@ Section Keeps.
   Proof. kd (fun p => DEd.machine_width p) e calls_Downwards_env. Qed.
 
   Lemma k_combine a b :
-    call_keeps St (a, b) (SimplifyPort.decl.Inlining_state.combine a b).
+    call_keeps St (a, b) (Simplify.decl.Inlining_state.combine a b).
   Proof.
-    kd (fun p => SimplifyPort.decl.Inlining_state.combine (F p) (S p)) (a, b)
+    kd (fun p => Simplify.decl.Inlining_state.combine (F p) (S p)) (a, b)
       calls_Inlining_state.
   Qed.
   Lemma k_concat a b :
     call_keeps St (a, b)
-      (SimplifyPort.decl.Inlining_history.Relative.concat a b).
+      (Simplify.decl.Inlining_history.Relative.concat a b).
   Proof.
-    kd (fun p => SimplifyPort.decl.Inlining_history.Relative.concat (F p)
+    kd (fun p => Simplify.decl.Inlining_history.Relative.concat (F p)
                    (S p)) (a, b) calls_Inlining_history.
   Qed.
 
@@ -336,27 +336,27 @@ Section Keeps.
 
   Lemma k_do_rebuild_terms a :
     call_keeps St a
-      (SimplifyPort.decl.Are_rebuilding_terms.do_rebuild_terms a).
+      (Simplify.decl.Are_rebuilding_terms.do_rebuild_terms a).
   Proof.
-    kd (fun p => SimplifyPort.decl.Are_rebuilding_terms.do_rebuild_terms p) a
+    kd (fun p => Simplify.decl.Are_rebuilding_terms.do_rebuild_terms p) a
       calls_Are_rebuilding_terms.
   Qed.
   Lemma k_record_unknown tr a ps u :
     call_keeps St (tr, a, ps, u)
-      (SimplifyPort.decl.Inlining_report
+      (Simplify.decl.Inlining_report
          .record_decision_at_call_site_for_unknown_function tr a ps u).
   Proof.
     kd (fun p =>
-          SimplifyPort.decl.Inlining_report
+          Simplify.decl.Inlining_report
             .record_decision_at_call_site_for_unknown_function
             (F (F (F p))) (S (F (F p))) (S (F p)) (S p))
       (tr, a, ps, u) calls_Inlining_report.
   Qed.
   Lemma k_as_type a :
     call_keeps St a
-      (SimplifyPort.decl.Alloc_mode.For_applications.as_type a).
+      (Simplify.decl.Alloc_mode.For_applications.as_type a).
   Proof.
-    kd (fun p => SimplifyPort.decl.Alloc_mode.For_applications.as_type p) a
+    kd (fun p => Simplify.decl.Alloc_mode.For_applications.as_type p) a
       calls_Alloc_mode.
   Qed.
   Lemma k_record_use d k kind e tys :
@@ -378,24 +378,24 @@ Section Keeps.
     kd (fun p => CKd.indirect_function_call_known_arity p) o calls_Call_kind.
   Qed.
   Lemma k_with_call_kind a ck :
-    call_keeps St (a, ck) (SimplifyPort.decl.Apply_expr.with_call_kind a ck).
+    call_keeps St (a, ck) (Simplify.decl.Apply_expr.with_call_kind a ck).
   Proof.
-    kd (fun p => SimplifyPort.decl.Apply_expr.with_call_kind (F p) (S p))
+    kd (fun p => Simplify.decl.Apply_expr.with_call_kind (F p) (S p))
       (a, ck) calls_Apply_expr.
   Qed.
   Lemma k_with_inlined a i :
     call_keeps St (a, i)
-      (SimplifyPort.decl.Apply_expr.with_inlined_attribute a i).
+      (Simplify.decl.Apply_expr.with_inlined_attribute a i).
   Proof.
     kd (fun p =>
-          SimplifyPort.decl.Apply_expr.with_inlined_attribute (F p) (S p))
+          Simplify.decl.Apply_expr.with_inlined_attribute (F p) (S p))
       (a, i) calls_Apply_expr.
   Qed.
   Lemma k_with_use_info i u :
     call_keeps St (i, u)
-      (SimplifyPort.decl.Inlined_attribute.with_use_info i u).
+      (Simplify.decl.Inlined_attribute.with_use_info i u).
   Proof.
-    kd (fun p => SimplifyPort.decl.Inlined_attribute.with_use_info (F p) (S p))
+    kd (fun p => Simplify.decl.Inlined_attribute.with_use_info (F p) (S p))
       (i, u) calls_Inlined_attribute.
   Qed.
   Lemma k_simplified_apply ra a uid eid cold :
@@ -417,13 +417,13 @@ End Keeps.
 (* 3. The parts of a call                                                   *)
 (* ======================================================================== *)
 
-Local Abbreviation Smp := SimplifyPort.decl.Simple.t.
-Local Abbreviation RC := SimplifyPort.decl.Apply_expr.Result_continuation.t.
-Local Abbreviation EC := SimplifyPort.decl.Exn_continuation.t.
-Local Abbreviation CArity := SimplifyPort.decl.Flambda_arity.t_Complex.
-Local Abbreviation CK := SimplifyPort.decl.Call_kind.t.
-Local Abbreviation PR := SimplifyPort.decl.Probe.t.
-Local Abbreviation Kc := SimplifyPort.decl.Continuation.t.
+Local Abbreviation Smp := Simplify.decl.Simple.t.
+Local Abbreviation RC := Simplify.decl.Apply_expr.Result_continuation.t.
+Local Abbreviation EC := Simplify.decl.Exn_continuation.t.
+Local Abbreviation CArity := Simplify.decl.Flambda_arity.t_Complex.
+Local Abbreviation CK := Simplify.decl.Call_kind.t.
+Local Abbreviation PR := Simplify.decl.Probe.t.
+Local Abbreviation Kc := Simplify.decl.Continuation.t.
 Local Abbreviation TEm := FlambdaTypingEnv.Typing_env.t.
 
 (* The values of the parts of a call. *)
@@ -468,7 +468,7 @@ Definition parts_read (St : states) (Rs : ocaml_state -> readings)
   callee_reads (Rs s) c (FlambdaModel.ap_callee ap_m)
   /\ Forall2 (simple_reads (Rs s)) args (FlambdaModel.ap_args ap_m)
   /\ (exists k : Kc,
-        rc = SimplifyPort.decl.Apply_expr.Result_continuation.Return k
+        rc = Simplify.decl.Apply_expr.Result_continuation.Return k
         /\ held St s k
         /\ cont_of (Xs s) k = FlambdaModel.ap_continuation ap_m
         /\ handler_takes (Xs s) dacc k (md k)
@@ -623,8 +623,8 @@ Section Sites.
   #[local] Abbreviation St := (record_states starts).
 
   Lemma k_kind_check (a : FApply.t) (km : ref bool)
-      (ks : list SimplifyPort.decl.Flambda_kind.With_subkind.t)
-      (tys : list SimplifyPort.decl.Flambda2_types.t) :
+      (ks : list Simplify.decl.Flambda_kind.With_subkind.t)
+      (tys : list Simplify.decl.Flambda2_types.t) :
     call_keeps St (a, km, ks, tys)
       (ccall_run Apply_sites.site_kind_check (a, km, ks, tys)).
   Proof.
@@ -633,8 +633,8 @@ Section Sites.
   Qed.
 
   Lemma k_flow_site (d : DA.t) (a : FApply.t)
-      (uid : option SimplifyPort.decl.Apply_cont_rewrite_id.t)
-      (eid : SimplifyPort.decl.Apply_cont_rewrite_id.t) :
+      (uid : option Simplify.decl.Apply_cont_rewrite_id.t)
+      (eid : Simplify.decl.Apply_cont_rewrite_id.t) :
     call_keeps St (d, a, uid, eid)
       (ccall_run Apply_sites.site_flow_of_apply (d, a, uid, eid)).
   Proof.
@@ -733,10 +733,10 @@ Definition shared_post (St : states) (Rs : ocaml_state -> readings)
     (s0 : ocaml_state) (dacc : DA.t) (ap_m : FlambdaModel.apply_expr)
     (tenv : TEm) (md : Kc -> FlambdaModel.handler_metadata)
     (r : SAE.simplify_apply_shared_result
-           (tuple5 DA.t (option SimplifyPort.decl.Flambda2_types.t) FApply.t
-              (list SimplifyPort.decl.Flambda2_types.t)
-              (option SimplifyPort.decl.Inlined_debuginfo.t))
-           SimplifyPort.decl.Flambda_arity.t_Unarized)
+           (tuple5 DA.t (option Simplify.decl.Flambda2_types.t) FApply.t
+              (list Simplify.decl.Flambda2_types.t)
+              (option Simplify.decl.Inlined_debuginfo.t))
+           Simplify.decl.Flambda_arity.t_Unarized)
     (s2 : ocaml_state) : Prop :=
   match r with
   | SAE.Invalid _ => True
@@ -771,12 +771,12 @@ Section Shared.
   Variable good : good_type.
 
   Lemma held_normal (s : ocaml_state) :
-    ok St s -> held St s SimplifyPort.decl.Name_mode.normal.
+    ok St s -> held St s Simplify.decl.Name_mode.normal.
   Proof.
     intro Hok.
     exact (held_of_constant list_of_record (simplify_start starts)
-             (simplify_seed starts) (dcode_of SimplifyPort.decl.Name_mode.t)
-             SimplifyPort.decl.Name_mode.normal s
+             (simplify_seed starts) (dcode_of Simplify.decl.Name_mode.t)
+             Simplify.decl.Name_mode.normal s
              ltac:(in_values values_Name_mode) Hok).
   Qed.
 
@@ -786,7 +786,7 @@ Section Shared.
     intros Hok H.
     exact (held_of_ret_call list_of_record (simplify_start starts)
              (simplify_seed starts) (dcode_of SSd.simplify_simples_result)
-             (dcode_of (list SimplifyPort.decl.Simple.t))
+             (dcode_of (list Simplify.decl.Simple.t))
              (fun r => SSd.simples r) r s
              ltac:(in_values values_Simplify_simple) Hok H).
   Qed.
@@ -797,7 +797,7 @@ Section Shared.
     intros Hok H.
     exact (held_of_ret_call list_of_record (simplify_start starts)
              (simplify_seed starts) (dcode_of SSd.simplify_simples_result)
-             (dcode_of (list SimplifyPort.decl.Flambda2_types.t))
+             (dcode_of (list Simplify.decl.Flambda2_types.t))
              (fun r => SSd.simple_tys r) r s
              ltac:(in_values values_Simplify_simple) Hok H).
   Qed.
@@ -827,20 +827,20 @@ Section Shared_walk.
 
   Lemma held_return (s : ocaml_state) (k : Kc) :
     ok St s ->
-    held St s (SimplifyPort.decl.Apply_expr.Result_continuation.Return k) ->
+    held St s (Simplify.decl.Apply_expr.Result_continuation.Return k) ->
     held St s k.
   Proof.
     intros Hok H.
     exact (held_of_inverse list_of_record (simplify_start starts)
              (simplify_seed starts)
-             (dcode_of SimplifyPort.decl.Apply_expr.Result_continuation.t)
+             (dcode_of Simplify.decl.Apply_expr.Result_continuation.t)
              (dcode_of Kc)
              (fun r => match r with
-                       | SimplifyPort.decl.Apply_expr.Result_continuation.Return
+                       | Simplify.decl.Apply_expr.Result_continuation.Return
                            x1 => Some x1
                        | _ => None
                        end)
-             (SimplifyPort.decl.Apply_expr.Result_continuation.Return k) k s
+             (Simplify.decl.Apply_expr.Result_continuation.Return k) k s
              ltac:(in_values values_Apply_expr) Hok H eq_refl).
   Qed.
 
@@ -860,7 +860,7 @@ Section Shared_walk.
     destruct CR as (Rc & Ra & Rk & Re & Raa & Rra & Rck).
     destruct KC as (Kck & Kmem & _ & Kret & Kexn).
     held_split L.
-    assert (Hnm : held St s0 SimplifyPort.decl.Name_mode.normal)
+    assert (Hnm : held St s0 Simplify.decl.Name_mode.normal)
       by exact (held_normal starts s0 Hok0).
     assert (Hacc : forall sx, SimplifyStatesSpec.stays St s0 sx ->
                      accumulator_reads (Rs sx) dacc tenv)
@@ -872,8 +872,8 @@ Section Shared_walk.
     match goal with
     | |- wp (bind _ ?k) ?Q _ _ _ =>
         assert (Hrest :
-          forall (p : option SimplifyPort.decl.Flambda2_types.t
-                      * option SimplifyPort.decl.Simple.t)
+          forall (p : option Simplify.decl.Flambda2_types.t
+                      * option Simplify.decl.Simple.t)
             (sx : ocaml_state) (c'_m : option FlambdaModel.simple),
             ok St sx -> SimplifyStatesSpec.stays St s0 sx ->
             held St sx p -> callee_reads (Rs sx) (snd p) c'_m ->
@@ -927,8 +927,8 @@ Section Shared_walk.
       match goal with
       | |- wp (bind _ ?k) ?Q _ _ _ =>
           assert (Hrest2 :
-            forall (q : SimplifyPort.decl.Inlined_attribute.t
-                        * option SimplifyPort.decl.Inlined_debuginfo.t)
+            forall (q : Simplify.decl.Inlined_attribute.t
+                        * option Simplify.decl.Inlined_debuginfo.t)
               (sy : ocaml_state),
               ok St sy -> SimplifyStatesSpec.stays St so sy ->
               held St sy q -> wp (k q) Q any_exn n sy)
@@ -977,7 +977,7 @@ Section Shared_walk.
         split; [hs L |].
         split; [hs L |].
         exists (c'_o, simples,
-                SimplifyPort.decl.Apply_expr.Result_continuation.Return k,
+                Simplify.decl.Apply_expr.Result_continuation.Return k,
                 ec, aa, ra, pr, ck), c'_m, cs_m.
         split; [exact Hcp |].
         split; [hs L |].
@@ -1050,10 +1050,10 @@ Section Shared_walk.
       { unfold FlambdaModel.callee_simples in Kmem. rewrite Ecm in Kmem.
         exact (Forall_inv Kmem). }
       go L (k_simplify_simple starts dacc callee
-              SimplifyPort.decl.Name_mode.normal)
+              Simplify.decl.Name_mode.normal)
         with (ok_wp _ _ _ _ _ _
                 (ak_simplify_simple _ _ _ AK dacc callee
-                   SimplifyPort.decl.Name_mode.normal))
+                   Simplify.decl.Name_mode.normal))
         as x sb Hx.
       destruct (Hx tenv c_m eq_refl (Hacc sa ltac:(stays_chain L)) Hc Hmc)
         as (c0'_m & Hr1 & Hcan).
@@ -1117,7 +1117,7 @@ Definition handed (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) (good : good_type)
     (st : ocaml_state) (dacc : DA.t) (ap_m : FlambdaModel.apply_expr)
     (tenv : TEm) (md : Kc -> FlambdaModel.handler_metadata)
-    (d : DA.t) (se : SimplifyPort.decl.Simplified_expr.t) (sF : ocaml_state)
+    (d : DA.t) (se : Simplify.decl.Simplified_expr.t) (sF : ocaml_state)
     : Prop :=
   ok St sF /\ SimplifyStatesSpec.stays St st sF /\ held St sF (d, se)
   /\ (exists kr ke : Kc,
@@ -1151,7 +1151,7 @@ Section Kept_walk.
   Qed.
 
   Lemma types_reads_later (s s' : ocaml_state)
-      (tys : list SimplifyPort.decl.Flambda2_types.t)
+      (tys : list Simplify.decl.Flambda2_types.t)
       (ts : list FlambdaTypeGrammar.flambda_type) :
     Forall2 (type_reads (Rs s)) tys ts -> SimplifyStatesSpec.stays St s s' ->
     held St s tys -> Forall2 (type_reads (Rs s')) tys ts.
@@ -1164,7 +1164,7 @@ Section Kept_walk.
   Qed.
 
   Lemma types_read_later (s s' : ocaml_state)
-      (tys : list SimplifyPort.decl.Flambda2_types.t)
+      (tys : list Simplify.decl.Flambda2_types.t)
       (kinds : list FlambdaKindModel.flambda_kind)
       (ts : list FlambdaTypeGrammar.flambda_type) :
     types_read (Rs s) tys kinds ts -> SimplifyStatesSpec.stays St s s' ->
@@ -1176,7 +1176,7 @@ Section Kept_walk.
 
   (* The parts that [same_parts] carries. *)
   Lemma parts_are_moved (s0 s s' : ocaml_state) (a a' : FApply.t)
-      (v : parts) (ck : SimplifyPort.decl.Call_kind.t) :
+      (v : parts) (ck : Simplify.decl.Call_kind.t) :
     parts_are St s0 a v -> SimplifyStatesSpec.stays St s0 s ->
     same_parts St s a s' a' (eq ck) ->
     (let '(_, _, _, _, _, _, _, ck0) := v in ck0 = ck) ->
@@ -1259,64 +1259,64 @@ Section Tu.
 
   Lemma held_non_inlinable (s : ocaml_state) :
     ok St s ->
-    held St s (SimplifyPort.decl.Continuation_use_kind.Non_inlinable true).
+    held St s (Simplify.decl.Continuation_use_kind.Non_inlinable true).
   Proof.
     intro Hok.
     exact (held_of_ret_call list_of_record (simplify_start starts)
              (simplify_seed starts) (dcode_of bool)
-             (dcode_of SimplifyPort.decl.Continuation_use_kind.t)
-             (fun p => SimplifyPort.decl.Continuation_use_kind.Non_inlinable p)
+             (dcode_of Simplify.decl.Continuation_use_kind.t)
+             (fun p => Simplify.decl.Continuation_use_kind.Non_inlinable p)
              true s ltac:(in_values values_Continuation_use_kind) Hok I).
   Qed.
 
   Lemma held_before_simplify (s : ocaml_state) :
-    ok St s -> held St s SimplifyPort.decl.Inlining_report.Pass.Before_simplify.
+    ok St s -> held St s Simplify.decl.Inlining_report.Pass.Before_simplify.
   Proof.
     intro Hok.
     exact (held_of_constant list_of_record (simplify_start starts)
              (simplify_seed starts)
-             (dcode_of SimplifyPort.decl.Inlining_report.Pass.t)
-             SimplifyPort.decl.Inlining_report.Pass.Before_simplify s
+             (dcode_of Simplify.decl.Inlining_report.Pass.t)
+             Simplify.decl.Inlining_report.Pass.Before_simplify s
              ltac:(in_values values_Inlining_report) Hok).
   Qed.
 
   Lemma held_unused_unknown (s : ocaml_state) :
     ok St s ->
     held St s
-      SimplifyPort.decl.Inlined_attribute.Use_info
+      Simplify.decl.Inlined_attribute.Use_info
         .Unused_because_function_unknown.
   Proof.
     intro Hok.
     exact (held_of_constant list_of_record (simplify_start starts)
              (simplify_seed starts)
-             (dcode_of SimplifyPort.decl.Inlined_attribute.Use_info.t)
-             SimplifyPort.decl.Inlined_attribute.Use_info
+             (dcode_of Simplify.decl.Inlined_attribute.Use_info.t)
+             Simplify.decl.Inlined_attribute.Use_info
                .Unused_because_function_unknown s
              ltac:(in_values values_Inlined_attribute) Hok).
   Qed.
 
   Lemma held_ck_unknown_arity (s : ocaml_state) :
     ok St s ->
-    held St s SimplifyPort.decl.Call_kind.indirect_function_call_unknown_arity.
+    held St s Simplify.decl.Call_kind.indirect_function_call_unknown_arity.
   Proof.
     intro Hok.
     exact (held_of_constant list_of_record (simplify_start starts)
-             (simplify_seed starts) (dcode_of SimplifyPort.decl.Call_kind.t)
-             SimplifyPort.decl.Call_kind.indirect_function_call_unknown_arity s
+             (simplify_seed starts) (dcode_of Simplify.decl.Call_kind.t)
+             Simplify.decl.Call_kind.indirect_function_call_unknown_arity s
              ltac:(in_values values_Call_kind) Hok).
   Qed.
 
   Lemma held_or_unknown (s : ocaml_state) :
     ok St s ->
     held St s
-      (@SimplifyPort.decl.Or_unknown.Unknown SimplifyPort.decl.Code_id.Set_.t).
+      (@Simplify.decl.Or_unknown.Unknown Simplify.decl.Code_id.Set_.t).
   Proof.
     intro Hok.
     exact (held_of_constant list_of_record (simplify_start starts)
              (simplify_seed starts)
-             (dcode_of (SimplifyPort.decl.Or_unknown.t
-                          SimplifyPort.decl.Code_id.Set_.t))
-             SimplifyPort.decl.Or_unknown.Unknown s
+             (dcode_of (Simplify.decl.Or_unknown.t
+                          Simplify.decl.Code_id.Set_.t))
+             Simplify.decl.Or_unknown.Unknown s
              ltac:(in_values values_Or_unknown) Hok).
   Qed.
 
@@ -1331,10 +1331,10 @@ Section Tu.
   Qed.
 
   Lemma tu_wp (dacc : DA.t) (a1 : FApply.t)
-      (call : SimplifyPort.decl.Call_kind.Function_call.t)
-      (dtu : SimplifyPort.decl.Simplify_common.down_to_up
-               SimplifyPort.decl.Simplified_expr.t)
-      (Q : SimplifyPort.decl.Simplified_expr.t * DA.t -> ocaml_state -> Prop)
+      (call : Simplify.decl.Call_kind.Function_call.t)
+      (dtu : Simplify.decl.Simplify_common.down_to_up
+               Simplify.decl.Simplified_expr.t)
+      (Q : Simplify.decl.Simplified_expr.t * DA.t -> ocaml_state -> Prop)
       (v : parts) (ap_m : FlambdaModel.apply_expr)
       (c_m c0_m : FlambdaModel.simple)
       (args'_m : list FlambdaModel.simple) (tenv : TEm)
@@ -1348,7 +1348,7 @@ Section Tu.
       (FlambdaModel.ap_args ap_m) args'_m ->
     accumulator_reads (Rs st) dacc tenv ->
     (let '(_, _, _, _, _, _, _, ck) := v in
-     ck = SimplifyPort.decl.Call_kind.Function call) ->
+     ck = Simplify.decl.Call_kind.Function call) ->
     (forall d se sF,
        handed St Rs Xs good st dacc ap_m tenv md d se sF ->
        wp (dtu d se) Q any_exn n sF) ->
@@ -1394,12 +1394,12 @@ Section Tu.
     end.
     2: { destruct b; cbv iota.
          - assert (Hbs : held St sd
-                           SimplifyPort.decl.Inlining_report.Pass
+                           Simplify.decl.Inlining_report.Pass
                              .Before_simplify)
              by (apply held_before_simplify; assumption).
            go L (k_inlining_history_tracker starts denv) as tr se.
            go L (k_record_unknown starts tr a1
-                   SimplifyPort.decl.Inlining_report.Pass.Before_simplify tt)
+                   Simplify.decl.Inlining_report.Pass.Before_simplify tt)
              as u sx.
            apply (HR u); [assumption | stays_chain L].
          - apply wp_ret_bind. apply (HR tt); [assumption | stays_chain L]. }
@@ -1427,11 +1427,11 @@ Section Tu.
     pose proof (Hret tgs (proj1 Htys)) as Hrs.
     cbn [remade FlambdaModel.ap_return_arity] in Htys, Tkr.
     assert (Hni : held St sj
-                    (SimplifyPort.decl.Continuation_use_kind.Non_inlinable
+                    (Simplify.decl.Continuation_use_kind.Non_inlinable
                        true))
       by (apply held_non_inlinable; assumption).
     go L (k_record_use starts dacc kr
-            (SimplifyPort.decl.Continuation_use_kind.Non_inlinable true) denv
+            (Simplify.decl.Continuation_use_kind.Non_inlinable true) denv
             tys)
       with (ok_wp _ _ _ _ _ _ (ak_record_use _ _ _ AK dacc kr denv tys))
       as r1 sk HR1.
@@ -1517,11 +1517,11 @@ Section Tu.
     cbn [remade FlambdaModel.ap_exn_continuation
            FlambdaModel.ap_exn_extra_args] in Ch, Th.
     assert (Hni2 : held St stt
-                     (SimplifyPort.decl.Continuation_use_kind.Non_inlinable
+                     (Simplify.decl.Continuation_use_kind.Non_inlinable
                         true))
       by (apply held_non_inlinable; assumption).
     go L (k_record_use starts d1 h
-            (SimplifyPort.decl.Continuation_use_kind.Non_inlinable true)
+            (Simplify.decl.Continuation_use_kind.Non_inlinable true)
             denv2 tys_e)
       with (ok_wp _ _ _ _ _ _ (ak_record_use _ _ _ AK d1 h denv2 tys_e))
       as r2 su HR2.
@@ -1586,9 +1586,9 @@ Section Tu.
     (* The call kind, as it was. *)
     match goal with
     | |- wp (bind _ ?k) _ _ _ _ =>
-        assert (HR3 : forall (ck' : SimplifyPort.decl.Call_kind.t)
+        assert (HR3 : forall (ck' : Simplify.decl.Call_kind.t)
                   (sx : ocaml_state),
-                  ck' = SimplifyPort.decl.Call_kind.Function call ->
+                  ck' = Simplify.decl.Call_kind.Function call ->
                   ok St sx -> SimplifyStatesSpec.stays St su sx ->
                   held St sx ck' -> wp (k ck') Q any_exn n sx)
     end.
@@ -1599,10 +1599,10 @@ Section Tu.
              [ exact (ak_unknown_arity _ _ _ AK) | assumption
              | stays_chain L | apply held_ck_unknown_arity; assumption ].
          - assert (Hou : held St su
-                           (@SimplifyPort.decl.Or_unknown.Unknown
-                              SimplifyPort.decl.Code_id.Set_.t))
+                           (@Simplify.decl.Or_unknown.Unknown
+                              Simplify.decl.Code_id.Set_.t))
              by (apply held_or_unknown; assumption).
-           go L (k_known_arity starts SimplifyPort.decl.Or_unknown.Unknown)
+           go L (k_known_arity starts Simplify.decl.Or_unknown.Unknown)
              with (ok_wp _ _ _ _ _ _ (ak_known_arity _ _ _ AK))
              as ck' sv Hck'.
            apply HR3; [exact Hck' | assumption | stays_chain L | hs L]. }
@@ -1611,47 +1611,47 @@ Section Tu.
       by exact (grows_of_stays starts su sw ltac:(assumption) Hstw).
     walk_assoc.
     go L (k_with_call_kind starts a1
-            (SimplifyPort.decl.Call_kind.Function call))
+            (Simplify.decl.Call_kind.Function call))
       with (ok_wp _ _ _ _ _ _ (ak_with_call_kind _ _ _ AK a1 _))
       as a2 sx2 Hs2.
     walk_assoc.
     go L (k_inlined starts a2) as inl sy.
     assert (Hun : held St sy
-                    SimplifyPort.decl.Inlined_attribute.Use_info
+                    Simplify.decl.Inlined_attribute.Use_info
                       .Unused_because_function_unknown)
       by (apply held_unused_unknown; assumption).
     go L (k_with_use_info starts inl
-            SimplifyPort.decl.Inlined_attribute.Use_info
+            Simplify.decl.Inlined_attribute.Use_info
               .Unused_because_function_unknown) as inl' sz.
     go L (k_with_inlined starts a2 inl')
       with (ok_wp _ _ _ _ _ _ (ak_with_inlined _ _ _ AK a2 inl'))
       as a3 s3 Hs3.
     assert (Hpa2 : parts_are St sx2 a2
                      (c, args,
-                      SimplifyPort.decl.Apply_expr.Result_continuation.Return
+                      Simplify.decl.Apply_expr.Result_continuation.Return
                         kr, ec, aa, ra, None,
-                      SimplifyPort.decl.Call_kind.Function call)).
+                      Simplify.decl.Call_kind.Function call)).
     { apply (parts_are_moved starts st sw sx2 a1 a2
                (c, args,
-                SimplifyPort.decl.Apply_expr.Result_continuation.Return kr,
+                Simplify.decl.Apply_expr.Result_continuation.Return kr,
                 ec, aa, ra, None,
-                SimplifyPort.decl.Call_kind.Function call)
-               (SimplifyPort.decl.Call_kind.Function call)
+                Simplify.decl.Call_kind.Function call)
+               (Simplify.decl.Call_kind.Function call)
                (conj Pc (conj Pargs (conj Prc (conj Pec (conj Paa (conj Pra
                   (conj Ppr Pck)))))))
                ltac:(stays_chain L) Hs2 eq_refl). }
     assert (Hpa3 : parts_are St s3 a3
                      (c, args,
-                      SimplifyPort.decl.Apply_expr.Result_continuation.Return
+                      Simplify.decl.Apply_expr.Result_continuation.Return
                         kr, ec, aa, ra, None,
-                      SimplifyPort.decl.Call_kind.Function call)).
+                      Simplify.decl.Call_kind.Function call)).
     { pose proof Hpa2 as (_ & _ & _ & _ & _ & _ & _ & Hck2).
       apply (parts_are_moved starts sx2 sz s3 a2 a3
                (c, args,
-                SimplifyPort.decl.Apply_expr.Result_continuation.Return kr,
+                Simplify.decl.Apply_expr.Result_continuation.Return kr,
                 ec, aa, ra, None,
-                SimplifyPort.decl.Call_kind.Function call)
-               (SimplifyPort.decl.Call_kind.Function call) Hpa2
+                Simplify.decl.Call_kind.Function call)
+               (Simplify.decl.Call_kind.Function call) Hpa2
                ltac:(stays_chain L)
                (Hs3 _ (later_same_later St L sx2 sz a2 _ _
                          ltac:(stays_chain L) Hck2))
@@ -1707,9 +1707,9 @@ Section Tu.
     { rewrite Esa.
       apply (call_reads_of_parts starts Rs Xs AK Fo s5 a3
                (c, args,
-                SimplifyPort.decl.Apply_expr.Result_continuation.Return kr,
+                Simplify.decl.Apply_expr.Result_continuation.Return kr,
                 ec, aa, ra, None,
-                SimplifyPort.decl.Call_kind.Function call)
+                Simplify.decl.Call_kind.Function call)
                (remade ap_m (Some c0_m) args'_m) dacc md);
         [ assumption | hs L | hs L
         | exact (parts_are_later s3 s5 a3 _ ltac:(stays_chain L) Hpa3) | ].
@@ -1742,7 +1742,7 @@ Section Fc.
   Lemma handed_earlier (s st : ocaml_state) (dacc : DA.t)
       (ap_m : FlambdaModel.apply_expr) (tenv : TEm)
       (md : Kc -> FlambdaModel.handler_metadata) (d : DA.t)
-      (se : SimplifyPort.decl.Simplified_expr.t) (sF : ocaml_state) :
+      (se : Simplify.decl.Simplified_expr.t) (sF : ocaml_state) :
     ok St s -> held St s dacc -> SimplifyStatesSpec.stays St s st ->
     handed St Rs Xs good st dacc ap_m tenv md d se sF ->
     handed St Rs Xs good s dacc ap_m tenv md d se sF.
@@ -1760,17 +1760,17 @@ Section Fc.
     exact (K5 k u (ak_uses_follow _ _ _ AK s st dacc k Hok Hd Hst u Hu)).
   Qed.
 
-  Lemma fc_wp (se_f : SimplifyPort.decl.Simplify_common.expr_simplifier
-                        SimplifyPort.decl.Flambda.Expr.t)
-      (re_f : SimplifyPort.decl.Simplify_common.rebuild
-                SimplifyPort.decl.Simplified_expr.t)
+  Lemma fc_wp (se_f : Simplify.decl.Simplify_common.expr_simplifier
+                        Simplify.decl.Flambda.Expr.t)
+      (re_f : Simplify.decl.Simplify_common.rebuild
+                Simplify.decl.Simplified_expr.t)
       (dacc : DA.t) (a1 : FApply.t)
-      (cty_o : option SimplifyPort.decl.Flambda2_types.t)
-      (call : SimplifyPort.decl.Call_kind.Function_call.t)
-      (dtu : SimplifyPort.decl.Simplify_common.down_to_up
-               SimplifyPort.decl.Simplified_expr.t)
-      (iff : option SimplifyPort.decl.Inlined_debuginfo.t)
-      (Q : SimplifyPort.decl.Simplified_expr.t * DA.t -> ocaml_state -> Prop)
+      (cty_o : option Simplify.decl.Flambda2_types.t)
+      (call : Simplify.decl.Call_kind.Function_call.t)
+      (dtu : Simplify.decl.Simplify_common.down_to_up
+               Simplify.decl.Simplified_expr.t)
+      (iff : option Simplify.decl.Inlined_debuginfo.t)
+      (Q : Simplify.decl.Simplified_expr.t * DA.t -> ocaml_state -> Prop)
       (v : parts) (ap_m : FlambdaModel.apply_expr)
       (c'_m : option FlambdaModel.simple)
       (args'_m : list FlambdaModel.simple) (tenv : TEm)
@@ -1784,27 +1784,27 @@ Section Fc.
       (FlambdaModel.ap_args ap_m) args'_m ->
     accumulator_reads (Rs st) dacc tenv ->
     (let '(_, _, _, _, _, _, _, ck) := v in
-     ck = SimplifyPort.decl.Call_kind.Function call) ->
+     ck = Simplify.decl.Call_kind.Function call) ->
     (forall t, cty_o = Some t -> FlambdaModel.ap_callee ap_m <> None) ->
     match cty_o with
     | Some cty =>
-      later_ok St st dacc (SimplifyPort.decl.Downwards_acc.denv dacc)
+      later_ok St st dacc (Simplify.decl.Downwards_acc.denv dacc)
         (fun _ denv s3 =>
            later_ok St s3 denv
-             (SimplifyPort.decl.Downwards_env.typing_env denv)
+             (Simplify.decl.Downwards_env.typing_env denv)
              (fun _ te s4 =>
                 later_same St s4 (te, cty)
-                  (SimplifyPort.decl.Flambda2_types
+                  (Simplify.decl.Flambda2_types
                      .meet_single_closures_entry te cty)
                   (fun r =>
-                     r = SimplifyPort.decl.Flambda2_types.Need_meet)
+                     r = Simplify.decl.Flambda2_types.Need_meet)
                 /\ (FlambdaModel.ap_call_kind ap_m
                     = FlambdaModel.Indirect_unknown_arity ->
                     later_same St s4 (te, cty)
-                      (SimplifyPort.decl.Flambda2_types.meet_code_ids te
+                      (Simplify.decl.Flambda2_types.meet_code_ids te
                          cty)
                       (fun r =>
-                         r = SimplifyPort.decl.Flambda2_types.Need_meet))))
+                         r = Simplify.decl.Flambda2_types.Need_meet))))
     | None => True
     end ->
     (forall d se sF,
@@ -1847,7 +1847,7 @@ Section Fc.
     { intros sx Hokx Hstx.
       apply (tu_wp starts Rs Xs AK Fo RT good dacc a1 call dtu Q
                (c, args, rc, ec, aa, ra, pr,
-                SimplifyPort.decl.Call_kind.Function call)
+                Simplify.decl.Call_kind.Function call)
                ap_m c_m c0_m args'_m tenv md sx n);
         [ assumption
         | apply (held_later St st sx);
@@ -1922,18 +1922,18 @@ Qed.
 Lemma held_apply_of_descr (starts : run_start -> Prop) (s : ocaml_state)
     (ap : FApply.t) :
   ok (record_states starts) s ->
-  held (record_states starts) s (SimplifyPort.decl.Flambda.Apply ap) ->
+  held (record_states starts) s (Simplify.decl.Flambda.Apply ap) ->
   held (record_states starts) s ap.
 Proof.
   intros Hok H.
   exact (held_of_inverse list_of_record (simplify_start starts)
            (simplify_seed starts)
-           (dcode_of SimplifyPort.decl.Flambda.expr_descr) (dcode_of FApply.t)
+           (dcode_of Simplify.decl.Flambda.expr_descr) (dcode_of FApply.t)
            (fun r => match r with
-                     | SimplifyPort.decl.Flambda.Apply x1 => Some x1
+                     | Simplify.decl.Flambda.Apply x1 => Some x1
                      | _ => None
                      end)
-           (SimplifyPort.decl.Flambda.Apply ap) ap s
+           (Simplify.decl.Flambda.Apply ap) ap s
            ltac:(in_values values_Flambda) Hok H eq_refl).
 Qed.
 
@@ -1956,14 +1956,14 @@ Proof.
   held_split L.
   (* What the [down_to_up] given is handed. *)
   assert (Hend :
-    forall (d : DA.t) (se : SimplifyPort.decl.Simplified_expr.t)
+    forall (d : DA.t) (se : Simplify.decl.Simplified_expr.t)
       (sF : ocaml_state),
       handed (record_states starts) Rs Xs good s dacc ap_m tenv md d se sF ->
       wp (dtu d se)
         (fun a s2 =>
            a = out -> s2 = s' ->
            exists (s1 : ocaml_state) (dacc1 : DA.t)
-             (se1 : SimplifyPort.decl.Simplified_expr.t),
+             (se1 : Simplify.decl.Simplified_expr.t),
              ok (record_states starts) s1
              /\ SimplifyStatesSpec.stays (record_states starts) s s1
              /\ down_post (record_states starts) Rs Xs Ss Wks good
@@ -2004,11 +2004,11 @@ Proof.
     - split; [apply Hkept |].
       cbn [term_data]. apply (Hdata _ _ _ _ HQ). exact Hdat. }
   assert (W :
-    wp (SimplifyPort.Simplify_expr.simplify_expr f dacc expr dtu)
+    wp (Simplify.Simplify_expr.simplify_expr f dacc expr dtu)
       (fun a s2 =>
          a = out -> s2 = s' ->
          exists (s1 : ocaml_state) (dacc1 : DA.t)
-           (se1 : SimplifyPort.decl.Simplified_expr.t),
+           (se1 : Simplify.decl.Simplified_expr.t),
            ok (record_states starts) s1
            /\ SimplifyStatesSpec.stays (record_states starts) s s1
            /\ down_post (record_states starts) Rs Xs Ss Wks good
@@ -2017,14 +2017,14 @@ Proof.
            /\ run (dtu dacc1 se1) n s1 = Returned out s')
       any_exn n s).
   { destruct f as [| f0]; [apply wp_out_of_fuel |].
-    cbn [SimplifyPort.Simplify_expr.simplify_expr].
+    cbn [Simplify.Simplify_expr.simplify_expr].
     go2 L (k_descr starts expr)
       with (later_wp _ _ _ _ _ _ _ Hrd) and (later_wp _ _ _ _ _ _ _ Hask)
       as d s1 Hd1 Hd2.
     destruct Hd1 as (ap & -> & CR).
     pose proof (Hd2 ap eq_refl) as KC.
     match goal with
-    | H : held _ s1 (SimplifyPort.decl.Flambda.Apply ap) |- _ =>
+    | H : held _ s1 (Simplify.decl.Flambda.Apply ap) |- _ =>
         pose proof (held_apply_of_descr starts s1 ap ltac:(assumption) H)
     end.
     cbv iota. unfold papp1. skip_ret. skip_ret.
@@ -2064,7 +2064,7 @@ Proof.
     cbv iota.
     apply (fc_wp starts Rs Xs AK Fo RT good _ _ dacc a1 cty call dtu iff _
              (c, args, rc, ec, aa, ra, pr,
-              SimplifyPort.decl.Call_kind.Function call)
+              Simplify.decl.Call_kind.Function call)
              ap_m c'_m args'_m tenv md s2 n);
       [ assumption | hs L | exact Hv | exact Hpa | exact Hpr | exact Hca
       | exact Hargs

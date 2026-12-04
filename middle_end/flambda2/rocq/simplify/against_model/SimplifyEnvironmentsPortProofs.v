@@ -39,12 +39,12 @@
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith Bool List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPort.decl Require Alloc_mode Flambda2_types Flambda_kind
+From Simplify Require Import Port_monad Kit_laws.
+From Simplify.decl Require Alloc_mode Flambda2_types Flambda_kind
   Or_bottom Target_system.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv.
-From SimplifyPortAgainstModel Require Import SimplifyTypingEnvContractsSpec
+From SimplifyAgainstModel Require Import SimplifyTypingEnvContractsSpec
   SimplifyReadingsSpec SimplifyMachineSpec SimplifyCodesSpec SimplifyCodesDecl
   SimplifyStatesSpec SimplifyStatesProofs SimplifyMachineReadingsSpec
   SimplifyEnvironmentsMachineSpec SimplifyEnvironmentsPortSpec.
@@ -121,8 +121,8 @@ Proof.
   pose
     (cx :=
        dcode_of
-         (option SimplifyPort.decl.Alloc_mode.For_types.t
-          * SimplifyPort.decl.Target_system.Machine_width.t
+         (option Simplify.decl.Alloc_mode.For_types.t
+          * Simplify.decl.Target_system.Machine_width.t
           * K.With_subkind.t)).
   split.
   - intros [H]. constructor. intros alloc_mode ks k sk Hks.
@@ -130,7 +130,7 @@ Proof.
       (proj2
          (port_if_returns_ok_iff St cx _
             (alloc_mode,
-             SimplifyPort.decl.Target_system.Machine_width.mk_Sixty_four, ks)
+             Simplify.decl.Target_system.Machine_width.mk_Sixty_four, ks)
             _ _ _ (fun _ _ _ => iff_refl _))
          (H alloc_mode ks k sk Hks)).
   - intros [H]. constructor. intros alloc_mode ks k sk Hks.
@@ -138,7 +138,7 @@ Proof.
       (proj1
          (port_if_returns_ok_iff St cx _
             (alloc_mode,
-             SimplifyPort.decl.Target_system.Machine_width.mk_Sixty_four, ks)
+             Simplify.decl.Target_system.Machine_width.mk_Sixty_four, ks)
             _ _ _ (fun _ _ _ => iff_refl _))
          (H alloc_mode ks k sk Hks)).
 Qed.

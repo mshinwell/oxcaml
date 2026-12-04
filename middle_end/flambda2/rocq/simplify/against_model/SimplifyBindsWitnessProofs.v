@@ -46,7 +46,7 @@
    the second by its [starts_defined] and [tags_defined]. *)
 
 From Stdlib Require Import ZArith List.
-From SimplifyPort Require Import Port_monad Kit_laws.
+From Simplify Require Import Port_monad Kit_laws.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaValueSpec FlambdaSemanticsSpec FlambdaClosuresSpec
   FlambdaImportsSpec.
@@ -57,7 +57,7 @@ From OxCamlFlambda2Types Require Import FlambdaBindingTime
   FlambdaTypingEnvInvariantProofs FlambdaTypingEnvKindedSpec
   FlambdaTypingEnvKindedProofs FlambdaMeetSpec.
 From OxCamlFlambda2Types Require FlambdaProversSpec.
-From SimplifyPortAgainstModel Require Import FlambdaModelExitsProofs
+From SimplifyAgainstModel Require Import FlambdaModelExitsProofs
   SimplifyBindsWitnessSpec.
 Import ListNotations.
 

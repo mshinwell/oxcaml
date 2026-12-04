@@ -209,12 +209,12 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaBindingTime FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaMeetSpec FlambdaMeetKeepsSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Join_points.
-From SimplifyPort.decl Require Alloc_mode Bound_parameter Bound_parameters
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Join_points.
+From Simplify.decl Require Alloc_mode Bound_parameter Bound_parameters
   Flambda2_types Flambda_kind Int_ids Name Or_bottom Simple Target_system
   Variable_.
-From SimplifyPortAgainstModel Require Export SimplifyJoinEquationsSpec
+From SimplifyAgainstModel Require Export SimplifyJoinEquationsSpec
   SimplifyStatesSpec SimplifyReachedSpec SimplifyDeclCallsSpec
   SimplifyTextValuesSpec SimplifyTextCallsSpec SimplifyStateLawsSpec
   SimplifyStateLawsMachineSpec SimplifyJoinEquationsStatesSpec.
@@ -225,24 +225,24 @@ Import ListNotations.
    that holds [state_laws] can use them. *)
 Definition laws_give_type_env_follow_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
-    (tc : table_view SimplifyPort.decl.Simple.t
-            SimplifyPort.decl.Int_ids.Const.Descr.t)
-    (cr : SimplifyPort.decl.Int_ids.Const.Descr.t -> FlambdaModel.const ->
+    (tc : table_view Simplify.decl.Simple.t
+            Simplify.decl.Int_ids.Const.Descr.t)
+    (cr : Simplify.decl.Int_ids.Const.Descr.t -> FlambdaModel.const ->
           Prop)
-    (N : Type) (tn : table_view SimplifyPort.decl.Simple.t N)
+    (N : Type) (tn : table_view Simplify.decl.Simple.t N)
     (nr : N -> FlambdaModel.variable -> Prop)
-    (alias_of : SimplifyPort.decl.Flambda_kind.t ->
-                SimplifyPort.decl.Simple.t ->
-                M SimplifyPort.decl.Flambda2_types.t),
+    (alias_of : Simplify.decl.Flambda_kind.t ->
+                Simplify.decl.Simple.t ->
+                M Simplify.decl.Flambda2_types.t),
     state_laws St Rs tc cr tn nr alias_of -> type_env_follow St Rs.
 
 (* THE FIRST STATEMENT: the equations are added. *)
 Definition equations_on_params_states_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (X : expr_readings) (J : join_readings) (Dv Dn : Type)
-    (tv : table_view SimplifyPort.decl.Variable_.t Dv)
+    (tv : table_view Simplify.decl.Variable_.t Dv)
     (vr : Dv -> variable -> Prop)
-    (tnm : table_view SimplifyPort.decl.Name.t Dn) (nmr : Dn -> name -> Prop),
+    (tnm : table_view Simplify.decl.Name.t Dn) (nmr : Dn -> name -> Prop),
     type_env_follow (record_states starts) Rs ->
     view_follows (record_states starts) tv ->
     view_follows (record_states starts) tnm ->
@@ -251,14 +251,14 @@ Definition equations_on_params_states_statement : Prop :=
     subkind_claims (record_states starts) Rs (subkind_of X) ->
     parameter_claims (record_states starts) Rs X J tv vr tnm nmr ->
     forall (te : T.Typing_env.t) (is_recursive : bool)
-      (params' : SimplifyPort.decl.Bound_parameters.t) (tys : list T.t)
+      (params' : Simplify.decl.Bound_parameters.t) (tys : list T.t)
       (tenv : Typing_env.t) (params : list variable)
       (kinds : list (flambda_kind * param_subkind)) (args : list simple),
       if_returns_okp (record_states starts)
         (equations_start (record_states starts) Rs X J tv vr te params' tys
            tenv params kinds args)
         (te, params', tys)
-        (SimplifyPort.Join_points.add_equations_on_params te is_recursive
+        (Simplify.Join_points.add_equations_on_params te is_recursive
            params' tys)
         (fun _ te' s' =>
            exists tenv' : Typing_env.t,
@@ -269,9 +269,9 @@ Definition equations_on_params_states_statement : Prop :=
 Definition equations_names_states_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (X : expr_readings) (J : join_readings) (Dv Dn : Type)
-    (tv : table_view SimplifyPort.decl.Variable_.t Dv)
+    (tv : table_view Simplify.decl.Variable_.t Dv)
     (vr : Dv -> variable -> Prop)
-    (tnm : table_view SimplifyPort.decl.Name.t Dn) (nmr : Dn -> name -> Prop),
+    (tnm : table_view Simplify.decl.Name.t Dn) (nmr : Dn -> name -> Prop),
     type_env_follow (record_states starts) Rs ->
     view_follows (record_states starts) tv ->
     view_follows (record_states starts) tnm ->
@@ -280,14 +280,14 @@ Definition equations_names_states_statement : Prop :=
     subkind_claims (record_states starts) Rs (subkind_of X) ->
     parameter_claims (record_states starts) Rs X J tv vr tnm nmr ->
     forall (te : T.Typing_env.t) (is_recursive : bool)
-      (params' : SimplifyPort.decl.Bound_parameters.t) (tys : list T.t)
+      (params' : Simplify.decl.Bound_parameters.t) (tys : list T.t)
       (tenv : Typing_env.t) (params : list variable)
       (kinds : list (flambda_kind * param_subkind)) (args : list simple),
       if_returns_okp (record_states starts)
         (equations_names_start (record_states starts) Rs X J tv vr te
            params' tys tenv params kinds args)
         (te, params', tys)
-        (SimplifyPort.Join_points.add_equations_on_params te is_recursive
+        (Simplify.Join_points.add_equations_on_params te is_recursive
            params' tys)
         (fun _ te' s' =>
            exists tenv' : Typing_env.t,
@@ -306,27 +306,27 @@ Definition equations_names_states_statement : Prop :=
    of the folder, the two views and the declared calls. *)
 Definition port_equations_groups (St : states)
     (Rs : ocaml_state -> readings) (X : expr_readings) (J : join_readings)
-    {Dv Dn : Type} (tv : table_view SimplifyPort.decl.Variable_.t Dv)
+    {Dv Dn : Type} (tv : table_view Simplify.decl.Variable_.t Dv)
     (vr : Dv -> variable -> Prop)
-    (tnm : table_view SimplifyPort.decl.Name.t Dn) (nmr : Dn -> name -> Prop)
+    (tnm : table_view Simplify.decl.Name.t Dn) (nmr : Dn -> name -> Prop)
     : Prop :=
   gequations_groups opaque0 El_o0 opaque1 El_o1 port_machine St
     (dcode_of T.Typing_env.t) (dcode_of T.t)
-    (dcode_of SimplifyPort.decl.Bound_parameters.t)
-    (dcode_of SimplifyPort.decl.Bound_parameter.t)
-    (dcode_of SimplifyPort.decl.Name.t) (dcode_of K.With_subkind.t)
+    (dcode_of Simplify.decl.Bound_parameters.t)
+    (dcode_of Simplify.decl.Bound_parameter.t)
+    (dcode_of Simplify.decl.Name.t) (dcode_of K.With_subkind.t)
     (dcode_of K.t)
-    (dcode_of SimplifyPort.decl.Target_system.Machine_width.t)
-    (dcode_of SimplifyPort.decl.Alloc_mode.For_types.t)
-    (dcode_of SimplifyPort.decl.Downwards_acc.t)
-    (dcode_of SimplifyPort.decl.Simple.t)
-    (dcode_of SimplifyPort.decl.Bound_var.t) SimplifyPort.decl.Variable_.t Dv
+    (dcode_of Simplify.decl.Target_system.Machine_width.t)
+    (dcode_of Simplify.decl.Alloc_mode.For_types.t)
+    (dcode_of Simplify.decl.Downwards_acc.t)
+    (dcode_of Simplify.decl.Simple.t)
+    (dcode_of Simplify.decl.Bound_var.t) Simplify.decl.Variable_.t Dv
     Dn
     (fun st => port_readings (Rs st)) (port_param_readings J) tv vr tnm nmr
-    (subkind_of X) kind_of SimplifyPort.decl.Bound_parameters.to_list
-    SimplifyPort.decl.Bound_parameter.name
-    SimplifyPort.decl.Bound_parameter.kind K.With_subkind.kind
-    SimplifyPort.decl.Target_system.Machine_width.mk_Sixty_four
+    (subkind_of X) kind_of Simplify.decl.Bound_parameters.to_list
+    Simplify.decl.Bound_parameter.name
+    Simplify.decl.Bound_parameter.kind K.With_subkind.kind
+    Simplify.decl.Target_system.Machine_width.mk_Sixty_four
     T.unknown_with_subkind T.meet T.bottom T.Typing_env.add_equation.
 
 (* THE INSTANCE IS WHAT THE STATEMENTS AT THE STATES OF RECORD TAKE,
@@ -334,9 +334,9 @@ Definition port_equations_groups (St : states)
 Definition port_equations_groups_iff_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings) (X : expr_readings)
     (J : join_readings) (Dv Dn : Type)
-    (tv : table_view SimplifyPort.decl.Variable_.t Dv)
+    (tv : table_view Simplify.decl.Variable_.t Dv)
     (vr : Dv -> variable -> Prop)
-    (tnm : table_view SimplifyPort.decl.Name.t Dn) (nmr : Dn -> name -> Prop),
+    (tnm : table_view Simplify.decl.Name.t Dn) (nmr : Dn -> name -> Prop),
     port_equations_groups St Rs X J tv vr tnm nmr
     <-> type_env_follow St Rs /\ view_follows St tv
         /\ view_follows St tnm /\ meet_claims St Rs
@@ -352,32 +352,32 @@ Definition port_equations_groups_iff_statement : Prop :=
    declared calls. *)
 Definition port_equations_premise (St : states)
     (Rs : ocaml_state -> readings) (X : expr_readings) (J : join_readings)
-    {Dv Dn : Type} (tv : table_view SimplifyPort.decl.Variable_.t Dv)
+    {Dv Dn : Type} (tv : table_view Simplify.decl.Variable_.t Dv)
     (vr : Dv -> variable -> Prop)
-    (tnm : table_view SimplifyPort.decl.Name.t Dn) (nmr : Dn -> name -> Prop)
-    (te : T.Typing_env.t) (params' : SimplifyPort.decl.Bound_parameters.t)
+    (tnm : table_view Simplify.decl.Name.t Dn) (nmr : Dn -> name -> Prop)
+    (te : T.Typing_env.t) (params' : Simplify.decl.Bound_parameters.t)
     (tys : list T.t) (tenv : Typing_env.t) (params : list variable)
     (kinds : list (flambda_kind * param_subkind)) (args : list simple)
     (s : ocaml_state) : Prop :=
   gequations_premise opaque0 El_o0 opaque1 El_o1 port_machine St
     (dcode_of T.Typing_env.t) (dcode_of T.t)
-    (dcode_of SimplifyPort.decl.Bound_parameters.t)
-    (dcode_of SimplifyPort.decl.Bound_parameter.t)
-    (dcode_of SimplifyPort.decl.Name.t) (dcode_of K.With_subkind.t)
+    (dcode_of Simplify.decl.Bound_parameters.t)
+    (dcode_of Simplify.decl.Bound_parameter.t)
+    (dcode_of Simplify.decl.Name.t) (dcode_of K.With_subkind.t)
     (dcode_of K.t)
-    (dcode_of SimplifyPort.decl.Target_system.Machine_width.t)
-    (dcode_of SimplifyPort.decl.Alloc_mode.For_types.t)
-    (dcode_of SimplifyPort.decl.Downwards_acc.t)
-    (dcode_of SimplifyPort.decl.Simple.t)
-    (dcode_of SimplifyPort.decl.Bound_var.t) SimplifyPort.decl.Variable_.t Dv
+    (dcode_of Simplify.decl.Target_system.Machine_width.t)
+    (dcode_of Simplify.decl.Alloc_mode.For_types.t)
+    (dcode_of Simplify.decl.Downwards_acc.t)
+    (dcode_of Simplify.decl.Simple.t)
+    (dcode_of Simplify.decl.Bound_var.t) Simplify.decl.Variable_.t Dv
     Dn
     (fun st => port_readings (Rs st)) (port_param_readings J) tv vr tnm nmr
-    (subkind_of X) kind_of SimplifyPort.decl.Bound_parameters.to_list
-    SimplifyPort.decl.Bound_parameter.name
-    SimplifyPort.decl.Bound_parameter.kind
+    (subkind_of X) kind_of Simplify.decl.Bound_parameters.to_list
+    Simplify.decl.Bound_parameter.name
+    Simplify.decl.Bound_parameter.kind
     K.With_subkind.has_useful_subkind_info K.With_subkind.kind
     T.Typing_env.machine_width
-    SimplifyPort.decl.Target_system.Machine_width.mk_Sixty_four
+    Simplify.decl.Target_system.Machine_width.mk_Sixty_four
     T.unknown_with_subkind T.meet T.bottom T.Typing_env.add_equation te
     params' tys tenv params kinds args s.
 
@@ -385,32 +385,32 @@ Definition port_equations_premise (St : states)
    TEXT: the instance of [gequations_names_premise]. *)
 Definition port_equations_names_premise (St : states)
     (Rs : ocaml_state -> readings) (X : expr_readings) (J : join_readings)
-    {Dv Dn : Type} (tv : table_view SimplifyPort.decl.Variable_.t Dv)
+    {Dv Dn : Type} (tv : table_view Simplify.decl.Variable_.t Dv)
     (vr : Dv -> variable -> Prop)
-    (tnm : table_view SimplifyPort.decl.Name.t Dn) (nmr : Dn -> name -> Prop)
-    (te : T.Typing_env.t) (params' : SimplifyPort.decl.Bound_parameters.t)
+    (tnm : table_view Simplify.decl.Name.t Dn) (nmr : Dn -> name -> Prop)
+    (te : T.Typing_env.t) (params' : Simplify.decl.Bound_parameters.t)
     (tys : list T.t) (tenv : Typing_env.t) (params : list variable)
     (kinds : list (flambda_kind * param_subkind)) (args : list simple)
     (s : ocaml_state) : Prop :=
   gequations_names_premise opaque0 El_o0 opaque1 El_o1 port_machine St
     (dcode_of T.Typing_env.t) (dcode_of T.t)
-    (dcode_of SimplifyPort.decl.Bound_parameters.t)
-    (dcode_of SimplifyPort.decl.Bound_parameter.t)
-    (dcode_of SimplifyPort.decl.Name.t) (dcode_of K.With_subkind.t)
+    (dcode_of Simplify.decl.Bound_parameters.t)
+    (dcode_of Simplify.decl.Bound_parameter.t)
+    (dcode_of Simplify.decl.Name.t) (dcode_of K.With_subkind.t)
     (dcode_of K.t)
-    (dcode_of SimplifyPort.decl.Target_system.Machine_width.t)
-    (dcode_of SimplifyPort.decl.Alloc_mode.For_types.t)
-    (dcode_of SimplifyPort.decl.Downwards_acc.t)
-    (dcode_of SimplifyPort.decl.Simple.t)
-    (dcode_of SimplifyPort.decl.Bound_var.t) SimplifyPort.decl.Variable_.t Dv
+    (dcode_of Simplify.decl.Target_system.Machine_width.t)
+    (dcode_of Simplify.decl.Alloc_mode.For_types.t)
+    (dcode_of Simplify.decl.Downwards_acc.t)
+    (dcode_of Simplify.decl.Simple.t)
+    (dcode_of Simplify.decl.Bound_var.t) Simplify.decl.Variable_.t Dv
     Dn
     (fun st => port_readings (Rs st)) (port_param_readings J) tv vr tnm nmr
-    (subkind_of X) kind_of SimplifyPort.decl.Bound_parameters.to_list
-    SimplifyPort.decl.Bound_parameter.name
-    SimplifyPort.decl.Bound_parameter.kind
+    (subkind_of X) kind_of Simplify.decl.Bound_parameters.to_list
+    Simplify.decl.Bound_parameter.name
+    Simplify.decl.Bound_parameter.kind
     K.With_subkind.has_useful_subkind_info K.With_subkind.kind
     T.Typing_env.machine_width
-    SimplifyPort.decl.Target_system.Machine_width.mk_Sixty_four
+    Simplify.decl.Target_system.Machine_width.mk_Sixty_four
     T.unknown_with_subkind T.meet T.bottom T.Typing_env.add_equation te
     params' tys tenv params kinds args s.
 
@@ -419,18 +419,18 @@ Definition port_equations_names_premise (St : states)
 Definition equations_on_params_machine_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (X : expr_readings) (J : join_readings) (Dv Dn : Type)
-    (tv : table_view SimplifyPort.decl.Variable_.t Dv)
+    (tv : table_view Simplify.decl.Variable_.t Dv)
     (vr : Dv -> variable -> Prop)
-    (tnm : table_view SimplifyPort.decl.Name.t Dn) (nmr : Dn -> name -> Prop)
+    (tnm : table_view Simplify.decl.Name.t Dn) (nmr : Dn -> name -> Prop)
     (te : T.Typing_env.t) (is_recursive : bool)
-    (params' : SimplifyPort.decl.Bound_parameters.t) (tys : list T.t)
+    (params' : Simplify.decl.Bound_parameters.t) (tys : list T.t)
     (tenv : Typing_env.t) (params : list variable)
     (kinds : list (flambda_kind * param_subkind)) (args : list simple)
     (n : nat) (s : ocaml_state),
     port_equations_premise (record_states starts) Rs X J tv vr tnm nmr te
       params' tys tenv params kinds args s ->
     wp
-      (SimplifyPort.Join_points.add_equations_on_params te is_recursive
+      (Simplify.Join_points.add_equations_on_params te is_recursive
          params' tys)
       (fun te' s' =>
          exists tenv' : Typing_env.t,
@@ -447,18 +447,18 @@ Definition equations_machine_statement_iff_statement : Prop :=
 Definition equations_names_machine_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (X : expr_readings) (J : join_readings) (Dv Dn : Type)
-    (tv : table_view SimplifyPort.decl.Variable_.t Dv)
+    (tv : table_view Simplify.decl.Variable_.t Dv)
     (vr : Dv -> variable -> Prop)
-    (tnm : table_view SimplifyPort.decl.Name.t Dn) (nmr : Dn -> name -> Prop)
+    (tnm : table_view Simplify.decl.Name.t Dn) (nmr : Dn -> name -> Prop)
     (te : T.Typing_env.t) (is_recursive : bool)
-    (params' : SimplifyPort.decl.Bound_parameters.t) (tys : list T.t)
+    (params' : Simplify.decl.Bound_parameters.t) (tys : list T.t)
     (tenv : Typing_env.t) (params : list variable)
     (kinds : list (flambda_kind * param_subkind)) (args : list simple)
     (n : nat) (s : ocaml_state),
     port_equations_names_premise (record_states starts) Rs X J tv vr tnm nmr
       te params' tys tenv params kinds args s ->
     wp
-      (SimplifyPort.Join_points.add_equations_on_params te is_recursive
+      (Simplify.Join_points.add_equations_on_params te is_recursive
          params' tys)
       (fun te' s' =>
          exists tenv' : Typing_env.t,

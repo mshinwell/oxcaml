@@ -112,18 +112,18 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaBindingTime FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaMeetSpec FlambdaMeetKeepsSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Join_points SimplifyPort.env.Downwards_env
-  SimplifyPort.env.One_continuation_use.
-From SimplifyPort.decl Require Alloc_mode Apply_cont_rewrite_id Bound_name
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Join_points Simplify.env.Downwards_env
+  Simplify.env.One_continuation_use.
+From Simplify.decl Require Alloc_mode Apply_cont_rewrite_id Bound_name
   Bound_parameter Bound_parameters Bound_var
   Continuation_extra_params_and_args Continuation_use_kind Downwards_env
   Flambda2_types Flambda_debug_uid Flambda_kind Inlining_history
   Inlining_state Int_ids Lifted_constant_state List Name Name_mode
   One_continuation_use Or_bottom Replay_history Scope Simple Target_system
   Variable_.
-From SimplifyPortAgainstModel Require Import SimplifyJoinHandlerOneUseSpec.
-From SimplifyPortAgainstModel Require Export
+From SimplifyAgainstModel Require Import SimplifyJoinHandlerOneUseSpec.
+From SimplifyAgainstModel Require Export
   SimplifyJoinHandlerOneUseStatesSpec.
 Import ListNotations.
 
@@ -143,15 +143,15 @@ Definition handler_one_use_made_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (X : expr_readings) (Xs : ocaml_state -> expr_readings)
     (J : join_readings) (Dv Dn : Type)
-    (tv : table_view SimplifyPort.decl.Variable_.t Dv)
+    (tv : table_view Simplify.decl.Variable_.t Dv)
     (vr : Dv -> variable -> Prop)
-    (tnm : table_view SimplifyPort.decl.Name.t Dn) (nmr : Dn -> name -> Prop)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (tnm : table_view Simplify.decl.Name.t Dn) (nmr : Dn -> name -> Prop)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (good : Typing_env.t -> static_env -> env -> Prop),
     (forall (tenv : Typing_env.t) (statics : static_env) (valuation : env),
        good tenv statics valuation -> use_good tenv statics valuation) ->
-    forall (replay : option (SimplifyPort.decl.Replay_history.t * bool))
-      (cut_after : option SimplifyPort.decl.Scope.t) (use : Ud.t)
+    forall (replay : option (Simplify.decl.Replay_history.t * bool))
+      (cut_after : option Simplify.decl.Scope.t) (use : Ud.t)
       (env_at_fork : DEd.t) (lifted : LCS.t) (params' : BPsd.t)
       (extra : EPA.t) (tenv_use : Typing_env.t) (args : list simple)
       (params : list variable)
@@ -161,15 +161,15 @@ Definition handler_one_use_made_statement : Prop :=
         tnm nmr Vs replay params' use env_at_fork lifted extra tenv_use args
         params kinds s ->
       wp
-        (SimplifyPort.Join_points.compute_handler_env replay cut_after [use]
+        (Simplify.Join_points.compute_handler_env replay cut_after [use]
            false env_at_fork lifted params' extra)
         (fun result s' =>
-           SimplifyPort.Join_points.is_single_inlinable_use result = true
-           /\ SimplifyPort.Join_points.extra_params_and_args result = extra
+           Simplify.Join_points.is_single_inlinable_use result = true
+           /\ Simplify.Join_points.extra_params_and_args result = extra
            /\ exists target : Typing_env.t,
                 env_reads (Rs s')
                   (port_de_te Xs s'
-                     (SimplifyPort.Join_points.handler_env result))
+                     (Simplify.Join_points.handler_env result))
                   target
                 /\ use_made good tenv_use params kinds args target)
         any_exn n s.

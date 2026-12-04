@@ -161,15 +161,15 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaBindingTime FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaMeetSpec FlambdaMeetKeepsSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.env.Downwards_env.
-From SimplifyPort.decl Require Bound_name Bound_parameter Bound_parameters
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.env.Downwards_env.
+From Simplify.decl Require Bound_name Bound_parameter Bound_parameters
   Bound_var Downwards_acc Downwards_env Flambda2_types Flambda_debug_uid
   Flambda_kind List Name Name_mode Simple Variable_.
-From SimplifyPortAgainstModel Require Import SimplifyContractsSpec
+From SimplifyAgainstModel Require Import SimplifyContractsSpec
   SimplifyExprContractsSpec SimplifyExprUpReadingsSpec
   SimplifyExprRewriteReadingsSpec SimplifyExprStateLawsSpec.
-From SimplifyPortAgainstModel Require Export SimplifyJoinDefineSpec
+From SimplifyAgainstModel Require Export SimplifyJoinDefineSpec
   SimplifyExprReadingsSpec SimplifyMachineSpec SimplifyCodesSpec
   SimplifyCodesDecl SimplifyStatesSpec SimplifyStateLawsMachineSpec
   SimplifyReachedSpec SimplifyTextCallsSpec SimplifyJoinParametersPortSpec
@@ -188,26 +188,26 @@ Import ListNotations.
    made of them at the normal mode; the kind of the kind with a
    subkind of the parameter; then the definition of that bound
    variable in the record of the text. *)
-Definition define_step (extra : bool) (t : SimplifyPort.env.Downwards_env.t)
-    (param : SimplifyPort.decl.Bound_parameter.t)
-    : M SimplifyPort.env.Downwards_env.t :=
+Definition define_step (extra : bool) (t : Simplify.env.Downwards_env.t)
+    (param : Simplify.decl.Bound_parameter.t)
+    : M Simplify.env.Downwards_env.t :=
   let* '(param_var, param_duid) :=
-    SimplifyPort.decl.Bound_parameter.var_and_uid param
+    Simplify.decl.Bound_parameter.var_and_uid param
   in
   let* var :=
-    SimplifyPort.decl.Bound_var.create param_var param_duid
-      SimplifyPort.decl.Name_mode.normal
+    Simplify.decl.Bound_var.create param_var param_duid
+      Simplify.decl.Name_mode.normal
   in
-  let! tmp2 := SimplifyPort.decl.Bound_parameter.kind param in
+  let! tmp2 := Simplify.decl.Bound_parameter.kind param in
   let! tmp3 := K.With_subkind.kind tmp2 in
-  SimplifyPort.env.Downwards_env.define_variable0 extra t var tmp3.
+  Simplify.env.Downwards_env.define_variable0 extra t var tmp3.
 
 (* THE FOLD OF THE TEXT: the declared [List.fold_left] of that function,
    from a record of the text, over a list of parameters. *)
-Definition define_fold (extra : bool) (t : SimplifyPort.env.Downwards_env.t)
-    (l : list SimplifyPort.decl.Bound_parameter.t)
-    : M SimplifyPort.env.Downwards_env.t :=
-  SimplifyPort.decl.List.fold_left (define_step extra) t l.
+Definition define_fold (extra : bool) (t : Simplify.env.Downwards_env.t)
+    (l : list Simplify.decl.Bound_parameter.t)
+    : M Simplify.env.Downwards_env.t :=
+  Simplify.decl.List.fold_left (define_step extra) t l.
 
 (* THE FOLD FROM THE FIRST ELEMENT: the landed fold of a list
    ([fold_of_list], SimplifyContractsSpec.v: the function on the first
@@ -215,25 +215,25 @@ Definition define_fold (extra : bool) (t : SimplifyPort.env.Downwards_env.t)
    returns), of that function with its two arguments in the order of
    that fold. No fold is written in this unit. *)
 Definition define_fold_text (extra : bool)
-    (t : SimplifyPort.env.Downwards_env.t)
-    (l : list SimplifyPort.decl.Bound_parameter.t)
-    : M SimplifyPort.env.Downwards_env.t :=
+    (t : Simplify.env.Downwards_env.t)
+    (l : list Simplify.decl.Bound_parameter.t)
+    : M Simplify.env.Downwards_env.t :=
   SimplifyContractsSpec.fold_of_list
     (fun param t' => define_step extra t' param) l t.
 
 (* The text of [DE.define_parameters] is the list of the parameters,
    then the fold of the text over it. *)
 Definition define_text_is_fold_statement : Prop :=
-  forall (extra : bool) (t : SimplifyPort.env.Downwards_env.t)
-    (params : SimplifyPort.decl.Bound_parameters.t),
-    SimplifyPort.env.Downwards_env.define_parameters extra t params
-    = bind (SimplifyPort.decl.Bound_parameters.to_list params)
+  forall (extra : bool) (t : Simplify.env.Downwards_env.t)
+    (params : Simplify.decl.Bound_parameters.t),
+    Simplify.env.Downwards_env.define_parameters extra t params
+    = bind (Simplify.decl.Bound_parameters.to_list params)
         (fun l => define_fold extra t l).
 
 (* The record of the text of an environment, read at a state. *)
 Definition port_de_text (Xs : ocaml_state -> expr_readings)
-    (s : ocaml_state) (denv : SimplifyPort.decl.Downwards_env.t)
-    : SimplifyPort.env.Downwards_env.t :=
+    (s : ocaml_state) (denv : Simplify.decl.Downwards_env.t)
+    : Simplify.env.Downwards_env.t :=
   de_text (Xs s) denv.
 
 (* THE TWO CLAIMS OF TEXT, in the form of the states. *)
@@ -255,13 +255,13 @@ Record define_text_claims (St : states) (Xs : ocaml_state -> expr_readings)
      a call from such a state that returns, the reading of an
      environment is not compatible with the record of the text. *)
   define_parameters_as_text :
-    forall (extra : bool) (denv : SimplifyPort.decl.Downwards_env.t)
-      (params : SimplifyPort.decl.Bound_parameters.t),
+    forall (extra : bool) (denv : Simplify.decl.Downwards_env.t)
+      (params : Simplify.decl.Bound_parameters.t),
       returns_as_text St (denv, params)
-        (SimplifyPort.decl.Downwards_env.define_parameters extra denv params)
+        (Simplify.decl.Downwards_env.define_parameters extra denv params)
         (fun s' denv' => port_de_text Xs s' denv')
         (fun s =>
-           SimplifyPort.env.Downwards_env.define_parameters extra
+           Simplify.env.Downwards_env.define_parameters extra
              (port_de_text Xs s denv) params);
   (* The declared [List.fold_left], AT THE FUNCTION OF THE TEXT, where
      it returns from a state that holds the record of the text and
@@ -275,8 +275,8 @@ Record define_text_claims (St : states) (Xs : ocaml_state -> expr_readings)
      THIS FUNCTION WAS AMONG THE THREE. Not with every fuel and from
      every state. *)
   define_fold_as_text :
-    forall (extra : bool) (t : SimplifyPort.env.Downwards_env.t)
-      (l : list SimplifyPort.decl.Bound_parameter.t),
+    forall (extra : bool) (t : Simplify.env.Downwards_env.t)
+      (l : list Simplify.decl.Bound_parameter.t),
       returns_as_text St (t, l) (define_fold extra t l) (fun _ r => r)
         (fun _ => define_fold_text extra t l)
 }.
@@ -290,12 +290,12 @@ Record define_text_claims (St : states) (Xs : ocaml_state -> expr_readings)
 Definition port_define_text_claims (St : states)
     (Xs : ocaml_state -> expr_readings) : Prop :=
   gdefine_text_claims opaque0 El_o0 opaque1 El_o1 port_machine St
-    (dcode_of SimplifyPort.decl.Bound_parameters.t)
-    (dcode_of SimplifyPort.decl.Bound_parameter.t)
-    (dcode_of SimplifyPort.decl.Downwards_env.t)
-    (dcode_of SimplifyPort.env.Downwards_env.t) (port_de_text Xs)
-    SimplifyPort.decl.Downwards_env.define_parameters
-    SimplifyPort.env.Downwards_env.define_parameters define_fold
+    (dcode_of Simplify.decl.Bound_parameters.t)
+    (dcode_of Simplify.decl.Bound_parameter.t)
+    (dcode_of Simplify.decl.Downwards_env.t)
+    (dcode_of Simplify.env.Downwards_env.t) (port_de_text Xs)
+    Simplify.decl.Downwards_env.define_parameters
+    Simplify.env.Downwards_env.define_parameters define_fold
     define_fold_text.
 
 (* THE INSTANCE IS THE GROUP IN THE FORM OF THE STATES. *)
@@ -307,10 +307,10 @@ Definition port_define_text_claims_iff_statement : Prop :=
 Definition port_param_variable_claims (St : states) (J : join_readings)
     : Prop :=
   gparam_variable_claims opaque0 El_o0 opaque1 El_o1 port_machine St
-    (dcode_of SimplifyPort.decl.Bound_parameters.t)
-    (dcode_of SimplifyPort.decl.Bound_parameter.t)
+    (dcode_of Simplify.decl.Bound_parameters.t)
+    (dcode_of Simplify.decl.Bound_parameter.t)
     (dcode_of K.With_subkind.t) (port_param_readings J)
-    SimplifyPort.decl.Bound_parameter.var_and_uid.
+    Simplify.decl.Bound_parameter.var_and_uid.
 
 (* THE LAWS AND THE CLAIMS, AT THE MACHINE OF THE TEXT: the instance of
    [gdefine_groups] (SimplifyJoinDefineMachineSpec.v) at the codes of
@@ -323,47 +323,47 @@ Definition port_param_variable_claims (St : states) (J : join_readings)
 Definition port_define_groups (St : states) (Rs : ocaml_state -> readings)
     (X : expr_readings) (Xs : ocaml_state -> expr_readings)
     (J : join_readings) {Dv Dn : Type}
-    (tv : table_view SimplifyPort.decl.Variable_.t Dv)
+    (tv : table_view Simplify.decl.Variable_.t Dv)
     (vr : Dv -> variable -> Prop)
-    (tnm : table_view SimplifyPort.decl.Name.t Dn) (nmr : Dn -> name -> Prop)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable) : Prop :=
+    (tnm : table_view Simplify.decl.Name.t Dn) (nmr : Dn -> name -> Prop)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable) : Prop :=
   gdefine_groups opaque0 El_o0 opaque1 El_o1 port_machine St
     (dcode_of T.Typing_env.t) (dcode_of T.t)
-    (dcode_of SimplifyPort.decl.Bound_parameters.t)
-    (dcode_of SimplifyPort.decl.Bound_parameter.t)
-    (dcode_of SimplifyPort.decl.Name.t) (dcode_of K.With_subkind.t)
-    (dcode_of K.t) (dcode_of SimplifyPort.decl.Downwards_acc.t)
-    (dcode_of SimplifyPort.decl.Simple.t)
-    (dcode_of SimplifyPort.decl.Bound_var.t)
-    (dcode_of SimplifyPort.decl.Downwards_env.t)
-    (dcode_of SimplifyPort.env.Downwards_env.t)
-    (dcode_of SimplifyPort.decl.Variable_.t)
-    (dcode_of SimplifyPort.decl.Flambda_debug_uid.t)
-    (dcode_of SimplifyPort.decl.Bound_name.t) Dv Dn
-    SimplifyPort.decl.Name_mode.t (fun st => port_readings (Rs st))
+    (dcode_of Simplify.decl.Bound_parameters.t)
+    (dcode_of Simplify.decl.Bound_parameter.t)
+    (dcode_of Simplify.decl.Name.t) (dcode_of K.With_subkind.t)
+    (dcode_of K.t) (dcode_of Simplify.decl.Downwards_acc.t)
+    (dcode_of Simplify.decl.Simple.t)
+    (dcode_of Simplify.decl.Bound_var.t)
+    (dcode_of Simplify.decl.Downwards_env.t)
+    (dcode_of Simplify.env.Downwards_env.t)
+    (dcode_of Simplify.decl.Variable_.t)
+    (dcode_of Simplify.decl.Flambda_debug_uid.t)
+    (dcode_of Simplify.decl.Bound_name.t) Dv Dn
+    Simplify.decl.Name_mode.t (fun st => port_readings (Rs st))
     (port_param_readings J) tv vr tnm nmr Vs (subkind_of X) kind_of
-    SimplifyPort.decl.Name_mode.normal (port_de_text Xs)
-    SimplifyPort.decl.Bound_parameters.to_list
-    SimplifyPort.decl.Bound_parameter.name
-    SimplifyPort.decl.Bound_parameter.kind K.With_subkind.kind T.bottom
-    SimplifyPort.decl.Bound_parameter.var_and_uid
-    SimplifyPort.decl.Bound_var.create SimplifyPort.decl.Bound_var.var
-    SimplifyPort.decl.Bound_var.name_mode
-    SimplifyPort.decl.Bound_name.create_var T.Typing_env.add_definition
-    SimplifyPort.decl.Downwards_env.define_parameters
-    SimplifyPort.env.Downwards_env.define_parameters define_fold
+    Simplify.decl.Name_mode.normal (port_de_text Xs)
+    Simplify.decl.Bound_parameters.to_list
+    Simplify.decl.Bound_parameter.name
+    Simplify.decl.Bound_parameter.kind K.With_subkind.kind T.bottom
+    Simplify.decl.Bound_parameter.var_and_uid
+    Simplify.decl.Bound_var.create Simplify.decl.Bound_var.var
+    Simplify.decl.Bound_var.name_mode
+    Simplify.decl.Bound_name.create_var T.Typing_env.add_definition
+    Simplify.decl.Downwards_env.define_parameters
+    Simplify.env.Downwards_env.define_parameters define_fold
     define_fold_text.
 
 (* The law of the text and the premise on the reading of a variable,
    at the machine of the text. *)
 Definition port_de_text_held (St : states)
     (Xs : ocaml_state -> expr_readings) : Prop :=
-  creading_held St (dcode_of SimplifyPort.decl.Downwards_env.t)
-    (dcode_of SimplifyPort.env.Downwards_env.t) (port_de_text Xs).
+  creading_held St (dcode_of Simplify.decl.Downwards_env.t)
+    (dcode_of Simplify.env.Downwards_env.t) (port_de_text Xs).
 
 Definition port_variables_by_view (St : states) {Dv : Type}
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
-    (tv : table_view SimplifyPort.decl.Variable_.t Dv)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
+    (tv : table_view Simplify.decl.Variable_.t Dv)
     (vr : Dv -> variable -> Prop) : Prop :=
   gvariables_by_view opaque0 El_o0 opaque1 El_o1 port_machine St Vs tv vr.
 
@@ -378,10 +378,10 @@ Definition port_variables_by_view (St : states) {Dv : Type}
 Definition port_define_groups_parts_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings) (X : expr_readings)
     (Xs : ocaml_state -> expr_readings) (J : join_readings) (Dv Dn : Type)
-    (tv : table_view SimplifyPort.decl.Variable_.t Dv)
+    (tv : table_view Simplify.decl.Variable_.t Dv)
     (vr : Dv -> variable -> Prop)
-    (tnm : table_view SimplifyPort.decl.Name.t Dn) (nmr : Dn -> name -> Prop)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable),
+    (tnm : table_view Simplify.decl.Name.t Dn) (nmr : Dn -> name -> Prop)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable),
     port_define_groups St Rs X Xs J tv vr tnm nmr Vs
     <-> (port_type_env_follow St Rs
          /\ port_de_text_held St Xs
@@ -399,40 +399,40 @@ Definition port_define_groups_parts_statement : Prop :=
 Definition port_define_premise (St : states) (Rs : ocaml_state -> readings)
     (X : expr_readings) (Xs : ocaml_state -> expr_readings)
     (J : join_readings) {Dv Dn : Type}
-    (tv : table_view SimplifyPort.decl.Variable_.t Dv)
+    (tv : table_view Simplify.decl.Variable_.t Dv)
     (vr : Dv -> variable -> Prop)
-    (tnm : table_view SimplifyPort.decl.Name.t Dn) (nmr : Dn -> name -> Prop)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
-    (denv : SimplifyPort.decl.Downwards_env.t)
-    (params' : SimplifyPort.decl.Bound_parameters.t) (tenv : Typing_env.t)
+    (tnm : table_view Simplify.decl.Name.t Dn) (nmr : Dn -> name -> Prop)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
+    (denv : Simplify.decl.Downwards_env.t)
+    (params' : Simplify.decl.Bound_parameters.t) (tenv : Typing_env.t)
     (params : list variable) (kinds : list (flambda_kind * param_subkind))
     (s : ocaml_state) : Prop :=
   gdefine_premise opaque0 El_o0 opaque1 El_o1 port_machine St
     (dcode_of T.Typing_env.t) (dcode_of T.t)
-    (dcode_of SimplifyPort.decl.Bound_parameters.t)
-    (dcode_of SimplifyPort.decl.Bound_parameter.t)
-    (dcode_of SimplifyPort.decl.Name.t) (dcode_of K.With_subkind.t)
-    (dcode_of K.t) (dcode_of SimplifyPort.decl.Downwards_acc.t)
-    (dcode_of SimplifyPort.decl.Simple.t)
-    (dcode_of SimplifyPort.decl.Bound_var.t)
-    (dcode_of SimplifyPort.decl.Downwards_env.t)
-    (dcode_of SimplifyPort.env.Downwards_env.t)
-    (dcode_of SimplifyPort.decl.Variable_.t)
-    (dcode_of SimplifyPort.decl.Flambda_debug_uid.t)
-    (dcode_of SimplifyPort.decl.Bound_name.t) Dv Dn
-    SimplifyPort.decl.Name_mode.t (fun st => port_readings (Rs st))
+    (dcode_of Simplify.decl.Bound_parameters.t)
+    (dcode_of Simplify.decl.Bound_parameter.t)
+    (dcode_of Simplify.decl.Name.t) (dcode_of K.With_subkind.t)
+    (dcode_of K.t) (dcode_of Simplify.decl.Downwards_acc.t)
+    (dcode_of Simplify.decl.Simple.t)
+    (dcode_of Simplify.decl.Bound_var.t)
+    (dcode_of Simplify.decl.Downwards_env.t)
+    (dcode_of Simplify.env.Downwards_env.t)
+    (dcode_of Simplify.decl.Variable_.t)
+    (dcode_of Simplify.decl.Flambda_debug_uid.t)
+    (dcode_of Simplify.decl.Bound_name.t) Dv Dn
+    Simplify.decl.Name_mode.t (fun st => port_readings (Rs st))
     (port_param_readings J) tv vr tnm nmr Vs (subkind_of X) kind_of
-    SimplifyPort.decl.Name_mode.normal (port_de_text Xs)
-    SimplifyPort.env.Downwards_env.typing_env
-    SimplifyPort.decl.Bound_parameters.to_list
-    SimplifyPort.decl.Bound_parameter.name
-    SimplifyPort.decl.Bound_parameter.kind K.With_subkind.kind T.bottom
-    SimplifyPort.decl.Bound_parameter.var_and_uid
-    SimplifyPort.decl.Bound_var.create SimplifyPort.decl.Bound_var.var
-    SimplifyPort.decl.Bound_var.name_mode
-    SimplifyPort.decl.Bound_name.create_var T.Typing_env.add_definition
-    SimplifyPort.decl.Downwards_env.define_parameters
-    SimplifyPort.env.Downwards_env.define_parameters define_fold
+    Simplify.decl.Name_mode.normal (port_de_text Xs)
+    Simplify.env.Downwards_env.typing_env
+    Simplify.decl.Bound_parameters.to_list
+    Simplify.decl.Bound_parameter.name
+    Simplify.decl.Bound_parameter.kind K.With_subkind.kind T.bottom
+    Simplify.decl.Bound_parameter.var_and_uid
+    Simplify.decl.Bound_var.create Simplify.decl.Bound_var.var
+    Simplify.decl.Bound_var.name_mode
+    Simplify.decl.Bound_name.create_var T.Typing_env.add_definition
+    Simplify.decl.Downwards_env.define_parameters
+    Simplify.env.Downwards_env.define_parameters define_fold
     define_fold_text denv params' tenv params kinds s.
 
 (* WHAT THE ENVIRONMENT OF A USE TAKES OF THIS UNIT TODAY, AS A PREMISE:
@@ -442,19 +442,19 @@ Definition port_define_premise (St : states) (Rs : ocaml_state -> readings)
 Definition port_define_params_gives (St : states)
     (Rs : ocaml_state -> readings) (X : expr_readings)
     (Xs : ocaml_state -> expr_readings) (J : join_readings) {Dv : Type}
-    (tv : table_view SimplifyPort.decl.Variable_.t Dv)
+    (tv : table_view Simplify.decl.Variable_.t Dv)
     (vr : Dv -> variable -> Prop) : Prop :=
   gdefine_params_gives opaque0 El_o0 opaque1 El_o1 port_machine St
     (dcode_of T.Typing_env.t) (dcode_of T.t)
-    (dcode_of SimplifyPort.decl.Bound_parameters.t)
-    (dcode_of SimplifyPort.decl.Bound_parameter.t)
-    (dcode_of K.With_subkind.t) (dcode_of SimplifyPort.decl.Downwards_acc.t)
-    (dcode_of SimplifyPort.decl.Simple.t)
-    (dcode_of SimplifyPort.decl.Bound_var.t)
-    (dcode_of SimplifyPort.decl.Downwards_env.t)
-    SimplifyPort.decl.Variable_.t Dv (fun st => port_readings (Rs st))
+    (dcode_of Simplify.decl.Bound_parameters.t)
+    (dcode_of Simplify.decl.Bound_parameter.t)
+    (dcode_of K.With_subkind.t) (dcode_of Simplify.decl.Downwards_acc.t)
+    (dcode_of Simplify.decl.Simple.t)
+    (dcode_of Simplify.decl.Bound_var.t)
+    (dcode_of Simplify.decl.Downwards_env.t)
+    Simplify.decl.Variable_.t Dv (fun st => port_readings (Rs st))
     (port_param_readings J) tv vr (subkind_of X) (port_de_te Xs)
-    SimplifyPort.decl.Downwards_env.define_parameters.
+    Simplify.decl.Downwards_env.define_parameters.
 
 (* ======================================================================== *)
 (* 3. The statements                                                        *)
@@ -466,17 +466,17 @@ Definition define_params_machine_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (X : expr_readings) (Xs : ocaml_state -> expr_readings)
     (J : join_readings) (Dv Dn : Type)
-    (tv : table_view SimplifyPort.decl.Variable_.t Dv)
+    (tv : table_view Simplify.decl.Variable_.t Dv)
     (vr : Dv -> variable -> Prop)
-    (tnm : table_view SimplifyPort.decl.Name.t Dn) (nmr : Dn -> name -> Prop)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
-    (extra : bool) (denv : SimplifyPort.decl.Downwards_env.t)
-    (params' : SimplifyPort.decl.Bound_parameters.t) (tenv : Typing_env.t)
+    (tnm : table_view Simplify.decl.Name.t Dn) (nmr : Dn -> name -> Prop)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
+    (extra : bool) (denv : Simplify.decl.Downwards_env.t)
+    (params' : Simplify.decl.Bound_parameters.t) (tenv : Typing_env.t)
     (params : list variable) (kinds : list (flambda_kind * param_subkind))
     (n : nat) (s : ocaml_state),
     port_define_premise (record_states starts) Rs X Xs J tv vr tnm nmr Vs
       denv params' tenv params kinds s ->
-    wp (SimplifyPort.decl.Downwards_env.define_parameters extra denv params')
+    wp (Simplify.decl.Downwards_env.define_parameters extra denv params')
       (fun denv' s' =>
          exists tenv' : Typing_env.t,
            env_reads (Rs s') (port_de_te Xs s' denv') tenv'
@@ -490,10 +490,10 @@ Definition define_params_gives_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (X : expr_readings) (Xs : ocaml_state -> expr_readings)
     (J : join_readings) (Dv Dn : Type)
-    (tv : table_view SimplifyPort.decl.Variable_.t Dv)
+    (tv : table_view Simplify.decl.Variable_.t Dv)
     (vr : Dv -> variable -> Prop)
-    (tnm : table_view SimplifyPort.decl.Name.t Dn) (nmr : Dn -> name -> Prop)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable),
+    (tnm : table_view Simplify.decl.Name.t Dn) (nmr : Dn -> name -> Prop)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable),
     port_define_groups (record_states starts) Rs X Xs J tv vr tnm nmr Vs ->
     port_define_params_gives (record_states starts) Rs X Xs J tv vr.
 
@@ -511,12 +511,12 @@ Definition define_params_gives_statement : Prop :=
 Definition define_parameters_text (Xs : ocaml_state -> expr_readings)
     : Prop :=
   forall (sx : ocaml_state) (extra : bool)
-    (denv : SimplifyPort.decl.Downwards_env.t)
-    (params : SimplifyPort.decl.Bound_parameters.t),
+    (denv : Simplify.decl.Downwards_env.t)
+    (params : Simplify.decl.Bound_parameters.t),
     runs_as_text
-      (SimplifyPort.decl.Downwards_env.define_parameters extra denv params)
+      (Simplify.decl.Downwards_env.define_parameters extra denv params)
       (de_text (Xs sx))
-      (SimplifyPort.env.Downwards_env.define_parameters extra
+      (Simplify.env.Downwards_env.define_parameters extra
          (de_text (Xs sx) denv) params).
 
 (* The fold of the text runs as the fold from the first element. *)
@@ -527,8 +527,8 @@ Definition define_parameters_text (Xs : ocaml_state -> expr_readings)
    limits; THE WORDS OF ITS TEST DO NOT SAY THAT THIS FUNCTION WAS
    AMONG THE THREE. *)
 Definition define_fold_runs_as_text : Prop :=
-  forall (extra : bool) (t : SimplifyPort.env.Downwards_env.t)
-    (l : list SimplifyPort.decl.Bound_parameter.t),
+  forall (extra : bool) (t : Simplify.env.Downwards_env.t)
+    (l : list Simplify.decl.Bound_parameter.t),
     runs_as_text (define_fold extra t l) (fun r => r)
       (define_fold_text extra t l).
 

@@ -35,20 +35,20 @@
 
    This file follows no file of the compiler. *)
 
-From SimplifyPort Require Import Port_monad Kit_laws.
+From Simplify Require Import Port_monad Kit_laws.
 From OxCamlFlambda2 Require FlambdaModel.
-From SimplifyPortAgainstModel Require Import SimplifyExprCorrectSpec
+From SimplifyAgainstModel Require Import SimplifyExprCorrectSpec
   SimplifyExprGeneralChoiceSpec.
-From SimplifyPortAgainstModel Require SimplifyLetStaticCaseSpec
+From SimplifyAgainstModel Require SimplifyLetStaticCaseSpec
   SimplifyExprInlineUseReadingsSpec SimplifyExprExtraUseReadingsSpec.
 
 Local Abbreviation GRt := SimplifyLetStaticCaseSpec.static_readings.
 Local Abbreviation IUt := SimplifyExprInlineUseReadingsSpec.inline_use_readings.
 Local Abbreviation PUt := SimplifyExprExtraUseReadingsSpec.extra_use_readings.
 Local Abbreviation PRPt :=
-  (SimplifyPort.decl.Flambda_primitive.t -> FlambdaModel.named -> Prop).
+  (Simplify.decl.Flambda_primitive.t -> FlambdaModel.named -> Prop).
 Local Abbreviation PRTt :=
-  (SimplifyPort.decl.Flambda.Named.t -> FlambdaModel.named -> Prop).
+  (Simplify.decl.Flambda.Named.t -> FlambdaModel.named -> Prop).
 
 (* The two ways at one fuel, at the choice at [D]. *)
 Definition correct_both_at_gen (D : direct_clauses)

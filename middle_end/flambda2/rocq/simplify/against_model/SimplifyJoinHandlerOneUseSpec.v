@@ -177,13 +177,13 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaBindingTime FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaMeetSpec FlambdaMeetKeepsSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Join_points SimplifyPort.env.Downwards_env
-  SimplifyPort.env.One_continuation_use.
-From SimplifyPort.decl Require Bound_parameters
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Join_points Simplify.env.Downwards_env
+  Simplify.env.One_continuation_use.
+From Simplify.decl Require Bound_parameters
   Continuation_extra_params_and_args Continuation_use_kind Downwards_env
   Lifted_constant_state One_continuation_use Replay_history Scope.
-From SimplifyPortAgainstModel Require Export SimplifyJoinHandlerNoJoinSpec
+From SimplifyAgainstModel Require Export SimplifyJoinHandlerNoJoinSpec
   SimplifyJoinHandlerOneUseContractsSpec FlambdaModelExitsSpec.
 Import ListNotations.
 
@@ -194,10 +194,10 @@ Import ListNotations.
 (* THE USE IS INLINABLE: A PREMISE ABOUT THE USE, NOT COVERED BY A
    CONTRACT. Wherever the getter of the kind of the use returns, with
    every fuel and from every state, it returns [Inlinable]. *)
-Definition use_inlinable (use : SimplifyPort.decl.One_continuation_use.t)
+Definition use_inlinable (use : Simplify.decl.One_continuation_use.t)
     : Prop :=
-  if_returns (SimplifyPort.decl.One_continuation_use.use_kind use)
-    (fun kind => kind = SimplifyPort.decl.Continuation_use_kind.Inlinable).
+  if_returns (Simplify.decl.One_continuation_use.use_kind use)
+    (fun kind => kind = Simplify.decl.Continuation_use_kind.Inlinable).
 
 (* WHAT IS ASKED OF THE CALLS: A PREMISE, NOT COVERED BY A CONTRACT.
    IT IS NO RECORD OF ONE RUN. Wherever the function that makes the
@@ -211,20 +211,20 @@ Definition use_inlinable (use : SimplifyPort.decl.One_continuation_use.t)
    before that call read as (NO EARLIER READING IS LOST BY THE
    ADDITION; one way). It does not say that a call returns. *)
 Definition one_use_asks (R : readings) (X : expr_readings)
-    (replay : option (SimplifyPort.decl.Replay_history.t * bool))
-    (params' : SimplifyPort.decl.Bound_parameters.t)
-    (use : SimplifyPort.decl.One_continuation_use.t)
-    (lifted : SimplifyPort.decl.Lifted_constant_state.t) : Prop :=
+    (replay : option (Simplify.decl.Replay_history.t * bool))
+    (params' : Simplify.decl.Bound_parameters.t)
+    (use : Simplify.decl.One_continuation_use.t)
+    (lifted : Simplify.decl.Lifted_constant_state.t) : Prop :=
   if_returns
-    (SimplifyPort.Join_points.compute_use_env_with_ids replay false params'
+    (Simplify.Join_points.compute_use_env_with_ids replay false params'
        use)
     (fun '(T3 denv1 _ _) =>
        if_returns
-         (SimplifyPort.decl.Downwards_env.with_typing_env denv1
+         (Simplify.decl.Downwards_env.with_typing_env denv1
             (denv_typing_env X denv1))
          (fun denv2 =>
             if_returns
-              (SimplifyPort.decl.Downwards_env.add_lifted_constant_state
+              (Simplify.decl.Downwards_env.add_lifted_constant_state
                  (Some tt) denv2 lifted)
               (fun denv3 =>
                  forall tenv : Typing_env.t,
@@ -287,33 +287,33 @@ Definition compute_handler_env_one_use_statement : Prop :=
     forall good : Typing_env.t -> static_env -> env -> Prop,
       (forall (tenv : Typing_env.t) (statics : static_env) (valuation : env),
          good tenv statics valuation -> use_good tenv statics valuation) ->
-      forall (replay : option (SimplifyPort.decl.Replay_history.t * bool))
-        (cut_after : option SimplifyPort.decl.Scope.t)
-        (use : SimplifyPort.decl.One_continuation_use.t)
-        (env_at_fork : SimplifyPort.decl.Downwards_env.t)
-        (lifted : SimplifyPort.decl.Lifted_constant_state.t)
-        (params' : SimplifyPort.decl.Bound_parameters.t)
-        (extra : SimplifyPort.decl.Continuation_extra_params_and_args.t)
+      forall (replay : option (Simplify.decl.Replay_history.t * bool))
+        (cut_after : option Simplify.decl.Scope.t)
+        (use : Simplify.decl.One_continuation_use.t)
+        (env_at_fork : Simplify.decl.Downwards_env.t)
+        (lifted : Simplify.decl.Lifted_constant_state.t)
+        (params' : Simplify.decl.Bound_parameters.t)
+        (extra : Simplify.decl.Continuation_extra_params_and_args.t)
         (tenv_use : Typing_env.t) (args : list simple)
         (params : list variable)
         (kinds : list (flambda_kind * param_subkind)),
         use_reads R X use (tenv_use, args) ->
         params_read X J params' params kinds ->
         use_inputs_fit R tenv_use params kinds args
-          (SimplifyPort.env.One_continuation_use.arg_types (ocu_text X use)) ->
+          (Simplify.env.One_continuation_use.arg_types (ocu_text X use)) ->
         use_asks R X J replay params' use ->
         use_inlinable use ->
         no_extra_params J extra ->
         one_use_asks R X replay params' use lifted ->
         if_returns
-          (SimplifyPort.Join_points.compute_handler_env replay cut_after [use]
+          (Simplify.Join_points.compute_handler_env replay cut_after [use]
              false env_at_fork lifted params' extra)
           (fun result =>
-             SimplifyPort.Join_points.is_single_inlinable_use result = true
-             /\ SimplifyPort.Join_points.extra_params_and_args result = extra
+             Simplify.Join_points.is_single_inlinable_use result = true
+             /\ Simplify.Join_points.extra_params_and_args result = extra
              /\ exists target : Typing_env.t,
                   env_reads R
                     (denv_typing_env X
-                       (SimplifyPort.Join_points.handler_env result))
+                       (Simplify.Join_points.handler_env result))
                     target
                   /\ one_use_made good tenv_use params kinds args target).

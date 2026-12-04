@@ -24,6 +24,6 @@
    writes [open Port_abbreviations] in an extracted file that needs it, and
    runtime/port_abbreviations.ml is that (empty) module. *)
 
-From SimplifyPort.decl Require One_continuation_use.
+From Simplify.decl Require One_continuation_use.
 
 Module U := One_continuation_use.

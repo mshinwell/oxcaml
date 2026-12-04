@@ -32,20 +32,20 @@
 
    Today: the names of the file's two exceptions. *)
 
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPort.unboxing Require Unboxing_epa.
+From Simplify Require Import Port_monad Kit_laws.
+From Simplify.unboxing Require Unboxing_epa.
 Local Open Scope string_scope.
 
 (* THE CONTRACT: the name of [Invalid_apply_cont], by the rule of names. It
    is the name that decl/Unboxing_epa.v's declaration of the same exception
    of OCaml has (contracts/Unboxing_epa.v). *)
 Definition Invalid_apply_cont_named : Prop :=
-  named SimplifyPort.unboxing.Unboxing_epa.Invalid_apply_cont
+  named Simplify.unboxing.Unboxing_epa.Invalid_apply_cont
     "Unboxing_epa.Invalid_apply_cont".
 
 (* THE CONTRACT: the name of [Prevent_current_unboxing]. *)
 Definition Prevent_current_unboxing_named : Prop :=
-  named SimplifyPort.unboxing.Unboxing_epa.Prevent_current_unboxing
+  named Simplify.unboxing.Unboxing_epa.Prevent_current_unboxing
     "Unboxing_epa.Prevent_current_unboxing".
 
 (* A model: the two exceptions of those names. They are two exceptions. *)

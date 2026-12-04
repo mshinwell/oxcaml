@@ -133,27 +133,27 @@
 
    This file follows no file of the compiler. *)
 
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPort.decl Require Name.
+From Simplify Require Import Port_monad Kit_laws.
+From Simplify.decl Require Name.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar.
-From SimplifyPortAgainstModel Require SimplifyApplyContSpec
+From SimplifyAgainstModel Require SimplifyApplyContSpec
   SimplifySwitchContractsSpec SimplifySwitchUpContractsSpec
   SimplifyExprInlineContractsSpec SimplifyExprUpContractsSpec
   SimplifyExprRewriteContractsSpec FlambdaPortIntArithOtherSideResultSpec.
-From SimplifyPort.decl Require Apply_cont_rewrite_id Rebuilt_expr
+From Simplify.decl Require Apply_cont_rewrite_id Rebuilt_expr
   Removed_operations Simple Simplified_expr Simplify_apply_cont_expr
   Simplify_common Upwards_acc.
-Require SimplifyPort.Simplify_apply_cont_expr.
-From SimplifyPortAgainstModel Require SimplifyApplyContExtraSpec
+Require Simplify.Simplify_apply_cont_expr.
+From SimplifyAgainstModel Require SimplifyApplyContExtraSpec
   SimplifyApplyContExtraLetSpec.
-From SimplifyPortAgainstModel Require Export SimplifyExprCorrectSpec.
-From SimplifyPortAgainstModel Require SimplifyExprGeneralChoiceSpec.
+From SimplifyAgainstModel Require Export SimplifyExprCorrectSpec.
+From SimplifyAgainstModel Require SimplifyExprGeneralChoiceSpec.
 (* ======================================================================== *)
 (* The way up                                                               *)
 (* ======================================================================== *)
 
 (* The [after_rebuild] that answers what it is given. *)
-Definition rebuilt_pair : SimplifyPort.decl.Simplify_common.after_rebuild :=
+Definition rebuilt_pair : Simplify.decl.Simplify_common.after_rebuild :=
   fun re uacc => ret (re, uacc).
 
 (* TWO CLAIMS ABOUT THE COMPILER, at the way up of an [Apply_cont]. *)
@@ -169,15 +169,15 @@ Record apply_cont_up_texts (X : expr_readings) : Prop := {
      inputs). *)
   sac_parts_eliminated :
     forall (A : Type)
-      (sac : SimplifyPort.decl.Simplified_expr.simplified_apply_cont_)
-      (f : SimplifyPort.decl.Flambda.Import_.Apply_cont.t ->
-           list SimplifyPort.decl.Simple.t ->
-           SimplifyPort.decl.Apply_cont_rewrite_id.t -> M A)
+      (sac : Simplify.decl.Simplified_expr.simplified_apply_cont_)
+      (f : Simplify.decl.Flambda.Import_.Apply_cont.t ->
+           list Simplify.decl.Simple.t ->
+           Simplify.decl.Apply_cont_rewrite_id.t -> M A)
       (n : nat) (s : ocaml_state),
-      SimplifyPort.Port_monad.run
-        (SimplifyPort.decl.Simplified_expr.match_simplified_apply_cont_ sac
+      Simplify.Port_monad.run
+        (Simplify.decl.Simplified_expr.match_simplified_apply_cont_ sac
            f) n s
-      = SimplifyPort.Port_monad.run
+      = Simplify.Port_monad.run
           (let '(ac, args, id) := sac_parts X sac in f ac args id) n s;
   (* The declared [rebuild_apply_cont] runs as its text, with every
      [after_rebuild]. *)
@@ -188,16 +188,16 @@ Record apply_cont_up_texts (X : expr_readings) : Prop := {
      extra arguments, a specialised use. TAKEN NOW ALSO WHERE THE
      HANDLER IS INLINED, which that test did not have. *)
   text_up_apply_cont :
-    forall (args : list SimplifyPort.decl.Simple.t)
-      (id : SimplifyPort.decl.Apply_cont_rewrite_id.t)
-      (ac : SimplifyPort.decl.Apply_cont_expr.t)
-      (uacc : SimplifyPort.decl.Upwards_acc.t)
-      (after_rebuild : SimplifyPort.decl.Simplify_common.after_rebuild),
+    forall (args : list Simplify.decl.Simple.t)
+      (id : Simplify.decl.Apply_cont_rewrite_id.t)
+      (ac : Simplify.decl.Apply_cont_expr.t)
+      (uacc : Simplify.decl.Upwards_acc.t)
+      (after_rebuild : Simplify.decl.Simplify_common.after_rebuild),
       runs_as_text
-        (SimplifyPort.decl.Simplify_apply_cont_expr.rebuild_apply_cont args
+        (Simplify.decl.Simplify_apply_cont_expr.rebuild_apply_cont args
            id ac uacc after_rebuild)
         (fun p => p)
-        (SimplifyPort.Simplify_apply_cont_expr.rebuild_apply_cont args id
+        (Simplify.Simplify_apply_cont_expr.rebuild_apply_cont args id
            ac uacc after_rebuild)
 }.
 
@@ -210,16 +210,16 @@ Record apply_cont_up_texts (X : expr_readings) : Prop := {
    [sac_parts]), as one value, are held, and so is that count. A LAW OF
    THE STATES, ASSUMED. *)
 Definition apply_cont_parts_held (St : states) (X : expr_readings) : Prop :=
-  forall (s : ocaml_state) (se : SimplifyPort.decl.Simplified_expr.t)
-    (lets : SimplifyPort.decl.Simplified_expr.simplified_lets_and_let_conts_)
-    (sac : SimplifyPort.decl.Simplified_expr.simplified_apply_cont_)
-    (removed : SimplifyPort.decl.Removed_operations.t) (is_cold : bool)
-    (ac : SimplifyPort.decl.Apply_cont_expr.t)
-    (args : list SimplifyPort.decl.Simple.t)
-    (id : SimplifyPort.decl.Apply_cont_rewrite_id.t),
+  forall (s : ocaml_state) (se : Simplify.decl.Simplified_expr.t)
+    (lets : Simplify.decl.Simplified_expr.simplified_lets_and_let_conts_)
+    (sac : Simplify.decl.Simplified_expr.simplified_apply_cont_)
+    (removed : Simplify.decl.Removed_operations.t) (is_cold : bool)
+    (ac : Simplify.decl.Apply_cont_expr.t)
+    (args : list Simplify.decl.Simple.t)
+    (id : Simplify.decl.Apply_cont_rewrite_id.t),
     ok St s -> held St s se ->
     se_parts X se
-    = (lets, SimplifyPort.decl.Simplified_expr.Simplified_apply_cont sac,
+    = (lets, Simplify.decl.Simplified_expr.Simplified_apply_cont sac,
        removed, is_cold) ->
     sac_parts X sac = (ac, args, id) ->
     held St s (args, id, ac) /\ held St s removed.
@@ -230,13 +230,13 @@ Definition apply_cont_parts_held (St : states) (X : expr_readings) : Prop :=
    value that the state of the call held, and stays). *)
 Definition rebuild_apply_cont_text_keeps (starts : run_start -> Prop)
     : Prop :=
-  forall (args : list SimplifyPort.decl.Simple.t)
-    (id : SimplifyPort.decl.Apply_cont_rewrite_id.t)
-    (ac : SimplifyPort.decl.Apply_cont_expr.t)
-    (uacc : SimplifyPort.decl.Upwards_acc.t) (n : nat) (s : ocaml_state),
+  forall (args : list Simplify.decl.Simple.t)
+    (id : Simplify.decl.Apply_cont_rewrite_id.t)
+    (ac : Simplify.decl.Apply_cont_expr.t)
+    (uacc : Simplify.decl.Upwards_acc.t) (n : nat) (s : ocaml_state),
     ok (record_states starts) s ->
     held (record_states starts) s (args, id, ac, uacc) ->
-    wp (SimplifyPort.Simplify_apply_cont_expr.rebuild_apply_cont args id ac
+    wp (Simplify.Simplify_apply_cont_expr.rebuild_apply_cont args id ac
           uacc rebuilt_pair)
       (fun p s1 =>
          ok (record_states starts) s1
@@ -253,9 +253,9 @@ Definition simplify_apply_cont_up_correct_statement : Prop :=
     (Gs : ocaml_state -> SimplifyLetStaticCaseSpec.static_readings)
     (Iu : ocaml_state -> SimplifyExprInlineUseReadingsSpec.inline_use_readings)
     (Ps : ocaml_state -> SimplifyExprExtraUseReadingsSpec.extra_use_readings)
-    (PRp : ocaml_state -> SimplifyPort.decl.Flambda_primitive.t ->
+    (PRp : ocaml_state -> Simplify.decl.Flambda_primitive.t ->
            FlambdaModel.named -> Prop)
-    (PRt : ocaml_state -> SimplifyPort.decl.Flambda.Named.t ->
+    (PRt : ocaml_state -> Simplify.decl.Flambda.Named.t ->
            FlambdaModel.named -> Prop)
     (good : good_type),
     cmaps X -> apply_conts X -> SimplifyExprUpContractsSpec.up_texts X ->
@@ -288,9 +288,9 @@ Definition simplify_apply_cont_up_correct_gen_statement : Prop :=
     (Gs : ocaml_state -> SimplifyLetStaticCaseSpec.static_readings)
     (Iu : ocaml_state -> SimplifyExprInlineUseReadingsSpec.inline_use_readings)
     (Ps : ocaml_state -> SimplifyExprExtraUseReadingsSpec.extra_use_readings)
-    (PRp : ocaml_state -> SimplifyPort.decl.Flambda_primitive.t ->
+    (PRp : ocaml_state -> Simplify.decl.Flambda_primitive.t ->
            FlambdaModel.named -> Prop)
-    (PRt : ocaml_state -> SimplifyPort.decl.Flambda.Named.t ->
+    (PRt : ocaml_state -> Simplify.decl.Flambda.Named.t ->
            FlambdaModel.named -> Prop)
     (good : good_type),
     cmaps X -> apply_conts X -> SimplifyExprUpContractsSpec.up_texts X ->

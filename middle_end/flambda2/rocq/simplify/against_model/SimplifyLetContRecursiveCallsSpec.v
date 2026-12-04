@@ -140,37 +140,37 @@
    [specialize_continuation_if_needed] 1730. *)
 
 From Stdlib Require Import ZArith List Bool.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_expr SimplifyPort.Simplify_let_cont_expr.
-From SimplifyPort.decl Require Simplify_common Downwards_acc Flambda
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_expr Simplify.Simplify_let_cont_expr.
+From Simplify.decl Require Simplify_common Downwards_acc Flambda
   Simplified_expr.
 Import ListNotations.
 
-Module LCx := SimplifyPort.Simplify_let_cont_expr.
-Module OHx := SimplifyPort.decl.Original_handlers.
-Module ORHx := SimplifyPort.decl.One_recursive_handler.
-Module RHx := SimplifyPort.decl.Replay_history.
-Module ALCx := SimplifyPort.decl.Are_lifting_conts.
-Module DAx := SimplifyPort.decl.Downwards_acc.
-Module KSx := SimplifyPort.decl.Continuation.Set_.
-Module KMx := SimplifyPort.decl.Continuation.Map.
+Module LCx := Simplify.Simplify_let_cont_expr.
+Module OHx := Simplify.decl.Original_handlers.
+Module ORHx := Simplify.decl.One_recursive_handler.
+Module RHx := Simplify.decl.Replay_history.
+Module ALCx := Simplify.decl.Are_lifting_conts.
+Module DAx := Simplify.decl.Downwards_acc.
+Module KSx := Simplify.decl.Continuation.Set_.
+Module KMx := Simplify.decl.Continuation.Map.
 
-Local Abbreviation DAt := SimplifyPort.decl.Downwards_acc.t.
-Local Abbreviation DEt := SimplifyPort.decl.Downwards_env.t.
-Local Abbreviation SEt := SimplifyPort.decl.Simplified_expr.t.
-Local Abbreviation FlE := SimplifyPort.decl.Flambda.Expr.t.
-Local Abbreviation Kc := SimplifyPort.decl.Continuation.t.
-Local Abbreviation BPs := SimplifyPort.decl.Bound_parameters.t.
-Local Abbreviation LCSt := SimplifyPort.decl.Lifted_constant_state.t.
-Local Abbreviation CUEt := SimplifyPort.decl.Continuation_uses_env.t.
+Local Abbreviation DAt := Simplify.decl.Downwards_acc.t.
+Local Abbreviation DEt := Simplify.decl.Downwards_env.t.
+Local Abbreviation SEt := Simplify.decl.Simplified_expr.t.
+Local Abbreviation FlE := Simplify.decl.Flambda.Expr.t.
+Local Abbreviation Kc := Simplify.decl.Continuation.t.
+Local Abbreviation BPs := Simplify.decl.Bound_parameters.t.
+Local Abbreviation LCSt := Simplify.decl.Lifted_constant_state.t.
+Local Abbreviation CUEt := Simplify.decl.Continuation_uses_env.t.
 Local Abbreviation EPAt :=
-  SimplifyPort.decl.Continuation_extra_params_and_args.t.
-Local Abbreviation ORHs := (SimplifyPort.decl.Continuation.Lmap.t ORHx.t).
+  Simplify.decl.Continuation_extra_params_and_args.t.
+Local Abbreviation ORHs := (Simplify.decl.Continuation.Lmap.t ORHx.t).
 Local Abbreviation HADT := LCx.handler_after_downwards_traversal.
 Local Abbreviation UDt :=
-  SimplifyPort.decl.Unbox_continuation_params.Decisions.t.
+  Simplify.decl.Unbox_continuation_params.Decisions.t.
 Local Abbreviation dtu_type :=
-  (SimplifyPort.decl.Simplify_common.down_to_up SEt).
+  (Simplify.decl.Simplify_common.down_to_up SEt).
 
 (* The type of the loop of [simplify_recursive_handlers]: its fuel,
    the constants lifted after the fork, the uses so far, the
@@ -190,7 +190,7 @@ Definition loop_type : Type :=
    decl/Original_handlers.v, where the type is the compiler's
    (private) variant and the function is a declaration. *)
 Definition create_recursive_answers_constructor : Prop :=
-  forall (ip : BPs) (lp : SimplifyPort.decl.Lifted_cont_params.t)
+  forall (ip : BPs) (lp : Simplify.decl.Lifted_cont_params.t)
     (chs : ORHs) (cbl : bool) (n : nat) (s : ocaml_state) (oh : OHx.t)
     (s' : ocaml_state),
     run (OHx.create_recursive ip lp chs cbl) n s = Returned oh s' ->
@@ -199,7 +199,7 @@ Definition create_recursive_answers_constructor : Prop :=
 (* The recursive group that the text makes of the handlers opened: no
    lifted parameter, and it can be lifted. *)
 Definition rec_handlers (ip : BPs) (chs : ORHs) : OHx.t :=
-  OHx.Recursive ip SimplifyPort.decl.Lifted_cont_params.empty chs true.
+  OHx.Recursive ip Simplify.decl.Lifted_cont_params.empty chs true.
 
 (* The record that the text makes where the loop has no continuation
    left (lines 2209 to 2222). *)
@@ -217,7 +217,7 @@ Definition rec_data (dj : DEt) (plc : LCSt) (ip : BPs) (chs : ORHs)
      LCx.at_unit_toplevel := false;
      LCx.consts_lifted_during_body := consts_b;
      LCx.consts_lifted_after_fork := c;
-     LCx.lifted_params := SimplifyPort.decl.Lifted_cont_params.empty;
+     LCx.lifted_params := Simplify.decl.Lifted_cont_params.empty;
      LCx.invariant_params := ip;
      LCx.invariant_extra_params_and_args := iepa;
      LCx.handlers := hs |}.
@@ -236,7 +236,7 @@ Definition rec_rebuild (hp : BPs) (hh : FlE) (hc : bool) (se_h : SEt)
      LCx.continuations_used := used1;
      LCx.unbox_decisions := decisions;
      LCx.extra_params_and_args :=
-       SimplifyPort.decl.Continuation_extra_params_and_args.empty |}.
+       Simplify.decl.Continuation_extra_params_and_args.empty |}.
 
 (* ======================================================================== *)
 (* 2. The stations                                                          *)
@@ -569,7 +569,7 @@ Definition rec_end_station (dj : Simplify_import.DE.t) (plc :
    it), where [Replay_history.replay_continuation_mapping] returns, it
    answers [Still_recording]. *)
 Definition still_recording_at (dacc : DAt)
-    (handlers : SimplifyPort.decl.Flambda.Recursive_let_cont_handlers.t)
+    (handlers : Simplify.decl.Flambda.Recursive_let_cont_handlers.t)
     (n : nat) (s : ocaml_state) : Prop :=
   forall (ip : BPs) (body : FlE) (chs : ORHs) (dacc1 : DAt) (plc : LCSt)
     (cbl : bool) (dj denv_b : DEt) (rh : RHx.t) (v : ocaml_state),
@@ -643,7 +643,7 @@ Definition simplify_single_recursive_handler_calls_statement : Prop :=
     (p : nat) (x1 : ocaml_state) (r2 : SEt * DAt) (t2 : ocaml_state),
     run
       (LCx.simplify_single_recursive_handler gk
-         (SimplifyPort.Simplify_expr.simplify_expr f1) cue ip c all_conts
+         (Simplify.Simplify_expr.simplify_expr f1) cue ip c all_conts
          common dacc cont
          {| ORHx.params := hp; ORHx.handler := hh; ORHx.is_cold := hc |} K)
       p x1
@@ -652,7 +652,7 @@ Definition simplify_single_recursive_handler_calls_statement : Prop :=
       (cbh : dtu_type),
       rec_enter_station common c dacc ip cont hp hc p x1 cold decisions
         dacc_h x2
-      /\ run (SimplifyPort.Simplify_expr.simplify_expr f1 dacc_h hh cbh) p x2
+      /\ run (Simplify.Simplify_expr.simplify_expr f1 dacc_h hh cbh) p x2
          = Returned r2 t2
       /\ forall (dacc_ah : DAt) (se_h : SEt) (q : nat) (y0 : ocaml_state)
            (r3 : SEt * DAt) (t3 : ocaml_state),
@@ -671,14 +671,14 @@ Definition simplify_single_recursive_handler_calls_statement : Prop :=
    STATEMENT. *)
 Definition simplify_let_cont_recursive_calls_statement : Prop :=
   forall (f1 : fuel) (dacc : DAt)
-    (handlers : SimplifyPort.decl.Flambda.Recursive_let_cont_handlers.t)
+    (handlers : Simplify.decl.Flambda.Recursive_let_cont_handlers.t)
     (dtu : dtu_type) (n : nat) (s : ocaml_state) (out : SEt * DAt)
     (s' : ocaml_state),
     create_recursive_answers_constructor ->
     still_recording_at dacc handlers n s ->
     run
-      (LCx.simplify_let_cont (SimplifyPort.Simplify_expr.simplify_expr f1)
-         dacc (SimplifyPort.decl.Flambda.Recursive handlers) dtu)
+      (LCx.simplify_let_cont (Simplify.Simplify_expr.simplify_expr f1)
+         dacc (Simplify.decl.Flambda.Recursive handlers) dtu)
       n s
     = Returned out s' ->
     exists (ip : BPs) (body : FlE) (chs : ORHs) (dacc1 : DAt) (plc : LCSt)
@@ -687,7 +687,7 @@ Definition simplify_let_cont_recursive_calls_statement : Prop :=
       rec_prefix_station dacc handlers n s ip body chs dacc1 plc cbl dj
         denv_b rh v
       /\ rec_body_station ip chs dacc1 cbl denv_b rh n v dacc_b vb
-      /\ run (SimplifyPort.Simplify_expr.simplify_expr f1 dacc_b body cb1) n
+      /\ run (Simplify.Simplify_expr.simplify_expr f1 dacc_b body cb1) n
            vb
          = Returned out s'
       /\ forall (dacc_ab : DAt) (se_b : SEt) (m : nat) (w0 : ocaml_state)
@@ -723,7 +723,7 @@ Definition simplify_let_cont_recursive_calls_statement : Prop :=
                            /\ rec_enter_station common c dacc_l ip cont hp hc
                                 p x1 cold decisions dacc_h x2
                            /\ run
-                                (SimplifyPort.Simplify_expr.simplify_expr f1
+                                (Simplify.Simplify_expr.simplify_expr f1
                                    dacc_h hh cbh)
                                 p x2
                               = Returned r2 t2

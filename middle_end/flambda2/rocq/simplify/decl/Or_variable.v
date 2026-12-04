@@ -20,8 +20,8 @@
    (Git blob f077fe2a7fa817cab78a5095361dec867cf2f332). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Debuginfo Name_occurrences Variable_.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Debuginfo Name_occurrences Variable_.
 
 (* or_variable.mli:19  type 'a t = | Const of 'a | Var of Variable.t * Debuginfo.t *)
 Inductive t (A : Type) : Type :=

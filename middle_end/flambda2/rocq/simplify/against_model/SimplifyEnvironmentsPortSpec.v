@@ -75,8 +75,8 @@
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith Bool List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPort.decl Require Alloc_mode Flambda2_types Flambda_kind
+From Simplify Require Import Port_monad Kit_laws.
+From Simplify.decl Require Alloc_mode Flambda2_types Flambda_kind
   Or_bottom Target_system.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaMapSpec FlambdaValueSpec FlambdaHeapSpec FlambdaSemanticsSpec
@@ -85,9 +85,9 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaTypeWellFormedSpec FlambdaBindingTime
   FlambdaTypingEnv FlambdaTypingEnvSpec FlambdaTypingEnvKindedSpec
   FlambdaMeetSpec FlambdaMeetKeepsSpec.
-From SimplifyPortAgainstModel Require Import FlambdaModelTagsSpec
+From SimplifyAgainstModel Require Import FlambdaModelTagsSpec
   SimplifyTypingEnvContractsSpec.
-From SimplifyPortAgainstModel Require Export SimplifyReadingsSpec
+From SimplifyAgainstModel Require Export SimplifyReadingsSpec
   SimplifyMachineSpec SimplifyCodesSpec SimplifyCodesDecl SimplifyStatesSpec
   SimplifyMachineReadingsSpec SimplifyEquationClaimsSpec
   SimplifyEquationClaimsPortSpec SimplifyEnvironmentsMachineSpec.
@@ -143,7 +143,7 @@ Record meet_claims (St : states) (Rs : ocaml_state -> readings) : Prop := {
         (fun s answer s' =>
            meet_asked (Rs s) te ty1 ty2 tenv t1 t2 ->
            forall (ty : T.t) (te' : T.Typing_env.t),
-             answer = SimplifyPort.decl.Or_bottom.Ok (ty, te') ->
+             answer = Simplify.decl.Or_bottom.Ok (ty, te') ->
              exists (tenv' : Typing_env.t) (t : flambda_type),
                env_reads (Rs s') te' tenv'
                /\ type_reads (Rs s') ty t
@@ -168,7 +168,7 @@ Record meet_claims (St : states) (Rs : ocaml_state -> readings) : Prop := {
       if_returns_ok St (te, ty1, ty2) (T.meet te ty1 ty2)
         (fun s answer _ =>
            meet_asked (Rs s) te ty1 ty2 tenv t1 t2 ->
-           answer = SimplifyPort.decl.Or_bottom.Bottom ->
+           answer = Simplify.decl.Or_bottom.Bottom ->
            forall (statics : static_env) (valuation : env) (v : value),
              meet_valued statics valuation tenv t1 t2 ->
              ~ (type_satisfied statics valuation v t1
@@ -230,7 +230,7 @@ Record meet_kept_claims (St : states) (Rs : ocaml_state -> readings)
              Typing_env.mem_simple
                (Some FlambdaBindingTime.Name_mode.normal) tenv s_m
              = true ->
-             answer = SimplifyPort.decl.Or_bottom.Ok (ty, te') ->
+             answer = Simplify.decl.Or_bottom.Ok (ty, te') ->
              ty = ty1);
   (* Where the meet answers a type and an environment, and no type of
      the environment and neither type met has an extension and one of
@@ -250,7 +250,7 @@ Record meet_kept_claims (St : states) (Rs : ocaml_state -> readings)
         (fun s answer s' =>
            meet_asked (Rs s) te ty1 ty2 tenv t1 t2 ->
            forall (ty : T.t) (te' : T.Typing_env.t),
-             answer = SimplifyPort.decl.Or_bottom.Ok (ty, te') ->
+             answer = Simplify.decl.Or_bottom.Ok (ty, te') ->
              exists (tenv' : Typing_env.t) (t : flambda_type),
                env_reads (Rs s') te' tenv'
                /\ type_reads (Rs s') ty t
@@ -309,14 +309,14 @@ Record subkind_claims (St : states) (Rs : ocaml_state -> readings)
   (* ASSUMED. The evidence of [subkind_type_reads] and
      [subkind_type_ok] of [environments]. *)
   subkind_type_witness_ok :
-    forall (alloc_mode : option SimplifyPort.decl.Alloc_mode.For_types.t)
+    forall (alloc_mode : option Simplify.decl.Alloc_mode.For_types.t)
       (ks : K.With_subkind.t) (k : flambda_kind) (sk : param_subkind),
       subkind_of ks = Some (k, sk) ->
       if_returns_ok St
         (alloc_mode,
-         SimplifyPort.decl.Target_system.Machine_width.mk_Sixty_four, ks)
+         Simplify.decl.Target_system.Machine_width.mk_Sixty_four, ks)
         (T.unknown_with_subkind alloc_mode
-           SimplifyPort.decl.Target_system.Machine_width.mk_Sixty_four ks)
+           Simplify.decl.Target_system.Machine_width.mk_Sixty_four ks)
         (fun _ ty s' =>
            exists t : flambda_type,
              type_reads (Rs s') ty t
@@ -336,10 +336,10 @@ Definition port_subkind_claims (St : states) (Rs : ocaml_state -> readings)
        K.With_subkind.t -> option (flambda_kind * param_subkind))
     : Prop :=
   gsubkind_claims opaque0 El_o0 opaque1 El_o1 port_machine St
-    (dcode_of SimplifyPort.decl.Alloc_mode.For_types.t)
-    (dcode_of SimplifyPort.decl.Target_system.Machine_width.t)
+    (dcode_of Simplify.decl.Alloc_mode.For_types.t)
+    (dcode_of Simplify.decl.Target_system.Machine_width.t)
     (dcode_of K.With_subkind.t) (fun s => port_readings (Rs s)) subkind_of
-    SimplifyPort.decl.Target_system.Machine_width.mk_Sixty_four
+    Simplify.decl.Target_system.Machine_width.mk_Sixty_four
     T.unknown_with_subkind.
 
 (* THE INSTANCE IS THE GROUP IN THE FORM OF THE STATES. *)

@@ -189,7 +189,7 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaBindingTime FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaTypingEnvInvariantSpec FlambdaJoinEnv
   FlambdaJoinSpec FlambdaJoinInTermsSpec.
-From SimplifyPortAgainstModel Require Import FlambdaModelExitsSpec
+From SimplifyAgainstModel Require Import FlambdaModelExitsSpec
   FlambdaModelJoinOnRunsSpec FlambdaModelJoinExitsSpec
   FlambdaModelJoinTargetRangeSpec FlambdaModelJoinInRangeSpec.
 Import ListNotations.

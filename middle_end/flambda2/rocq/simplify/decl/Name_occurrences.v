@@ -20,8 +20,8 @@
    (Git blob a4b061d0ab6c15f06a19aa2af9dccad687f6fdee). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Code_id Code_id_or_symbol Continuation Format Name Name_mode Num_occurrences Symbol Value_slot Variable_.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Code_id Code_id_or_symbol Continuation Format Name Name_mode Num_occurrences Symbol Value_slot Variable_.
 
 (* name_occurrences.mli:26  type t *)
 Parameter t : Type.

@@ -39,10 +39,10 @@
 
    This file follows no file of the compiler. *)
 
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Apply_cont_rewrite.
-From SimplifyPort.decl Require Apply_cont_rewrite.
-From SimplifyPortAgainstModel Require Export SimplifyExprRewriteContractsSpec.
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Apply_cont_rewrite.
+From Simplify.decl Require Apply_cont_rewrite.
+From SimplifyAgainstModel Require Export SimplifyExprRewriteContractsSpec.
 
 Record kepts (W : rewrite_readings) : Prop := {
   (* [Apply_cont_rewrite.does_nothing] runs as its text. *)
@@ -53,8 +53,8 @@ Record kepts (W : rewrite_readings) : Prop := {
      against it; the test compares the booleans returned only, not the
      fuel, the state after or the effects. *)
   text_acr_does_nothing :
-    forall rw : SimplifyPort.decl.Apply_cont_rewrite.t,
-      runs_as_text (SimplifyPort.decl.Apply_cont_rewrite.does_nothing rw)
+    forall rw : Simplify.decl.Apply_cont_rewrite.t,
+      runs_as_text (Simplify.decl.Apply_cont_rewrite.does_nothing rw)
         (fun b => b)
-        (SimplifyPort.Apply_cont_rewrite.does_nothing (acr_text W rw))
+        (Simplify.Apply_cont_rewrite.does_nothing (acr_text W rw))
 }.

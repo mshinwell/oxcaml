@@ -95,11 +95,11 @@ From OxCamlFlambda2 Require FlambdaModel.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaBindingTime
   FlambdaTypingEnv FlambdaTypingEnvRefinementSpec
   FlambdaSimplifyPrimitivesSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_simple.
-From SimplifyPort.decl Require Downwards_acc Flambda2_types Name_mode
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_simple.
+From Simplify.decl Require Downwards_acc Flambda2_types Name_mode
   Simple.
-From SimplifyPortAgainstModel Require Export SimplifySimpleContractsSpec.
+From SimplifyAgainstModel Require Export SimplifySimpleContractsSpec.
 
 (* [simplify_simple] at any name mode [mode]; and, at the normal mode,
    for a simple bound at it, the two premises of the model's
@@ -108,12 +108,12 @@ Definition simplify_simple_correct_statement : Prop :=
   forall R : readings,
     accumulator R -> simples R ->
     forall (dacc : DA.t) (simple : Simple.t)
-      (mode : SimplifyPort.decl.Name_mode.t)
+      (mode : Simplify.decl.Name_mode.t)
       (tenv : FlambdaTypingEnv.Typing_env.t) (arg_m : FlambdaModel.simple),
       accumulator_reads R dacc tenv ->
       simple_reads R simple arg_m ->
       FlambdaTypingEnv.Typing_env.mem_simple None tenv arg_m = true ->
-      if_returns (SimplifyPort.Simplify_simple.simplify_simple dacc simple mode)
+      if_returns (Simplify.Simplify_simple.simplify_simple dacc simple mode)
         (fun answer : T.t * Simple.t =>
            exists (ty_m : FlambdaTypeGrammar.flambda_type)
              (c_m : FlambdaModel.simple),
@@ -122,7 +122,7 @@ Definition simplify_simple_correct_statement : Prop :=
              /\ FlambdaTypingEnv.Typing_env.type_simple_in_term_exn tenv
                   (Some (name_mode_of mode)) arg_m
                 = Some (Some (ty_m, c_m))
-             /\ (mode = SimplifyPort.decl.Name_mode.normal ->
+             /\ (mode = Simplify.decl.Name_mode.normal ->
                  FlambdaTypingEnv.Typing_env.mem_simple
                    (Some FlambdaBindingTime.Name_mode.normal) tenv arg_m
                  = true ->
@@ -148,14 +148,14 @@ Definition simplify_simples_correct_statement : Prop :=
              (Some FlambdaBindingTime.Name_mode.normal) tenv arg_m
            = true)
         args_m ->
-      if_returns (SimplifyPort.Simplify_simple.simplify_simples dacc args)
+      if_returns (Simplify.Simplify_simple.simplify_simples dacc args)
         (fun result =>
            exists (tys_m : list FlambdaTypeGrammar.flambda_type)
              (canonicals_m : list FlambdaModel.simple),
              Forall2 (type_reads R)
-               (SimplifyPort.Simplify_simple.simple_tys result) tys_m
+               (Simplify.Simplify_simple.simple_tys result) tys_m
              /\ Forall2 (simple_reads R)
-                  (SimplifyPort.Simplify_simple.simples result) canonicals_m
+                  (Simplify.Simplify_simple.simples result) canonicals_m
              /\ Forall2 (FlambdaSimplifyPrimitivesSpec.argument_type tenv)
                   args_m tys_m
              /\ Forall2 (FlambdaTypingEnvRefinementSpec.canonical_in_terms tenv)

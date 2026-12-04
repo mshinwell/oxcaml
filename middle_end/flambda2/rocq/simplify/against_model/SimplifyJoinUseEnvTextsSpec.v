@@ -87,12 +87,12 @@
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Join_points SimplifyPort.env.Downwards_env
-  SimplifyPort.env.One_continuation_use.
-From SimplifyPort.decl Require Bound_parameters Downwards_env
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Join_points Simplify.env.Downwards_env
+  Simplify.env.One_continuation_use.
+From Simplify.decl Require Bound_parameters Downwards_env
   Flambda2_types One_continuation_use Replay_history.
-From SimplifyPortAgainstModel Require Export SimplifyExprContractsSpec
+From SimplifyAgainstModel Require Export SimplifyExprContractsSpec
   SimplifyExprReadingsSpec SimplifyExprUpReadingsSpec
   SimplifyExprRewriteReadingsSpec SimplifyMachineSpec SimplifyCodesSpec
   SimplifyCodesDecl SimplifyStatesSpec SimplifyReachedSpec
@@ -105,19 +105,19 @@ Import ListNotations.
 (* ======================================================================== *)
 
 Definition port_de_te (Xs : ocaml_state -> expr_readings) (s : ocaml_state)
-    (denv : SimplifyPort.decl.Downwards_env.t)
-    : SimplifyPort.decl.Flambda2_types.Typing_env.t :=
+    (denv : Simplify.decl.Downwards_env.t)
+    : Simplify.decl.Flambda2_types.Typing_env.t :=
   denv_typing_env (Xs s) denv.
 
 Definition port_u_env (Xs : ocaml_state -> expr_readings) (s : ocaml_state)
-    (use : SimplifyPort.decl.One_continuation_use.t)
-    : SimplifyPort.decl.Downwards_env.t :=
-  SimplifyPort.env.One_continuation_use.env (ocu_text (Xs s) use).
+    (use : Simplify.decl.One_continuation_use.t)
+    : Simplify.decl.Downwards_env.t :=
+  Simplify.env.One_continuation_use.env (ocu_text (Xs s) use).
 
 Definition port_u_tys (Xs : ocaml_state -> expr_readings) (s : ocaml_state)
-    (use : SimplifyPort.decl.One_continuation_use.t)
-    : list SimplifyPort.decl.Flambda2_types.t :=
-  SimplifyPort.env.One_continuation_use.arg_types (ocu_text (Xs s) use).
+    (use : Simplify.decl.One_continuation_use.t)
+    : list Simplify.decl.Flambda2_types.t :=
+  Simplify.env.One_continuation_use.arg_types (ocu_text (Xs s) use).
 
 (* ======================================================================== *)
 (* 2. The two claims of text                                                *)
@@ -134,12 +134,12 @@ Definition port_u_tys (Xs : ocaml_state -> expr_readings) (s : ocaml_state)
 Definition with_replay_history_text (Xs : ocaml_state -> expr_readings)
     : Prop :=
   forall (sx : ocaml_state)
-    (replay : option (SimplifyPort.decl.Replay_history.t * bool))
-    (denv : SimplifyPort.decl.Downwards_env.t),
+    (replay : option (Simplify.decl.Replay_history.t * bool))
+    (denv : Simplify.decl.Downwards_env.t),
     runs_as_text
-      (SimplifyPort.decl.Downwards_env.with_replay_history replay denv)
+      (Simplify.decl.Downwards_env.with_replay_history replay denv)
       (de_text (Xs sx))
-      (SimplifyPort.env.Downwards_env.with_replay_history replay
+      (Simplify.env.Downwards_env.with_replay_history replay
          (de_text (Xs sx) denv)).
 
 (* [DE.map_typing_env] runs as its text AT THE FUNCTION THAT THE TEXT
@@ -158,14 +158,14 @@ Definition with_replay_history_text (Xs : ocaml_state -> expr_readings)
 Definition use_map_typing_env_text (Xs : ocaml_state -> expr_readings)
     : Prop :=
   forall (sx : ocaml_state) (is_recursive : bool)
-    (params' : SimplifyPort.decl.Bound_parameters.t)
-    (use : SimplifyPort.decl.One_continuation_use.t)
-    (denv : SimplifyPort.decl.Downwards_env.t),
+    (params' : Simplify.decl.Bound_parameters.t)
+    (use : Simplify.decl.One_continuation_use.t)
+    (denv : Simplify.decl.Downwards_env.t),
     runs_as_text
-      (SimplifyPort.decl.Downwards_env.map_typing_env denv
+      (Simplify.decl.Downwards_env.map_typing_env denv
          (Use_env_sites.add_or_meet is_recursive params' use))
       (de_text (Xs sx))
-      (SimplifyPort.env.Downwards_env.map_typing_env (de_text (Xs sx) denv)
+      (Simplify.env.Downwards_env.map_typing_env (de_text (Xs sx) denv)
          (Use_env_sites.add_or_meet is_recursive params' use)).
 
 (* ======================================================================== *)
@@ -177,10 +177,10 @@ Definition use_map_typing_env_text (Xs : ocaml_state -> expr_readings)
 Definition port_with_replay_keeps_te (St : states)
     (Xs : ocaml_state -> expr_readings) : Prop :=
   gwith_replay_keeps_te opaque0 El_o0 opaque1 El_o1 port_machine St
-    (dcode_of SimplifyPort.decl.Flambda2_types.Typing_env.t)
-    (dcode_of SimplifyPort.decl.Downwards_env.t)
-    (dcode_of SimplifyPort.decl.Replay_history.t) (port_de_te Xs)
-    SimplifyPort.decl.Downwards_env.with_replay_history.
+    (dcode_of Simplify.decl.Flambda2_types.Typing_env.t)
+    (dcode_of Simplify.decl.Downwards_env.t)
+    (dcode_of Simplify.decl.Replay_history.t) (port_de_te Xs)
+    Simplify.decl.Downwards_env.with_replay_history.
 
 (* The instance of [guse_map_runs_function] at the declared calls: the
    call that is given the function is [DE.map_typing_env] at the
@@ -189,16 +189,16 @@ Definition port_with_replay_keeps_te (St : states)
 Definition port_use_map_runs_function (St : states)
     (Xs : ocaml_state -> expr_readings) : Prop :=
   guse_map_runs_function opaque0 El_o0 opaque1 El_o1 port_machine St
-    (dcode_of SimplifyPort.decl.Flambda2_types.Typing_env.t)
-    (dcode_of SimplifyPort.decl.Flambda2_types.t)
-    (dcode_of SimplifyPort.decl.Bound_parameters.t)
-    (dcode_of SimplifyPort.decl.Downwards_env.t)
-    (dcode_of SimplifyPort.decl.One_continuation_use.t) (port_de_te Xs)
-    SimplifyPort.decl.One_continuation_use.arg_types
+    (dcode_of Simplify.decl.Flambda2_types.Typing_env.t)
+    (dcode_of Simplify.decl.Flambda2_types.t)
+    (dcode_of Simplify.decl.Bound_parameters.t)
+    (dcode_of Simplify.decl.Downwards_env.t)
+    (dcode_of Simplify.decl.One_continuation_use.t) (port_de_te Xs)
+    Simplify.decl.One_continuation_use.arg_types
     (fun is_recursive params' use denv =>
-       SimplifyPort.decl.Downwards_env.map_typing_env denv
+       Simplify.decl.Downwards_env.map_typing_env denv
          (Use_env_sites.add_or_meet is_recursive params' use))
-    SimplifyPort.Join_points.add_equations_on_params.
+    Simplify.Join_points.add_equations_on_params.
 
 (* EACH CLAIM OF TEXT GIVES ITS FORM, at the states of record, with the
    laws of the readings of expressions (of which the proofs use that

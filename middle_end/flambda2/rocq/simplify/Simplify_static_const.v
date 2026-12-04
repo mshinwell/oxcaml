@@ -20,11 +20,11 @@
    that file. What is not from that file: the form (the monad, the
    temporaries [tmpN] and their order) is that of GUIDE.md. No proof. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Flambda.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Flambda.
 Import Flambda.Import_.
-From SimplifyPort.decl Require Import Simplify_import.
-From SimplifyPort.decl Require Alloc_mode Are_rebuilding_terms Array
+From Simplify.decl Require Import Simplify_import.
+From Simplify.decl Require Alloc_mode Are_rebuilding_terms Array
   Bound_name Bound_static Code_id Flambda_features Function_slot List
   Mutability Name Name_mode Or_unknown_or_bottom Or_variable Simple
   Simplify_common Simplify_set_of_closures Symbol Tag Target_ocaml_int

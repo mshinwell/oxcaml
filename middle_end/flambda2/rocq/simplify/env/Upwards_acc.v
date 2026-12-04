@@ -21,8 +21,8 @@
    [tmpN] and their order, the arguments by place, a setter [update_f] where
    the compiler writes [{ t with f }]) is that of GUIDE.md. No proof. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Apply_cont_rewrite_id Are_rebuilding_terms
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Apply_cont_rewrite_id Are_rebuilding_terms
   Code Code_id Code_size Continuation Cost_metrics Downwards_acc
   Downwards_env Exported_code Flambda2_types Flow_types Format
   Lifted_constant Lifted_constant_state Name Name_occurrences Or_unknown
@@ -32,7 +32,7 @@ Local Open Scope Z_scope.
 Local Open Scope list_scope.
 
 (* 17-22 *)
-From SimplifyPort.abbrev.upwards_acc Require Import Port_abbreviations.
+From Simplify.abbrev.upwards_acc Require Import Port_abbreviations.
 (*OCAML
 module ART = Are_rebuilding_terms
 module DA = Downwards_acc

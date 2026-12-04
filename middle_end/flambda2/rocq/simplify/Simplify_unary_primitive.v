@@ -28,9 +28,9 @@
    definition, and an argument that the compiler does not use has here the
    type of the one call. No proof. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Import Simplify_import.
-From SimplifyPort.decl Require Alloc_mode Array Bound_pattern Bound_var
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Import Simplify_import.
+From Simplify.decl Require Alloc_mode Array Bound_pattern Bound_var
   Closure_info Coercion Debuginfo Flambda_debug_uid Flambda_kind Function_slot
   List Mutability Name Number_adjuncts Numeric_types Or_unknown
   Or_unknown_or_bottom Reg_width_const Simple Simplify_common Stdlib_ String
@@ -54,7 +54,7 @@ open! Simplify_import
 OCAML*)
 
 (* 18-22 *)
-From SimplifyPort.abbrev.simplify_unary_primitive Require Import Port_abbreviations.
+From Simplify.abbrev.simplify_unary_primitive Require Import Port_abbreviations.
 (*OCAML
 module A = Number_adjuncts
 module Float32 = Numeric_types.Float32_by_bit_pattern

@@ -20,8 +20,8 @@
    (Git blob 6c61f53b0f86189ce53ac38fe9c79d4cdef1a5f9). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Code_id Code_size Format Inlining_arguments Removed_operations Set_of_closures Stdlib_.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Code_id Code_size Format Inlining_arguments Removed_operations Set_of_closures Stdlib_.
 
 (* cost_metrics.mli:17  type t *)
 Parameter t : Type.

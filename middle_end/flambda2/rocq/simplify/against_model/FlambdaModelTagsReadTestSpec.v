@@ -59,7 +59,7 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaValueSpec FlambdaSemanticsSpec FlambdaWellFormedSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaBindingTime FlambdaTypingEnv.
-From SimplifyPortAgainstModel Require Import FlambdaModelTagsReadSpec.
+From SimplifyAgainstModel Require Import FlambdaModelTagsReadSpec.
 Import ListNotations.
 
 (* [is_immediate]. *)

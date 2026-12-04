@@ -586,12 +586,12 @@ let () =
              head_of_compiler ~name:(short_unit u) ~makers:(statement_makers u)
                ~rel ~blob);
         Buffer.add_char b '\n';
-        Buffer.add_string b "From SimplifyPort Require Import Port_monad.\n";
+        Buffer.add_string b "From Simplify Require Import Port_monad.\n";
         let deps = SS.elements (SS.remove u deps) in
         if deps <> []
         then
           Buffer.add_string b
-            (Printf.sprintf "From SimplifyPort.decl Require %s.\n"
+            (Printf.sprintf "From Simplify.decl Require %s.\n"
                (String.concat " "
                   (List.sort compare (List.map Sigs.unit_rocq deps))));
         Buffer.add_char b '\n';

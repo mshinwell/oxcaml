@@ -71,8 +71,8 @@
 #     the reader of the files does, with the list of step 5.
 #  4. It copies the .v files of against_model/ to BUILD/against_model and
 #     Rocq compiles them there, in the order of their dependencies, with the
-#     model's flags, the port's real build as the library SimplifyPort, and
-#     that directory as the library SimplifyPortAgainstModel.
+#     model's flags, the port's real build as the library Simplify, and
+#     that directory as the library SimplifyAgainstModel.
 #     WITH AGAINST_MODEL_JOBS=N, N ABOVE 1, N FILES ARE COMPILED AT A TIME,
 #     each only after every file that it requires: [rocq dep] writes, for
 #     each file, a rule of make (its compiled file after the compiled
@@ -96,8 +96,8 @@
 #     FooSpec.v defines. For each, the script writes sentences of Rocq in
 #     a file FooTheorems.v, and Rocq compiles that file. EVERY NAME IN
 #     THEM IS WRITTEN WHOLE, from the library:
-#     SimplifyPortAgainstModel.FooProofs.NAME,
-#     SimplifyPortAgainstModel.FooSpec.STATEMENT. AND FooTheorems.v
+#     SimplifyAgainstModel.FooProofs.NAME,
+#     SimplifyAgainstModel.FooSpec.STATEMENT. AND FooTheorems.v
 #     IMPORTS NO FILE OF THE FOLDER: it requires them. So no name that a
 #     file of the folder defines, and no name that it gives to a module,
 #     can stand there in the place of another: a Proofs file that has a
@@ -124,7 +124,7 @@
 #     name is absent, or a recognized Spec name was not required.
 #     Earlier command failures can stop it before this comparison.
 #     The parser expects the current one-name-per-line format in the
-#     SimplifyPortAgainstModel namespace; other lines are ignored.
+#     SimplifyAgainstModel namespace; other lines are ignored.
 #     The own-name check is not validation of every line or format.
 #     The comparison does not test whether every required Spec was
 #     needed, or prove text stability for arbitrary extra imports.
@@ -132,7 +132,7 @@
 #     as the file that it comes from has it: where that file reaches an
 #     entry through a short name that it gives to a module
 #     (`Module X := Y.`), the name is written through that short name,
-#     SimplifyPortAgainstModel.FooSpec.X.NAME. AND ROCQ'S PRINTER CUTS
+#     SimplifyAgainstModel.FooSpec.X.NAME. AND ROCQ'S PRINTER CUTS
 #     NOTHING. The printer writes three dots in the place of what is
 #     nested deeper than its flag Printing Depth allows (50, if nothing
 #     sets the flag: at 50 the last two statements of
@@ -320,7 +320,7 @@ rm -rf "$out"
 mkdir -p "$out"
 cp $sources "$out"/
 cd "$out"
-libraries=("${flags[@]}" -Q ../real SimplifyPort -Q . SimplifyPortAgainstModel)
+libraries=("${flags[@]}" -Q ../real Simplify -Q . SimplifyAgainstModel)
 if [ "$jobs" = 1 ]; then
   sorted=$("$ROCQ" dep -sort "${libraries[@]}" *.v)
   for v in $sorted; do
@@ -330,7 +330,7 @@ if [ "$jobs" = 1 ]; then
     v=${v#./}
     case "$v" in */*) continue ;; esac
     [ -f "$v" ] || continue
-    echo "$ROCQ compile -q (the model's flags) -Q ../real SimplifyPort -Q . SimplifyPortAgainstModel $v"
+    echo "$ROCQ compile -q (the model's flags) -Q ../real Simplify -Q . SimplifyAgainstModel $v"
     "$ROCQ" compile -q "${libraries[@]}" "$v"
   done
 else
@@ -392,7 +392,7 @@ else
     echo '  exit 2'
     echo '  ;;'
     echo 'esac'
-    printf 'echo %q "$1"\n' "$ROCQ compile -q (the model's flags) -Q ../real SimplifyPort -Q . SimplifyPortAgainstModel"
+    printf 'echo %q "$1"\n' "$ROCQ compile -q (the model's flags) -Q ../real Simplify -Q . SimplifyAgainstModel"
     echo 'status=0'
     printf '%q ' "$ROCQ" compile -q "${libraries[@]}"
     echo '"$1" || status=$?'
@@ -437,7 +437,7 @@ done
 specs=$(ls *Spec.v)
 # The definitions of propositions: from `Definition NAME` to the first
 # `:=`, the text ends `: Prop :=`. Each is written whole,
-# SimplifyPortAgainstModel.FooSpec.NAME. That is its name only if no
+# SimplifyAgainstModel.FooSpec.NAME. That is its name only if no
 # module of the file is around it: awk ends with the status 3 at a line
 # `Module X` without `:=`, and `set -e` ends the script.
 awk '
@@ -451,7 +451,7 @@ awk '
     head = head " " $0
     if (index($0, ":=")) {
       collecting = 0
-      if (head ~ /: Prop :=/) print "SimplifyPortAgainstModel." file "." name
+      if (head ~ /: Prop :=/) print "SimplifyAgainstModel." file "." name
     }
   }' $specs > propositions.tmp
 # THE WORK ON ONE Proofs FILE, IN THREE PARTS, each a function that the
@@ -489,7 +489,7 @@ write_check() {
   definitions=$(awk -v modules="$spec_modules" '
     BEGIN {
       n = split(modules, module, " ")
-      for (i = 1; i <= n; i++) needed["SimplifyPortAgainstModel." module[i]] = 1
+      for (i = 1; i <= n; i++) needed["SimplifyAgainstModel." module[i]] = 1
     }
     { file = $0; sub(/\.[^.]*$/, "", file); if (file in needed) printf "%s ", $0 }
     ' propositions.tmp)
@@ -499,7 +499,7 @@ write_check() {
     # that are unfolded, and this Proofs file. NOTHING OF THE
     # FOLDER IS IMPORTED: each name below is whole, and no name of a file
     # of the folder is in the way of it.
-    echo "From SimplifyPortAgainstModel Require$spec_modules ${name}Proofs."
+    echo "From SimplifyAgainstModel Require$spec_modules ${name}Proofs."
     echo "Set Printing Width 78."
     # Every name of what is printed, in full: the head says why.
     echo "Set Printing Fully Qualified."
@@ -548,8 +548,8 @@ write_check() {
       exit 2
       ;;
     esac
-    whole_statement=SimplifyPortAgainstModel.${name}Spec.$statement
-    whole_theorem=SimplifyPortAgainstModel.${name}Proofs.$theorem
+    whole_statement=SimplifyAgainstModel.${name}Spec.$statement
+    whole_theorem=SimplifyAgainstModel.${name}Proofs.$theorem
     {
       echo "Goal $whole_statement. Proof. exact $whole_theorem. Qed."
       echo "Check $whole_theorem."
@@ -583,7 +583,7 @@ read_check() {
   # and that the own Spec name is present. This parser expects Rocq's
   # current one-name-per-line format; it ignores nonmatching lines.
   # The own-name check does not validate all other lines or formats.
-  loaded=$(sed -n -E 's/^ *SimplifyPortAgainstModel\.([A-Za-z0-9_]+Spec)$/\1/p' "${name}Theorems.libraries.out")
+  loaded=$(sed -n -E 's/^ *SimplifyAgainstModel\.([A-Za-z0-9_]+Spec)$/\1/p' "${name}Theorems.libraries.out")
   rm -f "${name}Theorems.libraries.out"
   own=no; others=
   for module in $loaded; do

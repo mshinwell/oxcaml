@@ -118,9 +118,9 @@
 
 From Stdlib Require Import ZArith Bool List.
 From OxCamlFlambda2 Require FlambdaModel.
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPort.decl Require Simple Variable_.
-From SimplifyPortAgainstModel Require Export SimplifyExprInlineReadingsSpec
+From Simplify Require Import Port_monad Kit_laws.
+From Simplify.decl Require Simple Variable_.
+From SimplifyAgainstModel Require Export SimplifyExprInlineReadingsSpec
   SimplifyExprInlineContractsSpec SimplifyMachineSpec SimplifyCodesSpec
   SimplifyCodesDecl SimplifyStatesSpec SimplifyMachineReadingsSpec
   SimplifySimpleEqualCallsSpec.
@@ -134,9 +134,9 @@ From SimplifyPortAgainstModel Require Export SimplifyExprInlineReadingsSpec
    [s0]. The two simples are read at the state of the call. A
    PREMISE. Tested: not yet (the head of this file). *)
 Definition simple_equal_var_calls (St : states)
-    (Rs : ocaml_state -> readings) (s1 s2 : SimplifyPort.decl.Simple.t)
+    (Rs : ocaml_state -> readings) (s1 s2 : Simplify.decl.Simple.t)
     (s0 : ocaml_state) : Prop :=
-  later_ok St s0 (s1, s2) (SimplifyPort.decl.Simple.equal s1 s2)
+  later_ok St s0 (s1, s2) (Simplify.decl.Simple.equal s1 s2)
     (fun s e _ =>
        forall (a : FlambdaModel.simple) (x : FlambdaModel.variable),
          simple_reads (Rs s) s1 a ->
@@ -145,16 +145,16 @@ Definition simple_equal_var_calls (St : states)
 
 (* THE INSTANCE OF THE FORM OVER A MACHINE, at the declared call. *)
 Definition port_simple_equal_var_calls (St : states)
-    (Rs : ocaml_state -> readings) (s1 s2 : SimplifyPort.decl.Simple.t)
+    (Rs : ocaml_state -> readings) (s1 s2 : Simplify.decl.Simple.t)
     (s0 : ocaml_state) : Prop :=
   gsimple_equal_var_calls opaque0 El_o0 opaque1 El_o1 port_machine St
-    (dcode_of SimplifyPort.decl.Simple.t) (fun s => port_readings (Rs s))
-    SimplifyPort.decl.Simple.equal s1 s2 s0.
+    (dcode_of Simplify.decl.Simple.t) (fun s => port_readings (Rs s))
+    Simplify.decl.Simple.equal s1 s2 s0.
 
 (* THE INSTANCE IS THE PREMISE IN THE FORM OF THE STATES. *)
 Definition port_simple_equal_var_calls_iff_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
-    (s1 s2 : SimplifyPort.decl.Simple.t) (s0 : ocaml_state),
+    (s1 s2 : Simplify.decl.Simple.t) (s0 : ocaml_state),
     port_simple_equal_var_calls St Rs s1 s2 s0
     <-> simple_equal_var_calls St Rs s1 s2 s0.
 
@@ -168,9 +168,9 @@ Definition port_simple_equal_var_calls_iff_statement : Prop :=
    state after, as [simple_equal_var_calls] asks. A PREMISE ON THE
    CALLS OF A STATEMENT. *)
 Definition own_argument_calls (St : states) (Rs : ocaml_state -> readings)
-    (arg : SimplifyPort.decl.Simple.t) (v : SimplifyPort.decl.Variable_.t)
+    (arg : Simplify.decl.Simple.t) (v : Simplify.decl.Variable_.t)
     (s0 : ocaml_state) : Prop :=
-  later_ok St s0 v (SimplifyPort.decl.Simple.var v)
+  later_ok St s0 v (Simplify.decl.Simple.var v)
     (fun _ t1 s1 => simple_equal_var_calls St Rs arg t1 s1).
 
 (* ======================================================================== *)
@@ -183,9 +183,9 @@ Definition own_argument_calls (St : states) (Rs : ocaml_state -> readings)
    reads as [x]. *)
 Definition simple_equal_var_gives_own_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
-    (s1 s2 : SimplifyPort.decl.Simple.t) (s0 : ocaml_state),
+    (s1 s2 : Simplify.decl.Simple.t) (s0 : ocaml_state),
     simple_equal_var_calls St Rs s1 s2 s0 ->
-    later_ok St s0 (s1, s2) (SimplifyPort.decl.Simple.equal s1 s2)
+    later_ok St s0 (s1, s2) (Simplify.decl.Simple.equal s1 s2)
       (fun s e _ =>
          forall (a : FlambdaModel.simple) (x : FlambdaModel.variable),
            simple_reads (Rs s) s1 a ->
@@ -204,7 +204,7 @@ Definition simple_equal_is_equality_gives_var_calls_statement : Prop :=
     simple_equal_is_equality R ->
     forall (St : states) (Rs : ocaml_state -> readings),
       (forall s : ocaml_state, Rs s = R) ->
-      forall (s1 s2 : SimplifyPort.decl.Simple.t) (s0 : ocaml_state),
+      forall (s1 s2 : Simplify.decl.Simple.t) (s0 : ocaml_state),
         simple_equal_var_calls St Rs s1 s2 s0.
 
 (* THE SAME OF THE CALLS OF THE TEXT. *)
@@ -213,6 +213,6 @@ Definition simple_equal_is_equality_gives_own_calls_statement : Prop :=
     simple_equal_is_equality R ->
     forall (St : states) (Rs : ocaml_state -> readings),
       (forall s : ocaml_state, Rs s = R) ->
-      forall (arg : SimplifyPort.decl.Simple.t)
-        (v : SimplifyPort.decl.Variable_.t) (s0 : ocaml_state),
+      forall (arg : Simplify.decl.Simple.t)
+        (v : Simplify.decl.Variable_.t) (s0 : ocaml_state),
         own_argument_calls St Rs arg v s0.

@@ -25,7 +25,7 @@
    extracted file that needs it, and runtime/port_abbreviations.ml is that
    (empty) module. *)
 
-From SimplifyPort.decl Require Common_subexpression_elimination Flambda_kind
+From Simplify.decl Require Common_subexpression_elimination Flambda_kind
   Bound_parameter Flambda2_types Lifted_constant_state Lifted_constant.
 
 Module CSE := Common_subexpression_elimination.

@@ -134,19 +134,19 @@
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_unary_primitive.
-From SimplifyPort.decl Require Bound_var Downwards_acc Flambda
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_unary_primitive.
+From Simplify.decl Require Bound_var Downwards_acc Flambda
   Flambda2_types Flambda_primitive Number_adjuncts Simple
   Simplify_primitive_result.
-From SimplifyPortAgainstModel Require Export SimplifyMakersStatesSpec
+From SimplifyAgainstModel Require Export SimplifyMakersStatesSpec
   SimplifyDefinitionsStatesSpec SimplifyStateLawsSpec
   SimplifyUnaryArithBindsStatesSpec SimplifyUnaryArithKnownMachineSpec.
 Import ListNotations.
 
-Module U := SimplifyPort.Simplify_unary_primitive.
-Module NA := SimplifyPort.decl.Number_adjuncts.
-Module NT := SimplifyPort.decl.Number_adjuncts.For_tagged_immediates.
+Module U := Simplify.Simplify_unary_primitive.
+Module NA := Simplify.decl.Number_adjuncts.
+Module NT := Simplify.decl.Number_adjuncts.For_tagged_immediates.
 
 (* ======================================================================== *)
 (* 1. The nest, the start, the map                                         *)
@@ -388,8 +388,8 @@ Definition port_known_claims_iff_statement : Prop :=
 
 Definition state_laws_give_known_laws_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
-    (tc : table_view Simple.t SimplifyPort.decl.Int_ids.Const.Descr.t)
-    (cr : SimplifyPort.decl.Int_ids.Const.Descr.t -> FlambdaModel.const ->
+    (tc : table_view Simple.t Simplify.decl.Int_ids.Const.Descr.t)
+    (cr : Simplify.decl.Int_ids.Const.Descr.t -> FlambdaModel.const ->
           Prop)
     (N : Type) (tn : table_view Simple.t N)
     (nr : N -> FlambdaModel.variable -> Prop),

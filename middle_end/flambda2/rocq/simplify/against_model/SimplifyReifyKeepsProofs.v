@@ -35,19 +35,19 @@
    projection. In the three cases that the premise leaves, the text
    returns the pair given. This file follows no file of the compiler. *)
 
-From SimplifyPort Require Import Port_monad.
-Require SimplifyPort.lifting.Reification.
-From SimplifyPort.decl Require Bound_var Debuginfo Downwards_acc
+From Simplify Require Import Port_monad.
+Require Simplify.lifting.Reification.
+From Simplify.decl Require Bound_var Debuginfo Downwards_acc
   Downwards_env Flambda2_types Flambda_kind Name Name_mode Option
   Or_invalid Simple Simplified_named Variable_.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   FlambdaPortIntArithInvalidProofs SimplifyTactics SimplifyReifyKeepsSpec.
 
 Theorem try_to_reify_keeps : try_to_reify_keeps_statement.
 Proof.
   intros dacc dbg term x kind allow_lifting Hkeeps.
   unfold reify_keeps in Hkeeps.
-  unfold SimplifyPort.lifting.Reification.try_to_reify.
+  unfold Simplify.lifting.Reification.try_to_reify.
   m_with Hkeeps as mode Hmode.
   m_with Hmode as v Hv.
   m_with Hv as denv Hdenv.

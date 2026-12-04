@@ -340,11 +340,11 @@ From OxCamlFlambda2 Require FlambdaModel.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaBindingTime
   FlambdaTypingEnv FlambdaTypingEnvRefinementSpec
   FlambdaSimplifyPrimitivesSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_simple.
-From SimplifyPort.decl Require Coercion Downwards_acc Flambda2_types List
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_simple.
+From Simplify.decl Require Coercion Downwards_acc Flambda2_types List
   Name_mode Simple.
-From SimplifyPortAgainstModel Require Export SimplifySimpleContractsSpec
+From SimplifyAgainstModel Require Export SimplifySimpleContractsSpec
   SimplifyMachineSpec SimplifyCodesSpec SimplifyCodesDecl SimplifyStatesSpec
   SimplifyMachineReadingsSpec SimplifyReachedSpec SimplifyTextCallsSpec
   SimplifySimplesCallsSpec.
@@ -361,7 +361,7 @@ Import ListNotations.
    PREMISE, OF EACH READING OF THE ENVIRONMENT GIVEN. Not shown; what
    a count on runs found at the call: the head of this file. *)
 Definition type_simple_calls (St : states) (Rs : ocaml_state -> readings)
-    (te : T.Typing_env.t) (mode : SimplifyPort.decl.Name_mode.t)
+    (te : T.Typing_env.t) (mode : Simplify.decl.Name_mode.t)
     (smp : Simple.t) (s0 : ocaml_state) : Prop :=
   later_ok St s0 (te, mode, smp)
     (T.Typing_env.type_simple_in_term_exn te (Some mode) smp)
@@ -382,17 +382,17 @@ Definition type_simple_calls (St : states) (Rs : ocaml_state -> readings)
 (* THE INSTANCE OF THE FORM OVER A MACHINE, at the declared call. *)
 Definition port_type_simple_calls (St : states)
     (Rs : ocaml_state -> readings) (te : T.Typing_env.t)
-    (mode : SimplifyPort.decl.Name_mode.t) (smp : Simple.t)
+    (mode : Simplify.decl.Name_mode.t) (smp : Simple.t)
     (s0 : ocaml_state) : Prop :=
   gtype_simple_calls opaque0 El_o0 opaque1 El_o1 port_machine St
-    (dcode_of T.Typing_env.t) (dcode_of SimplifyPort.decl.Name_mode.t)
+    (dcode_of T.Typing_env.t) (dcode_of Simplify.decl.Name_mode.t)
     (dcode_of T.t) (dcode_of Simple.t) (fun s => port_readings (Rs s))
     name_mode_of T.Typing_env.type_simple_in_term_exn te mode smp s0.
 
 (* THE INSTANCE IS THE PREMISE IN THE FORM OF THE STATES. *)
 Definition port_type_simple_calls_iff_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings) (te : T.Typing_env.t)
-    (mode : SimplifyPort.decl.Name_mode.t) (smp : Simple.t)
+    (mode : Simplify.decl.Name_mode.t) (smp : Simple.t)
     (s0 : ocaml_state),
     port_type_simple_calls St Rs te mode smp s0
     <-> type_simple_calls St Rs te mode smp s0.
@@ -414,16 +414,16 @@ Definition coercion_calls (St : states) (Rs : ocaml_state -> readings)
     (fun s coercion s1 =>
        forall c_m : FlambdaModel.simple,
          simple_reads (Rs s) smp c_m ->
-         later_ok St s1 coercion (SimplifyPort.decl.Coercion.is_id coercion)
+         later_ok St s1 coercion (Simplify.decl.Coercion.is_id coercion)
            (fun _ b _ => b = true)).
 
 (* THE INSTANCE OF THE FORM OVER A MACHINE, at the declared calls. *)
 Definition port_coercion_calls (St : states) (Rs : ocaml_state -> readings)
     (smp : Simple.t) (s0 : ocaml_state) : Prop :=
   gcoercion_calls opaque0 El_o0 opaque1 El_o1 port_machine St
-    (dcode_of Simple.t) (dcode_of SimplifyPort.decl.Coercion.t)
+    (dcode_of Simple.t) (dcode_of Simplify.decl.Coercion.t)
     (fun s => port_readings (Rs s)) Simple.coercion
-    SimplifyPort.decl.Coercion.is_id smp s0.
+    Simplify.decl.Coercion.is_id smp s0.
 
 (* THE INSTANCE IS THE PREMISE IN THE FORM OF THE STATES. *)
 Definition port_coercion_calls_iff_statement : Prop :=
@@ -444,7 +444,7 @@ Definition port_coercion_calls_iff_statement : Prop :=
    after, as [coercion_calls] asks of the simple answered. A PREMISE
    ON THE CALLS OF A STATEMENT. *)
 Definition simple_calls (St : states) (Rs : ocaml_state -> readings)
-    (dacc : DA.t) (smp : Simple.t) (mode : SimplifyPort.decl.Name_mode.t)
+    (dacc : DA.t) (smp : Simple.t) (mode : Simplify.decl.Name_mode.t)
     (tenv : FlambdaTypingEnv.Typing_env.t) (s0 : ocaml_state) : Prop :=
   later_ok St s0 dacc (DA.typing_env dacc)
     (fun _ te s1 =>
@@ -462,7 +462,7 @@ Definition simples_calls (St : states) (Rs : ocaml_state -> readings)
     (tenv : FlambdaTypingEnv.Typing_env.t) (s0 : ocaml_state) : Prop :=
   Forall
     (fun smp =>
-       simple_calls St Rs dacc smp SimplifyPort.decl.Name_mode.normal tenv s0)
+       simple_calls St Rs dacc smp Simplify.decl.Name_mode.normal tenv s0)
     args.
 
 (* ======================================================================== *)
@@ -474,7 +474,7 @@ Definition simples_calls (St : states) (Rs : ocaml_state -> readings)
    [normal_is_normal] of [simples] (SimplifySimpleContractsSpec.v),
    which says this. *)
 Definition normal_mode_claim : Prop :=
-  SimplifyPort.decl.Name_mode.normal = SimplifyPort.decl.Name_mode.Normal.
+  Simplify.decl.Name_mode.normal = Simplify.decl.Name_mode.Normal.
 
 (* [List.fold_right] runs as its text: with each function, list,
    start, fuel and state, the same end, value and state. *)
@@ -484,7 +484,7 @@ Definition normal_mode_claim : Prop :=
 Definition fold_right_text_claim : Prop :=
   forall (A Acc : Type) (f : A -> Acc -> M Acc) (l : list A) (accu : Acc)
     (n : nat) (st : ocaml_state),
-    run (SimplifyPort.decl.List.fold_right f l accu) n st
+    run (Simplify.decl.List.fold_right f l accu) n st
     = run (fold_right_text f l accu) n st.
 
 (* ======================================================================== *)
@@ -499,12 +499,12 @@ Definition simplify_simple_states_statement : Prop :=
     readings_follow (record_states starts) Rs ->
     normal_mode_claim ->
     forall (dacc : DA.t) (smp : Simple.t)
-      (mode : SimplifyPort.decl.Name_mode.t)
+      (mode : Simplify.decl.Name_mode.t)
       (tenv : FlambdaTypingEnv.Typing_env.t),
       if_returns_okp (record_states starts)
         (simple_calls (record_states starts) Rs dacc smp mode tenv)
         (dacc, smp, mode)
-        (SimplifyPort.Simplify_simple.simplify_simple dacc smp mode)
+        (Simplify.Simplify_simple.simplify_simple dacc smp mode)
         (fun s (answer : T.t * Simple.t) s' =>
            forall arg_m : FlambdaModel.simple,
              simple_reads (Rs s) smp arg_m ->
@@ -516,7 +516,7 @@ Definition simplify_simple_states_statement : Prop :=
                /\ FlambdaTypingEnv.Typing_env.type_simple_in_term_exn tenv
                     (Some (name_mode_of mode)) arg_m
                   = Some (Some (ty_m, c_m))
-               /\ (mode = SimplifyPort.decl.Name_mode.normal ->
+               /\ (mode = Simplify.decl.Name_mode.normal ->
                    FlambdaTypingEnv.Typing_env.mem_simple
                      (Some FlambdaBindingTime.Name_mode.normal) tenv arg_m
                    = true ->
@@ -540,7 +540,7 @@ Definition simplify_simples_states_statement : Prop :=
       if_returns_okp (record_states starts)
         (simples_calls (record_states starts) Rs dacc args tenv)
         (dacc, args)
-        (SimplifyPort.Simplify_simple.simplify_simples dacc args)
+        (Simplify.Simplify_simple.simplify_simples dacc args)
         (fun s result s' =>
            forall args_m : list FlambdaModel.simple,
              Forall2 (simple_reads (Rs s)) args args_m ->
@@ -553,9 +553,9 @@ Definition simplify_simples_states_statement : Prop :=
              exists (tys_m : list FlambdaTypeGrammar.flambda_type)
                (canonicals_m : list FlambdaModel.simple),
                Forall2 (type_reads (Rs s'))
-                 (SimplifyPort.Simplify_simple.simple_tys result) tys_m
+                 (Simplify.Simplify_simple.simple_tys result) tys_m
                /\ Forall2 (simple_reads (Rs s'))
-                    (SimplifyPort.Simplify_simple.simples result)
+                    (Simplify.Simplify_simple.simples result)
                     canonicals_m
                /\ Forall2 (FlambdaSimplifyPrimitivesSpec.argument_type tenv)
                     args_m tys_m
@@ -574,7 +574,7 @@ Definition simples_give_type_simple_calls_statement : Prop :=
     simples R ->
     forall (St : states) (Rs : ocaml_state -> readings),
       (forall s : ocaml_state, Rs s = R) ->
-      forall (te : T.Typing_env.t) (mode : SimplifyPort.decl.Name_mode.t)
+      forall (te : T.Typing_env.t) (mode : Simplify.decl.Name_mode.t)
         (smp : Simple.t) (s0 : ocaml_state),
         type_simple_calls St Rs te mode smp s0.
 
@@ -603,7 +603,7 @@ Definition simples_give_simple_calls_statement : Prop :=
     forall (St : states) (Rs : ocaml_state -> readings),
       (forall s : ocaml_state, Rs s = R) ->
       forall (dacc : DA.t) (smp : Simple.t)
-        (mode : SimplifyPort.decl.Name_mode.t)
+        (mode : Simplify.decl.Name_mode.t)
         (tenv : FlambdaTypingEnv.Typing_env.t) (s0 : ocaml_state),
         accumulator_reads R dacc tenv ->
         simple_calls St Rs dacc smp mode tenv s0.

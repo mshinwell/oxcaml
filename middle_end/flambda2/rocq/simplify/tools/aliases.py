@@ -52,7 +52,7 @@ WHICH ABBREVIATIONS.
   abbreviations, from the extracted Simplify_import. One of them is left
   out if that OCaml text binds a module of its name.
 - Those of a library ABBREV_DIR/NAME/Port_abbreviations.v ([Module A :=
-  P.]) that FILE.v takes by [From SimplifyPort.abbrev.NAME Require Import
+  P.]) that FILE.v takes by [From Simplify.abbrev.NAME Require Import
   Port_abbreviations.]: the abbreviations that the compiler's file makes
   itself. Rocq prints no line [module A = P] for them, so the OCaml head of
   FILE.v must have, for each, the line [module A = P'] at its left margin,
@@ -289,7 +289,7 @@ def without_module(text):
 
 def resolve(target, env, decl):
     """A Rocq path of an abbreviation, to a declared module or None."""
-    target = re.sub(r"^(SimplifyPort\.)?decl\.", "", target)
+    target = re.sub(r"^(Simplify\.)?decl\.", "", target)
     parts = target.split(".")
     if parts[0] in env:
         if env[parts[0]] is None:
@@ -310,14 +310,14 @@ def main():
     rocq = strip_rocq(v_text)
     head = head_block(v_text)
     decl = Decl(decl_dir)
-    logical = "SimplifyPort." + re.sub(r"\.v$", "", v_path).lstrip("./").replace("/", ".")
+    logical = "Simplify." + re.sub(r"\.v$", "", v_path).lstrip("./").replace("/", ".")
 
     # (user prefix, OCaml spelling, declared module, line or None), in the
     # order of scope
     found = []
 
     imports = False
-    for m in re.finditer(r"^(?:From\s+SimplifyPort\.decl\s+)?Require\s+Import\s+([^.]*(?:\.[A-Za-z][^.]*)*)\.\s*$", rocq, re.M):
+    for m in re.finditer(r"^(?:From\s+Simplify\.decl\s+)?Require\s+Import\s+([^.]*(?:\.[A-Za-z][^.]*)*)\.\s*$", rocq, re.M):
         if re.search(r"(?<![A-Za-z0-9_'.])Simplify_import(?![A-Za-z0-9_'])", m.group(1)):
             imports = True
     opened = any(re.match(r"open!?\s+Simplify_import\s*$", l) for l in head)
@@ -363,14 +363,14 @@ def main():
             mod = resolve(target, env, decl)
             env[a] = mod
             if mod is not None and a not in head_binds and a not in runtime_modules:
-                found.append(("SimplifyPort.decl.Simplify_import." + a, a, mod, None))
+                found.append(("Simplify.decl.Simplify_import." + a, a, mod, None))
         import_env = dict(env)
     else:
         import_env = {}
 
     # the library of the file's own abbreviations
     own_env = {}
-    m = re.search(r"^From\s+SimplifyPort\.abbrev\.(%s)\s+Require\s+Import\s+Port_abbreviations\.\s*$" % NAME, rocq, re.M)
+    m = re.search(r"^From\s+Simplify\.abbrev\.(%s)\s+Require\s+Import\s+Port_abbreviations\.\s*$" % NAME, rocq, re.M)
     if m and abbrev_dir is not None:
         stop_if_hidden(alias_line, "a line [module A = P]")
         lib = m.group(1) + ".Port_abbreviations"
@@ -418,7 +418,7 @@ def main():
                 )
                 bad += 1
                 continue
-            found.append(("SimplifyPort.abbrev.%s.%s" % (lib, a), a, mod, None))
+            found.append(("Simplify.abbrev.%s.%s" % (lib, a), a, mod, None))
         if bad:
             sys.exit(1)
         own_env = env
@@ -511,7 +511,7 @@ def main():
         if not m:
             continue
         for target in m.group(1).split():
-            mod = tuple(re.sub(r"^(SimplifyPort\.)?decl\.", "", target).split("."))
+            mod = tuple(re.sub(r"^(Simplify\.)?decl\.", "", target).split("."))
             if mod in decl.modules and decl.ocaml_path(mod) in head_opens:
                 everywhere.append(("", mod))
     for sub in sorted(decl.constants):
@@ -547,7 +547,7 @@ def main():
             opath = decl.ocaml_path(mod)
             if opath is None:
                 continue
-            ref = ".".join(["SimplifyPort.decl"] + list(sub) + [name])
+            ref = ".".join(["Simplify.decl"] + list(sub) + [name])
             give(kind, ref, respell(text, opath, spelling), sub, name)
 
     # CONSTRUCTORS WITHOUT THEIR MODULE: for each inductive type of decl/
@@ -567,7 +567,7 @@ def main():
                 "%s: CONSTRUCTORS-WITHOUT-MODULE: %s is not an inductive type of decl/ with a directive\n" % (v_path, item)
             )
             sys.exit(1)
-        canonical = ".".join(["SimplifyPort.decl"] + list(sub) + [name])
+        canonical = ".".join(["Simplify.decl"] + list(sub) + [name])
         if canonical not in given:
             give("Extract Inductive", canonical, entry[0], sub, name)
         for ref, (kind, text, sub2, name2) in list(given.items()):

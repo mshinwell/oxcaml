@@ -43,19 +43,19 @@
    are of Simplify's Rocq text, which follows a file of the compiler (the
    CR above). *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Continuation Continuation_uses
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Continuation Continuation_uses
   Flambda_arity One_continuation_use.
 
 Module Text.
-Module Continuation := SimplifyPort.decl.Continuation.
-Module Continuation_uses := SimplifyPort.decl.Continuation_uses.
+Module Continuation := Simplify.decl.Continuation.
+Module Continuation_uses := Simplify.decl.Continuation_uses.
 
 (* env/Continuation_uses_env.v 169 to 180, with the map of the uses
    named. *)
 Definition cue_update_text (cont : Continuation.t)
-    (arity : SimplifyPort.decl.Flambda_arity.t_Unarized)
-    (use : SimplifyPort.decl.One_continuation_use.t)
+    (arity : Simplify.decl.Flambda_arity.t_Unarized)
+    (use : Simplify.decl.One_continuation_use.t)
     (uses_map : Continuation.Map.t Continuation_uses.t)
     : M (Continuation.Map.t Continuation_uses.t) :=
   Continuation.Map.update cont

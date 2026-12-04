@@ -105,7 +105,7 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypingEnvSpec FlambdaJoinEnv FlambdaJoinSpec FlambdaJoinEnvSpec
   FlambdaJoinTypesExamplesSpec FlambdaMeetGrammar FlambdaMeetEnv FlambdaMeet
   FlambdaMeetSpec FlambdaJoinMeet FlambdaJoinMeetExamplesSpec.
-From SimplifyPortAgainstModel Require Import FlambdaModelTagsSpec.
+From SimplifyAgainstModel Require Import FlambdaModelTagsSpec.
 Import ListNotations.
 
 Local Open Scope Z_scope.

@@ -26,7 +26,7 @@
    extracted file that needs it, and runtime/port_abbreviations.ml is that
    (empty) module. *)
 
-From SimplifyPort.decl Require Lifted_constant Code_id_or_symbol.
+From Simplify.decl Require Lifted_constant Code_id_or_symbol.
 
 Module LC := Lifted_constant.
 Module CIS := Code_id_or_symbol.

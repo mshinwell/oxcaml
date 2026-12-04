@@ -52,24 +52,24 @@
 
    This file follows no file of the compiler. *)
 
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_apply_expr SimplifyPort.Simplify_common
-  SimplifyPort.Simplify_unary_primitive.
-From SimplifyPort.decl Require Apply_cont_rewrite_id Bound_var Debuginfo
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_apply_expr Simplify.Simplify_common
+  Simplify.Simplify_unary_primitive.
+From Simplify.decl Require Apply_cont_rewrite_id Bound_var Debuginfo
   Downwards_acc Downwards_env Flambda Flambda2_types Flambda_kind
   Flambda_primitive Name_mode Simple Symbol_projection Target_ocaml_int.
-From SimplifyPortAgainstModel Require Import SimplifyStatesSpec
+From SimplifyAgainstModel Require Import SimplifyStatesSpec
   SimplifyReachedSpec SimplifyDeclCallsSpec SimplifyTextCallsSpec.
 
 (* Of Simplify's Rocq text: [record_free_names_of_apply_as_used] is the call
    of the entry [Apply_sites.site_flow_of_apply] of the list of record on its
    four arguments. *)
 Definition flow_of_apply_in_text_statement : Prop :=
-  forall (dacc : SimplifyPort.decl.Downwards_acc.t)
-    (use_id : option SimplifyPort.decl.Apply_cont_rewrite_id.t)
-    (exn_cont_use_id : SimplifyPort.decl.Apply_cont_rewrite_id.t)
-    (apply : SimplifyPort.decl.Flambda.Apply.t),
-    SimplifyPort.Simplify_apply_expr.record_free_names_of_apply_as_used
+  forall (dacc : Simplify.decl.Downwards_acc.t)
+    (use_id : option Simplify.decl.Apply_cont_rewrite_id.t)
+    (exn_cont_use_id : Simplify.decl.Apply_cont_rewrite_id.t)
+    (apply : Simplify.decl.Flambda.Apply.t),
+    Simplify.Simplify_apply_expr.record_free_names_of_apply_as_used
       dacc use_id exn_cont_use_id apply
     = call_run Apply_sites.site_flow_of_apply
         (dacc, apply, use_id, exn_cont_use_id).
@@ -79,18 +79,18 @@ Definition flow_of_apply_in_text_statement : Prop :=
    [Load_sites.site_map_dacc_projection] on its answer and four of the
    arguments. *)
 Definition projection_in_text_statement : Prop :=
-  forall (access_kind : SimplifyPort.decl.Flambda_primitive.Block_access_kind.t)
-    (field : SimplifyPort.decl.Target_ocaml_int.t)
-    (min_name_mode : SimplifyPort.decl.Name_mode.t)
-    (dacc : SimplifyPort.decl.Downwards_acc.t)
-    (term : SimplifyPort.decl.Flambda.Named.t)
-    (dbg : SimplifyPort.decl.Debuginfo.t) (arg : SimplifyPort.decl.Simple.t)
-    (arg_ty : SimplifyPort.decl.Flambda2_types.t)
-    (x : SimplifyPort.decl.Bound_var.t),
-    SimplifyPort.Simplify_unary_primitive.simplify_immutable_block_load
+  forall (access_kind : Simplify.decl.Flambda_primitive.Block_access_kind.t)
+    (field : Simplify.decl.Target_ocaml_int.t)
+    (min_name_mode : Simplify.decl.Name_mode.t)
+    (dacc : Simplify.decl.Downwards_acc.t)
+    (term : Simplify.decl.Flambda.Named.t)
+    (dbg : Simplify.decl.Debuginfo.t) (arg : Simplify.decl.Simple.t)
+    (arg_ty : Simplify.decl.Flambda2_types.t)
+    (x : Simplify.decl.Bound_var.t),
+    Simplify.Simplify_unary_primitive.simplify_immutable_block_load
       access_kind field min_name_mode dacc term dbg arg arg_ty x
     = bind
-        (SimplifyPort.Simplify_unary_primitive.simplify_immutable_block_load0
+        (Simplify.Simplify_unary_primitive.simplify_immutable_block_load0
            access_kind field min_name_mode dacc term dbg arg arg_ty x)
         (fun result =>
            call_run Load_sites.site_map_dacc_projection
@@ -100,16 +100,16 @@ Definition projection_in_text_statement : Prop :=
    where its environment is at the top level of the unit, and is the call of
    the entry [Load_sites.site_pattern_match] elsewhere. *)
 Definition pattern_match_in_text_statement : Prop :=
-  forall (dacc : SimplifyPort.decl.Downwards_acc.t)
-    (projected_from : SimplifyPort.decl.Simple.t)
-    (projection : SimplifyPort.decl.Symbol_projection.Projection.t)
-    (x : SimplifyPort.decl.Bound_var.t)
-    (kind : SimplifyPort.decl.Flambda_kind.With_subkind.t),
-    SimplifyPort.Simplify_common.add_symbol_projection dacc projected_from
+  forall (dacc : Simplify.decl.Downwards_acc.t)
+    (projected_from : Simplify.decl.Simple.t)
+    (projection : Simplify.decl.Symbol_projection.Projection.t)
+    (x : Simplify.decl.Bound_var.t)
+    (kind : Simplify.decl.Flambda_kind.With_subkind.t),
+    Simplify.Simplify_common.add_symbol_projection dacc projected_from
       projection x kind
-    = bind (SimplifyPort.decl.Downwards_acc.denv dacc)
+    = bind (Simplify.decl.Downwards_acc.denv dacc)
         (fun tmp1 =>
-           bind (SimplifyPort.decl.Downwards_env.at_unit_toplevel tmp1)
+           bind (Simplify.decl.Downwards_env.at_unit_toplevel tmp1)
              (fun tmp2 : bool =>
                 if tmp2
                 then ret dacc

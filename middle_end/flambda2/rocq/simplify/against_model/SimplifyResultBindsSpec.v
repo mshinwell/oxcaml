@@ -92,8 +92,8 @@
    follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPort.decl Require Bound_var Downwards_acc Flambda2_types
+From Simplify Require Import Port_monad Kit_laws.
+From Simplify.decl Require Bound_var Downwards_acc Flambda2_types
   Flambda_kind Flambda_primitive Or_invalid Simple Simplified_named
   Simplify_primitive_result.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
@@ -101,7 +101,7 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
 From OxCamlFlambda2 Require FlambdaPrimitiveModel.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaTypingEnvInvariantSpec FlambdaMeetSpec FlambdaSimplifyPassSpec.
-From SimplifyPortAgainstModel Require Export SimplifyBindingSpec
+From SimplifyAgainstModel Require Export SimplifyBindingSpec
   SimplifyIntCompContractsSpec SimplifyPhysEqualContractsSpec
   SimplifyUnaryKindsContractsSpec.
 Import ListNotations.
@@ -135,12 +135,12 @@ Definition binary_term (prim_m : FlambdaPrimitiveModel.binary_primitive)
 
 (* The term of a result reads as the model's term [d']. *)
 Definition result_term_reads (R : readings)
-    (term : SimplifyPort.decl.Simplified_named.simplified_named)
+    (term : Simplify.decl.Simplified_named.simplified_named)
     (d' : named) : Prop :=
   match term with
-  | SimplifyPort.decl.Simplified_named.Simple s =>
+  | Simplify.decl.Simplified_named.Simple s =>
     exists s_m : simple, simple_reads R s s_m /\ d' = FlambdaModel.Simple s_m
-  | SimplifyPort.decl.Simplified_named.Prim prim _ =>
+  | Simplify.decl.Simplified_named.Prim prim _ =>
     primitive_reads R prim d'
     \/ (exists (binary : P.binary_primitive) (arg1 arg2 : Simple.t)
          (prim_m : FlambdaPrimitiveModel.binary_primitive)
@@ -152,8 +152,8 @@ Definition result_term_reads (R : readings)
          /\ d' = binary_term prim_m arg1_m arg2_m)
     \/ unary_primitive_reads R prim d'
     \/ kinds_primitive_reads R prim d'
-  | SimplifyPort.decl.Simplified_named.Set_of_closures _ _
-  | SimplifyPort.decl.Simplified_named.Rec_info _ =>
+  | Simplify.decl.Simplified_named.Set_of_closures _ _
+  | Simplify.decl.Simplified_named.Rec_info _ =>
     False
   end.
 
@@ -173,13 +173,13 @@ Definition result_binds
     (x_m : variable) (kind : flambda_kind) (tenv : Typing_env.t) (d : named)
     (r : SPR.t) : Prop :=
   match r with
-  | SimplifyPort.decl.Simplified_named.Rewritten _ => False
-  | SimplifyPort.decl.Simplified_named.Simplified simplified =>
+  | Simplify.decl.Simplified_named.Rewritten _ => False
+  | Simplify.decl.Simplified_named.Simplified simplified =>
     match SPR.simplified_named simplified with
-    | SimplifyPort.decl.Or_invalid.Invalid => never_runs tenv d
-    | SimplifyPort.decl.Or_invalid.Ok sn =>
+    | Simplify.decl.Or_invalid.Invalid => never_runs tenv d
+    | Simplify.decl.Or_invalid.Ok sn =>
       exists (d' : named) (tenv' : Typing_env.t),
-        result_term_reads R (SimplifyPort.decl.Simplified_named.named sn) d'
+        result_term_reads R (Simplify.decl.Simplified_named.named sn) d'
         /\ runs_as tenv d d'
         /\ accumulator_reads R (SPR.dacc simplified) tenv'
         /\ let_starts good good' tenv x_m kind d tenv'
@@ -193,11 +193,11 @@ Definition result_binds
    the result is not said here. *)
 Definition does_not_reify (r : SPR.t) : Prop :=
   match r with
-  | SimplifyPort.decl.Simplified_named.Rewritten _ => False
-  | SimplifyPort.decl.Simplified_named.Simplified simplified =>
+  | Simplify.decl.Simplified_named.Rewritten _ => False
+  | Simplify.decl.Simplified_named.Simplified simplified =>
     match SPR.simplified_named simplified with
-    | SimplifyPort.decl.Or_invalid.Invalid => True
-    | SimplifyPort.decl.Or_invalid.Ok _ => SPR.try_reify simplified = false
+    | Simplify.decl.Or_invalid.Invalid => True
+    | Simplify.decl.Or_invalid.Ok _ => SPR.try_reify simplified = false
     end
   end.
 
@@ -220,9 +220,9 @@ Record result_flags : Prop := {
       if_returns (SPR.create term try_reify dacc)
         (fun r =>
            match r with
-           | SimplifyPort.decl.Simplified_named.Simplified simplified =>
+           | Simplify.decl.Simplified_named.Simplified simplified =>
              SPR.try_reify simplified = try_reify
-           | SimplifyPort.decl.Simplified_named.Rewritten _ => True
+           | Simplify.decl.Simplified_named.Rewritten _ => True
            end);
   (* [SPR.create_unknown]: where the result returned is [Simplified],
      its flag is false. Of a [Rewritten] result the field says nothing,
@@ -236,9 +236,9 @@ Record result_flags : Prop := {
       if_returns (SPR.create_unknown dacc x kind term)
         (fun r =>
            match r with
-           | SimplifyPort.decl.Simplified_named.Simplified simplified =>
+           | Simplify.decl.Simplified_named.Simplified simplified =>
              SPR.try_reify simplified = false
-           | SimplifyPort.decl.Simplified_named.Rewritten _ => True
+           | Simplify.decl.Simplified_named.Rewritten _ => True
            end)
 }.
 
@@ -264,7 +264,7 @@ Record result_flags : Prop := {
    - [good_valid], and [good_kept_by_binding] at the kind. The second
      gives [good'] only, of a valuation that is given. *)
 Definition binds_premises (R : readings) (X : expr_readings)
-    (var_of : SimplifyPort.decl.Variable_.t -> variable)
+    (var_of : Simplify.decl.Variable_.t -> variable)
     (good good' : Typing_env.t -> static_env -> env -> Prop) (dacc : DA.t)
     (x : Bound_var.t) (tenv : Typing_env.t) (x_m : variable) (d : named)
     (kind_m : flambda_kind) (may_give : flambda_type -> Prop) : Prop :=

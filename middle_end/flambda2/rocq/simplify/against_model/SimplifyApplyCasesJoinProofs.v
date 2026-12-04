@@ -27,9 +27,9 @@
 (* The proofs of the statements of SimplifyApplyCasesJoinSpec.v. This
    file follows no file of the compiler. *)
 
-From SimplifyPort Require Import Port_monad Kit_laws.
+From Simplify Require Import Port_monad Kit_laws.
 From OxCamlFlambda2 Require FlambdaModel.
-From SimplifyPortAgainstModel Require Import SimplifyExprInductionSpec
+From SimplifyAgainstModel Require Import SimplifyExprInductionSpec
   SimplifyExprFormsSpec SimplifyApplyCasesJoinSpec.
 
 Theorem is_apply_split : is_apply_split_statement.

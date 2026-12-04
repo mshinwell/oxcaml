@@ -42,14 +42,14 @@ From OxCamlFlambda2Types Require Import FlambdaSimplifyArithSpec.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaTypingEnvRefinementSpec FlambdaProversSpec
   FlambdaSimplifyPrimitivesSpec FlambdaSimplifyArithProofs.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_binary_primitive
-  SimplifyPort.Simplify_primitive_result.
-From SimplifyPort.decl Require Bound_var Debuginfo Downwards_acc
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_binary_primitive
+  Simplify.Simplify_primitive_result.
+From Simplify.decl Require Bound_var Debuginfo Downwards_acc
   Downwards_env Flambda Flambda2_types Flambda_kind Flambda_primitive
   Number_adjuncts Or_invalid Simple Simplified_named
   Simplify_primitive_result Target_system.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithTableSpec
+From SimplifyAgainstModel Require Import FlambdaPortIntArithTableSpec
   FlambdaPortIntArithInvalidSpec FlambdaPortIntArithInvalidProofs
   FlambdaPortIntArithInvalidTermSpec.
 Import ListNotations.
@@ -109,7 +109,7 @@ Proof.
   (* The coverage, on a run of [simplify] that returns. *)
   assert (Hcoverage :
     if_returns
-      (SimplifyPort.Simplify_binary_primitive
+      (Simplify.Simplify_binary_primitive
          .Binary_int_arith_tagged_immediate.simplify op dacc original_term
          dbg arg1 arg1_ty arg2 arg2_ty result_var)
       (fun _ =>
@@ -192,7 +192,7 @@ Qed.
 Theorem ported_create_invalid_holds : ported_create_invalid_holds_statement.
 Proof.
   intros dacc.
-  unfold SimplifyPort.Simplify_primitive_result.create_invalid.
+  unfold Simplify.Simplify_primitive_result.create_invalid.
   apply if_returns_ret. reflexivity.
 Qed.
 

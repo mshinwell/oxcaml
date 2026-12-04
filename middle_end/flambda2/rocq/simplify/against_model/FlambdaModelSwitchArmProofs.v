@@ -41,7 +41,7 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypingEnvKindedSpec FlambdaTypingEnvKindedProofs
   FlambdaTypingEnvRefinementProofs FlambdaMeetSpec FlambdaMeetEnvProofs
   FlambdaSimplifySwitchProofs.
-From SimplifyPortAgainstModel Require Import FlambdaModelExitsSpec
+From SimplifyAgainstModel Require Import FlambdaModelExitsSpec
   FlambdaModelSwitchArmSpec.
 
 Theorem switch_arm_meet_inputs : switch_arm_meet_inputs_statement.

@@ -143,27 +143,27 @@
    an equation with the constructor and the record of that case;
    and the handler of [simplify_named] (406 to 408). *)
 
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_named.
-From SimplifyPort.decl Require Bound_pattern Bound_var Debuginfo
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_named.
+From Simplify.decl Require Bound_pattern Bound_var Debuginfo
   Downwards_acc Downwards_env Flambda Flambda_kind Flambda_primitive
   Name_mode Or_invalid Reification Removed_operations Simplified_named
   Simplify_common Simplify_named_result Simplify_primitive
   Simplify_primitive_result Specialization_cost.
-From SimplifyPortAgainstModel Require Export SimplifyMachineSpec
+From SimplifyAgainstModel Require Export SimplifyMachineSpec
   SimplifyCodesSpec SimplifyCodesDecl SimplifyStatesSpec SimplifyReachedSpec
   SimplifyDeclCallsSpec SimplifyTextValuesSpec SimplifyTextCallsSpec.
 
-Module DA := SimplifyPort.decl.Downwards_acc.
-Module DE := SimplifyPort.decl.Downwards_env.
-Module K := SimplifyPort.decl.Flambda_kind.
-Module P := SimplifyPort.decl.Flambda_primitive.
-Module BPt := SimplifyPort.decl.Bound_pattern.
-Module BV := SimplifyPort.decl.Bound_var.
-Module NM := SimplifyPort.decl.Name_mode.
-Module SdN := SimplifyPort.decl.Simplified_named.
-Module SPR := SimplifyPort.decl.Simplify_primitive_result.
-Module SN := SimplifyPort.Simplify_named.
+Module DA := Simplify.decl.Downwards_acc.
+Module DE := Simplify.decl.Downwards_env.
+Module K := Simplify.decl.Flambda_kind.
+Module P := Simplify.decl.Flambda_primitive.
+Module BPt := Simplify.decl.Bound_pattern.
+Module BV := Simplify.decl.Bound_var.
+Module NM := Simplify.decl.Name_mode.
+Module SdN := Simplify.decl.Simplified_named.
+Module SPR := Simplify.decl.Simplify_primitive_result.
+Module SN := Simplify.Simplify_named.
 
 (* ======================================================================== *)
 (* 1. What is concluded                                                     *)
@@ -173,7 +173,7 @@ Module SN := SimplifyPort.Simplify_named.
    term [term], with the accumulator [dacc1]. *)
 Definition asks_reify (r : SPR.t) (term : SdN.t) (dacc1 : DA.t) : Prop :=
   r = SdN.Simplified
-        {| SPR.simplified_named := SimplifyPort.decl.Or_invalid.Ok term;
+        {| SPR.simplified_named := Simplify.decl.Or_invalid.Ok term;
            SPR.try_reify := true;
            SPR.dacc := dacc1 |}.
 
@@ -199,14 +199,14 @@ Definition pattern_variable (n : nat) (pattern : BPt.t) (x : BV.t)
    FOUR ARGUMENTS: an accumulator, the primitive, the debugging
    information [dbg1] and the bound variable. *)
 Definition primitive_called (St : states) (s : ocaml_state) (n : nat)
-    (prim : P.t) (x : BV.t) (dbg1 : SimplifyPort.decl.Debuginfo.t)
+    (prim : P.t) (x : BV.t) (dbg1 : Simplify.decl.Debuginfo.t)
     (r : SPR.t) (s' : ocaml_state) : Prop :=
   exists (s0 : ocaml_state) (dacc0 : DA.t),
     ok St s0
     /\ held St s0 (dacc0, prim, dbg1, x)
     /\ stays St s s0
     /\ run
-         (SimplifyPort.decl.Simplify_primitive.simplify_primitive dacc0 prim
+         (Simplify.decl.Simplify_primitive.simplify_primitive dacc0 prim
             dbg1 x) n s0
        = Returned r s'.
 
@@ -217,16 +217,16 @@ Definition primitive_called (St : states) (s : ocaml_state) (n : nat)
    state at which [P.result_kind'] answered [kind_c] of the
    primitive. *)
 Definition reify_called (St : states) (s : ocaml_state) (n : nat)
-    (prim : P.t) (x : BV.t) (dbg1 : SimplifyPort.decl.Debuginfo.t)
+    (prim : P.t) (x : BV.t) (dbg1 : Simplify.decl.Debuginfo.t)
     (term : SdN.t) (dacc1 : DA.t) : Prop :=
   exists (s0 s1 s2 : ocaml_state) (kind_c : K.t) (allow : bool)
-    (out : SimplifyPort.decl.Or_invalid.t SdN.t * DA.t),
+    (out : Simplify.decl.Or_invalid.t SdN.t * DA.t),
     ok St s1
     /\ held St s1 (dacc1, dbg1, term, x, kind_c, allow)
     /\ stays St s s1
     /\ run (P.result_kind' prim) n s0 = Returned kind_c s1
     /\ run
-         (SimplifyPort.decl.Reification.try_to_reify dacc1 dbg1 term x
+         (Simplify.decl.Reification.try_to_reify dacc1 dbg1 term x
             kind_c allow) n s1
        = Returned out s2.
 
@@ -235,7 +235,7 @@ Definition reify_called (St : states) (s : ocaml_state) (n : nat)
 Definition reaches_reify (St : states) (s : ocaml_state) (n : nat)
     (pattern : BPt.t) (prim : P.t) : Prop :=
   mode_not_normal St s n pattern
-  \/ exists (x : BV.t) (dbg1 : SimplifyPort.decl.Debuginfo.t) (r : SPR.t)
+  \/ exists (x : BV.t) (dbg1 : Simplify.decl.Debuginfo.t) (r : SPR.t)
        (s' : ocaml_state),
        pattern_variable n pattern x
        /\ primitive_called St s n prim x dbg1 r s'
@@ -247,13 +247,13 @@ Definition reaches_reify (St : states) (s : ocaml_state) (n : nat)
    exception that the handler of [simplify_named] takes: a fatal
    error. *)
 Definition fatal_caught (dacc : DA.t) (pattern : BPt.t) (prim : P.t)
-    (dbg : SimplifyPort.decl.Debuginfo.t)
-    (sfb : SimplifyPort.decl.Simplify_common.simplify_function_body)
+    (dbg : Simplify.decl.Debuginfo.t)
+    (sfb : Simplify.decl.Simplify_common.simplify_function_body)
     (n : nat) (s : ocaml_state) : Prop :=
   exists (e : exn) (s1 : ocaml_state),
     run
       (SN.simplify_named0 dacc pattern
-         (SimplifyPort.decl.Flambda.Prim prim dbg) sfb) n s
+         (Simplify.decl.Flambda.Prim prim dbg) sfb) n s
     = Raised e s1
     /\ exn_match Fatal_error e <> None.
 
@@ -267,18 +267,18 @@ Definition fatal_caught (dacc : DA.t) (pattern : BPt.t) (prim : P.t)
    what [reaches_reify] says. *)
 Definition primitive_arm_reaches_reify_statement : Prop :=
   forall (starts : run_start -> Prop) (dacc : DA.t) (pattern : BPt.t)
-    (prim : P.t) (dbg : SimplifyPort.decl.Debuginfo.t)
-    (sfb : SimplifyPort.decl.Simplify_common.simplify_function_body)
+    (prim : P.t) (dbg : Simplify.decl.Debuginfo.t)
+    (sfb : Simplify.decl.Simplify_common.simplify_function_body)
     (n : nat) (s s' : ocaml_state)
     (answer :
        SdN.or_rewritten
-         (SimplifyPort.decl.Or_invalid.t
-            SimplifyPort.decl.Simplify_named_result.t)),
+         (Simplify.decl.Or_invalid.t
+            Simplify.decl.Simplify_named_result.t)),
     ok (record_states starts) s ->
     held (record_states starts) s (dacc, pattern, prim, dbg) ->
     run
       (SN.simplify_named0 dacc pattern
-         (SimplifyPort.decl.Flambda.Prim prim dbg) sfb) n s
+         (Simplify.decl.Flambda.Prim prim dbg) sfb) n s
     = Returned answer s' ->
     reaches_reify (record_states starts) s n pattern prim.
 
@@ -287,19 +287,19 @@ Definition primitive_arm_reaches_reify_statement : Prop :=
    [reaches_reify] says. *)
 Definition named_primitive_reaches_reify_statement : Prop :=
   forall (starts : run_start -> Prop) (dacc : DA.t) (pattern : BPt.t)
-    (prim : P.t) (dbg : SimplifyPort.decl.Debuginfo.t)
-    (sfb : SimplifyPort.decl.Simplify_common.simplify_function_body)
+    (prim : P.t) (dbg : Simplify.decl.Debuginfo.t)
+    (sfb : Simplify.decl.Simplify_common.simplify_function_body)
     (n : nat) (s s' : ocaml_state)
     (answer :
        SdN.or_rewritten
-         (SimplifyPort.decl.Or_invalid.t
-            SimplifyPort.decl.Simplify_named_result.t
-          * SimplifyPort.decl.Removed_operations.t)),
+         (Simplify.decl.Or_invalid.t
+            Simplify.decl.Simplify_named_result.t
+          * Simplify.decl.Removed_operations.t)),
     ok (record_states starts) s ->
     held (record_states starts) s (dacc, pattern, prim, dbg) ->
     run
       (SN.simplify_named dacc pattern
-         (SimplifyPort.decl.Flambda.Prim prim dbg) sfb) n s
+         (Simplify.decl.Flambda.Prim prim dbg) sfb) n s
     = Returned answer s' ->
     fatal_caught dacc pattern prim dbg sfb n s
     \/ reaches_reify (record_states starts) s n pattern prim.
@@ -310,16 +310,16 @@ Definition named_primitive_reaches_reify_statement : Prop :=
    declared [try_to_reify] returned. *)
 Definition reify_called_holds_three_statement : Prop :=
   forall (starts : run_start -> Prop) (s : ocaml_state) (n : nat)
-    (prim : P.t) (x : BV.t) (dbg1 : SimplifyPort.decl.Debuginfo.t)
+    (prim : P.t) (x : BV.t) (dbg1 : Simplify.decl.Debuginfo.t)
     (term : SdN.t) (dacc1 : DA.t),
     reify_called (record_states starts) s n prim x dbg1 term dacc1 ->
     exists (s1 : ocaml_state) (kind_c : K.t) (allow : bool)
-      (out : SimplifyPort.decl.Or_invalid.t SdN.t * DA.t)
+      (out : Simplify.decl.Or_invalid.t SdN.t * DA.t)
       (s2 : ocaml_state),
       ok (record_states starts) s1
       /\ held (record_states starts) s1 (dacc1, x, kind_c)
       /\ stays (record_states starts) s s1
       /\ run
-           (SimplifyPort.decl.Reification.try_to_reify dacc1 dbg1 term x
+           (Simplify.decl.Reification.try_to_reify dacc1 dbg1 term x
               kind_c allow) n s1
          = Returned out s2.

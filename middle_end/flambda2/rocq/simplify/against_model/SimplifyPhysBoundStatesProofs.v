@@ -119,10 +119,10 @@
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith Bool List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_binary_primitive.
-Require SimplifyPort.env.Downwards_acc SimplifyPort.env.Downwards_env.
-From SimplifyPort.decl Require Bound_name Bound_var Debuginfo Downwards_acc
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_binary_primitive.
+Require Simplify.env.Downwards_acc Simplify.env.Downwards_env.
+From Simplify.decl Require Bound_name Bound_var Debuginfo Downwards_acc
   Downwards_env Flambda Flambda2_types Flambda_kind Flambda_primitive
   Int_ids Name Name_mode Or_invalid Simple Simplified_named
   Simplify_primitive_result Target_ocaml_int Target_system Variable_.
@@ -133,7 +133,7 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypingEnvInvariantSpec FlambdaMeetSpec FlambdaMeetKeepsSpec.
 From OxCamlFlambda2Types Require FlambdaProvers FlambdaProversSpec
   FlambdaSimplifyPassSpec.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   SimplifyUnaryContractsSpec SimplifyCodesSpec SimplifyCodesDecl
   SimplifyStatesSpec SimplifyStatesProofs SimplifyStateLawsSpec
   SimplifyMachineSpec SimplifyStateLawsMachineSpec
@@ -175,12 +175,12 @@ Proof.
   pose proof (type_this_bool R HU mw b n s) as H1.
   unfold wp, Kit_laws.ends in H1. unfold wp, Kit_laws.ends.
   destruct
-    (Port_monad.run (SimplifyPort.decl.Target_ocaml_int.bool_ mw b) n s)
+    (Port_monad.run (Simplify.decl.Target_ocaml_int.bool_ mw b) n s)
     as [i s1 | e s1 | ]; [ | exact I | exact I].
   intros n2 s2 _ _ _. exact (H1 n2 s2).
 Qed.
 
-Definition c_imm : dcode := dcode_of SimplifyPort.decl.Target_ocaml_int.t.
+Definition c_imm : dcode := dcode_of Simplify.decl.Target_ocaml_int.t.
 
 Theorem port_phys_bound_claims_iff : port_phys_bound_claims_iff_statement.
 Proof.
@@ -205,7 +205,7 @@ Proof.
       pose
         (c_mb :=
            dcode_of
-             (SimplifyPort.decl.Target_system.Machine_width.t * bool)).
+             (Simplify.decl.Target_system.Machine_width.t * bool)).
       apply
         (proj2
            (port_if_returns_ok_iff St c_mb _ (mw, b) _ _ _
@@ -233,7 +233,7 @@ Proof.
       pose
         (c_mb :=
            dcode_of
-             (SimplifyPort.decl.Target_system.Machine_width.t * bool)).
+             (Simplify.decl.Target_system.Machine_width.t * bool)).
       apply
         (proj1
            (port_if_returns_ok_iff St c_mb _ (mw, b) _ _ _
@@ -343,10 +343,10 @@ Qed.
    ABOVE WAS PUT IN IT. *)
 
 From Stdlib Require Import ZArith Bool List Lia.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_binary_primitive.
-Require SimplifyPort.env.Downwards_acc SimplifyPort.env.Downwards_env.
-From SimplifyPort.decl Require Bound_name Bound_var Debuginfo Downwards_acc
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_binary_primitive.
+Require Simplify.env.Downwards_acc Simplify.env.Downwards_env.
+From Simplify.decl Require Bound_name Bound_var Debuginfo Downwards_acc
   Downwards_env Flambda Flambda2_types Flambda_kind Flambda_primitive
   Int_ids Name Name_mode Or_invalid Simple Simplified_named
   Simplify_primitive_result Target_ocaml_int Target_system Variable_.
@@ -359,7 +359,7 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypingEnvInvariantSpec FlambdaMeetSpec FlambdaMeetKeepsSpec.
 From OxCamlFlambda2Types Require FlambdaProvers FlambdaProversSpec
   FlambdaSimplifyPassSpec.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   FlambdaModelPrimitiveRunsSpec FlambdaModelPrimitiveRunsProofs
   FlambdaModelResultTypesFitProofs FlambdaModelTagsSpec SimplifyCodesSpec
   SimplifyCodesDecl SimplifyStatesSpec SimplifyStatesProofs
@@ -371,7 +371,7 @@ From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   SimplifyBindingStatesProofs SimplifyPhysEqualStatesSpec
   SimplifyPhysEqualStatesProofs SimplifyPhysEqualMachineSpec
   SimplifyPhysBoundStatesSpec.
-From SimplifyPortAgainstModel Require SimplifyPhysEqualBindsProofs.
+From SimplifyAgainstModel Require SimplifyPhysEqualBindsProofs.
 Import ListNotations.
 
 Local Open Scope Z_scope.
@@ -403,9 +403,9 @@ Section The_bound.
 
   Context (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
-    (Dn : Type) (tnm : table_view SimplifyPort.decl.Name.t Dn)
+    (Dn : Type) (tnm : table_view Simplify.decl.Name.t Dn)
     (nmr : Dn -> name -> Prop)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind).
 
   Local Abbreviation St := (record_states starts).
@@ -506,7 +506,7 @@ Section The_bound.
   Lemma held_term_simples (prim : P.binary_primitive) (a1 a2 : Simple.t)
       (dbg' : Debuginfo.t) (s : ocaml_state) :
     ok St s ->
-    held St s (SimplifyPort.decl.Flambda.Prim (P.Binary prim a1 a2) dbg') ->
+    held St s (Simplify.decl.Flambda.Prim (P.Binary prim a1 a2) dbg') ->
     held St s a1 /\ held St s a2.
   Proof.
     intros Hok Ht.
@@ -517,12 +517,12 @@ Section The_bound.
     pose proof
       (held_of_inverse list_of_record (simplify_start starts)
          (simplify_seed starts) c_t c_pd
-         (fun r : SimplifyPort.decl.Flambda.named =>
+         (fun r : Simplify.decl.Flambda.named =>
             match r with
-            | SimplifyPort.decl.Flambda.Prim x1 x2 => Some (x1, x2)
+            | Simplify.decl.Flambda.Prim x1 x2 => Some (x1, x2)
             | _ => None
             end)
-         (SimplifyPort.decl.Flambda.Prim (P.Binary prim a1 a2) dbg')
+         (Simplify.decl.Flambda.Prim (P.Binary prim a1 a2) dbg')
          (P.Binary prim a1 a2, dbg') s ltac:(in_values values_Flambda) Hok
          Ht eq_refl)
       as Hp.
@@ -607,7 +607,7 @@ Section The_bound.
      which the [Let] starts. *)
   Lemma created_simple_bound (r : SPR.t) (dacc' : DA.t) (v : Simple.t)
       (s_m : simple) (tenv' : Typing_env.t) (s' : ocaml_state) :
-    port_result_is r (SimplifyPort.decl.Flambda.Simple v) dacc'
+    port_result_is r (Simplify.decl.Flambda.Simple v) dacc'
     /\ result_flag_is r false ->
     simple_reads (Rs s') v s_m ->
     runs_as tenv d (FlambdaModel.Simple s_m) ->
@@ -640,7 +640,7 @@ Section The_bound.
   Lemma created_term_bound (r : SPR.t) (dacc' : DA.t) (a1 a2 : Simple.t)
       (dbg0 : Debuginfo.t) (tenv' : Typing_env.t) (s' : ocaml_state) :
     port_result_is r
-      (SimplifyPort.decl.Flambda.Prim (P.Binary (P.Phys_equal op) a1 a2)
+      (Simplify.decl.Flambda.Prim (P.Binary (P.Phys_equal op) a1 a2)
          dbg0)
       dacc'
     /\ result_flag_is r false ->
@@ -683,7 +683,7 @@ Section The_bound.
 
   Lemma simplify_bound_st (n : nat) :
     wp
-      (SimplifyPort.Simplify_binary_primitive.simplify_phys_equal op dacc
+      (Simplify.Simplify_binary_primitive.simplify_phys_equal op dacc
          term dbg arg1 arg1_ty arg2 arg2_ty x)
       bound any_exn n s0.
   Proof.
@@ -693,7 +693,7 @@ Section The_bound.
     pose proof Hin
       as (Hacc & _ & Ht1 & _ & Ht2 & a1 & a2 & dbg0 & Hterm & Ha1 & Ha2).
     pose proof Hok0 as Hok0'.
-    unfold SimplifyPort.Simplify_binary_primitive.simplify_phys_equal.
+    unfold Simplify.Simplify_binary_primitive.simplify_phys_equal.
     walk L (k_typing_env starts dacc)
       with (bound_typing_env_ok St Rs HC dacc tenv) as te s1 Hte.
     specialize (Hte Hacc).

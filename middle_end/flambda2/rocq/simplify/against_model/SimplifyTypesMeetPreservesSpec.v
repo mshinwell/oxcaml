@@ -51,9 +51,9 @@
    (SimplifyTypesMeetSoundSpec.v). *)
 
 From Stdlib Require Import ZArith Bool List.
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Flambda2_types.
-From SimplifyPortAgainstModel Require Import SimplifyTypingEnvContractsSpec
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Flambda2_types.
+From SimplifyAgainstModel Require Import SimplifyTypingEnvContractsSpec
   SimplifyTypesMeetSoundSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaMeetSpec FlambdaMeetKeepsSpec.
@@ -88,7 +88,7 @@ Definition types_meet_one_constant_preserves_well_formed_statement
       (fun answer =>
          forall (ty : T.t) (te' : T.Typing_env.t) (tenv' : Typing_env.t)
            (t : flambda_type),
-           answer = SimplifyPort.decl.Or_bottom.Ok (ty, te') ->
+           answer = Simplify.decl.Or_bottom.Ok (ty, te') ->
            env_reads R te' tenv' ->
            type_reads R ty t ->
            no_extensions tenv ->
@@ -109,7 +109,7 @@ Definition types_meet_preserves_names_statement : Prop :=
       (fun answer =>
          forall (ty : T.t) (te' : T.Typing_env.t) (tenv' : Typing_env.t)
            (t : flambda_type),
-           answer = SimplifyPort.decl.Or_bottom.Ok (ty, te') ->
+           answer = Simplify.decl.Or_bottom.Ok (ty, te') ->
            env_reads R te' tenv' ->
            type_reads R ty t ->
            forall n : name,

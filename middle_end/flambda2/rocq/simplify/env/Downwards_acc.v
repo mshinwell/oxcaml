@@ -22,8 +22,8 @@
    [update_f] where the compiler writes [{ t with f }]) is that of GUIDE.md.
    No proof. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Apply_cont_rewrite_id Are_lifting_conts
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Apply_cont_rewrite_id Are_lifting_conts
   Are_rebuilding_terms Bound_var Code_id Continuation
   Continuation_callsite_map Continuation_use_kind Continuation_uses_env
   Debuginfo Downwards_env Flambda2_types Flambda_arity Flambda_features Flow
@@ -36,7 +36,7 @@ Local Open Scope Z_scope.
 Local Open Scope list_scope.
 
 (* 17-20 *)
-From SimplifyPort.abbrev.downwards_acc Require Import Port_abbreviations.
+From Simplify.abbrev.downwards_acc Require Import Port_abbreviations.
 (*OCAML
 module CUE = Continuation_uses_env
 module DE = Downwards_env

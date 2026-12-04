@@ -20,8 +20,8 @@
    (Git blob be39b7b101d40f675866df473e6670f85284eec0). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Coercion Downwards_acc.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Coercion Downwards_acc.
 
 (* simplify_coercion.mli:17  val simplify_coercion : Downwards_acc.t -> Coercion.t -> Coercion.t *)
 Parameter simplify_coercion : Downwards_acc.t -> Coercion.t -> M Coercion.t.

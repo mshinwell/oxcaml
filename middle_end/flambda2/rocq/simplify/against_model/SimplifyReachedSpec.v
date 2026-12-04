@@ -100,10 +100,10 @@
 
    This file follows no file of the compiler. *)
 
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPort.decl Require Code_id Flambda_cmx Flambda_unit
+From Simplify Require Import Port_monad Kit_laws.
+From Simplify.decl Require Code_id Flambda_cmx Flambda_unit
   Slot_offsets Target_system.
-From SimplifyPortAgainstModel Require Import SimplifyMachineSpec
+From SimplifyAgainstModel Require Import SimplifyMachineSpec
   SimplifyCodesSpec SimplifyCodesDecl SimplifyStatesSpec.
 
 (* The opaque-headed codes of the declared types, and the type of
@@ -163,12 +163,12 @@ Definition reached_states (calls : call -> Prop) (start : ocaml_state -> Prop)
    of [Simplify.run] (Simplify.v of Simplify's Rocq text). *)
 Record run_start : Type := {
   start_state : ocaml_state;
-  start_loader : SimplifyPort.decl.Flambda_cmx.loader;
-  start_width : SimplifyPort.decl.Target_system.Machine_width.t;
+  start_loader : Simplify.decl.Flambda_cmx.loader;
+  start_width : Simplify.decl.Target_system.Machine_width.t;
   start_round : int;
   start_offsets :
-    SimplifyPort.decl.Code_id.Map.t SimplifyPort.decl.Slot_offsets.t;
-  start_unit : SimplifyPort.decl.Flambda_unit.t
+    Simplify.decl.Code_id.Map.t Simplify.decl.Slot_offsets.t;
+  start_unit : Simplify.decl.Flambda_unit.t
 }.
 
 (* The arguments of a start, as the tuple of a call, and its code. *)
@@ -177,10 +177,10 @@ Definition start_args (st : run_start) :=
    start_unit st).
 
 Definition start_code : dcode :=
-  dcode_of (SimplifyPort.decl.Flambda_cmx.loader
-            * SimplifyPort.decl.Target_system.Machine_width.t * int
-            * SimplifyPort.decl.Code_id.Map.t SimplifyPort.decl.Slot_offsets.t
-            * SimplifyPort.decl.Flambda_unit.t).
+  dcode_of (Simplify.decl.Flambda_cmx.loader
+            * Simplify.decl.Target_system.Machine_width.t * int
+            * Simplify.decl.Code_id.Map.t Simplify.decl.Slot_offsets.t
+            * Simplify.decl.Flambda_unit.t).
 
 (* THE STARTS OF THE SET MEANT: the states of the starts. *)
 Definition simplify_start (starts : run_start -> Prop) (s : ocaml_state)

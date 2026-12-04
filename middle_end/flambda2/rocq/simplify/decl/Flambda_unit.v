@@ -20,8 +20,8 @@
    (Git blob 99fc462104d16536022805b95c81a627cc8a19ec). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Continuation Flambda Symbol Variable_.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Continuation Flambda Symbol Variable_.
 
 (* flambda_unit.mli:31  type t *)
 Parameter t : Type.

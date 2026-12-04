@@ -77,12 +77,12 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaTypeMeaningProofs FlambdaTypeWellFormedSpec
   FlambdaBindingTime FlambdaTypingEnv FlambdaTypingEnvSpec
   FlambdaTypingEnvKindedSpec FlambdaMeetSpec FlambdaMeetKeepsSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Join_points.
-From SimplifyPort.decl Require Alloc_mode Bound_parameter Bound_parameters
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Join_points.
+From Simplify.decl Require Alloc_mode Bound_parameter Bound_parameters
   Flambda2_types Flambda_features Flambda_kind Name Or_bottom Target_system
   Variable_.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   SimplifyJoinEquationsProofs SimplifyCodesSpec SimplifyCodesDecl
   SimplifyStatesSpec SimplifyStatesProofs SimplifyReachedSpec
   SimplifyReachedProofs SimplifyDeclCallsSpec SimplifyTextValuesSpec
@@ -175,11 +175,11 @@ Qed.
 (* What a state holds of a list, it holds of its head and of its
    tail. *)
 Lemma held_params_cons (St : states) (s : ocaml_state)
-    (p : SimplifyPort.decl.Bound_parameter.t)
-    (l : list SimplifyPort.decl.Bound_parameter.t) :
+    (p : Simplify.decl.Bound_parameter.t)
+    (l : list Simplify.decl.Bound_parameter.t) :
   held St s (p :: l) -> held St s p /\ held St s l.
 Proof.
-  pose (c := dcode_of SimplifyPort.decl.Bound_parameter.t).
+  pose (c := dcode_of Simplify.decl.Bound_parameter.t).
   exact (proj1 (held_cons_at St c s p l)).
 Qed.
 
@@ -214,7 +214,7 @@ Section Steps.
 Variable St : states.
 Variable Rs : ocaml_state -> readings.
 Variable Dn : Type.
-Variable tnm : table_view SimplifyPort.decl.Name.t Dn.
+Variable tnm : table_view Simplify.decl.Name.t Dn.
 Variable nmr : Dn -> name -> Prop.
 Variable HM : meet_claims St Rs.
 Variable HQ : equation_claims St Rs tnm nmr.
@@ -226,7 +226,7 @@ Variable HQs : equation_sound_claims St Rs tnm nmr.
    environment read at the state after, and what the equation keeps
    (a premise of every reading) is applied to it. *)
 Lemma equation_shown_later (te : T.Typing_env.t)
-    (nm : SimplifyPort.decl.Name.t) (ty : T.t) (tenv : Typing_env.t)
+    (nm : Simplify.decl.Name.t) (ty : T.t) (tenv : Typing_env.t)
     (x : variable) (t : flambda_type) (s0 : ocaml_state) :
   typing_env_fits tenv ->
   type_fits tenv t ->
@@ -276,7 +276,7 @@ Qed.
    too: the lemma above was for that walk when it took the claim of
    every state. *)
 Lemma equation_sound_shown_later (te : T.Typing_env.t)
-    (nm : SimplifyPort.decl.Name.t) (ty : T.t) (tenv : Typing_env.t)
+    (nm : Simplify.decl.Name.t) (ty : T.t) (tenv : Typing_env.t)
     (x : variable) (t : flambda_type) (s0 : ocaml_state) :
   typing_env_fits tenv ->
   type_fits tenv t ->
@@ -333,12 +333,12 @@ Lemma meet_shown_later (te : T.Typing_env.t) (ty1 ty2 : T.t)
     (fun s answer s' =>
        meet_asked (Rs s) te ty1 ty2 tenv t1 t2 ->
        match answer with
-       | SimplifyPort.decl.Or_bottom.Bottom =>
+       | Simplify.decl.Or_bottom.Bottom =>
          forall (statics : static_env) (valuation : env) (v : value),
            meet_valued statics valuation tenv t1 t2 ->
            ~ (type_satisfied statics valuation v t1
               /\ type_satisfied statics valuation v t2)
-       | SimplifyPort.decl.Or_bottom.Ok (ty, te1) =>
+       | Simplify.decl.Or_bottom.Ok (ty, te1) =>
          exists (t : flambda_type) (tenv1 : Typing_env.t),
            type_reads (Rs s') ty t
            /\ env_reads (Rs s') te1 tenv1
@@ -401,8 +401,8 @@ Qed.
    [k] of the loop from the state after, at which the nest of the rest
    is anchored. *)
 Lemma equation_step_later {B : Type}
-    (bps : list SimplifyPort.decl.Bound_parameter.t) (tys : list T.t)
-    (te1 : T.Typing_env.t) (nm : SimplifyPort.decl.Name.t) (ty1 : T.t)
+    (bps : list Simplify.decl.Bound_parameter.t) (tys : list T.t)
+    (te1 : T.Typing_env.t) (nm : Simplify.decl.Name.t) (ty1 : T.t)
     (tenv tenv1 : Typing_env.t) (i : item) (t1 : flambda_type)
     (k : T.Typing_env.t -> M B) (Q : B -> ocaml_state -> Prop) (n : nat)
     (sa s : ocaml_state) :
@@ -459,17 +459,17 @@ End Steps.
    record it is shown, call by call, in section 4. *)
 Record loop_keeps (St : states) : Prop := {
   k_to_list :
-    forall params' : SimplifyPort.decl.Bound_parameters.t,
+    forall params' : Simplify.decl.Bound_parameters.t,
       call_keeps St params'
-        (SimplifyPort.decl.Bound_parameters.to_list params');
+        (Simplify.decl.Bound_parameters.to_list params');
   k_check :
-    call_keeps St tt (SimplifyPort.decl.Flambda_features.check_invariants tt);
+    call_keeps St tt (Simplify.decl.Flambda_features.check_invariants tt);
   k_name :
-    forall p : SimplifyPort.decl.Bound_parameter.t,
-      call_keeps St p (SimplifyPort.decl.Bound_parameter.name p);
+    forall p : Simplify.decl.Bound_parameter.t,
+      call_keeps St p (Simplify.decl.Bound_parameter.name p);
   k_kind :
-    forall p : SimplifyPort.decl.Bound_parameter.t,
-      call_keeps St p (SimplifyPort.decl.Bound_parameter.kind p);
+    forall p : Simplify.decl.Bound_parameter.t,
+      call_keeps St p (Simplify.decl.Bound_parameter.kind p);
   k_useful :
     forall ks : K.With_subkind.t,
       call_keeps St ks (K.With_subkind.has_useful_subkind_info ks);
@@ -479,8 +479,8 @@ Record loop_keeps (St : states) : Prop := {
     forall te : T.Typing_env.t,
       call_keeps St te (T.Typing_env.machine_width te);
   k_unknown :
-    forall (am : option SimplifyPort.decl.Alloc_mode.For_types.t)
-      (w : SimplifyPort.decl.Target_system.Machine_width.t)
+    forall (am : option Simplify.decl.Alloc_mode.For_types.t)
+      (w : Simplify.decl.Target_system.Machine_width.t)
       (ks : K.With_subkind.t),
       call_keeps St (am, w, ks) (T.unknown_with_subkind am w ks);
   k_meet :
@@ -488,15 +488,15 @@ Record loop_keeps (St : states) : Prop := {
       call_keeps St (te, ty1, ty2) (T.meet te ty1 ty2);
   k_bottom : forall k : K.t, call_keeps St k (T.bottom k);
   k_add :
-    forall (te : T.Typing_env.t) (nm : SimplifyPort.decl.Name.t) (ty : T.t),
+    forall (te : T.Typing_env.t) (nm : Simplify.decl.Name.t) (ty : T.t),
       call_keeps St (te, nm, ty) (T.Typing_env.add_equation te nm ty);
   (* The answer [Ok] of a meet taken apart: a declared value. *)
   k_ok :
-    forall r : SimplifyPort.decl.Or_bottom.t (T.t * T.Typing_env.t),
+    forall r : Simplify.decl.Or_bottom.t (T.t * T.Typing_env.t),
       call_keeps St r
         (ret
            match r with
-           | SimplifyPort.decl.Or_bottom.Ok x => Some x
+           | Simplify.decl.Or_bottom.Ok x => Some x
            | _ => None
            end)
 }.
@@ -506,12 +506,12 @@ Record loop_keeps (St : states) : Prop := {
    takes the answer apart, AT THAT STATE (a value makes no step). *)
 Lemma held_ok_parts (St : states) (HK : loop_keeps St) (s : ocaml_state)
     (ty : T.t) (te : T.Typing_env.t) :
-  ok St s -> held St s (SimplifyPort.decl.Or_bottom.Ok (ty, te)) ->
+  ok St s -> held St s (Simplify.decl.Or_bottom.Ok (ty, te)) ->
   held St s ty /\ held St s te.
 Proof.
   intros Hok H.
   pose proof
-    (k_ok St HK (SimplifyPort.decl.Or_bottom.Ok (ty, te)) 0 s Hok H) as W.
+    (k_ok St HK (Simplify.decl.Or_bottom.Ok (ty, te)) 0 s Hok H) as W.
   unfold wp in W. rewrite run_ret in W. destruct W as (_ & Hh & _ & _).
   pose (c1 := dcode_of T.t). pose (c2 := dcode_of T.Typing_env.t).
   pose (c := dcode_of (T.t * T.Typing_env.t)).
@@ -550,9 +550,9 @@ Qed.
 
 Lemma add_equations_on_params_ok (St : states)
     (Rs : ocaml_state -> readings) (X : expr_readings) (J : join_readings)
-    {Dv Dn : Type} (tv : table_view SimplifyPort.decl.Variable_.t Dv)
+    {Dv Dn : Type} (tv : table_view Simplify.decl.Variable_.t Dv)
     (vr : Dv -> variable -> Prop)
-    (tnm : table_view SimplifyPort.decl.Name.t Dn)
+    (tnm : table_view Simplify.decl.Name.t Dn)
     (nmr : Dn -> name -> Prop) :
   stays_laws St -> type_env_follow St Rs -> view_follows St tv ->
   view_follows St tnm -> loop_keeps St ->
@@ -561,13 +561,13 @@ Lemma add_equations_on_params_ok (St : states)
   subkind_claims St Rs (subkind_of X) ->
   parameter_claims St Rs X J tv vr tnm nmr ->
   forall (te : T.Typing_env.t) (is_recursive : bool)
-    (params' : SimplifyPort.decl.Bound_parameters.t) (tys : list T.t)
+    (params' : Simplify.decl.Bound_parameters.t) (tys : list T.t)
     (tenv : Typing_env.t) (params : list variable)
     (kinds : list (flambda_kind * param_subkind)) (args : list simple),
     if_returns_okp St
       (equations_start St Rs X J tv vr te params' tys tenv params kinds args)
       (te, params', tys)
-      (SimplifyPort.Join_points.add_equations_on_params te is_recursive
+      (Simplify.Join_points.add_equations_on_params te is_recursive
          params' tys)
       (fun _ te' s' =>
          exists tenv' : Typing_env.t,
@@ -579,7 +579,7 @@ Proof.
     (Hte & [Hparams Hkinds] & Hargs & (Hfits & Hknown & Htys) & Hasks) Hx.
   held_split L.
   destruct (arg_types_split (Rs s0) tys args Hargs) as (ts & Hts & Halias).
-  unfold SimplifyPort.Join_points.add_equations_on_params.
+  unfold Simplify.Join_points.add_equations_on_params.
   walk L (k_to_list St HK params')
     with (params_to_list_ok St Rs X J tv vr tnm nmr HP params')
     as bps s1 Hbps.
@@ -618,7 +618,7 @@ Proof.
      nest. *)
   assert
     (Hloop :
-       forall bps0 : list SimplifyPort.decl.Bound_parameter.t,
+       forall bps0 : list Simplify.decl.Bound_parameter.t,
          held St s1 bps0 ->
          forall (xs : list variable) (tys1 : list T.t)
            (te0 : T.Typing_env.t) (tenv0 : Typing_env.t)
@@ -776,7 +776,7 @@ Proof.
             cbv beta iota in Hans, Hasks7 |- *.
           -- destruct Hans as (t' & tenv1 & Ht' & Hte1 & Hfits' & Hshown).
              match goal with
-             | Hh : held St sg (SimplifyPort.decl.Or_bottom.Ok _) |- _ =>
+             | Hh : held St sg (Simplify.decl.Or_bottom.Ok _) |- _ =>
                  destruct
                    (held_ok_parts St HK sg meet_ty te1 ltac:(assumption) Hh)
                    as [Hmth Hte1h]
@@ -894,20 +894,20 @@ Proof.
   constructor.
   - intro params'.
     keeps_by
-      (mk_call _ _ (fun p => SimplifyPort.decl.Bound_parameters.to_list p))
+      (mk_call _ _ (fun p => Simplify.decl.Bound_parameters.to_list p))
       params'
       using (in_list calls_Bound_parameters).
   - keeps_by
       (mk_call _ _
-         (fun p => SimplifyPort.decl.Flambda_features.check_invariants p))
+         (fun p => Simplify.decl.Flambda_features.check_invariants p))
       tt
       using (in_list calls_Flambda_features).
   - intro p.
-    keeps_by (mk_call _ _ (fun p => SimplifyPort.decl.Bound_parameter.name p))
+    keeps_by (mk_call _ _ (fun p => Simplify.decl.Bound_parameter.name p))
       p
       using (in_list calls_Bound_parameter).
   - intro p.
-    keeps_by (mk_call _ _ (fun p => SimplifyPort.decl.Bound_parameter.kind p))
+    keeps_by (mk_call _ _ (fun p => Simplify.decl.Bound_parameter.kind p))
       p
       using (in_list calls_Bound_parameter).
   - intro ks.
@@ -942,10 +942,10 @@ Proof.
   - intro r.
     keeps_by
       (mk_call _ _
-         (fun r : SimplifyPort.decl.Or_bottom.t (T.t * T.Typing_env.t) =>
+         (fun r : Simplify.decl.Or_bottom.t (T.t * T.Typing_env.t) =>
             ret
               match r with
-              | SimplifyPort.decl.Or_bottom.Ok x1 => Some x1
+              | Simplify.decl.Or_bottom.Ok x1 => Some x1
               | _ => None
               end))
       r
@@ -998,12 +998,12 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaTypeMeaningProofs FlambdaTypeWellFormedSpec
   FlambdaBindingTime FlambdaTypingEnv FlambdaTypingEnvSpec
   FlambdaTypingEnvKindedSpec FlambdaMeetSpec FlambdaMeetKeepsSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Join_points.
-From SimplifyPort.decl Require Alloc_mode Bound_parameter Bound_parameters
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Join_points.
+From Simplify.decl Require Alloc_mode Bound_parameter Bound_parameters
   Flambda2_types Flambda_features Flambda_kind Name Or_bottom Target_system
   Variable_.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   SimplifyJoinEquationsProofs SimplifyCodesSpec SimplifyCodesDecl
   SimplifyStatesSpec SimplifyStatesProofs SimplifyReachedSpec
   SimplifyReachedProofs SimplifyDeclCallsSpec SimplifyTextValuesSpec
@@ -1022,10 +1022,10 @@ Import ListNotations.
    [k] of the loop from the state after, at which the two nests of
    the rest are anchored. *)
 Lemma equation_step_names_later (St : states) (Rs : ocaml_state -> readings)
-    (Dn : Type) (tnm : table_view SimplifyPort.decl.Name.t Dn)
+    (Dn : Type) (tnm : table_view Simplify.decl.Name.t Dn)
     (nmr : Dn -> name -> Prop) (HQ : equation_sound_claims St Rs tnm nmr)
-    {B : Type} (bps : list SimplifyPort.decl.Bound_parameter.t)
-    (tys : list T.t) (te1 : T.Typing_env.t) (nm : SimplifyPort.decl.Name.t)
+    {B : Type} (bps : list Simplify.decl.Bound_parameter.t)
+    (tys : list T.t) (te1 : T.Typing_env.t) (nm : Simplify.decl.Name.t)
     (ty1 : T.t) (tenv tenv1 : Typing_env.t) (i : item) (t1 : flambda_type)
     (k : T.Typing_env.t -> M B) (Q : B -> ocaml_state -> Prop) (n : nat)
     (sa s : ocaml_state) :
@@ -1087,9 +1087,9 @@ Qed.
 
 Lemma add_equations_on_params_names_ok (St : states)
     (Rs : ocaml_state -> readings) (X : expr_readings) (J : join_readings)
-    {Dv Dn : Type} (tv : table_view SimplifyPort.decl.Variable_.t Dv)
+    {Dv Dn : Type} (tv : table_view Simplify.decl.Variable_.t Dv)
     (vr : Dv -> variable -> Prop)
-    (tnm : table_view SimplifyPort.decl.Name.t Dn)
+    (tnm : table_view Simplify.decl.Name.t Dn)
     (nmr : Dn -> name -> Prop) :
   stays_laws St -> type_env_follow St Rs -> view_follows St tv ->
   view_follows St tnm -> loop_keeps St ->
@@ -1098,14 +1098,14 @@ Lemma add_equations_on_params_names_ok (St : states)
   subkind_claims St Rs (subkind_of X) ->
   parameter_claims St Rs X J tv vr tnm nmr ->
   forall (te : T.Typing_env.t) (is_recursive : bool)
-    (params' : SimplifyPort.decl.Bound_parameters.t) (tys : list T.t)
+    (params' : Simplify.decl.Bound_parameters.t) (tys : list T.t)
     (tenv : Typing_env.t) (params : list variable)
     (kinds : list (flambda_kind * param_subkind)) (args : list simple),
     if_returns_okp St
       (equations_names_start St Rs X J tv vr te params' tys tenv params
          kinds args)
       (te, params', tys)
-      (SimplifyPort.Join_points.add_equations_on_params te is_recursive
+      (Simplify.Join_points.add_equations_on_params te is_recursive
          params' tys)
       (fun _ te' s' =>
          exists tenv' : Typing_env.t,
@@ -1122,18 +1122,18 @@ Proof.
   destruct (arg_types_split (Rs s0) tys args Hargs) as (ts & Hts & Halias).
   (* The codes of the inputs of the calls at which the two nests are
      joined. *)
-  pose (cp := dcode_of SimplifyPort.decl.Bound_parameter.t).
+  pose (cp := dcode_of Simplify.decl.Bound_parameter.t).
   pose (cks := dcode_of K.With_subkind.t).
   pose (cte := dcode_of T.Typing_env.t).
   pose
     (cu :=
        dcode_of
-         (option SimplifyPort.decl.Alloc_mode.For_types.t
-          * SimplifyPort.decl.Target_system.Machine_width.t
+         (option Simplify.decl.Alloc_mode.For_types.t
+          * Simplify.decl.Target_system.Machine_width.t
           * K.With_subkind.t)).
   pose (cm := dcode_of (T.Typing_env.t * T.t * T.t)).
   pose (ckd := dcode_of K.t).
-  unfold SimplifyPort.Join_points.add_equations_on_params.
+  unfold Simplify.Join_points.add_equations_on_params.
   walk L (k_to_list St HK params')
     with (params_to_list_ok St Rs X J tv vr tnm nmr HP params')
     as bps s1 Hbps.
@@ -1173,7 +1173,7 @@ Proof.
      nests. *)
   assert
     (Hloop :
-       forall bps0 : list SimplifyPort.decl.Bound_parameter.t,
+       forall bps0 : list Simplify.decl.Bound_parameter.t,
          held St s1 bps0 ->
          forall (xs : list variable) (tys1 : list T.t)
            (te0 : T.Typing_env.t) (tenv0 : Typing_env.t)
@@ -1358,7 +1358,7 @@ Proof.
             cbv beta iota in Hans, Hasks7, Hadds7 |- *.
           -- destruct Hans as (t' & tenv1 & Ht' & Hte1 & Hfits' & Hshown).
              match goal with
-             | Hh : held St sg (SimplifyPort.decl.Or_bottom.Ok _) |- _ =>
+             | Hh : held St sg (Simplify.decl.Or_bottom.Ok _) |- _ =>
                  destruct
                    (held_ok_parts St HK sg meet_ty te1 ltac:(assumption) Hh)
                    as [Hmth Hte1h]
@@ -1526,11 +1526,11 @@ From Stdlib Require Import ZArith List Bool.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaSubkindSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Join_points.
-From SimplifyPort.decl Require Alloc_mode Bound_parameter Bound_parameters
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Join_points.
+From Simplify.decl Require Alloc_mode Bound_parameter Bound_parameters
   Flambda2_types Flambda_kind Name Or_bottom Target_system Variable_.
-From SimplifyPortAgainstModel Require Import SimplifyMachineSpec
+From SimplifyAgainstModel Require Import SimplifyMachineSpec
   SimplifyCodesSpec SimplifyCodesDecl SimplifyStatesSpec
   SimplifyStateLawsMachineSpec SimplifyStateLawsMachineProofs
   SimplifyEquationClaimsPortSpec SimplifyEquationClaimsPortProofs

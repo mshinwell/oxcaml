@@ -166,14 +166,14 @@ From OxCamlFlambda2 Require FlambdaModel FlambdaBindersSpec FlambdaValueSpec
   FlambdaSemanticsSpec.
 From OxCamlFlambda2Types Require FlambdaTypingEnv
   FlambdaTypingEnvRefinementSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_switch_expr.
-Require SimplifyPort.env.Upwards_acc.
-From SimplifyPort.decl Require Are_rebuilding_terms Continuation_in_env
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_switch_expr.
+Require Simplify.env.Upwards_acc.
+From Simplify.decl Require Are_rebuilding_terms Continuation_in_env
   Flambda2_types Or_unknown Rebuilt_expr Simple Simplified_expr
   Simplify_common Upwards_acc.
-From SimplifyPortAgainstModel Require FlambdaModelExitsSpec.
-From SimplifyPortAgainstModel Require Export SimplifySwitchUpContractsSpec
+From SimplifyAgainstModel Require FlambdaModelExitsSpec.
+From SimplifyAgainstModel Require Export SimplifySwitchUpContractsSpec
   SimplifySwitchContractsSpec SimplifyContractsSpec.
 Import ListNotations.
 
@@ -197,7 +197,7 @@ Definition switch_data_described (R : readings) (X : expr_readings)
             FlambdaStateSpec.env -> Prop)
     (tenv : FlambdaTypingEnv.Typing_env.t) (s_m : FlambdaModel.simple)
     (arms_m : list (Z * FlambdaModel.apply_cont))
-    (data : SimplifyPort.decl.Simplified_expr.simplified_switch_) : Prop :=
+    (data : Simplify.decl.Simplified_expr.simplified_switch_) : Prop :=
   exists (c_m : FlambdaModel.simple)
     (kept : list (Z * FlambdaModel.apply_cont
                   * FlambdaTypingEnv.Typing_env.t)),
@@ -215,10 +215,10 @@ Definition switch_data_described (R : readings) (X : expr_readings)
 
 (* The continuation of an arm of the data. *)
 Definition data_arm_continuation (X : expr_readings)
-    (arm : SimplifyPort.decl.Simplified_expr.arms_tuple)
-    : SimplifyPort.decl.Continuation.t :=
+    (arm : Simplify.decl.Simplified_expr.arms_tuple)
+    : Simplify.decl.Continuation.t :=
   match arm with
-  | SimplifyPort.decl.Simplified_expr.Arms_tuple action _ _ _ _ =>
+  | Simplify.decl.Simplified_expr.Arms_tuple action _ _ _ _ =>
     fst (fst (ac_parts X action))
   end.
 
@@ -228,48 +228,48 @@ Definition data_arm_continuation (X : expr_readings)
    handler answers [None] WHEREVER IT RETURNS: an obligation on every
    answer, not an answer observed, and not that the call returns. *)
 Definition arm_up_ok (X : expr_readings) (U : up_readings)
-    (uacc : SimplifyPort.decl.Upwards_acc.t)
-    (arm : SimplifyPort.decl.Simplified_expr.arms_tuple) : Prop :=
+    (uacc : Simplify.decl.Upwards_acc.t)
+    (arm : Simplify.decl.Simplified_expr.arms_tuple) : Prop :=
   match arm with
-  | SimplifyPort.decl.Simplified_expr.Arms_tuple action _ id _ _ =>
+  | Simplify.decl.Simplified_expr.Arms_tuple action _ id _ _ =>
     let k := fst (fst (ac_parts X action)) in
     specialised_to X U uacc k id = None
     /\ (stays X uacc k \/ unreachable X uacc k)
-    /\ forall handler : SimplifyPort.decl.Rebuilt_expr.t,
+    /\ forall handler : Simplify.decl.Rebuilt_expr.t,
          cont_in_env X uacc k
-         = Some (SimplifyPort.decl.Continuation_in_env.Non_inlinable_zero_arity
-                   (SimplifyPort.decl.Or_unknown.Known handler)) ->
+         = Some (Simplify.decl.Continuation_in_env.Non_inlinable_zero_arity
+                   (Simplify.decl.Or_unknown.Known handler)) ->
          snd (fst (ac_parts X action)) = [] ->
-         if_returns (SimplifyPort.decl.Rebuilt_expr.to_apply_cont handler)
+         if_returns (Simplify.decl.Rebuilt_expr.to_apply_cont handler)
            (fun o => o = None)
   end.
 
 (* The [Apply_cont], the arguments and the environment of an arm of the
    data. *)
-Definition data_action (a : SimplifyPort.decl.Simplified_expr.arms_tuple)
-    : SimplifyPort.decl.Apply_cont_expr.t :=
+Definition data_action (a : Simplify.decl.Simplified_expr.arms_tuple)
+    : Simplify.decl.Apply_cont_expr.t :=
   match a with
-  | SimplifyPort.decl.Simplified_expr.Arms_tuple action _ _ _ _ => action
+  | Simplify.decl.Simplified_expr.Arms_tuple action _ _ _ _ => action
   end.
 
 Definition data_arm_args (X : expr_readings)
-    (a : SimplifyPort.decl.Simplified_expr.arms_tuple)
-    : list SimplifyPort.decl.Simple.t :=
+    (a : Simplify.decl.Simplified_expr.arms_tuple)
+    : list Simplify.decl.Simple.t :=
   snd (fst (ac_parts X (data_action a))).
 
-Definition data_arm_env (a : SimplifyPort.decl.Simplified_expr.arms_tuple)
-    : SimplifyPort.decl.Flambda2_types.Typing_env.t :=
+Definition data_arm_env (a : Simplify.decl.Simplified_expr.arms_tuple)
+    : Simplify.decl.Flambda2_types.Typing_env.t :=
   match a with
-  | SimplifyPort.decl.Simplified_expr.Arms_tuple _ _ _ _ env => env
+  | Simplify.decl.Simplified_expr.Arms_tuple _ _ _ _ env => env
   end.
 
 (* THE ARMS ARE NOT ONE: none stays, or two that stay have two
    [Apply_cont]s (their parts differ). So the rebuilt arms are no one
    [Apply_cont]. *)
 Definition arms_not_single (X : expr_readings) (S : switch_readings)
-    (uacc : SimplifyPort.decl.Upwards_acc.t)
-    (data : SimplifyPort.decl.Simplified_expr.simplified_switch_) : Prop :=
-  let arms := ti_bindings S _ (SimplifyPort.decl.Simplified_expr.arms data) in
+    (uacc : Simplify.decl.Upwards_acc.t)
+    (data : Simplify.decl.Simplified_expr.simplified_switch_) : Prop :=
+  let arms := ti_bindings S _ (Simplify.decl.Simplified_expr.arms data) in
   (forall arm, In arm arms ->
      unreachable X uacc (data_arm_continuation X (snd arm)))
   \/ exists arm1 arm2,
@@ -281,9 +281,9 @@ Definition arms_not_single (X : expr_readings) (S : switch_readings)
 
 (* The arms of the data that stay, in their order: [sl]. *)
 Definition stays_filtered (X : expr_readings)
-    (uacc : SimplifyPort.decl.Upwards_acc.t)
-    (l sl : list (SimplifyPort.decl.Target_ocaml_int.t
-                  * SimplifyPort.decl.Simplified_expr.arms_tuple)) : Prop :=
+    (uacc : Simplify.decl.Upwards_acc.t)
+    (l sl : list (Simplify.decl.Target_ocaml_int.t
+                  * Simplify.decl.Simplified_expr.arms_tuple)) : Prop :=
   filtered_as
     (fun _ a o =>
        (stays X uacc (data_arm_continuation X a) /\ o = Some a)
@@ -297,10 +297,10 @@ Definition stays_filtered (X : expr_readings)
    answer of [find_all_aliases] of that arm's argument at [j] under the
    arm's environment. *)
 Definition merge_args (X : expr_readings) (S : switch_readings)
-    (sl : list (SimplifyPort.decl.Target_ocaml_int.t
-                * SimplifyPort.decl.Simplified_expr.arms_tuple))
-    (args : list (SimplifyPort.decl.Target_ocaml_int.Map.t
-                    SimplifyPort.Simplify_switch_expr.alias_set)) : Prop :=
+    (sl : list (Simplify.decl.Target_ocaml_int.t
+                * Simplify.decl.Simplified_expr.arms_tuple))
+    (args : list (Simplify.decl.Target_ocaml_int.Map.t
+                    Simplify.Simplify_switch_expr.alias_set)) : Prop :=
   (forall b, In b sl -> length (data_arm_args X (snd b)) = length args)
   /\ forall (j : nat) m,
     nth_error args j = Some m ->
@@ -310,7 +310,7 @@ Definition merge_args (X : expr_readings) (S : switch_readings)
          /\ exists arg,
               nth_error (data_arm_args X (snd b')) j = Some arg
               /\ answer_of
-                   (SimplifyPort.Simplify_switch_expr.find_all_aliases
+                   (Simplify.Simplify_switch_expr.find_all_aliases
                       (data_arm_env (snd b')) arg)
                    (snd b))
       (ti_bindings S _ m) sl.
@@ -326,24 +326,24 @@ Definition merge_args (X : expr_readings) (S : switch_readings)
    argument, and wherever it returns on each argument it answers
    [None], an affine argument or a lookup table). *)
 Definition merge_fails (X : expr_readings) (S : switch_readings)
-    (uacc : SimplifyPort.decl.Upwards_acc.t)
-    (data : SimplifyPort.decl.Simplified_expr.simplified_switch_) : Prop :=
+    (uacc : Simplify.decl.Upwards_acc.t)
+    (data : Simplify.decl.Simplified_expr.simplified_switch_) : Prop :=
   forall sl args mw r,
     stays_filtered X uacc
-      (ti_bindings S _ (SimplifyPort.decl.Simplified_expr.arms data)) sl ->
+      (ti_bindings S _ (Simplify.decl.Simplified_expr.arms data)) sl ->
     sl <> [] ->
     (forall b1 b2, In b1 sl -> In b2 sl ->
        data_arm_continuation X (snd b1) = data_arm_continuation X (snd b2)) ->
     merge_args X S sl args ->
     answer_of
-      (SimplifyPort.decl.Flambda2_types.Typing_env.machine_width
-         (SimplifyPort.decl.Simplified_expr.typing_env_before_switch data))
+      (Simplify.decl.Flambda2_types.Typing_env.machine_width
+         (Simplify.decl.Simplified_expr.typing_env_before_switch data))
       mw ->
-    answer_of (SimplifyPort.decl.Upwards_acc.required_names uacc) r ->
+    answer_of (Simplify.decl.Upwards_acc.required_names uacc) r ->
     let recognize :=
-      SimplifyPort.Simplify_switch_expr.recognize_mergeable_argument mw
-        (SimplifyPort.decl.Simplified_expr.scrutinee data) r
-        (SimplifyPort.decl.Simplified_expr.condition_dbg data) in
+      Simplify.Simplify_switch_expr.recognize_mergeable_argument mw
+        (Simplify.decl.Simplified_expr.scrutinee data) r
+        (Simplify.decl.Simplified_expr.condition_dbg data) in
     (exists arg, In arg args /\ if_returns (recognize arg) (fun o => o = None))
     \/ ((length sl < 3)%nat /\ args <> []
         /\ forall arg, In arg args ->
@@ -351,9 +351,9 @@ Definition merge_fails (X : expr_readings) (S : switch_readings)
                (fun o =>
                   match o with
                   | None
-                  | Some (SimplifyPort.Simplify_switch_expr
+                  | Some (Simplify.Simplify_switch_expr
                             .Affine_argument _ _ _)
-                  | Some (SimplifyPort.Simplify_switch_expr
+                  | Some (Simplify.Simplify_switch_expr
                             .Lookup_table_argument _ _ _ _) => True
                   | Some _ => False
                   end)).
@@ -365,19 +365,19 @@ Definition merge_fails (X : expr_readings) (S : switch_readings)
    return; a premise about this run's accumulator (the head says why
    the text). *)
 Definition rebuilds_terms (X : expr_readings)
-    (uacc : SimplifyPort.decl.Upwards_acc.t) : Prop :=
+    (uacc : Simplify.decl.Upwards_acc.t) : Prop :=
   if_returns
-    (SimplifyPort.env.Upwards_acc.are_rebuilding_terms (ua_text X uacc))
+    (Simplify.env.Upwards_acc.are_rebuilding_terms (ua_text X uacc))
     (fun art =>
-       if_returns (SimplifyPort.decl.Are_rebuilding_terms.do_rebuild_terms art)
+       if_returns (Simplify.decl.Are_rebuilding_terms.do_rebuild_terms art)
          (fun b => b = true)).
 
 (* THE PREMISE OF THE FIRST STATEMENT (as first committed): the arms are not
    merged, as none stays, or two that stay go to two continuations. *)
 Definition arms_not_merged (X : expr_readings) (S : switch_readings)
-    (uacc : SimplifyPort.decl.Upwards_acc.t)
-    (data : SimplifyPort.decl.Simplified_expr.simplified_switch_) : Prop :=
-  let arms := ti_bindings S _ (SimplifyPort.decl.Simplified_expr.arms data) in
+    (uacc : Simplify.decl.Upwards_acc.t)
+    (data : Simplify.decl.Simplified_expr.simplified_switch_) : Prop :=
+  let arms := ti_bindings S _ (Simplify.decl.Simplified_expr.arms data) in
   (forall arm, In arm arms ->
      unreachable X uacc (data_arm_continuation X (snd arm)))
   \/ exists arm1 arm2,
@@ -395,8 +395,8 @@ Definition arms_not_merged (X : expr_readings) (S : switch_readings)
    them. *)
 Definition arms_not_merged_covered_statement : Prop :=
   forall (X : expr_readings) (S : switch_readings)
-    (uacc : SimplifyPort.decl.Upwards_acc.t)
-    (data : SimplifyPort.decl.Simplified_expr.simplified_switch_),
+    (uacc : Simplify.decl.Upwards_acc.t)
+    (data : Simplify.decl.Simplified_expr.simplified_switch_),
     arms_not_merged X S uacc data ->
     arms_not_single X S uacc data /\ merge_fails X S uacc data.
 
@@ -416,33 +416,33 @@ Definition rebuild_switch_up_statement : Prop :=
       (after : FlambdaModelExitsSpec.answers)
       (names : list FlambdaModel.variable) (s_m : FlambdaModel.simple)
       (arms_m : list (Z * FlambdaModel.apply_cont))
-      (data : SimplifyPort.decl.Simplified_expr.simplified_switch_)
-      (uacc : SimplifyPort.decl.Upwards_acc.t)
-      (after_rebuild : SimplifyPort.decl.Simplify_common.after_rebuild)
-      (Q : SimplifyPort.decl.Rebuilt_expr.t * SimplifyPort.decl.Upwards_acc.t
+      (data : Simplify.decl.Simplified_expr.simplified_switch_)
+      (uacc : Simplify.decl.Upwards_acc.t)
+      (after_rebuild : Simplify.decl.Simplify_common.after_rebuild)
+      (Q : Simplify.decl.Rebuilt_expr.t * Simplify.decl.Upwards_acc.t
            -> Prop),
       switch_data_described R X S good tenv s_m arms_m data ->
       (forall (d : Z) (ac_m : FlambdaModel.apply_cont),
          In (d, ac_m) arms_m -> FlambdaModel.ac_trap_action ac_m = None) ->
       (forall arm,
-         In arm (ti_bindings S _ (SimplifyPort.decl.Simplified_expr.arms data))
+         In arm (ti_bindings S _ (Simplify.decl.Simplified_expr.arms data))
          -> arm_up_ok X U uacc (snd arm)) ->
       arms_not_single X S uacc data -> merge_fails X S uacc data ->
       rebuilds_terms X uacc ->
       uacc_answers X uacc after ->
       uacc_names X U uacc names ->
-      (forall (re : SimplifyPort.decl.Rebuilt_expr.t)
-         (uacc' : SimplifyPort.decl.Upwards_acc.t) (e' : FlambdaModel.expr),
+      (forall (re : Simplify.decl.Rebuilt_expr.t)
+         (uacc' : Simplify.decl.Upwards_acc.t) (e' : FlambdaModel.expr),
          rebuilt_reads X re e' ->
          FlambdaModelExitsSpec.rebuilt_under good tenv after
            (FlambdaModel.Switch s_m arms_m) e' ->
          ue_of X uacc' = ue_of X uacc ->
-         SimplifyPort.env.Upwards_acc.creation_dacc (ua_text X uacc')
-         = SimplifyPort.env.Upwards_acc.creation_dacc (ua_text X uacc) ->
+         Simplify.env.Upwards_acc.creation_dacc (ua_text X uacc')
+         = Simplify.env.Upwards_acc.creation_dacc (ua_text X uacc) ->
          uacc_names X U uacc'
            (names ++ FlambdaBindersSpec.free_variables_of_expr e') ->
          if_returns (after_rebuild re uacc') Q) ->
       if_returns
-        (SimplifyPort.Simplify_switch_expr.rebuild_switch data uacc
+        (Simplify.Simplify_switch_expr.rebuild_switch data uacc
            after_rebuild)
         Q.

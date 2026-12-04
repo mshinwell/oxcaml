@@ -32,8 +32,8 @@
 
    Today: the name of its exception. *)
 
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPort.decl Require Unboxing_epa.
+From Simplify Require Import Port_monad Kit_laws.
+From Simplify.decl Require Unboxing_epa.
 Local Open Scope string_scope.
 
 (* THE CONTRACT: the name of [Unboxing_epa.Invalid_apply_cont], by the rule

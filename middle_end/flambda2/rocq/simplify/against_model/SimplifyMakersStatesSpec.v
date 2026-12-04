@@ -129,12 +129,12 @@ From OxCamlFlambda2 Require FlambdaModel.
 From OxCamlFlambda2Types Require Import FlambdaSimplifyArithSpec.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaProversSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPort.decl Require Bound_var Debuginfo Downwards_acc Flambda
+From Simplify Require Import Port_monad Kit_laws.
+From Simplify.decl Require Bound_var Debuginfo Downwards_acc Flambda
   Flambda2_types Flambda_kind Flambda_primitive Number_adjuncts Or_invalid
   Reg_width_const Simple Simplified_named Simplify_primitive_result
   Target_ocaml_int Target_system.
-From SimplifyPortAgainstModel Require Export SimplifyIntCompContractsSpec
+From SimplifyAgainstModel Require Export SimplifyIntCompContractsSpec
   SimplifyBindingSpec SimplifyMachineSpec SimplifyCodesSpec SimplifyCodesDecl
   SimplifyStatesSpec SimplifyMachineReadingsSpec SimplifyMakersMachineSpec.
 Import ListNotations.
@@ -161,14 +161,14 @@ Definition port_result_readings (Q : result_readings)
 Definition result_made_of (r : SPR.t) (term : Named.t) (dacc : DA.t)
     : Prop :=
   match r with
-  | SimplifyPort.decl.Simplified_named.Simplified simplified =>
+  | Simplify.decl.Simplified_named.Simplified simplified =>
     SPR.dacc simplified = dacc
     /\ match SPR.simplified_named simplified with
-       | SimplifyPort.decl.Or_invalid.Ok sn =>
-         is_the_term term (SimplifyPort.decl.Simplified_named.named sn)
-       | SimplifyPort.decl.Or_invalid.Invalid => False
+       | Simplify.decl.Or_invalid.Ok sn =>
+         is_the_term term (Simplify.decl.Simplified_named.named sn)
+       | Simplify.decl.Or_invalid.Invalid => False
        end
-  | SimplifyPort.decl.Simplified_named.Rewritten _ => False
+  | Simplify.decl.Simplified_named.Rewritten _ => False
   end.
 
 (* ======================================================================== *)
@@ -187,14 +187,14 @@ Record makers_claims (St : states) (Rs : ocaml_state -> readings)
   make_simple_ok :
     forall v : Simple.t,
       if_returns_ok St v (Named.create_simple v)
-        (fun _ named _ => named = SimplifyPort.decl.Flambda.Simple v);
+        (fun _ named _ => named = Simplify.decl.Flambda.Simple v);
   (* [Named.create_prim] returns the term of the primitive, with the
      debugging information. The landed [make_prim]. *)
   (* ASSUMED. Read: terms/flambda.ml 1402. *)
   make_prim_ok :
     forall (prim : P.t) (dbg : Debuginfo.t),
       if_returns_ok St (prim, dbg) (Named.create_prim prim dbg)
-        (fun _ named _ => named = SimplifyPort.decl.Flambda.Prim prim dbg);
+        (fun _ named _ => named = Simplify.decl.Flambda.Prim prim dbg);
   (* [P.compare] returns 0 only on two primitives of which the second
      reads as every term that the first reads as, BY THE READINGS OF
      THE STATE OF THE CALL. The landed [prim_compare]. *)
@@ -216,11 +216,11 @@ Record makers_claims (St : states) (Rs : ocaml_state -> readings)
   make_term_of_number_ok :
     forall i : Num.t,
       if_returns_ok St i
-        (SimplifyPort.decl.Number_adjuncts.For_tagged_immediates
+        (Simplify.decl.Number_adjuncts.For_tagged_immediates
            .term_unboxed i)
         (fun _ named s' =>
            exists v : Simple.t,
-             named = SimplifyPort.decl.Flambda.Simple v
+             named = Simplify.decl.Flambda.Simple v
              /\ simple_reads (Rs s') v
                   (FlambdaModel.Const
                      (FlambdaModel.Tagged_immediate (value_of (Rs s') i))));
@@ -235,7 +235,7 @@ Record makers_claims (St : states) (Rs : ocaml_state -> readings)
     forall i : Num.t,
       if_returns_ok St i (Num.to_const i)
         (fun _ c s1 =>
-           later_ok St s1 c (SimplifyPort.decl.Simple.const c)
+           later_ok St s1 c (Simplify.decl.Simple.const c)
              (fun _ v s2 =>
                 simple_reads (Rs s2) v
                   (FlambdaModel.Const
@@ -366,11 +366,11 @@ Record makers_claims (St : states) (Rs : ocaml_state -> readings)
      [int_kind_is_tagged]: no call. *)
   (* ASSUMED. Read: simplify/number_adjuncts.ml 278 and 280. *)
   kind_is_tagged_ok :
-    SimplifyPort.decl.Number_adjuncts.For_tagged_immediates
+    Simplify.decl.Number_adjuncts.For_tagged_immediates
       .standard_int_or_float_kind
     = K.Standard_int_or_float.Tagged_immediate;
   int_kind_is_tagged_ok :
-    SimplifyPort.decl.Number_adjuncts.For_tagged_immediates
+    Simplify.decl.Number_adjuncts.For_tagged_immediates
       .standard_int_kind
     = K.Standard_int.Tagged_immediate;
   (* The compiler's type of any tagged immediate reads as the model's,
@@ -396,7 +396,7 @@ Record makers_claims (St : states) (Rs : ocaml_state -> readings)
   type_these_ok :
     forall set : Num.Set_.t,
       if_returns_ok St set
-        (SimplifyPort.decl.Number_adjuncts.For_tagged_immediates
+        (Simplify.decl.Number_adjuncts.For_tagged_immediates
            .these_unboxed set)
         (fun _ ty s' =>
            type_reads (Rs s') ty
@@ -413,23 +413,23 @@ Definition port_makers_claims (St : states) (Rs : ocaml_state -> readings)
     (dcode_of DA.t) (dcode_of T.t) (dcode_of Simple.t)
     (dcode_of Bound_var.t) (dcode_of Named.t) (dcode_of P.t)
     (dcode_of Debuginfo.t) (dcode_of Num.t) (dcode_of Num.Set_.t)
-    (dcode_of SimplifyPort.decl.Reg_width_const.t) (dcode_of K.t)
+    (dcode_of Simplify.decl.Reg_width_const.t) (dcode_of K.t)
     (dcode_of Target_system.Machine_width.t)
     (fun s => port_readings (Rs s)) (fun s => port_number_readings (Rs s))
     (fun s => primitive_reads (Rs s))
     (fun s dacc => accumulator_typing_env (Xs s) dacc)
-    SimplifyPort.decl.Flambda.Simple SimplifyPort.decl.Flambda.Prim
+    Simplify.decl.Flambda.Simple Simplify.decl.Flambda.Prim
     result_made_of is_invalid_result K.Standard_int.Tagged_immediate
-    SimplifyPort.decl.Number_adjuncts.For_tagged_immediates
+    Simplify.decl.Number_adjuncts.For_tagged_immediates
       .standard_int_or_float_kind
     K.Standard_int_or_float.Tagged_immediate
-    SimplifyPort.decl.Number_adjuncts.For_tagged_immediates.standard_int_kind
+    Simplify.decl.Number_adjuncts.For_tagged_immediates.standard_int_kind
     K.Standard_int.Tagged_immediate T.any_tagged_immediate
     Named.create_simple Named.create_prim P.compare
-    SimplifyPort.decl.Number_adjuncts.For_tagged_immediates.term_unboxed
-    Num.to_const SimplifyPort.decl.Simple.const K.Standard_int.to_kind
+    Simplify.decl.Number_adjuncts.For_tagged_immediates.term_unboxed
+    Num.to_const Simplify.decl.Simple.const K.Standard_int.to_kind
     Simple.const_int_of_kind SPR.create SPR.create_invalid DA.add_variable
-    SimplifyPort.decl.Number_adjuncts.For_tagged_immediates.these_unboxed.
+    Simplify.decl.Number_adjuncts.For_tagged_immediates.these_unboxed.
 
 (* The instance is the group in the form of the states. *)
 Definition port_makers_claims_iff_statement : Prop :=
@@ -485,9 +485,9 @@ Record result_makers_claims (St : states) (Rs : ocaml_state -> readings)
      functions on its 98 numbers: none fails. *)
   make_naked_constant_ok :
     forall i : Imm.t,
-      if_returns_ok St i (SimplifyPort.decl.Reg_width_const.naked_immediate i)
+      if_returns_ok St i (Simplify.decl.Reg_width_const.naked_immediate i)
         (fun _ c s1 =>
-           later_ok St s1 c (SimplifyPort.decl.Simple.const c)
+           later_ok St s1 c (Simplify.decl.Simple.const c)
              (fun _ v s2 =>
                 simple_reads (Rs s2) v
                   (FlambdaModel.Const
@@ -499,10 +499,10 @@ Definition port_result_makers_claims (St : states)
     (Rs : ocaml_state -> readings) (Q : result_readings) : Prop :=
   gresult_makers_claims opaque0 El_o0 opaque1 El_o1 port_machine St
     (dcode_of Imm.t) (dcode_of Imm.Set_.t)
-    (dcode_of SimplifyPort.decl.Reg_width_const.t)
+    (dcode_of Simplify.decl.Reg_width_const.t)
     (fun s => port_readings (Rs s)) (port_result_readings Q)
-    T.these_naked_immediates SimplifyPort.decl.Reg_width_const.naked_immediate
-    SimplifyPort.decl.Simple.const.
+    T.these_naked_immediates Simplify.decl.Reg_width_const.naked_immediate
+    Simplify.decl.Simple.const.
 
 Definition port_result_makers_claims_iff_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings) (Q : result_readings),
@@ -535,7 +535,7 @@ Record provers_claims (St : states) (Rs : ocaml_state -> readings)
       (tenv : FlambdaTypingEnv.Typing_env.t)
       (ty_m : FlambdaTypeGrammar.flambda_type),
       if_returns_ok St (te, ty)
-        (SimplifyPort.decl.Number_adjuncts.For_tagged_immediates
+        (Simplify.decl.Number_adjuncts.For_tagged_immediates
            .unboxed_prover te ty)
         (fun s answer s' =>
            env_reads (Rs s) te tenv ->
@@ -556,7 +556,7 @@ Record provers_claims (St : states) (Rs : ocaml_state -> readings)
       (tenv : FlambdaTypingEnv.Typing_env.t)
       (ty_m : FlambdaTypeGrammar.flambda_type),
       if_returns_ok St (te, ty)
-        (SimplifyPort.decl.Number_adjuncts.For_tagged_immediates
+        (Simplify.decl.Number_adjuncts.For_tagged_immediates
            .unboxed_prover te ty)
         (fun s answer _ =>
            env_reads (Rs s) te tenv ->
@@ -573,7 +573,7 @@ Definition port_provers_claims (St : states) (Rs : ocaml_state -> readings)
     (dcode_of T.Typing_env.t) (dcode_of T.t)
     (fun s => port_readings (Rs s)) (fun s => port_number_readings (Rs s))
     (@T.Known_result Num.Set_.t) (@T.Invalid Num.Set_.t)
-    SimplifyPort.decl.Number_adjuncts.For_tagged_immediates.unboxed_prover.
+    Simplify.decl.Number_adjuncts.For_tagged_immediates.unboxed_prover.
 
 Definition port_provers_claims_iff_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings),

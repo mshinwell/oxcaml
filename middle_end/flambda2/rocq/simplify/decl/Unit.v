@@ -20,8 +20,8 @@
    (Git blob 7409f02595aad464f2c2ea74e7c650e3c851c6a7). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Format.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Format.
 
 (* unit.mli:17  type t = unit *)
 Definition t : Type := unit.

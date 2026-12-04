@@ -39,38 +39,38 @@
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require FlambdaModel.
 From OxCamlFlambda2Types Require FlambdaTypingEnv.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.env.Upwards_acc.
-From SimplifyPort.decl Require Flow_types Lifted_constant_state
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.env.Upwards_acc.
+From Simplify.decl Require Flow_types Lifted_constant_state
   Named_rewrite_id.
-From SimplifyPort.decl Require Continuation Downwards_acc Flambda
+From Simplify.decl Require Continuation Downwards_acc Flambda
   Simplified_expr Upwards_acc.
-From SimplifyPortAgainstModel Require FlambdaModelExitsSpec
+From SimplifyAgainstModel Require FlambdaModelExitsSpec
   SimplifyApplyClausesSpec.
-From SimplifyPortAgainstModel Require Export SimplifyExprInductionSpec.
+From SimplifyAgainstModel Require Export SimplifyExprInductionSpec.
 Import ListNotations.
 
 Definition reads_type : Type :=
-  ocaml_state -> SimplifyPort.decl.Flambda.Expr.t -> FlambdaModel.expr ->
+  ocaml_state -> Simplify.decl.Flambda.Expr.t -> FlambdaModel.expr ->
   Prop.
 
 (* From the states with [ok] after [s] that hold [expr], what
    [Expr.descr] answers has [P] at the state after it. *)
 Definition descr_then (St : states) (s : ocaml_state)
-    (expr : SimplifyPort.decl.Flambda.Expr.t)
-    (P : SimplifyPort.decl.Flambda.expr_descr -> ocaml_state -> Prop)
+    (expr : Simplify.decl.Flambda.Expr.t)
+    (P : Simplify.decl.Flambda.expr_descr -> ocaml_state -> Prop)
     : Prop :=
-  later_ok St s expr (SimplifyPort.decl.Flambda.Expr.descr expr)
+  later_ok St s expr (Simplify.decl.Flambda.Expr.descr expr)
     (fun _ d s1 => P d s1).
 
 Definition asks_type : Type :=
   ocaml_state -> DA.t -> FlambdaTypingEnv.Typing_env.t ->
-  (SimplifyPort.decl.Continuation.t -> FlambdaModel.handler_metadata) ->
-  SimplifyPort.decl.Flambda.Expr.t -> FlambdaModel.expr -> Prop.
+  (Simplify.decl.Continuation.t -> FlambdaModel.handler_metadata) ->
+  Simplify.decl.Flambda.Expr.t -> FlambdaModel.expr -> Prop.
 
 Definition asks_up_type : Type :=
-  ocaml_state -> SimplifyPort.decl.Upwards_acc.t ->
-  FlambdaTypingEnv.Typing_env.t -> SimplifyPort.decl.Simplified_expr.t ->
+  ocaml_state -> Simplify.decl.Upwards_acc.t ->
+  FlambdaTypingEnv.Typing_env.t -> Simplify.decl.Simplified_expr.t ->
   FlambdaModel.expr -> Prop.
 
 (* The uses of a continuation: the landed [uses_read] widened by the
@@ -78,7 +78,7 @@ Definition asks_up_type : Type :=
    readings of the state. *)
 Definition the_uses_of (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) (s : ocaml_state) (dacc : DA.t)
-    (k : SimplifyPort.decl.Continuation.t) (uses : uses_type) : Prop :=
+    (k : Simplify.decl.Continuation.t) (uses : uses_type) : Prop :=
   SimplifyApplyClausesSpec.uses_read_wide (Rs s) (Xs s) dacc k uses.
 
 (* PROVISIONAL: every two accumulators. *)
@@ -91,13 +91,13 @@ Definition the_kept (s : ocaml_state) (dacc : DA.t) (s1 : ocaml_state)
    unboxing rewrites no [Let] (the two fields are the empty ones). Word
    for word the [acc_text_ok] of SimplifyLetRebuildSpec.v, at [Xs s]. *)
 Definition the_acc_ok (Xs : ocaml_state -> expr_readings) (s : ocaml_state)
-    (uacc : SimplifyPort.decl.Upwards_acc.t) : Prop :=
-  SimplifyPort.env.Upwards_acc.lifted_constants (ua_text (Xs s) uacc)
-  = SimplifyPort.decl.Lifted_constant_state.empty
-  /\ SimplifyPort.decl.Flow_types.Mutable_unboxing_result.let_rewrites
-       (SimplifyPort.decl.Flow_types.Flow_result.mutable_unboxing_result
-          (SimplifyPort.env.Upwards_acc.flow_result (ua_text (Xs s) uacc)))
-     = SimplifyPort.decl.Named_rewrite_id.Map.empty.
+    (uacc : Simplify.decl.Upwards_acc.t) : Prop :=
+  Simplify.env.Upwards_acc.lifted_constants (ua_text (Xs s) uacc)
+  = Simplify.decl.Lifted_constant_state.empty
+  /\ Simplify.decl.Flow_types.Mutable_unboxing_result.let_rewrites
+       (Simplify.decl.Flow_types.Flow_result.mutable_unboxing_result
+          (Simplify.env.Upwards_acc.flow_result (ua_text (Xs s) uacc)))
+     = Simplify.decl.Named_rewrite_id.Map.empty.
 
 (* THE LISTS OF VARIABLES THAT A TERM BINDS, at any depth: the variable
    of a [Let], the parameters of a handler, the variables of a set of
@@ -190,39 +190,39 @@ Definition the_answers_ok (e_m : FlambdaModel.expr)
 
 (* True of the compiler: an accumulator is read with no table. *)
 Definition ua_text_stable (Xs : ocaml_state -> expr_readings) : Prop :=
-  forall (s s' : ocaml_state) (uacc : SimplifyPort.decl.Upwards_acc.t),
+  forall (s s' : ocaml_state) (uacc : Simplify.decl.Upwards_acc.t),
     ua_text (Xs s) uacc = ua_text (Xs s') uacc.
 
 (* True of the compiler IF variables and simples are read by their ids
    (read through the tables, only a weaker form is). *)
 Definition rebuilt_of_stable (Xs : ocaml_state -> expr_readings) : Prop :=
-  forall (s s' : ocaml_state) (re : SimplifyPort.decl.Rebuilt_expr.t),
+  forall (s s' : ocaml_state) (re : Simplify.decl.Rebuilt_expr.t),
     rebuilt_of (Xs s) re = rebuilt_of (Xs s') re.
 
 (* True of the compiler IF variables are read by their ids (read through
    the table of variables, only a weaker form is). *)
 Definition names_of_stable (Us : ocaml_state -> up_readings) : Prop :=
-  forall (s s' : ocaml_state) (no : SimplifyPort.decl.Name_occurrences.t),
+  forall (s s' : ocaml_state) (no : Simplify.decl.Name_occurrences.t),
     names_of (Us s) no = names_of (Us s') no.
 
 (* True of the compiler: whether terms are rebuilt is a boolean. *)
 Definition art_rebuilds_stable (Is : ocaml_state -> inline_readings)
     : Prop :=
-  forall (s s' : ocaml_state) (a : SimplifyPort.decl.Are_rebuilding_terms.t),
+  forall (s s' : ocaml_state) (a : Simplify.decl.Are_rebuilding_terms.t),
     art_rebuilds (Is s) a <-> art_rebuilds (Is s') a.
 
 Definition var_of_stable (Is : ocaml_state -> inline_readings) : Prop :=
-  forall (s s' : ocaml_state) (v : SimplifyPort.decl.Variable_.t),
+  forall (s s' : ocaml_state) (v : Simplify.decl.Variable_.t),
     var_of (Is s) v = var_of (Is s') v.
 
 Definition var_kind_stable (Is : ocaml_state -> inline_readings) : Prop :=
-  forall (s s' : ocaml_state) (v : SimplifyPort.decl.Variable_.t),
+  forall (s s' : ocaml_state) (v : Simplify.decl.Variable_.t),
     var_kind (Is s) v = var_kind (Is s') v.
 
 Definition bv_var_stable (Is : ocaml_state -> inline_readings) : Prop :=
-  forall (s s' : ocaml_state) (bv : SimplifyPort.decl.Bound_var.t),
+  forall (s s' : ocaml_state) (bv : Simplify.decl.Bound_var.t),
     bv_var (Is s) bv = bv_var (Is s') bv.
 
 Definition bv_mode_stable (Is : ocaml_state -> inline_readings) : Prop :=
-  forall (s s' : ocaml_state) (bv : SimplifyPort.decl.Bound_var.t),
+  forall (s s' : ocaml_state) (bv : Simplify.decl.Bound_var.t),
     bv_mode (Is s) bv = bv_mode (Is s') bv.

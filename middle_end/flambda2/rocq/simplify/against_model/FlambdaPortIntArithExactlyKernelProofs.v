@@ -36,13 +36,13 @@
    them. *)
 
 From Stdlib Require Import ZArith Bool List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_binary_primitive.
-From SimplifyPort.contracts Require List.
-From SimplifyPort.decl Require Bound_var Debuginfo Downwards_acc
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_binary_primitive.
+From Simplify.contracts Require List.
+From Simplify.decl Require Bound_var Debuginfo Downwards_acc
   Downwards_env Flambda Flambda2_types Flambda_kind Flambda_primitive
   Number_adjuncts Simple Simplify_primitive_result.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithTableSpec
+From SimplifyAgainstModel Require Import FlambdaPortIntArithTableSpec
   FlambdaPortIntArithInvalidSpec FlambdaPortIntArithInvalidProofs
   FlambdaPortIntArithOtherSideResultSpec
   FlambdaPortIntArithExactlyKernelSpec.
@@ -100,7 +100,7 @@ Proof.
   apply (if_returns_bind _ _
            (fun named : Named.t =>
               exists s : Simple.t,
-                named = SimplifyPort.decl.Flambda.Simple s
+                named = Simplify.decl.Flambda.Simple s
                 /\ num_simple i s)).
   - cbn [Possible_result.Set_.get_singleton].
     apply (if_returns_bind_value _ _ (Some (Possible_result.Exactly i)));
@@ -131,13 +131,13 @@ Proof.
         apply (if_returns_bind_value _ _ 1).
         { apply if_returns_of_run. intros n s.
           exact
-            (SimplifyPort.contracts.List.length_returns_the_length Hlength
+            (Simplify.contracts.List.length_returns_the_length Hlength
                _ [Possible_result.Exactly i] n s). }
         cbv beta.
         apply (if_returns_bind_value _ _ 1).
         { apply if_returns_of_run. intros n s.
           exact
-            (SimplifyPort.contracts.List.length_returns_the_length Hlength
+            (Simplify.contracts.List.length_returns_the_length Hlength
                Num.t [i] n s). }
         cbv beta.
         change (1 =? 1) with true. cbv beta iota.
@@ -165,7 +165,7 @@ Proof.
            ++ apply if_returns_ret. left. reflexivity.
            ++ (* The constant of the number, and its simple. *)
               apply (if_returns_bind_bind (Num.to_const i)
-                       SimplifyPort.decl.Simple.const).
+                       Simplify.decl.Simple.const).
               apply (if_returns_bind _ _
                        (fun s : Simple.t => num_simple i s));
                 [exact (Hconst i) | ].

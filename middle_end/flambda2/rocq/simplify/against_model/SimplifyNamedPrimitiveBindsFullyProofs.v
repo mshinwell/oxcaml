@@ -82,11 +82,11 @@
    [or_invalid_map] is used. *)
 
 From Stdlib Require Import ZArith Bool List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.contracts.Printexc.
-Require SimplifyPort.Simplify_named SimplifyPort.lifting.Reification.
-Require SimplifyPort.env.Downwards_acc SimplifyPort.env.Downwards_env.
-From SimplifyPort.decl Require Bound_pattern Bound_var Debuginfo
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.contracts.Printexc.
+Require Simplify.Simplify_named Simplify.lifting.Reification.
+Require Simplify.env.Downwards_acc Simplify.env.Downwards_env.
+From Simplify.decl Require Bound_pattern Bound_var Debuginfo
   Downwards_acc Downwards_env Flambda Flambda2_types Flambda_kind
   Flambda_primitive Name Name_mode Or_invalid Reification
   Removed_operations Simple Simplified_named Simplify_common
@@ -97,7 +97,7 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
 From OxCamlFlambda2 Require FlambdaBindersSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypingEnv FlambdaTypingEnvSpec FlambdaMeetSpec.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   FlambdaPortIntArithInvalidProofs FlambdaPortIntArithInvalidTermProofs
   SimplifyTactics SimplifyApplyContProofs SimplifySimpleProofs
   SimplifyBindingProofs SimplifyReifyKeepsProofs
@@ -112,22 +112,22 @@ Import ListNotations.
 Lemma cost_keeps (X : expr_readings) :
   cost_texts X ->
   forall
-    (f : SimplifyPort.decl.Specialization_cost.t ->
-         M SimplifyPort.decl.Specialization_cost.t)
-    (denv : SimplifyPort.decl.Downwards_env.t),
+    (f : Simplify.decl.Specialization_cost.t ->
+         M Simplify.decl.Specialization_cost.t)
+    (denv : Simplify.decl.Downwards_env.t),
     if_returns
-      (SimplifyPort.decl.Downwards_env.map_specialization_cost f denv)
+      (Simplify.decl.Downwards_env.map_specialization_cost f denv)
       (fun denv' => denv_typing_env X denv' = denv_typing_env X denv).
 Proof.
   intros HC f denv.
   apply
     (via_text _ _ _ _
-       (fun t : SimplifyPort.env.Downwards_env.t =>
-          SimplifyPort.env.Downwards_env.typing_env t
-          = SimplifyPort.env.Downwards_env.typing_env (de_text X denv))
+       (fun t : Simplify.env.Downwards_env.t =>
+          Simplify.env.Downwards_env.typing_env t
+          = Simplify.env.Downwards_env.typing_env (de_text X denv))
        (map_specialization_cost_is_its_text X HC f denv));
     [ | intros denv' H; exact H].
-  unfold SimplifyPort.env.Downwards_env.map_specialization_cost.
+  unfold Simplify.env.Downwards_env.map_specialization_cost.
   m_any cost. m_ret. reflexivity.
 Qed.
 
@@ -136,25 +136,25 @@ Qed.
 Lemma denv_cost_keeps (X : expr_readings) :
   cost_texts X ->
   forall (dacc : DA.t)
-    (f : SimplifyPort.decl.Specialization_cost.t ->
-         M SimplifyPort.decl.Specialization_cost.t),
+    (f : Simplify.decl.Specialization_cost.t ->
+         M Simplify.decl.Specialization_cost.t),
     if_returns
-      (SimplifyPort.decl.Downwards_acc.map_denv dacc
-         (SimplifyPort.decl.Downwards_env.map_specialization_cost f))
+      (Simplify.decl.Downwards_acc.map_denv dacc
+         (Simplify.decl.Downwards_env.map_specialization_cost f))
       (fun dacc' =>
          accumulator_typing_env X dacc' = accumulator_typing_env X dacc).
 Proof.
   intros HC dacc f.
   apply
     (via_text _ _ _ _
-       (fun t : SimplifyPort.env.Downwards_acc.t =>
-          denv_typing_env X (SimplifyPort.env.Downwards_acc.denv t)
+       (fun t : Simplify.env.Downwards_acc.t =>
+          denv_typing_env X (Simplify.env.Downwards_acc.denv t)
           = accumulator_typing_env X dacc)
        (map_denv_is_its_text X HC dacc _));
     [ | intros dacc' H; exact H].
-  unfold SimplifyPort.env.Downwards_acc.map_denv.
+  unfold Simplify.env.Downwards_acc.map_denv.
   m_with
-    (cost_keeps X HC f (SimplifyPort.env.Downwards_acc.denv (da_text X dacc)))
+    (cost_keeps X HC f (Simplify.env.Downwards_acc.denv (da_text X dacc)))
     as denv' Hdenv'.
   m_ret. exact Hdenv'.
 Qed.
@@ -189,23 +189,23 @@ Qed.
    a term that does as [d] does and whose free names read, with an
    accumulator of which [binding_after] holds from [dacc]. *)
 Definition pair_gives_fully
-    (rd : SimplifyPort.decl.Simplified_named.simplified_named -> named ->
+    (rd : Simplify.decl.Simplified_named.simplified_named -> named ->
           Prop)
     (U : up_readings) (kept : DA.t -> DA.t -> Prop) (R : readings)
     (good good' : Typing_env.t -> static_env -> env -> Prop)
     (x_m : variable) (kind : flambda_kind) (tenv : Typing_env.t) (d : named)
     (dacc : DA.t)
     (out :
-       SimplifyPort.decl.Or_invalid.t SimplifyPort.decl.Simplified_named.t
+       Simplify.decl.Or_invalid.t Simplify.decl.Simplified_named.t
        * DA.t)
     : Prop :=
   match fst out with
-  | SimplifyPort.decl.Or_invalid.Invalid => named_no_value good tenv kind d
-  | SimplifyPort.decl.Or_invalid.Ok sn =>
+  | Simplify.decl.Or_invalid.Invalid => named_no_value good tenv kind d
+  | Simplify.decl.Or_invalid.Ok sn =>
     (exists d' : named,
-       rd (SimplifyPort.decl.Simplified_named.named sn) d'
+       rd (Simplify.decl.Simplified_named.named sn) d'
        /\ named_as good tenv kind d d'
-       /\ names_read U (SimplifyPort.decl.Simplified_named.free_names sn)
+       /\ names_read U (Simplify.decl.Simplified_named.free_names sn)
             (FlambdaBindersSpec.free_variables_of_named d'))
     /\ binding_after kept R good good' tenv x_m kind d dacc (snd out)
   end.
@@ -213,14 +213,14 @@ Definition pair_gives_fully
 (* It is said from an accumulator before, by the transitivity of
    [kept]. *)
 Lemma pair_gives_fully_from
-    (rd : SimplifyPort.decl.Simplified_named.simplified_named -> named ->
+    (rd : Simplify.decl.Simplified_named.simplified_named -> named ->
           Prop)
     (U : up_readings) (kept : DA.t -> DA.t -> Prop) (R : readings)
     (good good' : Typing_env.t -> static_env -> env -> Prop)
     (x_m : variable) (kind : flambda_kind) (tenv : Typing_env.t) (d : named)
     (dacc0 dacc1 : DA.t)
     (out :
-       SimplifyPort.decl.Or_invalid.t SimplifyPort.decl.Simplified_named.t
+       Simplify.decl.Or_invalid.t Simplify.decl.Simplified_named.t
        * DA.t) :
   (forall a b c : DA.t, kept a b -> kept b c -> kept a c) ->
   kept dacc0 dacc1 ->
@@ -241,24 +241,24 @@ Qed.
    the accumulator [dacc1]. Of an Invalid result, and of one whose
    flag is false, nothing is asked. *)
 Definition result_reifies_to
-    (rd' : SimplifyPort.decl.Simplified_named.simplified_named -> named ->
+    (rd' : Simplify.decl.Simplified_named.simplified_named -> named ->
            Prop)
     (U : up_readings) (kept : DA.t -> DA.t -> Prop) (R : readings)
     (good good' : Typing_env.t -> static_env -> env -> Prop)
     (x_m : variable) (kind : flambda_kind) (tenv : Typing_env.t) (d : named)
     (dacc1 : DA.t) (prim : P.t) (x : Bound_var.t) (r : SPR.t) : Prop :=
   match r with
-  | SimplifyPort.decl.Simplified_named.Rewritten _ => False
-  | SimplifyPort.decl.Simplified_named.Simplified simplified =>
+  | Simplify.decl.Simplified_named.Rewritten _ => False
+  | Simplify.decl.Simplified_named.Simplified simplified =>
     match SPR.simplified_named simplified with
-    | SimplifyPort.decl.Or_invalid.Invalid => True
-    | SimplifyPort.decl.Or_invalid.Ok sn =>
+    | Simplify.decl.Or_invalid.Invalid => True
+    | Simplify.decl.Or_invalid.Ok sn =>
       SPR.try_reify simplified = true ->
       forall dbg1 : Debuginfo.t,
         reify_calls prim x
           (fun (kind_c : K.t) (allow : bool) =>
              if_returns
-               (SimplifyPort.decl.Reification.try_to_reify
+               (Simplify.decl.Reification.try_to_reify
                   (SPR.dacc simplified) dbg1 sn x kind_c allow)
                (pair_gives_fully rd' U kept R good good' x_m kind tenv d
                   dacc1))
@@ -267,23 +267,23 @@ Definition result_reifies_to
 
 (* The pair is kept (the theorem of SimplifyReifyKeepsSpec.v). *)
 Lemma kept_pair_gives_fully
-    (rd : SimplifyPort.decl.Simplified_named.simplified_named -> named ->
+    (rd : Simplify.decl.Simplified_named.simplified_named -> named ->
           Prop)
     (U : up_readings) (kept : DA.t -> DA.t -> Prop) (R : readings)
     (good good' : Typing_env.t -> static_env -> env -> Prop)
     (x_m : variable) (kind : flambda_kind) (tenv : Typing_env.t) (d : named)
     (HT : reification_text) (dacc0 dacc : DA.t) (dbg : Debuginfo.t)
-    (sn : SimplifyPort.decl.Simplified_named.t) (x : Bound_var.t)
+    (sn : Simplify.decl.Simplified_named.t) (x : Bound_var.t)
     (kind_c : K.t) (allow : bool) :
   (exists d' : named,
-     rd (SimplifyPort.decl.Simplified_named.named sn) d'
+     rd (Simplify.decl.Simplified_named.named sn) d'
      /\ named_as good tenv kind d d'
-     /\ names_read U (SimplifyPort.decl.Simplified_named.free_names sn)
+     /\ names_read U (Simplify.decl.Simplified_named.free_names sn)
           (FlambdaBindersSpec.free_variables_of_named d')) ->
   binding_after kept R good good' tenv x_m kind d dacc0 dacc ->
   reify_keeps dacc x kind_c allow ->
   if_returns
-    (SimplifyPort.decl.Reification.try_to_reify dacc dbg sn x kind_c allow)
+    (Simplify.decl.Reification.try_to_reify dacc dbg sn x kind_c allow)
     (pair_gives_fully rd U kept R good good' x_m kind tenv d dacc0).
 Proof.
   intros Hterm Hafter Hkeeps.
@@ -297,7 +297,7 @@ Qed.
 (* A RESULT THAT DOES NOT ASK FOR REIFICATION, OR THAT REIFIES BY
    KEEPING, GIVES [result_reifies_to] at the reading of the result. *)
 Lemma keeping_reifies_to
-    (rd : SimplifyPort.decl.Simplified_named.simplified_named -> named ->
+    (rd : Simplify.decl.Simplified_named.simplified_named -> named ->
           Prop)
     (U : up_readings) (kept : DA.t -> DA.t -> Prop) (R : readings)
     (good good' : Typing_env.t -> static_env -> env -> Prop)
@@ -354,19 +354,19 @@ Qed.
    [rd']. *)
 Lemma named0_primitive_gives_fully :
   forall
-    (rd rd' : SimplifyPort.decl.Simplified_named.simplified_named ->
+    (rd rd' : Simplify.decl.Simplified_named.simplified_named ->
               named -> Prop)
     (R : readings) (X : expr_readings) (U : up_readings),
     texts X -> named_results -> cost_texts X -> or_invalid_map ->
     forall (kept : DA.t -> DA.t -> Prop)
       (good good' : Typing_env.t -> static_env -> env -> Prop)
-      (dacc : DA.t) (pattern : SimplifyPort.decl.Bound_pattern.t)
+      (dacc : DA.t) (pattern : Simplify.decl.Bound_pattern.t)
       (prim : P.t) (dbg : Debuginfo.t)
       (simplify_function_body :
-         SimplifyPort.decl.Simplify_common.simplify_function_body)
+         Simplify.decl.Simplify_common.simplify_function_body)
       (x : Bound_var.t) (tenv : Typing_env.t) (x_m : variable)
       (kind : flambda_kind) (d : named),
-      (forall (t : SimplifyPort.decl.Simplified_named.simplified_named)
+      (forall (t : Simplify.decl.Simplified_named.simplified_named)
          (d' : named), rd t d' -> rd' t d') ->
       (forall dacc1 dacc2 dacc3 : DA.t,
          kept dacc1 dacc2 -> kept dacc2 dacc3 -> kept dacc1 dacc3) ->
@@ -381,15 +381,15 @@ Lemma named0_primitive_gives_fully :
                 dacc1 prim x r) ->
       if_returns
         (SN.simplify_named0 dacc pattern
-           (SimplifyPort.decl.Flambda.Prim prim dbg) simplify_function_body)
+           (Simplify.decl.Flambda.Prim prim dbg) simplify_function_body)
         (fun answer =>
            match answer with
-           | SimplifyPort.decl.Simplified_named.Rewritten _ => False
-           | SimplifyPort.decl.Simplified_named.Simplified outcome =>
-             forall removed : SimplifyPort.decl.Removed_operations.t,
+           | Simplify.decl.Simplified_named.Rewritten _ => False
+           | Simplify.decl.Simplified_named.Simplified outcome =>
+             forall removed : Simplify.decl.Removed_operations.t,
                named_binds_fully rd' U kept R good good' x_m kind tenv d
-                 pattern (SimplifyPort.decl.Flambda.Prim prim dbg) dacc
-                 (SimplifyPort.decl.Simplified_named.Simplified
+                 pattern (Simplify.decl.Flambda.Prim prim dbg) dacc
+                 (Simplify.decl.Simplified_named.Simplified
                     (outcome, removed))
            end).
 Proof.
@@ -415,12 +415,12 @@ Proof.
     (if_returns_both _ _ _
        (if_returns_both _ _ _
           (denv_cost_keeps X Hct dacc
-             (SimplifyPort.decl.Specialization_cost.add_prim x prim))
+             (Simplify.decl.Specialization_cost.add_prim x prim))
           (Hkm dacc
-             (SimplifyPort.decl.Downwards_env.map_specialization_cost
-                (SimplifyPort.decl.Specialization_cost.add_prim x prim))
+             (Simplify.decl.Downwards_env.map_specialization_cost
+                (Simplify.decl.Specialization_cost.add_prim x prim))
              (cost_keeps X Hct
-                (SimplifyPort.decl.Specialization_cost.add_prim x prim))))
+                (Simplify.decl.Specialization_cost.add_prim x prim))))
        Hprem)
     as dacc1 Hdacc1.
   destruct Hdacc1 as [[Hkeep Hk01] Hprem1]. cbv beta in Hkeep, Hk01, Hprem1.
@@ -462,7 +462,7 @@ Proof.
              reify_calls prim x
                (fun (kind_c : K.t) (allow : bool) =>
                   if_returns
-                    (SimplifyPort.decl.Reification.try_to_reify dacc2 dbg1 sn
+                    (Simplify.decl.Reification.try_to_reify dacc2 dbg1 sn
                        x kind_c allow)
                     (pair_gives_fully rd' U kept R good good' x_m kind tenv d
                        dacc))).
@@ -484,7 +484,7 @@ Proof.
                  if_returns (P.result_kind' prim)
                    (fun kind_c =>
                       if_returns
-                        (SimplifyPort.decl.Reification.try_to_reify dacc2
+                        (Simplify.decl.Reification.try_to_reify dacc2
                            dbg1 sn x kind_c allow)
                         (pair_gives_fully rd' U kept R good good' x_m kind
                            tenv d dacc)) ->
@@ -502,13 +502,13 @@ Proof.
               exact
                 (if_returns_both _ _ _
                    (created_bindings Hnr dacc3
-                      (SimplifyPort.decl.Simplified_named.Keep_binding
+                      (Simplify.decl.Simplified_named.Keep_binding
                          pattern sn'
-                         (Some (SimplifyPort.decl.Flambda.Prim prim dbg))))
+                         (Some (Simplify.decl.Flambda.Prim prim dbg))))
                    (created_dacc Hnr dacc3
-                      (SimplifyPort.decl.Simplified_named.Keep_binding
+                      (Simplify.decl.Simplified_named.Keep_binding
                          pattern sn'
-                         (Some (SimplifyPort.decl.Flambda.Prim prim dbg))))). }
+                         (Some (Simplify.decl.Flambda.Prim prim dbg))))). }
             intros result Hresult. cbv beta in Hresult.
             destruct Hresult as (b & Hb & Hlist & Hdacc). subst result.
             m_ret. intros removed. cbn [named_binds_fully]. split.
@@ -532,11 +532,11 @@ Proof.
         m_with
           (if_returns_both _ _ _
              (created_bindings Hnr dacc2
-                (SimplifyPort.decl.Simplified_named.Keep_binding pattern sn
-                   (Some (SimplifyPort.decl.Flambda.Prim prim dbg))))
+                (Simplify.decl.Simplified_named.Keep_binding pattern sn
+                   (Some (Simplify.decl.Flambda.Prim prim dbg))))
              (created_dacc Hnr dacc2
-                (SimplifyPort.decl.Simplified_named.Keep_binding pattern sn
-                   (Some (SimplifyPort.decl.Flambda.Prim prim dbg)))))
+                (Simplify.decl.Simplified_named.Keep_binding pattern sn
+                   (Some (Simplify.decl.Flambda.Prim prim dbg)))))
           as result Hresult.
         destruct Hresult as [Hlist Hdacc]. cbv beta in Hlist, Hdacc.
         m_ret. intros removed. cbn [named_binds_fully]. split.
@@ -563,19 +563,19 @@ Qed.
    the reading [rd']. *)
 Lemma simplify_named_primitive_gives_fully :
   forall
-    (rd rd' : SimplifyPort.decl.Simplified_named.simplified_named ->
+    (rd rd' : Simplify.decl.Simplified_named.simplified_named ->
               named -> Prop)
     (R : readings) (X : expr_readings) (U : up_readings),
     texts X -> library -> named_results -> cost_texts X -> or_invalid_map ->
     forall (kept : DA.t -> DA.t -> Prop)
       (good good' : Typing_env.t -> static_env -> env -> Prop)
-      (dacc : DA.t) (pattern : SimplifyPort.decl.Bound_pattern.t)
+      (dacc : DA.t) (pattern : Simplify.decl.Bound_pattern.t)
       (prim : P.t) (dbg : Debuginfo.t)
       (simplify_function_body :
-         SimplifyPort.decl.Simplify_common.simplify_function_body)
+         Simplify.decl.Simplify_common.simplify_function_body)
       (x : Bound_var.t) (tenv : Typing_env.t) (x_m : variable)
       (kind : flambda_kind) (d : named),
-      (forall (t : SimplifyPort.decl.Simplified_named.simplified_named)
+      (forall (t : Simplify.decl.Simplified_named.simplified_named)
          (d' : named), rd t d' -> rd' t d') ->
       (forall dacc1 dacc2 dacc3 : DA.t,
          kept dacc1 dacc2 -> kept dacc2 dacc3 -> kept dacc1 dacc3) ->
@@ -590,10 +590,10 @@ Lemma simplify_named_primitive_gives_fully :
                 dacc1 prim x r) ->
       if_returns
         (SN.simplify_named dacc pattern
-           (SimplifyPort.decl.Flambda.Prim prim dbg) simplify_function_body)
+           (Simplify.decl.Flambda.Prim prim dbg) simplify_function_body)
         (fun answer =>
            named_binds_fully rd' U kept R good good' x_m kind tenv d pattern
-             (SimplifyPort.decl.Flambda.Prim prim dbg) dacc answer).
+             (Simplify.decl.Flambda.Prim prim dbg) dacc answer).
 Proof.
   intros rd rd' R X U Ht Hlib Hnr Hct Hmap kept good good' dacc pattern prim
     dbg simplify_function_body x tenv x_m kind d Hsub Htrans Hkm Hacc
@@ -612,7 +612,7 @@ Proof.
     intros p. m_any bt. m_any u. apply if_returns_of_none.
     intros n s a s'.
     exact
-      (SimplifyPort.contracts.Printexc.raise_with_backtrace_never_returns
+      (Simplify.contracts.Printexc.raise_with_backtrace_never_returns
          (raise_again Hlib) _ _ bt n s a s').
 Qed.
 

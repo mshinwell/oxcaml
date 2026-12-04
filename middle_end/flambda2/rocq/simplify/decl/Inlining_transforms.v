@@ -20,8 +20,8 @@
    (Git blob 76d2a86d9228eac33d472be06cd016a551561533). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Downwards_acc Flambda Flambda2_types.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Downwards_acc Flambda Flambda2_types.
 
 (* inlining_transforms.mli:19  val inline : Downwards_acc.t -> apply:Apply.t -> unroll_to:int option -> was_inline_always:bool -> Flambda2_types.Function_type.t -> Downwards_acc.t * Expr.t *)
 Parameter inline : Downwards_acc.t -> Flambda.Import_.Apply.t -> option int -> bool -> Flambda2_types.Function_type.t -> M (Downwards_acc.t * Flambda.Import_.Expr.t).

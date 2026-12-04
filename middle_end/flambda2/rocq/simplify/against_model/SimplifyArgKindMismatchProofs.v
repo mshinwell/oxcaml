@@ -50,12 +50,12 @@
    fields of the group, each where its call runs. *)
 
 From Stdlib Require Import ZArith List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_primitive.
-From SimplifyPort.contracts Require List Port_monad.
-From SimplifyPort.decl Require Flambda2_types Flambda_features
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_primitive.
+From Simplify.contracts Require List Port_monad.
+From Simplify.decl Require Flambda2_types Flambda_features
   Flambda_kind Flambda_primitive.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   SimplifyArgKindMismatchSpec.
 Import ListNotations.
 
@@ -69,9 +69,9 @@ Import ListNotations.
    that they differ. *)
 Definition done_so_far (r : ref bool) (pre : list (T.t * K.t))
     (s : ocaml_state) : Prop :=
-  (SimplifyPort.contracts.Port_monad.holds r s false
+  (Simplify.contracts.Port_monad.holds r s false
    /\ Forall (fun test => kind_tested (fst test) (snd test) true) pre)
-  \/ (SimplifyPort.contracts.Port_monad.holds r s true
+  \/ (Simplify.contracts.Port_monad.holds r s true
       /\ Exists (fun test => kind_tested (fst test) (snd test) false) pre).
 
 (* A call that keeps what every reference holds keeps the invariant, if
@@ -79,8 +79,8 @@ Definition done_so_far (r : ref bool) (pre : list (T.t * K.t))
 Lemma done_so_far_kept {B : Type} (m : M B) (r : ref bool)
     (pre : list (T.t * K.t)) (n : nat) (s : ocaml_state) (b : B)
     (s' : ocaml_state) :
-  SimplifyPort.contracts.Port_monad.keeps_references m ->
-  SimplifyPort.Port_monad.run m n s = Returned b s' ->
+  Simplify.contracts.Port_monad.keeps_references m ->
+  Simplify.Port_monad.run m n s = Returned b s' ->
   done_so_far r pre s -> done_so_far r pre s'.
 Proof.
   intros Hkeeps Hrun [[Hh Hall] | [Hh Hex]].
@@ -113,7 +113,7 @@ Qed.
    part. *)
 Lemma done_so_far_differ (r : ref bool) (pre : list (T.t * K.t))
     (test : T.t * K.t) (s : ocaml_state) :
-  SimplifyPort.contracts.Port_monad.holds r s true ->
+  Simplify.contracts.Port_monad.holds r s true ->
   kind_tested (fst test) (snd test) false ->
   done_so_far r (pre ++ [test]) s.
 Proof.
@@ -123,8 +123,8 @@ Qed.
 
 (* Two values that one reference holds in one state are one value. *)
 Lemma holds_one_value {A : Type} (r : ref A) (s : ocaml_state) (v w : A) :
-  SimplifyPort.contracts.Port_monad.holds r s v ->
-  SimplifyPort.contracts.Port_monad.holds r s w -> v = w.
+  Simplify.contracts.Port_monad.holds r s v ->
+  Simplify.contracts.Port_monad.holds r s w -> v = w.
 Proof.
   intros Hv Hw. pose proof (Hv 0) as H. rewrite (Hw 0) in H.
   injection H as H. symmetry. exact H.
@@ -137,27 +137,27 @@ Qed.
 Theorem arg_kind_mismatch_answer : arg_kind_mismatch_answer_statement.
 Proof.
   intros Hmk Hset Hiter Hkeep prim tests n s.
-  unfold SimplifyPort.Simplify_primitive.arg_kind_mismatch.
+  unfold Simplify.Simplify_primitive.arg_kind_mismatch.
   apply wp_bind. unfold wp at 1.
-  destruct (SimplifyPort.Port_monad.run (mk_ref false) n s)
+  destruct (Simplify.Port_monad.run (mk_ref false) n s)
     as [r s1 | e s1 | ] eqn:Hr; cbn [ends]; [ | exact I | exact I].
   pose proof (Hmk bool false n s r s1 Hr) as Hfalse.
   unfold seq. apply wp_bind.
   match goal with
-  | |- wp (SimplifyPort.decl.List.iter ?f tests) _ _ _ _ =>
+  | |- wp (Simplify.decl.List.iter ?f tests) _ _ _ _ =>
       assert (Hw :
-        wp (SimplifyPort.decl.List.iter f tests)
+        wp (Simplify.decl.List.iter f tests)
           (fun _ => done_so_far r tests) any_exn n s1)
   end.
-  - apply (SimplifyPort.contracts.List.wp_iter Hiter).
+  - apply (Simplify.contracts.List.wp_iter Hiter).
     + intros pre [ty expected] post s2 _ HI. cbn beta iota.
       apply wp_bind. unfold wp at 1.
-      destruct (SimplifyPort.Port_monad.run (T.kind ty) n s2)
+      destruct (Simplify.Port_monad.run (T.kind ty) n s2)
         as [k s3 | e s3 | ] eqn:Hk; cbn [ends]; [ | exact I | exact I].
       pose proof (done_so_far_kept _ r pre n s2 k s3
                     (kind_keeps Hkeep ty) Hk HI) as HI3.
       apply wp_bind. unfold wp at 1.
-      destruct (SimplifyPort.Port_monad.run (K.equal k expected) n s3)
+      destruct (Simplify.Port_monad.run (K.equal k expected) n s3)
         as [same s4 | e s4 | ] eqn:He; cbn [ends]; [ | exact I | exact I].
       pose proof (done_so_far_kept _ r pre n s3 same s4
                     (equal_keeps Hkeep k expected) He HI3) as HI4.
@@ -169,8 +169,8 @@ Proof.
       * apply wp_ret. exact (done_so_far_equal r pre (ty, expected) s4 HI4
                                Htest).
       * apply wp_bind. unfold wp at 1.
-        destruct (SimplifyPort.Port_monad.run
-                    (SimplifyPort.decl.Flambda_features.kind_checks tt) n s4)
+        destruct (Simplify.Port_monad.run
+                    (Simplify.decl.Flambda_features.kind_checks tt) n s4)
           as [checks s5 | e s5 | ] eqn:Hc; cbn [ends];
           [ | exact I | exact I].
         pose proof (done_so_far_kept _ r pre n s4 checks s5
@@ -180,7 +180,7 @@ Proof.
            intros a s'. unfold fatal_errorf8.
            apply fatal_errorf_args_never_returns.
         -- unfold wp.
-           destruct (SimplifyPort.Port_monad.run (set r true) n s5)
+           destruct (Simplify.Port_monad.run (set r true) n s5)
              as [u s6 | e s6 | ] eqn:Hs; cbn [ends]; try exact I.
            exact (done_so_far_differ r pre (ty, expected) s6
                     (Hset bool r true n s5 u s6 Hs) Htest).

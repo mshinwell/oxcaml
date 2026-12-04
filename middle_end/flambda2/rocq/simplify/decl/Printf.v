@@ -25,7 +25,7 @@
    (Git blob 2a2e85ac72eea83ab186c7bf92a43be1d48ba431). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
+From Simplify Require Import Port_monad.
 
 (* stdlib/printf.mli  val sprintf : ('a, unit, string) format -> 'a *)
 Parameter sprintf0 : string -> M string.

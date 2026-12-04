@@ -71,18 +71,18 @@
    the text, constructor for constructor. *)
 
 From Stdlib Require Import ZArith List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.unboxing.Unbox_continuation_params.
-From SimplifyPort.decl Require Apply_cont_rewrite_id Bound_parameters
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.unboxing.Unbox_continuation_params.
+From Simplify.decl Require Apply_cont_rewrite_id Bound_parameters
   Build_unboxing_denv Continuation_extra_params_and_args Continuation_uses
   Downwards_env Flambda2_types List Profile Stdlib_ Target_system
   Unbox_continuation_params Unboxing_epa Unboxing_types Variable_.
-From SimplifyPortAgainstModel Require Import SimplifyExprContractsSpec
+From SimplifyAgainstModel Require Import SimplifyExprContractsSpec
   SimplifyJoinUnknownTypesContractsSpec.
 Import ListNotations.
 
-Module UCPd := SimplifyPort.decl.Unbox_continuation_params.
-Module UCPt := SimplifyPort.unboxing.Unbox_continuation_params.
+Module UCPd := Simplify.decl.Unbox_continuation_params.
+Module UCPt := Simplify.unboxing.Unbox_continuation_params.
 
 (* ======================================================================== *)
 (* 1. The reading, the conversion and the class                             *)
@@ -94,7 +94,7 @@ Module UCPt := SimplifyPort.unboxing.Unbox_continuation_params.
    are. *)
 Record unbox_readings : Type := {
   decisions_of :
-    UCPd.Decisions.t -> SimplifyPort.decl.Unboxing_types.Decisions.t
+    UCPd.Decisions.t -> Simplify.decl.Unboxing_types.Decisions.t
 }.
 
 (* The kind of the continuation, from the declared type to the type of
@@ -107,13 +107,13 @@ Definition arg_types_text (c : UCPd.continuation_arg_types)
   end.
 
 (* NOTHING IS UNBOXED: every decision is [Do_not_unbox]. *)
-Definition nothing_unboxed (d : SimplifyPort.decl.Unboxing_types.Decisions.t)
+Definition nothing_unboxed (d : Simplify.decl.Unboxing_types.Decisions.t)
     : Prop :=
   Forall
     (fun pd =>
-       exists r : SimplifyPort.decl.Unboxing_types.do_not_unbox_reason,
-         snd pd = SimplifyPort.decl.Unboxing_types.Do_not_unbox r)
-    (SimplifyPort.decl.Unboxing_types.Decisions.decisions d).
+       exists r : Simplify.decl.Unboxing_types.do_not_unbox_reason,
+         snd pd = Simplify.decl.Unboxing_types.Do_not_unbox r)
+    (Simplify.decl.Unboxing_types.Decisions.decisions d).
 
 (* ======================================================================== *)
 (* 2. The contracts                                                         *)
@@ -130,9 +130,9 @@ Record unbox_nothing_calls (UR : unbox_readings) : Prop := {
      TESTED outside this tree, by the extraction (eight sets). *)
   text_make_decisions :
     forall (c : UCPd.continuation_arg_types)
-      (denv : SimplifyPort.decl.Downwards_env.t)
-      (params : SimplifyPort.decl.Bound_parameters.t)
-      (types : list SimplifyPort.decl.Flambda2_types.t),
+      (denv : Simplify.decl.Downwards_env.t)
+      (params : Simplify.decl.Bound_parameters.t)
+      (types : list Simplify.decl.Flambda2_types.t),
       runs_as_text (UCPd.make_decisions c denv params types)
         (fun answer => (fst answer, decisions_of UR (snd answer)))
         (UCPt.make_decisions (arg_types_text c) denv params types);
@@ -142,10 +142,10 @@ Record unbox_nothing_calls (UR : unbox_readings) : Prop := {
      MAY FAIL IF: as above.
      TESTED outside this tree, by the extraction (eight sets). *)
   text_compute_extra_params_and_args :
-    forall (machine_width : SimplifyPort.decl.Target_system.Machine_width.t)
+    forall (machine_width : Simplify.decl.Target_system.Machine_width.t)
       (d : UCPd.Decisions.t)
-      (arg_types : SimplifyPort.decl.Continuation_uses.arg_types_by_use_id)
-      (extra : SimplifyPort.decl.Continuation_extra_params_and_args.t),
+      (arg_types : Simplify.decl.Continuation_uses.arg_types_by_use_id)
+      (extra : Simplify.decl.Continuation_extra_params_and_args.t),
       runs_as_text
         (UCPd.compute_extra_params_and_args machine_width d arg_types extra)
         (fun e => e)
@@ -158,11 +158,11 @@ Record unbox_nothing_calls (UR : unbox_readings) : Prop := {
      TESTED outside this tree (eight sets): none against it. *)
   record_call_with_counters_returns :
     forall (A : Type) (accumulate : option bool)
-      (counter_f : A -> M SimplifyPort.decl.Profile.Counters.t)
+      (counter_f : A -> M Simplify.decl.Profile.Counters.t)
       (name : string) (f : unit -> M A) (Q : A -> Prop),
       if_returns (f tt) Q ->
       if_returns
-        (SimplifyPort.decl.Profile.record_call_with_counters accumulate
+        (Simplify.decl.Profile.record_call_with_counters accumulate
            counter_f name f)
         Q;
   (* [Build_unboxing_denv.denv_of_decision] answers the environment
@@ -171,15 +171,15 @@ Record unbox_nothing_calls (UR : unbox_readings) : Prop := {
      (the port's text: unboxing/Build_unboxing_denv.v 107).
      TESTED outside this tree (eight sets): none against it. *)
   denv_of_decision_not_unboxed :
-    forall (denv : SimplifyPort.decl.Downwards_env.t)
-      (v : SimplifyPort.decl.Variable_.t)
-      (decision : SimplifyPort.decl.Unboxing_types.decision_),
+    forall (denv : Simplify.decl.Downwards_env.t)
+      (v : Simplify.decl.Variable_.t)
+      (decision : Simplify.decl.Unboxing_types.decision_),
       if_returns
-        (SimplifyPort.decl.Build_unboxing_denv.denv_of_decision denv v
+        (Simplify.decl.Build_unboxing_denv.denv_of_decision denv v
            decision)
         (fun denv' =>
            (exists r,
-              decision = SimplifyPort.decl.Unboxing_types.Do_not_unbox r) ->
+              decision = Simplify.decl.Unboxing_types.Do_not_unbox r) ->
            denv' = denv);
   (* [Unboxing_epa.add_extra_params_and_args] answers the extra
      parameters and arguments given, for a decision not to unbox. *)
@@ -187,19 +187,19 @@ Record unbox_nothing_calls (UR : unbox_readings) : Prop := {
      port's text: unboxing/Unboxing_epa.v 699).
      TESTED outside this tree (eight sets): none against it. *)
   add_extra_params_and_args_not_unboxed :
-    forall (extra : SimplifyPort.decl.Continuation_extra_params_and_args.t)
-      (invalids : SimplifyPort.decl.Apply_cont_rewrite_id.Set_.t)
-      (r : SimplifyPort.decl.Unboxing_types.do_not_unbox_reason),
+    forall (extra : Simplify.decl.Continuation_extra_params_and_args.t)
+      (invalids : Simplify.decl.Apply_cont_rewrite_id.Set_.t)
+      (r : Simplify.decl.Unboxing_types.do_not_unbox_reason),
       if_returns
-        (SimplifyPort.decl.Unboxing_epa.add_extra_params_and_args extra
-           invalids (SimplifyPort.decl.Unboxing_types.Do_not_unbox r))
+        (Simplify.decl.Unboxing_epa.add_extra_params_and_args extra
+           invalids (Simplify.decl.Unboxing_types.Do_not_unbox r))
         (fun extra' => extra' = extra);
   (* [List.rev] answers the list reversed. *)
   (* REPEATED (SimplifySwitchMergeContractsSpec.v, [list_rev]). ASSUMED.
      Read: stdlib/list.ml (rev). Tested there. *)
   list_rev_answers :
     forall (A : Type) (l : list A),
-      if_returns (SimplifyPort.decl.List.rev l) (fun l' => l' = rev l);
+      if_returns (Simplify.decl.List.rev l) (fun l' => l' = rev l);
   (* [List.combine] returns only on two lists of one length, and
      answers their pairs. *)
   (* ASSUMED. Read: stdlib/list.ml (combine; it raises
@@ -207,14 +207,14 @@ Record unbox_nothing_calls (UR : unbox_readings) : Prop := {
      TESTED outside this tree (eight sets): none against it. *)
   list_combine_answers :
     forall (A B : Type) (l1 : list A) (l2 : list B),
-      if_returns (SimplifyPort.decl.List.combine l1 l2)
+      if_returns (Simplify.decl.List.combine l1 l2)
         (fun l => length l1 = length l2 /\ l = combine l1 l2);
   (* [invalid_arg] does not return. *)
   (* ASSUMED. Read: stdlib/stdlib.ml (invalid_arg raises).
      TESTED outside this tree (eight sets): none against it. *)
   invalid_arg_never_returns :
     forall (A : Type) (s : string) (Q : A -> Prop),
-      if_returns (SimplifyPort.decl.Stdlib_.invalid_arg s) Q
+      if_returns (Simplify.decl.Stdlib_.invalid_arg s) Q
 }.
 
 (* ======================================================================== *)
@@ -228,9 +228,9 @@ Definition make_decisions_nothing_unboxed_correct_statement : Prop :=
   forall (UR : unbox_readings),
     unbox_nothing_calls UR ->
     forall (c : UCPd.continuation_arg_types)
-      (denv : SimplifyPort.decl.Downwards_env.t)
-      (params : SimplifyPort.decl.Bound_parameters.t)
-      (types : list SimplifyPort.decl.Flambda2_types.t),
+      (denv : Simplify.decl.Downwards_env.t)
+      (params : Simplify.decl.Bound_parameters.t)
+      (types : list Simplify.decl.Flambda2_types.t),
       if_returns (UCPd.make_decisions c denv params types)
         (fun answer =>
            nothing_unboxed (decisions_of UR (snd answer)) -> fst answer = denv).
@@ -241,10 +241,10 @@ Definition compute_extra_params_nothing_unboxed_correct_statement : Prop :=
   forall (UR : unbox_readings),
     unbox_nothing_calls UR ->
     two_lists ->
-    forall (machine_width : SimplifyPort.decl.Target_system.Machine_width.t)
+    forall (machine_width : Simplify.decl.Target_system.Machine_width.t)
       (d : UCPd.Decisions.t)
-      (arg_types : SimplifyPort.decl.Continuation_uses.arg_types_by_use_id)
-      (extra : SimplifyPort.decl.Continuation_extra_params_and_args.t),
+      (arg_types : Simplify.decl.Continuation_uses.arg_types_by_use_id)
+      (extra : Simplify.decl.Continuation_extra_params_and_args.t),
       nothing_unboxed (decisions_of UR d) ->
       if_returns
         (UCPd.compute_extra_params_and_args machine_width d arg_types extra)

@@ -19,9 +19,9 @@
    that file. What is not from that file: the form (the monad, the
    temporaries [tmpN] and their order) is that of GUIDE.md. No proof. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Import Simplify_import.
-From SimplifyPort.decl Require Alloc_mode Bound_pattern Bound_var Continuation
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Import Simplify_import.
+From Simplify.decl Require Alloc_mode Bound_pattern Bound_var Continuation
   Debuginfo Exn_continuation Flambda_debug_uid Flambda_features Int_ids
   Linkage_name Name Name_mode Or_unknown Or_unknown_or_bottom
   Removed_operations Simple Symbol Variable_.
@@ -40,7 +40,7 @@ open! Simplify_import
 OCAML*)
 
 (* 17 *)
-From SimplifyPort.abbrev.simplify_extcall Require Import Port_abbreviations.
+From Simplify.abbrev.simplify_extcall Require Import Port_abbreviations.
 (*OCAML
 module RO = Removed_operations
 OCAML*)

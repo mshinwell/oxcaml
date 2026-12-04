@@ -30,8 +30,8 @@
 
    This file follows no file of the compiler. *)
 
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPortAgainstModel Require Import SimplifyExprReadingsSpec
+From Simplify Require Import Port_monad Kit_laws.
+From SimplifyAgainstModel Require Import SimplifyExprReadingsSpec
   SimplifyExprUpReadingsSpec SimplifyExprRewriteReadingsSpec
   SimplifyMachineSpec SimplifyCodesSpec SimplifyCodesDecl
   SimplifyStatesSpec SimplifyStateLawsMachineSpec SimplifyExprStateLawsSpec.

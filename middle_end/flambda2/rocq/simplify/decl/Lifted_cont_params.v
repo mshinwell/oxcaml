@@ -19,8 +19,8 @@
    (Git blob fced26a860fc5e662f51bb4cdbb025b33cfb1e45). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Bound_parameter Bound_parameters Format Renaming Replay_history Simple.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Bound_parameter Bound_parameters Format Renaming Replay_history Simple.
 
 (* lifted_cont_params.mli:41  type t *)
 Parameter t : Type.

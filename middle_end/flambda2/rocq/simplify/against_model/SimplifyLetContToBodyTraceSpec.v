@@ -91,36 +91,36 @@
    THE LINES are of Simplify_let_cont_expr.v of the Rocq text. *)
 
 From Stdlib Require Import ZArith List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_expr SimplifyPort.Simplify_let_cont_expr.
-From SimplifyPort.decl Require Bound_parameters Continuation
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_expr Simplify.Simplify_let_cont_expr.
+From Simplify.decl Require Bound_parameters Continuation
   Continuation_uses_env Downwards_acc Downwards_env Flambda
   Lifted_constant_state Lifted_cont_params Non_recursive_handler
   Num_occurrences Or_unknown Original_handlers Replay_history
   Simplified_expr Simplify_common Specialization_cost.
-From SimplifyPortAgainstModel Require Import SimplifyStatesSpec
+From SimplifyAgainstModel Require Import SimplifyStatesSpec
   SimplifyCodesDecl SimplifyReachedSpec SimplifyTextCallsSpec.
 Import ListNotations.
 
-Local Abbreviation DAt := SimplifyPort.decl.Downwards_acc.t.
-Local Abbreviation DEt := SimplifyPort.decl.Downwards_env.t.
-Local Abbreviation SEt := SimplifyPort.decl.Simplified_expr.t.
-Local Abbreviation Kc := SimplifyPort.decl.Continuation.t.
-Local Abbreviation FlE := SimplifyPort.decl.Flambda.Expr.t.
-Local Abbreviation BPs := SimplifyPort.decl.Bound_parameters.t.
-Local Abbreviation LCSt := SimplifyPort.decl.Lifted_constant_state.t.
-Local Abbreviation LCPt := SimplifyPort.decl.Lifted_cont_params.t.
+Local Abbreviation DAt := Simplify.decl.Downwards_acc.t.
+Local Abbreviation DEt := Simplify.decl.Downwards_env.t.
+Local Abbreviation SEt := Simplify.decl.Simplified_expr.t.
+Local Abbreviation Kc := Simplify.decl.Continuation.t.
+Local Abbreviation FlE := Simplify.decl.Flambda.Expr.t.
+Local Abbreviation BPs := Simplify.decl.Bound_parameters.t.
+Local Abbreviation LCSt := Simplify.decl.Lifted_constant_state.t.
+Local Abbreviation LCPt := Simplify.decl.Lifted_cont_params.t.
 Local Abbreviation NRHt :=
-  SimplifyPort.decl.Flambda.Non_recursive_let_cont_handler.t.
-Local Abbreviation CHt := SimplifyPort.decl.Flambda.Continuation_handler.t.
-Local Abbreviation NRt := SimplifyPort.decl.Non_recursive_handler.t.
-Local Abbreviation OHt := SimplifyPort.decl.Original_handlers.t.
-Local Abbreviation RHt := SimplifyPort.decl.Replay_history.t.
-Local Abbreviation CUEt := SimplifyPort.decl.Continuation_uses_env.t.
+  Simplify.decl.Flambda.Non_recursive_let_cont_handler.t.
+Local Abbreviation CHt := Simplify.decl.Flambda.Continuation_handler.t.
+Local Abbreviation NRt := Simplify.decl.Non_recursive_handler.t.
+Local Abbreviation OHt := Simplify.decl.Original_handlers.t.
+Local Abbreviation RHt := Simplify.decl.Replay_history.t.
+Local Abbreviation CUEt := Simplify.decl.Continuation_uses_env.t.
 Local Abbreviation OCCt :=
-  (SimplifyPort.decl.Or_unknown.t SimplifyPort.decl.Num_occurrences.t).
+  (Simplify.decl.Or_unknown.t Simplify.decl.Num_occurrences.t).
 Local Abbreviation dtu_type :=
-  (SimplifyPort.decl.Simplify_common.down_to_up SEt).
+  (Simplify.decl.Simplify_common.down_to_up SEt).
 
 (* ======================================================================== *)
 (* 0. The outer call and the term                                           *)
@@ -136,8 +136,8 @@ Record lc_call : Type := {
 
 (* The [Let_cont] that is not recursive, of its four parts. *)
 Definition lc_term (handler : NRHt) (occurrences : OCCt)
-    (traps can_be_lifted : bool) : SimplifyPort.decl.Flambda.Let_cont.t :=
-  SimplifyPort.decl.Flambda.Non_recursive handler occurrences traps
+    (traps can_be_lifted : bool) : Simplify.decl.Flambda.Let_cont.t :=
+  Simplify.decl.Flambda.Non_recursive handler occurrences traps
     can_be_lifted.
 
 (* ======================================================================== *)
@@ -148,20 +148,20 @@ Definition lc_term (handler : NRHt) (occurrences : OCCt)
    to 304 and 309, 310): each opener at the function that returns what
    it is given. *)
 Definition open_cont_text (handler : NRHt) : M (Kc * FlE) :=
-  SimplifyPort.decl.Flambda.Non_recursive_let_cont_handler.pattern_match
+  Simplify.decl.Flambda.Non_recursive_let_cont_handler.pattern_match
     handler (fun cont body => ret (cont, body)).
 
 Definition open_params_text (ch : CHt) : M (BPs * FlE) :=
-  SimplifyPort.decl.Flambda.Continuation_handler.pattern_match ch
+  Simplify.decl.Flambda.Continuation_handler.pattern_match ch
     (fun params handler => ret (params, handler)).
 
 (* "can_be_lifted", as [simplify_let_cont0] has it (2556 to 2563): the
    second call is made only where the first answers [true]. *)
 Definition can_be_lifted_text (handlers : OHt) (denv : DEt) : M bool :=
-  let! tmp1 := SimplifyPort.decl.Original_handlers.can_be_lifted handlers in
+  let! tmp1 := Simplify.decl.Original_handlers.can_be_lifted handlers in
   and_then tmp1
     (let! tmp2 :=
-       SimplifyPort.decl.Downwards_env.has_seen_a_non_liftable_continuation
+       Simplify.decl.Downwards_env.has_seen_a_non_liftable_continuation
          denv
      in
      ret (negb tmp2)).
@@ -172,12 +172,12 @@ Definition seen_text (can_be_lifted : bool) (dacc : DAt) : M DAt :=
   if can_be_lifted
   then ret dacc
   else
-    SimplifyPort.decl.Downwards_acc.map_denv dacc
-      SimplifyPort.decl.Downwards_env.set_has_seen_a_non_liftable_continuation.
+    Simplify.decl.Downwards_acc.map_denv dacc
+      Simplify.decl.Downwards_env.set_has_seen_a_non_liftable_continuation.
 
 (* One declared call under a shorter name (2580; the name is long). *)
 Definition variables_defined_text (denv : DEt) : M LCPt :=
-  SimplifyPort.decl.Downwards_env.variables_defined_in_current_continuation
+  Simplify.decl.Downwards_env.variables_defined_in_current_continuation
     denv.
 
 (* ======================================================================== *)
@@ -262,7 +262,7 @@ Record body_trace : Type := {
 
 (* The [Let_cont] of a trace. *)
 Definition th_let_cont (h : trace_head)
-    : SimplifyPort.decl.Flambda.Let_cont.t :=
+    : Simplify.decl.Flambda.Let_cont.t :=
   lc_term (th_handler h) (th_occurrences h) (th_traps h)
     (th_lc_can_be_lifted h).
 
@@ -286,18 +286,18 @@ Definition trace_to_replay (c : lc_call) (h : trace_head) : Prop :=
   = Returned (th_cont h, th_body h) (th_t1 h)
   (* 306 *)
   /\ run
-       (SimplifyPort.decl.Flambda.Non_recursive_let_cont_handler.handler
+       (Simplify.decl.Flambda.Non_recursive_let_cont_handler.handler
           (th_handler h))
        n (th_t1 h)
      = Returned (th_ch h) (th_t2 h)
   (* 307 *)
   /\ run
-       (SimplifyPort.decl.Flambda.Continuation_handler.is_exn_handler
+       (Simplify.decl.Flambda.Continuation_handler.is_exn_handler
           (th_ch h))
        n (th_t2 h)
      = Returned (th_is_exn h) (th_t3 h)
   (* 308 *)
-  /\ run (SimplifyPort.decl.Flambda.Continuation_handler.is_cold (th_ch h))
+  /\ run (Simplify.decl.Flambda.Continuation_handler.is_cold (th_ch h))
        n (th_t3 h)
      = Returned (th_is_cold h) (th_t4 h)
   (* 309, 310 *)
@@ -305,38 +305,38 @@ Definition trace_to_replay (c : lc_call) (h : trace_head) : Prop :=
      = Returned (th_params h, th_hexpr h) (th_t5 h)
   (* 312 to 315 *)
   /\ run
-       (SimplifyPort.decl.Non_recursive_handler.create (th_cont h)
-          (th_params h) SimplifyPort.decl.Lifted_cont_params.empty
+       (Simplify.decl.Non_recursive_handler.create (th_cont h)
+          (th_params h) Simplify.decl.Lifted_cont_params.empty
           (th_hexpr h) (th_is_exn h) (th_lc_can_be_lifted h)
           (th_is_cold h))
        n (th_t5 h)
      = Returned (th_nrh h) (th_t6 h)
   (* 2734 to 2736 *)
   /\ run
-       (SimplifyPort.decl.Original_handlers.create_non_recursive (th_nrh h))
+       (Simplify.decl.Original_handlers.create_non_recursive (th_nrh h))
        n (th_t6 h)
      = Returned (th_handlers h) (th_t7 h)
   (* 2552 to 2554 *)
   /\ run
-       (SimplifyPort.decl.Downwards_acc.get_and_clear_lifted_constants
+       (Simplify.decl.Downwards_acc.get_and_clear_lifted_constants
           (en_dacc c))
        n (th_t7 h)
      = Returned (th_dacc1 h, th_prior h) (th_t8 h)
   (* 2555 *)
-  /\ run (SimplifyPort.decl.Downwards_acc.denv (th_dacc1 h)) n (th_t8 h)
+  /\ run (Simplify.decl.Downwards_acc.denv (th_dacc1 h)) n (th_t8 h)
      = Returned (th_denv0 h) (th_t9 h)
   (* 2556 to 2563 *)
   /\ run (can_be_lifted_text (th_handlers h) (th_denv0 h)) n (th_t9 h)
      = Returned (th_can_be_lifted h) (th_t10 h)
   (* 2576 *)
   /\ run
-       (SimplifyPort.decl.Downwards_env.increment_continuation_scope
+       (Simplify.decl.Downwards_env.increment_continuation_scope
           (th_denv0 h))
        n (th_t10 h)
      = Returned (th_denv_join h) (th_t11 h)
   (* 2577 *)
   /\ run
-       (SimplifyPort.decl.Downwards_env.increment_continuation_scope
+       (Simplify.decl.Downwards_env.increment_continuation_scope
           (th_denv_join h))
        n (th_t11 h)
      = Returned (th_denv_body0 h) (th_t12 h)
@@ -344,42 +344,42 @@ Definition trace_to_replay (c : lc_call) (h : trace_head) : Prop :=
   /\ run (variables_defined_text (th_denv_body0 h)) n (th_t12 h)
      = Returned (th_vars h) (th_t13 h)
   (* 2581 *)
-  /\ run (SimplifyPort.decl.Lifted_cont_params.length (th_vars h)) n
+  /\ run (Simplify.decl.Lifted_cont_params.length (th_vars h)) n
        (th_t13 h)
      = Returned (th_cost h) (th_t14 h)
   (* 2583 to 2585 *)
   /\ run
-       (SimplifyPort.decl.Original_handlers.bound_continuations
+       (Simplify.decl.Original_handlers.bound_continuations
           (th_handlers h))
        n (th_t14 h)
      = Returned (th_bound h) (th_t15 h)
   (* 2587 to 2589 *)
   /\ run
-       (SimplifyPort.decl.Downwards_env.define_continuations
+       (Simplify.decl.Downwards_env.define_continuations
           (th_can_be_lifted h) (th_denv_body0 h) (th_bound h))
        n (th_t15 h)
      = Returned (th_denv_defined h) (th_t16 h)
   (* 2590 *)
   /\ run
-       (SimplifyPort.decl.Downwards_env.add_lifting_cost (th_cost h)
+       (Simplify.decl.Downwards_env.add_lifting_cost (th_cost h)
           (th_denv_defined h))
        n (th_t16 h)
      = Returned (th_denv_cost h) (th_t17 h)
   (* 2591 *)
   /\ run
-       (SimplifyPort.decl.Original_handlers.can_be_lifted (th_handlers h))
+       (Simplify.decl.Original_handlers.can_be_lifted (th_handlers h))
        n (th_t17 h)
      = Returned (th_cbl_again h) (th_t18 h)
   (* 2593 to 2596 *)
   /\ run
-       (SimplifyPort.decl.Downwards_env.map_specialization_cost
-          (SimplifyPort.decl.Specialization_cost.add_continuations
+       (Simplify.decl.Downwards_env.map_specialization_cost
+          (Simplify.decl.Specialization_cost.add_continuations
              (th_cbl_again h) (th_handlers h))
           (th_denv_cost h))
        n (th_t18 h)
      = Returned (th_denv_body h) (th_t19 h)
   (* 2608 *)
-  /\ run (SimplifyPort.decl.Downwards_env.replay_history (th_denv_body h)) n
+  /\ run (Simplify.decl.Downwards_env.replay_history (th_denv_body h)) n
        (th_t19 h)
      = Returned (th_replay h) (th_t20 h).
 
@@ -391,13 +391,13 @@ Definition trace_from_replay (c : lc_call) (tr : body_trace) : Prop :=
   let n := th_n (bt_head tr) in
   (* 2609 to 2611 *)
   run
-    (SimplifyPort.decl.Replay_history.replay_continuation_mapping
+    (Simplify.decl.Replay_history.replay_continuation_mapping
        (th_replay (bt_head tr)))
     n (th_t20 (bt_head tr))
-  = Returned SimplifyPort.decl.Replay_history.Still_recording (bt_t21 tr)
+  = Returned Simplify.decl.Replay_history.Still_recording (bt_t21 tr)
   (* 2698 *)
   /\ run
-       (SimplifyPort.decl.Downwards_acc.with_denv (th_dacc1 (bt_head tr))
+       (Simplify.decl.Downwards_acc.with_denv (th_dacc1 (bt_head tr))
           (th_denv_body (bt_head tr)))
        n (bt_t21 tr)
      = Returned (bt_dacc2 tr) (bt_t22 tr)
@@ -405,18 +405,18 @@ Definition trace_from_replay (c : lc_call) (tr : body_trace) : Prop :=
   /\ run (seen_text (th_can_be_lifted (bt_head tr)) (bt_dacc2 tr)) n (bt_t22 tr)
      = Returned (bt_dacc3 tr) (bt_t23 tr)
   (* 2705 *)
-  /\ run (SimplifyPort.decl.Downwards_acc.continuation_uses_env (bt_dacc3 tr))
+  /\ run (Simplify.decl.Downwards_acc.continuation_uses_env (bt_dacc3 tr))
        n (bt_t23 tr)
      = Returned (bt_cue tr) (bt_t24 tr)
   (* 2706 *)
   /\ run
-       (SimplifyPort.decl.Continuation_uses_env.record_continuation_arity
+       (Simplify.decl.Continuation_uses_env.record_continuation_arity
           (bt_cue tr) (th_handlers (bt_head tr)))
        n (bt_t24 tr)
      = Returned (bt_cue_arity tr) (bt_t25 tr)
   (* 2708 *)
   /\ run
-       (SimplifyPort.decl.Downwards_acc.with_continuation_uses_env
+       (Simplify.decl.Downwards_acc.with_continuation_uses_env
           (bt_dacc3 tr) (bt_cue_arity tr))
        n (bt_t25 tr)
      = Returned (bt_dacc_body tr) (bt_t26 tr).
@@ -439,22 +439,22 @@ Record body_text_call : Type := {
 
 (* The record of data that the text builds (2710 to 2714). *)
 Definition trace_data (tr : body_trace)
-    : SimplifyPort.Simplify_let_cont_expr.after_downwards_traversal_of_body_data
+    : Simplify.Simplify_let_cont_expr.after_downwards_traversal_of_body_data
     :=
   let h := bt_head tr in
-  {| SimplifyPort.Simplify_let_cont_expr.denv_for_join := th_denv_join h;
-     SimplifyPort.Simplify_let_cont_expr.prior_lifted_constants :=
+  {| Simplify.Simplify_let_cont_expr.denv_for_join := th_denv_join h;
+     Simplify.Simplify_let_cont_expr.prior_lifted_constants :=
        th_prior h;
-     SimplifyPort.Simplify_let_cont_expr.handlers__ := th_handlers h |}.
+     Simplify.Simplify_let_cont_expr.handlers__ := th_handlers h |}.
 
 (* THE TEXT'S OWN CLOSURE (2717 to 2719): the callback of the body, at
    the fuel that the text reads where the trace ends, which is the
    execution fuel of the trace. *)
 Definition trace_callback (c : lc_call) (f1 : fuel) (tr : body_trace)
     : dtu_type :=
-  SimplifyPort.Simplify_let_cont_expr.after_downwards_traversal_of_body
+  Simplify.Simplify_let_cont_expr.after_downwards_traversal_of_body
     (fuel_of_nat (th_n (bt_head tr)))
-    (SimplifyPort.Simplify_expr.simplify_expr f1) (en_dtu c) (trace_data tr).
+    (Simplify.Simplify_expr.simplify_expr f1) (en_dtu c) (trace_data tr).
 
 (* The body's call of a trace. *)
 Definition trace_call (c : lc_call) (f1 : fuel) (tr : body_trace)
@@ -467,7 +467,7 @@ Definition trace_call (c : lc_call) (f1 : fuel) (tr : body_trace)
 (* The computation of a call on the body. *)
 Definition body_computation (f1 : fuel) (bt : body_text_call)
     : M (SEt * DAt) :=
-  SimplifyPort.Simplify_expr.simplify_expr f1 (btc_dacc bt) (btc_body bt)
+  Simplify.Simplify_expr.simplify_expr f1 (btc_dacc bt) (btc_body bt)
     (btc_cb bt).
 
 (* A TRACE OF AN OUTER CALL, WHOLE: it starts as [trace_start] says
@@ -505,10 +505,10 @@ Definition trace_end_held (St : states) (c : lc_call) (tr : body_trace)
    [Still_recording]. Not a claim about the compiler: a run in which
    that call answers [Replayed] is left out. *)
 Definition still_recording_from (St : states) (c : lc_call) (n : nat)
-    (s1 : ocaml_state) (lc : SimplifyPort.decl.Flambda.Let_cont.t) : Prop :=
+    (s1 : ocaml_state) (lc : Simplify.decl.Flambda.Let_cont.t) : Prop :=
   forall (h : trace_head)
-    (x : SimplifyPort.decl.Replay_history.replay_result
-           (SimplifyPort.decl.Continuation.Map.t Kc))
+    (x : Simplify.decl.Replay_history.replay_result
+           (Simplify.decl.Continuation.Map.t Kc))
     (s' : ocaml_state),
     th_n h = n ->
     th_s1 h = s1 ->
@@ -516,11 +516,11 @@ Definition still_recording_from (St : states) (c : lc_call) (n : nat)
     trace_start St c h ->
     trace_to_replay c h ->
     run
-      (SimplifyPort.decl.Replay_history.replay_continuation_mapping
+      (Simplify.decl.Replay_history.replay_continuation_mapping
          (th_replay h))
       (th_n h) (th_t20 h)
     = Returned x s' ->
-    x = SimplifyPort.decl.Replay_history.Still_recording.
+    x = Simplify.decl.Replay_history.Still_recording.
 
 (* ======================================================================== *)
 (* 5. The statement                                                         *)
@@ -543,8 +543,8 @@ Definition to_body_same_run_statement : Prop :=
     stays St (en_s c) s1 ->
     held St s1 (en_dacc c, lc_term handler occurrences traps can_be_lifted) ->
     run
-      (SimplifyPort.Simplify_let_cont_expr.simplify_let_cont
-         (SimplifyPort.Simplify_expr.simplify_expr f1) (en_dacc c)
+      (Simplify.Simplify_let_cont_expr.simplify_let_cont
+         (Simplify.Simplify_expr.simplify_expr f1) (en_dacc c)
          (lc_term handler occurrences traps can_be_lifted) (en_dtu c))
       n s1
     = Returned r s' ->

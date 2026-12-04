@@ -21,9 +21,9 @@
    and their order, the fuel of the recursive functions) is that of
    GUIDE.md. No proof. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Import Simplify_import.
-From SimplifyPort.decl Require Apply_cont_expr Are_lifting_conts
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Import Simplify_import.
+From Simplify.decl Require Apply_cont_expr Are_lifting_conts
   Bound_parameters Closure_info Code_id Continuation Continuation_uses
   Debuginfo Flambda_arity Flow List Loopify_state One_continuation_use
   Or_unknown Simplify_apply_cont_expr Simplify_apply_expr Simplify_common

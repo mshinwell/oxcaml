@@ -41,11 +41,11 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaBindersSpec FlambdaNominalSpec FlambdaUnusedParamsSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypingEnv
   FlambdaTypingEnvRefinementSpec FlambdaTypingEnvRefinementProofs.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_apply_cont_expr SimplifyPort.Expr_builder
-  SimplifyPort.Apply_cont_rewrite.
-Require SimplifyPort.env.Upwards_acc SimplifyPort.env.Upwards_env.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_apply_cont_expr Simplify.Expr_builder
+  Simplify.Apply_cont_rewrite.
+Require Simplify.env.Upwards_acc Simplify.env.Upwards_env.
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   FlambdaPortIntArithInvalidProofs SimplifyTactics
   SimplifyExprReadingsSpec SimplifyExprContractsSpec
   SimplifyExprUpReadingsSpec SimplifyExprUpContractsSpec
@@ -56,13 +56,13 @@ From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   FlambdaModelLetContExtraProofs FlambdaModelLetContExtraMaskedSpec
   FlambdaModelLetContExtraMaskedProofs SimplifyApplyContExtraSpec
   SimplifyApplyContExtraProofs SimplifyApplyContExtraLetSpec.
-From SimplifyPortAgainstModel Require Import SimplifyApplyContExtraProofs
+From SimplifyAgainstModel Require Import SimplifyApplyContExtraProofs
   SimplifyApplyContExtraLetProofs.
-From SimplifyPortAgainstModel Require Import SimplifyApplyContExtraAccSpec.
+From SimplifyAgainstModel Require Import SimplifyApplyContExtraAccSpec.
 Import ListNotations.
 
 Local Abbreviation EAt :=
-  SimplifyPort.decl.Continuation_extra_params_and_args.Extra_arg.t.
+  Simplify.decl.Continuation_extra_params_and_args.Extra_arg.t.
 Local Abbreviation Lt :=
   (FlambdaModel.variable * FlambdaKindModel.flambda_kind
    * FlambdaModel.named)%type.
@@ -82,7 +82,7 @@ Proof.
   cbn [fst snd] in Hspec, Hsc, Hrwk, Hstays.
   destruct Hac as (Hk & Hargs0 & Htr).
   rewrite Htrap in Htr. destruct trap as [t | ]; [destruct t; contradiction | ].
-  unfold SimplifyPort.Simplify_apply_cont_expr.rebuild_apply_cont.
+  unfold Simplify.Simplify_apply_cont_expr.rebuild_apply_cont.
   eapply if_returns_bind; [exact (rat_ret _ _ _ (text_ua_uenv X T uacc)) | ].
   intros uenv Hu. cbv beta in Hu. subst uenv.
   repeat m_assoc.
@@ -183,7 +183,7 @@ Proof.
       eapply if_returns_bind.
       { refine (rat_if_returns _ _ _ (fun c => c = cie)
                   (text_ue_find_continuation X T _ cont) _).
-        unfold SimplifyPort.env.Upwards_env.find_continuation.
+        unfold Simplify.env.Upwards_env.find_continuation.
         refine (if_returns_match_exn _ _ _ _ (fun c => c = cie) _ _ _ _).
         - exact (rat_ret _ _ _ (cmap_find_found R X U TM _ cont _ cie Ecie)).
         - intros u. apply if_returns_never. intros n s a s'.
@@ -210,7 +210,7 @@ Proof.
         eapply if_returns_bind.
         { refine (rat_if_returns _ _ _ (fun c => c = cie)
                     (text_ue_find_continuation X T _ cont) _).
-          unfold SimplifyPort.env.Upwards_env.find_continuation.
+          unfold Simplify.env.Upwards_env.find_continuation.
           refine (if_returns_match_exn _ _ _ _ (fun c => c = cie) _ _ _ _).
           - exact (rat_ret _ _ _
                      (cmap_find_found R X U TM _ cont _ cie Ecie)).
@@ -232,26 +232,26 @@ Proof.
   eapply if_returns_bind.
   { refine (rat_if_returns _ _ _
               (fun t' =>
-                 SimplifyPort.env.Upwards_acc.uenv t'
-                 = SimplifyPort.env.Upwards_acc.uenv (ua_text X uacc)
-                 /\ SimplifyPort.env.Upwards_acc.creation_dacc t'
-                    = SimplifyPort.env.Upwards_acc.creation_dacc
+                 Simplify.env.Upwards_acc.uenv t'
+                 = Simplify.env.Upwards_acc.uenv (ua_text X uacc)
+                 /\ Simplify.env.Upwards_acc.creation_dacc t'
+                    = Simplify.env.Upwards_acc.creation_dacc
                         (ua_text X uacc)
                  /\ (forall x : variable,
                        In x (names_of U
-                               (SimplifyPort.env.Upwards_acc
+                               (Simplify.env.Upwards_acc
                                   .name_occurrences t'))
                        <-> In x (names ++ free_variables_of_expr e'))
-                 /\ SimplifyPort.env.Upwards_acc.lifted_constants t'
-                    = SimplifyPort.env.Upwards_acc.lifted_constants
+                 /\ Simplify.env.Upwards_acc.lifted_constants t'
+                    = Simplify.env.Upwards_acc.lifted_constants
                         (ua_text X uacc)
-                 /\ SimplifyPort.env.Upwards_acc.flow_result t'
-                    = SimplifyPort.env.Upwards_acc.flow_result
+                 /\ Simplify.env.Upwards_acc.flow_result t'
+                    = Simplify.env.Upwards_acc.flow_result
                         (ua_text X uacc))
               (text_ua_add_free_names X T uacc no) _).
-    unfold SimplifyPort.env.Upwards_acc.add_free_names.
+    unfold Simplify.env.Upwards_acc.add_free_names.
     m_with (names_union R X U TM
-              (SimplifyPort.env.Upwards_acc.name_occurrences (ua_text X uacc))
+              (Simplify.env.Upwards_acc.name_occurrences (ua_text X uacc))
               no) as no' Hno'.
     m_ret. cbn. split; [reflexivity | split; [reflexivity | ]].
     split; [| split; reflexivity].
@@ -262,22 +262,22 @@ Proof.
   eapply if_returns_bind.
   { refine (rat_if_returns _ _ _
               (fun t' =>
-                 SimplifyPort.env.Upwards_acc.uenv t'
-                 = SimplifyPort.env.Upwards_acc.uenv (ua_text X uacc1)
-                 /\ SimplifyPort.env.Upwards_acc.creation_dacc t'
-                    = SimplifyPort.env.Upwards_acc.creation_dacc
+                 Simplify.env.Upwards_acc.uenv t'
+                 = Simplify.env.Upwards_acc.uenv (ua_text X uacc1)
+                 /\ Simplify.env.Upwards_acc.creation_dacc t'
+                    = Simplify.env.Upwards_acc.creation_dacc
                         (ua_text X uacc1)
-                 /\ SimplifyPort.env.Upwards_acc.name_occurrences t'
-                    = SimplifyPort.env.Upwards_acc.name_occurrences
+                 /\ Simplify.env.Upwards_acc.name_occurrences t'
+                    = Simplify.env.Upwards_acc.name_occurrences
                         (ua_text X uacc1)
-                 /\ SimplifyPort.env.Upwards_acc.lifted_constants t'
-                    = SimplifyPort.env.Upwards_acc.lifted_constants
+                 /\ Simplify.env.Upwards_acc.lifted_constants t'
+                    = Simplify.env.Upwards_acc.lifted_constants
                         (ua_text X uacc1)
-                 /\ SimplifyPort.env.Upwards_acc.flow_result t'
-                    = SimplifyPort.env.Upwards_acc.flow_result
+                 /\ Simplify.env.Upwards_acc.flow_result t'
+                    = Simplify.env.Upwards_acc.flow_result
                         (ua_text X uacc1))
               (text_ua_add_cost_metrics X T cm uacc1) _).
-    unfold SimplifyPort.env.Upwards_acc.add_cost_metrics.
+    unfold Simplify.env.Upwards_acc.add_cost_metrics.
     m_any cm'. m_ret. cbn. auto. }
   intros uacc2 (Hu2 & Hc2 & Hn2 & Hlc2 & Hfl2).
   apply (Hafter re uacc2 e' Hre Hreb').
@@ -301,7 +301,7 @@ Proof.
   cbn [fst snd] in Hspec, Hsc, Hrwk, Hstays.
   destruct Hac as (Hk & Hargs0 & Htr).
   rewrite Htrap in Htr. destruct trap as [t | ]; [destruct t; contradiction | ].
-  unfold SimplifyPort.Simplify_apply_cont_expr.rebuild_apply_cont.
+  unfold Simplify.Simplify_apply_cont_expr.rebuild_apply_cont.
   eapply if_returns_bind; [exact (rat_ret _ _ _ (text_ua_uenv X T uacc)) | ].
   intros uenv Hu. cbv beta in Hu. subst uenv.
   repeat m_assoc.
@@ -355,7 +355,7 @@ Proof.
     eapply if_returns_bind.
     { refine (rat_if_returns _ _ _ (fun c => c = cie)
                 (text_ue_find_continuation X T _ cont) _).
-      unfold SimplifyPort.env.Upwards_env.find_continuation.
+      unfold Simplify.env.Upwards_env.find_continuation.
       refine (if_returns_match_exn _ _ _ _ (fun c => c = cie) _ _ _ _).
       - exact (rat_ret _ _ _ (cmap_find_found R X U TM _ cont _ cie Ecie)).
       - intros u. apply if_returns_never. intros n s a s'.
@@ -364,7 +364,7 @@ Proof.
     intros c Hc. cbv beta in Hc. subst c.
     destruct cie; try contradiction; cbv iota.
     m_with (re_create_invalid R X U TM
-              (SimplifyPort.decl.Flambda.Invalid
+              (Simplify.decl.Flambda.Invalid
                  .Apply_cont_of_unreachable_continuation cont)) as re Hre.
     m_ret. exists Invalid. split; [exact Hre | split].
     + exact (invalid_rebuilt_every good tenv after ac_m Hevery).
@@ -374,26 +374,26 @@ Proof.
   eapply if_returns_bind.
   { refine (rat_if_returns _ _ _
               (fun t' =>
-                 SimplifyPort.env.Upwards_acc.uenv t'
-                 = SimplifyPort.env.Upwards_acc.uenv (ua_text X uacc)
-                 /\ SimplifyPort.env.Upwards_acc.creation_dacc t'
-                    = SimplifyPort.env.Upwards_acc.creation_dacc
+                 Simplify.env.Upwards_acc.uenv t'
+                 = Simplify.env.Upwards_acc.uenv (ua_text X uacc)
+                 /\ Simplify.env.Upwards_acc.creation_dacc t'
+                    = Simplify.env.Upwards_acc.creation_dacc
                         (ua_text X uacc)
                  /\ (forall x : variable,
                        In x (names_of U
-                               (SimplifyPort.env.Upwards_acc
+                               (Simplify.env.Upwards_acc
                                   .name_occurrences t'))
                        <-> In x (names ++ free_variables_of_expr e'))
-                 /\ SimplifyPort.env.Upwards_acc.lifted_constants t'
-                    = SimplifyPort.env.Upwards_acc.lifted_constants
+                 /\ Simplify.env.Upwards_acc.lifted_constants t'
+                    = Simplify.env.Upwards_acc.lifted_constants
                         (ua_text X uacc)
-                 /\ SimplifyPort.env.Upwards_acc.flow_result t'
-                    = SimplifyPort.env.Upwards_acc.flow_result
+                 /\ Simplify.env.Upwards_acc.flow_result t'
+                    = Simplify.env.Upwards_acc.flow_result
                         (ua_text X uacc))
               (text_ua_add_free_names X T uacc no) _).
-    unfold SimplifyPort.env.Upwards_acc.add_free_names.
+    unfold Simplify.env.Upwards_acc.add_free_names.
     m_with (names_union R X U TM
-              (SimplifyPort.env.Upwards_acc.name_occurrences (ua_text X uacc))
+              (Simplify.env.Upwards_acc.name_occurrences (ua_text X uacc))
               no) as no' Hno'.
     m_ret. cbn. split; [reflexivity | split; [reflexivity | ]].
     split; [| split; reflexivity].
@@ -404,22 +404,22 @@ Proof.
   eapply if_returns_bind.
   { refine (rat_if_returns _ _ _
               (fun t' =>
-                 SimplifyPort.env.Upwards_acc.uenv t'
-                 = SimplifyPort.env.Upwards_acc.uenv (ua_text X uacc1)
-                 /\ SimplifyPort.env.Upwards_acc.creation_dacc t'
-                    = SimplifyPort.env.Upwards_acc.creation_dacc
+                 Simplify.env.Upwards_acc.uenv t'
+                 = Simplify.env.Upwards_acc.uenv (ua_text X uacc1)
+                 /\ Simplify.env.Upwards_acc.creation_dacc t'
+                    = Simplify.env.Upwards_acc.creation_dacc
                         (ua_text X uacc1)
-                 /\ SimplifyPort.env.Upwards_acc.name_occurrences t'
-                    = SimplifyPort.env.Upwards_acc.name_occurrences
+                 /\ Simplify.env.Upwards_acc.name_occurrences t'
+                    = Simplify.env.Upwards_acc.name_occurrences
                         (ua_text X uacc1)
-                 /\ SimplifyPort.env.Upwards_acc.lifted_constants t'
-                    = SimplifyPort.env.Upwards_acc.lifted_constants
+                 /\ Simplify.env.Upwards_acc.lifted_constants t'
+                    = Simplify.env.Upwards_acc.lifted_constants
                         (ua_text X uacc1)
-                 /\ SimplifyPort.env.Upwards_acc.flow_result t'
-                    = SimplifyPort.env.Upwards_acc.flow_result
+                 /\ Simplify.env.Upwards_acc.flow_result t'
+                    = Simplify.env.Upwards_acc.flow_result
                         (ua_text X uacc1))
               (text_ua_add_cost_metrics X T cm uacc1) _).
-    unfold SimplifyPort.env.Upwards_acc.add_cost_metrics.
+    unfold Simplify.env.Upwards_acc.add_cost_metrics.
     m_any cm'. m_ret. cbn. auto. }
   intros uacc2 (Hu2 & Hc2 & Hn2 & Hlc2 & Hfl2).
   apply (Hafter re uacc2 e' Hre Hreb).

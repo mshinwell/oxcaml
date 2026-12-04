@@ -33,12 +33,12 @@
 
    This file follows no file of the compiler. *)
 
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_unary_primitive.
-From SimplifyPort.decl Require Bound_var Debuginfo Downwards_acc Flambda
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_unary_primitive.
+From Simplify.decl Require Bound_var Debuginfo Downwards_acc Flambda
   Flambda2_types Flambda_primitive Name_mode Or_unknown Simple
   Simplify_primitive_result Tag Target_ocaml_int.
-From SimplifyPortAgainstModel Require Import SimplifyStatesSpec
+From SimplifyAgainstModel Require Import SimplifyStatesSpec
   SimplifyReachedSpec SimplifyDeclCallsSpec SimplifyTextCallsSpec
   SimplifyTextSitesSpec.
 
@@ -52,29 +52,29 @@ Theorem pattern_match_in_text : pattern_match_in_text_statement.
 Proof. unfold pattern_match_in_text_statement. intros. reflexivity. Qed.
 
 Lemma cse_and_tag_found_in_text :
-  forall (access_kind : SimplifyPort.decl.Flambda_primitive.Block_access_kind.t)
-    (field : SimplifyPort.decl.Target_ocaml_int.t)
-    (min_name_mode : SimplifyPort.decl.Name_mode.t)
-    (dacc : SimplifyPort.decl.Downwards_acc.t)
-    (term : SimplifyPort.decl.Flambda.Named.t)
-    (dbg : SimplifyPort.decl.Debuginfo.t) (block : SimplifyPort.decl.Simple.t)
-    (block_ty : SimplifyPort.decl.Flambda2_types.t)
-    (x : SimplifyPort.decl.Bound_var.t),
-    SimplifyPort.Simplify_unary_primitive.simplify_immutable_block_load0
+  forall (access_kind : Simplify.decl.Flambda_primitive.Block_access_kind.t)
+    (field : Simplify.decl.Target_ocaml_int.t)
+    (min_name_mode : Simplify.decl.Name_mode.t)
+    (dacc : Simplify.decl.Downwards_acc.t)
+    (term : Simplify.decl.Flambda.Named.t)
+    (dbg : Simplify.decl.Debuginfo.t) (block : Simplify.decl.Simple.t)
+    (block_ty : Simplify.decl.Flambda2_types.t)
+    (x : Simplify.decl.Bound_var.t),
+    Simplify.Simplify_unary_primitive.simplify_immutable_block_load0
       access_kind field min_name_mode dacc term dbg block block_ty x
-    = SimplifyPort.Simplify_unary_primitive.simplify_immutable_block_load0
+    = Simplify.Simplify_unary_primitive.simplify_immutable_block_load0
         access_kind field min_name_mode dacc term dbg block block_ty x.
 Proof.
   intros.
-  unfold SimplifyPort.Simplify_unary_primitive.simplify_immutable_block_load0
+  unfold Simplify.Simplify_unary_primitive.simplify_immutable_block_load0
     at 1.
   match goal with
-  | |- context [SimplifyPort.decl.Simplify_primitive_result.map_dacc _ ?f] =>
+  | |- context [Simplify.decl.Simplify_primitive_result.map_dacc _ ?f] =>
       unify f (Load_sites.load_cse_function block_ty access_kind x block)
   end.
   match goal with
-  | |- context [SimplifyPort.decl.Or_unknown.map _ ?f] =>
-      unify f SimplifyPort.decl.Tag.Scannable.to_tag
+  | |- context [Simplify.decl.Or_unknown.map _ ?f] =>
+      unify f Simplify.decl.Tag.Scannable.to_tag
   end.
   reflexivity.
 Qed.

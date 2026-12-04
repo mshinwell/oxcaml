@@ -18,8 +18,8 @@
    (Git blob 8d0f077e11a2fe2d358cf91a7fec10971f364824). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Apply_cont_rewrite_id Bound_parameters Bound_pattern Code_id Continuation Continuation_extra_params_and_args Exn_continuation Flambda_arity Flow_types Format Lifted_constant_state Name Name_occurrences Named_rewrite_id Simple Simplified_named Symbol Value_slot Variable_.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Apply_cont_rewrite_id Bound_parameters Bound_pattern Code_id Continuation Continuation_extra_params_and_args Exn_continuation Flambda_arity Flow_types Format Lifted_constant_state Name Name_occurrences Named_rewrite_id Simple Simplified_named Symbol Value_slot Variable_.
 
 (* flow_acc.mli:26  type t = Flow_types.Acc.t *)
 Definition t : Type := Flow_types.Acc.t.

@@ -19,9 +19,9 @@
    temporaries [tmpN] and their order, the fuel of the recursive function)
    is that of GUIDE.md. No proof. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Import Dominator_graph__local.
-From SimplifyPort.decl Require Apply_cont_rewrite_id Array Bound_parameter
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Import Dominator_graph__local.
+From Simplify.decl Require Apply_cont_rewrite_id Array Bound_parameter
   Bound_parameters Continuation Flambda_colours Flambda_kind Flow_types
   Format List Name Numeric_types Or_null Simple Variable_.
 (* CONSTRUCTORS-WITHOUT-MODULE: Or_null.t *)
@@ -29,7 +29,7 @@ Local Open Scope string_scope.
 Local Open Scope Z_scope.
 
 (* 15 *)
-From SimplifyPort.abbrev.dominator_graph Require Import Port_abbreviations.
+From Simplify.abbrev.dominator_graph Require Import Port_abbreviations.
 (*OCAML
 module T = Flow_types
 OCAML*)

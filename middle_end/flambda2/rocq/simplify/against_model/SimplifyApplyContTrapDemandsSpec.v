@@ -162,7 +162,7 @@
 From Stdlib Require Import List.
 From OxCamlFlambda2 Require FlambdaModel FlambdaWellFormedSpec.
 From OxCamlFlambda2 Require FlambdaDemoteDemandsSpec.
-From SimplifyPortAgainstModel Require Export SimplifyApplyContTrapSpec.
+From SimplifyAgainstModel Require Export SimplifyApplyContTrapSpec.
 
 (* THE REBUILT TERM DEMANDS NO MORE OF THE TRAPS THAN THE ONE GIVEN: the
    whole of it is the head's [trap_demands_kept]. *)
@@ -193,36 +193,36 @@ Definition rebuild_apply_cont_trap_demands_statement : Prop :=
       (tenv : FlambdaTypingEnv.Typing_env.t)
       (after : FlambdaModelExitsSpec.answers)
       (names : list FlambdaModel.variable) (ac_m : FlambdaModel.apply_cont)
-      (ac : SimplifyPort.decl.Apply_cont_expr.t)
-      (args : list SimplifyPort.decl.Simple.t)
-      (id : SimplifyPort.decl.Apply_cont_rewrite_id.t)
-      (uacc : SimplifyPort.decl.Upwards_acc.t)
-      (after_rebuild : SimplifyPort.decl.Simplify_common.after_rebuild)
-      (Q : SimplifyPort.decl.Rebuilt_expr.t * SimplifyPort.decl.Upwards_acc.t
+      (ac : Simplify.decl.Apply_cont_expr.t)
+      (args : list Simplify.decl.Simple.t)
+      (id : Simplify.decl.Apply_cont_rewrite_id.t)
+      (uacc : Simplify.decl.Upwards_acc.t)
+      (after_rebuild : Simplify.decl.Simplify_common.after_rebuild)
+      (Q : Simplify.decl.Rebuilt_expr.t * Simplify.decl.Upwards_acc.t
            -> Prop),
       apply_cont_described R X tenv ac_m ac args ->
-      (forall (h : SimplifyPort.decl.Continuation.t)
-         (rk : option SimplifyPort.decl.Trap_action.Raise_kind.t),
-         snd (ac_parts X ac) = Some (SimplifyPort.decl.Trap_action.Pop h rk)
+      (forall (h : Simplify.decl.Continuation.t)
+         (rk : option Simplify.decl.Trap_action.Raise_kind.t),
+         snd (ac_parts X ac) = Some (Simplify.decl.Trap_action.Pop h rk)
          -> h <> fst (fst (ac_parts X ac))) ->
       specialised_to X U uacc (fst (fst (ac_parts X ac))) id = None ->
       stays X uacc (fst (fst (ac_parts X ac)))
       \/ unreachable X uacc (fst (fst (ac_parts X ac))) ->
       uacc_answers X uacc after ->
       uacc_names X U uacc names ->
-      (forall (re : SimplifyPort.decl.Rebuilt_expr.t)
-         (uacc' : SimplifyPort.decl.Upwards_acc.t) (e' : FlambdaModel.expr),
+      (forall (re : Simplify.decl.Rebuilt_expr.t)
+         (uacc' : Simplify.decl.Upwards_acc.t) (e' : FlambdaModel.expr),
          rebuilt_reads X re e' ->
          FlambdaModelExitsSpec.rebuilt_under good tenv after
            (FlambdaModel.Apply_cont ac_m) e' ->
          trap_demands_kept ac_m e' ->
          ue_of X uacc' = ue_of X uacc ->
-         SimplifyPort.env.Upwards_acc.creation_dacc (ua_text X uacc')
-         = SimplifyPort.env.Upwards_acc.creation_dacc (ua_text X uacc) ->
+         Simplify.env.Upwards_acc.creation_dacc (ua_text X uacc')
+         = Simplify.env.Upwards_acc.creation_dacc (ua_text X uacc) ->
          uacc_names X U uacc'
            (names ++ FlambdaBindersSpec.free_variables_of_expr e') ->
          if_returns (after_rebuild re uacc') Q) ->
       if_returns
-        (SimplifyPort.Simplify_apply_cont_expr.rebuild_apply_cont args id ac
+        (Simplify.Simplify_apply_cont_expr.rebuild_apply_cont args id ac
            uacc after_rebuild)
         Q.

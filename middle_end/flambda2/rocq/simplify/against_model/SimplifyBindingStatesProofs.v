@@ -120,9 +120,9 @@
    also walk the ported text and use the earlier binding proofs. *)
 
 From Stdlib Require Import ZArith Bool List String.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.env.Downwards_acc SimplifyPort.env.Downwards_env.
-From SimplifyPort.decl Require Bound_name Bound_parameter Bound_var
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.env.Downwards_acc Simplify.env.Downwards_env.
+From Simplify.decl Require Bound_name Bound_parameter Bound_var
   Downwards_acc Downwards_env Flambda2_types Flambda_kind Int_ids
   Lifted_cont_params Name Replay_history Variable_.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
@@ -132,7 +132,7 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaBindingTime FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaTypingEnvInvariantSpec
   FlambdaTypingEnvRefinementProofs FlambdaMeetSpec FlambdaMeetKeepsSpec.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   FlambdaPortIntArithInvalidProofs SimplifyTactics SimplifyApplyContProofs
   FlambdaModelExitsProofs FlambdaModelPrimitiveRunsProofs SimplifyBindingSpec
   SimplifyBindingProofs SimplifyCodesSpec SimplifyCodesDecl SimplifyStatesSpec
@@ -149,13 +149,13 @@ From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   SimplifyBindingMachineSpec SimplifyBindingStatesSpec.
 Import ListNotations.
 
-Module DAt := SimplifyPort.env.Downwards_acc.
-Module DEt := SimplifyPort.env.Downwards_env.
-Module BV := SimplifyPort.decl.Bound_var.
-Module RH := SimplifyPort.decl.Replay_history.
-Module VS := SimplifyPort.decl.Variable_.
-Module BP := SimplifyPort.decl.Bound_parameter.
-Module LCP := SimplifyPort.decl.Lifted_cont_params.
+Module DAt := Simplify.env.Downwards_acc.
+Module DEt := Simplify.env.Downwards_env.
+Module BV := Simplify.decl.Bound_var.
+Module RH := Simplify.decl.Replay_history.
+Module VS := Simplify.decl.Variable_.
+Module BP := Simplify.decl.Bound_parameter.
+Module LCP := Simplify.decl.Lifted_cont_params.
 
 (* ======================================================================== *)
 (* 1. Steps                                                                 *)
@@ -268,7 +268,7 @@ Section The_calls.
   Qed.
 
   Lemma keeps_bp_create (v : VS.t) (kind : K.With_subkind.t)
-      (uid : SimplifyPort.decl.Flambda_debug_uid.t) :
+      (uid : Simplify.decl.Flambda_debug_uid.t) :
     call_keeps St (v, kind, uid) (BP.create v kind uid).
   Proof.
     keeps_by (mk_call _ _ (fun p => BP.create (F (F p)) (S (F p)) (S p)))
@@ -284,14 +284,14 @@ Section The_calls.
   Qed.
 
   Lemma keeps_create_var (x : BV.t) :
-    call_keeps St x (SimplifyPort.decl.Bound_name.create_var x).
+    call_keeps St x (Simplify.decl.Bound_name.create_var x).
   Proof.
-    keeps_by (mk_call _ _ (fun p => SimplifyPort.decl.Bound_name.create_var p))
+    keeps_by (mk_call _ _ (fun p => Simplify.decl.Bound_name.create_var p))
       x using (in_list calls_Bound_name).
   Qed.
 
   Lemma keeps_add_definition (te : T.Typing_env.t)
-      (bn : SimplifyPort.decl.Bound_name.t) (k : K.t) :
+      (bn : Simplify.decl.Bound_name.t) (k : K.t) :
     call_keeps St (te, bn, k) (T.Typing_env.add_definition te bn k).
   Proof.
     keeps_by
@@ -301,14 +301,14 @@ Section The_calls.
   Qed.
 
   Lemma keeps_name_var (v : VS.t) :
-    call_keeps St v (SimplifyPort.decl.Name.var v).
+    call_keeps St v (Simplify.decl.Name.var v).
   Proof.
-    keeps_by (mk_call _ _ (fun p => SimplifyPort.decl.Name.var p)) v
+    keeps_by (mk_call _ _ (fun p => Simplify.decl.Name.var p)) v
       using (in_list calls_Name).
   Qed.
 
   Lemma keeps_add_equation (te : T.Typing_env.t)
-      (nm : SimplifyPort.decl.Name.t) (ty : T.t) :
+      (nm : Simplify.decl.Name.t) (ty : T.t) :
     call_keeps St (te, nm, ty) (T.Typing_env.add_equation te nm ty).
   Proof.
     keeps_by
@@ -544,9 +544,9 @@ Ltac carry_te F L H :=
 Lemma add_variable_walk :
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
-    (Dn : Type) (tnm : table_view SimplifyPort.decl.Name.t Dn)
+    (Dn : Type) (tnm : table_view Simplify.decl.Name.t Dn)
     (nmr : Dn -> name -> Prop)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind),
     type_env_follow (record_states starts) Rs ->
     reading_held (record_states starts) (fun s => da_text (Xs s)) ->
@@ -557,8 +557,8 @@ Lemma add_variable_walk :
     definition_joined (record_states starts) Rs Vs kind_of definition_holds ->
     equation_claims (record_states starts) Rs tnm nmr ->
     forall (good good' : Typing_env.t -> static_env -> env -> Prop)
-      (dacc : SimplifyPort.decl.Downwards_acc.t)
-      (x : SimplifyPort.decl.Bound_var.t) (ty : T.t)
+      (dacc : Simplify.decl.Downwards_acc.t)
+      (x : Simplify.decl.Bound_var.t) (ty : T.t)
       (tenv : Typing_env.t) (x_m : variable) (ty_m : flambda_type)
       (d : named),
       typing_env_well_formed tenv = true ->
@@ -578,7 +578,7 @@ Lemma add_variable_walk :
            /\ type_reads (Rs s) ty ty_m
            /\ bound_variable_reads_after (record_states starts) Vs s x x_m)
         (dacc, x, ty)
-        (SimplifyPort.decl.Downwards_acc.add_variable dacc x ty)
+        (Simplify.decl.Downwards_acc.add_variable dacc x ty)
         (fun _ dacc' s' =>
            exists tenv' : Typing_env.t,
              env_reads (Rs s') (accumulator_typing_env (Xs s') dacc') tenv'

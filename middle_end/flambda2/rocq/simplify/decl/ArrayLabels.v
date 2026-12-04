@@ -25,7 +25,7 @@
    (Git blob 8b10275dad3332ab75d30cdb128fbb959d2f42bc). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
+From Simplify Require Import Port_monad.
 
 (* stdlib/arrayLabels.mli  val map : f:('a -> 'b) -> 'a array -> 'b array *)
 Parameter map : forall {A B : Type}, (A -> M B) -> array A -> M (array B).

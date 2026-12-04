@@ -35,7 +35,7 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaValueSpec FlambdaSemanticsSpec FlambdaSemanticsLawsProofs.
 From OxCamlFlambda2Types Require Import FlambdaTypingEnv
   FlambdaSimplifyApplySpec.
-From SimplifyPortAgainstModel Require Import FlambdaModelExitsSpec
+From SimplifyAgainstModel Require Import FlambdaModelExitsSpec
   FlambdaModelCallsSpec FlambdaModelCallsKnownAritySpec.
 Import ListNotations.
 

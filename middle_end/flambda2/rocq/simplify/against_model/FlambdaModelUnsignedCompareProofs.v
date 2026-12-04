@@ -36,7 +36,7 @@ From OxCamlStdlib Require Import OxCamlLogic.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaPrimitiveModel FlambdaPrimitiveSpec.
 From OxCamlFlambda2Types Require Import FlambdaSimplifyArithSpec.
-From SimplifyPortAgainstModel Require Import FlambdaModelUnsignedCompareSpec.
+From SimplifyAgainstModel Require Import FlambdaModelUnsignedCompareSpec.
 
 Local Open Scope Z_scope.
 

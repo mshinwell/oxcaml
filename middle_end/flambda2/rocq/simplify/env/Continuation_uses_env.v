@@ -22,8 +22,8 @@
    [tmpN] and their order, the arguments by place) is that of GUIDE.md. No
    proof. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Apply_cont_rewrite_id Bound_parameters
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Apply_cont_rewrite_id Bound_parameters
   Continuation Continuation_use_kind Continuation_uses Downwards_env
   Flambda2_types Flambda_arity Format Misc Non_recursive_handler
   One_continuation_use One_recursive_handler Option Or_bottom Or_null
@@ -34,7 +34,7 @@ Local Open Scope Z_scope.
 Local Open Scope list_scope.
 
 (* 17-18 *)
-From SimplifyPort.abbrev.continuation_uses_env Require Import Port_abbreviations.
+From Simplify.abbrev.continuation_uses_env Require Import Port_abbreviations.
 (*OCAML
 module DE = Downwards_env
 module T = Flambda2_types

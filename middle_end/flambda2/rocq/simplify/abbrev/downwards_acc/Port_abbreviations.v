@@ -25,7 +25,7 @@
    extracted file that needs it, and runtime/port_abbreviations.ml is that
    (empty) module. *)
 
-From SimplifyPort.decl Require Continuation_uses_env Downwards_env
+From Simplify.decl Require Continuation_uses_env Downwards_env
   Lifted_constant_state Flambda2_types.
 
 Module CUE := Continuation_uses_env.

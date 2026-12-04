@@ -44,9 +44,9 @@
    boolean. *)
 
 From Stdlib Require Import ZArith Bool List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_binary_primitive.
-From SimplifyPort.decl Require Bound_var Debuginfo Downwards_acc
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_binary_primitive.
+From Simplify.decl Require Bound_var Debuginfo Downwards_acc
   Downwards_env Flambda Flambda2_types Flambda_kind Flambda_primitive
   Name Or_invalid Simple Simplified_named Simplify_primitive_result
   Target_ocaml_int Target_system Variable_.
@@ -59,7 +59,7 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
 From OxCamlFlambda2Types Require FlambdaProversSpec FlambdaProvers
   FlambdaSimplifyPrimitivesProofs FlambdaSimplifyPassSpec
   FlambdaSimplifyPassProofs.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   FlambdaPortIntArithInvalidProofs FlambdaPortIntArithInvalidTermSpec
   FlambdaPortIntArithInvalidTermProofs FlambdaModelPrimitiveRunsProofs
   FlambdaModelResultTypesFitProofs FlambdaModelTagsSpec SimplifyTactics
@@ -72,8 +72,8 @@ Local Open Scope Z_scope.
 Section Under_the_contracts.
 
   Context (R : readings) (X : expr_readings)
-    (name_of : SimplifyPort.decl.Name.t -> option name)
-    (var_of : SimplifyPort.decl.Variable_.t -> variable)
+    (name_of : Simplify.decl.Name.t -> option name)
+    (var_of : Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind)
     (subkind_of :
        K.With_subkind.t -> option (flambda_kind * param_subkind)).
@@ -213,13 +213,13 @@ Section Under_the_contracts.
 
   Lemma simplify_binds :
     if_returns
-      (SimplifyPort.Simplify_binary_primitive.simplify_phys_equal op dacc
+      (Simplify.Simplify_binary_primitive.simplify_phys_equal op dacc
          term dbg arg1 arg1_ty arg2 arg2_ty x)
       binds.
   Proof.
     pose proof Hin
       as (Hacc & _ & Ht1 & _ & Ht2 & a1 & a2 & dbg0 & Hterm & Ha1 & Ha2).
-    unfold SimplifyPort.Simplify_binary_primitive.simplify_phys_equal.
+    unfold Simplify.Simplify_binary_primitive.simplify_phys_equal.
     m_with (typing_env_of_accumulator R HA dacc tenv Hacc) as te Hte.
     m_assoc. m_any denv. m_any machine_width.
     m_with
@@ -244,9 +244,9 @@ Section Under_the_contracts.
       m_with (make_simple R HM s) as named ->.
       m_weaken
         (if_returns_both _ _ _
-           (make_result R HM (SimplifyPort.decl.Flambda.Simple s) false
+           (make_result R HM (Simplify.decl.Flambda.Simple s) false
               dacc')
-           (flag_of_create HF (SimplifyPort.decl.Flambda.Simple s) false
+           (flag_of_create HF (Simplify.decl.Flambda.Simple s) false
               dacc'))
         as r [Hr Hflag].
       destruct r as [simplified | f]; [ | contradiction].

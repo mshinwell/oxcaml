@@ -145,9 +145,9 @@
    of the Rocq text of Simplify, and writes out none of them. *)
 
 From Stdlib Require Import ZArith List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_binary_primitive.
-From SimplifyPort.decl Require Bound_var Debuginfo Downwards_acc Flambda
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_binary_primitive.
+From Simplify.decl Require Bound_var Debuginfo Downwards_acc Flambda
   Flambda2_types Flambda_kind Flambda_primitive Name Simple
   Simplify_primitive_result Variable_.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
@@ -156,7 +156,7 @@ From OxCamlFlambda2Types Require Import FlambdaBindingTime
   FlambdaTypeGrammar FlambdaTypingEnv FlambdaTypingEnvInvariantSpec
   FlambdaMeetSpec.
 From OxCamlFlambda2Types Require FlambdaProversSpec.
-From SimplifyPortAgainstModel Require Export SimplifyBinaryPrimitiveBindsSpec
+From SimplifyAgainstModel Require Export SimplifyBinaryPrimitiveBindsSpec
   SimplifyBindsFullySpec.
 Import ListNotations.
 
@@ -169,8 +169,8 @@ Import ListNotations.
 Definition arith_tagged_binds_fully_statement : Prop :=
   forall (R : readings) (X : expr_readings)
     (U : up_readings)
-    (name_of : SimplifyPort.decl.Name.t -> option name)
-    (var_of : SimplifyPort.decl.Variable_.t -> variable)
+    (name_of : Simplify.decl.Name.t -> option name)
+    (var_of : Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind)
     (subkind_of :
        K.With_subkind.t -> option (flambda_kind * param_subkind)),
@@ -211,8 +211,8 @@ Definition arith_tagged_binds_fully_statement : Prop :=
 Definition comp_tagged_binds_fully_statement : Prop :=
   forall (R : readings) (Q : result_readings) (X : expr_readings)
     (U : up_readings)
-    (name_of : SimplifyPort.decl.Name.t -> option name)
-    (var_of : SimplifyPort.decl.Variable_.t -> variable)
+    (name_of : Simplify.decl.Name.t -> option name)
+    (var_of : Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind)
     (subkind_of :
        K.With_subkind.t -> option (flambda_kind * param_subkind)),
@@ -256,8 +256,8 @@ Definition comp_tagged_binds_fully_statement : Prop :=
 Definition phys_equal_binds_fully_statement : Prop :=
   forall (R : readings) (X : expr_readings)
     (U : up_readings)
-    (name_of : SimplifyPort.decl.Name.t -> option name)
-    (var_of : SimplifyPort.decl.Variable_.t -> variable)
+    (name_of : Simplify.decl.Name.t -> option name)
+    (var_of : Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind)
     (subkind_of :
        K.With_subkind.t -> option (flambda_kind * param_subkind)),
@@ -284,7 +284,7 @@ Definition phys_equal_binds_fully_statement : Prop :=
         (phys_equal op arg1_m arg2_m) (Naked_number Kind_naked_immediate)
         naked_immediates_of_a_list ->
       if_returns
-        (SimplifyPort.Simplify_binary_primitive.simplify_phys_equal op dacc
+        (Simplify.Simplify_binary_primitive.simplify_phys_equal op dacc
            term dbg arg1 arg1_ty arg2 arg2_ty x)
         (fun r : SPR.t =>
            result_binds_fully (result_term_reads R) U kept good good' R x_m
@@ -338,8 +338,8 @@ Definition binary_binds_fully_answer (R : readings) (U : up_readings)
 Definition binary_primitive_binds_fully_statement : Prop :=
   forall (R : readings) (Q : result_readings) (X : expr_readings)
     (U : up_readings)
-    (name_of : SimplifyPort.decl.Name.t -> option name)
-    (var_of : SimplifyPort.decl.Variable_.t -> variable)
+    (name_of : Simplify.decl.Name.t -> option name)
+    (var_of : Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind)
     (subkind_of :
        K.With_subkind.t -> option (flambda_kind * param_subkind)),
@@ -372,7 +372,7 @@ Definition binary_primitive_binds_fully_statement : Prop :=
       binary_binds_premises R X var_of good good' dacc prim arg1 arg1_ty
         arg2 arg2_ty x tenv x_m arg1_m arg2_m ty1_m ty2_m ->
       if_returns
-        (SimplifyPort.Simplify_binary_primitive.simplify_binary_primitive
+        (Simplify.Simplify_binary_primitive.simplify_binary_primitive
            dacc original_prim prim arg1 arg1_ty arg2 arg2_ty dbg x)
         (fun r : SPR.t =>
            binary_binds_fully_answer R U kept good good' prim arg1_m arg2_m

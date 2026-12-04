@@ -20,15 +20,15 @@
    temporaries [tmpN] and their order, the arguments by place) is that of
    GUIDE.md. No proof. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Bound_parameter Bound_parameters Format List
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Bound_parameter Bound_parameters Format List
   Renaming Replay_history Simple Variable_.
 (* CONSTRUCTORS-WITHOUT-MODULE: Replay_history.replay_result *)
 Local Open Scope string_scope.
 Local Open Scope Z_scope.
 
 (* 16 *)
-From SimplifyPort.abbrev.lifted_cont_params Require Import Port_abbreviations.
+From Simplify.abbrev.lifted_cont_params Require Import Port_abbreviations.
 (*OCAML
 module BP = Bound_parameter
 OCAML*)

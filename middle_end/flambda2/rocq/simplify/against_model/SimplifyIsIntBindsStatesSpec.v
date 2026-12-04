@@ -160,18 +160,18 @@
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith Bool List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_unary_primitive.
-From SimplifyPort.decl Require Alloc_mode Debuginfo Target_ocaml_int
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_unary_primitive.
+From Simplify.decl Require Alloc_mode Debuginfo Target_ocaml_int
   Target_system.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaSemanticsSpec.
 From OxCamlFlambda2 Require FlambdaPrimitiveModel.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv.
 From OxCamlFlambda2Types Require FlambdaProvers FlambdaProversSpec.
-From SimplifyPortAgainstModel Require Export SimplifyIsIntGetTagStatesSpec
+From SimplifyAgainstModel Require Export SimplifyIsIntGetTagStatesSpec
   SimplifyBoxTagBindsStatesSpec.
-From SimplifyPortAgainstModel Require SimplifyUnaryBindsSpec
+From SimplifyAgainstModel Require SimplifyUnaryBindsSpec
   SimplifyUnaryKindsSpec SimplifyUnaryPrimitivesSpec SimplifyResultBindsSpec
   FlambdaModelPrimitiveRunsSpec.
 Import ListNotations.
@@ -190,8 +190,8 @@ Record is_int_binds_claims (St : states) (Rs : ocaml_state -> readings)
   ib_typing_env : typing_env_reads_text St Rs Xs;
   ib_prove : forall b : bool, prove_is_int_narrow St Rs b;
   ib_this_bool :
-    forall (mw : SimplifyPort.decl.Target_system.Machine_width.t) (b : bool),
-      if_returns_ok St (mw, b) (SimplifyPort.decl.Target_ocaml_int.bool_ mw b)
+    forall (mw : Simplify.decl.Target_system.Machine_width.t) (b : bool),
+      if_returns_ok St (mw, b) (Simplify.decl.Target_ocaml_int.bool_ mw b)
         (fun _ i s1 =>
            later_ok St s1 i (T.this_naked_immediate i)
              (fun _ ty s'' => type_reads (Rs s'') ty (bool_type b)));
@@ -233,9 +233,9 @@ Record is_int_binds_claims (St : states) (Rs : ocaml_state -> readings)
 Definition simplify_is_int_binds_states_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
-    (Dn : Type) (tnm : table_view SimplifyPort.decl.Name.t Dn)
+    (Dn : Type) (tnm : table_view Simplify.decl.Name.t Dn)
     (nmr : Dn -> name -> Prop)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind),
     type_env_follow (record_states starts) Rs ->
     reading_held (record_states starts) (fun s => da_text (Xs s)) ->
@@ -271,9 +271,9 @@ Definition simplify_is_int_binds_states_statement : Prop :=
 Definition simplify_is_int_cases_states_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
-    (Dn : Type) (tnm : table_view SimplifyPort.decl.Name.t Dn)
+    (Dn : Type) (tnm : table_view Simplify.decl.Name.t Dn)
     (nmr : Dn -> name -> Prop)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind),
     type_env_follow (record_states starts) Rs ->
     reading_held (record_states starts) (fun s => da_text (Xs s)) ->

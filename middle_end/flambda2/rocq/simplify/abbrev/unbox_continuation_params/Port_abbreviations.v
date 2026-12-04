@@ -26,7 +26,7 @@
    writes [open Port_abbreviations] in an extracted file that needs it, and
    runtime/port_abbreviations.ml is that (empty) module. *)
 
-From SimplifyPort.decl Require Unboxing_types.
+From Simplify.decl Require Unboxing_types.
 
 Module U := Unboxing_types.
 Module Decisions := U.Decisions.

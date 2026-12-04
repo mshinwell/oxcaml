@@ -19,8 +19,8 @@
    (Git blob cda2e43b0a7a00e82c46080bc967f6b2aae8cc00). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Warnings.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Warnings.
 
 (* location.mli:42  type t = Warnings.loc = { loc_start: Lexing.position; loc_end: Lexing.position; loc_ghost: bool; } *)
 Definition t : Type := Warnings.loc.

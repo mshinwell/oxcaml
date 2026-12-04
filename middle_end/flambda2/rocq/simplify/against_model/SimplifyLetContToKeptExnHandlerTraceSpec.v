@@ -156,35 +156,35 @@
    folder, at those words. *)
 
 From Stdlib Require Import ZArith List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_expr SimplifyPort.Simplify_let_cont_expr.
-From SimplifyPort.decl Require Are_lifting_conts Bound_parameters
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_expr Simplify.Simplify_let_cont_expr.
+From Simplify.decl Require Are_lifting_conts Bound_parameters
   Continuation Continuation_extra_params_and_args Continuation_uses
   Continuation_uses_env Downwards_acc Downwards_env Flambda Flambda2_types
   Flow Join_points Lifted_constant_state Lifted_cont_params List
   Non_recursive_handler One_continuation_use Original_handlers
   Simplified_expr Simplify_common Unbox_continuation_params.
-From SimplifyPortAgainstModel Require Import
+From SimplifyAgainstModel Require Import
   SimplifyLetContToBodyTraceSpec SimplifyLetContToHandlerTextCopy
   SimplifyLetContToHandlerTraceSpec SimplifyLetContToKeptHandlerTraceSpec.
 (* The names of the states, last. *)
-From SimplifyPortAgainstModel Require Import SimplifyStatesSpec
+From SimplifyAgainstModel Require Import SimplifyStatesSpec
   SimplifyCodesDecl SimplifyReachedSpec SimplifyTextCallsSpec.
 Import ListNotations.
 
-Local Abbreviation DAt := SimplifyPort.decl.Downwards_acc.t.
-Local Abbreviation DEt := SimplifyPort.decl.Downwards_env.t.
-Local Abbreviation SEt := SimplifyPort.decl.Simplified_expr.t.
-Local Abbreviation CUEt := SimplifyPort.decl.Continuation_uses_env.t.
+Local Abbreviation DAt := Simplify.decl.Downwards_acc.t.
+Local Abbreviation DEt := Simplify.decl.Downwards_env.t.
+Local Abbreviation SEt := Simplify.decl.Simplified_expr.t.
+Local Abbreviation CUEt := Simplify.decl.Continuation_uses_env.t.
 Local Abbreviation ATt :=
-  SimplifyPort.decl.Continuation_uses.arg_types_by_use_id.
-Local Abbreviation JRt := SimplifyPort.decl.Join_points.result.
-Local Abbreviation TEt := SimplifyPort.decl.Flambda2_types.Typing_env.t.
+  Simplify.decl.Continuation_uses.arg_types_by_use_id.
+Local Abbreviation JRt := Simplify.decl.Join_points.result.
+Local Abbreviation TEt := Simplify.decl.Flambda2_types.Typing_env.t.
 Local Abbreviation dtu_type :=
-  (SimplifyPort.decl.Simplify_common.down_to_up SEt).
+  (Simplify.decl.Simplify_common.down_to_up SEt).
 Local Abbreviation k_type := (DAt -> SEt -> CUEt -> M (SEt * DAt)).
 
-Local Abbreviation Tyt := SimplifyPort.decl.Flambda2_types.t.
+Local Abbreviation Tyt := Simplify.decl.Flambda2_types.t.
 
 (* ======================================================================== *)
 (* 1. The second trace where the handler stays an exception handler         *)
@@ -295,7 +295,7 @@ Definition trace_exn_k (c : lc_call) (f1 : fuel) (tr : body_trace)
   let md := hp_mid pp in
   let hd := hm_head md in
   handler_k_text (More (hp_f4 pp))
-    (SimplifyPort.Simplify_expr.simplify_expr f1)
+    (Simplify.Simplify_expr.simplify_expr f1)
     (en_dtu c) (th_denv_join h1) (trace_data tr) (hh_se0 hd) (hh_dacc1 hd)
     (hh_consts hd) (hh_cue hd) (hh_previous hd) (handler_original h1)
     (th_cont h1) (th_params h1) LCPd.empty (hm_toplevel md) (hm_cold md)

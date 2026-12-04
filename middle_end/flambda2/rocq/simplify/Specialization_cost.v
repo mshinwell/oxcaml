@@ -23,8 +23,8 @@
    compiler's file does not open [Simplify_import], and neither does this
    one. No proof. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Apply_cont_rewrite_id Bound_var Code_size
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Apply_cont_rewrite_id Bound_var Code_size
   Continuation Cost_metrics Flambda Flambda2_types Flambda_features
   Flambda_primitive Format List Non_recursive_handler One_recursive_handler
   Or_unknown Original_handlers Removed_operations Set_of_closures Simple

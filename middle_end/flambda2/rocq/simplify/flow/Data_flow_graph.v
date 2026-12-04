@@ -20,8 +20,8 @@
    is that of GUIDE.md; the functor [Edge] of the file is a function of the
    operations that it uses. No proof. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Apply_cont_rewrite_id Array Bound_parameters
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Apply_cont_rewrite_id Array Bound_parameters
   Code_id Continuation Flambda2_types Flambda_primitive Flow_types Format
   List Name Name_mode Name_occurrences Numeric_types Or_unknown Queue Simple
   Value_slot Variable_.
@@ -30,7 +30,7 @@ Local Open Scope string_scope.
 Local Open Scope Z_scope.
 
 (* 15 *)
-From SimplifyPort.abbrev.data_flow_graph Require Import Port_abbreviations.
+From Simplify.abbrev.data_flow_graph Require Import Port_abbreviations.
 (*OCAML
 module T = Flow_types
 OCAML*)

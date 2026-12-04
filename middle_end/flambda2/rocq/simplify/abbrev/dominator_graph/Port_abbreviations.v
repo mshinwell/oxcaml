@@ -22,6 +22,6 @@
    because Rocq writes [open Port_abbreviations] in an extracted file that
    needs it, and runtime/port_abbreviations.ml is that (empty) module. *)
 
-From SimplifyPort.decl Require Flow_types.
+From Simplify.decl Require Flow_types.
 
 Module T := Flow_types.

@@ -46,7 +46,7 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaSimplifyPrimitivesProofs FlambdaSimplifyArithSpec
   FlambdaSimplifyArithProofs FlambdaSimplifyPassSpec
   FlambdaSimplifyPassProofs.
-From SimplifyPortAgainstModel Require Import
+From SimplifyAgainstModel Require Import
   FlambdaModelIntCompPossibleSpec.
 Import ListNotations.
 

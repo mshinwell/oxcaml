@@ -113,40 +113,40 @@
    of the Rocq text. *)
 
 From Stdlib Require Import ZArith List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_expr SimplifyPort.Simplify_let_cont_expr.
-From SimplifyPort.decl Require Apply_cont_rewrite Apply_cont_rewrite_id
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_expr Simplify.Simplify_let_cont_expr.
+From Simplify.decl Require Apply_cont_rewrite Apply_cont_rewrite_id
   Bound_parameter Bound_parameters Continuation
   Continuation_extra_params_and_args Cost_metrics Name_occurrences
   Num_occurrences Rebuilt_expr Simplified_expr Simplify_common
   Simplify_let_cont_expr Upwards_acc Upwards_env.
-From SimplifyPortAgainstModel Require Import SimplifyExprFormsSpec.
+From SimplifyAgainstModel Require Import SimplifyExprFormsSpec.
 Import ListNotations.
 
-Module LCu := SimplifyPort.Simplify_let_cont_expr.
-Module SEu := SimplifyPort.decl.Simplified_expr.
-Module UAu := SimplifyPort.decl.Upwards_acc.
-Module UEu := SimplifyPort.decl.Upwards_env.
-Module NOu := SimplifyPort.decl.Name_occurrences.
-Module BPsu := SimplifyPort.decl.Bound_parameters.
-Module BPu := SimplifyPort.decl.Bound_parameter.
-Module EPAu := SimplifyPort.decl.Continuation_extra_params_and_args.
-Module ACRu := SimplifyPort.decl.Apply_cont_rewrite.
-Module REu := SimplifyPort.decl.Rebuilt_expr.
-Module CMu := SimplifyPort.decl.Cost_metrics.
+Module LCu := Simplify.Simplify_let_cont_expr.
+Module SEu := Simplify.decl.Simplified_expr.
+Module UAu := Simplify.decl.Upwards_acc.
+Module UEu := Simplify.decl.Upwards_env.
+Module NOu := Simplify.decl.Name_occurrences.
+Module BPsu := Simplify.decl.Bound_parameters.
+Module BPu := Simplify.decl.Bound_parameter.
+Module EPAu := Simplify.decl.Continuation_extra_params_and_args.
+Module ACRu := Simplify.decl.Apply_cont_rewrite.
+Module REu := Simplify.decl.Rebuilt_expr.
+Module CMu := Simplify.decl.Cost_metrics.
 
-Local Abbreviation SEt := SimplifyPort.decl.Simplified_expr.t.
-Local Abbreviation UAt := SimplifyPort.decl.Upwards_acc.t.
-Local Abbreviation UEt := SimplifyPort.decl.Upwards_env.t.
-Local Abbreviation REt := SimplifyPort.decl.Rebuilt_expr.t.
-Local Abbreviation NOt := SimplifyPort.decl.Name_occurrences.t.
-Local Abbreviation CMt := SimplifyPort.decl.Cost_metrics.t.
-Local Abbreviation Kc := SimplifyPort.decl.Continuation.t.
-Local Abbreviation BPs := SimplifyPort.decl.Bound_parameters.t.
+Local Abbreviation SEt := Simplify.decl.Simplified_expr.t.
+Local Abbreviation UAt := Simplify.decl.Upwards_acc.t.
+Local Abbreviation UEt := Simplify.decl.Upwards_env.t.
+Local Abbreviation REt := Simplify.decl.Rebuilt_expr.t.
+Local Abbreviation NOt := Simplify.decl.Name_occurrences.t.
+Local Abbreviation CMt := Simplify.decl.Cost_metrics.t.
+Local Abbreviation Kc := Simplify.decl.Continuation.t.
+Local Abbreviation BPs := Simplify.decl.Bound_parameters.t.
 Local Abbreviation EPAt :=
-  SimplifyPort.decl.Continuation_extra_params_and_args.t.
-Local Abbreviation RIDs := SimplifyPort.decl.Apply_cont_rewrite_id.Set_.t.
-Local Abbreviation ar_type := SimplifyPort.decl.Simplify_common.after_rebuild.
+  Simplify.decl.Continuation_extra_params_and_args.t.
+Local Abbreviation RIDs := Simplify.decl.Apply_cont_rewrite_id.Set_.t.
+Local Abbreviation ar_type := Simplify.decl.Simplify_common.after_rebuild.
 
 (* ======================================================================== *)
 (* 1. The claims                                                            *)
@@ -203,20 +203,20 @@ Definition let_cont_eliminators : Prop :=
 Definition rebuild_let_cont_text : Prop :=
   forall (g : fuel)
     (rebuild_body :
-       SimplifyPort.decl.Simplify_common.rebuild
+       Simplify.decl.Simplify_common.rebuild
          SEu.simplified_lets_and_let_conts_)
     (pat : SEu.simplified_let_cont_handlers
            * SEu.simplified_lets_and_let_conts_)
     (uacc : UAt) (after_rebuild : ar_type) (n : nat) (s : ocaml_state)
     (a : REt * UAt) (s' : ocaml_state),
     run
-      (SimplifyPort.decl.Simplify_let_cont_expr.rebuild_let_cont rebuild_body
-         (SimplifyPort.Simplify_expr.rebuild_expr g) pat uacc after_rebuild)
+      (Simplify.decl.Simplify_let_cont_expr.rebuild_let_cont rebuild_body
+         (Simplify.Simplify_expr.rebuild_expr g) pat uacc after_rebuild)
       n s
     = Returned a s' ->
     run
       (LCu.rebuild_let_cont rebuild_body
-         (SimplifyPort.Simplify_expr.rebuild_expr g) pat uacc after_rebuild)
+         (Simplify.Simplify_expr.rebuild_expr g) pat uacc after_rebuild)
       n s
     = Returned a s'.
 
@@ -328,11 +328,11 @@ Definition body_station (cont : Kc) (at_unit_toplevel : bool)
 Definition count_zero_at (cont : Kc) (uacc_e0 : UAt) (p : nat)
     (x0 : ocaml_state) : Prop :=
   forall (no_b : NOt) (x1 : ocaml_state) (cm_b : CMt) (x2 : ocaml_state)
-    (num : SimplifyPort.decl.Num_occurrences.t) (x3 : ocaml_state),
+    (num : Simplify.decl.Num_occurrences.t) (x3 : ocaml_state),
     run (UAu.name_occurrences uacc_e0) p x0 = Returned no_b x1 ->
     run (UAu.cost_metrics uacc_e0) p x1 = Returned cm_b x2 ->
     run (NOu.count_continuation no_b cont) p x2 = Returned num x3 ->
-    num = SimplifyPort.decl.Num_occurrences.Zero.
+    num = Simplify.decl.Num_occurrences.Zero.
 
 (* TO THE END, from the callback of the body's rebuilding on the
    accumulator [uacc_e0]: ten computations, each run at the fuel [p]
@@ -349,7 +349,7 @@ Definition end_station (cont : Kc) (no1 : NOt) (cm1 : CMt) (ue1 : UEt)
     run (UAu.name_occurrences uacc_e0) p x0 = Returned no_b x1
     /\ run (UAu.cost_metrics uacc_e0) p x1 = Returned cm_b x2
     /\ run (NOu.count_continuation no_b cont) p x2
-       = Returned SimplifyPort.decl.Num_occurrences.Zero x3
+       = Returned Simplify.decl.Num_occurrences.Zero x3
     /\ run (NOu.continuation_is_applied_with_traps no_b cont) p x3
        = Returned traps x4
     /\ run (NOu.remove_continuation no_b cont) p x4 = Returned no_b2 x5
@@ -385,7 +385,7 @@ Definition rebuild_let_cont_calls_statement : Prop :=
     (after_rebuild : ar_type) (n : nat) (s : ocaml_state) (out : REt * UAt)
     (s' : ocaml_state) (rest : SEu.simplified_lets_and_let_conts_)
     (t : SEu.simplified_terminator_)
-    (r : SimplifyPort.decl.Removed_operations.t) (c : bool)
+    (r : Simplify.decl.Removed_operations.t) (c : bool)
     (at_unit_toplevel : bool) (cont : Kc) (params0 : BPs) (sh : SEt)
     (is_cold0 : bool) (epa0 iepa0 : EPAt) (rewrite_ids : RIDs)
     (original_invariant_params invariant_extra_params : BPs) (se_b : SEt),
@@ -400,14 +400,14 @@ Definition rebuild_let_cont_calls_statement : Prop :=
          rest,
        t, r, c) ->
     se_parts X se_b = (rest, t, r, c) ->
-    run (SimplifyPort.Simplify_expr.rebuild_expr f se uacc after_rebuild) n s
+    run (Simplify.Simplify_expr.rebuild_expr f se uacc after_rebuild) n s
     = Returned out s' ->
     exists (g : fuel) (no1 : NOt) (cm1 : CMt) (ue1 : UEt) (params : BPs)
       (epa : EPAt) (v : ocaml_state) (uacc2 : UAt) (cb1 : ar_type),
       f = More (More g)
       /\ handler_station uacc original_invariant_params params0 epa0 iepa0 n
            s no1 cm1 ue1 params epa v uacc2
-      /\ run (SimplifyPort.Simplify_expr.rebuild_expr g sh uacc2 cb1) n v
+      /\ run (Simplify.Simplify_expr.rebuild_expr g sh uacc2 cb1) n v
          = Returned out s'
       /\ forall (re_h : REt) (uacc_h : UAt) (m : nat) (w0 : ocaml_state)
            (r1 : REt * UAt) (t1 : ocaml_state),
@@ -416,7 +416,7 @@ Definition rebuild_let_cont_calls_statement : Prop :=
              body_station cont at_unit_toplevel rewrite_ids is_cold0 params
                epa re_h uacc_h m w0 w uacc_b2
              /\ run
-                  (SimplifyPort.Simplify_expr.rebuild_expr (More g) se_b
+                  (Simplify.Simplify_expr.rebuild_expr (More g) se_b
                      uacc_b2 cb2)
                   m w
                 = Returned r1 t1

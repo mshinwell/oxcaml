@@ -22,9 +22,9 @@ files beside the donors first. Points marked HUMAN are the human's to judge.
   tree: WHEN A DONOR CHANGES, `make` stops until the change is carried
   over to the file and the new name is written, in the file and in the
   file of its abbreviations. Then
-  `From SimplifyPort Require Import Port_monad.` (the kit),
-  `From SimplifyPort.decl Require Import Simplify_import.` (the compiler's
-  short module names: `DA`, `UA`, `T`, ...) and `From SimplifyPort.decl
+  `From Simplify Require Import Port_monad.` (the kit),
+  `From Simplify.decl Require Import Simplify_import.` (the compiler's
+  short module names: `DA`, `UA`, `T`, ...) and `From Simplify.decl
   Require` (without `Import`) of each other module that the file names;
   never of the file's own module.
 - A FILE THAT `tools/portgen/FILES` NAMES IS NOT WRITTEN BY HAND.
@@ -44,7 +44,7 @@ files beside the donors first. Points marked HUMAN are the human's to judge.
   file makes itself (`module U = Unboxing_types`) are a Rocq library of
   the file's own, `abbrev/FILE/Port_abbreviations.v` (FILE in small
   letters; it holds `Module U := Unboxing_types.` and the `Require`s that
-  it needs), which the file takes by `From SimplifyPort.abbrev.FILE Require
+  it needs), which the file takes by `From Simplify.abbrev.FILE Require
   Import Port_abbreviations.`; and the compiler's own lines stand in the
   OCaml head of the file, in the compiler's order (`make` stops if a line
   of the head and a line of the library do not name the same module).
@@ -634,7 +634,7 @@ code is NOT established now (section 8).
   (`contracts/README.md` has the rule of names).
 - A module that the file makes with a functor (`module SCC =
   Strongly_connected_components.Make (...)`): the OCaml line verbatim, and
-  `From SimplifyPort.decl Require Import Foo__local.`, which declares it
+  `From Simplify.decl Require Import Foo__local.`, which declares it
   (`decl/README.md` lists the seven files that have one).
 - A ported function with an OPTIONAL parameter: `(x : option T)` by place,
   and at the end `(*OCAML-END let f ?x a = f x a OCAML-END*)`.

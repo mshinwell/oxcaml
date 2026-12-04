@@ -59,11 +59,11 @@
    as read are named, and none is taken. *)
 
 From Stdlib Require Import ZArith List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.env.Downwards_env SimplifyPort.env.One_continuation_use.
-From SimplifyPort.decl Require Downwards_env Flambda2_types
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.env.Downwards_env Simplify.env.One_continuation_use.
+From Simplify.decl Require Downwards_env Flambda2_types
   One_continuation_use Replay_history.
-From SimplifyPortAgainstModel Require Export SimplifyExprContractsSpec.
+From SimplifyAgainstModel Require Export SimplifyExprContractsSpec.
 Import ListNotations.
 
 (* ======================================================================== *)
@@ -82,10 +82,10 @@ Record use_texts (X : expr_readings) : Prop := {
      answer the same; it is the environment that the use was made
      with. *)
   use_env_at_use :
-    forall u : SimplifyPort.decl.One_continuation_use.t,
-      if_returns (SimplifyPort.decl.One_continuation_use.env_at_use u)
+    forall u : Simplify.decl.One_continuation_use.t,
+      if_returns (Simplify.decl.One_continuation_use.env_at_use u)
         (fun denv =>
-           denv = SimplifyPort.env.One_continuation_use.env (ocu_text X u));
+           denv = Simplify.env.One_continuation_use.env (ocu_text X u));
   (* [One_continuation_use.arg_types] returns the types of the text's
      record. *)
   (* ASSUMED. Text: env/One_continuation_use.v 42 (the field of the
@@ -95,11 +95,11 @@ Record use_texts (X : expr_readings) : Prop := {
      Tested, outside the tree: on the same 495 uses the two answer the
      same; it is the list of types that the use was made with. *)
   use_arg_types :
-    forall u : SimplifyPort.decl.One_continuation_use.t,
-      if_returns (SimplifyPort.decl.One_continuation_use.arg_types u)
+    forall u : Simplify.decl.One_continuation_use.t,
+      if_returns (Simplify.decl.One_continuation_use.arg_types u)
         (fun tys =>
            tys
-           = SimplifyPort.env.One_continuation_use.arg_types (ocu_text X u))
+           = Simplify.env.One_continuation_use.arg_types (ocu_text X u))
 }.
 
 (* ======================================================================== *)
@@ -119,12 +119,12 @@ Record use_denv_texts (X : expr_readings) : Prop := {
      in 22 of them neither returns. Not seen: a history made by a
      pass of Simplify. *)
   text_de_with_replay_history :
-    forall (replay : option (SimplifyPort.decl.Replay_history.t * bool))
-      (denv : SimplifyPort.decl.Downwards_env.t),
+    forall (replay : option (Simplify.decl.Replay_history.t * bool))
+      (denv : Simplify.decl.Downwards_env.t),
       runs_as_text
-        (SimplifyPort.decl.Downwards_env.with_replay_history replay denv)
+        (Simplify.decl.Downwards_env.with_replay_history replay denv)
         (de_text X)
-        (SimplifyPort.env.Downwards_env.with_replay_history replay
+        (Simplify.env.Downwards_env.with_replay_history replay
            (de_text X denv));
   (* [DE.map_typing_env] runs as its text. *)
   (* ASSUMED. Text: env/Downwards_env.v 1172 to 1175, and 1167 to 1169
@@ -135,10 +135,10 @@ Record use_denv_texts (X : expr_readings) : Prop := {
      functions) the two answer the same, and call the function the
      same number of times; in 12 of them neither returns. *)
   text_de_map_typing_env :
-    forall (denv : SimplifyPort.decl.Downwards_env.t)
-      (f : SimplifyPort.decl.Flambda2_types.Typing_env.t ->
-           M SimplifyPort.decl.Flambda2_types.Typing_env.t),
-      runs_as_text (SimplifyPort.decl.Downwards_env.map_typing_env denv f)
+    forall (denv : Simplify.decl.Downwards_env.t)
+      (f : Simplify.decl.Flambda2_types.Typing_env.t ->
+           M Simplify.decl.Flambda2_types.Typing_env.t),
+      runs_as_text (Simplify.decl.Downwards_env.map_typing_env denv f)
         (de_text X)
-        (SimplifyPort.env.Downwards_env.map_typing_env (de_text X denv) f)
+        (Simplify.env.Downwards_env.map_typing_env (de_text X denv) f)
 }.

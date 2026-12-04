@@ -20,8 +20,8 @@
    (Git blob 87c0e7547b7841a5b8a1f7f06938e86b50bc8904). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Code_id Coeffects Effects Or_unknown Simple.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Code_id Coeffects Effects Or_unknown Simple.
 
 Module Function_call.
   (* call_kind.mli:20  type t = private | Direct of Code_id.t ( ** The [code_id] uniquely determines the function symbol that must be called. * ) | Indirect_unknown_arity | Indirect_known_arity of Code_id.Set.t Or_unknown.t *)

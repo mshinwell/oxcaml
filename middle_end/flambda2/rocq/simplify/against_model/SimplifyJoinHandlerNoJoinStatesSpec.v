@@ -171,15 +171,15 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaBindingTime FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaMeetSpec FlambdaMeetKeepsSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Join_points SimplifyPort.env.Downwards_env.
-From SimplifyPort.decl Require Alloc_mode Apply_cont_rewrite_id Bound_name
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Join_points Simplify.env.Downwards_env.
+From Simplify.decl Require Alloc_mode Apply_cont_rewrite_id Bound_name
   Bound_parameter Bound_parameters Bound_var
   Continuation_extra_params_and_args Continuation_use_kind Downwards_acc
   Downwards_env Flambda2_types Flambda_debug_uid Flambda_features
   Flambda_kind Lifted_constant_state List ListLabels Name Name_mode
   One_continuation_use Replay_history Scope Simple Target_system Variable_.
-From SimplifyPortAgainstModel Require Export SimplifyJoinHandlerNoJoinSpec
+From SimplifyAgainstModel Require Export SimplifyJoinHandlerNoJoinSpec
   SimplifyMachineSpec SimplifyCodesSpec SimplifyCodesDecl SimplifyStatesSpec
   SimplifyStateLawsMachineSpec SimplifyReachedSpec SimplifyTextCallsSpec
   SimplifyJoinUseEnvTextsSpec SimplifyJoinDefineStatesSpec
@@ -187,8 +187,8 @@ From SimplifyPortAgainstModel Require Export SimplifyJoinHandlerNoJoinSpec
   SimplifyJoinHandlerNoJoinMachineSpec.
 Import ListNotations.
 
-Module RHd := SimplifyPort.decl.Replay_history.
-Module MWd := SimplifyPort.decl.Target_system.Machine_width.
+Module RHd := Simplify.decl.Replay_history.
+Module MWd := Simplify.decl.Target_system.Machine_width.
 
 (* What the text makes of a use: its environment, its identifier and
    its kind. *)
@@ -205,8 +205,8 @@ Module MWd := SimplifyPort.decl.Target_system.Machine_width.
    475). A COPY OF THE TEXT. *)
 Definition use_envs_map (is_recursive : bool) (params' : BPsd.t)
     (uses : list Ud.t) : M (list use3_t) :=
-  SimplifyPort.decl.List.map
-    (SimplifyPort.Join_points.compute_use_env_with_ids None is_recursive
+  Simplify.decl.List.map
+    (Simplify.Join_points.compute_use_env_with_ids None is_recursive
        params')
     uses.
 
@@ -214,11 +214,11 @@ Definition use_envs_map (is_recursive : bool) (params' : BPsd.t)
    it is the map, then a computation of what the map answers. *)
 Definition no_join_text_begins_statement : Prop :=
   forall (replay : option (RHd.t * bool))
-    (cut_after : option SimplifyPort.decl.Scope.t) (use1 use2 : Ud.t)
+    (cut_after : option Simplify.decl.Scope.t) (use1 use2 : Ud.t)
     (rest : list Ud.t) (is_recursive : bool) (env_at_fork : DEd.t)
     (lifted : LCS.t) (params' : BPsd.t) (extra : EPA.t),
-    exists k : list use3_t -> M SimplifyPort.Join_points.result,
-      SimplifyPort.Join_points.compute_handler_env replay cut_after
+    exists k : list use3_t -> M Simplify.Join_points.result,
+      Simplify.Join_points.compute_handler_env replay cut_after
         (use1 :: use2 :: rest) is_recursive env_at_fork lifted params' extra
       = bind (use_envs_map is_recursive params' (use1 :: use2 :: rest)) k.
 
@@ -288,8 +288,8 @@ Definition port_no_join_claims (St : states)
     (Xs : ocaml_state -> expr_readings) : Prop :=
   gno_join_claims opaque0 El_o0 opaque1 El_o1 port_machine St
     (dcode_of T.Typing_env.t) (dcode_of BPsd.t) (dcode_of DEd.t)
-    (dcode_of SimplifyPort.env.Downwards_env.t) (dcode_of Ud.t)
-    (port_de_text Xs) SimplifyPort.env.Downwards_env.typing_env
+    (dcode_of Simplify.env.Downwards_env.t) (dcode_of Ud.t)
+    (port_de_text Xs) Simplify.env.Downwards_env.typing_env
     (fun denv => DEd.with_join_analysis None denv) DEd.mark_as_cold use3_t
     use_envs_map.
 
@@ -310,7 +310,7 @@ Definition port_no_join_claims_iff_statement : Prop :=
    flag set. This asks less. The flag is mutable: it is false where
    a state after [s0] has the flag set.) *)
 Definition join_flag_off_from (St : states) (s0 : ocaml_state) : Prop :=
-  later_ok St s0 tt (SimplifyPort.decl.Flambda_features.join_points tt)
+  later_ok St s0 tt (Simplify.decl.Flambda_features.join_points tt)
     (fun _ flag _ => flag = false).
 
 (* WHAT IS ASKED OF THE CALLS: A CONDITION ON THE CALLER, A NEST, NO CLAIM.
@@ -349,7 +349,7 @@ Definition no_join_asks_calls (St : states) (Rs : ocaml_state -> readings)
                env_reads (Rs s) (port_de_te Xs s denv1) tenv ->
                env_reads (Rs s') (port_de_te Xs s' denv2) tenv)
             /\ (SimplifyJoinReadingsSpec.params_of J params' <> [] ->
-                SimplifyPort.env.Downwards_env.machine_width
+                Simplify.env.Downwards_env.machine_width
                   (port_de_text Xs s' denv2)
                 = MWd.mk_Sixty_four)
             /\ unknown_types_asks_calls St Rs Xs J denv2 params' s')).
@@ -357,7 +357,7 @@ Definition no_join_asks_calls (St : states) (Rs : ocaml_state -> readings)
 (* The instances of the two conditions over a machine. *)
 Definition port_join_flag_off_from (St : states) (s0 : ocaml_state) : Prop :=
   gjoin_flag_off_from opaque0 El_o0 opaque1 El_o1 port_machine St
-    SimplifyPort.decl.Flambda_features.join_points s0.
+    Simplify.decl.Flambda_features.join_points s0.
 
 Definition port_no_join_asks_calls (St : states)
     (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
@@ -366,27 +366,27 @@ Definition port_no_join_asks_calls (St : states)
     (s0 : ocaml_state) : Prop :=
   gno_join_asks_calls opaque0 El_o0 opaque1 El_o1 port_machine St
     (dcode_of T.Typing_env.t) (dcode_of T.t) (dcode_of BPsd.t)
-    (dcode_of BPd.t) (dcode_of SimplifyPort.decl.Name.t)
+    (dcode_of BPd.t) (dcode_of Simplify.decl.Name.t)
     (dcode_of K.With_subkind.t) (dcode_of K.t) (dcode_of MWd.t)
-    (dcode_of SimplifyPort.decl.Alloc_mode.For_types.t)
-    (dcode_of SimplifyPort.decl.Downwards_acc.t)
-    (dcode_of SimplifyPort.decl.Simple.t)
-    (dcode_of SimplifyPort.decl.Bound_var.t) (dcode_of DEd.t)
-    (dcode_of SimplifyPort.env.Downwards_env.t)
-    (dcode_of SimplifyPort.decl.Variable_.t)
-    (dcode_of SimplifyPort.decl.Flambda_debug_uid.t)
-    (dcode_of SimplifyPort.decl.Bound_name.t) (dcode_of RHd.t)
-    (dcode_of LCS.t) SimplifyPort.decl.Name_mode.t
+    (dcode_of Simplify.decl.Alloc_mode.For_types.t)
+    (dcode_of Simplify.decl.Downwards_acc.t)
+    (dcode_of Simplify.decl.Simple.t)
+    (dcode_of Simplify.decl.Bound_var.t) (dcode_of DEd.t)
+    (dcode_of Simplify.env.Downwards_env.t)
+    (dcode_of Simplify.decl.Variable_.t)
+    (dcode_of Simplify.decl.Flambda_debug_uid.t)
+    (dcode_of Simplify.decl.Bound_name.t) (dcode_of RHd.t)
+    (dcode_of LCS.t) Simplify.decl.Name_mode.t
     (fun st => port_readings (Rs st)) (port_param_readings J)
-    SimplifyPort.decl.Name_mode.normal MWd.mk_Sixty_four (port_de_text Xs)
-    SimplifyPort.env.Downwards_env.typing_env
-    SimplifyPort.env.Downwards_env.machine_width
-    SimplifyPort.decl.Bound_parameter.kind
-    SimplifyPort.decl.Bound_parameter.var_and_uid
-    SimplifyPort.decl.Bound_var.create SimplifyPort.decl.Bound_var.var
-    SimplifyPort.decl.Bound_name.create_var T.Typing_env.add_definition
-    SimplifyPort.decl.Name.var T.kind T.Typing_env.add_equation
-    T.unknown_with_subkind SimplifyPort.decl.Alloc_mode.For_types.unknown
+    Simplify.decl.Name_mode.normal MWd.mk_Sixty_four (port_de_text Xs)
+    Simplify.env.Downwards_env.typing_env
+    Simplify.env.Downwards_env.machine_width
+    Simplify.decl.Bound_parameter.kind
+    Simplify.decl.Bound_parameter.var_and_uid
+    Simplify.decl.Bound_var.create Simplify.decl.Bound_var.var
+    Simplify.decl.Bound_name.create_var T.Typing_env.add_definition
+    Simplify.decl.Name.var T.kind T.Typing_env.add_equation
+    T.unknown_with_subkind Simplify.decl.Alloc_mode.For_types.unknown
     DEd.with_replay_history (DEd.add_lifted_constant_state None) replay
     env_at_fork lifted params' s0.
 
@@ -428,7 +428,7 @@ Definition port_de_text_follows (St : states)
    [tenv] knows none of them. *)
 Definition no_join_start (Rs : ocaml_state -> readings) (X : expr_readings)
     (Xs : ocaml_state -> expr_readings) (J : join_readings) {Dv : Type}
-    (tv : table_view SimplifyPort.decl.Variable_.t Dv)
+    (tv : table_view Simplify.decl.Variable_.t Dv)
     (vr : Dv -> variable -> Prop) (env_at_fork : DEd.t) (params' : BPsd.t)
     (tenv : Typing_env.t) (params : list variable)
     (kinds : list (flambda_kind * param_subkind)) (s : ocaml_state) : Prop :=
@@ -448,10 +448,10 @@ Definition no_join_start (Rs : ocaml_state -> readings) (X : expr_readings)
 Definition no_join_groups (St : states) (Rs : ocaml_state -> readings)
     (X : expr_readings) (Xs : ocaml_state -> expr_readings)
     (J : join_readings) {Dv Dn : Type}
-    (tv : table_view SimplifyPort.decl.Variable_.t Dv)
+    (tv : table_view Simplify.decl.Variable_.t Dv)
     (vr : Dv -> variable -> Prop)
-    (tnm : table_view SimplifyPort.decl.Name.t Dn) (nmr : Dn -> name -> Prop)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable) : Prop :=
+    (tnm : table_view Simplify.decl.Name.t Dn) (nmr : Dn -> name -> Prop)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable) : Prop :=
   unknown_types_groups St Rs X Xs J tv vr tnm nmr Vs
   /\ port_de_text_follows St Xs
   /\ port_with_replay_keeps_te St Xs
@@ -468,51 +468,51 @@ Definition no_join_groups (St : states) (Rs : ocaml_state -> readings)
 Definition port_handler_no_join_premise (St : states)
     (Rs : ocaml_state -> readings) (X : expr_readings)
     (Xs : ocaml_state -> expr_readings) (J : join_readings) {Dv Dn : Type}
-    (tv : table_view SimplifyPort.decl.Variable_.t Dv)
+    (tv : table_view Simplify.decl.Variable_.t Dv)
     (vr : Dv -> variable -> Prop)
-    (tnm : table_view SimplifyPort.decl.Name.t Dn) (nmr : Dn -> name -> Prop)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (tnm : table_view Simplify.decl.Name.t Dn) (nmr : Dn -> name -> Prop)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (replay : option (RHd.t * bool)) (uses : list Ud.t)
     (env_at_fork : DEd.t) (lifted : LCS.t) (params' : BPsd.t)
     (extra : EPA.t) (tenv : Typing_env.t) (params : list variable)
     (kinds : list (flambda_kind * param_subkind)) (s : ocaml_state) : Prop :=
   ghandler_no_join_premise opaque0 El_o0 opaque1 El_o1 port_machine St
     (dcode_of T.Typing_env.t) (dcode_of T.t) (dcode_of BPsd.t)
-    (dcode_of BPd.t) (dcode_of SimplifyPort.decl.Name.t)
+    (dcode_of BPd.t) (dcode_of Simplify.decl.Name.t)
     (dcode_of K.With_subkind.t) (dcode_of K.t) (dcode_of MWd.t)
-    (dcode_of SimplifyPort.decl.Alloc_mode.For_types.t)
-    (dcode_of SimplifyPort.decl.Downwards_acc.t)
-    (dcode_of SimplifyPort.decl.Simple.t)
-    (dcode_of SimplifyPort.decl.Bound_var.t) (dcode_of DEd.t)
-    (dcode_of SimplifyPort.env.Downwards_env.t)
-    (dcode_of SimplifyPort.decl.Variable_.t)
-    (dcode_of SimplifyPort.decl.Flambda_debug_uid.t)
-    (dcode_of SimplifyPort.decl.Bound_name.t) (dcode_of Ud.t)
+    (dcode_of Simplify.decl.Alloc_mode.For_types.t)
+    (dcode_of Simplify.decl.Downwards_acc.t)
+    (dcode_of Simplify.decl.Simple.t)
+    (dcode_of Simplify.decl.Bound_var.t) (dcode_of DEd.t)
+    (dcode_of Simplify.env.Downwards_env.t)
+    (dcode_of Simplify.decl.Variable_.t)
+    (dcode_of Simplify.decl.Flambda_debug_uid.t)
+    (dcode_of Simplify.decl.Bound_name.t) (dcode_of Ud.t)
     (dcode_of RHd.t) (dcode_of EPA.t) (dcode_of LCS.t) Dv Dn
-    SimplifyPort.decl.Name_mode.t (fun st => port_readings (Rs st))
+    Simplify.decl.Name_mode.t (fun st => port_readings (Rs st))
     (port_param_readings J) tv vr tnm nmr Vs (subkind_of X) kind_of
-    SimplifyPort.decl.Name_mode.normal MWd.mk_Sixty_four (port_de_text Xs)
-    SimplifyPort.env.Downwards_env.typing_env
-    SimplifyPort.env.Downwards_env.machine_width
-    SimplifyPort.decl.Bound_parameters.to_list
-    SimplifyPort.decl.Bound_parameter.name
-    SimplifyPort.decl.Bound_parameter.kind K.With_subkind.kind T.bottom
-    SimplifyPort.decl.Bound_parameter.var_and_uid
-    SimplifyPort.decl.Bound_var.create SimplifyPort.decl.Bound_var.var
-    SimplifyPort.decl.Bound_var.name_mode
-    SimplifyPort.decl.Bound_name.create_var T.Typing_env.add_definition
-    SimplifyPort.decl.Name.var T.kind T.Typing_env.add_equation
-    T.unknown_with_subkind SimplifyPort.decl.Alloc_mode.For_types.unknown
+    Simplify.decl.Name_mode.normal MWd.mk_Sixty_four (port_de_text Xs)
+    Simplify.env.Downwards_env.typing_env
+    Simplify.env.Downwards_env.machine_width
+    Simplify.decl.Bound_parameters.to_list
+    Simplify.decl.Bound_parameter.name
+    Simplify.decl.Bound_parameter.kind K.With_subkind.kind T.bottom
+    Simplify.decl.Bound_parameter.var_and_uid
+    Simplify.decl.Bound_var.create Simplify.decl.Bound_var.var
+    Simplify.decl.Bound_var.name_mode
+    Simplify.decl.Bound_name.create_var T.Typing_env.add_definition
+    Simplify.decl.Name.var T.kind T.Typing_env.add_equation
+    T.unknown_with_subkind Simplify.decl.Alloc_mode.For_types.unknown
     (fun extra denv params =>
-       SimplifyPort.decl.Downwards_env.add_parameters_with_unknown_types
+       Simplify.decl.Downwards_env.add_parameters_with_unknown_types
          extra None None denv params)
     (fun extra t params =>
-       SimplifyPort.env.Downwards_env.add_parameters_with_unknown_types
+       Simplify.env.Downwards_env.add_parameters_with_unknown_types
          extra None None t params)
     unknown_modes_map unknown_modes_map_text unknown_types_map2
     unknown_types_map2_text unknown_typed_fold unknown_typed_fold_text
     DEd.with_replay_history (DEd.add_lifted_constant_state None)
-    SimplifyPort.decl.Flambda_features.join_points EPA.extra_params
+    Simplify.decl.Flambda_features.join_points EPA.extra_params
     (fun denv => DEd.with_join_analysis None denv) DEd.mark_as_cold use3_t
     use_envs_map replay uses env_at_fork lifted params' extra tenv params
     kinds s.
@@ -527,10 +527,10 @@ Definition port_handler_no_join_premise (St : states)
 Definition port_handler_no_join_premise_parts_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings) (X : expr_readings)
     (Xs : ocaml_state -> expr_readings) (J : join_readings) (Dv Dn : Type)
-    (tv : table_view SimplifyPort.decl.Variable_.t Dv)
+    (tv : table_view Simplify.decl.Variable_.t Dv)
     (vr : Dv -> variable -> Prop)
-    (tnm : table_view SimplifyPort.decl.Name.t Dn) (nmr : Dn -> name -> Prop)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (tnm : table_view Simplify.decl.Name.t Dn) (nmr : Dn -> name -> Prop)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (replay : option (RHd.t * bool)) (uses : list Ud.t)
     (env_at_fork : DEd.t) (lifted : LCS.t) (params' : BPsd.t)
     (extra : EPA.t) (tenv : Typing_env.t) (params : list variable)
@@ -566,12 +566,12 @@ Definition handler_no_join_machine_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (X : expr_readings) (Xs : ocaml_state -> expr_readings)
     (J : join_readings) (Dv Dn : Type)
-    (tv : table_view SimplifyPort.decl.Variable_.t Dv)
+    (tv : table_view Simplify.decl.Variable_.t Dv)
     (vr : Dv -> variable -> Prop)
-    (tnm : table_view SimplifyPort.decl.Name.t Dn) (nmr : Dn -> name -> Prop)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (tnm : table_view Simplify.decl.Name.t Dn) (nmr : Dn -> name -> Prop)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (replay : option (RHd.t * bool))
-    (cut_after : option SimplifyPort.decl.Scope.t) (uses : list Ud.t)
+    (cut_after : option Simplify.decl.Scope.t) (uses : list Ud.t)
     (is_recursive : bool) (env_at_fork : DEd.t) (lifted : LCS.t)
     (params' : BPsd.t) (extra : EPA.t) (tenv : Typing_env.t)
     (params : list variable) (kinds : list (flambda_kind * param_subkind))
@@ -580,15 +580,15 @@ Definition handler_no_join_machine_statement : Prop :=
       nmr Vs replay uses env_at_fork lifted params' extra tenv params kinds
       s ->
     wp
-      (SimplifyPort.Join_points.compute_handler_env replay cut_after uses
+      (Simplify.Join_points.compute_handler_env replay cut_after uses
          is_recursive env_at_fork lifted params' extra)
       (fun result s' =>
-         SimplifyPort.Join_points.is_single_inlinable_use result = false
-         /\ SimplifyPort.Join_points.extra_params_and_args result = extra
+         Simplify.Join_points.is_single_inlinable_use result = false
+         /\ Simplify.Join_points.extra_params_and_args result = extra
          /\ exists target : Typing_env.t,
               env_reads (Rs s')
                 (port_de_te Xs s'
-                   (SimplifyPort.Join_points.handler_env result))
+                   (Simplify.Join_points.handler_env result))
                 target
               /\ handler_made tenv params kinds target)
       any_exn n s.

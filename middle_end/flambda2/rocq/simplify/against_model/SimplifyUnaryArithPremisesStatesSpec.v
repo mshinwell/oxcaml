@@ -64,11 +64,11 @@ From Stdlib Require Import ZArith List.
 From OxCamlFlambda2Types Require Import FlambdaSimplifyArithSpec.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaProversSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPort.decl Require Bound_var Downwards_acc Flambda
+From Simplify Require Import Port_monad Kit_laws.
+From Simplify.decl Require Bound_var Downwards_acc Flambda
   Flambda2_types Flambda_kind Number_adjuncts Simple
   Simplify_primitive_result.
-From SimplifyPortAgainstModel Require Export SimplifyMakersStatesSpec
+From SimplifyAgainstModel Require Export SimplifyMakersStatesSpec
   SimplifyValueTextsStatesSpec SimplifyUnaryGroupsStatesSpec
   SimplifyStateLawsSpec SimplifyUnaryArithPremisesMachineSpec.
 
@@ -124,7 +124,7 @@ Record tagged_invalid_prover (St : states) (Rs : ocaml_state -> readings)
       (tenv : FlambdaTypingEnv.Typing_env.t)
       (ty_m : FlambdaTypeGrammar.flambda_type),
       if_returns_ok St (te, ty)
-        (SimplifyPort.decl.Number_adjuncts.For_tagged_immediates
+        (Simplify.decl.Number_adjuncts.For_tagged_immediates
            .unboxed_prover te ty)
         (fun s answer _ =>
            env_reads (Rs s) te tenv ->
@@ -164,7 +164,7 @@ Definition port_tagged_invalid_prover (St : states)
   gtagged_invalid_prover opaque0 El_o0 opaque1 El_o1 port_machine St
     (dcode_of T.Typing_env.t) (dcode_of T.t)
     (fun s => port_readings (Rs s)) (@T.Invalid Num.Set_.t)
-    SimplifyPort.decl.Number_adjuncts.For_tagged_immediates.unboxed_prover.
+    Simplify.decl.Number_adjuncts.For_tagged_immediates.unboxed_prover.
 
 Definition port_unary_arith_laws_iff_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings),
@@ -188,8 +188,8 @@ Definition port_tagged_invalid_prover_iff_statement : Prop :=
 
 Definition state_laws_give_unary_arith_laws_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
-    (tc : table_view Simple.t SimplifyPort.decl.Int_ids.Const.Descr.t)
-    (cr : SimplifyPort.decl.Int_ids.Const.Descr.t -> FlambdaModel.const ->
+    (tc : table_view Simple.t Simplify.decl.Int_ids.Const.Descr.t)
+    (cr : Simplify.decl.Int_ids.Const.Descr.t -> FlambdaModel.const ->
           Prop)
     (N : Type) (tn : table_view Simple.t N)
     (nr : N -> FlambdaModel.variable -> Prop),

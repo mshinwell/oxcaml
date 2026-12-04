@@ -32,8 +32,8 @@
    (Git blob 21876a2d144f23879b3bcbf37c36bcaf75c59ed9). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Code_id Debuginfo Format.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Code_id Debuginfo Format.
 
 (* inlined_debuginfo.mli:46  type t *)
 Parameter t : Type.

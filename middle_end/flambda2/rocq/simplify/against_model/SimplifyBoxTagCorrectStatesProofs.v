@@ -168,13 +168,13 @@
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith Bool List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_unary_primitive.
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_unary_primitive.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaSemanticsSpec.
 From OxCamlFlambda2 Require FlambdaPrimitiveModel.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv.
-From SimplifyPortAgainstModel Require Import SimplifyBoxTagCorrectStatesSpec.
+From SimplifyAgainstModel Require Import SimplifyBoxTagCorrectStatesSpec.
 Import ListNotations.
 
 Theorem box_tag_terms : box_tag_terms_statement.
@@ -236,9 +236,9 @@ Qed.
    ABOVE WAS PUT IN IT. *)
 
 From Stdlib Require Import ZArith Bool List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_unary_primitive.
-From SimplifyPort.decl Require Alloc_mode.
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_unary_primitive.
+From Simplify.decl Require Alloc_mode.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaMapSpec FlambdaValueSpec FlambdaHeapSpec FlambdaSemanticsSpec.
 From OxCamlFlambda2 Require FlambdaPrimitiveModel.
@@ -247,7 +247,7 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypingEnvSpec FlambdaSimplifyPrimitivesSpec
   FlambdaSimplifyBoxingSpec FlambdaSimplifyBoxingProofs
   FlambdaSimplifyPassSpec.
-From SimplifyPortAgainstModel Require Import SimplifyMachineSpec
+From SimplifyAgainstModel Require Import SimplifyMachineSpec
   SimplifyCodesSpec SimplifyCodesDecl SimplifyStatesSpec SimplifyStatesProofs
   SimplifyReachedSpec SimplifyReachedProofs SimplifyDeclCallsSpec
   SimplifyTextCallsSpec SimplifyListTactics SimplifyStateLawsSpec
@@ -255,12 +255,12 @@ From SimplifyPortAgainstModel Require Import SimplifyMachineSpec
   SimplifyValueTextsStatesProofs SimplifyNameKindStatesProofs
   SimplifyDefinitionsStatesProofs SimplifyEquationClaimsPortProofs
   SimplifyBindingStatesProofs SimplifyBoxTagCorrectStatesSpec.
-From SimplifyPortAgainstModel Require SimplifyUnaryPrimitivesProofs
+From SimplifyAgainstModel Require SimplifyUnaryPrimitivesProofs
   SimplifyOutcomeSpec SimplifyReadingsSpec.
 Import ListNotations.
 
-Module AMA := SimplifyPort.decl.Alloc_mode.For_allocations.
-Module AMT := SimplifyPort.decl.Alloc_mode.For_types.
+Module AMA := Simplify.decl.Alloc_mode.For_allocations.
+Module AMT := Simplify.decl.Alloc_mode.For_types.
 
 (* ======================================================================== *)
 (* 1. The calls of the walk are in the list of record                       *)

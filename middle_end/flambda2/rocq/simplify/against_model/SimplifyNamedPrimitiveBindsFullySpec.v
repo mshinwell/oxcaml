@@ -167,10 +167,10 @@
    Simplify and of its declarations, and writes out none of them. *)
 
 From Stdlib Require Import ZArith Bool List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_named SimplifyPort.lifting.Reification.
-Require SimplifyPort.env.Downwards_acc SimplifyPort.env.Downwards_env.
-From SimplifyPort.decl Require Bound_pattern Bound_var Debuginfo
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_named Simplify.lifting.Reification.
+Require Simplify.env.Downwards_acc Simplify.env.Downwards_env.
+From Simplify.decl Require Bound_pattern Bound_var Debuginfo
   Downwards_acc Downwards_env Flambda Flambda2_types Flambda_kind
   Flambda_primitive Name Name_mode Or_invalid Reification
   Removed_operations Simple Simplified_named Simplify_common
@@ -180,7 +180,7 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaValueSpec FlambdaHeapSpec FlambdaSemanticsSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypingEnv FlambdaTypingEnvSpec FlambdaMeetSpec.
-From SimplifyPortAgainstModel Require Export SimplifyReifiesSpec
+From SimplifyAgainstModel Require Export SimplifyReifiesSpec
   SimplifyOrInvalidMapContractsSpec.
 Import ListNotations.
 
@@ -199,12 +199,12 @@ Record cost_texts (X : expr_readings) : Prop := {
      env/Downwards_acc.v 234 to 237; the original:
      simplify/env/downwards_acc.ml 122. Tested: said there. *)
   map_denv_is_its_text :
-    forall (dacc : SimplifyPort.decl.Downwards_acc.t)
-      (f : SimplifyPort.decl.Downwards_env.t ->
-           M SimplifyPort.decl.Downwards_env.t),
-      runs_as_text (SimplifyPort.decl.Downwards_acc.map_denv dacc f)
+    forall (dacc : Simplify.decl.Downwards_acc.t)
+      (f : Simplify.decl.Downwards_env.t ->
+           M Simplify.decl.Downwards_env.t),
+      runs_as_text (Simplify.decl.Downwards_acc.map_denv dacc f)
         (da_text X)
-        (SimplifyPort.env.Downwards_acc.map_denv (da_text X dacc) f);
+        (Simplify.env.Downwards_acc.map_denv (da_text X dacc) f);
   (* REPEATED: [DE.map_specialization_cost] runs as its text. *)
   (* ASSUMED. It is [text_de_map_specialization_cost] of the group
      [named_texts] (SimplifyNamedBinaryBindsSpec.v), word for word.
@@ -212,13 +212,13 @@ Record cost_texts (X : expr_readings) : Prop := {
      simplify/env/downwards_env.ml 892 to 894. Tested: said there. *)
   map_specialization_cost_is_its_text :
     forall
-      (f : SimplifyPort.decl.Specialization_cost.t ->
-           M SimplifyPort.decl.Specialization_cost.t)
-      (denv : SimplifyPort.decl.Downwards_env.t),
+      (f : Simplify.decl.Specialization_cost.t ->
+           M Simplify.decl.Specialization_cost.t)
+      (denv : Simplify.decl.Downwards_env.t),
       runs_as_text
-        (SimplifyPort.decl.Downwards_env.map_specialization_cost f denv)
+        (Simplify.decl.Downwards_env.map_specialization_cost f denv)
         (de_text X)
-        (SimplifyPort.env.Downwards_env.map_specialization_cost f
+        (Simplify.env.Downwards_env.map_specialization_cost f
            (de_text X denv))
 }.
 
@@ -259,13 +259,13 @@ Record reification_text : Prop := {
      state at each call. *)
   text_try_to_reify :
     forall (dacc : DA.t) (dbg : Debuginfo.t)
-      (term : SimplifyPort.decl.Simplified_named.t) (x : Bound_var.t)
+      (term : Simplify.decl.Simplified_named.t) (x : Bound_var.t)
       (kind : K.t) (allow_lifting : bool),
       runs_as_text
-        (SimplifyPort.decl.Reification.try_to_reify dacc dbg term x kind
+        (Simplify.decl.Reification.try_to_reify dacc dbg term x kind
            allow_lifting)
         (fun out => out)
-        (SimplifyPort.lifting.Reification.try_to_reify dacc dbg term x kind
+        (Simplify.lifting.Reification.try_to_reify dacc dbg term x kind
            allow_lifting)
 }.
 
@@ -288,19 +288,19 @@ Definition primitive_calls (R : readings) (dacc : DA.t) (prim : P.t)
     (dbg : Debuginfo.t) (x : Bound_var.t) (tenv : Typing_env.t)
     (holds : DA.t -> SPR.t -> Prop) : Prop :=
   if_returns
-    (SimplifyPort.decl.Downwards_acc.map_denv dacc
-       (SimplifyPort.decl.Downwards_env.map_specialization_cost
-          (SimplifyPort.decl.Specialization_cost.add_prim x prim)))
+    (Simplify.decl.Downwards_acc.map_denv dacc
+       (Simplify.decl.Downwards_env.map_specialization_cost
+          (Simplify.decl.Specialization_cost.add_prim x prim)))
     (fun dacc1 =>
        accumulator_reads R dacc1 tenv ->
-       if_returns (SimplifyPort.decl.Downwards_acc.denv dacc1)
+       if_returns (Simplify.decl.Downwards_acc.denv dacc1)
          (fun denv1 =>
             if_returns
-              (SimplifyPort.decl.Downwards_env.add_inlined_debuginfo denv1
+              (Simplify.decl.Downwards_env.add_inlined_debuginfo denv1
                  dbg)
               (fun dbg1 =>
                  if_returns
-                   (SimplifyPort.decl.Simplify_primitive.simplify_primitive
+                   (Simplify.decl.Simplify_primitive.simplify_primitive
                       dacc1 prim dbg1 x)
                    (holds dacc1)))).
 
@@ -316,17 +316,17 @@ Definition primitive_calls (R : readings) (dacc : DA.t) (prim : P.t)
    asked of it. *)
 Definition named_primitive_keeps_fully_statement : Prop :=
   forall
-    (rd : SimplifyPort.decl.Simplified_named.simplified_named -> named ->
+    (rd : Simplify.decl.Simplified_named.simplified_named -> named ->
           Prop)
     (R : readings) (X : expr_readings) (U : up_readings),
     texts X -> library -> named_results -> cost_texts X ->
     reification_text -> or_invalid_map ->
     forall (kept : DA.t -> DA.t -> Prop)
       (good good' : Typing_env.t -> static_env -> env -> Prop)
-      (dacc : DA.t) (pattern : SimplifyPort.decl.Bound_pattern.t)
+      (dacc : DA.t) (pattern : Simplify.decl.Bound_pattern.t)
       (prim : P.t) (dbg : Debuginfo.t)
       (simplify_function_body :
-         SimplifyPort.decl.Simplify_common.simplify_function_body)
+         Simplify.decl.Simplify_common.simplify_function_body)
       (x : Bound_var.t) (tenv : Typing_env.t) (x_m : variable)
       (kind : flambda_kind) (d : named),
       (forall dacc1 dacc2 dacc3 : DA.t,
@@ -341,7 +341,7 @@ Definition named_primitive_keeps_fully_statement : Prop :=
            /\ (does_not_reify r \/ reifies_by_keeping prim x r)) ->
       if_returns
         (SN.simplify_named dacc pattern
-           (SimplifyPort.decl.Flambda.Prim prim dbg) simplify_function_body)
+           (Simplify.decl.Flambda.Prim prim dbg) simplify_function_body)
         (fun answer =>
            named_binds_fully rd U kept R good good' x_m kind tenv d pattern
-             (SimplifyPort.decl.Flambda.Prim prim dbg) dacc answer).
+             (Simplify.decl.Flambda.Prim prim dbg) dacc answer).

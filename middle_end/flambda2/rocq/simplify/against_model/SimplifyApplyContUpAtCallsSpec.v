@@ -113,20 +113,20 @@
    in.
    No function of the compiler is transcribed in this file. *)
 
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPort.decl Require Name.
+From Simplify Require Import Port_monad Kit_laws.
+From Simplify.decl Require Name.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar.
-From SimplifyPortAgainstModel Require SimplifyApplyContSpec
+From SimplifyAgainstModel Require SimplifyApplyContSpec
   SimplifySwitchContractsSpec SimplifySwitchUpContractsSpec
   SimplifyExprInlineContractsSpec SimplifyExprUpContractsSpec
   SimplifyExprRewriteContractsSpec FlambdaPortIntArithOtherSideResultSpec.
-From SimplifyPort.decl Require Apply_cont_rewrite_id Rebuilt_expr
+From Simplify.decl Require Apply_cont_rewrite_id Rebuilt_expr
   Removed_operations Simple Simplified_expr Simplify_apply_cont_expr
   Simplify_common Upwards_acc.
-Require SimplifyPort.Simplify_apply_cont_expr.
-From SimplifyPortAgainstModel Require SimplifyApplyContExtraSpec
+Require Simplify.Simplify_apply_cont_expr.
+From SimplifyAgainstModel Require SimplifyApplyContExtraSpec
   SimplifyApplyContExtraLetSpec.
-From SimplifyPortAgainstModel Require Export SimplifyExprCorrectSpec
+From SimplifyAgainstModel Require Export SimplifyExprCorrectSpec
   SimplifyApplyContUpCorrectSpec SimplifyApplyContInlineAtCallsSpec.
 
 (* THE WAY UP OF AN [Apply_cont]: the statement
@@ -141,9 +141,9 @@ Definition simplify_apply_cont_up_at_calls_statement : Prop :=
     (Gs : ocaml_state -> SimplifyLetStaticCaseSpec.static_readings)
     (Iu : ocaml_state -> SimplifyExprInlineUseReadingsSpec.inline_use_readings)
     (Ps : ocaml_state -> SimplifyExprExtraUseReadingsSpec.extra_use_readings)
-    (PRp : ocaml_state -> SimplifyPort.decl.Flambda_primitive.t ->
+    (PRp : ocaml_state -> Simplify.decl.Flambda_primitive.t ->
            FlambdaModel.named -> Prop)
-    (PRt : ocaml_state -> SimplifyPort.decl.Flambda.Named.t ->
+    (PRt : ocaml_state -> Simplify.decl.Flambda.Named.t ->
            FlambdaModel.named -> Prop)
     (good : good_type),
     cmaps X -> apply_conts X -> SimplifyExprUpContractsSpec.up_texts X ->

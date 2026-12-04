@@ -66,18 +66,18 @@
    writes out. *)
 
 From Stdlib Require Import ZArith List Bool.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_expr SimplifyPort.Simplify_let_cont_expr.
-From SimplifyPort.decl Require Are_lifting_conts Bound_parameters
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_expr Simplify.Simplify_let_cont_expr.
+From Simplify.decl Require Are_lifting_conts Bound_parameters
   Continuation Continuation_extra_params_and_args Continuation_uses
   Continuation_uses_env Downwards_acc Downwards_env Flambda Flambda2_types
   Flow Join_points Lifted_constant_state Lifted_cont_params List
   Non_recursive_handler One_continuation_use Original_handlers
   Replay_history Scope Simplified_expr Simplify_common
   Unbox_continuation_params.
-From SimplifyPortAgainstModel Require Import
+From SimplifyAgainstModel Require Import
   SimplifyLetContToBodyTraceSpec.
-From SimplifyPortAgainstModel Require Import SimplifyCodesSpec
+From SimplifyAgainstModel Require Import SimplifyCodesSpec
   SimplifyCodesDecl SimplifyStatesSpec SimplifyStatesProofs
   SimplifyReachedSpec SimplifyReachedProofs SimplifyDeclCallsSpec
   SimplifyTextCallsSpec SimplifyCallSites SimplifyListTactics
@@ -85,14 +85,14 @@ From SimplifyPortAgainstModel Require Import SimplifyCodesSpec
 (* The proofs of the first part (its tactics, its lemmas of a run and
    five of its lemmas of section 2), then the files of this part,
    last. *)
-From SimplifyPortAgainstModel Require Import
+From SimplifyAgainstModel Require Import
   SimplifyLetContToBodyTraceProofs SimplifyLetContToHandlerTextCopy
   SimplifyLetContToHandlerTraceSpec.
 Import ListNotations.
 
-Module Fd := SimplifyPort.decl.Flambda.
-Module RHd := SimplifyPort.decl.Replay_history.
-Module SEd := SimplifyPort.decl.Simplified_expr.
+Module Fd := Simplify.decl.Flambda.
+Module RHd := Simplify.decl.Replay_history.
+Module SEd := Simplify.decl.Simplified_expr.
 
 (* ======================================================================== *)
 (* 1. Of a run that is out of fuel                                          *)
@@ -263,7 +263,7 @@ Qed.
 Lemma k_join (starts : run_start -> Prop) (uses : list OCU.t) (env : DEd.t)
     (consts : LCSd.t) (params : BPd.t) (epa : EPAd.t) :
   call_keeps (record_states starts)
-    (@None (RHd.t * bool), @None SimplifyPort.decl.Scope.t, uses, false, env,
+    (@None (RHd.t * bool), @None Simplify.decl.Scope.t, uses, false, env,
      consts, params, epa)
     (JPd.compute_handler_env None None uses false env consts params epa).
 Proof.
@@ -274,7 +274,7 @@ Proof.
             (S (F (F (F (F (F (F p))))))) (S (F (F (F (F (F p))))))
             (S (F (F (F (F p))))) (S (F (F (F p)))) (S (F (F p))) (S (F p))
             (S p)))
-    (@None (RHd.t * bool), @None SimplifyPort.decl.Scope.t, uses, false, env,
+    (@None (RHd.t * bool), @None Simplify.decl.Scope.t, uses, false, env,
      consts, params, epa)
     using (in_list calls_Join_points).
 Qed.
@@ -294,7 +294,7 @@ Proof.
 Qed.
 
 Lemma k_with_car (starts : run_start -> Prop)
-    (car : SimplifyPort.decl.Flambda2_types.Code_age_relation.t)
+    (car : Simplify.decl.Flambda2_types.Code_age_relation.t)
     (denv : DEd.t) :
   call_keeps (record_states starts) (car, denv)
     (DEd.with_code_age_relation car denv).
@@ -507,7 +507,7 @@ Proof.
     (Hwalk :
       run
         (LC.simplify_handlers f2
-           (SimplifyPort.Simplify_expr.simplify_expr f1) (en_dtu c)
+           (Simplify.Simplify_expr.simplify_expr f1) (en_dtu c)
            (LC.denv_for_join (trace_data tr)) se0 (trace_data tr) dacc0)
         n u1
       = Returned r s').

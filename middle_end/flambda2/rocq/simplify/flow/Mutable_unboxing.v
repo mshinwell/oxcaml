@@ -18,8 +18,8 @@
    that file. What is not from that file: the form (the monad, the
    temporaries [tmpN] and their order) is that of GUIDE.md. No proof. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Apply_cont_rewrite_id Array Bound_parameter
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Apply_cont_rewrite_id Array Bound_parameter
   Continuation Continuation_extra_params_and_args Control_flow_graph
   Dominator_graph Flambda_debug_uid Flambda_features Flambda_kind
   Flambda_primitive Flow_types Format List Mutability Name
@@ -31,7 +31,7 @@ Local Open Scope string_scope.
 Local Open Scope Z_scope.
 
 (* 15-16 *)
-From SimplifyPort.abbrev.mutable_unboxing Require Import Port_abbreviations.
+From Simplify.abbrev.mutable_unboxing Require Import Port_abbreviations.
 (*OCAML
 module T = Flow_types
 module EPA = Continuation_extra_params_and_args

@@ -20,8 +20,8 @@
    (Git blob 465a09254439076fd9989fd15681196c52f997fc). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Cost_metrics Format Stdlib_.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Cost_metrics Format Stdlib_.
 
 (* call_site_inlining_decision_type.mli:20  type t = | Missing_code | Definition_says_not_to_inline | In_a_stub | Doing_speculative_inlining | Argument_types_not_useful | Unrolling_depth_exceeded | Max_inlining_depth_exceeded | Recursion_depth_exceeded | Never_inlined_attribute | Forward_inlined_attribute_but_nothing_to_forward | Speculatively_not_inline of { cost_metrics : Cost_metrics.t; evaluated_to : float; threshold : float; is_a_fu... *)
 Inductive t : Type :=

@@ -20,8 +20,8 @@
    (Git blob 4a40548bbd28edf9b1748782b14e67dd06dfaaa5). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Format Int_ids Or_null Seq Symbol Variable_.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Format Int_ids Or_null Seq Symbol Variable_.
 
 (* int_ids.mli:176  type t = private Table_by_int_id.Id.t *)
 Definition t : Type := Int_ids.Name.t.

@@ -31,7 +31,7 @@
    Nothing is assumed. This file follows no file of the compiler. *)
 
 From OxCamlFlambda2Types Require FlambdaSimplifyPassProofs.
-From SimplifyPortAgainstModel Require Import SimplifyOutcomeSpec.
+From SimplifyAgainstModel Require Import SimplifyOutcomeSpec.
 
 Theorem outcome_correct_is_the_models : outcome_correct_is_the_models_statement.
 Proof. intros tenv d o. destruct o; reflexivity. Qed.

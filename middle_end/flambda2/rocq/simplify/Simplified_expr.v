@@ -35,8 +35,8 @@
    the names [mk_C] and the names with [_]) is that of
    decl/Simplified_expr.v. No proof. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Apply_cont_expr Apply_cont_rewrite_id
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Apply_cont_expr Apply_cont_rewrite_id
   Apply_expr Bound_parameters Branch_annotations Closure_info
   Common_subexpression_elimination Continuation
   Continuation_extra_params_and_args Debuginfo Flambda Flambda2_types
@@ -51,7 +51,7 @@ open! Flambda.Import
 OCAML*)
 Import Flambda.Import_.
 (* 30-34 *)
-From SimplifyPort.abbrev.simplified_expr Require Import Port_abbreviations.
+From Simplify.abbrev.simplified_expr Require Import Port_abbreviations.
 (*OCAML
 module CSE = Common_subexpression_elimination
 module EPA = Continuation_extra_params_and_args

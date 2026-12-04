@@ -50,7 +50,7 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaBindingTime
   FlambdaSimplifyPrimitivesSpec FlambdaSimplifyProjectionsSpec
   FlambdaSimplifyProjectionsProofs FlambdaSimplifySwitchSpec
   FlambdaSimplifySwitchProofs.
-From SimplifyPortAgainstModel Require Import FlambdaModelPrimitiveRunsSpec
+From SimplifyAgainstModel Require Import FlambdaModelPrimitiveRunsSpec
   FlambdaModelArgumentInTermsSpec.
 Import ListNotations.
 

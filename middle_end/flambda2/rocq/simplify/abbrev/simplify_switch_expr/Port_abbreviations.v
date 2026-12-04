@@ -25,7 +25,7 @@
    extracted file that needs it, and runtime/port_abbreviations.ml is that
    (empty) module. *)
 
-From SimplifyPort.decl Require Flambda2_types Target_ocaml_int
+From Simplify.decl Require Flambda2_types Target_ocaml_int
   Reg_width_const.
 
 Module TE := Flambda2_types.Typing_env.

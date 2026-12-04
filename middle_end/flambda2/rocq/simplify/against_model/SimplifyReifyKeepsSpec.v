@@ -171,12 +171,12 @@
    (lifting/Reification.v 281 to 333; the OCaml original:
    simplify/lifting/reification.ml 156 to 199). *)
 
-From SimplifyPort Require Import Port_monad.
-Require SimplifyPort.lifting.Reification.
-From SimplifyPort.decl Require Bound_var Debuginfo Downwards_acc
+From Simplify Require Import Port_monad.
+Require Simplify.lifting.Reification.
+From Simplify.decl Require Bound_var Debuginfo Downwards_acc
   Downwards_env Flambda2_types Flambda_kind Name Name_mode Option
   Or_invalid Simple Simplified_named Variable_.
-From SimplifyPortAgainstModel Require Export
+From SimplifyAgainstModel Require Export
   FlambdaPortIntArithInvalidSpec.
 
 (* ======================================================================== *)
@@ -185,18 +185,18 @@ From SimplifyPortAgainstModel Require Export
 
 (* WHAT IS ASKED OF THE ANSWER OF [T.reify], where [mode] and [v] are
    the name mode and the variable that the calls before it returned. *)
-Definition answer_keeps (mode : SimplifyPort.decl.Name_mode.t)
-    (v : SimplifyPort.decl.Variable_.t) (allow_lifting : bool)
+Definition answer_keeps (mode : Simplify.decl.Name_mode.t)
+    (v : Simplify.decl.Variable_.t) (allow_lifting : bool)
     (answer : T.reification_result) : Prop :=
   match answer with
   | T.Cannot_reify => True
   | T.Lift _ =>
-    if_returns (SimplifyPort.decl.Name_mode.is_normal mode)
+    if_returns (Simplify.decl.Name_mode.is_normal mode)
       (fun normal => normal && allow_lifting = false)
   | T.Simple s =>
-    if_returns (SimplifyPort.decl.Simple.var v)
+    if_returns (Simplify.decl.Simple.var v)
       (fun sv =>
-         if_returns (SimplifyPort.decl.Simple.equal s sv)
+         if_returns (Simplify.decl.Simple.equal s sv)
            (fun same => same = true))
   | T.Invalid_ => False
   end.
@@ -213,17 +213,17 @@ Definition answer_keeps (mode : SimplifyPort.decl.Name_mode.t)
    the declared [DE.find_symbol_projection] returns of the variable in
    [denv]. *)
 Definition tests_defined_at_toplevel (denv : DE.t)
-    (f : SimplifyPort.decl.Variable_.t -> M bool) : Prop :=
-  forall (var : SimplifyPort.decl.Variable_.t) (Q : bool -> Prop),
+    (f : Simplify.decl.Variable_.t -> M bool) : Prop :=
+  forall (var : Simplify.decl.Variable_.t) (Q : bool -> Prop),
     if_returns (DE.is_defined_at_toplevel denv var) Q ->
     if_returns (f var) Q.
 
 Definition tests_symbol_projection (denv : DE.t)
-    (g : SimplifyPort.decl.Variable_.t -> M bool) : Prop :=
-  forall (var : SimplifyPort.decl.Variable_.t) (Q : bool -> Prop),
+    (g : Simplify.decl.Variable_.t -> M bool) : Prop :=
+  forall (var : Simplify.decl.Variable_.t) (Q : bool -> Prop),
     if_returns (DE.find_symbol_projection denv var)
       (fun found =>
-         if_returns (SimplifyPort.decl.Option.is_some found) Q) ->
+         if_returns (Simplify.decl.Option.is_some found) Q) ->
     if_returns (g var) Q.
 
 (* WHAT IS ASKED OF THE DECLARED CALLS OF [try_to_reify], in the order
@@ -233,15 +233,15 @@ Definition tests_symbol_projection (denv : DE.t)
    FUNCTIONS of which the first tests whether a variable is defined
    at toplevel in the environment and the second tests a symbol
    projection in it. *)
-Definition reify_keeps (dacc : DA.t) (x : SimplifyPort.decl.Bound_var.t)
+Definition reify_keeps (dacc : DA.t) (x : Simplify.decl.Bound_var.t)
     (kind : K.t) (allow_lifting : bool) : Prop :=
-  if_returns (SimplifyPort.decl.Bound_var.name_mode x)
+  if_returns (Simplify.decl.Bound_var.name_mode x)
     (fun mode =>
-     if_returns (SimplifyPort.decl.Bound_var.var x)
+     if_returns (Simplify.decl.Bound_var.var x)
        (fun v =>
         if_returns (DA.denv dacc)
           (fun denv =>
-           if_returns (SimplifyPort.decl.Name.var v)
+           if_returns (Simplify.decl.Name.var v)
              (fun nm =>
               if_returns (DE.typing_env denv)
                 (fun te =>
@@ -249,7 +249,7 @@ Definition reify_keeps (dacc : DA.t) (x : SimplifyPort.decl.Bound_var.t)
                    (fun ty =>
                     if_returns (DE.typing_env denv)
                       (fun te' =>
-                       forall f g : SimplifyPort.decl.Variable_.t -> M bool,
+                       forall f g : Simplify.decl.Variable_.t -> M bool,
                          tests_defined_at_toplevel denv f ->
                          tests_symbol_projection denv g ->
                          if_returns (T.reify te' f g te' ty)
@@ -262,12 +262,12 @@ Definition reify_keeps (dacc : DA.t) (x : SimplifyPort.decl.Bound_var.t)
 (* IF THE TEXT RETURNS, it returns the term given, as a result that is
    Ok, and the accumulator given. *)
 Definition try_to_reify_keeps_statement : Prop :=
-  forall (dacc : DA.t) (dbg : SimplifyPort.decl.Debuginfo.t)
-    (term : SimplifyPort.decl.Simplified_named.t)
-    (x : SimplifyPort.decl.Bound_var.t) (kind : K.t)
+  forall (dacc : DA.t) (dbg : Simplify.decl.Debuginfo.t)
+    (term : Simplify.decl.Simplified_named.t)
+    (x : Simplify.decl.Bound_var.t) (kind : K.t)
     (allow_lifting : bool),
     reify_keeps dacc x kind allow_lifting ->
     if_returns
-      (SimplifyPort.lifting.Reification.try_to_reify dacc dbg term x kind
+      (Simplify.lifting.Reification.try_to_reify dacc dbg term x kind
          allow_lifting)
-      (fun out => out = (SimplifyPort.decl.Or_invalid.Ok term, dacc)).
+      (fun out => out = (Simplify.decl.Or_invalid.Ok term, dacc)).

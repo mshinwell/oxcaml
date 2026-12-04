@@ -12,7 +12,7 @@
    (Git blob f22754af474542960f916df99fc937a550d03991). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
+From Simplify Require Import Port_monad.
 
 (* dwarf_flags.mli:76  val gdwarf_may_alter_codegen : bool ref *)
 Parameter gdwarf_may_alter_codegen : ref bool.

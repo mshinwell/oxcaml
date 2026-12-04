@@ -38,7 +38,7 @@ textvalues = sys.argv[4] if len(sys.argv) > 4 else None
 real = os.path.dirname(os.path.normpath(decl))
 ents = []
 for l in open(listed):
-    m = re.match(r'(?:NOTLISTED )?(OPAQUE|INDUCTIVE|RECORD) SimplifyPort\.decl\.(\S+)(?: : (.*))?$', l.strip())
+    m = re.match(r'(?:NOTLISTED )?(OPAQUE|INDUCTIVE|RECORD) Simplify\.decl\.(\S+)(?: : (.*))?$', l.strip())
     if m: ents.append((m.group(1), m.group(2), m.group(3) or 'Type'))
 npar = {}
 ptype = {}
@@ -124,7 +124,7 @@ tents = []; tbig = []
 if textvalues:
     mods = []
     for l in open(textvalues):
-        m = re.match(r'Module (P\d+) := SimplifyPort\.(\S+)\.$', l.strip())
+        m = re.match(r'Module (P\d+) := Simplify\.(\S+)\.$', l.strip())
         if m: mods.append(m.group(2))
     # and the files of the text that the call sites of the list name
     # (SimplifyCallSites.v), beside those of the values of the text
@@ -163,7 +163,7 @@ for k, m in enumerate(dfiles): abbr['decl.' + m] = 'D%d' % k
 for k, m in enumerate(tfiles): abbr[m] = 'T%d' % k
 deep = []  # (name, module path) of the abbreviations of deep modules
 def short(full):
-    # full: a path below SimplifyPort; its file abbreviated, and its
+    # full: a path below Simplify; its file abbreviated, and its
     # module too where the path would still be longer than 56
     for m in sorted(abbr, key=len, reverse=True):
         if full.startswith(m + '.'):
@@ -255,17 +255,17 @@ head = ('THE CODES OF THE DECLARED TYPES AND OF THE TYPES OF THE TEXT '
 o.write('(* ' + textwrap.fill(head, 77, subsequent_indent='   ')[0:] + '\n\n'
         '   This file follows no file of the compiler. *)\n\n')
 o.write('From Stdlib Require Import ZArith String List.\n'
-        'From SimplifyPort Require Import Port_monad.\n')
+        'From Simplify Require Import Port_monad.\n')
 for m in dfiles:
-    o.write('Require SimplifyPort.decl.%s.\n' % m)
+    o.write('Require Simplify.decl.%s.\n' % m)
 for m in tfiles:
-    o.write('Require SimplifyPort.%s.\n' % m)
-o.write('From SimplifyPortAgainstModel Require Import SimplifyCodesSpec.\n\n')
+    o.write('Require Simplify.%s.\n' % m)
+o.write('From SimplifyAgainstModel Require Import SimplifyCodesSpec.\n\n')
 o.write('#[local] Set Elimination Schemes.\n\n')
 for m in dfiles:
-    o.write('Module %s := SimplifyPort.decl.%s.\n' % (abbr['decl.' + m], m))
+    o.write('Module %s := Simplify.decl.%s.\n' % (abbr['decl.' + m], m))
 for m in tfiles:
-    o.write('Module %s := SimplifyPort.%s.\n' % (abbr[m], m))
+    o.write('Module %s := Simplify.%s.\n' % (abbr[m], m))
 for n, p in deep:
     o.write('Module %s := %s.\n' % (n, p))
 o.write('\n')

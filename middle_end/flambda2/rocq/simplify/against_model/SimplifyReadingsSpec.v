@@ -54,14 +54,14 @@ From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel
   FlambdaPrimitiveModel.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaSimplifyPassSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_binary_primitive.
-From SimplifyPort.decl Require Bound_var Downwards_acc Downwards_env
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_binary_primitive.
+From Simplify.decl Require Bound_var Downwards_acc Downwards_env
   Flambda Flambda2_types Flambda_kind Flambda_primitive Number_adjuncts
   Or_invalid Simple Simplified_named Simplify_primitive_result
   Target_system.
-From SimplifyPortAgainstModel Require FlambdaModelIntArithOtherPrimitiveSpec.
-From SimplifyPortAgainstModel Require Export
+From SimplifyAgainstModel Require FlambdaModelIntArithOtherPrimitiveSpec.
+From SimplifyAgainstModel Require Export
   FlambdaPortIntArithOtherSideResultSpec SimplifyOutcomeSpec.
 Import ListNotations.
 
@@ -159,13 +159,13 @@ Definition primitive_reads (R : readings) (prim : P.t)
 Definition term_reads (R : readings) (term : Named.t)
     (d : FlambdaModel.named) : Prop :=
   match term with
-  | SimplifyPort.decl.Flambda.Simple s =>
+  | Simplify.decl.Flambda.Simple s =>
     exists s_m : FlambdaModel.simple,
       simple_reads R s s_m /\ d = FlambdaModel.Simple s_m
-  | SimplifyPort.decl.Flambda.Prim prim _ => primitive_reads R prim d
-  | SimplifyPort.decl.Flambda.Set_of_closures _ _
-  | SimplifyPort.decl.Flambda.Static_consts _
-  | SimplifyPort.decl.Flambda.Rec_info _ =>
+  | Simplify.decl.Flambda.Prim prim _ => primitive_reads R prim d
+  | Simplify.decl.Flambda.Set_of_closures _ _
+  | Simplify.decl.Flambda.Static_consts _
+  | Simplify.decl.Flambda.Rec_info _ =>
     False
   end.
 
@@ -207,7 +207,7 @@ Definition answer_fits (R : readings) (dacc : DA.t) (ty : T.t) : Prop :=
        if_returns (DE.typing_env denv)
          (fun te =>
             if_returns
-              (SimplifyPort.decl.Number_adjuncts.For_tagged_immediates
+              (Simplify.decl.Number_adjuncts.For_tagged_immediates
                  .unboxed_prover te ty)
               (fun answer =>
                  forall nums : Num.Set_.t,
@@ -256,28 +256,28 @@ Definition inputs_read (R : readings) (dacc : DA.t) (term : Named.t)
 Definition result_reads (R : readings) (term : Named.t) (x : Bound_var.t)
     (r : SPR.t) (a : decision) : Prop :=
   match r with
-  | SimplifyPort.decl.Simplified_named.Rewritten _ => False
-  | SimplifyPort.decl.Simplified_named.Simplified simplified =>
+  | Simplify.decl.Simplified_named.Rewritten _ => False
+  | Simplify.decl.Simplified_named.Simplified simplified =>
     match SPR.simplified_named simplified with
-    | SimplifyPort.decl.Or_invalid.Invalid =>
+    | Simplify.decl.Or_invalid.Invalid =>
       a = Decides FlambdaSimplifyPassSpec.Becomes_invalid
-    | SimplifyPort.decl.Or_invalid.Ok sn =>
-      match SimplifyPort.decl.Simplified_named.named sn with
-      | SimplifyPort.decl.Simplified_named.Simple s =>
+    | Simplify.decl.Or_invalid.Ok sn =>
+      match Simplify.decl.Simplified_named.named sn with
+      | Simplify.decl.Simplified_named.Simple s =>
         exists s_m : FlambdaModel.simple,
           simple_reads R s s_m
           /\ a = Decides (FlambdaSimplifyPassSpec.Becomes_simple s_m)
-      | SimplifyPort.decl.Simplified_named.Prim prim dbg =>
+      | Simplify.decl.Simplified_named.Prim prim dbg =>
         exists (ty : T.t) (ty_m : FlambdaTypeGrammar.flambda_type),
           type_of_variable R (SPR.dacc simplified) x = Some ty
           /\ type_reads R ty ty_m
-          /\ ((term = SimplifyPort.decl.Flambda.Prim prim dbg
+          /\ ((term = Simplify.decl.Flambda.Prim prim dbg
                /\ a = Decides (FlambdaSimplifyPassSpec.Stays_with_type ty_m))
               \/ exists d' : FlambdaModel.named,
                    primitive_reads R prim d'
                    /\ a = Becomes_primitive d' ty_m)
-      | SimplifyPort.decl.Simplified_named.Set_of_closures _ _
-      | SimplifyPort.decl.Simplified_named.Rec_info _ =>
+      | Simplify.decl.Simplified_named.Set_of_closures _ _
+      | Simplify.decl.Simplified_named.Rec_info _ =>
         False
       end
     end

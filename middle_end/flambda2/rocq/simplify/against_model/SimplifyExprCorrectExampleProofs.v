@@ -82,12 +82,12 @@
    PROVENANCE.md. *)
 
 From Stdlib Require Import ZArith String List Lia.
-Require SimplifyPort.Port_monad.
+Require Simplify.Port_monad.
 From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaBindingTime
   FlambdaTypingEnv.
-From SimplifyPortAgainstModel Require FlambdaModelCallsInstances.
-From SimplifyPortAgainstModel Require Import SimplifyMachineSpec
+From SimplifyAgainstModel Require FlambdaModelCallsInstances.
+From SimplifyAgainstModel Require Import SimplifyMachineSpec
   SimplifyExprInductionSpec SimplifyExprInductionProofs
   SimplifyExprCorrectExampleSpec.
 Import ListNotations.

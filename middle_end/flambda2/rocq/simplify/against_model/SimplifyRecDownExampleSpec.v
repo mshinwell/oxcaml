@@ -113,8 +113,8 @@
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith String List.
-Require SimplifyPort.Port_monad.
-From SimplifyPortAgainstModel Require Import SimplifyMachineSpec
+Require Simplify.Port_monad.
+From SimplifyAgainstModel Require Import SimplifyMachineSpec
   SimplifyExprInductionSpec SimplifyExprCorrectExampleSpec.
 (* The names of the model, last. *)
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
@@ -124,7 +124,7 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaBindingTime FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaTypingEnvInvariantSpec
   FlambdaSimplifyHandlersSpec.
-From SimplifyPortAgainstModel Require Import FlambdaModelExitsSpec
+From SimplifyAgainstModel Require Import FlambdaModelExitsSpec
   FlambdaModelJoinExitsSpec FlambdaModelEntriesSpec.
 Import ListNotations.
 

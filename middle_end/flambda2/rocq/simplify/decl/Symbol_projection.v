@@ -18,8 +18,8 @@
    (Git blob c3941dc58f9538394038fd0cef5428c5d96ac9f2). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Flambda_kind Format Function_slot Name_occurrences Symbol Target_ocaml_int Value_slot.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Flambda_kind Format Function_slot Name_occurrences Symbol Target_ocaml_int Value_slot.
 
 Module Projection.
   (* symbol_projection.mli:16  type t = private | Block_load of { index : Target_ocaml_int.t; block_shape : Flambda_kind.Block_shape.t } | Project_value_slot of { project_from : Function_slot.t; value_slot : Value_slot.t } *)

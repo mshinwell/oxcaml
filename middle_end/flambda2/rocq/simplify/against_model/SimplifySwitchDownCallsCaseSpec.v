@@ -61,11 +61,11 @@
 
    This file follows no file of the compiler. *)
 
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_switch_expr.
-From SimplifyPort.decl Require Flambda Downwards_acc.
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_switch_expr.
+From Simplify.decl Require Flambda Downwards_acc.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv.
-From SimplifyPortAgainstModel Require Export SimplifySwitchCorrectSpec
+From SimplifyAgainstModel Require Export SimplifySwitchCorrectSpec
   SimplifySwitchDownCallsSpec.
 
 Definition simplify_switch_down_calls_statement : Prop :=
@@ -76,9 +76,9 @@ Definition simplify_switch_down_calls_statement : Prop :=
     (Is : ocaml_state -> inline_readings)
     (Iu : ocaml_state -> SimplifyExprInlineUseReadingsSpec.inline_use_readings)
     (Ps : ocaml_state -> SimplifyExprExtraUseReadingsSpec.extra_use_readings)
-    (PRp : ocaml_state -> SimplifyPort.decl.Flambda_primitive.t ->
+    (PRp : ocaml_state -> Simplify.decl.Flambda_primitive.t ->
            FlambdaModel.named -> Prop)
-    (PRt : ocaml_state -> SimplifyPort.decl.Flambda.Named.t ->
+    (PRt : ocaml_state -> Simplify.decl.Flambda.Named.t ->
            FlambdaModel.named -> Prop)
     (good : good_type),
     texts X -> cmaps X -> apply_conts X -> simplified X -> accumulator R ->
@@ -92,8 +92,8 @@ Definition simplify_switch_down_calls_statement : Prop :=
     cue_update_keeps (record_states starts) ->
     switch_bindings_held (record_states starts) S ->
     cue_parts_held (record_states starts) X ->
-    (forall (s : ocaml_state) (dacc : SimplifyPort.decl.Downwards_acc.t)
-       (sw : SimplifyPort.decl.Flambda.Switch.t)
+    (forall (s : ocaml_state) (dacc : Simplify.decl.Downwards_acc.t)
+       (sw : Simplify.decl.Flambda.Switch.t)
        (tenv : FlambdaTypingEnv.Typing_env.t),
        ok (record_states starts) s ->
        held (record_states starts) s (dacc, sw) ->

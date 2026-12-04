@@ -158,32 +158,32 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaBindingTime FlambdaTypingEnv FlambdaTypingEnvSpec
   FlambdaTypingEnvInvariantSpec FlambdaMeetSpec FlambdaMeetKeepsSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_expr SimplifyPort.Simplify_let_cont_expr.
-From SimplifyPort.decl Require Continuation Downwards_acc Flambda
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_expr Simplify.Simplify_let_cont_expr.
+From Simplify.decl Require Continuation Downwards_acc Flambda
   Simplified_expr Simplify_common.
-From SimplifyPortAgainstModel Require Import FlambdaModelExitsSpec.
-From SimplifyPortAgainstModel Require Import SimplifyExprInductionSpec
+From SimplifyAgainstModel Require Import FlambdaModelExitsSpec.
+From SimplifyAgainstModel Require Import SimplifyExprInductionSpec
   SimplifyLetContRecursiveCallsSpec.
 (* The names of the states, last. *)
-From SimplifyPortAgainstModel Require Import SimplifyStatesSpec
+From SimplifyAgainstModel Require Import SimplifyStatesSpec
   SimplifyCodesDecl SimplifyReachedSpec SimplifyTextCallsSpec.
 Import ListNotations.
 
-Local Abbreviation DAt := SimplifyPort.decl.Downwards_acc.t.
-Local Abbreviation DEt := SimplifyPort.decl.Downwards_env.t.
-Local Abbreviation SEt := SimplifyPort.decl.Simplified_expr.t.
-Local Abbreviation Kc := SimplifyPort.decl.Continuation.t.
-Local Abbreviation FlE := SimplifyPort.decl.Flambda.Expr.t.
-Local Abbreviation BPs := SimplifyPort.decl.Bound_parameters.t.
-Local Abbreviation LCSt := SimplifyPort.decl.Lifted_constant_state.t.
-Local Abbreviation CUEt := SimplifyPort.decl.Continuation_uses_env.t.
+Local Abbreviation DAt := Simplify.decl.Downwards_acc.t.
+Local Abbreviation DEt := Simplify.decl.Downwards_env.t.
+Local Abbreviation SEt := Simplify.decl.Simplified_expr.t.
+Local Abbreviation Kc := Simplify.decl.Continuation.t.
+Local Abbreviation FlE := Simplify.decl.Flambda.Expr.t.
+Local Abbreviation BPs := Simplify.decl.Bound_parameters.t.
+Local Abbreviation LCSt := Simplify.decl.Lifted_constant_state.t.
+Local Abbreviation CUEt := Simplify.decl.Continuation_uses_env.t.
 Local Abbreviation EPAt :=
-  SimplifyPort.decl.Continuation_extra_params_and_args.t.
-Local Abbreviation ORHs := (SimplifyPort.decl.Continuation.Lmap.t ORHx.t).
+  Simplify.decl.Continuation_extra_params_and_args.t.
+Local Abbreviation ORHs := (Simplify.decl.Continuation.Lmap.t ORHx.t).
 Local Abbreviation HADT := LCx.handler_after_downwards_traversal.
 Local Abbreviation RLCHt :=
-  SimplifyPort.decl.Flambda.Recursive_let_cont_handlers.t.
+  Simplify.decl.Flambda.Recursive_let_cont_handlers.t.
 Local Abbreviation group_type :=
   (list (continuation * continuation_handler)).
 Local Abbreviation uses_of_type :=
@@ -205,12 +205,12 @@ Local Abbreviation asks_type :=
    answers is a recursive [Let_cont]. *)
 Definition let_cont_rec_reads_clause (St : states) (s : ocaml_state)
     (expr : FlE) : Prop :=
-  later_ok St s expr (SimplifyPort.decl.Flambda.Expr.descr expr)
+  later_ok St s expr (Simplify.decl.Flambda.Expr.descr expr)
     (fun _ d _ =>
        exists handlers : RLCHt,
          d
-         = SimplifyPort.decl.Flambda.Let_cont
-             (SimplifyPort.decl.Flambda.Recursive handlers)).
+         = Simplify.decl.Flambda.Let_cont
+             (Simplify.decl.Flambda.Recursive handlers)).
 
 (* ======================================================================== *)
 (* 2. The opening, the turns, and the group after the turns                 *)
@@ -397,7 +397,7 @@ Definition rec_turn_asks (St : states) (Rs : ocaml_state -> readings)
     : Prop :=
   forall (cont : Kc) (reach1 : KSx.t) (hp : BPs) (hh : FlE) (hc : bool)
     (x1 : ocaml_state) (cold : bool)
-    (decisions : SimplifyPort.decl.Unbox_continuation_params.Decisions.t)
+    (decisions : Simplify.decl.Unbox_continuation_params.Decisions.t)
     (dacc_h : DAt) (x2 : ocaml_state),
     rec_pick_station (rc_chs cx) reach n xl cont reach1 hp hh hc x1 ->
     rec_enter_station (rc_common cx) c dacc_l (rc_ip cx) cont hp hc n x1 cold
@@ -570,12 +570,12 @@ Definition let_cont_rec_asks_clause (St : states)
     (handlers_m : group_type) (body_m : FlambdaModel.expr) : Prop :=
   (forall (k : Kc) (us : uses_type),
      held St s k -> uses_of s dacc k us -> us = [])
-  /\ later_ok St s expr (SimplifyPort.decl.Flambda.Expr.descr expr)
+  /\ later_ok St s expr (Simplify.decl.Flambda.Expr.descr expr)
        (fun _ d s1 =>
           forall (handlers : RLCHt) (n : nat),
             d
-            = SimplifyPort.decl.Flambda.Let_cont
-                (SimplifyPort.decl.Flambda.Recursive handlers) ->
+            = Simplify.decl.Flambda.Let_cont
+                (Simplify.decl.Flambda.Recursive handlers) ->
             still_recording_at dacc handlers n s1
             /\ forall (ip : BPs) (body : FlE) (chs : ORHs) (dacc1 : DAt)
                  (plc : LCSt) (cbl : bool) (dj denv_b : DEt) (rh : RHx.t)

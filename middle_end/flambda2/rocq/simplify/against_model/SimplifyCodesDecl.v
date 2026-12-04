@@ -43,439 +43,439 @@
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith String List.
-From SimplifyPort Require Import Port_monad.
-Require SimplifyPort.decl.Alloc_mode.
-Require SimplifyPort.decl.Apply_cont_expr.
-Require SimplifyPort.decl.Apply_cont_rewrite.
-Require SimplifyPort.decl.Apply_cont_rewrite_id.
-Require SimplifyPort.decl.Apply_expr.
-Require SimplifyPort.decl.Are_lifting_conts.
-Require SimplifyPort.decl.Are_rebuilding_terms.
-Require SimplifyPort.decl.Asttypes.
-Require SimplifyPort.decl.Bound_name.
-Require SimplifyPort.decl.Bound_parameter.
-Require SimplifyPort.decl.Bound_parameters.
-Require SimplifyPort.decl.Bound_pattern.
-Require SimplifyPort.decl.Bound_static.
-Require SimplifyPort.decl.Bound_var.
-Require SimplifyPort.decl.Branch_annotations.
-Require SimplifyPort.decl.Call_kind.
-Require SimplifyPort.decl.Call_site_inlining_decision_type.
-Require SimplifyPort.decl.Clflags.
-Require SimplifyPort.decl.Closure_info.
-Require SimplifyPort.decl.Code0.
-Require SimplifyPort.decl.Code_metadata.
-Require SimplifyPort.decl.Code_or_metadata.
-Require SimplifyPort.decl.Code_size.
-Require SimplifyPort.decl.Coeffects.
-Require SimplifyPort.decl.Common_subexpression_elimination.
-Require SimplifyPort.decl.Common_subexpression_elimination__local.
-Require SimplifyPort.decl.Comparison_result.
-Require SimplifyPort.decl.Compilation_unit.
-Require SimplifyPort.decl.Continuation.
-Require SimplifyPort.decl.Continuation_extra_params_and_args.
-Require SimplifyPort.decl.Continuation_in_env.
-Require SimplifyPort.decl.Continuation_shortcut.
-Require SimplifyPort.decl.Continuation_use_kind.
-Require SimplifyPort.decl.Continuation_uses.
-Require SimplifyPort.decl.Continuation_uses_env.
-Require SimplifyPort.decl.Control_flow_graph.
-Require SimplifyPort.decl.Control_flow_graph__local.
-Require SimplifyPort.decl.Cost_metrics.
-Require SimplifyPort.decl.Data_flow_graph.
-Require SimplifyPort.decl.Debuginfo.
-Require SimplifyPort.decl.Dominator_graph.
-Require SimplifyPort.decl.Dominator_graph__local.
-Require SimplifyPort.decl.Downwards_acc.
-Require SimplifyPort.decl.Downwards_env.
-Require SimplifyPort.decl.Effects.
-Require SimplifyPort.decl.Empty_array_kind.
-Require SimplifyPort.decl.Exn_continuation.
-Require SimplifyPort.decl.Exported_code.
-Require SimplifyPort.decl.Expr_builder.
-Require SimplifyPort.decl.First_complex_local_param.
-Require SimplifyPort.decl.Flambda.
-Require SimplifyPort.decl.Flambda2_types.
-Require SimplifyPort.decl.Flambda_arity.
-Require SimplifyPort.decl.Flambda_cmx.
-Require SimplifyPort.decl.Flambda_debug_uid.
-Require SimplifyPort.decl.Flambda_features.
-Require SimplifyPort.decl.Flambda_kind.
-Require SimplifyPort.decl.Flambda_primitive.
-Require SimplifyPort.decl.Flambda_unit.
-Require SimplifyPort.decl.Flow.
-Require SimplifyPort.decl.Flow_types.
-Require SimplifyPort.decl.Format.
-Require SimplifyPort.decl.Format_doc.
-Require SimplifyPort.decl.Function_decl_inlining_decision_type.
-Require SimplifyPort.decl.Function_declarations.
-Require SimplifyPort.decl.Function_slot.
-Require SimplifyPort.decl.Inline_attribute.
-Require SimplifyPort.decl.Inlined_attribute.
-Require SimplifyPort.decl.Inlined_debuginfo.
-Require SimplifyPort.decl.Inlining_arguments.
-Require SimplifyPort.decl.Inlining_helpers.
-Require SimplifyPort.decl.Inlining_history.
-Require SimplifyPort.decl.Inlining_report.
-Require SimplifyPort.decl.Inlining_state.
-Require SimplifyPort.decl.Int_ids.
-Require SimplifyPort.decl.Join_points.
-Require SimplifyPort.decl.Lambda.
-Require SimplifyPort.decl.Lifted_constant.
-Require SimplifyPort.decl.Lifted_constant_state.
-Require SimplifyPort.decl.Lifted_constant_state__local.
-Require SimplifyPort.decl.Lifted_cont_params.
-Require SimplifyPort.decl.Likelihood.
-Require SimplifyPort.decl.Linkage_name.
-Require SimplifyPort.decl.Loopify_attribute.
-Require SimplifyPort.decl.Loopify_state.
-Require SimplifyPort.decl.Misc.
-Require SimplifyPort.decl.Mutability.
-Require SimplifyPort.decl.Mutable_unboxing.
-Require SimplifyPort.decl.Name_mode.
-Require SimplifyPort.decl.Name_occurrences.
-Require SimplifyPort.decl.Named_rewrite.
-Require SimplifyPort.decl.Named_rewrite_id.
-Require SimplifyPort.decl.Non_recursive_handler.
-Require SimplifyPort.decl.Num_occurrences.
-Require SimplifyPort.decl.Number_adjuncts.
-Require SimplifyPort.decl.Number_adjuncts__local.
-Require SimplifyPort.decl.Numeric_types.
-Require SimplifyPort.decl.One_continuation_use.
-Require SimplifyPort.decl.One_recursive_handler.
-Require SimplifyPort.decl.Or_bottom.
-Require SimplifyPort.decl.Or_infinity.
-Require SimplifyPort.decl.Or_invalid.
-Require SimplifyPort.decl.Or_null.
-Require SimplifyPort.decl.Or_unknown.
-Require SimplifyPort.decl.Or_unknown_or_bottom.
-Require SimplifyPort.decl.Or_variable.
-Require SimplifyPort.decl.Original_handlers.
-Require SimplifyPort.decl.Oxcaml_flags.
-Require SimplifyPort.decl.Poll_attribute.
-Require SimplifyPort.decl.Printexc.
-Require SimplifyPort.decl.Probe.
-Require SimplifyPort.decl.Profile.
-Require SimplifyPort.decl.Queue.
-Require SimplifyPort.decl.Rebuilt_expr.
-Require SimplifyPort.decl.Rebuilt_expr__local.
-Require SimplifyPort.decl.Rebuilt_static_const.
-Require SimplifyPort.decl.Recursive.
-Require SimplifyPort.decl.Removed_operations.
-Require SimplifyPort.decl.Renaming.
-Require SimplifyPort.decl.Replay_history.
-Require SimplifyPort.decl.Result_types.
-Require SimplifyPort.decl.Scalar.
-Require SimplifyPort.decl.Scope.
-Require SimplifyPort.decl.Seq.
-Require SimplifyPort.decl.Set_of_closures.
-Require SimplifyPort.decl.Simple.
-Require SimplifyPort.decl.Simplified_expr.
-Require SimplifyPort.decl.Simplified_named.
-Require SimplifyPort.decl.Simplify.
-Require SimplifyPort.decl.Simplify_common.
-Require SimplifyPort.decl.Simplify_extcall.
-Require SimplifyPort.decl.Simplify_let_cont_expr__local.
-Require SimplifyPort.decl.Simplify_named_result.
-Require SimplifyPort.decl.Simplify_primitive_result.
-Require SimplifyPort.decl.Simplify_rec_info_expr.
-Require SimplifyPort.decl.Simplify_set_of_closures_context.
-Require SimplifyPort.decl.Simplify_simple.
-Require SimplifyPort.decl.Slot_offsets.
-Require SimplifyPort.decl.Specialization_cost.
-Require SimplifyPort.decl.Static_const.
-Require SimplifyPort.decl.Stdlib_.
-Require SimplifyPort.decl.String_info.
-Require SimplifyPort.decl.Switch_arm.
-Require SimplifyPort.decl.Switch_expr.
-Require SimplifyPort.decl.Symbol_projection.
-Require SimplifyPort.decl.Tag.
-Require SimplifyPort.decl.Target_ocaml_int.
-Require SimplifyPort.decl.Target_system.
-Require SimplifyPort.decl.Targetint_32_64.
-Require SimplifyPort.decl.Trap_action.
-Require SimplifyPort.decl.Unbox_continuation_params.
-Require SimplifyPort.decl.Unboxers.
-Require SimplifyPort.decl.Unboxing_epa.
-Require SimplifyPort.decl.Unboxing_types.
-Require SimplifyPort.decl.Upwards_acc.
-Require SimplifyPort.decl.Upwards_env.
-Require SimplifyPort.decl.Value_slot.
-Require SimplifyPort.decl.Vector_types.
-Require SimplifyPort.decl.Warnings.
-Require SimplifyPort.Apply_cont_rewrite.
-Require SimplifyPort.Are_lifting_conts.
-Require SimplifyPort.Common_subexpression_elimination.
-Require SimplifyPort.Comparison_result.
-Require SimplifyPort.Continuation_extra_params_and_args.
-Require SimplifyPort.Continuation_in_env.
-Require SimplifyPort.Continuation_shortcut.
-Require SimplifyPort.Expr_builder.
-Require SimplifyPort.Join_points.
-Require SimplifyPort.Lifted_cont_params.
-Require SimplifyPort.Loopify_state.
-Require SimplifyPort.Named_rewrite.
-Require SimplifyPort.Non_recursive_handler.
-Require SimplifyPort.One_recursive_handler.
-Require SimplifyPort.Original_handlers.
-Require SimplifyPort.Rebuilt_expr.
-Require SimplifyPort.Rebuilt_static_const.
-Require SimplifyPort.Simplified_expr.
-Require SimplifyPort.Simplified_named.
-Require SimplifyPort.Simplify.
-Require SimplifyPort.Simplify_apply_expr.
-Require SimplifyPort.Simplify_binary_primitive.
-Require SimplifyPort.Simplify_common.
-Require SimplifyPort.Simplify_extcall.
-Require SimplifyPort.Simplify_let_cont_expr.
-Require SimplifyPort.Simplify_named_result.
-Require SimplifyPort.Simplify_primitive.
-Require SimplifyPort.Simplify_primitive_result.
-Require SimplifyPort.Simplify_rec_info_expr.
-Require SimplifyPort.Simplify_set_of_closures.
-Require SimplifyPort.Simplify_set_of_closures_context.
-Require SimplifyPort.Simplify_simple.
-Require SimplifyPort.Simplify_switch_expr.
-Require SimplifyPort.Specialization_cost.
-Require SimplifyPort.env.Closure_info.
-Require SimplifyPort.env.Continuation_uses.
-Require SimplifyPort.env.Continuation_uses_env.
-Require SimplifyPort.env.Downwards_acc.
-Require SimplifyPort.env.Downwards_env.
-Require SimplifyPort.env.One_continuation_use.
-Require SimplifyPort.env.Replay_history.
-Require SimplifyPort.env.Upwards_acc.
-Require SimplifyPort.env.Upwards_env.
-Require SimplifyPort.flow.Control_flow_graph.
-Require SimplifyPort.flow.Data_flow_graph.
-Require SimplifyPort.flow.Dominator_graph.
-Require SimplifyPort.flow.Flow_types.
-Require SimplifyPort.flow.Mutable_unboxing.
-Require SimplifyPort.inlining.Call_site_inlining_decision.
-Require SimplifyPort.lifting.Lifted_constant.
-Require SimplifyPort.lifting.Lifted_constant_state.
-Require SimplifyPort.unboxing.Unbox_continuation_params.
-Require SimplifyPort.unboxing.Unboxers.
-Require SimplifyPort.unboxing.Unboxing_epa.
-Require SimplifyPort.unboxing.Unboxing_types.
-From SimplifyPortAgainstModel Require Import SimplifyCodesSpec.
+From Simplify Require Import Port_monad.
+Require Simplify.decl.Alloc_mode.
+Require Simplify.decl.Apply_cont_expr.
+Require Simplify.decl.Apply_cont_rewrite.
+Require Simplify.decl.Apply_cont_rewrite_id.
+Require Simplify.decl.Apply_expr.
+Require Simplify.decl.Are_lifting_conts.
+Require Simplify.decl.Are_rebuilding_terms.
+Require Simplify.decl.Asttypes.
+Require Simplify.decl.Bound_name.
+Require Simplify.decl.Bound_parameter.
+Require Simplify.decl.Bound_parameters.
+Require Simplify.decl.Bound_pattern.
+Require Simplify.decl.Bound_static.
+Require Simplify.decl.Bound_var.
+Require Simplify.decl.Branch_annotations.
+Require Simplify.decl.Call_kind.
+Require Simplify.decl.Call_site_inlining_decision_type.
+Require Simplify.decl.Clflags.
+Require Simplify.decl.Closure_info.
+Require Simplify.decl.Code0.
+Require Simplify.decl.Code_metadata.
+Require Simplify.decl.Code_or_metadata.
+Require Simplify.decl.Code_size.
+Require Simplify.decl.Coeffects.
+Require Simplify.decl.Common_subexpression_elimination.
+Require Simplify.decl.Common_subexpression_elimination__local.
+Require Simplify.decl.Comparison_result.
+Require Simplify.decl.Compilation_unit.
+Require Simplify.decl.Continuation.
+Require Simplify.decl.Continuation_extra_params_and_args.
+Require Simplify.decl.Continuation_in_env.
+Require Simplify.decl.Continuation_shortcut.
+Require Simplify.decl.Continuation_use_kind.
+Require Simplify.decl.Continuation_uses.
+Require Simplify.decl.Continuation_uses_env.
+Require Simplify.decl.Control_flow_graph.
+Require Simplify.decl.Control_flow_graph__local.
+Require Simplify.decl.Cost_metrics.
+Require Simplify.decl.Data_flow_graph.
+Require Simplify.decl.Debuginfo.
+Require Simplify.decl.Dominator_graph.
+Require Simplify.decl.Dominator_graph__local.
+Require Simplify.decl.Downwards_acc.
+Require Simplify.decl.Downwards_env.
+Require Simplify.decl.Effects.
+Require Simplify.decl.Empty_array_kind.
+Require Simplify.decl.Exn_continuation.
+Require Simplify.decl.Exported_code.
+Require Simplify.decl.Expr_builder.
+Require Simplify.decl.First_complex_local_param.
+Require Simplify.decl.Flambda.
+Require Simplify.decl.Flambda2_types.
+Require Simplify.decl.Flambda_arity.
+Require Simplify.decl.Flambda_cmx.
+Require Simplify.decl.Flambda_debug_uid.
+Require Simplify.decl.Flambda_features.
+Require Simplify.decl.Flambda_kind.
+Require Simplify.decl.Flambda_primitive.
+Require Simplify.decl.Flambda_unit.
+Require Simplify.decl.Flow.
+Require Simplify.decl.Flow_types.
+Require Simplify.decl.Format.
+Require Simplify.decl.Format_doc.
+Require Simplify.decl.Function_decl_inlining_decision_type.
+Require Simplify.decl.Function_declarations.
+Require Simplify.decl.Function_slot.
+Require Simplify.decl.Inline_attribute.
+Require Simplify.decl.Inlined_attribute.
+Require Simplify.decl.Inlined_debuginfo.
+Require Simplify.decl.Inlining_arguments.
+Require Simplify.decl.Inlining_helpers.
+Require Simplify.decl.Inlining_history.
+Require Simplify.decl.Inlining_report.
+Require Simplify.decl.Inlining_state.
+Require Simplify.decl.Int_ids.
+Require Simplify.decl.Join_points.
+Require Simplify.decl.Lambda.
+Require Simplify.decl.Lifted_constant.
+Require Simplify.decl.Lifted_constant_state.
+Require Simplify.decl.Lifted_constant_state__local.
+Require Simplify.decl.Lifted_cont_params.
+Require Simplify.decl.Likelihood.
+Require Simplify.decl.Linkage_name.
+Require Simplify.decl.Loopify_attribute.
+Require Simplify.decl.Loopify_state.
+Require Simplify.decl.Misc.
+Require Simplify.decl.Mutability.
+Require Simplify.decl.Mutable_unboxing.
+Require Simplify.decl.Name_mode.
+Require Simplify.decl.Name_occurrences.
+Require Simplify.decl.Named_rewrite.
+Require Simplify.decl.Named_rewrite_id.
+Require Simplify.decl.Non_recursive_handler.
+Require Simplify.decl.Num_occurrences.
+Require Simplify.decl.Number_adjuncts.
+Require Simplify.decl.Number_adjuncts__local.
+Require Simplify.decl.Numeric_types.
+Require Simplify.decl.One_continuation_use.
+Require Simplify.decl.One_recursive_handler.
+Require Simplify.decl.Or_bottom.
+Require Simplify.decl.Or_infinity.
+Require Simplify.decl.Or_invalid.
+Require Simplify.decl.Or_null.
+Require Simplify.decl.Or_unknown.
+Require Simplify.decl.Or_unknown_or_bottom.
+Require Simplify.decl.Or_variable.
+Require Simplify.decl.Original_handlers.
+Require Simplify.decl.Oxcaml_flags.
+Require Simplify.decl.Poll_attribute.
+Require Simplify.decl.Printexc.
+Require Simplify.decl.Probe.
+Require Simplify.decl.Profile.
+Require Simplify.decl.Queue.
+Require Simplify.decl.Rebuilt_expr.
+Require Simplify.decl.Rebuilt_expr__local.
+Require Simplify.decl.Rebuilt_static_const.
+Require Simplify.decl.Recursive.
+Require Simplify.decl.Removed_operations.
+Require Simplify.decl.Renaming.
+Require Simplify.decl.Replay_history.
+Require Simplify.decl.Result_types.
+Require Simplify.decl.Scalar.
+Require Simplify.decl.Scope.
+Require Simplify.decl.Seq.
+Require Simplify.decl.Set_of_closures.
+Require Simplify.decl.Simple.
+Require Simplify.decl.Simplified_expr.
+Require Simplify.decl.Simplified_named.
+Require Simplify.decl.Simplify.
+Require Simplify.decl.Simplify_common.
+Require Simplify.decl.Simplify_extcall.
+Require Simplify.decl.Simplify_let_cont_expr__local.
+Require Simplify.decl.Simplify_named_result.
+Require Simplify.decl.Simplify_primitive_result.
+Require Simplify.decl.Simplify_rec_info_expr.
+Require Simplify.decl.Simplify_set_of_closures_context.
+Require Simplify.decl.Simplify_simple.
+Require Simplify.decl.Slot_offsets.
+Require Simplify.decl.Specialization_cost.
+Require Simplify.decl.Static_const.
+Require Simplify.decl.Stdlib_.
+Require Simplify.decl.String_info.
+Require Simplify.decl.Switch_arm.
+Require Simplify.decl.Switch_expr.
+Require Simplify.decl.Symbol_projection.
+Require Simplify.decl.Tag.
+Require Simplify.decl.Target_ocaml_int.
+Require Simplify.decl.Target_system.
+Require Simplify.decl.Targetint_32_64.
+Require Simplify.decl.Trap_action.
+Require Simplify.decl.Unbox_continuation_params.
+Require Simplify.decl.Unboxers.
+Require Simplify.decl.Unboxing_epa.
+Require Simplify.decl.Unboxing_types.
+Require Simplify.decl.Upwards_acc.
+Require Simplify.decl.Upwards_env.
+Require Simplify.decl.Value_slot.
+Require Simplify.decl.Vector_types.
+Require Simplify.decl.Warnings.
+Require Simplify.Apply_cont_rewrite.
+Require Simplify.Are_lifting_conts.
+Require Simplify.Common_subexpression_elimination.
+Require Simplify.Comparison_result.
+Require Simplify.Continuation_extra_params_and_args.
+Require Simplify.Continuation_in_env.
+Require Simplify.Continuation_shortcut.
+Require Simplify.Expr_builder.
+Require Simplify.Join_points.
+Require Simplify.Lifted_cont_params.
+Require Simplify.Loopify_state.
+Require Simplify.Named_rewrite.
+Require Simplify.Non_recursive_handler.
+Require Simplify.One_recursive_handler.
+Require Simplify.Original_handlers.
+Require Simplify.Rebuilt_expr.
+Require Simplify.Rebuilt_static_const.
+Require Simplify.Simplified_expr.
+Require Simplify.Simplified_named.
+Require Simplify.Simplify.
+Require Simplify.Simplify_apply_expr.
+Require Simplify.Simplify_binary_primitive.
+Require Simplify.Simplify_common.
+Require Simplify.Simplify_extcall.
+Require Simplify.Simplify_let_cont_expr.
+Require Simplify.Simplify_named_result.
+Require Simplify.Simplify_primitive.
+Require Simplify.Simplify_primitive_result.
+Require Simplify.Simplify_rec_info_expr.
+Require Simplify.Simplify_set_of_closures.
+Require Simplify.Simplify_set_of_closures_context.
+Require Simplify.Simplify_simple.
+Require Simplify.Simplify_switch_expr.
+Require Simplify.Specialization_cost.
+Require Simplify.env.Closure_info.
+Require Simplify.env.Continuation_uses.
+Require Simplify.env.Continuation_uses_env.
+Require Simplify.env.Downwards_acc.
+Require Simplify.env.Downwards_env.
+Require Simplify.env.One_continuation_use.
+Require Simplify.env.Replay_history.
+Require Simplify.env.Upwards_acc.
+Require Simplify.env.Upwards_env.
+Require Simplify.flow.Control_flow_graph.
+Require Simplify.flow.Data_flow_graph.
+Require Simplify.flow.Dominator_graph.
+Require Simplify.flow.Flow_types.
+Require Simplify.flow.Mutable_unboxing.
+Require Simplify.inlining.Call_site_inlining_decision.
+Require Simplify.lifting.Lifted_constant.
+Require Simplify.lifting.Lifted_constant_state.
+Require Simplify.unboxing.Unbox_continuation_params.
+Require Simplify.unboxing.Unboxers.
+Require Simplify.unboxing.Unboxing_epa.
+Require Simplify.unboxing.Unboxing_types.
+From SimplifyAgainstModel Require Import SimplifyCodesSpec.
 
 #[local] Set Elimination Schemes.
 
-Module D0 := SimplifyPort.decl.Alloc_mode.
-Module D1 := SimplifyPort.decl.Apply_cont_expr.
-Module D2 := SimplifyPort.decl.Apply_cont_rewrite.
-Module D3 := SimplifyPort.decl.Apply_cont_rewrite_id.
-Module D4 := SimplifyPort.decl.Apply_expr.
-Module D5 := SimplifyPort.decl.Are_lifting_conts.
-Module D6 := SimplifyPort.decl.Are_rebuilding_terms.
-Module D7 := SimplifyPort.decl.Asttypes.
-Module D8 := SimplifyPort.decl.Bound_name.
-Module D9 := SimplifyPort.decl.Bound_parameter.
-Module D10 := SimplifyPort.decl.Bound_parameters.
-Module D11 := SimplifyPort.decl.Bound_pattern.
-Module D12 := SimplifyPort.decl.Bound_static.
-Module D13 := SimplifyPort.decl.Bound_var.
-Module D14 := SimplifyPort.decl.Branch_annotations.
-Module D15 := SimplifyPort.decl.Call_kind.
-Module D16 := SimplifyPort.decl.Call_site_inlining_decision_type.
-Module D17 := SimplifyPort.decl.Clflags.
-Module D18 := SimplifyPort.decl.Closure_info.
-Module D19 := SimplifyPort.decl.Code0.
-Module D20 := SimplifyPort.decl.Code_metadata.
-Module D21 := SimplifyPort.decl.Code_or_metadata.
-Module D22 := SimplifyPort.decl.Code_size.
-Module D23 := SimplifyPort.decl.Coeffects.
-Module D24 := SimplifyPort.decl.Common_subexpression_elimination.
-Module D25 := SimplifyPort.decl.Common_subexpression_elimination__local.
-Module D26 := SimplifyPort.decl.Comparison_result.
-Module D27 := SimplifyPort.decl.Compilation_unit.
-Module D28 := SimplifyPort.decl.Continuation.
-Module D29 := SimplifyPort.decl.Continuation_extra_params_and_args.
-Module D30 := SimplifyPort.decl.Continuation_in_env.
-Module D31 := SimplifyPort.decl.Continuation_shortcut.
-Module D32 := SimplifyPort.decl.Continuation_use_kind.
-Module D33 := SimplifyPort.decl.Continuation_uses.
-Module D34 := SimplifyPort.decl.Continuation_uses_env.
-Module D35 := SimplifyPort.decl.Control_flow_graph.
-Module D36 := SimplifyPort.decl.Control_flow_graph__local.
-Module D37 := SimplifyPort.decl.Cost_metrics.
-Module D38 := SimplifyPort.decl.Data_flow_graph.
-Module D39 := SimplifyPort.decl.Debuginfo.
-Module D40 := SimplifyPort.decl.Dominator_graph.
-Module D41 := SimplifyPort.decl.Dominator_graph__local.
-Module D42 := SimplifyPort.decl.Downwards_acc.
-Module D43 := SimplifyPort.decl.Downwards_env.
-Module D44 := SimplifyPort.decl.Effects.
-Module D45 := SimplifyPort.decl.Empty_array_kind.
-Module D46 := SimplifyPort.decl.Exn_continuation.
-Module D47 := SimplifyPort.decl.Exported_code.
-Module D48 := SimplifyPort.decl.Expr_builder.
-Module D49 := SimplifyPort.decl.First_complex_local_param.
-Module D50 := SimplifyPort.decl.Flambda.
-Module D51 := SimplifyPort.decl.Flambda2_types.
-Module D52 := SimplifyPort.decl.Flambda_arity.
-Module D53 := SimplifyPort.decl.Flambda_cmx.
-Module D54 := SimplifyPort.decl.Flambda_debug_uid.
-Module D55 := SimplifyPort.decl.Flambda_features.
-Module D56 := SimplifyPort.decl.Flambda_kind.
-Module D57 := SimplifyPort.decl.Flambda_primitive.
-Module D58 := SimplifyPort.decl.Flambda_unit.
-Module D59 := SimplifyPort.decl.Flow.
-Module D60 := SimplifyPort.decl.Flow_types.
-Module D61 := SimplifyPort.decl.Format.
-Module D62 := SimplifyPort.decl.Format_doc.
-Module D63 := SimplifyPort.decl.Function_decl_inlining_decision_type.
-Module D64 := SimplifyPort.decl.Function_declarations.
-Module D65 := SimplifyPort.decl.Function_slot.
-Module D66 := SimplifyPort.decl.Inline_attribute.
-Module D67 := SimplifyPort.decl.Inlined_attribute.
-Module D68 := SimplifyPort.decl.Inlined_debuginfo.
-Module D69 := SimplifyPort.decl.Inlining_arguments.
-Module D70 := SimplifyPort.decl.Inlining_helpers.
-Module D71 := SimplifyPort.decl.Inlining_history.
-Module D72 := SimplifyPort.decl.Inlining_report.
-Module D73 := SimplifyPort.decl.Inlining_state.
-Module D74 := SimplifyPort.decl.Int_ids.
-Module D75 := SimplifyPort.decl.Join_points.
-Module D76 := SimplifyPort.decl.Lambda.
-Module D77 := SimplifyPort.decl.Lifted_constant.
-Module D78 := SimplifyPort.decl.Lifted_constant_state.
-Module D79 := SimplifyPort.decl.Lifted_constant_state__local.
-Module D80 := SimplifyPort.decl.Lifted_cont_params.
-Module D81 := SimplifyPort.decl.Likelihood.
-Module D82 := SimplifyPort.decl.Linkage_name.
-Module D83 := SimplifyPort.decl.Loopify_attribute.
-Module D84 := SimplifyPort.decl.Loopify_state.
-Module D85 := SimplifyPort.decl.Misc.
-Module D86 := SimplifyPort.decl.Mutability.
-Module D87 := SimplifyPort.decl.Mutable_unboxing.
-Module D88 := SimplifyPort.decl.Name_mode.
-Module D89 := SimplifyPort.decl.Name_occurrences.
-Module D90 := SimplifyPort.decl.Named_rewrite.
-Module D91 := SimplifyPort.decl.Named_rewrite_id.
-Module D92 := SimplifyPort.decl.Non_recursive_handler.
-Module D93 := SimplifyPort.decl.Num_occurrences.
-Module D94 := SimplifyPort.decl.Number_adjuncts.
-Module D95 := SimplifyPort.decl.Number_adjuncts__local.
-Module D96 := SimplifyPort.decl.Numeric_types.
-Module D97 := SimplifyPort.decl.One_continuation_use.
-Module D98 := SimplifyPort.decl.One_recursive_handler.
-Module D99 := SimplifyPort.decl.Or_bottom.
-Module D100 := SimplifyPort.decl.Or_infinity.
-Module D101 := SimplifyPort.decl.Or_invalid.
-Module D102 := SimplifyPort.decl.Or_null.
-Module D103 := SimplifyPort.decl.Or_unknown.
-Module D104 := SimplifyPort.decl.Or_unknown_or_bottom.
-Module D105 := SimplifyPort.decl.Or_variable.
-Module D106 := SimplifyPort.decl.Original_handlers.
-Module D107 := SimplifyPort.decl.Oxcaml_flags.
-Module D108 := SimplifyPort.decl.Poll_attribute.
-Module D109 := SimplifyPort.decl.Printexc.
-Module D110 := SimplifyPort.decl.Probe.
-Module D111 := SimplifyPort.decl.Profile.
-Module D112 := SimplifyPort.decl.Queue.
-Module D113 := SimplifyPort.decl.Rebuilt_expr.
-Module D114 := SimplifyPort.decl.Rebuilt_expr__local.
-Module D115 := SimplifyPort.decl.Rebuilt_static_const.
-Module D116 := SimplifyPort.decl.Recursive.
-Module D117 := SimplifyPort.decl.Removed_operations.
-Module D118 := SimplifyPort.decl.Renaming.
-Module D119 := SimplifyPort.decl.Replay_history.
-Module D120 := SimplifyPort.decl.Result_types.
-Module D121 := SimplifyPort.decl.Scalar.
-Module D122 := SimplifyPort.decl.Scope.
-Module D123 := SimplifyPort.decl.Seq.
-Module D124 := SimplifyPort.decl.Set_of_closures.
-Module D125 := SimplifyPort.decl.Simple.
-Module D126 := SimplifyPort.decl.Simplified_expr.
-Module D127 := SimplifyPort.decl.Simplified_named.
-Module D128 := SimplifyPort.decl.Simplify.
-Module D129 := SimplifyPort.decl.Simplify_common.
-Module D130 := SimplifyPort.decl.Simplify_extcall.
-Module D131 := SimplifyPort.decl.Simplify_let_cont_expr__local.
-Module D132 := SimplifyPort.decl.Simplify_named_result.
-Module D133 := SimplifyPort.decl.Simplify_primitive_result.
-Module D134 := SimplifyPort.decl.Simplify_rec_info_expr.
-Module D135 := SimplifyPort.decl.Simplify_set_of_closures_context.
-Module D136 := SimplifyPort.decl.Simplify_simple.
-Module D137 := SimplifyPort.decl.Slot_offsets.
-Module D138 := SimplifyPort.decl.Specialization_cost.
-Module D139 := SimplifyPort.decl.Static_const.
-Module D140 := SimplifyPort.decl.Stdlib_.
-Module D141 := SimplifyPort.decl.String_info.
-Module D142 := SimplifyPort.decl.Switch_arm.
-Module D143 := SimplifyPort.decl.Switch_expr.
-Module D144 := SimplifyPort.decl.Symbol_projection.
-Module D145 := SimplifyPort.decl.Tag.
-Module D146 := SimplifyPort.decl.Target_ocaml_int.
-Module D147 := SimplifyPort.decl.Target_system.
-Module D148 := SimplifyPort.decl.Targetint_32_64.
-Module D149 := SimplifyPort.decl.Trap_action.
-Module D150 := SimplifyPort.decl.Unbox_continuation_params.
-Module D151 := SimplifyPort.decl.Unboxers.
-Module D152 := SimplifyPort.decl.Unboxing_epa.
-Module D153 := SimplifyPort.decl.Unboxing_types.
-Module D154 := SimplifyPort.decl.Upwards_acc.
-Module D155 := SimplifyPort.decl.Upwards_env.
-Module D156 := SimplifyPort.decl.Value_slot.
-Module D157 := SimplifyPort.decl.Vector_types.
-Module D158 := SimplifyPort.decl.Warnings.
-Module T0 := SimplifyPort.Apply_cont_rewrite.
-Module T1 := SimplifyPort.Are_lifting_conts.
-Module T2 := SimplifyPort.Common_subexpression_elimination.
-Module T3 := SimplifyPort.Comparison_result.
-Module T4 := SimplifyPort.Continuation_extra_params_and_args.
-Module T5 := SimplifyPort.Continuation_in_env.
-Module T6 := SimplifyPort.Continuation_shortcut.
-Module T7 := SimplifyPort.Expr_builder.
-Module T8 := SimplifyPort.Join_points.
-Module T9 := SimplifyPort.Lifted_cont_params.
-Module T10 := SimplifyPort.Loopify_state.
-Module T11 := SimplifyPort.Named_rewrite.
-Module T12 := SimplifyPort.Non_recursive_handler.
-Module T13 := SimplifyPort.One_recursive_handler.
-Module T14 := SimplifyPort.Original_handlers.
-Module T15 := SimplifyPort.Rebuilt_expr.
-Module T16 := SimplifyPort.Rebuilt_static_const.
-Module T17 := SimplifyPort.Simplified_expr.
-Module T18 := SimplifyPort.Simplified_named.
-Module T19 := SimplifyPort.Simplify.
-Module T20 := SimplifyPort.Simplify_apply_expr.
-Module T21 := SimplifyPort.Simplify_binary_primitive.
-Module T22 := SimplifyPort.Simplify_common.
-Module T23 := SimplifyPort.Simplify_extcall.
-Module T24 := SimplifyPort.Simplify_let_cont_expr.
-Module T25 := SimplifyPort.Simplify_named_result.
-Module T26 := SimplifyPort.Simplify_primitive.
-Module T27 := SimplifyPort.Simplify_primitive_result.
-Module T28 := SimplifyPort.Simplify_rec_info_expr.
-Module T29 := SimplifyPort.Simplify_set_of_closures.
-Module T30 := SimplifyPort.Simplify_set_of_closures_context.
-Module T31 := SimplifyPort.Simplify_simple.
-Module T32 := SimplifyPort.Simplify_switch_expr.
-Module T33 := SimplifyPort.Specialization_cost.
-Module T34 := SimplifyPort.env.Closure_info.
-Module T35 := SimplifyPort.env.Continuation_uses.
-Module T36 := SimplifyPort.env.Continuation_uses_env.
-Module T37 := SimplifyPort.env.Downwards_acc.
-Module T38 := SimplifyPort.env.Downwards_env.
-Module T39 := SimplifyPort.env.One_continuation_use.
-Module T40 := SimplifyPort.env.Replay_history.
-Module T41 := SimplifyPort.env.Upwards_acc.
-Module T42 := SimplifyPort.env.Upwards_env.
-Module T43 := SimplifyPort.flow.Control_flow_graph.
-Module T44 := SimplifyPort.flow.Data_flow_graph.
-Module T45 := SimplifyPort.flow.Dominator_graph.
-Module T46 := SimplifyPort.flow.Flow_types.
-Module T47 := SimplifyPort.flow.Mutable_unboxing.
-Module T48 := SimplifyPort.inlining.Call_site_inlining_decision.
-Module T49 := SimplifyPort.lifting.Lifted_constant.
-Module T50 := SimplifyPort.lifting.Lifted_constant_state.
-Module T51 := SimplifyPort.unboxing.Unbox_continuation_params.
-Module T52 := SimplifyPort.unboxing.Unboxers.
-Module T53 := SimplifyPort.unboxing.Unboxing_epa.
-Module T54 := SimplifyPort.unboxing.Unboxing_types.
+Module D0 := Simplify.decl.Alloc_mode.
+Module D1 := Simplify.decl.Apply_cont_expr.
+Module D2 := Simplify.decl.Apply_cont_rewrite.
+Module D3 := Simplify.decl.Apply_cont_rewrite_id.
+Module D4 := Simplify.decl.Apply_expr.
+Module D5 := Simplify.decl.Are_lifting_conts.
+Module D6 := Simplify.decl.Are_rebuilding_terms.
+Module D7 := Simplify.decl.Asttypes.
+Module D8 := Simplify.decl.Bound_name.
+Module D9 := Simplify.decl.Bound_parameter.
+Module D10 := Simplify.decl.Bound_parameters.
+Module D11 := Simplify.decl.Bound_pattern.
+Module D12 := Simplify.decl.Bound_static.
+Module D13 := Simplify.decl.Bound_var.
+Module D14 := Simplify.decl.Branch_annotations.
+Module D15 := Simplify.decl.Call_kind.
+Module D16 := Simplify.decl.Call_site_inlining_decision_type.
+Module D17 := Simplify.decl.Clflags.
+Module D18 := Simplify.decl.Closure_info.
+Module D19 := Simplify.decl.Code0.
+Module D20 := Simplify.decl.Code_metadata.
+Module D21 := Simplify.decl.Code_or_metadata.
+Module D22 := Simplify.decl.Code_size.
+Module D23 := Simplify.decl.Coeffects.
+Module D24 := Simplify.decl.Common_subexpression_elimination.
+Module D25 := Simplify.decl.Common_subexpression_elimination__local.
+Module D26 := Simplify.decl.Comparison_result.
+Module D27 := Simplify.decl.Compilation_unit.
+Module D28 := Simplify.decl.Continuation.
+Module D29 := Simplify.decl.Continuation_extra_params_and_args.
+Module D30 := Simplify.decl.Continuation_in_env.
+Module D31 := Simplify.decl.Continuation_shortcut.
+Module D32 := Simplify.decl.Continuation_use_kind.
+Module D33 := Simplify.decl.Continuation_uses.
+Module D34 := Simplify.decl.Continuation_uses_env.
+Module D35 := Simplify.decl.Control_flow_graph.
+Module D36 := Simplify.decl.Control_flow_graph__local.
+Module D37 := Simplify.decl.Cost_metrics.
+Module D38 := Simplify.decl.Data_flow_graph.
+Module D39 := Simplify.decl.Debuginfo.
+Module D40 := Simplify.decl.Dominator_graph.
+Module D41 := Simplify.decl.Dominator_graph__local.
+Module D42 := Simplify.decl.Downwards_acc.
+Module D43 := Simplify.decl.Downwards_env.
+Module D44 := Simplify.decl.Effects.
+Module D45 := Simplify.decl.Empty_array_kind.
+Module D46 := Simplify.decl.Exn_continuation.
+Module D47 := Simplify.decl.Exported_code.
+Module D48 := Simplify.decl.Expr_builder.
+Module D49 := Simplify.decl.First_complex_local_param.
+Module D50 := Simplify.decl.Flambda.
+Module D51 := Simplify.decl.Flambda2_types.
+Module D52 := Simplify.decl.Flambda_arity.
+Module D53 := Simplify.decl.Flambda_cmx.
+Module D54 := Simplify.decl.Flambda_debug_uid.
+Module D55 := Simplify.decl.Flambda_features.
+Module D56 := Simplify.decl.Flambda_kind.
+Module D57 := Simplify.decl.Flambda_primitive.
+Module D58 := Simplify.decl.Flambda_unit.
+Module D59 := Simplify.decl.Flow.
+Module D60 := Simplify.decl.Flow_types.
+Module D61 := Simplify.decl.Format.
+Module D62 := Simplify.decl.Format_doc.
+Module D63 := Simplify.decl.Function_decl_inlining_decision_type.
+Module D64 := Simplify.decl.Function_declarations.
+Module D65 := Simplify.decl.Function_slot.
+Module D66 := Simplify.decl.Inline_attribute.
+Module D67 := Simplify.decl.Inlined_attribute.
+Module D68 := Simplify.decl.Inlined_debuginfo.
+Module D69 := Simplify.decl.Inlining_arguments.
+Module D70 := Simplify.decl.Inlining_helpers.
+Module D71 := Simplify.decl.Inlining_history.
+Module D72 := Simplify.decl.Inlining_report.
+Module D73 := Simplify.decl.Inlining_state.
+Module D74 := Simplify.decl.Int_ids.
+Module D75 := Simplify.decl.Join_points.
+Module D76 := Simplify.decl.Lambda.
+Module D77 := Simplify.decl.Lifted_constant.
+Module D78 := Simplify.decl.Lifted_constant_state.
+Module D79 := Simplify.decl.Lifted_constant_state__local.
+Module D80 := Simplify.decl.Lifted_cont_params.
+Module D81 := Simplify.decl.Likelihood.
+Module D82 := Simplify.decl.Linkage_name.
+Module D83 := Simplify.decl.Loopify_attribute.
+Module D84 := Simplify.decl.Loopify_state.
+Module D85 := Simplify.decl.Misc.
+Module D86 := Simplify.decl.Mutability.
+Module D87 := Simplify.decl.Mutable_unboxing.
+Module D88 := Simplify.decl.Name_mode.
+Module D89 := Simplify.decl.Name_occurrences.
+Module D90 := Simplify.decl.Named_rewrite.
+Module D91 := Simplify.decl.Named_rewrite_id.
+Module D92 := Simplify.decl.Non_recursive_handler.
+Module D93 := Simplify.decl.Num_occurrences.
+Module D94 := Simplify.decl.Number_adjuncts.
+Module D95 := Simplify.decl.Number_adjuncts__local.
+Module D96 := Simplify.decl.Numeric_types.
+Module D97 := Simplify.decl.One_continuation_use.
+Module D98 := Simplify.decl.One_recursive_handler.
+Module D99 := Simplify.decl.Or_bottom.
+Module D100 := Simplify.decl.Or_infinity.
+Module D101 := Simplify.decl.Or_invalid.
+Module D102 := Simplify.decl.Or_null.
+Module D103 := Simplify.decl.Or_unknown.
+Module D104 := Simplify.decl.Or_unknown_or_bottom.
+Module D105 := Simplify.decl.Or_variable.
+Module D106 := Simplify.decl.Original_handlers.
+Module D107 := Simplify.decl.Oxcaml_flags.
+Module D108 := Simplify.decl.Poll_attribute.
+Module D109 := Simplify.decl.Printexc.
+Module D110 := Simplify.decl.Probe.
+Module D111 := Simplify.decl.Profile.
+Module D112 := Simplify.decl.Queue.
+Module D113 := Simplify.decl.Rebuilt_expr.
+Module D114 := Simplify.decl.Rebuilt_expr__local.
+Module D115 := Simplify.decl.Rebuilt_static_const.
+Module D116 := Simplify.decl.Recursive.
+Module D117 := Simplify.decl.Removed_operations.
+Module D118 := Simplify.decl.Renaming.
+Module D119 := Simplify.decl.Replay_history.
+Module D120 := Simplify.decl.Result_types.
+Module D121 := Simplify.decl.Scalar.
+Module D122 := Simplify.decl.Scope.
+Module D123 := Simplify.decl.Seq.
+Module D124 := Simplify.decl.Set_of_closures.
+Module D125 := Simplify.decl.Simple.
+Module D126 := Simplify.decl.Simplified_expr.
+Module D127 := Simplify.decl.Simplified_named.
+Module D128 := Simplify.decl.Simplify.
+Module D129 := Simplify.decl.Simplify_common.
+Module D130 := Simplify.decl.Simplify_extcall.
+Module D131 := Simplify.decl.Simplify_let_cont_expr__local.
+Module D132 := Simplify.decl.Simplify_named_result.
+Module D133 := Simplify.decl.Simplify_primitive_result.
+Module D134 := Simplify.decl.Simplify_rec_info_expr.
+Module D135 := Simplify.decl.Simplify_set_of_closures_context.
+Module D136 := Simplify.decl.Simplify_simple.
+Module D137 := Simplify.decl.Slot_offsets.
+Module D138 := Simplify.decl.Specialization_cost.
+Module D139 := Simplify.decl.Static_const.
+Module D140 := Simplify.decl.Stdlib_.
+Module D141 := Simplify.decl.String_info.
+Module D142 := Simplify.decl.Switch_arm.
+Module D143 := Simplify.decl.Switch_expr.
+Module D144 := Simplify.decl.Symbol_projection.
+Module D145 := Simplify.decl.Tag.
+Module D146 := Simplify.decl.Target_ocaml_int.
+Module D147 := Simplify.decl.Target_system.
+Module D148 := Simplify.decl.Targetint_32_64.
+Module D149 := Simplify.decl.Trap_action.
+Module D150 := Simplify.decl.Unbox_continuation_params.
+Module D151 := Simplify.decl.Unboxers.
+Module D152 := Simplify.decl.Unboxing_epa.
+Module D153 := Simplify.decl.Unboxing_types.
+Module D154 := Simplify.decl.Upwards_acc.
+Module D155 := Simplify.decl.Upwards_env.
+Module D156 := Simplify.decl.Value_slot.
+Module D157 := Simplify.decl.Vector_types.
+Module D158 := Simplify.decl.Warnings.
+Module T0 := Simplify.Apply_cont_rewrite.
+Module T1 := Simplify.Are_lifting_conts.
+Module T2 := Simplify.Common_subexpression_elimination.
+Module T3 := Simplify.Comparison_result.
+Module T4 := Simplify.Continuation_extra_params_and_args.
+Module T5 := Simplify.Continuation_in_env.
+Module T6 := Simplify.Continuation_shortcut.
+Module T7 := Simplify.Expr_builder.
+Module T8 := Simplify.Join_points.
+Module T9 := Simplify.Lifted_cont_params.
+Module T10 := Simplify.Loopify_state.
+Module T11 := Simplify.Named_rewrite.
+Module T12 := Simplify.Non_recursive_handler.
+Module T13 := Simplify.One_recursive_handler.
+Module T14 := Simplify.Original_handlers.
+Module T15 := Simplify.Rebuilt_expr.
+Module T16 := Simplify.Rebuilt_static_const.
+Module T17 := Simplify.Simplified_expr.
+Module T18 := Simplify.Simplified_named.
+Module T19 := Simplify.Simplify.
+Module T20 := Simplify.Simplify_apply_expr.
+Module T21 := Simplify.Simplify_binary_primitive.
+Module T22 := Simplify.Simplify_common.
+Module T23 := Simplify.Simplify_extcall.
+Module T24 := Simplify.Simplify_let_cont_expr.
+Module T25 := Simplify.Simplify_named_result.
+Module T26 := Simplify.Simplify_primitive.
+Module T27 := Simplify.Simplify_primitive_result.
+Module T28 := Simplify.Simplify_rec_info_expr.
+Module T29 := Simplify.Simplify_set_of_closures.
+Module T30 := Simplify.Simplify_set_of_closures_context.
+Module T31 := Simplify.Simplify_simple.
+Module T32 := Simplify.Simplify_switch_expr.
+Module T33 := Simplify.Specialization_cost.
+Module T34 := Simplify.env.Closure_info.
+Module T35 := Simplify.env.Continuation_uses.
+Module T36 := Simplify.env.Continuation_uses_env.
+Module T37 := Simplify.env.Downwards_acc.
+Module T38 := Simplify.env.Downwards_env.
+Module T39 := Simplify.env.One_continuation_use.
+Module T40 := Simplify.env.Replay_history.
+Module T41 := Simplify.env.Upwards_acc.
+Module T42 := Simplify.env.Upwards_env.
+Module T43 := Simplify.flow.Control_flow_graph.
+Module T44 := Simplify.flow.Data_flow_graph.
+Module T45 := Simplify.flow.Dominator_graph.
+Module T46 := Simplify.flow.Flow_types.
+Module T47 := Simplify.flow.Mutable_unboxing.
+Module T48 := Simplify.inlining.Call_site_inlining_decision.
+Module T49 := Simplify.lifting.Lifted_constant.
+Module T50 := Simplify.lifting.Lifted_constant_state.
+Module T51 := Simplify.unboxing.Unbox_continuation_params.
+Module T52 := Simplify.unboxing.Unboxers.
+Module T53 := Simplify.unboxing.Unboxing_epa.
+Module T54 := Simplify.unboxing.Unboxing_types.
 Module X0 := D56.With_subkind.Non_null_value_subkind.
 Module X1 := D60.Continuation_param_aliases.
 Module X2 := T15.Matching_for_unique_handler.Match_permutable_parameters.

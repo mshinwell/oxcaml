@@ -56,15 +56,15 @@
    writes out the body of no function of it. *)
 
 From Stdlib Require Import String.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_named.
-From SimplifyPort.decl Require Bound_pattern Bound_var Debuginfo
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_named.
+From Simplify.decl Require Bound_pattern Bound_var Debuginfo
   Downwards_acc Downwards_env Flambda Flambda2_types Flambda_features
   Flambda_kind Flambda_primitive Name Name_mode Or_invalid Reification
   Removed_operations Simplified_named Simplify_common
   Simplify_named_result Simplify_primitive Simplify_primitive_result
   Specialization_cost Variable_.
-From SimplifyPortAgainstModel Require Import SimplifyMachineSpec
+From SimplifyAgainstModel Require Import SimplifyMachineSpec
   SimplifyMachineProofs SimplifyCodesSpec SimplifyCodesDecl
   SimplifyStatesSpec SimplifyStatesProofs SimplifyReachedSpec
   SimplifyReachedProofs SimplifyDeclCallsSpec SimplifyTextValuesSpec
@@ -131,7 +131,7 @@ Qed.
 (* The second case of [reaches_reify]. *)
 Lemma reaches_of_primitive (St : states) (s : ocaml_state) (n : nat)
     (pattern : BPt.t) (prim : P.t) (x : BV.t)
-    (dbg1 : SimplifyPort.decl.Debuginfo.t) (r : SPR.t) (s' : ocaml_state) :
+    (dbg1 : Simplify.decl.Debuginfo.t) (r : SPR.t) (s' : ocaml_state) :
   pattern_variable n pattern x ->
   primitive_called St s n prim x dbg1 r s' ->
   (forall (term : SdN.t) (dacc1 : DA.t),
@@ -181,7 +181,7 @@ Section The_arm.
   Qed.
 
   Lemma arm_keeps_add_debuginfo (denv : DE.t)
-      (dbg : SimplifyPort.decl.Debuginfo.t) :
+      (dbg : Simplify.decl.Debuginfo.t) :
     call_keeps St (denv, dbg) (DE.add_inlined_debuginfo denv dbg).
   Proof.
     keeps_by (mk_call _ _ (fun p => DE.add_inlined_debuginfo (F p) (S p)))
@@ -221,33 +221,33 @@ Section The_arm.
       using (in_list calls_Bound_var).
   Qed.
 
-  Lemma arm_keeps_name_var (v : SimplifyPort.decl.Variable_.t) :
-    call_keeps St v (SimplifyPort.decl.Name.var v).
+  Lemma arm_keeps_name_var (v : Simplify.decl.Variable_.t) :
+    call_keeps St v (Simplify.decl.Name.var v).
   Proof.
-    keeps_by (mk_call _ _ (fun p => SimplifyPort.decl.Name.var p)) v
+    keeps_by (mk_call _ _ (fun p => Simplify.decl.Name.var p)) v
       using (in_list calls_Name).
   Qed.
 
   Lemma arm_keeps_mem (o : option NM.t)
-      (te : SimplifyPort.decl.Flambda2_types.Typing_env.t)
-      (name : SimplifyPort.decl.Name.t) :
+      (te : Simplify.decl.Flambda2_types.Typing_env.t)
+      (name : Simplify.decl.Name.t) :
     call_keeps St (o, te, name)
-      (SimplifyPort.decl.Flambda2_types.Typing_env.mem o te name).
+      (Simplify.decl.Flambda2_types.Typing_env.mem o te name).
   Proof.
     keeps_by
       (mk_call _ _
          (fun p =>
-            SimplifyPort.decl.Flambda2_types.Typing_env.mem (F (F p))
+            Simplify.decl.Flambda2_types.Typing_env.mem (F (F p))
               (S (F p)) (S p)))
       (o, te, name) using (in_list calls_Flambda2_types).
   Qed.
 
   Lemma arm_keeps_check_invariants :
-    call_keeps St tt (SimplifyPort.decl.Flambda_features.check_invariants tt).
+    call_keeps St tt (Simplify.decl.Flambda_features.check_invariants tt).
   Proof.
     keeps_by
       (mk_call _ _
-         (fun p => SimplifyPort.decl.Flambda_features.check_invariants p))
+         (fun p => Simplify.decl.Flambda_features.check_invariants p))
       tt using (in_list calls_Flambda_features).
   Qed.
 
@@ -266,15 +266,15 @@ Section The_arm.
   Qed.
 
   Lemma arm_keeps_simplify_primitive (dacc : DA.t) (prim : P.t)
-      (dbg : SimplifyPort.decl.Debuginfo.t) (x : BV.t) :
+      (dbg : Simplify.decl.Debuginfo.t) (x : BV.t) :
     call_keeps St (dacc, prim, dbg, x)
-      (SimplifyPort.decl.Simplify_primitive.simplify_primitive dacc prim dbg
+      (Simplify.decl.Simplify_primitive.simplify_primitive dacc prim dbg
          x).
   Proof.
     keeps_by
       (mk_call _ _
          (fun p =>
-            SimplifyPort.decl.Simplify_primitive.simplify_primitive
+            Simplify.decl.Simplify_primitive.simplify_primitive
               (F (F (F p))) (S (F (F p))) (S (F p)) (S p)))
       (dacc, prim, dbg, x) using (in_list calls_Simplify_primitive).
   Qed.
@@ -287,14 +287,14 @@ Section The_arm.
     call_keeps St (dacc, x, prim)
       (DA.map_denv dacc
          (DE.map_specialization_cost
-            (SimplifyPort.decl.Specialization_cost.add_prim x prim))).
+            (Simplify.decl.Specialization_cost.add_prim x prim))).
   Proof.
     keeps_by
       (mk_call _ _
          ((fun p =>
              DA.map_denv (F (F p))
                (DE.map_specialization_cost
-                  (SimplifyPort.decl.Specialization_cost.add_prim (S (F p))
+                  (Simplify.decl.Specialization_cost.add_prim (S (F p))
                      (S p))))
           : (DA.t * BV.t * P.t) -> M DA.t))
       (dacc, x, prim) using (in_text Named_sites.text_calls_named).
@@ -323,27 +323,27 @@ Section The_arm.
   Qed.
 
   Lemma arm_held_ok (s : ocaml_state) (term : SdN.t) :
-    ok St s -> held St s (SimplifyPort.decl.Or_invalid.Ok term) ->
+    ok St s -> held St s (Simplify.decl.Or_invalid.Ok term) ->
     held St s term.
   Proof.
     intros Hok H.
     assert
       (Hk :
-         call_keeps St (SimplifyPort.decl.Or_invalid.Ok term)
+         call_keeps St (Simplify.decl.Or_invalid.Ok term)
            (ret (Some term))).
     { keeps_by
         (mk_call _ _
-           (fun r : SimplifyPort.decl.Or_invalid.t SdN.t =>
+           (fun r : Simplify.decl.Or_invalid.t SdN.t =>
               ret (match r with
-                   | SimplifyPort.decl.Or_invalid.Ok x1 => Some x1
+                   | Simplify.decl.Or_invalid.Ok x1 => Some x1
                    | _ => None
                    end)))
-        (SimplifyPort.decl.Or_invalid.Ok term)
+        (Simplify.decl.Or_invalid.Ok term)
         using (in_values values_Or_invalid). }
-    pose (cx := dcode_of (SimplifyPort.decl.Or_invalid.t SdN.t)).
+    pose (cx := dcode_of (Simplify.decl.Or_invalid.t SdN.t)).
     pose (ca := dcode_of (option SdN.t)).
     exact
-      (held_by_ret_call St cx ca (SimplifyPort.decl.Or_invalid.Ok term)
+      (held_by_ret_call St cx ca (Simplify.decl.Or_invalid.Ok term)
          (Some term) s Hk Hok H).
   Qed.
 
@@ -370,7 +370,7 @@ Section The_arm.
            (fun r : SPR.t_simplified => ret (SPR.simplified_named r)))
         rs using (in_values values_Simplify_primitive_result). }
     pose (cx := dcode_of SPR.t_simplified).
-    pose (ca := dcode_of (SimplifyPort.decl.Or_invalid.t SdN.t)).
+    pose (ca := dcode_of (Simplify.decl.Or_invalid.t SdN.t)).
     exact (held_by_ret_call St cx ca rs (SPR.simplified_named rs) s Hk Hok H).
   Qed.
 
@@ -381,14 +381,14 @@ Section The_arm.
   (* THE ARM, with a conclusion that does not look at what it
      returns. *)
   Lemma arm_wp (dacc : DA.t) (pattern : BPt.t) (prim : P.t)
-      (dbg : SimplifyPort.decl.Debuginfo.t)
-      (sfb : SimplifyPort.decl.Simplify_common.simplify_function_body)
+      (dbg : Simplify.decl.Debuginfo.t)
+      (sfb : Simplify.decl.Simplify_common.simplify_function_body)
       (n : nat) (s : ocaml_state) :
     ok St s ->
     held St s (dacc, pattern, prim, dbg) ->
     wp
       (SN.simplify_named0 dacc pattern
-         (SimplifyPort.decl.Flambda.Prim prim dbg) sfb)
+         (Simplify.decl.Flambda.Prim prim dbg) sfb)
       (fun _ _ => reaches_reify St s n pattern prim) any_exn n s.
   Proof.
     intros Hok Hheld.
@@ -523,7 +523,7 @@ Proof.
   cbv beta in Hrun.
   destruct (run
               (SN.simplify_named0 dacc pattern
-                 (SimplifyPort.decl.Flambda.Prim prim dbg) sfb) n s)
+                 (Simplify.decl.Flambda.Prim prim dbg) sfb) n s)
     as [a s1 | e s1 | ] eqn:Hbody.
   - right.
     exact (primitive_arm_reaches_reify starts dacc pattern prim dbg sfb n s

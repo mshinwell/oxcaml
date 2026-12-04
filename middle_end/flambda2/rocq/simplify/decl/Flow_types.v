@@ -18,8 +18,8 @@
    (Git blob 65c0d574aa9bc756804cd88f1fbbe94299049ac6). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Alloc_mode Bound_parameters Code_id Continuation Continuation_callsite_map Continuation_extra_params_and_args Flambda_kind Flambda_primitive Format Lifted_constant_state Mutability Name Name_occurrences Named_rewrite Named_rewrite_id Numeric_types Or_unknown Simple Value_slot Variable_.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Alloc_mode Bound_parameters Code_id Continuation Continuation_callsite_map Continuation_extra_params_and_args Flambda_kind Flambda_primitive Format Lifted_constant_state Mutability Name Name_occurrences Named_rewrite Named_rewrite_id Numeric_types Or_unknown Simple Value_slot Variable_.
 
 Module Cont_arg.
   (* flow_types.mli:27  type t = | Function_result | Simple of Simple.t | New_let_binding of Variable.t * Name_occurrences.t *)

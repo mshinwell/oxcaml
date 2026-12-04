@@ -60,10 +60,10 @@
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar.
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPort.decl Require Bound_parameter Bound_parameters
+From Simplify Require Import Port_monad Kit_laws.
+From Simplify.decl Require Bound_parameter Bound_parameters
   Flambda2_types Flambda_kind Name Variable_.
-From SimplifyPortAgainstModel Require Export SimplifyJoinContractsSpec
+From SimplifyAgainstModel Require Export SimplifyJoinContractsSpec
   SimplifyMachineSpec SimplifyCodesSpec SimplifyCodesDecl SimplifyStatesSpec
   SimplifyMachineReadingsSpec SimplifyJoinParametersMachineSpec.
 Import ListNotations.
@@ -73,25 +73,25 @@ Import ListNotations.
    identifier. *)
 Record parameter_claims (St : states) (Rs : ocaml_state -> readings)
     (X : expr_readings) (J : join_readings) {Dv Dn : Type}
-    (tv : table_view SimplifyPort.decl.Variable_.t Dv)
+    (tv : table_view Simplify.decl.Variable_.t Dv)
     (vr : Dv -> FlambdaModel.variable -> Prop)
-    (tn : table_view SimplifyPort.decl.Name.t Dn)
+    (tn : table_view Simplify.decl.Name.t Dn)
     (nr : Dn -> FlambdaTypeGrammar.name -> Prop) : Prop := {
   (* The list of the parameters is the list that the parameters read
      as. *)
   (* ASSUMED. The evidence of [params_to_list] of [parameters]. *)
   params_to_list_ok :
-    forall params' : SimplifyPort.decl.Bound_parameters.t,
+    forall params' : Simplify.decl.Bound_parameters.t,
       if_returns_ok St params'
-        (SimplifyPort.decl.Bound_parameters.to_list params')
+        (Simplify.decl.Bound_parameters.to_list params')
         (fun _ l _ => l = params_of J params');
   (* The name of a parameter reads, at the state after, as every
      variable that the identifier of the variable of the parameter
      reads as at the state of the call. *)
   (* ASSUMED. The evidence of [param_name] of [parameters]. *)
   param_name_ok :
-    forall p : SimplifyPort.decl.Bound_parameter.t,
-      if_returns_ok St p (SimplifyPort.decl.Bound_parameter.name p)
+    forall p : Simplify.decl.Bound_parameter.t,
+      if_returns_ok St p (Simplify.decl.Bound_parameter.name p)
         (fun s nm s' =>
            forall x : FlambdaModel.variable,
              reads_at tv vr s (fst (param_parts J p)) x ->
@@ -100,8 +100,8 @@ Record parameter_claims (St : states) (Rs : ocaml_state -> readings)
      parameter reads as. *)
   (* ASSUMED. The evidence of [param_kind] of [parameters]. *)
   param_kind_ok :
-    forall p : SimplifyPort.decl.Bound_parameter.t,
-      if_returns_ok St p (SimplifyPort.decl.Bound_parameter.kind p)
+    forall p : Simplify.decl.Bound_parameter.t,
+      if_returns_ok St p (Simplify.decl.Bound_parameter.kind p)
         (fun _ ks _ => ks = snd (param_parts J p));
   (* The kind of a kind with a subkind that reads is the kind of the
      reading. *)
@@ -125,10 +125,10 @@ Record parameter_claims (St : states) (Rs : ocaml_state -> readings)
 (* THE READINGS OF A PARAMETER AT THE DECLARED TYPES: those of the
    folder. *)
 Definition port_param_readings (J : join_readings)
-    : gparam_readings SimplifyPort.decl.Bound_parameters.t
-        SimplifyPort.decl.Bound_parameter.t
-        SimplifyPort.decl.Variable_.t
-        SimplifyPort.decl.Flambda_kind.With_subkind.t :=
+    : gparam_readings Simplify.decl.Bound_parameters.t
+        Simplify.decl.Bound_parameter.t
+        Simplify.decl.Variable_.t
+        Simplify.decl.Flambda_kind.With_subkind.t :=
   {| r_params := params_of J;
      r_param_id := fun p => fst (param_parts J p);
      r_param_ks := fun p => snd (param_parts J p) |}.
@@ -137,26 +137,26 @@ Definition port_param_readings (J : join_readings)
 Definition port_parameter_claims (St : states)
     (Rs : ocaml_state -> readings) (X : expr_readings) (J : join_readings)
     {Dv Dn : Type}
-    (tv : table_view SimplifyPort.decl.Variable_.t Dv)
+    (tv : table_view Simplify.decl.Variable_.t Dv)
     (vr : Dv -> FlambdaModel.variable -> Prop)
-    (tn : table_view SimplifyPort.decl.Name.t Dn)
+    (tn : table_view Simplify.decl.Name.t Dn)
     (nr : Dn -> FlambdaTypeGrammar.name -> Prop) : Prop :=
   gparameter_claims opaque0 El_o0 opaque1 El_o1 port_machine St
-    (dcode_of SimplifyPort.decl.Bound_parameters.t)
-    (dcode_of SimplifyPort.decl.Bound_parameter.t)
+    (dcode_of Simplify.decl.Bound_parameters.t)
+    (dcode_of Simplify.decl.Bound_parameter.t)
     (dcode_of K.With_subkind.t) (dcode_of K.t)
     (fun s => port_readings (Rs s)) (port_param_readings J) tv vr tn nr
-    (subkind_of X) kind_of SimplifyPort.decl.Bound_parameters.to_list
-    SimplifyPort.decl.Bound_parameter.name
-    SimplifyPort.decl.Bound_parameter.kind K.With_subkind.kind T.bottom.
+    (subkind_of X) kind_of Simplify.decl.Bound_parameters.to_list
+    Simplify.decl.Bound_parameter.name
+    Simplify.decl.Bound_parameter.kind K.With_subkind.kind T.bottom.
 
 (* THE INSTANCE IS THE GROUP IN THE FORM OF THE STATES. *)
 Definition port_parameter_claims_iff_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings) (X : expr_readings)
     (J : join_readings) (Dv Dn : Type)
-    (tv : table_view SimplifyPort.decl.Variable_.t Dv)
+    (tv : table_view Simplify.decl.Variable_.t Dv)
     (vr : Dv -> FlambdaModel.variable -> Prop)
-    (tn : table_view SimplifyPort.decl.Name.t Dn)
+    (tn : table_view Simplify.decl.Name.t Dn)
     (nr : Dn -> FlambdaTypeGrammar.name -> Prop),
     port_parameter_claims St Rs X J tv vr tn nr
     <-> parameter_claims St Rs X J tv vr tn nr.

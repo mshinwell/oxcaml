@@ -25,7 +25,7 @@
    extracted file that needs it, and runtime/port_abbreviations.ml is that
    (empty) module. *)
 
-From SimplifyPort.decl Require Number_adjuncts Numeric_types.
+From Simplify.decl Require Number_adjuncts Numeric_types.
 
 Module A := Number_adjuncts.
 Module Float32 := Numeric_types.Float32_by_bit_pattern.

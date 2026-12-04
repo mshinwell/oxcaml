@@ -59,9 +59,9 @@
    of it. *)
 
 From Stdlib Require Import ZArith List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_expr SimplifyPort.Simplify_let_expr.
-From SimplifyPort.decl Require Bound_pattern Closure_info Downwards_acc
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_expr Simplify.Simplify_let_expr.
+From Simplify.decl Require Bound_pattern Closure_info Downwards_acc
   Downwards_env Flambda Lifted_constant_state Named_rewrite_id Or_invalid
   Removed_operations Simplified_expr Simplified_named Simplify_named
   Simplify_named_result.
@@ -69,7 +69,7 @@ From OxCamlFlambda2 Require Import FlambdaModel.
 From OxCamlFlambda2 Require FlambdaAlphaSpec FlambdaContextSpec.
 From OxCamlFlambda2Types Require FlambdaTypingEnv FlambdaMeetKeepsSpec
   FlambdaTypeGrammar FlambdaMeetSpec.
-From SimplifyPortAgainstModel Require Import SimplifyMachineSpec
+From SimplifyAgainstModel Require Import SimplifyMachineSpec
   SimplifyCodesSpec SimplifyCodesDecl SimplifyStatesSpec
   SimplifyStatesProofs SimplifyReachedSpec SimplifyReachedProofs
   SimplifyDeclCallsSpec SimplifyTextValuesSpec SimplifyTextCallsSpec
@@ -78,12 +78,12 @@ From SimplifyPortAgainstModel Require Import SimplifyMachineSpec
   SimplifyExprCorrectSpec SimplifyLetClausesSpec SimplifyLetCorrectSpec
   SimplifyExprFormsSpec SimplifyLetCorrectProofs
   SimplifyLetStaticCaseSpec SimplifyLetStaticCorrectSpec.
-From SimplifyPortAgainstModel Require FlambdaModelLetStaticSpec
+From SimplifyAgainstModel Require FlambdaModelLetStaticSpec
   FlambdaModelLetStaticProofs SimplifyLetStaticCaseProofs
   SimplifyExprCorrectProofs.
 Import ListNotations.
-From SimplifyPortAgainstModel Require Import SimplifyExprGeneralChoiceSpec.
-From SimplifyPortAgainstModel Require SimplifyExprGeneralChoiceProofs.
+From SimplifyAgainstModel Require Import SimplifyExprGeneralChoiceSpec.
+From SimplifyAgainstModel Require SimplifyExprGeneralChoiceProofs.
 
 (* What a bind answers, after its first part has returned. *)
 Lemma wp_bind_after {A B : Type} (m : M A) (k : A -> M B)
@@ -112,7 +112,7 @@ Proof.
   pose proof (let_Lr starts) as L.
   held_split L.
   destruct f as [ | f1]; [exact Logic.I | ].
-  cbn [SimplifyPort.Simplify_expr.simplify_expr].
+  cbn [Simplify.Simplify_expr.simplify_expr].
   destruct Hr as [Hcl Hr].
   unfold descr_then in Hr.
   unfold let_static_asks_arm, descr_then in Ha.
@@ -126,12 +126,12 @@ Proof.
     by (apply let_held_let; assumption).
   cbv beta iota.
   destruct f1 as [ | f2]; [exact Logic.I | ].
-  cbn [SimplifyPort.Simplify_expr.simplify_let].
+  cbn [Simplify.Simplify_expr.simplify_let].
   unfold papp1. apply wp_ret_bind. cbv beta. apply wp_ret_bind. cbv beta.
   apply (wp_by_runs _ _ _ _ _
            (runs_as_itself _ _ n s1
               (text_simplify_let (Xs s1) (HLt s1) _ _ dacc le k))).
-  unfold SimplifyPort.Simplify_let_expr.simplify_let.
+  unfold Simplify.Simplify_let_expr.simplify_let.
   apply (wp_by_runs _ _ _ _ _ (let_opens_as _ HC _ le _ n s1 Hok1)).
   eapply (wp_step _ _ _ _ _ _ _ _ (open_let_keeps _ HC le));
     [assumption | walk_side L
@@ -142,7 +142,7 @@ Proof.
   specialize (HA bst eq_refl).
   held_split L.
   cbv beta. cbn [fst snd].
-  unfold SimplifyPort.Simplify_let_expr.simplify_let0. cbv zeta.
+  unfold Simplify.Simplify_let_expr.simplify_let0. cbv zeta.
   go L (let_keeps_clear starts dacc) with HA as cleared s3 HC3.
   destruct cleared as [dacc0 prior]. cbv beta iota. cbn [fst snd] in HC3.
   held_split L.
@@ -150,8 +150,8 @@ Proof.
     as named s4 HD4 HC4.
   destruct HD4 as (g & -> & Hfrom).
   go L (simplify_named_keeps _ HC dacc0
-          (SimplifyPort.decl.Bound_pattern.Static bst)
-          (SimplifyPort.decl.Flambda.Static_consts g) f2)
+          (Simplify.decl.Bound_pattern.Static bst)
+          (Simplify.decl.Flambda.Static_consts g) f2)
     with (HC4 f2) as answer s5 HC5.
   assert (Hok5 : ok (record_states starts) s5) by assumption.
   assert (Hans5 : held (record_states starts) s5 answer) by assumption.
@@ -203,7 +203,7 @@ Proof.
   pose (wb := {| dw_term := b; dw_tenv := tenv'; dw_old := dw_old w;
                  dw_metadata_of := dw_metadata_of w |}).
   match type of Eb with
-  | run (SimplifyPort.Simplify_expr.simplify_expr _ _ _ ?kk) _ _ = _ =>
+  | run (Simplify.Simplify_expr.simplify_expr _ _ _ ?kk) _ _ = _ =>
       destruct (Hdown wb dacc3 body kk n s8b out s' Hokb) as
         (sp & daccp & seb & Hokp & Hstp & Hpostp & Ep); [ | exact Eb | ]
   end.
@@ -231,7 +231,7 @@ Proof.
   held_split L.
   assert
     (Hin : held (record_states starts) sp
-             ([] : list SimplifyPort.decl.Simplified_named.binding_to_place,
+             ([] : list Simplify.decl.Simplified_named.binding_to_place,
               removed, lifted, true, ci, rid, seb))
     by held_solve L.
   pose proof
@@ -328,23 +328,23 @@ Proof.
   destruct (Hask' sde rest t r c Hp) as (Hfold & Hart & Hbody).
   (* Two units of fuel: [rebuild_expr], then its local function. *)
   destruct f as [ | f1].
-  { cbn [SimplifyPort.Simplify_expr.rebuild_expr] in Hrun.
+  { cbn [Simplify.Simplify_expr.rebuild_expr] in Hrun.
     exact (False_ind _ (out_of_fuel_returns_not _ _ _ _ Hrun)). }
-  cbn [SimplifyPort.Simplify_expr.rebuild_expr] in Hrun.
+  cbn [Simplify.Simplify_expr.rebuild_expr] in Hrun.
   rewrite (match_t_parts X HX) in Hrun. rewrite Hp in Hrun.
   cbv beta iota zeta in Hrun.
   destruct f1 as [ | g]; cbv beta iota zeta in Hrun.
   { exact (False_ind _ (out_of_fuel_returns_not _ _ _ _ Hrun)). }
   eassert (Hrb' :
-             run (SimplifyPort.Simplify_expr.rebuild_expr (More g) se_body
+             run (Simplify.Simplify_expr.rebuild_expr (More g) se_body
                     uacc ?[k]) n s
              = Returned out s').
-  { cbn [SimplifyPort.Simplify_expr.rebuild_expr].
+  { cbn [Simplify.Simplify_expr.rebuild_expr].
     rewrite (match_t_parts X HX). rewrite Hpb. cbv beta iota zeta.
     exact Hrun. }
   pose proof (IH (More g) (Below_one _)) as IHb.
   match type of Hrb' with
-  | run (SimplifyPort.Simplify_expr.rebuild_expr _ _ _ ?kk) _ _ = _ =>
+  | run (Simplify.Simplify_expr.rebuild_expr _ _ _ ?kk) _ _ = _ =>
     destruct
       (IHb
          {| uw_tenv := tenv'; uw_after := after; uw_names := names;

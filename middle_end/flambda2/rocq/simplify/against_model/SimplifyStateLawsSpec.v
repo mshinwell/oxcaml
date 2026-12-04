@@ -114,22 +114,22 @@
 
 From OxCamlFlambda2 Require FlambdaModel.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv.
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPort.decl Require Downwards_acc Flambda2_types Flambda_kind
+From Simplify Require Import Port_monad Kit_laws.
+From Simplify.decl Require Downwards_acc Flambda2_types Flambda_kind
   Int_ids Simple.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   SimplifyReadingsSpec SimplifyStatesSpec SimplifyNameReadingsSpec.
 
 Record state_laws (St : states) (Rs : ocaml_state -> readings)
-    (tc : table_view SimplifyPort.decl.Simple.t
-            SimplifyPort.decl.Int_ids.Const.Descr.t)
-    (cr : SimplifyPort.decl.Int_ids.Const.Descr.t -> FlambdaModel.const ->
+    (tc : table_view Simplify.decl.Simple.t
+            Simplify.decl.Int_ids.Const.Descr.t)
+    (cr : Simplify.decl.Int_ids.Const.Descr.t -> FlambdaModel.const ->
           Prop)
-    {N : Type} (tn : table_view SimplifyPort.decl.Simple.t N)
+    {N : Type} (tn : table_view Simplify.decl.Simple.t N)
     (nr : N -> FlambdaModel.variable -> Prop)
-    (alias_of : SimplifyPort.decl.Flambda_kind.t ->
-                SimplifyPort.decl.Simple.t ->
-                M SimplifyPort.decl.Flambda2_types.t) : Prop := {
+    (alias_of : Simplify.decl.Flambda_kind.t ->
+                Simplify.decl.Simple.t ->
+                M Simplify.decl.Flambda2_types.t) : Prop := {
   (* What is read at a state is read the same later. *)
   follows : readings_follow St Rs;
   (* The readings of a number and of a set of them held follow the
@@ -145,7 +145,7 @@ Record state_laws (St : states) (Rs : ocaml_state -> readings)
       /\ (forall ps : Num.Pair.Set_.t, held St s ps ->
             pair_contents_of (Rs s') ps = pair_contents_of (Rs s) ps);
   accumulator_follows :
-    forall (s s' : ocaml_state) (dacc : SimplifyPort.decl.Downwards_acc.t)
+    forall (s s' : ocaml_state) (dacc : Simplify.decl.Downwards_acc.t)
       (tenv : OxCamlFlambda2Types.FlambdaTypingEnv.Typing_env.t),
       stays St s s' -> held St s dacc ->
       (accumulator_reads (Rs s') dacc tenv <->
@@ -157,7 +157,7 @@ Record state_laws (St : states) (Rs : ocaml_state -> readings)
      entries. *)
   names_follow : view_follows St tn;
   vars_by_table :
-    forall (s : ocaml_state) (v : SimplifyPort.decl.Simple.t)
+    forall (s : ocaml_state) (v : Simplify.decl.Simple.t)
       (x : FlambdaModel.variable),
       ok St s -> held St s v ->
       (simple_reads (Rs s) v (FlambdaModel.Var x) <-> reads_at tn nr s v x);
@@ -202,8 +202,8 @@ Record state_laws (St : states) (Rs : ocaml_state -> readings)
   (* An alias type made of a simple reads, at the state after, as the
      model's alias of what the simple reads as there. *)
   alias_by_simple :
-    forall (k : SimplifyPort.decl.Flambda_kind.t)
-      (v : SimplifyPort.decl.Simple.t),
+    forall (k : Simplify.decl.Flambda_kind.t)
+      (v : Simplify.decl.Simple.t),
       if_returns_ok St (k, v) (alias_of k v)
         (fun _ ty s' =>
            forall (m : FlambdaModel.simple)

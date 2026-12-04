@@ -51,10 +51,10 @@ From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require FlambdaModel.
 From OxCamlFlambda2Types Require FlambdaTypingEnv
   FlambdaTypingEnvRefinementSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPort.decl Require Apply_cont_expr Flambda Removed_operations Simple
+From Simplify Require Import Port_monad Kit_laws.
+From Simplify.decl Require Apply_cont_expr Flambda Removed_operations Simple
   Simplified_expr Switch_arm Target_ocaml_int.
-From SimplifyPortAgainstModel Require Export SimplifyExprReadingsSpec.
+From SimplifyAgainstModel Require Export SimplifyExprReadingsSpec.
 Import ListNotations.
 
 (* ======================================================================== *)
@@ -65,27 +65,27 @@ Record switch_readings : Type := {
   (* A number of the compiler, as an integer. If two numbers read as
      one, the claim that the map has one arm for each number is
      false. *)
-  ti_value : SimplifyPort.decl.Target_ocaml_int.t -> Z;
+  ti_value : Simplify.decl.Target_ocaml_int.t -> Z;
   (* What a map from numbers holds, as the list of its bindings in the
      order of its fold, which is the increasing order of the numbers.
      If it holds nothing, the claims of [fold], [filter_map],
      [get_singleton] and [cardinal] are false. *)
   ti_bindings :
     forall A : Type,
-      SimplifyPort.decl.Target_ocaml_int.Map.t A ->
-      list (SimplifyPort.decl.Target_ocaml_int.t * A);
+      Simplify.decl.Target_ocaml_int.Map.t A ->
+      list (Simplify.decl.Target_ocaml_int.t * A);
   (* The parts of a [Switch] that the model has: the scrutinee and the
      arms. If they are wrong, the claims of the getters of [Switch] are
      false. *)
   switch_parts :
-    SimplifyPort.decl.Flambda.Switch.t ->
-    (SimplifyPort.decl.Simple.t
-     * SimplifyPort.decl.Target_ocaml_int.Map.t
-         SimplifyPort.decl.Switch_arm.t)%type;
+    Simplify.decl.Flambda.Switch.t ->
+    (Simplify.decl.Simple.t
+     * Simplify.decl.Target_ocaml_int.Map.t
+         Simplify.decl.Switch_arm.t)%type;
   (* The [Apply_cont] of an arm. If it is wrong, the claim of
      [Switch_arm.action] is false. *)
   arm_action :
-    SimplifyPort.decl.Switch_arm.t -> SimplifyPort.decl.Apply_cont_expr.t
+    Simplify.decl.Switch_arm.t -> Simplify.decl.Apply_cont_expr.t
 }.
 
 (* ======================================================================== *)
@@ -96,8 +96,8 @@ Record switch_readings : Type := {
    numbers in the same order, each [Apply_cont] read as the model's. *)
 Definition arms_read (R : readings) (X : expr_readings)
     (S : switch_readings)
-    (arms : list (SimplifyPort.decl.Target_ocaml_int.t
-                  * SimplifyPort.decl.Switch_arm.t))
+    (arms : list (Simplify.decl.Target_ocaml_int.t
+                  * Simplify.decl.Switch_arm.t))
     (arms_m : list (Z * FlambdaModel.apply_cont)) : Prop :=
   Forall2
     (fun arm arm_m =>
@@ -108,7 +108,7 @@ Definition arms_read (R : readings) (X : expr_readings)
 (* A [Switch] reads as the model's [Switch s_m arms_m]. Its debugging
    information is not read, nor are the annotations of its arms. *)
 Definition switch_reads (R : readings) (X : expr_readings)
-    (S : switch_readings) (sw : SimplifyPort.decl.Flambda.Switch.t)
+    (S : switch_readings) (sw : Simplify.decl.Flambda.Switch.t)
     (s_m : FlambdaModel.simple)
     (arms_m : list (Z * FlambdaModel.apply_cont)) : Prop :=
   let '(scrutinee, arms) := switch_parts S sw in
@@ -126,13 +126,13 @@ Definition switch_reads (R : readings) (X : expr_readings)
    and the arity are not read here. *)
 Definition data_arm_reads (R : readings) (X : expr_readings)
     (S : switch_readings)
-    (arm : SimplifyPort.decl.Target_ocaml_int.t
-           * SimplifyPort.decl.Simplified_expr.arms_tuple)
+    (arm : Simplify.decl.Target_ocaml_int.t
+           * Simplify.decl.Simplified_expr.arms_tuple)
     (i_m : Z) (ac_m : FlambdaModel.apply_cont)
     (tenv_i : FlambdaTypingEnv.Typing_env.t) : Prop :=
   ti_value S (fst arm) = i_m
   /\ match snd arm with
-     | SimplifyPort.decl.Simplified_expr.Arms_tuple action _ _ _ env_i =>
+     | Simplify.decl.Simplified_expr.Arms_tuple action _ _ _ env_i =>
        env_reads R env_i tenv_i
        /\ exists ac_m' : FlambdaModel.apply_cont,
             apply_cont_reads R X action ac_m'
@@ -153,26 +153,26 @@ Definition data_arm_reads (R : readings) (X : expr_readings)
    what the environment of an arm says, is for the statements. *)
 Definition switch_data_reads (R : readings) (X : expr_readings)
     (S : switch_readings) (tenv : FlambdaTypingEnv.Typing_env.t)
-    (data : SimplifyPort.decl.Simplified_expr.simplified_switch_)
+    (data : Simplify.decl.Simplified_expr.simplified_switch_)
     (c_m : FlambdaModel.simple)
     (kept : list (Z * FlambdaModel.apply_cont
                   * FlambdaTypingEnv.Typing_env.t)) : Prop :=
-  simple_reads R (SimplifyPort.decl.Simplified_expr.scrutinee data) c_m
+  simple_reads R (Simplify.decl.Simplified_expr.scrutinee data) c_m
   /\ env_reads R
-       (SimplifyPort.decl.Simplified_expr.typing_env_before_switch data) tenv
+       (Simplify.decl.Simplified_expr.typing_env_before_switch data) tenv
   /\ Forall2
        (fun arm kept_arm =>
           let '(i_m, ac_m, tenv_i) := kept_arm in
           data_arm_reads R X S arm i_m ac_m tenv_i)
-       (ti_bindings S _ (SimplifyPort.decl.Simplified_expr.arms data)) kept.
+       (ti_bindings S _ (Simplify.decl.Simplified_expr.arms data)) kept.
 
 (* The simplified expression is a [Switch] and nothing around it, with
    the data [data]. *)
 Definition is_simplified_switch (X : expr_readings)
-    (se : SimplifyPort.decl.Simplified_expr.t)
-    (data : SimplifyPort.decl.Simplified_expr.simplified_switch_) : Prop :=
-  exists (removed : SimplifyPort.decl.Removed_operations.t) (is_cold : bool),
+    (se : Simplify.decl.Simplified_expr.t)
+    (data : Simplify.decl.Simplified_expr.simplified_switch_) : Prop :=
+  exists (removed : Simplify.decl.Removed_operations.t) (is_cold : bool),
     se_parts X se
-    = (SimplifyPort.decl.Simplified_expr.Simplified_terminator,
-       SimplifyPort.decl.Simplified_expr.Simplified_switch data, removed,
+    = (Simplify.decl.Simplified_expr.Simplified_terminator,
+       Simplify.decl.Simplified_expr.Simplified_switch data, removed,
        is_cold).

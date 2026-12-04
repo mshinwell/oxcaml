@@ -48,8 +48,8 @@
    [True] of what a call returns. *)
 
 From Stdlib Require Import ZArith List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPort.decl Require Continuation Downwards_acc.
+From Simplify Require Import Port_monad Kit_laws.
+From Simplify.decl Require Continuation Downwards_acc.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaValueSpec FlambdaSemanticsSpec.
 From OxCamlFlambda2 Require FlambdaNominalSpec FlambdaAlphaSpec
@@ -57,7 +57,7 @@ From OxCamlFlambda2 Require FlambdaNominalSpec FlambdaAlphaSpec
 From OxCamlFlambda2Types Require Import FlambdaBindingTime
   FlambdaTypeGrammar FlambdaTypingEnv FlambdaMeetSpec FlambdaMeetKeepsSpec
   FlambdaMeetEnv FlambdaMeetEnvSpec FlambdaMeetEnvProofs.
-From SimplifyPortAgainstModel Require Import
+From SimplifyAgainstModel Require Import
   FlambdaPortIntArithInvalidProofs FlambdaModelExitsSpec
   FlambdaModelExitsProofs SimplifyBindsWitnessSpec
   SimplifyBindsWitnessProofs SimplifyBindingTermsProofs SimplifyLetDownSpec

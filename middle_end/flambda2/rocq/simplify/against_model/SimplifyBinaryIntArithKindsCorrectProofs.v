@@ -34,10 +34,10 @@
    (SimplifyBinaryIntArith<Kind>Lemmas.v), at the inputs of the
    statement. This file follows no file of the compiler. *)
 
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPortAgainstModel Require Import SimplifyStatesSpec
+From Simplify Require Import Port_monad Kit_laws.
+From SimplifyAgainstModel Require Import SimplifyStatesSpec
   SimplifyStatesProofs SimplifyBinaryIntArithKindsCorrectSpec.
-From SimplifyPortAgainstModel Require
+From SimplifyAgainstModel Require
   SimplifyBinaryIntArithNakedImmediateLemmas
   SimplifyBinaryIntArithInt8Lemmas
   SimplifyBinaryIntArithInt16Lemmas

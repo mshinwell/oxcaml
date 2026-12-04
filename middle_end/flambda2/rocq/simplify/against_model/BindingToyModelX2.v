@@ -48,7 +48,7 @@ From OxCamlFlambda2Types Require Import FlambdaBindingTime
   FlambdaTypingEnvKindedProofs FlambdaTypingEnvOperationsSpec
   FlambdaTypingEnvOperationsProofs FlambdaMeetEnv FlambdaMeetSpec
   FlambdaMeetEnvSpec FlambdaMeetEnvProofs FlambdaMeetKeepsSpec.
-From SimplifyPortAgainstModel Require Import FlambdaModelTagsSpec
+From SimplifyAgainstModel Require Import FlambdaModelTagsSpec
   FlambdaModelExitsSpec FlambdaModelPrimitiveRunsSpec
   FlambdaModelPrimitiveRunsProofs SimplifyBindingSpec
   SimplifyUnaryBindsProofs SimplifyDefinitionsMachineSpec
@@ -56,7 +56,7 @@ From SimplifyPortAgainstModel Require Import FlambdaModelTagsSpec
 Import ListNotations.
 
 
-From SimplifyPortAgainstModel Require Import BindingToyModel.
+From SimplifyAgainstModel Require Import BindingToyModel.
 
 (* The variable of the model that the maker of a variable makes from the
    first start: the length of its table (one) and three. *)

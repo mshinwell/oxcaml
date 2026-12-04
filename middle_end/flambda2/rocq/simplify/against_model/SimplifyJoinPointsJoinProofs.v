@@ -38,13 +38,13 @@
 From Stdlib Require Import ZArith List Bool.
 From OxCamlFlambda2 Require Import FlambdaModel.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Join_points SimplifyPort.env.Downwards_env.
-From SimplifyPort.decl Require Apply_cont_rewrite_id Bound_parameters
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Join_points Simplify.env.Downwards_env.
+From Simplify.decl Require Apply_cont_rewrite_id Bound_parameters
   Common_subexpression_elimination Continuation_extra_params_and_args
   Continuation_use_kind Downwards_env Flambda2_types Lifted_constant_state
   List Name_occurrences Option Or_invalid Scope Symbol.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   FlambdaPortIntArithInvalidProofs FlambdaPortIntArithInvalidTermProofs
   SimplifyTactics SimplifyApplyContProofs SimplifyJoinEquationsProofs
   SimplifyJoinDefineProofs SimplifyJoinUseEnvProofs
@@ -52,7 +52,7 @@ From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   SimplifyJoinHandlerOneUseProofs SimplifyJoinPointsJoinSpec.
 Import ListNotations.
 
-Module DEt := SimplifyPort.env.Downwards_env.
+Module DEt := Simplify.env.Downwards_env.
 
 (* ======================================================================== *)
 (* 1. Lists                                                                 *)
@@ -75,11 +75,11 @@ Qed.
    environment with the typing environment of the one given. *)
 Lemma define_no_parameter (R : readings) (X : expr_readings)
     (J : join_readings) (HP : parameters R X J) (HT : denv_texts X)
-    (HF : folds) (extra : bool) (denv : SimplifyPort.decl.Downwards_env.t)
-    (params' : SimplifyPort.decl.Bound_parameters.t) :
+    (HF : folds) (extra : bool) (denv : Simplify.decl.Downwards_env.t)
+    (params' : Simplify.decl.Bound_parameters.t) :
   params_of J params' = [] ->
   if_returns
-    (SimplifyPort.decl.Downwards_env.define_parameters extra denv params')
+    (Simplify.decl.Downwards_env.define_parameters extra denv params')
     (fun denv' => denv_typing_env X denv' = denv_typing_env X denv).
 Proof.
   intros Hnone. unfold denv_typing_env.
@@ -109,25 +109,25 @@ Qed.
 Lemma no_extra_params_introduced_ok (R : readings) (X : expr_readings)
     (J : join_readings) (HP : parameters R X J) (HTE : typing_env_texts X)
     (HL : two_lists) (HPD : param_definitions J)
-    (extra : SimplifyPort.decl.Continuation_extra_params_and_args.t)
-    (denv : SimplifyPort.decl.Downwards_env.t)
-    (use_id : SimplifyPort.decl.Apply_cont_rewrite_id.t)
-    (kind : SimplifyPort.decl.Continuation_use_kind.t) :
+    (extra : Simplify.decl.Continuation_extra_params_and_args.t)
+    (denv : Simplify.decl.Downwards_env.t)
+    (use_id : Simplify.decl.Apply_cont_rewrite_id.t)
+    (kind : Simplify.decl.Continuation_use_kind.t) :
   no_extra_params J extra ->
   if_returns
-    (SimplifyPort.decl.Continuation_extra_params_and_args.extra_args extra)
+    (Simplify.decl.Continuation_extra_params_and_args.extra_args extra)
     (fun args =>
        if_returns
-         (SimplifyPort.decl.Apply_cont_rewrite_id.Map.find use_id args)
+         (Simplify.decl.Apply_cont_rewrite_id.Map.find use_id args)
          (fun answer =>
-            exists l, answer = SimplifyPort.decl.Or_invalid.Ok l)) ->
+            exists l, answer = Simplify.decl.Or_invalid.Ok l)) ->
   if_returns
-    (SimplifyPort.Join_points.introduce_extra_params_in_use_env extra
+    (Simplify.Join_points.introduce_extra_params_in_use_env extra
        (T3 denv use_id kind))
     (fun answer => answer = Some (T3 (denv_typing_env X denv) use_id kind)).
 Proof.
   intros Hextra Hok. unfold no_extra_params in Hextra.
-  unfold SimplifyPort.Join_points.introduce_extra_params_in_use_env.
+  unfold Simplify.Join_points.introduce_extra_params_in_use_env.
   cbv beta iota.
   m_with
     (via_text _ (fun te => te) _ (fun te => te = denv_typing_env X denv)
@@ -142,7 +142,7 @@ Proof.
   cbv beta in Hte1. subst te1.
   refine
     (if_returns_match_exn _ _ _ _
-       (fun answer => exists l, answer = SimplifyPort.decl.Or_invalid.Ok l) _
+       (fun answer => exists l, answer = Simplify.decl.Or_invalid.Ok l) _
        (if_returns_bind _ _ _ _ Hok (fun args H => H)) _ _).
   - intro u. apply if_returns_never. intros n s a s'.
     apply fatal_errorf_args_never_returns.
@@ -167,24 +167,24 @@ Lemma no_extra_params_for_join (R : readings) (X : expr_readings)
     (J : join_readings) (HP : parameters R X J) (HT : denv_texts X)
     (HF : folds) (HL : two_lists) (HM : maps) (HTE : typing_env_texts X)
     (HPD : param_definitions J) (HJ : join_calls)
-    (denv : SimplifyPort.decl.Downwards_env.t)
+    (denv : Simplify.decl.Downwards_env.t)
     (use_envs :
        list
-         (tuple3 SimplifyPort.decl.Downwards_env.t
-            SimplifyPort.decl.Apply_cont_rewrite_id.t
-            SimplifyPort.decl.Continuation_use_kind.t))
-    (extra : SimplifyPort.decl.Continuation_extra_params_and_args.t) :
+         (tuple3 Simplify.decl.Downwards_env.t
+            Simplify.decl.Apply_cont_rewrite_id.t
+            Simplify.decl.Continuation_use_kind.t))
+    (extra : Simplify.decl.Continuation_extra_params_and_args.t) :
   no_extra_params J extra ->
   extra_args_ok extra use_envs ->
   if_returns
-    (SimplifyPort.Join_points.introduce_extra_params_for_join denv use_envs
+    (Simplify.Join_points.introduce_extra_params_for_join denv use_envs
        extra)
     (fun answer =>
        denv_typing_env X (fst answer) = denv_typing_env X denv
        /\ snd answer = use_tes X use_envs).
 Proof.
   intros Hextra Hok.
-  unfold SimplifyPort.Join_points.introduce_extra_params_for_join.
+  unfold Simplify.Join_points.introduce_extra_params_for_join.
   m_any none. destruct none.
   - (* No extra parameter and no extra argument at all. *)
     eapply if_returns_bind.
@@ -242,7 +242,7 @@ Proof.
   unfold cse_join_nothing in Hcse.
   destruct Hcse as (get_te & get_id & get_cse & Hgetters & Hcse).
   unfold join_answers in Hjoin.
-  unfold SimplifyPort.Join_points.join.
+  unfold Simplify.Join_points.join.
   m_with Hjoin as definition_scope Hjoin1.
   m_with Hjoin1 as consts Hjoin2.
   (* The join of the equations of common subexpressions. *)

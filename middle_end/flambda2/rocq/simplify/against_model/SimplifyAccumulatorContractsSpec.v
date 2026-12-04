@@ -39,9 +39,9 @@
    as read are named, and none is taken. *)
 
 From OxCamlFlambda2Types Require FlambdaTypingEnv.
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPort.decl Require Downwards_acc Downwards_env Flambda2_types.
-From SimplifyPortAgainstModel Require Export SimplifyContractsSpec.
+From Simplify Require Import Port_monad Kit_laws.
+From Simplify.decl Require Downwards_acc Downwards_env Flambda2_types.
+From SimplifyAgainstModel Require Export SimplifyContractsSpec.
 
 Record accumulator (R : readings) : Prop := {
   (* [DA.typing_env] of an accumulator that reads as [tenv] returns a

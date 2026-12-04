@@ -32,8 +32,8 @@
    (Git blob cc6ecf7a0e73f870ea4ab9f39121017e50a13896). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Apply_cont_expr Branch_annotations.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Apply_cont_expr Branch_annotations.
 
 (* switch_arm.mli:29  type t *)
 Parameter t : Type.

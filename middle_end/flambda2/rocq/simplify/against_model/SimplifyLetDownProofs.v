@@ -94,10 +94,10 @@
    the premise on the body is used at that environment. *)
 
 From Stdlib Require Import ZArith Bool List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_expr SimplifyPort.Simplify_let_expr.
-Require SimplifyPort.Simplify_named SimplifyPort.env.Downwards_acc.
-From SimplifyPort.decl Require Bound_pattern Bound_var Closure_info
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_expr Simplify.Simplify_let_expr.
+Require Simplify.Simplify_named Simplify.env.Downwards_acc.
+From Simplify.decl Require Bound_pattern Bound_var Closure_info
   Continuation Debuginfo Downwards_acc Flambda Flambda_primitive Flow
   Lifted_constant_state Name_mode Named_rewrite_id Or_invalid
   Removed_operations Simple Simplified_expr Simplified_named
@@ -110,7 +110,7 @@ From OxCamlFlambda2 Require FlambdaAlphaSpec FlambdaContextSpec
 From OxCamlFlambda2Types Require Import FlambdaBindingTime
   FlambdaTypeGrammar FlambdaTypingEnv FlambdaTypingEnvInvariantSpec
   FlambdaMeetSpec FlambdaMeetKeepsSpec.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidProofs
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidProofs
   FlambdaPortIntArithInvalidTermProofs SimplifyTactics
   SimplifyApplyContProofs SimplifyBindingProofs FlambdaModelExitsSpec
   FlambdaModelExitsProofs SimplifyNamedBindsAsProofs
@@ -133,13 +133,13 @@ Lemma cleared_keeps (X : expr_readings) :
   let_texts X ->
   forall dacc : DA.t,
     if_returns
-      (SimplifyPort.decl.Downwards_acc.get_and_clear_lifted_constants dacc)
+      (Simplify.decl.Downwards_acc.get_and_clear_lifted_constants dacc)
       (fun cleared => two_parts_kept X dacc (fst cleared)).
 Proof.
   intros HL dacc.
   apply
     (via_text _ _ _ _
-       (fun p : DAt.t * SimplifyPort.decl.Lifted_constant_state.t =>
+       (fun p : DAt.t * Simplify.decl.Lifted_constant_state.t =>
           DAt.denv (fst p) = DAt.denv (da_text X dacc)
           /\ DAt.continuation_uses_env (fst p)
              = DAt.continuation_uses_env (da_text X dacc))
@@ -152,9 +152,9 @@ Qed.
 Lemma lifted_added_keeps (X : expr_readings) :
   let_texts X ->
   forall (dacc : DA.t)
-    (constants : SimplifyPort.decl.Lifted_constant_state.t),
+    (constants : Simplify.decl.Lifted_constant_state.t),
     if_returns
-      (SimplifyPort.decl.Downwards_acc.add_to_lifted_constant_accumulator
+      (Simplify.decl.Downwards_acc.add_to_lifted_constant_accumulator
          None dacc constants)
       (fun dacc' => two_parts_kept X dacc dacc').
 Proof.
@@ -175,8 +175,8 @@ Qed.
 Lemma flow_mapped_keeps (X : expr_readings) :
   texts X ->
   forall (dacc : DA.t)
-    (f : SimplifyPort.decl.Flow.Acc.t -> M SimplifyPort.decl.Flow.Acc.t),
-    if_returns (SimplifyPort.decl.Downwards_acc.map_flow_acc dacc f)
+    (f : Simplify.decl.Flow.Acc.t -> M Simplify.decl.Flow.Acc.t),
+    if_returns (Simplify.decl.Downwards_acc.map_flow_acc dacc f)
       (fun dacc' => two_parts_kept X dacc dacc').
 Proof.
   intros HT dacc f.
@@ -209,7 +209,7 @@ Qed.
 (* And its uses are those of the other, under a reading of the uses
    that reads the record of the uses and nothing else. *)
 Lemma kept_uses (X : expr_readings)
-    (uses_of : DA.t -> SimplifyPort.decl.Continuation.t ->
+    (uses_of : DA.t -> Simplify.decl.Continuation.t ->
                list (Typing_env.t * list simple) -> Prop) :
   (forall dacc dacc' : DA.t,
      cue_of X dacc = cue_of X dacc' -> uses_kept uses_of dacc dacc') ->
@@ -226,7 +226,7 @@ Qed.
 Lemma add_variable_keeps_uses (X : expr_readings) :
   binding_texts X ->
   forall (dacc : DA.t) (x : Bound_var.t) (ty : T.t),
-    if_returns (SimplifyPort.decl.Downwards_acc.add_variable dacc x ty)
+    if_returns (Simplify.decl.Downwards_acc.add_variable dacc x ty)
       (fun dacc' => cue_of X dacc' = cue_of X dacc).
 Proof.
   intros HBT dacc x ty.
@@ -244,9 +244,9 @@ Qed.
 Lemma map_denv_keeps_uses (X : expr_readings) :
   primitive_texts X ->
   forall (dacc : DA.t)
-    (f : SimplifyPort.decl.Downwards_env.t ->
-         M SimplifyPort.decl.Downwards_env.t),
-    if_returns (SimplifyPort.decl.Downwards_acc.map_denv dacc f)
+    (f : Simplify.decl.Downwards_env.t ->
+         M Simplify.decl.Downwards_env.t),
+    if_returns (Simplify.decl.Downwards_acc.map_denv dacc f)
       (fun dacc' => cue_of X dacc' = cue_of X dacc).
 Proof.
   intros HP dacc f.
@@ -264,7 +264,7 @@ Lemma merge_debuginfo_keeps_uses (X : expr_readings) :
   primitive_texts X ->
   forall (dacc : DA.t) (bound_to : Simple.t) (dbg : Debuginfo.t),
     if_returns
-      (SimplifyPort.decl.Downwards_acc.merge_debuginfo_rewrite dacc bound_to
+      (Simplify.decl.Downwards_acc.merge_debuginfo_rewrite dacc bound_to
          dbg)
       (fun dacc' => cue_of X dacc' = cue_of X dacc).
 Proof.
@@ -398,21 +398,21 @@ Qed.
    needed of them only, and where the accumulator reads. *)
 Lemma let_down_step_at :
   forall (R : readings) (X : expr_readings)
-    (var_of : SimplifyPort.decl.Variable_.t -> variable)
-    (rd : SimplifyPort.decl.Simplified_named.simplified_named -> named ->
+    (var_of : Simplify.decl.Variable_.t -> variable)
+    (rd : Simplify.decl.Simplified_named.simplified_named -> named ->
           Prop)
     (good : Typing_env.t -> static_env -> env -> Prop)
     (covered which : expr -> Prop)
-    (uses_of : DA.t -> SimplifyPort.decl.Continuation.t ->
+    (uses_of : DA.t -> Simplify.decl.Continuation.t ->
                list (Typing_env.t * list simple) -> Prop)
     (kept : DA.t -> DA.t -> Prop)
-    (reads : SimplifyPort.decl.Flambda.Expr.t -> expr -> Prop)
-    (shown : SimplifyPort.decl.Flambda.Let.t ->
-             SimplifyPort.decl.Bound_pattern.t ->
-             SimplifyPort.decl.Flambda.Expr.t -> Prop)
+    (reads : Simplify.decl.Flambda.Expr.t -> expr -> Prop)
+    (shown : Simplify.decl.Flambda.Let.t ->
+             Simplify.decl.Bound_pattern.t ->
+             Simplify.decl.Flambda.Expr.t -> Prop)
     (asks : DA.t -> Typing_env.t ->
-            (SimplifyPort.decl.Continuation.t -> handler_metadata) ->
-            SimplifyPort.decl.Flambda.Expr.t -> expr -> Prop)
+            (Simplify.decl.Continuation.t -> handler_metadata) ->
+            Simplify.decl.Flambda.Expr.t -> expr -> Prop)
     (data : expr -> inner_data),
     texts X -> let_texts X -> let_results X ->
     let_reading var_of reads shown ->
@@ -420,8 +420,8 @@ Lemma let_down_step_at :
        cue_of X dacc = cue_of X dacc' -> uses_kept uses_of dacc dacc') ->
     kept_refl kept -> kept_trans kept -> kept_by_let_calls kept ->
     (forall (dacc : DA.t) (tenv : Typing_env.t)
-       (metadata_of : SimplifyPort.decl.Continuation.t -> handler_metadata)
-       (term : SimplifyPort.decl.Flambda.Expr.t) (x : variable)
+       (metadata_of : Simplify.decl.Continuation.t -> handler_metadata)
+       (term : Simplify.decl.Flambda.Expr.t) (x : variable)
        (kind : flambda_kind) (d : named) (b : expr),
        which (Let x kind d b) ->
        accumulator_reads R dacc tenv ->
@@ -436,10 +436,10 @@ Lemma let_down_step_at :
       (forall f' : fuel,
          below f' f ->
          down R X good covered uses_of kept reads asks data
-           (SimplifyPort.Simplify_expr.simplify_expr f')) ->
+           (Simplify.Simplify_expr.simplify_expr f')) ->
       down R X good (fun e_m => covered e_m /\ is_let e_m /\ which e_m)
         uses_of kept reads asks data
-        (SimplifyPort.Simplify_expr.simplify_expr f).
+        (Simplify.Simplify_expr.simplify_expr f).
 Proof.
   intros R X var_of rd good covered which uses_of kept reads shown asks data
     HT HL HR Hreading Hcue Hrefl Htrans Hcalls Hasks Hdata f IH.
@@ -449,7 +449,7 @@ Proof.
     as Hlet.
   unfold let_asks in Hlet.
   destruct f as [ | f1]; [intros n s; exact I | ].
-  cbn [SimplifyPort.Simplify_expr.simplify_expr].
+  cbn [Simplify.Simplify_expr.simplify_expr].
   (* [Expr.descr] answers a [Let]. *)
   m_with
     (if_returns_both _ _ _
@@ -457,7 +457,7 @@ Proof.
     as descr Hdescr.
   destruct Hdescr as [[le [-> Hshown]] Hopen]. cbv beta iota.
   destruct f1 as [ | f2]; [intros n s; exact I | ].
-  cbn [SimplifyPort.Simplify_expr.simplify_let].
+  cbn [Simplify.Simplify_expr.simplify_let].
   unfold papp1. m_pure. m_pure.
   (* The declared [simplify_let], by its text; the opening. *)
   apply
@@ -660,7 +660,7 @@ Proof.
            (kept_with_uses X kept) R good good x'
            (FlambdaPrimitiveLawsSpec.result_kind_of_binary_primitive prim_m)
            tenv (binary_term prim_m o1_m o2_m) pattern
-           (SimplifyPort.decl.Flambda.Prim (P.Binary prim o1 o2) dbg)
+           (Simplify.decl.Flambda.Prim (P.Binary prim o1 o2) dbg)
            (fst cleared) answer Hanswer).
     + (* The accumulator of a result, and the one that goes to the
          body. *)

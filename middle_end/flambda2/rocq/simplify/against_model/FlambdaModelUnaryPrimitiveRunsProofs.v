@@ -47,7 +47,7 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaTypingEnv FlambdaTypingEnvSpec
   FlambdaProvers FlambdaProversSpec FlambdaProversProofs
   FlambdaSimplifyPrimitivesSpec FlambdaSimplifyPrimitivesProofs.
-From SimplifyPortAgainstModel Require Import FlambdaModelPrimitiveRunsSpec
+From SimplifyAgainstModel Require Import FlambdaModelPrimitiveRunsSpec
   FlambdaModelPrimitiveRunsProofs FlambdaModelUnaryPrimitiveRunsSpec.
 Import ListNotations.
 

@@ -168,16 +168,16 @@
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith Bool List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_unary_primitive.
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_unary_primitive.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaSemanticsSpec.
 From OxCamlFlambda2 Require FlambdaPrimitiveModel.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv.
 From OxCamlFlambda2Types Require FlambdaProvers FlambdaProversSpec.
-From SimplifyPortAgainstModel Require Import
+From SimplifyAgainstModel Require Import
   SimplifyIsIntGetTagStatesProofs SimplifyIsIntBindsStatesSpec.
-From SimplifyPortAgainstModel Require SimplifyUnaryBindsSpec.
+From SimplifyAgainstModel Require SimplifyUnaryBindsSpec.
 Import ListNotations.
 
 Theorem is_int_binds_kinds : is_int_binds_kinds_statement.
@@ -249,9 +249,9 @@ Qed.
    ABOVE WAS PUT IN IT. *)
 
 From Stdlib Require Import ZArith Bool List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_unary_primitive.
-From SimplifyPort.decl Require Alloc_mode Bound_var Name Target_ocaml_int
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_unary_primitive.
+From Simplify.decl Require Alloc_mode Bound_var Name Target_ocaml_int
   Target_system.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaMapSpec FlambdaValueSpec FlambdaHeapSpec FlambdaSemanticsSpec.
@@ -263,7 +263,7 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaSimplifyPrimitivesSpec FlambdaSimplifyPrimitivesProofs
   FlambdaSimplifyPassSpec.
 From OxCamlFlambda2Types Require FlambdaTypeCreatorsProofs.
-From SimplifyPortAgainstModel Require Import SimplifyMachineSpec
+From SimplifyAgainstModel Require Import SimplifyMachineSpec
   SimplifyCodesSpec SimplifyCodesDecl SimplifyStatesSpec SimplifyStatesProofs
   SimplifyReachedSpec SimplifyReachedProofs SimplifyDeclCallsSpec
   SimplifyTextCallsSpec SimplifyListTactics SimplifyStateLawsSpec
@@ -273,10 +273,10 @@ From SimplifyPortAgainstModel Require Import SimplifyMachineSpec
   SimplifyDefinitionsStatesProofs SimplifyEquationClaimsPortProofs
   SimplifyBindingStatesProofs SimplifyBoxTagCorrectStatesProofs
   SimplifyIsIntGetTagStatesProofs SimplifyIsIntBindsStatesSpec.
-From SimplifyPortAgainstModel Require Import FlambdaModelPrimitiveRunsSpec
+From SimplifyAgainstModel Require Import FlambdaModelPrimitiveRunsSpec
   FlambdaModelIsIntProvedSpec FlambdaModelIsIntProvedProofs
   FlambdaModelResultTypesFitProofs.
-From SimplifyPortAgainstModel Require SimplifyUnaryPrimitivesProofs
+From SimplifyAgainstModel Require SimplifyUnaryPrimitivesProofs
   SimplifyUnaryPrimitivesSpec SimplifyUnaryBindsProofs SimplifyUnaryBindsSpec
   SimplifyUnaryKindsSpec SimplifyUnaryKindsProofs SimplifyResultBindsSpec.
 Import ListNotations.
@@ -351,9 +351,9 @@ Section The_binds.
 
   Context (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
-    (Dn : Type) (tnm : table_view SimplifyPort.decl.Name.t Dn)
+    (Dn : Type) (tnm : table_view Simplify.decl.Name.t Dn)
     (nmr : Dn -> name -> Prop)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind).
 
   #[local] Abbreviation St := (record_states starts).

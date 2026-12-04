@@ -20,8 +20,8 @@
    (Git blob fc2ebdc60302908691739c307667b1eb67aa8459). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Format Or_null Seq.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Format Or_null Seq.
 
 (* continuation.mli:19  type t = private Table_by_int_id.Id.t *)
 Parameter t : Type.

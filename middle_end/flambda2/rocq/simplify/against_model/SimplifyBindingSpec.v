@@ -147,9 +147,9 @@
    is taken. *)
 
 From Stdlib Require Import ZArith Bool List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.env.Downwards_acc SimplifyPort.env.Downwards_env.
-From SimplifyPort.decl Require Bound_name Bound_var Downwards_acc
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.env.Downwards_acc Simplify.env.Downwards_env.
+From Simplify.decl Require Bound_name Bound_var Downwards_acc
   Downwards_env Flambda2_types Flambda_kind Int_ids Name.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaMapSpec FlambdaValueSpec FlambdaHeapSpec FlambdaSemanticsSpec
@@ -158,7 +158,7 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaBindingTime FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaTypingEnvInvariantSpec FlambdaMeetSpec
   FlambdaMeetKeepsSpec.
-From SimplifyPortAgainstModel Require Export SimplifyExprContractsSpec
+From SimplifyAgainstModel Require Export SimplifyExprContractsSpec
   SimplifyTypingEnvContractsSpec FlambdaModelExitsSpec
   FlambdaModelPrimitiveRunsSpec.
 Import ListNotations.
@@ -179,11 +179,11 @@ Import ListNotations.
    AT THE NORMAL NAME MODE: its variable reads as [x_m], and its mode
    is the normal one. The two are declared projections. *)
 Definition bound_variable_reads
-    (var_of : SimplifyPort.decl.Variable_.t -> variable)
-    (x : SimplifyPort.decl.Bound_var.t) (x_m : variable) : Prop :=
-  if_returns (SimplifyPort.decl.Bound_var.var x) (fun v => var_of v = x_m)
-  /\ if_returns (SimplifyPort.decl.Bound_var.name_mode x)
-       (fun mode => mode = SimplifyPort.decl.Name_mode.normal).
+    (var_of : Simplify.decl.Variable_.t -> variable)
+    (x : Simplify.decl.Bound_var.t) (x_m : variable) : Prop :=
+  if_returns (Simplify.decl.Bound_var.var x) (fun v => var_of v = x_m)
+  /\ if_returns (Simplify.decl.Bound_var.name_mode x)
+       (fun mode => mode = Simplify.decl.Name_mode.normal).
 
 (* ======================================================================== *)
 (* 2. The two texts                                                         *)
@@ -202,12 +202,12 @@ Record binding_texts (X : expr_readings) : Prop := {
      neither returns); the control (another type) differs on 11 of
      11. *)
   text_da_add_variable :
-    forall (dacc : SimplifyPort.decl.Downwards_acc.t)
-      (x : SimplifyPort.decl.Bound_var.t)
-      (ty : SimplifyPort.decl.Flambda2_types.t),
-      runs_as_text (SimplifyPort.decl.Downwards_acc.add_variable dacc x ty)
+    forall (dacc : Simplify.decl.Downwards_acc.t)
+      (x : Simplify.decl.Bound_var.t)
+      (ty : Simplify.decl.Flambda2_types.t),
+      runs_as_text (Simplify.decl.Downwards_acc.add_variable dacc x ty)
         (da_text X)
-        (SimplifyPort.env.Downwards_acc.add_variable (da_text X dacc) x ty);
+        (Simplify.env.Downwards_acc.add_variable (da_text X dacc) x ty);
   (* [DE.add_variable] runs as its text. *)
   (* ASSUMED. Text: env/Downwards_env.v 917 to 931, with 439 to 487;
      the original: simplify/env/downwards_env.ml 422 to 429, with 196
@@ -220,12 +220,12 @@ Record binding_texts (X : expr_readings) : Prop := {
      returns). And on the 913 inputs of the claim before this one: the
      two agree on each; the control differs on 11 of 11. *)
   text_de_add_variable :
-    forall (denv : SimplifyPort.decl.Downwards_env.t)
-      (x : SimplifyPort.decl.Bound_var.t)
-      (ty : SimplifyPort.decl.Flambda2_types.t),
-      runs_as_text (SimplifyPort.decl.Downwards_env.add_variable denv x ty)
+    forall (denv : Simplify.decl.Downwards_env.t)
+      (x : Simplify.decl.Bound_var.t)
+      (ty : Simplify.decl.Flambda2_types.t),
+      runs_as_text (Simplify.decl.Downwards_env.add_variable denv x ty)
         (de_text X)
-        (SimplifyPort.env.Downwards_env.add_variable (de_text X denv) x ty)
+        (Simplify.env.Downwards_env.add_variable (de_text X denv) x ty)
 }.
 
 (* ======================================================================== *)
@@ -242,8 +242,8 @@ Definition variable_defined (tenv : Typing_env.t) (x_m : variable)
    environment and the bound variable read, and the environment has
    not the variable. *)
 Definition definition_asked (R : readings)
-    (var_of : SimplifyPort.decl.Variable_.t -> variable)
-    (te : T.Typing_env.t) (x : SimplifyPort.decl.Bound_var.t)
+    (var_of : Simplify.decl.Variable_.t -> variable)
+    (te : T.Typing_env.t) (x : Simplify.decl.Bound_var.t)
     (tenv : Typing_env.t) (x_m : variable) : Prop :=
   env_reads R te tenv
   /\ bound_variable_reads var_of x x_m
@@ -253,14 +253,14 @@ Definition definition_asked (R : readings)
    such inputs, for the bound name of the variable and a kind, has
    [holds] for the model's kind. *)
 Definition definition_answers (R : readings)
-    (var_of : SimplifyPort.decl.Variable_.t -> variable)
+    (var_of : Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind)
     (holds : Typing_env.t -> variable -> flambda_kind -> Typing_env.t -> Prop)
     : Prop :=
-  forall (te : T.Typing_env.t) (x : SimplifyPort.decl.Bound_var.t) (k : K.t)
+  forall (te : T.Typing_env.t) (x : Simplify.decl.Bound_var.t) (k : K.t)
     (tenv : Typing_env.t) (x_m : variable),
     definition_asked R var_of te x tenv x_m ->
-    if_returns (SimplifyPort.decl.Bound_name.create_var x)
+    if_returns (Simplify.decl.Bound_name.create_var x)
       (fun the_name =>
          if_returns (T.Typing_env.add_definition te the_name k)
            (fun te' =>
@@ -268,8 +268,8 @@ Definition definition_answers (R : readings)
                 env_reads R te' tenv' -> holds tenv x_m (kind_of k) tenv')).
 
 Record definitions (R : readings)
-    (name_of : SimplifyPort.decl.Name.t -> option name)
-    (var_of : SimplifyPort.decl.Variable_.t -> variable)
+    (name_of : Simplify.decl.Name.t -> option name)
+    (var_of : Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind) : Prop := {
   (* The name of a variable reads as the model's name of what the
      variable reads as. *)
@@ -277,8 +277,8 @@ Record definitions (R : readings)
      is the variable). Tested: [Name.var] on 300 variables of 15
      kinds: none fails. *)
   variable_name :
-    forall v : SimplifyPort.decl.Variable_.t,
-      if_returns (SimplifyPort.decl.Name.var v)
+    forall v : Simplify.decl.Variable_.t,
+      if_returns (Simplify.decl.Name.var v)
         (fun nm => name_of nm = Some (Name_var (var_of v)));
   (* A bound variable made of a variable at the normal mode reads as
      what the variable reads as. *)
@@ -288,11 +288,11 @@ Record definitions (R : readings)
      fails; the control (made at the mode of types only) fails on 300
      of 300. *)
   bound_variable_created :
-    forall (v : SimplifyPort.decl.Variable_.t)
-      (uid : SimplifyPort.decl.Flambda_debug_uid.t),
+    forall (v : Simplify.decl.Variable_.t)
+      (uid : Simplify.decl.Flambda_debug_uid.t),
       if_returns
-        (SimplifyPort.decl.Bound_var.create v uid
-           SimplifyPort.decl.Name_mode.normal)
+        (Simplify.decl.Bound_var.create v uid
+           Simplify.decl.Name_mode.normal)
         (fun x => bound_variable_reads var_of x (var_of v));
   (* [T.kind] of a type that reads returns a kind that reads as the
      model's kind of the type. *)
@@ -311,10 +311,10 @@ Record definitions (R : readings)
      each of 15 kinds defined in 4961 environments, 74415 definitions:
      each returns, and the environment answered reads. *)
   definition_answer_reads :
-    forall (te : T.Typing_env.t) (x : SimplifyPort.decl.Bound_var.t)
+    forall (te : T.Typing_env.t) (x : Simplify.decl.Bound_var.t)
       (k : K.t) (tenv : Typing_env.t) (x_m : variable),
       definition_asked R var_of te x tenv x_m ->
-      if_returns (SimplifyPort.decl.Bound_name.create_var x)
+      if_returns (Simplify.decl.Bound_name.create_var x)
         (fun the_name =>
            if_returns (T.Typing_env.add_definition te the_name k)
              (fun te' => exists tenv' : Typing_env.t, env_reads R te' tenv'));
@@ -407,8 +407,8 @@ Record definitions (R : readings)
 
 (* The typing environment of an accumulator, as its text has it. *)
 Definition accumulator_typing_env (X : expr_readings)
-    (dacc : SimplifyPort.decl.Downwards_acc.t) : T.Typing_env.t :=
-  denv_typing_env X (SimplifyPort.env.Downwards_acc.denv (da_text X dacc)).
+    (dacc : Simplify.decl.Downwards_acc.t) : T.Typing_env.t :=
+  denv_typing_env X (Simplify.env.Downwards_acc.denv (da_text X dacc)).
 
 (* WHAT THE EQUATION ANSWERS KEEPS THE ENVIRONMENT THAT THE DEFINITION
    ANSWERED ([equation_keeps], SimplifyTypingEnvContractsSpec.v), SAID
@@ -420,19 +420,19 @@ Definition accumulator_typing_env (X : expr_readings)
    IS OF EVERY FUEL AND EVERY STATE AT ITS CALL: the premise is not of
    one trace of one run, and it carries no state from call to call. *)
 Definition binding_keeps (R : readings) (X : expr_readings)
-    (dacc : SimplifyPort.decl.Downwards_acc.t)
-    (x : SimplifyPort.decl.Bound_var.t) (ty : T.t) : Prop :=
+    (dacc : Simplify.decl.Downwards_acc.t)
+    (x : Simplify.decl.Bound_var.t) (ty : T.t) : Prop :=
   if_returns (T.kind ty)
     (fun k =>
-       if_returns (SimplifyPort.decl.Bound_name.create_var x)
+       if_returns (Simplify.decl.Bound_name.create_var x)
          (fun the_name =>
             if_returns
               (T.Typing_env.add_definition (accumulator_typing_env X dacc)
                  the_name k)
               (fun te' =>
-                 if_returns (SimplifyPort.decl.Bound_var.var x)
+                 if_returns (Simplify.decl.Bound_var.var x)
                    (fun v =>
-                      if_returns (SimplifyPort.decl.Name.var v)
+                      if_returns (Simplify.decl.Name.var v)
                         (fun nm => equation_keeps R te' nm ty))))).
 
 (* The property of the valuation of a start says that the static
@@ -488,16 +488,16 @@ Definition good_kept_by_binding
    [ty_m]; the kind of the [Let] is the kind of that type. *)
 Definition add_variable_starts_statement : Prop :=
   forall (R : readings) (X : expr_readings)
-    (name_of : SimplifyPort.decl.Name.t -> option name)
-    (var_of : SimplifyPort.decl.Variable_.t -> variable)
+    (name_of : Simplify.decl.Name.t -> option name)
+    (var_of : Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind)
     (subkind_of :
        K.With_subkind.t -> option (flambda_kind * param_subkind)),
     texts X -> binding_texts X -> definitions R name_of var_of kind_of ->
     environments R name_of subkind_of ->
     forall (good good' : Typing_env.t -> static_env -> env -> Prop)
-      (dacc : SimplifyPort.decl.Downwards_acc.t)
-      (x : SimplifyPort.decl.Bound_var.t) (ty : T.t)
+      (dacc : Simplify.decl.Downwards_acc.t)
+      (x : Simplify.decl.Bound_var.t) (ty : T.t)
       (tenv : Typing_env.t) (x_m : variable) (ty_m : flambda_type)
       (d : named),
       accumulator_reads R dacc tenv ->
@@ -515,7 +515,7 @@ Definition add_variable_starts_statement : Prop :=
       type_tags_hold good tenv x_m d ty_m ->
       good_kept_by_binding good good' tenv x_m (FlambdaTypeGrammar.kind ty_m)
         d ->
-      if_returns (SimplifyPort.decl.Downwards_acc.add_variable dacc x ty)
+      if_returns (Simplify.decl.Downwards_acc.add_variable dacc x ty)
         (fun dacc' =>
            exists tenv' : Typing_env.t,
              accumulator_reads R dacc' tenv'

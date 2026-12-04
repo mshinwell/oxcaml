@@ -20,10 +20,10 @@
    that file. What is not from that file: the form (the monad, the
    temporaries [tmpN] and their order) is that of GUIDE.md. No proof. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Import Simplify_import.
-From SimplifyPort.decl Require Simplified_expr Simplify_simple.
-From SimplifyPort.decl Require Apply_cont_expr Apply_cont_rewrite_id
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Import Simplify_import.
+From Simplify.decl Require Simplified_expr Simplify_simple.
+From Simplify.decl Require Apply_cont_expr Apply_cont_rewrite_id
   Bound_parameters Code_size Continuation Continuation_callsite_map
   Continuation_in_env Cost_metrics Flow List ListLabels Name_occurrences
   Option Simple Simplified_named Simplify_common.

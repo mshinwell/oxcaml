@@ -38,8 +38,8 @@
 
    This file follows no file of the compiler. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPortAgainstModel Require Import SimplifyExprContractsSpec
+From Simplify Require Import Port_monad.
+From SimplifyAgainstModel Require Import SimplifyExprContractsSpec
   SimplifyMachineSpec.
 
 Definition port_runs_as_text_statement : Prop :=

@@ -53,7 +53,7 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaBindingTime
   FlambdaEnvAliasesSetSpec FlambdaEnvAliasesSetProofs FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaTypingEnvProofs
   FlambdaTypingEnvRefinementProofs.
-From SimplifyPortAgainstModel Require Import FlambdaModelAliasesOfSimpleSpec.
+From SimplifyAgainstModel Require Import FlambdaModelAliasesOfSimpleSpec.
 Import ListNotations.
 
 Local Open Scope Z_scope.

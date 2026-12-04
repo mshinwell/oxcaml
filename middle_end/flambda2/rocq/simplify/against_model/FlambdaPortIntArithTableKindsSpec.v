@@ -127,11 +127,11 @@ From Stdlib Require Import ZArith Bool.
 From OxCamlFlambda2 Require Import FlambdaKindModel FlambdaPrimitiveModel
   FlambdaPrimitiveSpec.
 From OxCamlFlambda2Types Require Import FlambdaSimplifyArithSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPort Require Simplify_binary_primitive.
-From SimplifyPort.decl Require Flambda_primitive Number_adjuncts
+From Simplify Require Import Port_monad Kit_laws.
+From Simplify Require Simplify_binary_primitive.
+From Simplify.decl Require Flambda_primitive Number_adjuncts
   Target_system.
-From SimplifyPortAgainstModel Require Export FlambdaPortIntArithTableSpec.
+From SimplifyAgainstModel Require Export FlambdaPortIntArithTableSpec.
 
 Local Open Scope Z_scope.
 
@@ -199,22 +199,22 @@ End Any_table.
    FlambdaPortIntArithTableSpec.v is the first. *)
 Module Ops_tagged := Tagged.
 Module Ops_naked :=
-  SimplifyPort.Simplify_binary_primitive
+  Simplify.Simplify_binary_primitive
     .Int_ops_for_binary_arith_naked_immediate.
 Module Ops_int8 :=
-  SimplifyPort.Simplify_binary_primitive
+  Simplify.Simplify_binary_primitive
     .Int_ops_for_binary_arith_int8.
 Module Ops_int16 :=
-  SimplifyPort.Simplify_binary_primitive
+  Simplify.Simplify_binary_primitive
     .Int_ops_for_binary_arith_int16.
 Module Ops_int32 :=
-  SimplifyPort.Simplify_binary_primitive
+  Simplify.Simplify_binary_primitive
     .Int_ops_for_binary_arith_int32.
 Module Ops_int64 :=
-  SimplifyPort.Simplify_binary_primitive
+  Simplify.Simplify_binary_primitive
     .Int_ops_for_binary_arith_int64.
 Module Ops_nativeint :=
-  SimplifyPort.Simplify_binary_primitive
+  Simplify.Simplify_binary_primitive
     .Int_ops_for_binary_arith_nativeint.
 
 (* THE FOURTEEN STATEMENTS. Each is one of the two general statements for

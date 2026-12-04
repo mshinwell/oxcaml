@@ -48,10 +48,10 @@
    [Simplified_named.create] returns and the flag false. *)
 
 From Stdlib Require Import ZArith Bool List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_unary_primitive.
-Require SimplifyPort.Simplify_primitive_result.
-From SimplifyPort.decl Require Bound_var Debuginfo Downwards_acc
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_unary_primitive.
+Require Simplify.Simplify_primitive_result.
+From Simplify.decl Require Bound_var Debuginfo Downwards_acc
   Downwards_env Flambda Flambda2_types Flambda_kind Flambda_primitive
   Mutability Name Or_invalid Simple Simplified_named
   Simplify_primitive_result Target_ocaml_int Variable_.
@@ -60,7 +60,7 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
 From OxCamlFlambda2 Require FlambdaPrimitiveModel.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaTypingEnvInvariantSpec FlambdaMeetSpec.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   FlambdaPortIntArithInvalidProofs FlambdaPortIntArithInvalidTermSpec
   FlambdaPortIntArithInvalidTermProofs FlambdaModelTagsSpec
   FlambdaModelBlockLoadRunsProofs SimplifyTactics SimplifyBindingProofs
@@ -72,8 +72,8 @@ Local Open Scope Z_scope.
 Section Under_the_contracts.
 
   Context (R : readings) (X : expr_readings) (B : block_readings)
-    (name_of : SimplifyPort.decl.Name.t -> option name)
-    (var_of : SimplifyPort.decl.Variable_.t -> variable)
+    (name_of : Simplify.decl.Name.t -> option name)
+    (var_of : Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind)
     (subkind_of :
        K.With_subkind.t -> option (flambda_kind * param_subkind)).
@@ -82,11 +82,11 @@ Section Under_the_contracts.
     (HV : environments R name_of subkind_of) (HK : block_access R).
   Context (good good' : Typing_env.t -> static_env -> env -> Prop)
     (access_kind : P.Block_access_kind.t)
-    (field : SimplifyPort.decl.Target_ocaml_int.t) (original_prim : P.t)
+    (field : Simplify.decl.Target_ocaml_int.t) (original_prim : P.t)
     (dacc : DA.t) (term : Named.t) (dbg : Debuginfo.t) (arg : Simple.t)
     (arg_ty : T.t) (x : Bound_var.t) (tenv : Typing_env.t)
     (kind_m : FlambdaPrimitiveModel.block_access_kind)
-    (mut : SimplifyPort.decl.Mutability.t) (field_m : Z) (arg_m : simple)
+    (mut : Simplify.decl.Mutability.t) (field_m : Z) (arg_m : simple)
     (x_m : variable).
 
   Local Abbreviation d :=
@@ -149,31 +149,31 @@ Section Under_the_contracts.
   (* Of a result as the text has it: it is Ok, its term is the term
      given, its flag is false, and its accumulator reads as an
      environment that follows the [Let]. *)
-  Let kept (rt : SimplifyPort.Simplify_primitive_result.t) : Prop :=
+  Let kept (rt : Simplify.Simplify_primitive_result.t) : Prop :=
     match rt with
-    | SimplifyPort.decl.Simplified_named.Simplified s =>
-      match SimplifyPort.Simplify_primitive_result.simplified_named s with
-      | SimplifyPort.decl.Or_invalid.Ok sn =>
-        is_the_term term (SimplifyPort.decl.Simplified_named.named sn)
-        /\ SimplifyPort.Simplify_primitive_result.try_reify s = false
+    | Simplify.decl.Simplified_named.Simplified s =>
+      match Simplify.Simplify_primitive_result.simplified_named s with
+      | Simplify.decl.Or_invalid.Ok sn =>
+        is_the_term term (Simplify.decl.Simplified_named.named sn)
+        /\ Simplify.Simplify_primitive_result.try_reify s = false
         /\ exists tenv' : Typing_env.t,
              accumulator_reads R
-               (SimplifyPort.Simplify_primitive_result.dacc s) tenv'
+               (Simplify.Simplify_primitive_result.dacc s) tenv'
              /\ let_starts good good' tenv x_m Value d tenv'
-      | SimplifyPort.decl.Or_invalid.Invalid => False
+      | Simplify.decl.Or_invalid.Invalid => False
       end
-    | SimplifyPort.decl.Simplified_named.Rewritten _ => False
+    | Simplify.decl.Simplified_named.Rewritten _ => False
     end.
 
   (* The text of [create], on an accumulator that reads so. *)
   Lemma create_kept (dacc' : DA.t) (tenv' : Typing_env.t) :
     accumulator_reads R dacc' tenv' ->
     let_starts good good' tenv x_m Value d tenv' ->
-    if_returns (SimplifyPort.Simplify_primitive_result.create term false dacc')
+    if_returns (Simplify.Simplify_primitive_result.create term false dacc')
       kept.
   Proof.
     intros Hacc' Hstarts.
-    unfold SimplifyPort.Simplify_primitive_result.create.
+    unfold Simplify.Simplify_primitive_result.create.
     m_assoc. m_any denv. m_any machine_width.
     m_with (named_of_term R HK machine_width term) as sn Hsn.
     m_ret. cbn.
@@ -211,7 +211,7 @@ Section Under_the_contracts.
 
   Lemma simplify_binds :
     if_returns
-      (SimplifyPort.Simplify_unary_primitive.simplify_mutable_block_load
+      (Simplify.Simplify_unary_primitive.simplify_mutable_block_load
          access_kind field original_prim dacc term dbg arg arg_ty x)
       binds.
   Proof.
@@ -219,7 +219,7 @@ Section Under_the_contracts.
       as (Hacc & Harg & kind & field0 & a & dbg0 & Hprim & Hterm & Hkind
           & Hfield & Ha).
     unfold
-      SimplifyPort.Simplify_unary_primitive.simplify_mutable_block_load.
+      Simplify.Simplify_unary_primitive.simplify_mutable_block_load.
     m_with (constant_is_constant R HK arg arg_m Harg) as constant Hconstant.
     destruct constant.
     - (* A constant: Invalid, and the load has no value. *)
@@ -244,7 +244,7 @@ Section Under_the_contracts.
         (via_text _ result_text _ binds kept
            (text_create_unknown R HK dacc x K.Value term));
         [ | exact kept_binds].
-      unfold SimplifyPort.Simplify_primitive_result.create_unknown.
+      unfold Simplify.Simplify_primitive_result.create_unknown.
       m_with (type_unknown R HK K.Value) as ty Hty.
       m_with (variable_starts ty Hty) as dacc' (tenv' & Hacc' & Hstarts).
       exact (create_kept dacc' tenv' Hacc' Hstarts).

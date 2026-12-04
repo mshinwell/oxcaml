@@ -23,8 +23,8 @@
    file does not open [Simplify_import], and neither does this one. No
    proof. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Apply_expr Bound_parameters
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Apply_expr Bound_parameters
   Call_site_inlining_decision_type Clflags Code_id Code_metadata
   Code_or_metadata Code_size Continuation Cost_metrics Downwards_acc
   Downwards_env Exn_continuation Flambda Flambda2_types Flambda_arity
@@ -50,7 +50,7 @@ open! Flambda.Import
 OCAML*)
 
 (* 18-23 and 43 *)
-From SimplifyPort.abbrev.call_site_inlining_decision Require Import Port_abbreviations.
+From Simplify.abbrev.call_site_inlining_decision Require Import Port_abbreviations.
 (*OCAML
 module DE = Downwards_env
 module DA = Downwards_acc

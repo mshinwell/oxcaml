@@ -116,9 +116,9 @@ def record_entries(fi, stack, rname, fields):
     return out
 stats = {'calls': 0, 'higher': 0, 'other': 0}
 files = sorted(glob.glob(os.path.join(decl, '*.v')))
-mods = ['SimplifyPort.decl.' + os.path.basename(f)[:-2] for f in files]
+mods = ['Simplify.decl.' + os.path.basename(f)[:-2] for f in files]
 pm = os.path.join(os.path.dirname(os.path.normpath(decl)), 'Port_monad.v')
-files.append(pm); mods.append('SimplifyPort.Port_monad')
+files.append(pm); mods.append('Simplify.Port_monad')
 defs, names, vnames = [], [], []
 for f in files:
     base = os.path.basename(f)[:-2]

@@ -133,9 +133,9 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaTypeWellFormedSpec FlambdaBindingTime
   FlambdaTypingEnv FlambdaTypingEnvSpec FlambdaTypingEnvKindedSpec
   FlambdaMeetSpec FlambdaMeetKeepsSpec.
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Or_bottom.
-From SimplifyPortAgainstModel Require Import FlambdaModelTagsSpec
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Or_bottom.
+From SimplifyAgainstModel Require Import FlambdaModelTagsSpec
   SimplifyTypingEnvContractsSpec SimplifyMachineSpec SimplifyCodesSpec
   SimplifyMachineReadingsSpec SimplifyEquationClaimsSpec
   SimplifyEnvironmentsMachineSpec.
@@ -159,14 +159,14 @@ Definition gmeet_kept_guarded {O : Type} {El_o : O -> Type} {O1 : Type}
     (te : El El_o El_o1 te_c) (ty1 ty2 : El El_o El_o1 ty_c)
     (s : m_state MC)
     (answer :
-       SimplifyPort.decl.Or_bottom.t
+       Simplify.decl.Or_bottom.t
          (El El_o El_o1 ty_c * El El_o El_o1 te_c))
     (s' : m_state MC) : Prop :=
   forall (tenv : Typing_env.t) (t1 t2 : flambda_type),
     gmeet_asked (Rs s) te ty1 ty2 tenv t1 t2 ->
     forall (ty : El El_o El_o1 ty_c) (te' : El El_o El_o1 te_c)
       (tenv' : Typing_env.t) (t : flambda_type),
-      answer = SimplifyPort.decl.Or_bottom.Ok (ty, te') ->
+      answer = Simplify.decl.Or_bottom.Ok (ty, te') ->
       r_env (Rs s') te' tenv' ->
       r_type (Rs s') ty = Some t ->
       no_extensions tenv ->
@@ -190,7 +190,7 @@ Definition gmeet_kept_calls (O : Type) (El_o : O -> Type) (O1 : Type)
     (meet :
        El El_o El_o1 te_c -> El El_o El_o1 ty_c -> El El_o El_o1 ty_c ->
        m_comp MC
-         (SimplifyPort.decl.Or_bottom.t
+         (Simplify.decl.Or_bottom.t
             (El El_o El_o1 ty_c * El El_o El_o1 te_c)))
     (te : El El_o El_o1 te_c) (ty1 ty2 : El El_o El_o1 ty_c)
     (s0 : m_state MC) : Prop :=
@@ -214,7 +214,7 @@ Definition gmeet_all_give_kept_calls_statement : Prop :=
     (meet :
        El El_o El_o1 te_c -> El El_o El_o1 ty_c -> El El_o El_o1 ty_c ->
        m_comp MC
-         (SimplifyPort.decl.Or_bottom.t
+         (Simplify.decl.Or_bottom.t
             (El El_o El_o1 ty_c * El El_o El_o1 te_c))),
     gmeet_every_claims O El_o O1 El_o1 MC St te_c ty_c Rs meet ->
     forall (te : El El_o El_o1 te_c) (ty1 ty2 : El El_o El_o1 ty_c)

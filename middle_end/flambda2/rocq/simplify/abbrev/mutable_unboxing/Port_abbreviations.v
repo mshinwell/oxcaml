@@ -23,7 +23,7 @@
    extracted file that needs it, and runtime/port_abbreviations.ml is that
    (empty) module. *)
 
-From SimplifyPort.decl Require Flow_types Continuation_extra_params_and_args.
+From Simplify.decl Require Flow_types Continuation_extra_params_and_args.
 
 Module T := Flow_types.
 Module EPA := Continuation_extra_params_and_args.

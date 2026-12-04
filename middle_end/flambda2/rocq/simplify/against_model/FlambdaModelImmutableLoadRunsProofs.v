@@ -61,7 +61,7 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaProversProofs FlambdaSimplifyPrimitivesSpec
   FlambdaSimplifyPrimitivesProofs FlambdaSimplifyProjectionsSpec
   FlambdaSimplifyProjectionsProofs.
-From SimplifyPortAgainstModel Require Import FlambdaModelPrimitiveRunsSpec
+From SimplifyAgainstModel Require Import FlambdaModelPrimitiveRunsSpec
   FlambdaModelPrimitiveRunsProofs FlambdaModelBlockLoadRunsSpec
   FlambdaModelBlockLoadRunsProofs FlambdaModelTagsSpec
   FlambdaModelImmutableLoadRunsSpec.

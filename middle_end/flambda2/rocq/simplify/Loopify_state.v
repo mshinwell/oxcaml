@@ -22,8 +22,8 @@
    PORT-GAP stands at each place where the text departs from that file. No
    comment of that file is copied but the notice above. No proof. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Continuation Format.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Continuation Format.
 Local Open Scope string_scope.
 Local Open Scope Z_scope.
 

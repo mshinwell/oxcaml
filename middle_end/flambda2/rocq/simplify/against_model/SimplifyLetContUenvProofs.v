@@ -28,15 +28,15 @@
 (* The proofs of SimplifyLetContUenvSpec.v. *)
 
 From Stdlib Require Import ZArith List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.env.Upwards_env SimplifyPort.env.Upwards_acc.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidProofs
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.env.Upwards_env Simplify.env.Upwards_acc.
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidProofs
   SimplifyApplyContProofs SimplifyExprContractsSpec
   SimplifyExprUpContractsSpec SimplifyExprUpRelationSpec
   SimplifyExprRewriteUnchangedSpec SimplifyLetContUenvSpec.
 
-Module UE := SimplifyPort.env.Upwards_env.
-Module UA := SimplifyPort.env.Upwards_acc.
+Module UE := Simplify.env.Upwards_env.
+Module UA := Simplify.env.Upwards_acc.
 
 (* Two environments of the text with the same three maps. *)
 Definition same_maps (X : expr_readings) (t t' : UE.t) : Prop :=
@@ -91,7 +91,7 @@ Qed.
 
 (* The steps of the text before the entry is added keep the three maps. *)
 Lemma add_cold_continuation_same (X : expr_readings) (t : UE.t)
-    (k : SimplifyPort.decl.Continuation.t) :
+    (k : Simplify.decl.Continuation.t) :
   if_returns (UE.add_cold_continuation t k) (fun t' => same_maps X t t').
 Proof.
   unfold UE.add_cold_continuation. apply if_returns_bind_any. intros c.
@@ -111,8 +111,8 @@ Proof.
 Qed.
 
 Lemma add_continuation0_entry (X : expr_readings) (UAD : uenv_adds X)
-    (t : UE.t) (k : SimplifyPort.decl.Continuation.t)
-    (c : SimplifyPort.decl.Continuation_in_env.t) :
+    (t : UE.t) (k : Simplify.decl.Continuation.t)
+    (c : Simplify.decl.Continuation_in_env.t) :
   if_returns (UE.add_continuation0 t k c)
     (fun t' =>
        cmap_find X _ (UE.continuations t') k = Some c
@@ -143,9 +143,9 @@ Proof.
   apply (rat_if_returns _ (ue_text X) _
               (fun t' =>
                  match cmap_find X _ (UE.continuations t') k with
-                 | Some (SimplifyPort.decl.Continuation_in_env
+                 | Some (Simplify.decl.Continuation_in_env
                            .Non_inlinable_zero_arity _)
-                 | Some (SimplifyPort.decl.Continuation_in_env
+                 | Some (Simplify.decl.Continuation_in_env
                            .Non_inlinable_non_zero_arity _) => True
                  | _ => False
                  end
@@ -177,20 +177,20 @@ Proof.
     intros (t2, handler2) H02. cbn in H02.
     apply if_returns_bind_any. intros empty.
     assert (Hfinal :
-              forall c : SimplifyPort.decl.Continuation_in_env.t,
+              forall c : Simplify.decl.Continuation_in_env.t,
                 match c with
-                | SimplifyPort.decl.Continuation_in_env
+                | Simplify.decl.Continuation_in_env
                     .Non_inlinable_zero_arity _
-                | SimplifyPort.decl.Continuation_in_env
+                | Simplify.decl.Continuation_in_env
                     .Non_inlinable_non_zero_arity _ => True
                 | _ => False
                 end ->
                 if_returns (UE.add_continuation0 t2 k c)
                   (fun t' =>
                      match cmap_find X _ (UE.continuations t') k with
-                     | Some (SimplifyPort.decl.Continuation_in_env
+                     | Some (Simplify.decl.Continuation_in_env
                                .Non_inlinable_zero_arity _)
-                     | Some (SimplifyPort.decl.Continuation_in_env
+                     | Some (Simplify.decl.Continuation_in_env
                                .Non_inlinable_non_zero_arity _) => True
                      | _ => False
                      end
@@ -225,7 +225,7 @@ Proof.
   (* 1. [UA.map_uenv] with the rewrite. *)
   apply (if_returns_bind _ _
            (fun uacc1 =>
-              exists ue1 : SimplifyPort.decl.Upwards_env.t,
+              exists ue1 : Simplify.decl.Upwards_env.t,
                 ua_text X uacc1 = UA.update_uenv ta ue1
                 /\ rewrite_at X ue1 k = Some rw
                 /\ (forall k', k' <> k ->
@@ -235,7 +235,7 @@ Proof.
   { eapply if_returns_weaken; [ | intros uacc1 H; exact H ].
     apply (rat_if_returns _ (ua_text X) _
                 (fun ta1 =>
-                   exists ue1 : SimplifyPort.decl.Upwards_env.t,
+                   exists ue1 : Simplify.decl.Upwards_env.t,
                      ta1 = UA.update_uenv ta ue1
                      /\ rewrite_at X ue1 k = Some rw
                      /\ (forall k', k' <> k ->
@@ -260,7 +260,7 @@ Proof.
   (* 3. [UE.add_non_inlinable_continuation]. *)
   apply (if_returns_bind _ _ _ _
            (add_non_inlinable_continuation_correct X UAD art ue1 k is_cold
-              params (SimplifyPort.decl.Or_unknown.Known h))).
+              params (Simplify.decl.Or_unknown.Known h))).
   intros ue2 (He2 & He2' & Hr2 & Hs2).
   (* 4. [UA.with_uenv]. *)
   eapply if_returns_weaken.
@@ -280,11 +280,11 @@ Proof.
     rewrite Hr2. exact Hr1. }
   assert (Hentry :
             match cont_in_env X uacc' k with
-            | Some (SimplifyPort.decl.Continuation_in_env
+            | Some (Simplify.decl.Continuation_in_env
                       .Non_inlinable_zero_arity _)
-            | Some (SimplifyPort.decl.Continuation_in_env
+            | Some (Simplify.decl.Continuation_in_env
                       .Non_inlinable_non_zero_arity _)
-            | Some (SimplifyPort.decl.Continuation_in_env
+            | Some (Simplify.decl.Continuation_in_env
                       .Toplevel_or_function_return_or_exn_continuation _) =>
               True
             | _ => False

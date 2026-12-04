@@ -19,8 +19,8 @@
    (Git blob 5145de9e806f1d27b11ce010a5ae0191020d9349). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Bound_parameters Continuation Format Simple.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Bound_parameters Continuation Format Simple.
 
 (* continuation_shortcut.mli:19  type t *)
 Parameter t : Type.

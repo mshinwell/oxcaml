@@ -142,9 +142,9 @@
    it. *)
 
 From Stdlib Require Import ZArith Bool List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.env.Downwards_acc SimplifyPort.env.Downwards_env.
-From SimplifyPort.decl Require Bound_var Downwards_acc Downwards_env Flambda
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.env.Downwards_acc Simplify.env.Downwards_env.
+From Simplify.decl Require Bound_var Downwards_acc Downwards_env Flambda
   Flambda2_types Flambda_kind Name Simple Simplified_named Target_system
   Variable_.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
@@ -153,7 +153,7 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaBindingTime FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaTypingEnvKindedSpec FlambdaProversSpec
   FlambdaMeetSpec.
-From SimplifyPortAgainstModel Require Export SimplifyBindingSpec
+From SimplifyAgainstModel Require Export SimplifyBindingSpec
   FlambdaModelReifyRunsSpec.
 Import ListNotations.
 
@@ -170,7 +170,7 @@ Definition reify_answers (R : readings)
     (holds : Typing_env.t -> flambda_type -> T.reification_result -> Prop)
     : Prop :=
   forall (te : T.Typing_env.t)
-    (f g : SimplifyPort.decl.Variable_.t -> M bool) (ty : T.t)
+    (f g : Simplify.decl.Variable_.t -> M bool) (ty : T.t)
     (tenv : Typing_env.t) (t : flambda_type),
     env_reads R te tenv ->
     type_reads R ty t ->
@@ -186,8 +186,8 @@ Definition reify_answers (R : readings)
    SimplifyTypingEnvContractsSpec.v): [name_of], [var_of], [kind_of];
    and the readings of the texts, [X]. *)
 Record reification (R : readings) (X : expr_readings)
-    (name_of : SimplifyPort.decl.Name.t -> option name)
-    (var_of : SimplifyPort.decl.Variable_.t -> variable)
+    (name_of : Simplify.decl.Name.t -> option name)
+    (var_of : Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind) : Prop := {
   (* [TE.find] of a name that the environment read knows, at a kind:
      the type returned reads as the type that the model's
@@ -203,7 +203,7 @@ Record reification (R : readings) (X : expr_readings)
      compiler. Compared: the head of this file (the same type at 5618
      calls, another at none). *)
   find_reads :
-    forall (te : T.Typing_env.t) (nm : SimplifyPort.decl.Name.t) (k : K.t)
+    forall (te : T.Typing_env.t) (nm : Simplify.decl.Name.t) (k : K.t)
       (tenv : Typing_env.t) (n : name),
       env_reads R te tenv ->
       name_of nm = Some n ->
@@ -325,13 +325,13 @@ Record reification (R : readings) (X : expr_readings)
      type is another) differs on 40 of 40. One state at each call;
      the state after a call is not compared. *)
   text_de_add_equation_on_variable :
-    forall (denv : SimplifyPort.decl.Downwards_env.t)
-      (v : SimplifyPort.decl.Variable_.t)
-      (ty : SimplifyPort.decl.Flambda2_types.t),
+    forall (denv : Simplify.decl.Downwards_env.t)
+      (v : Simplify.decl.Variable_.t)
+      (ty : Simplify.decl.Flambda2_types.t),
       runs_as_text
-        (SimplifyPort.decl.Downwards_env.add_equation_on_variable denv v ty)
+        (Simplify.decl.Downwards_env.add_equation_on_variable denv v ty)
         (de_text X)
-        (SimplifyPort.env.Downwards_env.add_equation_on_variable
+        (Simplify.env.Downwards_env.add_equation_on_variable
            (de_text X denv) v ty);
   (* REPEATED: [Simple.var] of a variable is the model's [Var] of what
      the variable reads as. *)
@@ -340,8 +340,8 @@ Record reification (R : readings) (X : expr_readings)
      that one has an option); what was read and tested is said
      there. *)
   simple_of_variable :
-    forall v : SimplifyPort.decl.Variable_.t,
-      if_returns (SimplifyPort.decl.Simple.var v)
+    forall v : Simplify.decl.Variable_.t,
+      if_returns (Simplify.decl.Simple.var v)
         (fun s => simple_reads R s (Var (var_of v)));
   (* REPEATED: [Simple.equal] of two simples that read is the equality
      of what they read as. *)
@@ -366,10 +366,10 @@ Record reification (R : readings) (X : expr_readings)
      tests named here and there did not establish the field for every pair,
      and are not contradicted. *)
   simples_equal :
-    forall (s t : SimplifyPort.decl.Simple.t) (a b : simple),
+    forall (s t : Simplify.decl.Simple.t) (a b : simple),
       simple_reads R s a ->
       simple_reads R t b ->
-      if_returns (SimplifyPort.decl.Simple.equal s t)
+      if_returns (Simplify.decl.Simple.equal s t)
         (fun e => e = true <-> a = b);
   (* REPEATED: [Named.create_simple] returns the term of the
      simple. *)
@@ -388,19 +388,19 @@ Record reification (R : readings) (X : expr_readings)
      function returns and the term of the record is the term given;
      the control (the term of the next input) fails on 11 of 11. *)
   term_of_created :
-    forall (machine_width : SimplifyPort.decl.Target_system.Machine_width.t)
+    forall (machine_width : Simplify.decl.Target_system.Machine_width.t)
       (term : Named.t),
-      if_returns (SimplifyPort.decl.Simplified_named.create machine_width term)
+      if_returns (Simplify.decl.Simplified_named.create machine_width term)
         (fun sn =>
-           is_the_term term (SimplifyPort.decl.Simplified_named.named sn));
+           is_the_term term (Simplify.decl.Simplified_named.named sn));
   (* REPEATED: [DA.with_denv] runs as its text. *)
   (* ASSUMED. It is [text_da_with_denv] of
      SimplifySwitchContractsSpec.v, word for word. Text:
      env/Downwards_acc.v 240 to 241; the original:
      simplify/env/downwards_acc.ml 124. Tested: said there. *)
   text_da_with_denv :
-    forall (dacc : DA.t) (denv : SimplifyPort.decl.Downwards_env.t),
-      runs_as_text (SimplifyPort.decl.Downwards_acc.with_denv dacc denv)
+    forall (dacc : DA.t) (denv : Simplify.decl.Downwards_env.t),
+      runs_as_text (Simplify.decl.Downwards_acc.with_denv dacc denv)
         (da_text X)
-        (SimplifyPort.env.Downwards_acc.with_denv (da_text X dacc) denv)
+        (Simplify.env.Downwards_acc.with_denv (da_text X dacc) denv)
 }.

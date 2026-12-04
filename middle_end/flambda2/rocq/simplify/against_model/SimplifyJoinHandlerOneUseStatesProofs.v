@@ -126,12 +126,12 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaBindingTime FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaMeetSpec FlambdaMeetKeepsSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Join_points SimplifyPort.env.Downwards_env.
-From SimplifyPort.decl Require Continuation_extra_params_and_args
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Join_points Simplify.env.Downwards_env.
+From Simplify.decl Require Continuation_extra_params_and_args
   Continuation_use_kind Downwards_env Flambda2_types Inlining_history
   Inlining_state Lifted_constant_state One_continuation_use.
-From SimplifyPortAgainstModel Require Import SimplifyMachineSpec
+From SimplifyAgainstModel Require Import SimplifyMachineSpec
   SimplifyCodesSpec SimplifyCodesDecl SimplifyStatesSpec SimplifyStatesProofs
   SimplifyJoinUseEnvDefinePortSpec SimplifyJoinHandlerOneUseMachineSpec
   SimplifyJoinHandlerOneUseStatesSpec.
@@ -157,7 +157,7 @@ Proof.
       exact
         (proj2
            (port_if_returns_ok_iff St
-              (dcode_of (DEd.t * SimplifyPort.decl.Inlining_state.t)) _
+              (dcode_of (DEd.t * Simplify.decl.Inlining_state.t)) _
               (denv, ist) _ _ _ (fun s a s' => iff_refl _))
            (H3 denv ist)).
     + intros tracker denv.
@@ -165,7 +165,7 @@ Proof.
         (proj2
            (port_if_returns_ok_iff St
               (dcode_of
-                 (SimplifyPort.decl.Inlining_history.Tracker.t * DEd.t))
+                 (Simplify.decl.Inlining_history.Tracker.t * DEd.t))
               _ (tracker, denv) _ _ _ (fun s a s' => iff_refl _))
            (H4 tracker denv)).
     + intros denv from.
@@ -210,7 +210,7 @@ Proof.
       exact
         (proj1
            (port_if_returns_ok_iff St
-              (dcode_of (DEd.t * SimplifyPort.decl.Inlining_state.t)) _
+              (dcode_of (DEd.t * Simplify.decl.Inlining_state.t)) _
               (denv, ist) _ _ _ (fun s a s' => iff_refl _))
            (H3 denv ist)).
     + intros tracker denv.
@@ -218,7 +218,7 @@ Proof.
         (proj1
            (port_if_returns_ok_iff St
               (dcode_of
-                 (SimplifyPort.decl.Inlining_history.Tracker.t * DEd.t))
+                 (Simplify.decl.Inlining_history.Tracker.t * DEd.t))
               _ (tracker, denv) _ _ _ (fun s a s' => iff_refl _))
            (H4 tracker denv)).
     + intros denv from.
@@ -265,7 +265,7 @@ Proof.
     pose
       (c1 :=
         dcode_of
-          (option (SimplifyPort.decl.Replay_history.t * bool) * BPsd.t * Ud.t
+          (option (Simplify.decl.Replay_history.t * bool) * BPsd.t * Ud.t
            * LCS.t)).
     pose (c2 := dcode_of (DEd.t * TEd.t * LCS.t)).
     pose (c3 := dcode_of (DEd.t * LCS.t)).
@@ -346,17 +346,17 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaBindingTime FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaMeetSpec FlambdaMeetKeepsSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Join_points SimplifyPort.env.Downwards_env
-  SimplifyPort.env.One_continuation_use.
-From SimplifyPort.decl Require Alloc_mode Apply_cont_rewrite_id Bound_name
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Join_points Simplify.env.Downwards_env
+  Simplify.env.One_continuation_use.
+From Simplify.decl Require Alloc_mode Apply_cont_rewrite_id Bound_name
   Bound_parameter Bound_parameters Bound_var
   Continuation_extra_params_and_args Continuation_use_kind Downwards_env
   Flambda2_types Flambda_debug_uid Flambda_kind Inlining_history
   Inlining_state Int_ids Lifted_constant_state List Name Name_mode
   One_continuation_use Or_bottom Or_invalid Replay_history Scope Simple
   Target_system Variable_.
-From SimplifyPortAgainstModel Require Import SimplifyJoinHandlerOneUseSpec
+From SimplifyAgainstModel Require Import SimplifyJoinHandlerOneUseSpec
   SimplifyJoinHandlerOneUseProofs SimplifyMachineSpec SimplifyMachineProofs
   SimplifyCodesSpec SimplifyCodesDecl SimplifyStatesSpec SimplifyStatesProofs
   SimplifyReachedSpec SimplifyReachedProofs SimplifyDeclCallsSpec
@@ -374,7 +374,7 @@ From SimplifyPortAgainstModel Require Import SimplifyJoinHandlerOneUseSpec
   SimplifyJoinHandlerOneUsePremiseLemmas SimplifyJoinHandlerOneUseStatesSpec.
 Import ListNotations.
 
-Module OI := SimplifyPort.decl.Or_invalid.
+Module OI := Simplify.decl.Or_invalid.
 
 (* ======================================================================== *)
 (* 1. A handler that never returns                                          *)
@@ -478,7 +478,7 @@ Section The_one_use.
   Qed.
 
   Lemma keeps_set_inlining_state (denv : DEd.t)
-      (inlining_state : SimplifyPort.decl.Inlining_state.t) :
+      (inlining_state : Simplify.decl.Inlining_state.t) :
     call_keeps St (denv, inlining_state)
       (DEd.set_inlining_state denv inlining_state).
   Proof.
@@ -494,7 +494,7 @@ Section The_one_use.
   Qed.
 
   Lemma keeps_set_inlining_history_tracker
-      (tracker : SimplifyPort.decl.Inlining_history.Tracker.t)
+      (tracker : Simplify.decl.Inlining_history.Tracker.t)
       (denv : DEd.t) :
     call_keeps St (tracker, denv)
       (DEd.set_inlining_history_tracker tracker denv).
@@ -550,7 +550,7 @@ Section The_one_use.
     ok St s -> stays St s0 s -> held St s extra -> held St s denv ->
     held St s use_id ->
     wp
-      (SimplifyPort.Join_points.introduce_extra_params_in_use_env extra
+      (Simplify.Join_points.introduce_extra_params_in_use_env extra
          (T3 denv use_id kind))
       (fun answer s' =>
          ok St s' /\ grows St s s' /\ stays St s s'
@@ -563,7 +563,7 @@ Section The_one_use.
     intros [Cte _ _ _ _ _ Cdef Cfold] Clist Hextra Hok Hst0 Hhextra Hdenv
       Hid.
     pose proof (Lb starts) as L. unfold no_extra_params_from in Hextra.
-    unfold SimplifyPort.Join_points.introduce_extra_params_in_use_env.
+    unfold Simplify.Join_points.introduce_extra_params_in_use_env.
     cbv beta iota.
     walk L (keeps_de_typing_env denv) with (Cte denv) as te s1 Hte.
     subst te.
@@ -613,11 +613,11 @@ End The_one_use.
 Lemma port_use_env_premise_later (starts : run_start -> Prop)
     (Rs : ocaml_state -> readings) (X : expr_readings)
     (Xs : ocaml_state -> expr_readings) (J : join_readings) (Dv Dn : Type)
-    (tv : table_view SimplifyPort.decl.Variable_.t Dv)
+    (tv : table_view Simplify.decl.Variable_.t Dv)
     (vr : Dv -> variable -> Prop)
-    (tnm : table_view SimplifyPort.decl.Name.t Dn) (nmr : Dn -> name -> Prop)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
-    (replay : option (SimplifyPort.decl.Replay_history.t * bool))
+    (tnm : table_view Simplify.decl.Name.t Dn) (nmr : Dn -> name -> Prop)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
+    (replay : option (Simplify.decl.Replay_history.t * bool))
     (params' : BPsd.t) (use : Ud.t) (tenv_use : Typing_env.t)
     (args : list simple) (params : list variable)
     (kinds : list (flambda_kind * param_subkind)) (s s' : ocaml_state) :
@@ -698,7 +698,7 @@ Proof.
     by exact Hheld1.
   held_split L.
   unfold use_inlinable_from in Hinl.
-  unfold SimplifyPort.Join_points.compute_handler_env.
+  unfold Simplify.Join_points.compute_handler_env.
   cbv beta iota zeta. unfold and_then. cbn [negb]. cbv beta iota.
   (* The guard: the use is inlinable. *)
   walk L (keeps_use_kind starts use) with Hinl as ukind s1 Hkind.
@@ -769,9 +769,9 @@ Proof.
   walk L (keeps_set_at_unit_toplevel_state starts denv6 toplevel)
     with (Cs4 denv6 toplevel) as denv7 s12 Hte7.
   apply wp_ret.
-  cbn [SimplifyPort.Join_points.handler_env
-       SimplifyPort.Join_points.is_single_inlinable_use
-       SimplifyPort.Join_points.extra_params_and_args].
+  cbn [Simplify.Join_points.handler_env
+       Simplify.Join_points.is_single_inlinable_use
+       Simplify.Join_points.extra_params_and_args].
   split; [reflexivity | split; [reflexivity | ]].
   exists tenv'. split.
   - assert (E56 : port_de_te Xs s6 denv3 = port_de_te Xs s5 denv3).

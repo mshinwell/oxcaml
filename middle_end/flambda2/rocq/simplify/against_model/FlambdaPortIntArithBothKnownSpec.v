@@ -344,13 +344,13 @@
      is not proved here (GUIDE.md of the port, section 8). *)
 
 From Stdlib Require Import ZArith List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_binary_primitive.
-From SimplifyPort.contracts Require List.
-From SimplifyPort.decl Require Bound_var Debuginfo Downwards_acc
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_binary_primitive.
+From Simplify.contracts Require List.
+From Simplify.decl Require Bound_var Debuginfo Downwards_acc
   Downwards_env Flambda Flambda2_types Flambda_kind Flambda_primitive
   Number_adjuncts Simple Simplify_primitive_result Target_system.
-From SimplifyPortAgainstModel Require Export
+From SimplifyAgainstModel Require Export
   FlambdaPortIntArithExactlyKernelSpec.
 Import ListNotations.
 
@@ -361,7 +361,7 @@ Local Open Scope Z_scope.
    module of the numbers of the tagged immediates: [Num.cross_product],
    [Num.Set_] (its sets) and [Num.Pair.Set_] (the sets of its pairs)
    are declared entries. [Tagged.op] is the port's own text.
-   [SimplifyPort.contracts.List] is the port's file of the contracts of
+   [Simplify.contracts.List] is the port's file of the contracts of
    [List], written whole. [fold_visits] is the rule of the fold of
    FlambdaPortIntArithInvalidSpec.v; [is_simple_result] and the two
    claims on the makers are of
@@ -410,8 +410,8 @@ Definition cross_product_of_one_number_each : Prop :=
    the two sets. *)
 Definition gives_number_both_known_statement : Prop :=
   forall num_simple : Num.t -> Simple.t -> Prop,
-  SimplifyPort.contracts.List.length_is_its_text ->
-  SimplifyPort.contracts.List.filter_map_is_its_text ->
+  Simplify.contracts.List.length_is_its_text ->
+  Simplify.contracts.List.filter_map_is_its_text ->
   create_simple_is_simple ->
   create_of_simple_is_simple ->
   set_of_one_number ->
@@ -440,7 +440,7 @@ Definition gives_number_both_known_statement : Prop :=
       if_returns (Tagged.op machine_width op c1 c2)
         (fun a => exists e : Num.t, a = Some e /\ number_has e) ->
       if_returns
-        (SimplifyPort.Simplify_binary_primitive
+        (Simplify.Simplify_binary_primitive
            .Binary_int_arith_tagged_immediate.simplify op dacc
            original_term dbg arg1 arg1_ty arg2 arg2_ty result_var)
         (fun r : SPR.t =>

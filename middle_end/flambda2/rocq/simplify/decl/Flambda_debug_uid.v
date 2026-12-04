@@ -18,7 +18,7 @@
    (Git blob fd018183595a3cae064a743b20ca80a1032dda79). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
+From Simplify Require Import Port_monad.
 
 (* flambda_debug_uid.mli:18  type t = private | Uid of Lambda.debug_uid | Proj of { uid : Lambda.debug_uid; unboxed_field : int } *)
 Parameter t : Type.

@@ -20,8 +20,8 @@
    (Git blob 1dea7ab57db4e71765153039cbd77b63af8da506). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Bound_var Downwards_acc Flambda Flambda_kind Or_invalid Simplified_named.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Bound_var Downwards_acc Flambda Flambda_kind Or_invalid Simplified_named.
 
 (* simplify_primitive_result.mli:19  type t_simplified = private { simplified_named : Simplified_named.t Or_invalid.t; try_reify : bool; dacc : Downwards_acc.t } *)
 Record t_simplified : Type := { simplified_named : Or_invalid.t Simplified_named.t; try_reify : bool; dacc : Downwards_acc.t }.

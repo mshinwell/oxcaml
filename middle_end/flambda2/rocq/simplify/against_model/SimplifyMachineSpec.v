@@ -40,7 +40,7 @@
 
    This file follows no file of the compiler. *)
 
-From SimplifyPort Require Import Port_monad Kit_laws.
+From Simplify Require Import Port_monad Kit_laws.
 
 (* ======================================================================== *)
 (* 1. The machine                                                           *)

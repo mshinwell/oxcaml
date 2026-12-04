@@ -21,8 +21,8 @@
    [tmpN] and their order, the arguments by place, a setter [update_f] where
    the compiler writes [{ t with f }]) is that of GUIDE.md. No proof. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Apply_cont_rewrite Are_rebuilding_terms
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Apply_cont_rewrite Are_rebuilding_terms
   Bound_parameters Continuation Continuation_in_env Continuation_shortcut
   Cost_metrics Dwarf_flags Flambda_arity Flambda_features Format
   Name_occurrences Or_null Or_unknown Rebuilt_expr Simple Target_system.

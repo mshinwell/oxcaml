@@ -20,7 +20,7 @@
    (Git blob 3b3d2901f62143399568fdcd67210fbd642484f6). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
+From Simplify Require Import Port_monad.
 
 Module Extra_options.
   (* oxcaml_args.mli:309  val symbol : string -> string -> 'a -> (string * 'a) list -> unit -> 'a *)

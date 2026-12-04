@@ -135,18 +135,18 @@ From Stdlib Require Import ZArith List.
 From OxCamlFlambda2Types Require Import FlambdaSimplifyArithSpec.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaProversSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_unary_primitive.
-From SimplifyPort.decl Require Downwards_acc Flambda Flambda2_types
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_unary_primitive.
+From Simplify.decl Require Downwards_acc Flambda Flambda2_types
   Flambda_kind Flambda_primitive Number_adjuncts Simple
   Simplify_primitive_result.
-From SimplifyPortAgainstModel Require Export SimplifyMakersStatesSpec
+From SimplifyAgainstModel Require Export SimplifyMakersStatesSpec
   SimplifyUnaryArithPremisesStatesSpec SimplifyUnaryArithBindsStatesSpec
   SimplifyUnaryArithInvalidMachineSpec.
 Import ListNotations.
 
-Module U := SimplifyPort.Simplify_unary_primitive.
-Module NA := SimplifyPort.decl.Number_adjuncts.
+Module U := Simplify.Simplify_unary_primitive.
+Module NA := Simplify.decl.Number_adjuncts.
 
 (* ======================================================================== *)
 (* 1. The nest of the function, and the start of the tagged instance      *)

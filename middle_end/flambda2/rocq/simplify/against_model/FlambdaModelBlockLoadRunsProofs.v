@@ -41,7 +41,7 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeWellFormedSpec FlambdaTypeMeaningSpec FlambdaTypeMeaningProofs
   FlambdaTypingEnv FlambdaTypingEnvKindedSpec FlambdaMeetSpec.
-From SimplifyPortAgainstModel Require Import FlambdaModelPrimitiveRunsSpec
+From SimplifyAgainstModel Require Import FlambdaModelPrimitiveRunsSpec
   FlambdaModelBlockLoadRunsSpec.
 Import ListNotations.
 

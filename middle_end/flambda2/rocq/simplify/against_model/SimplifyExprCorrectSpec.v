@@ -422,15 +422,15 @@ From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel.
 From OxCamlFlambda2Types Require FlambdaTypingEnv FlambdaBindingTime
   FlambdaTypingEnvKindedSpec FlambdaTypingEnvRefinementSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPort.decl Require Apply_cont_rewrite Continuation Downwards_acc
+From Simplify Require Import Port_monad Kit_laws.
+From Simplify.decl Require Apply_cont_rewrite Continuation Downwards_acc
   Flambda Flambda_primitive Simplified_expr Upwards_acc.
 From OxCamlFlambda2 Require FlambdaMapSpec FlambdaNominalSpec
   FlambdaUnusedParamsSpec.
-From SimplifyPortAgainstModel Require SimplifyExprInlineReadingsSpec
+From SimplifyAgainstModel Require SimplifyExprInlineReadingsSpec
   SimplifyExprRewriteReadingsSpec SimplifyLetContKeptUpClausesSpec
   SimplifyLetContKeptClausesSpec.
-From SimplifyPortAgainstModel Require FlambdaModelExitsSpec
+From SimplifyAgainstModel Require FlambdaModelExitsSpec
   SimplifyApplyClausesSpec SimplifyLetClausesSpec
   SimplifyLetContClausesSpec SimplifyLetContUpClausesSpec SimplifySwitchSpec
   SimplifyLetContAnswersUnchangedSpec SimplifyLetContAnswersAtUseSpec
@@ -441,7 +441,7 @@ From SimplifyPortAgainstModel Require FlambdaModelExitsSpec
   SimplifyExprExtraUseReadingsSpec SimplifyLetContAnswersExtraSpec
   SimplifyLetContKeptExtraClausesSpec SimplifyLetContKeptExtraUpClausesSpec
   SimplifyLetContKeptOrExtraUpClausesSpec.
-From SimplifyPortAgainstModel Require Export SimplifyExprCorrectBaseSpec.
+From SimplifyAgainstModel Require Export SimplifyExprCorrectBaseSpec.
 Import ListNotations.
 
 (* The readings of the statics of the case of [Let_static], and of
@@ -454,9 +454,9 @@ Local Abbreviation IUt := SimplifyExprInlineUseReadingsSpec.inline_use_readings.
    model. *)
 Local Abbreviation PUt := SimplifyExprExtraUseReadingsSpec.extra_use_readings.
 Local Abbreviation PRPt :=
-  (SimplifyPort.decl.Flambda_primitive.t -> FlambdaModel.named -> Prop).
+  (Simplify.decl.Flambda_primitive.t -> FlambdaModel.named -> Prop).
 Local Abbreviation PRTt :=
-  (SimplifyPort.decl.Flambda.Named.t -> FlambdaModel.named -> Prop).
+  (Simplify.decl.Flambda.Named.t -> FlambdaModel.named -> Prop).
 Local Abbreviation Lt :=
   (FlambdaModel.variable * FlambdaKindModel.flambda_kind
    * FlambdaModel.named)%type.
@@ -513,22 +513,22 @@ Definition reads_clause (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings)
     (Gs : ocaml_state -> GRt) (A : reads_type)
-    (s : ocaml_state) (expr : SimplifyPort.decl.Flambda.Expr.t)
+    (s : ocaml_state) (expr : Simplify.decl.Flambda.Expr.t)
     (e_m : FlambdaModel.expr) : Prop :=
   match e_m with
   | FlambdaModel.Apply_cont ac_m =>
     descr_then St s expr (fun d s1 =>
-      exists ac : SimplifyPort.decl.Apply_cont_expr.t,
-        d = SimplifyPort.decl.Flambda.Apply_cont ac
+      exists ac : Simplify.decl.Apply_cont_expr.t,
+        d = Simplify.decl.Flambda.Apply_cont ac
         /\ apply_cont_reads (Rs s1) (Xs s1) ac ac_m)
   | FlambdaModel.Switch s_m arms_m =>
     descr_then St s expr (fun d s1 =>
-      exists sw : SimplifyPort.decl.Flambda.Switch.t,
-        d = SimplifyPort.decl.Flambda.Switch sw
+      exists sw : Simplify.decl.Flambda.Switch.t,
+        d = Simplify.decl.Flambda.Switch sw
         /\ switch_reads (Rs s1) (Xs s1) (Ss s1) sw s_m arms_m)
   | FlambdaModel.Invalid =>
     descr_then St s expr (fun d _ =>
-      exists message : string, d = SimplifyPort.decl.Flambda.Invalid message)
+      exists message : string, d = Simplify.decl.Flambda.Invalid message)
   (* The clause of the [Let] (SimplifyLetClausesSpec.v). *)
   | FlambdaModel.Let x kind d b =>
     SimplifyLetClausesSpec.let_reads_arm St Rs A s expr x kind d b
@@ -555,9 +555,9 @@ Definition reads_step (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings)
     (Gs : ocaml_state -> GRt)
-    (P : ocaml_state * SimplifyPort.decl.Flambda.Expr.t * FlambdaModel.expr ->
+    (P : ocaml_state * Simplify.decl.Flambda.Expr.t * FlambdaModel.expr ->
          Prop)
-    (a : ocaml_state * SimplifyPort.decl.Flambda.Expr.t * FlambdaModel.expr)
+    (a : ocaml_state * Simplify.decl.Flambda.Expr.t * FlambdaModel.expr)
     : Prop :=
   let '(s, expr, e_m) := a in
   reads_clause St Rs Xs Ss Gs (fun s' expr' e_m' => P (s', expr', e_m')) s
@@ -567,7 +567,7 @@ Definition the_reads (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings)
     (Gs : ocaml_state -> GRt) (s : ocaml_state)
-    (expr : SimplifyPort.decl.Flambda.Expr.t) (e_m : FlambdaModel.expr)
+    (expr : Simplify.decl.Flambda.Expr.t) (e_m : FlambdaModel.expr)
     : Prop :=
   gfp (reads_step St Rs Xs Ss Gs) (s, expr, e_m).
 
@@ -606,8 +606,8 @@ Definition the_work (St : states) (Rs : ocaml_state -> readings)
 
 Definition asks_args : Type :=
   ocaml_state * DA.t * FlambdaTypingEnv.Typing_env.t
-  * (SimplifyPort.decl.Continuation.t -> FlambdaModel.handler_metadata)
-  * SimplifyPort.decl.Flambda.Expr.t * FlambdaModel.expr.
+  * (Simplify.decl.Continuation.t -> FlambdaModel.handler_metadata)
+  * Simplify.decl.Flambda.Expr.t * FlambdaModel.expr.
 
 (* THE CLAUSE OF AN [Apply_cont]: what the landed
    [simplify_apply_cont_within] takes of its start, read at the state
@@ -625,12 +625,12 @@ Definition asks_apply_cont (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) (s : ocaml_state) (dacc : DA.t)
     (tenv : FlambdaTypingEnv.Typing_env.t)
     (metadata_of :
-       SimplifyPort.decl.Continuation.t -> FlambdaModel.handler_metadata)
-    (expr : SimplifyPort.decl.Flambda.Expr.t)
+       Simplify.decl.Continuation.t -> FlambdaModel.handler_metadata)
+    (expr : Simplify.decl.Flambda.Expr.t)
     (ac_m : FlambdaModel.apply_cont) : Prop :=
   descr_then St s expr (fun d s1 =>
-    forall ac : SimplifyPort.decl.Apply_cont_expr.t,
-      d = SimplifyPort.decl.Flambda.Apply_cont ac ->
+    forall ac : Simplify.decl.Apply_cont_expr.t,
+      d = Simplify.decl.Flambda.Apply_cont ac ->
       use_width_is_64 (Xs s1) dacc
       /\ Forall
            (fun arg_m =>
@@ -663,12 +663,12 @@ Definition asks_switch (St : states) (Rs : ocaml_state -> readings)
     (Ss : ocaml_state -> switch_readings) (s : ocaml_state) (dacc : DA.t)
     (tenv : FlambdaTypingEnv.Typing_env.t)
     (metadata_of :
-       SimplifyPort.decl.Continuation.t -> FlambdaModel.handler_metadata)
-    (expr : SimplifyPort.decl.Flambda.Expr.t) (s_m : FlambdaModel.simple)
+       Simplify.decl.Continuation.t -> FlambdaModel.handler_metadata)
+    (expr : Simplify.decl.Flambda.Expr.t) (s_m : FlambdaModel.simple)
     (arms_m : list (Z * FlambdaModel.apply_cont)) : Prop :=
   descr_then St s expr (fun d s1 =>
-    forall sw : SimplifyPort.decl.Flambda.Switch.t,
-      d = SimplifyPort.decl.Flambda.Switch sw ->
+    forall sw : Simplify.decl.Flambda.Switch.t,
+      d = Simplify.decl.Flambda.Switch sw ->
       SimplifyTypingEnvContractsSpec.no_extensions tenv
       /\ FlambdaTypingEnv.Typing_env.mem_simple
            (Some FlambdaBindingTime.Name_mode.normal) tenv s_m
@@ -702,8 +702,8 @@ Definition asks_clause (St : states) (Rs : ocaml_state -> readings)
     (A : asks_type) (s : ocaml_state)
     (dacc : DA.t) (tenv : FlambdaTypingEnv.Typing_env.t)
     (metadata_of :
-       SimplifyPort.decl.Continuation.t -> FlambdaModel.handler_metadata)
-    (expr : SimplifyPort.decl.Flambda.Expr.t) (e_m : FlambdaModel.expr)
+       Simplify.decl.Continuation.t -> FlambdaModel.handler_metadata)
+    (expr : Simplify.decl.Flambda.Expr.t) (e_m : FlambdaModel.expr)
     : Prop :=
   match e_m with
   | FlambdaModel.Apply_cont ac_m =>
@@ -771,8 +771,8 @@ Definition the_asks (St : states) (Rs : ocaml_state -> readings)
     (s : ocaml_state) (dacc : DA.t)
     (tenv : FlambdaTypingEnv.Typing_env.t)
     (metadata_of :
-       SimplifyPort.decl.Continuation.t -> FlambdaModel.handler_metadata)
-    (expr : SimplifyPort.decl.Flambda.Expr.t) (e_m : FlambdaModel.expr)
+       Simplify.decl.Continuation.t -> FlambdaModel.handler_metadata)
+    (expr : Simplify.decl.Flambda.Expr.t) (e_m : FlambdaModel.expr)
     : Prop :=
   gfp (asks_step St Rs Xs Ss Gs good)
     (s, dacc, tenv, metadata_of, expr, e_m).
@@ -782,8 +782,8 @@ Definition the_asks (St : states) (Rs : ocaml_state -> readings)
 (* ======================================================================== *)
 
 Definition asks_up_args : Type :=
-  ocaml_state * SimplifyPort.decl.Upwards_acc.t
-  * FlambdaTypingEnv.Typing_env.t * SimplifyPort.decl.Simplified_expr.t
+  ocaml_state * Simplify.decl.Upwards_acc.t
+  * FlambdaTypingEnv.Typing_env.t * Simplify.decl.Simplified_expr.t
   * FlambdaModel.expr.
 
 (* THE RELATION OF AN UPWARDS ACCUMULATOR AND THE ANSWERS:
@@ -831,7 +831,7 @@ Definition the_answers_of (Rs : ocaml_state -> readings)
     (Ws : ocaml_state -> rewrite_readings)
     (Is : ocaml_state -> inline_readings)
     (Iu : ocaml_state -> IUt) (Ps : ocaml_state -> PUt) (good : good_type)
-    (s : ocaml_state) (uacc : SimplifyPort.decl.Upwards_acc.t)
+    (s : ocaml_state) (uacc : Simplify.decl.Upwards_acc.t)
     (tenv : FlambdaTypingEnv.Typing_env.t)
     (after : FlambdaModelExitsSpec.answers) : Prop :=
   SimplifyLetContAnswersExtraSpec.answers_related_extra Rs Xs Us Ws Is Iu Ps
@@ -877,21 +877,21 @@ Definition the_answers_of (Rs : ocaml_state -> readings)
 Definition asks_up_switch (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Us : ocaml_state -> up_readings)
     (Ws : ocaml_state -> rewrite_readings) (s : ocaml_state)
-    (uacc : SimplifyPort.decl.Upwards_acc.t)
-    (se : SimplifyPort.decl.Simplified_expr.t)
+    (uacc : Simplify.decl.Upwards_acc.t)
+    (se : Simplify.decl.Simplified_expr.t)
     (arms_m : list (Z * FlambdaModel.apply_cont)) : Prop :=
-  exists (data : SimplifyPort.decl.Simplified_expr.simplified_switch_)
-    (removed : SimplifyPort.decl.Removed_operations.t) (is_cold : bool),
+  exists (data : Simplify.decl.Simplified_expr.simplified_switch_)
+    (removed : Simplify.decl.Removed_operations.t) (is_cold : bool),
     se_parts (Xs s) se
-    = (SimplifyPort.decl.Simplified_expr.Simplified_terminator,
-       SimplifyPort.decl.Simplified_expr.Simplified_switch data, removed,
+    = (Simplify.decl.Simplified_expr.Simplified_terminator,
+       Simplify.decl.Simplified_expr.Simplified_switch data, removed,
        is_cold)
     /\ (forall (d : Z) (ac_m : FlambdaModel.apply_cont),
           In (d, ac_m) arms_m -> FlambdaModel.ac_trap_action ac_m = None)
     /\ (forall arm,
           In arm
             (ti_bindings (Ss s) _
-               (SimplifyPort.decl.Simplified_expr.arms data)) ->
+               (Simplify.decl.Simplified_expr.arms data)) ->
           SimplifySwitchKeptSpec.arm_up_kept_ok (Xs s) (Us s) (Ws s) uacc
             (snd arm))
     /\ SimplifySwitchKeptSpec.merge_fails_kept (Xs s) (Ws s) (Ss s) uacc data
@@ -917,11 +917,11 @@ Definition inlined_here (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) (Us : ocaml_state -> up_readings)
     (Ws : ocaml_state -> rewrite_readings)
     (Is : ocaml_state -> inline_readings) (Iu : ocaml_state -> IUt)
-    (s : ocaml_state) (uacc : SimplifyPort.decl.Upwards_acc.t)
+    (s : ocaml_state) (uacc : Simplify.decl.Upwards_acc.t)
     (tenv : FlambdaTypingEnv.Typing_env.t)
-    (k : SimplifyPort.decl.Continuation.t)
-    (args : list SimplifyPort.decl.Simple.t)
-    (id : SimplifyPort.decl.Apply_cont_rewrite_id.t)
+    (k : Simplify.decl.Continuation.t)
+    (args : list Simplify.decl.Simple.t)
+    (id : Simplify.decl.Apply_cont_rewrite_id.t)
     (ac_m : FlambdaModel.apply_cont) : Prop :=
   shortcut_of (Xs s) uacc k = None
   /\ SimplifyExprInlineUseReadingsSpec.inlined_use (Iu s) uacc k
@@ -988,13 +988,13 @@ Definition extra_here (Rs : ocaml_state -> readings)
     (Ws : ocaml_state -> rewrite_readings)
     (Is : ocaml_state -> inline_readings) (Ps : ocaml_state -> PUt)
     (PRp : ocaml_state -> PRPt) (good : good_type) (s : ocaml_state)
-    (uacc : SimplifyPort.decl.Upwards_acc.t)
+    (uacc : Simplify.decl.Upwards_acc.t)
     (tenv : FlambdaTypingEnv.Typing_env.t)
-    (k : SimplifyPort.decl.Continuation.t)
-    (id : SimplifyPort.decl.Apply_cont_rewrite_id.t)
+    (k : Simplify.decl.Continuation.t)
+    (id : Simplify.decl.Apply_cont_rewrite_id.t)
     (ac_m : FlambdaModel.apply_cont) : Prop :=
   shortcut_of (Xs s) uacc k = None
-  /\ exists (rw : SimplifyPort.decl.Apply_cont_rewrite.t)
+  /\ exists (rw : Simplify.decl.Apply_cont_rewrite.t)
        (mask extra_mask : list bool) (extra_m : list FlambdaModel.simple),
        rewrite_of (Xs s) uacc k = Some rw
        /\ SimplifyApplyContExtraSpec.rewrite_reads_extra (Ws s) rw mask
@@ -1054,14 +1054,14 @@ Definition asks_up_apply_cont (Rs : ocaml_state -> readings)
     (Is : ocaml_state -> inline_readings) (Iu : ocaml_state -> IUt)
     (Ps : ocaml_state -> PUt) (PRp : ocaml_state -> PRPt)
     (good : good_type) (s : ocaml_state)
-    (uacc : SimplifyPort.decl.Upwards_acc.t)
+    (uacc : Simplify.decl.Upwards_acc.t)
     (tenv : FlambdaTypingEnv.Typing_env.t)
-    (se : SimplifyPort.decl.Simplified_expr.t)
+    (se : Simplify.decl.Simplified_expr.t)
     (ac_m : FlambdaModel.apply_cont) : Prop :=
   FlambdaModel.ac_trap_action ac_m = None
-  /\ forall (ac : SimplifyPort.decl.Apply_cont_expr.t)
-       (args : list SimplifyPort.decl.Simple.t)
-       (id : SimplifyPort.decl.Apply_cont_rewrite_id.t),
+  /\ forall (ac : Simplify.decl.Apply_cont_expr.t)
+       (args : list Simplify.decl.Simple.t)
+       (id : Simplify.decl.Apply_cont_rewrite_id.t),
        is_simplified_apply_cont (Xs s) se ac args id ->
        specialised_to (Xs s) (Us s) uacc (fst (fst (ac_parts (Xs s) ac))) id
        = None
@@ -1091,9 +1091,9 @@ Definition asks_up_clause (St : states) (Rs : ocaml_state -> readings)
     (PRp : ocaml_state -> PRPt) (PRt : ocaml_state -> PRTt)
     (good : good_type)
     (A : asks_up_type) (s : ocaml_state)
-    (uacc : SimplifyPort.decl.Upwards_acc.t)
+    (uacc : Simplify.decl.Upwards_acc.t)
     (tenv : FlambdaTypingEnv.Typing_env.t)
-    (se : SimplifyPort.decl.Simplified_expr.t) (e_m : FlambdaModel.expr)
+    (se : Simplify.decl.Simplified_expr.t) (e_m : FlambdaModel.expr)
     : Prop :=
   match e_m with
   (* The clause of the [Let_cont]s
@@ -1163,9 +1163,9 @@ Definition the_asks_up (St : states) (Rs : ocaml_state -> readings)
     (PRp : ocaml_state -> PRPt) (PRt : ocaml_state -> PRTt)
     (good : good_type)
     (s : ocaml_state)
-    (uacc : SimplifyPort.decl.Upwards_acc.t)
+    (uacc : Simplify.decl.Upwards_acc.t)
     (tenv : FlambdaTypingEnv.Typing_env.t)
-    (se : SimplifyPort.decl.Simplified_expr.t) (e_m : FlambdaModel.expr)
+    (se : Simplify.decl.Simplified_expr.t) (e_m : FlambdaModel.expr)
     : Prop :=
   gfp (asks_up_step St Rs Xs Ss Gs Us Ws Is Iu Ps PRp PRt good)
     (s, uacc, tenv, se, e_m).

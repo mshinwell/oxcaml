@@ -120,21 +120,21 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaUnusedParamsSpec.
 From OxCamlFlambda2 Require FlambdaMapSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypingEnv.
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPort.decl Require Apply_cont_rewrite_id Continuation
+From Simplify Require Import Port_monad Kit_laws.
+From Simplify.decl Require Apply_cont_rewrite_id Continuation
   Upwards_acc.
-From SimplifyPortAgainstModel Require Import FlambdaModelExitsSpec.
-From SimplifyPortAgainstModel Require FlambdaModelParamsDroppedSpec.
-From SimplifyPortAgainstModel Require Import SimplifyExprInductionSpec
+From SimplifyAgainstModel Require Import FlambdaModelExitsSpec.
+From SimplifyAgainstModel Require FlambdaModelParamsDroppedSpec.
+From SimplifyAgainstModel Require Import SimplifyExprInductionSpec
   SimplifyLetContUpClausesSpec SimplifyExprRewriteUnchangedSpec
   SimplifyLetContAnswersUnchangedSpec SimplifyExprInlineUseReadingsSpec.
 (* The names of the states, last. *)
-From SimplifyPortAgainstModel Require Import SimplifyStatesSpec
+From SimplifyAgainstModel Require Import SimplifyStatesSpec
   SimplifyCodesDecl SimplifyReachedSpec SimplifyTextCallsSpec.
 Import ListNotations.
 
-Local Abbreviation UAt := SimplifyPort.decl.Upwards_acc.t.
-Local Abbreviation Kc := SimplifyPort.decl.Continuation.t.
+Local Abbreviation UAt := Simplify.decl.Upwards_acc.t.
+Local Abbreviation Kc := Simplify.decl.Continuation.t.
 
 (* THE ACCUMULATOR IS RELATED TO THE ANSWERS, ALSO WHERE A REWRITE
    CHANGES NOTHING, AND EACH INLINABLE ENTRY HAS WHAT THE WAY UP OF ITS
@@ -184,7 +184,7 @@ Definition answers_related_at_use (Rs : ocaml_state -> readings)
                     = keep mask
                         (hm_params_kinds
                            (handler_metadata_of (handler_of k))))
-           /\ (forall (rid : SimplifyPort.decl.Apply_cont_rewrite_id.t)
+           /\ (forall (rid : Simplify.decl.Apply_cont_rewrite_id.t)
                  (tenv_a : Typing_env.t) (args_a : list simple),
                  inlined_use (Iu s) uacc k = Some (rid, tenv_a, args_a) ->
                  application_starts good good
@@ -202,7 +202,7 @@ Definition answers_related_at_use (Rs : ocaml_state -> readings)
                   /\ rebuilt_under good target_k after
                        (handler_body (handler_of k)) handler'
                   /\ forall
-                       (rid : SimplifyPort.decl.Apply_cont_rewrite_id.t)
+                       (rid : Simplify.decl.Apply_cont_rewrite_id.t)
                        (tenv_a : Typing_env.t) (args_a : list simple),
                        inlined_use (Iu s) uacc k
                        = Some (rid, tenv_a, args_a) ->

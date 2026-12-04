@@ -20,8 +20,8 @@
    not import Simplify_import, which the compiler's file does not open: its
    abbreviation of a module is its own. No proof. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Flambda_kind Flambda_primitive Format Simple
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Flambda_kind Flambda_primitive Format Simple
   Variable_.
 (* CONSTRUCTORS-WITHOUT-MODULE: Flambda_primitive.comparison
    Flambda_primitive.comparison_behaviour
@@ -30,7 +30,7 @@ Local Open Scope string_scope.
 Local Open Scope Z_scope.
 
 (* 15 *)
-From SimplifyPort.abbrev.comparison_result Require Import Port_abbreviations.
+From Simplify.abbrev.comparison_result Require Import Port_abbreviations.
 (*OCAML
 module P = Flambda_primitive
 OCAML*)

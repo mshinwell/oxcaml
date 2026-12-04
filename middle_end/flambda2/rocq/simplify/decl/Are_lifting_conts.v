@@ -19,8 +19,8 @@
    (Git blob c1e9983a7ad171967bfd45f8a10becaab682b1e5). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Continuation Continuation_uses Format.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Continuation Continuation_uses Format.
 
 (* are_lifting_conts.mli:51  type reason = | At_toplevel | In_speculative_inlining | In_continuation_specialization | In_recursive_continuation | In_inlinable_continuation *)
 Inductive reason : Type :=

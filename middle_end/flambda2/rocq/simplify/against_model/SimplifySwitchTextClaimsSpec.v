@@ -114,15 +114,15 @@
    other texts of [Text] are in SimplifySwitchTextClaimsText.v. *)
 
 From Stdlib Require Import List.
-From SimplifyPort Require Import Port_monad.
-Require SimplifyPort.Simplify_switch_expr.
-From SimplifyPort.decl Require Simplify_import Downwards_acc Flow Flambda
+From Simplify Require Import Port_monad.
+Require Simplify.Simplify_switch_expr.
+From Simplify.decl Require Simplify_import Downwards_acc Flow Flambda
   Flambda2_types Flambda_arity Flambda_kind List Name_occurrences Simple
   Target_ocaml_int Apply_cont_rewrite_id Continuation Are_lifting_conts
   Switch_arm Or_bottom.
-From SimplifyPortAgainstModel Require Import SimplifySwitchReadingsSpec.
-From SimplifyPortAgainstModel Require SimplifySwitchTextClaimsText.
-From SimplifyPortAgainstModel Require Export SimplifyStatesSpec
+From SimplifyAgainstModel Require Import SimplifySwitchReadingsSpec.
+From SimplifyAgainstModel Require SimplifySwitchTextClaimsText.
+From SimplifyAgainstModel Require Export SimplifyStatesSpec
   SimplifyCodesDecl.
 Import ListNotations.
 
@@ -157,10 +157,10 @@ Fixpoint filter_map_bindings_text {K A B : Type}
    target_ocaml_int.ml 613 (the head of this file). Not tested. *)
 Definition ti_filter_map_text_claim (S : switch_readings) : Prop :=
   forall (A B : Type)
-    (f : SimplifyPort.decl.Target_ocaml_int.t -> A -> M (option B))
-    (m : SimplifyPort.decl.Target_ocaml_int.Map.t A) (n : nat)
+    (f : Simplify.decl.Target_ocaml_int.t -> A -> M (option B))
+    (m : Simplify.decl.Target_ocaml_int.Map.t A) (n : nat)
     (st : ocaml_state),
-    match run (SimplifyPort.decl.Target_ocaml_int.Map.filter_map f m) n st,
+    match run (Simplify.decl.Target_ocaml_int.Map.filter_map f m) n st,
           run (filter_map_bindings_text f (ti_bindings S A m)) n st with
     | Returned m' st1, Returned l st2 =>
       st1 = st2 /\ ti_bindings S B m' = l
@@ -173,19 +173,19 @@ Definition ti_filter_map_text_claim (S : switch_readings) : Prop :=
    (Simplify_switch_expr.v 1679 to 1686), with the environment at the
    use and the type of the scrutinee named. *)
 Definition switch_arm_meet
-    (typing_env_at_use : SimplifyPort.decl.Flambda2_types.Typing_env.t)
-    (scrutinee_ty : SimplifyPort.decl.Flambda2_types.t)
-    (arm : SimplifyPort.decl.Target_ocaml_int.t)
-    (action : SimplifyPort.decl.Switch_arm.t)
-    : M (option (SimplifyPort.decl.Switch_arm.t
-                 * SimplifyPort.decl.Flambda2_types.Typing_env.t)) :=
-  let* shape := SimplifyPort.decl.Flambda2_types.this_naked_immediate arm in
+    (typing_env_at_use : Simplify.decl.Flambda2_types.Typing_env.t)
+    (scrutinee_ty : Simplify.decl.Flambda2_types.t)
+    (arm : Simplify.decl.Target_ocaml_int.t)
+    (action : Simplify.decl.Switch_arm.t)
+    : M (option (Simplify.decl.Switch_arm.t
+                 * Simplify.decl.Flambda2_types.Typing_env.t)) :=
+  let* shape := Simplify.decl.Flambda2_types.this_naked_immediate arm in
   let! tmp2 :=
-    SimplifyPort.decl.Flambda2_types.meet typing_env_at_use scrutinee_ty shape
+    Simplify.decl.Flambda2_types.meet typing_env_at_use scrutinee_ty shape
   in
   match tmp2 with
-  | SimplifyPort.decl.Or_bottom.Bottom => ret None
-  | SimplifyPort.decl.Or_bottom.Ok (_meet_ty, env_at_use) =>
+  | Simplify.decl.Or_bottom.Bottom => ret None
+  | Simplify.decl.Or_bottom.Ok (_meet_ty, env_at_use) =>
     ret (Some (action, env_at_use))
   end.
 
@@ -198,29 +198,29 @@ Module Text := SimplifySwitchTextClaimsText.Text.
 
 (* ASSUMED where a statement takes it. Not tested. *)
 Definition used_flow_keeps (St : states) : Prop :=
-  forall (dacc : SimplifyPort.decl.Downwards_acc.t)
-    (names : SimplifyPort.decl.Name_occurrences.t),
+  forall (dacc : Simplify.decl.Downwards_acc.t)
+    (names : Simplify.decl.Name_occurrences.t),
     call_keeps St (dacc, names) (Text.used_flow_text dacc names).
 
 (* ASSUMED where a statement takes it. Not tested. *)
 Definition arm_flow_keeps (St : states) : Prop :=
-  forall (dacc : SimplifyPort.decl.Downwards_acc.t)
-    (rewrite_id : SimplifyPort.decl.Apply_cont_rewrite_id.t)
-    (k : SimplifyPort.decl.Continuation.t)
-    (args : list SimplifyPort.decl.Simple.t),
+  forall (dacc : Simplify.decl.Downwards_acc.t)
+    (rewrite_id : Simplify.decl.Apply_cont_rewrite_id.t)
+    (k : Simplify.decl.Continuation.t)
+    (args : list Simplify.decl.Simple.t),
     call_keeps St (dacc, rewrite_id, k, args)
       (Text.arm_flow_text dacc rewrite_id k args).
 
 (* ASSUMED where a statement takes it. Not tested. *)
 Definition arm_arity_keeps (St : states) : Prop :=
-  forall arg_types : list SimplifyPort.decl.Flambda2_types.t,
+  forall arg_types : list Simplify.decl.Flambda2_types.t,
     call_keeps St arg_types (Text.arm_arity_text arg_types).
 
 (* ASSUMED where a statement takes it. Not tested. *)
 Definition specialize_keeps (St : states) : Prop :=
-  forall (dacc : SimplifyPort.decl.Downwards_acc.t)
-    (switch : SimplifyPort.decl.Flambda.Switch.t)
-    (scrutinee : SimplifyPort.decl.Simple.t),
+  forall (dacc : Simplify.decl.Downwards_acc.t)
+    (switch : Simplify.decl.Flambda.Switch.t)
+    (scrutinee : Simplify.decl.Simple.t),
     call_keeps St (dacc, switch, scrutinee)
       (Text.specialize_text dacc switch scrutinee).
 
@@ -228,13 +228,13 @@ Definition specialize_keeps (St : states) : Prop :=
    states: so the map answered is held, and the state after has [ok]. *)
 (* ASSUMED where a statement takes it. Not tested. *)
 Definition filter_map_keeps (St : states) : Prop :=
-  forall (te : SimplifyPort.decl.Flambda2_types.Typing_env.t)
-    (sty : SimplifyPort.decl.Flambda2_types.t)
+  forall (te : Simplify.decl.Flambda2_types.Typing_env.t)
+    (sty : Simplify.decl.Flambda2_types.t)
     (arms :
-       SimplifyPort.decl.Target_ocaml_int.Map.t
-         SimplifyPort.decl.Switch_arm.t),
+       Simplify.decl.Target_ocaml_int.Map.t
+         Simplify.decl.Switch_arm.t),
     call_keeps St (te, sty, arms)
-      (SimplifyPort.decl.Target_ocaml_int.Map.filter_map
+      (Simplify.decl.Target_ocaml_int.Map.filter_map
          (switch_arm_meet te sty) arms).
 
 (* THE FIVE KEEPS, under one name. *)
@@ -258,16 +258,16 @@ Definition switch_keeps (St : states) : Prop :=
 Definition switch_bindings_held (St : states) (S : switch_readings)
     : Prop :=
   (forall (s : ocaml_state)
-     (m : SimplifyPort.decl.Target_ocaml_int.Map.t
-            SimplifyPort.decl.Switch_arm.t)
-     (b : SimplifyPort.decl.Target_ocaml_int.t
-          * SimplifyPort.decl.Switch_arm.t),
+     (m : Simplify.decl.Target_ocaml_int.Map.t
+            Simplify.decl.Switch_arm.t)
+     (b : Simplify.decl.Target_ocaml_int.t
+          * Simplify.decl.Switch_arm.t),
      ok St s -> held St s m -> In b (ti_bindings S _ m) -> held St s b)
   /\ (forall (s : ocaml_state)
-        (m : SimplifyPort.decl.Target_ocaml_int.Map.t
-               (SimplifyPort.decl.Switch_arm.t
-                * SimplifyPort.decl.Flambda2_types.Typing_env.t))
-        (b : SimplifyPort.decl.Target_ocaml_int.t
-             * (SimplifyPort.decl.Switch_arm.t
-                * SimplifyPort.decl.Flambda2_types.Typing_env.t)),
+        (m : Simplify.decl.Target_ocaml_int.Map.t
+               (Simplify.decl.Switch_arm.t
+                * Simplify.decl.Flambda2_types.Typing_env.t))
+        (b : Simplify.decl.Target_ocaml_int.t
+             * (Simplify.decl.Switch_arm.t
+                * Simplify.decl.Flambda2_types.Typing_env.t)),
         ok St s -> held St s m -> In b (ti_bindings S _ m) -> held St s b).

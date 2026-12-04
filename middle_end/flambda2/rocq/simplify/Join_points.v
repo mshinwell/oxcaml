@@ -21,9 +21,9 @@
    [tmpN] and their order) is that of GUIDE.md; the local function
    [general_case] of [compute_handler_env]. No proof. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Import Simplify_import.
-From SimplifyPort.decl Require Apply_cont_rewrite_id Bound_parameter
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Import Simplify_import.
+From Simplify.decl Require Apply_cont_rewrite_id Bound_parameter
   Bound_parameters Common_subexpression_elimination Continuation_use_kind
   Flambda_debug_uid Flambda_features Flambda_kind Format List Name Name_mode
   One_continuation_use Option Or_bottom Or_invalid Profile Replay_history
@@ -40,7 +40,7 @@ open Simplify_import
 OCAML*)
 
 (* 18 *)
-From SimplifyPort.abbrev.join_points Require Import Port_abbreviations.
+From Simplify.abbrev.join_points Require Import Port_abbreviations.
 (*OCAML
 module U = One_continuation_use
 OCAML*)

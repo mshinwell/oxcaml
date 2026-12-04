@@ -142,25 +142,25 @@
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require Import FlambdaModel.
 From OxCamlFlambda2 Require FlambdaBindersSpec FlambdaHeapSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_let_expr SimplifyPort.Expr_builder
-  SimplifyPort.env.Upwards_acc.
-From SimplifyPort.decl Require Bound_pattern Bound_var Debuginfo
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_let_expr Simplify.Expr_builder
+  Simplify.env.Upwards_acc.
+From Simplify.decl Require Bound_pattern Bound_var Debuginfo
   Downwards_acc Downwards_env Flambda Flambda_primitive Flow_types
   Lifted_constant Lifted_constant_state List Name_mode Name_occurrences
   Named_rewrite_id Rebuilt_expr Simplified_expr Simplified_named
   Simplify_common Simplify_let_expr Target_system Upwards_acc Variable_.
-From SimplifyPortAgainstModel Require Import SimplifyStatesSpec
+From SimplifyAgainstModel Require Import SimplifyStatesSpec
   SimplifyReachedSpec SimplifyTextCallsSpec SimplifyResultBindsSpec.
-From SimplifyPortAgainstModel Require Export
+From SimplifyAgainstModel Require Export
   SimplifyExprInlineContractsSpec.
 Import ListNotations.
 
-Module UAt := SimplifyPort.env.Upwards_acc.
-Module SEd := SimplifyPort.decl.Simplified_expr.
-Module SNd := SimplifyPort.decl.Simplified_named.
-Module BPd := SimplifyPort.decl.Bound_pattern.
-Module LCSd := SimplifyPort.decl.Lifted_constant_state.
+Module UAt := Simplify.env.Upwards_acc.
+Module SEd := Simplify.decl.Simplified_expr.
+Module SNd := Simplify.decl.Simplified_named.
+Module BPd := Simplify.decl.Bound_pattern.
+Module LCSd := Simplify.decl.Lifted_constant_state.
 
 (* ======================================================================== *)
 (* 1. Two texts                                                             *)
@@ -179,12 +179,12 @@ Fixpoint list_map_text {A B : Type} (f : A -> M B) (l : list A)
 (* THE TEXT OF AN UPWARDS ACCUMULATOR HAS NO LIFTED CONSTANT, AND THE
    UNBOXING REWRITES NO [Let]: the two fields are the empty ones. *)
 Definition acc_text_ok (X : expr_readings)
-    (uacc : SimplifyPort.decl.Upwards_acc.t) : Prop :=
+    (uacc : Simplify.decl.Upwards_acc.t) : Prop :=
   UAt.lifted_constants (ua_text X uacc) = LCSd.empty
-  /\ SimplifyPort.decl.Flow_types.Mutable_unboxing_result.let_rewrites
-       (SimplifyPort.decl.Flow_types.Flow_result.mutable_unboxing_result
+  /\ Simplify.decl.Flow_types.Mutable_unboxing_result.let_rewrites
+       (Simplify.decl.Flow_types.Flow_result.mutable_unboxing_result
           (UAt.flow_result (ua_text X uacc)))
-     = SimplifyPort.decl.Named_rewrite_id.Map.empty.
+     = Simplify.decl.Named_rewrite_id.Map.empty.
 
 (* ======================================================================== *)
 (* 2. The claims                                                            *)
@@ -198,26 +198,26 @@ Record let_rebuild_claims (R : readings) (X : expr_readings)
      longer follows the original. Not tested. *)
   text_rebuild_let :
     forall (arg : SEd.simplified_defining_expr
-                  * SimplifyPort.decl.Rebuilt_expr.t)
-      (uacc : SimplifyPort.decl.Upwards_acc.t)
-      (after_rebuild : SimplifyPort.decl.Simplify_common.after_rebuild),
+                  * Simplify.decl.Rebuilt_expr.t)
+      (uacc : Simplify.decl.Upwards_acc.t)
+      (after_rebuild : Simplify.decl.Simplify_common.after_rebuild),
       runs_as_text
-        (SimplifyPort.decl.Simplify_let_expr.rebuild_let arg uacc
+        (Simplify.decl.Simplify_let_expr.rebuild_let arg uacc
            after_rebuild)
         (fun r => r)
-        (SimplifyPort.Simplify_let_expr.rebuild_let arg uacc after_rebuild);
+        (Simplify.Simplify_let_expr.rebuild_let arg uacc after_rebuild);
   (* [List.map] runs as its text. *)
   (* ASSUMED. Read: stdlib/list.ml (map). Not tested. *)
   text_list_map :
     forall (A B : Type) (f : A -> M B) (l : list A),
-      runs_as_text (SimplifyPort.decl.List.map f l) (fun r => r)
+      runs_as_text (Simplify.decl.List.map f l) (fun r => r)
         (list_map_text f l);
   (* The fold of the empty set of lifted constants is its start. *)
   (* ASSUMED. Read: simplify/lifting/lifted_constant_state.ml (fold).
      Not tested. *)
   lcs_fold_empty :
     forall (A : Type) (a : A)
-      (f : A -> SimplifyPort.decl.Lifted_constant.t -> M A),
+      (f : A -> Simplify.decl.Lifted_constant.t -> M A),
       runs_as_text (LCSd.fold LCSd.empty a f) (fun r => r) (ret a);
   (* The empty set of lifted constants is empty. *)
   (* ASSUMED. Read: as the field before (is_empty, empty). Not
@@ -230,29 +230,29 @@ Record let_rebuild_claims (R : readings) (X : expr_readings)
      declared type as the text's record is not the compiler's value field
      for field. Not tested. *)
   text_ua_no_lifted_constants :
-    forall uacc : SimplifyPort.decl.Upwards_acc.t,
-      runs_as_text (SimplifyPort.decl.Upwards_acc.no_lifted_constants uacc)
+    forall uacc : Simplify.decl.Upwards_acc.t,
+      runs_as_text (Simplify.decl.Upwards_acc.no_lifted_constants uacc)
         (fun b => b) (UAt.no_lifted_constants (ua_text X uacc));
   (* [UA.mutable_unboxing_result] runs as its text. *)
   (* ASSUMED. As the field before (mutable_unboxing_result). Not
      tested. *)
   text_ua_mutable_unboxing_result :
-    forall uacc : SimplifyPort.decl.Upwards_acc.t,
+    forall uacc : Simplify.decl.Upwards_acc.t,
       runs_as_text
-        (SimplifyPort.decl.Upwards_acc.mutable_unboxing_result uacc)
+        (Simplify.decl.Upwards_acc.mutable_unboxing_result uacc)
         (fun r => r) (UAt.mutable_unboxing_result (ua_text X uacc));
   (* [UA.generate_phantom_lets] runs as its text. *)
   (* ASSUMED. As the field before (generate_phantom_lets). Not
      tested. *)
   text_ua_generate_phantom_lets :
-    forall uacc : SimplifyPort.decl.Upwards_acc.t,
-      runs_as_text (SimplifyPort.decl.Upwards_acc.generate_phantom_lets uacc)
+    forall uacc : Simplify.decl.Upwards_acc.t,
+      runs_as_text (Simplify.decl.Upwards_acc.generate_phantom_lets uacc)
         (fun b => b) (UAt.generate_phantom_lets (ua_text X uacc));
   (* [UA.creation_dacc] is the projection of its field. *)
   (* ASSUMED. As the field before (creation_dacc). Not tested. *)
   text_ua_creation_dacc :
-    forall uacc : SimplifyPort.decl.Upwards_acc.t,
-      runs_as_text (SimplifyPort.decl.Upwards_acc.creation_dacc uacc)
+    forall uacc : Simplify.decl.Upwards_acc.t,
+      runs_as_text (Simplify.decl.Upwards_acc.creation_dacc uacc)
         (fun d => d) (ret (UAt.creation_dacc (ua_text X uacc)));
   (* [UA.notify_removed] runs as its text. THE FIELD OF THAT NAME OF THE
      GROUP [switches_up] (SimplifySwitchUpContractsSpec.v), REPEATED. *)
@@ -260,20 +260,20 @@ Record let_rebuild_claims (R : readings) (X : expr_readings)
      simplify/env/upwards_acc.ml. Tested outside this tree with that
      group. *)
   text_ua_notify_removed :
-    forall (op : SimplifyPort.decl.Removed_operations.t)
-      (uacc : SimplifyPort.decl.Upwards_acc.t),
-      runs_as_text (SimplifyPort.decl.Upwards_acc.notify_removed op uacc)
+    forall (op : Simplify.decl.Removed_operations.t)
+      (uacc : Simplify.decl.Upwards_acc.t),
+      runs_as_text (Simplify.decl.Upwards_acc.notify_removed op uacc)
         (ua_text X)
         (UAt.notify_removed op (ua_text X uacc));
   (* [Named_rewrite_id.Map.find] in the empty map raises [Not_found]
      and writes nothing. *)
   (* ASSUMED. Read: stdlib/map.ml (find). Not tested. *)
   map_find_empty :
-    forall (A : Type) (id : SimplifyPort.decl.Named_rewrite_id.t) (n : nat)
+    forall (A : Type) (id : Simplify.decl.Named_rewrite_id.t) (n : nat)
       (s : ocaml_state),
       run
-        (SimplifyPort.decl.Named_rewrite_id.Map.find id
-           (SimplifyPort.decl.Named_rewrite_id.Map.empty (A := A)))
+        (Simplify.decl.Named_rewrite_id.Map.find id
+           (Simplify.decl.Named_rewrite_id.Map.empty (A := A)))
         n s
       = Raised (exn_make Not_found tt) s;
   (* [Bound_pattern.must_be_singleton_opt] of a [Singleton] is its
@@ -281,7 +281,7 @@ Record let_rebuild_claims (R : readings) (X : expr_readings)
   (* ASSUMED. Read: nominal/bound_pattern.ml (must_be_singleton_opt). Not
      tested. *)
   singleton_opt :
-    forall bv : SimplifyPort.decl.Bound_var.t,
+    forall bv : Simplify.decl.Bound_var.t,
       if_returns (BPd.must_be_singleton_opt (BPd.Singleton bv))
         (fun o => o = Some bv);
   (* [Bound_pattern.exists_all_bound_vars] of a [Singleton] is its
@@ -289,8 +289,8 @@ Record let_rebuild_claims (R : readings) (X : expr_readings)
   (* ASSUMED. Read: nominal/bound_pattern.ml (exists_all_bound_vars). Not
      tested. *)
   exists_singleton :
-    forall (bv : SimplifyPort.decl.Bound_var.t)
-      (f : SimplifyPort.decl.Bound_var.t -> M bool),
+    forall (bv : Simplify.decl.Bound_var.t)
+      (f : Simplify.decl.Bound_var.t -> M bool),
       runs_as_text (BPd.exists_all_bound_vars (BPd.Singleton bv) f)
         (fun b => b) (f bv);
   (* [Bound_pattern.with_name_mode] of a [Singleton] at the normal mode
@@ -298,45 +298,45 @@ Record let_rebuild_claims (R : readings) (X : expr_readings)
   (* ASSUMED. Read: nominal/bound_pattern.ml (with_name_mode). Not
      tested. *)
   with_normal_mode :
-    forall bv : SimplifyPort.decl.Bound_var.t,
+    forall bv : Simplify.decl.Bound_var.t,
       if_returns
         (BPd.with_name_mode (BPd.Singleton bv)
-           SimplifyPort.decl.Name_mode.normal)
+           Simplify.decl.Name_mode.normal)
         (fun p =>
-           exists bv' : SimplifyPort.decl.Bound_var.t,
+           exists bv' : Simplify.decl.Bound_var.t,
              p = BPd.Singleton bv' /\ bv_var I bv' = bv_var I bv
-             /\ bv_mode I bv' = SimplifyPort.decl.Name_mode.normal);
+             /\ bv_mode I bv' = Simplify.decl.Name_mode.normal);
   (* [Name_occurrences.greatest_name_mode_var] answers [Absent] exactly
      where the variable is not among the names read. *)
   (* ASSUMED. Read: nominal/name_occurrences.ml (greatest_name_mode_var).
      MAY FAIL IF the reading [names_of] keeps a variable whose counts are
      all zero (the head of SimplifyExprUpReadingsSpec.v). Not tested. *)
   greatest_mode :
-    forall (no : SimplifyPort.decl.Name_occurrences.t)
-      (v : SimplifyPort.decl.Variable_.t) (x : variable),
+    forall (no : Simplify.decl.Name_occurrences.t)
+      (v : Simplify.decl.Variable_.t) (x : variable),
       var_of I v = Some x ->
       if_returns
-        (SimplifyPort.decl.Name_occurrences.greatest_name_mode_var no v)
+        (Simplify.decl.Name_occurrences.greatest_name_mode_var no v)
         (fun m =>
-           m = SimplifyPort.decl.Name_mode.Or_absent.Absent
+           m = Simplify.decl.Name_mode.Or_absent.Absent
            <-> ~ In x (names_of U no));
   (* [Name_mode.Or_absent.is_present] answers [true] exactly of a
      [Present]. *)
   (* ASSUMED. Read: nominal/name_mode.ml (Or_absent.is_present). Not
      tested. *)
   or_absent_is_present :
-    forall m : SimplifyPort.decl.Name_mode.Or_absent.t,
-      if_returns (SimplifyPort.decl.Name_mode.Or_absent.is_present m)
+    forall m : Simplify.decl.Name_mode.Or_absent.t,
+      if_returns (Simplify.decl.Name_mode.Or_absent.is_present m)
         (fun b =>
-           b = true <-> m <> SimplifyPort.decl.Name_mode.Or_absent.Absent);
+           b = true <-> m <> Simplify.decl.Name_mode.Or_absent.Absent);
   (* The union of name occurrences has the variables of both. THE FIELD
      OF THAT NAME OF THE GROUP [up_terms]
      (SimplifyExprUpContractsSpec.v), REPEATED. *)
   (* ASSUMED. Read: nominal/name_occurrences.ml (union). Tested outside
      this tree with that group. *)
   names_union :
-    forall a b : SimplifyPort.decl.Name_occurrences.t,
-      if_returns (SimplifyPort.decl.Name_occurrences.union a b)
+    forall a b : Simplify.decl.Name_occurrences.t,
+      if_returns (Simplify.decl.Name_occurrences.union a b)
         (fun c =>
            forall y : variable,
              In y (names_of U c)
@@ -346,36 +346,36 @@ Record let_rebuild_claims (R : readings) (X : expr_readings)
   (* ASSUMED. Read: terms/flambda.ml (Named.fold_code_and_sets_of_closures).
      Not tested. *)
   named_fold_no_code :
-    forall (A : Type) (sn : SimplifyPort.decl.Simplified_named.t)
+    forall (A : Type) (sn : Simplify.decl.Simplified_named.t)
       (d : FlambdaModel.named)
-      (nm : SimplifyPort.decl.Flambda.Import_.Named.t) (a : A)
+      (nm : Simplify.decl.Flambda.Import_.Named.t) (a : A)
       f g,
       result_term_reads R (SNd.named sn) d ->
       answer_of (SNd.to_named (SNd.named sn)) nm ->
       runs_as_text
-        (SimplifyPort.decl.Flambda.Import_.Named.fold_code_and_sets_of_closures
+        (Simplify.decl.Flambda.Import_.Named.fold_code_and_sets_of_closures
            nm a f g)
         (fun r => r) (ret a);
   (* [Named.create_prim] is the constructor [Prim]. *)
   (* ASSUMED. Read: terms/flambda.ml (Named.create_prim). Not
      tested. *)
   named_create_prim :
-    forall (prim : SimplifyPort.decl.Flambda_primitive.t)
-      (dbg : SimplifyPort.decl.Debuginfo.t),
-      if_returns (SimplifyPort.decl.Flambda.Named.create_prim prim dbg)
-        (fun nm => nm = SimplifyPort.decl.Flambda.Prim prim dbg);
+    forall (prim : Simplify.decl.Flambda_primitive.t)
+      (dbg : Simplify.decl.Debuginfo.t),
+      if_returns (Simplify.decl.Flambda.Named.create_prim prim dbg)
+        (fun nm => nm = Simplify.decl.Flambda.Prim prim dbg);
   (* [Simplified_named.create] of a primitive keeps it; its free names
      read as those of what the primitive reads as. *)
   (* ASSUMED. Read: simplify/simplified_named.ml (create). MAY FAIL IF
      the reading of the names of a primitive is not that of its
      arguments. Not tested. *)
   sn_create_prim :
-    forall (mw : SimplifyPort.decl.Target_system.Machine_width.t)
-      (prim : SimplifyPort.decl.Flambda_primitive.t)
-      (dbg : SimplifyPort.decl.Debuginfo.t) (d : FlambdaModel.named),
+    forall (mw : Simplify.decl.Target_system.Machine_width.t)
+      (prim : Simplify.decl.Flambda_primitive.t)
+      (dbg : Simplify.decl.Debuginfo.t) (d : FlambdaModel.named),
       result_term_reads R (SNd.Prim prim dbg) d ->
       if_returns
-        (SNd.create mw (SimplifyPort.decl.Flambda.Prim prim dbg))
+        (SNd.create mw (Simplify.decl.Flambda.Prim prim dbg))
         (fun r =>
            SNd.named r = SNd.Prim prim dbg
            /\ names_read U (SNd.free_names r)
@@ -384,19 +384,19 @@ Record let_rebuild_claims (R : readings) (X : expr_readings)
   (* ASSUMED. Read: simplify/simplified_named.ml (to_named). Not
      tested. *)
   sn_to_named_prim :
-    forall (prim : SimplifyPort.decl.Flambda_primitive.t)
-      (dbg : SimplifyPort.decl.Debuginfo.t),
+    forall (prim : Simplify.decl.Flambda_primitive.t)
+      (dbg : Simplify.decl.Debuginfo.t),
       if_returns (SNd.to_named (SNd.Prim prim dbg))
-        (fun nm => nm = SimplifyPort.decl.Flambda.Prim prim dbg);
+        (fun nm => nm = Simplify.decl.Flambda.Prim prim dbg);
   (* A primitive that reads is no end of a region. *)
   (* ASSUMED. Read: terms/flambda_primitive.ml (is_end_region: only
      [End_region] and [End_try_region], of which none reads). Not
      tested. *)
   end_region_read :
-    forall (prim : SimplifyPort.decl.Flambda_primitive.t)
-      (dbg : SimplifyPort.decl.Debuginfo.t) (d : FlambdaModel.named),
+    forall (prim : Simplify.decl.Flambda_primitive.t)
+      (dbg : Simplify.decl.Debuginfo.t) (d : FlambdaModel.named),
       result_term_reads R (SNd.Prim prim dbg) d ->
-      if_returns (SimplifyPort.decl.Flambda_primitive.is_end_region prim)
+      if_returns (Simplify.decl.Flambda_primitive.is_end_region prim)
         (fun o => o = None);
   (* [Rebuilt_expr.create_let] of a [Singleton] bound to the defining
      expression of a kept term that reads, where terms are rebuilt, is
@@ -407,12 +407,12 @@ Record let_rebuild_claims (R : readings) (X : expr_readings)
      fresh name (as the landed [re_create_let] of the group
      [inline_terms], which says it of a [Simple]). Not tested. *)
   re_create_let_named :
-    forall (art : SimplifyPort.decl.Are_rebuilding_terms.t)
-      (bv : SimplifyPort.decl.Bound_var.t)
-      (sn : SimplifyPort.decl.Simplified_named.t)
-      (nm : SimplifyPort.decl.Flambda.Import_.Named.t)
-      (body : SimplifyPort.decl.Rebuilt_expr.t)
-      (fnb : SimplifyPort.decl.Name_occurrences.t) (x : variable)
+    forall (art : Simplify.decl.Are_rebuilding_terms.t)
+      (bv : Simplify.decl.Bound_var.t)
+      (sn : Simplify.decl.Simplified_named.t)
+      (nm : Simplify.decl.Flambda.Import_.Named.t)
+      (body : Simplify.decl.Rebuilt_expr.t)
+      (fnb : Simplify.decl.Name_occurrences.t) (x : variable)
       (d : FlambdaModel.named) (b : FlambdaModel.expr),
       art_rebuilds I art ->
       var_of I (bv_var I bv) = Some x ->
@@ -420,7 +420,7 @@ Record let_rebuild_claims (R : readings) (X : expr_readings)
       answer_of (SNd.to_named (SNd.named sn)) nm ->
       rebuilt_reads X body b ->
       if_returns
-        (SimplifyPort.decl.Rebuilt_expr.create_let art (BPd.Singleton bv) nm
+        (Simplify.decl.Rebuilt_expr.create_let art (BPd.Singleton bv) nm
            body fnb)
         (fun re =>
            rebuilt_reads X re (Let x (var_kind I (bv_var I bv)) d b))
@@ -432,7 +432,7 @@ Record let_rebuild_claims (R : readings) (X : expr_readings)
 
 (* The names of the name occurrences of the text of an accumulator. *)
 Definition acc_names (X : expr_readings) (U : up_readings)
-    (uacc : SimplifyPort.decl.Upwards_acc.t) : list variable :=
+    (uacc : Simplify.decl.Upwards_acc.t) : list variable :=
   names_of U (UAt.name_occurrences (ua_text X uacc)).
 
 Definition rebuild_let_one_binding_statement : Prop :=
@@ -440,16 +440,16 @@ Definition rebuild_let_one_binding_statement : Prop :=
     (U : up_readings) (I : inline_readings),
     let_rebuild_claims R X U I -> inline_texts X -> inline_terms R X U I ->
     forall (sde : SEd.simplified_defining_expr)
-      (xb : SimplifyPort.decl.Bound_var.t)
-      (sn : SimplifyPort.decl.Simplified_named.t)
-      (original : option SimplifyPort.decl.Flambda.Import_.Named.t)
+      (xb : Simplify.decl.Bound_var.t)
+      (sn : Simplify.decl.Simplified_named.t)
+      (original : option Simplify.decl.Flambda.Import_.Named.t)
       (x : variable) (d' : FlambdaModel.named)
-      (re_b : SimplifyPort.decl.Rebuilt_expr.t)
-      (e_b : FlambdaModel.expr) (uacc : SimplifyPort.decl.Upwards_acc.t)
-      (after_rebuild : SimplifyPort.decl.Simplify_common.after_rebuild)
+      (re_b : Simplify.decl.Rebuilt_expr.t)
+      (e_b : FlambdaModel.expr) (uacc : Simplify.decl.Upwards_acc.t)
+      (after_rebuild : Simplify.decl.Simplify_common.after_rebuild)
       (n : nat) (s : ocaml_state)
-      (out : SimplifyPort.decl.Rebuilt_expr.t
-             * SimplifyPort.decl.Upwards_acc.t)
+      (out : Simplify.decl.Rebuilt_expr.t
+             * Simplify.decl.Upwards_acc.t)
       (s' : ocaml_state),
       SimplifyStatesSpec.ok (record_states starts) s ->
       held (record_states starts) s (sde, re_b, uacc) ->
@@ -457,7 +457,7 @@ Definition rebuild_let_one_binding_statement : Prop :=
       = [SNd.Keep_binding (BPd.Singleton xb) sn original] ->
       SEd.lifted_constants_from_defining_expr sde = LCSd.empty ->
       var_of I (bv_var I xb) = Some x ->
-      bv_mode I xb = SimplifyPort.decl.Name_mode.normal ->
+      bv_mode I xb = Simplify.decl.Name_mode.normal ->
       result_term_reads R (SNd.named sn) d' ->
       names_read U (SNd.free_names sn)
         (FlambdaBindersSpec.free_variables_of_named d') ->
@@ -466,20 +466,20 @@ Definition rebuild_let_one_binding_statement : Prop :=
         (fun b => b = false) ->
       if_returns (UAt.are_rebuilding_terms (ua_text X uacc)) (art_rebuilds I) ->
       if_returns
-        (SimplifyPort.decl.Name_occurrences.greatest_name_mode_var
+        (Simplify.decl.Name_occurrences.greatest_name_mode_var
            (UAt.name_occurrences (ua_text X uacc)) (bv_var I xb))
         (fun m =>
-           m = SimplifyPort.decl.Name_mode.Or_absent.Absent
-           \/ m = SimplifyPort.decl.Name_mode.Or_absent.Present
-                    SimplifyPort.decl.Name_mode.normal) ->
+           m = Simplify.decl.Name_mode.Or_absent.Absent
+           \/ m = Simplify.decl.Name_mode.Or_absent.Present
+                    Simplify.decl.Name_mode.normal) ->
       rebuilt_reads X re_b e_b ->
       run
-        (SimplifyPort.decl.Simplify_let_expr.rebuild_let (sde, re_b) uacc
+        (Simplify.decl.Simplify_let_expr.rebuild_let (sde, re_b) uacc
            after_rebuild)
         n s
       = Returned out s' ->
-      exists (s1 : ocaml_state) (re : SimplifyPort.decl.Rebuilt_expr.t)
-        (uacc' : SimplifyPort.decl.Upwards_acc.t),
+      exists (s1 : ocaml_state) (re : Simplify.decl.Rebuilt_expr.t)
+        (uacc' : Simplify.decl.Upwards_acc.t),
         SimplifyStatesSpec.ok (record_states starts) s1
         /\ SimplifyStatesSpec.stays (record_states starts) s s1
         /\ held (record_states starts) s1 (re, uacc')

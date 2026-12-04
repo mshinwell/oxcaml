@@ -20,8 +20,8 @@
    (Git blob 55de0362a9c8c80e72df1e219ea8828b3022aa5c). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Alloc_mode Flambda Flambda2_types Flambda_kind Format Numeric_types Or_null Reg_width_const Seq Target_ocaml_int Target_system Targetint_32_64.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Alloc_mode Flambda Flambda2_types Flambda_kind Format Numeric_types Or_null Reg_width_const Seq Target_ocaml_int Target_system Targetint_32_64.
 
 (* The module type Number_adjuncts.Num_common: all that it names. No directive: in a functor, Rocq prints what the parameter has by its name here. *)
 Module Type Num_common.

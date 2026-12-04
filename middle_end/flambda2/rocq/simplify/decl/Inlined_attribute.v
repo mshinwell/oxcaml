@@ -20,8 +20,8 @@
    (Git blob 8432cbcfc318d6435b956d1159e46d8ca2b2915b). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Format.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Format.
 
 Module Use_info.
   (* inlined_attribute.mli:20  type t = | Expected_to_be_used | Unused_because_of_call_site_decision | Unused_because_function_unknown | Jsir_inlining_disabled *)

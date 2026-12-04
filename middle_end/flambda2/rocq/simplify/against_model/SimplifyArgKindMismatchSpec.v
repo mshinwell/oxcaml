@@ -101,12 +101,12 @@
    Simplify, and writes out none of them. *)
 
 From Stdlib Require Import ZArith List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_primitive.
-From SimplifyPort.contracts Require List Port_monad.
-From SimplifyPort.decl Require Flambda2_types Flambda_features
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_primitive.
+From Simplify.contracts Require List Port_monad.
+From Simplify.decl Require Flambda2_types Flambda_features
   Flambda_kind Flambda_primitive.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec.
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec.
 Import ListNotations.
 
 (* ======================================================================== *)
@@ -117,7 +117,7 @@ Import ListNotations.
    state. *)
 Definition returned {A : Type} (m : M A) (a : A) : Prop :=
   exists (n : nat) (s s' : ocaml_state),
-    SimplifyPort.Port_monad.run m n s = Returned a s'.
+    Simplify.Port_monad.run m n s = Returned a s'.
 
 (* THE TEST OF ONE ARGUMENT: [T.kind] of its type returned a kind, and
    [K.equal] of that kind and of the kind that the primitive takes
@@ -147,7 +147,7 @@ Record writes_no_reference : Prop := {
      DOES NOT HOLD, and no write of the same value. *)
   kind_keeps :
     forall ty : T.t,
-      SimplifyPort.contracts.Port_monad.keeps_references (T.kind ty);
+      Simplify.contracts.Port_monad.keeps_references (T.kind ty);
   (* [K.equal] keeps what every reference holds. *)
   (* ASSUMED. Read: kinds/flambda_kind.ml 98 to 103 ([equal] is that
      [Stdlib.compare] of the two kinds answers 0). Tested: the same
@@ -155,7 +155,7 @@ Record writes_no_reference : Prop := {
      calls, each reference holds the same value after each. *)
   equal_keeps :
     forall k1 k2 : K.t,
-      SimplifyPort.contracts.Port_monad.keeps_references (K.equal k1 k2);
+      Simplify.contracts.Port_monad.keeps_references (K.equal k1 k2);
   (* [Flambda_features.kind_checks ()] keeps what every reference
      holds. *)
   (* ASSUMED. Read: ui/flambda_features.ml 21 to 26 and 158 to 159 (it
@@ -166,8 +166,8 @@ Record writes_no_reference : Prop := {
      false, false and true in them): each reference holds the same value
      after each. *)
   kind_checks_keeps :
-    SimplifyPort.contracts.Port_monad.keeps_references
-      (SimplifyPort.decl.Flambda_features.kind_checks tt)
+    Simplify.contracts.Port_monad.keeps_references
+      (Simplify.decl.Flambda_features.kind_checks tt)
 }.
 
 (* ======================================================================== *)
@@ -180,12 +180,12 @@ Record writes_no_reference : Prop := {
    answers that none differs, then for every element of the list a run
    of the test returned that the two kinds are equal. *)
 Definition arg_kind_mismatch_answer_statement : Prop :=
-  SimplifyPort.contracts.Port_monad.mk_ref_holds ->
-  SimplifyPort.contracts.Port_monad.set_holds ->
-  SimplifyPort.contracts.List.iter_is_its_text ->
+  Simplify.contracts.Port_monad.mk_ref_holds ->
+  Simplify.contracts.Port_monad.set_holds ->
+  Simplify.contracts.List.iter_is_its_text ->
   writes_no_reference ->
   forall (prim : P.t) (tests : list (T.t * K.t)),
-    if_returns (SimplifyPort.Simplify_primitive.arg_kind_mismatch prim tests)
+    if_returns (Simplify.Simplify_primitive.arg_kind_mismatch prim tests)
       (fun mismatch =>
          if mismatch
          then

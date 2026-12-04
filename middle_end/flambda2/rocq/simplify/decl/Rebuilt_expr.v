@@ -18,8 +18,8 @@
    (Git blob 6fc2563231d433c86a86e30948c7e26779efd4ac). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Alloc_mode Are_rebuilding_terms Bound_parameters Bound_pattern Bound_var Code_size Continuation Cost_metrics Flambda Format Name_occurrences Num_occurrences Recursive Simple Switch_expr Variable_.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Alloc_mode Are_rebuilding_terms Bound_parameters Bound_pattern Bound_var Code_size Continuation Cost_metrics Flambda Format Name_occurrences Num_occurrences Recursive Simple Switch_expr Variable_.
 
 (* rebuilt_expr.mli:28  type t *)
 Parameter t : Type.

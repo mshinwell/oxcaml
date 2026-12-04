@@ -22,8 +22,8 @@
    PORT-GAP stands at each place where the text departs from that file. No
    comment of that file is copied but the notice above. No proof. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Apply_cont_rewrite_id Bound_parameter
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Apply_cont_rewrite_id Bound_parameter
   Bound_parameters Bound_pattern Bound_static Bound_var Code_id Coercion
   Continuation Continuation_callsite_map Continuation_extra_params_and_args
   Exn_continuation Flambda Flambda2_types Flambda_arity Flambda_primitive
@@ -41,7 +41,7 @@ Local Open Scope string_scope.
 Local Open Scope Z_scope.
 
 (* 15-16 *)
-From SimplifyPort.abbrev.flow_acc Require Import Port_abbreviations.
+From Simplify.abbrev.flow_acc Require Import Port_abbreviations.
 
 (*OCAML
 module T = Flow_types

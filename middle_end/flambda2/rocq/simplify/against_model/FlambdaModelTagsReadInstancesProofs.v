@@ -45,7 +45,7 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaMeetRelationFuelProofs FlambdaJoinMeet FlambdaJoinMeetExamplesSpec
   FlambdaJoinRepairProofs FlambdaSimplifyPruningSpec
   FlambdaSimplifyPruningProofs.
-From SimplifyPortAgainstModel Require Import FlambdaModelTagsSpec
+From SimplifyAgainstModel Require Import FlambdaModelTagsSpec
   FlambdaModelTagsJoinInstanceSpec FlambdaModelTagsJoinInstanceProofs
   FlambdaModelTagsReadSpec FlambdaModelTagsReadTestSpec
   FlambdaModelTagsReadTestProofs FlambdaModelTagsReadInstancesSpec.

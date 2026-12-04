@@ -20,8 +20,8 @@
    (Git blob bb3eb9c007469643d535f5a042816846970d9a1a). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Flambda2_types Flambda_kind Flambda_primitive Function_slot Name_mode Reg_width_const Simple Target_ocaml_int Value_slot.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Flambda2_types Flambda_kind Flambda_primitive Function_slot Name_mode Reg_width_const Simple Target_ocaml_int Value_slot.
 
 (* unboxers.mli:19  type number_decider = { param_name : string; kind : K.Naked_number_kind.t; prove_is_a_boxed_number : TE.t -> T.t -> unit T.proof_of_property } *)
 Record number_decider : Type := { param_name : string; kind : Flambda_kind.Naked_number_kind.t; prove_is_a_boxed_number : Flambda2_types.Typing_env.t -> Flambda2_types.t -> M (Flambda2_types.proof_of_property unit) }.

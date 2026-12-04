@@ -142,9 +142,9 @@
    file of the compiler. *)
 
 From Stdlib Require Import ZArith List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_binary_primitive.
-From SimplifyPort.decl Require Bound_var Debuginfo Downwards_acc Flambda
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_binary_primitive.
+From Simplify.decl Require Bound_var Debuginfo Downwards_acc Flambda
   Flambda2_types Flambda_kind Flambda_primitive Name Simple
   Simplify_primitive_result Variable_.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
@@ -152,7 +152,7 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaTypingEnvInvariantSpec FlambdaMeetSpec.
 From OxCamlFlambda2Types Require FlambdaProversSpec.
-From SimplifyPortAgainstModel Require Export SimplifyResultBindsSpec
+From SimplifyAgainstModel Require Export SimplifyResultBindsSpec
   SimplifyAccumulatorContractsSpec.
 Import ListNotations.
 
@@ -163,8 +163,8 @@ Import ListNotations.
    (FlambdaModelExitsSpec.v). *)
 Definition simplify_phys_equal_binds_statement : Prop :=
   forall (R : readings) (X : expr_readings)
-    (name_of : SimplifyPort.decl.Name.t -> option name)
-    (var_of : SimplifyPort.decl.Variable_.t -> variable)
+    (name_of : Simplify.decl.Name.t -> option name)
+    (var_of : Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind)
     (subkind_of :
        K.With_subkind.t -> option (flambda_kind * param_subkind)),
@@ -188,7 +188,7 @@ Definition simplify_phys_equal_binds_statement : Prop :=
         (phys_equal op arg1_m arg2_m) (Naked_number Kind_naked_immediate)
         naked_immediates_of_a_list ->
       if_returns
-        (SimplifyPort.Simplify_binary_primitive.simplify_phys_equal op dacc
+        (Simplify.Simplify_binary_primitive.simplify_phys_equal op dacc
            term dbg arg1 arg1_ty arg2 arg2_ty x)
         (fun r : SPR.t =>
            result_binds good good' R x_m

@@ -49,8 +49,8 @@ From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel FlambdaValueSpec
   FlambdaSemanticsSpec FlambdaSubkindSpec.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaTypeMeaningSpec FlambdaBindingTime.
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
+From Simplify Require Import Port_monad Kit_laws.
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   FlambdaPortIntArithInvalidProofs SimplifyTactics SimplifyExprReadingsSpec
   SimplifyExprContractsSpec.
 Import ListNotations.
@@ -131,8 +131,8 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaMeetKeepsSpec FlambdaBindingTime FlambdaTypeWellFormedSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeMeaningProofs
   FlambdaMeetEnvProofs.
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
+From Simplify Require Import Port_monad Kit_laws.
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   FlambdaPortIntArithInvalidProofs SimplifyTactics SimplifyExprReadingsSpec
   SimplifyExprContractsSpec SimplifyTypingEnvContractsSpec
   SimplifyApplyContSpec.
@@ -381,13 +381,13 @@ Qed.
    the environment answered keeps the one given is the premise
    [meet_keeps] of the call. *)
 Lemma meet_step (R : readings) (X : expr_readings)
-    (name_of : SimplifyPort.decl.Name.t -> option name) (good : good_type) :
+    (name_of : Simplify.decl.Name.t -> option name) (good : good_type) :
   environments R name_of (subkind_of X) ->
   good_meet_valued good -> good_kept_by_meets good ->
   forall (tenv tenv_i : Typing_env.t) (am : list simple)
     (km : list (flambda_kind * param_subkind))
     (te : T.Typing_env.t) (ty : T.t) (t1 : flambda_type) (c : simple)
-    (ks : SimplifyPort.decl.Flambda_kind.With_subkind.t)
+    (ks : Simplify.decl.Flambda_kind.With_subkind.t)
     (kind_m : flambda_kind) (sk_m : param_subkind),
     Datatypes.length am = Datatypes.length km ->
     met_chain good tenv tenv_i am km ->
@@ -401,14 +401,14 @@ Lemma meet_step (R : readings) (X : expr_readings)
     subkind_of X ks = Some (kind_m, sk_m) ->
     if_returns
       (T.unknown_with_subkind None
-         SimplifyPort.decl.Target_system.Machine_width.mk_Sixty_four ks)
+         Simplify.decl.Target_system.Machine_width.mk_Sixty_four ks)
       (fun kind_ty =>
          meet_keeps R te ty kind_ty ->
          if_returns (T.meet te ty kind_ty)
            (fun r =>
               match r with
-              | SimplifyPort.decl.Or_bottom.Bottom => True
-              | SimplifyPort.decl.Or_bottom.Ok (ty', te') =>
+              | Simplify.decl.Or_bottom.Bottom => True
+              | Simplify.decl.Or_bottom.Ok (ty', te') =>
                 alias_read R ty' c
                 /\ exists tenv' : Typing_env.t,
                      env_reads R te' tenv'
@@ -437,7 +437,7 @@ Proof.
               (fun answer =>
                  forall (ty' : T.t) (te' : T.Typing_env.t)
                    (tenv' : Typing_env.t) (t : flambda_type),
-                   answer = SimplifyPort.decl.Or_bottom.Ok (ty', te') ->
+                   answer = Simplify.decl.Or_bottom.Ok (ty', te') ->
                    env_reads R te' tenv' ->
                    type_reads R ty' t ->
                    typing_env_kept tenv_i tenv')).
@@ -488,31 +488,31 @@ From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel FlambdaValueSpec
   FlambdaSemanticsSpec FlambdaSubkindSpec.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaTypeMeaningSpec FlambdaBindingTime.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.contracts.Printexc.
-Require SimplifyPort.env.Downwards_acc SimplifyPort.env.Downwards_env
-  SimplifyPort.env.Continuation_uses_env SimplifyPort.env.Continuation_uses
-  SimplifyPort.env.One_continuation_use.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.contracts.Printexc.
+Require Simplify.env.Downwards_acc Simplify.env.Downwards_env
+  Simplify.env.Continuation_uses_env Simplify.env.Continuation_uses
+  Simplify.env.One_continuation_use.
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   FlambdaPortIntArithInvalidProofs SimplifyTactics SimplifyExprReadingsSpec
   SimplifyExprContractsSpec SimplifyApplyContSpec.
 Import ListNotations.
 
 
 (* The text of [add_use] puts the use in front. *)
-Lemma text_add_use (L : library) (t : SimplifyPort.env.Continuation_uses.t)
-    (u : SimplifyPort.decl.One_continuation_use.t) :
-  if_returns (SimplifyPort.env.Continuation_uses.add_use t u)
+Lemma text_add_use (L : library) (t : Simplify.env.Continuation_uses.t)
+    (u : Simplify.decl.One_continuation_use.t) :
+  if_returns (Simplify.env.Continuation_uses.add_use t u)
     (fun t' =>
-       SimplifyPort.env.Continuation_uses.uses t'
-       = u :: SimplifyPort.env.Continuation_uses.uses t).
+       Simplify.env.Continuation_uses.uses t'
+       = u :: Simplify.env.Continuation_uses.uses t).
 Proof.
-  unfold SimplifyPort.env.Continuation_uses.add_use.
+  unfold Simplify.env.Continuation_uses.add_use.
   apply if_returns_try_with.
   - m_any arity. m_any x. m_ret. reflexivity.
   - intros p. m_any bt. m_any x. apply if_returns_never.
     intros n s a s'.
-    exact (SimplifyPort.contracts.Printexc.raise_with_backtrace_never_returns
+    exact (Simplify.contracts.Printexc.raise_with_backtrace_never_returns
              (raise_again L) _ _ bt n s a s').
 Qed.
 
@@ -543,23 +543,23 @@ Lemma Forall2_cons_l {A B : Type} (P : A -> B -> Prop) (a : A) (l : list A)
 Proof. intros H. inversion H. eexists _, _. eauto. Qed.
 
 Definition old_uses (X : expr_readings)
-    (m : SimplifyPort.decl.Continuation.Map.t
-           SimplifyPort.decl.Continuation_uses.t)
-    (k : SimplifyPort.decl.Continuation.t)
-    : list SimplifyPort.decl.One_continuation_use.t :=
+    (m : Simplify.decl.Continuation.Map.t
+           Simplify.decl.Continuation_uses.t)
+    (k : Simplify.decl.Continuation.t)
+    : list Simplify.decl.One_continuation_use.t :=
   match cmap_find X _ m k with
   | None => []
-  | Some cu => SimplifyPort.env.Continuation_uses.uses (cu_text X cu)
+  | Some cu => Simplify.env.Continuation_uses.uses (cu_text X cu)
   end.
 
 Definition fold_inv (R : readings) (X : expr_readings) (good : good_type)
     (tenv : FlambdaTypingEnv.Typing_env.t)
-    (tys_all : list SimplifyPort.decl.Flambda2_types.t)
-    (ks_all : list SimplifyPort.decl.Flambda_kind.With_subkind.t)
-    (pa : list SimplifyPort.decl.Flambda2_types.t)
-    (pb : list SimplifyPort.decl.Flambda_kind.With_subkind.t)
-    (te : SimplifyPort.decl.Flambda2_types.Typing_env.t)
-    (rs : list SimplifyPort.decl.Flambda2_types.t) : Prop :=
+    (tys_all : list Simplify.decl.Flambda2_types.t)
+    (ks_all : list Simplify.decl.Flambda_kind.With_subkind.t)
+    (pa : list Simplify.decl.Flambda2_types.t)
+    (pb : list Simplify.decl.Flambda_kind.With_subkind.t)
+    (te : Simplify.decl.Flambda2_types.Typing_env.t)
+    (rs : list Simplify.decl.Flambda2_types.t) : Prop :=
   exists (am : list FlambdaModel.simple)
     (km : list (FlambdaKindModel.flambda_kind
                 * FlambdaKindModel.param_subkind))
@@ -593,24 +593,24 @@ Proof.
 Qed.
 
 Lemma text_add_continuation_use (R : readings) (X : expr_readings)
-    (name_of : SimplifyPort.decl.Name.t -> option name) (good : good_type) :
+    (name_of : Simplify.decl.Name.t -> option name) (good : good_type) :
   texts X -> cmaps X -> library -> environments R name_of (subkind_of X) ->
   good_meet_valued good -> good_kept_by_meets good ->
-  forall (cue : SimplifyPort.env.Continuation_uses_env.t)
-    (cont : SimplifyPort.decl.Continuation.t)
-    (kind : SimplifyPort.decl.Continuation_use_kind.t)
-    (id : SimplifyPort.decl.Apply_cont_rewrite_id.t)
-    (denv : SimplifyPort.decl.Downwards_env.t)
-    (tys : list SimplifyPort.decl.Flambda2_types.t)
+  forall (cue : Simplify.env.Continuation_uses_env.t)
+    (cont : Simplify.decl.Continuation.t)
+    (kind : Simplify.decl.Continuation_use_kind.t)
+    (id : Simplify.decl.Apply_cont_rewrite_id.t)
+    (denv : Simplify.decl.Downwards_env.t)
+    (tys : list Simplify.decl.Flambda2_types.t)
     (tenv : FlambdaTypingEnv.Typing_env.t)
     (args_m : list FlambdaModel.simple)
-    (arity : SimplifyPort.decl.Flambda_arity.t_Unarized)
+    (arity : Simplify.decl.Flambda_arity.t_Unarized)
     (kinds : list (FlambdaKindModel.flambda_kind
                    * FlambdaKindModel.param_subkind)),
     env_reads R (denv_typing_env X denv) tenv ->
     if_returns (T.Typing_env.machine_width (denv_typing_env X denv))
       (fun w =>
-         w = SimplifyPort.decl.Target_system.Machine_width.mk_Sixty_four) ->
+         w = Simplify.decl.Target_system.Machine_width.mk_Sixty_four) ->
     typing_env_fits tenv ->
     Forall2 (alias_read R) tys args_m ->
     Forall2
@@ -626,30 +626,30 @@ Lemma text_add_continuation_use (R : readings) (X : expr_readings)
          = true)
       args_m ->
     cmap_find X _
-      (SimplifyPort.env.Continuation_uses_env.continuation_arities cue) cont
+      (Simplify.env.Continuation_uses_env.continuation_arities cue) cont
     = Some arity ->
     arity_reads X arity kinds ->
-    if_returns (SimplifyPort.decl.Flambda_arity.unarized_components arity)
+    if_returns (Simplify.decl.Flambda_arity.unarized_components arity)
       (fun kss => subkind_meets_keep R (denv_typing_env X denv) tys kss) ->
     if_returns
-      (SimplifyPort.env.Continuation_uses_env.add_continuation_use cue cont
+      (Simplify.env.Continuation_uses_env.add_continuation_use cue cont
          kind id denv tys)
       (fun cue' =>
-         let m := SimplifyPort.env.Continuation_uses_env.continuation_uses
+         let m := Simplify.env.Continuation_uses_env.continuation_uses
                     cue in
-         let m' := SimplifyPort.env.Continuation_uses_env.continuation_uses
+         let m' := Simplify.env.Continuation_uses_env.continuation_uses
                      cue' in
          (forall k, k <> cont -> cmap_find X _ m' k = cmap_find X _ m k)
          /\ exists cu' u tenv_u,
               cmap_find X _ m' cont = Some cu'
-              /\ SimplifyPort.env.Continuation_uses.uses (cu_text X cu')
+              /\ Simplify.env.Continuation_uses.uses (cu_text X cu')
                  = u :: old_uses X m cont
               /\ use_reads R X u (tenv_u, args_m)
               /\ met_chain good tenv tenv_u args_m kinds).
 Proof.
   intros T C L E Hsv Hkept cue cont kind id denv tys tenv args_m arity
     kinds Hte W Hfits Htys Hfk Hmemc Harity Hkinds Hmk.
-  unfold SimplifyPort.env.Continuation_uses_env.add_continuation_use.
+  unfold Simplify.env.Continuation_uses_env.add_continuation_use.
   repeat m_assoc.
   eapply if_returns_bind;
     [exact (rat_ret _ _ _ (cmap_find_opt X C _ cont _)) | ].
@@ -754,33 +754,33 @@ Proof.
   subst km.
   repeat m_assoc.
   pose proof (text_de_with_typing_env X T denv te_f) as Hw.
-  unfold SimplifyPort.env.Downwards_env.with_typing_env in Hw.
+  unfold Simplify.env.Downwards_env.with_typing_env in Hw.
   eapply if_returns_bind; [exact (rat_ret _ _ _ Hw) | ]. intros d' Hd'.
   m_pure.
   pose proof (text_ocu_create X T kind d' id tys') as Hc.
-  unfold SimplifyPort.env.One_continuation_use.create in Hc.
+  unfold Simplify.env.One_continuation_use.create in Hc.
   eapply if_returns_bind; [exact (rat_ret _ _ _ Hc) | ]. intros u Hu.
   eapply if_returns_bind.
   { apply if_returns_conj;
       [apply (cmap_update_elsewhere X C) | ].
     apply (cmap_update_here X C) with
       (P := fun o =>
-              exists cu' : SimplifyPort.decl.Continuation_uses.t,
+              exists cu' : Simplify.decl.Continuation_uses.t,
                 o = Some cu'
-                /\ SimplifyPort.env.Continuation_uses.uses (cu_text X cu')
+                /\ Simplify.env.Continuation_uses.uses (cu_text X cu')
                    = u :: old_uses X
-                            (SimplifyPort.env.Continuation_uses_env
+                            (Simplify.env.Continuation_uses_env
                                .continuation_uses cue) cont).
     unfold old_uses.
     destruct (cmap_find X _
-                (SimplifyPort.env.Continuation_uses_env.continuation_uses cue)
+                (Simplify.env.Continuation_uses_env.continuation_uses cue)
                 cont) as [cu | ].
     - eapply if_returns_bind;
         [exact (rat_if_returns _ _ _ _ (text_cu_add_use X T cu u)
                   (text_add_use L _ u)) | ].
       intros cu' Hcu'. m_ret. exists cu'. split; [reflexivity | exact Hcu'].
     - pose proof (text_cu_create X T cont arity) as Hcr.
-      unfold SimplifyPort.env.Continuation_uses.create in Hcr.
+      unfold Simplify.env.Continuation_uses.create in Hcr.
       eapply if_returns_bind; [exact (rat_ret _ _ _ Hcr) | ]. intros cu0 Hcu0.
       eapply if_returns_bind;
         [exact (rat_if_returns _ _ _ _ (text_cu_add_use X T cu0 u)
@@ -806,12 +806,12 @@ From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel FlambdaValueSpec
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaTypeMeaningSpec FlambdaBindingTime
   FlambdaTypingEnvRefinementSpec FlambdaSimplifyPrimitivesSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_simple.
-Require SimplifyPort.env.Downwards_acc SimplifyPort.env.Downwards_env
-  SimplifyPort.env.Continuation_uses_env SimplifyPort.env.Continuation_uses
-  SimplifyPort.env.One_continuation_use.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_simple.
+Require Simplify.env.Downwards_acc Simplify.env.Downwards_env
+  Simplify.env.Continuation_uses_env Simplify.env.Continuation_uses
+  Simplify.env.One_continuation_use.
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   FlambdaPortIntArithInvalidProofs SimplifyTactics SimplifyExprReadingsSpec
   SimplifyExprContractsSpec SimplifyApplyContSpec SimplifySimpleSpec
   SimplifySimpleProofs.
@@ -844,11 +844,11 @@ Qed.
 (* The accumulator's environment, as its text has it, reads as [tenv]. *)
 Lemma accumulator_text_env (R : readings) (X : expr_readings) :
   texts X ->
-  forall (dacc : SimplifyPort.decl.Downwards_acc.t)
+  forall (dacc : Simplify.decl.Downwards_acc.t)
     (tenv : FlambdaTypingEnv.Typing_env.t) (s : ocaml_state),
     accumulator_reads R dacc tenv ->
     env_reads R
-      (denv_typing_env X (SimplifyPort.env.Downwards_acc.denv (da_text X dacc)))
+      (denv_typing_env X (Simplify.env.Downwards_acc.denv (da_text X dacc)))
       tenv.
 Proof.
   intros T dacc tenv s Hacc.
@@ -857,7 +857,7 @@ Proof.
   specialize (Hacc 0 s). unfold wp, ends in Hacc. rewrite Hrun in Hacc.
   destruct (rat_ret_returns _ _ _ 0 s
               (text_de_typing_env X T
-                 (SimplifyPort.env.Downwards_acc.denv (da_text X dacc))))
+                 (Simplify.env.Downwards_acc.denv (da_text X dacc))))
     as (te & Hrun' & Hte). cbv beta in Hte. subst te.
   specialize (Hacc 0 s). unfold wp, ends in Hacc. rewrite Hrun' in Hacc.
   exact Hacc.
@@ -871,7 +871,7 @@ Proof. intros H n s. exact (H s n s). Qed.
    of the kind; its canonical element may occur in terms. *)
 Lemma kinds_of_args (R : readings) (tenv : FlambdaTypingEnv.Typing_env.t) :
   forall (args_m : list FlambdaModel.simple)
-    (tys : list SimplifyPort.decl.Flambda2_types.t)
+    (tys : list Simplify.decl.Flambda2_types.t)
     (tys_m : list FlambdaTypeGrammar.flambda_type)
     (cs_m : list FlambdaModel.simple)
     (ks_m : list FlambdaKindModel.flambda_kind),
@@ -916,9 +916,9 @@ Qed.
    their aliases, fit and are of the kinds. *)
 Lemma simplify_simples_read (R : readings) (X : expr_readings) :
   texts X -> accumulator R -> simples R ->
-  forall (dacc : SimplifyPort.decl.Downwards_acc.t)
+  forall (dacc : Simplify.decl.Downwards_acc.t)
     (tenv : FlambdaTypingEnv.Typing_env.t)
-    (args : list SimplifyPort.decl.Simple.t)
+    (args : list Simplify.decl.Simple.t)
     (args_m : list FlambdaModel.simple)
     (ks_m : list FlambdaKindModel.flambda_kind),
     accumulator_reads R dacc tenv ->
@@ -931,20 +931,20 @@ Lemma simplify_simples_read (R : readings) (X : expr_readings) :
       args_m ->
     args_of_kinds tenv args_m ks_m ->
     if_returns
-      (SimplifyPort.decl.Simplify_simple.simplify_simples dacc args)
+      (Simplify.decl.Simplify_simple.simplify_simples dacc args)
       (fun r =>
          exists args_m' : list FlambdaModel.simple,
            Forall2 (simple_reads R)
-             (SimplifyPort.decl.Simplify_simple.simples r) args_m'
+             (Simplify.decl.Simplify_simple.simples r) args_m'
            /\ Forall2 (FlambdaTypingEnvRefinementSpec.canonical_in_terms tenv)
                 args_m args_m'
            /\ Forall2 (alias_read R)
-                (SimplifyPort.decl.Simplify_simple.simple_tys r) args_m'
+                (Simplify.decl.Simplify_simple.simple_tys r) args_m'
            /\ Forall2
                 (fun ty k =>
                    exists t, type_reads R ty t /\ type_fits tenv t
                              /\ kind t = k)
-                (SimplifyPort.decl.Simplify_simple.simple_tys r) ks_m
+                (Simplify.decl.Simplify_simple.simple_tys r) ks_m
            /\ Forall
                 (fun c =>
                    Typing_env.mem_simple
@@ -957,17 +957,17 @@ Proof.
             (fun r =>
                exists args_m' : list FlambdaModel.simple,
                  Forall2 (simple_reads R)
-                   (SimplifyPort.Simplify_simple.simples r) args_m'
+                   (Simplify.Simplify_simple.simples r) args_m'
                  /\ Forall2
                       (FlambdaTypingEnvRefinementSpec.canonical_in_terms tenv)
                       args_m args_m'
                  /\ Forall2 (alias_read R)
-                      (SimplifyPort.Simplify_simple.simple_tys r) args_m'
+                      (Simplify.Simplify_simple.simple_tys r) args_m'
                  /\ Forall2
                       (fun ty k =>
                          exists t, type_reads R ty t /\ type_fits tenv t
                                    /\ kind t = k)
-                      (SimplifyPort.Simplify_simple.simple_tys r) ks_m
+                      (Simplify.Simplify_simple.simple_tys r) ks_m
                  /\ Forall
                       (fun c =>
                          Typing_env.mem_simple
@@ -985,7 +985,7 @@ Proof.
   split; [ | exact (conj Hk Hm)].
   clear Hargs Hmem Hcs Hk Hm Hks.
   revert tys_m cs_m Htys Harg Hcan.
-  generalize (SimplifyPort.Simplify_simple.simple_tys r) as tys.
+  generalize (Simplify.Simplify_simple.simple_tys r) as tys.
   induction args_m as [ | a args_m IH]; intros tys tys_m cs_m Htys Harg Hcan.
   - inversion Harg; subst. inversion Htys; subst. inversion Hcan; subst.
     constructor.
@@ -1009,31 +1009,31 @@ From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel FlambdaValueSpec
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaTypeMeaningSpec FlambdaBindingTime
   FlambdaTypingEnvRefinementSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_apply_cont_expr.
-Require SimplifyPort.env.Downwards_acc SimplifyPort.env.Downwards_env
-  SimplifyPort.env.Continuation_uses_env SimplifyPort.env.Continuation_uses
-  SimplifyPort.env.One_continuation_use.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_apply_cont_expr.
+Require Simplify.env.Downwards_acc Simplify.env.Downwards_env
+  Simplify.env.Continuation_uses_env Simplify.env.Continuation_uses
+  Simplify.env.One_continuation_use.
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   FlambdaPortIntArithInvalidProofs SimplifyTactics SimplifyExprReadingsSpec
   SimplifyExprContractsSpec SimplifyApplyContSpec.
 Import ListNotations.
 
 Definition cuses (X : expr_readings) (dacc : DA.t)
-    : SimplifyPort.decl.Continuation.Map.t
-        SimplifyPort.decl.Continuation_uses.t :=
-  SimplifyPort.env.Continuation_uses_env.continuation_uses (cue_of X dacc).
+    : Simplify.decl.Continuation.Map.t
+        Simplify.decl.Continuation_uses.t :=
+  Simplify.env.Continuation_uses_env.continuation_uses (cue_of X dacc).
 
 (* What [DA.record_continuation_use] does to the uses. *)
 Lemma da_record_continuation_use (R : readings) (X : expr_readings)
-    (name_of : SimplifyPort.decl.Name.t -> option FlambdaTypeGrammar.name)
+    (name_of : Simplify.decl.Name.t -> option FlambdaTypeGrammar.name)
     (good : good_type) :
   texts X -> cmaps X -> library -> environments R name_of (subkind_of X) ->
   good_meet_valued good -> good_kept_by_meets good ->
-  forall (dacc : DA.t) (cont : SimplifyPort.decl.Continuation.t)
-    (kind : SimplifyPort.decl.Continuation_use_kind.t)
-    (denv : SimplifyPort.decl.Downwards_env.t)
-    (tys : list SimplifyPort.decl.Flambda2_types.t)
+  forall (dacc : DA.t) (cont : Simplify.decl.Continuation.t)
+    (kind : Simplify.decl.Continuation_use_kind.t)
+    (denv : Simplify.decl.Downwards_env.t)
+    (tys : list Simplify.decl.Flambda2_types.t)
     (tenv : FlambdaTypingEnv.Typing_env.t)
     (args_m : list FlambdaModel.simple)
     (kinds : list (FlambdaKindModel.flambda_kind
@@ -1041,7 +1041,7 @@ Lemma da_record_continuation_use (R : readings) (X : expr_readings)
     env_reads R (denv_typing_env X denv) tenv ->
     if_returns (T.Typing_env.machine_width (denv_typing_env X denv))
       (fun w =>
-         w = SimplifyPort.decl.Target_system.Machine_width.mk_Sixty_four) ->
+         w = Simplify.decl.Target_system.Machine_width.mk_Sixty_four) ->
     FlambdaMeetSpec.typing_env_fits tenv ->
     Forall2 (alias_read R) tys args_m ->
     Forall2
@@ -1056,23 +1056,23 @@ Lemma da_record_continuation_use (R : readings) (X : expr_readings)
          = true)
       args_m ->
     arity_recorded X dacc cont kinds ->
-    (forall arity : SimplifyPort.decl.Flambda_arity.t_Unarized,
+    (forall arity : Simplify.decl.Flambda_arity.t_Unarized,
        cmap_find X _
-         (SimplifyPort.env.Continuation_uses_env.continuation_arities
+         (Simplify.env.Continuation_uses_env.continuation_arities
             (cue_of X dacc)) cont
        = Some arity ->
-       if_returns (SimplifyPort.decl.Flambda_arity.unarized_components arity)
+       if_returns (Simplify.decl.Flambda_arity.unarized_components arity)
          (fun kss =>
             subkind_meets_keep R (denv_typing_env X denv) tys kss)) ->
     if_returns
-      (SimplifyPort.decl.Downwards_acc.record_continuation_use dacc cont kind
+      (Simplify.decl.Downwards_acc.record_continuation_use dacc cont kind
          denv tys)
       (fun p =>
          (forall k, k <> cont ->
             cmap_find X _ (cuses X (fst p)) k = cmap_find X _ (cuses X dacc) k)
          /\ exists cu' u tenv_u,
               cmap_find X _ (cuses X (fst p)) cont = Some cu'
-              /\ SimplifyPort.env.Continuation_uses.uses (cu_text X cu')
+              /\ Simplify.env.Continuation_uses.uses (cu_text X cu')
                  = u :: old_uses X (cuses X dacc) cont
               /\ use_reads R X u (tenv_u, args_m)
               /\ met_chain good tenv tenv_u args_m kinds).
@@ -1081,36 +1081,36 @@ Proof.
     Hfits Htys Hfk Hmemc (arity & Harity & Hkinds) Hmk.
   refine (rat_if_returns _ _ _
             (fun p =>
-               let m' := SimplifyPort.env.Continuation_uses_env
+               let m' := Simplify.env.Continuation_uses_env
                            .continuation_uses
-                           (cue_text X (SimplifyPort.env.Downwards_acc
+                           (cue_text X (Simplify.env.Downwards_acc
                                           .continuation_uses_env (fst p))) in
                (forall k, k <> cont ->
                   cmap_find X _ m' k = cmap_find X _ (cuses X dacc) k)
                /\ exists cu' u tenv_u,
                     cmap_find X _ m' cont = Some cu'
-                    /\ SimplifyPort.env.Continuation_uses.uses (cu_text X cu')
+                    /\ Simplify.env.Continuation_uses.uses (cu_text X cu')
                        = u :: old_uses X (cuses X dacc) cont
                     /\ use_reads R X u (tenv_u, args_m)
                     /\ met_chain good tenv tenv_u args_m kinds)
             (text_da_record_continuation_use X T dacc cont kind denv tys) _).
-  unfold SimplifyPort.env.Downwards_acc.record_continuation_use.
+  unfold Simplify.env.Downwards_acc.record_continuation_use.
   eapply if_returns_bind.
   { refine (rat_if_returns _ _ _
               (fun p =>
-                 let m' := SimplifyPort.env.Continuation_uses_env
+                 let m' := Simplify.env.Continuation_uses_env
                              .continuation_uses (fst p) in
                  (forall k, k <> cont ->
                     cmap_find X _ m' k = cmap_find X _ (cuses X dacc) k)
                  /\ exists cu' u tenv_u,
                       cmap_find X _ m' cont = Some cu'
-                      /\ SimplifyPort.env.Continuation_uses.uses
+                      /\ Simplify.env.Continuation_uses.uses
                            (cu_text X cu')
                          = u :: old_uses X (cuses X dacc) cont
                       /\ use_reads R X u (tenv_u, args_m)
                       /\ met_chain good tenv tenv_u args_m kinds)
               (text_cue_record_continuation_use X T _ cont kind denv tys) _).
-    unfold SimplifyPort.env.Continuation_uses_env.record_continuation_use.
+    unfold Simplify.env.Continuation_uses_env.record_continuation_use.
     m_any id.
     eapply if_returns_bind;
       [exact (text_add_continuation_use R X name_of good T C L E Hsv Hkept
@@ -1119,13 +1119,13 @@ Proof.
       | ].
     intros cue' Hcue'. m_ret. exact Hcue'. }
   intros [cue_d id] Hcue. cbn [fst snd] in Hcue.
-  unfold SimplifyPort.env.Downwards_acc.with_continuation_uses_env.
+  unfold Simplify.env.Downwards_acc.with_continuation_uses_env.
   m_pure. m_ret. exact Hcue.
 Qed.
 
 (* The uses after: the new use for [cont], none for another. *)
 Lemma cont_eq_dec (X : expr_readings) (C : cmaps X)
-    (k k' : SimplifyPort.decl.Continuation.t) : {k = k'} + {k <> k'}.
+    (k k' : Simplify.decl.Continuation.t) : {k = k'} + {k <> k'}.
 Proof.
   destruct (Pos.eq_dec (cont_of X k) (cont_of X k')) as [E | E].
   - left. exact (cont_of_injective X C k k' E).
@@ -1134,16 +1134,16 @@ Qed.
 
 Lemma uses_after (R : readings) (X : expr_readings) (C : cmaps X)
     (dacc dacc' : DA.t)
-    (cont : SimplifyPort.decl.Continuation.t)
-    (cu' : SimplifyPort.decl.Continuation_uses.t)
-    (u : SimplifyPort.decl.One_continuation_use.t)
+    (cont : Simplify.decl.Continuation.t)
+    (cu' : Simplify.decl.Continuation_uses.t)
+    (u : Simplify.decl.One_continuation_use.t)
     (use_m : FlambdaTypingEnv.Typing_env.t * list FlambdaModel.simple)
-    (old : SimplifyPort.decl.Continuation.t ->
+    (old : Simplify.decl.Continuation.t ->
            list (FlambdaTypingEnv.Typing_env.t * list FlambdaModel.simple)) :
   (forall k, k <> cont ->
      cmap_find X _ (cuses X dacc') k = cmap_find X _ (cuses X dacc) k) ->
   cmap_find X _ (cuses X dacc') cont = Some cu' ->
-  SimplifyPort.env.Continuation_uses.uses (cu_text X cu')
+  Simplify.env.Continuation_uses.uses (cu_text X cu')
   = u :: old_uses X (cuses X dacc) cont ->
   use_reads R X u use_m ->
   (forall k, uses_read R X dacc k (old k)) ->
@@ -1178,12 +1178,12 @@ From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel FlambdaValueSpec
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaTypeMeaningSpec FlambdaBindingTime
   FlambdaTypingEnvRefinementSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_apply_cont_expr.
-Require SimplifyPort.env.Downwards_acc SimplifyPort.env.Downwards_env
-  SimplifyPort.env.Continuation_uses_env SimplifyPort.env.Continuation_uses
-  SimplifyPort.env.One_continuation_use.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_apply_cont_expr.
+Require Simplify.env.Downwards_acc Simplify.env.Downwards_env
+  Simplify.env.Continuation_uses_env Simplify.env.Continuation_uses
+  Simplify.env.One_continuation_use.
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   FlambdaPortIntArithInvalidProofs SimplifyTactics SimplifyExprReadingsSpec
   SimplifyExprContractsSpec SimplifyApplyContSpec SimplifySimpleSpec.
 Import ListNotations.
@@ -1191,40 +1191,40 @@ Import ListNotations.
 Lemma da_map_flow_acc (X : expr_readings) :
   texts X ->
   forall (dacc : DA.t)
-    (f : SimplifyPort.decl.Flow.Acc.t -> M SimplifyPort.decl.Flow.Acc.t),
-    if_returns (SimplifyPort.decl.Downwards_acc.map_flow_acc dacc f)
+    (f : Simplify.decl.Flow.Acc.t -> M Simplify.decl.Flow.Acc.t),
+    if_returns (Simplify.decl.Downwards_acc.map_flow_acc dacc f)
       (fun dacc' => cuses X dacc' = cuses X dacc).
 Proof.
   intros T dacc f.
   eapply if_returns_weaken.
   { refine (rat_if_returns _ _ _
               (fun t =>
-                 SimplifyPort.env.Continuation_uses_env.continuation_uses
+                 Simplify.env.Continuation_uses_env.continuation_uses
                    (cue_text X
-                      (SimplifyPort.env.Downwards_acc.continuation_uses_env t))
+                      (Simplify.env.Downwards_acc.continuation_uses_env t))
                  = cuses X dacc)
               (text_da_map_flow_acc X T dacc f) _ ).
-    unfold SimplifyPort.env.Downwards_acc.map_flow_acc.
+    unfold Simplify.env.Downwards_acc.map_flow_acc.
     m_any acc. m_ret. reflexivity. }
   intros dacc' H. exact H.
 Qed.
 
 Lemma simplify_apply_cont_core (R : readings) (X : expr_readings)
-    (name_of : SimplifyPort.decl.Name.t -> option FlambdaTypeGrammar.name)
+    (name_of : Simplify.decl.Name.t -> option FlambdaTypeGrammar.name)
     (good : good_type)
-    (Q : SimplifyPort.decl.Simplified_expr.t * DA.t -> Prop) :
+    (Q : Simplify.decl.Simplified_expr.t * DA.t -> Prop) :
   texts X -> cmaps X -> apply_conts X -> simplified X -> accumulator R ->
   simples R -> library -> environments R name_of (subkind_of X) ->
   good_meet_valued good -> good_kept_by_meets good ->
-  forall (dacc : DA.t) (ac : SimplifyPort.decl.Apply_cont_expr.t)
+  forall (dacc : DA.t) (ac : Simplify.decl.Apply_cont_expr.t)
     (ac_m : FlambdaModel.apply_cont) (tenv : FlambdaTypingEnv.Typing_env.t)
-    (old : SimplifyPort.decl.Continuation.t ->
+    (old : Simplify.decl.Continuation.t ->
            list (FlambdaTypingEnv.Typing_env.t * list FlambdaModel.simple))
     (kinds : list (FlambdaKindModel.flambda_kind
                    * FlambdaKindModel.param_subkind))
     (down_to_up :
-       SimplifyPort.decl.Simplify_common.down_to_up
-         SimplifyPort.decl.Simplified_expr.t),
+       Simplify.decl.Simplify_common.down_to_up
+         Simplify.decl.Simplified_expr.t),
     accumulator_reads R dacc tenv ->
     use_width_is_64 X dacc ->
     FlambdaMeetSpec.typing_env_fits tenv ->
@@ -1239,7 +1239,7 @@ Lemma simplify_apply_cont_core (R : readings) (X : expr_readings)
     arity_recorded X dacc (fst (fst (ac_parts X ac))) kinds ->
     args_of_kinds tenv (FlambdaModel.ac_args ac_m) (map fst kinds) ->
     fold_meets_keep R X dacc ac ->
-    (forall (dacc' : DA.t) (se : SimplifyPort.decl.Simplified_expr.t),
+    (forall (dacc' : DA.t) (se : Simplify.decl.Simplified_expr.t),
        (forall k,
           exists new,
             uses_read R X dacc' k (new ++ old k)
@@ -1256,7 +1256,7 @@ Lemma simplify_apply_cont_core (R : readings) (X : expr_readings)
           /\ apply_cont_described R X tenv ac_m ac' args) ->
        if_returns (down_to_up dacc' se) Q) ->
     if_returns
-      (SimplifyPort.Simplify_apply_cont_expr.simplify_apply_cont dacc ac
+      (Simplify.Simplify_apply_cont_expr.simplify_apply_cont dacc ac
          down_to_up) Q.
 Proof.
   intros T C A S AC SI L Ev Hsv Hkept dacc ac ac_m tenv old kinds down_to_up
@@ -1269,7 +1269,7 @@ Proof.
   destruct (ac_parts X ac) as [[cont args0] trap] eqn:Hparts.
   destruct Hac as (Hk & Hargs0 & Htrap).
   cbn [fst snd] in Hcmap, Hfmk, Hdown.
-  unfold SimplifyPort.Simplify_apply_cont_expr.simplify_apply_cont.
+  unfold Simplify.Simplify_apply_cont_expr.simplify_apply_cont.
   repeat m_assoc.
   eapply if_returns_bind; [exact (rat_ret _ _ _ (ac_get_args X A ac)) | ].
   intros a Ha. cbv beta in Ha. rewrite Hparts in Ha. cbn in Ha. subst a.
@@ -1291,17 +1291,17 @@ Proof.
   intros k0 Hk0. cbv beta in Hk0. rewrite Hparts in Hk0. cbn in Hk0.
   subst k0.
   assert (Hmk' :
-            forall arity' : SimplifyPort.decl.Flambda_arity.t_Unarized,
+            forall arity' : Simplify.decl.Flambda_arity.t_Unarized,
               cmap_find X _
-                (SimplifyPort.env.Continuation_uses_env.continuation_arities
+                (Simplify.env.Continuation_uses_env.continuation_arities
                    (cue_of X dacc)) cont
               = Some arity' ->
               if_returns
-                (SimplifyPort.decl.Flambda_arity.unarized_components arity')
+                (Simplify.decl.Flambda_arity.unarized_components arity')
                 (fun kss =>
                    subkind_meets_keep R
                      (denv_typing_env X
-                        (SimplifyPort.env.Downwards_acc.denv (da_text X dacc)))
+                        (Simplify.env.Downwards_acc.denv (da_text X dacc)))
                      tys kss)).
   { intros arity' Hc'. rewrite Hcmap in Hc'. injection Hc' as <-.
     exact Hmk. }
@@ -1350,7 +1350,7 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaTypingEnv FlambdaTypingEnvSpec
   FlambdaTypingEnvRefinementSpec FlambdaTypingEnvRefinementProofs.
-From SimplifyPortAgainstModel Require Import FlambdaModelExitsSpec
+From SimplifyAgainstModel Require Import FlambdaModelExitsSpec
   FlambdaModelExitsProofs SimplifyApplyContSpec.
 Import ListNotations.
 
@@ -1432,8 +1432,8 @@ Qed.
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require FlambdaModel.
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
+From Simplify Require Import Port_monad Kit_laws.
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   FlambdaPortIntArithInvalidProofs SimplifyTactics SimplifyExprReadingsSpec
   SimplifyExprContractsSpec SimplifyApplyContSpec FlambdaModelExitsSpec
   FlambdaModelExitsProofs.

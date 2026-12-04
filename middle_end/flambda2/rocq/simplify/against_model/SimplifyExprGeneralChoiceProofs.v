@@ -37,11 +37,11 @@
 
    This file follows no file of the compiler. *)
 
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPortAgainstModel Require Import SimplifyCodesSpec
+From Simplify Require Import Port_monad Kit_laws.
+From SimplifyAgainstModel Require Import SimplifyCodesSpec
   SimplifyCodesDecl SimplifyExprInductionProofs SimplifyExprCorrectSpec
   SimplifyExprGeneralChoiceSpec.
-From SimplifyPortAgainstModel Require SimplifyLetClausesSpec
+From SimplifyAgainstModel Require SimplifyLetClausesSpec
   SimplifyLetStaticCaseSpec SimplifyExprCorrectProofs
   SimplifyLetContClausesProofs SimplifyLetContUpClausesProofs
   SimplifyLetContKeptUpClausesProofs SimplifyLetContKeptClausesProofs

@@ -37,12 +37,12 @@
    what is asked of the getter of the bindings if it returns. *)
 
 From Stdlib Require Import ZArith List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPort.decl Require Or_invalid Simplified_named.
+From Simplify Require Import Port_monad Kit_laws.
+From Simplify.decl Require Or_invalid Simplified_named.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaValueSpec FlambdaSemanticsSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypingEnv.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidProofs
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidProofs
   FlambdaModelExitsSpec FlambdaModelExitsProofs SimplifyNamedBindsAsSpec.
 Import ListNotations.
 

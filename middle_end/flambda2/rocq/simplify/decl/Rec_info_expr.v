@@ -20,8 +20,8 @@
    (Git blob 17b57e86da7ef78320d87d1c9a9bd005f8ed486f). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Format Int_ids Or_infinity.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Format Int_ids Or_infinity.
 
 (* int_ids.mli:192  module Rec_info_expr : Rec_info_expr0.S with type variable = Variable.t *)
 Definition variable : Type := Int_ids.Variable_.t.

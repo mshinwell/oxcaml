@@ -22,7 +22,7 @@
    (Git blob 6e63c36e4ffbe87bf8b52597a836a48c146b7178). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
+From Simplify Require Import Port_monad.
 
 (* effects.mli:21  type t = | No_effects ( ** The primitive does not change the observable state of the world. For example, it must not write to any mutable storage, call arbitrary external functions or change control flow (e.g. by raising an exception). Note that allocation is not 'No effects' (see below). It is assumed in Flambda that applications of primitives with no effects, whose results are not used, may b... *)
 Parameter t : Type.

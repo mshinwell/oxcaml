@@ -22,8 +22,8 @@
    recursive function, the types with inline records kept as OCaml text) is
    that of GUIDE.md. No proof. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Apply_cont_expr Apply_cont_rewrite
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Apply_cont_expr Apply_cont_rewrite
   Apply_cont_rewrite_id Apply_expr Are_rebuilding_terms ArrayLabels
   Bound_parameter Bound_parameters Bound_pattern Bound_static Bound_var Code
   Code_id Code_id_or_symbol Code_metadata Code_or_metadata Code_size Coercion
@@ -49,7 +49,7 @@ open! Flambda.Import
 OCAML*)
 
 (* 18-26 *)
-From SimplifyPort.abbrev.expr_builder Require Import Port_abbreviations.
+From Simplify.abbrev.expr_builder Require Import Port_abbreviations.
 (*OCAML
 module BP = Bound_parameter
 module LC = Lifted_constant

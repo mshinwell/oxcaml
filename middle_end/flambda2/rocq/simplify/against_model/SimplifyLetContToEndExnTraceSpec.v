@@ -73,9 +73,9 @@
    THE LINES are of Simplify_let_cont_expr.v of the Rocq text. *)
 
 From Stdlib Require Import ZArith List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_expr SimplifyPort.Simplify_let_cont_expr.
-From SimplifyPort.decl Require Bound_parameters Continuation
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_expr Simplify.Simplify_let_cont_expr.
+From Simplify.decl Require Bound_parameters Continuation
   Continuation_extra_params_and_args Continuation_uses
   Continuation_uses_env Downwards_acc Downwards_env Flow Join_points
   Lifted_constant_state Lifted_cont_params One_continuation_use
@@ -84,18 +84,18 @@ From SimplifyPort.decl Require Bound_parameters Continuation
    trace of a handler that is no exception handler; the second trace
    of an exception handler. No file of the states is required
    here. *)
-From SimplifyPortAgainstModel Require Import
+From SimplifyAgainstModel Require Import
   SimplifyLetContToBodyTraceSpec SimplifyLetContToHandlerTextCopy
   SimplifyLetContToHandlerTraceSpec SimplifyLetContToEndTextCopy
   SimplifyLetContToEndTraceSpec SimplifyLetContToKeptExnHandlerTraceSpec.
 Import ListNotations.
 
-Local Abbreviation DAt := SimplifyPort.decl.Downwards_acc.t.
-Local Abbreviation DEt := SimplifyPort.decl.Downwards_env.t.
-Local Abbreviation SEt := SimplifyPort.decl.Simplified_expr.t.
-Local Abbreviation CUt := SimplifyPort.decl.Continuation_uses.t.
-Local Abbreviation Ut := SimplifyPort.decl.One_continuation_use.t.
-Local Abbreviation OHt := SimplifyPort.decl.Original_handlers.t.
+Local Abbreviation DAt := Simplify.decl.Downwards_acc.t.
+Local Abbreviation DEt := Simplify.decl.Downwards_env.t.
+Local Abbreviation SEt := Simplify.decl.Simplified_expr.t.
+Local Abbreviation CUt := Simplify.decl.Continuation_uses.t.
+Local Abbreviation Ut := Simplify.decl.One_continuation_use.t.
+Local Abbreviation OHt := Simplify.decl.Original_handlers.t.
 Local Abbreviation HDt := LC.handler_after_downwards_traversal.
 
 (* ======================================================================== *)

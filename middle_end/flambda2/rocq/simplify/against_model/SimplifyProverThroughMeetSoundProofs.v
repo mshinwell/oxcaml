@@ -28,9 +28,9 @@
 (* The proofs of SimplifyProverThroughMeetSoundSpec.v. *)
 
 From Stdlib Require Import ZArith Bool List.
-From SimplifyPort Require Import Port_monad Kit_laws.
+From Simplify Require Import Port_monad Kit_laws.
 From OxCamlFlambda2 Require Import FlambdaPrimitiveSpec.
-From SimplifyPortAgainstModel Require Import SimplifyStatesSpec
+From SimplifyAgainstModel Require Import SimplifyStatesSpec
   FlambdaModelIntArithKindsSpec SimplifyBinaryIntArithKindsCorrectSpec
   SimplifyProverThroughMeetSoundSpec.
 

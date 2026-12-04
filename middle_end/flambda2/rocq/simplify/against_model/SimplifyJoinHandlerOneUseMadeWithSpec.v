@@ -109,13 +109,13 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaBindingTime FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaMeetSpec FlambdaMeetKeepsSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Join_points SimplifyPort.env.Downwards_env
-  SimplifyPort.env.One_continuation_use.
-From SimplifyPort.decl Require Bound_parameters
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Join_points Simplify.env.Downwards_env
+  Simplify.env.One_continuation_use.
+From Simplify.decl Require Bound_parameters
   Continuation_extra_params_and_args Continuation_use_kind Downwards_env
   Lifted_constant_state One_continuation_use Replay_history Scope.
-From SimplifyPortAgainstModel Require Import FlambdaModelExitsSpec
+From SimplifyAgainstModel Require Import FlambdaModelExitsSpec
   FlambdaModelJoinExitsSpec FlambdaModelTagsSpec SimplifyJoinUseEnvSpec
   SimplifyJoinHandlerOneUseMadeSpec.
 Import ListNotations.
@@ -216,21 +216,21 @@ Definition use_made_with (good : Typing_env.t -> static_env -> env -> Prop)
    returns, for each environment of the model that the one before read
    as, the one after reads as that one with the symbols added. *)
 Definition one_use_asks_symbols (R : readings) (X : expr_readings)
-    (replay : option (SimplifyPort.decl.Replay_history.t * bool))
-    (params' : SimplifyPort.decl.Bound_parameters.t)
-    (use : SimplifyPort.decl.One_continuation_use.t)
-    (lifted : SimplifyPort.decl.Lifted_constant_state.t)
+    (replay : option (Simplify.decl.Replay_history.t * bool))
+    (params' : Simplify.decl.Bound_parameters.t)
+    (use : Simplify.decl.One_continuation_use.t)
+    (lifted : Simplify.decl.Lifted_constant_state.t)
     (symbols : list (symbol * flambda_type)) : Prop :=
   if_returns
-    (SimplifyPort.Join_points.compute_use_env_with_ids replay false params'
+    (Simplify.Join_points.compute_use_env_with_ids replay false params'
        use)
     (fun '(T3 denv1 _ _) =>
        if_returns
-         (SimplifyPort.decl.Downwards_env.with_typing_env denv1
+         (Simplify.decl.Downwards_env.with_typing_env denv1
             (denv_typing_env X denv1))
          (fun denv2 =>
             if_returns
-              (SimplifyPort.decl.Downwards_env.add_lifted_constant_state
+              (Simplify.decl.Downwards_env.add_lifted_constant_state
                  (Some tt) denv2 lifted)
               (fun denv3 =>
                  forall tenv : Typing_env.t,
@@ -265,34 +265,34 @@ Definition handler_env_made_of_one_use_with_symbols_statement : Prop :=
            (valuation : env),
            good tenv statics valuation ->
            forall valuation' : env, symbols_hold symbols statics valuation') ->
-      forall (replay : option (SimplifyPort.decl.Replay_history.t * bool))
-        (cut_after : option SimplifyPort.decl.Scope.t)
-        (use : SimplifyPort.decl.One_continuation_use.t)
-        (env_at_fork : SimplifyPort.decl.Downwards_env.t)
-        (lifted : SimplifyPort.decl.Lifted_constant_state.t)
-        (params' : SimplifyPort.decl.Bound_parameters.t)
-        (extra : SimplifyPort.decl.Continuation_extra_params_and_args.t)
+      forall (replay : option (Simplify.decl.Replay_history.t * bool))
+        (cut_after : option Simplify.decl.Scope.t)
+        (use : Simplify.decl.One_continuation_use.t)
+        (env_at_fork : Simplify.decl.Downwards_env.t)
+        (lifted : Simplify.decl.Lifted_constant_state.t)
+        (params' : Simplify.decl.Bound_parameters.t)
+        (extra : Simplify.decl.Continuation_extra_params_and_args.t)
         (tenv_use : Typing_env.t) (args : list simple)
         (params : list variable)
         (kinds : list (flambda_kind * param_subkind)),
         use_reads R X use (tenv_use, args) ->
         params_read X J params' params kinds ->
         use_inputs_fit R tenv_use params kinds args
-          (SimplifyPort.env.One_continuation_use.arg_types (ocu_text X use)) ->
+          (Simplify.env.One_continuation_use.arg_types (ocu_text X use)) ->
         use_asks R X J replay params' use ->
         use_inlinable use ->
         no_extra_params J extra ->
         one_use_asks_symbols R X replay params' use lifted symbols ->
         if_returns
-          (SimplifyPort.Join_points.compute_handler_env replay cut_after [use]
+          (Simplify.Join_points.compute_handler_env replay cut_after [use]
              false env_at_fork lifted params' extra)
           (fun result =>
-             SimplifyPort.Join_points.is_single_inlinable_use result = true
-             /\ SimplifyPort.Join_points.extra_params_and_args result = extra
+             Simplify.Join_points.is_single_inlinable_use result = true
+             /\ Simplify.Join_points.extra_params_and_args result = extra
              /\ exists target : Typing_env.t,
                   env_reads R
                     (denv_typing_env X
-                       (SimplifyPort.Join_points.handler_env result))
+                       (Simplify.Join_points.handler_env result))
                     target
                   /\ use_made_with good tenv_use params [] kinds args symbols
                        target).

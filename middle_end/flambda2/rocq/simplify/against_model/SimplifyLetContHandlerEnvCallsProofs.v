@@ -55,15 +55,15 @@
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2Types Require Import FlambdaTypingEnv.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.env.Downwards_env.
-From SimplifyPort.decl Require Downwards_env Flambda2_types.
-From SimplifyPortAgainstModel Require Import SimplifyReadingsSpec
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.env.Downwards_env.
+From Simplify.decl Require Downwards_env Flambda2_types.
+From SimplifyAgainstModel Require Import SimplifyReadingsSpec
   SimplifyExprContractsSpec SimplifyExprReadingsSpec
   SimplifyExprStateLawsSpec SimplifyJoinUseEnvTextsSpec
   SimplifyJoinUseEnvTextsProofs SimplifyLetContToHandlerTraceProofs
   SimplifyLetContHandlerEnvCallsSpec.
-From SimplifyPortAgainstModel Require Import SimplifyCodesSpec
+From SimplifyAgainstModel Require Import SimplifyCodesSpec
   SimplifyCodesDecl SimplifyStatesSpec SimplifyReachedSpec
   SimplifyTextCallsSpec.
 Import ListNotations.

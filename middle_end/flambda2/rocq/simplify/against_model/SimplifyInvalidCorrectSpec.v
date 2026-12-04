@@ -109,14 +109,14 @@
 
    This file follows no file of the compiler. *)
 
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPort.decl Require Continuation Downwards_acc Expr_builder
+From Simplify Require Import Port_monad Kit_laws.
+From Simplify.decl Require Continuation Downwards_acc Expr_builder
   Flambda Rebuilt_expr Removed_operations Simplified_expr Upwards_acc.
-Require SimplifyPort.env.Upwards_acc.
-From SimplifyPortAgainstModel Require SimplifyLetDownSpec
+Require Simplify.env.Upwards_acc.
+From SimplifyAgainstModel Require SimplifyLetDownSpec
   SimplifyExprInlineContractsSpec.
-From SimplifyPortAgainstModel Require Export SimplifyExprCorrectSpec.
-From SimplifyPortAgainstModel Require SimplifyExprGeneralChoiceSpec.
+From SimplifyAgainstModel Require Export SimplifyExprCorrectSpec.
+From SimplifyAgainstModel Require SimplifyExprGeneralChoiceSpec.
 
 (* THE READING OF THE USES OF THE CHOICE FOLLOWS THE STATES: of an
    accumulator and a continuation held at [s], a state with [ok], the
@@ -124,7 +124,7 @@ From SimplifyPortAgainstModel Require SimplifyExprGeneralChoiceSpec.
 Definition uses_follow (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) : Prop :=
   forall (s s' : ocaml_state) (dacc : DA.t)
-    (k : SimplifyPort.decl.Continuation.t) (uses : uses_type),
+    (k : Simplify.decl.Continuation.t) (uses : uses_type),
     ok St s -> SimplifyStatesSpec.stays St s s' -> held St s (dacc, k) ->
     the_uses_of Rs Xs s dacc k uses -> the_uses_of Rs Xs s' dacc k uses.
 
@@ -141,9 +141,9 @@ Definition simplify_invalid_down_correct_statement : Prop :=
     (Is : ocaml_state -> inline_readings)
     (Iu : ocaml_state -> SimplifyExprInlineUseReadingsSpec.inline_use_readings)
     (Ps : ocaml_state -> SimplifyExprExtraUseReadingsSpec.extra_use_readings)
-    (PRp : ocaml_state -> SimplifyPort.decl.Flambda_primitive.t ->
+    (PRp : ocaml_state -> Simplify.decl.Flambda_primitive.t ->
            FlambdaModel.named -> Prop)
-    (PRt : ocaml_state -> SimplifyPort.decl.Flambda.Named.t ->
+    (PRt : ocaml_state -> Simplify.decl.Flambda.Named.t ->
            FlambdaModel.named -> Prop)
     (good : good_type),
     (forall s : ocaml_state, SimplifyLetDownSpec.let_results (Xs s)) ->
@@ -163,9 +163,9 @@ Definition simplify_invalid_down_correct_gen_statement : Prop :=
     (Is : ocaml_state -> inline_readings)
     (Iu : ocaml_state -> SimplifyExprInlineUseReadingsSpec.inline_use_readings)
     (Ps : ocaml_state -> SimplifyExprExtraUseReadingsSpec.extra_use_readings)
-    (PRp : ocaml_state -> SimplifyPort.decl.Flambda_primitive.t ->
+    (PRp : ocaml_state -> Simplify.decl.Flambda_primitive.t ->
            FlambdaModel.named -> Prop)
-    (PRt : ocaml_state -> SimplifyPort.decl.Flambda.Named.t ->
+    (PRt : ocaml_state -> Simplify.decl.Flambda.Named.t ->
            FlambdaModel.named -> Prop)
     (good : good_type),
     (forall s : ocaml_state, SimplifyLetDownSpec.let_results (Xs s)) ->
@@ -182,32 +182,32 @@ Record invalid_up_texts (X : expr_readings) : Prop := {
      simplify/expr_builder.ml (rebuild_invalid). MAY FAIL IF the
      declared function does more than its text. Not tested. *)
   text_eb_rebuild_invalid :
-    forall (uacc : SimplifyPort.decl.Upwards_acc.t)
-      (reason : SimplifyPort.decl.Flambda.Invalid.t)
-      (k : SimplifyPort.decl.Rebuilt_expr.t ->
-           SimplifyPort.decl.Upwards_acc.t ->
-           M (SimplifyPort.decl.Rebuilt_expr.t
-              * SimplifyPort.decl.Upwards_acc.t))
+    forall (uacc : Simplify.decl.Upwards_acc.t)
+      (reason : Simplify.decl.Flambda.Invalid.t)
+      (k : Simplify.decl.Rebuilt_expr.t ->
+           Simplify.decl.Upwards_acc.t ->
+           M (Simplify.decl.Rebuilt_expr.t
+              * Simplify.decl.Upwards_acc.t))
       (n : nat) (s : ocaml_state),
-      run (SimplifyPort.decl.Expr_builder.rebuild_invalid uacc reason k) n s
-      = run (bind (SimplifyPort.decl.Rebuilt_expr.create_invalid reason)
+      run (Simplify.decl.Expr_builder.rebuild_invalid uacc reason k) n s
+      = run (bind (Simplify.decl.Rebuilt_expr.create_invalid reason)
                (fun re => k re uacc)) n s;
   (* What [RE.create_invalid] answers reads as the model's [Invalid]. *)
   (* ASSUMED. Read: simplify/rebuilt_expr.ml (create_invalid). MAY FAIL
      IF the reading of a rebuilt term does not read an invalid term as
      [Invalid]. Not tested. *)
   re_create_invalid :
-    forall reason : SimplifyPort.decl.Flambda.Invalid.t,
-      if_returns (SimplifyPort.decl.Rebuilt_expr.create_invalid reason)
+    forall reason : Simplify.decl.Flambda.Invalid.t,
+      if_returns (Simplify.decl.Rebuilt_expr.create_invalid reason)
         (fun re => rebuilt_reads X re FlambdaModel.Invalid);
   (* The landed field [text_ua_notify_removed] of [switches_up]
      (SimplifySwitchUpContractsSpec.v), word for word. *)
   text_ua_notify_removed :
-    forall (op : SimplifyPort.decl.Removed_operations.t)
-      (uacc : SimplifyPort.decl.Upwards_acc.t),
-      runs_as_text (SimplifyPort.decl.Upwards_acc.notify_removed op uacc)
+    forall (op : Simplify.decl.Removed_operations.t)
+      (uacc : Simplify.decl.Upwards_acc.t),
+      runs_as_text (Simplify.decl.Upwards_acc.notify_removed op uacc)
         (ua_text X)
-        (SimplifyPort.env.Upwards_acc.notify_removed op (ua_text X uacc))
+        (Simplify.env.Upwards_acc.notify_removed op (ua_text X uacc))
 }.
 
 (* THE PARTS THAT [se_parts] READS OF A HELD TERMINATOR INVALID ARE
@@ -215,13 +215,13 @@ Record invalid_up_texts (X : expr_readings) : Prop := {
    operations. A LAW OF THE STATES, ASSUMED. *)
 Definition invalid_parts_held (St : states)
     (Xs : ocaml_state -> expr_readings) : Prop :=
-  forall (s : ocaml_state) (se : SimplifyPort.decl.Simplified_expr.t)
-    (lets : SimplifyPort.decl.Simplified_expr.simplified_lets_and_let_conts_)
-    (reason : SimplifyPort.decl.Flambda.Invalid.t)
-    (removed : SimplifyPort.decl.Removed_operations.t) (is_cold : bool),
+  forall (s : ocaml_state) (se : Simplify.decl.Simplified_expr.t)
+    (lets : Simplify.decl.Simplified_expr.simplified_lets_and_let_conts_)
+    (reason : Simplify.decl.Flambda.Invalid.t)
+    (removed : Simplify.decl.Removed_operations.t) (is_cold : bool),
     ok St s -> held St s se ->
     se_parts (Xs s) se
-    = (lets, SimplifyPort.decl.Simplified_expr.Simplified_invalid reason,
+    = (lets, Simplify.decl.Simplified_expr.Simplified_invalid reason,
        removed, is_cold) ->
     held St s reason /\ held St s removed.
 
@@ -233,13 +233,13 @@ Definition invalid_parts_held (St : states)
 Definition up_reads_follow (St : states)
     (Xs : ocaml_state -> expr_readings) (Us : ocaml_state -> up_readings)
     : Prop :=
-  forall (s s' : ocaml_state) (uacc : SimplifyPort.decl.Upwards_acc.t),
+  forall (s s' : ocaml_state) (uacc : Simplify.decl.Upwards_acc.t),
     ok St s -> SimplifyStatesSpec.stays St s s' -> held St s uacc ->
     ue_of (Xs s') uacc = ue_of (Xs s) uacc
-    /\ SimplifyPort.env.Upwards_acc.creation_dacc (ua_text (Xs s') uacc)
-       = SimplifyPort.env.Upwards_acc.creation_dacc (ua_text (Xs s) uacc)
-    /\ SimplifyPort.env.Upwards_acc.flow_result (ua_text (Xs s') uacc)
-       = SimplifyPort.env.Upwards_acc.flow_result (ua_text (Xs s) uacc)
+    /\ Simplify.env.Upwards_acc.creation_dacc (ua_text (Xs s') uacc)
+       = Simplify.env.Upwards_acc.creation_dacc (ua_text (Xs s) uacc)
+    /\ Simplify.env.Upwards_acc.flow_result (ua_text (Xs s') uacc)
+       = Simplify.env.Upwards_acc.flow_result (ua_text (Xs s) uacc)
     /\ (forall names : list FlambdaModel.variable,
           uacc_names (Xs s) (Us s) uacc names ->
           uacc_names (Xs s') (Us s') uacc names)
@@ -263,9 +263,9 @@ Definition simplify_invalid_up_correct_statement : Prop :=
     (Is : ocaml_state -> inline_readings)
     (Iu : ocaml_state -> SimplifyExprInlineUseReadingsSpec.inline_use_readings)
     (Ps : ocaml_state -> SimplifyExprExtraUseReadingsSpec.extra_use_readings)
-    (PRp : ocaml_state -> SimplifyPort.decl.Flambda_primitive.t ->
+    (PRp : ocaml_state -> Simplify.decl.Flambda_primitive.t ->
            FlambdaModel.named -> Prop)
-    (PRt : ocaml_state -> SimplifyPort.decl.Flambda.Named.t ->
+    (PRt : ocaml_state -> Simplify.decl.Flambda.Named.t ->
            FlambdaModel.named -> Prop)
     (good : good_type),
     (forall s : ocaml_state, simplified_eliminator (Xs s)) ->
@@ -290,9 +290,9 @@ Definition simplify_invalid_up_correct_gen_statement : Prop :=
     (Is : ocaml_state -> inline_readings)
     (Iu : ocaml_state -> SimplifyExprInlineUseReadingsSpec.inline_use_readings)
     (Ps : ocaml_state -> SimplifyExprExtraUseReadingsSpec.extra_use_readings)
-    (PRp : ocaml_state -> SimplifyPort.decl.Flambda_primitive.t ->
+    (PRp : ocaml_state -> Simplify.decl.Flambda_primitive.t ->
            FlambdaModel.named -> Prop)
-    (PRt : ocaml_state -> SimplifyPort.decl.Flambda.Named.t ->
+    (PRt : ocaml_state -> Simplify.decl.Flambda.Named.t ->
            FlambdaModel.named -> Prop)
     (good : good_type),
     (forall s : ocaml_state, simplified_eliminator (Xs s)) ->

@@ -25,11 +25,11 @@
    PORT-GAP stands at each place where the text departs from that file. No
    comment of that file is copied but the notice above. No proof. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Import Simplify_import.
-From SimplifyPort.decl Require Alloc_mode Flambda_debug_uid Flambda_kind
-  Int_ids List Misc Name Name_mode Or_bottom Simple Tag Unboxing_types
-  Value_slot Variable_.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Import Simplify_import.
+From Simplify.decl Require Alloc_mode Flambda_debug_uid Flambda_kind Int_ids
+  List Misc Name Name_mode Or_bottom Simple Tag Unboxing_types Value_slot
+  Variable_.
 (* CONSTRUCTORS-WITHOUT-MODULE: Flambda_kind.Naked_number_kind.t Or_bottom.t
    Unboxing_types.const_ctors_decision Unboxing_types.unboxing_decision *)
 Local Open Scope string_scope.
@@ -41,7 +41,7 @@ open! Simplify_import
 OCAML*)
 
 (* 18 *)
-From SimplifyPort.abbrev.build_unboxing_denv Require Import Port_abbreviations.
+From Simplify.abbrev.build_unboxing_denv Require Import Port_abbreviations.
 
 (*OCAML
 module U = Unboxing_types

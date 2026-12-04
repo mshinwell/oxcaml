@@ -58,7 +58,7 @@ From OxCamlFlambda2Types Require Import FlambdaBindingTime
   FlambdaTypingEnvKindedProofs FlambdaTypingEnvOperationsSpec
   FlambdaTypingEnvOperationsProofs FlambdaMeetEnv FlambdaMeetSpec
   FlambdaMeetEnvSpec FlambdaMeetEnvProofs FlambdaMeetKeepsSpec.
-From SimplifyPortAgainstModel Require Import FlambdaModelTagsSpec
+From SimplifyAgainstModel Require Import FlambdaModelTagsSpec
   FlambdaModelExitsSpec FlambdaModelPrimitiveRunsSpec
   FlambdaModelPrimitiveRunsProofs SimplifyBindingSpec
   SimplifyUnaryBindsProofs SimplifyDefinitionsMachineSpec

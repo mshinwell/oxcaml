@@ -59,11 +59,11 @@
    as read are named, and none is taken. *)
 
 From Stdlib Require Import ZArith List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.env.Downwards_env.
-From SimplifyPort.decl Require Apply_cont_rewrite_id Downwards_env
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.env.Downwards_env.
+From Simplify.decl Require Apply_cont_rewrite_id Downwards_env
   Flambda2_types List.
-From SimplifyPortAgainstModel Require Export SimplifyExprContractsSpec.
+From SimplifyAgainstModel Require Export SimplifyExprContractsSpec.
 Import ListNotations.
 
 (* ======================================================================== *)
@@ -89,14 +89,14 @@ Record handler_texts (X : expr_readings) : Prop := {
     forall
       (join_analysis :
          option
-           (SimplifyPort.decl.Flambda2_types.Join_analysis.t
-              SimplifyPort.decl.Apply_cont_rewrite_id.t))
-      (denv : SimplifyPort.decl.Downwards_env.t),
+           (Simplify.decl.Flambda2_types.Join_analysis.t
+              Simplify.decl.Apply_cont_rewrite_id.t))
+      (denv : Simplify.decl.Downwards_env.t),
       runs_as_text
-        (SimplifyPort.decl.Downwards_env.with_join_analysis join_analysis
+        (Simplify.decl.Downwards_env.with_join_analysis join_analysis
            denv)
         (de_text X)
-        (SimplifyPort.env.Downwards_env.with_join_analysis join_analysis
+        (Simplify.env.Downwards_env.with_join_analysis join_analysis
            (de_text X denv));
   (* [DE.mark_as_cold] runs as its text. A REPEAT: word for word the
      field [text_de_mark_as_cold] of the group [switches]
@@ -107,10 +107,10 @@ Record handler_texts (X : expr_readings) : Prop := {
      MAY FAIL IF: as above. Tested, outside the tree, for the field of
      [switches]: 11 inputs, none against it. *)
   text_de_mark_as_cold :
-    forall denv : SimplifyPort.decl.Downwards_env.t,
-      runs_as_text (SimplifyPort.decl.Downwards_env.mark_as_cold denv)
+    forall denv : Simplify.decl.Downwards_env.t,
+      runs_as_text (Simplify.decl.Downwards_env.mark_as_cold denv)
         (de_text X)
-        (SimplifyPort.env.Downwards_env.mark_as_cold (de_text X denv))
+        (Simplify.env.Downwards_env.mark_as_cold (de_text X denv))
 }.
 
 (* ======================================================================== *)
@@ -129,6 +129,6 @@ Record maps : Prop := {
     forall (A B : Type) (f : A -> M B) (l : list A)
       (holds : A -> B -> Prop),
       (forall a : A, In a l -> if_returns (f a) (holds a)) ->
-      if_returns (SimplifyPort.decl.List.map f l)
+      if_returns (Simplify.decl.List.map f l)
         (fun l' => Forall2 holds l l')
 }.

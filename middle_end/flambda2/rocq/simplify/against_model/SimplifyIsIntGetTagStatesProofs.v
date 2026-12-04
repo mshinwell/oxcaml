@@ -182,17 +182,17 @@
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith Bool List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_unary_primitive.
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_unary_primitive.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaSemanticsSpec.
 From OxCamlFlambda2 Require FlambdaPrimitiveModel.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv.
 From OxCamlFlambda2Types Require FlambdaProvers FlambdaProversSpec
   FlambdaSimplifyPrimitivesSpec.
-From SimplifyPortAgainstModel Require Import SimplifyValueTextsStatesProofs
+From SimplifyAgainstModel Require Import SimplifyValueTextsStatesProofs
   SimplifyIsIntGetTagStatesSpec.
-From SimplifyPortAgainstModel Require FlambdaModelPrimitiveRunsSpec.
+From SimplifyAgainstModel Require FlambdaModelPrimitiveRunsSpec.
 Import ListNotations.
 
 Theorem prove_is_int_ok_gives_narrow : prove_is_int_ok_gives_narrow_statement.
@@ -274,9 +274,9 @@ Qed.
    ABOVE WAS PUT IN IT. *)
 
 From Stdlib Require Import ZArith Bool List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_unary_primitive.
-From SimplifyPort.decl Require Alloc_mode Bound_var Name Target_ocaml_int
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_unary_primitive.
+From Simplify.decl Require Alloc_mode Bound_var Name Target_ocaml_int
   Target_system.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaMapSpec FlambdaValueSpec FlambdaHeapSpec FlambdaSemanticsSpec.
@@ -286,7 +286,7 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypingEnvSpec FlambdaProvers FlambdaProversSpec
   FlambdaSimplifyPrimitivesSpec FlambdaSimplifyPrimitivesProofs
   FlambdaSimplifyPassSpec.
-From SimplifyPortAgainstModel Require Import SimplifyMachineSpec
+From SimplifyAgainstModel Require Import SimplifyMachineSpec
   SimplifyCodesSpec SimplifyCodesDecl SimplifyStatesSpec SimplifyStatesProofs
   SimplifyReachedSpec SimplifyReachedProofs SimplifyDeclCallsSpec
   SimplifyTextCallsSpec SimplifyListTactics SimplifyStateLawsSpec
@@ -296,16 +296,16 @@ From SimplifyPortAgainstModel Require Import SimplifyMachineSpec
   SimplifyDefinitionsStatesProofs SimplifyEquationClaimsPortProofs
   SimplifyBindingStatesProofs SimplifyBoxTagCorrectStatesProofs
   SimplifyIsIntGetTagStatesSpec.
-From SimplifyPortAgainstModel Require Import FlambdaModelPrimitiveRunsSpec
+From SimplifyAgainstModel Require Import FlambdaModelPrimitiveRunsSpec
   FlambdaModelIsIntProvedSpec FlambdaModelIsIntProvedProofs
   FlambdaModelUnaryPrimitiveRunsSpec FlambdaModelUnaryPrimitiveRunsProofs.
-From SimplifyPortAgainstModel Require SimplifyUnaryPrimitivesProofs
+From SimplifyAgainstModel Require SimplifyUnaryPrimitivesProofs
   SimplifyUnaryPrimitivesSpec SimplifyUnaryBindsSpec SimplifyUnaryKindsSpec
   SimplifyResultBindsSpec SimplifyOutcomeSpec SimplifyReadingsSpec.
 Import ListNotations.
 
-Module TOI := SimplifyPort.decl.Target_ocaml_int.
-Module MW := SimplifyPort.decl.Target_system.Machine_width.
+Module TOI := Simplify.decl.Target_ocaml_int.
+Module MW := Simplify.decl.Target_system.Machine_width.
 
 (* ======================================================================== *)
 (* 1. The calls of the walk are in the list of record                       *)
@@ -384,8 +384,8 @@ Section The_calls.
             let* denv := DE.define_variable denv x K.naked_immediate in
             DE.map_typing_env denv
               (fun tenv =>
-                 let! tmp1 := SimplifyPort.decl.Bound_var.var x in
-                 let! tmp2 := SimplifyPort.decl.Name.var tmp1 in
+                 let! tmp1 := Simplify.decl.Bound_var.var x in
+                 let! tmp2 := Simplify.decl.Name.var tmp1 in
                  T.Typing_env.add_is_int_relation tenv tmp2 arg))).
   Proof.
     keeps_by
@@ -397,9 +397,9 @@ Section The_calls.
                    DE.define_variable denv (S (F p)) K.naked_immediate in
                  DE.map_typing_env denv
                    (fun tenv =>
-                      let! tmp1 := SimplifyPort.decl.Bound_var.var (S (F p))
+                      let! tmp1 := Simplify.decl.Bound_var.var (S (F p))
                       in
-                      let! tmp2 := SimplifyPort.decl.Name.var tmp1 in
+                      let! tmp2 := Simplify.decl.Name.var tmp1 in
                       T.Typing_env.add_is_int_relation tenv tmp2 (S p)))))
       (dacc, x, arg)
       using (unfold list_of_record; right; right; right; unfold text_calls;
@@ -414,8 +414,8 @@ Section The_calls.
             let* denv := DE.define_variable denv x K.naked_immediate in
             DE.map_typing_env denv
               (fun tenv =>
-                 let! tmp1 := SimplifyPort.decl.Bound_var.var x in
-                 let! tmp2 := SimplifyPort.decl.Name.var tmp1 in
+                 let! tmp1 := Simplify.decl.Bound_var.var x in
+                 let! tmp2 := Simplify.decl.Name.var tmp1 in
                  T.Typing_env.add_get_tag_relation tenv tmp2 arg))).
   Proof.
     keeps_by
@@ -427,9 +427,9 @@ Section The_calls.
                    DE.define_variable denv (S (F p)) K.naked_immediate in
                  DE.map_typing_env denv
                    (fun tenv =>
-                      let! tmp1 := SimplifyPort.decl.Bound_var.var (S (F p))
+                      let! tmp1 := Simplify.decl.Bound_var.var (S (F p))
                       in
-                      let! tmp2 := SimplifyPort.decl.Name.var tmp1 in
+                      let! tmp2 := Simplify.decl.Name.var tmp1 in
                       T.Typing_env.add_get_tag_relation tenv tmp2 (S p)))))
       (dacc, x, arg)
       using (unfold list_of_record; right; right; right; unfold text_calls;
@@ -439,7 +439,7 @@ Section The_calls.
 
   (* THE DECLARED VALUE [K.naked_immediate] IS HELD AT EVERY STATE WITH
      [ok]: an entry of the list of record (a declared constant,
-     SimplifyDeclCallsSpec.v 4473). *)
+     SimplifyDeclCallsSpec.v 4471). *)
   Lemma naked_immediate_held (s : ocaml_state) :
     ok St s -> held St s K.naked_immediate.
   Proof.

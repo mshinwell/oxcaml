@@ -20,8 +20,8 @@
    (Git blob 1f162c8a41d44151bb53d4a9b3b49088bdb1dd3c). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Flambda2_types Unboxing_types.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Flambda2_types Unboxing_types.
 
 (* optimistic_unboxing_decision.mli:33  val make_optimistic_decision : depth:int -> recursive:bool -> Flambda2_types.Typing_env.t -> param_type:Flambda2_types.t -> Unboxing_types.decision *)
 Parameter make_optimistic_decision : int -> bool -> Flambda2_types.Typing_env.t -> Flambda2_types.t -> M Unboxing_types.decision_.

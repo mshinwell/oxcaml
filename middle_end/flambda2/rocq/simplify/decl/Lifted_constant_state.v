@@ -20,8 +20,8 @@
    (Git blob 09055965a48b270e629ecb9cc52cd1c1469a2849). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Format Lifted_constant Symbol.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Format Lifted_constant Symbol.
 
 (* module LC = Lifted_constant *)
 Module LC := Lifted_constant.

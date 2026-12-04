@@ -47,11 +47,11 @@ From OxCamlFlambda2 Require Import FlambdaKindModel FlambdaPrimitiveModel
   FlambdaPrimitiveSpec.
 From OxCamlFlambda2Types Require Import FlambdaSimplifyArithSpec
   FlambdaSimplifyArithProofs.
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPort Require Simplify_binary_primitive.
-From SimplifyPort.decl Require Flambda_primitive Number_adjuncts Scalar
+From Simplify Require Import Port_monad Kit_laws.
+From Simplify Require Simplify_binary_primitive.
+From Simplify.decl Require Flambda_primitive Number_adjuncts Scalar
   Target_system.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithTableSpec
+From SimplifyAgainstModel Require Import FlambdaPortIntArithTableSpec
   FlambdaPortIntArithTableProofs FlambdaPortIntArithTableKindsSpec.
 
 Local Open Scope Z_scope.
@@ -61,10 +61,10 @@ Local Open Scope Z_scope.
 (* ======================================================================== *)
 
 Module Sound
-    (Numbers : SimplifyPort.decl.Number_adjuncts.Int_number_kind).
+    (Numbers : Simplify.decl.Number_adjuncts.Int_number_kind).
 
   Module Ops :=
-    SimplifyPort.Simplify_binary_primitive.Int_ops_for_binary_arith
+    Simplify.Simplify_binary_primitive.Int_ops_for_binary_arith
       Numbers.
   Module Num := Numbers.Num.
 
@@ -108,11 +108,11 @@ Module Sound
       constant_reads_as value compatible constant c ->
       (forall z : Num.t,
          value z = c ->
-         R (SimplifyPort.Simplify_binary_primitive.Exactly z)) ->
+         R (Simplify.Simplify_binary_primitive.Exactly z)) ->
       pure_if_returns
         (bind constant
            (fun tmp =>
-              ret (SimplifyPort.Simplify_binary_primitive.Exactly tmp)))
+              ret (Simplify.Simplify_binary_primitive.Exactly tmp)))
         R.
     Proof.
       intros Hconstant HR.
@@ -259,7 +259,7 @@ End Sound.
 (* ======================================================================== *)
 
 Module Sound_tagged :=
-  Sound SimplifyPort.decl.Number_adjuncts.For_tagged_immediates.
+  Sound Simplify.decl.Number_adjuncts.For_tagged_immediates.
 
 Theorem tagged_op_lhs_unknown_sound : tagged_op_lhs_unknown_statement.
 Proof. exact Sound_tagged.op_lhs_unknown_sound. Qed.
@@ -268,7 +268,7 @@ Theorem tagged_op_rhs_unknown_sound : tagged_op_rhs_unknown_statement.
 Proof. exact Sound_tagged.op_rhs_unknown_sound. Qed.
 
 Module Sound_naked :=
-  Sound SimplifyPort.decl.Number_adjuncts.For_naked_immediates.
+  Sound Simplify.decl.Number_adjuncts.For_naked_immediates.
 
 Theorem naked_op_lhs_unknown_sound : naked_op_lhs_unknown_statement.
 Proof. exact Sound_naked.op_lhs_unknown_sound. Qed.
@@ -277,7 +277,7 @@ Theorem naked_op_rhs_unknown_sound : naked_op_rhs_unknown_statement.
 Proof. exact Sound_naked.op_rhs_unknown_sound. Qed.
 
 Module Sound_int8 :=
-  Sound SimplifyPort.decl.Number_adjuncts.For_int8s.
+  Sound Simplify.decl.Number_adjuncts.For_int8s.
 
 Theorem int8_op_lhs_unknown_sound : int8_op_lhs_unknown_statement.
 Proof. exact Sound_int8.op_lhs_unknown_sound. Qed.
@@ -286,7 +286,7 @@ Theorem int8_op_rhs_unknown_sound : int8_op_rhs_unknown_statement.
 Proof. exact Sound_int8.op_rhs_unknown_sound. Qed.
 
 Module Sound_int16 :=
-  Sound SimplifyPort.decl.Number_adjuncts.For_int16s.
+  Sound Simplify.decl.Number_adjuncts.For_int16s.
 
 Theorem int16_op_lhs_unknown_sound : int16_op_lhs_unknown_statement.
 Proof. exact Sound_int16.op_lhs_unknown_sound. Qed.
@@ -295,7 +295,7 @@ Theorem int16_op_rhs_unknown_sound : int16_op_rhs_unknown_statement.
 Proof. exact Sound_int16.op_rhs_unknown_sound. Qed.
 
 Module Sound_int32 :=
-  Sound SimplifyPort.decl.Number_adjuncts.For_int32s.
+  Sound Simplify.decl.Number_adjuncts.For_int32s.
 
 Theorem int32_op_lhs_unknown_sound : int32_op_lhs_unknown_statement.
 Proof. exact Sound_int32.op_lhs_unknown_sound. Qed.
@@ -304,7 +304,7 @@ Theorem int32_op_rhs_unknown_sound : int32_op_rhs_unknown_statement.
 Proof. exact Sound_int32.op_rhs_unknown_sound. Qed.
 
 Module Sound_int64 :=
-  Sound SimplifyPort.decl.Number_adjuncts.For_int64s.
+  Sound Simplify.decl.Number_adjuncts.For_int64s.
 
 Theorem int64_op_lhs_unknown_sound : int64_op_lhs_unknown_statement.
 Proof. exact Sound_int64.op_lhs_unknown_sound. Qed.
@@ -313,7 +313,7 @@ Theorem int64_op_rhs_unknown_sound : int64_op_rhs_unknown_statement.
 Proof. exact Sound_int64.op_rhs_unknown_sound. Qed.
 
 Module Sound_nativeint :=
-  Sound SimplifyPort.decl.Number_adjuncts.For_nativeints.
+  Sound Simplify.decl.Number_adjuncts.For_nativeints.
 
 Theorem nativeint_op_lhs_unknown_sound : nativeint_op_lhs_unknown_statement.
 Proof. exact Sound_nativeint.op_lhs_unknown_sound. Qed.

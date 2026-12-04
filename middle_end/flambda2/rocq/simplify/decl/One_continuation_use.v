@@ -20,8 +20,8 @@
    (Git blob 65768550dae3404c64a20e71a52da8de96191828). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Apply_cont_rewrite_id Continuation_use_kind Downwards_env Flambda2_types Format.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Apply_cont_rewrite_id Continuation_use_kind Downwards_env Flambda2_types Format.
 
 (* module DE = Downwards_env *)
 Module DE := Downwards_env.

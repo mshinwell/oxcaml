@@ -143,11 +143,11 @@ From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require FlambdaModel.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaProversSpec FlambdaSimplifyPrimitivesSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_binary_primitive.
-From SimplifyPort.decl Require Bound_var Debuginfo Downwards_acc Flambda
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_binary_primitive.
+From Simplify.decl Require Bound_var Debuginfo Downwards_acc Flambda
   Flambda2_types Flambda_primitive Simple Simplify_primitive_result.
-From SimplifyPortAgainstModel Require Export SimplifyIntCompContractsSpec.
+From SimplifyAgainstModel Require Export SimplifyIntCompContractsSpec.
 
 (* [term] is the term that Simplify is given, [x] the variable of the
    result. The model's term is the comparison [behaviour] of what the

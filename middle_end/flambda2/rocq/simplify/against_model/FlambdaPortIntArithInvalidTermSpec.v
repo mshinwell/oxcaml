@@ -512,14 +512,14 @@ From OxCamlFlambda2Types Require Import FlambdaSimplifyArithSpec.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaTypingEnvRefinementSpec FlambdaProversSpec
   FlambdaSimplifyPrimitivesSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_binary_primitive
-  SimplifyPort.Simplify_primitive_result.
-From SimplifyPort.decl Require Bound_var Debuginfo Downwards_acc
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_binary_primitive
+  Simplify.Simplify_primitive_result.
+From Simplify.decl Require Bound_var Debuginfo Downwards_acc
   Downwards_env Flambda Flambda2_types Flambda_primitive Number_adjuncts
   Or_invalid Simple Simplified_named Simplify_primitive_result
   Target_system.
-From SimplifyPortAgainstModel Require Export FlambdaPortIntArithInvalidSpec.
+From SimplifyAgainstModel Require Export FlambdaPortIntArithInvalidSpec.
 Import ListNotations.
 
 Local Open Scope Z_scope.
@@ -573,7 +573,7 @@ Section One_reading.
       env_reads n te tenv ->
       type_reads n ty ty_m ->
       if_returns
-        (SimplifyPort.decl.Number_adjuncts.For_tagged_immediates
+        (Simplify.decl.Number_adjuncts.For_tagged_immediates
            .unboxed_prover te ty)
         (fun answer =>
            answer = T.Known_result nums ->
@@ -591,7 +591,7 @@ Section One_reading.
       env_reads n te tenv ->
       type_reads n ty ty_m ->
       if_returns
-        (SimplifyPort.decl.Number_adjuncts.For_tagged_immediates
+        (Simplify.decl.Number_adjuncts.For_tagged_immediates
            .unboxed_prover te ty)
         (fun answer =>
            answer = T.Invalid ->
@@ -681,7 +681,7 @@ Definition term_invalid_right_known_statement : Prop :=
             FlambdaProversSpec.well_formed_input tenv ty1_m ->
             FlambdaProversSpec.well_formed_input tenv ty2_m ->
             if_returns
-              (SimplifyPort.Simplify_binary_primitive
+              (Simplify.Simplify_binary_primitive
                  .Binary_int_arith_tagged_immediate.simplify op dacc
                  original_term dbg arg1 arg1_ty arg2 arg2_ty result_var)
               (fun r =>
@@ -728,7 +728,7 @@ Definition term_invalid_left_prover_statement : Prop :=
           FlambdaProversSpec.well_formed_input tenv ty1_m ->
           FlambdaProversSpec.well_formed_input tenv ty2_m ->
           if_returns
-            (SimplifyPort.Simplify_binary_primitive
+            (Simplify.Simplify_binary_primitive
                .Binary_int_arith_tagged_immediate.simplify op dacc
                original_term dbg arg1 arg1_ty arg2 arg2_ty result_var)
             (fun _ => model_let_is_invalid tenv op arg1_m arg2_m).
@@ -766,7 +766,7 @@ Definition term_invalid_right_prover_statement : Prop :=
           FlambdaProversSpec.well_formed_input tenv ty1_m ->
           FlambdaProversSpec.well_formed_input tenv ty2_m ->
           if_returns
-            (SimplifyPort.Simplify_binary_primitive
+            (Simplify.Simplify_binary_primitive
                .Binary_int_arith_tagged_immediate.simplify op dacc
                original_term dbg arg1 arg1_ty arg2 arg2_ty result_var)
             (fun _ => model_let_is_invalid tenv op arg1_m arg2_m).
@@ -797,7 +797,7 @@ Definition answers_invalid_left_prover_statement : Prop :=
     if_returns (Tagged.prover_lhs te arg1_ty)
       (fun answer => answer = T.Invalid) ->
     if_returns
-      (SimplifyPort.Simplify_binary_primitive
+      (Simplify.Simplify_binary_primitive
          .Binary_int_arith_tagged_immediate.simplify op dacc
          original_term dbg arg1 arg1_ty arg2 arg2_ty result_var)
       is_invalid_result.
@@ -817,7 +817,7 @@ Definition answers_invalid_right_prover_statement : Prop :=
     if_returns (Tagged.prover_rhs te arg2_ty)
       (fun answer => answer = T.Invalid) ->
     if_returns
-      (SimplifyPort.Simplify_binary_primitive
+      (Simplify.Simplify_binary_primitive
          .Binary_int_arith_tagged_immediate.simplify op dacc
          original_term dbg arg1 arg1_ty arg2 arg2_ty result_var)
       is_invalid_result.
@@ -827,12 +827,12 @@ Definition answers_invalid_right_prover_statement : Prop :=
    [Simplified] of a record whose [simplified_named] is [Invalid]. *)
 Definition ported_create_invalid_holds_statement : Prop :=
   forall dacc : DA.t,
-    if_returns (SimplifyPort.Simplify_primitive_result.create_invalid dacc)
+    if_returns (Simplify.Simplify_primitive_result.create_invalid dacc)
       (fun r =>
          match r with
-         | SimplifyPort.decl.Simplified_named.Simplified simplified =>
-           SimplifyPort.Simplify_primitive_result.simplified_named
+         | Simplify.decl.Simplified_named.Simplified simplified =>
+           Simplify.Simplify_primitive_result.simplified_named
              simplified
-           = SimplifyPort.decl.Or_invalid.Invalid
-         | SimplifyPort.decl.Simplified_named.Rewritten _ => False
+           = Simplify.decl.Or_invalid.Invalid
+         | Simplify.decl.Simplified_named.Rewritten _ => False
          end).

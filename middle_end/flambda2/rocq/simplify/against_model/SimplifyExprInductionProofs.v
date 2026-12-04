@@ -29,8 +29,8 @@
 (* The proofs of the statements of SimplifyExprInductionSpec.v. This
    file follows no file of the compiler. *)
 
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPortAgainstModel Require Import SimplifyExprInductionSpec.
+From Simplify Require Import Port_monad Kit_laws.
+From SimplifyAgainstModel Require Import SimplifyExprInductionSpec.
 
 (* No fuel is below [Out]. *)
 Lemma below_out : forall f' : fuel, below f' Out -> False.
@@ -114,7 +114,7 @@ Proof.
   assert (Hup : forall f : fuel,
              up_at (record_states starts) Rs Xs Ss Wks Us Ws Is good
                answers_of answers_ok covered asks_up acc_ok
-               (SimplifyPort.Simplify_expr.rebuild_expr f)).
+               (Simplify.Simplify_expr.rebuild_expr f)).
   { apply fuel_strong. intros f IH.
     intros w se uacc after_rebuild n s out s' Hok Hpre Hrun.
     unfold up_pre in Hpre. destruct Hpre as (Hh & Hc & Hpre).
@@ -140,7 +140,7 @@ Proof.
       | exact (Hu _ Hi uinv) | exact (Hu _ Hi uls)]. }
   assert (Hdown : forall f : fuel,
              down_at (record_states starts) Rs Xs Ss Wks good covered uses_of
-               kept reads asks (SimplifyPort.Simplify_expr.simplify_expr f)).
+               kept reads asks (Simplify.Simplify_expr.simplify_expr f)).
   { apply fuel_strong. intros f IH.
     intros w dacc expr down_to_up n s out s' Hok Hpre Hrun.
     unfold down_pre in Hpre. destruct Hpre as (Hh & Hc & Hpre).

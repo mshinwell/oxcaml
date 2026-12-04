@@ -23,9 +23,9 @@
    [unboxed_arg] is that of decl/Unboxing_epa.v, and that of
    [variant_argument] is written in the same way. No proof. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Import Simplify_import.
-From SimplifyPort.decl Require Apply_cont_rewrite_id Array Bound_parameter
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Import Simplify_import.
+From Simplify.decl Require Apply_cont_rewrite_id Array Bound_parameter
   Continuation_extra_params_and_args Flambda2_types Flambda_kind
   Flambda_primitive Format Function_slot List Name_mode Option Or_unknown
   Reg_width_const Simple Tag Target_ocaml_int Target_system Unboxers
@@ -44,7 +44,7 @@ Local Open Scope list_scope.
 open! Simplify_import
 OCAML*)
 (* 18-19 *)
-From SimplifyPort.abbrev.unboxing_epa Require Import Port_abbreviations.
+From Simplify.abbrev.unboxing_epa Require Import Port_abbreviations.
 (*OCAML
 module U = Unboxing_types
 module Extra_param_and_args = U.Extra_param_and_args

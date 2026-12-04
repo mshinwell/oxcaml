@@ -420,7 +420,7 @@ module with such an `include`, has a file `FILE__local.v` here: one `Module`
 for each such module, in the usual form, with what the file uses of it. The
 realisations name the module as the file does (`G.component`), so the port
 keeps the module's definition in the extracted file as it is, and writes
-`From SimplifyPort.decl Require Import FILE__local.` A module inside another
+`From Simplify.decl Require Import FILE__local.` A module inside another
 module of the file is inside a `Module` of that name
 (`Rebuilt_expr__local.Matching_for_unique_handler.Match_permutable_parameters.HV`).
 A `FILE__local.v` also ends with an empty module of its own name: it is no

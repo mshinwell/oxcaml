@@ -89,36 +89,36 @@
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require FlambdaModel FlambdaSemanticsSpec
   FlambdaExitWorldSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Apply_cont_rewrite.
-From SimplifyPort.decl Require Apply_cont_rewrite Continuation
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Apply_cont_rewrite.
+From Simplify.decl Require Apply_cont_rewrite Continuation
   Continuation_in_env Upwards_acc List.
-From SimplifyPortAgainstModel Require FlambdaModelExitsSpec.
-From SimplifyPortAgainstModel Require Import SimplifyExprUpRelationSpec
+From SimplifyAgainstModel Require FlambdaModelExitsSpec.
+From SimplifyAgainstModel Require Import SimplifyExprUpRelationSpec
   SimplifySwitchKeptContractsSpec.
 Import ListNotations.
 
 (* 1. A rewrite that changes nothing. *)
 Definition rewrite_does_nothing (W : rewrite_readings)
-    (rw : SimplifyPort.decl.Apply_cont_rewrite.t) : Prop :=
+    (rw : Simplify.decl.Apply_cont_rewrite.t) : Prop :=
   let t := acr_text W rw in
-  Forall (fun u => u = SimplifyPort.Apply_cont_rewrite.Used)
-    (SimplifyPort.Apply_cont_rewrite.original_params_usage t)
-  /\ Forall (fun u => u = SimplifyPort.Apply_cont_rewrite.Unused)
-       (SimplifyPort.Apply_cont_rewrite.extra_params_usage t).
+  Forall (fun u => u = Simplify.Apply_cont_rewrite.Used)
+    (Simplify.Apply_cont_rewrite.original_params_usage t)
+  /\ Forall (fun u => u = Simplify.Apply_cont_rewrite.Unused)
+       (Simplify.Apply_cont_rewrite.extra_params_usage t).
 
 (* 2. [k] stays, with a rewrite that changes nothing. *)
 Definition stays_unchanged (X : expr_readings) (W : rewrite_readings)
-    (uacc : SimplifyPort.decl.Upwards_acc.t)
-    (k : SimplifyPort.decl.Continuation.t) : Prop :=
+    (uacc : Simplify.decl.Upwards_acc.t)
+    (k : Simplify.decl.Continuation.t) : Prop :=
   shortcut_of X uacc k = None
-  /\ (exists rw : SimplifyPort.decl.Apply_cont_rewrite.t,
+  /\ (exists rw : Simplify.decl.Apply_cont_rewrite.t,
         rewrite_of X uacc k = Some rw /\ rewrite_does_nothing W rw)
   /\ match cont_in_env X uacc k with
-     | Some (SimplifyPort.decl.Continuation_in_env.Non_inlinable_zero_arity _)
-     | Some (SimplifyPort.decl.Continuation_in_env
+     | Some (Simplify.decl.Continuation_in_env.Non_inlinable_zero_arity _)
+     | Some (Simplify.decl.Continuation_in_env
                .Non_inlinable_non_zero_arity _)
-     | Some (SimplifyPort.decl.Continuation_in_env
+     | Some (Simplify.decl.Continuation_in_env
                .Toplevel_or_function_return_or_exn_continuation _) =>
        True
      | _ => False
@@ -127,10 +127,10 @@ Definition stays_unchanged (X : expr_readings) (W : rewrite_readings)
 (* 3. What the relation gives there: the case [k] STAYS. *)
 Definition relates_unchanged (X : expr_readings) (W : rewrite_readings)
     (handler_of :
-       SimplifyPort.decl.Continuation.t -> FlambdaModel.continuation_handler)
-    (uacc : SimplifyPort.decl.Upwards_acc.t)
+       Simplify.decl.Continuation.t -> FlambdaModel.continuation_handler)
+    (uacc : Simplify.decl.Upwards_acc.t)
     (after : FlambdaModelExitsSpec.answers) : Prop :=
-  forall (k : SimplifyPort.decl.Continuation.t)
+  forall (k : Simplify.decl.Continuation.t)
     (vars : FlambdaStateSpec.env)
     (w : FlambdaExitWorldSpec.exit_world)
     (o : FlambdaModelExitsSpec.ending),
@@ -145,8 +145,8 @@ Definition relates_unchanged (X : expr_readings) (W : rewrite_readings)
 Definition uacc_relates_unchanged (R : readings) (X : expr_readings)
     (U : up_readings) (W : rewrite_readings) (I : inline_readings)
     (handler_of :
-       SimplifyPort.decl.Continuation.t -> FlambdaModel.continuation_handler)
-    (uacc : SimplifyPort.decl.Upwards_acc.t)
+       Simplify.decl.Continuation.t -> FlambdaModel.continuation_handler)
+    (uacc : Simplify.decl.Upwards_acc.t)
     (after : FlambdaModelExitsSpec.answers) : Prop :=
   uacc_relates R X U W I handler_of uacc after
   /\ relates_unchanged X W handler_of uacc after.
@@ -155,16 +155,16 @@ Definition uacc_relates_unchanged (R : readings) (X : expr_readings)
 Definition list_for_all_true : Prop :=
   forall (A : Type) (p : A -> M bool) (l : list A),
     (forall x : A, In x l -> if_returns (p x) (fun b => b = true)) ->
-    if_returns (SimplifyPort.decl.List.for_all p l) (fun b => b = true).
+    if_returns (Simplify.decl.List.for_all p l) (fun b => b = true).
 
 (* (a) [does_nothing] answers [true] on a rewrite that reads so. *)
 Definition does_nothing_of_unchanged_statement : Prop :=
   forall W : rewrite_readings,
     kepts W ->
     list_for_all_true ->
-    forall rw : SimplifyPort.decl.Apply_cont_rewrite.t,
+    forall rw : Simplify.decl.Apply_cont_rewrite.t,
       rewrite_does_nothing W rw ->
-      if_returns (SimplifyPort.decl.Apply_cont_rewrite.does_nothing rw)
+      if_returns (Simplify.decl.Apply_cont_rewrite.does_nothing rw)
         (fun b => b = true).
 
 (* (b) The bridge for the unit of the [Let_cont]. *)

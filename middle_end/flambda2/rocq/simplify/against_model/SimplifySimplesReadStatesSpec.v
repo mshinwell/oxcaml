@@ -168,13 +168,13 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypingEnvSpec FlambdaMeetSpec FlambdaMeetKeepsSpec.
 From OxCamlFlambda2Types Require FlambdaTypingEnvRefinementSpec
   FlambdaSimplifyPrimitivesSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_simple.
-From SimplifyPort.decl Require Downwards_acc Flambda2_types Name_mode Simple
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_simple.
+From Simplify.decl Require Downwards_acc Flambda2_types Name_mode Simple
   Simplify_simple.
-From SimplifyPortAgainstModel Require Import SimplifyExprContractsSpec
+From SimplifyAgainstModel Require Import SimplifyExprContractsSpec
   SimplifyApplyContSpec SimplifySwitchContractsSpec.
-From SimplifyPortAgainstModel Require Export SimplifySimplesCallsPortSpec.
+From SimplifyAgainstModel Require Export SimplifySimplesCallsPortSpec.
 Import ListNotations.
 
 (* ======================================================================== *)
@@ -188,25 +188,25 @@ Import ListNotations.
    of the field [text_simplify_simples] of [texts]
    (SimplifyExprContractsSpec.v), which says this. *)
 Definition simplify_simples_text_claim : Prop :=
-  forall (dacc : SimplifyPort.decl.Downwards_acc.t)
-    (simples : list SimplifyPort.decl.Simple.t),
+  forall (dacc : Simplify.decl.Downwards_acc.t)
+    (simples : list Simplify.decl.Simple.t),
     runs_as_text
-      (SimplifyPort.decl.Simplify_simple.simplify_simples dacc simples)
+      (Simplify.decl.Simplify_simple.simplify_simples dacc simples)
       simples_result_text
-      (SimplifyPort.Simplify_simple.simplify_simples dacc simples).
+      (Simplify.Simplify_simple.simplify_simples dacc simples).
 
 (* The declared [Simplify_simple.simplify_simple] runs as its text. *)
 (* ASSUMED where a statement takes it. A CONTRACT OF TEXT. The evidence
    of the field [text_simplify_simple] of [switches]
    (SimplifySwitchContractsSpec.v), which says this. *)
 Definition simplify_simple_text_claim : Prop :=
-  forall (dacc : SimplifyPort.decl.Downwards_acc.t)
-    (smp : SimplifyPort.decl.Simple.t)
-    (mode : SimplifyPort.decl.Name_mode.t),
+  forall (dacc : Simplify.decl.Downwards_acc.t)
+    (smp : Simplify.decl.Simple.t)
+    (mode : Simplify.decl.Name_mode.t),
     runs_as_text
-      (SimplifyPort.decl.Simplify_simple.simplify_simple dacc smp mode)
+      (Simplify.decl.Simplify_simple.simplify_simple dacc smp mode)
       (fun p => p)
-      (SimplifyPort.Simplify_simple.simplify_simple dacc smp mode).
+      (Simplify.Simplify_simple.simplify_simple dacc smp mode).
 
 (* ======================================================================== *)
 (* 2. What the declared [simplify_simples] returns                          *)
@@ -231,13 +231,13 @@ Definition simplify_simples_read_states_statement : Prop :=
     normal_mode_claim ->
     fold_right_text_claim ->
     simplify_simples_text_claim ->
-    forall (dacc : SimplifyPort.decl.Downwards_acc.t)
-      (args : list SimplifyPort.decl.Simple.t) (tenv : Typing_env.t)
+    forall (dacc : Simplify.decl.Downwards_acc.t)
+      (args : list Simplify.decl.Simple.t) (tenv : Typing_env.t)
       (ks_m : list flambda_kind),
       if_returns_okp (record_states starts)
         (simples_calls (record_states starts) Rs dacc args tenv)
         (dacc, args)
-        (SimplifyPort.decl.Simplify_simple.simplify_simples dacc args)
+        (Simplify.decl.Simplify_simple.simplify_simples dacc args)
         (fun s r s' =>
            forall args_m : list simple,
              Forall2 (simple_reads (Rs s)) args args_m ->
@@ -250,18 +250,18 @@ Definition simplify_simples_read_states_statement : Prop :=
              args_of_kinds tenv args_m ks_m ->
              exists args_m' : list simple,
                Forall2 (simple_reads (Rs s'))
-                 (SimplifyPort.decl.Simplify_simple.simples r) args_m'
+                 (Simplify.decl.Simplify_simple.simples r) args_m'
                /\ Forall2
                     (FlambdaTypingEnvRefinementSpec.canonical_in_terms tenv)
                     args_m args_m'
                /\ Forall2 (alias_read (Rs s'))
-                    (SimplifyPort.decl.Simplify_simple.simple_tys r) args_m'
+                    (Simplify.decl.Simplify_simple.simple_tys r) args_m'
                /\ Forall2
                     (fun ty k =>
                        exists t : flambda_type,
                          type_reads (Rs s') ty t /\ type_fits tenv t
                          /\ kind t = k)
-                    (SimplifyPort.decl.Simplify_simple.simple_tys r) ks_m
+                    (Simplify.decl.Simplify_simple.simple_tys r) ks_m
                /\ Forall
                     (fun c =>
                        Typing_env.mem_simple
@@ -282,16 +282,16 @@ Definition simplify_simple_declared_states_statement : Prop :=
     readings_follow (record_states starts) Rs ->
     normal_mode_claim ->
     simplify_simple_text_claim ->
-    forall (dacc : SimplifyPort.decl.Downwards_acc.t)
-      (smp : SimplifyPort.decl.Simple.t)
-      (mode : SimplifyPort.decl.Name_mode.t) (tenv : Typing_env.t),
+    forall (dacc : Simplify.decl.Downwards_acc.t)
+      (smp : Simplify.decl.Simple.t)
+      (mode : Simplify.decl.Name_mode.t) (tenv : Typing_env.t),
       if_returns_okp (record_states starts)
         (simple_calls (record_states starts) Rs dacc smp mode tenv)
         (dacc, smp, mode)
-        (SimplifyPort.decl.Simplify_simple.simplify_simple dacc smp mode)
+        (Simplify.decl.Simplify_simple.simplify_simple dacc smp mode)
         (fun s
            (answer :
-             SimplifyPort.decl.Flambda2_types.t * SimplifyPort.decl.Simple.t)
+             Simplify.decl.Flambda2_types.t * Simplify.decl.Simple.t)
            s' =>
            forall arg_m : simple,
              simple_reads (Rs s) smp arg_m ->
@@ -302,7 +302,7 @@ Definition simplify_simple_declared_states_statement : Prop :=
                /\ Typing_env.type_simple_in_term_exn tenv
                     (Some (name_mode_of mode)) arg_m
                   = Some (Some (ty_m, c_m))
-               /\ (mode = SimplifyPort.decl.Name_mode.normal ->
+               /\ (mode = Simplify.decl.Name_mode.normal ->
                    Typing_env.mem_simple
                      (Some FlambdaBindingTime.Name_mode.normal) tenv arg_m
                    = true ->

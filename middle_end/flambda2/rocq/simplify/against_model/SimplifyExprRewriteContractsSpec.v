@@ -60,12 +60,12 @@
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require FlambdaModel FlambdaForwardSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Expr_builder SimplifyPort.Apply_cont_rewrite.
-From SimplifyPort.decl Require Apply_cont_expr Apply_cont_rewrite
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Expr_builder Simplify.Apply_cont_rewrite.
+From Simplify.decl Require Apply_cont_expr Apply_cont_rewrite
   Apply_cont_rewrite_id Continuation Continuation_shortcut Expr_builder
   Flambda List Simple Target_system Upwards_acc.
-From SimplifyPortAgainstModel Require Export SimplifyExprUpContractsSpec
+From SimplifyAgainstModel Require Export SimplifyExprUpContractsSpec
   SimplifyExprRewriteReadingsSpec.
 Import ListNotations.
 
@@ -85,14 +85,14 @@ Record rewrites (R : readings) (X : expr_readings) (W : rewrite_readings)
      another application) differs in 2752 of 4024. NOT TESTED: an
      accumulator with a flow result that is not a placeholder. *)
   text_eb_rewrite_apply_cont :
-    forall (uacc : SimplifyPort.decl.Upwards_acc.t)
-      (rw : SimplifyPort.decl.Apply_cont_rewrite.t)
-      (id : SimplifyPort.decl.Apply_cont_rewrite_id.t)
-      (ac : SimplifyPort.decl.Apply_cont_expr.t),
+    forall (uacc : Simplify.decl.Upwards_acc.t)
+      (rw : Simplify.decl.Apply_cont_rewrite.t)
+      (id : Simplify.decl.Apply_cont_rewrite_id.t)
+      (ac : Simplify.decl.Apply_cont_expr.t),
       runs_as_text
-        (SimplifyPort.decl.Expr_builder.rewrite_apply_cont uacc rw id ac)
+        (Simplify.decl.Expr_builder.rewrite_apply_cont uacc rw id ac)
         rewrite_result_text
-        (SimplifyPort.Expr_builder.rewrite_apply_cont uacc rw id ac);
+        (Simplify.Expr_builder.rewrite_apply_cont uacc rw id ac);
   (* [Apply_cont_rewrite.make_rewrite], for an [Apply_cont], runs as its
      text through the reading of the rewrite. *)
   (* ASSUMED. Text: Apply_cont_rewrite.v (make_rewrite); the original:
@@ -105,35 +105,35 @@ Record rewrites (R : readings) (X : expr_readings) (W : rewrite_readings)
      where neither returns. A control (the text on another list of
      arguments) differs in 336 of 432. *)
   text_acr_make_rewrite :
-    forall (rw : SimplifyPort.decl.Apply_cont_rewrite.t)
-      (mw : SimplifyPort.decl.Target_system.Machine_width.t)
-      (id : SimplifyPort.decl.Apply_cont_rewrite_id.t)
-      (args : list SimplifyPort.decl.Simple.t),
+    forall (rw : Simplify.decl.Apply_cont_rewrite.t)
+      (mw : Simplify.decl.Target_system.Machine_width.t)
+      (id : Simplify.decl.Apply_cont_rewrite_id.t)
+      (args : list Simplify.decl.Simple.t),
       runs_as_text
-        (SimplifyPort.decl.Apply_cont_rewrite.make_rewrite rw mw
-           SimplifyPort.decl.Apply_cont_rewrite.Apply_cont id args)
+        (Simplify.decl.Apply_cont_rewrite.make_rewrite rw mw
+           Simplify.decl.Apply_cont_rewrite.Apply_cont id args)
         (fun r => r)
-        (SimplifyPort.Apply_cont_rewrite.make_rewrite (acr_text W rw) mw
-           SimplifyPort.Apply_cont_rewrite.Apply_cont id args);
+        (Simplify.Apply_cont_rewrite.make_rewrite (acr_text W rw) mw
+           Simplify.Apply_cont_rewrite.Apply_cont id args);
   (* [find] of a map of uses returns nothing where the map holds
      nothing. *)
   (* ASSUMED. Read: stdlib/map.ml (find: it raises [Not_found]).
      Tested, with [rid_find] read as [find_opt] (4 maps, 3 ids): 6
      cases hold, none fails. *)
   rid_find_none :
-    forall (A : Type) (m : SimplifyPort.decl.Apply_cont_rewrite_id.Map.t A)
-      (id : SimplifyPort.decl.Apply_cont_rewrite_id.t),
+    forall (A : Type) (m : Simplify.decl.Apply_cont_rewrite_id.Map.t A)
+      (id : Simplify.decl.Apply_cont_rewrite_id.t),
       rid_find W A m id = None ->
-      if_returns (SimplifyPort.decl.Apply_cont_rewrite_id.Map.find id m)
+      if_returns (Simplify.decl.Apply_cont_rewrite_id.Map.find id m)
         (fun _ => False);
   (* [find] answers what the map holds. *)
   (* ASSUMED. Read: stdlib/map.ml (find). Tested: as the field before,
      6 cases hold, none fails. *)
   rid_find_some :
-    forall (A : Type) (m : SimplifyPort.decl.Apply_cont_rewrite_id.Map.t A)
-      (id : SimplifyPort.decl.Apply_cont_rewrite_id.t) (a : A),
+    forall (A : Type) (m : Simplify.decl.Apply_cont_rewrite_id.Map.t A)
+      (id : Simplify.decl.Apply_cont_rewrite_id.t) (a : A),
       rid_find W A m id = Some a ->
-      if_returns (SimplifyPort.decl.Apply_cont_rewrite_id.Map.find id m)
+      if_returns (Simplify.decl.Apply_cont_rewrite_id.Map.find id m)
         (fun b => b = a);
   (* [List.fold_left2] of two empty lists is the start. *)
   (* ASSUMED. Read: stdlib/list.ml (fold_left2). Tested (3 functions,
@@ -141,20 +141,20 @@ Record rewrites (R : readings) (X : expr_readings) (W : rewrite_readings)
      none fails. *)
   list_fold_left2_nil :
     forall (Acc A B : Type) (f : Acc -> A -> B -> M Acc) (a : Acc),
-      if_returns (SimplifyPort.decl.List.fold_left2 f a [] [])
+      if_returns (Simplify.decl.List.fold_left2 f a [] [])
         (fun b => b = a);
   (* [List.rev] of the empty list is the empty list. *)
   (* ASSUMED. Read: stdlib/list.ml (rev). Tested (at three types): 3
      cases hold, none fails. *)
   list_rev_nil :
     forall A : Type,
-      if_returns (SimplifyPort.decl.List.rev (@nil A)) (fun l => l = []);
+      if_returns (Simplify.decl.List.rev (@nil A)) (fun l => l = []);
   (* [List.rev_append] of the empty list and [l] is [l]. *)
   (* ASSUMED. Read: stdlib/list.ml (rev_append). Tested (5 lists): 5
      cases hold, none fails. *)
   list_rev_append_nil :
     forall (A : Type) (l : list A),
-      if_returns (SimplifyPort.decl.List.rev_append [] l)
+      if_returns (Simplify.decl.List.rev_append [] l)
         (fun l' => l' = l);
   (* The getter of the arguments of [Flambda.Import.Apply_cont] answers
      the part. *)
@@ -162,8 +162,8 @@ Record rewrites (R : readings) (X : expr_readings) (W : rewrite_readings)
      the reading of the test (the compiler's own getter) it holds by
      that reading, and a run says nothing of it. *)
   ac_import_args :
-    forall ac : SimplifyPort.decl.Apply_cont_expr.t,
-      runs_as_text (SimplifyPort.decl.Flambda.Import_.Apply_cont.args ac)
+    forall ac : Simplify.decl.Apply_cont_expr.t,
+      runs_as_text (Simplify.decl.Flambda.Import_.Apply_cont.args ac)
         (fun a => a) (ret (snd (fst (ac_parts X ac))));
   (* [update_args] of [Flambda.Import.Apply_cont] changes the arguments
      only. *)
@@ -171,10 +171,10 @@ Record rewrites (R : readings) (X : expr_readings) (W : rewrite_readings)
      with the parts read by the compiler's getters (32 applications, 4
      lists): 128 cases hold, none fails; each call returns. *)
   ac_import_update_args :
-    forall (ac : SimplifyPort.decl.Apply_cont_expr.t)
-      (args : list SimplifyPort.decl.Simple.t),
+    forall (ac : Simplify.decl.Apply_cont_expr.t)
+      (args : list Simplify.decl.Simple.t),
       if_returns
-        (SimplifyPort.decl.Flambda.Import_.Apply_cont.update_args ac args)
+        (Simplify.decl.Flambda.Import_.Apply_cont.update_args ac args)
         (fun ac' =>
            ac_parts X ac'
            = (fst (fst (ac_parts X ac)), args, snd (ac_parts X ac)));
@@ -185,11 +185,11 @@ Record rewrites (R : readings) (X : expr_readings) (W : rewrite_readings)
      applications, 3 continuations, 4 lists): 384 cases hold, none
      fails; each call returns. *)
   ac_import_with_continuation_and_args :
-    forall (ac : SimplifyPort.decl.Apply_cont_expr.t)
-      (k : SimplifyPort.decl.Continuation.t)
-      (args : list SimplifyPort.decl.Simple.t),
+    forall (ac : Simplify.decl.Apply_cont_expr.t)
+      (k : Simplify.decl.Continuation.t)
+      (args : list Simplify.decl.Simple.t),
       if_returns
-        (SimplifyPort.decl.Flambda.Import_.Apply_cont
+        (Simplify.decl.Flambda.Import_.Apply_cont
            .with_continuation_and_args ac k args)
         (fun ac' => ac_parts X ac' = (k, args, snd (ac_parts X ac)));
   (* [Continuation_shortcut.apply] of a shortcut that reads, with
@@ -223,15 +223,15 @@ Record rewrites (R : readings) (X : expr_readings) (W : rewrite_readings)
      fails in 32. NOT TESTED: the model's reading of a simple (the
      test writes the substitution again on the compiler's simples). *)
   cs_apply :
-    forall (sc : SimplifyPort.decl.Continuation_shortcut.t)
+    forall (sc : Simplify.decl.Continuation_shortcut.t)
       (params : list FlambdaModel.variable)
       (target : FlambdaModel.apply_cont)
-      (sargs : list SimplifyPort.decl.Simple.t)
+      (sargs : list Simplify.decl.Simple.t)
       (sargs_m : list FlambdaModel.simple),
       shortcut_reads R X W sc params target ->
       NoDup params ->
       Forall2 (simple_reads R) sargs sargs_m ->
-      if_returns (SimplifyPort.decl.Continuation_shortcut.apply sc sargs)
+      if_returns (Simplify.decl.Continuation_shortcut.apply sc sargs)
         (fun p =>
            cont_of X (fst p) = FlambdaModel.ac_continuation target
            /\ Forall2 (simple_reads R) (snd p)

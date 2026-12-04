@@ -33,8 +33,8 @@
    This file follows no file of the compiler. *)
 
 From OxCamlFlambda2 Require FlambdaModel.
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
+From Simplify Require Import Port_monad Kit_laws.
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   SimplifyReadingsSpec SimplifyExprContractsSpec SimplifyMachineSpec
   SimplifyMachineProofs
   SimplifyCodesSpec SimplifyCodesDecl SimplifyStatesSpec.
@@ -353,7 +353,7 @@ Proof. reflexivity. Qed.
    the earlier state. *)
 Lemma simple_reads_later (St : states) (Rs : ocaml_state -> readings)
     (F : readings_follow St Rs) (s s' : ocaml_state)
-    (v : SimplifyPort.decl.Simple.t) (m : FlambdaModel.simple) :
+    (v : Simplify.decl.Simple.t) (m : FlambdaModel.simple) :
   simple_reads (Rs s) v m -> stays St s s' -> held St s v ->
   simple_reads (Rs s') v m.
 Proof.
@@ -363,7 +363,7 @@ Qed.
 
 Lemma simple_reads_earlier (St : states) (Rs : ocaml_state -> readings)
     (F : readings_follow St Rs) (s s' : ocaml_state)
-    (v : SimplifyPort.decl.Simple.t) (m : FlambdaModel.simple) :
+    (v : Simplify.decl.Simple.t) (m : FlambdaModel.simple) :
   simple_reads (Rs s') v m -> stays St s s' -> held St s v ->
   simple_reads (Rs s) v m.
 Proof.
@@ -373,7 +373,7 @@ Qed.
 
 Lemma type_reads_later (St : states) (Rs : ocaml_state -> readings)
     (F : readings_follow St Rs) (s s' : ocaml_state)
-    (t : SimplifyPort.decl.Flambda2_types.t)
+    (t : Simplify.decl.Flambda2_types.t)
     (m : OxCamlFlambda2Types.FlambdaTypeGrammar.flambda_type) :
   type_reads (Rs s) t m -> stays St s s' -> held St s t ->
   type_reads (Rs s') t m.
@@ -384,7 +384,7 @@ Qed.
 
 Lemma type_reads_earlier (St : states) (Rs : ocaml_state -> readings)
     (F : readings_follow St Rs) (s s' : ocaml_state)
-    (t : SimplifyPort.decl.Flambda2_types.t)
+    (t : Simplify.decl.Flambda2_types.t)
     (m : OxCamlFlambda2Types.FlambdaTypeGrammar.flambda_type) :
   type_reads (Rs s') t m -> stays St s s' -> held St s t ->
   type_reads (Rs s) t m.
@@ -395,7 +395,7 @@ Qed.
 
 Lemma env_reads_later (St : states) (Rs : ocaml_state -> readings)
     (F : readings_follow St Rs) (s s' : ocaml_state)
-    (te : SimplifyPort.decl.Flambda2_types.Typing_env.t)
+    (te : Simplify.decl.Flambda2_types.Typing_env.t)
     (tenv : OxCamlFlambda2Types.FlambdaTypingEnv.Typing_env.t) :
   env_reads (Rs s) te tenv -> stays St s s' -> held St s te ->
   env_reads (Rs s') te tenv.
@@ -405,7 +405,7 @@ Qed.
 
 Lemma env_reads_earlier (St : states) (Rs : ocaml_state -> readings)
     (F : readings_follow St Rs) (s s' : ocaml_state)
-    (te : SimplifyPort.decl.Flambda2_types.Typing_env.t)
+    (te : Simplify.decl.Flambda2_types.Typing_env.t)
     (tenv : OxCamlFlambda2Types.FlambdaTypingEnv.Typing_env.t) :
   env_reads (Rs s') te tenv -> stays St s s' -> held St s te ->
   env_reads (Rs s) te tenv.
@@ -415,9 +415,9 @@ Qed.
 
 Lemma variable_later (St : states) (Rs : ocaml_state -> readings)
     (F : readings_follow St Rs) (s s' : ocaml_state)
-    (dacc : SimplifyPort.decl.Downwards_acc.t)
-    (x : SimplifyPort.decl.Bound_var.t)
-    (o : option SimplifyPort.decl.Flambda2_types.t) :
+    (dacc : Simplify.decl.Downwards_acc.t)
+    (x : Simplify.decl.Bound_var.t)
+    (o : option Simplify.decl.Flambda2_types.t) :
   type_of_variable (Rs s) dacc x = o -> stays St s s' -> held St s (dacc, x)
   -> type_of_variable (Rs s') dacc x = o.
 Proof.

@@ -25,6 +25,6 @@
    extracted file that needs it, and runtime/port_abbreviations.ml is that
    (empty) module. *)
 
-From SimplifyPort.decl Require Flambda2_types.
+From Simplify.decl Require Flambda2_types.
 
 Module T := Flambda2_types.

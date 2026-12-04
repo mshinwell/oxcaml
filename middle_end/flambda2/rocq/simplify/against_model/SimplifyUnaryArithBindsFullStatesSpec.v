@@ -147,17 +147,17 @@
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith Bool List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_unary_primitive.
-From SimplifyPort.decl Require Bound_var Downwards_acc Flambda
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_unary_primitive.
+From Simplify.decl Require Bound_var Downwards_acc Flambda
   Flambda2_types Flambda_kind Flambda_primitive Simple Or_invalid
   Simplified_named Simplify_primitive_result Name Name_mode Variable_.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaSemanticsSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv.
-From SimplifyPortAgainstModel Require Export SimplifyBindingStatesSpec
+From SimplifyAgainstModel Require Export SimplifyBindingStatesSpec
   SimplifyUnaryArithBindsStatesSpec SimplifyUnaryArithBindsFullMachineSpec.
-From SimplifyPortAgainstModel Require SimplifyResultBindsSpec
+From SimplifyAgainstModel Require SimplifyResultBindsSpec
   FlambdaModelPrimitiveRunsSpec.
 Import ListNotations.
 
@@ -169,7 +169,7 @@ Import ListNotations.
    as [d] (the landed [result_term_reads]). *)
 Definition term_reads_as (R : readings) (term : Named.t) (d : named)
     : Prop :=
-  forall t : SimplifyPort.decl.Simplified_named.simplified_named,
+  forall t : Simplify.decl.Simplified_named.simplified_named,
     is_the_term term t -> SimplifyResultBindsSpec.result_term_reads R t d.
 
 (* WHAT A RESULT GIVES THE [Let]: the landed [result_binds] with the
@@ -179,15 +179,15 @@ Definition result_binds_states
     (X : expr_readings) (x_m : variable) (kind : flambda_kind)
     (tenv : Typing_env.t) (d : named) (r : SPR.t) : Prop :=
   match r with
-  | SimplifyPort.decl.Simplified_named.Rewritten _ => False
-  | SimplifyPort.decl.Simplified_named.Simplified simplified =>
+  | Simplify.decl.Simplified_named.Rewritten _ => False
+  | Simplify.decl.Simplified_named.Simplified simplified =>
     match SPR.simplified_named simplified with
-    | SimplifyPort.decl.Or_invalid.Invalid =>
+    | Simplify.decl.Or_invalid.Invalid =>
       FlambdaModelPrimitiveRunsSpec.never_runs tenv d
-    | SimplifyPort.decl.Or_invalid.Ok sn =>
+    | Simplify.decl.Or_invalid.Ok sn =>
       exists (d' : named) (tenv' : Typing_env.t),
         SimplifyResultBindsSpec.result_term_reads R
-          (SimplifyPort.decl.Simplified_named.named sn) d'
+          (Simplify.decl.Simplified_named.named sn) d'
         /\ FlambdaModelPrimitiveRunsSpec.runs_as tenv d d'
         /\ env_reads R (accumulator_typing_env X (SPR.dacc simplified)) tenv'
         /\ let_starts good good' tenv x_m kind d tenv'
@@ -237,7 +237,7 @@ Definition unary_groups_give_need_meet_binds_claims_statement : Prop :=
 (* THE START CONDITION, of the state [s] of the call of the text. *)
 Definition need_meet_binds_start (St : states)
     (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     {A : Type} (prover : T.Typing_env.t -> T.t -> M (T.meet_shortcut A))
     (dacc : DA.t) (term : Named.t) (arg_ty : T.t) (x : Bound_var.t)
     (tenv : Typing_env.t) (x_m : variable) (d : named) (s : ocaml_state)
@@ -258,9 +258,9 @@ Definition need_meet_binds_start (St : states)
 Definition unary_arith_binds_states_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
-    (Dn : Type) (tnm : table_view SimplifyPort.decl.Name.t Dn)
+    (Dn : Type) (tnm : table_view Simplify.decl.Name.t Dn)
     (nmr : Dn -> name -> Prop)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind),
     type_env_follow (record_states starts) Rs ->
     reading_held (record_states starts) (fun s => da_text (Xs s)) ->
@@ -320,9 +320,9 @@ Definition port_need_meet_binds_claims_iff_statement : Prop :=
    text, and the unit's calls and prover. *)
 Definition port_need_meet_binds_premise (St : states)
     (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
-    {Dn : Type} (tnm : table_view SimplifyPort.decl.Name.t Dn)
+    {Dn : Type} (tnm : table_view Simplify.decl.Name.t Dn)
     (nmr : Dn -> name -> Prop)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind) (cs : dcode)
     (prover : T.Typing_env.t -> T.t -> M (T.meet_shortcut (dEl cs)))
     (good good' : Typing_env.t -> static_env -> env -> Prop)
@@ -332,28 +332,28 @@ Definition port_need_meet_binds_premise (St : states)
   gneed_meet_binds_premise opaque0 El_o0 opaque1 El_o1 port_machine St
     (dcode_of DA.t) (dcode_of T.Typing_env.t) (dcode_of T.t)
     (dcode_of Simple.t) (dcode_of Bound_var.t) (dcode_of K.t)
-    (dcode_of SimplifyPort.decl.Name.t)
-    (dcode_of SimplifyPort.decl.Variable_.t)
-    (dcode_of SimplifyPort.decl.Bound_name.t)
-    (dcode_of SimplifyPort.decl.Downwards_env.t)
-    (dcode_of SimplifyPort.env.Downwards_acc.t)
-    (dcode_of SimplifyPort.env.Downwards_env.t) (dcode_of Named.t)
+    (dcode_of Simplify.decl.Name.t)
+    (dcode_of Simplify.decl.Variable_.t)
+    (dcode_of Simplify.decl.Bound_name.t)
+    (dcode_of Simplify.decl.Downwards_env.t)
+    (dcode_of Simplify.env.Downwards_acc.t)
+    (dcode_of Simplify.env.Downwards_env.t) (dcode_of Named.t)
     (dcode_of K.Standard_int_or_float.t)
     (c_opaque1 o_Flambda2_types__meet_shortcut cs) Dn
-    SimplifyPort.decl.Name_mode.t SPR.t (fun st => port_readings (Rs st))
-    tnm nmr Vs kind_of SimplifyPort.decl.Name_mode.normal
+    Simplify.decl.Name_mode.t SPR.t (fun st => port_readings (Rs st))
+    tnm nmr Vs kind_of Simplify.decl.Name_mode.normal
     (fun st => da_text (Xs st)) (fun st => de_text (Xs st))
-    SimplifyPort.env.Downwards_acc.denv
+    Simplify.env.Downwards_acc.denv
     (fun st denv => denv_typing_env (Xs st) denv)
-    SimplifyPort.decl.Downwards_acc.denv
-    SimplifyPort.decl.Downwards_env.typing_env
-    SimplifyPort.decl.Downwards_acc.add_variable
-    SimplifyPort.env.Downwards_acc.add_variable
-    SimplifyPort.decl.Downwards_env.add_variable
-    SimplifyPort.env.Downwards_env.add_variable SimplifyPort.decl.Name.var
-    T.kind SimplifyPort.decl.Bound_var.var
-    SimplifyPort.decl.Bound_var.name_mode
-    SimplifyPort.decl.Bound_name.create_var T.Typing_env.add_definition
+    Simplify.decl.Downwards_acc.denv
+    Simplify.decl.Downwards_env.typing_env
+    Simplify.decl.Downwards_acc.add_variable
+    Simplify.env.Downwards_acc.add_variable
+    Simplify.decl.Downwards_env.add_variable
+    Simplify.env.Downwards_env.add_variable Simplify.decl.Name.var
+    T.kind Simplify.decl.Bound_var.var
+    Simplify.decl.Bound_var.name_mode
+    Simplify.decl.Bound_name.create_var T.Typing_env.add_definition
     T.Typing_env.add_equation kind_of_compiler kind_of_int_or_float
     port_result_is result_flag_is (fun st t dm => term_reads_as (Rs st) t dm)
     K.Standard_int_or_float.to_kind T.unknown port_unknown_then_add
@@ -364,9 +364,9 @@ Definition port_need_meet_binds_premise (St : states)
 Definition unary_arith_binds_machine_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
-    (Dn : Type) (tnm : table_view SimplifyPort.decl.Name.t Dn)
+    (Dn : Type) (tnm : table_view Simplify.decl.Name.t Dn)
     (nmr : Dn -> name -> Prop)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind) (cn cs : dcode)
     (is_empty : dEl cs -> M bool)
     (map : (dEl cn -> M (dEl cn)) -> dEl cs -> M (dEl cs))
@@ -412,9 +412,9 @@ Definition need_meet_binds_instance_states (cs : dcode)
        Bound_var.t -> M SPR.t) : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
-    (Dn : Type) (tnm : table_view SimplifyPort.decl.Name.t Dn)
+    (Dn : Type) (tnm : table_view Simplify.decl.Name.t Dn)
     (nmr : Dn -> name -> Prop)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind),
     type_env_follow (record_states starts) Rs ->
     reading_held (record_states starts) (fun s => da_text (Xs s)) ->
@@ -451,9 +451,9 @@ Definition need_meet_binds_instance_machine (cs : dcode)
        Bound_var.t -> M SPR.t) : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
-    (Dn : Type) (tnm : table_view SimplifyPort.decl.Name.t Dn)
+    (Dn : Type) (tnm : table_view Simplify.decl.Name.t Dn)
     (nmr : Dn -> name -> Prop)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind) (op : P.unary_int_arith_op)
     (dacc : DA.t) (term : Named.t) (arg : Simple.t) (arg_ty : T.t)
     (x : Bound_var.t) (good good' : Typing_env.t -> static_env -> env -> Prop)
@@ -468,7 +468,7 @@ Definition need_meet_binds_instance_machine (cs : dcode)
          /\ SimplifyResultBindsSpec.does_not_reify r)
       any_exn n s.
 
-Module NAI := SimplifyPort.decl.Number_adjuncts.
+Module NAI := Simplify.decl.Number_adjuncts.
 
 (* THE SEVEN, in the order of the landed SimplifyUnaryBindsSpec.v (286
    to 484), AT THE DECLARED KIND OF EACH MODULE. Each:

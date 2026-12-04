@@ -44,7 +44,7 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaProversSpec FlambdaProversProofs FlambdaSimplifyPrimitivesSpec
   FlambdaSimplifyPrimitivesProofs FlambdaSimplifyArithSpec
   FlambdaSimplifyArithProofs.
-From SimplifyPortAgainstModel Require Import
+From SimplifyAgainstModel Require Import
   FlambdaModelIntArithOtherPrimitiveProofs FlambdaModelPrimitiveRunsSpec
   FlambdaModelPrimitiveRunsProofs FlambdaModelResultTypesFitProofs
   FlambdaModelIntArithKindsSpec.

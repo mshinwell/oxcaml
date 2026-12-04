@@ -27,7 +27,7 @@
    runtime/port_abbreviations.ml is that
    (empty) module. *)
 
-From SimplifyPort.decl Require Continuation_extra_params_and_args
+From Simplify.decl Require Continuation_extra_params_and_args
   Flambda_primitive Flambda_kind Bound_parameter Name_mode
   Apply_cont_rewrite_id Flambda2_types ListLabels.
 

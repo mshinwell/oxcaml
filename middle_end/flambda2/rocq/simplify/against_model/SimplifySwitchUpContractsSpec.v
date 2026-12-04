@@ -80,14 +80,14 @@
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require FlambdaModel FlambdaBindersSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Expr_builder.
-Require SimplifyPort.env.Upwards_acc.
-From SimplifyPort.decl Require Apply_cont_expr Apply_cont_rewrite_id
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Expr_builder.
+Require Simplify.env.Upwards_acc.
+From Simplify.decl Require Apply_cont_expr Apply_cont_rewrite_id
   Are_rebuilding_terms Branch_annotations Code_size Continuation Debuginfo
   Expr_builder Flambda Flambda_arity List Option Rebuilt_expr
   Removed_operations Simple Switch_arm Target_ocaml_int Upwards_acc.
-From SimplifyPortAgainstModel Require Export SimplifyExprUpContractsSpec
+From SimplifyAgainstModel Require Export SimplifyExprUpContractsSpec
   SimplifySwitchReadingsSpec.
 Import ListNotations.
 
@@ -100,8 +100,8 @@ Import ListNotations.
    of [add] and [get_singleton] false. *)
 Record switch_up_readings : Type := {
   set_elems :
-    SimplifyPort.decl.Apply_cont_expr.Set_.t ->
-    list SimplifyPort.decl.Apply_cont_expr.t
+    Simplify.decl.Apply_cont_expr.Set_.t ->
+    list Simplify.decl.Apply_cont_expr.t
 }.
 
 (* A declared function and its text, whose answers are of two types
@@ -123,15 +123,15 @@ Definition runs_related {A C : Type} (m : M A) (rel : A -> C -> Prop)
    text: the same constructor, with the same message or [Apply_cont];
    the wrappers are not read. *)
 Definition switch_arm_result_rel
-    (r : SimplifyPort.decl.Expr_builder.rewrite_switch_arm_result)
-    (r_t : SimplifyPort.Expr_builder.rewrite_switch_arm_result) : Prop :=
+    (r : Simplify.decl.Expr_builder.rewrite_switch_arm_result)
+    (r_t : Simplify.Expr_builder.rewrite_switch_arm_result) : Prop :=
   match r, r_t with
-  | SimplifyPort.decl.Expr_builder.Invalid_ m,
-    SimplifyPort.Expr_builder.Invalid__ m' => m = m'
-  | SimplifyPort.decl.Expr_builder.Apply_cont_ a,
-    SimplifyPort.Expr_builder.Apply_cont___ a' => a = a'
-  | SimplifyPort.decl.Expr_builder.New_wrapper _,
-    SimplifyPort.Expr_builder.New_wrapper_ _ => True
+  | Simplify.decl.Expr_builder.Invalid_ m,
+    Simplify.Expr_builder.Invalid__ m' => m = m'
+  | Simplify.decl.Expr_builder.Apply_cont_ a,
+    Simplify.Expr_builder.Apply_cont___ a' => a = a'
+  | Simplify.decl.Expr_builder.New_wrapper _,
+    Simplify.Expr_builder.New_wrapper_ _ => True
   | _, _ => False
   end.
 
@@ -154,37 +154,37 @@ Record switches_up (R : readings) (X : expr_readings) (S : switch_readings)
      claimed); the wrappers are compared only by the free names and
      the cost of their handler. *)
   text_eb_rewrite_switch_arm :
-    forall (uacc : SimplifyPort.decl.Upwards_acc.t)
-      (ac : SimplifyPort.decl.Apply_cont_expr.t)
-      (id : SimplifyPort.decl.Apply_cont_rewrite_id.t)
-      (arity : SimplifyPort.decl.Flambda_arity.t_Unarized),
+    forall (uacc : Simplify.decl.Upwards_acc.t)
+      (ac : Simplify.decl.Apply_cont_expr.t)
+      (id : Simplify.decl.Apply_cont_rewrite_id.t)
+      (arity : Simplify.decl.Flambda_arity.t_Unarized),
       runs_related
-        (SimplifyPort.decl.Expr_builder.rewrite_switch_arm uacc ac id arity)
+        (Simplify.decl.Expr_builder.rewrite_switch_arm uacc ac id arity)
         switch_arm_result_rel
-        (SimplifyPort.Expr_builder.rewrite_switch_arm uacc ac id arity);
+        (Simplify.Expr_builder.rewrite_switch_arm uacc ac id arity);
   (* [EB.create_switch] runs as its text. *)
   (* ASSUMED. Text: Expr_builder.v 626 to 692; the original:
      simplify/expr_builder.ml 458 to 503.
      Tested outside this tree: 720 inputs, none against it. *)
   text_eb_create_switch :
-    forall (uacc : SimplifyPort.decl.Upwards_acc.t)
-      (dbg : SimplifyPort.decl.Debuginfo.t)
-      (scrutinee : SimplifyPort.decl.Simple.t)
-      (arms : SimplifyPort.decl.Target_ocaml_int.Map.t
-                SimplifyPort.decl.Switch_arm.t),
+    forall (uacc : Simplify.decl.Upwards_acc.t)
+      (dbg : Simplify.decl.Debuginfo.t)
+      (scrutinee : Simplify.decl.Simple.t)
+      (arms : Simplify.decl.Target_ocaml_int.Map.t
+                Simplify.decl.Switch_arm.t),
       runs_as_text
-        (SimplifyPort.decl.Expr_builder.create_switch uacc dbg scrutinee arms)
+        (Simplify.decl.Expr_builder.create_switch uacc dbg scrutinee arms)
         (fun p => p)
-        (SimplifyPort.Expr_builder.create_switch uacc dbg scrutinee arms);
+        (Simplify.Expr_builder.create_switch uacc dbg scrutinee arms);
   (* [EB.bind_let_conts] with no new continuation answers the
      accumulator and the term given. *)
   (* ASSUMED. Read: simplify/expr_builder.ml 533 to 535 (a fold over
      the list; Expr_builder.v 736 to 744).
      Tested outside this tree: 45 inputs, none against it. *)
   eb_bind_let_conts_nil :
-    forall (uacc : SimplifyPort.decl.Upwards_acc.t)
-      (body : SimplifyPort.decl.Rebuilt_expr.t),
-      if_returns (SimplifyPort.decl.Expr_builder.bind_let_conts uacc body [])
+    forall (uacc : Simplify.decl.Upwards_acc.t)
+      (body : Simplify.decl.Rebuilt_expr.t),
+      if_returns (Simplify.decl.Expr_builder.bind_let_conts uacc body [])
         (fun p => p = (uacc, body));
   (* [UA.notify_added], [UA.notify_removed] and [UA.are_rebuilding_terms]
      run as their texts. *)
@@ -194,31 +194,31 @@ Record switches_up (R : readings) (X : expr_readings) (S : switch_readings)
      inputs each, [are_rebuilding_terms] 15, none against them; every
      accumulator tried rebuilds terms. *)
   text_ua_notify_added :
-    forall (cs : SimplifyPort.decl.Code_size.t)
-      (uacc : SimplifyPort.decl.Upwards_acc.t),
-      runs_as_text (SimplifyPort.decl.Upwards_acc.notify_added cs uacc)
+    forall (cs : Simplify.decl.Code_size.t)
+      (uacc : Simplify.decl.Upwards_acc.t),
+      runs_as_text (Simplify.decl.Upwards_acc.notify_added cs uacc)
         (ua_text X)
-        (SimplifyPort.env.Upwards_acc.notify_added cs (ua_text X uacc));
+        (Simplify.env.Upwards_acc.notify_added cs (ua_text X uacc));
   text_ua_notify_removed :
-    forall (op : SimplifyPort.decl.Removed_operations.t)
-      (uacc : SimplifyPort.decl.Upwards_acc.t),
-      runs_as_text (SimplifyPort.decl.Upwards_acc.notify_removed op uacc)
+    forall (op : Simplify.decl.Removed_operations.t)
+      (uacc : Simplify.decl.Upwards_acc.t),
+      runs_as_text (Simplify.decl.Upwards_acc.notify_removed op uacc)
         (ua_text X)
-        (SimplifyPort.env.Upwards_acc.notify_removed op (ua_text X uacc));
+        (Simplify.env.Upwards_acc.notify_removed op (ua_text X uacc));
   text_ua_are_rebuilding_terms :
-    forall uacc : SimplifyPort.decl.Upwards_acc.t,
-      runs_as_text (SimplifyPort.decl.Upwards_acc.are_rebuilding_terms uacc)
+    forall uacc : Simplify.decl.Upwards_acc.t,
+      runs_as_text (Simplify.decl.Upwards_acc.are_rebuilding_terms uacc)
         (fun a => a)
-        (SimplifyPort.env.Upwards_acc.are_rebuilding_terms (ua_text X uacc));
+        (Simplify.env.Upwards_acc.are_rebuilding_terms (ua_text X uacc));
   (* [with_continuation] puts the continuation given in the place of the
      [Apply_cont]'s, its other parts kept. *)
   (* ASSUMED. Read: terms/apply_cont_expr.ml (with_continuation).
      Tested outside this tree: 150 inputs, none against it. *)
   ac_with_continuation :
-    forall (ac : SimplifyPort.decl.Apply_cont_expr.t)
-      (k : SimplifyPort.decl.Continuation.t),
+    forall (ac : Simplify.decl.Apply_cont_expr.t)
+      (k : Simplify.decl.Continuation.t),
       if_returns
-        (SimplifyPort.decl.Flambda.Import_.Apply_cont.with_continuation ac k)
+        (Simplify.decl.Flambda.Import_.Apply_cont.with_continuation ac k)
         (fun ac' =>
            ac_parts X ac'
            = (k, snd (fst (ac_parts X ac)), snd (ac_parts X ac)));
@@ -227,16 +227,16 @@ Record switches_up (R : readings) (X : expr_readings) (S : switch_readings)
      Not run outside this tree: true by the test's reading (the getter
      is the one that its reading uses). *)
   ac_trap_action :
-    forall ac : SimplifyPort.decl.Apply_cont_expr.t,
-      if_returns (SimplifyPort.decl.Flambda.Apply_cont.trap_action ac)
+    forall ac : Simplify.decl.Apply_cont_expr.t,
+      if_returns (Simplify.decl.Flambda.Apply_cont.trap_action ac)
         (fun t => t = snd (ac_parts X ac));
   (* [is_goto] answers [true] only of an [Apply_cont] with no argument
      and no trap action. *)
   (* ASSUMED. Read: terms/apply_cont_expr.ml (is_goto).
      Tested outside this tree: 50 inputs, none against it. *)
   ac_is_goto :
-    forall ac : SimplifyPort.decl.Apply_cont_expr.t,
-      if_returns (SimplifyPort.decl.Flambda.Apply_cont.is_goto ac)
+    forall ac : Simplify.decl.Apply_cont_expr.t,
+      if_returns (Simplify.decl.Flambda.Apply_cont.is_goto ac)
         (fun b =>
            b = true ->
            snd (fst (ac_parts X ac)) = [] /\ snd (ac_parts X ac) = None);
@@ -244,24 +244,24 @@ Record switches_up (R : readings) (X : expr_readings) (S : switch_readings)
   (* ASSUMED. Read: terms/switch_arm.ml 35 to 37.
      Tested outside this tree: 50 inputs, none against it. *)
   switch_arm_create :
-    forall (ann : SimplifyPort.decl.Branch_annotations.t)
-      (ac : SimplifyPort.decl.Apply_cont_expr.t),
-      if_returns (SimplifyPort.decl.Switch_arm.create ann ac)
+    forall (ann : Simplify.decl.Branch_annotations.t)
+      (ac : Simplify.decl.Apply_cont_expr.t),
+      if_returns (Simplify.decl.Switch_arm.create ann ac)
         (fun arm => arm_action S arm = ac);
   (* [Option.is_some] answers whether there is a value. *)
   (* ASSUMED. Read: stdlib/option.ml (is_some).
      Tested outside this tree: 5 inputs, none against it. *)
   option_is_some :
     forall (A : Type) (o : option A),
-      if_returns (SimplifyPort.decl.Option.is_some o)
+      if_returns (Simplify.decl.Option.is_some o)
         (fun b => b = match o with Some _ => true | None => false end);
   (* [Continuation.equal] answers whether the two are one. *)
   (* ASSUMED. Read: identifiers/int_ids.ml (a continuation is a number;
      equal is that of the numbers).
      Tested outside this tree: 36 inputs, none against it. *)
   continuation_equal :
-    forall k k' : SimplifyPort.decl.Continuation.t,
-      if_returns (SimplifyPort.decl.Continuation.equal k k')
+    forall k k' : Simplify.decl.Continuation.t,
+      if_returns (Simplify.decl.Continuation.equal k k')
         (fun b => b = true <-> k = k');
   (* The sets of [Apply_cont]s: [empty] holds none. [add] keeps every
      member, adds no member but the one given, and the set that it
@@ -296,11 +296,11 @@ Record switches_up (R : readings) (X : expr_readings) (S : switch_readings)
      differs from it only in dinfo_function_symbol (24) or dinfo_scopes
      (24), and the 65 inputs above: the field holds on all 113; the
      field as first stated fails on the 48. *)
-  ac_set_empty : set_elems SU SimplifyPort.decl.Apply_cont_expr.Set_.empty = [];
+  ac_set_empty : set_elems SU Simplify.decl.Apply_cont_expr.Set_.empty = [];
   ac_set_add :
-    forall (a : SimplifyPort.decl.Apply_cont_expr.t)
-      (s : SimplifyPort.decl.Apply_cont_expr.Set_.t),
-      if_returns (SimplifyPort.decl.Apply_cont_expr.Set_.add a s)
+    forall (a : Simplify.decl.Apply_cont_expr.t)
+      (s : Simplify.decl.Apply_cont_expr.Set_.t),
+      if_returns (Simplify.decl.Apply_cont_expr.Set_.add a s)
         (fun s' =>
            (forall b, In b (set_elems SU s) -> In b (set_elems SU s'))
            /\ (forall b,
@@ -308,8 +308,8 @@ Record switches_up (R : readings) (X : expr_readings) (S : switch_readings)
            /\ exists a',
                 In a' (set_elems SU s') /\ ac_parts X a' = ac_parts X a);
   ac_set_get_singleton :
-    forall s : SimplifyPort.decl.Apply_cont_expr.Set_.t,
-      if_returns (SimplifyPort.decl.Apply_cont_expr.Set_.get_singleton s)
+    forall s : Simplify.decl.Apply_cont_expr.Set_.t,
+      if_returns (Simplify.decl.Apply_cont_expr.Set_.get_singleton s)
         (fun o =>
            match o with
            | Some a => forall b, In b (set_elems SU s) -> b = a
@@ -320,11 +320,11 @@ Record switches_up (R : readings) (X : expr_readings) (S : switch_readings)
   (* ASSUMED. Read: terms/switch_expr.ml (create).
      Tested outside this tree: 48 inputs, none against it. *)
   switch_create :
-    forall (dbg : SimplifyPort.decl.Debuginfo.t)
-      (scrutinee : SimplifyPort.decl.Simple.t)
-      (arms : SimplifyPort.decl.Target_ocaml_int.Map.t
-                SimplifyPort.decl.Switch_arm.t),
-      if_returns (SimplifyPort.decl.Flambda.Import_.Switch.create dbg scrutinee
+    forall (dbg : Simplify.decl.Debuginfo.t)
+      (scrutinee : Simplify.decl.Simple.t)
+      (arms : Simplify.decl.Target_ocaml_int.Map.t
+                Simplify.decl.Switch_arm.t),
+      if_returns (Simplify.decl.Flambda.Import_.Switch.create dbg scrutinee
                     arms)
         (fun sw => switch_parts S sw = (scrutinee, arms));
   (* The free names of a [Switch] that reads read as those of the
@@ -335,11 +335,11 @@ Record switches_up (R : readings) (X : expr_readings) (S : switch_readings)
      compiler's side only (the reading of a simple and [names_read]
      are not used). *)
   switch_free_names :
-    forall (sw : SimplifyPort.decl.Flambda.Switch.t)
+    forall (sw : Simplify.decl.Flambda.Switch.t)
       (s_m : FlambdaModel.simple)
       (arms_m : list (Z * FlambdaModel.apply_cont)),
       switch_reads R X S sw s_m arms_m ->
-      if_returns (SimplifyPort.decl.Flambda.Import_.Switch.free_names sw)
+      if_returns (Simplify.decl.Flambda.Import_.Switch.free_names sw)
         (fun no =>
            names_read U no
              (FlambdaBindersSpec.free_variables_of_expr
@@ -350,13 +350,13 @@ Record switches_up (R : readings) (X : expr_readings) (S : switch_readings)
      Tested outside this tree: 96 inputs, none against it, all where
      terms are rebuilt. *)
   re_create_switch :
-    forall (art : SimplifyPort.decl.Are_rebuilding_terms.t) (is_cold : bool)
-      (sw : SimplifyPort.decl.Flambda.Switch.t) (s_m : FlambdaModel.simple)
+    forall (art : Simplify.decl.Are_rebuilding_terms.t) (is_cold : bool)
+      (sw : Simplify.decl.Flambda.Switch.t) (s_m : FlambdaModel.simple)
       (arms_m : list (Z * FlambdaModel.apply_cont)),
-      if_returns (SimplifyPort.decl.Are_rebuilding_terms.do_rebuild_terms art)
+      if_returns (Simplify.decl.Are_rebuilding_terms.do_rebuild_terms art)
         (fun b => b = true) ->
       switch_reads R X S sw s_m arms_m ->
-      if_returns (SimplifyPort.decl.Rebuilt_expr.create_switch art is_cold sw)
+      if_returns (Simplify.decl.Rebuilt_expr.create_switch art is_cold sw)
         (fun re => rebuilt_reads X re (FlambdaModel.Switch s_m arms_m))
   ;
   (* [List.map] calls the function on each element: each element of the
@@ -366,7 +366,7 @@ Record switches_up (R : readings) (X : expr_readings) (S : switch_readings)
      in 36; in 6 the function raised). *)
   list_map_answers :
     forall (A B : Type) (f : A -> M B) (l : list A),
-      if_returns (SimplifyPort.decl.List.map f l)
+      if_returns (Simplify.decl.List.map f l)
         (fun l' => Forall2 (fun x y => answer_of (f x) y) l l');
   (* [List.map2] calls the function on the elements at each place: the
      answer has the length of the two lists, and each element of it is
@@ -379,7 +379,7 @@ Record switches_up (R : readings) (X : expr_readings) (S : switch_readings)
      differ). *)
   list_map2_answers :
     forall (A B C : Type) (f : A -> B -> M C) (l1 : list A) (l2 : list B),
-      if_returns (SimplifyPort.decl.List.map2 f l1 l2)
+      if_returns (Simplify.decl.List.map2 f l1 l2)
         (fun l' =>
            length l' = length l1 /\ length l' = length l2
            /\ forall (j : nat) (c : C),
@@ -393,7 +393,7 @@ Record switches_up (R : readings) (X : expr_readings) (S : switch_readings)
      Tested outside this tree: 98 inputs, none against it. *)
   list_compare_length_with :
     forall (A : Type) (l : list A) (n : Z),
-      if_returns (SimplifyPort.decl.List.compare_length_with l n)
+      if_returns (Simplify.decl.List.compare_length_with l n)
         (fun c => c = 0%Z -> Z.of_nat (length l) = n);
   (* [List.for_all] answers [true] only where the function has the answer
      [true] on each element. *)
@@ -401,13 +401,13 @@ Record switches_up (R : readings) (X : expr_readings) (S : switch_readings)
      Tested outside this tree: 49 inputs, none against it. *)
   list_for_all :
     forall (A : Type) (p : A -> M bool) (l : list A),
-      if_returns (SimplifyPort.decl.List.for_all p l)
+      if_returns (Simplify.decl.List.for_all p l)
         (fun b => b = true -> forall x, In x l -> answer_of (p x) true);
   (* [singleton] of a map from numbers has the one binding. *)
   (* ASSUMED. Read: stdlib/map.ml (singleton).
      Tested outside this tree: 30 inputs, none against it. *)
   ti_singleton :
-    forall (A : Type) (i : SimplifyPort.decl.Target_ocaml_int.t) (a : A),
-      if_returns (SimplifyPort.decl.Target_ocaml_int.Map.singleton i a)
+    forall (A : Type) (i : Simplify.decl.Target_ocaml_int.t) (a : A),
+      if_returns (Simplify.decl.Target_ocaml_int.Map.singleton i a)
         (fun m => ti_bindings S A m = [(i, a)])
 }.

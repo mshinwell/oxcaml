@@ -19,8 +19,8 @@
    (Git blob 3a0a41e062f19546fe7794f88e6bb24afaa9e146). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Code_id Continuation Format Variable_.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Code_id Continuation Format Variable_.
 
 (* closure_info.mli:16  type t = private | Not_in_a_closure | In_a_set_of_closures_but_not_yet_in_a_specific_closure | Closure of { code_id : Code_id.t; return_continuation : Continuation.t; exn_continuation : Continuation.t; my_closure : Variable.t; my_alloc_region : Variable.t } *)
 Inductive t : Type :=

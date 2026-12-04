@@ -47,21 +47,21 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaBindingTime FlambdaTypingEnv FlambdaTypingEnvSpec
   FlambdaTypingEnvInvariantSpec FlambdaMeetSpec FlambdaMeetKeepsSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_expr SimplifyPort.Simplify_let_cont_expr.
-From SimplifyPort.decl Require Continuation Downwards_acc Flambda
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_expr Simplify.Simplify_let_cont_expr.
+From Simplify.decl Require Continuation Downwards_acc Flambda
   Num_occurrences One_continuation_use Or_unknown Simplified_expr
   Simplify_common.
-From SimplifyPortAgainstModel Require Import SimplifyJoinUseEnvSpec
+From SimplifyAgainstModel Require Import SimplifyJoinUseEnvSpec
   SimplifyJoinHandlerOneUseStatesSpec SimplifyJoinHandlerOneUseStatesProofs
   SimplifyJoinHandlerOneUseMadeStatesSpec
   SimplifyJoinHandlerOneUseMadeStatesProofs SimplifyJoinHandlerTextSpec.
-From SimplifyPortAgainstModel Require Import SimplifyExprStateLawsSpec
+From SimplifyAgainstModel Require Import SimplifyExprStateLawsSpec
   SimplifyExprInductionSpec.
-From SimplifyPortAgainstModel Require Import SimplifyLetContToBodyTraceSpec
+From SimplifyAgainstModel Require Import SimplifyLetContToBodyTraceSpec
   SimplifyLetContToHandlerTraceSpec SimplifyLetContToEndTraceSpec
   SimplifyLetContClausesSpec SimplifyLetContHandlerOneUseSpec.
-From SimplifyPortAgainstModel Require Import SimplifyCodesSpec
+From SimplifyAgainstModel Require Import SimplifyCodesSpec
   SimplifyCodesDecl SimplifyStatesSpec SimplifyStatesProofs
   SimplifyReachedSpec SimplifyReachedProofs SimplifyDeclCallsSpec
   SimplifyTextCallsSpec SimplifyListTactics SimplifyHeldLawsSpec
@@ -140,7 +140,7 @@ Proof.
   split; [exact Hnouse | ].
   intros n0 s0 Hok0 Hst0 Hx0. specialize (Hnest n0 s0 Hok0 Hst0 Hx0).
   unfold wp, ends in Hnest |- *.
-  destruct (run (SimplifyPort.decl.Flambda.Expr.descr expr) n0 s0)
+  destruct (run (Simplify.decl.Flambda.Expr.descr expr) n0 s0)
     as [d s1 | e s1 | ]; [ | exact I | exact I].
   intros handler occ traps cbl dtu n Ed.
   destruct (Hnest handler occ traps cbl dtu n Ed) as [Hrec Htr].
@@ -182,7 +182,7 @@ Proof.
   split; [exact Hnouse | ].
   intros n0 s0 Hok0 Hst0 Hx0. specialize (Hnest n0 s0 Hok0 Hst0 Hx0).
   unfold wp, ends in Hnest |- *.
-  destruct (run (SimplifyPort.decl.Flambda.Expr.descr expr) n0 s0)
+  destruct (run (Simplify.decl.Flambda.Expr.descr expr) n0 s0)
     as [d s1 | e s1 | ]; [ | exact I | exact I].
   intros handler occ traps cbl dtu n Ed.
   destruct (Hnest handler occ traps cbl dtu n Ed) as [Hrec Htr].

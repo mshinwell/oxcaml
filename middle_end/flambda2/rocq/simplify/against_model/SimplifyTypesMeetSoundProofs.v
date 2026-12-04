@@ -28,8 +28,8 @@
 (* The proofs of SimplifyTypesMeetSoundSpec.v. *)
 
 From Stdlib Require Import ZArith Bool List.
-From SimplifyPort Require Import Port_monad.
-From SimplifyPortAgainstModel Require Import SimplifyTypingEnvContractsSpec
+From Simplify Require Import Port_monad.
+From SimplifyAgainstModel Require Import SimplifyTypingEnvContractsSpec
   FlambdaPortIntArithInvalidProofs SimplifyTypesMeetSoundSpec.
 From OxCamlFlambda2Types Require Import FlambdaMeetSpec FlambdaMeetProofs
   FlambdaMeetClosuresSpec FlambdaMeetClosuresProofs.

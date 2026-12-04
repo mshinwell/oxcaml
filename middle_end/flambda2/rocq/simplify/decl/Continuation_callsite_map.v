@@ -19,8 +19,8 @@
    (Git blob ef2fd16377e0ad02e701f4938bbf9d96d9a09021). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Apply_cont_rewrite_id Continuation Format.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Apply_cont_rewrite_id Continuation Format.
 
 (* continuation_callsite_map.mli:18  type 'a t = 'a Apply_cont_rewrite_id.Map.t Continuation.Map.t *)
 Definition t (A : Type) : Type := Continuation.Map.t (Apply_cont_rewrite_id.Map.t A).

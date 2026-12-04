@@ -119,8 +119,8 @@
    answer follows [answer_keeps] (SimplifyReifyKeepsSpec.v 188 to
    202), over a machine and in the form of a call after another. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPortAgainstModel Require Import SimplifyMachineSpec
+From Simplify Require Import Port_monad.
+From SimplifyAgainstModel Require Import SimplifyMachineSpec
   SimplifyCodesSpec SimplifyReifyBindsMachineSpec.
 
 Section Reify_keeps_term.

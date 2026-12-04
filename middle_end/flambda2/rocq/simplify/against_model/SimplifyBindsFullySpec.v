@@ -129,8 +129,8 @@
    taken. *)
 
 From Stdlib Require Import ZArith List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPort.decl Require Bound_pattern Bound_var Debuginfo
+From Simplify Require Import Port_monad Kit_laws.
+From Simplify.decl Require Bound_pattern Bound_var Debuginfo
   Downwards_acc Downwards_env Flambda Flambda2_types Or_invalid
   Removed_operations Simple Simplified_named Simplify_named_result
   Simplify_primitive_result.
@@ -139,7 +139,7 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
 From OxCamlFlambda2 Require FlambdaBindersSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypingEnv FlambdaMeetSpec FlambdaMeetKeepsSpec.
-From SimplifyPortAgainstModel Require Export SimplifyNamedBindsAsSpec
+From SimplifyAgainstModel Require Export SimplifyNamedBindsAsSpec
   SimplifyExprUpReadingsSpec SimplifyBindingTermsSpec.
 Import ListNotations.
 
@@ -151,7 +151,7 @@ Import ListNotations.
    of it, whatever the variable and the type are. *)
 Definition kept_by_add_variable (kept : DA.t -> DA.t -> Prop) : Prop :=
   forall (dacc : DA.t) (x : Bound_var.t) (ty : T.t),
-    if_returns (SimplifyPort.decl.Downwards_acc.add_variable dacc x ty)
+    if_returns (Simplify.decl.Downwards_acc.add_variable dacc x ty)
       (fun dacc' => kept dacc dacc').
 
 (* [kept] holds from an accumulator to what [DA.map_denv] returns of
@@ -162,12 +162,12 @@ Definition kept_by_add_variable (kept : DA.t -> DA.t -> Prop) : Prop :=
 Definition kept_by_map_denv (X : expr_readings)
     (kept : DA.t -> DA.t -> Prop) : Prop :=
   forall (dacc : DA.t)
-    (f : SimplifyPort.decl.Downwards_env.t ->
-         M SimplifyPort.decl.Downwards_env.t),
-    (forall denv : SimplifyPort.decl.Downwards_env.t,
+    (f : Simplify.decl.Downwards_env.t ->
+         M Simplify.decl.Downwards_env.t),
+    (forall denv : Simplify.decl.Downwards_env.t,
        if_returns (f denv)
          (fun denv' => denv_typing_env X denv' = denv_typing_env X denv)) ->
-    if_returns (SimplifyPort.decl.Downwards_acc.map_denv dacc f)
+    if_returns (Simplify.decl.Downwards_acc.map_denv dacc f)
       (fun dacc' => kept dacc dacc').
 
 (* [kept] holds from an accumulator to what
@@ -176,7 +176,7 @@ Definition kept_by_map_denv (X : expr_readings)
 Definition kept_by_merge_debuginfo (kept : DA.t -> DA.t -> Prop) : Prop :=
   forall (dacc : DA.t) (bound_to : Simple.t) (dbg : Debuginfo.t),
     if_returns
-      (SimplifyPort.decl.Downwards_acc.merge_debuginfo_rewrite dacc bound_to
+      (Simplify.decl.Downwards_acc.merge_debuginfo_rewrite dacc bound_to
          dbg)
       (fun dacc' => kept dacc dacc').
 
@@ -219,22 +219,22 @@ Definition binding_after (kept : DA.t -> DA.t -> Prop) (R : readings)
    being the accumulator given. A RESULT THAT IS REWRITTEN IS
    REJECTED, as in [result_binds]. *)
 Definition result_binds_fully
-    (rd : SimplifyPort.decl.Simplified_named.simplified_named -> named ->
+    (rd : Simplify.decl.Simplified_named.simplified_named -> named ->
           Prop)
     (U : up_readings) (kept : DA.t -> DA.t -> Prop)
     (good good' : Typing_env.t -> static_env -> env -> Prop) (R : readings)
     (x_m : variable) (kind : flambda_kind) (tenv : Typing_env.t) (d : named)
     (dacc : DA.t) (r : SPR.t) : Prop :=
   match r with
-  | SimplifyPort.decl.Simplified_named.Rewritten _ => False
-  | SimplifyPort.decl.Simplified_named.Simplified simplified =>
+  | Simplify.decl.Simplified_named.Rewritten _ => False
+  | Simplify.decl.Simplified_named.Simplified simplified =>
     match SPR.simplified_named simplified with
-    | SimplifyPort.decl.Or_invalid.Invalid => named_no_value good tenv kind d
-    | SimplifyPort.decl.Or_invalid.Ok sn =>
+    | Simplify.decl.Or_invalid.Invalid => named_no_value good tenv kind d
+    | Simplify.decl.Or_invalid.Ok sn =>
       (exists d' : named,
-         rd (SimplifyPort.decl.Simplified_named.named sn) d'
+         rd (Simplify.decl.Simplified_named.named sn) d'
          /\ named_as good tenv kind d d'
-         /\ names_read U (SimplifyPort.decl.Simplified_named.free_names sn)
+         /\ names_read U (Simplify.decl.Simplified_named.free_names sn)
               (FlambdaBindersSpec.free_variables_of_named d'))
       /\ binding_after kept R good good' tenv x_m kind d dacc
            (SPR.dacc simplified)
@@ -246,33 +246,33 @@ Definition result_binds_fully
    [SNR.dacc] returns of the result, [dacc] being the accumulator that
    [simplify_named] was given. Each getter is asked if it returns. *)
 Definition named_binds_fully
-    (rd : SimplifyPort.decl.Simplified_named.simplified_named -> named ->
+    (rd : Simplify.decl.Simplified_named.simplified_named -> named ->
           Prop)
     (U : up_readings) (kept : DA.t -> DA.t -> Prop) (R : readings)
     (good good' : Typing_env.t -> static_env -> env -> Prop)
     (x_m : variable) (kind : flambda_kind) (tenv : Typing_env.t) (d : named)
-    (pattern : SimplifyPort.decl.Bound_pattern.t) (original : Named.t)
+    (pattern : Simplify.decl.Bound_pattern.t) (original : Named.t)
     (dacc : DA.t)
     (answer :
-       SimplifyPort.decl.Simplified_named.or_rewritten
-         (SimplifyPort.decl.Or_invalid.t SNR.t
-          * SimplifyPort.decl.Removed_operations.t))
+       Simplify.decl.Simplified_named.or_rewritten
+         (Simplify.decl.Or_invalid.t SNR.t
+          * Simplify.decl.Removed_operations.t))
     : Prop :=
   match answer with
-  | SimplifyPort.decl.Simplified_named.Rewritten _ => False
-  | SimplifyPort.decl.Simplified_named.Simplified (outcome, _) =>
+  | Simplify.decl.Simplified_named.Rewritten _ => False
+  | Simplify.decl.Simplified_named.Simplified (outcome, _) =>
     match outcome with
-    | SimplifyPort.decl.Or_invalid.Invalid => named_no_value good tenv kind d
-    | SimplifyPort.decl.Or_invalid.Ok named_result =>
+    | Simplify.decl.Or_invalid.Invalid => named_no_value good tenv kind d
+    | Simplify.decl.Or_invalid.Ok named_result =>
       if_returns (SNR.bindings_to_place named_result)
         (fun bindings =>
-           exists (sn : SimplifyPort.decl.Simplified_named.t) (d' : named),
+           exists (sn : Simplify.decl.Simplified_named.t) (d' : named),
              bindings
-             = [SimplifyPort.decl.Simplified_named.Keep_binding pattern sn
+             = [Simplify.decl.Simplified_named.Keep_binding pattern sn
                   (Some original)]
-             /\ rd (SimplifyPort.decl.Simplified_named.named sn) d'
+             /\ rd (Simplify.decl.Simplified_named.named sn) d'
              /\ named_as good tenv kind d d'
-             /\ names_read U (SimplifyPort.decl.Simplified_named.free_names sn)
+             /\ names_read U (Simplify.decl.Simplified_named.free_names sn)
                   (FlambdaBindersSpec.free_variables_of_named d'))
       /\ if_returns (SNR.dacc named_result)
            (binding_after kept R good good' tenv x_m kind d dacc)
@@ -282,17 +282,17 @@ Definition named_binds_fully
 (* THE FORM WITH MORE GIVES THE FORM THAT THE [Let] TAKES, whatever
    [kept] is. *)
 Definition named_binds_fully_gives_as_statement : Prop :=
-  forall (rd : SimplifyPort.decl.Simplified_named.simplified_named ->
+  forall (rd : Simplify.decl.Simplified_named.simplified_named ->
                named -> Prop)
     (U : up_readings) (kept : DA.t -> DA.t -> Prop) (R : readings)
     (good good' : Typing_env.t -> static_env -> env -> Prop)
     (x_m : variable) (kind : flambda_kind) (tenv : Typing_env.t) (d : named)
-    (pattern : SimplifyPort.decl.Bound_pattern.t) (original : Named.t)
+    (pattern : Simplify.decl.Bound_pattern.t) (original : Named.t)
     (dacc : DA.t)
     (answer :
-       SimplifyPort.decl.Simplified_named.or_rewritten
-         (SimplifyPort.decl.Or_invalid.t SNR.t
-          * SimplifyPort.decl.Removed_operations.t)),
+       Simplify.decl.Simplified_named.or_rewritten
+         (Simplify.decl.Or_invalid.t SNR.t
+          * Simplify.decl.Removed_operations.t)),
     named_binds_fully rd U kept R good good' x_m kind tenv d pattern original
       dacc answer ->
     named_binds_as rd good tenv kind d pattern original answer.
@@ -311,12 +311,12 @@ Definition named_binds_fully_gives_as_statement : Prop :=
    PRIMITIVES: no term that this reading reads has an allocation
    mode. *)
 Definition binary_result_reads (R : readings)
-    (term : SimplifyPort.decl.Simplified_named.simplified_named)
+    (term : Simplify.decl.Simplified_named.simplified_named)
     (d' : named) : Prop :=
   match term with
-  | SimplifyPort.decl.Simplified_named.Simple s =>
+  | Simplify.decl.Simplified_named.Simple s =>
     exists s_m : simple, simple_reads R s s_m /\ d' = FlambdaModel.Simple s_m
-  | SimplifyPort.decl.Simplified_named.Prim prim _ =>
+  | Simplify.decl.Simplified_named.Prim prim _ =>
     primitive_reads R prim d'
     \/ (exists (binary : P.binary_primitive) (arg1 arg2 : Simple.t)
          (prim_m : FlambdaPrimitiveModel.binary_primitive)
@@ -326,8 +326,8 @@ Definition binary_result_reads (R : readings)
          /\ simple_reads R arg1 arg1_m
          /\ simple_reads R arg2 arg2_m
          /\ d' = binary_term prim_m arg1_m arg2_m)
-  | SimplifyPort.decl.Simplified_named.Set_of_closures _ _
-  | SimplifyPort.decl.Simplified_named.Rec_info _ =>
+  | Simplify.decl.Simplified_named.Set_of_closures _ _
+  | Simplify.decl.Simplified_named.Rec_info _ =>
     False
   end.
 
@@ -376,17 +376,17 @@ Record result_names (R : readings) (U : up_readings) : Prop := {
       if_returns (SPR.create term try_reify dacc)
         (fun r =>
            match r with
-           | SimplifyPort.decl.Simplified_named.Simplified simplified =>
+           | Simplify.decl.Simplified_named.Simplified simplified =>
              match SPR.simplified_named simplified with
-             | SimplifyPort.decl.Or_invalid.Ok sn =>
+             | Simplify.decl.Or_invalid.Ok sn =>
                forall d' : named,
                  binary_result_reads R
-                   (SimplifyPort.decl.Simplified_named.named sn) d' ->
+                   (Simplify.decl.Simplified_named.named sn) d' ->
                  names_read U
-                   (SimplifyPort.decl.Simplified_named.free_names sn)
+                   (Simplify.decl.Simplified_named.free_names sn)
                    (FlambdaBindersSpec.free_variables_of_named d')
-             | SimplifyPort.decl.Or_invalid.Invalid => True
+             | Simplify.decl.Or_invalid.Invalid => True
              end
-           | SimplifyPort.decl.Simplified_named.Rewritten _ => True
+           | Simplify.decl.Simplified_named.Rewritten _ => True
            end)
 }.

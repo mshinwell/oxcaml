@@ -19,8 +19,8 @@
    (Git blob 26eb0db79a6ee8a77881fb8a944f88d4b4dbac9c). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Bound_parameters Continuation Format Lifted_cont_params Non_recursive_handler One_recursive_handler.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Bound_parameters Continuation Format Lifted_cont_params Non_recursive_handler One_recursive_handler.
 
 (* original_handlers.mli:16  type t = private | Recursive of { invariant_params : Bound_parameters.t; lifted_params : Lifted_cont_params.t; continuation_handlers : One_recursive_handler.t Continuation.Lmap.t; can_be_lifted : bool } | Non_recursive of Non_recursive_handler.t *)
 Inductive t : Type :=

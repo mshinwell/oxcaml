@@ -85,25 +85,25 @@
    before the other cases. No function of the compiler is transcribed
    in this file. *)
 
-From SimplifyPortAgainstModel Require Import
+From SimplifyAgainstModel Require Import
   SimplifyApplyContInlineAtCallsSpec SimplifyApplyContInlineAtCallsProofs
   SimplifyApplyContUpAtCallsSpec.
-From SimplifyPortAgainstModel Require Import SimplifyExprCorrectProofs
+From SimplifyAgainstModel Require Import SimplifyExprCorrectProofs
   SimplifyApplyContCorrectProofs SimplifyApplyContUpCorrectSpec.
-From SimplifyPortAgainstModel Require SimplifyLetContUpClausesSpec
+From SimplifyAgainstModel Require SimplifyLetContUpClausesSpec
   SimplifyLetContAnswersAtUseProofs SimplifyLetContAnswersUnchangedProofs
   SimplifyLetContAnswersExtraProofs.
-From SimplifyPortAgainstModel Require Import SimplifyApplyContExtraAccProofs.
+From SimplifyAgainstModel Require Import SimplifyApplyContExtraAccProofs.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaValueSpec
   FlambdaSemanticsSpec FlambdaSemanticsLawsProofs FlambdaExitWorldSpec
   FlambdaBindersSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypingEnv FlambdaTypingEnvSpec
   FlambdaTypingEnvRefinementSpec FlambdaTypingEnvRefinementProofs.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_apply_cont_expr SimplifyPort.Expr_builder.
-Require SimplifyPort.env.Downwards_acc SimplifyPort.env.Upwards_acc
-  SimplifyPort.env.Upwards_env.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_apply_cont_expr Simplify.Expr_builder.
+Require Simplify.env.Downwards_acc Simplify.env.Upwards_acc
+  Simplify.env.Upwards_env.
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   FlambdaPortIntArithInvalidProofs SimplifyTactics SimplifyExprReadingsSpec
   SimplifyExprContractsSpec SimplifyExprUpReadingsSpec
   SimplifyExprUpContractsSpec SimplifyApplyContUpSpec FlambdaModelExitsSpec
@@ -113,15 +113,15 @@ Import ListNotations.
 From OxCamlFlambda2 Require Import FlambdaKindModel FlambdaMapSpec
   FlambdaNominalSpec FlambdaUnusedParamsSpec.
 From OxCamlFlambda2 Require FlambdaApplySpec.
-From SimplifyPortAgainstModel Require Import SimplifyContractsSpec
+From SimplifyAgainstModel Require Import SimplifyContractsSpec
   SimplifyExprInlineReadingsSpec SimplifyExprInlineContractsSpec
   SimplifyApplyContDropInlineSpec SimplifyApplyContInlineProofs
   SimplifyApplyContDropProofs SimplifyExprRewriteReadingsSpec
   SimplifyExprRewriteContractsSpec FlambdaModelParamsDroppedSpec
   FlambdaPortIntArithOtherSideResultSpec SimplifyExprUpRelationRwSpec
   SimplifyExprUpRelationRwProofs.
-Import SimplifyPort.Port_monad SimplifyPort.Kit_laws.
-From SimplifyPortAgainstModel Require Import SimplifyInvalidCorrectProofs
+Import Simplify.Port_monad Simplify.Kit_laws.
+From SimplifyAgainstModel Require Import SimplifyInvalidCorrectProofs
   SimplifySwitchUpContractsSpec.
 Import SimplifyStatesSpec SimplifyCodesSpec SimplifyCodesDecl
   SimplifyReachedSpec SimplifyReachedProofs SimplifyHeldLawsSpec
@@ -129,7 +129,7 @@ Import SimplifyStatesSpec SimplifyCodesSpec SimplifyCodesDecl
   SimplifyListTactics SimplifyStatesProofs SimplifyExprCorrectProofs
   SimplifyInvalidCorrectProofs SimplifyApplyContCorrectProofs
   SimplifyApplyContUpCorrectSpec.
-From SimplifyPortAgainstModel Require Import SimplifyApplyContUpCorrectProofs.
+From SimplifyAgainstModel Require Import SimplifyApplyContUpCorrectProofs.
 
 Theorem simplify_apply_cont_up_at_calls : simplify_apply_cont_up_at_calls_statement.
 Proof.
@@ -170,11 +170,11 @@ Proof.
   destruct Hans as (handler_of & Hrel & _).
   destruct f as [| g].
   { cbn in Hrun. discriminate. }
-  cbn [SimplifyPort.Simplify_expr.rebuild_expr] in Hrun.
+  cbn [Simplify.Simplify_expr.rebuild_expr] in Hrun.
   rewrite (match_t_parts _ HE) in Hrun. rewrite Hparts in Hrun.
   destruct g as [| g'].
   { cbn in Hrun. discriminate. }
-  cbn beta iota zeta delta [SimplifyPort.Simplify_expr.rebuild_terminator]
+  cbn beta iota zeta delta [Simplify.Simplify_expr.rebuild_terminator]
     in Hrun.
   rewrite (sac_parts_eliminated _ HT) in Hrun. rewrite Hsac in Hrun.
   cbv beta iota in Hrun.
@@ -187,7 +187,7 @@ Proof.
   (* What the text with [rebuilt_pair] answers, in the three cases. *)
   assert (Hc :
             wp
-              (SimplifyPort.Simplify_apply_cont_expr.rebuild_apply_cont args
+              (Simplify.Simplify_apply_cont_expr.rebuild_apply_cont args
                  id ac uacc rebuilt_pair)
               (fun p _ =>
                  exists e'' : FlambdaModel.expr,
@@ -195,9 +195,9 @@ Proof.
                    /\ FlambdaModelExitsSpec.rebuilt_under good (uw_tenv w)
                         (uw_after w) (FlambdaModel.Apply_cont ac_m) e''
                    /\ ue_of X (snd p) = ue_of X uacc
-                   /\ SimplifyPort.env.Upwards_acc.creation_dacc
+                   /\ Simplify.env.Upwards_acc.creation_dacc
                         (ua_text X (snd p))
-                      = SimplifyPort.env.Upwards_acc.creation_dacc
+                      = Simplify.env.Upwards_acc.creation_dacc
                           (ua_text X uacc)
                    /\ uacc_names X U (snd p)
                         (uw_names w
@@ -323,7 +323,7 @@ Proof.
         exists e'. cbn [fst snd].
         exact (conj H1 (conj H2 (conj H3 (conj H4 (conj H5 H6))))). } }
   unfold wp, ends in Hc, Kt.
-  destruct (run (SimplifyPort.Simplify_apply_cont_expr.rebuild_apply_cont
+  destruct (run (Simplify.Simplify_apply_cont_expr.rebuild_apply_cont
                    args id ac uacc rebuilt_pair) n s)
     as [[re u] sA | eA sA |] eqn:Et; try discriminate.
   destruct Kt as (HokA & [HreA HuA] & GA & StA).
@@ -336,11 +336,11 @@ Proof.
     by (split; [exact (held_later _ s sA _ Hhr GA) | exact HuA]).
   pose proof (inv_keeps_notify_removed starts removed u n sA HokA HhA) as Kn.
   unfold wp, ends in Kn.
-  destruct (run (SimplifyPort.decl.Upwards_acc.notify_removed removed u)
+  destruct (run (Simplify.decl.Upwards_acc.notify_removed removed u)
               n sA) as [uacc1 sB | |] eqn:En; try discriminate.
   destruct Kn as (HokB & Hu1 & GB & StB).
   rewrite run_bind in Hrun.
-  assert (Hc : exists (re' : SimplifyPort.decl.Rebuilt_expr.t)
+  assert (Hc : exists (re' : Simplify.decl.Rebuilt_expr.t)
                  (sC : ocaml_state),
              ok (record_states starts) sC
              /\ SimplifyStatesSpec.stays (record_states starts) sB sC
@@ -355,7 +355,7 @@ Proof.
                     SimplifyExprInlineContractsSpec.re_mark_as_cold _ _ _ _
                       HI re e' H n sB) as Hmc.
       unfold wp, ends in Km, Hmc.
-      destruct (run (SimplifyPort.decl.Rebuilt_expr.mark_as_cold re) n sB)
+      destruct (run (Simplify.decl.Rebuilt_expr.mark_as_cold re) n sB)
         as [re' sC | |] eqn:Em; try discriminate.
       destruct Km as (HokC & HreC & GC & StC).
       exists re', sC. split; [exact HokC |]. split; [exact StC |].

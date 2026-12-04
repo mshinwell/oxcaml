@@ -20,8 +20,8 @@
    (Git blob eb7c8396a5a515e2a1a1c761432e88844284f11a). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Format Or_null.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Format Or_null.
 
 (* apply_cont_rewrite_id.mli:17  type t *)
 Parameter t : Type.

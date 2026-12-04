@@ -96,29 +96,29 @@
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlFlambda2Types Require Import FlambdaTypingEnv.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_expr SimplifyPort.Simplify_let_cont_expr.
-Require SimplifyPort.env.Downwards_acc SimplifyPort.env.Downwards_env.
-From SimplifyPort.decl Require Are_lifting_conts Apply_cont_rewrite_id
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_expr Simplify.Simplify_let_cont_expr.
+Require Simplify.env.Downwards_acc Simplify.env.Downwards_env.
+From Simplify.decl Require Are_lifting_conts Apply_cont_rewrite_id
   Bound_parameters Continuation Continuation_extra_params_and_args
   Continuation_uses Continuation_uses_env Downwards_acc Downwards_env Flambda
   Flambda2_types Flow Join_points Lifted_constant_state Lifted_cont_params
   List Non_recursive_handler One_continuation_use Original_handlers
   Replay_history Scope Simplified_expr Simplify_common
   Unbox_continuation_params.
-From SimplifyPortAgainstModel Require Import SimplifyReadingsSpec
+From SimplifyAgainstModel Require Import SimplifyReadingsSpec
   SimplifyExprContractsSpec SimplifyExprReadingsSpec SimplifyBindingSpec
   SimplifyExprStateLawsSpec SimplifyJoinUseEnvTextsSpec
   SimplifyJoinUseEnvTextsProofs SimplifyValueTextsStatesSpec
   SimplifyValueTextsStatesProofs.
-From SimplifyPortAgainstModel Require Import
+From SimplifyAgainstModel Require Import
   SimplifyLetContToBodyTraceSpec.
-From SimplifyPortAgainstModel Require Import SimplifyCodesSpec
+From SimplifyAgainstModel Require Import SimplifyCodesSpec
   SimplifyCodesDecl SimplifyStatesSpec SimplifyStatesProofs
   SimplifyReachedSpec SimplifyReachedProofs SimplifyDeclCallsSpec
   SimplifyTextCallsSpec SimplifyCallSites SimplifyListTactics
   SimplifyHeldLawsSpec SimplifyHeldLawsProofs.
-From SimplifyPortAgainstModel Require Import
+From SimplifyAgainstModel Require Import
   SimplifyLetContToBodyTraceProofs SimplifyLetContToHandlerTextCopy
   SimplifyLetContToHandlerTraceSpec SimplifyLetContToHandlerTraceProofs
   SimplifyLetContToKeptHandlerTraceSpec SimplifyLetContToKeptHandlerTraceProofs
@@ -126,9 +126,9 @@ From SimplifyPortAgainstModel Require Import
   SimplifyLetContHandlerReadsSpec SimplifyLetContKeptHandlerReadsSpec.
 Import ListNotations.
 
-Local Abbreviation Tyt := SimplifyPort.decl.Flambda2_types.t.
+Local Abbreviation Tyt := Simplify.decl.Flambda2_types.t.
 Local Abbreviation ATt :=
-  SimplifyPort.decl.Continuation_uses.arg_types_by_use_id.
+  Simplify.decl.Continuation_uses.arg_types_by_use_id.
 
 (* ======================================================================== *)
 (* 1. The states of a second trace on the arm of a handler that is kept     *)
@@ -322,7 +322,7 @@ Proof.
     (Happ : held St (ht_u24 ht) (hm_arg_types (hp_mid (ht_prep ht)) ++ lt)).
   { exact (held_app_at St
              (dcode_of
-                (SimplifyPort.decl.Apply_cont_rewrite_id.Map.t
+                (Simplify.decl.Apply_cont_rewrite_id.Map.t
                    CUd.arg_at_use))
              (ht_u24 ht) _ lt Hats Hh24). }
   assert

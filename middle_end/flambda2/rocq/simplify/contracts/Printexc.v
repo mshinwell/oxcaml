@@ -34,8 +34,8 @@
    what the handlers that print a context and raise the fatal error again
    call. *)
 
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPort.decl Require Printexc.
+From Simplify Require Import Port_monad Kit_laws.
+From Simplify.decl Require Printexc.
 
 (* Of any function of the type of [Printexc.raise_with_backtrace]: it does
    not return; if it raises, it raises the value that it is given.

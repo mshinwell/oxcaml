@@ -23,8 +23,8 @@
    PORT-GAP stands at each place where the text departs from that file. No
    comment of that file is copied but the notice above. No proof. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Flambda_kind Format Simple Variable_.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Flambda_kind Format Simple Variable_.
 Local Open Scope string_scope.
 Local Open Scope Z_scope.
 

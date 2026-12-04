@@ -88,8 +88,8 @@
    of the Rocq text of Simplify, and writes out none of them. *)
 
 From Stdlib Require Import ZArith Bool List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPort.decl Require Bound_var Downwards_acc Flambda2_types
+From Simplify Require Import Port_monad Kit_laws.
+From Simplify.decl Require Bound_var Downwards_acc Flambda2_types
   Flambda_kind Name Variable_.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaMapSpec FlambdaValueSpec FlambdaHeapSpec FlambdaSemanticsSpec
@@ -98,7 +98,7 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaBindingTime FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaTypingEnvInvariantSpec FlambdaMeetSpec
   FlambdaMeetKeepsSpec.
-From SimplifyPortAgainstModel Require Export SimplifyBindingFullySpec.
+From SimplifyAgainstModel Require Export SimplifyBindingFullySpec.
 Import ListNotations.
 
 (* WHAT MAY OCCUR IN TERMS UNDER [tenv] MAY OCCUR IN TERMS UNDER
@@ -116,16 +116,16 @@ Definition terms_kept (tenv tenv' : Typing_env.t) : Prop :=
    of the environment. *)
 Definition add_variable_keeps_terms_statement : Prop :=
   forall (R : readings) (X : expr_readings)
-    (name_of : SimplifyPort.decl.Name.t -> option name)
-    (var_of : SimplifyPort.decl.Variable_.t -> variable)
+    (name_of : Simplify.decl.Name.t -> option name)
+    (var_of : Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind)
     (subkind_of :
        K.With_subkind.t -> option (flambda_kind * param_subkind)),
     texts X -> binding_texts X -> definitions R name_of var_of kind_of ->
     environments R name_of subkind_of ->
     forall (good good' : Typing_env.t -> static_env -> env -> Prop)
-      (dacc : SimplifyPort.decl.Downwards_acc.t)
-      (x : SimplifyPort.decl.Bound_var.t) (ty : T.t)
+      (dacc : Simplify.decl.Downwards_acc.t)
+      (x : Simplify.decl.Bound_var.t) (ty : T.t)
       (tenv : Typing_env.t) (x_m : variable) (ty_m : flambda_type)
       (d : named),
       accumulator_reads R dacc tenv ->
@@ -143,7 +143,7 @@ Definition add_variable_keeps_terms_statement : Prop :=
       type_tags_hold good tenv x_m d ty_m ->
       good_kept_by_binding good good' tenv x_m (FlambdaTypeGrammar.kind ty_m)
         d ->
-      if_returns (SimplifyPort.decl.Downwards_acc.add_variable dacc x ty)
+      if_returns (Simplify.decl.Downwards_acc.add_variable dacc x ty)
         (fun dacc' =>
            cue_of X dacc' = cue_of X dacc
            /\ exists tenv' : Typing_env.t,

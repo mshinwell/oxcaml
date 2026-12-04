@@ -23,9 +23,9 @@
    have an inline record are in the form of decl/Unboxing_types.v. No
    proof. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Import Simplify_import.
-From SimplifyPort.decl Require Apply_cont_rewrite_id Bound_parameter
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Import Simplify_import.
+From Simplify.decl Require Apply_cont_rewrite_id Bound_parameter
   Flambda_debug_uid Flambda_kind Format Function_slot Tag Value_slot
   Variable_.
 Local Open Scope string_scope.

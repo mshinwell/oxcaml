@@ -22,9 +22,9 @@
    temporaries [tmpN] and their order, the fuel of the recursive functions)
    is that of GUIDE.md. No proof. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Import Simplify_import.
-From SimplifyPort.decl Require Alloc_mode Bound_name Flambda2_types
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Import Simplify_import.
+From Simplify.decl Require Alloc_mode Bound_name Flambda2_types
   Flambda_debug_uid Flambda_features Flambda_kind Format List Misc Name
   Name_mode Or_bottom Or_unknown Simple Tag Target_ocaml_int Unboxers
   Unboxing_types Value_slot.
@@ -42,7 +42,7 @@ open! Simplify_import
 OCAML*)
 
 (* 18-19 *)
-From SimplifyPort.abbrev.optimistic_unboxing_decision Require Import Port_abbreviations.
+From Simplify.abbrev.optimistic_unboxing_decision Require Import Port_abbreviations.
 (*OCAML
 module U = Unboxing_types
 module Extra_param_and_args = U.Extra_param_and_args

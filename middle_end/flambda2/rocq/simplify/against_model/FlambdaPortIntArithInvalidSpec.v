@@ -266,26 +266,26 @@ From Stdlib Require Import ZArith Bool List Permutation.
 From OxCamlFlambda2 Require Import FlambdaKindModel FlambdaPrimitiveModel
   FlambdaPrimitiveSpec.
 From OxCamlFlambda2Types Require Import FlambdaSimplifyArithSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_binary_primitive
-  SimplifyPort.Simplify_primitive_result.
-From SimplifyPort.decl Require Bound_var Debuginfo Downwards_acc
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_binary_primitive
+  Simplify.Simplify_primitive_result.
+From Simplify.decl Require Bound_var Debuginfo Downwards_acc
   Downwards_env Flambda Flambda2_types Flambda_kind Flambda_primitive
   Number_adjuncts Or_invalid Simple Simplified_named
   Simplify_primitive_result Target_system.
-From SimplifyPortAgainstModel Require Export FlambdaPortIntArithTableSpec.
+From SimplifyAgainstModel Require Export FlambdaPortIntArithTableSpec.
 Import ListNotations.
 
 Local Open Scope Z_scope.
 
 (* Short names for modules of decl/, those of the port's Simplify_import.
    [P], [Tagged] and [Num] are of FlambdaPortIntArithTableSpec.v. *)
-Module DA := SimplifyPort.decl.Downwards_acc.
-Module DE := SimplifyPort.decl.Downwards_env.
-Module K := SimplifyPort.decl.Flambda_kind.
-Module T := SimplifyPort.decl.Flambda2_types.
-Module Named := SimplifyPort.decl.Flambda.Named.
-Module SPR := SimplifyPort.decl.Simplify_primitive_result.
+Module DA := Simplify.decl.Downwards_acc.
+Module DE := Simplify.decl.Downwards_env.
+Module K := Simplify.decl.Flambda_kind.
+Module T := Simplify.decl.Flambda2_types.
+Module Named := Simplify.decl.Flambda.Named.
+Module SPR := Simplify.decl.Simplify_primitive_result.
 
 (* The port's module of the tagged immediates, which the port's functor
    [Binary_arith_like] makes of [Tagged]: its [simplify], the four
@@ -294,7 +294,7 @@ Module SPR := SimplifyPort.decl.Simplify_primitive_result.
    [simplify_only_one_side_known]) and [Possible_result], its possible
    results. A short name of one module of the ported file. *)
 Module Tagged_arith :=
-  SimplifyPort.Simplify_binary_primitive.Binary_int_arith_tagged_immediate.
+  Simplify.Simplify_binary_primitive.Binary_int_arith_tagged_immediate.
 Module Possible_result := Tagged_arith.Possible_result.
 
 (* ======================================================================== *)
@@ -316,9 +316,9 @@ Definition if_returns {A : Type} (m : M A) (Q : A -> Prop) : Prop :=
    [Or_invalid.Invalid]. *)
 Definition is_invalid_result (r : SPR.t) : Prop :=
   match r with
-  | SimplifyPort.decl.Simplified_named.Simplified simplified =>
-    SPR.simplified_named simplified = SimplifyPort.decl.Or_invalid.Invalid
-  | SimplifyPort.decl.Simplified_named.Rewritten _ => False
+  | Simplify.decl.Simplified_named.Simplified simplified =>
+    SPR.simplified_named simplified = Simplify.decl.Or_invalid.Invalid
+  | Simplify.decl.Simplified_named.Rewritten _ => False
   end.
 
 (* A CLAIM ABOUT THE COMPILER THAT IS NOT PROVED: the declared
@@ -334,15 +334,15 @@ Definition create_is_not_invalid : Prop :=
 Definition ported_create_is_not_invalid_statement : Prop :=
   forall (named : Named.t) (try_reify : bool) (dacc : DA.t),
     if_returns
-      (SimplifyPort.Simplify_primitive_result.create named try_reify dacc)
+      (Simplify.Simplify_primitive_result.create named try_reify dacc)
       (fun r =>
          match r with
-         | SimplifyPort.decl.Simplified_named.Simplified simplified =>
-           exists simplified_named : SimplifyPort.decl.Simplified_named.t,
-             SimplifyPort.Simplify_primitive_result.simplified_named
+         | Simplify.decl.Simplified_named.Simplified simplified =>
+           exists simplified_named : Simplify.decl.Simplified_named.t,
+             Simplify.Simplify_primitive_result.simplified_named
                simplified
-             = SimplifyPort.decl.Or_invalid.Ok simplified_named
-         | SimplifyPort.decl.Simplified_named.Rewritten _ => False
+             = Simplify.decl.Or_invalid.Ok simplified_named
+         | Simplify.decl.Simplified_named.Rewritten _ => False
          end).
 
 (* ======================================================================== *)
@@ -497,7 +497,7 @@ Definition simplify_invalid_is_sound_statement : Prop :=
           (fun answer => answer = T.Known_result nums) ->
         if_returns (DE.machine_width denv) (fun w => w = machine_width) ->
         if_returns
-          (SimplifyPort.Simplify_binary_primitive
+          (Simplify.Simplify_binary_primitive
              .Binary_int_arith_tagged_immediate.simplify op dacc
              original_term dbg arg1 arg1_ty arg2 arg2_ty result_var)
           (fun r =>

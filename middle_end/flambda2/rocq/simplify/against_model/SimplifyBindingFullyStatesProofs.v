@@ -89,10 +89,10 @@
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith Bool List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.env.Downwards_acc SimplifyPort.env.Downwards_env
-  SimplifyPort.env.Continuation_uses_env.
-From SimplifyPort.decl Require Bound_name Bound_var Continuation_uses_env
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.env.Downwards_acc Simplify.env.Downwards_env
+  Simplify.env.Continuation_uses_env.
+From Simplify.decl Require Bound_name Bound_var Continuation_uses_env
   Downwards_acc Downwards_env Flambda2_types Flambda_kind Int_ids Name
   Name_mode Variable_.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
@@ -100,7 +100,7 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaTypingEnv FlambdaTypingEnvSpec
   FlambdaTypingEnvInvariantSpec FlambdaMeetSpec FlambdaMeetKeepsSpec.
-From SimplifyPortAgainstModel Require Import SimplifyBindingSpec
+From SimplifyAgainstModel Require Import SimplifyBindingSpec
   SimplifyCodesSpec SimplifyCodesDecl SimplifyStatesSpec SimplifyStatesProofs
   SimplifyMachineSpec SimplifyStateLawsSpec SimplifyExprStateLawsSpec
   SimplifyStateLawsMachineSpec SimplifyStateLawsMachineProofs
@@ -124,13 +124,13 @@ Proof.
   pose
     (c1 :=
        dcode_of
-         (SimplifyPort.decl.Downwards_acc.t * SimplifyPort.decl.Bound_var.t
+         (Simplify.decl.Downwards_acc.t * Simplify.decl.Bound_var.t
           * T.t)).
-  pose (c2 := dcode_of SimplifyPort.decl.Bound_var.t).
+  pose (c2 := dcode_of Simplify.decl.Bound_var.t).
   pose
-    (c3 := dcode_of (T.Typing_env.t * SimplifyPort.decl.Bound_name.t * K.t)).
-  pose (c5 := dcode_of SimplifyPort.decl.Variable_.t).
-  pose (c6 := dcode_of (T.Typing_env.t * SimplifyPort.decl.Name.t * T.t)).
+    (c3 := dcode_of (T.Typing_env.t * Simplify.decl.Bound_name.t * K.t)).
+  pose (c5 := dcode_of Simplify.decl.Variable_.t).
+  pose (c6 := dcode_of (T.Typing_env.t * Simplify.decl.Name.t * T.t)).
   symmetry.
   exact
     (port_later_ok_iff St s0 c1 _ (dacc, x, ty) _ _ _
@@ -220,10 +220,10 @@ Qed.
    ABOVE WAS PUT IN IT. *)
 
 From Stdlib Require Import ZArith Bool List String.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.env.Downwards_acc SimplifyPort.env.Downwards_env
-  SimplifyPort.env.Continuation_uses_env.
-From SimplifyPort.decl Require Bound_name Bound_parameter Bound_var
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.env.Downwards_acc Simplify.env.Downwards_env
+  Simplify.env.Continuation_uses_env.
+From Simplify.decl Require Bound_name Bound_parameter Bound_var
   Continuation_uses_env Downwards_acc Downwards_env Flambda2_types
   Flambda_kind Int_ids Lifted_cont_params Name Replay_history Variable_.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
@@ -233,7 +233,7 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaBindingTime FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaTypingEnvInvariantSpec
   FlambdaTypingEnvRefinementProofs FlambdaMeetSpec FlambdaMeetKeepsSpec.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   FlambdaPortIntArithInvalidProofs SimplifyTactics SimplifyApplyContProofs
   FlambdaModelExitsProofs FlambdaModelPrimitiveRunsProofs SimplifyBindingSpec
   SimplifyBindingProofs SimplifyBindingFullyProofs SimplifyBindingTermsProofs
@@ -260,9 +260,9 @@ Import ListNotations.
 Lemma keeps_terms_walk :
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
-    (Dn : Type) (tnm : table_view SimplifyPort.decl.Name.t Dn)
+    (Dn : Type) (tnm : table_view Simplify.decl.Name.t Dn)
     (nmr : Dn -> name -> Prop)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind),
     type_env_follow (record_states starts) Rs ->
     reading_held (record_states starts) (fun s => da_text (Xs s)) ->
@@ -273,8 +273,8 @@ Lemma keeps_terms_walk :
     definition_joined (record_states starts) Rs Vs kind_of definition_holds ->
     equation_claims (record_states starts) Rs tnm nmr ->
     forall (good good' : Typing_env.t -> static_env -> env -> Prop)
-      (dacc : SimplifyPort.decl.Downwards_acc.t)
-      (x : SimplifyPort.decl.Bound_var.t) (ty : T.t)
+      (dacc : Simplify.decl.Downwards_acc.t)
+      (x : Simplify.decl.Bound_var.t) (ty : T.t)
       (tenv : Typing_env.t) (x_m : variable) (ty_m : flambda_type)
       (d : named),
       typing_env_well_formed tenv = true ->
@@ -295,7 +295,7 @@ Lemma keeps_terms_walk :
            /\ bound_variable_reads_after (record_states starts) Vs s x x_m
            /\ binding_keeps_after (record_states starts) Rs Xs dacc x ty s)
         (dacc, x, ty)
-        (SimplifyPort.decl.Downwards_acc.add_variable dacc x ty)
+        (Simplify.decl.Downwards_acc.add_variable dacc x ty)
         (fun _ dacc' s' =>
            exists tenv' : Typing_env.t,
              env_reads (Rs s') (accumulator_typing_env (Xs s') dacc') tenv'
@@ -559,7 +559,7 @@ Lemma uses_follow (starts : run_start -> Prop)
 Proof.
   intros HHa HFa HFc s s' dacc Hok Hst Hd. unfold cue_of.
   pose (c_dat := dcode_of DAt.t).
-  pose (c_cue := dcode_of SimplifyPort.decl.Continuation_uses_env.t).
+  pose (c_cue := dcode_of Simplify.decl.Continuation_uses_env.t).
   pose proof (HFa s s' dacc Hst Hd) as E1. cbv beta in E1. rewrite E1.
   assert
     (Hcue :

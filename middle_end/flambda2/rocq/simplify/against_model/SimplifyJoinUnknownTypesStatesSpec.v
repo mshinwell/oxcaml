@@ -154,13 +154,13 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaBindingTime FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaMeetSpec FlambdaMeetKeepsSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.env.Downwards_env.
-From SimplifyPort.decl Require Alloc_mode Bound_name Bound_parameter
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.env.Downwards_env.
+From Simplify.decl Require Alloc_mode Bound_name Bound_parameter
   Bound_parameters Bound_var Downwards_acc Downwards_env Flambda2_types
   Flambda_debug_uid Flambda_kind List ListLabels Name Name_mode Simple
   Stdlib_ Target_system Variable_.
-From SimplifyPortAgainstModel Require Export SimplifyJoinUnknownTypesSpec
+From SimplifyAgainstModel Require Export SimplifyJoinUnknownTypesSpec
   SimplifyExprReadingsSpec SimplifyMachineSpec SimplifyCodesSpec
   SimplifyCodesDecl SimplifyStatesSpec SimplifyStateLawsMachineSpec
   SimplifyReachedSpec SimplifyTextCallsSpec SimplifyEquationClaimsPortSpec
@@ -171,13 +171,13 @@ From SimplifyPortAgainstModel Require Export SimplifyJoinUnknownTypesSpec
   SimplifyJoinUnknownTypesMachineSpec.
 Import ListNotations.
 
-#[local] Abbreviation bp_t := SimplifyPort.decl.Bound_parameter.t.
-#[local] Abbreviation bps_t := SimplifyPort.decl.Bound_parameters.t.
-#[local] Abbreviation mode_t := SimplifyPort.decl.Alloc_mode.For_types.t.
+#[local] Abbreviation bp_t := Simplify.decl.Bound_parameter.t.
+#[local] Abbreviation bps_t := Simplify.decl.Bound_parameters.t.
+#[local] Abbreviation mode_t := Simplify.decl.Alloc_mode.For_types.t.
 #[local] Abbreviation width_t :=
-  SimplifyPort.decl.Target_system.Machine_width.t.
-#[local] Abbreviation det_t := SimplifyPort.env.Downwards_env.t.
-#[local] Abbreviation denv_t := SimplifyPort.decl.Downwards_env.t.
+  Simplify.decl.Target_system.Machine_width.t.
+#[local] Abbreviation det_t := Simplify.env.Downwards_env.t.
+#[local] Abbreviation denv_t := Simplify.decl.Downwards_env.t.
 
 (* ======================================================================== *)
 (* 1. The texts                                                             *)
@@ -204,7 +204,7 @@ Fixpoint map2_from_first {A B C : Type} (f : A -> B -> M C) (la : list A)
     bind (f a b)
       (fun c => bind (map2_from_first f la' lb') (fun lc => ret (c :: lc)))
   | _, _ =>
-    raise_ SimplifyPort.decl.Stdlib_.Invalid_argument "List.map2"%string
+    raise_ Simplify.decl.Stdlib_.Invalid_argument "List.map2"%string
   end.
 
 (* THE FOLD OF TWO LISTS FROM THEIR FIRST ELEMENTS. The same of two
@@ -216,7 +216,7 @@ Fixpoint fold_left2_from_first {Acc A B : Type} (f : Acc -> A -> B -> M Acc)
   | a :: la', b :: lb' =>
     bind (f acc a b) (fun acc' => fold_left2_from_first f acc' la' lb')
   | _, _ =>
-    raise_ SimplifyPort.decl.Stdlib_.Invalid_argument
+    raise_ Simplify.decl.Stdlib_.Invalid_argument
       "List.fold_left2"%string
   end.
 
@@ -224,10 +224,10 @@ Fixpoint fold_left2_from_first {Acc A B : Type} (f : Acc -> A -> B -> M Acc)
    (env/Downwards_env.v 1085): of any parameter, an unknown allocation
    mode. A COPY OF THE TEXT. *)
 Definition unknown_mode_of (_ : bp_t) : M mode_t :=
-  SimplifyPort.decl.Alloc_mode.For_types.unknown tt.
+  Simplify.decl.Alloc_mode.For_types.unknown tt.
 
 Definition unknown_modes_map (l : list bp_t) : M (list mode_t) :=
-  SimplifyPort.decl.List.map unknown_mode_of l.
+  Simplify.decl.List.map unknown_mode_of l.
 
 Definition unknown_modes_map_text (l : list bp_t) : M (list mode_t) :=
   map_from_first unknown_mode_of l.
@@ -238,12 +238,12 @@ Definition unknown_modes_map_text (l : list bp_t) : M (list mode_t) :=
    and the width. A COPY OF THE TEXT. *)
 Definition unknown_type_of (width : width_t) (param : bp_t)
     (alloc_mode : mode_t) : M T.t :=
-  let! tmp1 := SimplifyPort.decl.Bound_parameter.kind param in
+  let! tmp1 := Simplify.decl.Bound_parameter.kind param in
   T.unknown_with_subkind (Some alloc_mode) width tmp1.
 
 Definition unknown_types_map2 (width : width_t) (l : list bp_t)
     (modes : list mode_t) : M (list T.t) :=
-  SimplifyPort.decl.ListLabels.map2 (unknown_type_of width) l modes.
+  Simplify.decl.ListLabels.map2 (unknown_type_of width) l modes.
 
 Definition unknown_types_map2_text (width : width_t) (l : list bp_t)
     (modes : list mode_t) : M (list T.t) :=
@@ -259,17 +259,17 @@ Definition unknown_types_map2_text (width : width_t) (l : list bp_t)
 Definition unknown_typed_step (extra : bool) (t : det_t) (param : bp_t)
     (param_type : T.t) : M det_t :=
   let* '(param_var, param_duid) :=
-    SimplifyPort.decl.Bound_parameter.var_and_uid param
+    Simplify.decl.Bound_parameter.var_and_uid param
   in
   let* var :=
-    SimplifyPort.decl.Bound_var.create param_var param_duid
-      SimplifyPort.decl.Name_mode.normal
+    Simplify.decl.Bound_var.create param_var param_duid
+      Simplify.decl.Name_mode.normal
   in
-  SimplifyPort.env.Downwards_env.add_variable0 extra t var param_type.
+  Simplify.env.Downwards_env.add_variable0 extra t var param_type.
 
 Definition unknown_typed_fold (extra : bool) (t : det_t) (l : list bp_t)
     (tys : list T.t) : M det_t :=
-  SimplifyPort.decl.List.fold_left2 (unknown_typed_step extra) t l tys.
+  Simplify.decl.List.fold_left2 (unknown_typed_step extra) t l tys.
 
 Definition unknown_typed_fold_text (extra : bool) (t : det_t)
     (l : list bp_t) (tys : list T.t) : M det_t :=
@@ -282,18 +282,18 @@ Definition unknown_typed_fold_text (extra : bool) (t : det_t)
    [add_parameters] on those types. *)
 Definition unknown_types_text_is_parts_statement : Prop :=
   forall (extra : bool) (t : det_t) (params : bps_t),
-    SimplifyPort.env.Downwards_env.add_parameters_with_unknown_types extra
+    Simplify.env.Downwards_env.add_parameters_with_unknown_types extra
       None None t params
-    = bind (SimplifyPort.decl.Bound_parameters.to_list params)
+    = bind (Simplify.decl.Bound_parameters.to_list params)
         (fun l =>
            bind (unknown_modes_map l)
              (fun modes =>
                 bind
                   (unknown_types_map2
-                     (SimplifyPort.env.Downwards_env.machine_width t) l
+                     (Simplify.env.Downwards_env.machine_width t) l
                      modes)
                   (fun tys =>
-                     SimplifyPort.env.Downwards_env.add_parameters extra
+                     Simplify.env.Downwards_env.add_parameters extra
                        None t params tys))).
 
 (* The text of [add_parameters], given no name mode, is the list of
@@ -303,8 +303,8 @@ Definition unknown_types_text_is_parts_statement : Prop :=
 Definition add_parameters_text_is_fold_statement : Prop :=
   forall (extra : bool) (t : det_t) (params : bps_t) (tys : list T.t),
     exists check : list bp_t -> M unit,
-      SimplifyPort.env.Downwards_env.add_parameters extra None t params tys
-      = bind (SimplifyPort.decl.Bound_parameters.to_list params)
+      Simplify.env.Downwards_env.add_parameters extra None t params tys
+      = bind (Simplify.decl.Bound_parameters.to_list params)
           (fun l =>
              bind (check l) (fun _ => unknown_typed_fold extra t l tys)).
 
@@ -337,11 +337,11 @@ Record unknown_types_text_claims (St : states)
   add_unknown_as_text :
     forall (extra : bool) (denv : denv_t) (params : bps_t),
       returns_as_text St (denv, params)
-        (SimplifyPort.decl.Downwards_env.add_parameters_with_unknown_types
+        (Simplify.decl.Downwards_env.add_parameters_with_unknown_types
            extra None None denv params)
         (fun s' denv' => port_de_text Xs s' denv')
         (fun s =>
-           SimplifyPort.env.Downwards_env.add_parameters_with_unknown_types
+           Simplify.env.Downwards_env.add_parameters_with_unknown_types
              extra None None (port_de_text Xs s denv) params);
   (* The declared [List.map], AT THE FUNCTION OF THE TEXT, where it
      returns from a state that holds the list, returns as the map
@@ -393,10 +393,10 @@ Definition port_unknown_types_text_claims (St : states)
     (dcode_of T.t) (dcode_of bps_t) (dcode_of bp_t) (dcode_of width_t)
     (dcode_of mode_t) (dcode_of denv_t) (dcode_of det_t) (port_de_text Xs)
     (fun extra denv params =>
-       SimplifyPort.decl.Downwards_env.add_parameters_with_unknown_types
+       Simplify.decl.Downwards_env.add_parameters_with_unknown_types
          extra None None denv params)
     (fun extra t params =>
-       SimplifyPort.env.Downwards_env.add_parameters_with_unknown_types
+       Simplify.env.Downwards_env.add_parameters_with_unknown_types
          extra None None t params)
     unknown_modes_map unknown_modes_map_text unknown_types_map2
     unknown_types_map2_text unknown_typed_fold unknown_typed_fold_text.
@@ -422,7 +422,7 @@ Fixpoint unknown_modes_made_calls (St : states) {A : Type} (l : list A)
   match l with
   | [] => asked [] s0
   | _ :: l' =>
-    later_ok St s0 tt (SimplifyPort.decl.Alloc_mode.For_types.unknown tt)
+    later_ok St s0 tt (Simplify.decl.Alloc_mode.For_types.unknown tt)
       (fun _ mode s1 =>
          unknown_modes_made_calls St l'
            (fun modes s => asked (mode :: modes) s) s1)
@@ -444,7 +444,7 @@ Fixpoint unknown_types_made_calls (St : states) (width : width_t)
   match params, modes with
   | [], [] => asked [] s0
   | param :: params, mode :: modes =>
-    later_ok St s0 param (SimplifyPort.decl.Bound_parameter.kind param)
+    later_ok St s0 param (Simplify.decl.Bound_parameter.kind param)
       (fun _ ks s1 =>
          later_ok St s1 (Some mode, width, ks)
            (T.unknown_with_subkind (Some mode) width ks)
@@ -479,25 +479,25 @@ Fixpoint unknown_fold_asks_calls (St : states)
   match params, tys with
   | param :: params, ty :: tys =>
     later_ok St s0 param
-      (SimplifyPort.decl.Bound_parameter.var_and_uid param)
+      (Simplify.decl.Bound_parameter.var_and_uid param)
       (fun _ vu s1 =>
          later_ok St s1 (fst vu, snd vu)
-           (SimplifyPort.decl.Bound_var.create (fst vu) (snd vu)
-              SimplifyPort.decl.Name_mode.normal)
+           (Simplify.decl.Bound_var.create (fst vu) (snd vu)
+              Simplify.decl.Name_mode.normal)
            (fun _ bv s2 =>
               later_ok St s2 ty (T.kind ty)
                 (fun _ k s3 =>
                    later_ok St s3 bv
-                     (SimplifyPort.decl.Bound_name.create_var bv)
+                     (Simplify.decl.Bound_name.create_var bv)
                      (fun _ the_name s4 =>
                         later_ok St s4 (te, the_name, k)
                           (T.Typing_env.add_definition te the_name k)
                           (fun _ te1 s5 =>
                              later_ok St s5 bv
-                               (SimplifyPort.decl.Bound_var.var bv)
+                               (Simplify.decl.Bound_var.var bv)
                                (fun _ v s6 =>
                                   later_ok St s6 v
-                                    (SimplifyPort.decl.Name.var v)
+                                    (Simplify.decl.Name.var v)
                                     (fun _ nm s7 =>
                                        equation_keeps_calls St Rs te1 nm ty
                                          s7
@@ -525,7 +525,7 @@ Definition unknown_types_asks_calls (St : states)
   unknown_modes_made_calls St (SimplifyJoinReadingsSpec.params_of J params')
     (fun modes s1 =>
        unknown_types_made_calls St
-         (SimplifyPort.env.Downwards_env.machine_width
+         (Simplify.env.Downwards_env.machine_width
             (port_de_text Xs s denv))
          (SimplifyJoinReadingsSpec.params_of J params') modes
          (fun tys s2 =>
@@ -542,24 +542,24 @@ Definition port_unknown_types_asks_calls (St : states)
     : Prop :=
   gunknown_types_asks_calls opaque0 El_o0 opaque1 El_o1 port_machine St
     (dcode_of T.Typing_env.t) (dcode_of T.t) (dcode_of bps_t) (dcode_of bp_t)
-    (dcode_of SimplifyPort.decl.Name.t) (dcode_of K.With_subkind.t)
+    (dcode_of Simplify.decl.Name.t) (dcode_of K.With_subkind.t)
     (dcode_of K.t) (dcode_of width_t) (dcode_of mode_t)
-    (dcode_of SimplifyPort.decl.Downwards_acc.t)
-    (dcode_of SimplifyPort.decl.Simple.t)
-    (dcode_of SimplifyPort.decl.Bound_var.t) (dcode_of denv_t)
-    (dcode_of det_t) (dcode_of SimplifyPort.decl.Variable_.t)
-    (dcode_of SimplifyPort.decl.Flambda_debug_uid.t)
-    (dcode_of SimplifyPort.decl.Bound_name.t) SimplifyPort.decl.Name_mode.t
+    (dcode_of Simplify.decl.Downwards_acc.t)
+    (dcode_of Simplify.decl.Simple.t)
+    (dcode_of Simplify.decl.Bound_var.t) (dcode_of denv_t)
+    (dcode_of det_t) (dcode_of Simplify.decl.Variable_.t)
+    (dcode_of Simplify.decl.Flambda_debug_uid.t)
+    (dcode_of Simplify.decl.Bound_name.t) Simplify.decl.Name_mode.t
     (fun st => port_readings (Rs st)) (port_param_readings J)
-    SimplifyPort.decl.Name_mode.normal (port_de_text Xs)
-    SimplifyPort.env.Downwards_env.typing_env
-    SimplifyPort.env.Downwards_env.machine_width
-    SimplifyPort.decl.Bound_parameter.kind
-    SimplifyPort.decl.Bound_parameter.var_and_uid
-    SimplifyPort.decl.Bound_var.create SimplifyPort.decl.Bound_var.var
-    SimplifyPort.decl.Bound_name.create_var T.Typing_env.add_definition
-    SimplifyPort.decl.Name.var T.kind T.Typing_env.add_equation
-    T.unknown_with_subkind SimplifyPort.decl.Alloc_mode.For_types.unknown
+    Simplify.decl.Name_mode.normal (port_de_text Xs)
+    Simplify.env.Downwards_env.typing_env
+    Simplify.env.Downwards_env.machine_width
+    Simplify.decl.Bound_parameter.kind
+    Simplify.decl.Bound_parameter.var_and_uid
+    Simplify.decl.Bound_var.create Simplify.decl.Bound_var.var
+    Simplify.decl.Bound_name.create_var T.Typing_env.add_definition
+    Simplify.decl.Name.var T.kind T.Typing_env.add_equation
+    T.unknown_with_subkind Simplify.decl.Alloc_mode.For_types.unknown
     denv params' s.
 
 (* THE INSTANCE IS THE NEST IN THE FORM OF THE STATES. *)
@@ -583,7 +583,7 @@ Definition port_unknown_types_asks_calls_iff_statement : Prop :=
 Definition unknown_types_start (St : states) (Rs : ocaml_state -> readings)
     (X : expr_readings) (Xs : ocaml_state -> expr_readings)
     (J : join_readings) {Dv : Type}
-    (tv : table_view SimplifyPort.decl.Variable_.t Dv)
+    (tv : table_view Simplify.decl.Variable_.t Dv)
     (vr : Dv -> variable -> Prop) (denv : denv_t) (params' : bps_t)
     (tenv : Typing_env.t) (params : list variable)
     (kinds : list (flambda_kind * param_subkind)) (s : ocaml_state) : Prop :=
@@ -593,8 +593,8 @@ Definition unknown_types_start (St : states) (Rs : ocaml_state -> readings)
   /\ NoDup params
   /\ Forall (fun x => Typing_env.mem None tenv (Name_var x) = false) params
   /\ (params <> [] ->
-      SimplifyPort.env.Downwards_env.machine_width (port_de_text Xs s denv)
-      = SimplifyPort.decl.Target_system.Machine_width.mk_Sixty_four)
+      Simplify.env.Downwards_env.machine_width (port_de_text Xs s denv)
+      = Simplify.decl.Target_system.Machine_width.mk_Sixty_four)
   /\ unknown_types_asks_calls St Rs Xs J denv params' s.
 
 (* THE LAWS AND THE CLAIMS, BY THEIR NAMES AT THE MACHINE OF THE TEXT:
@@ -610,10 +610,10 @@ Definition unknown_types_start (St : states) (Rs : ocaml_state -> readings)
 Definition unknown_types_groups (St : states) (Rs : ocaml_state -> readings)
     (X : expr_readings) (Xs : ocaml_state -> expr_readings)
     (J : join_readings) {Dv Dn : Type}
-    (tv : table_view SimplifyPort.decl.Variable_.t Dv)
+    (tv : table_view Simplify.decl.Variable_.t Dv)
     (vr : Dv -> variable -> Prop)
-    (tnm : table_view SimplifyPort.decl.Name.t Dn) (nmr : Dn -> name -> Prop)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable) : Prop :=
+    (tnm : table_view Simplify.decl.Name.t Dn) (nmr : Dn -> name -> Prop)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable) : Prop :=
   port_type_env_follow St Rs
   /\ port_de_text_held St Xs
   /\ view_follows St tv
@@ -637,43 +637,43 @@ Definition unknown_types_groups (St : states) (Rs : ocaml_state -> readings)
 Definition port_unknown_types_premise (St : states)
     (Rs : ocaml_state -> readings) (X : expr_readings)
     (Xs : ocaml_state -> expr_readings) (J : join_readings) {Dv Dn : Type}
-    (tv : table_view SimplifyPort.decl.Variable_.t Dv)
+    (tv : table_view Simplify.decl.Variable_.t Dv)
     (vr : Dv -> variable -> Prop)
-    (tnm : table_view SimplifyPort.decl.Name.t Dn) (nmr : Dn -> name -> Prop)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (tnm : table_view Simplify.decl.Name.t Dn) (nmr : Dn -> name -> Prop)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (denv : denv_t) (params' : bps_t) (tenv : Typing_env.t)
     (params : list variable) (kinds : list (flambda_kind * param_subkind))
     (s : ocaml_state) : Prop :=
   gunknown_types_premise opaque0 El_o0 opaque1 El_o1 port_machine St
     (dcode_of T.Typing_env.t) (dcode_of T.t) (dcode_of bps_t) (dcode_of bp_t)
-    (dcode_of SimplifyPort.decl.Name.t) (dcode_of K.With_subkind.t)
+    (dcode_of Simplify.decl.Name.t) (dcode_of K.With_subkind.t)
     (dcode_of K.t) (dcode_of width_t) (dcode_of mode_t)
-    (dcode_of SimplifyPort.decl.Downwards_acc.t)
-    (dcode_of SimplifyPort.decl.Simple.t)
-    (dcode_of SimplifyPort.decl.Bound_var.t) (dcode_of denv_t)
-    (dcode_of det_t) (dcode_of SimplifyPort.decl.Variable_.t)
-    (dcode_of SimplifyPort.decl.Flambda_debug_uid.t)
-    (dcode_of SimplifyPort.decl.Bound_name.t) Dv Dn
-    SimplifyPort.decl.Name_mode.t (fun st => port_readings (Rs st))
+    (dcode_of Simplify.decl.Downwards_acc.t)
+    (dcode_of Simplify.decl.Simple.t)
+    (dcode_of Simplify.decl.Bound_var.t) (dcode_of denv_t)
+    (dcode_of det_t) (dcode_of Simplify.decl.Variable_.t)
+    (dcode_of Simplify.decl.Flambda_debug_uid.t)
+    (dcode_of Simplify.decl.Bound_name.t) Dv Dn
+    Simplify.decl.Name_mode.t (fun st => port_readings (Rs st))
     (port_param_readings J) tv vr tnm nmr Vs (subkind_of X) kind_of
-    SimplifyPort.decl.Name_mode.normal
-    SimplifyPort.decl.Target_system.Machine_width.mk_Sixty_four
-    (port_de_text Xs) SimplifyPort.env.Downwards_env.typing_env
-    SimplifyPort.env.Downwards_env.machine_width
-    SimplifyPort.decl.Bound_parameters.to_list
-    SimplifyPort.decl.Bound_parameter.name
-    SimplifyPort.decl.Bound_parameter.kind K.With_subkind.kind T.bottom
-    SimplifyPort.decl.Bound_parameter.var_and_uid
-    SimplifyPort.decl.Bound_var.create SimplifyPort.decl.Bound_var.var
-    SimplifyPort.decl.Bound_var.name_mode
-    SimplifyPort.decl.Bound_name.create_var T.Typing_env.add_definition
-    SimplifyPort.decl.Name.var T.kind T.Typing_env.add_equation
-    T.unknown_with_subkind SimplifyPort.decl.Alloc_mode.For_types.unknown
+    Simplify.decl.Name_mode.normal
+    Simplify.decl.Target_system.Machine_width.mk_Sixty_four
+    (port_de_text Xs) Simplify.env.Downwards_env.typing_env
+    Simplify.env.Downwards_env.machine_width
+    Simplify.decl.Bound_parameters.to_list
+    Simplify.decl.Bound_parameter.name
+    Simplify.decl.Bound_parameter.kind K.With_subkind.kind T.bottom
+    Simplify.decl.Bound_parameter.var_and_uid
+    Simplify.decl.Bound_var.create Simplify.decl.Bound_var.var
+    Simplify.decl.Bound_var.name_mode
+    Simplify.decl.Bound_name.create_var T.Typing_env.add_definition
+    Simplify.decl.Name.var T.kind T.Typing_env.add_equation
+    T.unknown_with_subkind Simplify.decl.Alloc_mode.For_types.unknown
     (fun extra denv params =>
-       SimplifyPort.decl.Downwards_env.add_parameters_with_unknown_types
+       Simplify.decl.Downwards_env.add_parameters_with_unknown_types
          extra None None denv params)
     (fun extra t params =>
-       SimplifyPort.env.Downwards_env.add_parameters_with_unknown_types
+       Simplify.env.Downwards_env.add_parameters_with_unknown_types
          extra None None t params)
     unknown_modes_map unknown_modes_map_text unknown_types_map2
     unknown_types_map2_text unknown_typed_fold unknown_typed_fold_text denv
@@ -686,10 +686,10 @@ Definition port_unknown_types_premise (St : states)
 Definition port_unknown_types_premise_parts_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings) (X : expr_readings)
     (Xs : ocaml_state -> expr_readings) (J : join_readings) (Dv Dn : Type)
-    (tv : table_view SimplifyPort.decl.Variable_.t Dv)
+    (tv : table_view Simplify.decl.Variable_.t Dv)
     (vr : Dv -> variable -> Prop)
-    (tnm : table_view SimplifyPort.decl.Name.t Dn) (nmr : Dn -> name -> Prop)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (tnm : table_view Simplify.decl.Name.t Dn) (nmr : Dn -> name -> Prop)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (denv : denv_t) (params' : bps_t) (tenv : Typing_env.t)
     (params : list variable) (kinds : list (flambda_kind * param_subkind))
     (s : ocaml_state),
@@ -716,17 +716,17 @@ Definition unknown_types_machine_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (X : expr_readings) (Xs : ocaml_state -> expr_readings)
     (J : join_readings) (Dv Dn : Type)
-    (tv : table_view SimplifyPort.decl.Variable_.t Dv)
+    (tv : table_view Simplify.decl.Variable_.t Dv)
     (vr : Dv -> variable -> Prop)
-    (tnm : table_view SimplifyPort.decl.Name.t Dn) (nmr : Dn -> name -> Prop)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (tnm : table_view Simplify.decl.Name.t Dn) (nmr : Dn -> name -> Prop)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (extra : bool) (denv : denv_t) (params' : bps_t) (tenv : Typing_env.t)
     (params : list variable) (kinds : list (flambda_kind * param_subkind))
     (n : nat) (s : ocaml_state),
     port_unknown_types_premise (record_states starts) Rs X Xs J tv vr tnm
       nmr Vs denv params' tenv params kinds s ->
     wp
-      (SimplifyPort.decl.Downwards_env.add_parameters_with_unknown_types
+      (Simplify.decl.Downwards_env.add_parameters_with_unknown_types
          extra None None denv params')
       (fun denv' s' =>
          exists tenv' : Typing_env.t,

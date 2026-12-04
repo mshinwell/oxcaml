@@ -48,7 +48,7 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaBindingTime
   FlambdaMeetKeepsSpec.
 From OxCamlFlambda2Types Require FlambdaMeetImmediateProofs
   FlambdaMeetScopesProofs FlambdaJoinUsesProofs.
-From SimplifyPortAgainstModel Require Import FlambdaModelParamsKeptSpec
+From SimplifyAgainstModel Require Import FlambdaModelParamsKeptSpec
   FlambdaModelParamsKeptProofs.
 Import ListNotations.
 

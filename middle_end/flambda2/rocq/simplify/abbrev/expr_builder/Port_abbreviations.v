@@ -24,7 +24,7 @@
    writes [open Port_abbreviations] in an extracted file that needs it, and
    runtime/port_abbreviations.ml is that (empty) module. *)
 
-From SimplifyPort.decl Require Bound_parameter Lifted_constant
+From Simplify.decl Require Bound_parameter Lifted_constant
   Lifted_constant_state Flambda_primitive Rebuilt_expr Upwards_acc Upwards_env
   Downwards_acc Bound_var.
 

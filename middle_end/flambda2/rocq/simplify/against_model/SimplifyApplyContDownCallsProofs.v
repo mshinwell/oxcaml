@@ -73,14 +73,14 @@
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaSemanticsSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypingEnv FlambdaMeetSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_apply_cont_expr.
-Require SimplifyPort.env.Downwards_acc SimplifyPort.env.Downwards_env
-  SimplifyPort.env.Continuation_uses_env SimplifyPort.env.Continuation_uses
-  SimplifyPort.env.One_continuation_use.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_apply_cont_expr.
+Require Simplify.env.Downwards_acc Simplify.env.Downwards_env
+  Simplify.env.Continuation_uses_env Simplify.env.Continuation_uses
+  Simplify.env.One_continuation_use.
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   FlambdaPortIntArithInvalidProofs SimplifyTactics SimplifySimpleSpec.
-From SimplifyPortAgainstModel Require Import SimplifyExprReadingsSpec
+From SimplifyAgainstModel Require Import SimplifyExprReadingsSpec
   SimplifyExprContractsSpec SimplifyApplyContSpec SimplifyApplyContProofs
   FlambdaModelExitsSpec FlambdaModelExitsProofs
   SimplifyApplyContWithinSpec SimplifyApplyContWithinProofs
@@ -91,7 +91,7 @@ From SimplifyPortAgainstModel Require Import SimplifyExprReadingsSpec
   SimplifyFoldMeetsStatesSpec SimplifyRecordUseStatesSpec
   SimplifyRecordUseStatesProofs SimplifyApplyContDownCallsSpec.
 Import ListNotations.
-From SimplifyPortAgainstModel Require SimplifyApplyClausesSpec.
+From SimplifyAgainstModel Require SimplifyApplyClausesSpec.
 
 Theorem apply_cont_down_states : apply_cont_down_states_statement.
 Proof.
@@ -107,7 +107,7 @@ Proof.
   destruct Hac as (Hk & Hargs0 & Htrap).
   cbn [fst snd] in Hcmap, Hdown.
   unfold apply_cont_down_calls in Hnest.
-  unfold SimplifyPort.Simplify_apply_cont_expr.simplify_apply_cont.
+  unfold Simplify.Simplify_apply_cont_expr.simplify_apply_cont.
   walk2 Lr (k_ac_args starts ac)
     with (rat_ret _ _ _ (ac_get_args X A ac)) and Hnest as a s1 Ha Hn1.
   rewrite Hparts in Ha. cbn in Ha. subst a.
@@ -124,11 +124,11 @@ Proof.
   destruct (h_simples starts s2 res Hok2 Hhres) as [Hhargs Hhtys].
   pose proof (h_apply_cont_expr starts s2 Hok2) as Hctx.
   destruct res as [args tys].
-  cbn [SimplifyPort.decl.Simplify_simple.simples
-         SimplifyPort.decl.Simplify_simple.simple_tys] in *.
+  cbn [Simplify.decl.Simplify_simple.simples
+         Simplify.decl.Simplify_simple.simple_tys] in *.
   cbv beta iota.
   walk Lr (k_use_kind starts
-             SimplifyPort.decl.Simplify_common.Apply_cont_expr ac)
+             Simplify.decl.Simplify_common.Apply_cont_expr ac)
     as use_kind s3.
   cbv beta.
   walk2 Lr (k_denv starts dacc)

@@ -20,8 +20,8 @@
    (Git blob 1100ae26c219b7adf2df61a1e0329d6a0ac2aae8). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Alloc_mode Bound_name Bound_pattern Bound_static Code Code_id Downwards_acc Flambda Function_slot Rebuilt_static_const Simplify_common Simplify_named_result Symbol.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Alloc_mode Bound_name Bound_pattern Bound_static Code Code_id Downwards_acc Flambda Function_slot Rebuilt_static_const Simplify_common Simplify_named_result Symbol.
 
 (* simplify_set_of_closures.mli:30  val simplify_non_lifted_set_of_closures : Downwards_acc.t -> Bound_pattern.t -> Set_of_closures.t -> Alloc_mode.For_allocations.t -> simplify_function_body:Simplify_common.simplify_function_body -> Simplify_named_result.t *)
 Parameter simplify_non_lifted_set_of_closures : Downwards_acc.t -> Bound_pattern.t -> Flambda.Set_of_closures.t -> Alloc_mode.For_allocations.t -> Simplify_common.simplify_function_body -> M Simplify_named_result.t.

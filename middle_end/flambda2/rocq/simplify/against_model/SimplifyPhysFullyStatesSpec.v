@@ -168,10 +168,10 @@
    of the Rocq text of Simplify, and writes out none of them. *)
 
 From Stdlib Require Import ZArith Bool List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_binary_primitive.
-Require SimplifyPort.env.Downwards_acc SimplifyPort.env.Downwards_env.
-From SimplifyPort.decl Require Bound_name Bound_var Debuginfo Downwards_acc
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_binary_primitive.
+Require Simplify.env.Downwards_acc Simplify.env.Downwards_env.
+From Simplify.decl Require Bound_name Bound_var Debuginfo Downwards_acc
   Downwards_env Flambda Flambda2_types Flambda_kind Flambda_primitive
   Int_ids Name Name_mode Or_invalid Simple Simplified_named
   Simplify_primitive_result Target_ocaml_int Target_system Variable_.
@@ -183,7 +183,7 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypingEnvInvariantSpec FlambdaMeetSpec FlambdaMeetKeepsSpec.
 From OxCamlFlambda2Types Require FlambdaProvers FlambdaProversSpec
   FlambdaSimplifyPassSpec.
-From SimplifyPortAgainstModel Require Export FlambdaModelPrimitiveRunsSpec
+From SimplifyAgainstModel Require Export FlambdaModelPrimitiveRunsSpec
   SimplifyResultBindsSpec SimplifyBindsFullySpec SimplifyUnaryContractsSpec
   SimplifyPhysEqualStatesSpec SimplifyPhysEqualMachineSpec
   SimplifyDefinitionsStatesSpec SimplifyBindingStatesSpec
@@ -202,7 +202,7 @@ Import ListNotations.
    immediates of a list. *)
 Definition phys_fully_start (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (kept : ocaml_state -> DA.t -> ocaml_state -> DA.t -> Prop)
     (op : P.equality_comparison) (dacc : DA.t) (term : Named.t)
     (arg1 : Simple.t) (arg1_ty : T.t) (arg2 : Simple.t) (arg2_ty : T.t)
@@ -224,9 +224,9 @@ Definition phys_fully_start (St : states) (Rs : ocaml_state -> readings)
 Definition phys_equal_bound_fully_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) (Us : ocaml_state -> up_readings)
-    (Dn : Type) (tnm : table_view SimplifyPort.decl.Name.t Dn)
+    (Dn : Type) (tnm : table_view Simplify.decl.Name.t Dn)
     (nmr : Dn -> name -> Prop)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind),
     phys_bound_premise (record_states starts) Rs Xs tnm nmr Vs kind_of ->
     result_names_ok (record_states starts) Rs Us ->
@@ -248,7 +248,7 @@ Definition phys_equal_bound_fully_statement : Prop :=
         (phys_fully_start (record_states starts) Rs Xs Vs kept op dacc term
            arg1 arg1_ty arg2 arg2_ty x tenv arg1_m ty1_m arg2_m ty2_m x_m)
         (dacc, term, arg1_ty, arg2_ty, x)
-        (SimplifyPort.Simplify_binary_primitive.simplify_phys_equal op dacc
+        (Simplify.Simplify_binary_primitive.simplify_phys_equal op dacc
            term dbg arg1 arg1_ty arg2 arg2_ty x)
         (fun s r s' =>
            result_binds_fully_text kept good good' (record_states starts) Rs
@@ -264,9 +264,9 @@ Definition phys_equal_bound_fully_statement : Prop :=
 Definition phys_equal_binds_fully_states_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) (Us : ocaml_state -> up_readings)
-    (Dn : Type) (tnm : table_view SimplifyPort.decl.Name.t Dn)
+    (Dn : Type) (tnm : table_view Simplify.decl.Name.t Dn)
     (nmr : Dn -> name -> Prop)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind),
     phys_bound_premise (record_states starts) Rs Xs tnm nmr Vs kind_of ->
     result_names_ok (record_states starts) Rs Us ->
@@ -288,7 +288,7 @@ Definition phys_equal_binds_fully_states_statement : Prop :=
         (phys_fully_start (record_states starts) Rs Xs Vs kept op dacc term
            arg1 arg1_ty arg2 arg2_ty x tenv arg1_m ty1_m arg2_m ty2_m x_m)
         (dacc, term, arg1_ty, arg2_ty, x)
-        (SimplifyPort.Simplify_binary_primitive.simplify_phys_equal op dacc
+        (Simplify.Simplify_binary_primitive.simplify_phys_equal op dacc
            term dbg arg1 arg1_ty arg2 arg2_ty x)
         (fun s r s' =>
            result_binds_fully (result_term_reads (Rs s')) (Us s')
@@ -311,9 +311,9 @@ Definition phys_equal_binds_fully_states_statement : Prop :=
 Definition port_phys_fully_premise (St : states)
     (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
     (Us : ocaml_state -> up_readings)
-    {Dn : Type} (tnm : table_view SimplifyPort.decl.Name.t Dn)
+    {Dn : Type} (tnm : table_view Simplify.decl.Name.t Dn)
     (nmr : Dn -> name -> Prop)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind)
     (kept : ocaml_state -> DA.t -> ocaml_state -> DA.t -> Prop)
     (good good' : Typing_env.t -> static_env -> env -> Prop)
@@ -325,34 +325,34 @@ Definition port_phys_fully_premise (St : states)
   gphys_fully_premise opaque0 El_o0 opaque1 El_o1 port_machine St
     (dcode_of DA.t) (dcode_of T.Typing_env.t) (dcode_of T.t)
     (dcode_of Simple.t) (dcode_of Bound_var.t) (dcode_of K.t)
-    (dcode_of SimplifyPort.decl.Target_system.Machine_width.t)
-    (dcode_of SimplifyPort.decl.Target_ocaml_int.Set_.t)
-    (dcode_of SimplifyPort.decl.Target_ocaml_int.t)
+    (dcode_of Simplify.decl.Target_system.Machine_width.t)
+    (dcode_of Simplify.decl.Target_ocaml_int.Set_.t)
+    (dcode_of Simplify.decl.Target_ocaml_int.t)
     (dcode_of (T.proof_of_property bool)) (dcode_of Named.t)
-    (dcode_of SimplifyPort.decl.Name.t)
-    (dcode_of SimplifyPort.decl.Variable_.t)
-    (dcode_of SimplifyPort.decl.Bound_name.t)
-    (dcode_of SimplifyPort.decl.Downwards_env.t)
-    (dcode_of SimplifyPort.env.Downwards_acc.t)
-    (dcode_of SimplifyPort.env.Downwards_env.t)
-    Dn SPR.t SimplifyPort.decl.Name_mode.t (fun st => port_readings (Rs st))
+    (dcode_of Simplify.decl.Name.t)
+    (dcode_of Simplify.decl.Variable_.t)
+    (dcode_of Simplify.decl.Bound_name.t)
+    (dcode_of Simplify.decl.Downwards_env.t)
+    (dcode_of Simplify.env.Downwards_acc.t)
+    (dcode_of Simplify.env.Downwards_env.t)
+    Dn SPR.t Simplify.decl.Name_mode.t (fun st => port_readings (Rs st))
     tnm nmr Vs kind_of
-    SimplifyPort.decl.Name_mode.normal (fun st => da_text (Xs st))
-    (fun st => de_text (Xs st)) SimplifyPort.env.Downwards_acc.denv
+    Simplify.decl.Name_mode.normal (fun st => da_text (Xs st))
+    (fun st => de_text (Xs st)) Simplify.env.Downwards_acc.denv
     (fun st denv => denv_typing_env (Xs st) denv) (@T.Proved bool)
-    SimplifyPort.decl.Flambda.Simple port_result_is result_flag_is
-    (port_prim_args op) SimplifyPort.decl.Downwards_acc.denv
-    SimplifyPort.decl.Downwards_env.typing_env
-    SimplifyPort.decl.Downwards_acc.add_variable
-    SimplifyPort.env.Downwards_acc.add_variable
-    SimplifyPort.decl.Downwards_env.add_variable
-    SimplifyPort.env.Downwards_env.add_variable DA.typing_env
+    Simplify.decl.Flambda.Simple port_result_is result_flag_is
+    (port_prim_args op) Simplify.decl.Downwards_acc.denv
+    Simplify.decl.Downwards_env.typing_env
+    Simplify.decl.Downwards_acc.add_variable
+    Simplify.env.Downwards_acc.add_variable
+    Simplify.decl.Downwards_env.add_variable
+    Simplify.env.Downwards_env.add_variable DA.typing_env
     T.prove_physical_equality Simple.untagged_const_bool
-    SimplifyPort.decl.Target_ocaml_int.all_bools T.these_naked_immediates
-    SimplifyPort.decl.Target_ocaml_int.bool_ T.this_naked_immediate
-    Named.create_simple SPR.create SimplifyPort.decl.Name.var T.kind
-    SimplifyPort.decl.Bound_var.var SimplifyPort.decl.Bound_var.name_mode
-    SimplifyPort.decl.Bound_name.create_var T.Typing_env.add_definition
+    Simplify.decl.Target_ocaml_int.all_bools T.these_naked_immediates
+    Simplify.decl.Target_ocaml_int.bool_ T.this_naked_immediate
+    Named.create_simple SPR.create Simplify.decl.Name.var T.kind
+    Simplify.decl.Bound_var.var Simplify.decl.Bound_var.name_mode
+    Simplify.decl.Bound_name.create_var T.Typing_env.add_definition
     T.Typing_env.add_equation kept naked_immediates_of_a_list
     (fun st r => result_names_fit (Rs st) (Us st) r) good good' dacc term
     arg1 arg1_ty arg2 arg2_ty x tenv arg1_m ty1_m arg2_m ty2_m x_m
@@ -363,9 +363,9 @@ Definition port_phys_fully_premise (St : states)
 Definition phys_fully_machine_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) (Us : ocaml_state -> up_readings)
-    (Dn : Type) (tnm : table_view SimplifyPort.decl.Name.t Dn)
+    (Dn : Type) (tnm : table_view Simplify.decl.Name.t Dn)
     (nmr : Dn -> name -> Prop)
-    (Vs : ocaml_state -> SimplifyPort.decl.Variable_.t -> variable)
+    (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind)
     (kept : ocaml_state -> DA.t -> ocaml_state -> DA.t -> Prop)
     (good good' : Typing_env.t -> static_env -> env -> Prop)
@@ -378,7 +378,7 @@ Definition phys_fully_machine_statement : Prop :=
       kind_of kept good good' op dacc term arg1 arg1_ty arg2 arg2_ty x tenv
       arg1_m ty1_m arg2_m ty2_m x_m s ->
     wp
-      (SimplifyPort.Simplify_binary_primitive.simplify_phys_equal op dacc
+      (Simplify.Simplify_binary_primitive.simplify_phys_equal op dacc
          term dbg arg1 arg1_ty arg2 arg2_ty x)
       (fun r s' =>
          result_binds_fully_text kept good good' (record_states starts) Rs Xs

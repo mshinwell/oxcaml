@@ -138,26 +138,26 @@
 
    This file follows no file of the compiler. *)
 
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_switch_expr.
-From SimplifyPort.decl Require Name Flambda Simplified_expr Simplify_common
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_switch_expr.
+From Simplify.decl Require Name Flambda Simplified_expr Simplify_common
   Simplify_switch_expr.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar.
-From SimplifyPortAgainstModel Require SimplifyApplyContSpec
+From SimplifyAgainstModel Require SimplifyApplyContSpec
   SimplifySwitchContractsSpec SimplifySwitchUpContractsSpec
   SimplifySwitchMergeContractsSpec SimplifyExprRewriteContractsSpec
   SimplifySwitchKeptContractsSpec SimplifyExprInlineContractsSpec
   SimplifyExprUpContractsSpec SimplifyContractsSpec.
-From SimplifyPort.decl Require Rebuilt_expr Removed_operations
+From Simplify.decl Require Rebuilt_expr Removed_operations
   Upwards_acc.
-From SimplifyPortAgainstModel Require Export SimplifyExprCorrectSpec.
-From SimplifyPortAgainstModel Require SimplifyExprGeneralChoiceSpec.
+From SimplifyAgainstModel Require Export SimplifyExprCorrectSpec.
+From SimplifyAgainstModel Require SimplifyExprGeneralChoiceSpec.
 (* ======================================================================== *)
 (* The way up                                                               *)
 (* ======================================================================== *)
 
 (* The [after_rebuild] that answers what it is given. *)
-Definition answer_pair_up : SimplifyPort.decl.Simplify_common.after_rebuild :=
+Definition answer_pair_up : Simplify.decl.Simplify_common.after_rebuild :=
   fun re uacc => ret (re, uacc).
 
 (* THE CLAIM: the declared [Simplify_switch_expr.rebuild_switch] runs as
@@ -166,27 +166,27 @@ Definition answer_pair_up : SimplifyPort.decl.Simplify_common.after_rebuild :=
    simplify/simplify_switch_expr.ml 759 to 846 (rebuild_switch).
    Not tested. *)
 Definition text_rebuild_switch : Prop :=
-  forall (data : SimplifyPort.decl.Simplified_expr.simplified_switch_)
-    (uacc : SimplifyPort.decl.Upwards_acc.t)
-    (after_rebuild : SimplifyPort.decl.Simplify_common.after_rebuild),
+  forall (data : Simplify.decl.Simplified_expr.simplified_switch_)
+    (uacc : Simplify.decl.Upwards_acc.t)
+    (after_rebuild : Simplify.decl.Simplify_common.after_rebuild),
     runs_as_text
-      (SimplifyPort.decl.Simplify_switch_expr.rebuild_switch data uacc
+      (Simplify.decl.Simplify_switch_expr.rebuild_switch data uacc
          after_rebuild)
       (fun p => p)
-      (SimplifyPort.Simplify_switch_expr.rebuild_switch data uacc
+      (Simplify.Simplify_switch_expr.rebuild_switch data uacc
          after_rebuild).
 
 (* THE PARTS THAT [se_parts] READS OF A HELD SIMPLIFIED [Switch] ARE
    HELD: its data and its count of removed operations. A LAW OF THE
    STATES, ASSUMED. *)
 Definition switch_parts_held (St : states) (X : expr_readings) : Prop :=
-  forall (s : ocaml_state) (se : SimplifyPort.decl.Simplified_expr.t)
-    (lets : SimplifyPort.decl.Simplified_expr.simplified_lets_and_let_conts_)
-    (data : SimplifyPort.decl.Simplified_expr.simplified_switch_)
-    (removed : SimplifyPort.decl.Removed_operations.t) (is_cold : bool),
+  forall (s : ocaml_state) (se : Simplify.decl.Simplified_expr.t)
+    (lets : Simplify.decl.Simplified_expr.simplified_lets_and_let_conts_)
+    (data : Simplify.decl.Simplified_expr.simplified_switch_)
+    (removed : Simplify.decl.Removed_operations.t) (is_cold : bool),
     ok St s -> held St s se ->
     se_parts X se
-    = (lets, SimplifyPort.decl.Simplified_expr.Simplified_switch data,
+    = (lets, Simplify.decl.Simplified_expr.Simplified_switch data,
        removed, is_cold) ->
     held St s data /\ held St s removed.
 
@@ -195,11 +195,11 @@ Definition switch_parts_held (St : states) (X : expr_readings) : Prop :=
    state of record that holds what it answers, holds what the state of
    the call held, and comes after it. *)
 Definition rebuild_switch_text_keeps (starts : run_start -> Prop) : Prop :=
-  forall (data : SimplifyPort.decl.Simplified_expr.simplified_switch_)
-    (uacc : SimplifyPort.decl.Upwards_acc.t) (n : nat) (s : ocaml_state),
+  forall (data : Simplify.decl.Simplified_expr.simplified_switch_)
+    (uacc : Simplify.decl.Upwards_acc.t) (n : nat) (s : ocaml_state),
     ok (record_states starts) s ->
     held (record_states starts) s (data, uacc) ->
-    wp (SimplifyPort.Simplify_switch_expr.rebuild_switch data uacc
+    wp (Simplify.Simplify_switch_expr.rebuild_switch data uacc
           answer_pair_up)
       (fun p s1 =>
          ok (record_states starts) s1
@@ -216,9 +216,9 @@ Definition simplify_switch_up_correct_statement : Prop :=
     (Gs : ocaml_state -> SimplifyLetStaticCaseSpec.static_readings)
     (Iu : ocaml_state -> SimplifyExprInlineUseReadingsSpec.inline_use_readings)
     (Ps : ocaml_state -> SimplifyExprExtraUseReadingsSpec.extra_use_readings)
-    (PRp : ocaml_state -> SimplifyPort.decl.Flambda_primitive.t ->
+    (PRp : ocaml_state -> Simplify.decl.Flambda_primitive.t ->
            FlambdaModel.named -> Prop)
-    (PRt : ocaml_state -> SimplifyPort.decl.Flambda.Named.t ->
+    (PRt : ocaml_state -> Simplify.decl.Flambda.Named.t ->
            FlambdaModel.named -> Prop)
     (good : good_type),
     cmaps X -> apply_conts X -> SimplifyContractsSpec.lists ->
@@ -249,9 +249,9 @@ Definition simplify_switch_up_correct_gen_statement : Prop :=
     (Gs : ocaml_state -> SimplifyLetStaticCaseSpec.static_readings)
     (Iu : ocaml_state -> SimplifyExprInlineUseReadingsSpec.inline_use_readings)
     (Ps : ocaml_state -> SimplifyExprExtraUseReadingsSpec.extra_use_readings)
-    (PRp : ocaml_state -> SimplifyPort.decl.Flambda_primitive.t ->
+    (PRp : ocaml_state -> Simplify.decl.Flambda_primitive.t ->
            FlambdaModel.named -> Prop)
-    (PRt : ocaml_state -> SimplifyPort.decl.Flambda.Named.t ->
+    (PRt : ocaml_state -> Simplify.decl.Flambda.Named.t ->
            FlambdaModel.named -> Prop)
     (good : good_type),
     cmaps X -> apply_conts X -> SimplifyContractsSpec.lists ->

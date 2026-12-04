@@ -31,10 +31,10 @@
    induction on the term, with an inner induction on the list of the
    handlers of a recursive [Let_cont]. *)
 
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPortAgainstModel Require Import SimplifyExprFormsSpec
+From Simplify Require Import Port_monad Kit_laws.
+From SimplifyAgainstModel Require Import SimplifyExprFormsSpec
   SimplifyExprCorrectSpec SimplifyDataMonoSpec.
-From SimplifyPortAgainstModel Require SimplifyLetClausesSpec
+From SimplifyAgainstModel Require SimplifyLetClausesSpec
   SimplifyLetContUpClausesSpec SimplifyLetContKeptUpClausesSpec
   SimplifyLetContKeptExtraUpClausesSpec SimplifyLetContRecursiveUpClausesSpec
   SimplifyLetStaticCaseSpec.

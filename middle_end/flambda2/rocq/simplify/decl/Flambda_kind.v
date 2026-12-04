@@ -20,8 +20,8 @@
    (Git blob 2e53e645ed6a937a07ff4b347697ea940f86e81f). Made by tools/declgen
    (see decl/README.md): a change is made there, not here. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Format Tag Target_ocaml_int.
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Format Tag Target_ocaml_int.
 
 Module Naked_number_kind.
   (* flambda_kind.mli:20  type t = ( * CR mshinwell: I think we should consider renaming [Naked_immediate] to [Naked_int] or (maybe better) [Naked_int31_63], to avoid confusion with [Lambda.Const_naked_immediate]. * ) | Naked_immediate | Naked_float32 | Naked_float | Naked_int8 | Naked_int16 | Naked_int32 | Naked_int64 | Naked_nativeint | Naked_vec128 | Naked_vec256 | Naked_vec512 | Naked_mask *)

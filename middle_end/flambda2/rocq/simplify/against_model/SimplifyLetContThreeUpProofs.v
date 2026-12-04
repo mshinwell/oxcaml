@@ -42,12 +42,12 @@ From Stdlib Require Import ZArith List Bool.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaValueSpec FlambdaSemanticsSpec FlambdaBindersSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypingEnv.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_expr.
-From SimplifyPort.decl Require Continuation Downwards_acc Flambda
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_expr.
+From Simplify.decl Require Continuation Downwards_acc Flambda
   Simplified_expr Upwards_acc.
-From SimplifyPortAgainstModel Require Import FlambdaModelExitsSpec.
-From SimplifyPortAgainstModel Require Import SimplifyExprInductionSpec
+From SimplifyAgainstModel Require Import FlambdaModelExitsSpec.
+From SimplifyAgainstModel Require Import SimplifyExprInductionSpec
   SimplifyLetContRebuildCallsSpec SimplifyLetContKeptRebuildCallsSpec
   SimplifyLetContUpClausesSpec SimplifyLetContKeptUpClausesSpec
   SimplifyLetContKeptUpSpec SimplifyLetContKeptUpProofs
@@ -56,7 +56,7 @@ From SimplifyPortAgainstModel Require Import SimplifyExprInductionSpec
   SimplifyLetContKeptExtraUpClausesProofs SimplifyLetContKeptExtraUpSpec
   SimplifyLetContKeptExtraUpProofs SimplifyLetContKeptOrExtraUpClausesSpec
   SimplifyLetContThreeUpSpec.
-From SimplifyPortAgainstModel Require Import SimplifyCodesSpec
+From SimplifyAgainstModel Require Import SimplifyCodesSpec
   SimplifyCodesDecl SimplifyStatesSpec SimplifyReachedSpec
   SimplifyTextCallsSpec.
 Import ListNotations.

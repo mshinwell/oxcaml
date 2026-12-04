@@ -25,9 +25,9 @@
    the gap below); the two sets that the compiler makes inside a functor by
    applying a functor of its library are lists, written here. No proof. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Import Simplify_import.
-From SimplifyPort.decl Require Array Bound_var Comparison_result
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Import Simplify_import.
+From Simplify.decl Require Array Bound_var Comparison_result
   Container_types Debuginfo Int_ids List Mutability Number_adjuncts
   Numeric_types Or_bottom Or_unknown_or_bottom Reg_width_const Scalar Simple
   Simplify_common Target_ocaml_int Target_system.
@@ -262,7 +262,7 @@ OCAML*)
 
 (* 18. This line stands after the OCaml text above, which gives
    [Number_adjuncts] the names that Rocq prints. *)
-From SimplifyPort.abbrev.simplify_binary_primitive Require Import Port_abbreviations.
+From Simplify.abbrev.simplify_binary_primitive Require Import Port_abbreviations.
 (*OCAML
 module A = Number_adjuncts
 OCAML*)

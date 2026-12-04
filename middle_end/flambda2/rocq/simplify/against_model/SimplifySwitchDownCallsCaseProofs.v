@@ -60,9 +60,9 @@
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith List Sorting Lia.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_switch_expr SimplifyPort.Simplify_expr.
-From SimplifyPortAgainstModel Require Import FlambdaPortIntArithInvalidSpec
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_switch_expr Simplify.Simplify_expr.
+From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   FlambdaPortIntArithInvalidProofs SimplifyTactics SimplifyReadingsSpec
   SimplifyExprReadingsSpec SimplifyExprContractsSpec SimplifyApplyContSpec
   SimplifyApplyContProofs SimplifySwitchReadingsSpec
@@ -73,22 +73,22 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaBindingTime FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaTypingEnvKindedSpec FlambdaMeetSpec
   FlambdaSimplifySwitchProofs FlambdaMeetKeepsSpec.
-From SimplifyPortAgainstModel Require Import FlambdaModelExitsSpec
+From SimplifyAgainstModel Require Import FlambdaModelExitsSpec
   SimplifyTypingEnvContractsSpec SimplifySwitchSpec SimplifySimpleProofs
   SimplifySwitchProofs SimplifySwitchWithinSpec SimplifySwitchWithinProofs.
-From SimplifyPortAgainstModel Require Import SimplifyStatesSpec
+From SimplifyAgainstModel Require Import SimplifyStatesSpec
   SimplifyCodesSpec SimplifyCodesDecl SimplifyReachedSpec
   SimplifyReachedProofs SimplifyHeldLawsSpec SimplifyHeldLawsProofs
   SimplifyDeclCallsSpec SimplifyTextCallsSpec SimplifyListTactics
   SimplifyStatesProofs SimplifyExprCorrectProofs
   SimplifyApplyContCorrectProofs SimplifySwitchCorrectSpec
   SimplifySwitchCorrectProofs.
-From SimplifyPortAgainstModel Require SimplifyApplyClausesSpec.
-From SimplifyPortAgainstModel Require Import SimplifySwitchDownCallsSpec
+From SimplifyAgainstModel Require SimplifyApplyClausesSpec.
+From SimplifyAgainstModel Require Import SimplifySwitchDownCallsSpec
   SimplifyApplyContDownCallsSpec SimplifySwitchDownCallsProofs
   SimplifySwitchDownCallsCaseSpec.
 Import ListNotations.
-Import SimplifyPort.Port_monad SimplifyPort.Kit_laws.
+Import Simplify.Port_monad Simplify.Kit_laws.
 
 Local Abbreviation URW := SimplifyApplyClausesSpec.uses_read_wide.
 
@@ -118,13 +118,13 @@ Proof.
   unfold descr_then, later_ok, if_returns_okp in Hreads, Hasks.
   destruct f as [| f0].
   { cbn in Hrun. discriminate. }
-  cbn [SimplifyPort.Simplify_expr.simplify_expr] in Hrun.
+  cbn [Simplify.Simplify_expr.simplify_expr] in Hrun.
   rewrite run_bind in Hrun.
   pose proof (Hreads n s Hok (stays_refl _ Lr s) Hhe) as Hd.
   pose proof (Hasks n s Hok (stays_refl _ Lr s) Hhe) as Ha.
   pose proof (k_descr starts expr n s Hok Hhe) as Kd.
   unfold wp, ends in Hd, Ha, Kd.
-  destruct (run (SimplifyPort.decl.Flambda.Expr.descr expr) n s)
+  destruct (run (Simplify.decl.Flambda.Expr.descr expr) n s)
     as [d s1 | e1 s1 |] eqn:Ed; try discriminate.
   destruct Hd as (sw & -> & Hswr).
   destruct (Ha sw eq_refl)
@@ -136,13 +136,13 @@ Proof.
   rewrite <- run_bind_ret in Hrun.
   rewrite (Htext dacc sw k n s1) in Hrun.
   assert (Hac :
-            forall (d0 : DA.t) (ac : SimplifyPort.decl.Apply_cont_expr.t)
-              (k0 : SimplifyPort.decl.Simplify_common.down_to_up
-                      SimplifyPort.decl.Simplified_expr.t)
+            forall (d0 : DA.t) (ac : Simplify.decl.Apply_cont_expr.t)
+              (k0 : Simplify.decl.Simplify_common.down_to_up
+                      Simplify.decl.Simplified_expr.t)
               (n0 : nat) (s0 : ocaml_state),
-              run (SimplifyPort.decl.Simplify_apply_cont_expr
+              run (Simplify.decl.Simplify_apply_cont_expr
                      .simplify_apply_cont d0 ac k0) n0 s0
-              = run (SimplifyPort.Simplify_apply_cont_expr.simplify_apply_cont
+              = run (Simplify.Simplify_apply_cont_expr.simplify_apply_cont
                        d0 ac k0) n0 s0).
   { intros d0 ac k0 n0 s0. rewrite <- run_bind_ret.
     exact (SimplifySwitchContractsSpec.text_simplify_apply_cont _ _ _ Sw
@@ -151,9 +151,9 @@ Proof.
   destruct (kept_true_has_premises R X S dacc sw)
     as (Hrefl & Htrans & Hrec & Hmap & Hwd & Hspec).
   pose (Q := fun (s0 : ocaml_state)
-                 (p : SimplifyPort.decl.Simplified_expr.t * DA.t)
+                 (p : Simplify.decl.Simplified_expr.t * DA.t)
                  (s2 : ocaml_state) =>
-               ((forall k0 : SimplifyPort.decl.Continuation.t,
+               ((forall k0 : Simplify.decl.Continuation.t,
                    exists new,
                      URW R X (snd p) k0 (new ++ dw_old w k0)
                      /\ FlambdaModelExitsSpec.exits_shown_all good (dw_tenv w)
@@ -174,11 +174,11 @@ Proof.
     as Hc.
   assert (Hrest :
             forall (s2 : ocaml_state) (dacc' : DA.t)
-              (se : SimplifyPort.decl.Simplified_expr.t) (n0 : nat),
+              (se : Simplify.decl.Simplified_expr.t) (n0 : nat),
               ok (record_states starts) s2 ->
               stays (record_states starts) s1 s2 ->
               held (record_states starts) s2 (dacc', se) ->
-              (forall k0 : SimplifyPort.decl.Continuation.t,
+              (forall k0 : Simplify.decl.Continuation.t,
                  exists new,
                    URW R X dacc' k0 (new ++ dw_old w k0)
                    /\ FlambdaModelExitsSpec.exits_shown_all good (dw_tenv w)
@@ -195,7 +195,7 @@ Proof.
     destruct Hh2 as [Hh2a Hh2b]. split; assumption. }
   specialize (Hc Hrest n).
   unfold wp, ends in Hc.
-  destruct (run (SimplifyPort.Simplify_switch_expr.simplify_switch dacc sw
+  destruct (run (Simplify.Simplify_switch_expr.simplify_switch dacc sw
                    answer_pair) n s1)
     as [[se dacc1] s2 | e2 s2 |] eqn:Et; try discriminate.
   destruct Hc as ((Hcu & Hcd) & Hok2 & Hh2 & St12).
@@ -214,7 +214,7 @@ Qed.
 Print Assumptions simplify_switch_down_calls_of_apply_cont.
 
 (* THE STATEMENT, with the proof of the way down of an [Apply_cont]. *)
-From SimplifyPortAgainstModel Require SimplifyApplyContDownCallsProofs.
+From SimplifyAgainstModel Require SimplifyApplyContDownCallsProofs.
 
 Theorem simplify_switch_down_calls : simplify_switch_down_calls_statement.
 Proof.

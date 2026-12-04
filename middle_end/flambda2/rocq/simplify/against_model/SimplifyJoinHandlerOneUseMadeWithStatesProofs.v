@@ -55,17 +55,17 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaBindingTime FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaMeetSpec FlambdaMeetKeepsSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Join_points SimplifyPort.env.Downwards_env
-  SimplifyPort.env.One_continuation_use.
-From SimplifyPort.decl Require Alloc_mode Apply_cont_rewrite_id Bound_name
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Join_points Simplify.env.Downwards_env
+  Simplify.env.One_continuation_use.
+From Simplify.decl Require Alloc_mode Apply_cont_rewrite_id Bound_name
   Bound_parameter Bound_parameters Bound_var
   Continuation_extra_params_and_args Continuation_use_kind Downwards_env
   Flambda2_types Flambda_debug_uid Flambda_kind Inlining_history
   Inlining_state Int_ids Lifted_constant_state List Name Name_mode
   One_continuation_use Or_bottom Or_invalid Replay_history Scope Simple
   Target_system Variable_.
-From SimplifyPortAgainstModel Require Import SimplifyJoinHandlerOneUseSpec
+From SimplifyAgainstModel Require Import SimplifyJoinHandlerOneUseSpec
   SimplifyJoinHandlerOneUseProofs SimplifyMachineSpec SimplifyMachineProofs
   SimplifyCodesSpec SimplifyCodesDecl SimplifyStatesSpec SimplifyStatesProofs
   SimplifyReachedSpec SimplifyReachedProofs SimplifyDeclCallsSpec
@@ -138,7 +138,7 @@ Proof.
     by exact Hheld1.
   held_split L.
   unfold use_inlinable_from in Hinl.
-  unfold SimplifyPort.Join_points.compute_handler_env.
+  unfold Simplify.Join_points.compute_handler_env.
   cbv beta iota zeta. unfold and_then. cbn [negb]. cbv beta iota.
   (* The guard: the use is inlinable. *)
   walk L (keeps_use_kind starts use) with Hinl as ukind s1 Hkind.
@@ -209,9 +209,9 @@ Proof.
   walk L (keeps_set_at_unit_toplevel_state starts denv6 toplevel)
     with (Cs4 denv6 toplevel) as denv7 s12 Hte7.
   apply wp_ret.
-  cbn [SimplifyPort.Join_points.handler_env
-       SimplifyPort.Join_points.is_single_inlinable_use
-       SimplifyPort.Join_points.extra_params_and_args].
+  cbn [Simplify.Join_points.handler_env
+       Simplify.Join_points.is_single_inlinable_use
+       Simplify.Join_points.extra_params_and_args].
   split; [reflexivity | split; [reflexivity | ]].
   exists tenv''. split.
   - assert (E56 : port_de_te Xs s6 denv3 = port_de_te Xs s5 denv3).

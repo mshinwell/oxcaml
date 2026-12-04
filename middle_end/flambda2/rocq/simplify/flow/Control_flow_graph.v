@@ -19,18 +19,18 @@
    temporaries [tmpN] and their order, the fuel of the recursive function)
    is that of GUIDE.md. No proof. *)
 
-From SimplifyPort Require Import Port_monad.
-From SimplifyPort.decl Require Array Bound_parameter Bound_parameters
+From Simplify Require Import Port_monad.
+From Simplify.decl Require Array Bound_parameter Bound_parameters
   Continuation Continuation_extra_params_and_args Dominator_graph
   Flambda_colours Flow_types Format List Name Option Or_null Queue Simple
   Stdlib_ String Variable_.
-From SimplifyPort.decl Require Import Control_flow_graph__local.
+From Simplify.decl Require Import Control_flow_graph__local.
 (* CONSTRUCTORS-WITHOUT-MODULE: Or_null.t *)
 Local Open Scope string_scope.
 Local Open Scope Z_scope.
 
 (* 15 *)
-From SimplifyPort.abbrev.control_flow_graph Require Import Port_abbreviations.
+From Simplify.abbrev.control_flow_graph Require Import Port_abbreviations.
 (*OCAML
 module T = Flow_types
 OCAML*)

@@ -53,10 +53,10 @@
 
 From Stdlib Require Import List.
 From OxCamlFlambda2 Require FlambdaModel FlambdaMapSpec.
-From SimplifyPort Require Import Port_monad Kit_laws.
-From SimplifyPortAgainstModel Require FlambdaModelExitsSpec
+From Simplify Require Import Port_monad Kit_laws.
+From SimplifyAgainstModel Require FlambdaModelExitsSpec
   SimplifyLetContRecursiveUpClausesSpec.
-From SimplifyPortAgainstModel Require Export SimplifyExprCorrectSpec.
+From SimplifyAgainstModel Require Export SimplifyExprCorrectSpec.
 
 (* [the_answers_ok] GOES INSIDE a recursive [Let_cont]. *)
 Definition let_cont_rec_answers_ok_inside_statement : Prop :=

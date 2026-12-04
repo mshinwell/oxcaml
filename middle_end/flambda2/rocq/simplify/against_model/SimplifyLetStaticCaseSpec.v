@@ -165,27 +165,27 @@
    (the CR above). *)
 
 From Stdlib Require Import ZArith List.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_expr SimplifyPort.Simplify_let_expr.
-Require SimplifyPort.env.Upwards_acc.
-From SimplifyPort.decl Require Bound_pattern Bound_static Closure_info
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_expr Simplify.Simplify_let_expr.
+Require Simplify.env.Upwards_acc.
+From Simplify.decl Require Bound_pattern Bound_static Closure_info
   Downwards_acc Downwards_env Expr_builder Flambda Lifted_constant_state
   Or_invalid Rebuilt_expr Removed_operations Simplified_expr
   Simplified_named Simplify_named Simplify_named_result Upwards_acc.
 From OxCamlFlambda2 Require FlambdaModel FlambdaBindersSpec
   FlambdaSemanticsSpec.
 From OxCamlFlambda2Types Require FlambdaTypingEnv FlambdaMeetKeepsSpec.
-From SimplifyPortAgainstModel Require Import SimplifyExprCorrectBaseSpec
+From SimplifyAgainstModel Require Import SimplifyExprCorrectBaseSpec
   SimplifyLetDownSpec SimplifyLetClausesSpec SimplifyLetRebuildSpec.
-From SimplifyPortAgainstModel Require FlambdaModelExitsSpec
+From SimplifyAgainstModel Require FlambdaModelExitsSpec
   FlambdaModelLetStaticSpec FlambdaModelLetStaticBindingsSpec.
 Import ListNotations.
 
-Module SNRd := SimplifyPort.decl.Simplify_named_result.
-Module DAd := SimplifyPort.decl.Downwards_acc.
-Module DEd := SimplifyPort.decl.Downwards_env.
-Module UAd := SimplifyPort.decl.Upwards_acc.
-Module LCSs := SimplifyPort.decl.Lifted_constant_state.
+Module SNRd := Simplify.decl.Simplify_named_result.
+Module DAd := Simplify.decl.Downwards_acc.
+Module DEd := Simplify.decl.Downwards_env.
+Module UAd := Simplify.decl.Upwards_acc.
+Module LCSs := Simplify.decl.Lifted_constant_state.
 
 (* ======================================================================== *)
 (* 1. The class, and the readings of statics                                *)
@@ -239,11 +239,11 @@ Definition group_rebuilt_class_statement : Prop :=
    their order. *)
 Record static_readings : Type := {
   group_of :
-    SimplifyPort.decl.Bound_static.t ->
-    SimplifyPort.decl.Flambda.Static_const_group.t ->
+    Simplify.decl.Bound_static.t ->
+    Simplify.decl.Flambda.Static_const_group.t ->
     option (list FlambdaModel.static_binding);
   lcs_of :
-    SimplifyPort.decl.Lifted_constant_state.t ->
+    Simplify.decl.Lifted_constant_state.t ->
     option (list FlambdaModel.static_binding)
 }.
 
@@ -273,22 +273,22 @@ Definition env_follows_group (good : good_type)
    rename symbols: no variant is taken. *)
 Definition let_static_reads_arm (St : states)
     (Gs : ocaml_state -> static_readings) (A : reads_type)
-    (s : ocaml_state) (expr : SimplifyPort.decl.Flambda.Expr.t)
+    (s : ocaml_state) (expr : Simplify.decl.Flambda.Expr.t)
     (bs : list FlambdaModel.static_binding) (b : FlambdaModel.expr)
     : Prop :=
   let_static_class bs
   /\ descr_then St s expr (fun dsc s1 =>
-       exists le : SimplifyPort.decl.Flambda.Let.t,
-         dsc = SimplifyPort.decl.Flambda.Let le
+       exists le : Simplify.decl.Flambda.Let.t,
+         dsc = Simplify.decl.Flambda.Let le
          /\ later_ok St s1 le (open_let le) (fun _ opened s2 =>
-              exists bst : SimplifyPort.decl.Bound_static.t,
-                fst opened = SimplifyPort.decl.Bound_pattern.Static bst
+              exists bst : Simplify.decl.Bound_static.t,
+                fst opened = Simplify.decl.Bound_pattern.Static bst
                 /\ later_ok St s2 le
-                     (SimplifyPort.decl.Flambda.Let.defining_expr le)
+                     (Simplify.decl.Flambda.Let.defining_expr le)
                      (fun _ named s3 =>
                         exists
-                          g : SimplifyPort.decl.Flambda.Static_const_group.t,
-                          named = SimplifyPort.decl.Flambda.Static_consts g
+                          g : Simplify.decl.Flambda.Static_const_group.t,
+                          named = Simplify.decl.Flambda.Static_consts g
                           /\ from_on St s3 (fun s4 =>
                                group_of (Gs s4) bst g = Some bs
                                /\ A s4 (snd opened) b)))).
@@ -308,7 +308,7 @@ Definition group_lifted (St : states)
     (Gs : ocaml_state -> static_readings) (good : good_type)
     (tenv : FlambdaTypingEnv.Typing_env.t)
     (bs : list FlambdaModel.static_binding)
-    (r : SimplifyPort.decl.Simplify_named_result.t) (s5 : ocaml_state)
+    (r : Simplify.decl.Simplify_named_result.t) (s5 : ocaml_state)
     : Prop :=
   if_returns (SNRd.bindings_to_place r) (fun l => l = [])
   /\ later_ok St s5 r (SNRd.dacc r) (fun _ dacc1 s6 =>
@@ -320,9 +320,9 @@ Definition group_lifted (St : states)
        /\ if_returns (bind (DAd.denv dacc1) DEd.closure_info)
             (fun ci =>
                if_returns
-                 (SimplifyPort.decl.Closure_info.in_or_out_of_closure ci)
+                 (Simplify.decl.Closure_info.in_or_out_of_closure ci)
                  (fun c =>
-                    c = SimplifyPort.decl.Closure_info.Not_in_a_closure_))).
+                    c = Simplify.decl.Closure_info.Not_in_a_closure_))).
 
 (* AFTER A RESULT [r] OF [simplify_named]: claim (1); [SNR.dacc]
    answers [dacc1]; the lifted constants set aside are put back; the
@@ -340,11 +340,11 @@ Definition let_static_after_result (St : states)
     (A : asks_type) (s : ocaml_state) (dacc : DA.t)
     (tenv : FlambdaTypingEnv.Typing_env.t)
     (metadata_of :
-       SimplifyPort.decl.Continuation.t -> FlambdaModel.handler_metadata)
+       Simplify.decl.Continuation.t -> FlambdaModel.handler_metadata)
     (bs : list FlambdaModel.static_binding)
-    (body : SimplifyPort.decl.Flambda.Expr.t) (b : FlambdaModel.expr)
-    (prior : SimplifyPort.decl.Lifted_constant_state.t)
-    (r : SimplifyPort.decl.Simplify_named_result.t) (s5 : ocaml_state)
+    (body : Simplify.decl.Flambda.Expr.t) (b : FlambdaModel.expr)
+    (prior : Simplify.decl.Lifted_constant_state.t)
+    (r : Simplify.decl.Simplify_named_result.t) (s5 : ocaml_state)
     : Prop :=
   group_lifted St Gs good tenv bs r s5
   /\ later_ok St s5 r (SNRd.dacc r) (fun _ dacc1 s6 =>
@@ -352,8 +352,8 @@ Definition let_static_after_result (St : states)
          (DAd.add_to_lifted_constant_accumulator None dacc1 prior)
          (fun _ dacc2 s7 =>
             forall
-              g : SimplifyPort.decl.Flow.Acc.t ->
-                  M SimplifyPort.decl.Flow.Acc.t,
+              g : Simplify.decl.Flow.Acc.t ->
+                  M Simplify.decl.Flow.Acc.t,
               later_ok St s7 dacc2 (DAd.map_flow_acc dacc2 g)
                 (fun _ dacc3 s8 =>
                    if_returns (bind (DAd.denv dacc3) DEd.at_unit_toplevel)
@@ -365,7 +365,7 @@ Definition let_static_after_result (St : states)
                      /\ from_on St s8 (fun s9 =>
                           accumulator_reads (Rs s9) dacc3 tenv'
                           /\ (forall
-                                (k : SimplifyPort.decl.Continuation.t)
+                                (k : Simplify.decl.Continuation.t)
                                 (u : uses_type),
                                 the_uses_of Rs Xs s dacc k u ->
                                 the_uses_of Rs Xs s9 dacc3 k u)
@@ -383,31 +383,31 @@ Definition let_static_asks_arm (St : states) (Rs : ocaml_state -> readings)
     (A : asks_type) (s : ocaml_state) (dacc : DA.t)
     (tenv : FlambdaTypingEnv.Typing_env.t)
     (metadata_of :
-       SimplifyPort.decl.Continuation.t -> FlambdaModel.handler_metadata)
-    (expr : SimplifyPort.decl.Flambda.Expr.t)
+       Simplify.decl.Continuation.t -> FlambdaModel.handler_metadata)
+    (expr : Simplify.decl.Flambda.Expr.t)
     (bs : list FlambdaModel.static_binding) (b : FlambdaModel.expr)
     : Prop :=
   descr_then St s expr (fun dsc s1 =>
-    forall le : SimplifyPort.decl.Flambda.Let.t,
-      dsc = SimplifyPort.decl.Flambda.Let le ->
+    forall le : Simplify.decl.Flambda.Let.t,
+      dsc = Simplify.decl.Flambda.Let le ->
       later_ok St s1 le (open_let le) (fun _ opened s2 =>
-        forall bst : SimplifyPort.decl.Bound_static.t,
-          fst opened = SimplifyPort.decl.Bound_pattern.Static bst ->
+        forall bst : Simplify.decl.Bound_static.t,
+          fst opened = Simplify.decl.Bound_pattern.Static bst ->
           later_ok St s2 dacc (DAd.get_and_clear_lifted_constants dacc)
             (fun _ cleared s3 =>
                later_ok St s3 le
-                 (SimplifyPort.decl.Flambda.Let.defining_expr le)
+                 (Simplify.decl.Flambda.Let.defining_expr le)
                  (fun _ named s4 =>
                     forall f : fuel,
                       later_ok St s4 (fst cleared, fst opened, named)
-                        (SimplifyPort.decl.Simplify_named.simplify_named
+                        (Simplify.decl.Simplify_named.simplify_named
                            (fst cleared) (fst opened) named
-                           (SimplifyPort.Simplify_expr.simplify_function_body
+                           (Simplify.Simplify_expr.simplify_function_body
                               f))
                         (fun _ answer s5 =>
                            match answer with
-                           | SimplifyPort.decl.Simplified_named.Simplified
-                               (SimplifyPort.decl.Or_invalid.Ok r, _) =>
+                           | Simplify.decl.Simplified_named.Simplified
+                               (Simplify.decl.Or_invalid.Ok r, _) =>
                              let_static_after_result St Rs Xs Gs good A s
                                dacc tenv metadata_of bs (snd opened) b
                                (snd cleared) r s5
@@ -426,12 +426,12 @@ Definition let_static_data_at (St : states) (s : ocaml_state)
     (X : expr_readings) (G : static_readings) (good : good_type)
     (inner : inner_data) (tenv : FlambdaTypingEnv.Typing_env.t)
     (bs : list FlambdaModel.static_binding)
-    (se : SimplifyPort.decl.Simplified_expr.t) : Prop :=
+    (se : Simplify.decl.Simplified_expr.t) : Prop :=
   let_static_class bs
   /\ exists (sde : SE.simplified_defining_expr)
        (rest : SE.simplified_lets_and_let_conts_)
        (terminator : SE.simplified_terminator_)
-       (removed : SimplifyPort.decl.Removed_operations.t) (is_cold : bool)
+       (removed : Simplify.decl.Removed_operations.t) (is_cold : bool)
        (se_body : SE.t) (tenv' : FlambdaTypingEnv.Typing_env.t)
        (bs' : list FlambdaModel.static_binding),
        se_parts X se
@@ -443,9 +443,9 @@ Definition let_static_data_at (St : states) (s : ocaml_state)
        /\ group_rebuilt_as good tenv bs bs'
        /\ SE.at_unit_toplevel sde = true
        /\ if_returns
-            (SimplifyPort.decl.Closure_info.in_or_out_of_closure
+            (Simplify.decl.Closure_info.in_or_out_of_closure
                (SE.closure_info sde))
-            (fun c => c = SimplifyPort.decl.Closure_info.Not_in_a_closure_)
+            (fun c => c = Simplify.decl.Closure_info.Not_in_a_closure_)
        /\ env_follows_group good tenv bs tenv'
        /\ inner tenv' se_body.
 
@@ -465,30 +465,30 @@ Definition let_static_data_at (St : states) (s : ocaml_state)
    the body asks [A] at every environment at which claim (2) holds. *)
 Definition let_static_asks_up_arm (X : expr_readings) (G : static_readings)
     (I : inline_readings) (good : good_type) (A : asks_up_type)
-    (s : ocaml_state) (uacc : SimplifyPort.decl.Upwards_acc.t)
+    (s : ocaml_state) (uacc : Simplify.decl.Upwards_acc.t)
     (tenv : FlambdaTypingEnv.Typing_env.t)
-    (se : SimplifyPort.decl.Simplified_expr.t)
+    (se : Simplify.decl.Simplified_expr.t)
     (bs : list FlambdaModel.static_binding) (b : FlambdaModel.expr) : Prop :=
   forall (sde : SE.simplified_defining_expr)
     (rest : SE.simplified_lets_and_let_conts_)
     (terminator : SE.simplified_terminator_)
-    (removed : SimplifyPort.decl.Removed_operations.t) (is_cold : bool),
+    (removed : Simplify.decl.Removed_operations.t) (is_cold : bool),
     se_parts X se = (SE.Simplified_let sde rest, terminator, removed, is_cold)
     ->
     (forall (bs' : list FlambdaModel.static_binding)
-       (u : SimplifyPort.decl.Upwards_acc.t),
+       (u : Simplify.decl.Upwards_acc.t),
        lcs_of G (SE.lifted_constants_from_defining_expr sde) = Some bs' ->
-       SimplifyPort.env.Upwards_acc.flow_result (ua_text X u)
-       = SimplifyPort.env.Upwards_acc.flow_result (ua_text X uacc) ->
+       Simplify.env.Upwards_acc.flow_result (ua_text X u)
+       = Simplify.env.Upwards_acc.flow_result (ua_text X uacc) ->
        if_returns
          (LCSs.fold (SE.lifted_constants_from_defining_expr sde) LCSs.empty
-            (SimplifyPort.Simplify_let_expr.keep_lifted_constant_only_if_used
+            (Simplify.Simplify_let_expr.keep_lifted_constant_only_if_used
                u))
          (fun l => lcs_of G l = Some bs'))
     /\ if_returns
-         (SimplifyPort.env.Upwards_acc.are_rebuilding_terms (ua_text X uacc))
+         (Simplify.env.Upwards_acc.are_rebuilding_terms (ua_text X uacc))
          (art_rebuilds I)
-    /\ (forall (se_body : SimplifyPort.decl.Simplified_expr.t)
+    /\ (forall (se_body : Simplify.decl.Simplified_expr.t)
           (tenv' : FlambdaTypingEnv.Typing_env.t),
           se_parts X se_body = (rest, terminator, removed, is_cold) ->
           env_follows_group good tenv bs tenv' ->
@@ -507,10 +507,10 @@ Record let_static_up_claims (St : states) (X : expr_readings)
      of the accumulator, and [LCS.add]). An entry of the list of record
      would give it. Not tested. *)
   fold_keep_keeps :
-    forall (lcs : LCSs.t) (uacc : SimplifyPort.decl.Upwards_acc.t),
+    forall (lcs : LCSs.t) (uacc : Simplify.decl.Upwards_acc.t),
       call_keeps St (lcs, uacc)
         (LCSs.fold lcs LCSs.empty
-           (SimplifyPort.Simplify_let_expr.keep_lifted_constant_only_if_used
+           (Simplify.Simplify_let_expr.keep_lifted_constant_only_if_used
               uacc));
   (* A set of lifted constants that reads as a group of the class is not
      empty. *)
@@ -526,9 +526,9 @@ Record let_static_up_claims (St : states) (X : expr_readings)
   (* ASSUMED. Read: simplify/env/upwards_acc.ml (a field read and set to
      the empty set). Not tested. *)
   get_and_clear_none :
-    forall (uacc : SimplifyPort.decl.Upwards_acc.t) (n : nat)
+    forall (uacc : Simplify.decl.Upwards_acc.t) (n : nat)
       (s : ocaml_state)
-      (r : SimplifyPort.decl.Upwards_acc.t * LCSs.t) (s' : ocaml_state),
+      (r : Simplify.decl.Upwards_acc.t * LCSs.t) (s' : ocaml_state),
       SimplifyStatesSpec.ok St s -> held St s uacc ->
       acc_text_ok X uacc ->
       run (UAd.get_and_clear_lifted_constants uacc) n s = Returned r s' ->
@@ -548,25 +548,25 @@ Record let_static_up_claims (St : states) (X : expr_readings)
      [Let_static] of the symbol at its place, the constant as given, no
      other grouping or order, no other [Let] placed at that place). *)
   place_one_group :
-    forall (uacc : SimplifyPort.decl.Upwards_acc.t) (lcs : LCSs.t)
+    forall (uacc : Simplify.decl.Upwards_acc.t) (lcs : LCSs.t)
       (bs : list FlambdaModel.static_binding)
-      (put : SimplifyPort.decl.Upwards_acc.t ->
-             SimplifyPort.decl.Rebuilt_expr.t ->
-             M (SimplifyPort.decl.Rebuilt_expr.t
-                * SimplifyPort.decl.Upwards_acc.t))
-      (body : SimplifyPort.decl.Rebuilt_expr.t) (n : nat) (s : ocaml_state)
-      (out : SimplifyPort.decl.Rebuilt_expr.t
-             * SimplifyPort.decl.Upwards_acc.t)
+      (put : Simplify.decl.Upwards_acc.t ->
+             Simplify.decl.Rebuilt_expr.t ->
+             M (Simplify.decl.Rebuilt_expr.t
+                * Simplify.decl.Upwards_acc.t))
+      (body : Simplify.decl.Rebuilt_expr.t) (n : nat) (s : ocaml_state)
+      (out : Simplify.decl.Rebuilt_expr.t
+             * Simplify.decl.Upwards_acc.t)
       (s' : ocaml_state),
       SimplifyStatesSpec.ok St s -> held St s (uacc, body) ->
       lcs_of G lcs = Some bs -> let_static_class bs ->
       run
-        (SimplifyPort.decl.Expr_builder.place_lifted_constants uacc lcs
+        (Simplify.decl.Expr_builder.place_lifted_constants uacc lcs
            LCSs.empty put body)
         n s
       = Returned out s' ->
-      exists (s1 : ocaml_state) (body1 : SimplifyPort.decl.Rebuilt_expr.t)
-        (uacc1 : SimplifyPort.decl.Upwards_acc.t),
+      exists (s1 : ocaml_state) (body1 : Simplify.decl.Rebuilt_expr.t)
+        (uacc1 : Simplify.decl.Upwards_acc.t),
         SimplifyStatesSpec.ok St s1 /\ SimplifyStatesSpec.stays St s s1
         /\ run (put uacc body) n s = Returned (body1, uacc1) s1
         /\ SimplifyStatesSpec.ok St s'
@@ -581,10 +581,10 @@ Record let_static_up_claims (St : states) (X : expr_readings)
                   \/ In y (flat_map FlambdaBindersSpec.free_variables_of_binding
                             bs))
         /\ ue_of X (snd out) = ue_of X uacc1
-        /\ SimplifyPort.env.Upwards_acc.creation_dacc (ua_text X (snd out))
-           = SimplifyPort.env.Upwards_acc.creation_dacc (ua_text X uacc1)
-        /\ SimplifyPort.env.Upwards_acc.flow_result (ua_text X (snd out))
-           = SimplifyPort.env.Upwards_acc.flow_result (ua_text X uacc1)
+        /\ Simplify.env.Upwards_acc.creation_dacc (ua_text X (snd out))
+           = Simplify.env.Upwards_acc.creation_dacc (ua_text X uacc1)
+        /\ Simplify.env.Upwards_acc.flow_result (ua_text X (snd out))
+           = Simplify.env.Upwards_acc.flow_result (ua_text X uacc1)
         /\ (acc_text_ok X uacc1 -> acc_text_ok X (snd out))
 }.
 
@@ -614,12 +614,12 @@ Definition let_static_rebuild_statement : Prop :=
     let_static_up_claims (record_states starts) X U G ->
     forall (sde : SE.simplified_defining_expr)
       (bs : list FlambdaModel.static_binding)
-      (re_b : SimplifyPort.decl.Rebuilt_expr.t) (e_b : FlambdaModel.expr)
-      (uacc : SimplifyPort.decl.Upwards_acc.t)
-      (after_rebuild : SimplifyPort.decl.Simplify_common.after_rebuild)
+      (re_b : Simplify.decl.Rebuilt_expr.t) (e_b : FlambdaModel.expr)
+      (uacc : Simplify.decl.Upwards_acc.t)
+      (after_rebuild : Simplify.decl.Simplify_common.after_rebuild)
       (n : nat) (s : ocaml_state)
-      (out : SimplifyPort.decl.Rebuilt_expr.t
-             * SimplifyPort.decl.Upwards_acc.t)
+      (out : Simplify.decl.Rebuilt_expr.t
+             * Simplify.decl.Upwards_acc.t)
       (s' : ocaml_state),
       SimplifyStatesSpec.ok (record_states starts) s ->
       held (record_states starts) s (sde, re_b, uacc) ->
@@ -628,31 +628,31 @@ Definition let_static_rebuild_statement : Prop :=
       lcs_of G (SE.lifted_constants_from_defining_expr sde) = Some bs ->
       SE.at_unit_toplevel sde = true ->
       if_returns
-        (SimplifyPort.decl.Closure_info.in_or_out_of_closure
+        (Simplify.decl.Closure_info.in_or_out_of_closure
            (SE.closure_info sde))
-        (fun c => c = SimplifyPort.decl.Closure_info.Not_in_a_closure_) ->
+        (fun c => c = Simplify.decl.Closure_info.Not_in_a_closure_) ->
       if_returns
         (LCSs.fold (SE.lifted_constants_from_defining_expr sde) LCSs.empty
-           (SimplifyPort.Simplify_let_expr.keep_lifted_constant_only_if_used
+           (Simplify.Simplify_let_expr.keep_lifted_constant_only_if_used
               uacc))
         (fun l => lcs_of G l = Some bs) ->
       acc_text_ok X uacc ->
       rebuilt_reads X re_b e_b ->
       run
-        (SimplifyPort.decl.Simplify_let_expr.rebuild_let (sde, re_b) uacc
+        (Simplify.decl.Simplify_let_expr.rebuild_let (sde, re_b) uacc
            after_rebuild)
         n s
       = Returned out s' ->
-      exists (s1 : ocaml_state) (re : SimplifyPort.decl.Rebuilt_expr.t)
-        (uacc' : SimplifyPort.decl.Upwards_acc.t),
+      exists (s1 : ocaml_state) (re : Simplify.decl.Rebuilt_expr.t)
+        (uacc' : Simplify.decl.Upwards_acc.t),
         SimplifyStatesSpec.ok (record_states starts) s1
         /\ SimplifyStatesSpec.stays (record_states starts) s s1
         /\ held (record_states starts) s1 (re, uacc')
         /\ ue_of X uacc' = ue_of X uacc
-        /\ SimplifyPort.env.Upwards_acc.creation_dacc (ua_text X uacc')
-           = SimplifyPort.env.Upwards_acc.creation_dacc (ua_text X uacc)
-        /\ SimplifyPort.env.Upwards_acc.flow_result (ua_text X uacc')
-           = SimplifyPort.env.Upwards_acc.flow_result (ua_text X uacc)
+        /\ Simplify.env.Upwards_acc.creation_dacc (ua_text X uacc')
+           = Simplify.env.Upwards_acc.creation_dacc (ua_text X uacc)
+        /\ Simplify.env.Upwards_acc.flow_result (ua_text X uacc')
+           = Simplify.env.Upwards_acc.flow_result (ua_text X uacc)
         /\ acc_text_ok X uacc'
         /\ rebuilt_reads X re (FlambdaModel.Let_static bs e_b)
         /\ (forall y : FlambdaModel.variable,

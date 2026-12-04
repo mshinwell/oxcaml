@@ -23,7 +23,7 @@
    runtime/port_abbreviations.ml is that (empty) module. tools/portgen wrote
    this file. *)
 
-From SimplifyPort.decl Require Continuation_extra_params_and_args Flow_types.
+From Simplify.decl Require Continuation_extra_params_and_args Flow_types.
 
 Module T := Flow_types.
 Module EPA := Continuation_extra_params_and_args.

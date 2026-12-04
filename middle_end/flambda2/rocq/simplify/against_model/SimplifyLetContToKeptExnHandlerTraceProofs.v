@@ -82,18 +82,18 @@
    writes out. *)
 
 From Stdlib Require Import ZArith List Bool.
-From SimplifyPort Require Import Port_monad Kit_laws.
-Require SimplifyPort.Simplify_expr SimplifyPort.Simplify_let_cont_expr.
-From SimplifyPort.decl Require Are_lifting_conts Bound_parameters
+From Simplify Require Import Port_monad Kit_laws.
+Require Simplify.Simplify_expr Simplify.Simplify_let_cont_expr.
+From Simplify.decl Require Are_lifting_conts Bound_parameters
   Continuation Continuation_extra_params_and_args Continuation_uses
   Continuation_uses_env Downwards_acc Downwards_env Flambda Flambda2_types
   Flow Join_points Lifted_constant_state Lifted_cont_params List
   Non_recursive_handler One_continuation_use Original_handlers
   Replay_history Scope Simplified_expr Simplify_common
   Unbox_continuation_params.
-From SimplifyPortAgainstModel Require Import
+From SimplifyAgainstModel Require Import
   SimplifyLetContToBodyTraceSpec.
-From SimplifyPortAgainstModel Require Import SimplifyCodesSpec
+From SimplifyAgainstModel Require Import SimplifyCodesSpec
   SimplifyCodesDecl SimplifyStatesSpec SimplifyStatesProofs
   SimplifyReachedSpec SimplifyReachedProofs SimplifyDeclCallsSpec
   SimplifyTextCallsSpec SimplifyCallSites SimplifyListTactics
@@ -101,7 +101,7 @@ From SimplifyPortAgainstModel Require Import SimplifyCodesSpec
 (* The proofs of the first part (its tactics, its lemmas of a run and
    five of its lemmas of section 2), then the files of this part,
    last. *)
-From SimplifyPortAgainstModel Require Import
+From SimplifyAgainstModel Require Import
   SimplifyLetContToBodyTraceProofs SimplifyLetContToHandlerTextCopy
   SimplifyLetContToHandlerTraceSpec SimplifyLetContToHandlerTraceProofs
   SimplifyLetContToKeptHandlerTraceSpec
@@ -109,9 +109,9 @@ From SimplifyPortAgainstModel Require Import
   SimplifyLetContToKeptExnHandlerTraceSpec.
 Import ListNotations.
 
-Module Fd := SimplifyPort.decl.Flambda.
-Module RHd := SimplifyPort.decl.Replay_history.
-Module SEd := SimplifyPort.decl.Simplified_expr.
+Module Fd := Simplify.decl.Flambda.
+Module RHd := Simplify.decl.Replay_history.
+Module SEd := Simplify.decl.Simplified_expr.
 
 (* ======================================================================== *)
 (* 1. One declared call keeps                                               *)
@@ -187,7 +187,7 @@ Proof.
     (Hwalk :
       run
         (LC.simplify_handlers f2
-           (SimplifyPort.Simplify_expr.simplify_expr f1) (en_dtu c)
+           (Simplify.Simplify_expr.simplify_expr f1) (en_dtu c)
            (LC.denv_for_join (trace_data tr)) se0 (trace_data tr) dacc0)
         n u1
       = Returned r s').
@@ -433,7 +433,7 @@ Proof.
     (Hwalk :
       run
         (LC.simplify_handlers f2
-           (SimplifyPort.Simplify_expr.simplify_expr f1) (en_dtu c)
+           (Simplify.Simplify_expr.simplify_expr f1) (en_dtu c)
            (LC.denv_for_join (trace_data tr)) se0 (trace_data tr) dacc0)
         n u1
       = Returned r s').
@@ -578,7 +578,7 @@ Proof.
   assert (Happ : held St u24 (ats ++ lt)).
   { exact (held_app_at St
              (dcode_of
-                (SimplifyPort.decl.Apply_cont_rewrite_id.Map.t
+                (Simplify.decl.Apply_cont_rewrite_id.Map.t
                    CUd.arg_at_use))
              u24 ats lt Hats Hh24). }
   assert (Hnonrec : held St u24 (UCP.Non_recursive (ats ++ lt))).
