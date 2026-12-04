@@ -26,62 +26,31 @@
  ******************************************************************************)
 
 
-(* WITNESSES, NOT RESULTS ABOUT SIMPLIFY. The property [tags_read]
-   on three instances, and one closed instance of the premises of
-   each of the two definitions [tags_read_kept_by_join_not_proved]
-   and [tags_read_kept_by_meet_not_proved] of
-   FlambdaModelTagsReadSpec.v, which are STATED, NOT PROVED.
+(* Witnesses of the property [tags_read] (FlambdaModelTagsReadSpec.v) on
+   two joins and one meet that the model's functions compute; they are not
+   results about Simplify. Unlike [tags_of_blocks], [tags_read] requires a
+   [Get_tag] relation only where the value is in the part of the type that
+   has the relation. FlambdaModelTagsReadInstancesProofs.v has the proofs.
 
-   THIS FILE NAMES THE MODEL, FlambdaModelTagsSpec.v, the file of
-   the first instance (FlambdaModelTagsJoinInstanceSpec.v) and the
-   file of the property (FlambdaModelTagsReadSpec.v). The proofs are
-   in FlambdaModelTagsReadInstancesProofs.v, by computation. Each
-   valuation is written here: no term is stepped, and no run is
-   observed.
-
-   This file is to be reviewed: the definitions of the second and of
-   the third instance, and three statements.
-
-   WHAT THE THREE STATE.
-   - [tags_read_join_witness_statement]: THE PREMISES OF
-     [tags_read_kept_by_join_not_proved] HOLD TOGETHER, each as it
-     is written there and in that order, AND ITS CONCLUSION WITH
-     THEM, on the join of the first instance
-     (FlambdaModelTagsJoinInstanceSpec.v), at its first use, of the
-     valuation in which the parameter [p] holds an immediate. That join
-     LEARNS a [Get_tag] relation: the target has "6 is the tag of
-     [p]" in the extension for blocks of the type of [p], and no
-     use has it. The old property [tags_of_blocks] fails of that
-     valuation at the target (the statement says that too), and
-     [tags_read] holds at the use, at the source and at the target.
-     So the premises of that definition are not empty, and it is
-     true on the instance for which the property was made. It is one
-     instance: it does not show the definition in general.
-   - [tags_read_at_lost_instance_statement]: the join of the second
-     instance (defined below), where a use has lost a relation of
-     the source: the source has "[t] is the tag of [y]", and the
-     first use has replaced the type of [t]. The valuation of that
-     instance, in which [y] holds an immediate,
-     has not [tags_read] at the source: the premise at the source
-     leaves it out. A valuation in which [y] is a block, of which
-     [t] is the tag, satisfies the use, the source and the target,
-     and has [tags_read] at the three.
-   - [tags_read_meet_witness_statement]: THE PREMISES OF
-     [tags_read_kept_by_meet_not_proved] HOLD TOGETHER, each as it
-     is written there and in that order, AND ITS CONCLUSION WITH THEM,
-     on the meet of the third instance (defined below): that meet
-     copies the type of [p], with its extension, into the extension
-     of a case of the type of [q]. (A first candidate for the
-     property, which asked the relations of an extension only at the
-     top of the type of a name, fails after this meet.)
-
-   The functions named are the model's: [model_join] and
-   [model_add_equation] (FlambdaJoinMeet.v) are the model's
-   counterparts of the compiler's n-way join and of its meet, here
-   with the compiler's choices. A call of one of them is not a run
-   of Simplify.
-
-   Nothing is assumed. *)
+   FlambdaModelTagsReadSpec.v states, without proof, that the model's join
+   and meet keep [tags_read] ([tags_read_kept_by_join_not_proved] and
+   [tags_read_kept_by_meet_not_proved]). The three statements are:
+   - [tags_read_join_witness_statement]: on the join of
+     FlambdaModelTagsJoinInstanceSpec.v, at its first use, where [p] holds
+     an immediate, the premises of [tags_read_kept_by_join_not_proved] hold
+     together with its conclusion, and [tags_of_blocks] fails at the target.
+   - [tags_read_at_lost_instance_statement]: on a join whose first use has
+     lost the relation "[t] is the tag of [y]" of the source, a valuation in
+     which [y] holds an immediate does not have [tags_read] at the source;
+     one in which [y] is a block and [t] holds its tag satisfies the first
+     use, the source and the target, and has [tags_read] at the three.
+   - [tags_read_meet_witness_statement]: on a meet that copies the type of
+     [p], with its extension, into the extension of a case of the type of
+     [q], the premises of [tags_read_kept_by_meet_not_proved] hold together
+     with its conclusion.
+   [model_join] and [model_add_equation] (FlambdaJoinMeet.v) are the model's
+   counterparts of the compiler's n-way join and meet, with the compiler's
+   choices. The statements use explicit valuations and assume nothing. *)
 
 From Stdlib Require Import ZArith List Bool PeanoNat.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
@@ -102,15 +71,11 @@ Local Open Scope Z_scope.
 (* The second instance: a use has lost a relation of the source             *)
 (* ======================================================================== *)
 
-(* The naked immediate [t]. *)
+(* The variable [t], a naked immediate. *)
 Definition lost_t : variable := 4%positive.
 
-(* The source: [y], [z], [p], and [t], the tag of [y]. It is the
-   environment that knows nothing if [t] cannot be defined. That [t]
-   is defined with that type is BY CONSTRUCTION: no part of the
-   statement says that the source has the type of [t]. (Its third
-   part, that a valuation has not [tags_read] at the source, could
-   not hold of the environment that knows nothing.) *)
+(* The source adds [t], the tag of [y], to the bindings for [y], [z] and
+   [p]. If the addition fails, it is the empty environment. *)
 Definition lost_source : Typing_env.t :=
   match
     example_with_variables example_source_env
@@ -120,8 +85,7 @@ Definition lost_source : Typing_env.t :=
   | None => Typing_env.create
   end.
 
-(* The first use: the type of [t] is replaced by "0 or 1", and [p] is
-   1 or 2. *)
+(* The first use: the type of [t] becomes "0 or 1", and [p] is 1 or 2. *)
 Definition lost_first_use : option Typing_env.t :=
   example_add_equation
     (Typing_env.replace_equation (Typing_env.increment_scope lost_source)
@@ -133,8 +97,8 @@ Definition lost_second_use : option Typing_env.t :=
   example_add_equation (Typing_env.increment_scope lost_source)
     (Name_var example_p) (these_tagged_immediates [3; 4]).
 
-(* The two uses. The list is empty if a use cannot be made; the
-   statement says that there is a first. *)
+(* The two uses, or the empty list if a use cannot be made. The statement
+   says that there is a first use. *)
 Definition lost_uses : list Typing_env.t :=
   match example_all [lost_first_use; lost_second_use] with
   | Some uses => uses
@@ -152,15 +116,15 @@ Definition lost_joined : option (Typing_env.t * Analysis.t unit) :=
   model_join Join_env.compiler_choices compiler_choices 5 example_fuel
     [example_y; example_z; example_p; lost_t] lost_inputs.
 
-(* A valuation of the first use: [y] holds the immediate 7, [t] holds 0
-   and [p] holds 1. It is also the valuation of the target. *)
+(* A valuation of the first use, and also of the target: [y] holds the
+   immediate 7, [t] holds 0 and [p] holds 1. *)
 Definition lost_valuation : env :=
   [(example_y, Value_const (Tagged_immediate 7));
    (example_z, Value_const (Tagged_immediate 0));
    (example_p, Value_const (Tagged_immediate 1));
    (lost_t, Value_const (Naked_immediate 0))].
 
-(* The same with [y] a block of tag 0 and no field; [t], which
+(* The same, except that [y] is a block of tag 0 with no field; [t], which
    holds 0, is its tag. *)
 Definition lost_valuation_of_block : env :=
   [(example_y, Value_block 0 []);
@@ -174,8 +138,8 @@ Definition lost_valuation_of_block : env :=
 
 Definition meet_q : variable := 4%positive.
 
-(* A block of tag 0 with the first field, or of tag 1 with the
-   second. *)
+(* A block of tag 0 whose field has the type [field0], or of tag 1 whose
+   field has the type [field1]. *)
 Definition meet_two_cases (field0 field1 : flambda_type) : flambda_type :=
   non_null_value
     (Variant None
@@ -186,12 +150,9 @@ Definition meet_two_cases (field0 field1 : flambda_type) : flambda_type :=
              Or_bottom.Bottom Alloc_mode.Heap))
        No_extensions false).
 
-(* The first environment: the target of the join of the first
-   instance, and [q]. It is the environment that knows nothing if
-   that cannot be made. That it is made is BY CONSTRUCTION. The
-   statement does not say that the valuation satisfies THIS
-   environment: it has strict satisfaction of the environment AFTER
-   the meet, and [tags_read] of this one. *)
+(* The target of the join of the first instance with [q] added, or the
+   empty environment if either operation fails. The witness establishes
+   [tags_read] here and strict satisfaction after the meet. *)
 Definition meet_env_before : Typing_env.t :=
   match
     let* '(target, _) := tags_instance_joined in
@@ -211,13 +172,14 @@ Definition meet_added_type : flambda_type :=
        [(0, [this_tagged_immediate 1])])
     (unknown Value).
 
-(* The second environment: the equation added by the model's meet. *)
+(* The environment after the meet: the equation for [q] added by the
+   model's meet. *)
 Definition meet_env_after : option Typing_env.t :=
   example_add_equation meet_env_before (Name_var meet_q) meet_added_type.
 
-(* The valuation: [p] holds the immediate 0; [q] holds a block of tag 0
-   whose field is that immediate; 5, the result of [Is_int] on [p],
-   is 1; 6 is 0. *)
+(* The valuation: [p] holds the immediate 0 and [q] a block of tag 0 whose
+   field is that immediate. The variable 5, the result of [Is_int] on [p],
+   holds 1, and the variable 6 holds 0. *)
 Definition meet_valuation : env :=
   [(meet_q, Value_block 0 [Value_const (Tagged_immediate 0)]);
    (5%positive, Value_const (Naked_immediate 1));
@@ -230,9 +192,8 @@ Definition meet_valuation : env :=
 (* The statements                                                           *)
 (* ======================================================================== *)
 
-(* The premises of [tags_read_kept_by_join_not_proved], in its order,
-   then that the old property fails at the target, then the
-   conclusion. *)
+(* The premises of [tags_read_kept_by_join_not_proved], in its order, then
+   that [tags_of_blocks] fails at the target, then the conclusion. *)
 Definition tags_read_join_witness_statement : Prop :=
   ∀ statics : static_env,
   ∃ (use target : Typing_env.t) (analysis : Analysis.t unit),

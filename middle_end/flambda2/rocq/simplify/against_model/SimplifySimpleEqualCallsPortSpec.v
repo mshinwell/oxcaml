@@ -36,85 +36,22 @@
    has the row). This file has the MIT header of an original file:
    are more credits owed? *)
 
-(* THE EQUALITY OF A SIMPLE AND A SIMPLE THAT READS AS A VARIABLE,
-   ASKED AT ONE CALL OF A RUN, AT THE MACHINE OF SIMPLIFY'S ROCQ TEXT.
+(* A premise on one call of [Simple.equal], in the form of the states, for
+   the case where the second simple has a variable of the model as a
+   reading, with four theorems about it (proofs in
+   SimplifySimpleEqualCallsPortProofs.v). README.md explains the terms
+   reading, anchored, the form of the states and the machine of the text.
+   [port_simple_equal_var_calls] is the premise in the form over a machine
+   (SimplifySimpleEqualCallsSpec.v). [own_argument_calls] asks it at the call
+   of [Simple.equal] in [inline_linearly_used_continuation], after the call
+   of [Simple.var] on the variable of a parameter (Simplify_apply_cont_expr.v
+   77 and 78; simplify/simplify_apply_cont_expr.ml 48).
 
-   WHAT IS HERE.
-   - [simple_equal_var_calls], [port_simple_equal_var_calls]: the
-     premise on a call of [Simple.equal], with its instance of the
-     form over a machine (SimplifySimpleEqualCallsSpec.v) and the
-     statement that the two are one.
-   - [own_argument_calls]: THE CALL OF THE TEXT WITH THE CALL BEFORE
-     IT. In [inline_linearly_used_continuation]
-     (Simplify_apply_cont_expr.v 77 and 78;
-     simplify/simplify_apply_cont_expr.ml 48) the text calls
-     [Simple.var] on the variable of a parameter and then
-     [Simple.equal] on the argument and what that call answered.
-   - [simple_equal_var_gives_own_statement]: at an anchor, the premise
-     gives what the one proof that uses the claim takes of the call:
-     the answer is [is_own] of the variable and of what the argument
-     reads as (SimplifyExprInlineReadingsSpec.v).
-   - Two statements FROM THE CLAIM [simple_equal_is_equality]
-     (SimplifyExprInlineContractsSpec.v): at a reading that is the
-     same at each state, the claim gives the premise and the calls at
-     each anchor.
-   The statements are proved in SimplifySimpleEqualCallsPortProofs.v.
-
-   WHAT THE PREMISE SAYS OF THE COMPILER AT THE CALL, IN PLAIN WORDS.
-   At THIS call of [Simple.equal], at each state with [ok] that stays
-   from the anchor and holds the two simples, WHERE THE CALL RETURNS,
-   where the simple given before reads AT THAT STATE as a simple of
-   the model and the one given after reads AT THAT STATE as a
-   variable of the model: the compiler answers [true] exactly where
-   the simple given before reads as that variable.
-
-   WHAT MAY NOT HOLD OF A CALL OF THE COMPILER, as far as it is known
-   (in full: the head of SimplifySimpleEqualCallsSpec.v): two simples
-   that differ and read as the one variable at the state of the call
-   (two variables that read as one; a coercion that the reading
-   leaves out). THE CLAIM [simple_equal_is_equality] IS RECORDED AS
-   NOT HOLDING OF THE COMPILER (README.md, the section CLAIMS THAT DO
-   NOT HOLD OF THE COMPILER, the entry THE EQUALITY OF SIMPLES THAT
-   READ AS POISON);
-   the two poisons of that entry are not a pair of this premise: the
-   reading of the entry reads each of them as a constant of the
-   model.
-
-   TESTED: NOT YET, of the premise as it is stated here. What is
-   known is of the claim and is written at it. WHAT A COUNT COULD BE:
-   on runs of the compiler, at the call of line 48 of
-   simplify/simplify_apply_cont_expr.ml, the answer against whether
-   the argument, read by the tests' converter, is the variable of the
-   parameter.
-
-   THE LIMITS (in full: the head of SimplifySimpleEqualCallsSpec.v).
-   1. A premise is not a fact: nothing here shows it of a call of the
-      compiler.
-   2. [later_ok] asks the call at EACH state with [ok] that stays from
-      the anchor and holds the inputs.
-   3. NOTHING HERE CHANGES A STATEMENT THAT TAKES THE CLAIM: the three
-      statements over the lemma that uses it take it by its name, of
-      each pair of simples and at one reading, the same at all
-      states.
-   4. THE STATEMENTS FROM THE CLAIM are of a reading that is the same
-      at each state ([forall s, Rs s = R]).
-   5. ONE CASE STANDS ON THIS FILE. The nest [own_arguments_calls]
-      (SimplifyApplyContInlineAtCallsSpec.v) asks [own_argument_calls]
-      of each pair; the two statements of the walk of that file take
-      the nest or the premise [inlined_use_own_calls] over it. A WAY
-      UP TAKES THAT PREMISE: [simplify_apply_cont_up_at_calls_statement]
-      (SimplifyApplyContUpAtCallsSpec.v). No way down, and no other
-      way up, stands on a definition of this file.
-
-   WHERE THE TEXT IS FROM. [simple_equal_var_calls] repeats the claim
-   [simple_equal_is_equality] of SimplifyExprInlineContractsSpec.v at
-   a second simple that reads as a variable, with the reading at the
-   state of
-   the call. The form of [own_argument_calls] follows
-   [invalid_answered_calls] (SimplifyUnaryArithInvalidStatesSpec.v).
-   No function of the compiler is transcribed in this file.
-   [own_argument_calls] asks the two calls of the text in their order,
-   as the CR above says. *)
+   Two theorems derive the premise and [own_argument_calls] from the claim
+   [simple_equal_is_equality] (SimplifyExprInlineContractsSpec.v), at a
+   reading that is the same at every state. The other two identify
+   [port_simple_equal_var_calls] with the premise and show that the answer
+   is [is_own], whether the first reading is the variable. *)
 
 From Stdlib Require Import ZArith Bool List.
 From OxCamlFlambda2 Require FlambdaModel.
@@ -129,10 +66,9 @@ From SimplifyAgainstModel Require Export SimplifyExprInlineReadingsSpec
 (* 1. The premise on a call of the equality of two simples                  *)
 (* ======================================================================== *)
 
-(* THE PREMISE "THIS CALL DECIDES WHETHER THE SIMPLE IS THE VARIABLE",
-   for a unit that takes it: asked from the states that stay from
-   [s0]. The two simples are read at the state of the call. A
-   PREMISE. Tested: not yet (the head of this file). *)
+(* Anchored at [s0]: if the call returns and, at its state, [s1] and [s2]
+   have the readings [a] and [Var x], the answer is [true] exactly when [a]
+   is [Var x]. This repeats the condition of [simple_equal_is_equality]. *)
 Definition simple_equal_var_calls (St : states)
     (Rs : ocaml_state -> readings) (s1 s2 : Simplify.decl.Simple.t)
     (s0 : ocaml_state) : Prop :=
@@ -143,7 +79,8 @@ Definition simple_equal_var_calls (St : states)
          simple_reads (Rs s) s2 (FlambdaModel.Var x) ->
          (e = true <-> a = FlambdaModel.Var x)).
 
-(* THE INSTANCE OF THE FORM OVER A MACHINE, at the declared call. *)
+(* [gsimple_equal_var_calls] at the machine of the text and the declared
+   [Simple.equal]. *)
 Definition port_simple_equal_var_calls (St : states)
     (Rs : ocaml_state -> readings) (s1 s2 : Simplify.decl.Simple.t)
     (s0 : ocaml_state) : Prop :=
@@ -151,7 +88,7 @@ Definition port_simple_equal_var_calls (St : states)
     (dcode_of Simplify.decl.Simple.t) (fun s => port_readings (Rs s))
     Simplify.decl.Simple.equal s1 s2 s0.
 
-(* THE INSTANCE IS THE PREMISE IN THE FORM OF THE STATES. *)
+(* [port_simple_equal_var_calls] is equivalent to the premise. *)
 Definition port_simple_equal_var_calls_iff_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
     (s1 s2 : Simplify.decl.Simple.t) (s0 : ocaml_state),
@@ -162,11 +99,9 @@ Definition port_simple_equal_var_calls_iff_statement : Prop :=
 (* 2. The call of the text, with the call before it                         *)
 (* ======================================================================== *)
 
-(* THE CALLS OF THE TEXT FROM THE STATE [s0], of an argument [arg] and
-   the variable [v] of a parameter: where [Simple.var v] returns, the
-   call of [Simple.equal] on [arg] and what it answered is, from the
-   state after, as [simple_equal_var_calls] asks. A PREMISE ON THE
-   CALLS OF A STATEMENT. *)
+(* From each state after [s0] with [ok] that holds [v], if [Simple.var v]
+   returns [t1], the return state anchors [simple_equal_var_calls] on [arg]
+   and [t1]. Its form follows [invalid_answered_calls]. *)
 Definition own_argument_calls (St : states) (Rs : ocaml_state -> readings)
     (arg : Simplify.decl.Simple.t) (v : Simplify.decl.Variable_.t)
     (s0 : ocaml_state) : Prop :=
@@ -177,10 +112,9 @@ Definition own_argument_calls (St : states) (Rs : ocaml_state -> readings)
 (* 3. What the premise gives                                                *)
 (* ======================================================================== *)
 
-(* AT AN ANCHOR, THE PREMISE GIVES THAT THE ANSWER IS [is_own]: where
-   the two simples read at the state of the call, the one given after
-   as the variable [x], the answer is whether the one given before
-   reads as [x]. *)
+(* Under the premise, the answer is [is_own x a], that is, whether [a] is
+   [Var x], where [a] and [Var x] are readings of the two simples at the
+   state of the call (SimplifyExprInlineReadingsSpec.v). *)
 Definition simple_equal_var_gives_own_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
     (s1 s2 : Simplify.decl.Simple.t) (s0 : ocaml_state),
@@ -197,8 +131,8 @@ Definition simple_equal_var_gives_own_statement : Prop :=
 (*    same at each state                                                    *)
 (* ======================================================================== *)
 
-(* THE CLAIM GIVES THE PREMISE AT EACH ANCHOR, where the reading of
-   each state is the reading of the claim. *)
+(* The claim gives the premise at every anchor, when the reading at each
+   state is the reading [R] of the claim. *)
 Definition simple_equal_is_equality_gives_var_calls_statement : Prop :=
   forall R : readings,
     simple_equal_is_equality R ->
@@ -207,7 +141,7 @@ Definition simple_equal_is_equality_gives_var_calls_statement : Prop :=
       forall (s1 s2 : Simplify.decl.Simple.t) (s0 : ocaml_state),
         simple_equal_var_calls St Rs s1 s2 s0.
 
-(* THE SAME OF THE CALLS OF THE TEXT. *)
+(* The claim gives [own_argument_calls] in the same way. *)
 Definition simple_equal_is_equality_gives_own_calls_statement : Prop :=
   forall R : readings,
     simple_equal_is_equality R ->

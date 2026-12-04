@@ -25,82 +25,30 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* A join that has the contract of a join and no analysis, at the
-   exits of any body: the exits of a term by a continuation give its
-   handler the target of the join.
+(* This file states when a continuation handler can start under the
+   target of a join after an exit from the body. The premises relate the
+   exits to the recorded uses and require the join contract
+   [join_result_admits_uses] (FlambdaModelJoinContractSpec.v), a property
+   of a join of the model. They do not require an analysis of the join.
+   The file is about the model only. README.md explains the terms model and
+   strictly satisfies and, at the words "WHICH JOIN AND WHICH MEET", which
+   join is meant. The proofs are in FlambdaModelJoinContractExitsProofs.v.
 
-   THIS FILE NAMES THE MODEL ONLY, and no file of Simplify in Rocq. It
-   continues against_model/FlambdaModelJoinExitsSpec.v and
-   FlambdaModelJoinContractSpec.v, and moves to the model with them.
+   [joined_exits_admit_statement] (FlambdaModelJoinExitsSpec.v) states this
+   under two premises that name an analysis of the join: [target_good], and
+   [join_guarantees_on], which is the contract with an addition on the
+   analysis that the n-way join answers. The binary join, the compiler's
+   default, answers no analysis and is not in the model. The contract is
+   proved of the n-way join, under the premises of
+   [types_join_contract_sound], one of which, [meet_expanded_head_sound], the
+   model's meet fails.
 
-   This file is to be reviewed: the one definition and the five
-   statements.
-
-   WHY. [joined_exits_admit_statement] (FlambdaModelJoinExitsSpec.v)
-   has two premises that name an analysis of the join:
-   [join_guarantees_on] and [target_good]. By
-   FlambdaModelJoinContractSpec.v, [join_guarantees_on] is the
-   contract of a join, for any algorithm ([join_result_admits_uses]),
-   and an addendum on the analysis that the n-way join answers. The
-   compiler's default is the BINARY join, which answers no analysis.
-   Here the conclusion of [joined_exits_admit_statement] is stated
-   for a join of which the contract alone is had.
-
-   WHICH JOIN. Nothing here is of one algorithm: the join is a
-   premise, in the contract's form. Of the compiler's joins the
-   contract is PROVED FOR THE N-WAY JOIN (the theorem
-   [types_join_contract_sound] of against_model/, under its
-   premises); THE BINARY JOIN, WHICH IS THE DEFAULT, IS NOT
-   MODELLED.
-
-   WHAT IS RESTATED FROM FlambdaModelJoinExitsSpec.v, AND EVERY CHANGE
-   MADE.
-   1. [join_result_admits_at_source_statement] is
-      [join_guarantees_on_at_source_statement] with
-      [join_result_admits_uses] in the place of [join_guarantees_on]
-      and no analysis. Its conclusion is that one's without the two
-      last parts ([definitions_hold] of the two maps of the
-      analysis).
-   2. [target_good_of_contract] is [target_good] without its two last
-      premises ([definitions_hold] of the two maps of the analysis),
-      and of no analysis. IT ASKS MORE OF [good_h] THAN [target_good]
-      DOES: the property is to hold of every valuation that satisfies
-      the target and agrees with the valuation of the use on what the
-      use and the source know, also of one of which the definitions
-      of an analysis do not hold.
-      [target_good_of_contract_gives_statement]: it gives
-      [target_good], of every analysis. The reverse is not stated.
-   3. [contract_exits_admit_statement] is
-      [joined_exits_admit_statement] with [join_result_admits_uses]
-      and [target_good_of_contract] in the places of
-      [join_guarantees_on] and [target_good]. The five other premises
-      and the conclusion are those, word for word.
-   4. [target_good_of_contract_always_statement] and
-      [within_target_good_of_contract_statement] are
-      [target_good_always_statement] and
-      [within_target_good_statement] for [target_good_of_contract].
-
-   HOW THE TWO STAND. [joined_exits_admit] and [contract_exits_admit]
-   are side by side; neither is proved from the other here. A join
-   that has [join_guarantees_on] has the contract
-   (FlambdaModelJoinContractSpec.v), and [contract_exits_admit] then
-   applies where [target_good_of_contract] holds. Where only
-   [target_good] holds (a [good_h] that is had from the definitions
-   of the analysis), [joined_exits_admit] is the one that applies.
-
-   WHAT THIS GIVES, AND WHAT IT DOES NOT: as the head of
-   FlambdaModelJoinExitsSpec.v says of its statements. They are true
-   with the runs and the properties [good] as parameters. NOT GIVEN,
-   of the valuation of the target: any property but that it satisfies
-   the target and agrees with the valuation of the use on what the
-   use and the source know. Any other is the premise
-   [target_good_of_contract], which the model shows of the property
-   that every valuation has and carries through [within].
-
-   The proofs are in FlambdaModelJoinContractExitsProofs.v.
-
-   WHICH JOIN AND WHICH MEET are meant in this file: README.md of this
-   folder, at those words. *)
+   [join_result_admits_at_source_statement] gives a valuation that strictly
+   satisfies the target. [contract_exits_admit_statement] takes
+   [target_good_of_contract] as a premise about the handler property
+   [good_h]. This premise implies [target_good] for every analysis, holds
+   of [good_always], and is kept by [within] under the conditions that
+   [within_target_good_of_contract_statement] states. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
@@ -122,12 +70,9 @@ Local Open Scope Z_scope.
 (* The contract in the machine, at the variables of the source              *)
 (* ======================================================================== *)
 
-(* [join_guarantees_on_at_source_statement]
-   (FlambdaModelJoinExitsSpec.v) for the contract alone
-   ([join_result_admits_uses], FlambdaModelJoinContractSpec.v): the
-   same premises, with the contract in the place of
-   [join_guarantees_on]; the same conclusion, WITHOUT its two last
-   parts, on the definitions of an analysis. *)
+(* Under these premises, [vars] binds each target variable allowed in terms.
+   A valuation strictly satisfies the target, agrees with [vars] there, and
+   agrees with the use valuation on variables known to the use or source. *)
 Definition join_result_admits_at_source_statement : Prop :=
   ∀ (run : Index.t -> Typing_env.t -> static_env -> env -> Prop)
     (typing_env_well_formed : Typing_env.t -> Prop) (A : Type)
@@ -152,16 +97,9 @@ Definition join_result_admits_at_source_statement : Prop :=
 (* The exits of a body, and a join that has the contract                    *)
 (* ======================================================================== *)
 
-(* [target_good] (FlambdaModelJoinExitsSpec.v) WITHOUT ITS TWO LINES ON
-   THE DEFINITIONS OF AN ANALYSIS, and so of no analysis: what the
-   contract gives of the valuation of the target gives the property
-   [good_h] of it: the valuation satisfies the target and agrees with
-   the valuation of the use (which satisfies the use and has
-   [good_use]) on what the use and the source know. (The contract
-   gives no more: so this is a premise, true of [good_always].) IT
-   ASKS MORE OF [good_h] THAN [target_good] DOES: it is supposed of
-   every such valuation, also of one for which the definitions of no
-   analysis hold. *)
+(* For a use and an application that satisfy the premises below, [good_h]
+   holds of every valuation that strictly satisfies the target and agrees
+   with the valuation of the use on what the use and the source know. *)
 Definition target_good_of_contract {A : Type}
     (good good_use good_h : Typing_env.t -> static_env -> env -> Prop)
     (params : list variable)
@@ -182,7 +120,7 @@ Definition target_good_of_contract {A : Type}
     agrees_on_known (source inputs) valuation_use valuation'' ->
     good_h target statics valuation''.
 
-(* It gives [target_good], of every analysis. *)
+(* [target_good_of_contract] gives [target_good], for every analysis. *)
 Definition target_good_of_contract_gives_statement : Prop :=
   ∀ (A : Type)
     (good good_use good_h : Typing_env.t -> static_env -> env -> Prop)
@@ -195,11 +133,9 @@ Definition target_good_of_contract_gives_statement : Prop :=
     target_good good good_use good_h params applications inputs target
       analysis.
 
-(* [joined_exits_admit_statement] (FlambdaModelJoinExitsSpec.v) FOR A
-   JOIN THAT HAS THE CONTRACT ALONE: the same premises, word for
-   word, but [join_result_admits_uses] in the place of
-   [join_guarantees_on] and [target_good_of_contract] in the place of
-   [target_good]; no analysis is named. The same conclusion. *)
+(* For the runs and exits specified by [exits_admit], binding the exit
+   values to the handler parameters gives a [good_h] start under [target].
+   The premises include the join contract and [target_good_of_contract]. *)
 Definition contract_exits_admit_statement : Prop :=
   ∀ (good good_use good_h : Typing_env.t -> static_env -> env -> Prop)
     (run : Index.t -> Typing_env.t -> static_env -> env -> Prop)
@@ -220,8 +156,8 @@ Definition contract_exits_admit_statement : Prop :=
       target ->
     exits_admit good good_h tenv body k params metadata target.
 
-(* [target_good_of_contract] holds of the property that every
-   valuation has. *)
+(* [target_good_of_contract] holds of [good_always], the property that
+   every valuation has. *)
 Definition target_good_of_contract_always_statement : Prop :=
   ∀ (A : Type) (good good_use : Typing_env.t -> static_env -> env -> Prop)
     (params : list variable)
@@ -230,9 +166,9 @@ Definition target_good_of_contract_always_statement : Prop :=
     target_good_of_contract good good_use good_always params applications
       inputs target.
 
-(* [within_target_good_statement] (FlambdaModelJoinExitsSpec.v) for
-   [target_good_of_contract]: the same premises and the same
-   conclusion, of no analysis. *)
+(* [within] keeps [target_good_of_contract] when every variable that
+   [outer] mentions is known to the source and to each application and is
+   not a parameter. *)
 Definition within_target_good_of_contract_statement : Prop :=
   ∀ (A : Type)
     (good good_use good_h : Typing_env.t -> static_env -> env -> Prop)

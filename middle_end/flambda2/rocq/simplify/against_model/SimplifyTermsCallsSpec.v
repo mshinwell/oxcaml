@@ -26,180 +26,31 @@
  ******************************************************************************)
 
 
-(* THE SIMPLES AT THE NORMAL MODE, ASKED AT ONE CALL OF A RUN: the
-   form over a machine.
-
-   WHAT IT ANSWERS. Two fields of the group [environments]
-   (SimplifyTypingEnvContractsSpec.v), [equation_terms] and
-   [meet_terms], say of [T.Typing_env.add_equation] and of [T.meet],
-   AT ALL STATES AND FOR ALL INPUTS that read and fit, that the
-   environment answered has the simples of the environment given at
-   the normal name mode, and no other. THEY ARE RECORDED AS NOT
-   HOLDING OF THE COMPILER (README.md, the section CLAIMS THAT DO NOT
-   HOLD OF THE COMPILER, the entry AN EQUATION OR A MEET AFTER THE
-   CURRENT UNIT CHANGES): where the current compilation unit is not
-   the unit of a variable, the variable goes to the name mode of
-   types. The claim of an equation in the form of the states has the
-   same sentence at each state with [ok] that holds the inputs, for
-   ONE reading of the environment answered: the third part of
-   [g_equation_ok] (SimplifyEquationClaimsSpec.v). The claim of a
-   meet in that form ([g_meet_ok], SimplifyEnvironmentsMachineSpec.v)
-   had it as its second part, and has it no more: [gmeet_one_terms]
-   of this file is that part, under a name.
-
-   WHAT IS HERE. The sentence AS A PREMISE ON ONE CALL, in the form of
-   a call after another ([glater_ok]), as [gequation_keeps_calls]
+(* Premises on one call of [T.Typing_env.add_equation] or of [T.meet]: every
+   reading of the environment given has the same simples at the normal name
+   mode as every reading of the environment answered at the state after
+   ([same_terms]). Only readings of the inputs that meet the call's premises
+   count: [typing_env_fits] and [type_fits] for an equation, [gmeet_asked]
+   and a reading of the type answered for a meet. They are anchored premises
+   over a machine ([glater_ok]), with the binders of [gequation_keeps_calls]
    (SimplifyEquationClaimsSpec.v) and [gmeet_keeps_calls]
-   (SimplifyJoinEquationsMachineSpec.v) are; and the claim of the
-   equation without the sentence.
-   - [same_terms], [equation_loses_none]: the two parts of
-     [g_equation_ok] after the reading, each under a name.
-   - [gequation_terms_kept], [gequation_terms_calls]: the premise on a
-     call of the adding of an equation.
-   - [gmeet_terms_kept], [gmeet_terms_calls]: the premise on a call of
-     the meet.
-   - [gequation_sound_claims]: the group of one field,
-     [g_equation_sound]: [g_equation_ok] WITHOUT ITS THIRD PART.
-   - [gmeet_one_terms]: the sentence of a meet at each state with
-     [ok], of ONE reading: the second part that [g_meet_ok] had. It
-     is no field of a group; a statement that takes it says so.
-   The statements are proved in SimplifyTermsCallsProofs.v. The form
-   at the machine of Simplify's Rocq text is in
-   SimplifyTermsCallsPortSpec.v.
+   (SimplifyJoinEquationsMachineSpec.v). README.md explains the terms
+   reading, over a machine, anchored and [ok].
 
-   WHAT THE PREMISE SAYS OF A RUN, IN PLAIN WORDS. At THIS call of the
-   adding of an equation (or THIS meet) of the text, at each state
-   with [ok] that stays from the anchor and holds the inputs, WHERE
-   THE CALL RETURNS (and, for a meet, answers an environment), and
-   where the inputs read as the field asks (below), no simple that
-   was a member of the environment given at the normal name mode is
-   lost, and none is added: each reading of the environment answered,
-   at the state after, has the members of each reading of the
-   environment given.
-   THE ANCHOR is a state [s0]: in a nest of calls it is the state
-   that the call before returned.
-   WHAT IS ASKED OF THE INPUTS. For a meet, [gmeet_asked], as the
-   field [ge_meet_terms] has it: the environment and the two types
-   read, and they are inputs of which the model's contract of a meet
-   speaks; and the type answered reads. For an equation: the
-   environment and the type read, the environment fits and the type
-   fits it. THE NAME IS NOT ASKED TO READ: the premise takes no view
-   of the names, so a nest takes it with the arguments that it gives
-   to [gequation_keeps_calls]. The field [equation_terms] asks the
-   name to read; this premise is asked at the calls whose name does
-   not read too.
-   EACH READING, NOT ONE. [g_equation_sound] gives ONE reading of the
-   environment answered. A proof that takes that reading has the
-   members of it from a premise OF EACH READING, and not from a
-   premise of one, which may be of another reading. The premises
-   [gequation_keeps_calls] and [gmeet_keeps_calls] are of each
-   reading in the same way.
-
-   WHAT IS PROVED OF THE TWO FORMS.
-   - [gequation_claims_give_sound_statement]: the claim with three
-     parts gives the claim with two.
-   - [gequation_sound_at_call_statement]: AT AN ANCHOR, the claim with
-     two parts and the premise give what [g_equation_ok] says of the
-     call from that anchor: one reading that loses no valuation and
-     has the members. So a proof that took [g_equation_ok] at a call
-     of a nest takes these two.
-   - [gequation_terms_all_give_calls_statement],
-     [gmeet_all_give_terms_calls_statement]: the sentence at each
-     state with [ok], OF EACH READING, gives the premise at each
-     anchor. For the meet that is the field [ge_meet_terms] of
-     [gmeet_every_claims].
-   - [gequation_claims_give_terms_calls_statement],
-     [gmeet_one_terms_gives_calls_statement]: THE SENTENCE OF ONE
-     READING DOES NOT GIVE THE PREMISE BY ITSELF. It gives it where
-     two readings of one environment at one state have the same
-     members at the normal mode ([same_terms] of the two; true of a
-     reading that is a function) and, for an equation, where the
-     name reads at the states that stay from the anchor. For an
-     equation the sentence is the third part of the claim; for a
-     meet it is [gmeet_one_terms]. So a caller at one reading, or an
-     example at a small machine, has the premise of a meet from the
-     sentence of one reading.
-
-   THE LIMITS.
-   1. A PREMISE IS NOT A FACT. Nothing here shows the premise of a
-      call of the compiler. The entry of README.md named above has a
-      state and inputs at which the sentence does not hold; that a
-      run of the compiler reaches them is not shown there, and that
-      it does not is not shown here.
-      A COUNT ON RUNS WAS MADE AT SOME CALLS, outside this tree: at
-      the four calls of the compiler's loop of the equations of the
-      parameters (one meet and three addings of an equation). What
-      it found, and what it does not show, is said once, in the head
-      of SimplifyJoinEquationsMachineSpec.v, at the words WHAT A
-      COUNT ON RUNS FOUND AT THE CALLS OF THE LOOP. A COUNT AT THE
-      CALLS OF SOME PROGRAMS IS NOT THE PREMISE: 2, below, says why.
-      Of a call at another place of the text, the file of the
-      statement that takes the premise there says what was counted,
-      if a count was made.
-   2. THE PREMISE IS OF MORE STATES THAN A RUN HAS, AND OF EACH
-      READING. [glater_ok] asks the call at EACH state with [ok] that
-      stays from the anchor and holds the inputs, at each fuel; and
-      the premise is of each reading of the environment given, at
-      the state of the call, and of each reading of the environment
-      answered, at the state after. A count on runs of the compiler
-      is of the states at which those runs made the call. Where it
-      asks the membership as the compiler answers it, it is not of a
-      reading. Where it asks the membership in a reading, it is of
-      ONE reading, or of two forms of one, and not of each.
-   3. NOTHING HERE REPAIRS A STATEMENT THAT TAKES THE GROUP
-      [environments] WHOLE. Such a statement is in the form of all
-      states ([if_returns]), with one reading that no state indexes:
-      a premise on one call in that form is of all states again. By a
-      search on names, 72 statements of 29 files take the group
-      whole:
-      - the ways down of an [Apply_cont] (SimplifyApplyContSpec.v,
-        SimplifyApplyContWithinSpec.v, SimplifyApplyContCorrectSpec.v)
-        and of a [Switch] (SimplifySwitchSpec.v,
-        SimplifySwitchWithinSpec.v, SimplifySwitchCorrectSpec.v), one
-        statement each;
-      - the binding of the variable of a result
-        (SimplifyBindingSpec.v, SimplifyBindingFullySpec.v,
-        SimplifyBindingTermsSpec.v), one each;
-      - the binary primitives for the [Let]
-        (SimplifyBinaryBindsFullySpec.v, four;
-        SimplifyNamedBinaryBindsFullySpec.v, two; and one each of
-        SimplifyBinaryPrimitiveBindsSpec.v,
-        SimplifyIntArithTaggedBindsSpec.v,
-        SimplifyIntCompTaggedBindsSpec.v,
-        SimplifyPhysEqualBindsSpec.v, SimplifyNamedBinaryBindsSpec.v,
-        SimplifyPrimitiveBinaryBindsSpec.v) and the way down of a
-        [Let] (SimplifyLetDownSpec.v, one);
-      - the unary primitives for the [Let], through
-        [unary_binds_groups] (SimplifyUnaryBindsSpec.v, 39);
-      - reification, the load marked mutable and the store to a field
-        of a block (SimplifyReifyBindsSpec.v,
-        SimplifyMutableBlockLoadSpec.v, SimplifyBlockSetSpec.v), one
-        each;
-      - the statements of the join in the form of all states
-        (SimplifyJoinEquationsSpec.v; SimplifyJoinUseEnvSpec.v, two;
-        SimplifyJoinUnknownTypesSpec.v, SimplifyJoinHandlerJoinSpec.v,
-        SimplifyJoinHandlerNoJoinSpec.v,
-        SimplifyJoinHandlerOneUseSpec.v,
-        SimplifyJoinHandlerOneUseMadeSpec.v).
-   4. THIS FILE CHANGES NO NEST AND NO GROUP. The nests of the
-      equations ([gloop_asks_calls],
-      SimplifyJoinEquationsMachineSpec.v) and the groups that take
-      [gequation_claims] and [gmeet_claims] are of other files.
-
-   WHERE THE TEXT IS FROM. [g_equation_sound] repeats the field
-   [g_equation_ok] of SimplifyEquationClaimsSpec.v without its third
-   part, and [equation_loses_none] and [same_terms] are its second
-   and third parts. [same_terms] has the body of [terms_same] of
-   SimplifyJoinEquationsProofs.v, a file of proofs that this file
-   does not import: one predicate under two names. [gmeet_terms_kept]
-   repeats the body of [gok_answers] of
-   SimplifyEnvironmentsMachineSpec.v at the predicate of its field
-   [ge_meet_terms]. [gmeet_one_terms] repeats the second part that
-   the field [g_meet_ok] of SimplifyEnvironmentsMachineSpec.v had,
-   with the form [gok_answers_one] of that file written out. The
-   binders of the two premises follow [gequation_keeps_calls] and
-   [gmeet_keeps_calls].
-   This file follows no file of the compiler. *)
+   [gequation_sound_claims] is a group of one unproved claim, [g_equation_ok]
+   without its part on these simples. SimplifyTermsCallsProofs.v proves:
+   - [gequation_claims_give_sound_statement]: [gequation_claims] gives
+     [gequation_sound_claims].
+   - [gequation_sound_at_call_statement]: with the premise on a call, it
+     gives the three parts of [g_equation_ok] after an anchor.
+   - [gequation_terms_all_give_calls_statement] and
+     [gmeet_all_give_terms_calls_statement]: the property for each reading,
+     at every state with [ok], gives the premise at every anchor.
+   - [gequation_claims_give_terms_calls_statement] and
+     [gmeet_one_terms_gives_calls_statement]: the property for one reading
+     gives the premise if any two readings of an environment at one state
+     have the same simples ([greadings_same_terms]) and, for an equation,
+     the name has a reading at every state after the anchor. *)
 
 From Stdlib Require Import ZArith Bool List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
@@ -216,29 +67,24 @@ From SimplifyAgainstModel Require Import FlambdaModelTagsSpec
   SimplifyEquationClaimsSpec SimplifyEnvironmentsMachineSpec.
 
 (* ======================================================================== *)
-(* 1. The two parts of the claim of an equation after the reading           *)
+(* 1. Two parts of the claim of an equation                                 *)
 (* ======================================================================== *)
 
-(* The second environment has the simples of the other at the normal
-   name mode, and no other. *)
+(* [tenv'] has the same simples as [tenv] at the normal name mode: the
+   third part of [g_equation_ok]. It has the body of [terms_same]
+   (SimplifyJoinEquationsProofs.v). *)
 Definition same_terms (tenv tenv' : Typing_env.t) : Prop :=
   forall x : simple,
     Typing_env.mem_simple (Some FlambdaBindingTime.Name_mode.normal) tenv' x
     = Typing_env.mem_simple (Some FlambdaBindingTime.Name_mode.normal) tenv
         x.
 
-(* The second environment loses no valuation of the other in which
-   the name has a value of the type. IN FULL: with valid statics, a
-   valuation that satisfies the other strictly, in which the name has
-   a value of the type and no name under a [Get_tag] relation of that
-   environment or of the type holds an immediate, gives a valuation
-   that agrees with it on what that environment knew, satisfies the
-   second environment strictly, AND IN WHICH NO NAME UNDER A [Get_tag]
-   RELATION OF THE SECOND ENVIRONMENT HOLDS AN IMMEDIATE. THE TREE HAS
-   NO EVIDENCE FOR THAT LAST PART: the comment at the field in the tree of
-   the same claim at one reading ([equation_ok] of [environments],
-   SimplifyTypingEnvContractsSpec.v), whose last clause it is, says
-   "NONE for the last clause". *)
+(* The second part of [g_equation_ok]: [tenv'] loses no valuation of [tenv]
+   in which [n] has a value of type [t]. Under valid statics and the tag
+   conditions [tags_of_blocks] and [type_tags_of_blocks], such a valuation
+   that satisfies [tenv] strictly gives one that agrees with it on the
+   variables that [tenv] binds ([extended_from]), satisfies [tenv']
+   strictly and meets [tags_of_blocks] for [tenv']. *)
 Definition equation_loses_none (tenv : Typing_env.t) (n : name)
     (t : flambda_type) (tenv' : Typing_env.t) : Prop :=
   forall (statics : static_env) (valuation : env) (w : value),
@@ -257,11 +103,12 @@ Definition equation_loses_none (tenv : Typing_env.t) (n : name)
 (* 2. The premise on one call                                               *)
 (* ======================================================================== *)
 
-(* OF ONE RETURN OF THE ADDING OF AN EQUATION, from the state [s] to
-   the state [s']: where the environment given and the type read at
-   [s], the environment fits and the type fits it, each reading at
-   [s'] of the environment answered has the members of each reading
-   of the environment given. *)
+(* This is the condition on one return of an equation, from the state [s] to
+   [s']: if the
+   environment given and the type have readings [tenv] and [t] at [s], with
+   [typing_env_fits] of [tenv] and [type_fits] of [t] in it, each reading at
+   [s'] of the environment answered has the simples of [tenv]. Nothing is
+   asked of the name. *)
 Definition gequation_terms_kept {O : Type} {El_o : O -> Type} {O1 : Type}
     {El_o1 : O1 -> Type -> Type} {MC : machine} (te_c ty_c : code O O1)
     {Dacc Smp BVar : Type}
@@ -278,10 +125,10 @@ Definition gequation_terms_kept {O : Type} {El_o : O -> Type} {O1 : Type}
     r_env (Rs s') te' tenv' ->
     same_terms tenv tenv'.
 
-(* THE PREMISE "THIS EQUATION KEEPS THE SIMPLES AT THE NORMAL MODE":
-   asked from the states that stay from [s0]. A PREMISE ON THE CALLS
-   OF A STATEMENT, AND NO CLAIM OF A GROUP. Its arguments are those
-   of [gequation_keeps_calls]. *)
+(* This is the premise that this call of an equation keeps the simples at
+   the normal name mode, asked from the states with [ok] that come after [s0]
+   and hold the inputs. It is a premise of a statement, not a claim of a
+   group; its arguments are those of [gequation_keeps_calls]. *)
 Definition gequation_terms_calls (O : Type) (El_o : O -> Type) (O1 : Type)
     (El_o1 : O1 -> Type -> Type) (MC : machine)
     (St : @gstates O El_o O1 El_o1 MC) (te_c nm_c ty_c : code O O1)
@@ -297,11 +144,12 @@ Definition gequation_terms_calls (O : Type) (El_o : O -> Type) (O1 : Type)
   glater_ok St s0 (te, nm, ty) (add_equation te nm ty)
     (gequation_terms_kept te_c ty_c Rs te ty).
 
-(* OF ONE RETURN OF THE MEET, from [s] to [s']: on what is asked of a
-   meet at [s], where it answers a type and an environment, each
-   reading at [s'] of the two has the members of the environment
-   given. The body of [gok_answers] at the predicate of
-   [ge_meet_terms]. *)
+(* This is the condition on one return of a meet from [s] to [s'] in
+   [ge_meet_terms] (SimplifyEnvironmentsMachineSpec.v): if the inputs have
+   readings [tenv], [t1] and [t2] at [s] that satisfy [gmeet_asked], and the
+   meet answers a type and an environment, each reading at [s'] of that
+   environment, where the type also has a reading, has the simples of
+   [tenv]. *)
 Definition gmeet_terms_kept {O : Type} {El_o : O -> Type} {O1 : Type}
     {El_o1 : O1 -> Type -> Type} {MC : machine} (te_c ty_c : code O O1)
     {Dacc Smp BVar : Type}
@@ -323,9 +171,10 @@ Definition gmeet_terms_kept {O : Type} {El_o : O -> Type} {O1 : Type}
       r_type (Rs s') ty = Some t ->
       same_terms tenv tenv'.
 
-(* THE PREMISE "THIS MEET KEEPS THE SIMPLES AT THE NORMAL MODE": asked
-   from the states that stay from [s0]. A PREMISE ON THE CALLS OF A
-   STATEMENT, AND NO CLAIM OF A GROUP. *)
+(* This is the premise that this meet keeps the simples at the normal name mode,
+   asked from the states with [ok] that come after [s0] and hold the inputs.
+   It is a premise of a statement, not a claim of a group; its arguments
+   are those of [gmeet_keeps_calls]. *)
 Definition gmeet_terms_calls (O : Type) (El_o : O -> Type) (O1 : Type)
     (El_o1 : O1 -> Type -> Type) (MC : machine)
     (St : @gstates O El_o O1 El_o1 MC) (te_c ty_c : code O O1)
@@ -347,7 +196,8 @@ Definition gmeet_terms_calls (O : Type) (El_o : O -> Type) (O1 : Type)
 (* 3. The claim of an equation without the simples                          *)
 (* ======================================================================== *)
 
-(* THE CLAIM IS ASSUMED, NOT PROVED. *)
+(* This group holds the claim of an equation without its part on the
+   simples. *)
 Record gequation_sound_claims (O : Type) (El_o : O -> Type) (O1 : Type)
     (El_o1 : O1 -> Type -> Type) (MC : machine)
     (St : @gstates O El_o O1 El_o1 MC) (te_c nm_c ty_c : code O O1)
@@ -360,21 +210,11 @@ Record gequation_sound_claims (O : Type) (El_o : O -> Type) (O1 : Type)
        El El_o El_o1 te_c -> El El_o El_o1 nm_c -> El El_o El_o1 ty_c ->
        m_comp MC (El El_o El_o1 te_c))
     : Prop := {
-  (* ONE CLAIM ON THE ADDING OF AN EQUATION. On what is asked of an
-     equation at the state of the call ([gequation_asked]), THERE IS
-     an environment of the model that the environment answered reads
-     as, at the state after, that loses no valuation in which the
-     name has a value of the type ([equation_loses_none], ALL OF IT:
-     the valuation given back agrees with the one given on what the
-     environment given knew, satisfies the environment answered
-     strictly, AND HAS NO IMMEDIATE UNDER A [Get_tag] RELATION OF THE
-     ENVIRONMENT ANSWERED; the comment at that Definition says the
-     guards, and that the tree has no evidence for the last part).
-     NOTHING OF THE SIMPLES AT THE NORMAL MODE: that is
-     [gequation_terms_calls], a premise on a call. *)
-  (* ASSUMED. The evidence of the field [g_equation_ok] of
-     SimplifyEquationClaimsSpec.v, which says this and one part
-     more. *)
+  (* Where the call returns from a state with [ok] that holds the inputs,
+     and the inputs satisfy [gequation_asked] there for [tenv], [n] and
+     [t], some reading of the environment answered at the state after
+     satisfies [equation_loses_none]. The part on the simples is asked at a
+     call instead, by [gequation_terms_calls]. *)
   g_equation_sound :
     forall (te : El El_o El_o1 te_c) (nm : El El_o El_o1 nm_c)
       (ty : El El_o El_o1 ty_c) (tenv : Typing_env.t) (n : name)
@@ -387,10 +227,10 @@ Record gequation_sound_claims (O : Type) (El_o : O -> Type) (O1 : Type)
 }.
 
 (* ======================================================================== *)
-(* 4. What is proved of the two forms                                       *)
+(* 4. The statements                                                        *)
 (* ======================================================================== *)
 
-(* THE CLAIM WITH THREE PARTS GIVES THE CLAIM WITH TWO. *)
+(* [gequation_claims] gives [gequation_sound_claims]. *)
 Definition gequation_claims_give_sound_statement : Prop :=
   forall (O : Type) (El_o : O -> Type) (O1 : Type)
     (El_o1 : O1 -> Type -> Type) (MC : machine)
@@ -408,11 +248,10 @@ Definition gequation_claims_give_sound_statement : Prop :=
     gequation_sound_claims O El_o O1 El_o1 MC St te_c nm_c ty_c Rs tn nr
       add_equation.
 
-(* AT AN ANCHOR, THE CLAIM WITH TWO PARTS AND THE PREMISE GIVE WHAT
-   [g_equation_ok] SAYS OF THE CALL: from the states that stay from
-   [s0], on what is asked of the equation, there is one reading of
-   the environment answered that loses no valuation and has the
-   members of the environment given. *)
+(* With [gequation_terms_calls] at an anchor [s0], [gequation_sound_claims]
+   gives what [g_equation_ok] says of the calls after [s0]: on inputs that
+   satisfy [gequation_asked], one reading of the environment answered
+   satisfies both [equation_loses_none] and [same_terms]. *)
 Definition gequation_sound_at_call_statement : Prop :=
   forall (O : Type) (El_o : O -> Type) (O1 : Type)
     (El_o1 : O1 -> Type -> Type) (MC : machine)
@@ -440,8 +279,9 @@ Definition gequation_sound_at_call_statement : Prop :=
              /\ equation_loses_none tenv n t tenv'
              /\ same_terms tenv tenv').
 
-(* THE SENTENCE OF AN EQUATION AT EACH STATE WITH [ok], OF EACH
-   READING, GIVES THE PREMISE AT EACH ANCHOR. *)
+(* If every return of the equation from a state with [ok] that holds the
+   inputs satisfies [gequation_terms_kept], then [gequation_terms_calls]
+   holds at every anchor. *)
 Definition gequation_terms_all_give_calls_statement : Prop :=
   forall (O : Type) (El_o : O -> Type) (O1 : Type)
     (El_o1 : O1 -> Type -> Type) (MC : machine)
@@ -462,9 +302,8 @@ Definition gequation_terms_all_give_calls_statement : Prop :=
       gequation_terms_calls O El_o O1 El_o1 MC St te_c nm_c ty_c Rs
         add_equation te nm ty s0.
 
-(* THE SAME OF A MEET: the claims of each reading
-   ([gmeet_every_claims], by its field [ge_meet_terms]) give the
-   premise at each anchor. *)
+(* The same for a meet: [gmeet_every_claims], by its field
+   [ge_meet_terms], gives [gmeet_terms_calls] at every anchor. *)
 Definition gmeet_all_give_terms_calls_statement : Prop :=
   forall (O : Type) (El_o : O -> Type) (O1 : Type)
     (El_o1 : O1 -> Type -> Type) (MC : machine)
@@ -484,9 +323,8 @@ Definition gmeet_all_give_terms_calls_statement : Prop :=
       gmeet_terms_calls O El_o O1 El_o1 MC St te_c ty_c Rs meet te ty1 ty2
         s0.
 
-(* TWO READINGS OF ONE ENVIRONMENT AT ONE STATE HAVE THE SAME MEMBERS
-   AT THE NORMAL MODE. A condition on the readings, for the two
-   statements below; true of a reading of environments that is a
+(* Two readings of one environment at one state have the same simples at
+   the normal name mode. It holds of a reading of environments that is a
    function. *)
 Definition greadings_same_terms {MC : machine} {Dacc Te Ty Smp BVar : Type}
     (Rs : m_state MC -> greadings Dacc Te Ty Smp BVar) : Prop :=
@@ -494,9 +332,9 @@ Definition greadings_same_terms {MC : machine} {Dacc Te Ty Smp BVar : Type}
     r_env (Rs s) te tenv1 -> r_env (Rs s) te tenv2 ->
     same_terms tenv1 tenv2.
 
-(* THE CLAIM WITH THREE PARTS GIVES THE PREMISE AT AN ANCHOR UNDER TWO
-   CONDITIONS: [greadings_same_terms], and the name reads at the
-   states that stay from the anchor. *)
+(* [gequation_claims] gives [gequation_terms_calls] at an anchor [s0],
+   under [greadings_same_terms] and if the name has a reading at every
+   state that comes after [s0]. *)
 Definition gequation_claims_give_terms_calls_statement : Prop :=
   forall (O : Type) (El_o : O -> Type) (O1 : Type)
     (El_o1 : O1 -> Type -> Type) (MC : machine)
@@ -514,25 +352,21 @@ Definition gequation_claims_give_terms_calls_statement : Prop :=
     greadings_same_terms Rs ->
     forall (te : El El_o El_o1 te_c) (nm : El El_o El_o1 nm_c)
       (ty : El El_o El_o1 ty_c) (s0 : m_state MC),
+      (* CR-someday mshinwell: This premise leaves out an anchor after which
+         the name has no reading at some state. *)
       (forall s : m_state MC,
          gstays St s0 s -> exists n : name, greads_at tn nr s nm n) ->
       gequation_terms_calls O El_o O1 El_o1 MC St te_c nm_c ty_c Rs
         add_equation te nm ty s0.
 
-(* THE SENTENCE "ONE READING OF WHAT A MEET ANSWERS HAS THE SAME
-   SIMPLES", AT EACH STATE WITH [ok]: on what is asked of a meet at
-   the state of the call, where the meet answers a type and an
-   environment, ONE reading of the two at the state after has the
-   simples of the environment given at the normal name mode, and no
-   other. IT IS THE SECOND PART THAT THE FIELD [g_meet_ok] OF
-   [gmeet_claims] (SimplifyEnvironmentsMachineSpec.v) HAD, under a
-   name; that field has it no more. It says of one reading what the
-   field [meet_terms] of the group [environments] says of each
-   reading that is given, and THE README RECORDS THAT FIELD AS NOT
-   HOLDING OF THE COMPILER (README.md, the section CLAIMS THAT DO NOT
-   HOLD OF THE COMPILER, the entry AN EQUATION OR A MEET AFTER THE
-   CURRENT UNIT CHANGES). NO FIELD OF A GROUP: a statement that takes
-   it has it as a premise, written in the statement. *)
+(* Where a meet returns from a state with [ok] that holds the inputs, on
+   inputs that satisfy [gmeet_asked], and answers a type and an environment,
+   one reading of the environment answered at the state after, with a
+   reading of the type answered, has the simples of the environment given.
+   It is [gok_answers_one]
+   (SimplifyEnvironmentsMachineSpec.v) written out at [same_terms], and it
+   says of one reading what the field [meet_terms] of [environments] says of
+   each reading. A statement that takes it states it as a premise. *)
 Definition gmeet_one_terms (O : Type) (El_o : O -> Type) (O1 : Type)
     (El_o1 : O1 -> Type -> Type) (MC : machine)
     (St : @gstates O El_o O1 El_o1 MC) (te_c ty_c : code O O1)
@@ -558,8 +392,8 @@ Definition gmeet_one_terms (O : Type) (El_o : O -> Type) (O1 : Type)
              /\ r_type (Rs s') ty = Some t
              /\ same_terms tenv tenv').
 
-(* THE SENTENCE OF ONE READING ([gmeet_one_terms]) GIVES THE PREMISE AT
-   EACH ANCHOR UNDER [greadings_same_terms]. *)
+(* [gmeet_one_terms] gives [gmeet_terms_calls] at every anchor, under
+   [greadings_same_terms]. *)
 Definition gmeet_one_terms_gives_calls_statement : Prop :=
   forall (O : Type) (El_o : O -> Type) (O1 : Type)
     (El_o1 : O1 -> Type -> Type) (MC : machine)

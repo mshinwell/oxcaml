@@ -26,119 +26,31 @@
  ******************************************************************************)
 
 
-(* THE WAY DOWN OF A [Switch]: the statement of [simplify_switch] of
-   Simplify (Simplify_switch_expr.v), in the form of a theorem about a
-   function of Simplify on expressions (FORM, section 3).
+(* The theorem here, proved in SimplifySwitchProofs.v, is about the way
+   down of a [Switch], [simplify_switch] (Simplify_switch_expr.v), in the
+   form of the theorem about [simplify_apply_cont] (SimplifyApplyContSpec.v).
+   README.md explains the terms reading, contract, accumulator, [if_returns],
+   [good] and [exits_shown]. This file follows no file of the compiler.
 
-   REACH: SAYS NOTHING OF THE COMPILER UNDER ANY READING SATISFYING THE
-   STATED COVERAGE AND CONDITIONS: it assumes [type_simple_in_term] of
-   [simples] (coverage and conditions: the simple that reads as the
-   tagged 0 and the empty environment, with the outer kind of a type
-   preserved); [equation_terms] of [environments] (coverage and
-   conditions: the input environment, which fits, with its one variable
-   in its own cache, the name and the type of the equation, and a
-   faithful reading of the modes of the environment answered), which
-   fail separately or cannot hold together, as specified in their
-   respective entries (README.md, the section CLAIMS THAT DO NOT HOLD OF
-   THE COMPILER). A reading outside an entry's coverage and conditions
-   is not classified by that entry; another entry may still apply.
+   Let [tenv] be a reading of the accumulator [dacc] ([accumulator_reads]),
+   [Switch s_m arms_m] a reading of the [Switch] [sw] ([switch_reads]), and
+   [old k] a reading of the uses that [dacc] records for each continuation [k]
+   ([uses_read]). For the continuation [k] of each arm, [dacc] records an
+   arity whose components, if returned, have readings that give the kinds and
+   subkinds of the parameters of [metadata_of k] ([arity_recorded_as]).
+   Suppose that [Q] holds of what [down_to_up] returns, if it returns, for
+   every accumulator in which the uses of each [k] have a reading
+   [new ++ old k], where [new] shows the exits covered by [exits_shown] for
+   the [Switch] and [cont_of X k], and for every simplified expression that
+   describes the [Switch] under [tenv] ([switch_described]). Then [Q] holds
+   of what [simplify_switch] returns, if it returns.
 
-   ON RUNS: reach not shown. On runs of Simplify on the tree's test
-   units (a count outside this tree: a table of reach, version 7, at the
-   default flags, 975 units simplified), the premises
-   that a run decides hold together on 1036 of the 1116 calls of
-   [simplify_switch]; [arms_run_ok] is decided by no run there, nor are
-   [good_meet_valued] and [good_kept_by_meets] of the model's [good];
-   on the 36 calls whose environment does not read, the reading of the
-   accumulator fails and [typing_env_fits], [no_extensions], the
-   scrutinee and the arguments of the arms are not decided; and
-   [arity_recorded_as] and [uses_read] are decided only in part.
-
-   (D) UNDER ALL THE PREMISES: the readings (SimplifyReadingsSpec.v,
-   SimplifyExprReadingsSpec.v, SimplifySwitchReadingsSpec.v), the
-   groups of contracts that it shows, and a property [good] of the
-   valuation at a start that has what the fields of the meet ask and
-   that a meet keeps (as the statement of an [Apply_cont] has it). Let
-   the accumulator read as [tenv], an environment in which a meet may
-   be made and no type has an extension; the [Switch] as the model's
-   [Switch s_m arms_m], where [s_m] may occur in terms and is a naked
-   immediate there, and so may the arguments of every arm; the uses
-   recorded as [old]; the arity recorded for the continuation of each
-   arm as the metadata that [metadata_of] gives for it; and let the
-   run of the arms have what is asked below ([arms_run_ok]). Let
-   [down_to_up] give [Q] on return for every accumulator and data of
-   this kind: for each continuation [k], the accumulator's uses of [k]
-   read as [new ++ old k] for some list [new] that SHOWS THE EXITS of
-   the [Switch] by [k] (FlambdaModelExitsSpec.exits_shown), and the
-   data describe the [Switch] under [tenv] ([switch_described]). Then
-   [simplify_switch] gives [Q] on return. It is not a theorem that
-   [down_to_up] is called, how often, or in which order; nothing is
-   said of a run that fails or does not end.
-   [exits_shown] IS OF SOME EXITS ONLY: those of a run that starts
-   under [tenv] with [good], with closed static code, IN RANGE
-   (FlambdaModelExitsSpec.start_in_range), and with values of the
-   kinds and the subkinds that the metadata of [k] gives its
-   parameters. A READER WHO GOES ON TO THE WAY UP gets [rebuilt_under]
-   of such starts only, as the model's judgements of the way up are of
-   them.
-   [switch_described]: either a [Switch] on a canonical element of
-   [s_m] whose arms are arms of the [Switch], each with an environment
-   that follows the [Switch] into the arm ([arm_starts]), every arm
-   left out not taken ([arm_not_taken]); AN ARM KEPT MAY STILL BE
-   UNREACHABLE.
-   Or the data of one arm's [Apply_cont] under such an environment,
-   every other arm not taken: AT MOST ONE ARM may be taken; it is not
-   said that one is.
-
-   COVERED, UNDER ALL THE PREMISES: the premises allow a [Switch] on
-   the tag of a block that has no identity, after [let tag = Get_tag
-   x] (what a match becomes): there [x] holds such a block, of which
-   the compiler's meet is right. No instance of a whole run of the
-   compiler is given.
-
-   NOT COVERED (premises that the statement shows):
-   - a block that has an identity (a constructor with a mutable field,
-     a unique block): the machine's [Get_tag] has a value on the
-     location of such a block, but the model's relation [Get_tag]
-     holds of no location, so no start satisfies an environment that
-     has the relation on it, and the statement says nothing there;
-   - a start in which a name under a [Get_tag] relation of the
-     environment holds an immediate (the premise [good_meet_valued]:
-     the property of a start gives [tags_of_blocks], as the model's
-     [with_tags] of FlambdaModelExitsSpec.v does). The compiler's meet
-     is known to lose a value there (the head of
-     SimplifyTypingEnvContractsSpec.v, 1: the model's
-     [compiler_meet_not_sound_outright_statement]). The unboxing of a
-     variant parameter makes such environments;
-   - an environment that is not one in which a meet may be made
-     ([typing_env_fits], which the fields of the meet take);
-   - an environment in which a type has an extension with an equation
-     ([no_extensions]): there no field says what the meet of an arm
-     keeps ([meet_kept]);
-   - a scrutinee that is not a naked immediate in the environment.
-   A PREMISE ABOUT THE RUN ([arms_run_ok]), what the statement of the
-   arm's [Apply_cont] asks of its accumulator, asked of the environment
-   that the meet of each arm answers: that it answers the 64-bit width;
-   that, under its reading, the arguments of the arm are of the kinds
-   of the parameters; and that EACH MEET OF THE FOLD THAT RECORDS THE
-   USE OF THE ARM KEEPS ITS ENVIRONMENT ([fold_meets_keep]), for every
-   accumulator of A FAMILY ([run_accumulator]: the one given with the
-   arm's environment, with any uses of the same arities and any flow).
-   The family holds the accumulators that the run reaches there and
-   more; it is not shown that each is reached. [arms_run_ok] asks its
-   property of every one of them, wherever the calls return, at every
-   fuel and state: more than what one run shows. No field claims what
-   a meet with the unknown type of a subkind keeps.
-   THE MEET of each arm is read by the group [environments] of the
-   shared file of the typing environment, [meet_kept] among them.
-
-   NOT SAID: that [simplify_switch] returns; the way up. THE LIMITS of
-   every theorem over the contracts are in the head of
-   SimplifyContractsSpec.v.
-
-   The proof is in SimplifySwitchProofs.v.
-
-   This file follows no file of the compiler. *)
+   The theorem assumes nine groups of contracts, including [switches]
+   (SimplifySwitchContractsSpec.v). It also assumes that [tenv] satisfies
+   [typing_env_fits] and [no_extensions], knows [s_m] and the arguments of
+   every arm at the normal name mode, and gives [s_m] the kind of naked
+   immediates. It assumes [arms_run_ok], and [good_meet_valued] and
+   [good_kept_by_meets] of [good]. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel FlambdaMapSpec
@@ -160,18 +72,14 @@ From SimplifyAgainstModel Require Export SimplifyApplyContSpec
 Import ListNotations.
 
 (* ======================================================================== *)
-(* 1. What the data of the way down says                                    *)
+(* 1. What the simplified expression says                                   *)
 (* ======================================================================== *)
 
-(* WHAT SIMPLIFY'S DATA SAYS OF THE [Switch] [Switch s_m arms_m] UNDER
-   [tenv]. Either a [Switch]: its scrutinee reads as a canonical element
-   of [s_m], and each of its arms is an arm of the [Switch] with an
-   environment that follows the [Switch] into it, while every arm of
-   the [Switch] that is not among them is not taken; an arm kept may
-   still be unreachable. Or the data of an [Apply_cont]
-   ([apply_cont_data]) of one arm, under an environment that follows
-   the [Switch] into it, every other arm not taken: at most one arm may
-   be taken; it is not said that one is. *)
+(* Either [se] is a [Switch] whose scrutinee has as reading a canonical
+   element of [s_m], with arms of [arms_m] under environments that follow
+   the [Switch] into them ([arm_starts]), and every arm that it drops is not
+   taken ([arm_not_taken]); or it is the [Apply_cont] of one arm under such
+   an environment ([apply_cont_data]), and every other arm is not taken. *)
 Definition switch_described (R : readings) (X : expr_readings)
     (S : switch_readings)
     (good : FlambdaTypingEnv.Typing_env.t -> FlambdaValueSpec.static_env ->
@@ -205,7 +113,7 @@ Definition switch_described (R : readings) (X : expr_readings)
         /\ apply_cont_data R X tenv_d ac_m se).
 
 (* ======================================================================== *)
-(* 2. The arms of the run, and (D)                                          *)
+(* 2. The arms, and the statement                                           *)
 (* ======================================================================== *)
 
 (* The continuation of an arm of the compiler's [Switch]. *)
@@ -214,14 +122,10 @@ Definition arm_continuation (X : expr_readings) (S : switch_readings)
     : Simplify.decl.Continuation.t :=
   fst (fst (ac_parts X (arm_action S arm))).
 
-(* A FAMILY OF ACCUMULATORS FOR AN ARM: the accumulator given, with
-   the environment of the arm (its own with the typing environment
-   [te']), with any uses of the same arities and any flow; no other
-   field differs. The family holds the accumulators that the run
-   reaches where it records the use of the arm (the steps between,
-   DA.with_denv, DA.record_continuation_use and DA.map_flow_acc, change
-   those fields only) and more; it is not shown that each is
-   reached. *)
+(* [dacc'] is [dacc] with [te'] as its typing environment, any uses of
+   continuations with the same arities, and any flow. The steps of the run
+   from the meet of an arm to the record of its use (DA.with_denv,
+   DA.record_continuation_use, DA.map_flow_acc) change only these fields. *)
 Definition run_accumulator (X : expr_readings) (dacc dacc' : DA.t)
     (te' : T.Typing_env.t) : Prop :=
   exists (denv' : Simplify.decl.Downwards_env.t)
@@ -242,19 +146,17 @@ Definition run_accumulator (X : expr_readings) (dacc dacc' : DA.t)
               fa)
            denv'.
 
-(* WHAT THE ARM'S [Apply_cont] ASKS OF THE ENVIRONMENT [te'] THAT THE
-   MEET OF ITS ARM ANSWERS, as the statement of an [Apply_cont] asks
-   it of the environment of its accumulator: it answers the 64-bit
-   width; under its reading, each argument of the arm's [Apply_cont]
-   is of the kind of its parameter ([args_of_kinds]); and the meets of
-   the fold that records the use keep ([fold_meets_keep]), from every
-   accumulator of the family of the arm ([run_accumulator]), not only
-   from those that the run reaches. *)
+(* Of the environment [te'] that the meet of an arm answers: if it returns a
+   machine width, the width is 64 bits; for every reading of [te'] and of the
+   arm's [Apply_cont], [args_of_kinds] holds for the parameters; and
+   [fold_meets_keep] holds at every accumulator of [run_accumulator]. *)
 Definition arm_answer_ok (R : readings) (X : expr_readings)
     (S : switch_readings) (dacc : DA.t)
     (metadata_of :
        Simplify.decl.Continuation.t -> FlambdaModel.handler_metadata)
     (arm : Simplify.decl.Switch_arm.t) (te' : T.Typing_env.t) : Prop :=
+  (* CR-someday mshinwell: This conjunct leaves out runs whose machine width
+     is not 64 bits. *)
   if_returns (T.Typing_env.machine_width te')
     (fun w =>
        w = Simplify.decl.Target_system.Machine_width.mk_Sixty_four)
@@ -269,11 +171,9 @@ Definition arm_answer_ok (R : readings) (X : expr_readings)
        run_accumulator X dacc dacc' te' ->
        fold_meets_keep R X dacc' (arm_action S arm).
 
-(* THE ARMS OF THIS RUN, A PREMISE ABOUT THE RUN: for the type that
-   [simplify_simple] gives the scrutinee and the typing environment of
-   the accumulator, wherever the calls return, at every fuel and state,
-   every environment that the meet of an arm answers has
-   [arm_answer_ok]: more than what one run shows. *)
+(* [arm_answer_ok] holds of every environment that the meet of an arm
+   answers: the meet, in the typing environment of [dacc], of the type that
+   [simplify_simple] gives the scrutinee with the type of the arm's number. *)
 Definition arms_run_ok (R : readings) (X : expr_readings)
     (S : switch_readings) (dacc : DA.t)
     (sw : Simplify.decl.Flambda.Switch.t)
@@ -323,6 +223,9 @@ Definition simplify_switch_down_statement : Prop :=
              Simplify.decl.Simplified_expr.t),
         accumulator_reads R dacc tenv ->
         FlambdaMeetSpec.typing_env_fits tenv ->
+        (* CR-someday mshinwell: This premise leaves out environments in
+           which a type has an extension with an equation. The contract
+           [meet_kept] requires [no_extensions]. *)
         no_extensions tenv ->
         switch_reads R X S sw s_m arms_m ->
         FlambdaTypingEnv.Typing_env.mem_simple

@@ -26,60 +26,41 @@
  ******************************************************************************)
 
 
-(* TWO CLAIMS OF TEXT OF A VALUE, OVER A MACHINE: the environment of an
-   accumulator, and the typing environment of an environment. More
-   than one group of claims of text stated them, each under its own
-   name; THEY ARE STATED HERE ONCE ([gvalue_text_claims], 2 fields). A
-   group that needs one of the two takes this group and states
-   neither again. They are the fields [text_da_denv] and
-   [text_de_typing_env] of the group [texts]
-   (SimplifyExprContractsSpec.v), in the form [gruns_as_value] of
-   SimplifyMachineSpec.v: a call of a machine runs as the return of a
-   value. The group in the tree stays as it is.
-
-   WHAT A CLAIM SAYS. With every fuel and from every state of the
-   machine, the call ends as the return of the value ends: it returns
-   that value and leaves the state. The value is given by a reading
-   of the argument: the text of the accumulator read at a state [sx]
-   ([da_text sx]) and the environment that this text has
-   ([text_denv]); the typing environment that the text of an
-   environment has, read at [sx] ([de_te sx]). EACH CLAIM IS OF EVERY
-   FUEL AND EVERY STATE, AND OF THE TEXT READ AT ANY STATE [sx].
-
-   WHAT IT ASSUMES, at the instance of Simplify's Rocq text: that the
-   declared function is the projection that the text of the
-   accumulator, or of the environment, has for it, where the declared
-   type is read as the text's record field for field. It says nothing
-   of what the value means in the model.
-
-   NOTHING HERE IS PROVED OF THE COMPILER. No type here has a code:
-   neither claim asks a value to be held. THE INSTANCE AT SIMPLIFY'S
-   ROCQ TEXT is in SimplifyValueTextsStatesSpec.v.
-
-   This file follows no file of the compiler. *)
+(* This file states, as the group [gvalue_text_claims] over a machine,
+   two claims of text: the call for the environment of an accumulator,
+   and the call for the typing environment of an environment, return the
+   value that the text gives, at every fuel and from every state, and
+   leave the state as it is. Each claim is of the text taken at any state
+   [sx]. They are the fields [text_da_denv] and [text_de_typing_env] of
+   [texts] (SimplifyExprContractsSpec.v) in the form [gruns_as_value]
+   (SimplifyMachineSpec.v), stated once here for the groups that need
+   them; SimplifyValueTextsStatesSpec.v gives the group at the machine of
+   the text. The fields are unproved claims: at the Rocq text of Simplify,
+   each assumes that the declared function is the projection that the
+   text has for it, where a value of the declared type has the text's
+   record as its reading, field for field. README.md explains the terms
+   claim of text, over a machine, reading and Rocq text of Simplify. *)
 
 From Simplify Require Import Port_monad.
 From SimplifyAgainstModel Require Import SimplifyMachineSpec.
 
-(* THE TWO CLAIMS, over a machine. [da_text] is the reading of an
-   accumulator as its text, at a state; [text_denv] the environment
-   that the text of an accumulator has; [de_te] the typing environment
-   that the text of an environment has, read at a state. The calls:
-   the environment of an accumulator; the typing environment of an
-   environment. *)
+(* [da_text sx] gives the text of an accumulator at the state [sx],
+   [text_denv] the environment of such a text, and [de_te sx] the typing
+   environment of the text of an environment at [sx]. [da_denv] and
+   [de_typing_env] are the two calls. *)
 Record gvalue_text_claims (MC : machine) {Dacc DaccT Denv Te : Type}
     (da_text : m_state MC -> Dacc -> DaccT)
     (text_denv : DaccT -> Denv)
     (de_te : m_state MC -> Denv -> Te)
     (da_denv : Dacc -> m_comp MC Denv)
     (de_typing_env : Denv -> m_comp MC Te) : Prop := {
-  (* The environment of an accumulator is the one that its text has.
-     The [text_da_denv]. *)
+  (* The environment of an accumulator is the one that its text has
+     ([text_da_denv]). *)
   g_text_da_denv :
     forall (sx : m_state MC) (dacc : Dacc),
       gruns_as_value MC (da_denv dacc) (text_denv (da_text sx dacc));
-  (* The typing environment of an environment is the one that its
-     text has. The [text_de_typing_env]. *)
+  (* The typing environment of an environment is the one that
+     its text has ([text_de_typing_env]). *)
   g_text_de_typing_env :
     forall (sx : m_state MC) (denv : Denv),
       gruns_as_value MC (de_typing_env denv) (de_te sx denv)

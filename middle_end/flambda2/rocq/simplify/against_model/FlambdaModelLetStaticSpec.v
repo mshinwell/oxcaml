@@ -25,88 +25,29 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* THE ORIGIN OF THIS FILE. Two statements here are written after two
-   statements of the model's deprecated/simplify/FlambdaSimplifyStaticsSpec.v, a
-   file of this project that has the same notice.
-   [let_static_rebuilt_statement] is after
-   [let_static_typed_statement] (its lines 396 to 401): the same two
-   terms, with one group in both, and the body under the environment
-   of the group; that statement is of the model's refinement of two
-   terms under an environment
-   (FlambdaTypingEnvRefinementSpec.expr_refines_under), for any group
-   and for the environment that the model makes for the body
-   ([add_static_bindings]); the one here is of the judgement of the
-   way up ([rebuilt_under]), with the environment of the body a
-   parameter. [let_static_starts_typed_statement] is
-   [add_static_bindings_env_satisfies_statement] (its lines 388 to
-   393) with the valuation hidden, and the premise of
-   [let_static_starts] that the group has a static environment is a
-   line of that statement. [let_static_exits_shown_statement] and
-   [let_static_starts] are [let_exits_shown_statement] and
-   [let_starts] of FlambdaModelExitsSpec.v, a file of this folder, said
-   of a [Let_static]. No file of the compiler was read
-   for this file. *)
+(* Lemmas of the model about a [Let_static] whose group binds no code, kept
+   with its group as it is and its body rebuilt under an environment that
+   follows the group ([let_static_starts]). They use the judgements
+   [rebuilt_under] (the way up) and [exits_shown] (the way down) of
+   FlambdaModelExitsSpec.v. The proofs are in FlambdaModelLetStaticProofs.v.
+   README.md explains the terms model, starts, in range and [good].
 
-(* A [Let_static] that binds no code, rebuilt: its bindings as they
-   are, and its body rebuilt under the environment that knows the
-   symbols. Lemmas of the model, stated with the two conditions of
-   FlambdaModelExitsSpec.v, which this file requires; nothing of that
-   file changes.
+   The rules are meant for a [Let] of static constants at the toplevel of a
+   unit, each kept at its symbol: the case [Static_consts] of
+   simplify/simplify_named.ml, simplify/simplify_static_const.ml, and
+   [place_lifted_constants] of simplify/expr_builder.ml. The original and
+   rebuilt [Let_static] have the same bindings. From the same start, either
+   both enter their bodies with the same static environment, or neither
+   takes a step. On the way down, uses that account for the body's exits
+   by [k] also account for those of the [Let_static] by [k].
 
-   This file names the model only. It is to be reviewed: the
-   definitions and the statements.
-
-   WHAT OF SIMPLIFY THE RULES ARE FOR: a [Let] of static constants at
-   the toplevel of a unit, whose group binds no code and no closure:
-   blocks of constants, boxed numbers and strings, each kept at its
-   symbol, with no constant shared and none put in another place. The
-   account of it is a reading made for the theorems about Simplify's
-   [Let] (the case [Static_consts] of simplify/simplify_named.ml,
-   simplify/simplify_static_const.ml, and [place_lifted_constants] of
-   simplify/expr_builder.ml on the way up); no file of the compiler and
-   none of Simplify's Rocq text was read for the rules. The form of the
-   first rule and of [let_static_starts] is the form intended for those
-   theorems, but that the rule has the premise that the group binds no
-   code, and that [let_static_starts] gives its user that the group has
-   run in range and asks for a valuation that may be another one than
-   that of the start. The rules ask of a group only that it binds no
-   code: a group that binds a symbol to a closure of code bound before
-   is not left out. The rules are about the model only: that a [Let] of
-   Simplify reads as the [Let_static] of a rule, and that the
-   environment of Simplify is the one of a rule, is not proved here.
-
-   WHAT THE MACHINE DOES AT A [Let_static]
-   (FlambdaSemanticsSpec.step, [FlambdaEvalSpec.eval_static_bindings]):
-   it adds the bindings of the group to the static environment, in their
-   order, and goes on with the body under the same variables. A binding
-   of deleted code adds nothing and stops nothing, whether its code id
-   is bound or not. The machine has no step where a binding of code
-   is of a code id that is bound already, or a binding of a symbol is
-   of a symbol that is bound already (by the static environment of
-   the start or by a binding before it in the group), or a constant
-   of the group has no value. THE TWO TERMS OF A RULE HAVE THE SAME
-   GROUP, so from one start they come by that step to the same static
-   environment, or neither has a step: no rule here relates different
-   static environments made by the first step of a [Let_static]. What
-   follows that step is judged by [after], as everywhere in
-   FlambdaModelExitsSpec.v. The world of an exit has its static
-   environment (FlambdaExitWorldSpec.exit_world); where [after] is
-   [answers_same] it asks the same world, static environment
-   included, and another [after] may permit a rebuilt body that
-   leaves with other statics. Nothing is asked of the place of the
-   [Let_static] in its unit; from a start where the group has no
-   value the term goes wrong, and the rules ask nothing there.
-
-   WHAT IS NOT HERE. A group that binds code (the judgements are of
-   a static environment whose code is closed, and nothing here says
-   that code which a group binds is closed). A group that is rebuilt
-   to another group: constants in another order, a constant bound to
-   another symbol, two equal constants made one, a field replaced by
-   another [Simple]. A [Let_static] that is not kept. The model's
-   [Let_set_of_closures].
-
-   The proofs are in FlambdaModelLetStaticProofs.v, which needs no
-   review. *)
+   [let_static_rebuilt_statement] is written after [let_static_typed_statement]
+   (lines 396 to 401 of deprecated/simplify/FlambdaSimplifyStaticsSpec.v), and
+   [let_static_starts_typed_statement] after
+   [add_static_bindings_env_satisfies_statement] (lines 388 to 393 of that
+   file). [let_static_starts] and [let_static_exits_shown_statement] are
+   [let_starts] and [let_exits_shown_statement] of FlambdaModelExitsSpec.v,
+   said of a [Let_static]. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
@@ -136,7 +77,8 @@ Definition binding_binds_no_code (binding : static_binding) : bool :=
 Definition bindings_bind_no_code (bindings : list static_binding) : bool :=
   forallb binding_binds_no_code bindings.
 
-(* Such a group leaves the code of the static environment as it is. *)
+(* A group that binds no code leaves the code of the static environment
+   as it is. *)
 Definition no_code_keeps_code_statement : Prop :=
   ∀ (vars : env) (bindings : list static_binding)
     (statics statics' : static_env),
@@ -148,10 +90,9 @@ Definition no_code_keeps_code_statement : Prop :=
 (* The environment follows a [Let_static]                                   *)
 (* ======================================================================== *)
 
-(* A GROUP HAS RUN IN RANGE: the variables, the static environment
-   where it ran and the static environment that it left are in range
-   (FlambdaRangeSpec.v). Where the [Let_static] is from a start in
-   range, they are ([let_static_run_in_range_statement]). *)
+(* A group has run in range when the variables and the static environments
+   before and after it are in range (FlambdaRangeSpec.v). This holds if the
+   [Let_static] starts in range and its bindings evaluate successfully. *)
 Definition static_run_in_range (vars : env) (statics statics' : static_env)
     : Prop :=
   env_in_range vars ∧ statics_in_range statics ∧ statics_in_range statics'.
@@ -164,12 +105,10 @@ Definition let_static_run_in_range_statement : Prop :=
     static_run_in_range vars statics statics'
     ∧ start_in_range body vars statics' hp.
 
-(* The environment follows a [Let_static]: from a start under [tenv],
-   where the group has run in range to a static environment, a run
-   starts under [tenv'] with that static environment, the same
-   variables and a valuation that is [good']. It is the like of
-   [let_starts] of FlambdaModelExitsSpec.v. The valuation may be
-   another one than that of the start. *)
+(* [tenv'] follows the group: from a start under [tenv] where the group
+   has run in range to a static environment, a run starts under [tenv']
+   with that static environment, the same variables and a [good']
+   valuation, which may differ from the valuation of the start. *)
 Definition let_static_starts
     (good good' : Typing_env.t -> static_env -> env -> Prop)
     (tenv : Typing_env.t) (bindings : list static_binding)
@@ -184,23 +123,29 @@ Definition let_static_starts
 (* The way up and the way down                                              *)
 (* ======================================================================== *)
 
-(* The way up, the [Let_static] kept with its group as it is: its
-   body is rebuilt under the environment that follows the group.
-   [after] is of the variables at the start, which the group leaves as
-   they are, so nothing more is asked of it. *)
+(* The way up: [rebuilt_under] holds of the [Let_static] kept with its
+   group if it holds of the body under an environment that follows the
+   group. [after] takes the variables at the start, which the group does
+   not change, so nothing more is asked of it. *)
 Definition let_static_rebuilt_statement : Prop :=
   ∀ (good good' : Typing_env.t -> static_env -> env -> Prop)
     (tenv tenv' : Typing_env.t) (after : answers)
     (bindings : list static_binding) (body body' : expr),
+    (* CR-someday mshinwell: This premise, and the same premise of
+       [let_static_exits_shown_statement], leave out a group that binds
+       code: the judgements are of a static environment whose code is
+       closed, and nothing here shows that the code a group binds is
+       closed. *)
     bindings_bind_no_code bindings = true ->
     let_static_starts good good' tenv bindings tenv' ->
     rebuilt_under good' tenv' after body body' ->
     rebuilt_under good tenv after (Let_static bindings body)
       (Let_static bindings body').
 
-(* The way down. The exits of a [Let_static] are those of its body,
-   which starts under the environment that follows the group. One
-   property is kept all the way. *)
+(* The way down: uses that account for the exits by [k] of the body, under
+   an environment that follows the group, account for those of the
+   [Let_static]. The same property [good] holds before and after the
+   group. *)
 Definition let_static_exits_shown_statement : Prop :=
   ∀ (good : Typing_env.t -> static_env -> env -> Prop)
     (tenv tenv' : Typing_env.t) (bindings : list static_binding)
@@ -215,14 +160,11 @@ Definition let_static_exits_shown_statement : Prop :=
 (* One way in which the environment follows a [Let_static]                  *)
 (* ======================================================================== *)
 
-(* The environment that the model makes for the body of a
-   [Let_static] (FlambdaSimplifyStaticsSpec.add_static_bindings: the
-   symbols of the group defined, each with the type of its constant
-   where it has one) follows the group, at the property that every
-   valuation has. It is
-   FlambdaSimplifyStaticsSpec.add_static_bindings_env_satisfies_statement
-   with the valuation hidden. NO RULE HERE GIVES [let_static_starts]
-   AT ANOTHER PROPERTY OF VALUATIONS, or at another environment. *)
+(* [add_static_bindings] (deprecated/simplify/FlambdaSimplifyStaticsSpec.v),
+   the environment that the model makes for the body, follows the group.
+   It defines the symbols of the group, each with the type of its constant
+   where it has one. [good_always] adds no further condition on the valuation
+   required by [starts]. *)
 Definition let_static_starts_typed_statement : Prop :=
   ∀ (good : Typing_env.t -> static_env -> env -> Prop) (tenv : Typing_env.t)
     (bindings : list static_binding),

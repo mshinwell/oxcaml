@@ -26,26 +26,25 @@
  ******************************************************************************)
 
 
-(* THE READINGS AND THE CONTRACTS OF PHYSICAL EQUALITY: what the theorem
-   of SimplifyPhysEqualSpec.v about [simplify_phys_equal] of Simplify
-   takes beyond SimplifyReadingsSpec.v and SimplifyContractsSpec.v,
-   which it does not change.
+(* The readings and contracts of physical equality: what the theorems about
+   [simplify_phys_equal], such as the one of SimplifyPhysEqualSpec.v,
+   assume beyond SimplifyReadingsSpec.v and SimplifyContractsSpec.v.
+   README.md explains the terms reading, contract, model and Rocq text of
+   Simplify.
 
-   1. DEFINED: the reading of the comparison, the model's term of
-      physical equality, the one case that the prover's claim leaves
-      out, and the reading of the inputs. [primitive_reads] of
-      SimplifyReadingsSpec.v reads no physical equality, so the term
-      that Simplify is given is read here.
-   2. THE GROUP [physical_equality]: three claims about declared
-      functions of the compiler. The claim about [DA.typing_env] is the
-      shared group [accumulator] (SimplifyAccumulatorContractsSpec.v).
-      Each field has one line of what it says and one line of evidence
-      that begins ASSUMED. A CONTRACT IS ASSUMED, NOT PROVED; evidence
-      is not a proof. The lines are of files under middle_end/flambda2/
-      of the tree of this commit, but rocq/, which is under it too.
+   Section 1 defines the model's comparison and term of physical equality,
+   the case that the claim about the prover leaves out, and a reading of
+   the inputs of [simplify_phys_equal]. That reading includes the term,
+   since [primitive_reads] (SimplifyReadingsSpec.v) gives no reading of a
+   physical equality.
 
-      This file follows no file of the compiler: the lines that it names
-      as read are named, and none is taken. *)
+   Section 2 declares the group [physical_equality]: three unproved claims
+   about declared functions of the compiler. The claim about
+   [DA.typing_env] is in the group [accumulator]
+   (SimplifyAccumulatorContractsSpec.v).
+
+   Paths of the compiler's files are relative to middle_end/flambda2/. The
+   compiler lines cited are those that were read; none is transcribed. *)
 
 From Stdlib Require Import List.
 From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel
@@ -64,7 +63,7 @@ Import ListNotations.
 (* 1. What is defined                                                       *)
 (* ======================================================================== *)
 
-(* The comparison of the compiler as the model's. *)
+(* The model's comparison that corresponds to the compiler's [op]. *)
 Definition equality_of_compiler (op : P.equality_comparison)
     : FlambdaPrimitiveModel.equality_comparison :=
   match op with
@@ -80,17 +79,9 @@ Definition phys_equal (op : P.equality_comparison)
        (FlambdaPrimitiveModel.Phys_equal (equality_of_compiler op)))
     [arg1_m; arg2_m].
 
-(* THE CASE LEFT OUT: the two types are the alias types of the poison
-   constant of one kind. A poison constant of the compiler has a string
-   beside its kind, and the model's has the kind only, so two poison
-   constants of one kind and of two strings are one constant of the
-   model and two of the compiler. The case is recorded in the head of
-   the model's types/provers/FlambdaProvers.v (235 to 240) and by the
-   test (tests/semantics/types/provers_difftest.ml 1172 to 1179;
-   provers_difftest.expected 803 to 805), beside the recorded
-   discrepancy P1-1 of the compiler against the model
-   (rocq/DECISIONS.md 1061 to 1063), which is of a poison against
-   another constant. *)
+(* Both types alias the poison constant of one kind. A poison constant of
+   the compiler also carries a string, which the model's lacks (the model's
+   types/provers/FlambdaProvers.v, lines 235 to 240). *)
 Definition two_poisons_of_one_kind
     (ty1_m ty2_m : FlambdaTypeGrammar.flambda_type) : Prop :=
   exists k : FlambdaKindModel.flambda_kind,
@@ -99,10 +90,9 @@ Definition two_poisons_of_one_kind
     /\ FlambdaTypeGrammar.get_alias_opt ty2_m
        = Some (FlambdaModel.Const (FlambdaModel.Poison k)).
 
-(* The inputs of [simplify_phys_equal] read as the model's: those of
-   [inputs_read] of SimplifyReadingsSpec.v, but the term, which is the
-   physical equality [op] of two simples that read as [arg1_m] and
-   [arg2_m], with any debugging information. *)
+(* A reading of the inputs of [simplify_phys_equal]: [dacc] has [tenv] as a
+   reading, the arguments and their types have readings, and [term] is the
+   physical equality [op] of two simples with the readings of the arguments. *)
 Definition phys_equal_inputs_read (R : readings) (dacc : DA.t)
     (term : Named.t) (op : P.equality_comparison) (arg1 : Simple.t)
     (arg1_ty : T.t) (arg2 : Simple.t) (arg2_ty : T.t)
@@ -128,31 +118,24 @@ Definition phys_equal_inputs_read (R : readings) (dacc : DA.t)
 (* ======================================================================== *)
 
 Record physical_equality (R : readings) : Prop := {
-  (* [T.prove_physical_equality], asked of a typing environment and two
-     types that read, the types being well-formed inputs and not the
-     case left out: where it answers [Proved b], the model's prover
-     answers [Proved b] of what they read as. Nothing is asked of the
-     answer [Unknown]. The KNOWN counterexample, two poison constants
-     of one kind and of two strings, is left out by the premise
-     [~ two_poisons_of_one_kind]. THAT THE TWO PROVERS AGREE ON EVERY
-     ANSWER [Proved] OUTSIDE IT REMAINS ASSUMED: the reading and the
-     tests below support it and do not establish it. It takes for
-     granted too that the reading keeps two different symbols apart,
-     and two different variables ([type_of] is a function and nothing
-     more: if two symbols read as one, the compiler answers
-     [Proved false] and the model [Proved true]). *)
-  (* ASSUMED. Tested: the two provers are run on the same inputs and
-     compared (tests/semantics/types/prover_table.ml 374 to 383;
-     provers_difftest.expected 319, 411 and 762: all agree, or the
-     compiler stops with a fatal error); the case left out:
-     provers_difftest.ml 1172 to 1179, provers_difftest.expected 803 to
-     805, and the model's types/provers/FlambdaProvers.v 235 to 240.
-     Read: types/provers.ml 1597 to 1624 against
-     types/provers/FlambdaProvers.v 1612 to 1636 of the model: the
-     branches on the aliases of the two types were read to be the same
-     but where both are aliases of constants: a poison constant of the
-     compiler has a string beside its kind, and the model's has the
-     kind only. *)
+  (* If [T.prove_physical_equality] answers [Proved b], the model's prover
+     answers [Proved b] of the readings, where the typing environment and
+     both types have readings, and the model's types are well-formed inputs
+     in that environment and do not both alias the poison constant of one
+     kind. For types that alias different symbols the compiler answers
+     [Proved false]; if their readings alias one symbol of the model, the
+     model answers [Proved true]. *)
+  (* Evidence: types/provers.ml lines 1597 to 1624, read against the
+     model's types/provers/FlambdaProvers.v lines 1612 to 1636. The two
+     branch alike on the aliases of the two types except where both are
+     aliases of constants. *)
+  (* CR mshinwell: this field is false of the compiler for a reading that covers
+     the witness in README.md, section "Claims that do not hold of the
+     compiler": of two types of boxed 64-bit integers, one that holds the number
+     0 and one that holds an alias of a constant that the reading gives as the
+     naked 64-bit 0, the compiler's prover answers [Proved false], but the
+     model's answers [Unknown]. After a reset, the identifier of that alias
+     describes the naked 64-bit 4294967297. *)
   prover_phys_equal :
     forall (te : T.Typing_env.t) (ty1 ty2 : T.t)
       (tenv : FlambdaTypingEnv.Typing_env.t)
@@ -169,13 +152,14 @@ Record physical_equality (R : readings) : Prop := {
              answer = T.Proved b ->
              FlambdaProvers.Provers.prove_physical_equality tenv ty1_m ty2_m
              = Some (FlambdaProvers.Proof_of_property.Proved b));
-  (* [Simple.untagged_const_bool] of a boolean, at any machine width,
-     reads as the model's naked immediate 1 or 0. *)
-  (* ASSUMED. Read: term_basics/simple.ml 28 to 37;
-     identifiers/reg_width_const.ml (the untagged constants true and
-     false); numbers/target_ocaml_int.ml 337 to 342. The reading of the
-     constant: tests/semantics/types/type_converter.ml, which Rocq does
-     not have. *)
+  (* At any machine width, if [Simple.untagged_const_bool] returns, its
+     result has the model's naked immediate 1 as its reading for true and 0
+     for false. *)
+  (* Evidence: term_basics/simple.ml lines 28 to 37,
+     identifiers/reg_width_const.ml (the untagged constants true and false)
+     and numbers/target_ocaml_int.ml lines 337 to 342. The reading of the
+     constant follows tests/semantics/types/type_converter.ml, which has no
+     Rocq counterpart. *)
   (* CR mshinwell: this field cannot hold together with
      [make_constant_of_number] and [make_zero] of [makers]; the CR at
      [make_constant_of_number] in SimplifyContractsSpec.v says why. *)
@@ -184,13 +168,11 @@ Record physical_equality (R : readings) : Prop := {
       if_returns (Simple.untagged_const_bool machine_width b)
         (fun s =>
            simple_reads R s (FlambdaSimplifyPassSpec.naked_bool_const b));
-  (* The type of the naked immediates of [Target_ocaml_int.all_bools],
-     at any machine width, reads as the model's [any_naked_bool]. *)
-  (* ASSUMED. Tested: the compiler's [any_naked_bool], which is this
-     type (types/grammar/more_type_creators.ml 119 to 120), against the
-     model's (tests/semantics/types/types_difftest.ml 530 and 768;
-     types_difftest.expected 163), at the width of the tests only.
-     Read: numbers/target_ocaml_int.ml 615 to 616. *)
+  (* The type of the naked immediates of [Target_ocaml_int.all_bools], at
+     any machine width, has the model's [any_naked_bool] as its reading. *)
+  (* Evidence: this type is the compiler's [any_naked_bool]
+     (types/grammar/more_type_creators.ml lines 119 to 120); see also
+     numbers/target_ocaml_int.ml lines 615 to 616. *)
   type_any_naked_bool :
     forall machine_width : Target_system.Machine_width.t,
       if_returns

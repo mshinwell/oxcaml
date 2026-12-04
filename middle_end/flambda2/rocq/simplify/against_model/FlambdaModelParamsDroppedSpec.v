@@ -25,44 +25,21 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* Parameters that a handler does not use, removed with their arguments
-   at every application, and unused [Let]s removed: the relation
-   between the two terms, and that the second refines the first. A
-   lemma of the model.
+(* The relation [params_dropped] between two terms of the model, for the
+   removal of parameters. A mask selects the parameters of a continuation
+   that are kept. The rules let a handler lose parameters that are not free
+   in the rewritten handler, with their arguments at the applications of its
+   continuation, and let an unused [Let] go. A binder and every application
+   in its scope change together, so the relation is between two whole
+   terms, and each of its rules is one local step. README.md explains the
+   term model.
 
-   This file names the model only; it moves to the model's folder
-   later. It is to be reviewed: [dropped], [mask_fits],
-   [metadata_kept], the relation [params_dropped] with
-   [handlers_dropped], and the two statements.
-
-   Removing a parameter is not a rewrite of two expressions on their
-   own: the binder and every application in its scope change together.
-   So what is stated is a relation between two whole terms, each rule
-   of which is one local step, and that related terms refine.
-   FlambdaUnusedParamsSpec.drop_unused_params and
-   FlambdaDeadParamsSpec.drop_dead_params are each one way of choosing
-   the masks of the relation, and are proved through it; the relation
-   was a definition of FlambdaUnusedParamsProofs.v, and is written
-   again here, rule for rule, to be reviewed. Simplify chooses the
-   masks in a third way, when it rebuilds a term.
-
-   Not covered. A call that returns to a continuation that has lost a
-   parameter: Simplify makes the call return to a wrapper
-   (FlambdaWrapReturnsSpec.wrap_returns is the model's pass), and the
-   relation has no rule for it ([Dropped_apply]). Arguments added to an
-   application, and parameters put in another order.
-
-   WRITTEN AGAINST THE MODEL'S [drops] WITH ITS RULE FOR A [Let] OF A SET OF CLOSURES. The
-   relation follows the model's [drops] rule for rule, with its rule
-   for a [Let] of a set of closures
-   ([Let_set_of_closures]), kept
-   as it is over two bodies that are related ([Dropped_let_set]).
-   Nothing is removed from a set of closures, and a [Let] of one is
-   not removed: the rule of a [Let] that goes is for a [Let] of one
-   variable only.
-
-   The proofs are in FlambdaModelParamsDroppedProofs.v, which needs no
-   review. *)
+   The two statements say that a term is refined by every term related to
+   it with no mask in scope, under all environments and under a typing
+   environment. [drop_unused_params] (FlambdaUnusedParamsSpec.v) and
+   [drop_dead_params] (FlambdaDeadParamsSpec.v) each choose the masks of
+   the relation in one way; Simplify chooses them in a third way when it
+   rebuilds a term. The proofs are in FlambdaModelParamsDroppedProofs.v. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -78,17 +55,17 @@ Import ListNotations.
 (* Masks                                                                    *)
 (* ======================================================================== *)
 
-(* A mask says, for each parameter of a continuation in its order,
-   whether it is kept (FlambdaUnusedParamsSpec.masks, [keep],
-   [keep_all_or], [mask_of], [drop_args]). *)
+(* A mask says, for each parameter of a continuation in its order, whether
+   it is kept ([masks], [keep], [keep_all_or], [mask_of] and [drop_args] of
+   FlambdaUnusedParamsSpec.v). *)
 
-(* The elements at the positions where the mask says no. *)
+(* The elements of the list at the positions where the mask is false. *)
 Definition dropped {A : Type} (mask : list bool) (l : list A) : list A :=
   keep (map negb mask) l.
 
-(* A mask is one for these parameters and this handler: it has an entry
-   for each parameter, and the parameters that it removes are not free
-   in the handler. *)
+(* The mask fits these parameters and this handler: it has an entry for
+   each parameter, and the parameters that it removes are not free in the
+   handler. [None] always fits. *)
 Definition mask_fits (mask : option (list bool)) (params : list variable)
     (handler : expr) : Prop :=
   match mask with
@@ -98,8 +75,8 @@ Definition mask_fits (mask : option (list bool)) (params : list variable)
     ∧ ∀ x : variable, x ∈ dropped mask params -> ~ var_free_in_expr x handler
   end.
 
-(* The second metadata gives the kinds of the parameters that the mask
-   keeps, and what the first states of them. *)
+(* The kinds of the parameters in the second metadata are those in the
+   first, kept by the mask, and so are their subkinds. *)
 Definition metadata_kept (mask : option (list bool))
     (metadata metadata' : handler_metadata) : Prop :=
   hm_params_kinds metadata' = keep_all_or mask (hm_params_kinds metadata)
@@ -110,21 +87,19 @@ Definition metadata_kept (mask : option (list bool))
 (* The relation                                                             *)
 (* ======================================================================== *)
 
-(* [params_dropped known e e']: [e'] is [e] with parameters and
-   arguments removed, and with unused [Let]s removed. [known] gives the
-   masks of the continuations in scope, the most recently bound first;
-   a continuation that it does not list keeps all its parameters.
-   [handlers_dropped inside loop handlers handlers'] relates the
-   handlers of a recursive [Let_cont] one with one: [loop] gives their
-   masks in their order, and [inside] the masks in scope in their
-   expressions. *)
+(* [params_dropped known e e'] relates a term [e] to a rewritten term
+   [e']. [known] gives the masks of the
+   continuations in scope, the most recently bound first; a continuation
+   that it does not list keeps all its parameters. [handlers_dropped inside
+   loop] relates the handlers of a recursive [Let_cont] one by one: [loop]
+   gives their masks in order, and [inside] the masks in scope in them. *)
 Inductive params_dropped : masks -> expr -> expr -> Prop :=
-  (* A [Let] that stays: its body is related. *)
+  (* A [Let] stays, and its body is related. *)
   | Dropped_let (known : masks) (x : variable) (kind : flambda_kind)
       (d : named) (body body' : expr) :
     params_dropped known body body' ->
     params_dropped known (Let x kind d body) (Let x kind d body')
-  (* A [Let] of a set of closures stays as it is: its body is
+  (* A [Let] of a set of closures stays as it is, and its body is
      related. *)
   | Dropped_let_set (known : masks) (xs : list variable)
       (decls : list (function_slot * code_id))
@@ -132,15 +107,16 @@ Inductive params_dropped : masks -> expr -> expr -> Prop :=
     params_dropped known body body' ->
     params_dropped known (Let_set_of_closures xs decls slots body)
       (Let_set_of_closures xs decls slots body')
-  (* A [Let_static]: its body is related. The bodies of code stay. *)
+  (* A [Let_static] stays, and its body is related. The bodies of its
+     code stay as they are. *)
   | Dropped_let_static (known : masks) (bindings : list static_binding)
       (body body' : expr) :
     params_dropped known body body' ->
     params_dropped known (Let_static bindings body)
       (Let_static bindings body')
   (* A non-recursive [Let_cont]: the handler loses the parameters that
-     [mask] removes, which the second handler does not use, and their
-     kinds; in the body the continuation has that mask. *)
+     [mask] removes, with their kinds, and the new handler does not use
+     them. In the body the continuation has that mask. *)
   | Dropped_let_cont (known : masks) (k : continuation)
       (params : list variable) (metadata metadata' : handler_metadata)
       (handler handler' : expr) (mask : option (list bool))
@@ -153,9 +129,9 @@ Inductive params_dropped : masks -> expr -> expr -> Prop :=
       (Let_cont_non_recursive k (Handler params metadata handler) body)
       (Let_cont_non_recursive k
          (Handler (keep_all_or mask params) metadata' handler') body')
-  (* A recursive [Let_cont]: each handler has its mask, in [loop], in
-     the handlers and in the body. The handlers do not start or stop
-     binding something static. *)
+  (* A recursive [Let_cont]: the masks of its handlers, in [loop], are in
+     scope in the handlers and in the body. Whether the handlers bind
+     something static does not change. *)
   | Dropped_let_cont_recursive (known loop : masks)
       (handlers handlers' : list (continuation * continuation_handler))
       (body body' : expr) :
@@ -164,9 +140,13 @@ Inductive params_dropped : masks -> expr -> expr -> Prop :=
     params_dropped (loop ++ known) body body' ->
     params_dropped known (Let_cont_recursive handlers body)
       (Let_cont_recursive handlers' body')
-  (* A call stays as it is, and its two continuations keep all their
-     parameters. *)
+  (* A call stays as it is, and its return and exception continuations
+     keep all their parameters. *)
   | Dropped_apply (known : masks) (ap : apply_expr) :
+    (* CR-someday mshinwell: These two premises leave out a call with a mask
+       on its return or its exception continuation. Where Simplify makes a
+       call return to a wrapper, the relation has no rule for it
+       ([wrap_returns], FlambdaWrapReturnsSpec.v, is the model's pass). *)
     mask_of known (ap_continuation ap) = None ->
     mask_of known (ap_exn_continuation ap) = None ->
     params_dropped known (Apply ap) (Apply ap)
@@ -174,7 +154,7 @@ Inductive params_dropped : masks -> expr -> expr -> Prop :=
      of its continuation removes. *)
   | Dropped_apply_cont (known : masks) (ac : apply_cont) :
     params_dropped known (Apply_cont ac) (Apply_cont (drop_args known ac))
-  (* The same of every arm of a [Switch]. *)
+  (* The same for every arm of a [Switch]. *)
   | Dropped_switch (known : masks) (scrutinee : simple)
       (arms : list (Z * apply_cont)) :
     params_dropped known (Switch scrutinee arms)
@@ -182,8 +162,8 @@ Inductive params_dropped : masks -> expr -> expr -> Prop :=
          (map (fun arm => (fst arm, drop_args known (snd arm))) arms))
   (* [Invalid] stays. *)
   | Dropped_invalid (known : masks) : params_dropped known Invalid Invalid
-  (* A [Let] goes: its defining expression is not a primitive of the
-     heap, and its variable is not free in what its body becomes. *)
+  (* A [Let] may go when its defining expression is not a primitive of the
+     heap and its variable is not free in what its body becomes. *)
   | Dropped_let_unused (known : masks) (x : variable) (kind : flambda_kind)
       (d : named) (body e' : expr) :
     named_changes_heap d = false ->
@@ -195,9 +175,9 @@ with handlers_dropped :
     list (continuation * continuation_handler) -> Prop :=
   (* No handler. *)
   | Handlers_dropped_nil (inside : masks) : handlers_dropped inside [] [] []
-  (* The first handlers have the same name; the second loses the
-     parameters that [mask] removes, which it does not use, and their
-     kinds; the handlers that follow are related. *)
+  (* The first handlers have the same name. The second loses the
+     parameters that [mask] removes, with their kinds, and does not use
+     them. The handlers that follow are related. *)
   | Handlers_dropped_cons (inside : masks) (k : continuation)
       (mask : option (list bool)) (params : list variable)
       (metadata metadata' : handler_metadata) (handler handler' : expr)
@@ -216,15 +196,15 @@ with handlers_dropped :
 (* The statements                                                           *)
 (* ======================================================================== *)
 
-(* A term is refined by every term that it is so related to with no
-   mask in scope: the continuations that the term does not bind keep
-   all their parameters. It is a refinement only: an argument that is
-   removed is no longer evaluated, and a [Let] that is removed may have
-   been undefined. *)
+(* A term is refined by every term related to it with no mask in scope,
+   where the continuations that the term does not bind keep all their
+   parameters. It is not an equivalence: a removed argument is no longer
+   evaluated, and a removed [Let] may have been undefined. *)
 Definition params_dropped_refines_statement : Prop :=
   ∀ e e' : expr, params_dropped [] e e' -> expr_refines e e'.
 
-(* The same under a typing environment: the relation reads no type. *)
+(* The same under a typing environment: the relation looks at no
+   type. *)
 Definition params_dropped_refines_under_statement : Prop :=
   ∀ (tenv : Typing_env.t) (e e' : expr),
     params_dropped [] e e' -> expr_refines_under tenv e e'.

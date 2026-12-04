@@ -26,116 +26,31 @@
  ******************************************************************************)
 
 
-(* The primitives on runs: what the statements of the model about the
-   [Let] of a primitive say, said of the run of the primitive. A lemma
-   of the model.
+(* This file states facts of the model about the run of the defining
+   expression of a [Let] that binds a primitive. The model's statements about
+   such a [Let] (FlambdaSimplifyPrimitivesSpec.v and
+   FlambdaSimplifyArithSpec.v, in deprecated/simplify/) give conditions under
+   which the [Let] is refined by another [Let], for example that of a
+   constant, or is equivalent to [Invalid]. A proof that follows a run of the
+   machine needs the same facts of the run of the defining expression
+   ([exec_named]). The file names only the model and
+   FlambdaModelIntArithOtherPrimitiveSpec.v. README.md explains the terms
+   model and strictly satisfies.
 
-   THIS FILE NAMES THE MODEL ONLY, and one file that moves to the model
-   with it (FlambdaModelIntArithOtherPrimitiveSpec.v, for [negation_of]
-   and [complement_of]). It names no file of Simplify in Rocq. It is in
-   this folder for now; its place in the model is not yet chosen (in the
-   first plan: beside what is now
-   deprecated/simplify/FlambdaSimplifyPrimitivesSpec.v).
+   [argument_typed] relates an argument of a primitive to a type that
+   Simplify may have for it. Simplify simplifies the arguments first
+   (middle_end/flambda2/simplify/simplify_primitive.ml), so the argument may
+   be the canonical element of the argument of the term, with the latter's
+   type. A typing environment can give the two different kinds
+   ([Typing_env.add_alias] does not look at kinds), and then different types.
 
-   This file is to be reviewed: the four definitions and the
-   statements.
-
-   Why. The statements of the model about a primitive of which Simplify
-   knows the result are about the [Let] that binds it: the [Let] is
-   refined by the [Let] of a constant, or it is [Invalid]
-   (deprecated/simplify/FlambdaSimplifyArithSpec.v,
-   deprecated/simplify/FlambdaSimplifyPrimitivesSpec.v). A proof that follows a
-   run of the machine asks the same facts of the run of the defining
-   expression (FlambdaEvalSpec.exec_named). The proofs of the
-   model have these facts on their way, without a name. Here they have
-   names.
-
-   What is said of a run. Each of the three is said of every state
-   that satisfies the environment strictly, on every heap and with
-   every read record.
-   - [never_runs tenv d]: [d] has no value.
-   - [runs_as tenv d d']: where [d] runs, [d'] runs to the same value,
-     the same heap and the same record. At [Simple s] that is: the
-     value is the value of [s], and the heap and the record are as
-     they came ([runs_as_simple_statement]).
-   - [runs_typed tenv d ty]: every value that a run of [d] gives
-     satisfies [ty], under the variables of the machine. This is the
-     third branch of [outcome_sound]
-     (deprecated/simplify/FlambdaSimplifyPassProofs.v).
-   None has a premise on the kind of the value.
-   The statements about the [Let] follow from the first two:
-   [never_runs_let_statement], [runs_as_let_statement].
-   [type_satisfied_in_valuation_statement] takes the type of the third
-   from the variables of the machine to a valuation that agrees with
-   them, with the variable of the [Let] bound.
-
-   The type of an argument. [argument_typed tenv arg ty]: [ty] is the
-   type that the environment answers for [arg]
-   (FlambdaSimplifyPrimitivesSpec.argument_type), or the type that it
-   answers for a [Simple] of which [arg] is the canonical element.
-   Simplify simplifies the arguments of a primitive first
-   (middle_end/flambda2/simplify/simplify_primitive.ml): the primitive
-   that it then looks at has the canonical elements for arguments, with
-   the types that the environment answered for the arguments of the
-   term. [argument_type] is not what holds of a canonical element and
-   such a type: an environment that the tests of the model accept can
-   have a [Simple] and its canonical element at two kinds
-   ([Typing_env.add_alias] does not look at kinds; that the two are of
-   one kind is the premise [aliases_kinded] of
-   types/env/FlambdaTypingEnvKindedSpec.v), and then the type that it
-   answers for the canonical element is another. [argument_typed]
-   needs no premise about kinds.
-   - [argument_typed_argument_statement],
-     [argument_typed_canonical_statement]: the two ways to have it.
-   - [argument_typed_well_formed_statement]: such a type is well
-     formed, so [well_formed_input] of it asks only that the types of
-     the environment are well formed.
-   - [argument_typed_satisfied_statement]: the value of the argument
-     has the type. It is
-     [FlambdaSimplifyPrimitivesSpec.argument_type_satisfied_statement]
-     for [argument_typed].
-
-   The primitives. Each statement has the premises of the statement
-   about the [Let] that it stands beside, with [argument_typed] in the
-   place of [argument_type].
-   - [prim_canonical_runs_statement]: a primitive at the canonical
-     elements of its arguments runs as the primitive runs
-     ([FlambdaSimplifyPrimitivesSpec.let_prim_canonical_statement]).
-     It is an equality of the two runs.
-   - [int_arith_tagged_runs_statement]: the four conclusions of
-     [FlambdaSimplifyArithSpec.let_int_arith_tagged_statement].
-   - [int_arith_tagged_prim_runs_statement]: the four conclusions of
-     [let_int_arith_tagged_prim_statement]
-     (FlambdaModelIntArithOtherPrimitiveSpec.v).
-   - [int_arith_tagged_these_runs_statement]: the value has the type
-     of the tagged immediates of a list that has every result
-     ([int_arith_tagged_these_typed_statement] of
-     FlambdaModelIntArithTheseTypedSpec.v, for [argument_typed]).
-   - [int_arith_tagged_any_runs_statement]: the value is a tagged
-     immediate, whatever the arguments (the proof of
-     [FlambdaSimplifyArithSpec.let_int_arith_tagged_unknown_statement]
-     shows it on its way).
-   - [int_comp_tagged_none_runs_statement],
-     [int_comp_tagged_one_runs_statement],
-     [int_comp_tagged_these_runs_statement]: the three statements of
-     FlambdaModelIntCompPossibleSpec.v about the comparison of tagged
-     immediates.
-   - [phys_equal_runs_statement]:
-     [FlambdaSimplifyPrimitivesSpec.let_phys_equal_statement].
-
-   What is assumed is what those files assume: the states satisfy the
-   environment strictly (decision D26); the types asked about and the
-   types of the environment are well formed (decision D32); the width
-   of the tagged immediates is that of a 64-bit target (decision D17);
-   a division by zero has no value (decision D14).
-
-   Not here: that Simplify makes these rewrites, and on which inputs;
-   the environment after the [Let]; the kind of the value
-   ([prim_kind_sound], deprecated/simplify/FlambdaSimplifyPassProofs.v, is about
-   the run already); the unary primitives.
-
-   The proofs are in FlambdaModelPrimitiveRunsProofs.v, which needs no
-   review. *)
+   The statements about a primitive use [argument_typed] where the model's
+   statements about the [Let] use [argument_type]. The statements about runs
+   concern states that strictly satisfy the typing environment (D26). Where
+   they use [well_formed_input], the argument types and the types of the
+   environment must be well formed (D32). Tagged immediates have the width of
+   a 64-bit target (D17), and a division by zero has no value (D14). The
+   proofs are in FlambdaModelPrimitiveRunsProofs.v. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -155,20 +70,18 @@ Import ListNotations.
 Local Open Scope Z_scope.
 
 (* ======================================================================== *)
-(* What is said of a run                                                    *)
+(* Runs of a defining expression                                            *)
 (* ======================================================================== *)
 
-(* The defining expression has no value, in the states that satisfy the
-   environment, on whatever heap and with whatever record the machine
-   runs it. *)
+(* [d] has no value from any state that strictly satisfies [tenv], whatever
+   the heap and the read record. *)
 Definition never_runs (tenv : Typing_env.t) (d : named) : Prop :=
   ∀ (statics : static_env) (hp : heap) (rd : read_record) (vars : env),
     env_satisfies_strictly tenv statics vars ->
     exec_named statics hp rd vars d = None.
 
-(* Where [d] runs, in such a state, [d'] runs to the same value, the
-   same heap and the same record. Nothing is asked where [d] has no
-   value. *)
+(* Wherever [d] returns a value from such a state, [d'] returns the same
+   value, heap and record. Nothing is asked where [d] has no value. *)
 Definition runs_as (tenv : Typing_env.t) (d d' : named) : Prop :=
   ∀ (statics : static_env) (hp hp' : heap) (rd rd' : read_record)
     (vars : env) (v : value),
@@ -176,8 +89,8 @@ Definition runs_as (tenv : Typing_env.t) (d d' : named) : Prop :=
     exec_named statics hp rd vars d = Some (v, hp', rd') ->
     exec_named statics hp rd vars d' = Some (v, hp', rd').
 
-(* Every value that a run of [d] gives, in such a state, satisfies the
-   type, under the variables of the machine. *)
+(* Every value that [d] returns from such a state satisfies [ty], under the
+   variables of the machine. *)
 Definition runs_typed (tenv : Typing_env.t) (d : named) (ty : flambda_type)
     : Prop :=
   ∀ (statics : static_env) (hp hp' : heap) (rd rd' : read_record)
@@ -186,8 +99,9 @@ Definition runs_typed (tenv : Typing_env.t) (d : named) (ty : flambda_type)
     exec_named statics hp rd vars d = Some (v, hp', rd') ->
     type_satisfied statics vars v ty.
 
-(* To run as a [Simple] is to have its value and to leave the heap and
-   the record as they came. *)
+(* [d] runs as [Simple s] exactly when every run of [d] from such a state
+   that returns gives the value of [s] and leaves the heap and the record
+   unchanged. *)
 Definition runs_as_simple_statement : Prop :=
   ∀ (tenv : Typing_env.t) (d : named) (s : simple),
     runs_as tenv d (Simple s)
@@ -197,7 +111,7 @@ Definition runs_as_simple_statement : Prop :=
           exec_named statics hp rd vars d = Some (v, hp', rd') ->
           eval_simple vars s = Some v ∧ hp' = hp ∧ rd' = rd.
 
-(* The statements about a [Let] follow. *)
+(* The model's statements about the [Let] follow. *)
 Definition never_runs_let_statement : Prop :=
   ∀ (tenv : Typing_env.t) (x : variable) (declared : flambda_kind)
     (d : named) (body : expr),
@@ -210,12 +124,10 @@ Definition runs_as_let_statement : Prop :=
     runs_as tenv d d' ->
     expr_refines_under tenv (Let x declared d body) (Let x declared d' body).
 
-(* A type whose variables may occur in terms says the same of a value
-   under the variables of the machine and under a valuation that agrees
-   with them, with one more variable bound, which the environment has
-   not. The valuation with the variable of a [Let] bound to the value is
-   such a one. (FlambdaTypeMeaningSpec.type_satisfied_coincide_statement
-   is the fact for any two lists of variables.) *)
+(* If [tenv] does not bind [x] and the variables of [ty] may occur in terms,
+   a value satisfies [ty] under the variables of the machine if and only if
+   it does, with [x] bound, under a valuation that agrees with them on the
+   variables that may occur in terms. *)
 Definition type_satisfied_in_valuation_statement : Prop :=
   ∀ (tenv : Typing_env.t) (statics : static_env) (vars valuation : env)
     (x : variable) (v w : value) (ty : flambda_type),
@@ -229,9 +141,9 @@ Definition type_satisfied_in_valuation_statement : Prop :=
 (* The type of an argument                                                  *)
 (* ======================================================================== *)
 
-(* The type that Simplify has for an argument where it simplifies a
-   primitive: the type of the argument ([argument_type]), or the type
-   of a [Simple] of which the argument is the canonical element. *)
+(* [ty] is a type that Simplify may have for [arg] where it simplifies a
+   primitive: the type of [arg] ([argument_type]), or that of a [Simple]
+   whose canonical element is [arg]. *)
 Definition argument_typed (tenv : Typing_env.t) (arg : simple)
     (ty : flambda_type) : Prop :=
   ∃ a : simple,
@@ -252,9 +164,9 @@ Definition argument_typed_well_formed_statement : Prop :=
   ∀ (tenv : Typing_env.t) (arg : simple) (ty : flambda_type),
     argument_typed tenv arg ty -> type_well_formed ty = true.
 
-(* In a state that satisfies the environment, the value of the argument
-   has the type, under a valuation that satisfies the environment and
-   agrees with the machine. *)
+(* In a state that strictly satisfies [tenv], the value of the argument has
+   the type, under some valuation that strictly satisfies [tenv] and agrees
+   with the machine on the variables that may occur in terms. *)
 Definition argument_typed_satisfied_statement : Prop :=
   ∀ (tenv : Typing_env.t) (statics : static_env) (vars : env) (arg : simple)
     (ty : flambda_type) (v : value),
@@ -270,9 +182,8 @@ Definition argument_typed_satisfied_statement : Prop :=
 (* The canonical elements of the arguments                                  *)
 (* ======================================================================== *)
 
-(* A primitive at the canonical elements of its arguments runs as the
-   primitive runs: the two runs are equal, where the first has a value
-   and where it has none. *)
+(* With its arguments replaced by their canonical elements, a primitive
+   runs exactly as before, whether or not it has a value. *)
 Definition prim_canonical_runs_statement : Prop :=
   ∀ (tenv : Typing_env.t) (p : prim) (args args' : list simple),
     Forall2 (canonical_in_terms tenv) args args' ->
@@ -285,13 +196,11 @@ Definition prim_canonical_runs_statement : Prop :=
 (* The arithmetic of tagged immediates                                      *)
 (* ======================================================================== *)
 
-(* [Simplify_binary_primitive], for [Int_arith] on tagged immediates.
-   Over the numbers that the two arguments may be:
-   - if the operation has no result but one number, the primitive runs
-     as that constant;
-   - if it has no result but its second argument, the primitive runs as
-     that argument; likewise for the first;
-   - if it has no result, the primitive has no value. *)
+(* [Int_arith] on tagged immediates, over the numbers that the arguments may
+   be ([possible_tagged_immediate]). If every result of the operation is
+   [result], the primitive runs as that constant. If every result is the
+   second argument, or the first, it runs as that argument. If the operation
+   has no result, the primitive has no value. *)
 Definition int_arith_tagged_runs_statement : Prop :=
   ∀ (tenv : Typing_env.t) (op : binary_int_arith_op) (arg1 arg2 : simple)
     (ty1 ty2 : flambda_type),
@@ -317,14 +226,10 @@ Definition int_arith_tagged_runs_statement : Prop :=
        runs_as tenv arith (Simple arg1))
     ∧ (results (fun _ _ r => r = None) -> never_runs tenv arith).
 
-(* Where the answer is another primitive. Over the numbers that the two
-   arguments may be:
-   - if the operation has no result but the negation of its second
-     argument, the primitive runs as the negation of that argument;
-     likewise for the first;
-   - if it has no result but the complement of its second argument, the
-     primitive runs as the complement of that argument; likewise for
-     the first. *)
+(* If, over the numbers that the arguments may be, every result of the
+   operation is the negation of the second argument, or of the first, the
+   primitive runs as [negation_of] that argument; likewise for the
+   complement and [complement_of]. *)
 Definition int_arith_tagged_prim_runs_statement : Prop :=
   ∀ (tenv : Typing_env.t) (op : binary_int_arith_op) (arg1 arg2 : simple)
     (ty1 ty2 : flambda_type),
@@ -364,9 +269,9 @@ Definition int_arith_tagged_prim_runs_statement : Prop :=
               r' = eval_unary_int_arith Standard_tagged_immediate Not i1) ->
        runs_as tenv arith (complement_of arg1)).
 
-(* Where the primitive stays with the type of the results: every value
-   of the primitive has the type of the tagged immediates of a list
-   that has every result. *)
+(* If [results] holds every result of the operation over the numbers that
+   the arguments may be, every value of the primitive has the type of the
+   tagged immediates of [results]. *)
 Definition int_arith_tagged_these_runs_statement : Prop :=
   ∀ (tenv : Typing_env.t) (op : binary_int_arith_op) (arg1 arg2 : simple)
     (ty1 ty2 : flambda_type) (results : list Z),
@@ -383,7 +288,7 @@ Definition int_arith_tagged_these_runs_statement : Prop :=
       (Prim (Binary (Int_arith Standard_tagged_immediate op)) [arg1; arg2])
       (these_tagged_immediates results).
 
-(* Whatever the arguments are, every value of the primitive is a tagged
+(* Whatever the arguments, every value of the primitive is a tagged
    immediate. *)
 Definition int_arith_tagged_any_runs_statement : Prop :=
   ∀ (tenv : Typing_env.t) (op : binary_int_arith_op) (arg1 arg2 : simple),
@@ -395,9 +300,8 @@ Definition int_arith_tagged_any_runs_statement : Prop :=
 (* A comparison of tagged immediates                                        *)
 (* ======================================================================== *)
 
-(* [Simplify_binary_primitive], for [Int_comp] on tagged immediates: if
-   there is no pair of numbers that the two arguments may be, the
-   primitive has no value. *)
+(* [Int_comp] on tagged immediates: if there is no pair of numbers that the
+   two arguments may be, the primitive has no value. *)
 Definition int_comp_tagged_none_runs_statement : Prop :=
   ∀ (tenv : Typing_env.t) (behaviour : int_comparison_behaviour)
     (arg1 arg2 : simple) (ty1 ty2 : flambda_type),
@@ -413,8 +317,8 @@ Definition int_comp_tagged_none_runs_statement : Prop :=
       (Prim (Binary (Int_comp Standard_tagged_immediate behaviour))
          [arg1; arg2]).
 
-(* If the comparison is one number on every pair of numbers that the
-   two arguments may be, the primitive runs as that constant. *)
+(* If the comparison gives [c] on every pair of numbers that the arguments
+   may be, the primitive runs as the naked immediate [c]. *)
 Definition int_comp_tagged_one_runs_statement : Prop :=
   ∀ (tenv : Typing_env.t) (behaviour : int_comparison_behaviour)
     (arg1 arg2 : simple) (ty1 ty2 : flambda_type) (c : Z),
@@ -431,9 +335,9 @@ Definition int_comp_tagged_one_runs_statement : Prop :=
          [arg1; arg2])
       (Simple (Const (Naked_immediate c))).
 
-(* Where the primitive stays with the type of the results: every value
-   of the primitive has the type of the naked immediates of a list
-   that has every result. *)
+(* If [results] holds the comparison of every pair of numbers that the
+   arguments may be, every value of the primitive has the type of the naked
+   immediates of [results]. *)
 Definition int_comp_tagged_these_runs_statement : Prop :=
   ∀ (tenv : Typing_env.t) (behaviour : int_comparison_behaviour)
     (arg1 arg2 : simple) (ty1 ty2 : flambda_type) (results : list Z),
@@ -454,10 +358,10 @@ Definition int_comp_tagged_these_runs_statement : Prop :=
 (* Physical equality                                                        *)
 (* ======================================================================== *)
 
-(* [Simplify_binary_primitive.simplify_phys_equal]: where
-   [Provers.prove_physical_equality] proves a boolean of the types of
-   the two arguments, the primitive runs as that boolean for [Phys_eq]
-   and as the other one for [Phys_neq]. *)
+(* As in [Simplify_binary_primitive.simplify_phys_equal]: where
+   [Provers.prove_physical_equality] proves [b] of the two argument types,
+   [Phys_eq] runs as the naked immediate 1 if [b] is true and 0 if not, and
+   [Phys_neq] as the other number. *)
 Definition phys_equal_runs_statement : Prop :=
   ∀ (tenv : Typing_env.t) (op : equality_comparison) (arg1 arg2 : simple)
     (ty1 ty2 : flambda_type) (b : bool),

@@ -48,8 +48,9 @@
    ([within_target_good_of_contract]). The proofs use [contract_exits_admit].
 
    The contract is proved for the n-way join by [types_join_contract_sound]
-   (SimplifyTypesJoinContractSpec.v), under premises that stay assumed. The
-   binary join, which is the compiler's default, is not modelled. *)
+   (SimplifyTypesJoinContractSpec.v), under premises that stay assumed, one of
+   which, [meet_expanded_head_sound], the model's meet fails. The binary join,
+   which is the compiler's default, is not modelled. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.

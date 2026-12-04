@@ -173,6 +173,10 @@ Definition types_join_guarantees_on_sound_statement : Prop :=
     (cut : Simplify.decl.Scope.t)
     (consts : Simplify.decl.Symbol.Set_.t),
     meet_expanded_head_keeps mh ->
+    (* CR-someday mshinwell: The model's text of the compiler's meet fails
+       this premise ([model_meet_not_sound_in_range],
+       FlambdaJoinMeetCarriedSpec.v), so where [mh] is that meet this theorem
+       gives nothing about the call. *)
     meet_expanded_head_sound mh ->
     uses_symbols_known_at_fork R X denv use_envs ->
     (* CR-someday mshinwell: This premise leaves out the uses that know a

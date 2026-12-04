@@ -26,74 +26,31 @@
  ******************************************************************************)
 
 
-(* The lines of the tables of the arithmetic of tagged immediates that
-   make another primitive: a lemma of the model.
+(* Two theorems of the model on four lines of the tables of
+   [Int_ops_for_binary_arith] (simplify/simplify_binary_primitive.ml). When
+   the prover gives a set of numbers for one argument of an operation on
+   tagged immediates and does not know the other, Simplify consults the
+   table for each number; these four lines give candidate primitives on the
+   other argument. The file names the model only and extends
+   deprecated/simplify/FlambdaSimplifyArithSpec.v. README.md explains the
+   terms model and strictly satisfies. The proofs are in
+   FlambdaModelIntArithOtherPrimitiveProofs.v.
 
-   THIS FILE NAMES THE MODEL ONLY, and no file of Simplify in Rocq. It
-   is in this folder for now; its place in the model is not yet chosen
-   (it continues deprecated/simplify/FlambdaSimplifyArithSpec.v).
+   [Mul] with minus one on either side (line 363), [Sub] with zero on the
+   left (line 435) and the signed [Div] by minus one (line 411) give the
+   negation, written as [Sub] of zero and the other argument (line 224).
+   [Xor] with minus one on either side (line 381) gives the unary [Not]
+   (line 228). On these lines the operation is the negation or the
+   complement ([int_arith_prim_identities_statement]), and the [Let] of the
+   operation refines to the [Let] of that primitive where the operation has
+   no other result ([let_int_arith_tagged_prim_statement]).
 
-   This file is to be reviewed: the two definitions and the two
-   statements, against
-   middle_end/flambda2/simplify/simplify_binary_primitive.ml (the
-   functor [Binary_arith_like] at [Int_ops_for_binary_arith] of the
-   tagged immediates).
-
-   What Simplify does. Where one prover of the tagged immediates
-   answers numbers and the other does not know, Simplify looks each
-   number up in a table of the operation. Four lines of the tables
-   answer another primitive on the other argument (the lines are of
-   that file):
-   - [Mul] with minus one on either side
-     ([symmetric_op_one_side_unknown], line 363), [Sub] with zero on
-     the left ([op_rhs_unknown], line 435) and the signed [Div] with
-     minus one on the right ([op_lhs_unknown], line 411): the negation
-     of the other argument. Simplify writes it as [Sub] of the constant
-     zero and the other argument (line 224).
-   - [Xor] with minus one on either side
-     ([symmetric_op_one_side_unknown], line 381): the bitwise
-     complement of the other argument, which is the unary [Not] (line
-     228).
-   FlambdaSimplifyArithSpec.v leaves these lines out.
-
-   What is here.
-   - [negation_of] and [complement_of]: the two primitives, as terms
-     of the model.
-   - [int_arith_prim_identities_statement]: what the
-     operation is on those lines, at the width of any kind of integer
-     and for every integer. [Mul] with minus one and the signed [Div]
-     by minus one are [Sub] from zero; [Xor] with minus one is [Not].
-     The line of [Sub] with zero on the left needs no fact: the
-     operation is then the negation as it is written.
-   - [let_int_arith_tagged_prim_statement]: four conclusions
-     more, in the form of the four of
-     [FlambdaSimplifyArithSpec.let_int_arith_tagged_statement] and
-     under its premises. Over the numbers that the two arguments may
-     be ([possible_tagged_immediate]): if the operation has no result
-     but the negation of its second argument, the primitive is
-     [negation_of] that argument; likewise for the first; if it has no
-     result but the complement of its second argument, the primitive
-     is [complement_of] that argument; likewise for the first.
-
-   Each conclusion is a refinement, one way: the [Let] of the operation
-   is the source. A pair of numbers on which the operation has no
-   result (a division by zero) asks nothing; so, if the operation has a
-   result on no pair, each conclusion holds, and the [Let] refines any
-   of the four.
-
-   What is assumed is what FlambdaSimplifyArithSpec.v assumes: the
-   states satisfy the environment strictly (decision D26); the types
-   asked about and the types of the environment are well formed
-   (decision D32); the width of the tagged immediates is that of a
-   64-bit target (decision D17); a division by zero has no value
-   (decision D14).
-
-   Not here: that Simplify makes these rewrites, and on which inputs;
-   the type that the variable is given; the arithmetic of the naked
-   integers.
-
-   The proofs are in FlambdaModelIntArithOtherPrimitiveProofs.v, which
-   needs no review. *)
+   The second theorem assumes, as [let_int_arith_tagged_statement] does, that
+   the argument types and the types of the environment are well formed
+   (decision D32). In the model, refinement is over states that strictly
+   satisfy the environment (D26), the arithmetic of tagged immediates uses
+   63 bits on the model's 64-bit target (D17), and a division by zero has no
+   value (D14). *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -114,8 +71,8 @@ Local Open Scope Z_scope.
 (* The two primitives                                                       *)
 (* ======================================================================== *)
 
-(* The negation of an argument, as Simplify writes it: the subtraction
-   of the argument from the constant zero, at the tagged immediates. *)
+(* The negation of an argument as Simplify writes it: [Sub] of the constant
+   zero and the argument, at the tagged immediates. *)
 Definition negation_of (arg : simple) : named :=
   Prim (Binary (Int_arith Standard_tagged_immediate Sub))
     [Const (Tagged_immediate 0); arg].
@@ -128,10 +85,9 @@ Definition complement_of (arg : simple) : named :=
 (* The identities                                                           *)
 (* ======================================================================== *)
 
-(* The lines of the tables of [Int_ops_for_binary_arith] that are
-   [Negation_of_the_other_side] or [Bitwise_not_of_the_other_side]:
-   what the operation is there, at the width of any kind of integer.
-   No premise on the range: each side is wrapped. *)
+(* The identities hold for every integer at the width of each standard
+   integer kind; both sides wrap to that width. The line of [Sub] from zero
+   needs none, since the negation is written as that subtraction. *)
 Definition int_arith_prim_identities_statement : Prop :=
   ∀ (kind : standard_int) (j : Z),
     let width := int_width kind in
@@ -150,15 +106,9 @@ Definition int_arith_prim_identities_statement : Prop :=
 (* The four conclusions                                                     *)
 (* ======================================================================== *)
 
-(* [Simplify_binary_primitive], for [Int_arith] on tagged immediates,
-   where the answer is another primitive. Over the numbers that the two
-   arguments may be:
-   - if the operation has no result but the negation of its second
-     argument, the primitive is the negation of that argument;
-     likewise for the first;
-   - if it has no result but the complement of its second argument, the
-     primitive is the complement of that argument; likewise for the
-     first. *)
+(* If every result on the pairs that [possible_tagged_immediate] admits is
+   the negation of one argument, the [Let] of the operation refines to the
+   [Let] of [negation_of] that argument; the same holds for [complement_of]. *)
 Definition let_int_arith_tagged_prim_statement : Prop :=
   ∀ (tenv : Typing_env.t) (x : variable) (declared : flambda_kind)
     (op : binary_int_arith_op) (arg1 arg2 : simple) (ty1 ty2 : flambda_type)

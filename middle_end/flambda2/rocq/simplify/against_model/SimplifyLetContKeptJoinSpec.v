@@ -47,7 +47,8 @@
       the exits admit a [target] that has [join_guarantees_on], the contract
       of a join with an addendum on its analysis, which
       [types_join_guarantees_on_sound] (SimplifyTypesJoinGuaranteesOnSpec.v)
-      proves of the n-way join under its premises. The binary join, the
+      proves of the n-way join under its premises, one of which,
+      [meet_expanded_head_sound], the model's meet fails. The binary join, the
       default ([join_algorithm], driver/oxcaml_flags.ml), is not modelled.
    3. [handler_made_admits_statement]: the same where no join is made. *)
 

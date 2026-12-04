@@ -25,177 +25,31 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* THE ORIGIN OF THIS FILE. The definitions and statements here are
-   those of FlambdaModelExitsSpec.v, a file of this folder, said
-   of a handler that loses parameters and gains others:
-   [answers_extra_at], [exits_admit_extra] and
-   [let_cont_extra_rebuilt_statement] are [answers_kept_at],
-   [exits_admit] and [let_cont_kept_rebuilt_statement];
-   [answers_extra_among], [exits_admit_extra_outside],
-   [entries_admit_extra], [handlers_rebuilt_extra] and
-   [let_cont_rec_extra_rebuilt_statement] are [answers_same_among],
-   [exits_admit_outside], [entries_admit], [handlers_rebuilt] and
-   [let_cont_rec_rebuilt_statement], with the masks of
-   FlambdaModelParamsDroppedSpec.v ([mask_fits]) and of the model
-   (rewrites/params/FlambdaUnusedParamsSpec.v, [keep_all_or], a file
-   of this project that has the same notice).
-   [let_new_rebuilt_statement] is of the kind of the rules of a [Let]
-   in FlambdaModelExitsSpec.v and has its [let_starts]. [at_places]
-   is written after no definition. No file of the compiler was read
-   for this file. *)
+(* Rules of the model for the way up of a [Let_cont] whose handler loses
+   parameters and gains extra ones, with extra arguments where its
+   continuation is applied, as when Simplify unboxes a parameter. They follow
+   the rules of FlambdaModelExitsSpec.v; the proofs are in
+   FlambdaModelLetContExtraProofs.v. README.md explains the terms model, the
+   way up and the way down.
 
-(* A [Let_cont] whose handler loses parameters and gains extra ones,
-   with their arguments where its continuation is applied: the rules
-   of the way up, for a [Let_cont] that is not recursive and for a
-   recursive one, and the two rules of an application that go with
-   them. Lemmas of the model, stated with the conditions of
-   FlambdaModelExitsSpec.v, which this file requires; nothing of that
-   file changes.
+   A rule is given a mask of the parameters that stay ([keep_all_or]), the
+   extra parameters, the places that interleave the two ([at_places]), and a
+   relation [passes] that gives the values that may be passed for the extra
+   parameters at an exit by the continuation. [rebuilt_under] says when a
+   term is a rebuilding of another under the answers [after].
 
-   This file names the model only. It is to be reviewed: the
-   definitions and the statements.
-
-   WHAT OF SIMPLIFY THE RULES ARE FOR: a continuation that Simplify
-   makes again with extra parameters, each application of it having
-   extra arguments (the unboxing of a parameter, for one: the handler
-   gets the fields of a block as parameters, and may lose the block).
-   THE ACCOUNT BELOW, with the files and the lines, is of the compiler's
-   text; FOR THE RULES NONE OF THOSE LINES WAS READ, and no Rocq text of
-   Simplify. By that account, which is a reading of the text and
-   no theorem: the record of the rewrite of a continuation
-   (simplify/apply_cont_rewrite.ml, the type [t], lines 26 to 32,
-   made by [create], lines 69 to 85) holds the usage of each
-   parameter of the handler, the usage of each extra parameter, the
-   extra parameters, and the extra arguments of each use;
-   [make_rewrite] (lines 155 to 240) is the function that, for one
-   use, takes its arguments and makes the [Let]s and the list of
-   arguments; the parameters of the rebuilt handler are built
-   ([get_used_params], lines 113 to 125) as the source parameters
-   that are kept, in their order, then the extra parameters that are
-   kept, and that twice in a recursive group: for the parameters that
-   are invariant in the group, then for the others; the arguments of
-   an application are put at the same places (lines 236 to 240). An
-   extra argument (simplify/continuation_extra_params_and_args.ml,
-   lines 18 to 22) is a [Simple] that is in scope at the application,
-   or a variable that a [Let] of a primitive binds, which the rewrite
-   puts before the application; for the unboxing of a parameter the
-   primitive is one projection of the argument
-   (simplify/unboxing/unboxing_epa.ml, lines 60 to 82), and the
-   handler is simplified under an environment that defines the extra
-   variables and adds a supplied type equation for the original
-   parameter; in the case of a block of one tag and size its fields
-   are aliases of those variables
-   (simplify/unboxing/build_unboxing_denv.ml, lines 20 to 59; the cases
-   of a closure and of a variant, which that file has too, were not read
-   line by line for the account). OF A NUMBER THE
-   ACCOUNT SAYS NO MORE THAN THAT: by a reading of that file, lines 28
-   to 32 define the extra variable and add the supplied shape, the
-   shapes of the numbers are built at lines 198 to 290, and the shapes
-   supplied for [Naked_int8] and for [Naked_int16] (lines 223 to
-   233) do not mention the new variable.
-   The extra arguments may differ from one application to another.
-
-   THE FOUR THINGS THAT A RULE IS GIVEN, for a continuation, and where
-   the account says that they come from. THE MASK: which parameters
-   of the handler of the term stay (the usage of each parameter, in
-   the record of the rewrite). THE EXTRA PARAMETERS: variables (the
-   extra parameters of that record that their usage keeps). THE
-   PLACES:
-   for each parameter of the rebuilt handler, in its order, whether
-   it is the next of the parameters that stay or the next of the
-   extra ones ([at_places]; the order in which the text builds the
-   list, above). WHAT MAY BE PASSED ([passes]): for an exit of the
-   term by the continuation, the values that may be passed for the
-   extra parameters; the rules are for any such relation, and their
-   user chooses one that every application satisfies and that
-   suffices for the environment of the handler (for an unboxing: the
-   value is the projection of the value of the argument).
-
-   WHAT THE RULES SAY. The body is rebuilt with each exit by the
-   continuation become an exit by it with the values that the mask
-   keeps and, at the places of the extra parameters, SOME values that
-   may be passed for that exit ([answers_extra_at]; in a recursive
-   group, [answers_extra_among], and so are the handlers rebuilt).
-   Every entry into the handler starts a run under the environment of
-   the handler with ALL the parameters of the handler of the term and
-   the extra parameters bound, whatever values are passed that may be
-   ([exits_admit_extra], [entries_admit_extra]): so the environment
-   may say something of a parameter that goes, and of an extra one.
-   The rebuilt handler is a rebuilding of the handler under that
-   environment. It does not use a parameter that goes ([mask_fits]),
-   and the handler of the term does not use an extra parameter: so
-   each runs from the variables that the machine gives it as from
-   those that the judgement gives the two. Then the rebuilt
-   [Let_cont] is a rebuilding of the [Let_cont].
-
-   THE TWO RULES OF AN APPLICATION. [apply_cont_extra_at_statement]
-   (and [apply_cont_extra_among_statement]): an application of the
-   continuation with the arguments that the mask keeps and, at the
-   places of the extra parameters, [Simple]s that have, from every
-   start, values that may be passed. [let_new_rebuilt_statement]: a
-   [Let] of a new variable put before a rebuilt term, for an extra
-   argument that the rewrite binds first. It is another rule than
-   FlambdaModelLetAddedSpec.let_added_rebuilt_statement: there the
-   [Let] binds again, to a [Simple] that has its value, a variable
-   that the start binds, and the environment stays; here the variable
-   is not free in the term, the defining expression is any that has a
-   value from every start and changes nothing, and what is under the
-   [Let] is rebuilt under an environment that follows it.
-
-   WHAT THE USER OWES. The relation [passes], and that every
-   application satisfies it; that the defining expression of a [Let]
-   put before an application has a value from every start
-   ([named_gives_value]: for a projection, that the argument is a
-   block that has the field); the entries with the extra parameters
-   bound; that the extra parameters are not parameters of the handler
-   of the term and are not free in it; that the rebuilt handler
-   accepts the values that it is passed wherever the handler of the
-   term accepts its own ([accepts]).
-
-   THE WAY DOWN IS NOT HERE. The rules of the way down of a
-   [Let_cont] in FlambdaModelExitsSpec.v
-   ([let_cont_exits_shown_statement],
-   [let_cont_rec_exits_shown_statement]) stand under their own
-   premises: they ask that every entry start a run under the
-   environment of the handler with the parameters of the handler of
-   the term bound and no other ([exits_admit], [entries_admit]).
-   [exits_admit_extra] and [entries_admit_extra] do not give that at
-   the same environment: an environment that defines an extra
-   parameter is satisfied with that parameter bound to a value that
-   may be passed, and need not be without it. So who uses those rules
-   with a handler that has extra parameters owes their premise apart,
-   or uses the rules of the way down with the extra parameters, which
-   are in FlambdaModelLetContExtraDownSpec.v.
-
-   WITH A [Let] AROUND THE REBUILT HANDLER
-   (FlambdaModelLetAddedSpec.v): THE RULES OF THIS FILE DO NOT SUFFICE.
-   By the account in the head of that file the variable of such a
-   [Let] is a parameter that the analysis of aliases removed, an
-   original one or an extra one; and by a count outside this tree, which
-   the head of FlambdaModelLetContExtraMaskedSpec.v tells (it was not
-   read for the rules), its [Simple] is most often a new
-   extra parameter that is a variable which the term has already.
-   The rules here give the rebuilt handler EVERY extra parameter that
-   they are given, and ask that none is free in the handler of the
-   term. The rules of FlambdaModelLetContExtraMaskedSpec.v, which
-   are these with three changes, are for that.
-
-   NOT COVERED. An extra parameter that is a variable which the term
-   has already (by the account, the aliases that the flow analysis
-   finds: such a variable need not be new for the handler). A call
-   that returns to the continuation (by the account, a third kind of
-   extra argument, over the values that the call returns). An
-   application whose extra arguments the rewrite says are invalid
-   (the application is not made). Parameters put in another order
-   than that of the handler of the term. A handler of a recursive
-   group that has no environment: what FlambdaModelExitsSpec.v says
-   of the rule of a recursive [Let_cont] stands. The rules are about
-   the model only: that a term which Simplify makes reads as the
-   rebuilt term of a rule, with those four things, is not proved
-   here.
-
-   The proofs are in FlambdaModelLetContExtraProofs.v, which needs no
-   review. *)
+   [let_cont_extra_rebuilt_statement] and, for a recursive group,
+   [let_cont_rec_extra_rebuilt_statement] conclude that the rebuilt
+   [Let_cont] is a rebuilding. They assume that every entry into a handler
+   that has an environment starts a run under it with its parameters and
+   extra parameters bound, and that no extra parameter of such a handler is
+   one of its parameters or free in it. The way down with extra parameters
+   is in FlambdaModelLetContExtraDownSpec.v. The account of the compiler's
+   text, which the rules do not use, cites simplify/apply_cont_rewrite.ml
+   (lines 26 to 32, 69 to 85, 113 to 125, 155 to 240),
+   simplify/continuation_extra_params_and_args.ml (18 to 22),
+   simplify/unboxing/unboxing_epa.ml (60 to 82) and
+   simplify/unboxing/build_unboxing_denv.ml (20 to 59, 198 to 290). *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
@@ -215,9 +69,9 @@ Import ListNotations.
 (* The places of the parameters that stay and of the extra ones             *)
 (* ======================================================================== *)
 
-(* The list that has, at each place, the next element of [kept] where
-   the place says so, and else the next element of [extras]. It ends
-   where a list has no next element. *)
+(* [at_places] takes, at each place, the next element of [kept] where the
+   place is [true] and the next element of [extras] where it is [false]. It
+   stops early where the list to take from is empty. *)
 Fixpoint at_places {A : Type} (places : list bool) (kept extras : list A)
     : list A :=
   match places with
@@ -234,14 +88,14 @@ Fixpoint at_places {A : Type} (places : list bool) (kept extras : list A)
     end
   end.
 
-(* The places are those of so many elements that stay and so many
-   extra ones. *)
+(* The places are those of [kept] parameters that stay and [extra] extra
+   ones. *)
 Definition places_fit (places : list bool) (kept extra : nat) : Prop :=
   length (filter (fun place : bool => place) places) = kept
   ∧ length (filter negb places) = extra.
 
-(* The world of an exit with the values that the mask keeps and the
-   extra values, at their places. *)
+(* The exit world [w] with the values that the mask keeps and the extra
+   values [extras], at their places. *)
 Definition world_at_places (mask : option (list bool)) (places : list bool)
     (extras : list value) (w : exit_world) : exit_world :=
   world_with (at_places places (keep_all_or mask (exit_values w)) extras) w.
@@ -250,9 +104,9 @@ Definition world_at_places (mask : option (list bool)) (places : list bool)
 (* A [Let] of a new variable before a rebuilt term                          *)
 (* ======================================================================== *)
 
-(* From every start under [tenv], with closed static code and in
-   range, the defining expression has a value of the kind, in range,
-   and leaves the heap and the record as they are. *)
+(* From every start under [tenv] with closed static code and with its
+   variables, static environment and heap in range, [d] has a value of the
+   kind [kind], in range, and leaves the heap and the record as they are. *)
 Definition named_gives_value
     (good : Typing_env.t -> static_env -> env -> Prop) (tenv : Typing_env.t)
     (kind : flambda_kind) (d : named) : Prop :=
@@ -268,12 +122,9 @@ Definition named_gives_value
       ∧ kind_of_value v = kind
       ∧ value_in_range v = true.
 
-(* The way up, a [Let] of a new variable added. The variable is not
-   free in the term; the defining expression has a value from every
-   start; [e'] is a rebuilding of [e] under an environment that
-   follows the [Let] ([let_starts] of FlambdaModelExitsSpec.v), and
-   the answers say the same with the variable bound: the [Let] around
-   [e'] is a rebuilding of [e]. *)
+(* The way up of a [Let] of a new variable [x] put before a rebuilt term.
+   The term [e'] is rebuilt under an environment [tenv'] at which a run
+   starts with [x] bound to the value of [d] ([let_starts]). *)
 Definition let_new_rebuilt_statement : Prop :=
   ∀ (good good' : Typing_env.t -> static_env -> env -> Prop)
     (tenv tenv' : Typing_env.t) (after : answers) (x : variable)
@@ -289,24 +140,26 @@ Definition let_new_rebuilt_statement : Prop :=
 (* A [Let_cont] that is not recursive                                       *)
 (* ======================================================================== *)
 
-(* [after], but for the exits by [k]: where the handler with this
-   metadata accepts the values of the exit, the rebuilt term leaves
-   by [k] with the values that the mask keeps and, at the places of
-   the extra parameters, some values that may be passed for that
-   exit; where it does not, every ending is permitted (as in
-   [answers_kept_at] of FlambdaModelExitsSpec.v). *)
+(* [after], but at the exits by [k], as [answers_kept_at] of
+   FlambdaModelExitsSpec.v: where the handler accepts the values of the exit,
+   the rebuilt term leaves by [k] with the values that the mask keeps and, at
+   their places, some values that may be passed for that exit; where it does
+   not, every ending is permitted. *)
 Definition answers_extra_at (k : continuation) (metadata : handler_metadata)
     (mask : option (list bool)) (places : list bool)
     (passes : exit_world -> list value -> Prop) (after : answers) : answers :=
   fun (vars : env) (w : exit_world) (o : ending) =>
     if Pos.eqb (exit_cont w) k
     then
+      (* CR-someday mshinwell: At an exit by [k] whose values the handler
+         does not accept, every ending of the rebuilt term is permitted. *)
       accepts metadata w ->
       ∃ extras : list value,
         passes w extras ∧ o = Leaves (world_at_places mask places extras w)
     else after vars w o.
 
-(* Stated, so that no proof need unfold it. *)
+(* The two cases of [answers_extra_at], stated so that proofs need not
+   unfold it. *)
 Definition extra_at_parts_statement : Prop :=
   ∀ (k : continuation) (metadata : handler_metadata)
     (mask : option (list bool)) (places : list bool)
@@ -322,7 +175,8 @@ Definition extra_at_parts_statement : Prop :=
        answers_extra_at k metadata mask places passes after vars w o
        <-> after vars w o).
 
-(* It keeps the three properties of answers. *)
+(* [answers_extra_at] keeps the three properties of answers:
+   [answers_avoid], [answers_stable] and [answers_fail_any]. *)
 Definition extra_at_avoid_statement : Prop :=
   ∀ (k k0 : continuation) (metadata : handler_metadata)
     (mask : option (list bool)) (places : list bool)
@@ -345,12 +199,10 @@ Definition extra_at_fail_any_statement : Prop :=
     answers_fail_any after ->
     answers_fail_any (answers_extra_at k metadata mask places passes after).
 
-(* THE LEAF. An application of [k]: the application with the
-   arguments that the mask keeps and, at the places of the extra
-   parameters, the [Simple]s [extra_args] is a rebuilding of it, if
-   those [Simple]s have, from every start where the arguments of the
-   application have values that the handler accepts, values that may
-   be passed for that exit. *)
+(* The rule of an application of [k]. The premise asks, from every start
+   under [tenv] in range with closed static code at which the handler accepts
+   the values of the arguments, that [extra_args] have values that may be
+   passed for that exit. *)
 Definition apply_cont_extra_at_statement : Prop :=
   ∀ (good : Typing_env.t -> static_env -> env -> Prop) (tenv : Typing_env.t)
     (after : answers) (metadata : handler_metadata)
@@ -376,16 +228,12 @@ Definition apply_cont_extra_at_statement : Prop :=
             (at_places places (keep_all_or mask (ac_args ac)) extra_args)
             (ac_trap_action ac))).
 
-(* Every exit of the term by [k] admits [target] for a handler with
-   these parameters and the extra parameters [extra], defined where
-   the run started: at an exit whose values are of the kinds that the
-   handler gives and of what it states of them, some values may be
-   passed for the extra parameters; and whatever values may be, they
-   are in range and, with the parameters bound to the values of the
-   exit and the extra parameters to those, a run starts under
-   [target], with the static environment of the exit and a valuation
-   that is [good']. With no extra parameter and the one list of no
-   value passed it is [exits_admit] of FlambdaModelExitsSpec.v. *)
+(* [exits_admit] of FlambdaModelExitsSpec.v, with the extra parameters
+   [extra]. When [e] runs alone from a start under [tenv] in range with
+   closed static code and exits by [k] with values that the handler accepts
+   and that [params] can bind, some values may be passed; and each list that
+   may be passed is in range and, with [extra] bound to it, starts a run under
+   [target] with a valuation that is [good']. *)
 Definition exits_admit_extra
     (good good' : Typing_env.t -> static_env -> env -> Prop)
     (tenv : Typing_env.t) (e : expr) (k : continuation)
@@ -412,17 +260,11 @@ Definition exits_admit_extra
             bind_params extra extras handler_vars = Some all_vars
             ∧ starts good' target (exit_statics w) all_vars valuation'.
 
-(* THE WAY UP. As [let_cont_kept_rebuilt_statement] of
-   FlambdaModelExitsSpec.v, but the rebuilt handler has, at their
-   places, the parameters that the mask keeps and the extra
-   parameters. The extra parameters are not parameters of the handler
-   of the term and are not free in it; the rebuilt handler accepts
-   the values that it is passed wherever the handler of the term
-   accepts its own; the body is rebuilt under [answers_extra_at]; and
-   the handler is rebuilt under an environment that every exit of the
-   body by [k] admits, with all its parameters and the extra ones
-   ([exits_admit_extra]). NO STATEMENT HERE IS OF THE WAY DOWN: see
-   the head. *)
+(* The way up of a [Let_cont] that is not recursive, as
+   [let_cont_kept_rebuilt_statement] of FlambdaModelExitsSpec.v, but the
+   rebuilt handler has, at their places, the parameters that the mask keeps
+   and the extra parameters. The handler is rebuilt under [target], which
+   the exits of the body by [k] admit ([exits_admit_extra]). *)
 Definition let_cont_extra_rebuilt_statement : Prop :=
   ∀ (good good' : Typing_env.t -> static_env -> env -> Prop)
     (tenv target : Typing_env.t) (after : answers) (k : continuation)
@@ -436,6 +278,9 @@ Definition let_cont_extra_rebuilt_statement : Prop :=
     answers_stable (params ++ extra) after ->
     mask_fits mask params handler' ->
     places_fit places (length (keep_all_or mask params)) (length extra) ->
+    (* CR-someday mshinwell: This premise, and its conjunct in
+       [handlers_rebuilt_extra], leave out an extra parameter that is a
+       parameter of the handler or free in it. *)
     (∀ z : variable, z ∈ extra -> z ∉ params ∧ ~ var_free_in_expr z handler)
     ->
     (∀ (w : exit_world) (extras : list value),
@@ -458,12 +303,11 @@ Definition let_cont_extra_rebuilt_statement : Prop :=
 (* A recursive [Let_cont]                                                   *)
 (* ======================================================================== *)
 
-(* [after], but for the exits by the continuations [ks], where the
-   rebuilt term leaves by the same continuation with the values that
-   the mask of that continuation keeps and, at the places of its
-   extra parameters, some values that may be passed for that exit.
-   (As in [answers_same_among] of FlambdaModelExitsSpec.v, nothing is
-   set apart where a handler does not accept the values.) *)
+(* [after], but at the exits by the continuations [ks]: the rebuilt term
+   leaves by the same continuation with the values that its mask keeps and,
+   at their places, some values that may be passed for that exit. As in
+   [answers_same_among] of FlambdaModelExitsSpec.v, an exit whose values the
+   handler does not accept is not set apart. *)
 Definition answers_extra_among (mask_at : continuation -> option (list bool))
     (places_at : continuation -> list bool)
     (passes_at : continuation -> exit_world -> list value -> Prop)
@@ -479,7 +323,8 @@ Definition answers_extra_among (mask_at : continuation -> option (list bool))
                  (places_at (exit_cont w)) extras w)
     else after vars w o.
 
-(* Stated, so that no proof need unfold it. *)
+(* The two cases of [answers_extra_among], stated so that proofs need not
+   unfold it. *)
 Definition extra_among_parts_statement : Prop :=
   ∀ (mask_at : continuation -> option (list bool))
     (places_at : continuation -> list bool)
@@ -498,7 +343,8 @@ Definition extra_among_parts_statement : Prop :=
        answers_extra_among mask_at places_at passes_at ks after vars w o
        <-> after vars w o).
 
-(* It keeps the three properties of answers. *)
+(* [answers_extra_among] keeps the three properties of answers:
+   [answers_avoid], [answers_stable] and [answers_fail_any]. *)
 Definition extra_among_avoid_statement : Prop :=
   ∀ (k : continuation) (mask_at : continuation -> option (list bool))
     (places_at : continuation -> list bool)
@@ -526,8 +372,9 @@ Definition extra_among_fail_any_statement : Prop :=
     answers_fail_any
       (answers_extra_among mask_at places_at passes_at ks after).
 
-(* THE LEAF, in a group: as [apply_cont_extra_at_statement], of an
-   application of a continuation of the group. *)
+(* The rule of an application of a continuation of the group, as
+   [apply_cont_extra_at_statement] but without the test that the handler
+   accepts the arguments. *)
 Definition apply_cont_extra_among_statement : Prop :=
   ∀ (good : Typing_env.t -> static_env -> env -> Prop) (tenv : Typing_env.t)
     (mask_at : continuation -> option (list bool))
@@ -557,14 +404,12 @@ Definition apply_cont_extra_among_statement : Prop :=
             (ac_trap_action ac))).
 
 (* [exits_admit_outside] of FlambdaModelExitsSpec.v, with the extra
-   parameters: every exit of the term by [k] admits [target] for a
-   handler with these parameters and the extra parameters [extra]
-   that is DEFINED OUTSIDE THE TERM, under variables [def_vars], over
-   which the term runs with the variables [bound] bound. Some values
-   may be passed for the extra parameters; whatever values may be,
-   they are in range and, with the parameters and the extra
-   parameters bound over [def_vars], a run starts under [target].
-   WHERE [target] IS NO ENVIRONMENT, THE TERM HAS NO SUCH EXIT. *)
+   parameters [extra], for a handler defined outside [e] under the variables
+   [def_vars], over which [e] runs with [bound] bound. When [e] runs alone
+   from a start under [tenv] in range with closed static code and exits by
+   [k] with values that the handler accepts and that [params] can bind, some
+   values may be passed; and each list that may be passed is in range and,
+   with [extra] also bound, starts a run under [target]. *)
 Definition exits_admit_extra_outside
     (good : env -> Typing_env.t -> static_env -> env -> Prop)
     (tenv : Typing_env.t) (bound : list variable) (e : expr)
@@ -595,16 +440,16 @@ Definition exits_admit_extra_outside
               bind_params extra extras handler_vars = Some all_vars
               ∧ starts (good def_vars) target_env (exit_statics w) all_vars
                   valuation'
+    (* CR-someday mshinwell: A handler without an environment admits no
+       entry that meets the conditions above. *)
     | None => False
     end.
 
-(* THE ENTRIES OF THE HANDLERS, with the extra parameters:
-   [entries_admit] of FlambdaModelExitsSpec.v, where a handler that
-   has an environment is judged with its parameters and its extra
-   parameters bound. An entry from the body starts under the
-   environment of the [Let_cont]; an entry from a handler of the
-   group that has an environment starts under it with the parameters
-   and the extra parameters of that handler bound. *)
+(* [entries_admit] of FlambdaModelExitsSpec.v, with the extra parameters:
+   every entry into a handler of the group admits its environment
+   ([exits_admit_extra_outside]), both from the body, which runs under
+   [tenv], and from a handler that has an environment, which runs under it
+   with its parameters and its extra parameters bound. *)
 Definition entries_admit_extra
     (good : Typing_env.t -> static_env -> env -> Prop) (tenv : Typing_env.t)
     (target : continuation -> option Typing_env.t)
@@ -627,17 +472,12 @@ Definition entries_admit_extra
           (params_from ++ extra_at k_from) handler_from k params metadata
           (extra_at k) (passes_at k) (target k).
 
-(* THE HANDLERS REBUILT. Each handler of the group that has an
-   environment has, in the rebuilt group, a handler of the same
-   continuation with, at their places, the parameters that the mask
-   of the continuation keeps and its extra parameters; the mask fits
-   that handler; the extra parameters are not parameters of the
-   handler of the group and are not free in it; that handler accepts
-   the values that it is passed wherever the handler of the group
-   accepts its own; and it is a rebuilding of the handler of the
-   group under its environment, where all the parameters and the
-   extra ones are bound. Of a handler that has no environment THIS
-   asks nothing. *)
+(* [handlers_rebuilt] of FlambdaModelExitsSpec.v, with the extra
+   parameters. For each continuation of the group that has an environment,
+   the rebuilt group has a handler with, at their places, the parameters that
+   its mask keeps and its extra parameters. The premises that
+   [let_cont_extra_rebuilt_statement] takes on the old and new handlers hold,
+   and the new one is rebuilt under that environment. *)
 Definition handlers_rebuilt_extra
     (good : Typing_env.t -> static_env -> env -> Prop)
     (target : continuation -> option Typing_env.t)
@@ -670,16 +510,11 @@ Definition handlers_rebuilt_extra
             (world_at_places (mask_at k) (places_at k) extras w))
       ∧ rebuilt_under good target_env after handler handler'.
 
-(* THE WAY UP. As [let_cont_rec_rebuilt_statement] of
-   FlambdaModelExitsSpec.v, UNDER ALL ITS PREMISES, but each handler
-   that has an environment has in the rebuilt group, at their places,
-   the parameters that the mask of its continuation keeps and its
-   extra parameters ([handlers_rebuilt_extra]); the body and those
-   handlers are rebuilt under [answers_extra_among]; every entry into
-   a handler starts a run under the environment of that handler with
-   all its parameters and its extra parameters bound
-   ([entries_admit_extra]); and the answers say the same with those
-   bound. NO STATEMENT HERE IS OF THE WAY DOWN: see the head. *)
+(* The way up of a recursive [Let_cont], of the form of
+   [let_cont_rec_rebuilt_statement] of FlambdaModelExitsSpec.v. The body and
+   each handler that has an environment are rebuilt under
+   [answers_extra_among] ([handlers_rebuilt_extra]), and every entry into a
+   handler admits its environment ([entries_admit_extra]). *)
 Definition let_cont_rec_extra_rebuilt_statement : Prop :=
   ∀ (good : Typing_env.t -> static_env -> env -> Prop) (tenv : Typing_env.t)
     (target : continuation -> option Typing_env.t)

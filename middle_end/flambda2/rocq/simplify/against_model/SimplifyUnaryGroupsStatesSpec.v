@@ -41,42 +41,29 @@
    whole, and not of these parts. This file has the MIT header of an
    original file: are more credits owed? *)
 
-(* THE FOUR GROUPS OF THE UNARY PRIMITIVES, AND THE PREMISE ON THE
-   ANSWER OF A PROVER, AT THE MACHINE OF SIMPLIFY'S ROCQ TEXT, IN THE
-   FORM OF THE STATES; their instances of the forms over a machine and
-   the statements that the two are one. On the codes of the declared
-   types (SimplifyCodesSpec.v, SimplifyCodesDecl.v); this file was
-   written after an earlier template of these proofs. NOT A
-   UNIT: no theorem of a unit is here; SimplifyStateLawsSpec.v is not named.
+(* This file states, at the machine of the text and in the form of the
+   states, four groups of contracts on the declared functions that the
+   simplification of unary primitives calls, and one premise on the calls
+   that lead to a prover. README.md explains the terms contract, reading,
+   codes, the machine of the text, the form of the states and anchored.
 
-   THE PORT FORMS. Each group is a Record of claims in the forms of
-   SimplifyStatesSpec.v: a claim of one call by [if_returns_ok]; a call
-   after another by [later_ok], anchored at the state after the call
-   before. The readings are those of the folder (SimplifyReadingsSpec.v:
-   [type_reads], [env_reads], [type_of_variable], [accumulator_reads])
-   at the state named. The fields and their words of evidence are those
-   of the forms over a machine (SimplifyUnaryBindersMachineSpec.v and
-   SimplifyUnaryMachineSpec.v of this folder), copied; they were not read
-   again here.
-   - [kind_contracts_ok], [unary_binders_ok], [unary_makers_ok],
-     [unary_provers_ok]: the four groups.
-   - [need_meet_answered_calls]: the premise of the statements of the
-     binds, as a nest: [DA.typing_env] after [s0], the prover after the
-     state at the end of the first call.
-   THE INSTANCES ([port_...]): the form over a machine at
-   [port_machine], the codes as [dcode_of] of the declared types, the
-   readings [fun s => port_readings (Rs s)], the declared structure and
-   calls. [..._iff_statement]: the instance and the port form are one
-   (SimplifyUnaryGroupsStatesProofs.v proves each).
+   The records [kind_contracts_ok], [unary_binders_ok], [unary_makers_ok]
+   and [unary_provers_ok] are the four groups; their fields are unproved
+   claims. Where a claim uses a reading, it takes the reading at the state
+   named. A claim on a call applies from the states with [ok] that hold the
+   inputs given; for [later_ok] the state must also come after the anchor
+   given. The comment on a field names the field that it restates in this
+   form, of [kind_contracts] (SimplifyUnaryKindsContractsSpec.v),
+   [unary_binders] (SimplifyUnaryBindsContractsSpec.v), [unary_makers] or
+   [unary_provers] (SimplifyUnaryContractsSpec.v), and the compiler lines
+   it follows. [need_meet_answered_calls] is a premise of the statements
+   about binding, not a contract.
 
-   TWO DEFINITIONS THAT THE CODES DO NOT HAVE: [port_result_is] (what a
-   result of the simplification is), the text of the definition of that
-   name of SimplifyPhysEqualMachineSpec.v of this folder, copied; and
-   [port_unknown_then_add] (the composite call of the text of
-   [SPR.create_unknown]), copied from an earlier version of these proofs
-   that is not in this tree.
-
-   This file follows no file of the compiler. *)
+   The four records and the premise on the prover have counterparts over a
+   machine in SimplifyUnaryBindersMachineSpec.v and
+   SimplifyUnaryMachineSpec.v. The five equivalence statements compare them
+   with those counterparts taken at [port_machine];
+   SimplifyUnaryGroupsStatesProofs.v proves them. *)
 
 From Stdlib Require Import ZArith.
 From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel.
@@ -93,10 +80,12 @@ From SimplifyAgainstModel Require Export SimplifyMachineSpec
   SimplifyUnaryMachineSpec.
 
 (* ======================================================================== *)
-(* 1. What the groups name of the text                                      *)
+(* 1. Two definitions that the groups use                                 *)
 (* ======================================================================== *)
 
-(* What a result of the simplification is, of Simplify's Rocq text. *)
+(* [r] is a simplified result, not [Rewritten] and not Invalid, with the
+   accumulator [dacc]. If [term] is a simple or a primitive, the term in [r]
+   is the same simple or primitive ([is_the_term]). *)
 Definition port_result_is (r : SPR.t) (term : Named.t) (dacc : DA.t)
     : Prop :=
   match r with
@@ -110,8 +99,9 @@ Definition port_result_is (r : SPR.t) (term : Named.t) (dacc : DA.t)
   | Simplify.decl.Simplified_named.Rewritten _ => False
   end.
 
-(* The composite call of the text of [SPR.create_unknown]: the bind of
-   two declared calls. *)
+(* The two declared calls that the text of [SPR.create_unknown] makes before
+   it makes its result: [T.unknown k], then [DA.add_variable] of [x] at that
+   type. *)
 Definition port_unknown_then_add (dacc : DA.t) (x : Bound_var.t) (k : K.t)
     : M DA.t :=
   bind (T.unknown k) (fun ty => DA.add_variable dacc x ty).
@@ -122,21 +112,17 @@ Definition port_unknown_then_add (dacc : DA.t) (x : Bound_var.t) (k : K.t)
 
 Record kind_contracts_ok (St : states) (Rs : ocaml_state -> readings)
     : Prop := {
-  (* [K.Standard_int_or_float.to_kind] gives the kind of that name. *)
-  (* ASSUMED. As the [to_int_or_float] (kinds/flambda_kind.ml
-     1327 to 1337; tested of the form in the tree on each of the nine
-     constructors, outside this tree). It reads no table. MAY FAIL IF
-     the function reads a state that a run changes. *)
+  (* If [K.Standard_int_or_float.to_kind k] returns, [kind_of_compiler]
+     maps its answer to [kind_of_int_or_float k]. It restates
+     [to_kind_int_or_float]; kinds/flambda_kind.ml, lines 1327 to 1337. *)
   to_kind_ok :
     forall k : K.Standard_int_or_float.t,
       if_returns_ok St k (K.Standard_int_or_float.to_kind k)
         (fun _ kind _ => kind_of_compiler kind = kind_of_int_or_float k);
-  (* The kinds of the modules of the integers other than the tagged
-     immediates: the model's integer kind of each. *)
-  (* ASSUMED. As the [kind_naked_immediates] to [kind_nativeints]
-     (simplify/number_adjuncts.ml 372, 620, 750, 833, 924 and 1015;
-     tested of the form in the tree, outside this tree). No call. MAY FAIL IF
-     a declared constant is another constructor. *)
+  (* For each module of Number_adjuncts of naked integers, the model's kind
+     of its declared kind, by [standard_int_of_int_or_float], is that of the
+     same integers. It restates [kind_naked_immediates] to [kind_nativeints];
+     simplify/number_adjuncts.ml, lines 372, 620, 750, 833, 924 and 1015. *)
   kind_naked_immediates_ok :
     standard_int_of_int_or_float
       Simplify.decl.Number_adjuncts.For_naked_immediates
@@ -163,13 +149,10 @@ Record kind_contracts_ok (St : states) (Rs : ocaml_state -> readings)
       Simplify.decl.Number_adjuncts.For_nativeints
         .standard_int_or_float_kind
     = Some FlambdaKindModel.Standard_naked_nativeint;
-  (* [T.any_naked_int64] reads, at every state with [ok], as the model's
-     unknown type of the naked [int64]s. *)
-  (* ASSUMED. As the [type_any_naked_int64]
-     (types/grammar/type_grammar.ml 4376; more_type_creators.ml 30;
-     tested of the form in the tree, outside this tree). It holds no
-     identifier. MAY FAIL IF the reading at a state reads a constant
-     type through a table. *)
+  (* At every state with [ok], [T.any_naked_int64] has as a reading the
+     model's unknown type of naked int64s; the type holds no identifier.
+     It restates [type_any_naked_int64]; types/grammar/type_grammar.ml, line
+     4376, and more_type_creators.ml, line 30. *)
   type_any_naked_int64_ok :
     forall s : ocaml_state,
       ok St s ->
@@ -203,33 +186,22 @@ Definition port_kind_contracts_iff_statement : Prop :=
 
 Record unary_binders_ok (St : states) (Rs : ocaml_state -> readings)
     : Prop := {
-  (* [T.unknown] of a kind: a type that reads, at the state after, as
-     the model's unknown type of that kind. *)
-  (* ASSUMED. As the [type_unknown]
-     (types/grammar/more_type_creators.ml 21 to 37; tested of the
-     form in the tree at the 15 kinds, outside this tree). MAY FAIL IF the
-     type made is read through a table that the reading at the state
-     after does not follow. *)
+  (* If [T.unknown k] returns, its type has, at the state after, the model's
+     unknown type of the kind as a reading. It restates [type_unknown]
+     (SimplifyUnaryBindsContractsSpec.v); types/grammar/more_type_creators.ml,
+     lines 21 to 37. *)
   type_unknown_ok :
     forall k : K.t,
       if_returns_ok St k (T.unknown k)
         (fun _ ty s' =>
            type_reads (Rs s') ty
              (FlambdaTypeGrammar.unknown (kind_of_compiler k)));
-  (* [SPR.create_unknown] is, from a state, the composite call of its
-     text and then the making of the result, which keeps the state:
-     what the composite answers, the result is made of. *)
-  (* ASSUMED. Read: simplify/simplify_primitive_result.ml 51 to 54
-     ([T.unknown] of the kind, [DA.add_variable] of the variable with
-     that type, then [create] of the term with that accumulator and
-     the flag false) and 27 to 33 ([create] puts the accumulator and
-     [Ok] of the term in the result; it reads the machine width of the
-     environment and writes no table). Tested of the form in the tree
-     ([create_unknown_adds]: 3300 calls, outside this tree). MAY FAIL IF
-     [create] writes a table (then the state after the composite is not
-     the state after [SPR.create_unknown]), or if the two calls of
-     [T.unknown] (the composite's and the function's own) give two
-     types that read apart. *)
+  (* If [port_unknown_then_add dacc x k] satisfies [Q] in this form, then
+     whenever [SPR.create_unknown dacc x k term] returns [r] at [s'] from a
+     state [s], some [dacc'] satisfies [port_result_is r term dacc'] and
+     [Q s dacc' s']. It restates [create_unknown_adds];
+     simplify/simplify_primitive_result.ml, lines 51 to 54 and 27 to 33,
+     where the final [create] writes no table. *)
   create_unknown_adds_ok :
     forall (dacc : DA.t) (x : Bound_var.t) (k : K.t) (term : Named.t)
       (Q : ocaml_state -> DA.t -> ocaml_state -> Prop),
@@ -254,10 +226,10 @@ Definition port_unary_binders_iff_statement : Prop :=
 (* 4. The group of the makers                                               *)
 (* ======================================================================== *)
 
-(* A creator of the type of a boxed number: from a state that holds the
-   type and the mode, the type made reads at the state after as the
-   model's box of what the type given read as at the state before, at
-   some mode of the model. *)
+(* A creator [box] of the type of a boxed number of kind [k]: if it returns,
+   and the type given has the reading [ty_m] at the state before, the type
+   made has at the state after the reading [box_number k ty_m mode_m], for
+   some mode [mode_m] of the model. *)
 Definition box_reads_ok (St : states) (Rs : ocaml_state -> readings)
     (box : T.t -> Simplify.decl.Alloc_mode.For_types.t -> M T.t)
     (k : FlambdaKindModel.boxable_number) : Prop :=
@@ -272,20 +244,17 @@ Definition box_reads_ok (St : states) (Rs : ocaml_state -> readings)
 
 Record unary_makers_ok (St : states) (Rs : ocaml_state -> readings)
     : Prop := {
-  (* [T.tag_immediate] of a type that reads. *)
-  (* ASSUMED. As the [type_tag_immediate]. Tested of the
-     form in the tree (tests/semantics/types/types_difftest.ml 472, 631 and
-     1014; types_difftest.expected 139). MAY FAIL IF the creator reads
-     a table in a way that the reading at the state does not follow. *)
+  (* If [T.tag_immediate ty] returns and [ty] has the reading [ty_m] at the
+     state before, the type made has at the state after the reading
+     [tag_immediate ty_m]. It restates [type_tag_immediate]. *)
   tag_immediate_ok :
     forall (ty : T.t) (ty_m : FlambdaTypeGrammar.flambda_type),
       if_returns_ok St ty (T.tag_immediate ty)
         (fun s ty' s' =>
            type_reads (Rs s) ty ty_m ->
            type_reads (Rs s') ty' (FlambdaTypeGrammar.tag_immediate ty_m));
-  (* The nine creators of the types of boxed numbers. *)
-  (* ASSUMED. As the [type_box_...] (the same test file, 632 to
-     644; the expected file, 140). MAY FAIL IF as the field before. *)
+  (* The nine creators of the types of boxed numbers satisfy
+     [box_reads_ok]. It restates [type_box_float32] to [type_box_mask]. *)
   box_float32_ok :
     box_reads_ok St Rs T.box_float32 FlambdaKindModel.Boxable_naked_float32;
   box_float_ok :
@@ -305,18 +274,12 @@ Record unary_makers_ok (St : states) (Rs : ocaml_state -> readings)
     box_reads_ok St Rs T.box_vec512 FlambdaKindModel.Boxable_naked_vec512;
   box_mask_ok :
     box_reads_ok St Rs T.box_mask FlambdaKindModel.Boxable_naked_mask;
-  (* The number of a boolean, and [T.this_naked_immediate] of it: the
-     type made reads, at the state after it, as the model's
-     [this_naked_immediate] of 1 or of 0. The call interns the naked
-     constant; its identifier is the table's, whatever slot it took.
-     THE SECOND CALL IS ASKED AFTER THE STATE AT THE END OF THE FIRST
-     ([later_ok]). *)
-  (* ASSUMED. As the [type_this_bool] (numbers/target_ocaml_int.ml
-     341 to 342; the test file, 467 and 625; the expected file, 134). In
-     this form the tagged and the naked constant of one number no longer
-     meet: each is read at its state through the table. MAY FAIL IF the
-     reading of the type at the state after does not read its constant
-     by the table of that state. *)
+  (* If [Target_ocaml_int.bool_ mw b] returns [i] at a state [s1], then,
+     from the states after [s1], if [T.this_naked_immediate i] returns, its
+     type has at the state after the reading [this_naked_immediate] of 1 or
+     0, as [b] is true or false. The compiler interns the naked constant.
+     It restates [type_this_bool]; numbers/target_ocaml_int.ml, lines 341
+     to 342. *)
   this_bool_ok :
     forall (mw : Simplify.decl.Target_system.Machine_width.t) (b : bool),
       if_returns_ok St (mw, b) (Simplify.decl.Target_ocaml_int.bool_ mw b)
@@ -326,17 +289,13 @@ Record unary_makers_ok (St : states) (Rs : ocaml_state -> readings)
                 type_reads (Rs s'') ty
                   (FlambdaTypeGrammar.this_naked_immediate
                      (if b then 1 else 0)%Z)));
-  (* CERTIFIED FALSE IN ITS LANDED FORM ([add_variable_no_singleton_answer]).
-     [DA.add_variable] does not return, where the model's
-     [must_be_singleton] has no answer of the type read AT THE STATE. *)
-  (* ASSUMED. Read: types/env/meet_env.ml 78 to 80;
-     types/grammar/type_grammar.ml 5156 to 5171 (the fatal error reads
-     the description of the constant inside the alias, RWC.descr). In
-     this form the guard reads that constant at the state, by the table
-     of the state. MAY FAIL IF the reading at the state does not read
-     the constant inside an alias by its description there (the kit's
-     [alias_by_simple] and [consts_read]), or if the meet that the flags
-     choose does not reach [must_be_singleton] (not decided). *)
+  (* [DA.add_variable dacc x ty] does not return when, at the state of the
+     call, [accumulator_reads] holds of [dacc] and [tenv], [tenv] is not
+     bottom, the reading gives [x] no type in [dacc], [ty] has the reading
+     [ty_m], and the model's [must_be_singleton] gives [ty_m] no answer.
+     It restates [add_variable_no_singleton_answer]; types/env/meet_env.ml,
+     lines 78 to 80, and types/grammar/type_grammar.ml, lines 5156 to 5171,
+     where the fatal error looks up the constant inside the alias. *)
   no_singleton_ok :
     forall (dacc : DA.t) (tenv : FlambdaTypingEnv.Typing_env.t)
       (x : Bound_var.t) (ty : T.t) (ty_m : FlambdaTypeGrammar.flambda_type),
@@ -348,12 +307,12 @@ Record unary_makers_ok (St : states) (Rs : ocaml_state -> readings)
            type_reads (Rs s) ty ty_m ->
            FlambdaTypeGrammar.must_be_singleton ty_m = None ->
            False);
-  (* [DA.add_variable] at an alias of the naked immediate [i]: the
-     variable has, at the state after, a type that reads so. *)
-  (* ASSUMED. As the [make_alias_variable] (simplify/env/
-     downwards_env.ml 428 to 429; types/env/typing_env.ml 472 and 656 to
-     658; types/env/meet_env.ml 226 to 301). MAY FAIL IF as
-     [no_singleton_ok]. *)
+  (* If [DA.add_variable dacc x ty] returns [dacc'] under the premises of
+     [no_singleton_ok] on [dacc], [tenv] and [x], and [ty] has the reading
+     [this_naked_immediate i], then at the state after the reading gives [x]
+     in [dacc'] a type with that reading. It restates [make_alias_variable];
+     simplify/env/downwards_env.ml, lines 428 to 429; types/env/typing_env.ml,
+     lines 472 and 656 to 658; types/env/meet_env.ml, lines 226 to 301. *)
   alias_variable_ok :
     forall (dacc : DA.t) (tenv : FlambdaTypingEnv.Typing_env.t)
       (x : Bound_var.t) (ty : T.t) (i : Z),
@@ -367,17 +326,15 @@ Record unary_makers_ok (St : states) (Rs : ocaml_state -> readings)
              type_of_variable (Rs s') dacc' x = Some ty'
              /\ type_reads (Rs s') ty'
                   (FlambdaTypeGrammar.this_naked_immediate i));
-  (* [SPR.create_unknown] at any kind: a result whose term is the term
-     given, and whose accumulator has for the variable, at the state
-     after, a type that reads as the model's unknown type of the kind.
-     The kind holds no identifier: the state is asked to hold the
-     accumulator, the variable and the term. *)
-  (* ASSUMED. As the [make_unknown] (simplify/
-     simplify_primitive_result.ml: [T.unknown] of the kind,
-     [DA.add_variable], then [create]; types/env/typing_env.ml 472, 656
-     to 658, 669 to 672 and 790 to 805). MAY FAIL IF the reading at the
-     state after of the accumulator answered does not follow the table
-     of that state. *)
+  (* If [SPR.create_unknown dacc x k term] returns [r] under the premises of
+     [no_singleton_ok] on [dacc], [tenv] and [x], then
+     [port_result_is r term dacc'] holds
+     for some [dacc'] in which, at the state after, the reading gives [x] a
+     type with the model's unknown type of the kind as a reading. The state
+     must hold [dacc], [x] and [term]; the kind holds no identifier.
+     It restates [make_unknown]; simplify/simplify_primitive_result.ml, and
+     types/env/typing_env.ml, lines 472, 656 to 658, 669 to 672 and 790 to
+     805. *)
   unknown_ok :
     forall (dacc : DA.t) (tenv : FlambdaTypingEnv.Typing_env.t)
       (x : Bound_var.t) (k : K.t) (term : Named.t),
@@ -391,10 +348,9 @@ Record unary_makers_ok (St : states) (Rs : ocaml_state -> readings)
              /\ type_of_variable (Rs s') dacc' x = Some ty
              /\ type_reads (Rs s') ty
                   (FlambdaTypeGrammar.unknown (kind_of_compiler k)));
-  (* The kind of the naked immediates reads as the model's. *)
-  (* ASSUMED. As the [kind_naked_immediate], of which it is what
-     the proofs use (kinds/flambda_kind.ml: [naked_immediate]). It reads
-     no state. MAY FAIL IF the declared constant is another kind. *)
+  (* [kind_of_compiler] maps [K.naked_immediate] to the model's kind of the
+     naked immediates. It restates [kind_naked_immediate];
+     kinds/flambda_kind.ml ([naked_immediate]). *)
   naked_immediate_reads_ok :
     kind_of_compiler K.naked_immediate
     = FlambdaKindModel.Naked_number FlambdaKindModel.Kind_naked_immediate
@@ -423,19 +379,13 @@ Definition port_unary_makers_iff_statement : Prop :=
 
 Record unary_provers_ok (St : states) (Rs : ocaml_state -> readings)
     : Prop := {
-  (* CERTIFIED FALSE IN ITS LANDED FORM ([prove_is_int_proved]). Where
-     [T.prove_is_int] proves a boolean, the model's prover proves it, of
-     the environment and the type read at the state where it is
-     asked. *)
-  (* ASSUMED. Read: types/provers.ml 79 to 86 and 131 to 157;
-     types/expand_head.ml 198 to 222 (a constant is read by its
-     description in the table). Tested in the form in the tree: on generated
-     environments and types (tests/semantics/types/prover_table.ml 239;
-     provers_difftest.expected 43, 223, 383, 524). In this form the type
-     is read at the state, so the state whose table disagrees with a
-     fixed reading falls away. MAY FAIL IF as [no_singleton_ok], or at
-     a type of another kind than the prover's (types/provers.ml 36 to
-     39: not decided). *)
+  (* If [T.prove_is_int te ty] answers [T.Proved b], and at the state of the
+     call [tenv] is a reading of [te], [ty] has the reading [ty_m] and the
+     inputs are well formed ([well_formed_input]), then the model's
+     [prove_is_int] proves [b] of [tenv] and [ty_m]. It restates
+     [prove_is_int_proved]; types/provers.ml, lines 36 to 39, 79 to 86 and
+     131 to 157, and types/expand_head.ml, lines 198 to 222, where a constant
+     is looked up in the table. *)
   prove_is_int_ok :
     forall (te : T.Typing_env.t) (ty : T.t)
       (tenv : FlambdaTypingEnv.Typing_env.t)
@@ -464,15 +414,15 @@ Definition port_unary_provers_iff_statement : Prop :=
 (* 6. The premise on the answer of a prover, as a nest                      *)
 (* ======================================================================== *)
 
-(* A PREMISE OF THE STATEMENTS OF THE BINDS, not a claim of a group: from
-   the states that follow [s0] (the state of the call of the text) and
-   hold the accumulator, [DA.typing_env] of it, if it returns the
-   environment [te] at a state [s1], is such that, from the states that
-   follow [s1] and hold [te] and the type of the argument, the prover,
-   if it returns, answers [Need_meet]. In the form of this
-   premise (SimplifyUnaryBindsSpec.v 276-277, with [need_meet_answered]
-   of SimplifyUnaryKindsSpec.v 720) both calls are asked by [if_returns],
-   at every state. *)
+(* A premise of the statements about binding for unary primitives. From
+   the states after [s0], the state at which the function of the text is
+   called, if [DA.typing_env dacc] returns [te] at [s1], then from the
+   states after [s1], if [prover te arg_ty] returns, it answers
+   [T.Need_meet]. SimplifyUnaryBindsSpec.v, lines 276 to 277, asks the same
+   of both calls from every state, by [if_returns]. *)
+(* CR-someday mshinwell: This premise leaves out the binding cases in which
+   the prover answers [Known_result] or [Invalid] rather than
+   [T.Need_meet]. *)
 Definition need_meet_answered_calls (St : states) {A : Type}
     (prover : T.Typing_env.t -> T.t -> M (T.meet_shortcut A))
     (dacc : DA.t) (arg_ty : T.t) (s0 : ocaml_state) : Prop :=

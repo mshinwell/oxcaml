@@ -26,47 +26,22 @@
  ******************************************************************************)
 
 
-(* TWO CLAIMS OF TEXT OF A VALUE AT SIMPLIFY'S ROCQ TEXT: the group of
-   SimplifyValueTextsMachineSpec.v, which is over a machine, said here
-   of the declared calls and the declared types. THE TWO CLAIMS ARE
-   STATED HERE ONCE, for every group of claims of text that needs one
-   of them.
+(* Two claims about the Rocq text of Simplify, stated once for the groups
+   that need them: [DA.denv] and [DE.typing_env] return the environment and
+   the typing environment that the texts of their arguments have. They are
+   the fields [text_da_denv] and [text_de_typing_env] of [texts]
+   (SimplifyExprContractsSpec.v), and [gvalue_text_claims]
+   (SimplifyValueTextsMachineSpec.v) at the machine of the text. The claims
+   are unproved. README.md explains the terms reading, contract, claim of
+   text and Rocq text of Simplify.
 
-   WHAT IS HERE.
-   1. THE GROUP AT A READING OF EXPRESSIONS ([value_text_claims]): the
-      two claims, each in its form in the tree ([runs_as_text] of a call
-      and the return of a value).
-   2. THE INSTANCE OF THE GROUP OVER A MACHINE
-      ([port_value_text_claims]): at the machine of the text, with
-      the reading of expressions of each state.
-   3. THE STATEMENTS, whose proofs are in
-      SimplifyValueTextsStatesProofs.v: the instance holds exactly
-      where the group holds at the reading of every state; the
-      group [texts] gives the two claims; and WHAT THE TWO CLAIMS
-      GIVE OF THE READING OF AN ACCUMULATOR, in two statements. WHERE
-      THERE IS A STATE of the port, an accumulator that reads as an
-      environment of the model has, as its text has it, a typing
-      environment that reads as it. With no state asked, an
-      accumulator whose typing environment, as its text has it, reads
-      as an environment of the model reads as it.
-
-   THE READING OF AN ACCUMULATOR ([accumulator_reads],
-   SimplifyReadingsSpec.v) is two declared calls asked at every state
-   and fuel. GIVEN A STATE OF THE PORT, under the two claims it is
-   equivalent to the reading of [accumulator_typing_env X dacc]
-   (SimplifyBindingSpec.v), which has no call. The two directions
-   have different scopes: the statement from the reading of the
-   accumulator is over a state ([s : ocaml_state]); the statement to
-   the reading of the accumulator is over none. The two statements
-   are the lemmas [accumulator_text_env] (SimplifyApplyContProofs.v)
-   and [text_env_accumulator] (SimplifyBindingProofs.v) of the text in
-   the tree, which take the whole group [texts], from the two claims.
-
-   THE EVIDENCE. Each field has the evidence of the field in the tree. A
-   CLAIM OF TEXT IS OF EVERY FUEL AND EVERY STATE. NOTHING HERE IS
-   PROVED OF THE COMPILER.
-
-   This file follows no file of the compiler. *)
+   The statements, proved in SimplifyValueTextsStatesProofs.v, relate the two
+   forms of the claims, derive them from [texts], and show that under them,
+   given a state, [accumulator_reads] is equivalent to a reading of
+   [accumulator_typing_env], as the lemmas [accumulator_text_env]
+   (SimplifyApplyContProofs.v) and [text_env_accumulator]
+   (SimplifyBindingProofs.v) show from [texts]. This file follows no file of
+   the compiler. *)
 
 From Simplify Require Import Port_monad Kit_laws.
 Require Simplify.env.Downwards_acc Simplify.env.Downwards_env.
@@ -75,25 +50,27 @@ From OxCamlFlambda2Types Require Import FlambdaTypingEnv.
 From SimplifyAgainstModel Require Export SimplifyBindingSpec
   SimplifyMachineSpec SimplifyValueTextsMachineSpec.
 
-(* THE TWO CLAIMS, at a reading of expressions, each in its form in
-   the tree. THE CLAIMS ARE ASSUMED, NOT PROVED. *)
+(* The two claims at a reading of expressions [X], in the form
+   [runs_as_text]. [da_text X] gives a declared accumulator as the record of
+   its text. *)
 Record value_text_claims (X : expr_readings) : Prop := {
-  (* ASSUMED. The evidence of [text_da_denv] of the group [texts]. *)
+  (* [DA.denv] returns the environment of the text of [dacc]. The evidence
+     is that of [text_da_denv]. *)
   reify_text_da_denv :
     forall dacc : Simplify.decl.Downwards_acc.t,
       runs_as_text (Simplify.decl.Downwards_acc.denv dacc) (fun d => d)
         (ret (Simplify.env.Downwards_acc.denv (da_text X dacc)));
-  (* ASSUMED. The evidence of [text_de_typing_env] of the group
-     [texts]. *)
+  (* [DE.typing_env] returns the typing environment of the text of [denv].
+     The evidence is that of [text_de_typing_env]. *)
   reify_text_de_typing_env :
     forall denv : Simplify.decl.Downwards_env.t,
       runs_as_text (Simplify.decl.Downwards_env.typing_env denv)
         (fun te => te) (ret (denv_typing_env X denv))
 }.
 
-(* THE INSTANCE OF THE TWO CLAIMS OVER A MACHINE, at the declared
-   calls and the texts, with the reading of expressions of each
-   state. *)
+(* The group [gvalue_text_claims] at the machine of the text, the declared
+   calls and their texts, with a reading of expressions [Xs s] at each
+   state [s]. *)
 Definition port_value_text_claims (Xs : ocaml_state -> expr_readings)
     : Prop :=
   gvalue_text_claims port_machine (fun s => da_text (Xs s))
@@ -102,20 +79,20 @@ Definition port_value_text_claims (Xs : ocaml_state -> expr_readings)
     Simplify.decl.Downwards_acc.denv
     Simplify.decl.Downwards_env.typing_env.
 
-(* The instance is the group at the reading of every state. *)
+(* The instance holds exactly when [value_text_claims] holds at the reading
+   of expressions [Xs s] of every state [s]. *)
 Definition port_value_text_claims_iff_statement : Prop :=
   forall Xs : ocaml_state -> expr_readings,
     port_value_text_claims Xs
     <-> forall s : ocaml_state, value_text_claims (Xs s).
 
-(* The group in the tree of text gives the two claims. *)
+(* The group [texts] gives the two claims. *)
 Definition texts_give_value_text_claims_statement : Prop :=
   forall X : expr_readings, texts X -> value_text_claims X.
 
-(* An accumulator that reads as [tenv] has, as its text has it, a
-   typing environment that reads as [tenv]. WHERE THERE IS A STATE:
-   the reading of an accumulator is asked of the runs from every
-   state, and says nothing where there is none. *)
+(* If [accumulator_reads R dacc tenv] holds, [tenv] is a reading of the
+   typing environment of the text of [dacc]. The statement takes a state
+   [s], since [accumulator_reads] constrains only the runs from states. *)
 Definition accumulator_gives_text_env_statement : Prop :=
   forall (R : readings) (X : expr_readings),
     value_text_claims X ->
@@ -124,8 +101,8 @@ Definition accumulator_gives_text_env_statement : Prop :=
       accumulator_reads R dacc tenv ->
       env_reads R (accumulator_typing_env X dacc) tenv.
 
-(* An accumulator whose typing environment, as its text has it, reads
-   as [tenv], reads as [tenv]. *)
+(* If [tenv] is a reading of the typing environment of the text of [dacc],
+   [accumulator_reads R dacc tenv] holds. *)
 Definition text_env_gives_accumulator_statement : Prop :=
   forall (R : readings) (X : expr_readings),
     value_text_claims X ->

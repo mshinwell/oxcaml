@@ -26,34 +26,28 @@
  ******************************************************************************)
 
 
-(* THE ARM OF A [Switch] AND THE MEET: what the meet of the type of the
-   scrutinee with the type of the number of an arm is given, from the
-   environment's answer for the scrutinee. A lemma of the model. This
-   file names the model only; it moves to the model's folder later. It
-   is to be reviewed: the two statements.
+(* This file holds two lemmas of the model about an arm of a [Switch] and
+   the meet. README.md explains the terms model and starts. For each arm,
+   Simplify meets the type that the typing environment gives the scrutinee
+   at the normal name mode, the alias type of its canonical element, with
+   the type of the arm's number, [this_naked_immediate]. Both lemmas assume
+   that the scrutinee may occur in terms and that the lookup of its type
+   succeeds.
 
-   Simplify meets, for each arm of a [Switch], the type that the
-   environment answers for the scrutinee at the normal name mode (the
-   alias type of its canonical element) with the type of the number of
-   the arm ([this_naked_immediate]). What a contract of a meet asks of
-   its inputs (FlambdaMeetSpec.meet_inputs_well_formed), and what it
-   speaks of (a value of both types under a valuation that satisfies
-   the environment):
-   - [switch_arm_meet_inputs_statement]: the two types are inputs of a
-     meet, where the environment fits and the scrutinee may occur in
-     terms at the kind of the naked immediates;
-   - [switch_arm_value_statement]: from a start under the environment
-     where the scrutinee is the naked immediate [d], that value has
-     both types under the valuation of the start.
-   With a contract of the meet, a meet that answers bottom then says
-   that the arm is not taken (FlambdaModelExitsSpec.arm_not_taken), and
-   one that answers an environment says where a run of the arm starts
-   (arm_starts).
+   - [switch_arm_meet_inputs_statement]: if [typing_env_fits] holds of the
+     environment and the scrutinee is of the kind of naked immediates, the
+     two types are well-formed inputs of a meet ([meet_inputs_well_formed],
+     FlambdaMeetSpec.v).
+   - [switch_arm_value_statement]: from a start under the environment where
+     the scrutinee has the naked immediate [d], that value has both types
+     under the valuation of the start.
 
-   The proofs are in FlambdaModelSwitchArmProofs.v, which needs no
-   review.
+   The lemmas give premises of the statements about the meet's answer:
+   [arm_not_taken] where it answers bottom, and [arm_starts] where it
+   answers an environment (FlambdaModelExitsSpec.v).
 
-   This file follows no file of the compiler. *)
+   The proofs are in FlambdaModelSwitchArmProofs.v. This file follows no
+   file of the compiler. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
@@ -63,7 +57,8 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypingEnvKindedSpec FlambdaMeetSpec.
 From SimplifyAgainstModel Require Import FlambdaModelExitsSpec.
 
-(* The two types are inputs of a meet. *)
+(* The type [ty] that [tenv] gives the scrutinee and the type of [d] are
+   inputs of a meet. *)
 Definition switch_arm_meet_inputs_statement : Prop :=
   forall (tenv : Typing_env.t) (scrutinee canonical : simple)
     (ty : flambda_type) (d : Z),
@@ -75,8 +70,8 @@ Definition switch_arm_meet_inputs_statement : Prop :=
     = Some (Some (ty, canonical)) ->
     meet_inputs_well_formed tenv ty (this_naked_immediate d).
 
-(* From a start where the scrutinee is [d], the value [d] has both
-   types under the valuation of the start. *)
+(* From a start where the scrutinee has the value [d], [d] has both types
+   under the valuation of the start. *)
 Definition switch_arm_value_statement : Prop :=
   forall (good : Typing_env.t -> static_env -> env -> Prop)
     (tenv : Typing_env.t) (scrutinee canonical : simple)

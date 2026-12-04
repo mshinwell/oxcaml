@@ -25,41 +25,28 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* THE CONTRACT OF A JOIN OF TYPING ENVIRONMENTS, FOR ANY ALGORITHM, AND
-   THE ADDENDUM OF THE N-WAY JOIN.
+(* This file defines the contract of a join of typing environments, for
+   any algorithm, and the addendum of the n-way join; it names the model
+   only. The statements about a kept [Let_cont] are meant to use this
+   contract, so that they do not change with the join that is modelled.
+   The compiler's default is the binary join, of which the model has no
+   text; the model's text is of the n-way join.
 
-   THIS FILE NAMES THE MODEL ONLY, and no file of Simplify in Rocq. It
-   continues against_model/FlambdaModelJoinOnRunsSpec.v and moves to
-   the model with it. Its definitions and its statement are those of
-   a file that is not in this tree, whose statement of the join for
-   uses that know more than the source is a conjecture and is NOT
-   here: that statement is unproved, and nothing here depends on
-   it.
+   The contract [join_result_admits_uses] includes the four conditions of
+   [join_guarantees_on] (FlambdaModelJoinOnRunsSpec.v) that do not refer
+   to the analysis. It also requires the target to admit each use: for
+   every valuation that strictly satisfies the use and the source and has
+   the given run property, some valuation strictly satisfies the target
+   and agrees with the first on every variable known to the use or the
+   source. The binary join answers no analysis, so the two parts about
+   the analysis stand apart, in [join_analysis_addendum].
+   The statement [join_guarantees_on_is_contract_and_addendum_statement] says
+   that [join_guarantees_on] is the two together. The proof is in
+   FlambdaModelJoinContractProofs.v.
 
-   WHY. The units of Simplify about a kept [Let_cont] are to be stated
-   over one named contract of the join, not over one algorithm, so that
-   they do not change with the choice of the join that is modelled. The
-   compiler's default is the BINARY join, of which the model has no
-   text; the model's text is of the n-way join. The contract is the
-   four parts of [join_guarantees_on] (FlambdaModelJoinOnRunsSpec.v)
-   that are of the target only, and that the target admits each use
-   ([join_result_admits_uses]); it speaks of no analysis, which the
-   binary join does not answer. The two parts of the analysis are an
-   addendum of the n-way join ([join_analysis_addendum]).
-   [join_guarantees_on] is the two together
-   ([join_guarantees_on_is_contract_and_addendum_statement]).
-
-   "ADMITS EACH USE" IS STRICT: a valuation that satisfies the use and
-   the source strictly, on a run of the property, extends to one that
-   satisfies the TARGET STRICTLY and agrees with it on what the use and
-   the source know (the same value, or none in both). No name is
-   exempt. Valuations are partial: a variable of the target that
-   neither the use nor the source knows may be left without a value.
-
-   The proof is in FlambdaModelJoinContractProofs.v.
-
-   WHICH JOIN AND WHICH MEET are meant in this file: README.md of this
-   folder, at those words. *)
+   README.md of this folder explains the term model. Its section headed
+   "WHICH JOIN AND WHICH MEET" says which join and which meet are meant
+   here. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
@@ -73,9 +60,9 @@ From SimplifyAgainstModel Require Import FlambdaModelJoinOnRunsSpec.
 (* The contract, for any algorithm, and the addendum of the n-way join      *)
 (* ======================================================================== *)
 
-(* The target admits a use, for the valuations that have a property:
-   the conclusion of [join_admits_use_on] (FlambdaJoinSpec.v) without
-   the definitions of the analysis. Strict on both sides. *)
+(* The target admits a use, for the valuations that have the property
+   [run]: the conclusion of [join_admits_use_on] (FlambdaJoinSpec.v)
+   without the definitions of the analysis. *)
 Definition join_admits_use_target (run : static_env -> env -> Prop)
     (source use target : Typing_env.t) : Prop :=
   ∀ (statics : static_env) (valuation : env),
@@ -87,9 +74,9 @@ Definition join_admits_use_target (run : static_env -> env -> Prop)
       ∧ agrees_on_known use valuation valuation'
       ∧ agrees_on_known source valuation valuation'.
 
-(* THE CONTRACT. The target is well formed and has no bottom type, it
-   keeps the source, what it brings in is as [join_introduces] says,
-   and it admits each use for the runs of the property. *)
+(* The contract: the target is well formed, [no_bottom_types] holds of
+   it, [join_keeps_source] holds of the source and it, [join_introduces]
+   holds, and the target admits each use for the runs of [run]. *)
 Definition join_result_admits_uses {A : Type}
     (run : Index.t -> Typing_env.t -> static_env -> env -> Prop)
     (typing_env_well_formed : Typing_env.t -> Prop) (avoid : list variable)
@@ -102,8 +89,8 @@ Definition join_result_admits_uses {A : Type}
        use_at inputs index use ->
        join_admits_use_target (run index use) (source inputs) use target).
 
-(* THE ADDENDUM OF THE N-WAY JOIN: what its analysis speaks of, and the
-   admission of each use with the definitions of the analysis. *)
+(* The addendum of the n-way join: the analysis describes the uses, and
+   the target admits each use with the definitions of the analysis. *)
 Definition join_analysis_addendum {A : Type}
     (run : Index.t -> Typing_env.t -> static_env -> env -> Prop)
     (inputs : join_inputs A) (target : Typing_env.t)

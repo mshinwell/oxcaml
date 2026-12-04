@@ -26,46 +26,22 @@
  ******************************************************************************)
 
 
-(* The types that Simplify gives the result of a primitive of tagged
-   immediates fit every environment. A lemma of the model.
+(* Two statements of the model: the types of the tagged and of the naked
+   immediates of a list, the type of all tagged immediates, and the alias
+   type of a constant fit every typing environment. README.md explains the
+   term model.
 
-   THIS FILE NAMES THE MODEL ONLY, and no file of Simplify in Rocq. It
-   is in this folder for now; its place in the model is not yet chosen
-   (in the first plan: beside what is now
-   deprecated/simplify/FlambdaSimplifyArithSpec.v).
-
-   This file is to be reviewed: the two statements.
-
-   Why. The statements of the model about the meet take, of a type that
-   is given to a name, that it fits the environment
-   (FlambdaMeetSpec.type_fits): it is well formed, the environment
-   binds its variables, its aliases are at the kinds that the
-   environment has for their targets, and so are the names of the
-   equations inside it. Where a primitive stays, Simplify gives its
-   variable a type of the results
+   The model's statements about the meet require a type given to a name to
+   fit the environment ([type_fits], FlambdaMeetSpec.v): the type is well
+   formed, the environment binds its free variables, each alias has the
+   kind of its target (the kind that the environment gives a name, or the
+   kind of a constant), and each name with an equation inside the type has,
+   in the environment, the kind of that equation's type. Simplify gives
+   such types to the result variables of some primitives
    (middle_end/flambda2/simplify/simplify_binary_primitive.ml).
 
-   What is here.
-   - [result_types_fit_statement]: the tagged immediates of a list
-     ([these_tagged_immediates]), the naked immediates of a list
-     ([these_naked_immediates]) and the type of every tagged immediate
-     ([any_tagged_immediate]) fit every environment. A list may be
-     empty (the type is then bottom) and it may have one number (the
-     type is then the alias of the constant).
-   - [this_const_fits_statement]: the alias type of a constant, at the
-     kind of the constant ([this_const]), fits every environment.
-
-   Not here: the alias type of a [Simple] that is not a constant. It
-   fits an environment that has the [Simple], at the kind at which the
-   environment has it: that is the lemma [type_fits_alias] of
-   types/meet/FlambdaMeetEnvProofs.v. A type that fits an environment
-   fits a later one that keeps its variables and the kinds of the
-   [Simple]s: [type_fits_kept], same file.
-
-   Nothing is assumed.
-
-   The proofs are in FlambdaModelResultTypesFitProofs.v, which needs no
-   review. *)
+   The statements assume nothing; the proofs are in
+   FlambdaModelResultTypesFitProofs.v. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -76,15 +52,16 @@ Import ListNotations.
 
 Local Open Scope Z_scope.
 
-(* The types of the results of the arithmetic and of the comparison of
-   tagged immediates fit every environment. *)
+(* For every list of integers, the types of its tagged and of its naked
+   immediates fit every typing environment, and so does the type of all
+   tagged immediates. *)
 Definition result_types_fit_statement : Prop :=
   ∀ (tenv : Typing_env.t) (imms : list Z),
     type_fits tenv (these_tagged_immediates imms)
     ∧ type_fits tenv (these_naked_immediates imms)
     ∧ type_fits tenv any_tagged_immediate.
 
-(* The alias type of a constant, at the kind of the constant, fits
-   every environment. *)
+(* The alias type of a constant, at the kind of the constant, fits every
+   typing environment. *)
 Definition this_const_fits_statement : Prop :=
   ∀ (tenv : Typing_env.t) (c : const), type_fits tenv (this_const c).

@@ -26,139 +26,31 @@
  ******************************************************************************)
 
 
-(* UNARY PRIMITIVES OF WHICH SIMPLIFY RECORDS ONLY THE KIND: one statement
-   of each whole function of Simplify ([Simplify_unary_primitive]) for
-   [Opaque_identity], the seven [Int_arith] (one of the shared function
-   [Unary_int_arith.simplify] and one of each instance), [String_length],
-   the seven [Num_conv] from an integer kind to an integer kind, and the
-   reinterpretation of a tagged integer as a naked [int64]; a second
-   statement of each of these but [Opaque_identity], under premises on
-   declared calls: the prover answers [Need_meet] ([need_meet_answered])
-   and, of [Num_conv], the two kinds differ ([kinds_differ]); and one of
-   the dispatcher [simplify_unary_primitive] (at the end of the file).
+(* The theorems here, proved in SimplifyUnaryKindsProofs.v, are about the
+   functions of Simplify_unary_primitive.v for unary primitives for
+   which Simplify can record only the kind: [Opaque_identity], the unary
+   [Int_arith] (the shared function [Unary_int_arith.simplify] and its
+   seven instances), [String_length], [Num_conv] between integer kinds and
+   the reinterpretation of a tagged integer as a naked [int64]. README.md
+   explains the terms reading, contract, model and Rocq text of Simplify.
 
-   REACH OF [unary_primitive_correct]: SAYS NOTHING OF THE COMPILER UNDER
-   ANY READING SATISFYING THE STATED COVERAGE AND CONDITIONS: it assumes
-   [add_variable_no_singleton_answer] of [unary_makers] (coverage and
-   conditions: the whole tagged type whose inner naked-immediate alias
-   holds tagged 0, and the public accumulator read as the empty
-   nonbottom model environment, with the chosen variable given no type);
-   [prove_is_int_proved] of [unary_provers] (coverage and conditions:
-   the alias of the null constant and the empty environment), which fail
-   separately or cannot hold together, as specified in their respective
-   entries (README.md, the section CLAIMS THAT DO NOT HOLD OF THE
-   COMPILER). A reading outside an entry's coverage and conditions is
-   not classified by that entry; another entry may still apply.
+   For the individual functions, the _correct theorems conclude that if
+   the function returns a result [r], then [result_correct] holds of [r]
+   (SimplifyUnaryPrimitivesSpec.v: [r] has a reading as a decision that
+   is right for the model's term), or one of the weaker conclusions
+   [computed_type_not_read], [invalid_not_shown] and [argument_not_shown]
+   holds. For these functions, one such decision keeps the term and gives
+   the variable the model's unknown type of its kind ([Stays_with_type]).
 
-   REACH OF THE OTHER STATEMENTS OF THIS FILE: SAYS NOTHING OF THE
-   COMPILER UNDER ANY READING SATISFYING THE STATED COVERAGE AND
-   CONDITIONS: each of them assumes [add_variable_no_singleton_answer]
-   of [unary_makers] (coverage and conditions: the whole tagged type
-   whose inner naked-immediate alias holds tagged 0, and the public
-   accumulator read as the empty nonbottom model environment, with the
-   chosen variable given no type), which fails as specified in its entry
-   (README.md, the section CLAIMS THAT DO NOT HOLD OF THE COMPILER). A
-   reading outside an entry's coverage and conditions is not classified
-   by that entry; another entry may still apply.
+   The statements whose names end in _unknown, one for each function but
+   [Opaque_identity], conclude [result_correct] alone, under premises on
+   the call of the prover ([need_meet_answered]) and, for [Num_conv], on
+   the test of the kinds ([kinds_differ]). The last statement, about the
+   dispatcher [simplify_unary_primitive], concludes [unary_answer].
 
-   ON RUNS: reach not shown. No premise of the statements [..._correct] nor
-   of the dispatcher is counted on any run. Of the statements [..._unknown]:
-   on runs of Simplify on the tree's test units (a count outside this tree,
-   at the default flags: 975 units simplified), the following counts are of
-   checked calls on which the cited checker reports no failure among its
-   selected checks of the statements of the [Let] around them ([..._binds],
-   SimplifyUnaryBindsSpec.v), which the counts are of: 6 of the 22 calls of
-   the unary [Int_arith] (every kind together, not each instance on its
-   own), 28 of the 45 of [String_length], 146 of the 369 that were checked
-   (of 421; 369 as a later count outside this tree gives it, with the bound
-   33000 on the checker's work in a unit) of [Num_conv] from an integer kind
-   (every pair together) and 1 of the 2 of the reinterpretation. Where they
-   fail, it is most often that the prover does not answer [Need_meet]; else
-   the two kinds of a [Num_conv] are one, or the environment does not read
-   as one of the model's (on 4 calls of [Num_conv] and 1 of
-   [String_length]); only on the calls whose environment does not read is
-   [typing_env_fits] not decided, and elsewhere it is decided of the
-   environment read. [need_meet_answered], which is asked from any state, is
-   decided at the state of the run only; [binding_keeps] is decided only in
-   part; and the claims of the groups of contracts, [good_valid] and
-   [good_kept_by_binding] are not counted.
-
-   Under the readings and the groups of contracts that each statement
-   shows: if the inputs read as the model's and the function returns,
-   then its result reads as a decision that is right of the model's
-   term of the primitive, OR one of the NOT COVERED parts below holds of
-   it. Of the functions of this file, the right decision is the one
-   where Simplify keeps the term and gives the variable the unknown
-   type of a kind, or the type of any value of the kind: the result
-   reads as [Stays_with_type] of the model's unknown type of the kind,
-   and that is right, as every value of the model's primitive is of its
-   kind. Of the dispatcher: for the four primitives of
-   SimplifyUnaryPrimitivesSpec.v, the conclusions of that file (types
-   of tagged and boxed numbers, a boolean, [Invalid]); for these, the
-   ones of this file; for the primitives that it does not cover,
-   NOTHING IS SAID (below).
-
-   THE DISJUNCTIONS DO NOT SAY WHEN THE RIGHT DECISION HOLDS: their
-   NOT COVERED parts say what the result is (the term kept, Invalid,
-   the argument), not why. A second statement of each function that
-   has such a part says when: under the premise [need_meet_answered]
-   on the call of the prover that the function makes, and for
-   [Num_conv] also [kinds_differ], the result is right, with no
-   disjunction (the seventeen statements [..._unknown], of the
-   functions only). [need_meet_answered] is NOT A FACT SEEN IN ONE RUN:
-   it is a premise on the call of the prover alone, from any state:
-   wherever it returns, it answers [Need_meet]. It is asked of the
-   prover on each typing environment that [DA.typing_env] of the run's
-   own accumulator answers, wherever that answers ([if_returns]
-   nested), at the type of the argument: a premise on two declared
-   calls, each from any state, which is a little more than one premise
-   on the two calls in turn would ask. No premise writes the two calls
-   as one program. One answer [Need_meet] seen in a run does not give
-   it. [kinds_differ] is a premise on the test of the two kinds,
-   wherever it returns. Neither says that the call returns, and neither
-   claims anything of the compiler: they select the case. Of the
-   reinterpretation, Simplify makes [DE.machine_width] between the
-   typing environment and the prover, so its premise is on the nested
-   calls of the getters and the prover ([DA.denv], [DE.typing_env], the
-   prover), [if_returns] nested, from any state; [DE.machine_width] is
-   named by no premise.
-
-   NOT COVERED, AND SHOWN IN THE CONCLUSION, which is a disjunction:
-   - [computed_type_not_read]: where the prover knows the numbers or the
-     strings, Simplify computes the results; the term is kept, and
-     nothing is said of the type. A LEMMA OF THE MODEL IS MISSING: the
-     value of the primitive is the result of the operation on a number
-     that the type allows.
-   - [invalid_not_shown]: where the prover answers Invalid (or knows no
-     string), the result is Invalid, and that it is right is not shown:
-     the contracts of these provers and a lemma of the model are
-     missing.
-   - [argument_not_shown]: [Num_conv] from a kind to itself becomes its
-     argument. A LEMMA OF THE MODEL IS MISSING: that conversion is the
-     identity.
-
-   THE DISPATCHER SAYS NOTHING OF MOST PRIMITIVES: for each primitive
-   that no statement here or in SimplifyUnaryPrimitivesSpec.v covers,
-   its conclusion is [not_covered] with the reason ([gap]: through the
-   meet; the model does not have the primitive; a lemma of the model is
-   missing; no value in the model's machine; a reading not given), and
-   [not_covered] is [True]. For the others it is the conclusion of the
-   function's statement, with its NOT COVERED parts (and, for [Is_int]
-   and [Get_tag], [kept_type_not_read]). The table is [unary_answer].
-   THE DISPATCHER'S STATEMENT KEEPS THE DISJUNCTIONS of [unary_answer]
-   as they are: no statement without disjunction is given of the
-   dispatcher; the seventeen are of the functions only.
-
-   NOT COVERED: AN ACCUMULATOR WHOSE TYPING ENVIRONMENT IS BOTTOM, and
-   the variable of the result is fresh, as in
-   SimplifyUnaryPrimitivesSpec.v: each statement has the two premises.
-
-   The limits of every theorem over the contracts are in the head of
-   SimplifyContractsSpec.v. The proofs are in
-   SimplifyUnaryKindsProofs.v.
-
-   This file follows no file of the compiler: it names the functions of
-   the Rocq text of Simplify, and writes out none of them. *)
+   Each statement assumes the groups of contracts that it names, that the
+   typing environment is not bottom, and that the reading gives the
+   result variable no type in the accumulator. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel
@@ -174,10 +66,11 @@ From SimplifyAgainstModel Require Export SimplifyAccumulatorContractsSpec
   SimplifyUnaryPrimitivesSpec SimplifyUnaryKindsContractsSpec.
 Import ListNotations.
 
-(* NOT COVERED: Simplify computed the results from what the prover
-   knew. The result is not Invalid and holds the primitive that Simplify
-   was given: the term is kept. NOTHING IS SAID OF THE TYPE THAT THE
-   VARIABLE GETS. *)
+(* A weaker conclusion, for the case where Simplify computes the result
+   from what the prover knows: the result is not Invalid and keeps the
+   primitive of [term]. It asks nothing of the type of the variable. *)
+(* CR-someday mshinwell: Show that the computed type contains the result
+   for each number or string allowed by the argument type. *)
 Definition computed_type_not_read (term : Named.t) (r : SPR.t) : Prop :=
   match r with
   | Simplify.decl.Simplified_named.Simplified simplified =>
@@ -192,8 +85,10 @@ Definition computed_type_not_read (term : Named.t) (r : SPR.t) : Prop :=
   | Simplify.decl.Simplified_named.Rewritten _ => False
   end.
 
-(* NOT COVERED: the result is Invalid, and that it is right is not
-   shown. *)
+(* A weaker conclusion: the result is Invalid. *)
+(* CR-someday mshinwell: Where the prover answers Invalid, or knows no
+   string, the theorems do not show that the Invalid result is right.
+   Contracts of these provers and a lemma of the model are missing. *)
 Definition invalid_not_shown (r : SPR.t) : Prop :=
   match r with
   | Simplify.decl.Simplified_named.Simplified simplified =>
@@ -201,8 +96,10 @@ Definition invalid_not_shown (r : SPR.t) : Prop :=
   | Simplify.decl.Simplified_named.Rewritten _ => False
   end.
 
-(* NOT COVERED: the term becomes the argument [arg], and that it is
-   right is not shown. *)
+(* A weaker conclusion: the result is the argument [arg]. *)
+(* CR-someday mshinwell: A [Num_conv] from a kind to itself becomes its
+   argument. The theorems do not show that this is right. A lemma of the
+   model is missing: that this conversion is the identity. *)
 Definition argument_not_shown (arg : Simple.t) (r : SPR.t) : Prop :=
   match r with
   | Simplify.decl.Simplified_named.Simplified simplified =>
@@ -215,18 +112,21 @@ Definition argument_not_shown (arg : Simple.t) (r : SPR.t) : Prop :=
   | Simplify.decl.Simplified_named.Rewritten _ => False
   end.
 
-(* The premises of every statement here, of the inputs: the inputs read
-   as the model's, the environment is not bottom, the variable of the
-   result is fresh. *)
+(* The accumulator, argument and term have readings. The environment is
+   not bottom, and the reading gives the result variable no type in
+   [dacc]. *)
 Definition kinds_premises (R : readings) (dacc : DA.t) (term : Named.t)
     (arg : Simple.t) (x : Bound_var.t)
     (tenv : FlambdaTypingEnv.Typing_env.t) (d : FlambdaModel.named)
     (arg_m : FlambdaModel.simple) : Prop :=
   kinds_inputs_read R dacc term arg tenv d arg_m
+  (* CR-someday mshinwell: These two conjuncts leave out an accumulator
+     whose typing environment is bottom, and a result variable to which the
+     reading gives a type in [dacc]. *)
   /\ FlambdaTypingEnv.Typing_env.is_bottom tenv = false
   /\ type_of_variable R dacc x = None.
 
-(* The model's term of a unary primitive on [arg_m]. *)
+(* The model's term of the unary primitive [u] on [arg_m]. *)
 Definition unary_term (u : FlambdaPrimitiveModel.unary_primitive)
     (arg_m : FlambdaModel.simple) : FlambdaModel.named :=
   FlambdaModel.Prim (FlambdaPrimitiveModel.Unary u) [arg_m].
@@ -257,9 +157,8 @@ Definition opaque_identity_correct_statement : Prop :=
 (* [Int_arith]                                                              *)
 (* ======================================================================== *)
 
-(* The shared function, with ANY operations of a module of integers,
-   whose kind is the integer kind [kind_m]: the prover's answer is not
-   read but for its form. *)
+(* The shared function, for any prover and operations of a module of
+   integers whose kind corresponds to the model's integer kind [kind_m]. *)
 Definition unary_int_arith_correct_statement : Prop :=
   forall R : readings,
     makers R -> unary_makers R -> kind_contracts R ->
@@ -698,32 +597,21 @@ Definition reinterp_tagged_int64_correct_statement : Prop :=
            \/ invalid_not_shown r).
 
 (* ======================================================================== *)
-(* WHEN THE RIGHT DECISION IS PROMISED                                      *)
+(* Statements with the strong conclusion alone                              *)
 (* ======================================================================== *)
 
-(* The disjunctions above do not say WHEN the right decision holds:
-   [computed_type_not_read] and [argument_not_shown] say what the result
-   is, not why. The statements below say it: under the premise that
-   the call of the prover answers [Need_meet] ([need_meet_answered]),
-   on each typing environment that the getters of the run's own
-   accumulator answer ([if_returns] nested: [DA.typing_env]; of the
-   reinterpretation [DA.denv] then [DE.typing_env]), and for [Num_conv]
-   also that the two kinds differ ([kinds_differ]), the result is
-   right, with no disjunction. These are of the functions only, not of
-   the dispatcher. *)
+(* The statements below conclude [result_correct] alone. They assume
+   [need_meet_answered] of the prover's call, and those of [Num_conv] also
+   assume [kinds_differ]. *)
 
-(* A PREMISE ON THE CALL OF THE PROVER THAT SIMPLIFY MAKES (the same
-   declared function on the same arguments): from any state, wherever
-   [call] returns, it answers [Need_meet]. It is NOT A FACT SEEN IN ONE
-   RUN, and it does not say that the call returns. It selects the case
-   and claims nothing of the compiler. *)
+(* CR-someday mshinwell: This premise excludes prover calls that can
+   return any answer other than [Need_meet]. *)
 Definition need_meet_answered {A : Type} (call : M (T.meet_shortcut A))
     : Prop :=
   if_returns call (fun answer => answer = T.Need_meet).
 
-(* A PREMISE ON A DECLARED CALL: the test of the two kinds answers that
-   they differ wherever it returns. It does not say that the call
-   returns. *)
+(* CR-someday mshinwell: This premise excludes conversions for which the
+   kind comparison can return true. *)
 Definition kinds_differ (src dst : K.Standard_int_or_float.t) : Prop :=
   if_returns (K.Standard_int_or_float.equal src dst)
     (fun same => same = false).
@@ -1164,6 +1052,9 @@ Definition int_conv_nativeint_unknown_statement : Prop :=
            arg_ty x)
         (fun r : SPR.t => result_correct R term x tenv d r).
 
+(* Simplify fetches the typing environment through [DA.denv] and
+   [DE.typing_env], and calls [DE.machine_width] before the prover. The
+   premise is on the two getters and the prover only. *)
 Definition reinterp_tagged_int64_unknown_statement : Prop :=
   forall R : readings,
     makers R -> unary_makers R -> kind_contracts R ->
@@ -1193,31 +1084,29 @@ Definition reinterp_tagged_int64_unknown_statement : Prop :=
 (* The dispatcher [simplify_unary_primitive]                                *)
 (* ======================================================================== *)
 
-(* WHY A CASE IS NOT COVERED. *)
+(* Why a case of the dispatcher is not covered. *)
 Inductive gap : Type :=
-  (* Simplify asks a prover that may go through the meet: no theorem of
-     this folder reads its answer yet. (The model has statements of
-     these primitives where the prover answers without a meet, and a
-     contract of the meet.) *)
+  (* Simplify asks a prover that may go through the meet, and no theorem
+     of this folder gives a reading of its answer. *)
   | Through_the_meet
   (* The model does not have the primitive. *)
   | Model_has_not_the_primitive
-  (* The model has the primitive, and a lemma about it that the case
+  (* The model has the primitive, but a lemma about it that the case
      needs is missing. *)
   | Model_lemma_missing
-  (* The model's machine (FlambdaSemanticsSpec.v) gives the primitive
-     no value: a statement of it would say nothing. *)
+  (* The model's machine (FlambdaSemanticsSpec.v) gives the primitive no
+     value, so a statement of it would be vacuous. *)
   | No_value_in_the_machine
-  (* The reading of the case is not given here: the tag and the size of
-     a block load are not read. *)
+  (* No reading is given here for the case: the tag and the size of a
+     block load have none. *)
   | Reading_not_given.
 
-(* NOT COVERED, for the reason [g]: NOTHING IS SAID of the result. *)
+(* The conclusion for a case that is not covered, for the reason [g]. *)
 Definition not_covered (g : gap) : Prop := True.
 
-(* What the dispatcher's result says, by the primitive: the conclusion
-   of the theorem of the function that it calls, or [not_covered] with
-   the reason. [arg_m] is what the argument reads as. *)
+(* The conclusion of the dispatcher's theorem, by primitive: that of the
+   statement about the function that it calls, or [not_covered] with the
+   reason. [arg_m] is the reading of the argument. *)
 Definition unary_answer (R : readings) (prim : P.unary_primitive)
     (arg : Simple.t) (arg_m : FlambdaModel.simple) (term : Named.t)
     (x : Bound_var.t) (tenv : FlambdaTypingEnv.Typing_env.t) (r : SPR.t)
@@ -1226,7 +1115,7 @@ Definition unary_answer (R : readings) (prim : P.unary_primitive)
     result_correct R term x tenv (unary_term u arg_m) r
   in
   match prim with
-  (* SimplifyUnaryPrimitivesSpec.v *)
+  (* The primitives of SimplifyUnaryPrimitivesSpec.v *)
   | P.Tag_immediate => right FlambdaPrimitiveModel.Tag_immediate
   | P.Box_number kind _ =>
     right (FlambdaPrimitiveModel.Box_number (boxable_of_compiler kind))
@@ -1235,7 +1124,7 @@ Definition unary_answer (R : readings) (prim : P.unary_primitive)
     \/ (variant_only = true /\ kept_type_not_read term r)
   | P.Get_tag =>
     right FlambdaPrimitiveModel.Get_tag \/ kept_type_not_read term r
-  (* this file *)
+  (* The primitives of this file *)
   | P.Opaque_identity _ kind =>
     right (FlambdaPrimitiveModel.Opaque_identity (kind_of_compiler kind))
   | P.Int_arith kind op =>
@@ -1252,6 +1141,8 @@ Definition unary_answer (R : readings) (prim : P.unary_primitive)
       \/ argument_not_shown arg r
       \/ computed_type_not_read term r
       \/ invalid_not_shown r
+    (* CR-someday mshinwell: The model has no [Num_conv] involving a float
+       kind. *)
     | _, _ => not_covered Model_has_not_the_primitive
     end
   | P.String_length _ =>
@@ -1266,27 +1157,36 @@ Definition unary_answer (R : readings) (prim : P.unary_primitive)
            FlambdaPrimitiveModel.Tagged_int63_as_unboxed_int64)
       \/ computed_type_not_read term r
       \/ invalid_not_shown r
-    (* the type of any tagged immediate: that the value is one *)
+    (* CR-someday mshinwell: A lemma of the model is missing: that the
+       value has the type of any tagged immediate. *)
     | P.Reinterpret_64_bit_word.Unboxed_int64_as_tagged_int63 =>
       not_covered Model_lemma_missing
+    (* CR-someday mshinwell: The model has neither reinterpretation
+       involving float64. *)
     | P.Reinterpret_64_bit_word.Unboxed_int64_as_unboxed_float64
     | P.Reinterpret_64_bit_word.Unboxed_float64_as_unboxed_int64 =>
       not_covered Model_has_not_the_primitive
     end
-  (* not covered *)
+  (* The primitives that are not covered *)
+  (* CR-someday mshinwell: The kind of the load needs a reading of its
+     access kind, and an Invalid result on a constant needs a lemma of the
+     model. *)
   | P.Block_load _ Mutability.Mutable _ =>
-    (* the kind of the load: the reading of its access kind; Invalid of
-       a constant: a lemma of the model *)
     not_covered Reading_not_given
+  (* CR-someday mshinwell: These cases need a reading of a prover answer
+     through the meet. *)
   | P.Block_load _ (Mutability.Immutable | Mutability.Immutable_unique) _
   | P.Project_function_slot _ _ | P.Project_value_slot _ _
   | P.Unbox_number _ | P.Untag_immediate | P.Array_length _ | P.Is_null =>
     not_covered Through_the_meet
-  (* the type of the two booleans: that the value is one *)
+  (* CR-someday mshinwell: A lemma of the model is missing: that the value
+     has the type of the two booleans. *)
   | P.Boolean_not => not_covered Model_lemma_missing
-  (* the model's machine has no region; [ghost = true]: no model term *)
+  (* CR-someday mshinwell: The model's machine has no region, and with
+     [ghost] true there is no term of the model. *)
   | P.End_region _ | P.End_try_region _ =>
     not_covered No_value_in_the_machine
+  (* CR-someday mshinwell: The model has none of the following primitives. *)
   | P.Float_arith _ _ | P.Reinterpret_boxed_vector | P.Is_boxed_float
   | P.Is_flat_float_array | P.Int_as_pointer _ | P.Bigarray_length _
   | P.Duplicate_array _ _ _ _ | P.Duplicate_block _ _ | P.Obj_dup _
@@ -1294,10 +1194,9 @@ Definition unary_answer (R : readings) (prim : P.unary_primitive)
     not_covered Model_has_not_the_primitive
   end.
 
-(* THE DISPATCHER: under all the groups that the functions that it calls
-   take, and the premises of all of them, if it returns, its result has
-   [unary_answer] of the primitive. [original_prim] is the primitive
-   [prim] on [arg]; the type of the argument reads as [ty_m]. *)
+(* The theorem about the dispatcher assumes the groups of contracts of the
+   functions that it calls. [original_prim] is the primitive [prim] on
+   [arg], and [ty_m] is the reading of the argument's type. *)
 Definition unary_primitive_correct_statement : Prop :=
   forall R : readings,
     accumulator R -> makers R -> unary_makers R -> unary_provers R ->
@@ -1313,6 +1212,9 @@ Definition unary_primitive_correct_statement : Prop :=
       type_reads R arg_ty ty_m ->
       FlambdaSimplifyPrimitivesSpec.argument_type tenv arg_m ty_m ->
       FlambdaProversSpec.well_formed_input tenv ty_m ->
+      (* CR-someday mshinwell: As in [kinds_premises], these two premises
+         leave out an accumulator whose typing environment is bottom, and a
+         result variable to which the reading gives a type in [dacc]. *)
       FlambdaTypingEnv.Typing_env.is_bottom tenv = false ->
       type_of_variable R dacc x = None ->
       if_returns

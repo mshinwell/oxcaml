@@ -26,119 +26,31 @@
  ******************************************************************************)
 
 
-(* A join that has the contract on runs, at the exits of any body: the
-   exits of a term by a continuation give its handler the target of
-   the join.
+(* These statements are about the model alone. They continue
+   FlambdaModelJoinOnRunsSpec.v, where the body under a join is an
+   application or a [Switch]; here the body of a [Let_cont] is any term, run
+   alone. The main statement, [joined_exits_admit_statement], concludes
+   [exits_admit] for the target of a join that has the contract for the
+   runs with a property [run] ([join_guarantees_on]): from a good start in
+   range with closed static code, at each exit by the continuation whose
+   values have the handler's kinds and subkinds and bind its parameters, a
+   run of the handler starts under the target.
 
-   THIS FILE NAMES THE MODEL ONLY, and no file of Simplify in Rocq. It
-   moves to the model's folder later, with
-   FlambdaModelJoinOnRunsSpec.v, which it continues, and with
-   FlambdaModelExitsSpec.v, which holds the definitions of the exits
-   ([starts], [exits_shown], [within], [exits_admit],
-   [application_starts]).
+   The main statement takes any source and use environments that hold
+   ([source_shown], [uses_shown]). At an exit one valuation satisfies both
+   the environment of the application and that of the [Let_cont]
+   ([within]). The valuation of a use need only agree with it, after the
+   parameters are bound, on the parameters and on the variables that the
+   application knows ([agrees_at_use]); the contract of the join asks the
+   valuation of the use to satisfy both the use and the source.
 
-   This file is to be reviewed: the eight definitions and the twelve
-   statements. FlambdaModelJoinOnRunsSpec.v states the handler under a
-   join for a body that is an application or a [Switch]. Here the body
-   is any term, run alone, and no term is rewritten.
-
-   No function that makes an environment is named in the first
-   statements. The source of the join and the environments of its uses
-   are any environments of which two things are shown: the source
-   holds where the environment of the [Let_cont] holds, with the
-   parameters bound ([source_shown]); the environment made for an
-   application holds of the valuation of that application, with the
-   parameters bound to the values of the arguments ([uses_shown]). The
-   model's [handler_env] and [use_env] make such environments
-   ([handler_env_source_shown_statement],
-   [use_env_uses_shown_statement]).
-
-   The valuation of a use. An environment made for a use is made with
-   meets, and a meet may define a variable that exists only in types.
-   Satisfaction alone does not ask a value of such a variable; a
-   property asked of the valuation of the use may ([known_in_range]
-   asks one of every variable that the environment knows). So the
-   valuation of a use NEED NOT BE the valuation of the application
-   with the parameters bound: it is one that agrees with it on the
-   variables that the environment of the application knows and on
-   the parameters ([agrees_at_use]). [uses_shown] asks for such a
-   valuation, and the property of the runs and the property of the
-   target are asked of it. What else the making of the environment
-   shows of that valuation is a property [good_use], a parameter: so
-   that the names under a relation of the tag hold no immediate in
-   it, which a claim about a meet gives back and the next meet needs.
-   For it to satisfy the source too, the source is to mention only
-   variables that each application's environment knows, or
-   parameters ([source_known]).
-
-   ONE valuation is asked at an exit, and it is to satisfy the
-   environment of the application and the environment where the
-   continuation is bound ([within]): the contract of a join is of such
-   a valuation (FlambdaJoinSpec.v, [join_admits_use]), and that a use
-   entails the source is not to be had (the CR there). The property of
-   the runs is asked of a valuation that agrees with that one,
-   parameters bound ([agrees_at_use]), as said above.
-
-   What this gives, and what it does not. The statements are true
-   with the runs and the properties [good] as parameters. Today they
-   are discharged for no join that learns anything where the body
-   binds a variable: what is proved of the transcribed join
-   ([model_join_with_guarantees_on_statement]) is for uses that know
-   the variables of the source and no other, AND WHERE THE ANSWER
-   PASSES A TEST ([kept_defined_at_uses_b]), which a join of such
-   uses can fail (FlambdaJoinInTermsSpec.v,
-   [arms_shared_field_statement]). THAT JOIN IS THE TRANSCRIBED JOIN
-   WITH A MEET THAT IS GIVEN and has its two contracts: it is not
-   the model's join with the model's meet, and nothing here is of
-   the compiler's join. (WHICH JOIN: the transcribed join is the
-   model's text of the compiler's N-WAY join. The compiler's default
-   is the BINARY join, of which the model has no text; it makes the
-   n-way join where the flag for the join algorithm says n-way, and
-   beside the binary join where it says checked. The head of
-   FlambdaModelJoinOnRunsSpec.v names the lines.)
-   Of the valuation of the target the contract gives no property but
-   that it satisfies the target, that it agrees with the valuation of
-   the use on what the use and the source know, and that the
-   definitions of the two maps of the analysis hold in it: any other
-   is the premise [target_good]. SO THESE ARE NOT GIVEN: that the
-   valuation of the target gives a value to every variable that the
-   target knows (a variable that the join brings in from the uses
-   under its own name is not of the source and need have no
-   definition: the head of FlambdaModelJoinInRangeSpec.v; whether a
-   meet of the join can define a variable of the target too is not
-   known here); that those values
-   are in range; that no name under a relation of the tag holds an
-   immediate in it, which the next meet needs.
-   What it would take: the join for uses that know more than the
-   source, and a contract that gives the property back for the
-   valuation of the target, so that a second join may follow the
-   first.
-
-   Not here either: a recursive handler (an application of the
-   continuation inside its own handler is no exit of the body); and
-   the uses that are satisfied only with the exemption of the names
-   that hold poison (every valuation here satisfies its environment
-   strictly; the CR at [join_admits_use], FlambdaJoinSpec.v).
-
-   The runs of the transcribed join. What is proved of it is for the
-   runs [run_with_values] (FlambdaJoinInTermsSpec.v): the static
-   environment is valid, every variable that the use knows has a
-   value, and the blocks that those variables and the symbols hold
-   have tags in range. The last two are had of a valuation that the
-   way up keeps in range where the use knows ([known_in_range],
-   FlambdaModelExitsSpec.v): the last two statements. Nothing here
-   gives that property of the valuation of the target. For the
-   environment of a use to have it, the values of the arguments have
-   to be in range: [use_shown] and [target_shown] suppose it, and at
-   an exit from a start in range they are
-   (FlambdaModelExitsSpec.exit_in_range_statement).
-
-   Nothing is assumed beyond the premises of each statement. The
-   proofs are in FlambdaModelJoinExitsProofs.v, which needs no
-   review.
-
-   WHICH JOIN AND WHICH MEET are meant in this file: README.md of this
-   folder, at those words. *)
+   Other statements take the environments that [handler_env] and [use_env]
+   make, treat a handler without a join, including one put in the place of
+   its one application, and give conditions for [run_with_values], the
+   property of the runs for which the model's n-way join with a given meet
+   is proved. README.md explains the term model; its paragraph "Which join
+   and which meet" says which join is meant. The proofs are in
+   FlambdaModelJoinExitsProofs.v. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
@@ -161,17 +73,10 @@ Local Open Scope Z_scope.
 (* The contract in the machine, at the variables of the source              *)
 (* ======================================================================== *)
 
-(* [join_guarantees_on_in_machine_statement]
-   (FlambdaModelJoinOnRunsSpec.v) is of a machine that has the
-   variables of the use. A handler runs under the variables of the
-   place where it is defined, with its parameters bound: those of the
-   source. If a valuation satisfies a use and the source and has the
-   property of the runs, and the machine binds the variables that may
-   occur in terms in the source and agrees with the valuation on
-   them, the machine satisfies the target, through a valuation that
-   agrees with the first on what the use and the source know, and for
-   which the definitions of the analysis hold. Nothing is asked of
-   the scopes of the use. *)
+(* This is the contract on runs at a machine that binds the source
+   variables that may occur in terms, under which a handler runs, rather
+   than at one that binds those of the use as in
+   [join_guarantees_on_in_machine_statement] (FlambdaModelJoinOnRunsSpec.v). *)
 Definition join_guarantees_on_at_source_statement : Prop :=
   ∀ (run : Index.t -> Typing_env.t -> static_env -> env -> Prop)
     (typing_env_well_formed : Typing_env.t -> Prop) (A : Type)
@@ -202,16 +107,17 @@ Definition join_guarantees_on_at_source_statement : Prop :=
 (* What is shown of the environments given to the join                      *)
 (* ======================================================================== *)
 
-(* The second valuation gives the variables that the environment
-   knows, and the parameters, what the first gives them. *)
+(* The two valuations have the same lookup for each parameter and each
+   variable that [tenv] knows. *)
 Definition agrees_at_use (tenv : Typing_env.t) (params : list variable)
     (valuation valuation' : env) : Prop :=
   ∀ x : variable,
     knows tenv x ∨ among x params = true ->
     lookup x valuation' = lookup x valuation.
 
-(* The source mentions only variables that the environment of each
-   application knows, or parameters. *)
+(* The source mentions only parameters and variables that the environment
+   of each application knows, so that the valuation of a use can satisfy the
+   source too. *)
 Definition source_known (params : list variable)
     (applications : list (Typing_env.t * list simple))
     (source : Typing_env.t) : Prop :=
@@ -220,11 +126,11 @@ Definition source_known (params : list variable)
     typing_env_mentions source x ->
     knows (fst application) x ∨ among x params = true.
 
-(* The source holds where the handler is entered: where a valuation
-   satisfies the environment of the [Let_cont] through the variables
-   of the machine, the valuation and the variables, each with the
-   parameters bound to values of the kinds and subkinds of the
-   handler, satisfy the source so. *)
+(* The source holds where the handler is entered. If a valuation satisfies
+   [tenv], the environment of the [Let_cont], and agrees with a machine that
+   binds the variables that may occur in terms there, the same holds of the
+   source once the parameters are bound to values of the handler's kinds
+   and subkinds. *)
 Definition source_shown (tenv : Typing_env.t) (params : list variable)
     (metadata : handler_metadata) (source : Typing_env.t) : Prop :=
   ∀ (statics : static_env) (vars valuation : env) (vs : list value)
@@ -240,14 +146,15 @@ Definition source_shown (tenv : Typing_env.t) (params : list variable)
     ∧ bound_in_terms source handler_vars
     ∧ agrees_in_terms source valuation' handler_vars.
 
-(* An environment made for a use holds of its application: for a
-   valuation that starts the application, with the parameters bound to
-   the values of the arguments, which are in range and of the kinds
-   and subkinds of the handler, a valuation that agrees with it on
-   what the environment of the application knows and on the parameters
-   satisfies the environment and has the property [good_use]. (The
-   values of an exit from a start in range are in range:
-   FlambdaModelExitsSpec.exit_in_range_statement.) *)
+(* An environment made for a use holds of its application. For a valuation
+   that starts the application, with the parameters bound to the values of
+   the arguments, in range and of the handler's kinds and subkinds, some
+   valuation that agrees with it ([agrees_at_use]) satisfies [use] and has
+   [good_use]. That parameter says what the making of the environment shows
+   of the valuation, for example that no name under a Get_tag relation holds
+   an immediate, which the next meet needs. The values of an exit from a
+   start in range are in range ([exit_in_range_statement],
+   FlambdaModelExitsSpec.v). *)
 Definition use_shown
     (good good_use : Typing_env.t -> static_env -> env -> Prop)
     (params : list variable) (metadata : handler_metadata)
@@ -265,8 +172,8 @@ Definition use_shown
       ∧ typing_env_satisfied_strictly statics valuation_use use
       ∧ good_use use statics valuation_use.
 
-(* Each application has a use of the join at its index, and that
-   environment holds of the application. *)
+(* Each application has a use of the join at its index, and that use holds
+   of the application. *)
 Definition uses_shown {A : Type}
     (good good_use : Typing_env.t -> static_env -> env -> Prop)
     (params : list variable) (metadata : handler_metadata)
@@ -278,12 +185,10 @@ Definition uses_shown {A : Type}
       use_at inputs index use
       ∧ use_shown good good_use params metadata application use.
 
-(* Where a valuation is good at an application, a valuation of the
-   use (one that agrees with it, parameters bound, on what the
-   environment of the application knows and on the parameters) has
-   the property of the runs at the environment made for that
-   application, IF it satisfies that environment and the source and
-   has [good_use] of that environment. *)
+(* Where a valuation is [good] at an application, a valuation of the use
+   that agrees with it, parameters bound ([agrees_at_use]), has the property
+   [run] at that use if it satisfies the use and the source and has
+   [good_use] there. *)
 Definition good_runs {A : Type}
     (good good_use : Typing_env.t -> static_env -> env -> Prop)
     (run : Index.t -> Typing_env.t -> static_env -> env -> Prop)
@@ -303,12 +208,15 @@ Definition good_runs {A : Type}
     typing_env_satisfied_strictly statics valuation_use (source inputs) ->
     run index use statics valuation_use.
 
-(* What the contract gives of the valuation of the target gives the
-   property [good_h] of it: the valuation satisfies the target, agrees
-   with the valuation of the use (which satisfies the use and has
-   [good_use]) on what the use and the source know, and the
-   definitions of the analysis hold. (The contract gives no more: so
-   this is a premise, true of [good_always].) *)
+(* The exit statements assume that the target valuation has [good_h] when
+   the conditions below hold for the application, use and target valuations.
+   [target_good_always_statement] gives an instance. *)
+(* CR-someday mshinwell: Nothing here gives the valuation of the target a
+   value in range for each variable that the target knows, nor the property
+   of Get_tag relations that the next meet needs, so these guarantees alone
+   do not justify a second join that needs those properties. That needs a
+   contract of the join that gives this property back for the valuation of
+   the target. *)
 Definition target_good {A : Type}
     (good good_use good_h : Typing_env.t -> static_env -> env -> Prop)
     (params : list variable)
@@ -338,18 +246,10 @@ Definition target_good {A : Type}
 (* The exits of a body, and a join                                          *)
 (* ======================================================================== *)
 
-(* The exits of any body by [k] give the handler the target of a join
-   that has the contract on runs. The exits are shown of the
-   applications recorded, each with one valuation that also satisfies
-   the environment of the [Let_cont] and agrees in terms with the
-   variables there ([within]); the source and the uses of the join
-   are shown, and the source mentions only variables that the
-   environment of each application knows, or parameters; the target
-   has the guarantees for the runs; the good valuations have the
-   property of the runs; and what the contract gives of the valuation
-   of the target gives [good_h]. Then at every exit by [k] the
-   variables of the start, with the parameters bound to the values of
-   the exit, start the handler under the target. *)
+(* Under its premises, [exits_admit] holds of the target of the join: at
+   each exit of [body] by [k] that it covers, a run of the handler starts
+   under the target. The exits are shown with a valuation that also
+   satisfies [tenv] ([within]). *)
 Definition joined_exits_admit_statement : Prop :=
   ∀ (good good_use good_h : Typing_env.t -> static_env -> env -> Prop)
     (run : Index.t -> Typing_env.t -> static_env -> env -> Prop)
@@ -371,7 +271,7 @@ Definition joined_exits_admit_statement : Prop :=
       analysis ->
     exits_admit good good_h tenv body k params metadata target.
 
-(* [target_good] holds of the property that every valuation has. *)
+(* [target_good] holds of [good_always], which every valuation has. *)
 Definition target_good_always_statement : Prop :=
   ∀ (A : Type) (good good_use : Typing_env.t -> static_env -> env -> Prop)
     (params : list variable)
@@ -381,13 +281,10 @@ Definition target_good_always_statement : Prop :=
     target_good good good_use good_always params applications inputs target
       analysis.
 
-(* What is kept from an outer place goes through the join: if every
-   variable that the outer environment mentions is known to the
-   source and to each application and is no parameter, the valuation
-   of the target satisfies
-   the outer environment and agrees in terms with the outer
-   variables where the valuation of the application does. (A handler
-   that applies an outer continuation is to start so.) *)
+(* [target_good] carries [within] of an outer environment through the join,
+   if every variable that the outer environment mentions is known to the
+   source and to each application and is not a parameter. A handler that
+   applies an outer continuation needs this. *)
 Definition within_target_good_statement : Prop :=
   ∀ (A : Type)
     (good good_use good_h : Typing_env.t -> static_env -> env -> Prop)
@@ -417,8 +314,8 @@ Definition handler_env_source_shown_statement : Prop :=
     handler_env tenv params metadata = Some source ->
     source_shown tenv params metadata source.
 
-(* Each use is what [use_env] makes of an application, for some
-   scope. *)
+(* If each use is what [use_env] makes of its application, for some scope,
+   the uses hold of the applications, with [good_always] as [good_use]. *)
 Definition use_env_uses_shown_statement : Prop :=
   ∀ (A : Type) (good : Typing_env.t -> static_env -> env -> Prop)
     (params : list variable) (metadata : handler_metadata)
@@ -432,8 +329,8 @@ Definition use_env_uses_shown_statement : Prop :=
       applications (uses inputs) ->
     uses_shown good good_always params metadata applications inputs.
 
-(* So the statement of the exits holds of a join of the environments
-   that the model makes. *)
+(* So [joined_exits_admit_statement] holds of a join of the environments
+   that [handler_env] and [use_env] make. *)
 Definition joined_exits_admit_of_use_env_statement : Prop :=
   ∀ (good good_h : Typing_env.t -> static_env -> env -> Prop)
     (run : Index.t -> Typing_env.t -> static_env -> env -> Prop)
@@ -464,15 +361,12 @@ Definition joined_exits_admit_of_use_env_statement : Prop :=
 (* No join                                                                  *)
 (* ======================================================================== *)
 
-(* An environment for a handler that is made with meets (in Simplify,
-   the parameters at the unknown types of their subkinds): where a
-   valuation that has [good_start] satisfies the environment of the
-   [Let_cont] through the variables of the machine, the variables,
-   with the parameters bound to values in range, of the kinds and
-   subkinds of the handler, satisfy it through a valuation that agrees
-   with the first, parameters bound, on what the environment of the
-   [Let_cont] knows and on the parameters, and that has
-   [good_target]. *)
+(* This is what is shown of an environment for a handler made with meets
+   and no join (in Simplify, the parameters at the unknown types of their
+   subkinds). It is [source_shown] where the start also has [good_start],
+   the values are in range, and the valuation of [target] need only agree
+   with the first valuation after the parameters are bound
+   ([agrees_at_use]) and has [good_target]. *)
 Definition target_shown (good_start good_target : static_env -> env -> Prop)
     (tenv : Typing_env.t) (params : list variable)
     (metadata : handler_metadata) (target : Typing_env.t) : Prop :=
@@ -494,8 +388,8 @@ Definition target_shown (good_start good_target : static_env -> env -> Prop)
         ∧ agrees_in_terms target valuation_target handler_vars
         ∧ good_target statics valuation_target.
 
-(* An environment that is shown as a source is shown so: the valuation
-   is the first, parameters bound, and nothing more is said of it. *)
+(* An environment that holds as a source holds as a target, through the
+   first valuation with the parameters bound. *)
 Definition source_shown_target_shown_statement : Prop :=
   ∀ (good_start : static_env -> env -> Prop) (tenv : Typing_env.t)
     (params : list variable) (metadata : handler_metadata)
@@ -503,13 +397,10 @@ Definition source_shown_target_shown_statement : Prop :=
     source_shown tenv params metadata source ->
     target_shown good_start (fun _ _ => True) tenv params metadata source.
 
-(* Several applications and no join made: the handler is given an
-   environment that holds where the environment of the [Let_cont]
-   holds, with the parameters bound ([target_shown]). Every exit by
-   [k] starts the handler under it. The two last premises say that a
-   valuation that is good at an application has [good_start], and
-   that the valuation which satisfies the environment of the handler
-   and has [good_target] has [good_h]. *)
+(* Several applications and no join: if the exits are shown and the
+   handler's environment is shown ([target_shown]), [exits_admit] holds of
+   that environment. The last two premises link [good] to [good_start] and
+   [good_target] to [good_h]. *)
 Definition unjoined_exits_admit_statement : Prop :=
   ∀ (good good_h : Typing_env.t -> static_env -> env -> Prop)
     (good_start good_target : static_env -> env -> Prop)
@@ -537,15 +428,12 @@ Definition unjoined_exits_admit_statement : Prop :=
        good_h target statics valuation_target) ->
     exits_admit good good_h tenv body k params metadata target.
 
-(* One application, whose handler is put in the place of it: the
-   handler is given an environment made from that of the application,
-   and runs under the variables of the application with the
-   parameters bound, which the variables of the [Let_cont] do not
-   have. So what is to be shown is of the application
-   ([application_starts], FlambdaModelExitsSpec.v), not of the exits
-   of the body. What the model states of one application
-   (FlambdaSimplifyPassSpec.application_admits, which [use_env] has:
-   FlambdaSimplifyUsesSpec.use_env_satisfied_statement) gives it. *)
+(* Here one application has its handler put in its place. The handler then
+   runs under the variables of the application with the parameters bound,
+   so what must be shown is [application_starts] (FlambdaModelExitsSpec.v),
+   not a statement about the exits of the body. What the model states of one
+   application ([application_admits], FlambdaSimplifyPassSpec.v) gives it;
+   [use_env] has that property (FlambdaSimplifyUsesSpec.v). *)
 Definition application_admits_starts_statement : Prop :=
   ∀ (good : Typing_env.t -> static_env -> env -> Prop)
     (params : list variable) (metadata : handler_metadata)
@@ -557,24 +445,19 @@ Definition application_admits_starts_statement : Prop :=
 (* The valuations in range have the property of the runs                    *)
 (* ======================================================================== *)
 
-(* A valuation that gives every variable that the use knows a value
-   in range, under a static environment in range ([known_in_range],
-   FlambdaModelExitsSpec.v), has the property of the runs for which
-   the transcribed join is proved ([run_with_values],
-   FlambdaJoinInTermsSpec.v), if the static environment is valid:
-   every variable that the use knows has a value, and every block
-   that a [Simple] of those variables, or a symbol, holds has a tag
-   in range. *)
+(* If the static environment is valid and [known_in_range] holds (it is in
+   range, and each variable that the use knows has a value in range;
+   FlambdaModelExitsSpec.v), [run_with_values] holds: the property of the
+   runs for which the model's n-way join is proved
+   (FlambdaJoinInTermsSpec.v). *)
 Definition known_in_range_run_statement : Prop :=
   ∀ (use : Typing_env.t) (statics : static_env) (valuation : env),
     statics_valid statics ->
     known_in_range use statics valuation ->
     run_with_values use statics valuation.
 
-(* So the premise [good_runs] of the statements of the exits is had
-   for those runs, if the property of the valuation of a use says
-   that the static environment is valid and that the valuation is in
-   range where the use knows. *)
+(* So [good_runs] holds at [run_with_values] if [good_use] gives a valid
+   static environment and [known_in_range]. *)
 Definition good_runs_in_range_statement : Prop :=
   ∀ (A : Type) (good good_use : Typing_env.t -> static_env -> env -> Prop)
     (params : list variable)

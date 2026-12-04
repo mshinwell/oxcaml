@@ -127,6 +127,11 @@ Definition types_join_contract_sound_statement : Prop :=
     (cut : Simplify.decl.Scope.t)
     (consts : Simplify.decl.Symbol.Set_.t),
     meet_expanded_head_keeps mh ->
+    (* CR-someday mshinwell: The model's text of the compiler's meet fails
+       this premise ([model_meet_not_sound_in_range],
+       FlambdaJoinMeetCarriedSpec.v), so where [mh] is that meet this theorem
+       and [types_join_contract_without_analysis_sound_statement] below give
+       nothing about the call. *)
     meet_expanded_head_sound mh ->
     uses_symbols_known_at_fork R X denv use_envs ->
     uses_know_the_fork R X denv use_envs ->

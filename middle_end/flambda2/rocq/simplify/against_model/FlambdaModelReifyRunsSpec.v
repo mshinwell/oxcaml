@@ -26,95 +26,30 @@
  ******************************************************************************)
 
 
-(* Reification on runs: what a [Let] gets when the type of its variable
-   has only the value of a [Simple], or no value. Lemmas of the model.
+(* Six lemmas of the model about reification on the runs of a [Let]: what
+   the [Let] gets when the type of its variable has only the value of a
+   simple, or no value. The theorem [try_to_reify_binds_statement]
+   (SimplifyReifyBindsSpec.v) applies them; the proofs are in
+   FlambdaModelReifyRunsProofs.v. README.md explains the terms model,
+   strictly satisfies, starts and in range.
 
-   THIS FILE IMPORTS THE MODEL ONLY, and two files that move to the
-   model with it (FlambdaModelTagsSpec.v and FlambdaModelExitsSpec.v,
-   for [tags_of_blocks], [starts], [let_starts] and [named_as]). It
-   imports no file of Simplify in Rocq, and its statements are about
-   the model alone; where a comment names a function of Simplify, it
-   says where the fact is used. It is in this folder with the theorem
-   that applies it.
-
-   This file is to be reviewed: the three definitions and the six
-   statements.
-
-   WHAT SIMPLIFY DOES. After the primitive of a [Let] is simplified,
-   Simplify may ask what the type of the variable says of its value
-   (reification; the function [try_to_reify] of
+   After the primitive of a [Let] is simplified, Simplify may ask what the
+   type of the variable says of its value ([try_to_reify] of
    simplify/lifting/reification.ml, as the head of
-   types/provers/FlambdaReifySpec.v of the model says it). Where the
-   answer is a [Simple] that is not the variable itself, the defining
-   expression becomes that [Simple], and the variable is made an
-   alias of it by one more equation. Where the answer is that the
-   type has no value, the defining expression becomes invalid.
+   types/provers/FlambdaReifySpec.v says). If the answer is a simple other
+   than the variable, the defining expression becomes that simple, and an
+   equation makes the variable an alias of it. If the answer is Invalid,
+   the defining expression becomes invalid.
 
-   WHAT IS HERE. The environment [tenv1] is the one after the binding
-   of the variable [x]: the [Let] starts its body under it
-   ([let_starts], FlambdaModelExitsSpec.v).
-   - [only_value_of tenv1 t s] and [no_value_of tenv1 t]: in every
-     valuation that satisfies [tenv1] strictly, every value of the
-     type [t] is the value of [s]; no value has the type [t]. They
-     are what the model's statement of reification
-     (FlambdaReifySpec.reify_sound_statement) says of an answer
-     [Simple] and of an answer [Invalid].
-   - [found_type_holds_statement]: in a valuation that satisfies an
-     environment strictly, the value of a variable has the type that
-     the environment finds for it ([Typing_env.find]).
-   - [found_type_well_formed_statement]: that type is an input that
-     reification may be asked about, in an environment whose types
-     are well formed.
-   - [reified_simple_does_as_statement]: THE [Simple] DOES AS THE
-     DEFINING EXPRESSION DOES ([named_as]), where the type that
-     [tenv1] finds for the variable has only the value of the
-     [Simple], the [Simple] is not the variable and may occur in
-     terms under [tenv1], and THE DEFINING EXPRESSION IS NO PRIMITIVE
-     OF THE HEAP ([named_changes_heap], FlambdaHeapLawsSpec.v). The last
-     is asked so that the heap after is the heap before: [named_as]
-     is of the heap after, and a [Simple] leaves the heap as it
-     came. That test is conservative (its comment in
-     FlambdaHeapLawsSpec.v): it is not said that the statement is false
-     of every primitive of the heap.
-   - [reified_invalid_no_value_statement]: where that type has no
-     value: from a start under the environment of the [Let]
-     ([starts good]), no run of the defining expression that is in
-     range ([named_run_in_range]: of the variables, the static
-     environment, the heap before, the value and the heap after)
-     gives a value of the kind. It is the premise of the model's
-     rule for a [Let] that goes wrong ([let_wrong_statement]).
-   - [equation_keeps_start_statement]: a start under [tenv1] is one
-     under an environment [tenv2] in which the same simples may occur
-     in terms, with a valuation that keeps what the first knew
-     ([extended_from], FlambdaMeetSpec.v) and satisfies [tenv2]
-     strictly, if the property of the valuation holds of it.
-   - [let_starts_after_alias_statement]: THE ENVIRONMENT AFTER THE
-     EQUATION THAT MAKES THE VARIABLE AN ALIAS OF THE [Simple]
-     FOLLOWS THE [Let]. What is asked of the equation is in the form
-     of the claims about [Typing_env.add_equation] of the compiler
-     (SimplifyTypingEnvContractsSpec.v, [equation_ok] and
-     [equation_terms]): it loses no valuation in which the variable
-     has a value of the type added, and the same simples may occur
-     in terms. The type added is the alias type of the [Simple], at
-     the kind of the type found. And what is asked of the property
-     of the valuation: it says that the static environment is valid
-     and that no name under a [Get_tag] relation holds an immediate,
-     and it is kept by such an equation ([good_kept_by_equation]).
-
-   WHAT IS NOT SAID. That reification answers so: the two premises
-   [only_value_of] and [no_value_of] are of the type, whoever says
-   them. Nothing of an answer [Lift]. THE STATEMENT OF THE [Simple]
-   ([reified_simple_does_as_statement]) SHUTS OUT A DEFINING
-   EXPRESSION THAT IS A PRIMITIVE OF THE HEAP: the model has four (a
-   block or an array that is made mutable, a block made unique, and
-   the two stores). The statement of a type with no value and the
-   statements of the environment after the equation keep such a
-   defining expression, under their own premises. WHERE SATISFACTION
-   IS ASKED IT IS STRICT: no statement here weakens it to the
-   relation that exempts the names that hold poison.
-
-   The proofs are in FlambdaModelReifyRunsProofs.v. This file follows
-   no file of the compiler. *)
+   [tenv1] is the environment after the binding of the variable [x]. It
+   follows the [Let] ([let_starts], FlambdaModelExitsSpec.v) when, wherever
+   the defining expression [d] runs in range from a start under [tenv] to a
+   value of the [Let]'s kind, a start under [tenv1] exists with [x] bound to
+   that value. Two lemmas are about the type that an environment finds for
+   a variable. Three assume that [tenv1] follows the [Let] and that [x] may
+   occur in terms under it: [reified_simple_does_as_statement],
+   [reified_invalid_no_value_statement] and
+   [let_starts_after_alias_statement]. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
@@ -134,8 +69,9 @@ Import ListNotations.
 (* 1. A type that has only the value of a simple, or no value               *)
 (* ======================================================================== *)
 
-(* In every valuation that satisfies [tenv] strictly, every value of
-   the type [t] is the value of [s]. *)
+(* In every valuation that satisfies [tenv] strictly, every value of the
+   type [t] is the value of [s]: what [reify_sound_statement]
+   (FlambdaReifySpec.v) says of an answer that is a simple. *)
 Definition only_value_of (tenv : Typing_env.t) (t : flambda_type)
     (s : simple) : Prop :=
   ∀ (statics : static_env) (valuation : env) (v : value),
@@ -144,14 +80,14 @@ Definition only_value_of (tenv : Typing_env.t) (t : flambda_type)
     eval_simple valuation s = Some v.
 
 (* In every valuation that satisfies [tenv] strictly, no value has the
-   type [t]. *)
+   type [t]: what [reify_sound_statement] says of the answer Invalid. *)
 Definition no_value_of (tenv : Typing_env.t) (t : flambda_type) : Prop :=
   ∀ (statics : static_env) (valuation : env) (v : value),
     typing_env_satisfied_strictly statics valuation tenv ->
     ~ type_satisfied statics valuation v t.
 
-(* The value of a variable has the type that the environment finds
-   for it. *)
+(* In a valuation that satisfies [tenv] strictly, the value of a variable
+   has the type that [tenv] finds for it. *)
 Definition found_type_holds_statement : Prop :=
   ∀ (statics : static_env) (valuation : env) (tenv : Typing_env.t)
     (x : variable) (kind : option flambda_kind) (t : flambda_type)
@@ -161,10 +97,9 @@ Definition found_type_holds_statement : Prop :=
     lookup x valuation = Some v ->
     type_satisfied statics valuation v t.
 
-(* The type found is well formed, in an environment whose types are
-   (FlambdaTypingEnvInvariantSpec.types_well_formed): so it is an
-   input that reification may be asked about
-   (FlambdaProversSpec.well_formed_input). *)
+(* If the types of [tenv] are well formed ([types_well_formed]), the type
+   that [tenv] finds for a variable is an input that reification may be
+   asked about ([well_formed_input]). *)
 Definition found_type_well_formed_statement : Prop :=
   ∀ (tenv : Typing_env.t) (x : variable) (kind : option flambda_kind)
     (t : flambda_type),
@@ -176,7 +111,11 @@ Definition found_type_well_formed_statement : Prop :=
 (* 2. The defining expression                                               *)
 (* ======================================================================== *)
 
-(* The [Simple] does as the defining expression does. *)
+(* If [d] is not a primitive of the heap and the type that [tenv1] finds
+   for [x] has only the value of a simple [s] other than [x] that may occur
+   in terms, [s] does as [d] does ([named_as]): wherever [d] runs in range
+   from a start under [tenv] to a value of the kind, [s] gives the same
+   value, heap and record. *)
 Definition reified_simple_does_as_statement : Prop :=
   ∀ (good good' : Typing_env.t -> static_env -> env -> Prop)
     (tenv tenv1 : Typing_env.t) (x : variable) (kind : flambda_kind)
@@ -188,12 +127,17 @@ Definition reified_simple_does_as_statement : Prop :=
     only_value_of tenv1 t s ->
     s <> Var x ->
     Typing_env.mem_simple (Some Name_mode.normal) tenv1 s = true ->
+    (* CR-someday mshinwell: This premise leaves out a defining expression
+       that is a primitive of the heap, so that the heap after is the heap
+       before. The model has four: a block or an array made mutable, a
+       block made unique, and the two stores. *)
     named_changes_heap d = false ->
     named_as good tenv kind d (Simple s).
 
-(* From a start under [tenv] ([starts good]), no run of the defining
-   expression that is in range ([named_run_in_range]) gives a value of
-   the kind. *)
+(* If the type that [tenv1] finds for [x] has no value, no run of [d] in
+   range ([named_run_in_range]) from a start under [tenv] gives a value of
+   the kind. This is the premise of the model's rule for a [Let] that goes
+   wrong ([let_wrong_statement], FlambdaModelExitsSpec.v). *)
 Definition reified_invalid_no_value_statement : Prop :=
   ∀ (good good' : Typing_env.t -> static_env -> env -> Prop)
     (tenv tenv1 : Typing_env.t) (x : variable) (kind : flambda_kind)
@@ -213,7 +157,10 @@ Definition reified_invalid_no_value_statement : Prop :=
 (* 3. The environment after the equation                                    *)
 (* ======================================================================== *)
 
-(* A start under [tenv1] is a start under [tenv2]. *)
+(* A start under [tenv1] is a start under [tenv2] if the same simples may
+   occur in terms under both, and its valuation is replaced by one that
+   agrees with it on the variables of [tenv1] ([extended_from]), satisfies
+   [tenv2] strictly and is [good']. *)
 Definition equation_keeps_start_statement : Prop :=
   ∀ (good' : Typing_env.t -> static_env -> env -> Prop)
     (tenv1 tenv2 : Typing_env.t) (statics : static_env)
@@ -227,12 +174,11 @@ Definition equation_keeps_start_statement : Prop :=
     good' tenv2 statics valuation2 ->
     starts good' tenv2 statics vars valuation2.
 
-(* THE PROPERTY OF THE VALUATION IS KEPT BY AN EQUATION THAT LOSES NO
-   VALUATION: it holds of a valuation that keeps what one that had it
-   knew, satisfies the environment [tenv2] strictly, and in which no
-   name under a [Get_tag] relation of [tenv2] holds an immediate. IT
-   GIVES THE PROPERTY ONLY, as [good_kept_by_binding] of
-   SimplifyBindingSpec.v does for the binding. *)
+(* For every [tenv2], [good'] holds of a valuation that agrees with a
+   [good'] one on the variables of [tenv1], satisfies [tenv2] strictly, and
+   in which no name under a [Get_tag] relation of [tenv2] holds an
+   immediate ([tags_of_blocks]). It has the form of [good_kept_by_binding]
+   (SimplifyBindingSpec.v). *)
 Definition good_kept_by_equation
     (good' : Typing_env.t -> static_env -> env -> Prop)
     (tenv1 : Typing_env.t) : Prop :=
@@ -244,7 +190,12 @@ Definition good_kept_by_equation
     tags_of_blocks valuation2 tenv2 ->
     good' tenv2 statics valuation2.
 
-(* The environment [tenv2] follows the [Let]. *)
+(* If [tenv1] follows the [Let] and the type that it finds for [x] has
+   only the value of [s], then [tenv2], the environment after the equation
+   that makes [x] an alias of [s], also follows the [Let]. The premises on
+   [tenv2] have the form of the claims [equation_ok] and [equation_terms]
+   (SimplifyTypingEnvContractsSpec.v); [good'] must give [statics_valid]
+   and [tags_of_blocks], and satisfy [good_kept_by_equation]. *)
 Definition let_starts_after_alias_statement : Prop :=
   ∀ (good good' : Typing_env.t -> static_env -> env -> Prop)
     (tenv tenv1 tenv2 : Typing_env.t) (x : variable) (kind : flambda_kind)

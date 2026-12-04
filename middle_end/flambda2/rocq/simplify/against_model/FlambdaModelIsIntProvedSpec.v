@@ -26,60 +26,23 @@
  ******************************************************************************)
 
 
-(* [Is_int] of an argument that a prover proves to be a tagged
-   immediate, or not to be one, where the primitive stays: its value is
-   the boolean, and has the type of the boolean. A lemma of the model.
+(* Two lemmas of the model about [Is_int] without [variant_only], where
+   [Provers.prove_is_int] proves a boolean. They name the model only, and no
+   file of the Rocq text of Simplify. README.md explains the terms model,
+   Rocq text of Simplify and strictly satisfies. The proofs are in
+   FlambdaModelIsIntProvedProofs.v.
 
-   THIS FILE NAMES THE MODEL ONLY, and no file of Simplify in Rocq. It
-   is in this folder for now; its place in the model is not yet chosen
-   (it continues deprecated/simplify/FlambdaSimplifyPrimitivesSpec.v).
-
-   This file is to be reviewed: the two statements.
-
-   What Simplify does. At [Is_int] without [variant_only] it asks
-   [Provers.prove_is_int] about the type of the argument. Where the
-   prover proves a boolean, the primitive stays in the term and its
-   variable is given the type of that boolean as a naked immediate,
-   [this_naked_immediate] of 1 or of 0
+   There Simplify keeps the primitive and gives its variable the type
+   [this_naked_immediate] of 1 or 0
    (middle_end/flambda2/simplify/simplify_unary_primitive.ml,
-   [simplify_is_int]).
-
-   What is here. In a state that satisfies the environment strictly,
-   of every value that a run of the primitive gives:
-   - [is_int_proved_value_statement]: it is the constant, the naked
-     immediate 1 if the prover proved [true] and 0 if it proved
-     [false];
-   - [is_int_proved_typed_statement]: it satisfies
-     [this_naked_immediate] of that number.
-   The second follows from the first: a value has that type exactly
-   when it is that constant
-   (FlambdaTypeMeaningSpec.this_const_satisfied_statement).
-
-   How they stand to the statements of the model.
-   - [FlambdaSimplifyPrimitivesSpec.let_is_int_proved_statement] is
-     about the [Let]: the [Let] of the primitive refines the [Let] of
-     the constant. Its head says how that stands to what Simplify
-     does. These two are the facts about the value alone. The proof
-     of that one shows the first on its way, without a name.
-   - The second is the third branch of [outcome_sound]
-     (deprecated/simplify/FlambdaSimplifyPassProofs.v) at the outcome
-     [Stays_with_type (this_naked_immediate n)]: the proof says so to
-     Rocq.
-   - THE TYPE IS AN ALIAS: [this_naked_immediate n] is the alias type
-     of the constant (types/grammar/FlambdaTypeGrammar.v,
-     [this_const]), so [get_alias_opt] of it is the constant.
-   - Nothing is said of the term: not that the primitive stays.
-
-   What is assumed is what FlambdaSimplifyPrimitivesSpec.v assumes for
-   [let_is_int_proved_statement]: the states satisfy the environment
-   strictly (decision D26). Nothing is asked of the form of the types.
-
-   Not here: [Is_int] with [variant_only], which Simplify treats as a
-   relation; [Get_tag]; the answer of the prover that it does not
-   know.
-
-   The proofs are in FlambdaModelIsIntProvedProofs.v, which needs no
-   review. *)
+   [simplify_is_int]). The lemmas assume that [ty] is the type of the
+   argument ([argument_type], FlambdaSimplifyPrimitivesSpec.v) and that the
+   state strictly satisfies the typing environment (decision D26). Then
+   every value of the primitive is that naked immediate
+   ([is_int_proved_value_statement]) and has that type
+   ([is_int_proved_typed_statement], which follows from the first by
+   [this_const_satisfied_statement]). [let_is_int_proved_statement] is the
+   matching statement about the [Let]. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -96,9 +59,8 @@ Import ListNotations.
 
 Local Open Scope Z_scope.
 
-(* [Simplify_unary_primitive.simplify_is_int], without [variant_only],
-   where the prover proves a boolean: every value of the primitive is
-   that boolean, as a naked immediate. *)
+(* Where the prover proves [b], every value of the primitive is [b] as a
+   naked immediate: 1 for [true] and 0 for [false]. *)
 Definition is_int_proved_value_statement : Prop :=
   ∀ (tenv : Typing_env.t) (arg : simple) (ty : flambda_type) (b : bool),
     argument_type tenv arg ty ->
@@ -110,8 +72,8 @@ Definition is_int_proved_value_statement : Prop :=
       exec_named statics hp rd vars is_int = Some (v, hp', rd') ->
       v = Value_const (Naked_immediate (if b then 1 else 0)).
 
-(* So every value of the primitive has the type that Simplify gives
-   its variable. *)
+(* Every value of the primitive then has the type that Simplify gives its
+   variable. *)
 Definition is_int_proved_typed_statement : Prop :=
   ∀ (tenv : Typing_env.t) (arg : simple) (ty : flambda_type) (b : bool),
     argument_type tenv arg ty ->

@@ -26,54 +26,24 @@
  ******************************************************************************)
 
 
-(* The arithmetic of tagged immediates where the primitive stays: its
-   value is one of the results. A lemma of the model.
+(* This lemma of the model states that each value of arithmetic on tagged
+   immediates satisfies the type given by any list containing every
+   possible result. When [Binary_arith_like] evaluates the pairs of
+   argument values and finds two or more distinct results, its local
+   [check_possible_results] keeps the primitive and gives its result
+   variable the type of those tagged immediates
+   (middle_end/flambda2/simplify/simplify_binary_primitive.ml).
+   [int_arith_tagged_these_typed_statement] is the fact about the value in
+   [let_int_arith_tagged_these_statement]
+   (deprecated/simplify/FlambdaSimplifyArithSpec.v), which is about the [Let].
 
-   THIS FILE NAMES THE MODEL ONLY, and no file of Simplify in Rocq. It
-   is in this folder for now; its place in the model is not yet chosen
-   (it continues deprecated/simplify/FlambdaSimplifyArithSpec.v).
-
-   This file is to be reviewed: the one statement.
-
-   What Simplify does. Where both provers of the tagged immediates
-   answer numbers and the operation has more than one result on the
-   pairs of them, the primitive stays and its variable is given the
-   type of the tagged immediates of those results
-   (middle_end/flambda2/simplify/simplify_binary_primitive.ml, the
-   local function [check_possible_results] of [Binary_arith_like]).
-
-   What is here. [int_arith_tagged_these_typed_statement]: in a state
-   that satisfies the environment strictly, every value that a run of
-   the arithmetic gives satisfies the type of the tagged immediates of
-   a list, FOR ANY LIST THAT HAS EVERY RESULT of the operation on the
-   numbers that the two arguments may be ([possible_tagged_immediate]).
-   The list may have a number twice, and it may have numbers that are
-   no result.
-
-   How it stands to the statements of the model.
-   - [FlambdaSimplifyArithSpec.let_int_arith_tagged_these_statement] is
-     about the [Let]: with the variable given that type, a body that is
-     refined under the environment so extended gives a [Let] that is
-     refined. This statement is the fact about the value alone. The
-     proof of that one shows the same fact on its way, without a name.
-   - It is the third branch of [outcome_sound]
-     (deprecated/simplify/FlambdaSimplifyPassProofs.v) at the outcome
-     [Stays_with_type (these_tagged_immediates results)]: the proof
-     says so to Rocq. The model's function [check_possible_results]
-     (deprecated/simplify/FlambdaSimplifyPassSpec.v) answers an outcome of that
-     form only where every possible result is a number and two of them
-     differ; where they are all the same number, even several times,
-     it answers the constant. This statement is for every list.
-   - It says nothing of the term: not that the primitive stays.
-
-   What is assumed is what FlambdaSimplifyArithSpec.v assumes: the
-   states satisfy the environment strictly (decision D26); the types
-   asked about and the types of the environment are well formed
-   (decision D32); the width of the tagged immediates is that of a
-   64-bit target (decision D17).
-
-   The proof is in FlambdaModelIntArithTheseTypedProofs.v, which needs
-   no review. *)
+   The theorem assumes that the state strictly satisfies the environment
+   (decision D26), and that the argument types and the types of the
+   environment are well formed (decision D32). The model uses 63-bit
+   arithmetic for tagged immediates, as on a 64-bit target (decision D17).
+   The file names only the model and is to move to its folders; the proof
+   is in FlambdaModelIntArithTheseTypedProofs.v. README.md explains the
+   terms model and strictly satisfies. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -90,10 +60,9 @@ Import ListNotations.
 
 Local Open Scope Z_scope.
 
-(* [Simplify_binary_primitive], for [Int_arith] on tagged immediates,
-   where the primitive stays with the type of the results: every value
-   of the primitive has the type of the tagged immediates of a list
-   that has every result. *)
+(* In a state that strictly satisfies [tenv], every value of the primitive
+   satisfies [these_tagged_immediates results], for any [results] that holds
+   every result of [op] on numbers allowed by [possible_tagged_immediate]. *)
 Definition int_arith_tagged_these_typed_statement : Prop :=
   ∀ (tenv : Typing_env.t) (op : binary_int_arith_op) (arg1 arg2 : simple)
     (ty1 ty2 : flambda_type) (results : list Z),

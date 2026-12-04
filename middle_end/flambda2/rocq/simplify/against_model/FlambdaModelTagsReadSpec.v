@@ -27,148 +27,30 @@
 
 
 
-(* The property of the tags, read as the meaning of types reads a
-   type: a [Get_tag] relation is asked only where the value is in the
-   part of the type that has the relation.
+(* This file defines the property [tags_read] of a static environment, a
+   valuation and a typing environment, and states theorems about it,
+   proved in FlambdaModelTagsReadProofs.v. They are about the model only,
+   which README.md explains. [tags_read] is meant to stand in the place of
+   [tags_of_blocks] (FlambdaModelTagsSpec.v), which asks that no name under
+   a [Get_tag] relation in a type of the environment holds an immediate,
+   and which a join of the model does not keep
+   (FlambdaModelTagsJoinInstanceSpec.v).
 
-   THIS FILE NAMES THE MODEL, and FlambdaModelTagsSpec.v for
-   [tags_of_blocks], in whose place this property is to stand. The
-   proofs are in FlambdaModelTagsReadProofs.v.
+   [tags_read] goes down a type with the value checked against it, by the
+   recursion of [type_satisfied] (FlambdaTypeMeaningSpec.v). It asks one
+   thing, at a type of naked immediates given by a head: each name under a
+   [Get_tag] relation of the head holds no immediate, if it holds a value
+   ([relations_of_blocks]). If the name holds an immediate,
+   [relation_holds] accepts any number for its [Get_tag] relation.
 
-   This file is to be reviewed: the definitions and the statements.
-
-   TWO DEFINITIONS OF THIS FILE ARE STATED, NOT PROVED:
-   [tags_read_kept_by_meet_not_proved] and
-   [tags_read_kept_by_join_not_proved]. Their names do not end in
-   [_statement], and no theorem has them. They are what the property
-   is for. The end of this comment says what is known of them, and
-   what a unit carries in their place.
-
-   What is wrong with the two properties before it.
-   - [tags_of_blocks] asks that no name under a [Get_tag] relation,
-     at any depth of a type of the environment, holds an immediate.
-     The join of environments puts "the variable of the tag is the
-     tag of [x]" in the extension for blocks of the type of [x]
-     where [x] may be an immediate, so the property is false of
-     every valuation in which [x] is one
-     (FlambdaModelTagsJoinInstanceSpec.v).
-   - A first candidate asked the relations of that extension only
-     where [x] holds no immediate, at the top of the type of [x]
-     only. A meet copies the type of [x], with its extension, into
-     the extension of a case of the type of another name, and there
-     the candidate asks always (the third instance of
-     FlambdaModelTagsReadInstancesSpec.v is that meet).
-
-   What this property is ([tags_read]). It goes down a type WITH THE
-   VALUE that the type is asked of, as [type_satisfied]
-   (FlambdaTypeMeaningSpec.v) does, and by the same recursion:
-   - of a variant and an immediate: the type of the immediates and
-     the extension for immediates; of a variant and a block: the case
-     of the tag of the block (or the case of the other tags), its
-     fields with the values of the fields, the extension of the case,
-     and the extension for blocks. The other alternative is not
-     looked at;
-   - of a boxed number, its contents; of a closure, the case of its
-     slot, the closures and the value slots that the set has, and the
-     extension of the case;
-   - of an extension: each equation, with the value of its name, if
-     the name has one;
-   - of a type of naked immediates given by a head: each [Get_tag]
-     relation of the head is on a name that holds no immediate, if
-     it holds a value ([relations_of_blocks]). This is the one place
-     where something is asked.
-   An alias, an unknown type and a bottom type ask nothing. An
-   environment has the property if each of its names that has a value
-   has it of the type that the environment has for it.
-
-   IN THE TERMS OF THE MODEL: [type_satisfied] reads a [Get_tag]
-   relation at exactly these places, and there it accepts a name that
-   holds an immediate, with any number ([relation_holds]). So, of a
-   valuation that satisfies an environment, [tags_read] says: the
-   environment is satisfied also if [Get_tag] is read as "the value
-   is a block and the number is its tag". It is that reading of the
-   relation, as a property beside satisfaction and not in it. (This
-   paragraph is a reading. No statement of this file says it: the
-   model has no definition of that other reading to say it with.)
-
-   What is stated, each with its theorem.
-   - [type_tags_give_tags_read_statement], of a type: the old
-     property of a type gives this one of the type and of every
-     value. [tags_give_tags_read_statement]: the old property of an
-     environment gives it. THAT SERVES ONLY WHERE THE OLD PROPERTY IS
-     KNOWN, as at the top of a unit: a join need not keep it (one
-     join of the model does not: FlambdaModelTagsJoinInstanceSpec.v).
-   - [type_tags_read_agreeing_statement] and
-     [tags_read_agreeing_statement]: the property depends on the
-     valuation only through the variables that the type mentions,
-     and, of an environment that is well formed, only through the
-     variables that the environment knows.
-   - [tags_read_blocks_statement]: it gives what the Switch on a tag
-     takes; [tags_blocks_statement] of FlambdaModelExitsSpec.v with
-     this property.
-   - The steps of the environment keep it: the environment that
-     knows nothing, a variable defined, the parameters of a handler,
-     a name given a type, two [Simple]s made equal. They are the
-     statements of FlambdaModelExitsSpec.v with this property; the
-     one of a name given a type asks the new type of the value of
-     the name.
-
-   STATED, NOT PROVED.
-   - [tags_read_kept_by_meet_not_proved]: the model's meet keeps the
-     property, where the type added has it of the value of the name.
-   - [tags_read_kept_by_join_not_proved]: the model's join keeps it,
-     where the valuation of the use has it at the use and at the
-     source. IT IS OF THE MODEL'S JOIN ONLY ([model_join],
-     FlambdaJoinMeet.v, the model's counterpart of the compiler's
-     n-way join): a premise says that the target is what that
-     function answers. The contract of a join of environments
-     ([join_guarantees], FlambdaJoinSpec.v) is not seen to give the
-     property: it asks that the valuation of the target satisfies
-     the target, and a [Get_tag] relation on a name that holds an
-     immediate is satisfied with any number. (No target that has the
-     contract and not the property is built here.) So nothing is
-     said of a join that is not that function, and of the compiler's
-     binary join nothing at all.
-   What is known of the two.
-   - One closed instance of the premises of each, with its
-     conclusion, is proved (FlambdaModelTagsReadInstancesSpec.v).
-   - A test of the property (FlambdaModelTagsReadTestSpec.v, proved
-     to decide it) on joins and meets that the model's functions
-     compute, for the valuations of a small set of values, found no
-     failure. It is a test outside this tree, and it is not a proof.
-   - One place was looked at apart: a meet of two types of blocks
-     that keeps several cases joins the extensions of the cases, and
-     a valuation that satisfies the result need not satisfy any one
-     case. The test has meets of that kind, and found no failure
-     there.
-   - Why they are not proved: each is about what the model's meet or
-     join does on values, through all of FlambdaMeet.v and
-     FlambdaJoinEnv.v, and the model has not shown that its meet is
-     right on values ([model_join_admits_use_statement],
-     FlambdaJoinMeetSpec.v, takes [meet_expanded_head_sound] of the
-     model's own meet as a premise). The model shows more of its own
-     text of the compiler's meet (the compiler's choices, join depth 5,
-     fuel 20 of each kind): it does not have that contract
-     ([model_meet_not_sound_in_range_statement],
-     FlambdaJoinMeetCarriedSpec.v 373 to 375), so at that meet that
-     premise of [model_join_admits_use_statement] is false. That does
-     not show the two definitions false. It is not shown that a compiler
-     term can give the meet the counterexample's inputs and valuation.
-   WHAT A UNIT CARRIES IN THEIR PLACE: [tags_read], of the static
-   environment, of the valuation and of the environment after the
-   join or the meet, as a premise of its own.
-   WHAT THAT PREMISE LEAVES OUT, as far as is known. The model's file
-   of the meaning of types says, in its head at [Get_tag]
-   (FlambdaTypeMeaningSpec.v), that the compiler's unboxing records
-   the relation of a parameter that may be an immediate, and passes
-   the tag 0 on the paths where it is one. On such a path the
-   variable of the tag has the type "the tag of [x]", and [x] holds
-   an immediate: [tags_read] is false there by its definition
-   ([relations_of_blocks]), as [tags_of_blocks] is. So a unit that
-   carries [tags_read] says nothing of those paths. What else the
-   premise leaves out is not known.
-
-   Nothing is assumed. *)
+   The theorems, each under its own premises: [tags_of_blocks] gives
+   [tags_read]; it depends on the valuation only through the variables
+   that the type mentions or that a well-formed environment knows; it gives
+   what the Switch on a tag takes; it holds of the empty environment, and a
+   fresh variable, the parameters of a handler, a new type for a name and
+   an alias keep it. Nothing is assumed. [tags_read_kept_by_meet_not_proved]
+   and [tags_read_kept_by_join_not_proved], that the model's meet and join
+   keep [tags_read], are stated, not proved, and no theorem has them. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
@@ -183,12 +65,17 @@ From SimplifyAgainstModel Require Import FlambdaModelTagsSpec.
 Import ListNotations.
 
 (* ======================================================================== *)
-(* The relations that the meaning reads                                     *)
+(* The relations that the meaning of types looks at                         *)
 (* ======================================================================== *)
 
-(* THE ONE THING ASKED: each [Get_tag] relation of the head of a type
-   of naked immediates is on a name that holds no immediate, if it
-   holds a value. *)
+(* The one condition of [tags_read]: each name under a [Get_tag]
+   relation of the head of a type of naked immediates holds no immediate,
+   if it holds a value. *)
+(* CR-someday mshinwell: A statement that takes [tags_read] as a premise
+   leaves out the paths on which the compiler's unboxing passes the tag 0
+   for a parameter that holds an immediate: there the variable of the tag
+   has the type "the tag of [x]" and [x] holds an immediate. The head of
+   FlambdaTypeMeaningSpec.v describes that unboxing, at [Get_tag]. *)
 Definition relations_of_blocks (vars : env)
     (head : head_of_kind_naked_immediate) : Prop :=
   ∀ (n : name) (w : value),
@@ -196,8 +83,8 @@ Definition relations_of_blocks (vars : env)
     value_of_name vars n = Some w ->
     ~ is_immediate w.
 
-(* A type given by a head is asked what its head is asked. An alias,
-   an unknown type and a bottom type are asked nothing. *)
+(* A type given by a head asks what its head asks. An alias, an unknown
+   type and a bottom type ask nothing. *)
 Definition descr_tags_read {head : Type} (head_tags_read : head -> Prop)
     (ty : type_descr head) : Prop :=
   match ty with
@@ -205,8 +92,8 @@ Definition descr_tags_read {head : Type} (head_tags_read : head -> Prop)
   | Ok (Equals _) | Unknown | Bottom => True
   end.
 
-(* The fields of a block, position by position, as far as both go: as
-   [fields_satisfied]. *)
+(* The fields of a block, position by position, as far as both lists
+   go, as in [fields_satisfied]. *)
 Definition fields_tags_read (type_tags_read : value -> flambda_type -> Prop)
     : list flambda_type -> list value -> Prop :=
   fix fields_tags_read (tys : list flambda_type) (fields : list value)
@@ -217,8 +104,8 @@ Definition fields_tags_read (type_tags_read : value -> flambda_type -> Prop)
     | _, _ => True
     end.
 
-(* A case of blocks: its fields and its extension. The two arguments
-   stand for the functions being defined below. *)
+(* A case of blocks: its fields and its extension. The two function
+   arguments stand for functions of the recursion below. *)
 Definition block_case_tags_read
     (type_tags_read : value -> flambda_type -> Prop)
     (env_extension_tags_read : env_extension -> Prop) (fields : list value)
@@ -373,8 +260,8 @@ with env_extension_tags_read (statics : static_env) (vars : env)
 (* The property of an environment                                           *)
 (* ======================================================================== *)
 
-(* THE PROPERTY, in the place of [tags_of_blocks]: each name that has
-   a value has it of the type that the environment has for it. *)
+(* For each name that has a value, [type_tags_read] holds of that value
+   and of the type that the environment has for the name. *)
 Definition tags_read (statics : static_env) (valuation : env)
     (tenv : Typing_env.t) : Prop :=
   ∀ (n : name) (ty : flambda_type) (mode : Binding_time.With_name_mode.t)
@@ -388,22 +275,22 @@ Definition tags_read (statics : static_env) (valuation : env)
 (* The statements                                                           *)
 (* ======================================================================== *)
 
-(* The old property of a type gives this one, of every value. *)
+(* [type_tags_of_blocks] of a type gives [type_tags_read] of the type,
+   at every value. *)
 Definition type_tags_give_tags_read_statement : Prop :=
   ∀ (statics : static_env) (valuation : env) (v : value) (ty : flambda_type),
     type_tags_of_blocks valuation ty ->
     type_tags_read statics valuation v ty.
 
-(* The old property of an environment gives this one. *)
+(* [tags_of_blocks] of an environment gives [tags_read]. *)
 Definition tags_give_tags_read_statement : Prop :=
   ∀ (statics : static_env) (valuation : env) (tenv : Typing_env.t),
     tags_of_blocks valuation tenv -> tags_read statics valuation tenv.
 
-(* THE PROPERTY DEPENDS ON THE VALUATION ONLY THROUGH THE VARIABLES
-   THAT THE TYPE MENTIONS ([free_variables], FlambdaTypeGrammar.v):
-   those under a relation and those that an extension has an equation
-   on are among them. A symbol has the same value in every
-   valuation. *)
+(* [type_tags_read] depends on the valuation only through the variables
+   that the type mentions ([free_variables], FlambdaTypeGrammar.v). These
+   include the variables under a relation and those on which an extension
+   has an equation. *)
 Definition type_tags_read_agreeing_statement : Prop :=
   ∀ (statics : static_env) (valuation valuation' : env) (v : value)
     (ty : flambda_type),
@@ -412,10 +299,9 @@ Definition type_tags_read_agreeing_statement : Prop :=
     type_tags_read statics valuation v ty ->
     type_tags_read statics valuation' v ty.
 
-(* Of an environment that is well formed: only through the variables
-   that the environment knows ([agrees_on_known], FlambdaJoinSpec.v).
-   So a valuation that grows by variables that the environment does
-   not know, or one that extends it, keeps the property. *)
+(* Of a well-formed environment, [tags_read] depends on the valuation only
+   through the variables that the environment knows ([agrees_on_known],
+   FlambdaJoinSpec.v). *)
 Definition tags_read_agreeing_statement : Prop :=
   ∀ (statics : static_env) (valuation valuation' : env)
     (tenv : Typing_env.t),
@@ -425,7 +311,7 @@ Definition tags_read_agreeing_statement : Prop :=
     tags_read statics valuation' tenv.
 
 (* What the Switch on a tag takes: [tags_blocks_statement] of
-   FlambdaModelExitsSpec.v, with this property. *)
+   FlambdaModelExitsSpec.v, with [tags_read] in place of [tags_of_blocks]. *)
 Definition tags_read_blocks_statement : Prop :=
   ∀ (statics : static_env) (valuation : env) (tenv : Typing_env.t)
     (n m : name) (mode : Binding_time.With_name_mode.t) (v : value),
@@ -440,8 +326,9 @@ Definition tags_read_blocks_statement : Prop :=
       ∧ block_of statics w = Some (i, fields)
       ∧ FlambdaTypeMeaningSpec.is_tag i.
 
-(* THE STEPS OF THE ENVIRONMENT: the statements of
-   FlambdaModelExitsSpec.v, with this property. *)
+(* The steps of the environment keep [tags_read]: the statements of
+   FlambdaModelExitsSpec.v, with [tags_read] in place of
+   [tags_of_blocks]. *)
 Definition tags_read_create_statement : Prop :=
   ∀ (statics : static_env) (valuation : env),
     tags_read statics valuation Typing_env.create.
@@ -468,8 +355,8 @@ Definition tags_read_params_statement : Prop :=
     tags_read statics valuation'
       (Typing_env.add_definitions_of_params tenv params).
 
-(* A name given a type keeps it, if the type has the property of the
-   value of the name. *)
+(* A name given a type keeps [tags_read] if the new type has the property
+   at the value of the name. *)
 Definition tags_read_typed_statement : Prop :=
   ∀ (statics : static_env) (valuation : env) (tenv : Typing_env.t)
     (n : name) (ty : flambda_type),
@@ -489,15 +376,12 @@ Definition tags_read_aliased_statement : Prop :=
     tags_read statics valuation (Typing_env.add_alias_result_t result).
 
 (* ======================================================================== *)
-(* STATED, NOT PROVED                                                       *)
+(* Stated, not proved                                                       *)
 (* ======================================================================== *)
 
-(* STATED, NOT PROVED: no theorem has this definition; the head says
-   what is known of it. THE MEET KEEPS THE PROPERTY: an equation
-   added by the model's meet, to an environment in which a meet may
-   be made; the valuation satisfies what the meet answers, has the
-   property before, and the type added has it of the value of the
-   name. *)
+(* [model_add_equation] keeps [tags_read] if [typing_env_fits] holds
+   before, the valuation strictly satisfies the result and has [tags_read]
+   before, and the added type has the property at the value of the name. *)
 Definition tags_read_kept_by_meet_not_proved : Prop :=
   ∀ (join_choices : Join_env.choices) (meet_choices : meet_choices)
     (join_depth : nat) (fuel : fuels) (tenv tenv' : Typing_env.t) (n : name)
@@ -512,12 +396,12 @@ Definition tags_read_kept_by_meet_not_proved : Prop :=
        type_tags_read statics valuation v ty) ->
     tags_read statics valuation tenv'.
 
-(* STATED, NOT PROVED: no theorem has this definition; the head says
-   what is known of it. THE MODEL'S JOIN KEEPS THE PROPERTY
-   ([model_join], and no other join: the head says why); the
-   valuation of a use satisfies the use and the source and has the
-   property at both; the valuation of the target has what the
-   contract of the join says. *)
+(* [model_join] keeps [tags_read]: from a valuation of a use that strictly
+   satisfies the use and the source and has [tags_read] at both, to one of
+   the target that strictly satisfies it. The valuations agree on variables
+   known at the use or source. In both maps of definitions, if the simple
+   for this use has a value in the use valuation, the defined variable has
+   that value in the target valuation. *)
 Definition tags_read_kept_by_join_not_proved : Prop :=
   ∀ (A : Type) (join_choices : Join_env.choices)
     (meet_choices : meet_choices) (join_depth : nat) (fuel : fuels)

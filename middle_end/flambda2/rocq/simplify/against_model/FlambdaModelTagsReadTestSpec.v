@@ -26,31 +26,21 @@
  ******************************************************************************)
 
 
-(* The property [tags_read] of FlambdaModelTagsReadSpec.v, as a test
-   that can be run, and the statement that the test decides it.
+(* This file defines boolean tests of the property of the tags,
+   [type_tags_read] and [tags_read] (FlambdaModelTagsReadSpec.v), and states
+   that the tests decide it. The property asks that each [Get_tag] relation
+   be on a name that holds no immediate, in the parts of the type that the
+   value selects, such as the case of the tag of a block. The file is about
+   the model only; the proofs are in FlambdaModelTagsReadTestProofs.v.
 
-   THIS FILE NAMES THE MODEL and FlambdaModelTagsReadSpec.v. The
-   proofs are in FlambdaModelTagsReadTestProofs.v.
+   The recursion on types follows [type_satisfied_b] in
+   FlambdaTypeMeaningBoolSpec.v. For a variant, the test returns [true] if
+   the value is neither a tagged immediate nor a block. For a boxed-number
+   type, it returns [true] if [boxed_number_of] finds no boxed number.
 
-   This file is to be reviewed: the definitions and the two
-   statements.
-
-   Each function is written beside the one of
-   FlambdaModelTagsReadSpec.v that has its name without [_b], and
-   beside the test of the meaning of types
-   (FlambdaTypeMeaningBoolSpec.v, [type_satisfied_b]), which it
-   follows case by case. Where the meaning's test answers [false]
-   because the value is not in the type (a variant asked of a value
-   that is no immediate and no block, a boxed number of a value that
-   is no box), this test answers [true]: nothing is read there.
-
-   What is stated. [type_tags_read_b_iff_statement]: the test of a
-   type answers [true] exactly when the type has the property of the
-   value. [tags_read_b_iff_statement]: the same of an environment.
-   So an answer [false] says that the property fails of that
-   valuation, in the model's terms; it says nothing of whether a run
-   of the compiler has that valuation.
-
+   [type_tags_read_b_iff_statement] states that the test of a type answers
+   [true] exactly when [type_tags_read] holds of the value and the type.
+   [tags_read_b_iff_statement] states the same of a typing environment.
    Nothing is assumed. *)
 
 From Stdlib Require Import ZArith List Bool.
@@ -62,14 +52,14 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
 From SimplifyAgainstModel Require Import FlambdaModelTagsReadSpec.
 Import ListNotations.
 
-(* [is_immediate]. *)
+(* The test of [is_immediate]. *)
 Definition holds_immediate_value_b (w : value) : bool :=
   match w with
   | Value_const (Tagged_immediate _) => true
   | _ => false
   end.
 
-(* [relations_of_blocks]. *)
+(* The test of [relations_of_blocks]. *)
 Definition relations_of_blocks_b (vars : env)
     (head : head_of_kind_naked_immediate) : bool :=
   every_b
@@ -84,7 +74,7 @@ Definition relations_of_blocks_b (vars : env)
        end)
     (inverse_relations head).
 
-(* [descr_tags_read]. *)
+(* The test of [descr_tags_read]. *)
 Definition descr_tags_read_b {head : Type} (head_tags_read_b : head -> bool)
     (ty : type_descr head) : bool :=
   match ty with
@@ -92,7 +82,7 @@ Definition descr_tags_read_b {head : Type} (head_tags_read_b : head -> bool)
   | Ok (Equals _) | Unknown | Bottom => true
   end.
 
-(* [fields_tags_read]. *)
+(* The test of [fields_tags_read]. *)
 Definition fields_tags_read_b
     (type_tags_read_b : value -> flambda_type -> bool)
     : list flambda_type -> list value -> bool :=
@@ -104,7 +94,7 @@ Definition fields_tags_read_b
     | _, _ => true
     end.
 
-(* [block_case_tags_read]. *)
+(* The test of [block_case_tags_read]. *)
 Definition block_case_tags_read_b
     (type_tags_read_b : value -> flambda_type -> bool)
     (env_extension_tags_read_b : env_extension -> bool)
@@ -112,7 +102,7 @@ Definition block_case_tags_read_b
   fields_tags_read_b type_tags_read_b (case_maps_to case) fields
   && env_extension_tags_read_b (case_env_extension case).
 
-(* [closures_case_tags_read]. *)
+(* The test of [closures_case_tags_read]. *)
 Definition closures_case_tags_read_b
     (closures_entry_tags_read_b : closures_entry -> bool)
     (env_extension_tags_read_b : env_extension -> bool)
@@ -120,7 +110,7 @@ Definition closures_case_tags_read_b
   closures_entry_tags_read_b (case_maps_to case)
   && env_extension_tags_read_b (case_env_extension case).
 
-(* [type_tags_read] and the six functions defined with it. *)
+(* The tests of [type_tags_read] and of the six functions defined with it. *)
 Fixpoint type_tags_read_b (statics : static_env) (vars : env) (v : value)
     (t : flambda_type) {struct t} : bool :=
   match t with
@@ -263,9 +253,9 @@ with env_extension_tags_read_b (statics : static_env) (vars : env)
       equations
   end.
 
-(* [tags_read]: each name that has a value has the property of the
-   type that the environment has for it (the type that [Keyed.lookup]
-   answers, not an older equation of the name). *)
+(* The test of [tags_read]: [type_tags_read] holds of the value of each name
+   that has one and of the type that the environment gives the name, which is
+   the type that [Keyed.lookup] answers, not an older equation of the name. *)
 Definition tags_read_b (statics : static_env) (valuation : env)
     (tenv : Typing_env.t) : bool :=
   forallb

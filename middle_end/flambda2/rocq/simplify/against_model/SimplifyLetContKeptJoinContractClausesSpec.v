@@ -59,7 +59,8 @@
    join, [join_result_admits_uses], replaces [join_guarantees_on], and
    [target_good_of_contract] replaces [target_good]. The contract is proved
    for the n-way join, under the premises of [types_join_contract_sound]
-   (SimplifyTypesJoinContractSpec.v).
+   (SimplifyTypesJoinContractSpec.v), one of which, [meet_expanded_head_sound],
+   the model's meet fails.
 
    - [let_cont_kept_join_contract_asks_gives_statement]: at the states that
      the calls of [list_of_record] reach from the starts ([record_states]),

@@ -26,52 +26,23 @@
  ******************************************************************************)
 
 
-(* THE NAME OF A VARIABLE AND THE KIND OF A TYPE AT SIMPLIFY'S ROCQ
-   TEXT, ASKED FROM THE STATES: the group of
-   SimplifyNameKindMachineSpec.v, which is over a machine and over
-   codes, said here of the declared calls and the declared types.
-   THE TWO CLAIMS ARE STATED HERE ONCE, for every group that needs
-   one of them.
+(* This file states, at the Rocq text of Simplify, two contracts that
+   several groups of contracts take from here: the name that [Name.var]
+   gives a variable, and the kind that [T.kind] gives a type. They are the
+   fields [variable_name] and [kind_of_type] of the group [definitions]
+   (SimplifyBindingSpec.v), written in the form of the states: each is asked
+   from the states with [ok] that hold the input of the call. Both fields
+   take the reading of the input at the state of the call; only the name
+   that [Name.var] returns has its reading at the state after the call.
+   README.md explains the terms contract, reading, Rocq text of Simplify,
+   the form of the states, over a machine, [ok] and held.
 
-   WHAT IS HERE.
-   1. THE GROUP IN THE FORM OF THE STATES ([name_kind_claims]): a
-      Record over a record of states [St] whose fields are written
-      with [if_returns_ok] of SimplifyStatesSpec.v, at the declared
-      calls. THIS IS THE FORM THAT A STATEMENT ABOUT THE ROCQ TEXT
-      TAKES.
-   2. THE INSTANCE OF THE GROUP OVER A MACHINE
-      ([port_name_kind_claims]): at the machine of the text, the
-      codes of the declared types, the readings of each state and the
-      declared calls.
-   3. THE EQUIVALENCE, as a statement: the instance holds exactly
-      where the group in the form of the states holds. Its proof is
-      in SimplifyNameKindStatesProofs.v. It says that the two ways of
-      writing are one claim at the Rocq text; it says nothing of
-      whether the claim is true.
-
-   WHAT A FIELD ASKS. A field in the tree (the group [definitions] of
-   SimplifyBindingSpec.v) is asked at every state, with one reading of
-   names and of variables. Here a field is asked from the states with
-   [ok] that hold the input; the input is read AT THE STATE OF THE
-   CALL and the answer AT THE STATE AFTER. A NAME IS READ THROUGH A
-   VIEW OF ITS TABLE ([tnm] and [nmr]): it reads at a state as a name
-   of the model where the table of that state gives it a description
-   that [nmr] reads as that name ([reads_at]). A variable is read by
-   [Vs], at a state. A kind holds no identifier: [kind_of] is of no
-   state. Neither field says that the answer is new at the state
-   after. The group in the tree stays as it is.
-
-   THE EVIDENCE. Each field has the comment of evidence of the
-   field in the tree of which it is the new form (ASSUMED; what was read; what was
-   tested). THAT EVIDENCE WAS GATHERED FOR A READING THAT IS NOT OF A
-   STATE. [variable_name_ok] MAY FAIL IF the readings at a state do
-   not read a name or a variable through the tables of that state.
-   NOTHING HERE IS PROVED OF THE COMPILER.
-
-   WHAT IS NOT HERE: a theorem of a unit; an Example; the laws of the
-   states; a statement that the group in the tree gives the instance.
-
-   This file follows no file of the compiler. *)
+   [name_kind_claims] is the group; its fields are unproved claims.
+   [port_name_kind_claims] is the group [gname_kind_claims] of
+   SimplifyNameKindMachineSpec.v taken at the machine of the text, and
+   [port_name_kind_claims_iff_statement] states that the two are
+   equivalent. The proof is in SimplifyNameKindStatesProofs.v. The file
+   follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith Bool List.
 From Simplify Require Import Port_monad Kit_laws.
@@ -83,31 +54,28 @@ From SimplifyAgainstModel Require Export SimplifyBindingSpec
   SimplifyMachineReadingsSpec SimplifyNameKindMachineSpec.
 Import ListNotations.
 
-(* THE TWO CLAIMS, IN THE FORM OF THE STATES. THE CLAIMS ARE ASSUMED,
-   NOT PROVED. [tnm] and [nmr] are the view of the table of names and
-   the reading of a description of it; [Vs] is the reading of a
-   variable at a state; [kind_of] is the reading of a kind. *)
+(* The two contracts in the form of the states. [tnm] is a view of the
+   table of names, [nmr] relates its descriptions to names of the model, [Vs]
+   gives the reading of a variable at a state, and [kind_of] gives the
+   reading of a kind. A kind holds no identifier, so [kind_of] does not
+   depend on the state. *)
 Record name_kind_claims (St : states) (Rs : ocaml_state -> readings)
     {ND : Type} (tnm : table_view Simplify.decl.Name.t ND)
     (nmr : ND -> name -> Prop)
     (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind) : Prop := {
-  (* The name of a variable reads, at the state after, through the
-     view of the names, as the model's name of what the variable read
-     as at the state of the call. The [variable_name]. *)
-  (* ASSUMED. Read: identifiers/int_ids.ml 645 (the name of a variable
-     is the variable). Tested: [Name.var] on 300 variables of 15
-     kinds: none fails. NOT OBSERVED: a reading of a name through a
-     table of a state. *)
+  (* The name that [Name.var] returns has a reading at the state after the
+     call, through [tnm] and [nmr] ([reads_at]): the model's name of the
+     variable that [Vs] gives at the state of the call. In the compiler the
+     name of a variable is the variable (identifiers/int_ids.ml, line 645). *)
   variable_name_ok :
     forall v : Simplify.decl.Variable_.t,
       if_returns_ok St v (Simplify.decl.Name.var v)
         (fun s nm s' => reads_at tnm nmr s' nm (Name_var (Vs s v)));
-  (* The kind of a type that reads, at the state of the call, reads as
-     the model's kind of the type. The [kind_of_type]. *)
-  (* ASSUMED. Read: types/grammar/type_grammar.ml 3851 to 3866 (by the
-     head of the type). Tested: [T.kind] on 7962 types that read: none
-     fails. *)
+  (* If the type has the reading [ty_m] at the state of the call, [kind_of]
+     maps the kind that [T.kind] returns to the kind of [ty_m]. The compiler
+     takes the kind from the head of the type (types/grammar/type_grammar.ml,
+     lines 3851 to 3866). *)
   kind_of_type_ok :
     forall (ty : T.t) (ty_m : flambda_type),
       if_returns_ok St ty (T.kind ty)
@@ -116,9 +84,8 @@ Record name_kind_claims (St : states) (Rs : ocaml_state -> readings)
            kind_of k = FlambdaTypeGrammar.kind ty_m)
 }.
 
-(* THE INSTANCE OF THE GROUP OVER A MACHINE: the machine of the text,
-   the codes of the declared types, the readings of each state and the
-   declared calls. *)
+(* The group [gname_kind_claims] at the machine of the text, the codes of
+   the declared types, the readings of each state and the declared calls. *)
 Definition port_name_kind_claims (St : states)
     (Rs : ocaml_state -> readings) {ND : Type}
     (tnm : table_view Simplify.decl.Name.t ND)
@@ -130,7 +97,7 @@ Definition port_name_kind_claims (St : states)
     (fun s => port_readings (Rs s)) tnm nmr Vs kind_of
     Simplify.decl.Name.var T.kind.
 
-(* The instance is the group in the form of the states. *)
+(* [port_name_kind_claims] holds exactly when [name_kind_claims] holds. *)
 Definition port_name_kind_claims_iff_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings) (ND : Type)
     (tnm : table_view Simplify.decl.Name.t ND)
