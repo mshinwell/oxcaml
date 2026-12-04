@@ -26,37 +26,20 @@
  ******************************************************************************)
 
 
-(* THE READINGS OF A HANDLER INLINED AT ITS ONE USE, for the unit of the
-   way up of an [Apply_cont] whose continuation is
-   [Linearly_used_and_inlinable] in the upwards environment. They
-   continue SimplifyExprUpReadingsSpec.v and change nothing of it.
+(* The readings of a handler that Simplify inlines at its one use, on the way
+   up of an [Apply_cont] whose continuation is [Linearly_used_and_inlinable]
+   in the upwards environment; they extend SimplifyExprUpReadingsSpec.v.
+   README.md explains the terms reading, model and Rocq text of Simplify.
 
-   1. THE RECORD [inline_readings] holds what Rocq cannot define: the
-      parameters of a handler in their order, the variable of a
-      parameter and of a bound variable, a variable as the model's and
-      its kind, the name mode of a bound variable, and whether a value
-      of [Are_rebuilding_terms.t] rebuilds terms. Each field is a
-      FUNCTION, or a property.
-   2. DEFINED: the parameters of a handler read as the model's
-      variables; the MASK that Simplify's text makes, [own_mask] (a
-      parameter has its [Let] unless its argument is the variable of
-      that same parameter); what the upwards environment holds for a
-      continuation whose handler is inlined; that an accumulator
-      rebuilds terms.
+   The record [inline_readings] gives readings of parameters, variables and
+   the flag for rebuilding terms, used by [inlined_to] and [uacc_rebuilds];
+   [own_mask] says which parameters of an inlined handler keep their [Let].
 
-   WHAT IS READ. The entry [Linearly_used_and_inlinable] reads with its
-   parameters, their kinds (the kinds of their variables), the rebuilt
-   handler and its free names. Nothing here says that the rebuilt
-   handler is a rebuilding of the handler of the model: that is a
-   premise of the theorem that uses these readings.
-
-   THE READING OF A REBUILT [Let] ([rebuilt_of] of
-   SimplifyExprReadingsSpec.v, which this file does not change): for the
-   claim [re_create_let] to be true, it must read the binder of a [Let]
-   AS IT IS STORED in the term, the variable that [RE.create_let] was
-   given, and not open it with a fresh name (the compiler's
-   [Let.pattern_match] does; [Let.pattern_match_for_printing] does not);
-   and it must take the kind of the [Let] from that variable. *)
+   Under the premises of [re_create_let] (SimplifyExprInlineContractsSpec.v),
+   the reading [rebuilt_of] must give the [Let] that [RE.create_let] returns
+   the binder as it is stored and the kind of its variable ([var_kind]). The
+   compiler's [Let.pattern_match_for_printing] shows that binder;
+   [Let.pattern_match] gives it a fresh name. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel FlambdaBindersSpec.
@@ -74,31 +57,32 @@ Import ListNotations.
 (* ======================================================================== *)
 
 Record inline_readings : Type := {
-  (* The parameters of a handler, in their order. If it is read
-     wrongly, the claim of [Bound_parameters.to_list] is false. *)
+  (* The parameters of a handler, in their order. The contract on
+     [Bound_parameters.to_list] is false if they are given wrongly. *)
   bps_list :
     Simplify.decl.Bound_parameters.t ->
     list Simplify.decl.Bound_parameter.t;
-  (* The variable of a parameter. The same, of [BP.var_and_uid]. *)
+  (* The variable of a parameter. The contract on [BP.var_and_uid] requires
+     it as the first component of the result. *)
   bp_var :
     Simplify.decl.Bound_parameter.t -> Simplify.decl.Variable_.t;
-  (* A variable of the compiler as the model's variable, if it reads. If
-     two variables read as one, the claim of [Name_occurrences.remove_var]
-     is false. If none reads, no parameter reads. *)
+  (* The model's variable for a variable of the compiler, if it has one.
+     The contract on [Name_occurrences.remove_var] can fail if two
+     variables have the same reading. *)
   var_of :
     Simplify.decl.Variable_.t -> option FlambdaModel.variable;
-  (* The kind of a variable, as the model's. MEANT: the kind that the
-     compiler gives the variable ([Variable.kind]). The reading of a
-     rebuilt [Let] has it ([re_create_let]). *)
+  (* The kind of a variable in the model, meant to be the kind that the
+     compiler gives it ([Variable.kind]). Under its premises,
+     [re_create_let] requires this kind for the resulting [Let]. *)
   var_kind :
     Simplify.decl.Variable_.t -> FlambdaKindModel.flambda_kind;
-  (* The variable and the name mode of a bound variable. If they are
-     read wrongly, the claim of [Bound_var.create] is false. *)
+  (* The variable and the name mode of a bound variable. The contract on
+     [Bound_var.create] is false if they are given wrongly. *)
   bv_var : Simplify.decl.Bound_var.t -> Simplify.decl.Variable_.t;
   bv_mode : Simplify.decl.Bound_var.t -> Simplify.decl.Name_mode.t;
-  (* A value of [Are_rebuilding_terms.t] that says that terms are
-     rebuilt. If it holds of one that says that they are not, the claim
-     of [RE.create_let] is false. *)
+  (* Holds of a value of [Are_rebuilding_terms.t] that says that terms are
+     rebuilt. The contract on [RE.create_let] can fail if it holds of one
+     that says that they are not. *)
   art_rebuilds : Simplify.decl.Are_rebuilding_terms.t -> Prop
 }.
 
@@ -106,7 +90,7 @@ Record inline_readings : Type := {
 (* 2. What is defined                                                       *)
 (* ======================================================================== *)
 
-(* The parameters of a handler read as [params]. *)
+(* The parameters of a handler have the readings [params], in order. *)
 Definition params_read (I : inline_readings)
     (bp : Simplify.decl.Bound_parameters.t)
     (params : list FlambdaModel.variable) : Prop :=
@@ -126,19 +110,16 @@ Definition is_own (x : FlambdaModel.variable) (a : FlambdaModel.simple)
   | _ => false
   end.
 
-(* THE MASK OF SIMPLIFY'S TEXT: [true] where the parameter has its
-   [Let], [false] exactly where its argument is the variable of that
-   same parameter (Simplify_apply_cont_expr.v,
-   inline_linearly_used_continuation: [Delete_binding] where
-   [Simple.equal arg (Simple.var param_var)]). *)
+(* A parameter keeps its [Let] unless its argument is its own variable. This
+   models inline_linearly_used_continuation (Simplify_apply_cont_expr.v):
+   [Delete_binding] where [Simple.equal arg (Simple.var param_var)]. *)
 Definition own_mask (params : list FlambdaModel.variable)
     (args : list FlambdaModel.simple) : list bool :=
   map (fun xa => negb (is_own (fst xa) (snd xa))) (combine params args).
 
-(* The upwards environment has for [k] a handler to inline at its one
-   use: its parameters read as [params], with the kinds [kinds]; the
-   rebuilt handler reads as [handler']; its free names read as those of
-   [handler']. *)
+(* [k] has in the upwards environment a handler to inline: its parameters
+   have the readings [params] and kinds [kinds], the rebuilt handler has the
+   reading [handler'], and its free names give its free variables. *)
 Definition inlined_to (X : expr_readings) (U : up_readings)
     (I : inline_readings) (uacc : Simplify.decl.Upwards_acc.t)
     (k : Simplify.decl.Continuation.t)
@@ -157,8 +138,8 @@ Definition inlined_to (X : expr_readings) (U : up_readings)
     /\ rebuilt_reads X re handler'
     /\ names_read U fno (FlambdaBindersSpec.free_variables_of_expr handler').
 
-(* The accumulator rebuilds terms: what the text of
-   [UA.are_rebuilding_terms] answers of it, if it returns. *)
+(* The accumulator rebuilds terms: if the text of [UA.are_rebuilding_terms]
+   returns for it, [art_rebuilds] holds of the answer. *)
 Definition uacc_rebuilds (X : expr_readings) (I : inline_readings)
     (uacc : Simplify.decl.Upwards_acc.t) : Prop :=
   if_returns

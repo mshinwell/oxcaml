@@ -26,15 +26,15 @@
  ******************************************************************************)
 
 
-(* A CLAIM OF TEXT OVER A MACHINE, AT THE MACHINE OF THE TEXT: that a
-   declared computation runs as a text through a reading
-   ([gruns_as_text] of SimplifyMachineSpec.v, at [port_machine]) is
-   [runs_as_text] of SimplifyExprContractsSpec.v; that it runs as a
-   value ([gruns_as_value]) is [runs_as_text] with the return of the
-   value as its text. A unit takes its
-   claims of text over a machine in that form, and writes none of its
-   own; at the machine of the text this statement gives them in the
-   form in the tree.
+(* At the machine of the text, [port_machine], a claim of text over a machine
+   is a claim of text of SimplifyExprContractsSpec.v. README.md explains the
+   terms claim of text and machine of the text. The proofs are in
+   SimplifyRunsAsTextProofs.v.
+
+   [port_runs_as_text_statement]: [gruns_as_text port_machine m read text]
+   holds if and only if [runs_as_text m read text] holds.
+   [port_runs_as_value_statement]: [gruns_as_value port_machine m v] holds if
+   and only if [runs_as_text m (fun a => a) (ret v)] holds.
 
    This file follows no file of the compiler. *)
 
@@ -46,7 +46,7 @@ Definition port_runs_as_text_statement : Prop :=
   forall (A C : Type) (m : M A) (read : A -> C) (text : M C),
     runs_as_text m read text <-> gruns_as_text port_machine m read text.
 
-(* Where the text is the return of a value. *)
+(* The reading is the identity, and the text returns [v]. *)
 Definition port_runs_as_value_statement : Prop :=
   forall (A : Type) (m : M A) (v : A),
     runs_as_text m (fun a => a) (ret v) <-> gruns_as_value port_machine m v.

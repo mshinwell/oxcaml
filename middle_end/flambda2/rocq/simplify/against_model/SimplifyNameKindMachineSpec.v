@@ -26,38 +26,21 @@
  ******************************************************************************)
 
 
-(* THE NAME OF A VARIABLE AND THE KIND OF A TYPE, OVER A MACHINE AND
-   OVER CODES: two claims that more than one group of claims about
-   the compiler's calls stated, each under its own name, STATED HERE
-   ONCE ([gname_kind_claims], 2 fields). A group that needs one of
-   the two takes this group and states neither again. They are the
-   fields [variable_name] and [kind_of_type] of the group
-   [definitions] (SimplifyBindingSpec.v), as a group over a machine
-   (SimplifyMachineSpec.v) whose held values have codes
-   (SimplifyCodesSpec.v). The group in the tree stays as it is.
+(* This file declares [gname_kind_claims], two contracts about calls of the
+   compiler: the name of a variable, and the kind of a type. They are stated
+   over a machine (SimplifyMachineSpec.v) whose held values have codes
+   (SimplifyCodesSpec.v), and they are the forms over a machine of the fields
+   [variable_name] and [kind_of_type] of the group [definitions]
+   (SimplifyBindingSpec.v). A group of contracts that needs either claim
+   takes this group. README.md explains the terms reading, contract, over a
+   machine, held and codes.
 
-   WHAT A CLAIM IS ASKED OF. A claim in the tree is asked at every state,
-   with one reading of names and of variables. Here a claim is asked
-   only from a state of the record of states given that holds the
-   input of the call; THE INPUT IS READ AT THE STATE OF THE CALL AND
-   THE ANSWER AT THE STATE AFTER. A NAME IS READ THROUGH A VIEW OF ITS
-   TABLE ([tnm] and [nmr]): it reads at a state as a name of the model
-   where the table of that state gives it a description that [nmr]
-   reads as that name ([greads_at]). A variable is read by [Vs], at a
-   state. A kind holds no identifier: [kind_of] is of no state.
-
-   THE CODES. The input of each call is [El] of a code that the group
-   takes (a variable; a type), and the kind answered is [El] of a
-   code. The type of a name is an ordinary type: neither claim asks a
-   name to be held. A group that holds names gives [El] of its code of
-   names for it.
-
-   NOTHING HERE IS PROVED OF THE COMPILER. Each field is a claim, as
-   the field in the tree of which it is the new form. [g_variable_name_ok]
-   MAY FAIL IF the readings at a state do not read a name or a
-   variable through the tables of that state. Neither field says that
-   the answer is new at the state after: a value that a call returns
-   may be held already. THE INSTANCE AT SIMPLIFY'S ROCQ TEXT is in
+   Both fields are unproved claims. Each is asked only from the states with
+   [gok] that hold the input of the call ([gif_returns_ok]). Both claims use
+   the state of the call to interpret the input; only the name claim uses
+   the state after. A name has a reading at a state through the view [tnm]
+   of its table and the reading [nmr] of a description in that table
+   ([greads_at]). The instance at the Rocq text of Simplify is in
    SimplifyNameKindStatesSpec.v.
 
    This file follows no file of the compiler. *)
@@ -68,11 +51,9 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar.
 From SimplifyAgainstModel Require Import SimplifyMachineSpec
   SimplifyCodesSpec SimplifyMachineReadingsSpec.
 
-(* THE TWO CLAIMS, over a machine. The three codes are those of a
-   type, of a variable and of a kind. [tnm] and [nmr] are the view of
-   the table of names and the reading of a description of it; [Vs] is
-   the reading of a variable at a state; [kind_of] is the reading of a
-   kind. The calls: the name of a variable; the kind of a type. *)
+(* The three codes are those of a type, a variable and a kind. [Vs] gives
+   the reading of a variable at a state; [kind_of] gives the reading of a
+   kind and takes no state. [name_var] and [type_kind] are the two calls. *)
 Record gname_kind_claims (O : Type) (El_o : O -> Type) (O1 : Type)
     (El_o1 : O1 -> Type -> Type) (MC : machine)
     (St : @gstates O El_o O1 El_o1 MC) (ty_c vr_c kd_c : code O O1)
@@ -85,16 +66,15 @@ Record gname_kind_claims (O : Type) (El_o : O -> Type) (O1 : Type)
     (name_var : El El_o El_o1 vr_c -> m_comp MC Nm)
     (type_kind : El El_o El_o1 ty_c -> m_comp MC (El El_o El_o1 kd_c))
     : Prop := {
-  (* The name of a variable reads, AT THE STATE AFTER and through the
-     view of the table of names, as the model's name of what the
-     variable read as at the state of the call. The
-     [variable_name]. *)
+  (* Where [name_var v], called at the state [s], returns a name, the name
+     has at the state after, through [tnm] and [nmr], the reading
+     [Name_var (Vs s v)]. *)
   g_variable_name_ok :
     forall v : El El_o El_o1 vr_c,
       gif_returns_ok St v (name_var v)
         (fun s nm s' => greads_at tnm nmr s' nm (Name_var (Vs s v)));
-  (* The kind of a type that reads, at the state of the call, reads as
-     the model's kind of the type. The [kind_of_type]. *)
+  (* Where [type_kind ty] returns a kind [k], if [ty] has the reading [ty_m]
+     at the state of the call, [kind_of k] is the kind of [ty_m]. *)
   g_kind_of_type_ok :
     forall (ty : El El_o El_o1 ty_c) (ty_m : flambda_type),
       gif_returns_ok St ty (type_kind ty)

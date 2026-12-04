@@ -25,68 +25,31 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* THE JOIN AT A JOIN POINT HAS THE CONTRACT OF A JOIN
-   ([join_result_admits_uses], FlambdaModelJoinContractSpec.v), FOR
-   THE RUNS WITH VALUES.
+(* The two statements here are about one call of [T.cut_and_n_way_join],
+   the n-way join of typing environments at a join point, on the typing
+   environments of [denv], the environment at the fork point, and of the
+   uses of the continuation. Flambda_features.join_algorithm () selects the
+   n-way join and the meet of types/meet_and_n_way_join.ml at N_way. The
+   default is Binary (driver/oxcaml_flags.ml 212); that branch uses
+   types/join_levels_old.ml and the meet of types/meet_and_join.ml
+   (types/join_levels.ml 60 to 66). README.md explains the terms reading,
+   contract, model and Rocq text of Simplify.
 
-   WHICH JOIN AND WHICH MEET. The statements of this file are of
-   Simplify run with the n-way join and the meet of
-   types/meet_and_n_way_join.ml, which run together where
-   Flambda_features.join_algorithm () answers N_way (for example with
-   -flambda2-join-algorithm n-way, or with -flambda2-match-in-match).
-   The default flags, at every optimisation level, run instead the
-   binary join (types/join_levels_old.ml) and the meet of
-   types/meet_and_join.ml; the model has neither, and these statements
-   are not about the compiler run that way. There the join answers no
-   analysis (driver/oxcaml_flags.ml 212; types/join_levels.ml 60 to
-   64), the premise [join_agrees_with_model_on_inputs] fails wherever
-   the call returns, and these statements say nothing. Under the n-way
-   join it is the statement of SimplifyTypesJoinGuaranteesOnSpec.v
-   with its conclusion in the contract's form, which a statement about
-   a kept [Let_cont] takes as its one named premise.
+   Wherever the call returns, both statements conclude that the environment
+   it answers has a reading [target] of which [join_contract_shown] holds:
+   the conclusion of SimplifyTypesJoinGuaranteesOnSpec.v in the form of the
+   contract of a join, [join_result_admits_uses], which a statement about a
+   kept [Let_cont] takes as a premise. [types_join_contract_sound] also
+   concludes that the call answers an analysis with a reading.
 
-   WHAT THE CALL ANSWERS: an environment that reads as [target], such
-   that, for every reading of the fork and of the uses, there are an
-   [avoid] and inputs of the model, of that source and of those uses
-   (in the reverse order, with their identifiers), for which the
-   contract holds of [target] ([join_contract_shown]). Two forms: with
-   the analysis of the n-way join ([types_join_contract_sound]), and
-   without it ([types_join_contract_without_analysis_sound]), which
-   does not name the analysis.
-
-   FROM THE PREMISES OF THAT FILE, which stay assumed: the call
-   answers as the model's on inputs that have what the model's theorem
-   asks but the symbols and the shape of the uses (the two premises
-   after this one), and the answer passes the test
-   [kept_defined_at_uses_b]
-   ([join_agrees_with_model_on_inputs]); a use knows no symbol that the
-   fork does not ([uses_symbols_known_at_fork]); and a use knows
-   exactly the variables that the fork knows ([uses_know_the_fork]).
-   And, of the meet of expanded types [mh] at which the call answers as
-   the model's: its two contracts ([meet_expanded_head_keeps],
-   [meet_expanded_head_sound]).
-   WHERE THEY HOLD (by a count on the standard
-   library at the flags of the tree, read under the n-way join):
-   [uses_know_the_fork] holds at 18248 of 34691 calls with one use and
-   at 51 of 3763 calls with two uses or more (every failure is a use
-   that knows a variable that the fork does not); the test
-   [kept_defined_at_uses_b] fails at 75 of 38454 calls. The model's
-   statement without those two premises is a conjecture, not in this
-   tree and not proved.
-
-   THE MEET IS ASSUMED. The theorems take the meet of expanded types
-   that the join calls as given, with its two contracts
-   ([meet_expanded_head_keeps], [meet_expanded_head_sound]). The model's
-   own text of the compiler's meet (the compiler's choices, join depth
-   5, fuel 20 of each kind) does not have the second
-   ([model_meet_not_sound_in_range_statement],
-   FlambdaJoinMeetCarriedSpec.v 373 to 375), so at that meet the premise
-   is false and the theorems say nothing of its calls; that does not
-   refute them. It is not shown that a compiler term can give the meet
-   the counterexample's inputs and valuation.
-
-   NOT SAID: that the call returns; anything of the binary join. The
-   proofs are in SimplifyTypesJoinContractProofs.v. *)
+   Both assume the contracts [meet_expanded_head_keeps] and
+   [meet_expanded_head_sound] of a meet of expanded types [mh];
+   [uses_symbols_known_at_fork], that a use knows no symbol that the fork
+   does not; [uses_know_the_fork], that a use knows exactly the variables
+   that the fork knows; and [join_agrees_with_model_on_inputs], that the
+   call answers as the model's join at [mh] on inputs that have what the
+   model's theorem asks except on the symbols and the shape of the uses,
+   and that the answer passes the test [kept_defined_at_uses_b]. *)
 
 From Stdlib Require Import ZArith Bool List.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -108,10 +71,9 @@ Import ListNotations.
 
 Abbreviation rewrite_id := Simplify.decl.Apply_cont_rewrite_id.t.
 
-(* The property of the reading of the answer that the theorems give:
-   for every reading of the fork and of the uses, inputs of the model
-   of that source and those uses, and the contract on the runs with
-   values. *)
+(* For every reading of the fork and of the uses, there are a list [avoid]
+   of variables and inputs of the model with that source and those uses,
+   reversed, for which [join_result_admits_uses] holds for [run_with_values]. *)
 Definition join_contract_shown (R : readings) (X : expr_readings)
     (denv : Simplify.decl.Downwards_env.t)
     (use_envs :
@@ -129,9 +91,9 @@ Definition join_contract_shown (R : readings) (X : expr_readings)
            (fun (_ : Index.t) (use : Typing_env.t) => run_with_values use)
            typing_env_invariant avoid inputs target.
 
-(* WHAT A CALL ANSWERS, WITH NO ANALYSIS NAMED: wherever the join of
-   typing environments returns, its environment reads as one of the
-   model that has [shown]. *)
+(* Wherever the call returns, the environment it answers has a reading of
+   which [shown] holds. Unlike [join_call_answers_with_analysis], this
+   names no analysis. *)
 Definition join_call_answers_target (R : readings) (X : expr_readings)
     (denv : Simplify.decl.Downwards_env.t)
     (use_envs :

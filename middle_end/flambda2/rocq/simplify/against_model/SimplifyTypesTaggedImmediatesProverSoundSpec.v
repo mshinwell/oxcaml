@@ -25,23 +25,18 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* THE PROVER OF THE TAGGED IMMEDIATES, OF A PROVER THAT ANSWERS AS THE
-   MODEL'S.
+(* The theorem here, proved in SimplifyTypesTaggedImmediatesProverSoundProofs.v,
+   concludes the group of contracts [provers] (SimplifyContractsSpec.v) about
+   [unboxed_prover] of Number_adjuncts.For_tagged_immediates, the compiler's
+   prover of tagged immediates. README.md explains the terms reading, contract
+   and model.
 
-   The group [provers] (SimplifyContractsSpec.v) asks of the compiler's
-   [unboxed_prover] of the tagged immediates that the model's prover
-   knows at least what it knows. Here the group is shown, word for
-   word, from one premise that stays assumed: THE COMPILER'S PROVER IS
-   COVERED BY THE MODEL'S ([prover_agrees_with_model]), in the shape of
-   the claims of a prover through the meet of the unary units: where
-   it answers a set, the model's [meet_equals_tagged_immediates]
-   (rocq/types/provers/FlambdaProvers.v) answers a set too, each of
-   whose numbers is read from a number of the compiler's set; where it
-   answers [Invalid], so does the model's; of [Need_meet] nothing is
-   asked. This is what the tests compare (the comments of the fields
-   of [provers]). Nothing of the model is needed beyond the definition
-   of [possible_tagged_immediate]
-   (rocq/deprecated/simplify/FlambdaSimplifyArithSpec.v). *)
+   The theorem assumes one premise, [prover_agrees_with_model]: where the
+   compiler's prover answers a set, the model's prover
+   [meet_equals_tagged_immediates] (rocq/types/provers/FlambdaProvers.v) answers
+   a set too, and each number of the model's set is the value of a number of
+   the compiler's set; where the compiler's prover answers [Invalid], so does
+   the model's. *)
 
 From Stdlib Require Import ZArith Bool List.
 From Simplify Require Import Port_monad.
@@ -50,7 +45,13 @@ From OxCamlFlambda2Types Require Import FlambdaTypingEnv FlambdaTypeGrammar
   FlambdaProvers.
 Import ListNotations.
 
-(* THE PREMISE THAT STAYS ASSUMED. *)
+(* The premise of the theorem. By [prover_answers], it compares the answers
+   for the compiler's typing environment and type, at each model environment
+   and type that are readings of them and form a well-formed input. It asks
+   nothing of a [Need_meet] answer. *)
+(* CR mshinwell: this premise would imply both fields of [provers]. It is false
+   of the compiler for a reading that covers either witness described in the CR
+   at [prover_known] in SimplifyContractsSpec.v. *)
 Definition prover_agrees_with_model (R : readings) : Prop :=
   prover_answers R
     (fun tenv ty_m answer =>
@@ -69,6 +70,7 @@ Definition prover_agrees_with_model (R : readings) : Prop :=
        | T.Need_meet => True
        end).
 
-(* The group [provers], word for word. *)
+(* At every reading, [prover_agrees_with_model] gives the whole group
+   [provers]. *)
 Definition types_tagged_immediates_prover_sound_statement : Prop :=
   forall R : readings, prover_agrees_with_model R -> provers R.

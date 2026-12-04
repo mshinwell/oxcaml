@@ -26,46 +26,24 @@
  ******************************************************************************)
 
 
-(* THE READINGS OF EXPRESSIONS AND OF THE WAY UP AT A STATE,
-   and the group of their laws. The readings [X]
-   (expr_readings: continuations, the parts of an Apply_cont, of a
-   simplified expression and of its terminator, maps of continuations,
-   subkinds, the texts of the accumulators and environments, rebuilt
-   terms), [U] (up_readings: the map of the specialised continuations,
-   the variables of a set of name occurrences) and [W]
-   (rewrite_readings: shortcuts, rewrites, parameters, maps of uses)
-   are given here AT EACH STATE ([Xs], [Us], [Ws]).
-   THE FORM OF A LAW: A READING FOLLOWS THE STATES ([greading_follows]
-   over a machine, [reading_follows] over [M], the same by
-   definition): where a state comes after another and holds a value,
-   the reading of the value at the later state is its reading at the
-   earlier one.
-   A SECOND FORM: A READING GIVES A VALUE HELD ([greading_held],
-   [reading_held]), and a group of it ([text_held_laws]): the record
-   of the text of a declared value held is held, so its fields are
-   held by the projections of the list. ASSUMED, each (see below).
-   The group over a machine, the nine at codes ([gtext_held_laws]),
-   its instance at the text ([port_text_held_laws]) and that the two
-   are one ([text_held_laws_iff], proved).
-   THE GROUP ([expr_state_laws]), beside [state_laws] in the group of
-   laws: each of the twenty readings follows the states (a map read
-   at a key, on the pair of the map and the key). ASSUMED, each. Meant:
-   a continuation and a name are read through tables that only gain
-   and keep each description (a count outside this tree, on the .fl units of
-   the tests: a description is kept to the end of Simplify, a table only
-   gains; another, of the compiler's driver on small .ml units, for the real
-   front end); the other readings take apart a value that no call writes.
-   A clause is refuted by states satisfying its guards for which its
-   asserted reading or preservation relation fails. [state_laws] keeps
-   its parameters; a theorem that reads
-   expressions takes both groups. PROVED (SimplifyExprStateLawsProofs.v):
-   readings of no state (one [X], [U], [W] at every state, as the
-   theorems in the tree take them) give the group ([expr_state_laws_of_no_state]), so the
-   form in the tree is a case of this one. The Example
-   (SimplifyStatesJointExample.v): the nine of [gtext_held_laws] at a
-   toy machine whose calls write its table, with the group of
-   [gstate_laws]. Said of the states of the list as it is
-   (SimplifyReachedSpec.v).
+(* This file states laws for readings of expressions, of the way up and of
+   rewrites at each state.
+   README.md explains the terms reading, held, stays, ok, state laws and the
+   machine of the text.
+
+   [Xs], [Us] and [Ws] give at each state an [expr_readings], an
+   [up_readings] and a [rewrite_readings]. A reading follows the states
+   ([reading_follows]) when the reading of a value held at a state is the
+   same at every later state. A reading gives a value held ([reading_held])
+   when, at a state with [ok], it takes a value held to a value held. Each
+   form has a version over a machine.
+
+   The fields of [expr_state_laws] and [text_held_laws] are unproved claims.
+
+   SimplifyExprStateLawsProofs.v proves [port_reading_follows],
+   [expr_state_laws_of_no_state] and [text_held_laws_iff], stated below.
+   SimplifyStatesJointExample.v gives a toy machine, whose calls write its
+   table, at which [gtext_held_laws] and [gstate_laws] hold together.
 
    This file follows no file of the compiler. *)
 
@@ -85,7 +63,8 @@ From Simplify.decl Require Downwards_acc Downwards_env
   Continuation_uses_env Continuation_uses One_continuation_use Upwards_acc
   Upwards_env Continuation_shortcut Apply_cont_rewrite.
 
-(* A READING FOLLOWS THE STATES, over a machine. *)
+(* [greading_follows] says that a reading follows the states, over a
+   machine. *)
 Definition greading_follows {O : Type} {El_o : O -> Type} {O1 : Type}
     {El_o1 : O1 -> Type -> Type} {MC : machine}
     (St : @gstates O El_o O1 El_o1 MC) {A B : Type}
@@ -93,13 +72,18 @@ Definition greading_follows {O : Type} {El_o : O -> Type} {O1 : Type}
   forall (s s' : m_state MC) (a : A),
     gstays St s s' -> gheld St s a -> R s' a = R s a.
 
-(* The same over [M]. *)
+(* [reading_follows] says the same over [M]. *)
 Definition reading_follows (St : states) {A B : Type} {CA : dcoded A}
     (R : ocaml_state -> A -> B) : Prop :=
   forall (s s' : ocaml_state) (a : A),
     stays St s s' -> held St s a -> R s' a = R s a.
 
-(* THE GROUP OF THE LAWS OF THE READINGS OF EXPRESSIONS. *)
+(* Each of the twenty readings of [Xs], [Us] and [Ws] follows the states; a
+   reading of a map at its keys follows them on the tuple of the map and the
+   keys.
+   This is meant to hold because continuations and names are read through
+   tables that only gain entries and keep each entry, and the other readings
+   take apart a value that no call writes. *)
 Record expr_state_laws (St : states) (Xs : ocaml_state -> expr_readings)
     (Us : ocaml_state -> up_readings) (Ws : ocaml_state -> rewrite_readings)
     : Prop := {
@@ -141,9 +125,9 @@ Record expr_state_laws (St : states) (Xs : ocaml_state -> expr_readings)
            rid_find (Ws s) (dEl a) (fst p) (snd p))
 }.
 
-(* A READING GIVES A VALUE HELD: where a state with [ok] holds a
-   value, it holds what the reading gives of it there. Over a machine
-   and over [M]. *)
+(* A reading gives a value held: at a state with [ok], it takes a value held
+   to a value held. The two definitions below say this over a machine and
+   over [M]. *)
 Definition greading_held {O : Type} {El_o : O -> Type} {O1 : Type}
     {El_o1 : O1 -> Type -> Type} {MC : machine}
     (St : @gstates O El_o O1 El_o1 MC) {A B : Type}
@@ -157,15 +141,10 @@ Definition reading_held (St : states) {A B : Type} {CA : dcoded A}
   forall (s : ocaml_state) (a : A),
     ok St s -> held St s a -> held St s (R s a).
 
-(* THE TEXT OF A VALUE HELD IS HELD ([text_held_laws]): the record of
-   the text that a reading gives of a declared accumulator, an
-   environment, a record of uses, a shortcut or a rewrite held, is
-   held at that state; so are its fields, by the projections of
-   [text_values] ([held_of_ret_call]). ASSUMED, each. Meant: the
-   declared type and the text's record are one value of the compiler
-   (decl/ makes the type opaque; the text defines the record), and
-   [held] is of values, so a state that holds the one holds the
-   other. *)
+(* For each of the nine readings, a state with [ok] that holds the input
+   holds the resulting record. At the states of record, [held_of_ret_call]
+   then gives held results for the field projections listed in
+   [text_values]. *)
 Record text_held_laws (St : states) (Xs : ocaml_state -> expr_readings)
     (Ws : ocaml_state -> rewrite_readings) : Prop := {
   da_text_held : reading_held St (fun s => da_text (Xs s));
@@ -179,24 +158,24 @@ Record text_held_laws (St : states) (Xs : ocaml_state -> expr_readings)
   acr_text_held : reading_held St (fun s => acr_text (Ws s))
 }.
 
-(* Over [M] and over the machine of Simplify's Rocq text, the form is the
-  same. *)
+(* Over [M] and over the machine of the text, the two forms are the
+   same. *)
 Definition port_reading_follows_statement : Prop :=
   forall (St : states) (ca cb : dcode) (R : ocaml_state -> dEl ca -> dEl cb),
     (reading_follows St R <-> greading_follows St R)
     /\ (reading_held St R <-> greading_held St R).
 
-(* Readings of no state give the group. *)
+(* Readings that are the same at every state satisfy [expr_state_laws]. *)
 Definition expr_state_laws_of_no_state_statement : Prop :=
   forall (St : states) (X : expr_readings) (U : up_readings)
     (W : rewrite_readings),
     expr_state_laws St (fun _ => X) (fun _ => U) (fun _ => W).
 
-(* THE GROUP OF THE NINE OVER A MACHINE ([gtext_held_laws]): each of the
-   nine readings of [text_held_laws], a reading at each state from the
-   values of one code to those of another, gives a value held
-   ([creading_held], SimplifyStateLawsMachineSpec.v). A toy gives its
-   own nine readings at its own codes. *)
+(* [gtext_held_laws] is [text_held_laws] over a machine. Each of its nine
+   readings gives a value held ([creading_held],
+   SimplifyStateLawsMachineSpec.v); at each state, a reading takes the values
+   of one code to those of another. A toy machine gives its own nine readings
+   at its own codes. *)
 Section Text_held.
 
   Variable O : Type.
@@ -233,9 +212,10 @@ Section Text_held.
 
 End Text_held.
 
-(* ITS INSTANCE OF SIMPLIFY'S ROCQ TEXT, at the codes of the declared
-   types and of the records of their texts, and that it is
-   [text_held_laws] ([text_held_laws_iff], proved). *)
+(* [port_text_held_laws] is the instance of [gtext_held_laws] at the machine
+   of the text, at the codes of the declared types and of the records of
+   their texts. [text_held_laws_iff] says that it is equivalent to
+   [text_held_laws]. *)
 Definition port_text_held_laws (St : states)
     (Xs : ocaml_state -> expr_readings) (Ws : ocaml_state -> rewrite_readings)
     : Prop :=

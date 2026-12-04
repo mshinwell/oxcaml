@@ -25,64 +25,31 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* [Num_conv] FROM EACH OF THE SEVEN INTEGER KINDS TO AN INTEGER KIND
-   (the functor's function [Make_simplify_int_conv.simplify],
-   Simplify_unary_primitive.v 587 to 730, and its instances 738 to 891),
-   IN THE FORM OF THE STATES: the 28 rows in the tree, at the defining
-   expression in the tree ([unary_term (Num_conv src_m dst_m) arg_m]) and the
-   kind in the tree of its result. The proofs are in SimplifyNumConvStatesProofs.v;
-   the facts of the list of record that they use in
-   SimplifyNumConvListedLemmas.v.
+(* The statements here are about [Make_simplify_int_conv] of
+   Simplify_unary_primitive.v (its function simplify, lines 587 to 730) at
+   the seven of its nine instances (lines 738 to 891) whose source is an
+   integer kind: the tagged immediates, the naked immediates, int8, int16,
+   int32, int64 and nativeint. Each simplifies the conversion [Num_conv]
+   from its own kind to a kind [dst]. The statements are in the form of the
+   states, at the states of record; README.md explains these terms and the
+   terms reading, contract, nest of premises on calls and Rocq text of
+   Simplify. The proofs are in SimplifyNumConvStatesProofs.v.
 
-   WHICH LANDED STATEMENTS (the numbers are those of a list of
-   statements about Simplify which this tree has not; a number with no
-   name beside it names nothing in this tree), each module in the order
-   tagged, naked_imm, int8, int16, int32, int64, nativeint:
-   - 101 to 107 [int_conv_*_binds] (SimplifyUnaryBindsSpec.v 542 to 776)
-     -> [int_conv_*_binds_states_statement];
-   - 121 to 127 [int_conv_*_cases] (SimplifyUnaryBindsSpec.v 1247 to
-     1445) -> [int_conv_*_cases_states_statement];
-   - 141 to 147 [int_conv_*_correct] (SimplifyUnaryKindsSpec.v 486 to 648)
-     -> [int_conv_*_correct_states_statement];
-   - 158 to 164 [int_conv_*_unknown] (SimplifyUnaryKindsSpec.v 950 to
-     1136) -> [int_conv_*_unknown_states_statement].
-   As in the tree: the kind of the source is that of the module, fixed in the
-   model's term ([src_m]); the destination [dst] is any integer kind,
-   with the premise [standard_int_of_int_or_float dst = Some
-   dst_m]. Each conclusion has every part of the one in the tree, read at the
-   state after; for the binds and the cases, [result_binds] with the
-   accumulator read through its text ([result_binds_states]).
+   Each instance has four statements: the form of the states of
+   [int_conv_tagged_binds_statement], [int_conv_tagged_cases_statement]
+   (SimplifyUnaryBindsSpec.v), [int_conv_tagged_correct_statement] and
+   [int_conv_tagged_unknown_statement] (SimplifyUnaryKindsSpec.v), or of
+   their counterparts for the other six instances. Each conclusion is that
+   of the statement in the tree, at the readings of the state after the
+   call; in [result_binds_states] the accumulator's typing environment is
+   taken through its text.
 
-   For 92 to 99 no statement in the tree is given here;
-   SimplifyOpaqueIdentityStatesProofs.v names beside them the theorem
-   [unary_arith_binds_states]
-   (SimplifyUnaryArithBindsFullStatesProofs.v).
-
-   THE PREMISES, as those of the same row kind of Int_arith (rows 92 to
-   99 and SimplifyUnaryArithSplitStatesSpec.v), NARROWED: no
-   group in the tree whole; LEFT OUT of
-   [unary_makers], [add_variable_no_singleton_answer], certified not to
-   hold and not needed (the only type added and read is the unknown type
-   of the destination's kind). WHAT DIFFERS from Int_arith:
-   - THE TEST OF THE KINDS. The binds in the tree and unknown take
-     [kinds_differ] (the declared [K.Standard_int_or_float.equal] of the
-     module's kind and [dst] answers false wherever it returns); here
-     [kinds_differ_after] (below), asked from the states after the call,
-     as the nest is. The cases in the tree and right take none: where the
-     kinds are one, the result is the argument ([argument_not_shown]).
-   - ONE MORE CLAIM, for that arm only (right, cases): [simple_maker]
-     (below), the field [make_simple_ok] of SimplifyMakersStatesSpec.v
-     ([Named.create_simple] returns the term of the simple), ASSUMED
-     there: read terms/flambda.ml 1398. With [result_maker] it gives
-     [argument_not_shown]; nothing else uses it.
-   - The prover and every call of the branch of [Known_result] are calls
-     of the list at each module: NO [prover_keeps], NO keeping premise.
-   - The statements in the tree take no field of the module's kind; nor do
-     these (the kind of the source enters only the test of the kinds).
-   NOT HERE: the forms over a machine of the starts and their
-   equivalences; a joint Example.
-
-   This file follows no file of the compiler. *)
+   The start conditions come from the statements about
+   [Unary_int_arith.simplify] (SimplifyUnaryArithSplitStatesSpec.v). The
+   binds and unknown statements assume [kinds_differ_after]: if the kind
+   test returns at a state that the premise covers, it answers false. The
+   correct and cases statements assume [simple_maker], an unproved claim,
+   for the case where the kind test answers true. *)
 
 From Stdlib Require Import ZArith Bool List.
 From Simplify Require Import Port_monad Kit_laws.
@@ -99,38 +66,50 @@ From SimplifyAgainstModel Require SimplifyUnaryBindsSpec
 Import ListNotations.
 
 (* ======================================================================== *)
-(* 1. The new premises and the conclusions                                  *)
+(* 1. The premises and the conclusions                                      *)
 (* ======================================================================== *)
 
-(* THE TEST OF THE KINDS ANSWERS THAT THEY DIFFER, from the states after
-   [s0] (the [kinds_differ] in the form of a nest). *)
+(* CR-someday mshinwell: The unknown and binds statements, which assume
+   this, leave out starts from which the kind test can return true at a
+   later state with [ok] that holds both kinds. *)
+(* An anchored form of [kinds_differ] (SimplifyUnaryKindsSpec.v): from
+   every state with [ok] after [s0] that holds [src] and [dst], if
+   [K.Standard_int_or_float.equal src dst] returns, it answers false. *)
 Definition kinds_differ_after (St : states)
     (src dst : K.Standard_int_or_float.t) (s0 : ocaml_state) : Prop :=
   later_ok St s0 (src, dst) (K.Standard_int_or_float.equal src dst)
     (fun _ same _ => same = false).
 
-(* [Named.create_simple]: the term of the simple. *)
+(* A contract on [Named.create_simple]. *)
 Record simple_maker (St : states) : Prop := {
-  (* ASSUMED. The evidence of [make_simple_ok]. *)
+  (* From a state with [ok] that holds [v], if [Named.create_simple v]
+     returns, it answers the term of the simple [v]. This is the claim
+     [make_simple_ok] of SimplifyMakersStatesSpec.v; read:
+     terms/flambda.ml 1398. *)
   sm_make_simple :
     forall v : Simple.t,
       if_returns_ok St v (Named.create_simple v)
         (fun _ named _ => named = Simplify.decl.Flambda.Simple v)
 }.
 
-(* The model's conversion and the defining expression in the tree. *)
+(* The model's conversion from [src_m] to [dst_m]. *)
 Definition conv_u (src_m dst_m : standard_int)
     : FlambdaPrimitiveModel.unary_primitive :=
   FlambdaPrimitiveModel.Num_conv src_m dst_m.
 
+(* The conclusion of [conv_correct_states] for a result [r]. *)
 Definition conv_correct_answer (R : readings) (term : Named.t)
     (arg : Simple.t) (x : Bound_var.t) (tenv : Typing_env.t) (d : named)
     (r : SPR.t) : Prop :=
   SimplifyUnaryPrimitivesSpec.result_correct R term x tenv d r
+  (* CR-someday mshinwell: Where the result is the argument, keeps the
+     primitive or is Invalid, these arms do not show [result_correct]
+     ([argument_not_shown] and the next two, SimplifyUnaryKindsSpec.v). *)
   \/ SimplifyUnaryKindsSpec.argument_not_shown arg r
   \/ SimplifyUnaryKindsSpec.computed_type_not_read term r
   \/ SimplifyUnaryKindsSpec.invalid_not_shown r.
 
+(* The conclusion of [conv_cases_states] for a result [r]. *)
 Definition conv_cases_answer
     (good good' : Typing_env.t -> static_env -> env -> Prop) (R : readings)
     (X : expr_readings) (x_m : variable) (kind : flambda_kind)
@@ -138,6 +117,9 @@ Definition conv_cases_answer
     (r : SPR.t) : Prop :=
   (result_binds_states good good' R X x_m kind tenv d r
    /\ SimplifyResultBindsSpec.does_not_reify r)
+  (* CR-someday mshinwell: Where the result is the argument, keeps the
+     primitive or is Invalid, these arms do not show [result_binds_states]
+     ([argument_not_shown] and the next two, SimplifyUnaryKindsSpec.v). *)
   \/ SimplifyUnaryKindsSpec.argument_not_shown arg r
   \/ SimplifyUnaryKindsSpec.computed_type_not_read term r
   \/ SimplifyUnaryKindsSpec.invalid_not_shown r.
@@ -146,8 +128,13 @@ Definition conv_cases_answer
 (* 2. The statements of one module                                          *)
 (* ======================================================================== *)
 
-(* Of the module whose kind is [skind], the model's kind of its integers
-   [src_m], its prover and its instance [simplify]. *)
+(* Each definition here takes one instance: [skind] and [src_m], the kinds
+   of its integers in the compiler and in the model, the code [cs] of its
+   sets, its prover and its function [simplify]. *)
+
+(* The unknown statement: from a start that satisfies [unary_arith_start],
+   where the prover, if it returns, answers [Need_meet], and
+   [kinds_differ_after], the result satisfies [result_correct]. *)
 Definition conv_unknown_states (cs : dcode)
     (skind : K.Standard_int_or_float.t) (src_m : standard_int)
     (prover : T.Typing_env.t -> T.t -> M (T.meet_shortcut (dEl cs)))
@@ -161,6 +148,9 @@ Definition conv_unknown_states (cs : dcode)
     forall (dst : K.Standard_int_or_float.t) (dst_m : standard_int)
       (dacc : DA.t) (term : Named.t) (arg : Simple.t) (arg_ty : T.t)
       (x : Bound_var.t) (tenv : Typing_env.t) (arg_m : simple),
+      (* CR-someday mshinwell: This premise, which all four statements take,
+         leaves out conversions whose destination is a floating-point
+         kind. *)
       standard_int_of_int_or_float dst = Some dst_m ->
       let d := SimplifyUnaryKindsSpec.unary_term (conv_u src_m dst_m) arg_m in
       term_is_prim term ->
@@ -174,6 +164,8 @@ Definition conv_unknown_states (cs : dcode)
         (fun _ (r : SPR.t) s' =>
            SimplifyUnaryPrimitivesSpec.result_correct (Rs s') term x tenv d r).
 
+(* The correct statement: from a start that satisfies [split_start], the
+   result satisfies [conv_correct_answer]. *)
 Definition conv_correct_states (cs : dcode)
     (skind : K.Standard_int_or_float.t) (src_m : standard_int)
     (prover : T.Typing_env.t -> T.t -> M (T.meet_shortcut (dEl cs)))
@@ -200,6 +192,9 @@ Definition conv_correct_states (cs : dcode)
         (fun _ (r : SPR.t) s' =>
            conv_correct_answer (Rs s') term arg x tenv d r).
 
+(* The binds statement: under [binding_model_premises], from a start that
+   satisfies [need_meet_binds_start] and [kinds_differ_after], the result
+   satisfies [result_binds_states] and [does_not_reify]. *)
 Definition conv_binds_states (cs : dcode)
     (skind : K.Standard_int_or_float.t) (src_m : standard_int)
     (prover : T.Typing_env.t -> T.t -> M (T.meet_shortcut (dEl cs)))
@@ -243,6 +238,8 @@ Definition conv_binds_states (cs : dcode)
              (SimplifyUnaryBindsSpec.unary_kind u) tenv d r
            /\ SimplifyResultBindsSpec.does_not_reify r).
 
+(* The cases statement: under [binding_model_premises], from a start that
+   satisfies [cases_start], the result satisfies [conv_cases_answer]. *)
 Definition conv_cases_states (cs : dcode)
     (skind : K.Standard_int_or_float.t) (src_m : standard_int)
     (prover : T.Typing_env.t -> T.t -> M (T.meet_shortcut (dEl cs)))
@@ -287,10 +284,9 @@ Definition conv_cases_states (cs : dcode)
              (SimplifyUnaryBindsSpec.unary_kind u) tenv term arg d r).
 
 (* ======================================================================== *)
-(* 3. The 28 rows                                                           *)
+(* 3. The 28 statements                                                     *)
 (* ======================================================================== *)
 
-(* Row 101: [int_conv_tagged_binds]. *)
 Definition int_conv_tagged_binds_states_statement : Prop :=
   conv_binds_states (dcode_of NAI.For_tagged_immediates.Num.Set_.t)
     NAI.For_tagged_immediates.standard_int_or_float_kind
@@ -298,45 +294,38 @@ Definition int_conv_tagged_binds_states_statement : Prop :=
     NAI.For_tagged_immediates.unboxed_prover
       U.Simplify_int_conv_tagged_immediate.simplify.
 
-(* Row 102: [int_conv_naked_imm_binds]. *)
 Definition int_conv_naked_imm_binds_states_statement : Prop :=
   conv_binds_states (dcode_of NAI.For_naked_immediates.Num.Set_.t)
     NAI.For_naked_immediates.standard_int_or_float_kind Standard_naked_immediate
     NAI.For_naked_immediates.unboxed_prover
       U.Simplify_int_conv_naked_immediate.simplify.
 
-(* Row 103: [int_conv_int8_binds]. *)
 Definition int_conv_int8_binds_states_statement : Prop :=
   conv_binds_states (dcode_of NAI.For_int8s.Num.Set_.t)
     NAI.For_int8s.standard_int_or_float_kind Standard_naked_int8
     NAI.For_int8s.unboxed_prover U.Simplify_int_conv_naked_int8.simplify.
 
-(* Row 104: [int_conv_int16_binds]. *)
 Definition int_conv_int16_binds_states_statement : Prop :=
   conv_binds_states (dcode_of NAI.For_int16s.Num.Set_.t)
     NAI.For_int16s.standard_int_or_float_kind Standard_naked_int16
     NAI.For_int16s.unboxed_prover U.Simplify_int_conv_naked_int16.simplify.
 
-(* Row 105: [int_conv_int32_binds]. *)
 Definition int_conv_int32_binds_states_statement : Prop :=
   conv_binds_states (dcode_of NAI.For_int32s.Num.Set_.t)
     NAI.For_int32s.standard_int_or_float_kind Standard_naked_int32
     NAI.For_int32s.unboxed_prover U.Simplify_int_conv_naked_int32.simplify.
 
-(* Row 106: [int_conv_int64_binds]. *)
 Definition int_conv_int64_binds_states_statement : Prop :=
   conv_binds_states (dcode_of NAI.For_int64s.Num.Set_.t)
     NAI.For_int64s.standard_int_or_float_kind Standard_naked_int64
     NAI.For_int64s.unboxed_prover U.Simplify_int_conv_naked_int64.simplify.
 
-(* Row 107: [int_conv_nativeint_binds]. *)
 Definition int_conv_nativeint_binds_states_statement : Prop :=
   conv_binds_states (dcode_of NAI.For_nativeints.Num.Set_.t)
     NAI.For_nativeints.standard_int_or_float_kind Standard_naked_nativeint
     NAI.For_nativeints.unboxed_prover
       U.Simplify_int_conv_naked_nativeint.simplify.
 
-(* Row 121: [int_conv_tagged_cases]. *)
 Definition int_conv_tagged_cases_states_statement : Prop :=
   conv_cases_states (dcode_of NAI.For_tagged_immediates.Num.Set_.t)
     NAI.For_tagged_immediates.standard_int_or_float_kind
@@ -344,45 +333,38 @@ Definition int_conv_tagged_cases_states_statement : Prop :=
     NAI.For_tagged_immediates.unboxed_prover
       U.Simplify_int_conv_tagged_immediate.simplify.
 
-(* Row 122: [int_conv_naked_imm_cases]. *)
 Definition int_conv_naked_imm_cases_states_statement : Prop :=
   conv_cases_states (dcode_of NAI.For_naked_immediates.Num.Set_.t)
     NAI.For_naked_immediates.standard_int_or_float_kind Standard_naked_immediate
     NAI.For_naked_immediates.unboxed_prover
       U.Simplify_int_conv_naked_immediate.simplify.
 
-(* Row 123: [int_conv_int8_cases]. *)
 Definition int_conv_int8_cases_states_statement : Prop :=
   conv_cases_states (dcode_of NAI.For_int8s.Num.Set_.t)
     NAI.For_int8s.standard_int_or_float_kind Standard_naked_int8
     NAI.For_int8s.unboxed_prover U.Simplify_int_conv_naked_int8.simplify.
 
-(* Row 124: [int_conv_int16_cases]. *)
 Definition int_conv_int16_cases_states_statement : Prop :=
   conv_cases_states (dcode_of NAI.For_int16s.Num.Set_.t)
     NAI.For_int16s.standard_int_or_float_kind Standard_naked_int16
     NAI.For_int16s.unboxed_prover U.Simplify_int_conv_naked_int16.simplify.
 
-(* Row 125: [int_conv_int32_cases]. *)
 Definition int_conv_int32_cases_states_statement : Prop :=
   conv_cases_states (dcode_of NAI.For_int32s.Num.Set_.t)
     NAI.For_int32s.standard_int_or_float_kind Standard_naked_int32
     NAI.For_int32s.unboxed_prover U.Simplify_int_conv_naked_int32.simplify.
 
-(* Row 126: [int_conv_int64_cases]. *)
 Definition int_conv_int64_cases_states_statement : Prop :=
   conv_cases_states (dcode_of NAI.For_int64s.Num.Set_.t)
     NAI.For_int64s.standard_int_or_float_kind Standard_naked_int64
     NAI.For_int64s.unboxed_prover U.Simplify_int_conv_naked_int64.simplify.
 
-(* Row 127: [int_conv_nativeint_cases]. *)
 Definition int_conv_nativeint_cases_states_statement : Prop :=
   conv_cases_states (dcode_of NAI.For_nativeints.Num.Set_.t)
     NAI.For_nativeints.standard_int_or_float_kind Standard_naked_nativeint
     NAI.For_nativeints.unboxed_prover
       U.Simplify_int_conv_naked_nativeint.simplify.
 
-(* Row 141: [int_conv_tagged_correct]. *)
 Definition int_conv_tagged_correct_states_statement : Prop :=
   conv_correct_states (dcode_of NAI.For_tagged_immediates.Num.Set_.t)
     NAI.For_tagged_immediates.standard_int_or_float_kind
@@ -390,45 +372,38 @@ Definition int_conv_tagged_correct_states_statement : Prop :=
     NAI.For_tagged_immediates.unboxed_prover
       U.Simplify_int_conv_tagged_immediate.simplify.
 
-(* Row 142: [int_conv_naked_imm_correct]. *)
 Definition int_conv_naked_imm_correct_states_statement : Prop :=
   conv_correct_states (dcode_of NAI.For_naked_immediates.Num.Set_.t)
     NAI.For_naked_immediates.standard_int_or_float_kind Standard_naked_immediate
     NAI.For_naked_immediates.unboxed_prover
       U.Simplify_int_conv_naked_immediate.simplify.
 
-(* Row 143: [int_conv_int8_correct]. *)
 Definition int_conv_int8_correct_states_statement : Prop :=
   conv_correct_states (dcode_of NAI.For_int8s.Num.Set_.t)
     NAI.For_int8s.standard_int_or_float_kind Standard_naked_int8
     NAI.For_int8s.unboxed_prover U.Simplify_int_conv_naked_int8.simplify.
 
-(* Row 144: [int_conv_int16_correct]. *)
 Definition int_conv_int16_correct_states_statement : Prop :=
   conv_correct_states (dcode_of NAI.For_int16s.Num.Set_.t)
     NAI.For_int16s.standard_int_or_float_kind Standard_naked_int16
     NAI.For_int16s.unboxed_prover U.Simplify_int_conv_naked_int16.simplify.
 
-(* Row 145: [int_conv_int32_correct]. *)
 Definition int_conv_int32_correct_states_statement : Prop :=
   conv_correct_states (dcode_of NAI.For_int32s.Num.Set_.t)
     NAI.For_int32s.standard_int_or_float_kind Standard_naked_int32
     NAI.For_int32s.unboxed_prover U.Simplify_int_conv_naked_int32.simplify.
 
-(* Row 146: [int_conv_int64_correct]. *)
 Definition int_conv_int64_correct_states_statement : Prop :=
   conv_correct_states (dcode_of NAI.For_int64s.Num.Set_.t)
     NAI.For_int64s.standard_int_or_float_kind Standard_naked_int64
     NAI.For_int64s.unboxed_prover U.Simplify_int_conv_naked_int64.simplify.
 
-(* Row 147: [int_conv_nativeint_correct]. *)
 Definition int_conv_nativeint_correct_states_statement : Prop :=
   conv_correct_states (dcode_of NAI.For_nativeints.Num.Set_.t)
     NAI.For_nativeints.standard_int_or_float_kind Standard_naked_nativeint
     NAI.For_nativeints.unboxed_prover
       U.Simplify_int_conv_naked_nativeint.simplify.
 
-(* Row 158: [int_conv_tagged_unknown]. *)
 Definition int_conv_tagged_unknown_states_statement : Prop :=
   conv_unknown_states (dcode_of NAI.For_tagged_immediates.Num.Set_.t)
     NAI.For_tagged_immediates.standard_int_or_float_kind
@@ -436,38 +411,32 @@ Definition int_conv_tagged_unknown_states_statement : Prop :=
     NAI.For_tagged_immediates.unboxed_prover
       U.Simplify_int_conv_tagged_immediate.simplify.
 
-(* Row 159: [int_conv_naked_imm_unknown]. *)
 Definition int_conv_naked_imm_unknown_states_statement : Prop :=
   conv_unknown_states (dcode_of NAI.For_naked_immediates.Num.Set_.t)
     NAI.For_naked_immediates.standard_int_or_float_kind Standard_naked_immediate
     NAI.For_naked_immediates.unboxed_prover
       U.Simplify_int_conv_naked_immediate.simplify.
 
-(* Row 160: [int_conv_int8_unknown]. *)
 Definition int_conv_int8_unknown_states_statement : Prop :=
   conv_unknown_states (dcode_of NAI.For_int8s.Num.Set_.t)
     NAI.For_int8s.standard_int_or_float_kind Standard_naked_int8
     NAI.For_int8s.unboxed_prover U.Simplify_int_conv_naked_int8.simplify.
 
-(* Row 161: [int_conv_int16_unknown]. *)
 Definition int_conv_int16_unknown_states_statement : Prop :=
   conv_unknown_states (dcode_of NAI.For_int16s.Num.Set_.t)
     NAI.For_int16s.standard_int_or_float_kind Standard_naked_int16
     NAI.For_int16s.unboxed_prover U.Simplify_int_conv_naked_int16.simplify.
 
-(* Row 162: [int_conv_int32_unknown]. *)
 Definition int_conv_int32_unknown_states_statement : Prop :=
   conv_unknown_states (dcode_of NAI.For_int32s.Num.Set_.t)
     NAI.For_int32s.standard_int_or_float_kind Standard_naked_int32
     NAI.For_int32s.unboxed_prover U.Simplify_int_conv_naked_int32.simplify.
 
-(* Row 163: [int_conv_int64_unknown]. *)
 Definition int_conv_int64_unknown_states_statement : Prop :=
   conv_unknown_states (dcode_of NAI.For_int64s.Num.Set_.t)
     NAI.For_int64s.standard_int_or_float_kind Standard_naked_int64
     NAI.For_int64s.unboxed_prover U.Simplify_int_conv_naked_int64.simplify.
 
-(* Row 164: [int_conv_nativeint_unknown]. *)
 Definition int_conv_nativeint_unknown_states_statement : Prop :=
   conv_unknown_states (dcode_of NAI.For_nativeints.Num.Set_.t)
     NAI.For_nativeints.standard_int_or_float_kind Standard_naked_nativeint

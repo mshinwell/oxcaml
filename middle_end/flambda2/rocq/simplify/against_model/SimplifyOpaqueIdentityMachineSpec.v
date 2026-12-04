@@ -25,111 +25,30 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* THE OPAQUE IDENTITY
-   ([simplify_opaque_identity] of Simplify, Simplify_unary_primitive.v
-   1193 to 1196): THE WHOLE PREMISE OF EACH OF ITS TWO STATEMENTS, OVER
-   A MACHINE AND OVER CODES, AS ONE CONJUNCTION
-   ([gopaque_identity_binds_premise], of the statement of the [Let];
-   [gopaque_identity_correct_premise], of the statement of the right
-   decision). NOTHING IS PROVED HERE, AND NO STATEMENT IS IN THIS
-   FILE: the statements are of Simplify's Rocq text
-   (SimplifyOpaqueIdentityStatesSpec.v); they are proved in
-   SimplifyOpaqueIdentityStatesProofs.v.
+(* This file defines, over a machine, the premise of each of the two
+   statements about [simplify_opaque_identity] (Simplify_unary_primitive.v
+   1193 to 1196), as one conjunction: [gopaque_identity_binds_premise] for
+   the statement about the [Let] that binds the result variable, and
+   [gopaque_identity_correct_premise] for the statement that the result is
+   correct. The statements are in SimplifyOpaqueIdentityStatesSpec.v and
+   are proved in SimplifyOpaqueIdentityStatesProofs.v. README.md explains
+   the terms reading, contract, model, Rocq text of Simplify, over a
+   machine, claim of text, held and the form of the states.
 
-   THE FUNCTION. Its text is one call: the declared
-   [SPR.create_unknown] of the accumulator, the variable of the
-   result, the kind given and the term given. It does not look at the
-   argument nor at the type of the argument. The text of that call
-   (Simplify_primitive_result.v 91 to 95) makes the unknown type of
-   the kind, gives the variable that type ([DA.add_variable]), and
-   makes the result of the term given with the flag false.
+   The function makes one call, of the declared [SPR.create_unknown], and
+   ignores the argument and its type. The text of that call
+   (Simplify_primitive_result.v 91 to 95) makes the unknown type of the
+   kind, adds the result variable with that type to the accumulator
+   ([DA.add_variable]) and makes a result of the term given, with the flag
+   false.
 
-   THE FORM IS THAT OF THE BRANCH OF [Need_meet] OF THE UNARY ARITHMETIC
-   ([gneed_meet_binds_premise],
-   SimplifyUnaryArithBindsFullMachineSpec.v, carried here by bytes),
-   whose last call is the same declared [SPR.create_unknown]: the
-   same laws, the same claims of text, the same claims of the
-   binding, the same claims of that call. WHAT THAT FORM HAS AND THESE
-   HAVE NOT: the claim of [to_kind], the premise that a prover keeps
-   the states, and the nest of the prover (the function calls none
-   of them); AND FOUR OF ITS NINE PREMISES OF THE MODEL'S VALUES
-   (section 1: the conjunction of the [Let] has five).
-
-   THE CONJUNCTION OF THE [Let] ([gopaque_identity_binds_premise]) HAS
-    - the two laws that a type and an environment read follow the
-      states ([gtype_env_follow]), and the two laws that the text of
-      a value held is held ([creading_held], of an accumulator and
-      of an environment). EACH IS ASSUMED;
-    - the claims of text of the binding: of a value
-      ([gvalue_text_claims]), of the adding of a variable
-      ([gbinding_text_claims]). NOT CHANGED;
-    - the claims of the binding: the name of a variable and the kind
-      of a type ([gname_kind_claims]), the definition
-      ([gdefinition_joined]), the equation ([gequation_claims]). NOT
-      CHANGED;
-    - THREE CLAIMS ON THE CALLS ([gopaque_binds_claims], here), EACH
-      ASSUMED, each the text of a field of [gneed_meet_binds_claims]:
-      1. [gob_type_unknown]: the call that makes the unknown type of
-         a kind, IF IT RETURNS, returns a type that reads, at the
-         state after, as the model's unknown type of what the kind
-         reads as;
-      2. [gob_create_unknown_adds]: THE CLAIM TRANSFERS EVERY GUARDED
-         NORMAL-RETURN ENDPOINT PROPERTY OF THE COMPOSITE (the unknown
-         type, then the adding of the variable) TO THE ACCUMULATOR OF
-         WHAT THE DECLARED [SPR.create_unknown] RETURNS, a result of
-         the term given; IT DOES NOT ASSERT SAME-FUEL EXECUTION
-         EQUALITY OR AN OBSERVED TRACE OF THE COMPOSITE, nor that
-         either returns;
-      3. [gob_flag]: of what the declared [SPR.create_unknown]
-         returns, IF IT RETURNS, [flag_is] at false. At the instance
-         of the text that constrains the flag of a Simplified result
-         and is True of a Rewritten one;
-    - what is asked of the model's values alone
-      ([opaque_model_premises]: five);
-    - the state of the call: it has [gok] and holds the accumulator,
-      the kind, the term and the variable; AT EVERY LATER STATE WITH
-      [gok] THAT HOLDS THE ACCUMULATOR the typing environment of the
-      text of the accumulator reads as the environment; AT EVERY
-      LATER STATE WITH [gok] THAT HOLDS THE TERM the term reads as
-      the defining expression; the variable of the result reads,
-      from the states after it, as the model's variable at the
-      normal mode ([gbound_variable_reads]).
-
-   THE CONJUNCTION OF THE RIGHT DECISION
-   ([gopaque_identity_correct_premise]) HAS
-    - ONE CLAIM ([gopaque_correct_claims], here), ASSUMED, the text of
-      the second field of [gunary_arith_claims]
-      (SimplifyUnaryArithPremisesMachineSpec.v) with the accumulator
-      read through its text: from a state where the typing
-      environment of the text of the accumulator reads as an
-      environment that is not bottom and the accumulator has no type
-      for the variable, the declared [SPR.create_unknown], IF IT
-      RETURNS, returns a result of the term given whose accumulator
-      has for the variable, at the state after, a type that reads as
-      the model's unknown type of what the kind reads as;
-    - that the term is a primitive (a premise of no state);
-    - the state of the call: it has [gok] and holds the accumulator,
-      the term and the variable; AT THAT STATE the typing environment
-      of the text of the accumulator reads as the environment; the
-      environment is not bottom; the accumulator has no type for the
-      variable at that state.
-   NO LAW OF THE STATES IS IN IT: the text is the one call, and its
-   claim reads at the state of the call.
-
-   WHAT IS NOT IN THEM: a claim on the adding of a variable (in the
-   first, the claims of the binding are in its place; in the second,
-   the one claim reads the type of the variable back); a claim on the
-   declared [SPR.create]; three of the five laws that the readings
-   follow the states ([greadings_follow],
-   SimplifyStateLawsMachineSpec.v: of a simple, of the type that an
-   accumulator has for a variable, and that such a type is held); the
-   two others, of a type and of an environment, are in the first
-   only.
-
-   NOT IN THIS FILE: the instances at Simplify's Rocq text and the
-   statements (SimplifyOpaqueIdentityStatesSpec.v); an Example.
-
-   This file follows no file of the compiler. *)
+   The premise about the [Let] has the form of [gneed_meet_binds_premise]
+   (SimplifyUnaryArithBindsFullMachineSpec.v), whose last call is the same,
+   without the claim about [to_kind] and the parts about the prover. The
+   fields of [gopaque_binds_claims] and [gopaque_correct_claims] are
+   unproved claims about the declared calls. Each speaks only of the runs
+   from a state with [gok] that holds the inputs that its [gif_returns_ok]
+   names. *)
 
 From Stdlib Require Import ZArith Bool List.
 From Simplify Require Import Port_monad.
@@ -150,29 +69,19 @@ Import ListNotations.
 (* 1. What is asked of the model's values alone                             *)
 (* ======================================================================== *)
 
-(* The five premises of the statement of the [Let] that are of the
-   model alone: of the environment [tenv] of the [Let], the variable
-   [x_m] that the [Let] binds, its kind [kind] and its defining
-   expression [d]. The variable is not in the environment; the
-   environment is well formed and fits; the two properties of the
-   valuations ([good_valid], [good_kept_by_binding] at the kind). They
-   are the [binds_premises] (SimplifyResultBindsSpec.v) without
-   the reading of the bound variable and without [binding_keeps].
-   FOUR OF THE NINE OF THE THEOREM OF THE BINDING
-   ([binding_model_premises], SimplifyBindingMachineSpec.v) ARE NOT
-   HERE: that the type fits, that its free variables are in scope,
-   that the defining expression runs typed at it, and
-   [type_tags_hold]. At the unknown type of the kind of the result of
-   a primitive they are facts of the model (the lemmas
-   [unknown_fits], [free_variables_unknown], [unknown_tags_hold] of
-   SimplifyUnaryBindsProofs.v and [unknown_kind_correct] of
-   SimplifyUnaryKindsProofs.v):
-   [opaque_model_premises_give_nine_statement] of
-   SimplifyOpaqueIdentityStatesSpec.v. *)
+(* What the statement about the [Let] asks of the model alone:
+   [binds_premises] (SimplifyResultBindsSpec.v) without the reading of the
+   result variable and without [binding_keeps]. For the model's opaque
+   identity of a kind applied to a simple, these five give the nine
+   premises of [binding_model_premises] (SimplifyBindingMachineSpec.v) at
+   the unknown type of that kind
+   ([opaque_model_premises_give_nine_statement]). *)
 Definition opaque_model_premises
     (good good' : Typing_env.t -> static_env -> env -> Prop)
     (tenv : Typing_env.t) (x_m : variable) (kind : flambda_kind)
     (d : named) : Prop :=
+  (* CR-someday mshinwell: This conjunct leaves out typing environments that
+     already bind the result variable [x_m]. *)
   Typing_env.mem None tenv (Name_var x_m) = false
   /\ typing_env_well_formed tenv = true
   /\ typing_env_fits tenv
@@ -194,13 +103,13 @@ Section Opaque_identity_premises.
     (@SimplifyCodesSpec.gstates O El_o O1 El_o1 MC).
 
   Context (St : gstates).
-  (* The codes: those of the readings; a kind; those that the binding
-     adds (a name, a variable and a bound name; an environment; the
-     texts of an accumulator and of an environment); a term. *)
+  (* The codes of the readings, of a kind, of what the binding adds (a
+     name, a variable, a bound name, an environment, and the texts of an
+     accumulator and of an environment), and of a term. *)
   Context
     (dacc_c te_c ty_c smp_c bvar_c kd_c nm_c vr_c bname_c denv_c dat_c
        det_c named_c : code).
-  (* [Res] is the type of a result of the declared function. *)
+  (* [Res] is the type of the results of the declared function. *)
   Context (ND Mode Res : Type).
   (* The readings and the view of the names. *)
   Context
@@ -211,16 +120,15 @@ Section Opaque_identity_premises.
     (kind_of : El kd_c -> flambda_kind).
   (* The normal name mode. *)
   Context (normal : Mode).
-  (* The texts: of an accumulator and of an environment, read at a
-     state; the environment of the text of an accumulator; the typing
-     environment of an environment, read through its text at a
-     state. *)
+  (* The texts of an accumulator and of an environment at a state; the
+     environment of the text of an accumulator; and the typing environment
+     of an environment, taken through its text, at a state. *)
   Context (da_text : m_state MC -> El dacc_c -> El dat_c)
     (de_text : m_state MC -> El denv_c -> El det_c)
     (text_denv : El dat_c -> El denv_c)
     (de_te : m_state MC -> El denv_c -> El te_c).
-  (* The calls of the claims of text of the binding, and the two texts
-     of the adding of a variable. *)
+  (* The calls of the claims of text of the binding, and the two texts of
+     adding a variable. *)
   Context (da_denv : El dacc_c -> m_comp MC (El denv_c))
     (de_typing_env : El denv_c -> m_comp MC (El te_c))
     (da_add_variable :
@@ -240,14 +148,13 @@ Section Opaque_identity_premises.
     (add_definition :
        El te_c -> El bname_c -> El kd_c -> m_comp MC (El te_c))
     (add_equation : El te_c -> El nm_c -> El ty_c -> m_comp MC (El te_c)).
-  (* The unit's: the reading of a kind (that of the claims on the
-     calls, which need not be [kind_of], the reading of a kind of the
-     claims of the binding); what a result is, of a term and an
-     accumulator; what the flag of a result is; the reading of a term
-     at a state; that a term is a primitive; the calls: the unknown
-     type of a kind, the composite of it and of the adding of the
-     variable, the declared function that makes the result with the
-     unknown type. *)
+  (* For this function: the reading of a kind in the claims on the calls,
+     which need not be [kind_of], the reading of a kind in the claims of
+     the binding; when a result is of a term and an accumulator; what the
+     flag of a result is; a reading of a term at a state; that a term is a
+     primitive; and the calls: the unknown type of a kind, that type
+     followed by adding the variable, and the declared function that makes
+     the result. *)
   Context (kind_reads : El kd_c -> flambda_kind)
     (result_is : Res -> El named_c -> El dacc_c -> Prop)
     (flag_is : Res -> bool -> Prop)
@@ -259,33 +166,24 @@ Section Opaque_identity_premises.
     (create_unknown :
        El dacc_c -> El bvar_c -> El kd_c -> El named_c -> m_comp MC Res).
 
-  (* THE THREE CLAIMS OF THE STATEMENT OF THE [Let]. EACH IS ASSUMED.
-     Each is the text of the field of that place of
-     [gneed_meet_binds_claims]
-     (SimplifyUnaryArithBindsFullMachineSpec.v: [gnb_type_unknown],
-     [gnb_create_unknown_adds], [gnb_flag]); its first field
-     ([gnb_to_kind]) is not taken: the function does not call
-     [to_kind]. *)
+  (* The three claims of the statement about the [Let]. They are the texts
+     of [gnb_type_unknown], [gnb_create_unknown_adds] and [gnb_flag] of
+     [gneed_meet_binds_claims] (SimplifyUnaryArithBindsFullMachineSpec.v);
+     the function does not call [to_kind]. *)
   Record gopaque_binds_claims : Prop := {
-    (* THE UNKNOWN TYPE OF A KIND: the call, IF IT RETURNS, returns a
-       type that reads, at the state after, as the model's unknown
-       type of what the kind reads as. *)
+    (* If the call that makes the unknown type of a kind returns, the
+       reading of the type at the state after is the model's unknown type
+       of the kind's reading. *)
     gob_type_unknown :
       forall k : El kd_c,
         gif_returns_ok St k (unknown k)
           (fun _ ty s' =>
              r_type (Rs s') ty
              = Some (FlambdaTypeGrammar.unknown (kind_reads k)));
-    (* THE CLAIM TRANSFERS EVERY GUARDED NORMAL-RETURN ENDPOINT PROPERTY
-       OF THE COMPOSITE TO THE ACCUMULATOR THAT THE DECLARED FUNCTION
-       RETURNS. What is claimed, by [gif_returns_ok], of the composite
-       from the states with [gok] that hold the accumulator, the
-       variable, the kind and the term, holds, from such a state, of
-       the declared function: IF IT RETURNS, the result is of the
-       term given and of an accumulator of which the claim holds,
-       between the state of the call and the state after. IT DOES NOT
-       ASSERT SAME-FUEL EXECUTION EQUALITY OR AN OBSERVED TRACE OF THE
-       COMPOSITE. *)
+    (* Every property that [gif_returns_ok] gives of [unknown_then_add]
+       holds, if [create_unknown] returns, of some accumulator of which its
+       result is a result of the term given, between the state of the call
+       and the state after. *)
     gob_create_unknown_adds :
       forall (dacc : El dacc_c) (x : El bvar_c) (k : El kd_c)
         (term : El named_c)
@@ -294,10 +192,9 @@ Section Opaque_identity_premises.
         gif_returns_ok St (dacc, x, k, term) (create_unknown dacc x k term)
           (fun s r s' =>
              exists dacc' : El dacc_c, result_is r term dacc' /\ Q s dacc' s');
-    (* [flag_is] at false, of what the declared function returns, IF
-       IT RETURNS. At the instance of the text ([result_flag_is]) it
-       constrains the flag of a Simplified result and is True of a
-       Rewritten one. *)
+    (* If the declared function returns, [flag_is] holds of its result at
+       false. At the Rocq text, [flag_is] is [result_flag_is], which is
+       [True] of a [Rewritten] result. *)
     gob_flag :
       forall (dacc : El dacc_c) (x : El bvar_c) (k : El kd_c)
         (term : El named_c),
@@ -305,14 +202,17 @@ Section Opaque_identity_premises.
           (fun _ r _ => flag_is r false)
   }.
 
-  (* THE ONE CLAIM OF THE STATEMENT OF THE RIGHT DECISION. ASSUMED. It
-     is the text of [guc_unknown] of [gunary_arith_claims]
-     (SimplifyUnaryArithPremisesMachineSpec.v), with the environment
-     of an accumulator at a state the typing environment of its text
-     ([gaccumulator_te]); the first field of that group ([guc_to_kind])
-     is not taken. The kind holds no identifier: the state is asked to
-     hold the accumulator, the variable and the term. *)
+  (* The one claim of the statement that the result is correct. It is the
+     text of [guc_unknown] of [gunary_arith_claims]
+     (SimplifyUnaryArithPremisesMachineSpec.v), with the typing environment
+     of an accumulator taken through its text ([gaccumulator_te]). *)
   Record gopaque_correct_claims : Prop := {
+    (* If the declared function returns, from a state where [tenv] is a
+       reading of the typing environment of the accumulator, [tenv] is not
+       bottom and the reading gives the variable no type in the
+       accumulator, then its result is of the term and of an accumulator
+       that gives the variable, at the state after, a type whose reading is
+       the model's unknown type of the kind's reading. *)
     gor_unknown :
       forall (dacc : El dacc_c) (tenv : Typing_env.t) (x : El bvar_c)
         (k : El kd_c) (term : El named_c),
@@ -331,10 +231,9 @@ Section Opaque_identity_premises.
                   = Some (FlambdaTypeGrammar.unknown (kind_reads k)))
   }.
 
-  (* THE WHOLE PREMISE OF THE STATEMENT OF THE [Let], of the inputs of a
-     call of the text and of the state [s] of that call. [d] is the
-     defining expression of the [Let]; the kind of the [Let] is what
-     the kind given reads as. *)
+  (* The premise of the statement about the [Let], of the inputs of a call
+     of the text and of its state [s]. [d] is the defining expression of
+     the [Let], whose kind is the reading of the kind given. *)
   Definition gopaque_identity_binds_premise
       (good good' : Typing_env.t -> static_env -> env -> Prop)
       (dacc : El dacc_c) (kind : El kd_c) (term : El named_c)
@@ -374,15 +273,15 @@ Section Opaque_identity_premises.
     /\ gbound_variable_reads O El_o O1 El_o1 MC St bvar_c Vs normal bv_var
          bv_name_mode s x x_m.
 
-  (* THE WHOLE PREMISE OF THE STATEMENT OF THE RIGHT DECISION, of the
-     inputs of a call of the text and of the state [s] of that
-     call. *)
+  (* The premise of the statement that the result is correct, of the
+     inputs of a call of the text and of its state [s]. *)
   Definition gopaque_identity_correct_premise (dacc : El dacc_c)
       (term : El named_c) (x : El bvar_c) (tenv : Typing_env.t)
       (s : m_state MC) : Prop :=
     (* the call of the function *)
     gopaque_correct_claims
-    (* the term *)
+    (* CR-someday mshinwell: The next conjunct leaves out calls whose term
+       is not a primitive. *)
     /\ is_prim term
     (* the state of the call *)
     /\ gok St s
@@ -390,6 +289,9 @@ Section Opaque_identity_premises.
     /\ r_env (Rs s)
          (gaccumulator_te O El_o O1 El_o1 MC dacc_c te_c denv_c dat_c da_text
             text_denv de_te s dacc) tenv
+    (* CR-someday mshinwell: The next two conjuncts leave out calls where
+       [tenv] is bottom and calls where the reading already gives the result
+       variable a type in the accumulator. *)
     /\ Typing_env.is_bottom tenv = false
     /\ r_type_of_variable (Rs s) dacc x = None.
 

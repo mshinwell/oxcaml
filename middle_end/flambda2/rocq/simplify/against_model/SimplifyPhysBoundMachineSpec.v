@@ -32,65 +32,26 @@
    the MIT header of an original file: are more credits owed? *)
 
 
-(* PHYSICAL EQUALITY WITH ITS RESULT BOUND: THE WHOLE PREMISE OF THE
-   THEOREM, OVER A MACHINE AND OVER CODES, AS ONE CONJUNCTION. NOTHING
-   IS PROVED HERE. The theorem ([phys_equal_bound],
-   SimplifyPhysBoundStatesSpec.v) is about the function of Simplify's
-   Rocq text that simplifies the physical equality of two values;
-   that function gives the variable of the result its type
-   ([DA.add_variable]) before it makes the result, so the theorem is
-   physical equality (SimplifyPhysEqualStatesSpec.v) with the binding
-   of the variable (SimplifyBindingStatesSpec.v) at its two ends. Its
-   statement over a machine takes ONE PREMISE, [gphys_bound_premise]
-   at the machine of the text.
+(* This file defines [gphys_bound_premise], the premise of the theorem
+   [phys_equal_bound] (SimplifyPhysBoundStatesSpec.v) as one conjunction,
+   over a machine and over codes. Nothing here is proved. The theorem is
+   about [simplify_phys_equal], which simplifies the physical equality of
+   two values. That function gives the result variable its type with
+   [DA.add_variable] before it makes the result, so the theorem joins
+   physical equality (SimplifyPhysEqualStatesSpec.v) with the binding of
+   the variable (SimplifyBindingStatesSpec.v). Its statement over a machine
+   takes [gphys_bound_premise] at the machine of the text as its only
+   premise; SimplifyPhysBoundStatesSpec.v gives that instance.
 
-   WHAT THE CONJUNCTION HAS
-    - THE FIVE LAWS THAT THE READINGS FOLLOW THE STATES
-      ([greadings_follow], SimplifyStateLawsMachineSpec.v), and the
-      two laws that the text of a value held is held
-      ([creading_held], of an accumulator and of an environment);
-    - the claims of text: of a value ([gvalue_text_claims]), of the
-      adding of a variable ([gbinding_text_claims]);
-    - THE EIGHT CLAIMS ON THE CALLS OF THE WALK AND OF THE ENDS
-      ([gphys_bound_claims], here). SIX ARE FIELDS OF THE GROUP OF
-      PHYSICAL EQUALITY ([gphys_equal_claims],
-      SimplifyPhysEqualMachineSpec.v), AS THEY ARE THERE: the typing
-      environment of an accumulator, the prover, the simple of the
-      constant of a boolean, the type of the two booleans, the term
-      of a simple, the result made of a term. THE SEVENTH FIELD OF
-      THAT GROUP, ON THE ADDING OF A VARIABLE, IS NOT TAKEN: the claims
-      of the binding are in its place. TWO ARE NOT OF THAT GROUP: the
-      flag of the result made of a term (the first field of the
-      group of the flags, [gresult_flags_claims],
-      SimplifyDefinitionsMachineSpec.v); and THE TYPE OF ONE BOOLEAN,
-      two calls, the second asked from the states after the state
-      where the first ended (the field [type_this_bool] of
-      [unary_makers], SimplifyUnaryContractsSpec.v);
-    - the claims of the binding: the name of a variable and the kind
-      of a type ([gname_kind_claims]), the definition
-      ([gdefinition_joined]), the equation ([gequation_claims]);
-    - what is asked of the model's values alone
-      ([phys_bound_model_premises]);
-    - the state of the call: it has [gok] and holds the five inputs;
-      the inputs read there, with the typing environment of the
-      accumulator read through its text ([gphys_bound_inputs_read]);
-      the variable of the result reads, from the states after it, as
-      the model's variable at the normal mode
-      ([gbound_variable_reads]).
-
-   WHAT IS NOT IN IT, and is in the conjunction of physical equality
-   alone ([gphys_equal_premise]): the claim on the adding of a
-   variable; that the variable has no type in the accumulator; that
-   the environment is not bottom. The binding does not need them.
-   AND TEN OF THE FIFTEEN LAWS OF THE STATES ([gstate_laws]): the five
-   above are the first five fields of that record; the law of the
-   reading in the tree of an accumulator, the laws of the numbers and the
-   laws of the tables are not asked. Of the five, the two of the
-   type of a variable in an accumulator are not used by the proof:
-   they come with the group.
-
-   NOTHING HERE IS PROVED OF THE COMPILER. THE INSTANCE AT SIMPLIFY'S
-   ROCQ TEXT is in SimplifyPhysBoundStatesSpec.v.
+   The conjunction holds the laws [greadings_follow] and [creading_held]
+   (SimplifyStateLawsMachineSpec.v); the claims of text of a value and of
+   the adding of a variable; the claims [gphys_bound_claims], defined here,
+   on the other calls of the function, which are unproved; the claims of
+   the binding ([gname_kind_claims], [gdefinition_joined],
+   [gequation_claims]); the premises on the model's values alone
+   ([phys_bound_model_premises]); and conditions on the state of the call.
+   README.md explains the terms reading, model, Rocq text of Simplify, over
+   a machine, the machine of the text, codes and claim of text.
 
    This file follows no file of the compiler. *)
 
@@ -115,18 +76,9 @@ Import ListNotations.
 (* 1. What is asked of the model's values alone                             *)
 (* ======================================================================== *)
 
-(* The ten premises of the theorem that are of the model alone: of
-   the environment [tenv] of the [Let], the two arguments and their
-   types, the variable [x_m] that the [Let] binds and its defining
-   expression [d]. Each argument has its type, as Simplify has it
-   ([argument_typed], FlambdaModelPrimitiveRunsSpec.v); each type is a
-   well formed input of the model's prover; the two types are not the
-   alias types of the poison constant of one kind; the variable is
-   not in the environment; the environment is well formed and fits;
-   the two properties of the valuations ([good_valid],
-   [good_kept_by_binding] at the kind of the naked immediates). Each
-   is a definition of the model or of other files of this folder, used as it
-   is. *)
+(* The premises of the theorem on the model alone: on the typing environment
+   [tenv] of the [Let], the two arguments and their types, the variable
+   [x_m] that the [Let] binds and its defining expression [d]. *)
 Definition phys_bound_model_premises
     (good good' : Typing_env.t -> static_env -> env -> Prop)
     (tenv : Typing_env.t) (arg1_m : simple) (ty1_m : flambda_type)
@@ -136,6 +88,10 @@ Definition phys_bound_model_premises
   /\ argument_typed tenv arg2_m ty2_m
   /\ FlambdaProversSpec.well_formed_input tenv ty1_m
   /\ FlambdaProversSpec.well_formed_input tenv ty2_m
+  (* CR-someday mshinwell: This conjunct leaves out two arguments whose types
+     are both the alias type of the poison constant of one kind. The comment
+     on [two_poisons_of_one_kind] (SimplifyPhysEqualContractsSpec.v) says how
+     the compiler and the model differ there. *)
   /\ ~ two_poisons_of_one_kind ty1_m ty2_m
   /\ Typing_env.mem None tenv (Name_var x_m) = false
   /\ typing_env_well_formed tenv = true
@@ -159,11 +115,10 @@ Section Phys_bound_premise.
     (@SimplifyCodesSpec.gstates O El_o O1 El_o1 MC).
 
   Context (St : gstates).
-  (* The codes: those of the readings; a kind; the width of the
-     machine, a set of booleans, a number, the answer of the prover
-     and a term; and those that the binding adds (a name, a variable
-     and a bound name; an environment; the texts of an accumulator
-     and of an environment). *)
+  (* The codes: those of the readings; of a kind, the width of the machine,
+     a set of booleans, a number, the answer of the prover and a term; and
+     those that the binding adds (a name, a variable, a bound name, an
+     environment, and the texts of an accumulator and of an environment). *)
   Context
     (dacc_c te_c ty_c smp_c bvar_c kd_c mw_c bools_c imm_c proof_c named_c
        nm_c vr_c bname_c denv_c dat_c det_c : code).
@@ -177,25 +132,23 @@ Section Phys_bound_premise.
     (kind_of : El kd_c -> flambda_kind).
   (* The normal name mode. *)
   Context (normal : Mode).
-  (* The texts: of an accumulator and of an environment, read at a
-     state; the environment of the text of an accumulator; the typing
-     environment of an environment, read through its text at a
-     state. *)
+  (* The texts of an accumulator and of an environment at a state; the
+     environment of the text of an accumulator; and the typing environment
+     of an environment at a state, taken through its text. *)
   Context (da_text : m_state MC -> El dacc_c -> El dat_c)
     (de_text : m_state MC -> El denv_c -> El det_c)
     (text_denv : El dat_c -> El denv_c)
     (de_te : m_state MC -> El denv_c -> El te_c).
-  (* The pieces of structure: the answer Proved of the prover; the
-     term of a simple; what a result made of a term is, and what its
-     flag is; what the term of a physical equality of two simples
-     is. *)
+  (* The pieces of structure: the answer Proved of the prover; the term of a
+     simple; what a result made of a term is, and what its flag is; and when
+     a term is the physical equality of two simples. *)
   Context (proved : bool -> El proof_c)
     (named_simple : El smp_c -> El named_c)
     (result_is : Res -> El named_c -> El dacc_c -> Prop)
     (flag_is : Res -> bool -> Prop)
     (prim_args : El named_c -> El smp_c -> El smp_c -> Prop).
-  (* The calls of the claims of text, and the two texts of the adding
-     of a variable. *)
+  (* The calls that the claims of text name, and the two texts of the
+     adding of a variable. *)
   Context (da_denv : El dacc_c -> m_comp MC (El denv_c))
     (de_typing_env : El denv_c -> m_comp MC (El te_c))
     (da_add_variable :
@@ -206,7 +159,7 @@ Section Phys_bound_premise.
        El denv_c -> El bvar_c -> El ty_c -> m_comp MC (El denv_c))
     (de_add_variable_text :
        El det_c -> El bvar_c -> El ty_c -> m_comp MC (El det_c)).
-  (* The calls of the walk and of the ends. *)
+  (* The calls that [gphys_bound_claims] names. *)
   Context (typing_env : El dacc_c -> m_comp MC (El te_c))
     (prove : El te_c -> El ty_c -> El ty_c -> m_comp MC (El proof_c))
     (untagged_const_bool : El mw_c -> bool -> m_comp MC (El smp_c))
@@ -216,7 +169,7 @@ Section Phys_bound_premise.
     (type_of_number : El imm_c -> m_comp MC (El ty_c))
     (create_simple : El smp_c -> m_comp MC (El named_c))
     (spr_create : El named_c -> bool -> El dacc_c -> m_comp MC Res).
-  (* The calls of the claims of the binding. *)
+  (* The calls that the claims of the binding name. *)
   Context (name_var : El vr_c -> m_comp MC (El nm_c))
     (type_kind : El ty_c -> m_comp MC (El kd_c))
     (bv_var : El bvar_c -> m_comp MC (El vr_c))
@@ -226,16 +179,23 @@ Section Phys_bound_premise.
        El te_c -> El bname_c -> El kd_c -> m_comp MC (El te_c))
     (add_equation : El te_c -> El nm_c -> El ty_c -> m_comp MC (El te_c)).
 
-  (* THE EIGHT CLAIMS ON THE CALLS OF THE WALK AND OF THE ENDS. *)
+  (* Each claim constrains a call from a state with [gok] that holds its
+     inputs, if the call returns. Six are fields of [gphys_equal_claims]
+     (SimplifyPhysEqualMachineSpec.v); the claims of the binding cover the
+     adding of a variable. *)
   Record gphys_bound_claims : Prop := {
-    (* The typing environment of an accumulator. The field
-       [g_typing_env_ok] of the group of physical equality. *)
+    (* If the accumulator has [tenv] as a reading at the state of the call,
+       the typing environment returned has it at the state after. The field
+       [g_typing_env_ok]. *)
     g_bound_typing_env :
       forall (dacc : El dacc_c) (tenv : Typing_env.t),
         gif_returns_ok St dacc (typing_env dacc)
           (fun s te s' =>
              r_accumulator (Rs s) dacc tenv -> r_env (Rs s') te tenv);
-    (* The prover. The field [g_prover_ok]. *)
+    (* [g_prover_ok]: if the environment and both types have readings, and
+       the types are well formed inputs of the model's prover and not both
+       the alias type of the poison constant of one kind, an answer
+       [proved b] is the model's. *)
     g_bound_prover :
       forall (te : El te_c) (ty1 ty2 : El ty_c) (tenv : Typing_env.t)
         (ty1_m ty2_m : flambda_type),
@@ -251,8 +211,8 @@ Section Phys_bound_premise.
                answer = proved b ->
                FlambdaProvers.Provers.prove_physical_equality tenv ty1_m ty2_m
                = Some (FlambdaProvers.Proof_of_property.Proved b));
-    (* The simple of the constant of a boolean. The field
-       [g_make_bool_constant_ok]. *)
+    (* The simple of the constant of a boolean has the reading
+       [naked_bool_const] of it. The field [g_make_bool_constant_ok]. *)
     g_bound_bool_constant :
       forall (mw : El mw_c) (b : bool),
         gif_returns_ok St (mw, b) (untagged_const_bool mw b)
@@ -260,15 +220,15 @@ Section Phys_bound_premise.
              r_simple (Rs s') v
              = Some (FlambdaSimplifyPassSpec.naked_bool_const b));
     (* The type of the two booleans: the second call is asked from the
-       states after the end of the first. The field
-       [g_all_bools_ok]. *)
+       states after the end of the first. The field [g_all_bools_ok]. *)
     g_bound_all_bools :
       forall mw : El mw_c,
         gif_returns_ok St mw (all_bools mw)
           (fun _ bools s' =>
              glater_ok St s' bools (these_naked_immediates bools)
                (fun _ ty s'' => r_type (Rs s'') ty = Some any_naked_bool));
-    (* The term of a simple. The field [g_make_simple_ok]. *)
+    (* The term of a simple is [named_simple] of it. The field
+       [g_make_simple_ok]. *)
     g_bound_term_of_simple :
       forall v : El smp_c,
         gif_returns_ok St v (create_simple v)
@@ -279,18 +239,19 @@ Section Phys_bound_premise.
         gif_returns_ok St (term, try_reify, dacc)
           (spr_create term try_reify dacc)
           (fun _ r _ => result_is r term dacc);
-    (* The flag of the result made of a term is the flag given. The
-       field [g_flag_of_create] of the flags. *)
+    (* The flag of the result made of a term is the flag given. The field
+       [g_flag_of_create] of [gresult_flags_claims]
+       (SimplifyDefinitionsMachineSpec.v). *)
     g_bound_flag_of_result :
       forall (term : El named_c) (try_reify : bool) (dacc : El dacc_c),
         gif_returns_ok St (term, try_reify, dacc)
           (spr_create term try_reify dacc)
           (fun _ r _ => flag_is r try_reify);
-    (* THE TYPE OF ONE BOOLEAN: the number of a boolean at a width, and
-       the type of one number. The second call is asked from the
-       states after the end of the first; the type reads, at the
-       state after the second, as the model's type of the one naked
-       immediate 1 or 0. *)
+    (* If [bool_number] returns a number, [type_of_number] on it, from the
+       states after that return, gives a type with the reading
+       [this_naked_immediate] of 1 if [b] is true and of 0 otherwise, at the
+       state where it returns. This is [type_this_bool_states] over a
+       machine. *)
     g_bound_type_this_bool :
       forall (mw : El mw_c) (b : bool),
         gif_returns_ok St (mw, b) (bool_number mw b)
@@ -301,14 +262,9 @@ Section Phys_bound_premise.
                   = Some (this_naked_immediate (if b then 1%Z else 0%Z))))
   }.
 
-  (* THE INPUTS READ, at one reading: [acc_te] is the typing environment
-     that is read of an accumulator. The typing environment of the
-     accumulator reads as the environment; the two arguments and
-     their types read; the term is the physical equality of two
-     simples that read as the two arguments. It is the start of
-     physical equality ([gphys_equal_start]) with the accumulator read
-     through [acc_te], and without its last part (that the variable
-     has no type). *)
+  (* The inputs have readings under [R], [acc_te] giving the typing
+     environment of an accumulator, and the two simples of [term] have the
+     readings of the arguments. *)
   Definition gphys_bound_inputs_read
       (R : greadings (El dacc_c) (El te_c) (El ty_c) (El smp_c) (El bvar_c))
       (acc_te : El dacc_c -> El te_c) (dacc : El dacc_c) (term : El named_c)
@@ -326,10 +282,10 @@ Section Phys_bound_premise.
           /\ r_simple R a1 = Some arg1_m
           /\ r_simple R a2 = Some arg2_m).
 
-  (* THE WHOLE PREMISE OF THE THEOREM, of the inputs of a call of the
-     text and of the state [s] of that call. [d] is the defining
-     expression of the [Let]: at the text, the model's physical
-     equality of the two arguments. *)
+  (* The whole premise of the theorem, on the inputs of a call of the
+     function and on the state [s] of that call. [d] is the defining
+     expression of the [Let]; at the machine of the text it is the model's
+     physical equality of the two arguments. *)
   Definition gphys_bound_premise
       (good good' : Typing_env.t -> static_env -> env -> Prop)
       (dacc : El dacc_c) (term : El named_c) (arg1 : El smp_c)
@@ -345,7 +301,7 @@ Section Phys_bound_premise.
     /\ gvalue_text_claims MC da_text text_denv de_te da_denv de_typing_env
     /\ gbinding_text_claims MC da_text de_text da_add_variable
          da_add_variable_text de_add_variable de_add_variable_text
-    (* the calls of the walk and of the ends *)
+    (* the claims on the other calls of the function *)
     /\ gphys_bound_claims
     (* the claims of the binding *)
     /\ gname_kind_claims O El_o O1 El_o1 MC St ty_c vr_c kd_c Rs tnm nmr Vs

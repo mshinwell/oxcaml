@@ -25,54 +25,29 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* THE WHOLE PREMISE OF THE JOINED STATEMENT AT
-   THE MACHINE OF SIMPLIFY'S ROCQ TEXT, AS THE INSTANCE OF THE ONE
-   DEFINITION OVER A MACHINE ([gjoin_premise],
-   SimplifyNamedReifyBindsMachineSpec.v), and two statements about
-   it, proved (SimplifyNamedReifyBindsPortProofs.v):
-   - [port_join_premise_iff]: THE INSTANCE IS ONE WITH THE PREMISE IN
-     THE FORM OF THE STATES. At the states of record, the instance
-     holds exactly when the groups, the text claim and the call
-     hold, with the call's witnesses named, together with the
-     caller's condition. The first three give the hypotheses of
-     [reify_called_binds] (SimplifyNamedReifyBindsSpec.v); the last
-     guards its binds conclusion. The four factors are
-     [reify_groups], [reification_text], [reify_called_at] and
-     [primitive_answer_gives_start].
-   - [reify_called_binds_machine]: THE JOINED STATEMENT WITH THAT ONE
-     CONJUNCTION AS ITS ONE PREMISE: the pair that the declared
-     [try_to_reify] returned has [reified_binds]
-     (SimplifyReifyBindsSpec.v) with the readings of the state after
-     the call. ITS PROOF GOES THROUGH THE STATEMENT OVER EVERY MACHINE
-     ([gjoin_gives_unit_premise]): at the machine of the text that
-     statement gives the whole premise of the unit
-     ([greify_binds_premise], here [port_reify_binds_premise]) at the
-     state of the call and the run of the text; the theorem of the
-     unit, in its form with one premise
-     ([try_to_reify_binds_machine_statement]), does the rest.
-   [reify_called_at] is [reify_called] (SimplifyNamedReachSpec.v)
-   with its states, its kind, its flag and its answer as parameters
-   ([reify_called_is_at]).
+(* This file states, at the machine of the text, the premise of the joined
+   statement, which joins the walk of the primitive arm of
+   [simplify_named0] to the theorem about [try_to_reify]. It has three
+   statements about that premise, proved in
+   SimplifyNamedReifyBindsPortProofs.v.
+   README.md explains the terms contract, claim of text, the machine of the
+   text, states of record and the form of the states.
 
-   REACH: NOT CLASSIFIED in the count of the section "Claims that do
-   not hold of the compiler" of README.md. That section says: "A
-   statement of these files that was added after that reading is not
-   classified here."
-
-   THE CALLER'S CONDITION IS A CONDITION THAT SUFFICES, CHOSEN FOR THIS
-   JOIN. It is not shown necessary, and it is not shown to be the
-   least one. NOTHING HERE SHOWS THAT A CALL OF THE COMPILER HAS IT;
-   every field of the groups and the claim of text are assumed.
-
-   This file follows no file of the compiler. [reify_called_at]
-   says the two calls at the end of the arm of a primitive of
-   [simplify_named0] (Simplify_named.v 231 and 232) in their order;
-   [port_join_premise] gives the declared functions and the
-   functions of the text by name, in the order of
-   [port_reify_binds_premise] (SimplifyReifyBindsStatesSpec.v),
-   which is the order of the calls of [try_to_reify]
-   (lifting/Reification.v 281 to 333), and takes [reify_with_tests]
-   by name. It writes out the body of no function of the text. *)
+   [port_join_premise] is the instance at this machine of [gjoin_premise]
+   (SimplifyNamedReifyBindsMachineSpec.v).
+   - [port_join_premise_iff]: at the states of record, [port_join_premise]
+     holds exactly when four conditions hold: the groups of contracts
+     [reify_groups], the claim of text [reification_text], the call
+     [reify_called_at], and the caller's condition
+     [primitive_answer_gives_start], a condition chosen to suffice for this
+     join.
+   - [reify_called_binds_machine]: under these four conditions, the pair
+     that the declared [try_to_reify] returns has [reified_binds]
+     (SimplifyReifyBindsSpec.v) with the readings of the state after the
+     call. The proof goes through [gjoin_gives_unit_premise].
+   - [reify_called_is_at]: [reify_called] (SimplifyNamedReachSpec.v) holds
+     exactly when [reify_called_at] holds of some witnesses.
+   The file follows no file of the compiler. *)
 
 From Simplify Require Import Port_monad Kit_laws.
 Require Simplify.Simplify_named.
@@ -92,8 +67,9 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
 From SimplifyAgainstModel Require Export SimplifyNamedReifyBindsSpec
   SimplifyNamedReifyBindsMachineSpec.
 
-(* THE CALL, with its states and what it returned named: the body of
-   [reify_called], its witnesses as parameters. *)
+(* This is the body of [reify_called], with its witnesses as parameters:
+   the calls of Simplify_named.v lines 231 and 232, at the end of the
+   primitive arm of [simplify_named0], in their order. *)
 Definition reify_called_at (St : states) (s9 : ocaml_state) (n : nat)
     (prim : Simplify.decl.Flambda_primitive.t)
     (x : Simplify.decl.Bound_var.t)
@@ -115,7 +91,8 @@ Definition reify_called_at (St : states) (s9 : ocaml_state) (n : nat)
           allow) n s1
      = Returned out s2.
 
-(* [reify_called] is [reify_called_at] of some witnesses. *)
+(* [reify_called] holds exactly when [reify_called_at] holds of some
+   witnesses. *)
 Definition reify_called_is_at_statement : Prop :=
   forall (St : states) (s9 : ocaml_state) (n : nat)
     (prim : Simplify.decl.Flambda_primitive.t)
@@ -133,16 +110,9 @@ Definition reify_called_is_at_statement : Prop :=
           reify_called_at St s9 n prim x dbg1 term dacc1 s0 s1 s2 kind_c
             allow out.
 
-(* THE WHOLE PREMISE OF THE JOINED STATEMENT AT THE MACHINE OF THE
-   TEXT: the instance of [gjoin_premise] at the codes of the declared
-   types and of the two records of the text, the readings of each
-   state, the declared calls and the functions of the text. The
-   codes, the readings, the views, the texts and the calls of the
-   unit are those of [port_reify_binds_premise]
-   (SimplifyReifyBindsStatesSpec.v), in its order; the code of the
-   debugging information, the type of a primitive, the type of what
-   [try_to_reify] returns, the declared [P.result_kind'], the
-   declared [try_to_reify] and its text are added. *)
+(* The calls in [port_reify_binds_premise] follow lifting/Reification.v
+   lines 281 to 333. This instance also supplies the two declared calls of
+   the primitive arm and the text of [try_to_reify]. *)
 Definition port_join_premise (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) {ND : Type}
     (tnm : table_view Simplify.decl.Name.t ND)
@@ -201,8 +171,8 @@ Definition port_join_premise (St : states) (Rs : ocaml_state -> readings)
     Simplify.lifting.Reification.try_to_reify prim x dbg1 term dacc1
     tenv1 x_m s9 n s0 s1 s2 kind_c allow out.
 
-(* THE INSTANCE IS ONE WITH THE PREMISE IN THE FORM OF THE STATES, at
-   the states of record. *)
+(* At the states of record, [port_join_premise] holds exactly when the
+   groups, the claim of text, the call and the caller's condition hold. *)
 Definition port_join_premise_iff_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
@@ -231,8 +201,8 @@ Definition port_join_premise_iff_statement : Prop :=
         /\ primitive_answer_gives_start (record_states starts) Rs Xs tnm nmr
              Vs kind_of prim x dacc1 allow tenv1 x_m s9.
 
-(* THE JOINED STATEMENT WITH THAT CONJUNCTION AS ITS ONE PREMISE: no
-   premise of it is in a form over [M]. *)
+(* This is the joined statement, with [port_join_premise] as its only
+   premise; none of its premises is stated in terms of [M]. *)
 Definition reify_called_binds_machine_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)

@@ -39,115 +39,22 @@
    separately scoped notices? The place of the two definitions in the
    model is types/env/FlambdaTypingEnv.v, which has the donor's head. *)
 
-(* [Typing_env.aliases_of_simple]: the aliases of a [Simple] that have
-   a name mode at least a given one; and, at the normal name mode, for
-   a [Simple] that may occur in terms where it is a variable, and in
-   every state that satisfies the environment, that each of them has
-   the value of the [Simple]. Two definitions and a lemma of the model.
+(* This file writes the compiler's [Typing_env.aliases_of_simple]
+   (middle_end/flambda2/types/env/typing_env.ml) in the model and states
+   three facts about it, proved in FlambdaModelAliasesOfSimpleProofs.v. It
+   names no file of the Rocq text of Simplify. README.md explains the terms
+   model and Rocq text of Simplify.
 
-   THIS FILE NAMES THE MODEL ONLY. It names no file of Simplify in
-   Rocq. It is in this folder, with a question open at its head (the
-   comment above). The two definitions are functions of the typing
-   environment: their place in the model is the module [Typing_env]
-   of types/env/FlambdaTypingEnv.v (whose head lists
-   [aliases_of_simple] among the functions that are left out), and the
-   place of the statements is beside types/env/FlambdaTypingEnvSpec.v.
-
-   This file is to be reviewed: the two definitions and the three
-   statements.
-
-   What the compiler does. [Typing_env.aliases_of_simple]
-   (middle_end/flambda2/types/env/typing_env.ml) takes the set that
-   [Aliases.get_aliases] answers for the [Simple] and keeps the aliases
-   whose name mode in the environment is at least [min_name_mode].
-   Simplify asks it at the normal name mode
-   (middle_end/flambda2/simplify/simplify_switch_expr.ml,
-   [find_all_aliases]), for an argument of an arm of a [Switch] that is
-   a symbol or a constant that is not poison: where the arms all go to
-   one continuation, it looks for a [Simple] that the sets of all the
-   arms have.
-
-   The definitions.
-   - [alias_name_mode_at_least]: the test of the compiler's function
-     on one alias. [None] is the compiler's fatal error: the alias is a
-     variable that the environment does not bind
-     ([Typing_env.binding_time_and_mode_of_simple]). The model has one
-     compilation unit: the compiler does not look up a variable of
-     another unit, and gives it the name mode [In_types].
-   - [aliases_of_simple]: the set of [Aliases.get_aliases], filtered by
-     that test ([Aliases.Alias_set.filter]). It is [None] where the
-     test has no answer for a name of the set. The name mode that is
-     tested is the one that [Typing_env.binding_time_and_mode_of_simple]
-     answers. For a constant and for a symbol it is the normal one. For
-     a variable it is the name mode that the environment has for it
-     where its binding time is before [Binding_time.earliest_var] or
-     is the least binding time of the environment
-     ([Typing_env.min_binding_time]) or later, and [In_types]
-     otherwise: a variable bound before the least binding time is out
-     of scope ([Binding_time.With_name_mode.scoped_name_mode]).
-
-   What is here.
-   - [aliases_of_simple_has_statement]: what the set has: the aliases
-     of the [Simple] ([Aliases.get_aliases]) that pass the test.
-   - [aliases_of_simple_in_scope_statement]: at the normal name mode, a
-     variable of the set may occur in terms ([in_scope_in_terms]).
-   - [aliases_of_simple_same_value_statement]: at the normal name mode,
-     and where the [Simple] asked about is a symbol, a constant, or a
-     variable that may occur in terms, every [Simple] of the set has
-     the value of the [Simple] asked about, in every state that
-     satisfies the environment ([env_satisfies]).
-
-   Why the third has its first premise. It asks that the [Simple]
-   asked about, where it is a variable, may occur in terms. It asks
-   nothing of a symbol or of a constant. A state satisfies the
-   environment through a valuation that agrees with the machine on the
-   variables that may occur in terms only: the machine need not bind
-   another variable, or may bind it to any value. So without the
-   premise the statement would say that no state satisfies an
-   environment in which a variable that may not occur in terms has an
-   alias at the normal name mode.
-
-   How it stands to the statements of the model.
-   [FlambdaEnvAliasesSpec.respected_aliases_statement] says that every
-   [Simple] of the set of [Aliases.get_aliases] has the value of the
-   element, under variables that respect the aliases. This file takes
-   that to the variables of the machine.
-   [FlambdaTypingEnvSpec.type_simple_in_term_canonical_statement] says
-   the same, of the same states, of the canonical element that the
-   environment answers for a [Simple] of a term.
-   [FlambdaEnvAliasesSetSpec.filter_has_statement] says what a filtered
-   set has. The first premise of the third statement, and what the
-   second says of a [Simple] of the set, are the model's
-   [simple_in_terms] (deprecated/simplify/FlambdaSimplifyProjectionsSpec.v),
-   written out: the place of this file in the model is with the files
-   of the environment, and that file imports some of them.
-   [FlambdaSimplifyProjectionsSpec.canonical_simple_in_terms_statement]
-   says of the canonical element at the normal name mode what the
-   second says of every [Simple] of the set.
-
-   Nothing is assumed beyond what the statements say. The states of
-   the third satisfy the environment ([env_satisfies]), where nothing
-   is asked of the type of a name that holds poison: aliases are exact,
-   poison included (decision D26). So it holds of the states that
-   satisfy the environment strictly
-   ([FlambdaTypingEnvSpec.env_satisfies_strictly_env_satisfies_statement]).
-   The aliases are not asked to be consistent, and the environment is
-   not asked to be well formed.
-
-   Not here: that the [Simple] asked about is in the set (the set of
-   [Aliases.get_aliases] has it where the aliases are consistent:
-   [FlambdaEnvAliasesSpec.get_aliases_statement]); that a symbol of the
-   set is defined; what Simplify does with an argument that is a
-   constant that is poison, for which [find_all_aliases] does not call
-   the function (the definitions and the statements make no exception
-   of such a constant: aliases are exact, poison included); which
-   [Simple] of the set Simplify takes; the intersection of the sets of
-   several environments ([Aliases.Alias_set.inter],
-   FlambdaEnvAliasesSetSpec.v); the compiler's
-   [compute_joined_aliases].
-
-   The proofs are in FlambdaModelAliasesOfSimpleProofs.v, which needs
-   no review. *)
+   When all the arms of a [Switch] go to one continuation, Simplify looks for
+   an alias that all the arms have at an argument position: for an argument
+   that is a symbol or a constant other than poison, [find_all_aliases]
+   (middle_end/flambda2/simplify/simplify_switch_expr.ml) calls the function
+   at the normal name mode. The statements say what the set holds; that at
+   the normal name mode its variables may occur in terms; and that, if the
+   input is a symbol, a constant or a variable that may occur in terms, each
+   member then has the input's value in every state that satisfies the
+   environment. They assume neither that the aliases are consistent nor that
+   the environment is well formed. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -160,9 +67,9 @@ Import ListNotations.
 
 Local Open Scope Z_scope.
 
-(* The test of [Typing_env.aliases_of_simple] on one alias: its name
-   mode in the environment is at least [min_name_mode]. [None] is the
-   compiler's fatal error, on a variable that is not bound. *)
+(* An alias passes if its name mode is at least [min_name_mode]. [None] is
+   the compiler's fatal error on an unbound variable. The model has one unit;
+   the compiler gives imported variables [In_types] without a lookup. *)
 Definition alias_name_mode_at_least (tenv : Typing_env.t)
     (min_name_mode : Name_mode.t) (alias : simple) : option bool :=
   match Typing_env.binding_time_and_mode_of_simple tenv alias with
@@ -179,8 +86,9 @@ Definition alias_name_mode_at_least (tenv : Typing_env.t)
       end
   end.
 
-(* [Typing_env.aliases_of_simple]: the aliases of a [Simple] whose name
-   mode is at least [min_name_mode]. *)
+(* The aliases of [simple] that pass the test, or [None] if a name of the set
+   is an unbound variable. A variable bound from [Binding_time.earliest_var]
+   up to before [Typing_env.min_binding_time] is tested at [In_types]. *)
 Definition aliases_of_simple (tenv : Typing_env.t)
     (min_name_mode : Name_mode.t) (simple : simple)
     : option Aliases.Alias_set.t :=
@@ -206,7 +114,7 @@ Definition aliases_of_simple (tenv : Typing_env.t)
             end))
   else None.
 
-(* What the set has: the aliases of the [Simple] that pass the test. *)
+(* The set holds exactly the aliases of [s] that pass the test. *)
 Definition aliases_of_simple_has_statement : Prop :=
   ∀ (tenv : Typing_env.t) (min_name_mode : Name_mode.t) (s a : simple)
     (set : Aliases.Alias_set.t),
@@ -215,7 +123,9 @@ Definition aliases_of_simple_has_statement : Prop :=
      <-> alias_set_has (Aliases.get_aliases (Typing_env.aliases tenv) s) a
          ∧ alias_name_mode_at_least tenv min_name_mode a = Some true).
 
-(* At the normal name mode, a variable of the set may occur in terms. *)
+(* At the normal name mode, a variable of the set may occur in terms: the
+   environment binds it with the normal name mode and it is in scope
+   ([in_scope_in_terms]). *)
 Definition aliases_of_simple_in_scope_statement : Prop :=
   ∀ (tenv : Typing_env.t) (s : simple) (set : Aliases.Alias_set.t)
     (x : variable),
@@ -223,11 +133,14 @@ Definition aliases_of_simple_in_scope_statement : Prop :=
     alias_set_has set (Var x) ->
     in_scope_in_terms tenv x.
 
-(* At the normal name mode, and of a [Simple] that may occur in terms
-   where it is a variable: every [Simple] of the set has its value, in
-   every state that satisfies the environment. *)
+(* The statement assumes that [s], if it is a variable, may occur in terms.
+   At the normal name mode, every member of the set then has the value of [s]
+   in every state that satisfies the environment. *)
 Definition aliases_of_simple_same_value_statement : Prop :=
   ∀ (tenv : Typing_env.t) (s a : simple) (set : Aliases.Alias_set.t),
+    (* CR-someday mshinwell: This premise leaves out the case where [s] is a
+       variable that may not occur in terms; [env_satisfies] does not ask the
+       machine to bind such a variable. *)
     (∀ x : variable, s = Var x -> in_scope_in_terms tenv x) ->
     aliases_of_simple tenv Name_mode.normal s = Some set ->
     alias_set_has set a ->

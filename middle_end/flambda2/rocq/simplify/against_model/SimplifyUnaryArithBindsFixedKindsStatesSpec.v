@@ -25,52 +25,32 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* THE EIGHT STATEMENTS IN THE TREE OF THE Need_meet BRANCH AT THEIR FIXED
-   MODEL KINDS, stated again in the form of the states: the bridges from
-   the statement of the function and its seven DECLARED-MODULE-KIND
-   instances (SimplifyUnaryArithBindsFullStatesSpec.v, sections 2 and 5)
-   to the conclusions of SimplifyUnaryBindsSpec.v
-   ([unary_int_arith_binds_statement] and its seven instances).
+(* The eight statements here are about the branch of
+   [Unary_int_arith.simplify] (Simplify_unary_primitive.v) where the prover
+   answers [Need_meet], in the form of the states: one about the function and
+   one for each of the seven integer modules. Each concludes what
+   [unary_int_arith_binds_statement] or one of its instances
+   (SimplifyUnaryBindsSpec.v) concludes, at the model's fixed kind. The
+   proofs are in SimplifyUnaryArithBindsFixedKindsStatesProofs.v. README.md
+   explains the terms reading, contract, form of the states, [result_binds]
+   and [does_not_reify].
 
-   WHY A BRIDGE. The declared-kind instances conclude at
-   [kind_of_int_or_float NAI.For_*.standard_int_or_float_kind]. THE TEXT
-   DECLARES THE KIND OF EACH MODULE AS A PARAMETER
-   (decl/Number_adjuncts.v: [Parameter standard_int_or_float_kind]), so
-   that kind is not by definition the model's kind of the module. The
-   statements in the tree conclude at the FIXED model kind
-   ([unary_kind u], [u] the model's unary arithmetic at
-   [Standard_tagged_immediate], [Standard_naked_immediate], ... ,
-   [Standard_naked_nativeint]).
+   In SimplifyUnaryArithBindsFullStatesSpec.v the statement of the function
+   concludes at [kind_of_int_or_float kind], and each instance at the kind
+   that its module declares, [standard_int_or_float_kind]
+   (decl/Number_adjuncts.v), a parameter that does not reduce to a
+   constructor. So each statement here takes one more premise, an equation
+   that fixes the kind and does not depend on the state, as
+   SimplifyUnaryBindsSpec.v and its proofs do. For the function it is
+   [standard_int_of_int_or_float kind = Some kind_m]; for a module, its field
+   [kind_is_tagged] of [makers] or one of [kind_naked_immediates] to
+   [kind_nativeints] of [kind_contracts].
 
-   EACH BRIDGE TAKES ONE MORE PREMISE, THE ONE IN THE TREE THAT IDENTIFIES
-   THE KIND, in the form the statement in the tree or its proof takes it:
-   - of the function ([unary_arith_binds_fixed_statement]): the
-     premise [standard_int_of_int_or_float kind = Some kind_m] of
-     [unary_int_arith_binds_statement];
-   - of the tagged immediates: the field [kind_is_tagged]
-     (SimplifyContractsSpec.v, of [makers]), the equality
-     [For_tagged_immediates.standard_int_or_float_kind =
-      Tagged_immediate];
-   - of the six other modules: the fields [kind_naked_immediates],
-     [kind_int8s], [kind_int16s], [kind_int32s], [kind_int64s],
-     [kind_nativeints] (SimplifyUnaryKindsContractsSpec.v, of
-     [kind_contracts]), each the equality of the module's kind with its
-     constructor.
-   Each is an EQUALITY OF NO STATE, so the form of the states reads it as
-   it is. The proofs in the tree take the same fields
-   (SimplifyUnaryBindsProofs.v 478 to 567).
-   AND [d] IS THE DEFINING EXPRESSION IN THE TREE, [unary_term u arg_m], as in
-   the statements in the tree.
-
-   WHAT DIFFERS FROM THE ONES IN THE TREE, as for the declared-kind statements: the
-   premises in the form of the states and narrowed (no group in the tree
-   whole); [kinds_inputs_read] not taken; the nest asked from the states
-   after the call; the accumulator read through its text in
-   [result_binds_states]. The conclusion has every part of the one in
-   the tree: [result_binds] (text reading) AND [does_not_reify], at the fixed
-   kind.
-
-   This file follows no file of the compiler. *)
+   If the function returns a result [r], [result_binds_states] and
+   [does_not_reify] hold of [r], for the term [unary_term u arg_m] at the kind
+   [unary_kind u]. [result_binds_states] is [result_binds] with the typing
+   environment of the accumulator given by [accumulator_typing_env]. The other
+   premises are those of SimplifyUnaryArithBindsFullStatesSpec.v. *)
 
 From Stdlib Require Import ZArith Bool List.
 From Simplify Require Import Port_monad Kit_laws.
@@ -85,8 +65,8 @@ From SimplifyAgainstModel Require SimplifyUnaryBindsSpec
   SimplifyUnaryKindsSpec.
 Import ListNotations.
 
-(* The model's unary arithmetic of an integer kind, at an operation of the
-   compiler; its kind; the defining expression in the tree. *)
+(* The model's unary integer arithmetic at the kind [kind_m], for the
+   compiler's operation [op]. *)
 Definition arith_u (kind_m : standard_int) (op : P.unary_int_arith_op)
     : FlambdaPrimitiveModel.unary_primitive :=
   FlambdaPrimitiveModel.Unary_int_arith kind_m
@@ -122,7 +102,9 @@ Definition unary_arith_binds_fixed_statement : Prop :=
       (arg : Simple.t) (arg_ty : T.t) (x : Bound_var.t)
       (good good' : Typing_env.t -> static_env -> env -> Prop)
       (tenv : Typing_env.t) (x_m : variable) (arg_m : simple),
-      (* the premise in the tree that identifies the kind *)
+      (* CR-someday mshinwell: The statement of the function leaves out calls
+         with a float kind: [standard_int_of_int_or_float] gives [None] for
+         both float kinds. *)
       standard_int_of_int_or_float kind = Some kind_m ->
       let u := arith_u kind_m op in
       let d := SimplifyUnaryKindsSpec.unary_term u arg_m in
@@ -144,9 +126,9 @@ Definition unary_arith_binds_fixed_statement : Prop :=
 (* 2. The seven instances                                                   *)
 (* ======================================================================== *)
 
-(* THE STATEMENT OF ONE MODULE AT ITS FIXED MODEL KIND [kind_m]: that of
-   [need_meet_binds_instance_states] with the kind of the model fixed and
-   [d] the defining expression in the tree. *)
+(* The statement of one module at the model's kind [kind_m]:
+   [need_meet_binds_instance_states] with that kind and with [d] the term
+   [unary_term u arg_m]. *)
 Definition need_meet_binds_fixed_states (cs : dcode)
     (kind_m : standard_int)
     (prover : T.Typing_env.t -> T.t -> M (T.meet_shortcut (dEl cs)))
@@ -186,8 +168,8 @@ Definition need_meet_binds_fixed_states (cs : dcode)
              (SimplifyUnaryBindsSpec.unary_kind u) tenv d r
            /\ SimplifyResultBindsSpec.does_not_reify r).
 
-(* Each: the field in the tree that identifies the module's kind (ONE MORE
-   PREMISE), then the statement at the fixed kind. *)
+(* Each statement below takes the equation that fixes the module's kind as
+   a premise, then states [need_meet_binds_fixed_states] for that module. *)
 Definition int_arith_tagged_binds_fixed_statement : Prop :=
   NAI.For_tagged_immediates.standard_int_or_float_kind
   = K.Standard_int_or_float.Tagged_immediate ->

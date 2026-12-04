@@ -25,44 +25,30 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* THE FULL BINDING OF THE Need_meet UNIT, OVER A MACHINE AND OVER CODES:
-   THE WHOLE PREMISE OF THE STATEMENT AS ONE DEFINITION
-   ([gneed_meet_binds_premise]), of the inputs of a call of the text and of
-   the state [s] of that call, so that the statement over a machine has it
-   as its one premise and a joint Example can give it on a toy. Its instance
-   at the machine of the text and the statement are in
-   SimplifyUnaryArithBindsFullStatesSpec.v; it holds on a toy in
-   SimplifyUnaryArithBindsFullJointExample.v.
+(* This file defines [gneed_meet_binds_premise], the premise of the
+   statement about [Unary_int_arith.simplify] in its branch where the
+   prover answers [Need_meet]. It is one conjunction, over a machine and
+   over codes, of conditions on the inputs of a call of the Rocq text and
+   on the state [s] of that call; the statement over a machine takes it as
+   its one premise. Its instance at the machine of the text, and the
+   statement, are in SimplifyUnaryArithBindsFullStatesSpec.v; it holds on a
+   toy machine in SimplifyUnaryArithBindsFullJointExample.v. README.md
+   explains the terms reading, codes, over a machine, the form of the
+   states, claim of text and nest of premises on calls.
 
-   THE PARTS OF THE ONE CONJUNCTION.
-   - THE LAWS: the two readings that follow ([gtype_env_follow]) and that
-     the text of a value held is held, of an accumulator and of an
-     environment ([creading_held]): those of the theorem of the binding
-     ([gbinding_premise], SimplifyBindingMachineSpec.v).
-   - THE CLAIMS OF TEXT: the two shared claims of text of a value
-     ([gvalue_text_claims]) and the two of the binding
-     ([gbinding_text_claims]).
-   - THE CLAIMS ABOUT CALLS: those of the theorem of the binding
-     ([gname_kind_claims], [gdefinition_joined], [gequation_claims]); and
-     THE FOUR OF THE UNIT ([gneed_meet_binds_claims], below): the kind of
-     [to_kind], the type of [unknown], that every property of what
-     [unknown_then_add] answers holds of the accumulator of the result that
-     [create_unknown] makes of the term (at the machine of the text,
-     [port_unknown_then_add]: [T.unknown], then [DA.add_variable]), and that
-     the flag of its result is false.
-   - THE PROVER KEEPS ([gprover_keeps]).
-   - THE MODEL'S VALUES: the nine of the theorem of the binding
-     ([binding_model_premises]) AT THE TYPE OF THE MODEL THAT THE
-     VARIABLE GETS, the unknown type of the kind of the module.
-   - THE STATE OF THE CALL: [gok]; it holds the inputs; AT EVERY LATER
-     STATE WITH [gok] THAT HOLDS THE ACCUMULATOR the typing environment
-     of the text of the accumulator reads as [tenv]; AT EVERY LATER
-     STATE WITH [gok] THAT HOLDS THE TERM the term reads as [d]
-     ([term_reads]); the bound variable reads as [x_m] from the states
-     after it, with the normal name mode ([gbound_variable_reads]); and
-     the nest that answers [Need_meet] ([gneed_meet_answered]).
-
-   This file follows no file of the compiler. *)
+   The conjunction takes from [gbinding_premise]
+   (SimplifyBindingMachineSpec.v) its laws of the states, its claims of
+   text and its claims about calls. It adds the four claims of
+   [gneed_meet_binds_claims], which are unproved, and [gprover_keeps]:
+   every call of the prover keeps the states. It asks
+   [binding_model_premises] at the model's unknown type of the kind
+   [kind_of_siof kind]. The state [s] has [gok] and holds the inputs. At
+   every later state with [gok] that holds [dacc], [tenv] is a reading of
+   the typing environment of [dacc]; at every later state with [gok] that
+   holds [term], [d] is a reading of [term]. Last, the conjunction asks
+   [gbound_variable_reads] of the bound variable and [x_m], at the normal
+   name mode, and [gneed_meet_answered] of the calls of [typing_env] and
+   [prover]. This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith Bool List.
 From Simplify Require Import Port_monad.
@@ -89,8 +75,8 @@ Section Need_meet_binds_premise.
     (@SimplifyCodesSpec.gstates O El_o O1 El_o1 MC).
 
   Context (St : gstates).
-  (* The codes of the theorem of the binding, and of the unit: of a term,
-     of the kinds of the modules, of the answer of the prover. *)
+  (* The codes of [gbinding_premise], then those of a term, of the kind of
+     the module and of the prover's answer. *)
   Context
     (dacc_c te_c ty_c smp_c bvar_c kd_c nm_c vr_c bname_c denv_c dat_c
        det_c named_c siof_c ans_c : code).
@@ -124,8 +110,8 @@ Section Need_meet_binds_premise.
     (add_definition :
        El te_c -> El bname_c -> El kd_c -> m_comp MC (El te_c))
     (add_equation : El te_c -> El nm_c -> El ty_c -> m_comp MC (El te_c)).
-  (* The unit's: the readings of a kind and of the kind of a module, of
-     a result and of a term; its calls. *)
+  (* The readings of a kind, of the kind of the module, of a result and of
+     a term, and the calls of the branch. *)
   Context (kind_reads : El kd_c -> flambda_kind)
     (kind_of_siof : El siof_c -> flambda_kind)
     (result_is : Res -> El named_c -> El dacc_c -> Prop)
@@ -141,21 +127,28 @@ Section Need_meet_binds_premise.
     (prover : El te_c -> El ty_c -> m_comp MC (El ans_c))
     (need_meet : El ans_c).
 
-  (* THE FOUR CLAIMS OF THE UNIT: [g_to_kind_int_or_float] of
-     [gkind_contracts], [g_type_unknown] and [g_create_unknown_adds] of
-     [gunary_binders], and [g_flag_of_create_unknown] of
-     [gresult_flags_claims], each in its text. *)
+  (* Four claims about the calls of the branch, each about the calls from
+     states with [gok] that hold the values that [gif_returns_ok] names.
+     They are stated as fields of SimplifyUnaryBindersMachineSpec.v and
+     SimplifyDefinitionsMachineSpec.v. *)
   Record gneed_meet_binds_claims : Prop := {
+    (* If [to_kind k] returns, its kind has the reading [kind_of_siof k]. *)
     gnb_to_kind :
       forall k : El siof_c,
         gif_returns_ok St k (to_kind k)
           (fun _ kind _ => kind_reads kind = kind_of_siof k);
+    (* If [unknown k] returns, its type has, at the state after, as its
+       reading the model's unknown type of the kind [kind_reads k]. *)
     gnb_type_unknown :
       forall k : El kd_c,
         gif_returns_ok St k (unknown k)
           (fun _ ty s' =>
              r_type (Rs s') ty
              = Some (FlambdaTypeGrammar.unknown (kind_reads k)));
+    (* Every property of what [unknown_then_add] answers holds of the
+       accumulator of the result that [create_unknown] makes of the term.
+       At the machine of the text, [unknown_then_add] is
+       [port_unknown_then_add]: [T.unknown], then [DA.add_variable]. *)
     gnb_create_unknown_adds :
       forall (dacc : El dacc_c) (x : El bvar_c) (k : El kd_c)
         (term : El named_c)
@@ -164,6 +157,7 @@ Section Need_meet_binds_premise.
         gif_returns_ok St (dacc, x, k, term) (create_unknown dacc x k term)
           (fun s r s' =>
              exists dacc' : El dacc_c, result_is r term dacc' /\ Q s dacc' s');
+    (* The flag of the result of [create_unknown] is false. *)
     gnb_flag :
       forall (dacc : El dacc_c) (x : El bvar_c) (k : El kd_c)
         (term : El named_c),
@@ -171,8 +165,8 @@ Section Need_meet_binds_premise.
           (fun _ r _ => flag_is r false)
   }.
 
-  (* THE WHOLE PREMISE OF THE STATEMENT, of the inputs of a call of the
-     text and of the state [s] of the call. *)
+  (* The premise of the statement, on the inputs of a call of the Rocq text
+     and on the state [s] of that call. *)
   Definition gneed_meet_binds_premise
       (good good' : Typing_env.t -> static_env -> env -> Prop)
       (dacc : El dacc_c) (term : El named_c) (arg_ty : El ty_c)
@@ -212,6 +206,9 @@ Section Need_meet_binds_premise.
           term_reads s' term d)
     /\ gbound_variable_reads O El_o O1 El_o1 MC St bvar_c Vs normal bv_var
          bv_name_mode s x x_m
+    (* CR-someday mshinwell: This premise leaves out the runs in which the
+       prover, called on the typing environment of [dacc], answers something
+       other than [Need_meet]. *)
     /\ gneed_meet_answered O El_o O1 El_o1 MC St dacc_c te_c ty_c typing_env
          prover need_meet dacc arg_ty s.
 

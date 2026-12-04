@@ -27,70 +27,20 @@
 
 
 
-(* WHERE A CALL RETURNS, ITS TEXT
-   RETURNS THE READING OF THE ANSWER: the form of a claim that a
-   computation, WHERE IT RETURNS from a state of a record of states
-   that holds its input, returns as another computation (its text),
-   through a reading of each state. Over a machine and over codes
-   ([greturns_as_text]) and over the monad of Simplify's Rocq text
-   ([returns_as_text]); at the machine of the text the two are one
-   ([port_returns_as_text_iff_statement]; proved in
-   SimplifyReturnsAsTextProofs.v, [bs_returns_as_text_iff], and in the
-   first part of SimplifyJoinDefineStatesProofs.v,
-   [port_returns_as_text_iff]).
+(* This file defines the form of a claim that a call returns as its text,
+   another computation. From a state [s] with [ok] that holds [x], at every
+   fuel: if the call [m] returns [a] at the state [s'], then [text s] returns
+   [read s' a] at [s'], at the same fuel. The claim goes one way and is about
+   returns only. The answer is read at the state after, because the state
+   before need not hold it, and readings follow the states only for held
+   values. Theorems take claims of this form about declared functions as
+   premises.
 
-   A FORM OF THIS FILE, NOT THE KIT'S. The kit has one
-   form of a claim of text, asked at every fuel and from every state
-   ([gruns_as_text], SimplifyMachineSpec.v). An earlier version of the kit, which
-   this tree has not, has a guarded one, [runs_from] with
-   [gruns_from]: from a state with [ok] that holds the input, at
-   every fuel, THE RUN OF THE CALL IS THE RUN OF THE TEXT that the
-   state gives. THIS FORM HAS THE SAME GUARDS AND DIFFERS IN TWO WAYS.
-   - It is of a RETURN only, and one way: where the call returns,
-     the text returns. [runs_from] asks equal runs: a return, a
-     raise and a run out of fuel alike, both ways.
-   - THE ANSWER IS READ, AT THE STATE AFTER: the call answers a value
-     of one type, the text a value of another, and [read s' a] is
-     what the answer reads as at the state after. [runs_from] has
-     the call and the text answer one type, and no reading.
-   Where the call and the text answer one type and the reading is
-   the identity, [runs_from] gives this form. Where the answer must
-   be read at the state after (a declared environment, read as the
-   record of its text), [runs_from] as it is cannot say the claim.
-
-   THE FORM. From a state [s] with [ok] that holds [x]: if the call
-   [m] returns [a] at the state [s'], then the text, given what is
-   read at [s], returns at [s'] what [a] reads as AT [s'], WITH THE
-   SAME FUEL. A ONE-WAY SIMULATION OF A RETURN, from the same state
-   to the same state. It says nothing of an exception or of a run
-   that is out of fuel; it does not say that the call returns; it
-   has no converse; a return of the text at another fuel does not
-   satisfy it.
-
-   WHY THE ANSWER IS READ AT THE STATE AFTER. The state before NEED
-   NOT hold a fresh answer: a value that the call returns may be
-   held at the state before, or not. A law that a reading follows
-   the states is of a value held; so, of an answer that the state
-   before does not hold, no such law carries a reading at the state
-   before to the state after, where the answer is used. This form
-   reads the answer at the state after, and so covers both.
-
-   A CLAIM OF THIS FORM IS ASSUMED where a theorem takes it of a
-   declared function of Simplify's Rocq text and of the text of that
-   function. NO INSTANCE IS ESTABLISHED FOR THE INTENDED OPAQUE
-   DECLARED FUNCTIONS: the run of a declared function is defined (a
-   function of a fuel and a state) and not characterized, and the
-   claim compares it with the run of a text. The form itself is
-   generic in the call, the reading and the text; that it can be
-   shown at a toy machine is for the joint Example of the theorem that
-   takes it. (The two claims of text of the definition of the
-   parameters, which are of this form, are proved of a toy text and a
-   toy call in SimplifyJoinHandlerOneUseJointExample.v,
-   [joint_define_text_claims]. THAT EXAMPLE SHOWS NOTHING OF THE CLAIMS
-   OF TEXT of the theorems of the unknown types and of the handler with
-   no join.)
-
-   This file follows no file of the compiler. *)
+   [greturns_as_text] is the form over a machine and over codes, and
+   [returns_as_text] the form over the monad of the Rocq text of Simplify;
+   [port_returns_as_text_iff_statement] says that they are equivalent at the
+   machine of the text. README.md explains the terms the form of the states,
+   [ok], held, machine, codes and Rocq text of Simplify. *)
 
 From Simplify Require Import Port_monad Kit_laws.
 From SimplifyAgainstModel Require Export SimplifyMachineSpec
@@ -115,7 +65,9 @@ Definition returns_as_text (St : states) {X A C : Type} {CX : dcoded X}
     ok St s -> held St s x -> run m n s = Returned a s' ->
     run (text s) n s = Returned (read s' a) s'.
 
-(* At the machine of the text the two are one. *)
+(* At the machine of the text, the two forms are equivalent. Proved in
+   SimplifyReturnsAsTextProofs.v ([bs_returns_as_text_iff]) and
+   SimplifyJoinDefineStatesProofs.v ([port_returns_as_text_iff]). *)
 Definition port_returns_as_text_iff_statement : Prop :=
   forall (St : states) (cx : dcode) (A C : Type) (x : dEl cx) (m : M A)
     (read : ocaml_state -> A -> C) (text : ocaml_state -> M C),

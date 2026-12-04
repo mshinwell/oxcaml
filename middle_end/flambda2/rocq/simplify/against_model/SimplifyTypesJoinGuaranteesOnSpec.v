@@ -25,86 +25,31 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* THE JOIN AT A JOIN POINT, WITH ITS ANALYSIS, HAS THE CONTRACT OF A
-   JOIN ON RUNS ([join_guarantees_on], FlambdaModelJoinOnRunsSpec.v),
-   FOR THE RUNS WITH VALUES.
+(* The theorem here, proved in SimplifyTypesJoinGuaranteesOnProofs.v, is
+   about one call of [T.cut_and_n_way_join] on the typing environment of the
+   fork and those of the uses of a join point. README.md explains the terms
+   reading, contract, model and Rocq text of Simplify.
 
-   WHICH JOIN AND WHICH MEET. The statements of this file are of
-   Simplify run with the n-way join and the meet of
-   types/meet_and_n_way_join.ml, which run together where
-   Flambda_features.join_algorithm () answers N_way (for example with
-   -flambda2-join-algorithm n-way, or with -flambda2-match-in-match).
-   The default flags, at every optimisation level, run instead the
-   binary join (types/join_levels_old.ml) and the meet of
-   types/meet_and_join.ml; the model has neither, and these statements
-   are not about the compiler run that way. This file is the next step
-   of SimplifyTypesJoinAnalysisSoundSpec.v.
+   Wherever the call returns, it answers an analysis [a] and an environment
+   with a reading [target], [a] has a reading [analysis_m] of the model, and
+   [join_guarantees_shown] holds: the contract of a join [join_guarantees_on]
+   (FlambdaModelJoinOnRunsSpec.v) holds of [target] and [analysis_m] for the
+   runs [run_with_values] (FlambdaJoinInTermsSpec.v), which have valid
+   statics, a value for each variable known at the use, and tags in range for
+   blocks obtained from simples using only those variables. The exit theorem
+   [joined_exits_admit_statement] takes this join contract as a premise. The
+   theorem carries [model_join_with_guarantees_on_statement] to the call.
 
-   WHY. The statement of the exits of a body under a join
-   (FlambdaModelJoinExitsSpec.v, [joined_exits_admit_statement]) asks
-   [join_guarantees_on] of the target and the analysis. The statement
-   of SimplifyTypesJoinAnalysisSoundSpec.v gives one of its six parts
-   only, on conditions of the run of the join that no valuation of a
-   use can be shown to have. Here the call gives all six, for the runs
-   [run_with_values] (FlambdaJoinInTermsSpec.v: the static environment
-   is valid, every variable that the use knows has a value, and the
-   blocks that those variables hold have tags in range), which a
-   valuation in range has WHERE THE STATIC ENVIRONMENT IS VALID
-   ([known_in_range_run_statement], FlambdaModelJoinExitsSpec.v; and
-   so [good_runs_in_range_statement] there, where the property of a
-   use gives a valid static environment and a valuation in range). It
-   is [model_join_with_guarantees_on_statement]
-   (FlambdaModelJoinOnRunsSpec.v), taken to the call.
+   In the N_way branch of types/join_levels.ml, the environment join uses the
+   meet and type join of types/meet_and_n_way_join.ml. The default flags
+   select the binary join of types/join_levels_old.ml.
 
-   OF ONE CALL of [T.cut_and_n_way_join] on the typing environment of
-   the fork and those of the uses: wherever it returns, it answers an
-   analysis [a] and an environment that reads as [target], [a] reads
-   as an analysis [analysis_m] of the model, and for every reading of
-   the fork and
-   of the uses there are an [avoid] and inputs of the model, of that
-   source and of those uses (in the reverse order, with their
-   identifiers, as types/join_levels.ml 52 gives them: SO INDEX [i] OF
-   THE INPUTS IS THE USE [n - 1 - i] OF THE LIST), for which
-   [join_guarantees_on] holds of [target] and [analysis_m]
-   ([join_guarantees_shown]).
-
-   FROM PREMISES THAT STAY ASSUMED, counted outside this tree:
-   - THE CALL ANSWERS AS THE MODEL'S, ON INPUTS THAT HAVE WHAT THE
-     MODEL'S THEOREM ASKS BUT THE SYMBOLS AND THE SHAPE OF THE USES
-     (THE TWO PREMISES AFTER THIS ONE), AND THE ANSWER PASSES THE
-     TEST [kept_defined_at_uses_b] (FlambdaJoinInTermsSpec.v: a
-     variable that the analysis defines and that the source does not
-     know has a [Simple] at every use that is not bottom)
-     ([join_agrees_with_model_on_inputs]). Beside the premise of
-     SimplifyTypesJoinAnalysisSoundSpec.v it asks
-     [uses_fit_otherwise] of the inputs (FlambdaJoinMeetFitsSpec.v),
-     in the place of what it asked of the run, and the test; and no
-     run. The test fails at 75 of 38454 calls (standard library, n-way).
-   - A USE KNOWS NO SYMBOL THAT THE FORK DOES NOT
-     ([uses_symbols_known_at_fork], SimplifyTypesJoinAnalysisSoundSpec.v).
-   - A USE KNOWS THE VARIABLES THAT THE FORK KNOWS, AND NO OTHER
-     ([uses_know_the_fork]; the model's [uses_know_the_source],
-     FlambdaJoinInTermsSpec.v, of the readings). A USE THAT KNOWS A
-     VARIABLE THAT THE FORK DOES NOT KNOW IS OUTSIDE (one that the body
-     has bound between the fork and the application, for example) (by
-     a count on the standard library: it holds at 18248 of 34691 calls
-     with one use and 51 of 3763 with two uses or more).
-   AND, OF THE MEET OF EXPANDED TYPES [mh] AT WHICH THE CALL ANSWERS AS
-   THE MODEL'S: its two contracts ([meet_expanded_head_keeps],
-   [meet_expanded_head_sound]).
-
-   THE MEET IS ASSUMED. The theorems take the meet of expanded types
-   that the join calls as given, with its two contracts
-   ([meet_expanded_head_keeps], [meet_expanded_head_sound]). The model's
-   own text of the compiler's meet (the compiler's choices, join depth
-   5, fuel 20 of each kind) does not have the second
-   ([model_meet_not_sound_in_range_statement],
-   FlambdaJoinMeetCarriedSpec.v 373 to 375), so at that meet the premise
-   is false and the theorems say nothing of its calls; that does not
-   refute them. It is not shown that a compiler term can give the meet
-   the counterexample's inputs and valuation.
-
-   NOT SAID: that the call returns; anything of the binary join. *)
+   The theorem assumes that the call answers as the model's join
+   ([join_agrees_with_model_on_inputs]), that a use knows no symbol that the
+   fork does not know ([uses_symbols_known_at_fork]), that the uses know the
+   same variables as the fork ([uses_know_the_fork]), and the two contracts
+   of the meet of expanded types [mh] that the join calls
+   ([meet_expanded_head_keeps], [meet_expanded_head_sound]). *)
 
 From Stdlib Require Import ZArith Bool List.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -125,9 +70,9 @@ Import ListNotations.
 
 Abbreviation rewrite_id := Simplify.decl.Apply_cont_rewrite_id.t.
 
-(* The property of the two readings that the theorem gives: for every
-   reading of the fork and of the uses, inputs of the model of that
-   source and those uses, and the contract on the runs with values. *)
+(* For every reading of the fork and of the uses, there are inputs of the
+   model with that source and those uses, reversed as types/join_levels.ml 51
+   reverses them, at which [join_guarantees_on] holds for [run_with_values]. *)
 Definition join_guarantees_shown (R : readings) (X : expr_readings)
     (denv : Simplify.decl.Downwards_env.t)
     (use_envs :
@@ -145,9 +90,8 @@ Definition join_guarantees_shown (R : readings) (X : expr_readings)
            (fun (_ : Index.t) (use : Typing_env.t) => run_with_values use)
            typing_env_invariant avoid inputs target analysis_m.
 
-(* A PREMISE THAT STAYS ASSUMED, counted outside this tree: every
-   variable that a reading of a use knows, the reading of the fork
-   knows, and the other way. *)
+(* For every reading of the fork and of the uses, each use knows the same
+   variables as the fork ([knows]). *)
 Definition uses_know_the_fork (R : readings) (X : expr_readings)
     (denv : Simplify.decl.Downwards_env.t)
     (use_envs :
@@ -162,14 +106,13 @@ Definition uses_know_the_fork (R : readings) (X : expr_readings)
     In use use_ms ->
     (knows use x <-> knows source_m x).
 
-(* THE PREMISE THAT STAYS ASSUMED, of one call: wherever it returns, it
-   answers an analysis and an environment that reads, the analysis
-   reads as one of the model; and for every reading of the fork and of
-   the uses there are inputs of the model, of that source and those
-   uses (with their identifiers, in the reverse order), that have what
-   the model's theorem asks but the symbols and the shape of the uses,
-   on which the model's join answers those two readings, and the
-   answer passes the test [kept_defined_at_uses_b]. *)
+(* Wherever the call returns, its answer has readings. For every reading of
+   the fork and of the uses, the model's join gives those readings on inputs
+   that meet the premises of the model's theorem except
+   [symbols_of_uses_in_source] and [uses_know_the_source], and the answer
+   passes [kept_defined_at_uses_b]. *)
+(* CR mshinwell: In stdlib/list.ml the n-way join defines a variable unknown
+   at the fork but records no simple for it at one non-bottom use. *)
 Definition join_agrees_with_model_on_inputs
     (an_reads :
        Simplify.decl.Flambda2_types.Join_analysis.t rewrite_id ->
@@ -232,6 +175,9 @@ Definition types_join_guarantees_on_sound_statement : Prop :=
     meet_expanded_head_keeps mh ->
     meet_expanded_head_sound mh ->
     uses_symbols_known_at_fork R X denv use_envs ->
+    (* CR-someday mshinwell: This premise leaves out the uses that know a
+       variable that the fork does not know, for example one that the body
+       binds between the fork and the application. *)
     uses_know_the_fork R X denv use_envs ->
     join_agrees_with_model_on_inputs an_reads R X join_choices join_depth
       fuel mh denv use_envs params2 cut consts ->

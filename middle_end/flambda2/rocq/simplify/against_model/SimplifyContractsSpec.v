@@ -34,11 +34,10 @@
    [if_returns].
 
    Descriptions of results below say what holds if the call returns. The
-   evidence comments give the lines of the OCaml source that were read, or
-   what a test compared. A file named without a folder is under
-   middle_end/flambda2/ of this tree; stdlib/, optcomp/ and rocq/ are at
-   its root. The file cites lines of the compiler but follows none of its
-   files.
+   evidence comments give the lines of the OCaml source that were read. A
+   file named without a folder is under middle_end/flambda2/ of this tree;
+   stdlib/, optcomp/ and rocq/ are at its root. The file cites lines of the
+   compiler but follows none of its files.
 
    The value of a number of the compiler is the integer that [value_of]
    gives it. The claims about numbers use [fits], a part of the readings
@@ -358,11 +357,7 @@ Record makers (R : readings) : Prop := {
      environment that is bottom gives every name the bottom type) and 656
      to 659 (a variable already bound stops the compiler where invariants
      are checked); types/grammar/type_grammar.ml 5110 on. Not read: that
-     meet, and what [DA.add_variable] does to a variable already bound.
-     Tested on generated types, on a 64-bit target, by a test outside this
-     tree, which found no failure. The compiler's and the model's
-     [must_be_singleton] agreed on the generated types that had a
-     reading. *)
+     meet, and what [DA.add_variable] does to a variable already bound. *)
   make_variable :
     forall (dacc : DA.t) (x : Bound_var.t) (ty : T.t)
       (tenv : FlambdaTypingEnv.Typing_env.t)
@@ -380,10 +375,7 @@ Record makers (R : readings) : Prop := {
   (* The same, where [must_be_singleton ty_m = Some (Some c)]: the type of
      [x] has the reading [this_const c], the model's alias type of [c]. *)
   (* Read: types/env/meet_env.ml 78 to 100, which add an alias between the
-     variable and the constant in place of the type. Tested on fixed and
-     generated cases, on a 64-bit target, by a test outside this tree,
-     which compared the type found with the model's [this_const c] and
-     found no failure. *)
+     variable and the constant in place of the type. *)
   make_variable_of_one_constant :
     forall (dacc : DA.t) (x : Bound_var.t) (ty : T.t)
       (tenv : FlambdaTypingEnv.Typing_env.t)
@@ -412,19 +404,13 @@ Record makers (R : readings) : Prop := {
     = K.Standard_int.Tagged_immediate;
   (* The compiler's type of any tagged immediate has as reading the
      model's. *)
-  (* Tested: the test runs the creator in the model and in the compiler and
-     compares the two types (tests/semantics/types/types_difftest.ml 255 to
-     260, 470, 629 and 1158; types_difftest.expected 137). *)
   type_any_tagged :
     type_reads R T.any_tagged_immediate
       FlambdaTypeGrammar.any_tagged_immediate;
   (* The type that [these_unboxed] gives for a set has as reading the
      model's type of the tagged immediates of the values of its contents,
      in the order of [contents_of]. *)
-  (* Tested as the field before (the same file, 469 and 627 to 628; the
-     expected file, 136). The tests compare types in a normal form of
-     their own, and whether that form keeps the order of a list of numbers
-     was not read. Read: simplify/number_adjuncts.ml 286. *)
+  (* Read: simplify/number_adjuncts.ml 286. *)
   type_these :
     forall s : Num.Set_.t,
       if_returns
@@ -465,11 +451,7 @@ Record provers (R : readings) : Prop := {
   (* Where the prover answers a set of numbers, every integer that is
      possible for the type in the model is the value of a number of the
      set. *)
-  (* Tested: on environments that Simplify made and on generated ones, the
-     answer is compared with that of the model's prover, a known set by
-     its contents (tests/semantics/types/prover_answers.ml 54 to 57 and 151
-     to 157; rocq/TRUST-LEDGER.md 3003 to 3006). Read:
-     simplify/number_adjuncts.ml 282. *)
+  (* Read: simplify/number_adjuncts.ml 282. *)
   (* CR mshinwell: this field and [prover_invalid] are each false of the
      compiler for a reading that covers its witness in README.md, section
      "Claims that do not hold of the compiler". For this field the reading gives
@@ -490,7 +472,6 @@ Record provers (R : readings) : Prop := {
                In c (contents_of R nums) /\ value_of R c = i);
   (* Where the prover answers Invalid, no integer is possible for the type
      in the model. *)
-  (* Tested as for [prover_known]: Invalid is compared with Invalid. *)
   (* CR mshinwell: this field is false of the compiler for a reading that covers
      its witness, which the CR at [prover_known] describes. *)
   prover_invalid :

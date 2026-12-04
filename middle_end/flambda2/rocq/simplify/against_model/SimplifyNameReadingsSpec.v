@@ -26,42 +26,27 @@
  ******************************************************************************)
 
 
-(* THE READING OF A NAME AT A STATE, over a machine (of any names of
-   opaque types) and over [M]. A NAME of the compiler (an identifier of
-   a table: a variable, a
-   symbol, a continuation, a simple) READS AT A STATE as a name of the
-   model through the description that the table of the state gives it
-   ([greads_at] of a view [t] and a reading of descriptions [nr]; over
-   [M], [reads_at]). Its laws:
-   - A NAME READ IS READ THE SAME LATER, where the view follows the
-     states ([gname_reads_follow], proved from [gview_follows]; over
-     [M], [reads_at_stays], SimplifyStatesSpec.v). A group that took a field
-     "a name held reads the same later" takes the view and this
-     theorem instead.
-   - ONE IDENTIFIER FOR A NAME ([gnames_one], over [M] [names_one]):
-     two identifiers of the table that read as one name, at one state,
-     are one. ASSUMED, a law of the group of laws
-     (SimplifyStateLawsSpec.v); meant: a table of int_ids.ml finds a
-     description by its contents, so it gives one description one
-     identifier; [nr] reads the compilation unit and the stamp as part
-     of the name, so that the entries of another unit, which the table
-     holds from the start (a count outside this tree, on the .fl units of the
-     tests), read as names of their own unit.
-   - A NEW IDENTIFIER READS AS A NAME THAT NO VALUE READ BEFORE HAS:
-     where an identifier is new at a state, has at a later state a
-     description that reads as a name, a value read at the state
-     before as a name does not read as that one
-     ([gname_new_unread], proved from the two laws above; over [M],
-     [name_new_unread]). Nothing is assumed of the unit of the entries
-     that the table holds: a symbol of another unit is allowed.
-
-   This file follows no file of the compiler. *)
+(* Readings of names through the tables of a state, over a machine and over
+   [M]. README.md explains the terms over a machine, [ok] and comes after. An
+   identifier of a table (a variable, symbol, continuation or simple) has the
+   reading [x], a name of the model, at a state when its entry in the view
+   [t] of the table at that state is a description that [nr] relates to [x]
+   ([greads_at], SimplifyCodesSpec.v; over [M], [reads_at]). The view follows
+   the states ([gview_follows]) when the table keeps its entries at every
+   state that comes after. Then an identifier keeps its reading at later
+   states ([gname_reads_follow_statement]). Suppose that at each state with
+   [ok], at most one identifier has any given reading ([gnames_one]). If an
+   identifier has no entry at one state and has the reading [x] at a later
+   state with [ok], no identifier has the reading [x] at the first state
+   ([gname_new_unread_statement]). [state_laws] (SimplifyStateLawsSpec.v)
+   assumes [names_one] of the table of names: a table of int_ids.ml finds a
+   description by its contents. This file follows no file of the compiler. *)
 
 From Simplify Require Import Port_monad Kit_laws.
 From SimplifyAgainstModel Require Import SimplifyMachineSpec
   SimplifyCodesSpec SimplifyStatesSpec.
 
-(* One identifier for a name, at every state with [ok]. *)
+(* At each state with [ok], at most one identifier has any given reading. *)
 Definition gnames_one {O : Type} {El_o : O -> Type} {O1 : Type}
     {El_o1 : O1 -> Type -> Type} {MC : machine}
     (St : @gstates O El_o O1 El_o1 MC) {Id D Mo : Type}
@@ -74,9 +59,9 @@ Definition names_one (St : states) {Id D Mo : Type} (t : table_view Id D)
   forall (s : ocaml_state) (i1 i2 : Id) (x : Mo),
     ok St s -> reads_at t nr s i1 x -> reads_at t nr s i2 x -> i1 = i2.
 
-(* Over any machine: through a view of a table that follows the states, what
-   an identifier reads as at a state, it reads as at every state that stays
-   after it. *)
+(* Over any machine: where the view [t] follows the states, an identifier
+   that has the reading [x] at [s] has it at every state [s'] that comes
+   after [s]. *)
 Definition gname_reads_follow_statement : Prop :=
   forall (O : Type) (El_o : O -> Type) (O1 : Type)
     (El_o1 : O1 -> Type -> Type) (MC : machine)
@@ -86,10 +71,9 @@ Definition gname_reads_follow_statement : Prop :=
     gview_follows St t -> gstays St s s' ->
     greads_at t nr s i x -> greads_at t nr s' i x.
 
-(* Over any machine: through a view that follows the states and names one
-   value by one identifier, what an identifier new at a state reads as at a
-   state with [ok] after it is what no identifier reads as at the first
-   state. *)
+(* Over any machine: where [t] follows the states and [gnames_one] holds, if
+   [i] is new at [s] and has the reading [x] at a state [s'] with [ok] that
+   comes after [s], then no identifier has the reading [x] at [s]. *)
 Definition gname_new_unread_statement : Prop :=
   forall (O : Type) (El_o : O -> Type) (O1 : Type)
     (El_o1 : O1 -> Type -> Type) (MC : machine)
@@ -100,7 +84,7 @@ Definition gname_new_unread_statement : Prop :=
     gstays St s s' -> gok St s' -> gnew_at t s i -> greads_at t nr s' i x ->
     greads_at t nr s v y -> y <> x.
 
-(* The same over the states of the monad. *)
+(* The same over the states of [M]. *)
 Definition name_new_unread_statement : Prop :=
   forall (St : states) (Id D Mo : Type) (t : table_view Id D)
     (nr : D -> Mo -> Prop) (s s' : ocaml_state) (i v : Id) (x y : Mo),

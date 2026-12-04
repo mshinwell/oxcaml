@@ -26,69 +26,27 @@
  ******************************************************************************)
 
 
-(* THE SIMPLES OF A TERM ARE READ RIGHT: two statements, of
-   [simplify_simple] and of [simplify_simples] of Simplify
-   (Simplify_simple.v).
+(* The two theorems here, proved in SimplifySimpleProofs.v, are about
+   [simplify_simple] and [simplify_simples] (Simplify_simple.v), which give
+   the type and the canonical element of a simple of a term. README.md
+   explains the terms reading, contract, model, Rocq text of Simplify and
+   accumulator.
 
-   REACH: SAYS NOTHING OF THE COMPILER UNDER ANY READING SATISFYING THE
-   STATED COVERAGE AND CONDITIONS: each of them assumes
-   [type_simple_in_term] of [simples] (coverage and conditions: the
-   simple that reads as the tagged 0 and the empty environment, with the
-   outer kind of a type preserved), which fails as specified in its
-   entry (README.md, the section CLAIMS THAT DO NOT HOLD OF THE
-   COMPILER). A reading outside an entry's coverage and conditions is
-   not classified by that entry; another entry may still apply.
-
-   ON RUNS: reach not shown. On runs of Simplify on the tree's test
-   units (a count outside this tree, version 7 of a table of reach, at
-   the default flags: 975 units simplified), [simplify_simple] is called
-   42149 times (Simplify's own calls, excluding calls made by the
-   checker, as version 21 of that table gives them, with the
-   bound 33000 on the checker's work in a unit), and no premise of
-   either statement is decided on those calls.
-
-   Under the readings and the groups [accumulator]
+   Both theorems assume the groups of contracts [accumulator]
    (SimplifyAccumulatorContractsSpec.v) and [simples]
-   (SimplifySimpleContractsSpec.v): if the accumulator reads as [tenv],
-   a simple reads as [arg_m], the model's environment has it
-   ([mem_simple None tenv arg_m = true]), and [simplify_simple] returns
-   a type and a simple, they read as the type and the canonical element
-   that the model's [Typing_env.type_simple_in_term_exn] answers for
-   [arg_m] at the same name mode. At the normal mode, where [arg_m] is
-   bound at that mode, that is the model's [argument_type] and
-   [canonical_in_terms]. The second statement says it of a list, at the
-   normal mode, in the form that a caller takes.
-
-   WHAT A CALLER DOES WITH IT. A theorem of a primitive takes
-   [argument_type] of each argument, a premise of the model's
-   statements of primitives (FlambdaSimplifyPrimitivesSpec.v). One that
-   puts the canonical elements for the arguments takes
-   [canonical_in_terms], the premise of
-   [let_prim_canonical_statement] (FlambdaSimplifyPrimitivesSpec.v),
-   [apply_cont_canonical_statement] and [let_simple_canonical_statement]
-   (FlambdaTypingEnvRefinementSpec.v).
-
-   A PREMISE FROM THE CALLER: that [arg_m] is bound at the normal mode
-   ([mem_simple]). Simplify does not test it, and the model's canonical
-   element at that mode may exist where the simple itself is not bound
-   at it. It is membership at that name mode in the MODEL's
-   environment that the accumulator reads as; the compiler's own scope
-   of the term, under an arbitrary reading, does not give it.
-
-   NOT COVERED (a premise of the first statement): a simple that the
-   model's environment has not ([mem_simple None]), as a name of
-   another compilation unit, of which the compiler answers and the
-   model, which has one unit, does not (the field
-   [type_simple_in_term]). The second statement needs no such
-   premise: it follows from the one at the normal mode.
-
-   NOT SAID: that [simplify_simple] returns (where the environment
-   knows no canonical element it stops with a fatal error). The limits
-   of every theorem over the contracts are in the head of
-   SimplifyContractsSpec.v.
-
-   The proofs are in SimplifySimpleProofs.v. This file follows no file
-   of the compiler. *)
+   (SimplifySimpleContractsSpec.v). They assume that, if the calls that fetch
+   the typing environment of [dacc] return, it has the reading [tenv]
+   ([accumulator_reads]). The first theorem also assumes that [tenv] binds
+   [arg_m], the reading of the simple. If [simplify_simple] returns a type
+   and a simple, they have as readings the type and the canonical element
+   that the model's [Typing_env.type_simple_in_term_exn] answers for [arg_m]
+   at the same name mode. At the normal name mode, for a simple bound at that
+   mode in [tenv], these give [argument_type], a premise of the model's
+   statements of primitives (FlambdaSimplifyPrimitivesSpec.v), and
+   [canonical_in_terms], a premise of [let_prim_canonical_statement],
+   [apply_cont_canonical_statement] and [let_simple_canonical_statement].
+   The second theorem gives these of a list of simples, and assumes that each
+   is bound at the normal name mode in [tenv]; Simplify does not test that. *)
 
 From Stdlib Require Import List.
 From OxCamlFlambda2 Require FlambdaModel.
@@ -101,9 +59,9 @@ From Simplify.decl Require Downwards_acc Flambda2_types Name_mode
   Simple.
 From SimplifyAgainstModel Require Export SimplifySimpleContractsSpec.
 
-(* [simplify_simple] at any name mode [mode]; and, at the normal mode,
-   for a simple bound at it, the two premises of the model's
-   statements. *)
+(* The theorem holds at any name mode [mode]. The last conjunct gives, at
+   the normal name mode and for a simple bound at it, the premises
+   [argument_type] and [canonical_in_terms] of the model's statements. *)
 Definition simplify_simple_correct_statement : Prop :=
   forall R : readings,
     accumulator R -> simples R ->
@@ -112,6 +70,10 @@ Definition simplify_simple_correct_statement : Prop :=
       (tenv : FlambdaTypingEnv.Typing_env.t) (arg_m : FlambdaModel.simple),
       accumulator_reads R dacc tenv ->
       simple_reads R simple arg_m ->
+      (* CR-someday mshinwell: This premise leaves out a simple that [tenv]
+         does not bind, such as a name of another compilation unit: the
+         compiler answers a type for it, and the model, which has one unit,
+         does not. *)
       FlambdaTypingEnv.Typing_env.mem_simple None tenv arg_m = true ->
       if_returns (Simplify.Simplify_simple.simplify_simple dacc simple mode)
         (fun answer : T.t * Simple.t =>
@@ -122,6 +84,10 @@ Definition simplify_simple_correct_statement : Prop :=
              /\ FlambdaTypingEnv.Typing_env.type_simple_in_term_exn tenv
                   (Some (name_mode_of mode)) arg_m
                 = Some (Some (ty_m, c_m))
+             (* CR-someday mshinwell: The two properties below cover only
+                the normal name mode and simples whose reading [tenv] binds
+                at that mode. A canonical element may exist there even for a
+                simple that is not bound there. *)
              /\ (mode = Simplify.decl.Name_mode.normal ->
                  FlambdaTypingEnv.Typing_env.mem_simple
                    (Some FlambdaBindingTime.Name_mode.normal) tenv arg_m
@@ -130,10 +96,9 @@ Definition simplify_simple_correct_statement : Prop :=
                  /\ FlambdaTypingEnvRefinementSpec.canonical_in_terms tenv
                       arg_m c_m)).
 
-(* [simplify_simples] of a list of simples that read as [args_m], each
-   bound at the normal mode: the types and the simples of the result
-   read as lists of which the types are the types of the arguments and
-   the simples their canonical elements. *)
+(* [simplify_simples] of simples with the readings [args_m], each bound at
+   the normal name mode in [tenv]: the types and simples of the result have
+   as readings the types and canonical elements of the arguments. *)
 Definition simplify_simples_correct_statement : Prop :=
   forall R : readings,
     accumulator R -> simples R ->
@@ -142,6 +107,9 @@ Definition simplify_simples_correct_statement : Prop :=
       (args_m : list FlambdaModel.simple),
       accumulator_reads R dacc tenv ->
       Forall2 (simple_reads R) args args_m ->
+      (* CR-someday mshinwell: This premise leaves out lists in which the
+         reading of a simple is not bound in [tenv] at the normal name
+         mode. *)
       Forall
         (fun arg_m =>
            FlambdaTypingEnv.Typing_env.mem_simple

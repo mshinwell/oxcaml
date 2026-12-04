@@ -25,69 +25,30 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* THE JOIN AT A JOIN POINT, WITH ITS ANALYSIS, OF A JOIN THAT ANSWERS
-   AS THE MODEL'S.
+(* The theorem stated here, [types_join_analysis_sound_statement], is
+   about one call of [T.cut_and_n_way_join], the join of typing
+   environments at a join point, on the typing environment of the fork
+   and those of the uses. README.md explains the terms reading,
+   contract, model and Rocq text of Simplify.
 
-   WHICH JOIN AND WHICH MEET. The statements of this file are of
-   Simplify run with the n-way join and the meet of
-   types/meet_and_n_way_join.ml, which run together where
-   Flambda_features.join_algorithm () answers N_way (for example with
-   -flambda2-join-algorithm n-way, or with -flambda2-match-in-match).
-   The default flags, at every optimisation level, run instead the
-   binary join (types/join_levels_old.ml) and the meet of
-   types/meet_and_join.ml; the model has neither, and these statements
-   are not about the compiler run that way. Under the n-way join
-   [T.cut_and_n_way_join] always answers an analysis
+   The compiler runs this n-way join, with the meet of
+   types/meet_and_n_way_join.ml, where Flambda_features.join_algorithm ()
+   answers N_way (for example with -flambda2-join-algorithm n-way or
+   -flambda2-match-in-match); the default flags run the binary join of
+   types/join_levels_old.ml. The n-way join always answers an analysis
    (types/join_levels.ml 46 to 58), which [Join_points.join] uses to add
    extra parameters (simplify/join_points.ml 242 to 252).
 
-   OF ONE CALL of [T.cut_and_n_way_join] on the typing environment of
-   the fork and those of the uses: wherever it returns, it answers an
-   analysis [a] and an environment that reads as [target], [a] reads
-   as an analysis [analysis_m] of the model ([an_reads], a reading
-   given, as the readings are), and a property of [target] and
-   [analysis_m] holds
-   ([join_call_answers_with_analysis]): for every reading of the fork
-   and of the uses, the model's n-way join, on the inputs that they read
-   as (the uses in the reverse order, with their identifiers, as
-   types/join_levels.ml 52 gives them), answers [target] and
-   [analysis_m], and at each use that is not bottom, at a valid static
-   environment, a valuation that satisfies the use and the source
-   strictly, on the run's four conditions ([tags_at],
-   [aliases_have_values], [relation_scrutinees_have_values], and that
-   every name of an equation that the last phase adds has a value in
-   the valuation of the target, [target_valuation]), extends to one
-   that satisfies the target, agrees with it on what the use and the
-   source know, and makes the definitions of the two maps of
-   [analysis_m] hold ([join_admits_uses_analysis]). That is
-   [model_join_with_admits_use_statement]
-   (rocq/types/join/FlambdaJoinMeetSpec.v), of the model's join with a
-   meet of expanded types [mh] that has its two contracts. Beside
-   [join_call_answers] (SimplifyJoinPointsJoinSpec.v), which asks no
-   analysis, as the binary join answers.
-
-   FROM TWO PREMISES THAT STAY ASSUMED: THE CALL ANSWERS AS THE MODEL'S
-   ([join_analysis_agrees_with_model]; its inputs have what the model's
-   theorem asks, but the symbols); and A USE KNOWS NO SYMBOL THAT THE
-   FORK DOES NOT ([uses_symbols_known_at_fork]; the model's
-   [symbols_of_uses_in_source], FlambdaJoinSpec.v 511 to 517, of the
-   readings): the compiler gives the fork the lifted constants first
-   (simplify/join_points.ml 393 to 398) and stops where the fork does not
-   know one (types/join_levels.ml 20 to 44). And, of the meet of
-   expanded types [mh] at which the call answers as the model's: its
-   two contracts ([meet_expanded_head_keeps],
-   [meet_expanded_head_sound]).
-
-   THE MEET IS ASSUMED. The theorems take the meet of expanded types
-   that the join calls as given, with its two contracts
-   ([meet_expanded_head_keeps], [meet_expanded_head_sound]). The model's
-   own text of the compiler's meet (the compiler's choices, join depth
-   5, fuel 20 of each kind) does not have the second
-   ([model_meet_not_sound_in_range_statement],
-   FlambdaJoinMeetCarriedSpec.v 373 to 375), so at that meet the premise
-   is false and the theorems say nothing of its calls; that does not
-   refute them. It is not shown that a compiler term can give the meet
-   the counterexample's inputs and valuation. *)
+   Wherever the call returns, the theorem concludes that the environment
+   and analysis it answers have readings [target] and [analysis_m] such
+   that [join_admits_uses_analysis] holds for every reading of the fork
+   and of the uses. It
+   assumes that the call answers as the model's join
+   ([join_analysis_agrees_with_model]), that a use knows no symbol that
+   the fork does not ([uses_symbols_known_at_fork]), and the two
+   contracts [meet_expanded_head_keeps] and [meet_expanded_head_sound]
+   (FlambdaMeetSpec.v) of the meet of expanded types [mh] that the join
+   calls. *)
 
 From Stdlib Require Import ZArith Bool List.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -117,9 +78,10 @@ Definition use_ids
     : list rewrite_id :=
   map (fun u => match u with T3 _ id _ => id end) use_envs.
 
-(* WHAT THE CALL ANSWERS, wherever it returns: an analysis, an
-   environment that reads, a reading of the analysis, and [shown] of
-   the two readings. *)
+(* Wherever the call of [T.cut_and_n_way_join] returns, it answers an
+   analysis, and the environment and the analysis that it answers have
+   readings of which [shown] holds. [an_reads] relates an analysis of the
+   compiler to one of the model. *)
 Definition join_call_answers_with_analysis
     (an_reads :
        Simplify.decl.Flambda2_types.Join_analysis.t rewrite_id ->
@@ -147,8 +109,13 @@ Definition join_call_answers_with_analysis
          /\ an_reads a analysis_m
          /\ shown target analysis_m).
 
-(* WHAT THE MODEL PROVES OF ITS JOIN, of the target and of an analysis
-   of the model. *)
+(* There are inputs with the source [source_m] and the uses [use_ms], with
+   their identifiers in the reverse order (types/join_levels.ml 51), on
+   which a run of the model's join at [mh] answers [target] and
+   [analysis_m]; and at each use, a valuation under the premises below
+   extends to one that satisfies [target], agrees with the first on what
+   the use and the source know, and makes the two maps of [analysis_m]
+   hold. *)
 Definition join_admits_uses_analysis (join_choices : Join_env.choices)
     (join_depth : nat) (fuel : fuels) (mh : meet_expanded_head)
     (source_m : Typing_env.t) (ids : list rewrite_id)
@@ -169,6 +136,11 @@ Definition join_admits_uses_analysis (join_choices : Join_env.choices)
     /\ forall (index : Index.t) (use : Typing_env.t)
          (statics : static_env) (valuation : env),
          use_at inputs index use ->
+         (* CR-someday mshinwell: These premises restrict the conclusion to
+            a use that is not bottom, valid statics, and a valuation that
+            satisfies the use and the source strictly and meets the four
+            conditions on the run that follow ([tags_at] and the three
+            after it). *)
          Typing_env.is_bottom use = false ->
          statics_valid statics ->
          typing_env_satisfied_strictly statics valuation use ->
@@ -192,9 +164,9 @@ Definition join_admits_uses_analysis (join_choices : Join_env.choices)
                 (Analysis.canonical_definitions_at_normal_mode analysis_m)
                 index valuation valuation'.
 
-(* The property of the two readings that the theorem gives: for every
-   reading of the fork and of the uses, the model's theorem holds of
-   them. *)
+(* For every reading [source_m] of the fork's typing environment and
+   readings [use_ms] of those of the uses, [join_admits_uses_analysis]
+   holds. *)
 Definition join_shown_with_analysis (R : readings) (X : expr_readings)
     (join_choices : Join_env.choices) (join_depth : nat) (fuel : fuels)
     (mh : meet_expanded_head) (denv : Simplify.decl.Downwards_env.t)
@@ -209,8 +181,13 @@ Definition join_shown_with_analysis (R : readings) (X : expr_readings)
     join_admits_uses_analysis join_choices join_depth fuel mh source_m
       (use_ids use_envs) use_ms target analysis_m.
 
-(* A PREMISE THAT STAYS ASSUMED, tested outside this tree: every
-   symbol that a reading of a use knows, the reading of the fork knows. *)
+(* For every reading of the fork and of the uses, a symbol that the
+   reading of a use knows ([Typing_env.mem]) is known to the reading of
+   the fork: [symbols_of_uses_in_source] (FlambdaJoinSpec.v 511 to 517)
+   for the readings. The compiler adds the lifted constants to the fork
+   before the join (simplify/join_points.ml 393 to 398), and stops if the
+   fork does not know one of the extra lifted constant symbols given to
+   the join (types/join_levels.ml 20 to 44). *)
 Definition uses_symbols_known_at_fork (R : readings) (X : expr_readings)
     (denv : Simplify.decl.Downwards_env.t)
     (use_envs :
@@ -226,13 +203,13 @@ Definition uses_symbols_known_at_fork (R : readings) (X : expr_readings)
     Typing_env.mem None use (Name_symbol s) = true ->
     Typing_env.mem None source_m (Name_symbol s) = true.
 
-(* THE PREMISE THAT STAYS ASSUMED, of one call: wherever it returns, it
-   answers an analysis and an environment that reads, the analysis
-   reads as one of the model; and for every reading of the fork and of
-   the uses there are inputs of the model, of that source and those
-   uses (with their identifiers, in the reverse order), that have what
-   the model's theorem asks but the symbols, on which the model's join
-   answers those two readings, on a run. *)
+(* Wherever the call returns, it answers an analysis, and what it answers
+   has readings [target] and [analysis_m]. For every reading of the fork
+   and of the uses, a run of the model's join at [mh] answers them on
+   inputs with that source and those uses, with their identifiers in the
+   reverse order. The inputs have what
+   [model_join_with_admits_use_statement] asks of inputs, except
+   [symbols_of_uses_in_source]. *)
 Definition join_analysis_agrees_with_model
     (an_reads :
        Simplify.decl.Flambda2_types.Join_analysis.t rewrite_id ->
@@ -255,6 +232,9 @@ Definition join_analysis_agrees_with_model
        exists (a : Simplify.decl.Flambda2_types.Join_analysis.t
                      rewrite_id)
          (analysis_m : Analysis.t rewrite_id) (target : Typing_env.t),
+         (* CR-someday mshinwell: This conjunct leaves out the runs of the
+            binary join, which the default flags select and which answers
+            no analysis (types/join_levels.ml 62 to 66). *)
          snd answer = Some a
          /\ env_reads R (fst answer) target
          /\ an_reads a analysis_m

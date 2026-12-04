@@ -267,9 +267,7 @@ Record block_access (R : readings) : Prop := {
   (* [T.unknown] of a kind returns a type whose reading is the model's
      unknown type of that kind ([kind_of_compiler]). Read:
      types/flambda2_types.ml 141, which includes the creators of
-     [More_type_creators], and types/grammar/more_type_creators.ml 21 to 37.
-     A test compares the compiler's type with the model's:
-     tests/semantics/types/types_difftest.ml 460 and 615. *)
+     [More_type_creators], and types/grammar/more_type_creators.ml 21 to 37. *)
   type_unknown :
     forall k : K.t,
       if_returns (T.unknown k)
@@ -279,8 +277,7 @@ Record block_access (R : readings) : Prop := {
      [Target_ocaml_int.zero] returns gives a type whose reading is the
      model's [this_tagged_immediate 0]. Read:
      numbers/target_ocaml_int.ml 295 to 299 and types/grammar/type_grammar.ml
-     4680 to 4681. The same test compares the types (types_difftest.ml 466
-     and 624). *)
+     4680 to 4681. *)
   type_this_tagged_zero :
     forall machine_width : Target_system.Machine_width.t,
       if_returns (Simplify.decl.Target_ocaml_int.zero machine_width)

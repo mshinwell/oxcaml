@@ -25,38 +25,26 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* WHAT A MEET THAT ANSWERS AS THE MODEL'S GIVES OF VALUES.
+(* The statements of two theorems about one call of [T.meet] on inputs that
+   the contracts of a meet speak of ([meet_asked],
+   SimplifyTypingEnvContractsSpec.v): the environment and both types have
+   readings, and [meet_inputs_well_formed] holds. README.md explains the
+   terms reading, contract and model.
 
-   Of ONE CALL of [T.meet] on inputs that the claims of a meet speak of
-   ([meet_asked], SimplifyTypingEnvContractsSpec.v), from one premise
-   that stays assumed: THAT CALL ANSWERS AS THE MODEL'S. Wherever
-   it returns, for every reading of the environment given, the meet
-   that the model proves ([meet_to_prove], rocq/types/meet/
-   FlambdaMeetSpec.v: the n-way meet with three repairs), of a join
-   [join] and at some fuel, answers [Bottom] where it does, and else
-   the reading of the type and of the environment answered, for every
-   such reading. The join is asked its contract
-   ([join_scoped_envs_sound]); the model proves that its own join has
-   it NOT (rocq/types/join/FlambdaJoinRepairSpec.v,
-   [model_join_scoped_envs_not_sound_statement]).
+   Each theorem assumes [meet_agrees_with_model] of the call: it answers as
+   [meet_to_prove] (rocq/types/meet/FlambdaMeetSpec.v), the model's n-way
+   meet with three repairs, for a join [join]. Each also assumes that [join]
+   has its contract [join_scoped_envs_sound]; the model's own join, at the
+   settings of [model_join_scoped_envs_not_sound_statement]
+   (rocq/types/join/FlambdaJoinRepairSpec.v), does not have it. The model
+   has a text of the n-way meet only, and the compiler runs the binary meet
+   by default (the head of SimplifyTypingEnvContractsSpec.v).
 
-   Given that: what the field [meet_bottom] says of that call; and the
-   part of [meet_ok] that is of values, under fewer premises (no
-   premise on a tag). PER CALL, not of every call as the fields are:
-   the premise is known false at some calls (below; the head of
-   SimplifyTypingEnvContractsSpec.v, 1 and 2), and a premise of every
-   call would then give nothing at any. NOT the clauses of [meet_ok] on
-   tags ([tags_of_blocks], [type_tags_of_blocks] of what is answered),
-   which are of the same valuation and stay assumed.
-   THE CLAUSES ON TAGS ARE NOT COVERED: NO THEOREM OF THE MODEL GIVES THEM.
-
-   KNOWN FALSE OF THE COMPILER, THE PREMISE: where the step of
-   [Get_tag] runs, the compiler's meet adds [blocks_with_these_tags]
-   and [meet_to_prove] [immediate_or_blocks_with_these_tags]
-   ([compiler_choices], [repaired_choices], rocq/types/meet/
-   FlambdaMeet.v), so the answers differ. The model has a text of the
-   n-way meet only; the compiler runs the binary one by default (the
-   head of SimplifyTypingEnvContractsSpec.v, WHICH MEET). *)
+   From these premises, the theorems conclude, for the call, what two fields
+   of [environments] (SimplifyTypingEnvContractsSpec.v) say:
+   - [types_meet_bottom_sound_statement]: the field [meet_bottom];
+   - [types_meet_sound_statement]: the field [meet_ok], without its clauses
+     on tags. *)
 
 From Stdlib Require Import ZArith Bool List.
 From Simplify Require Import Port_monad.
@@ -68,7 +56,14 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaMeetSpec.
 Import ListNotations.
 
-(* THE PREMISE THAT STAYS ASSUMED, of one call. *)
+(* If the call returns, for every reading [tenv] of [te] some fuel makes
+   [meet_to_prove join] on [tenv], [t1] and [t2] give [Bottom] where the call
+   does, and else every reading of the type and environment answered. *)
+(* CR-someday mshinwell: This premise can fail at a call where the step on a
+   [Get_tag] relation adds an equation: the compiler's meet gives the name
+   [blocks_with_these_tags] where [meet_to_prove] gives it
+   [immediate_or_blocks_with_these_tags] ([compiler_choices] and
+   [repaired_choices], rocq/types/meet/FlambdaMeet.v). *)
 Definition meet_agrees_with_model (R : readings) (join : join_scoped_envs)
     (te : T.Typing_env.t) (ty1 ty2 : T.t) (t1 t2 : flambda_type) : Prop :=
   if_returns (T.meet te ty1 ty2)
@@ -88,7 +83,7 @@ Definition meet_agrees_with_model (R : readings) (join : join_scoped_envs)
                = Some (FlambdaTypeGrammar.Or_bottom.Ok (t, tenv'))
            end).
 
-(* What [meet_bottom] says of one call. *)
+(* The field [meet_bottom] of [environments], for one call. *)
 Definition types_meet_bottom_sound_statement : Prop :=
   forall (R : readings) (join : join_scoped_envs) (te : T.Typing_env.t)
     (ty1 ty2 : T.t) (tenv : Typing_env.t) (t1 t2 : flambda_type),
@@ -103,7 +98,9 @@ Definition types_meet_bottom_sound_statement : Prop :=
            ~ (type_satisfied statics valuation v t1
               /\ type_satisfied statics valuation v t2)).
 
-(* The part of [meet_ok] that is of values, of one call. *)
+(* The field [meet_ok] of [environments], for one call, without the clauses
+   [tags_of_blocks] and [type_tags_of_blocks] in its premise and its
+   conclusion. *)
 Definition types_meet_sound_statement : Prop :=
   forall (R : readings) (join : join_scoped_envs) (te : T.Typing_env.t)
     (ty1 ty2 : T.t) (tenv : Typing_env.t) (t1 t2 : flambda_type),

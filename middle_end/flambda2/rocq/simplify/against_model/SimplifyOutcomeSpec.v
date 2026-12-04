@@ -26,24 +26,21 @@
  ******************************************************************************)
 
 
-(* WHAT IT IS FOR A REWRITE OF A DEFINING EXPRESSION TO BE RIGHT, in the
-   model's own terms. This file names the model only: nothing of
-   Simplify is here.
+(* This file says, in the model's terms, when the outcome of simplifying a
+   defining expression is right. A defining expression is the [named] term
+   that a [Let] binds. The file names the model only, not Simplify, and
+   follows no file of the compiler. README.md explains the terms model and
+   reading.
 
-   [outcome_correct] is the model's [outcome_sound], stated again branch
-   for branch. The model has it in a file of proofs
-   (deprecated/simplify/FlambdaSimplifyPassProofs.v), which nobody reviews as a
-   statement. Here it is a definition to be reviewed, and
-   SimplifyOutcomeProofs.v proves that the two say the same.
+   [outcome_correct] states again, arm for arm, the model's [outcome_sound]
+   (deprecated/simplify/FlambdaSimplifyPassProofs.v).
+   [outcome_correct_is_the_models_statement] says that the two are
+   equivalent, and SimplifyOutcomeProofs.v proves it.
 
-   [decision] adds to the model's [outcome] the one answer of Simplify
-   that the model's type has not: the defining expression becomes
-   another primitive. [decision_correct] says what is right of it.
-
-   No REACH line: definitions in the model's terms and one statement,
-   that [outcome_correct] is the model's [outcome_sound]
-   ([outcome_correct_is_the_models_statement]); it is about no run of
-   Simplify. This file follows no file of the compiler. *)
+   [decision] adds to the model's [outcome] the constructor
+   [Becomes_primitive]: the defining expression becomes the primitive [d'],
+   and its variable has a type. [decision_correct] says when a decision is
+   right. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
@@ -55,32 +52,31 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
 From OxCamlFlambda2Types Require FlambdaSimplifyPassProofs.
 Import ListNotations.
 
-(* What an outcome of the model says of a defining expression [d], under
-   a typing environment [tenv]. *)
+(* What an outcome of the model says of a defining expression [d] under the
+   typing environment [tenv]. *)
 Definition outcome_correct (tenv : Typing_env.t) (d : named) (o : outcome)
     : Prop :=
   match o with
-  (* The [Let] of [d], with any variable, kind and body, is equivalent
-     to [Invalid] under [tenv]. *)
+  (* Under [tenv], the [Let] of [d], with any variable, kind and body, is
+     equivalent to [Invalid]. *)
   | Becomes_invalid =>
     forall (x : variable) (declared : flambda_kind) (body : expr),
       expr_equivalent_under tenv (Let x declared d body) Invalid
-  (* The [Let] of [d] refines, under [tenv], the [Let] of the simple
-     [s] with the same variable, kind and body. *)
+  (* Under [tenv], the [Let] of [d] refines the [Let] of the simple [s] with
+     the same variable, kind and body. *)
   | Becomes_simple s =>
     forall (x : variable) (declared : flambda_kind) (body : expr),
       expr_refines_under tenv (Let x declared d body)
         (Let x declared (Simple s) body)
-  (* In a state that satisfies [tenv] strictly, every value that a run
-     of [d] gives satisfies the type [ty]. NOTHING SAYS HERE THAT THE
-     TERM IS LEFT AS IT IS: that is in the reading of a result. *)
+  (* In every state that satisfies [tenv] strictly, every value that a run
+     of [d] returns satisfies the type [ty]. *)
   | Stays_with_type ty =>
     forall (statics : static_env) (hp hp' : heap) (rd rd' : read_record)
       (vars : env) (v : value),
       env_satisfies_strictly tenv statics vars ->
       exec_named statics hp rd vars d = Some (v, hp', rd') ->
       type_satisfied statics vars v ty
-  (* In such a state, every value that a run of [d] gives is of the
+  (* In every such state, every value that a run of [d] returns is of the
      kind [kind]. *)
   | Stays_with_kind kind =>
     forall (statics : static_env) (hp hp' : heap) (rd rd' : read_record)
@@ -88,12 +84,12 @@ Definition outcome_correct (tenv : Typing_env.t) (d : named) (o : outcome)
       env_satisfies_strictly tenv statics vars ->
       exec_named statics hp rd vars d = Some (v, hp', rd') ->
       kind_of_value v = kind
-  (* Nothing is said. NO RESULT OF SIMPLIFY IS READ AS THIS OUTCOME
-     (SimplifyReadingsSpec.v, [result_reads]). *)
+  (* Nothing is said. No result of Simplify has this outcome as a reading
+     ([result_reads], SimplifyReadingsSpec.v). *)
   | Not_known => True
   end.
 
-(* The two say the same. *)
+(* [outcome_correct] and the model's [outcome_sound] are equivalent. *)
 Definition outcome_correct_is_the_models_statement : Prop :=
   forall (tenv : Typing_env.t) (d : named) (o : outcome),
     outcome_correct tenv d o
@@ -103,13 +99,13 @@ Definition outcome_correct_is_the_models_statement : Prop :=
 Inductive decision : Type :=
   (* One of the model's outcomes. *)
   | Decides (o : outcome)
-  (* The expression becomes the primitive [d'], and its variable has
-     the type [ty]. *)
+  (* The defining expression becomes the primitive [d'], and its variable
+     has the type [ty]. *)
   | Becomes_primitive (d' : named) (ty : flambda_type).
 
-(* What a decision says of a defining expression [d]. Of another
-   primitive: the [Let] of [d] refines the [Let] of [d'], and every
-   value of [d] satisfies the type (the third branch above). *)
+(* For [Becomes_primitive], the [Let] of [d] refines the [Let] of [d']
+   under [tenv], and each value that [d] returns in a state that satisfies
+   [tenv] strictly satisfies [ty]. *)
 Definition decision_correct (tenv : Typing_env.t) (d : named) (a : decision)
     : Prop :=
   match a with

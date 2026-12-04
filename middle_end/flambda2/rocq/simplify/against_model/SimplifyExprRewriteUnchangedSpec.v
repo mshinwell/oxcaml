@@ -35,56 +35,25 @@
    (SimplifyExprUpReadingsSpec.v). PROVENANCE.md has the row. This file
    has the MIT header of an original file: are more credits owed? *)
 
-(* A REWRITE THAT CHANGES NOTHING: every original parameter used, every
-   extra parameter unused. A PROPOSAL OF FORM: definitions and two
-   statements; the proofs are in SimplifyExprRewriteUnchangedProofs.v.
+(* Two theorems, proved in SimplifyExprRewriteUnchangedProofs.v, about a
+   continuation whose rewrite changes nothing: every original parameter is
+   used and every extra parameter is unused. README.md explains the terms
+   reading, contract, Rocq text of Simplify, [if_returns] and answers.
 
-   WHY. At a kept [Apply], the return continuation often has such a
-   rewrite (extra parameters, all unused; entries of [extra_args] that
-   are not [Ok []]). The reading [rewrite_reads]
-   (SimplifyExprRewriteReadingsSpec.v) asks no extra parameter, so
-   [stays_dropping] holds at no mask there, and [stays] asks no
-   rewrite: [uacc_relates] (SimplifyExprUpRelationSpec.v) says nothing
-   of such a continuation (its case ANYTHING ELSE). Yet the text treats
-   it as one with no rewrite: [rewrite_fixed_arity_continuation0]
-   (Expr_builder.v), where [Apply_cont_rewrite.does_nothing] answers
-   [true], checks the arity and takes the branch of no rewrite
-   ([shortcut_this_continuation_if_possible]); the arguments of the call
-   are the original ones, and no extra argument is added.
+   At an [Apply] that Simplify keeps, the return continuation often has
+   such a rewrite with extra parameters. Then neither [stays], which asks
+   for no rewrite, nor [stays_dropping], which asks for no extra parameter,
+   holds of it, and [uacc_relates] (SimplifyExprUpRelationSpec.v) gives
+   nothing for it. Where [does_nothing] returns [true],
+   [rewrite_fixed_arity_continuation0] (Expr_builder.v) checks the arity
+   and, if it matches, takes the branch for no rewrite.
 
-   1. THE READING ([rewrite_does_nothing]): of the text of the rewrite,
-      every original parameter [Used] and every extra parameter
-      [Unused]; nothing is asked of [extra_args]. It is the test of
-      [does_nothing] (Apply_cont_rewrite.v 102 to 119), read.
-   2. THE CONTINUATION STAYS UNCHANGED ([stays_unchanged]): as [stays]
-      (SimplifyExprUpReadingsSpec.v), but with a rewrite that reads so
-      in the place of no rewrite.
-   3. WHAT THE RELATION MUST GIVE THERE ([relates_unchanged]): what its
-      case [k] STAYS gives: where the handler accepts the values of the
-      exit, [after] permits only that the rebuilt term leaves as the
-      term does; where it does not, every ending. THE LEAST ADDITION: a
-      relation [uacc_relates_unchanged], the [uacc_relates] AND
-      that case; the relation in the tree is not changed.
-
-   THE STATEMENTS. (a) Of the reading: under the claim that
-   [does_nothing] runs as its text ([kepts], SimplifySwitchKept-
-   ContractsSpec.v) and a claim on [List.for_all] (that it answers
-   [true] where its function answers [true] on each element, the
-   converse of the [list_for_all]), [does_nothing] answers
-   [true] on a rewrite that reads so. (b) The bridge for the unit of
-   the [Let_cont], as the [relates_kept_at_statement]: under
-   [uacc_relates_unchanged], at a continuation that stays unchanged,
-   [after] says at its exits what the model's [answers_kept_at] with no
-   mask says.
-
-   WHAT CHANGES. No statement in the tree changes: every one in the tree takes
-   [uacc_relates] as a premise (the bridges of
-   SimplifyExprUpRelationSpec.v and SimplifyExprUpRelationRwSpec.v,
-   SimplifySwitchKeptSpec.v), and [uacc_relates_unchanged] gives it.
-   A statement that GIVES the relation (the top; the way down of a
-   [Let_cont], which makes the relation for the body) must give the new
-   case too, and a way up that uses it (a kept [Apply]) gains the case
-   of a return continuation that stays unchanged. *)
+   [uacc_relates_unchanged] is [uacc_relates] with a case for the
+   continuations that satisfy [stays_unchanged], so the theorems that take
+   [uacc_relates] as a premise apply under it. Its [after] says, for each
+   exit of the term, how the rebuilt term may end. The statements of the
+   two theorems are [does_nothing_of_unchanged_statement] and
+   [relates_kept_at_unchanged_statement]. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require FlambdaModel FlambdaSemanticsSpec
@@ -98,7 +67,9 @@ From SimplifyAgainstModel Require Import SimplifyExprUpRelationSpec
   SimplifySwitchKeptContractsSpec.
 Import ListNotations.
 
-(* 1. A rewrite that changes nothing. *)
+(* The rewrite [rw], as its Rocq record under [W], changes nothing: every
+   original parameter is [Used] and every extra parameter [Unused]. This is
+   the test of [does_nothing] (Apply_cont_rewrite.v, lines 102 to 119). *)
 Definition rewrite_does_nothing (W : rewrite_readings)
     (rw : Simplify.decl.Apply_cont_rewrite.t) : Prop :=
   let t := acr_text W rw in
@@ -107,7 +78,8 @@ Definition rewrite_does_nothing (W : rewrite_readings)
   /\ Forall (fun u => u = Simplify.Apply_cont_rewrite.Unused)
        (Simplify.Apply_cont_rewrite.extra_params_usage t).
 
-(* 2. [k] stays, with a rewrite that changes nothing. *)
+(* [k] stays unchanged: as [stays] (SimplifyExprUpReadingsSpec.v), but with
+   a rewrite that changes nothing in place of no rewrite. *)
 Definition stays_unchanged (X : expr_readings) (W : rewrite_readings)
     (uacc : Simplify.decl.Upwards_acc.t)
     (k : Simplify.decl.Continuation.t) : Prop :=
@@ -124,7 +96,10 @@ Definition stays_unchanged (X : expr_readings) (W : rewrite_readings)
      | _ => False
      end.
 
-(* 3. What the relation gives there: the case [k] STAYS. *)
+(* At an exit by a continuation that stays unchanged, [after] is as in the
+   case of [stays] of [uacc_relates]: where the handler accepts the values
+   of the exit, [after] permits only that the rebuilt term leaves as the
+   term does; where it does not, [after] permits every ending. *)
 Definition relates_unchanged (X : expr_readings) (W : rewrite_readings)
     (handler_of :
        Simplify.decl.Continuation.t -> FlambdaModel.continuation_handler)
@@ -141,7 +116,7 @@ Definition relates_unchanged (X : expr_readings) (W : rewrite_readings)
             (handler_metadata_of (handler_of k)) w ->
           o = FlambdaModelExitsSpec.Leaves w)).
 
-(* The relation in the tree and that case. *)
+(* [uacc_relates] and the case [relates_unchanged]. *)
 Definition uacc_relates_unchanged (R : readings) (X : expr_readings)
     (U : up_readings) (W : rewrite_readings) (I : inline_readings)
     (handler_of :
@@ -151,13 +126,17 @@ Definition uacc_relates_unchanged (R : readings) (X : expr_readings)
   uacc_relates R X U W I handler_of uacc after
   /\ relates_unchanged X W handler_of uacc after.
 
-(* The claim on [List.for_all] that (a) takes. *)
+(* A claim on [List.for_all], a premise of the first theorem: if [p] can
+   return only [true] on each element of [l], then [List.for_all p l] can
+   return only [true]. *)
 Definition list_for_all_true : Prop :=
   forall (A : Type) (p : A -> M bool) (l : list A),
     (forall x : A, In x l -> if_returns (p x) (fun b => b = true)) ->
     if_returns (Simplify.decl.List.for_all p l) (fun b => b = true).
 
-(* (a) [does_nothing] answers [true] on a rewrite that reads so. *)
+(* Under the contracts [kepts] (SimplifySwitchKeptContractsSpec.v) and
+   [list_for_all_true], if [Apply_cont_rewrite.does_nothing] returns on a
+   rewrite that changes nothing, it returns [true]. *)
 Definition does_nothing_of_unchanged_statement : Prop :=
   forall W : rewrite_readings,
     kepts W ->
@@ -167,7 +146,9 @@ Definition does_nothing_of_unchanged_statement : Prop :=
       if_returns (Simplify.decl.Apply_cont_rewrite.does_nothing rw)
         (fun b => b = true).
 
-(* (b) The bridge for the unit of the [Let_cont]. *)
+(* Under [uacc_relates_unchanged], at the exits by a continuation that
+   stays unchanged, [after] agrees with [answers_kept_at] with no mask, for
+   any choice of [after'] on the other exits. *)
 Definition relates_kept_at_unchanged_statement : Prop :=
   forall R X U W I handler_of uacc after k
     (after' : FlambdaModelExitsSpec.answers),

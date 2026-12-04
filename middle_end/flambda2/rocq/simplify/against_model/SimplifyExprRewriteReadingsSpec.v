@@ -26,29 +26,23 @@
  ******************************************************************************)
 
 
-(* THE READINGS OF A SHORTCUT AND OF A REWRITE, for the units of the way
-   up of an [Apply_cont] that follow a shortcut or drop arguments. They
-   continue SimplifyExprUpReadingsSpec.v and change nothing of it.
+(* This file defines readings of a shortcut and of a rewrite of the
+   arguments of a continuation, for the theorems of the way up of an
+   [Apply_cont] that follows a shortcut or drops arguments. It extends
+   SimplifyExprUpReadingsSpec.v. README.md explains the terms reading,
+   model, Rocq text of Simplify and the way up.
 
-   1. THE RECORD [rewrite_readings] holds what Rocq cannot define: the
-      declared shortcut and rewrite of a continuation as the records of
-      their Rocq texts (Continuation_shortcut.v, Apply_cont_rewrite.v),
-      and the declared parameters of a handler as the model's variables.
-      Each field is a FUNCTION.
-   2. DEFINED: a shortcut reads as the parameters and the one
-      [Apply_cont] that it records, the form of the
-      model's FlambdaForwardSpec.forwarded_keeping; a rewrite reads as a
-      MASK of the parameters (FlambdaUnusedParamsSpec.masks), the form
-      of the model's params_dropped.
+   The record [rewrite_readings] gives, as functions, what Rocq cannot
+   define: the records of the Rocq texts (Continuation_shortcut.v,
+   Apply_cont_rewrite.v) of the compiler's shortcuts and rewrites, and the
+   model's variables for the parameters of a handler.
 
-   WHAT IS READ. A rewrite reads only where it drops parameters and adds
-   none: it has no extra parameter, and no parameter is used as an
-   invariant (Simplify puts the arguments of those first, which is not
-   a mask). A shortcut reads with its parameters, its continuation and
-   its arguments: a reading of the recorded data, not a proof that the
-   handler was rebuilt to that application. Neither says what the
-   rebuilt term does at an exit:
-   that is for the theorems of the units that use them. *)
+   A shortcut has a reading as its parameters and the one [Apply_cont]
+   that it records, the form of [forwarded_keeping] (FlambdaForwardSpec.v).
+   A rewrite has a reading as a mask: one bit per original parameter, true
+   to keep it and false to drop it. This is the form of mask ([masks],
+   FlambdaUnusedParamsSpec.v) used by [params_dropped]
+   (FlambdaModelParamsDroppedSpec.v). *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require FlambdaModel FlambdaSemanticsSpec
@@ -67,23 +61,19 @@ Import ListNotations.
 (* ======================================================================== *)
 
 Record rewrite_readings : Type := {
-  (* A shortcut of the compiler, as the record of its text. If it is
-     read wrongly, the claim that the declared functions on shortcuts
-     run as their texts is false. *)
+  (* [cs_text] gives the Rocq record for a declared shortcut. *)
   cs_text :
     Simplify.decl.Continuation_shortcut.t ->
     Simplify.Continuation_shortcut.t;
-  (* A rewrite of the arguments of a continuation, as the record of its
-     text. The same. *)
+  (* [acr_text] gives the Rocq record for a declared rewrite. *)
   acr_text :
     Simplify.decl.Apply_cont_rewrite.t -> Simplify.Apply_cont_rewrite.t;
-  (* The parameters of a handler, as the model's variables, if they
-     read. If none read, no shortcut reads. *)
+  (* The model's variables for the parameters of a handler, or [None] if
+     they have no reading. *)
   params_of :
     Simplify.decl.Bound_parameters.t -> option (list FlambdaModel.variable);
-  (* What a map of the uses of a continuation holds for a use, if
-     anything. If it is read wrongly, the claims of its [find] are
-     false. *)
+  (* [rid_find] gives the entry of a map for a use identifier, or [None] if
+     there is no entry. *)
   rid_find :
     forall A : Type,
       Simplify.decl.Apply_cont_rewrite_id.Map.t A ->
@@ -94,11 +84,9 @@ Record rewrite_readings : Type := {
 (* 2. What is defined                                                       *)
 (* ======================================================================== *)
 
-(* A shortcut reads as the parameters [params] and the [Apply_cont]
-   [target], without a trap action, that it records (not that the
-   handler only applies [target]): Simplify puts the arguments of an
-   application for the parameters in the arguments of [target]
-   (Continuation_shortcut.v, [apply]). *)
+(* [sc] has a reading as the [params] and the [Apply_cont] [target], with no
+   trap action, that it records. [apply] (Continuation_shortcut.v) puts the
+   arguments of an application for the parameters in those of [target]. *)
 Definition shortcut_reads (R : readings) (X : expr_readings)
     (W : rewrite_readings) (sc : Simplify.decl.Continuation_shortcut.t)
     (params : list FlambdaModel.variable) (target : FlambdaModel.apply_cont)
@@ -111,7 +99,8 @@ Definition shortcut_reads (R : readings) (X : expr_readings)
        (FlambdaModel.ac_args target)
   /\ FlambdaModel.ac_trap_action target = None.
 
-(* The upwards environment has for [k] a shortcut that reads so. *)
+(* The upwards environment of [uacc] has for [k] a shortcut with the
+   reading [params] and [target]. *)
 Definition shortcut_to (R : readings) (X : expr_readings)
     (W : rewrite_readings) (uacc : Simplify.decl.Upwards_acc.t)
     (k : Simplify.decl.Continuation.t)
@@ -120,13 +109,15 @@ Definition shortcut_to (R : readings) (X : expr_readings)
   exists sc : Simplify.decl.Continuation_shortcut.t,
     shortcut_of X uacc k = Some sc /\ shortcut_reads R X W sc params target.
 
-(* A rewrite reads as the mask [mask]: no extra parameter, no extra
-   argument for a use but none (none recorded, or the empty list), and
-   each original parameter is used (kept, [true]) or unused (dropped,
-   [false]). *)
+(* The usage list of extra parameters is empty. Each use has no entry for
+   extra arguments or has [Ok []]. The mask pairs each [Used] entry with
+   [true] and each [Unused] entry with [false], in order. *)
 Definition rewrite_reads (W : rewrite_readings)
     (rw : Simplify.decl.Apply_cont_rewrite.t) (mask : list bool) : Prop :=
   let t := acr_text W rw in
+  (* CR-someday mshinwell: This mask excludes extra parameter uses,
+     invalid or nonempty extra-argument entries, and original parameters
+     used as invariants. *)
   Simplify.Apply_cont_rewrite.extra_params_usage t = []
   /\ (forall id : Simplify.decl.Apply_cont_rewrite_id.t,
         rid_find W _ (Simplify.Apply_cont_rewrite.extra_args t) id = None
@@ -138,16 +129,17 @@ Definition rewrite_reads (W : rewrite_readings)
           \/ (u = Simplify.Apply_cont_rewrite.Unused /\ b = false))
        (Simplify.Apply_cont_rewrite.original_params_usage t) mask.
 
-(* The upwards environment has for [k] a rewrite that reads as [mask]. *)
+(* The upwards environment of [uacc] has for [k] a rewrite with the
+   reading [mask]. *)
 Definition rewrite_mask (X : expr_readings) (W : rewrite_readings)
     (uacc : Simplify.decl.Upwards_acc.t)
     (k : Simplify.decl.Continuation.t) (mask : list bool) : Prop :=
   exists rw : Simplify.decl.Apply_cont_rewrite.t,
     rewrite_of X uacc k = Some rw /\ rewrite_reads W rw mask.
 
-(* [k] stays with its arguments dropped: no shortcut, a rewrite that
-   reads as [mask], and it is not inlinable, or a return or exception
-   continuation. *)
+(* [k] keeps the arguments selected by [mask]: it has no shortcut, it has
+   a rewrite with the reading [mask], and it is not inlinable or is a
+   return or exception continuation. *)
 Definition stays_dropping (X : expr_readings) (W : rewrite_readings)
     (uacc : Simplify.decl.Upwards_acc.t)
     (k : Simplify.decl.Continuation.t) (mask : list bool) : Prop :=
@@ -163,7 +155,8 @@ Definition stays_dropping (X : expr_readings) (W : rewrite_readings)
      | _ => False
      end.
 
-(* [k] is unreachable, with a rewrite that reads as [mask]. *)
+(* [k] is unreachable ([Invalid]), with no shortcut and a rewrite with
+   the reading [mask]. *)
 Definition unreachable_dropping (X : expr_readings) (W : rewrite_readings)
     (uacc : Simplify.decl.Upwards_acc.t)
     (k : Simplify.decl.Continuation.t) (mask : list bool) : Prop :=
@@ -174,12 +167,9 @@ Definition unreachable_dropping (X : expr_readings) (W : rewrite_readings)
      | _ => False
      end.
 
-(* THE ACCUMULATOR READS AS [answers_dropping k (Some mask) after]
-   (FlambdaModelExitsSpec.v) at the exits by [k], where [k] has a
-   rewrite that reads as [mask]: [after] permits, of an exit by [k] with
-   the values kept, only that the rebuilt term leaves so if [k] stays,
-   and only [Fails] if it is unreachable. A reading, not a proof that
-   [k] is unreachable. *)
+(* For each exit world [w] at [cont_of X k], [after] admits exactly
+   [Leaves w] if [stays_dropping] holds for [mask], and exactly [Fails] if
+   [unreachable_dropping] holds for [mask]. *)
 Definition uacc_answers_dropping (X : expr_readings) (W : rewrite_readings)
     (uacc : Simplify.decl.Upwards_acc.t)
     (k : Simplify.decl.Continuation.t) (mask : list bool)
@@ -193,9 +183,9 @@ Definition uacc_answers_dropping (X : expr_readings) (W : rewrite_readings)
     /\ (unreachable_dropping X W uacc k mask ->
         (after vars w o <-> o = FlambdaModelExitsSpec.Fails)).
 
-(* The continuation of [target] stays where it is applied: every
-   continuation of the compiler that reads as it is not inlinable, or is
-   a return or exception continuation. *)
+(* In [uacc], every continuation [k] for which [cont_of X k] is the
+   continuation of [target] is not inlinable, or is a return or exception
+   continuation. *)
 Definition target_stays (X : expr_readings)
     (uacc : Simplify.decl.Upwards_acc.t)
     (target : FlambdaModel.apply_cont) : Prop :=
