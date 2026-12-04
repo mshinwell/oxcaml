@@ -181,7 +181,7 @@ Definition named_binary_fully_answer (R : readings) (U : up_readings)
   match binary_primitive_reads prim with
   | Some prim_m =>
     named_binds_fully (result_term_reads R) U kept R good good' x_m
-      (FlambdaPrimitiveSpec.result_kind_of_binary_primitive prim_m) tenv
+      (FlambdaPrimitiveLawsSpec.result_kind_of_binary_primitive prim_m) tenv
       (binary_term prim_m o1_m o2_m) pattern original dacc answer
   | None => True
   end.

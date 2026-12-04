@@ -38,7 +38,7 @@
      typing_env_well_formed_iff;
    - FlambdaTypingEnvKindedProofs.simple_of_kind_name_iff;
    - FlambdaTypingEnvProofs.kind_bottom;
-   - FlambdaPrimitiveProofs.kind_eqb_eq;
+   - FlambdaPrimitiveLawsProofs.kind_eqb_eq;
    - FlambdaTypeGrammarProofs.name_eqb_eq and
      FlambdaMapProofs.keyed_lookup_in;
    - FlambdaTypeEqualProofs.type_equal_equivalence;
@@ -55,7 +55,7 @@
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
-  FlambdaMapProofs FlambdaPrimitiveProofs.
+  FlambdaMapProofs FlambdaPrimitiveLawsProofs.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeGrammarProofs FlambdaTypeEqualSpec FlambdaTypeEqualProofs
   FlambdaBindingTime FlambdaEnvAliases FlambdaEnvAliasesSpec

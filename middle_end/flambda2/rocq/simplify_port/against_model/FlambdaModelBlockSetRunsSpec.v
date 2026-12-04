@@ -64,7 +64,7 @@
      with the field 9.
 
    How it stands to the statements of the model.
-   - [FlambdaHeapSpec.exec_prim_adds_statement] says of every
+   - [FlambdaHeapLawsSpec.exec_prim_adds_statement] says of every
      primitive of the heap what it adds to the heap, and that the
      value of a write is unit. The first statement here is that fact
      for [Block_set], said of [exec_named].

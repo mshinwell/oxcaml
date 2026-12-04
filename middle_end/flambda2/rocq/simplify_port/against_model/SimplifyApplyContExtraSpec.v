@@ -232,7 +232,7 @@ Definition passes_at_use
     (ac_m : FlambdaModel.apply_cont) (extra_m : list FlambdaModel.simple)
     : Prop :=
   forall (statics : FlambdaValueSpec.static_env)
-    (hp : FlambdaValueSpec.heap) (rd : FlambdaValueSpec.read_record)
+    (hp : FlambdaHeapSpec.heap) (rd : FlambdaHeapSpec.read_record)
     (vars valuation : FlambdaStateSpec.env)
     (vs : list FlambdaValueSpec.value),
     FlambdaModelExitsSpec.starts good tenv statics vars valuation ->

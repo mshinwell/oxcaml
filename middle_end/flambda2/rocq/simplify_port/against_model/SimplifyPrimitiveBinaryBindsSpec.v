@@ -383,7 +383,7 @@ Record primitive_checks (kind_of : K.t -> flambda_kind) : Prop := {
       if_returns (P.args_kind_of_binary_primitive prim)
         (fun kinds =>
            (kind_of (fst kinds), kind_of (snd kinds))
-           = FlambdaPrimitiveSpec.args_kind_of_binary_primitive prim_m);
+           = FlambdaPrimitiveLawsSpec.args_kind_of_binary_primitive prim_m);
   (* Physical equality of two simples answers true only of one
      simple. *)
   (* ASSUMED. The kit declares [phys_equal] and gives no rule for it
@@ -464,7 +464,7 @@ Definition premises_after_cse (R : readings) (X : expr_readings)
                 argument_type tenv o2_m ty2_m ->
                 canonical_in_terms tenv o2_m arg2_m ->
                 (FlambdaTypeGrammar.kind ty1_m, FlambdaTypeGrammar.kind ty2_m)
-                = FlambdaPrimitiveSpec.args_kind_of_binary_primitive prim_m ->
+                = FlambdaPrimitiveLawsSpec.args_kind_of_binary_primitive prim_m ->
                 binary_binds_premises R X var_of good good' dacc' prim a1
                   ty1 a2 ty2 x tenv x_m arg1_m arg2_m ty1_m ty2_m
             end)).

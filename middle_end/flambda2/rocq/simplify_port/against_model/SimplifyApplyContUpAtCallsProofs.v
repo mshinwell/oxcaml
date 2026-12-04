@@ -95,7 +95,7 @@ From SimplifyPortAgainstModel Require SimplifyLetContUpClausesSpec
   SimplifyLetContAnswersExtraProofs.
 From SimplifyPortAgainstModel Require Import SimplifyApplyContExtraAccProofs.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaValueSpec
-  FlambdaSemanticsSpec FlambdaSemanticsProofs FlambdaExitWorldSpec
+  FlambdaSemanticsSpec FlambdaSemanticsLawsProofs FlambdaExitWorldSpec
   FlambdaBindersSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypingEnv FlambdaTypingEnvSpec
   FlambdaTypingEnvRefinementSpec FlambdaTypingEnvRefinementProofs.

@@ -56,7 +56,7 @@ Ltac take_apart :=
 
 From Stdlib Require Import ZArith List Sorting Lia.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaValueSpec
-  FlambdaSemanticsSpec FlambdaSemanticsProofs FlambdaExitWorldSpec
+  FlambdaSemanticsSpec FlambdaSemanticsLawsProofs FlambdaExitWorldSpec
   FlambdaBindersSpec FlambdaUnusedParamsSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypingEnv FlambdaTypingEnvSpec
   FlambdaTypingEnvRefinementSpec FlambdaTypingEnvRefinementProofs.

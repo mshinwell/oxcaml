@@ -38,6 +38,7 @@ From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaPrimitiveModel FlambdaMapSpec FlambdaValueSpec FlambdaSemanticsSpec
   FlambdaPrimitiveSpec FlambdaHeapSpec.
+From OxCamlFlambda2 Require Import FlambdaPrimitiveLawsSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaTypeMeaningProofs FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaSimplifyPassSpec FlambdaSimplifyPassProofs.

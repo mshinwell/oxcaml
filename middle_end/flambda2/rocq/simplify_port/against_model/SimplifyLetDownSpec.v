@@ -835,7 +835,7 @@ Definition is_let_binary (e_m : expr) : Prop :=
   exists (x : variable) (prim_m : FlambdaPrimitiveModel.binary_primitive)
     (o1_m o2_m : simple) (b : expr),
     e_m
-    = Let x (FlambdaPrimitiveSpec.result_kind_of_binary_primitive prim_m)
+    = Let x (FlambdaPrimitiveLawsSpec.result_kind_of_binary_primitive prim_m)
         (binary_term prim_m o1_m o2_m) b.
 
 (* WHAT [Let.defining_expr] RETURNS, as the theorem of
@@ -921,7 +921,7 @@ Definition let_binary_asks (R : readings) (X : expr_readings)
     (term : SimplifyPort.decl.Flambda.Expr.t) (x : variable)
     (prim_m : FlambdaPrimitiveModel.binary_primitive) (o1_m o2_m : simple)
     (b : expr) : Prop :=
-  let kind := FlambdaPrimitiveSpec.result_kind_of_binary_primitive prim_m in
+  let kind := FlambdaPrimitiveLawsSpec.result_kind_of_binary_primitive prim_m in
   let d := binary_term prim_m o1_m o2_m in
   if_returns (SimplifyPort.decl.Flambda.Expr.descr term)
     (fun descr =>
@@ -1019,7 +1019,7 @@ Definition let_binary_down_step_statement : Prop :=
          (o1_m o2_m : simple) (b : expr),
          asks dacc tenv metadata_of term
            (Let x
-              (FlambdaPrimitiveSpec.result_kind_of_binary_primitive prim_m)
+              (FlambdaPrimitiveLawsSpec.result_kind_of_binary_primitive prim_m)
               (binary_term prim_m o1_m o2_m) b) ->
          let_binary_asks R X var_of good covered reads shown asks dacc tenv
            metadata_of term x prim_m o1_m o2_m b) ->

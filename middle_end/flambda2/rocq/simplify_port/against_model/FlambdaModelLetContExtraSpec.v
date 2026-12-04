@@ -204,6 +204,7 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaExitWorldSpec FlambdaBindersSpec FlambdaRunUnderSpec
   FlambdaNominalSpec FlambdaUnusedParamsSpec FlambdaWellFormedSpec
   FlambdaRangeSpec.
+From OxCamlFlambda2 Require Import FlambdaPrimitiveLawsSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaBindingTime FlambdaTypingEnv FlambdaTypingEnvSpec.
 From SimplifyPortAgainstModel Require Import FlambdaModelParamsDroppedSpec

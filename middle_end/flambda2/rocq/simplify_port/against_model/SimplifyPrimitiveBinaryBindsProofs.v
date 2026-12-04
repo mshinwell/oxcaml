@@ -112,7 +112,7 @@ Lemma answer_unfolded (R : readings)
   binary_primitive_reads prim = Some prim_m ->
   binary_binds_answer R good good' prim a1 a2 x_m tenv r
   = (result_binds good good' R x_m
-       (FlambdaPrimitiveSpec.result_kind_of_binary_primitive prim_m) tenv
+       (FlambdaPrimitiveLawsSpec.result_kind_of_binary_primitive prim_m) tenv
        (binary_term prim_m a1 a2) r
      /\ does_not_reify r).
 Proof.
@@ -216,9 +216,9 @@ Lemma mismatch_never_runs (tenv : Typing_env.t)
   argument_type tenv o1_m ty1_m ->
   argument_type tenv o2_m ty2_m ->
   FlambdaTypeGrammar.kind ty1_m
-  <> fst (FlambdaPrimitiveSpec.args_kind_of_binary_primitive prim_m)
+  <> fst (FlambdaPrimitiveLawsSpec.args_kind_of_binary_primitive prim_m)
   \/ FlambdaTypeGrammar.kind ty2_m
-     <> snd (FlambdaPrimitiveSpec.args_kind_of_binary_primitive prim_m) ->
+     <> snd (FlambdaPrimitiveLawsSpec.args_kind_of_binary_primitive prim_m) ->
   never_runs tenv (binary_term prim_m o1_m o2_m).
 Proof.
   intros Hat1 Hat2 Hdiffer.
@@ -228,7 +228,7 @@ Proof.
   - constructor; [exact (argument_typed_argument tenv o1_m ty1_m Hat1) | ].
     constructor; [exact (argument_typed_argument tenv o2_m ty2_m Hat2) | ].
     constructor.
-  - cbn [map FlambdaPrimitiveSpec.prim_args_well_kinded].
+  - cbn [map FlambdaPrimitiveLawsSpec.prim_args_well_kinded].
     apply andb_false_iff.
     destruct Hdiffer as [Hd | Hd]; [left | right]; unfold kind_eqb;
       destruct (kind_eq_dec _ _) as [E | E];
@@ -388,7 +388,7 @@ Proof.
     (if_returns_weaken _
        (fun r : SPR.t =>
           result_binds good good' R x_m
-            (FlambdaPrimitiveSpec.result_kind_of_binary_primitive prim_m)
+            (FlambdaPrimitiveLawsSpec.result_kind_of_binary_primitive prim_m)
             tenv (binary_term prim_m o1_m o2_m) r
           /\ does_not_reify r));
     [ | intros r Hr; cbv beta;
@@ -492,7 +492,7 @@ Proof.
       as Hatd2.
     assert (Hkindseq :
       (FlambdaTypeGrammar.kind ty1_m, FlambdaTypeGrammar.kind ty2_m)
-      = FlambdaPrimitiveSpec.args_kind_of_binary_primitive prim_m).
+      = FlambdaPrimitiveLawsSpec.args_kind_of_binary_primitive prim_m).
     { rewrite Hk1, Hk2. exact Hkinds. }
     (* The dispatcher, by its text and its theorem. *)
     apply

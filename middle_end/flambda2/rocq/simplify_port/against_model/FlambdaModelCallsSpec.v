@@ -238,6 +238,7 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaSubkindSpec FlambdaExitWorldSpec FlambdaBindersSpec
   FlambdaRunUnderSpec FlambdaNominalSpec FlambdaWellFormedSpec
   FlambdaRangeSpec.
+From OxCamlFlambda2 Require Import FlambdaPrimitiveLawsSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaBindingTime FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaTypingEnvInvariantSpec

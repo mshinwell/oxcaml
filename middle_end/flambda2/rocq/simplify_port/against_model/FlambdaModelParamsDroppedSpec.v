@@ -70,6 +70,7 @@ From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaHeapSpec FlambdaSemanticsSpec FlambdaNominalSpec
   FlambdaUnusedParamsSpec.
+From OxCamlFlambda2 Require Import FlambdaHeapLawsSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypingEnv
   FlambdaTypingEnvRefinementSpec.
 Import ListNotations.

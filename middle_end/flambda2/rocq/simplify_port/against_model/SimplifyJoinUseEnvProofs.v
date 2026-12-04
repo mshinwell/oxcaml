@@ -42,6 +42,7 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaMapSpec FlambdaMapProofs FlambdaValueSpec FlambdaSemanticsSpec
   FlambdaPrimitiveSpec FlambdaClosuresSpec FlambdaSubkindSpec
   FlambdaRangeSpec.
+From OxCamlFlambda2 Require Import FlambdaPrimitiveLawsSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaTypeMeaningProofs FlambdaTypeWellFormedSpec
   FlambdaBindingTime FlambdaTypingEnv FlambdaTypingEnvSpec

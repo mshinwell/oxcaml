@@ -70,6 +70,7 @@ From SimplifyPort Require Import Port_monad Kit_laws.
 Require SimplifyPort.Simplify_unary_primitive.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaSemanticsSpec.
+From OxCamlFlambda2 Require Import FlambdaPrimitiveLawsSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv.
 From OxCamlFlambda2Types Require FlambdaTypeCreatorsProofs
   FlambdaSimplifyPassSpec.

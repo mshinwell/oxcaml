@@ -39,7 +39,7 @@
 From Stdlib Require Import ZArith List.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaValueSpec
-  FlambdaSemanticsSpec FlambdaSemanticsProofs.
+  FlambdaSemanticsSpec FlambdaSemanticsLawsProofs.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaTypingEnv FlambdaTypingEnvSpec
   FlambdaProvers FlambdaProversSpec FlambdaProversProofs

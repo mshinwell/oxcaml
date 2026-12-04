@@ -400,7 +400,7 @@ Definition named_binary_answer (R : readings)
   match binary_primitive_reads prim with
   | Some prim_m =>
     named_binds R good good' x_m
-      (FlambdaPrimitiveSpec.result_kind_of_binary_primitive prim_m) tenv
+      (FlambdaPrimitiveLawsSpec.result_kind_of_binary_primitive prim_m) tenv
       (binary_term prim_m o1_m o2_m) pattern original answer
   | None => True
   end.

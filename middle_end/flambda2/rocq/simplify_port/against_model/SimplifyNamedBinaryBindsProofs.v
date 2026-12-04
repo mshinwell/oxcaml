@@ -181,7 +181,7 @@ Lemma named0_binds :
            | SimplifyPort.decl.Simplified_named.Simplified outcome =>
              forall removed : SimplifyPort.decl.Removed_operations.t,
                named_binds R good good' x_m
-                 (FlambdaPrimitiveSpec.result_kind_of_binary_primitive
+                 (FlambdaPrimitiveLawsSpec.result_kind_of_binary_primitive
                     prim_m)
                  tenv (binary_term prim_m o1_m o2_m) pattern
                  (SimplifyPort.decl.Flambda.Prim (P.Binary prim o1 o2) dbg)

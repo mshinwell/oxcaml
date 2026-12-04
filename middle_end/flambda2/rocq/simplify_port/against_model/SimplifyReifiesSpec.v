@@ -71,6 +71,7 @@ From SimplifyPort.decl Require Bound_var Downwards_acc Downwards_env
   Simplify_primitive_result Variable_.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaValueSpec FlambdaHeapSpec FlambdaSemanticsSpec.
+From OxCamlFlambda2 Require Import FlambdaHeapLawsSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypingEnv FlambdaTypingEnvSpec FlambdaMeetSpec
   FlambdaMeetKeepsSpec.

@@ -40,7 +40,7 @@
    among them [bind_params_masked] and [eval_simples_masked] of
    rewrites/params/FlambdaUnusedParamsProofs.v, [bind_params_in_range]
    of wellformed/FlambdaRangeProofs.v, [kinds_eqb_eq] of
-   semantics/FlambdaSemanticsProofs.v and [lookup_none_among] of
+   semantics/FlambdaSemanticsLawsProofs.v and [lookup_none_among] of
    semantics/FlambdaRunUnderProofs.v, files of this project. The
    lemmas on [at_places] and on the variables that a list of
    parameters binds ([pushed]) are written for this file. No file of
@@ -53,11 +53,12 @@ From Stdlib Require Import ZArith List Bool Lia.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaMapSpec FlambdaMapProofs FlambdaValueSpec FlambdaHeapSpec
-  FlambdaSemanticsSpec FlambdaSemanticsProofs FlambdaExitWorldSpec
+  FlambdaSemanticsSpec FlambdaSemanticsLawsProofs FlambdaExitWorldSpec
   FlambdaExitWorldProofs FlambdaBindersSpec FlambdaRunUnderSpec
   FlambdaRunUnderProofs FlambdaNominalSpec FlambdaUnusedParamsSpec
   FlambdaUnusedParamsProofs FlambdaWellFormedSpec FlambdaRangeSpec
   FlambdaRangeProofs.
+From OxCamlFlambda2 Require Import FlambdaPrimitiveLawsSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaBindingTime FlambdaTypingEnv FlambdaTypingEnvSpec.
 From SimplifyPortAgainstModel Require Import FlambdaModelParamsDroppedSpec

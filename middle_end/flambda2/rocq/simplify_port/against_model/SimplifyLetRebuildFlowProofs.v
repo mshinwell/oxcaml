@@ -312,7 +312,7 @@ Proof.
                   \/ (b2 = SNd.Delete_binding original
                       /\ ~ In x (names_of U
                                    (UAt.name_occurrences (ua_text X uacc)))
-                      /\ FlambdaHeapSpec.named_changes_heap d' = false)))).
+                      /\ FlambdaHeapLawsSpec.named_changes_heap d' = false)))).
   { cbn [SNd.named SNd.cost_metrics SNd.free_names]. walk_assoc.
     go L (k_bv_var starts xb)
       with (wp_of_if_returns _ _ _ _ (bound_var_var _ _ _ _ HIM xb))
@@ -371,7 +371,7 @@ Proof.
     intros s14 Hok14 Hg14 Hs14. cbv beta iota. apply wp_ret_bind.
     cbv beta iota. unfold or_else, negb. cbv beta iota.
     go L (k_generative starts nm) with (wp_self _ _ _) as g s15 Hg15.
-    assert (Hgv : g = true -> FlambdaHeapSpec.named_changes_heap d' = false).
+    assert (Hgv : g = true -> FlambdaHeapLawsSpec.named_changes_heap d' = false).
     { pose proof (Hgen n s14) as Hx1. unfold wp, Kit_laws.ends in Hx1.
       rewrite Hg15 in Hx1. exact Hx1. }
     skip_ret.

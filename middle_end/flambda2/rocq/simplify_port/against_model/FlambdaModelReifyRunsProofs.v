@@ -37,8 +37,8 @@
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
-  FlambdaMapSpec FlambdaValueSpec FlambdaHeapSpec FlambdaHeapProofs
-  FlambdaSemanticsSpec FlambdaSemanticsProofs FlambdaClosuresSpec.
+  FlambdaMapSpec FlambdaValueSpec FlambdaHeapSpec FlambdaHeapLawsProofs
+  FlambdaSemanticsSpec FlambdaSemanticsLawsProofs FlambdaClosuresSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeWellFormedSpec FlambdaTypeWellFormedProofs
   FlambdaTypeMeaningSpec FlambdaTypeMeaningProofs FlambdaBindingTime

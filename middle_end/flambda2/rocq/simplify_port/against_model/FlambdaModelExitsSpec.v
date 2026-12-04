@@ -206,7 +206,7 @@
    (FlambdaUpToLocationsMachineSpec.unused_let_up_to_locations_statement,
    decision D40). Its premises: the variable is not free in the body,
    and the defining expression has at most generative effects
-   (FlambdaHeapSpec.named_at_most_generative_effects). It is from the
+   (FlambdaHeapLawsSpec.named_at_most_generative_effects). It is from the
    states whose heap binds every location that the state holds
    (FlambdaUpToLocationsSpec.expr_refines_up_to_locations).
    A match on a block that has an identity (a constructor with a
@@ -233,6 +233,8 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaExitWorldSpec FlambdaBindersSpec FlambdaRunUnderSpec
   FlambdaImportsSpec FlambdaNominalSpec FlambdaUnusedParamsSpec
   FlambdaWellFormedSpec FlambdaRangeSpec FlambdaForwardSpec.
+From OxCamlFlambda2 Require Import FlambdaHeapLawsSpec.
+From OxCamlFlambda2 Require Import FlambdaPrimitiveLawsSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaBindingTime FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaTypingEnvInvariantSpec

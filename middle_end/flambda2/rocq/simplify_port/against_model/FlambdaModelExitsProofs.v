@@ -26,7 +26,7 @@
  ******************************************************************************)
 
 (* CR mshinwell: this file applies and follows three lemmas of the
-   model's FlambdaSemanticsProofs.v: [step_let_exec], [step_apply_cont]
+   model's FlambdaSemanticsLawsProofs.v: [step_let_exec], [step_apply_cont]
    and [step_switch]. The lemmas [let_alone], [switch_alone],
    [apply_cont_alone] and [drops_exits] apply them; the statements of
    [let_alone] and [switch_alone] read as those of [step_let_exec] and
@@ -103,13 +103,14 @@
 From Stdlib Require Import ZArith List Bool Lia Setoid.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
-  FlambdaMapSpec FlambdaMapProofs FlambdaValueSpec FlambdaPrimitiveProofs
-  FlambdaHeapSpec FlambdaSemanticsSpec FlambdaSemanticsProofs
+  FlambdaMapSpec FlambdaMapProofs FlambdaValueSpec FlambdaPrimitiveLawsProofs
+  FlambdaHeapSpec FlambdaSemanticsSpec FlambdaSemanticsLawsProofs
   FlambdaRoundsProofs FlambdaExitWorldSpec FlambdaExitWorldProofs
   FlambdaBindersSpec FlambdaRunUnderSpec FlambdaRunUnderProofs
   FlambdaImportsSpec FlambdaNominalSpec FlambdaUnusedParamsSpec
   FlambdaUnusedParamsProofs FlambdaWellFormedSpec FlambdaRangeSpec
   FlambdaRangeProofs FlambdaForwardSpec.
+From OxCamlFlambda2 Require Import FlambdaPrimitiveLawsSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeGrammarProofs FlambdaTypeAliasKindsProofs FlambdaTypeMeaningSpec
   FlambdaTypeMeaningProofs FlambdaBindingTime FlambdaTypingEnv

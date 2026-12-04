@@ -101,7 +101,7 @@
 
 From Stdlib Require Import ZArith List Setoid Bool Lia.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
-  FlambdaValueSpec FlambdaSemanticsSpec FlambdaSemanticsProofs
+  FlambdaValueSpec FlambdaSemanticsSpec FlambdaSemanticsLawsProofs
   FlambdaExitWorldSpec FlambdaBindersSpec FlambdaMapSpec FlambdaNominalSpec
   FlambdaUnusedParamsSpec.
 From OxCamlFlambda2 Require FlambdaApplySpec.

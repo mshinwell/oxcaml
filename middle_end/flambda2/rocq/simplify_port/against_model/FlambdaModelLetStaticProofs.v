@@ -32,7 +32,7 @@
    ([let_static_alone], as [let_alone] there), and the two parts of
    the judgement are carried over that step. Lemmas of the model are
    applied by name and not followed: [step_let_static] of
-   semantics/FlambdaSemanticsProofs.v, [step_in_range] of
+   semantics/FlambdaSemanticsLawsProofs.v, [step_in_range] of
    wellformed/FlambdaRangeProofs.v, and
    [add_static_bindings_env_satisfies] of
    simplify/FlambdaSimplifyStaticsProofs.v, files of this project.
@@ -47,7 +47,7 @@ From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaMapSpec FlambdaValueSpec FlambdaHeapSpec FlambdaSemanticsSpec
-  FlambdaSemanticsProofs FlambdaExitWorldSpec FlambdaRunUnderSpec
+  FlambdaSemanticsLawsProofs FlambdaExitWorldSpec FlambdaRunUnderSpec
   FlambdaWellFormedSpec FlambdaRangeSpec FlambdaRangeProofs.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaBindingTime FlambdaTypingEnv FlambdaTypingEnvSpec

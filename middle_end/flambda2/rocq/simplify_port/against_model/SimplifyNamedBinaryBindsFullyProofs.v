@@ -121,7 +121,7 @@ Lemma answer_unfolded_fully (R : readings) (U : up_readings)
   binary_primitive_reads prim = Some prim_m ->
   binary_binds_fully_answer R U kept good good' prim a1 a2 x_m tenv dacc r
   = (result_binds_fully (result_term_reads R) U kept good good' R x_m
-       (FlambdaPrimitiveSpec.result_kind_of_binary_primitive prim_m) tenv
+       (FlambdaPrimitiveLawsSpec.result_kind_of_binary_primitive prim_m) tenv
        (binary_term prim_m a1 a2) dacc r
      /\ does_not_reify r).
 Proof.
@@ -254,7 +254,7 @@ Proof.
     (if_returns_weaken _
        (fun r : SPR.t =>
           result_binds_fully (result_term_reads R) U kept good good' R x_m
-            (FlambdaPrimitiveSpec.result_kind_of_binary_primitive prim_m)
+            (FlambdaPrimitiveLawsSpec.result_kind_of_binary_primitive prim_m)
             tenv (binary_term prim_m o1_m o2_m) dacc r
           /\ does_not_reify r));
     [ | intros r Hr; cbv beta;
@@ -302,7 +302,7 @@ Proof.
     m_weaken (make_invalid R Hm dacc) as r Hr.
     apply
       (invalid_fully R U kept good good' x_m
-         (FlambdaPrimitiveSpec.result_kind_of_binary_primitive prim_m) tenv
+         (FlambdaPrimitiveLawsSpec.result_kind_of_binary_primitive prim_m) tenv
          (binary_term prim_m o1_m o2_m) dacc r Hr).
     apply (mismatch_never_runs tenv prim_m o1_m o2_m ty1_m ty2_m Hat1 Hat2).
     rewrite <- Hkinds. cbn [fst snd].
@@ -364,7 +364,7 @@ Proof.
       as Hatd2.
     assert (Hkindseq :
       (FlambdaTypeGrammar.kind ty1_m, FlambdaTypeGrammar.kind ty2_m)
-      = FlambdaPrimitiveSpec.args_kind_of_binary_primitive prim_m).
+      = FlambdaPrimitiveLawsSpec.args_kind_of_binary_primitive prim_m).
     { rewrite Hk1, Hk2. exact Hkinds. }
     (* The dispatcher, by its text and its theorem. *)
     apply
@@ -462,7 +462,7 @@ Lemma named0_binds_fully :
              forall removed : SimplifyPort.decl.Removed_operations.t,
                named_binds_fully (result_term_reads R) U kept R good good'
                  x_m
-                 (FlambdaPrimitiveSpec.result_kind_of_binary_primitive
+                 (FlambdaPrimitiveLawsSpec.result_kind_of_binary_primitive
                     prim_m)
                  tenv (binary_term prim_m o1_m o2_m) pattern
                  (SimplifyPort.decl.Flambda.Prim (P.Binary prim o1 o2) dbg)

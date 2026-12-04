@@ -41,7 +41,7 @@
 
 From Stdlib Require Import ZArith List Sorting Lia.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaValueSpec
-  FlambdaSemanticsSpec FlambdaSemanticsProofs FlambdaBindersSpec.
+  FlambdaSemanticsSpec FlambdaSemanticsLawsProofs FlambdaBindersSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypingEnv FlambdaTypingEnvSpec
   FlambdaTypingEnvRefinementSpec.
 From SimplifyPort Require Import Port_monad Kit_laws.

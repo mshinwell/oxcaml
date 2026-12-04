@@ -658,7 +658,7 @@ Proof.
       exact
         (named_binds_fully_gives_as (result_term_reads R) U
            (kept_with_uses X kept) R good good x'
-           (FlambdaPrimitiveSpec.result_kind_of_binary_primitive prim_m)
+           (FlambdaPrimitiveLawsSpec.result_kind_of_binary_primitive prim_m)
            tenv (binary_term prim_m o1_m o2_m) pattern
            (SimplifyPort.decl.Flambda.Prim (P.Binary prim o1 o2) dbg)
            (fst cleared) answer Hanswer).
@@ -696,7 +696,7 @@ Proof.
   - split; [exact Hcov | split; [ | exact Hbinary]].
     destruct Hbinary as (x & prim_m & o1_m & o2_m & b & ->).
     exists x,
-      (FlambdaPrimitiveSpec.result_kind_of_binary_primitive prim_m),
+      (FlambdaPrimitiveLawsSpec.result_kind_of_binary_primitive prim_m),
       (binary_term prim_m o1_m o2_m), b.
     reflexivity.
 Qed.

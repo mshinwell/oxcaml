@@ -266,7 +266,7 @@ Definition good_declares_typed (good : good_type) (tenv : TEm)
     Forall2
       (fun v t => FlambdaTypeMeaningSpec.type_satisfied statics valuation v t)
       vs ts ->
-    forallb FlambdaPrimitiveSpec.value_in_range vs = true ->
+    forallb FlambdaPrimitiveLawsSpec.value_in_range vs = true ->
     FlambdaEvalSpec.bind_params (map fst params) vs valuation
     = Some valuation' ->
     good (typed_params_env tenv params ts) statics valuation'.

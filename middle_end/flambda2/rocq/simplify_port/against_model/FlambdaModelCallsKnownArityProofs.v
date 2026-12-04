@@ -32,7 +32,7 @@
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
-  FlambdaValueSpec FlambdaSemanticsSpec FlambdaSemanticsProofs.
+  FlambdaValueSpec FlambdaSemanticsSpec FlambdaSemanticsLawsProofs.
 From OxCamlFlambda2Types Require Import FlambdaTypingEnv
   FlambdaSimplifyApplySpec.
 From SimplifyPortAgainstModel Require Import FlambdaModelExitsSpec

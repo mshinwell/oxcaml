@@ -51,7 +51,7 @@
    What is here. [kind_mismatch_never_runs_statement]: where the
    primitive is not one of the heap, and the types of its arguments
    are not of the kinds that it takes
-   (FlambdaPrimitiveSpec.prim_args_well_kinded answers no of the kinds
+   (FlambdaPrimitiveLawsSpec.prim_args_well_kinded answers no of the kinds
    of the types), the primitive has no value in any state that
    satisfies the environment strictly, on any heap
    ([never_runs]). So it is where the arguments are not as many as the
@@ -78,7 +78,7 @@
      (FlambdaPrimitiveModel.v; FlambdaRegionsSpec.v says what they
      do). It is of use of a unary, a binary or a variadic primitive.
      The kinds that one of those takes are
-     FlambdaPrimitiveSpec.arg_kind_of_unary_primitive,
+     FlambdaPrimitiveLawsSpec.arg_kind_of_unary_primitive,
      args_kind_of_binary_primitive and
      args_kind_of_variadic_primitive, after the compiler's functions
      of those names.
@@ -97,6 +97,7 @@ From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaMapSpec FlambdaPrimitiveModel FlambdaPrimitiveSpec.
+From OxCamlFlambda2 Require Import FlambdaPrimitiveLawsSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv.
 From SimplifyPortAgainstModel Require Import FlambdaModelPrimitiveRunsSpec.
 Import ListNotations.

@@ -37,7 +37,7 @@
    (FlambdaAlphaProofs.alpha_equivalent_same_free_names); each case of
    a binder is the model's FlambdaRangeProofs.numbers_in_range_renamed.
    The second is the model's FlambdaAlphaProofs.alpha_equivalent_sound
-   with two lemmas of FlambdaSemanticsProofs.v, [equivalent_refines]
+   with two lemmas of FlambdaSemanticsLawsProofs.v, [equivalent_refines]
    and [refines_trans], which are applied by name: no line of that
    file, whose head is not the head of this one, is written out here.
    The third is the second at the state in which a unit starts. *)
@@ -45,7 +45,7 @@
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
-  FlambdaSemanticsSpec FlambdaSemanticsProofs FlambdaContextSpec
+  FlambdaSemanticsSpec FlambdaSemanticsLawsProofs FlambdaContextSpec
   FlambdaNominalSpec FlambdaAlphaSpec FlambdaAlphaProofs
   FlambdaWellFormedSpec FlambdaRangeSpec FlambdaRangeProofs
   FlambdaImportsSpec.

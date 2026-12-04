@@ -202,7 +202,7 @@ Definition start_property : Type :=
 (* The kind of the result of the model's unary primitive [u]. *)
 Definition unary_kind (u : FlambdaPrimitiveModel.unary_primitive)
     : flambda_kind :=
-  FlambdaPrimitiveSpec.prim_result_kind (FlambdaPrimitiveModel.Unary u).
+  FlambdaPrimitiveLawsSpec.prim_result_kind (FlambdaPrimitiveModel.Unary u).
 
 (* The one type [ty_m]. *)
 Definition only (ty_m : flambda_type) : flambda_type -> Prop :=

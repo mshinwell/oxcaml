@@ -493,7 +493,7 @@ Definition rebuild_let_one_binding_statement : Prop :=
                   <-> (In y (acc_names X U uacc) /\ y <> x)
                       \/ In y (FlambdaBindersSpec.free_variables_of_named d'))
             \/ (rebuilt_reads X re e_b
-                /\ FlambdaHeapSpec.named_changes_heap d' = false
+                /\ FlambdaHeapLawsSpec.named_changes_heap d' = false
                 /\ ~ In x (acc_names X U uacc)
                 /\ forall y : variable,
                      In y (acc_names X U uacc') <-> In y (acc_names X U uacc)))

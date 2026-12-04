@@ -62,7 +62,7 @@
    - [block_load_runs_typed_statement]: every value that a run of a
      [Block_load] gives has the unknown type of the kind of the values
      ([runs_typed]): it is of that kind. So it is for every primitive
-     and its result kind (FlambdaHeapSpec.exec_prim_result_kind_statement);
+     and its result kind (FlambdaHeapLawsSpec.exec_prim_result_kind_statement);
      this is the case of a load, of which the result kind is that of
      the values (the access kinds of the model are of blocks of
      values).

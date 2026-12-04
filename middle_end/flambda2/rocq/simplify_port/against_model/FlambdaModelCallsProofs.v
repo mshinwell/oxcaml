@@ -26,7 +26,7 @@
  ******************************************************************************)
 
 (* CR mshinwell: this file applies and follows lemmas of the model's
-   FlambdaSemanticsProofs.v. FOLLOWED: [call_code_statics],
+   FlambdaSemanticsLawsProofs.v. FOLLOWED: [call_code_statics],
    [run_call_statics] and [apply_cont_value_statics], which say that
    a call and the application of a continuation keep the static
    environment. The lemmas [call_code_binds_none],
@@ -69,7 +69,7 @@
    A state that binds nothing static, in its term and in what its
    continuations stand for ([state_binds_none]), steps to such a
    state with the same static environment ([step_binds_none]). The
-   invariant has the form of FlambdaSemanticsSpec.cont_values_all;
+   invariant has the form of FlambdaSemanticsLawsSpec.cont_values_all;
    [cont_known] of the model's FlambdaHoistStaticsProofs.v and
    FlambdaHoistCodeProofs.v is a recursion of the same form, for
    other properties. The model has that a step changes the static
@@ -130,7 +130,7 @@
    that has a shape, of a closure of the code named, has the shape
    of the direct call of that code ([shape_of_call_made_direct], by
    [closure_not_partial] and [shape_of_call_closure] of the model's
-   FlambdaSemanticsProofs.v and the cases of
+   FlambdaSemanticsLawsProofs.v and the cases of
    FlambdaCallSpec.shape_of_closure_call). The exits shown for
    a handler that states less: the premise gives that the other
    handler accepts the exit, and the uses show it
@@ -140,7 +140,7 @@ From Stdlib Require Import ZArith List Bool Lia.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaMapSpec FlambdaMapProofs FlambdaValueSpec FlambdaHeapSpec
-  FlambdaSemanticsSpec FlambdaSemanticsProofs FlambdaSubkindSpec
+  FlambdaSemanticsSpec FlambdaSemanticsLawsProofs FlambdaSubkindSpec
   FlambdaExitWorldSpec FlambdaExitWorldProofs FlambdaBindersSpec
   FlambdaBindersProofs FlambdaRunUnderSpec FlambdaRunUnderProofs
   FlambdaNominalSpec FlambdaFreeNamesSpec FlambdaFreeNamesProofs

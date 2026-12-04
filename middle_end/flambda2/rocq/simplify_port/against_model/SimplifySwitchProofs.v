@@ -733,7 +733,7 @@ Lemma others_not_taken (R : readings) (X : expr_readings)
 Proof.
   intros Harms Hf d ac Hfind Hne.
   destruct (arms_read_from R X S l arms_m Harms d ac
-              (FlambdaSemanticsProofs.find_arm_in d arms_m ac Hfind))
+              (FlambdaSemanticsLawsProofs.find_arm_in d arms_m ac Hfind))
     as (i' & a' & Hin & Hi & _).
   destruct (filtered_in _ l _ Hf i' a' Hin) as [H | (b' & Hb' & _)].
   - rewrite <- Hi. exact H.
@@ -1242,7 +1242,7 @@ Proof.
                      /\ arm_starts good good tenv s_m d tenv_d).
     { intros d ac Hfind'.
       destruct (arms_read_from R X S _ _ Harms d ac
-                  (FlambdaSemanticsProofs.find_arm_in d arms_m ac Hfind'))
+                  (FlambdaSemanticsLawsProofs.find_arm_in d arms_m ac Hfind'))
         as (i' & a' & Hin' & Hi' & _).
       destruct (filtered_in _ _ _ Hfilt i' a' Hin')
         as [Hnone | (b & Hinb & _)].
