@@ -96,11 +96,11 @@
    - semantics/FlambdaPrimitiveSpec.v, [eval_int_arith width op a b]:
      the model's integer operation, of type [option Z]. THIS FILE NAMES
      IT AND WRITES NO SENTENCE OF IT AGAIN. It is called at the width
-     [tagged_width] of simplify/FlambdaSimplifyArithSpec.v, which is
+     [tagged_width] of deprecated/simplify/FlambdaSimplifyArithSpec.v, which is
      the width of the model's tagged immediates, 63, and at the port's
      operation read as the model's. The model's division and remainder
      have NO RESULT on a zero divisor (the model's decision D14).
-   - simplify/FlambdaSimplifyArithSpec.v,
+   - deprecated/simplify/FlambdaSimplifyArithSpec.v,
      [let_int_arith_tagged_statement], its first conclusion: if, on
      every two numbers that are possible for the two types
      ([possible_tagged_immediate]), the operation HAS NO RESULT OR ITS
@@ -108,7 +108,7 @@
      of the constant [result]. The head of
      FlambdaPortIntArithExactlySpec.v has it in full. THE MODEL PROVES
      THAT STATEMENT ([let_int_arith_tagged] of
-     simplify/FlambdaSimplifyArithProofs.v); statement 3 of this file
+     deprecated/simplify/FlambdaSimplifyArithProofs.v); statement 3 of this file
      uses it as it is and ends with ITS conclusion.
 
    THE EQUATION OF THE MACHINE WIDTH: WHAT IT DOES, AND WHAT IT DOES

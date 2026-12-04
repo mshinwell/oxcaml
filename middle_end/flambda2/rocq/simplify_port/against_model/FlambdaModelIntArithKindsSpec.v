@@ -45,7 +45,8 @@
    immediates [Provers.meet_naked_immediates], for the naked integers of
    8, 16, 32 and 64 bits and the native integers
    [Provers.meet_naked_number] at their kind. It then computes as the head
-   of simplify/FlambdaSimplifyArithSpec.v says, at the width of the kind.
+   of deprecated/simplify/FlambdaSimplifyArithSpec.v says, at the width of the
+   kind.
 
    What is here.
    - [kind_prover k]: that prover of the model, for the kind [k].

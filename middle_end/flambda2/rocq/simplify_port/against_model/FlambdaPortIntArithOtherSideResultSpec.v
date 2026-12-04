@@ -236,8 +236,8 @@
      function. The relation of the statements is any relation: no
      premise keeps it from relating a [Simple.t] that has a coercion.
    - THE SAME NUMBERING AS THE ENVIRONMENT. By the model's definitions
-     ([argument_type] of simplify/FlambdaSimplifyPrimitivesSpec.v, with
-     [mem_simple] and [mem] of types/env/FlambdaTypingEnv.v), a simple
+     ([argument_type] of deprecated/simplify/FlambdaSimplifyPrimitivesSpec.v,
+     with [mem_simple] and [mem] of types/env/FlambdaTypingEnv.v), a simple
      has [argument_type] under [tenv] only if the model's [mem_simple]
      at the normal name mode is true of it. Of a constant it always is;
      of a variable only if [tenv] binds it with a name mode of at least

@@ -30,9 +30,8 @@
    arguments may be: the three answers. A lemma of the model.
 
    THIS FILE NAMES THE MODEL ONLY, and no file of Simplify in Rocq. It
-   is in this folder because nothing lands outside the folder until the
-   model's stage 140 has landed. After that it moves to the model,
-   beside simplify/FlambdaSimplifyPrimitivesSpec.v, which it continues.
+   is in this folder for now; its place in the model is not yet chosen
+   (it continues deprecated/simplify/FlambdaSimplifyPrimitivesSpec.v).
 
    This file is to be reviewed: the four statements.
 
@@ -100,7 +99,7 @@
      behaves as the compare functions do. It has no answer with the
      type of several results. The third statement is for all three.
    - The three are the three branches of [outcome_sound]
-     (simplify/FlambdaSimplifyPassProofs.v) at [Becomes_invalid], at
+     (deprecated/simplify/FlambdaSimplifyPassProofs.v) at [Becomes_invalid], at
      [Becomes_simple] of the constant and at
      [Stays_with_type (these_naked_immediates results)]: the proofs
      say so to Rocq.

@@ -43,7 +43,7 @@
 
    WHAT FOLLOWS A PROOF OF THE MODEL. Where the proof of [load_known]
    shows what the load gives, it follows the model's proof of
-   [let_block_load] (simplify/FlambdaSimplifyProjectionsProofs.v),
+   [let_block_load] (deprecated/simplify/FlambdaSimplifyProjectionsProofs.v),
    step for step, with [unary_prim_exec] in the place of
    [unary_prim_value]. The proof of [load_of_a_block] begins with the
    case analyses of the model's proof of [block_load_defined]

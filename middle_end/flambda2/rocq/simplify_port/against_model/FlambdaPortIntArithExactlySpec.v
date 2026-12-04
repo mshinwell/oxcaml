@@ -76,7 +76,7 @@
    of that file has in full what is short here. This file follows no
    file of the compiler.
 
-   THE MODEL'S SIDE. simplify/FlambdaSimplifyArithSpec.v,
+   THE MODEL'S SIDE. deprecated/simplify/FlambdaSimplifyArithSpec.v,
    [let_int_arith_tagged_statement], its first conclusion. For two
    arguments [arg1], [arg2] of the model that have the types [ty1],
    [ty2] in a typing environment [tenv] of the model, and for every
@@ -94,7 +94,7 @@
    on every two numbers that are possible so, the operation has no
    result or its result is [result], the [Let] of the primitive refines
    the [Let] of that constant. THE MODEL PROVES THAT STATEMENT
-   ([let_int_arith_tagged] of simplify/FlambdaSimplifyArithProofs.v).
+   ([let_int_arith_tagged] of deprecated/simplify/FlambdaSimplifyArithProofs.v).
    The two theorems of this file use it as it is and end with ITS
    conclusion.
 
@@ -335,7 +335,7 @@
      exemption. The model says that after the unboxing of variants the
      environments that Simplify builds are satisfied only with poison
      exempt, and that its statements do not apply there (the head of
-     simplify/FlambdaSimplifyPrimitivesSpec.v, the model's decision
+     deprecated/simplify/FlambdaSimplifyPrimitivesSpec.v, the model's decision
      D26). Strict is not free of poison: a name may hold poison where
      its type has it. FlambdaPortIntArithInvalidTermSpec.v has this
      limit with the model's own words; it is the same here. It is a

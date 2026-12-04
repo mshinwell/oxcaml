@@ -32,7 +32,7 @@
 
    [outcome_correct] is the model's [outcome_sound], stated again branch
    for branch. The model has it in a file of proofs
-   (simplify/FlambdaSimplifyPassProofs.v), which nobody reviews as a
+   (deprecated/simplify/FlambdaSimplifyPassProofs.v), which nobody reviews as a
    statement. Here it is a definition to be reviewed, and
    SimplifyOutcomeProofs.v proves that the two say the same.
 

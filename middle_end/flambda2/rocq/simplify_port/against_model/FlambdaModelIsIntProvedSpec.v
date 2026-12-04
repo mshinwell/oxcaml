@@ -31,9 +31,8 @@
    the boolean, and has the type of the boolean. A lemma of the model.
 
    THIS FILE NAMES THE MODEL ONLY, and no file of Simplify in Rocq. It
-   is in this folder because nothing lands outside the folder until the
-   model's stage 140 has landed. After that it moves to the model,
-   beside simplify/FlambdaSimplifyPrimitivesSpec.v, which it continues.
+   is in this folder for now; its place in the model is not yet chosen
+   (it continues deprecated/simplify/FlambdaSimplifyPrimitivesSpec.v).
 
    This file is to be reviewed: the two statements.
 
@@ -63,7 +62,7 @@
      does. These two are the facts about the value alone. The proof
      of that one shows the first on its way, without a name.
    - The second is the third branch of [outcome_sound]
-     (simplify/FlambdaSimplifyPassProofs.v) at the outcome
+     (deprecated/simplify/FlambdaSimplifyPassProofs.v) at the outcome
      [Stays_with_type (this_naked_immediate n)]: the proof says so to
      Rocq.
    - THE TYPE IS AN ALIAS: [this_naked_immediate n] is the alias type

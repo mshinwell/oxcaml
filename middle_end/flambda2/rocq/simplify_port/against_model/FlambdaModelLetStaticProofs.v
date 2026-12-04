@@ -35,7 +35,7 @@
    semantics/FlambdaSemanticsLawsProofs.v, [step_in_range] of
    wellformed/FlambdaRangeProofs.v, and
    [add_static_bindings_env_satisfies] of
-   simplify/FlambdaSimplifyStaticsProofs.v, files of this project.
+   deprecated/simplify/FlambdaSimplifyStaticsProofs.v, files of this project.
    The first of the three has the head of the compiler's licence; the
    lemma applied is one line that Rocq computes. No file of the
    compiler was read for this file. *)

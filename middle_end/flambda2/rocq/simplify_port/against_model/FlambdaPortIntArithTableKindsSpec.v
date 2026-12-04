@@ -49,8 +49,8 @@
    and its functions are parameters.
 
    THE MODEL'S SIDE. [int_arith_identities_statement] of
-   simplify/FlambdaSimplifyArithSpec.v is for EVERY kind of integer of the
-   model ([standard_int]): at the width of each kind, what the model's
+   deprecated/simplify/FlambdaSimplifyArithSpec.v is for EVERY kind of integer
+   of the model ([standard_int]): at the width of each kind, what the model's
    [eval_int_arith] is at each place of the table that answers
    [Exactly], [The_other_side] or [Invalid]. The model proves it. The
    model's statements about TERMS (the same file) are for the tagged

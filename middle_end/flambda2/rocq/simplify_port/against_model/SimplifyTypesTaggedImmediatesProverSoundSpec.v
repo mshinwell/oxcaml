@@ -41,7 +41,7 @@
    asked. This is what the tests compare (the comments of the fields
    of [provers]). Nothing of the model is needed beyond the definition
    of [possible_tagged_immediate]
-   (rocq/simplify/FlambdaSimplifyArithSpec.v). *)
+   (rocq/deprecated/simplify/FlambdaSimplifyArithSpec.v). *)
 
 From Stdlib Require Import ZArith Bool List.
 From SimplifyPort Require Import Port_monad.

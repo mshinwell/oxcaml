@@ -34,7 +34,7 @@
    README.md of this folder first. This file follows no file of the
    compiler.
 
-   THE MODEL'S SIDE. simplify/FlambdaSimplifyArithSpec.v of the model
+   THE MODEL'S SIDE. deprecated/simplify/FlambdaSimplifyArithSpec.v of the model
    says what Simplify does with [Int_arith] on tagged immediates. It does
    not have Simplify's table for the case where one argument is a known
    number and the other is not. It has

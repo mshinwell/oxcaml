@@ -339,7 +339,7 @@ statement has only where it takes those laws. At the states of record
 | `with_continuations_same`, `world_renamed_parts`, `apply_renamed_rebuilt` (the same section; in `FlambdaModelCallsSpec.v`, the proofs in `FlambdaModelCallsProofs.v`) | the statement of each name | THE WAY UP OF A CALL WHOSE TWO CONTINUATIONS BECOME TWO OTHERS. `with_continuations ap k exn`: the call with `k` for its return continuation and `exn` for its exception continuation, and nothing else changed; with its own two it is the call (`with_continuations_same`). `world_renamed ap k' exn' w`: the world of an exit of the call, as the call with the continuations `k'` and `exn'` leaves it: by `k'` where the call leaves by its return continuation, by `exn'` where it leaves by its exception continuation, and the world itself at any other exit; the values, the static environment, the heap and the reads are those of the exit. `world_renamed_parts` states those three cases. `apply_renamed_rebuilt`, UNDER ALL ITS PREMISES (the two continuations of the call differ; the second call does as the call with the two other continuations does, `call_as`; the answers permit, at every exit of the call from a start that the judgement counts, that the rebuilt term leaves with the world so renamed): the second call is a rebuilding of the call under those answers. The premise on the answers is one direction, and is asked of no other exit. WHICH ANSWERS PERMIT IT IS NOT SAID BY THIS RULE: the answers of the top (`answers_same`) permit, at an exit, only that the rebuilt term leaves with the world of that exit, by the same continuation. That the two continuations that Simplify gives a call are `k'` and `exn'` of this rule, and that the answers where it does so permit the renamed world, is proved by none of these. CLOSED INSTANCES, with all the premises of each: `FlambdaModelCallsInstances.v` |
 | `returns_accepted_kinds`, `returns_accepted_kept_at`, `apply_under_new_rebuilt` (the same section and files) | the statement of each name | THE WAY UP OF A CALL PUT UNDER A NEW CONTINUATION. `call_under_new ap k' ys metadata`: the `Let_cont` that binds the new continuation `k'` to a handler with the parameters `ys` and this metadata, which applies the return continuation of the call to `ys` (`forwarding_handler`), around the call with `k'` for its return continuation. `returns_accepted good tenv after ap metadata`: at every exit of the call by its return continuation, from a start that the judgement counts, a handler with this metadata accepts the values (`accepts`: they are of the kinds that it gives its parameters and of what it states of them), or the answers permit every ending. `apply_under_new_rebuilt`, UNDER ALL ITS PREMISES (the two continuations of the call differ; `k'` is not its exception continuation; the parameters `ys` are all different, and as many as the kinds of the metadata; `returns_accepted`; a term is a rebuilding of the call under the new continuation, under the answers): that term is a rebuilding of the call, under the same answers. WHY `returns_accepted` IS A PREMISE: the model's machine has no step where a handler is given values that it does not accept, and it does not test, where code returns, what a return arity states beyond kinds; so under a handler that states more than kinds the call under the new continuation may go wrong where the call does not. Two rules give the premise. `returns_accepted_kinds`, UNDER ALL ITS PREMISES (the two continuations of the call differ; the kinds of the metadata are those of the return arity of the call, unarized; the metadata states nothing beyond kinds): by `apply_returns_kinds`. `returns_accepted_kept_at`, UNDER ITS PREMISE (a second handler accepts no value that this one does not): for the answers of a continuation that stays with that second handler (`answers_kept_at` at the return continuation of the call, with any mask), which permit every ending where that handler does not accept the values. NO RULE HERE GIVES `returns_accepted` OTHERWISE FOR A HANDLER THAT STATES MORE THAN KINDS. `call_under_new` gives the parameters to the return continuation as they are; the rules of an `Apply_cont` and of a `Let_cont` of `FlambdaModelExitsSpec.v` are for the rebuilding of it. That the wrapper that Simplify makes around a call is a rebuilding of `call_under_new` is proved by none of these. CLOSED INSTANCES, with all the premises of each: `FlambdaModelCallsInstances.v` |
 | `params_start_declared`, `declared_in_scope`, `good_typed_always`, `good_typed_within_all`, `good_typed_tags`, `good_typed_range`, `params_start_equation`, `results_start_bound`, `apply_exits_admit`, `fresh_params_exist` (the same section and files) | the statement of each name | THE ENVIRONMENT OF PARAMETERS BOUND TO WHAT A CALL GIVES, WITH TYPES OF WHAT THE HANDLER STATES. `params_start good good' tenv metadata params target`: THE ENVIRONMENT `target` FOLLOWS THE BINDING OF THE PARAMETERS, for a handler with this metadata: from a start under `tenv`, with the parameters bound to ANY values in range of the kinds that the handler gives them and of what it states of them, a run starts under `target`, with the same static environment and a valuation that has `good'`. `params_start_declared`, UNDER ALL ITS PREMISES (those of `results_start_declared`: the environment has the model's invariant; the variables are all different and the environment knows none of them; their kinds are those that the handler gives its parameters; `good_declares`): the environment with the parameters defined at their kinds follows it. `declared_in_scope`, UNDER ALL ITS PREMISES (the invariant; the variables all different and not known): each variable so defined may occur in terms under that environment. `params_start_equation`, UNDER ALL ITS PREMISES (an environment follows the binding; the parameters are all different; the variable is the parameter at a position at which the metadata has a kind and an entry of what the handler states; the variable, and every variable free in the type, may occur in terms under the environment; EVERY VALUE OF THAT KIND THAT IS OF WHAT THE HANDLER STATES AT THAT POSITION HAS THE TYPE, under any valuation; the property of valuations follows the equation, `good_typed`): the environment with the variable given that type (`Typing_env.replace_equation`) follows the binding. The type is a parameter of the rule. `good_typed good good' tenv x ty`: where `good` holds of a valuation under the environment, and the value that the valuation has for `x` has the type, `good'` holds of that valuation under the environment with the equation. Four rules give it: for the property that every valuation has; for a property with a list of outer places kept (`within_all`), where the property inside has it; for a property with the tags (`with_tags`), UNDER ITS PREMISES (under every valuation, no name under a `Get_tag` relation in the type holds an immediate, `type_tags_of_blocks`; the property inside has it); for a property with the range (`with_range`), where the property inside has it. `results_start_bound`, UNDER ALL ITS PREMISES (the parameters are all different, and as many as the kinds of the metadata; `params_start`, with one property for both places): the environment, with the parameters as the `Simple`s, follows the call (`results_start`, the premise of `apply_exits_shown`). `apply_exits_admit`, UNDER ITS PREMISE (`params_start`): the exits of a call by a continuation, ANY continuation, admit the environment for a handler with those parameters and that metadata (`exits_admit`, a premise of the rules of a `Let_cont` of `FlambdaModelExitsSpec.v`). `fresh_params_exist`: for any environment and any list of kinds there are variables of those kinds, all different, that the environment does not know. WHAT THE TYPES MAY SAY IS WHAT THE HANDLER STATES OF ITS PARAMETERS, AND NO MORE: NO RULE HERE GIVES `params_start` OR `results_start` FOR A USE WHOSE TYPES SAY MORE THAN THAT. The model has no type of a subkind that says something (its `unknown_with_subkind` takes a kind), so no rule here names the type that Simplify gives a value. That a use that Simplify records reads as the use of a rule is proved by none of these. CLOSED INSTANCES, with all the premises of each: `FlambdaModelCallsInstances.v` |
-| `call_as_direct` (the same section and files) | its statement | A CALL MADE DIRECT. `call_as_direct`, UNDER ALL ITS PREMISES (the call has a callee; from every start under the environment, a value of the callee is a closure of the code `c`): the call with its kind made `Direct c` (the model's `with_call_kind`) does as the call does (`call_as`), whatever the kind of the call is. With `apply_rebuilt_as` it is a rebuilding of the call. It is one way: where the call has a step. The model has it of a call of unknown arity, as an equivalence: of two states (`apply_indirect_known_statement` of its `semantics/FlambdaApplySpec.v`), and of two terms under an environment of whose callee's type the prover proves an entry (`apply_direct_proved_statement` of its `simplify/FlambdaSimplifyApplySpec.v`, after which this statement is written; `callee_code_proved_statement` of that file gives the premise here from such an answer of the prover). WHAT IT DOES NOT SAY: ANYTHING OF A CALL OF A CLOSURE WHOSE CODE SIMPLIFY REBUILDS UNDER A NEW CODE ID. The rule is for the code of the closure that the callee is, and for no newer version of it: on the model's machine a direct call of a closure of other code than the code named has no step. So `call_as` fails of a call and the direct call of a newer version of the code of its callee WHERE THERE IS A START under the environment at which the call has a step and its callee is a closure of the older code: there the second call has not that step. Of the starts at which the call has no step `call_as` asks nothing. The model states that replacement of another machine (`semantics/FlambdaCodeAgeCallsSpec.v`), which no rule here is about. HOW MANY DIRECT CALLS OF A PROGRAM NAME THE CODE OF THE CLOSURE THAT THEIR CALLEE IS IS NOT COUNTED HERE. That the code id that Simplify gives a call is `c` of this rule is proved by none of these. CLOSED INSTANCES, with all the premises: `FlambdaModelCallsInstances.v` |
+| `call_as_direct` (the same section and files) | its statement | A CALL MADE DIRECT. `call_as_direct`, UNDER ALL ITS PREMISES (the call has a callee; from every start under the environment, a value of the callee is a closure of the code `c`): the call with its kind made `Direct c` (the model's `with_call_kind`) does as the call does (`call_as`), whatever the kind of the call is. With `apply_rebuilt_as` it is a rebuilding of the call. It is one way: where the call has a step. The model has it of a call of unknown arity, as an equivalence: of two states (`apply_indirect_known_statement` of its `semantics/FlambdaApplySpec.v`), and of two terms under an environment of whose callee's type the prover proves an entry (`apply_direct_proved_statement` of its `deprecated/simplify/FlambdaSimplifyApplySpec.v`, after which this statement is written; `callee_code_proved_statement` of that file gives the premise here from such an answer of the prover). WHAT IT DOES NOT SAY: ANYTHING OF A CALL OF A CLOSURE WHOSE CODE SIMPLIFY REBUILDS UNDER A NEW CODE ID. The rule is for the code of the closure that the callee is, and for no newer version of it: on the model's machine a direct call of a closure of other code than the code named has no step. So `call_as` fails of a call and the direct call of a newer version of the code of its callee WHERE THERE IS A START under the environment at which the call has a step and its callee is a closure of the older code: there the second call has not that step. Of the starts at which the call has no step `call_as` asks nothing. The model states that replacement of another machine (`semantics/FlambdaCodeAgeCallsSpec.v`), which no rule here is about. HOW MANY DIRECT CALLS OF A PROGRAM NAME THE CODE OF THE CLOSURE THAT THEIR CALLEE IS IS NOT COUNTED HERE. That the code id that Simplify gives a call is `c` of this rule is proved by none of these. CLOSED INSTANCES, with all the premises: `FlambdaModelCallsInstances.v` |
 | `exits_shown_accepted` (the same section and files) | its statement | A USE WHOSE TYPES SAY MORE THAN THE HANDLER STATES, UNDER A PREMISE ABOUT THE RUNS. `exits_shown_accepted`, UNDER ALL ITS PREMISES (every exit of the term by the continuation, from a start that the judgement counts, that a handler with the metadata `metadata` accepts is accepted by a handler with `metadata'`; the uses show the exits of the term by that continuation for a handler with `metadata'`): the uses show them for a handler with `metadata`. It is for any term. FOR A CALL: `metadata` is the handler's; `metadata'` states what the types of the use say; `params_start_declared`, `params_start_equation`, `results_start_bound` and `apply_exits_shown`, taken at `metadata'`, give the second premise; the first says that what the call gives the continuation, where the handler accepts it, is of what `metadata'` states. NO RULE HERE GIVES THE FIRST PREMISE OF A CALL: the model's machine tests neither what a return arity states beyond kinds nor what is raised. THE RULE DECIDES NOTHING ABOUT WHAT CODE RETURNS OR RAISES: where the premise fails of some run, the rule says nothing. That the exits of a call that Simplify keeps are of what its use states is proved by none of these. CLOSED INSTANCES, with all the premises: `FlambdaModelCallsInstances.v` (of an application of a continuation to a constant, not of a call) |
 | `target_valued_in_range` (the section "The range of the valuation of the target of a join") | `target_valued_in_range_statement`, in `FlambdaModelJoinTargetRangeSpec.v` | OF THE MODEL ONLY, AND OF NO JOIN BY NAME: for one use of a join, a valuation of that use and a second valuation. UNDER SEVEN PREMISES the second valuation gives every variable that the target knows a value in range (`valued_in_range`, the second part of `known_in_range` of the rules for exits). THREE OF THE PREMISES ARE OWED BY WHO USES THE THEOREM: the use knows every variable that the source knows; every variable that the target knows is known to the source or has a definition in the analysis (it FAILS where the target knows a variable that the source does not know and that has no definition in the analysis; IT FAILS OF THE MODEL'S OWN JOIN ON INSTANCES, computed and not proved, in no file of this folder: the join brings into the target, under its own name, a variable that the uses know, every use on some instances and one use of two on others, and that the source does not know, and the analysis has no definition for it; whether a meet of the last phase of a join can define such a variable too is not known here; a closed instance at which it fails is the row of `use_witness_not_in_range`: its target is CHOSEN, and the contract of a join is proved of it; no join is computed there); a constant that a definition has at this use is in range. A CLOSED INSTANCE HAS THE THREE WITH NOTHING TO SHOW: the row of `joined_in_range_witnessed` (its source and its target know no variable, and its analysis has no definition). Nothing of the static environment, and nothing of the names under a relation of the tag |
 | `target_valued_in_range_at_use` (the section "The range of the valuation of the target of a join, at one use") | `target_valued_in_range_at_use_statement`, in `FlambdaModelJoinTargetRangeUseSpec.v` | OF THE MODEL ONLY, AND OF NO JOIN BY NAME: the conclusion of `target_valued_in_range` (a second valuation gives every variable that the target knows a value in range), for one use, WITH TWO PREMISES CHANGED. The second has one case more: every variable that the target knows is known to the source, OR TO THIS USE, or has a definition in the analysis. The last asks that the second valuation gives the variables that THE USE knows what the first gives them (in the place of the variables that the source knows). So it speaks of a join that brings a variable in (a variable that the target knows, that the source does not know and that the analysis has no definition for), AT A USE THAT KNOWS EVERY SUCH VARIABLE. THREE OF THE PREMISES ARE OWED BY WHO USES THE THEOREM: the use knows every variable that the source knows; the second (IT FAILS AT A USE THAT DOES NOT KNOW ONE OF THE VARIABLES BROUGHT IN; on instances of the model's own join, computed and not proved, in no file of this folder, one use of two knows such a variable; ITS REACH IS NOT COUNTED); a constant that a definition has at this use is in range. A CLOSED INSTANCE HAS THE THREE AT EVERY USE THAT IS NOT BOTTOM: the row of `in_range_use_witnessed`, of a target that is CHOSEN and knows a variable brought in, with the analysis that has no definition; no join is computed there. Nothing of the static environment, and nothing of the names under a relation of the tag |
@@ -735,7 +735,7 @@ with closed instances in `FlambdaModelParamsKeptInstances.v`. This
 page is about the first
 three until the section "The seven kinds of integer".
 
-THE MODEL'S SIDE: `simplify/FlambdaSimplifyArithSpec.v`,
+THE MODEL'S SIDE: `deprecated/simplify/FlambdaSimplifyArithSpec.v`,
 `int_arith_identities_statement`, which the model proves
 (`int_arith_identities`). It says what the model's operation is at each
 place of Simplify's table for integer arithmetic that answers `Exactly`,
@@ -1555,10 +1555,10 @@ name: that is why the lists are long), two of the kit (`ocaml_state`,
 `FlambdaPortIntArithInvalidTermProofs.v`. Three of their theorems are the
 first of this folder that END WITH A CONCLUSION OF THE MODEL ABOUT TERMS:
 the fourth conclusion of `let_int_arith_tagged_statement`
-(`simplify/FlambdaSimplifyArithSpec.v`). The model proves that statement
-(`let_int_arith_tagged`), and it is used as it is. They are A COROLLARY
-ABOUT TERMS OF THE MODEL. They are not about the image of the arguments
-that `simplify` was given, and not about the `Let` that the compiler
+(`deprecated/simplify/FlambdaSimplifyArithSpec.v`). The model proves that
+statement (`let_int_arith_tagged`), and it is used as it is. They are A
+COROLLARY ABOUT TERMS OF THE MODEL. They are not about the image of the
+arguments that `simplify` was given, and not about the `Let` that the compiler
 builds. They cross with types, typing environments and the prover by the
 fourth way of the bridge (the section after "The bridge: three ways").
 
@@ -1768,7 +1768,7 @@ full.
   `tenv` STRICTLY. The model says that after the unboxing of variants
   the environments that Simplify builds are satisfied only with poison
   exempt, and that its statements do not apply there (the head of
-  `simplify/FlambdaSimplifyPrimitivesSpec.v`, decision D26; the Spec
+  `deprecated/simplify/FlambdaSimplifyPrimitivesSpec.v`, decision D26; the Spec
   file quotes it). Strict is not free of poison: a name may hold poison
   where its type has it. This is a limit of the model's theorem; it is
   not to be lost at the crossing.
@@ -1818,8 +1818,8 @@ result on a zero divisor), D26 (strict satisfaction, and poison), D32
 TABLE AND THE PROVER'S CLAUSE that end with a conclusion of the model
 about terms: the second and the third conclusions of
 `let_int_arith_tagged_statement`
-(`simplify/FlambdaSimplifyArithSpec.v`). The model proves that statement
-(`let_int_arith_tagged`), and it is used as it is. THEY SAY NOTHING OF
+(`deprecated/simplify/FlambdaSimplifyArithSpec.v`). The model proves that
+statement (`let_int_arith_tagged`), and it is used as it is. THEY SAY NOTHING OF
 WHAT `simplify` RETURNS: a run of `simplify` that returns is in them for
 one thing only. It shows that the calls of `simplify` before its fold
 returned (among them `DA.denv`, `DE.typing_env`, the two provers and
@@ -1929,7 +1929,7 @@ theorem asks `well_formed_input tenv ty_m` for each of the two types:
 not a premise here, because it follows from `argument_type`. WHERE IT
 COMES FROM, two results of the model. A lemma of a Proofs file of the
 model, `type_simple_in_term_alias` of
-`simplify/FlambdaSimplifyProjectionsProofs.v`: a type that has
+`deprecated/simplify/FlambdaSimplifyProjectionsProofs.v`: a type that has
 `argument_type` is the alias type of a simple. THAT LEMMA HAS NO
 STATEMENT IN A SPEC FILE OF THE MODEL. The proofs of this folder name
 it. No statement names it: the model's premises are written with
@@ -3152,15 +3152,15 @@ call it. Nothing here says that a declared function is its ported text.
 THE MODEL'S SIDE. `semantics/FlambdaPrimitiveSpec.v`, `eval_int_arith`:
 the model's integer operation, which answers an optional integer. THE
 SPEC FILE NAMES IT AND WRITES NO SENTENCE OF IT AGAIN. It is called at
-`tagged_width` of `simplify/FlambdaSimplifyArithSpec.v`, the width of
+`tagged_width` of `deprecated/simplify/FlambdaSimplifyArithSpec.v`, the width of
 the model's tagged immediates, 63, and at the port's operation read as
 the model's (`int_arith_op_of_port`). The model's division and remainder
 have NO RESULT on a zero divisor (the model's decision D14). And
-`simplify/FlambdaSimplifyArithSpec.v`, `let_int_arith_tagged_statement`,
-its first conclusion: if, on every two numbers that are possible for the
-two types (`possible_tagged_immediate`), the operation HAS NO RESULT OR
-ITS RESULT IS `result`, the `Let` of the primitive refines the `Let` of
-the constant `result`. The model proves that statement
+`deprecated/simplify/FlambdaSimplifyArithSpec.v`,
+`let_int_arith_tagged_statement`, its first conclusion: if, on every two numbers
+that are possible for the two types (`possible_tagged_immediate`), the operation
+HAS NO RESULT OR ITS RESULT IS `result`, the `Let` of the primitive refines the
+`Let` of the constant `result`. The model proves that statement
 (`let_int_arith_tagged`); the third theorem uses it as it is and ends
 with ITS conclusion.
 
@@ -3738,7 +3738,7 @@ every value of the type given satisfies, by two theorems of the model
 THE FOUR FILES OF THE MODEL: `FlambdaModelIntArithOtherPrimitiveSpec.v`
 and `FlambdaModelIntArithTheseTypedSpec.v`, each with its Proofs file.
 They name the model only, and continue the model's
-`simplify/FlambdaSimplifyArithSpec.v`. Each head
+`deprecated/simplify/FlambdaSimplifyArithSpec.v`. Each head
 says what its statements are and that the file moves to the model.
 
 THE COUNT. With this section the target prints 56 theorems, where it
@@ -3881,7 +3881,7 @@ that constant.
 
 THE MODEL'S LEMMA. `FlambdaModelIsIntProvedSpec.v` and its Proofs file
 name the model only, continue the model's
-`simplify/FlambdaSimplifyPrimitivesSpec.v`, and move to the model's
+`deprecated/simplify/FlambdaSimplifyPrimitivesSpec.v`, and move to the model's
 folder later.
 
 THE COUNT. With this section the target prints 64 theorems: four of
@@ -3986,8 +3986,8 @@ assumed.
 WHAT IT RESTS ON. The premises of the statement, which are not proved:
 the seven groups. Four theorems of the model, of
 `FlambdaModelIntCompPossibleSpec.v`, which names the model only and
-moves to the model (beside the model's
-`simplify/FlambdaSimplifyPrimitivesSpec.v`, which it continues):
+moves to the model (its place there is not yet chosen; it continues
+`deprecated/simplify/FlambdaSimplifyPrimitivesSpec.v`):
 `let_int_comp_tagged_none` (Invalid), `let_int_comp_tagged_one` (the
 constant), `int_comp_tagged_these_typed` (the type of a list) and
 `int_comp_values` (the lists of 0 and 1, and of -1, 0 and 1, have every
@@ -11013,13 +11013,13 @@ target prints 559, as before.
 ## The model's statements about a primitive, said of its run
 
 FORTY THEOREMS ABOUT THE MODEL ALONE, in nine pairs of files:
-twenty-nine in six pairs beside the model's
-`simplify/FlambdaSimplifyPrimitivesSpec.v`, and eleven in three pairs
-beside the model's `semantics/FlambdaHeapSpec.v`.
-They name the model and each other, and no file of Simplify in Rocq.
-THEOREMS OF THIS FOLDER ABOUT SIMPLIFY USE THEM, in the proofs that
-follow Simplify through a `Let`. `SimplifyBindingProofs.v`,
-`SimplifyIntArithTaggedBindsProofs.v`,
+twenty-nine in six pairs beside what is now
+`deprecated/simplify/FlambdaSimplifyPrimitivesSpec.v` (their place in
+the model is not yet chosen), and eleven in three pairs beside the
+model's `semantics/FlambdaHeapSpec.v`. They name the model and each
+other, and no file of Simplify in Rocq. THEOREMS OF THIS FOLDER ABOUT
+SIMPLIFY USE THEM, in the proofs that follow Simplify through a `Let`.
+`SimplifyBindingProofs.v`, `SimplifyIntArithTaggedBindsProofs.v`,
 `SimplifyIntCompTaggedBindsProofs.v`,
 `SimplifyPhysEqualBindsProofs.v`,
 `SimplifyPrimitiveBinaryBindsProofs.v` and
@@ -11284,9 +11284,9 @@ fatal error. Not that the kinds of the model are those of the
 compiler's test.
 
 THE COUNT. The files of this section add forty theorems to what the
-target prints. Of the twenty-nine beside the model's
-`simplify/FlambdaSimplifyPrimitivesSpec.v`, twenty-eight came together:
-seventeen of `FlambdaModelPrimitiveRunsProofs.v`, two of
+target prints. Of the twenty-nine beside what is now
+`deprecated/simplify/FlambdaSimplifyPrimitivesSpec.v`, twenty-eight came
+together: seventeen of `FlambdaModelPrimitiveRunsProofs.v`, two of
 `FlambdaModelResultTypesFitProofs.v`, three of
 `FlambdaModelArgumentFitsProofs.v`, one of
 `FlambdaModelKindMismatchRunsProofs.v` and five of
@@ -11638,7 +11638,7 @@ model's typing environment
 `types/meet/FlambdaMeetSpec.v`) is a premise of the model's
 statements about meets, and theorems of this folder take it as a
 premise too. The model has a test of the types of an environment,
-`types_fit_b` (`simplify/FlambdaSimplifyPruningSpec.v`), which gives
+`types_fit_b` (`deprecated/simplify/FlambdaSimplifyPruningSpec.v`), which gives
 `typing_env_fits` with the invariant of typing environments and
 `aliases_kinded`. One part of the invariant,
 `typing_env_well_formed`, is a test. The other part, `levels_agree`,

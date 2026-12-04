@@ -64,7 +64,7 @@
    definitions and premises as they are, and exports the third, which
    exports the two others. This file follows no file of the compiler.
 
-   THE MODEL'S SIDE. simplify/FlambdaSimplifyArithSpec.v,
+   THE MODEL'S SIDE. deprecated/simplify/FlambdaSimplifyArithSpec.v,
    [let_int_arith_tagged_statement], its second and its third
    conclusion. For two arguments [arg1], [arg2] of the model that have
    the types [ty1], [ty2] in a typing environment [tenv] of the model:
@@ -87,8 +87,8 @@
    has no result or its result is the second number, the [Let] of the
    primitive refines the [Let] of the second argument. THE MODEL PROVES
    THAT STATEMENT ([let_int_arith_tagged] of
-   simplify/FlambdaSimplifyArithProofs.v). The two theorems of this file
-   use it as it is and end with ITS conclusion.
+   deprecated/simplify/FlambdaSimplifyArithProofs.v). The two theorems of this
+   file use it as it is and end with ITS conclusion.
 
    THE PORT'S SIDE. [Binary_arith_like.simplify] of
    Simplify_binary_primitive.v at the tagged immediates, as in the two
@@ -275,7 +275,7 @@
    second half is not a premise here, because it follows from
    [argument_type]. WHERE IT COMES FROM, two results of the model:
    - a lemma of a Proofs file of the model, [type_simple_in_term_alias]
-     of simplify/FlambdaSimplifyProjectionsProofs.v: a type that has
+     of deprecated/simplify/FlambdaSimplifyProjectionsProofs.v: a type that has
      [argument_type] is the alias type of a simple. THAT LEMMA HAS NO
      STATEMENT IN A SPEC FILE OF THE MODEL. The proofs of this folder
      name it. No statement names it: the model's premises are written
@@ -296,7 +296,7 @@
    asks more of a type than the compiler checks
    (types/provers/FlambdaProversSpec.v, at [well_formed_input]; the
    model's decision D32), and that Simplify makes no such test (the
-   head of simplify/FlambdaSimplifyPrimitivesSpec.v).
+   head of deprecated/simplify/FlambdaSimplifyPrimitivesSpec.v).
    FlambdaPortIntArithInvalidTermSpec.v says both at
    [well_formed_input], and that limit is the same here. WHAT EVIDENCE
    IT HAS: the same file has it, in the words of a reader of the model's
@@ -316,7 +316,7 @@
      exemption. The model says that after the unboxing of variants the
      environments that Simplify builds are satisfied only with poison
      exempt, and that its statements do not apply there (the head of
-     simplify/FlambdaSimplifyPrimitivesSpec.v, the model's decision
+     deprecated/simplify/FlambdaSimplifyPrimitivesSpec.v, the model's decision
      D26). Strict is not free of poison: a name may hold poison where
      its type has it. FlambdaPortIntArithInvalidTermSpec.v has this
      limit with the model's own words; it is the same here. It is a

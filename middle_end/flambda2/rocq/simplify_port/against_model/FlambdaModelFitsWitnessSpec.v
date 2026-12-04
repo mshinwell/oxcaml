@@ -93,7 +93,7 @@
    that code.
 
    How it is proved (FlambdaModelFitsWitnessProofs.v). The model's
-   test [types_fit_b] (simplify/FlambdaSimplifyPruningSpec.v) answers
+   test [types_fit_b] (deprecated/simplify/FlambdaSimplifyPruningSpec.v) answers
    [true] of the environment, and with the two conditions that have no
    test it gives [typing_env_fits] ([types_fit_b_fits_statement]). Of
    the two, [levels_agree] is shown by going through the equations of

@@ -46,8 +46,8 @@
    is in this folder, with a question open at its head (the comment
    above). Its statement is about [eval_int_comp] of the model's
    semantics/FlambdaPrimitiveSpec.v. It names [tagged_width] of the
-   model's simplify/FlambdaSimplifyArithSpec.v: its place in the model
-   is beside that file.
+   model's deprecated/simplify/FlambdaSimplifyArithSpec.v: its place in the
+   model is beside that file.
 
    This file is to be reviewed: the one statement.
 

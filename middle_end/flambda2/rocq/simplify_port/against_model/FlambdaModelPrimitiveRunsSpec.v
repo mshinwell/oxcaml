@@ -33,9 +33,9 @@
    THIS FILE NAMES THE MODEL ONLY, and one file that moves to the model
    with it (FlambdaModelIntArithOtherPrimitiveSpec.v, for [negation_of]
    and [complement_of]). It names no file of Simplify in Rocq. It is in
-   this folder because nothing lands outside the folder until the
-   model's stage 140 has landed. After that it moves to the model,
-   beside simplify/FlambdaSimplifyPrimitivesSpec.v.
+   this folder for now; its place in the model is not yet chosen (in the
+   first plan: beside what is now
+   deprecated/simplify/FlambdaSimplifyPrimitivesSpec.v).
 
    This file is to be reviewed: the four definitions and the
    statements.
@@ -43,8 +43,8 @@
    Why. The statements of the model about a primitive of which Simplify
    knows the result are about the [Let] that binds it: the [Let] is
    refined by the [Let] of a constant, or it is [Invalid]
-   (simplify/FlambdaSimplifyArithSpec.v,
-   simplify/FlambdaSimplifyPrimitivesSpec.v). A proof that follows a
+   (deprecated/simplify/FlambdaSimplifyArithSpec.v,
+   deprecated/simplify/FlambdaSimplifyPrimitivesSpec.v). A proof that follows a
    run of the machine asks the same facts of the run of the defining
    expression (FlambdaEvalSpec.exec_named). The proofs of the
    model have these facts on their way, without a name. Here they have
@@ -61,7 +61,7 @@
    - [runs_typed tenv d ty]: every value that a run of [d] gives
      satisfies [ty], under the variables of the machine. This is the
      third branch of [outcome_sound]
-     (simplify/FlambdaSimplifyPassProofs.v).
+     (deprecated/simplify/FlambdaSimplifyPassProofs.v).
    None has a premise on the kind of the value.
    The statements about the [Let] follow from the first two:
    [never_runs_let_statement], [runs_as_let_statement].
@@ -131,7 +131,7 @@
 
    Not here: that Simplify makes these rewrites, and on which inputs;
    the environment after the [Let]; the kind of the value
-   ([prim_kind_sound], simplify/FlambdaSimplifyPassProofs.v, is about
+   ([prim_kind_sound], deprecated/simplify/FlambdaSimplifyPassProofs.v, is about
    the run already); the unary primitives.
 
    The proofs are in FlambdaModelPrimitiveRunsProofs.v, which needs no

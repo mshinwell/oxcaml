@@ -32,7 +32,7 @@
    [typing_env_fits] (the model's types/meet/FlambdaMeetSpec.v) is a
    premise of the model's statements about meets and joins. The model
    has a test of the types of an environment, [types_fit_b]
-   (simplify/FlambdaSimplifyPruningSpec.v). With the invariant of
+   (deprecated/simplify/FlambdaSimplifyPruningSpec.v). With the invariant of
    typing environments and [aliases_kinded], [true] of it gives
    [typing_env_fits] ([types_fit_b_fits_statement]). One part of the
    invariant, [typing_env_well_formed], is a test. The other part,

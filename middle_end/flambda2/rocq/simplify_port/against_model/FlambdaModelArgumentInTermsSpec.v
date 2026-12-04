@@ -33,10 +33,9 @@
 
    THIS FILE NAMES THE MODEL ONLY, and one file that moves to the model
    with it (FlambdaModelPrimitiveRunsSpec.v, for [argument_typed]). It
-   names no file of Simplify in Rocq. It is in this folder because
-   nothing lands outside the folder until the model's stage 140 has
-   landed. After that it moves to the model, beside
-   simplify/FlambdaSimplifyPrimitivesSpec.v.
+   names no file of Simplify in Rocq. It is in this folder for now; its
+   place in the model is not yet chosen (in the first plan: beside what
+   is now deprecated/simplify/FlambdaSimplifyPrimitivesSpec.v).
 
    This file is to be reviewed: the five statements.
 

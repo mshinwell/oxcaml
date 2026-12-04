@@ -40,7 +40,7 @@
    operation, the four contracts of the table and its theorem as they
    are, and exports that file.
 
-   THE MODEL'S SIDE. simplify/FlambdaSimplifyArithSpec.v,
+   THE MODEL'S SIDE. deprecated/simplify/FlambdaSimplifyArithSpec.v,
    [let_int_arith_tagged_statement]: its fourth conclusion says that the
    term is [Invalid] if [results (fun _ _ r => r = None)], that is, if
    the model's [eval_int_arith] has no result on every pair of numbers

@@ -31,10 +31,10 @@
    such a join.
 
    THIS FILE NAMES THE MODEL ONLY, and no file of Simplify in Rocq. It
-   moves to the model after the model's stage 140 has landed: what is
-   about the contract beside types/join/FlambdaJoinInTermsSpec.v, and
-   what is about [Let_cont] beside simplify/FlambdaSimplifyUsesSpec.v,
-   which it continues.
+   is to move to the model: what is about the contract beside
+   types/join/FlambdaJoinInTermsSpec.v; for what is about [Let_cont] the
+   place is not yet chosen (it continues
+   deprecated/simplify/FlambdaSimplifyUsesSpec.v).
 
    This file is to be reviewed: the three definitions and the seven
    statements.

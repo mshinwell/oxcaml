@@ -41,7 +41,7 @@
    exports the second, which exports the first. This file follows no file
    of the compiler.
 
-   THE MODEL'S SIDE. simplify/FlambdaSimplifyArithSpec.v,
+   THE MODEL'S SIDE. deprecated/simplify/FlambdaSimplifyArithSpec.v,
    [let_int_arith_tagged_statement], its fourth conclusion. For two
    arguments [arg1], [arg2] of the model that have the types [ty1],
    [ty2] in a typing environment [tenv] of the model:
@@ -56,8 +56,8 @@
    [Provers.meet_equals_tagged_immediates] answers for [ty], where it
    answers numbers; no number, where it answers that there is none).
    THE MODEL PROVES THAT STATEMENT ([let_int_arith_tagged] of
-   simplify/FlambdaSimplifyArithProofs.v). Three theorems of this file
-   (1, 2 and 3 below) use it as it is and end with ITS conclusion. They
+   deprecated/simplify/FlambdaSimplifyArithProofs.v). Three theorems of this
+   file (1, 2 and 3 below) use it as it is and end with ITS conclusion. They
    are the first of this folder that end with a conclusion of the model
    about terms.
 
@@ -213,7 +213,7 @@
 
    WHAT THE TWO HALVES GIVE TOGETHER, where a prover answers [Invalid].
    The model's Spec says of Simplify (the head of
-   simplify/FlambdaSimplifyArithSpec.v), in these words:
+   deprecated/simplify/FlambdaSimplifyArithSpec.v), in these words:
 
      Where either answers that the type has no tagged immediate, the
      term is [Invalid].
@@ -379,8 +379,8 @@
      MODEL's machine that satisfy [tenv] STRICTLY: every name that has a
      value has the type that the environment gives it, with no
      exemption. The model says of its statements of this kind (the head
-     of simplify/FlambdaSimplifyPrimitivesSpec.v, the model's decision
-     D26), in these words:
+     of deprecated/simplify/FlambdaSimplifyPrimitivesSpec.v, the model's
+     decision D26), in these words:
 
        After the unboxing of variants the environments that Simplify
        builds are satisfied only with poison exempt, and these
@@ -438,7 +438,7 @@
    - [well_formed_input] IS ABOUT EVERY TYPE OF THE ENVIRONMENT, not only
      the argument's: it is [types_well_formed tenv] and
      [type_well_formed ty_m]. The model says that Simplify makes no such
-     test (the head of simplify/FlambdaSimplifyPrimitivesSpec.v), and
+     test (the head of deprecated/simplify/FlambdaSimplifyPrimitivesSpec.v), and
      that the premise asks more of a type than the compiler checks
      (types/provers/FlambdaProversSpec.v, at [well_formed_input]; the
      model's decision D32). WHAT EVIDENCE IT HAS, as a reader of the
@@ -525,8 +525,8 @@ Import ListNotations.
 Local Open Scope Z_scope.
 
 (* EACH NAME OF THE MODEL IS WRITTEN WITH ITS FILE, but those of
-   simplify/FlambdaSimplifyArithSpec.v ([possible_tagged_immediate]) and
-   the constructors of the model's primitives, which are written with
+   deprecated/simplify/FlambdaSimplifyArithSpec.v ([possible_tagged_immediate])
+   and the constructors of the model's primitives, which are written with
    [Model] as in FlambdaPortIntArithTableSpec.v:
    - [FlambdaModel]: terms/FlambdaModel.v ([variable], [simple], [expr],
      [Let], [Prim], [Invalid]);

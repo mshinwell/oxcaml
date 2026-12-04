@@ -30,9 +30,8 @@
    value is one of the results. A lemma of the model.
 
    THIS FILE NAMES THE MODEL ONLY, and no file of Simplify in Rocq. It
-   is in this folder because nothing lands outside the folder until the
-   model's stage 140 has landed. After that it moves to the model,
-   beside simplify/FlambdaSimplifyArithSpec.v, which it continues.
+   is in this folder for now; its place in the model is not yet chosen
+   (it continues deprecated/simplify/FlambdaSimplifyArithSpec.v).
 
    This file is to be reviewed: the one statement.
 
@@ -58,10 +57,10 @@
      refined. This statement is the fact about the value alone. The
      proof of that one shows the same fact on its way, without a name.
    - It is the third branch of [outcome_sound]
-     (simplify/FlambdaSimplifyPassProofs.v) at the outcome
+     (deprecated/simplify/FlambdaSimplifyPassProofs.v) at the outcome
      [Stays_with_type (these_tagged_immediates results)]: the proof
      says so to Rocq. The model's function [check_possible_results]
-     (simplify/FlambdaSimplifyPassSpec.v) answers an outcome of that
+     (deprecated/simplify/FlambdaSimplifyPassSpec.v) answers an outcome of that
      form only where every possible result is a number and two of them
      differ; where they are all the same number, even several times,
      it answers the constant. This statement is for every list.

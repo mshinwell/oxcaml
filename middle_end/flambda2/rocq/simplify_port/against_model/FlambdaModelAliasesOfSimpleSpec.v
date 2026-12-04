@@ -118,7 +118,7 @@
    [FlambdaEnvAliasesSetSpec.filter_has_statement] says what a filtered
    set has. The first premise of the third statement, and what the
    second says of a [Simple] of the set, are the model's
-   [simple_in_terms] (simplify/FlambdaSimplifyProjectionsSpec.v),
+   [simple_in_terms] (deprecated/simplify/FlambdaSimplifyProjectionsSpec.v),
    written out: the place of this file in the model is with the files
    of the environment, and that file imports some of them.
    [FlambdaSimplifyProjectionsSpec.canonical_simple_in_terms_statement]

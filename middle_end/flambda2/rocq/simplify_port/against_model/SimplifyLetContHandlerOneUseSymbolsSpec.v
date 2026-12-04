@@ -140,7 +140,8 @@
    WHAT IS NOT SHOWN OF THE HYPOTHESIS ON THE SYMBOLS, BY A READING OF
    THE MODEL'S RULES (NO THEOREM STATES IT). The static environment of
    a run changes only where the term that runs binds symbols
-   ([Let_static]; [step], FlambdaSemanticsSpec.v). A symbol that
+   ([Let_static]; [step], FlambdaSemanticsSpec.v, and its arm
+   [rule_let_static], FlambdaEvalSpec.v). A symbol that
    Simplify makes for a constant lifted after the fork is in no
    [Let_static] of the source. So no step of a run of the source
    binds it, and nothing says that the start of a run does. NOTHING

@@ -26,7 +26,7 @@
  ******************************************************************************)
 
 (* THE ORIGIN OF THIS FILE. Two statements here are written after two
-   statements of the model's simplify/FlambdaSimplifyStaticsSpec.v, a
+   statements of the model's deprecated/simplify/FlambdaSimplifyStaticsSpec.v, a
    file of this project that has the same notice.
    [let_static_rebuilt_statement] is after
    [let_static_typed_statement] (its lines 396 to 401): the same two
