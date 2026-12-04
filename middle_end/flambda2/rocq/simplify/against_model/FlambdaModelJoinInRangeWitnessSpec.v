@@ -25,53 +25,20 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* A CLOSED WITNESS OF THE PREMISES OF THE RULE OF THE EXITS OF A BODY
-   AT A JOIN, FOR VALUATIONS IN RANGE
-   ([joined_in_range_exits_admit_statement],
-   FlambdaModelJoinInRangeSpec.v): one term, one application, one
-   join, written out, of which EVERY PREMISE OF THAT STATEMENT HOLDS,
-   and a run of the term that leaves by the continuation. About the
-   model alone.
+(* A closed instance, or witness, of the premises of
+   [joined_in_range_exits_admit_statement] (FlambdaModelJoinInRangeSpec.v),
+   the rule of the exits of a body at a join for valuations in range. It is
+   about the model alone and assumes nothing; the proofs are in
+   FlambdaModelJoinInRangeWitnessProofs.v. README.md explains the term
+   model, and which join and which meet are meant.
 
-   WHAT THE WITNESS IS. The environment that knows nothing
-   ([Typing_env.create]); the term that applies the continuation 1 to
-   no argument; a handler with no parameter; one application, of
-   that environment and no argument; the inputs of a join whose
-   source and whose one use are that environment, WITH A TARGET AND
-   AN ANALYSIS THAT ARE CHOSEN: the target is the source, and the
-   analysis is the one that says nothing ([Analysis.empty]). THE
-   CONTRACT OF A JOIN ([join_guarantees_on]) IS PROVED OF THEM
-   DIRECTLY. NO FUNCTION OF THE MODEL THAT COMPUTES A JOIN IS CALLED,
-   and no statement here says that the model's join answers this
-   target on these inputs. The property of the valuations, at
-   the start and at the use, is [valid_in_range_with good_always]:
-   the static environment is valid and in range.
-
-   WHAT IT SHOWS. That the premises of the statement can hold
-   together: they are not contradictory
-   ([joined_in_range_witnessed_statement]). That the conclusion is
-   not empty at this instance: a run of the term from a start that
-   has the property leaves by the continuation
-   ([joined_in_range_run_statement]). And what the rule then gives
-   of the witness ([in_range_witness_admits_statement]).
-
-   WHAT IT DOES NOT SHOW, IN PLAIN WORDS. THE TARGET OF THE WITNESS
-   LEARNS NOTHING: it is the source, and the environment
-   knows no variable, so the five things of [answer_in_range] and
-   what is shown of the source and of the use hold of no variable at
-   all. It is no witness with a join that defines a variable, with a
-   parameter, or with an environment that knows a name: the contract
-   of the join ([join_guarantees_on]) is proved of no closed join
-   that learns something. NO TERM OF THE COMPILER IS RUN, and nothing
-   is said of the compiler's join.
-
-   This file is to be reviewed: the definitions and the three
-   statements. The proofs are in
-   FlambdaModelJoinInRangeWitnessProofs.v, which needs no review.
-   Nothing is assumed.
-
-   WHICH JOIN AND WHICH MEET are meant in this file: README.md of this
-   folder, at those words. *)
+   The typing environment is [Typing_env.create], which knows no variable,
+   and the term applies continuation 1 to no argument. The target and the
+   analysis of the join are chosen, not computed: the target is the source
+   and the analysis is [Analysis.empty], so the target knows no more than
+   the source. [join_guarantees_on] is proved of them directly. The three
+   statements show that the premises hold together, that a run of the term
+   leaves by the continuation, and what the rule then gives. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
@@ -91,7 +58,7 @@ Import ListNotations.
 (* The witness                                                              *)
 (* ======================================================================== *)
 
-(* The continuation; the metadata of a handler with no parameter; the
+(* The continuation, the metadata of a handler with no parameter, and the
    term, which applies the continuation to no argument. *)
 Definition in_range_witness_k : continuation := 1%positive.
 
@@ -101,22 +68,21 @@ Definition in_range_witness_metadata : handler_metadata :=
 Definition in_range_witness_body : expr :=
   Apply_cont (Apply_cont_expr in_range_witness_k [] None).
 
-(* The one application: the environment that knows nothing, and no
-   argument. *)
+(* The one application: the initial environment and no argument. *)
 Definition in_range_witness_applications : list (Typing_env.t * list simple)
     :=
   [(Typing_env.create, [])].
 
-(* The inputs of the join: the source and the one use are the
-   environment that knows nothing. *)
+(* The inputs of the join: the source and the one use are the initial
+   environment. *)
 Definition in_range_witness_inputs : join_inputs unit :=
   {| source := Typing_env.create;
      cut_after := Typing_env.current_scope Typing_env.create;
      uses := [(tt, Typing_env.create)] |}.
 
-(* The property of the valuations: the static environment is valid
-   and in range, and every variable that the environment knows has a
-   value in range. *)
+(* The property of the valuations at the start and at the use: the static
+   environment is valid and in range, and every variable that the typing
+   environment knows has a value in range. *)
 Definition in_range_witness_good : Typing_env.t -> static_env -> env -> Prop
     :=
   valid_in_range_with good_always.
@@ -125,12 +91,11 @@ Definition in_range_witness_good : Typing_env.t -> static_env -> env -> Prop
 (* The three statements                                                     *)
 (* ======================================================================== *)
 
-(* THE EIGHT PREMISES of [joined_in_range_exits_admit_statement], in
-   their order, of the witness: with the property above at the start
-   and at the use, the property that every valuation has as
-   [extra], no variable to avoid, no parameter, and, as the answer
-   of a join, the source itself with the analysis that says nothing
-   (chosen, not computed). *)
+(* The eight premises of [joined_in_range_exits_admit_statement], in their
+   order, at the witness. They take [in_range_witness_good] at the start
+   and at the use, [good_always] as [extra], no variable to avoid, no
+   parameter, and the source with [Analysis.empty] as the target and the
+   analysis. *)
 Definition joined_in_range_witnessed_statement : Prop :=
   (∀ (use : Typing_env.t) (statics : static_env) (valuation : env),
   in_range_witness_good use statics valuation -> statics_valid statics ∧
@@ -149,11 +114,10 @@ Definition joined_in_range_witnessed_statement : Prop :=
   good_always [] in_range_witness_applications in_range_witness_inputs
   Typing_env.create Analysis.empty.
 
-(* A RUN OF THE TERM LEAVES BY THE CONTINUATION, from a start that has
-   the property: with the empty static environment, no variable, the
-   empty heap and no read, there are a valuation and a world such
-   that every premise of [exits_admit] about the run holds. So the
-   conclusion of the rule says something of this instance. *)
+(* Some valuation and exit world satisfy every premise of [exits_admit]
+   about the run, from the empty static environment, no variable, the empty
+   heap and no read: the run starts with the property and leaves by the
+   continuation. So the conclusion of the rule is not vacuous here. *)
 Definition joined_in_range_run_statement : Prop :=
   ∃ (valuation : env) (w : exit_world), starts in_range_witness_good
   Typing_env.create empty_static_env [] valuation ∧ static_code_closed
@@ -165,12 +129,11 @@ Definition joined_in_range_run_statement : Prop :=
   in_range_witness_metadata) = true ∧ bind_params [] (exit_values w) [] = Some
   [].
 
-(* WHAT THE RULE GIVES OF THE WITNESS: of each exit of the term by
-   the continuation that [exits_admit] speaks of (from a start that
-   has the property, in range, with values of the kinds and subkinds
-   of the handler, the parameters bound), a run starts under the
-   target with a valuation that has the property. (The rule, at the
-   eight premises above.) *)
+(* The conclusion of the rule at the witness ([exits_admit]): if the term
+   alone runs from a start in range with the property and closed static
+   code, and leaves by the continuation with no value, a run starts under the
+   target with the exit's static environment, the same variables and a
+   valuation that has the property. *)
 Definition in_range_witness_admits_statement : Prop :=
   exits_admit in_range_witness_good (valid_in_range_with good_always)
   Typing_env.create in_range_witness_body in_range_witness_k []

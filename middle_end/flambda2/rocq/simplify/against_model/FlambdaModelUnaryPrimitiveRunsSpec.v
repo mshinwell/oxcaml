@@ -26,55 +26,23 @@
  ******************************************************************************)
 
 
-(* The unary primitives on runs: what a statement of the model about
-   the [Let] of a unary primitive says, said of the run of the
-   primitive. A lemma of the model. It goes with
-   FlambdaModelPrimitiveRunsSpec.v, which has the binary primitives.
+(* A lemma of the model about the run of [Get_tag]. It goes with
+   FlambdaModelPrimitiveRunsSpec.v, which has the binary primitives and
+   defines [never_runs] and [argument_typed]; the proof is in
+   FlambdaModelUnaryPrimitiveRunsProofs.v. README.md explains the terms
+   model and strictly satisfies.
 
-   THIS FILE NAMES THE MODEL ONLY, and one file that moves to the model
-   with it (FlambdaModelPrimitiveRunsSpec.v, for [never_runs] and
-   [argument_typed]). It names no file of Simplify in Rocq. It is in
-   this folder for now; its place in the model is not yet chosen (in the
-   first plan: beside what is now
-   deprecated/simplify/FlambdaSimplifyPrimitivesSpec.v).
-
-   This file is to be reviewed: the one statement.
-
-   What Simplify does. Where it simplifies [Get_tag], Simplify asks the
-   prover whether the argument is a tagged immediate. Where the prover
-   proves that it is, the result is [Invalid]
+   [get_tag_of_immediate_runs_statement]: where [Provers.prove_is_int]
+   proves that every value of the argument's type is a tagged immediate,
+   [Get_tag] of the argument has no value in any state that strictly
+   satisfies the environment, on any heap. Simplify gives [Invalid] when
+   its own prover returns [Proved true]
    (middle_end/flambda2/simplify/simplify_unary_primitive.ml,
-   [simplify_get_tag]).
-
-   What is here. [get_tag_of_immediate_runs_statement]: where
-   [Provers.prove_is_int] proves, of the type of the argument, that
-   every value of it is a tagged immediate, [Get_tag] of the argument
-   has no value in any state that satisfies the environment strictly,
-   on any heap ([never_runs]).
-
-   How it stands to the statements of the model.
-   - [FlambdaSimplifyPrimitivesSpec.let_get_tag_of_immediate_statement]
-     is about the [Let]: it is equivalent to [Invalid]. That follows
-     from this statement
-     ([FlambdaModelPrimitiveRunsSpec.never_runs_let_statement]).
-   - The type is that of [argument_typed]: the type that the
-     environment answers for the argument, or for a [Simple] of which
-     the argument is the canonical element. That statement of the
-     model takes [argument_type], which gives [argument_typed].
-   - On a heap, [Get_tag] has a value on a location whose cell is a
-     block (FlambdaHeapSpec.exec_unary_on_cell). The premise leaves
-     that case out: no value of a type of which the prover proves an
-     answer is a location.
-
-   What is assumed is what that statement of the model assumes: the
-   states satisfy the environment strictly (decision D26); [Get_tag]
-   has no value on a tagged immediate (decision D5).
-
-   Not here: that Simplify asks the prover, and of which type; the
-   other answers of the prover, where the primitive stays.
-
-   The proof is in FlambdaModelUnaryPrimitiveRunsProofs.v, which needs
-   no review. *)
+   [simplify_get_tag]). With [never_runs_let_statement], the statement gives
+   [FlambdaSimplifyPrimitivesSpec.let_get_tag_of_immediate_statement]: the
+   [Let] is equivalent to [Invalid]. The statement rests on two decisions of
+   the model: states strictly satisfy the environment (D26), and [Get_tag]
+   has no value on a tagged immediate (D5). *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.

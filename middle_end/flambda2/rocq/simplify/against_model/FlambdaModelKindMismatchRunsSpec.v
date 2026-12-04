@@ -26,72 +26,30 @@
  ******************************************************************************)
 
 
-(* A primitive that is not one of the heap, and whose arguments are
-   not of the kinds that it takes, has no value: the statement of the
-   model about the [Let] of such a primitive, said of the run of the
-   primitive. A lemma of the model.
+(* This lemma gives a condition under which a primitive has no value in
+   the model. Before it simplifies a primitive, Simplify compares the kind
+   of the type of each argument with the kind that the primitive takes
+   there (middle_end/flambda2/simplify/simplify_primitive.ml,
+   [arg_kind_mismatch]). Where one differs, the result is [Invalid], or a
+   fatal error if the checks of kinds are on.
 
-   THIS FILE NAMES THE MODEL ONLY, and one file that moves to the model
-   with it (FlambdaModelPrimitiveRunsSpec.v, for [never_runs] and
-   [argument_typed]). It names no file of Simplify in Rocq. It is in
-   this folder for now; its place in the model is not yet chosen (in the
-   first plan: beside what is now
-   deprecated/simplify/FlambdaSimplifyPrimitivesSpec.v).
+   [kind_mismatch_never_runs_statement] takes a primitive that is not one
+   of the heap and a type for each argument, as [argument_typed] gives it.
+   If [prim_args_well_kinded] rejects their kinds, the primitive has no
+   value ([never_runs]). That test checks the number of arguments of a
+   unary or binary primitive, and checks the kinds against
+   [arg_kind_of_unary_primitive], [args_kind_of_binary_primitive] or
+   [args_kind_of_variadic_primitive], after the compiler's functions of
+   those names. For a primitive of regions it always gives false, and the
+   model's machine gives such a primitive no value. The model's statement
+   about the [Let] of such a primitive, [let_prim_kind_mismatch_statement],
+   follows from it with [never_runs_let_statement]
+   (FlambdaModelPrimitiveRunsSpec.v). It rests on two decisions of the
+   model: the states satisfy the environment strictly (D26), and a
+   mismatch of kinds is undefined where it is executed (D10).
 
-   This file is to be reviewed: the one statement.
-
-   What Simplify does. Before it simplifies a primitive, Simplify
-   compares the kind of the type of each argument with the kind that
-   the primitive takes there
-   (middle_end/flambda2/simplify/simplify_primitive.ml,
-   [arg_kind_mismatch]). Where one differs, the result is [Invalid],
-   unless the checks of kinds are on: then the compiler stops with a
-   fatal error.
-
-   What is here. [kind_mismatch_never_runs_statement]: where the
-   primitive is not one of the heap, and the types of its arguments
-   are not of the kinds that it takes
-   (FlambdaPrimitiveLawsSpec.prim_args_well_kinded answers no of the kinds
-   of the types), the primitive has no value in any state that
-   satisfies the environment strictly, on any heap
-   ([never_runs]). So it is where the arguments are not as many as the
-   primitive takes.
-
-   How it stands to the statements of the model.
-   - [FlambdaSimplifyPrimitivesSpec.let_prim_kind_mismatch_statement]
-     is about the [Let]: it is equivalent to [Invalid]. That follows
-     from this statement
-     ([FlambdaModelPrimitiveRunsSpec.never_runs_let_statement]). The
-     proof of that one shows the fact about the run on its way.
-   - The types are those of [argument_typed]: the type that the
-     environment answers for the argument, or for a [Simple] of which
-     the argument is the canonical element. That statement of the
-     model takes [argument_type], which gives [argument_typed].
-   - As there, this is not said of a primitive of the heap:
-     [prim_args_well_kinded] knows the kinds of the arguments of none
-     of them, and answers no whatever they are given, while the
-     machine runs them.
-   - Of a primitive of regions it is true and says nothing of what
-     Simplify does: [prim_args_well_kinded] answers no of each of them
-     too, whatever it is given, and the machine of
-     FlambdaSemanticsSpec.v gives none of them a value
-     (FlambdaPrimitiveModel.v; FlambdaRegionsSpec.v says what they
-     do). It is of use of a unary, a binary or a variadic primitive.
-     The kinds that one of those takes are
-     FlambdaPrimitiveLawsSpec.arg_kind_of_unary_primitive,
-     args_kind_of_binary_primitive and
-     args_kind_of_variadic_primitive, after the compiler's functions
-     of those names.
-
-   What is assumed is what that statement of the model assumes: the
-   states satisfy the environment strictly (decision D26); a mismatch
-   of kinds is undefined where it is executed (decision D10).
-
-   Not here: that Simplify makes the test, and on which inputs; that
-   the kinds of the model are those of the compiler's test.
-
-   The proof is in FlambdaModelKindMismatchRunsProofs.v, which needs no
-   review. *)
+   The proof is in FlambdaModelKindMismatchRunsProofs.v. README.md explains
+   the term model. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -102,12 +60,15 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv.
 From SimplifyAgainstModel Require Import FlambdaModelPrimitiveRunsSpec.
 Import ListNotations.
 
-(* [Simplify_primitive.arg_kind_mismatch]: where the types of the
-   arguments are not of the kinds that the primitive takes, the
-   primitive has no value. The primitive is not one of the heap. *)
+(* [Simplify_primitive.arg_kind_mismatch]: if [prim_args_well_kinded]
+   rejects the kinds of the argument types of a primitive that is not one of
+   the heap, it has no value in any state that strictly satisfies [tenv]. *)
 Definition kind_mismatch_never_runs_statement : Prop :=
   ∀ (tenv : Typing_env.t) (p : prim) (args : list simple)
     (tys : list flambda_type),
+    (* CR-someday mshinwell: This premise leaves out the primitives of the
+       heap: [prim_args_well_kinded] gives false for each of them, whatever
+       the kinds of their arguments, while the machine runs them. *)
     (∀ q : heap_primitive, p <> Heap q) ->
     Forall2 (argument_typed tenv) args tys ->
     prim_args_well_kinded p (map FlambdaTypeGrammar.kind tys) = false ->

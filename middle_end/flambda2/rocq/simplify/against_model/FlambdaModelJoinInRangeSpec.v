@@ -25,127 +25,31 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* THE EXITS OF A BODY AT A JOIN, FOR VALUATIONS IN RANGE: one
-   statement about the model alone. It puts together the rule of a
-   join at the exits of a body ([joined_exits_admit_statement],
-   FlambdaModelJoinExitsSpec.v), the statement that the valuations in
-   range have the property of the runs
-   ([good_runs_in_range_statement], the same file) and the statement
-   that the valuation of the target is in range
-   ([target_valued_in_range_statement],
-   FlambdaModelJoinTargetRangeSpec.v), so that a caller has ONE rule
-   with the premises that are left.
+(* The statement here, about the model alone, is about the exits of a body
+   at a join, for valuations in range. It puts together
+   [joined_exits_admit_statement], the rule of a join at the exits of a body,
+   and [good_runs_in_range_statement], both of FlambdaModelJoinExitsSpec.v,
+   and [target_valued_in_range_statement] (FlambdaModelJoinTargetRangeSpec.v).
+   The proof is in FlambdaModelJoinInRangeProofs.v. README.md explains the
+   terms model, starts and in range, and which join and meet are meant.
 
-   THIS FILE NAMES THE MODEL ONLY, and the files of this folder that
-   it imports: FlambdaModelJoinExitsSpec.v, FlambdaModelExitsSpec.v
-   (for [known_in_range]), FlambdaModelJoinOnRunsSpec.v (for the
-   contract of a join on runs, [join_guarantees_on]) and
-   FlambdaModelJoinTargetRangeSpec.v.
+   [inputs] are the source, the scope after which the uses are cut, and the
+   uses of a join; [target] and [analysis] are a proposed answer. The
+   conclusion is [exits_admit] (FlambdaModelExitsSpec.v): at each exit of
+   [body] by [k] from a [good] start in range with closed static code, with
+   values of the kinds and subkinds of the handler bound to its parameters,
+   a run starts under [target] with a valuation that has
+   [valid_in_range_with extra].
 
-   This file is to be reviewed: the two definitions and the
-   statement. The proof is in FlambdaModelJoinInRangeProofs.v, which
-   needs no review.
-
-   WHAT IT SAYS ([exits_admit], FlambdaModelExitsSpec.v). OF THE
-   EXITS THAT [exits_admit] SPEAKS OF, AND OF NO OTHER: a run of the
-   body from a start that has the property, with closed static code
-   and a start in range, that leaves by [k] with values of the kinds
-   and subkinds of the handler, to which the parameters are bound.
-   Of each such exit there is a valuation with which a run starts
-   under the target of a join, and that has [valid_in_range_with
-   extra] at the target: the static environment is valid; the WHOLE
-   static environment is in range, and every variable that the
-   target knows has a value in range ([known_in_range]); and [extra]
-   holds.
-
-   UNDER ALL THE PREMISES. Those of the rule of a join that the
-   statement does not discharge:
-   - the exits of the body by [k] are shown of the applications, each
-     with a valuation that also satisfies the environment of the
-     [Let_cont] ([within]);
-   - the source and the uses are shown of them ([source_shown],
-     [source_known], [uses_shown]), where the property [good_use] of
-     the valuation of a use gives that the static environment is
-     valid and that the valuation is in range where the use knows;
-   - THE JOIN HAS THE CONTRACT ON THE RUNS WITH VALUES
-     ([join_guarantees_on] at [run_with_values], with the invariant
-     of an environment as what is well formed). IT IS A PREMISE. It
-     is proved of no closed join that learns something: what is
-     proved of the model's join supposes a test on its answer. (WHICH
-     JOIN: the model's join is the text of the compiler's N-WAY
-     join. The compiler's default is the BINARY join, of which the
-     model has no text; it makes the n-way join where the flag for
-     the join algorithm says n-way, and beside the binary join where
-     it says checked.)
-   AND THOSE OF THE RANGE OF THE TARGET ([answer_in_range]), which no
-   file of this folder shows of a join that learns something:
-   - each use knows every variable that the source knows;
-   - every variable that the target knows is known to the source or
-     has a definition in the analysis (IT FAILS WHERE THE TARGET
-     KNOWS A VARIABLE THAT THE SOURCE DOES NOT KNOW AND THAT HAS NO
-     DEFINITION IN THE ANALYSIS. IT FAILS OF THE MODEL'S OWN JOIN ON
-     INSTANCES, computed and not proved, in no file of this folder:
-     THE JOIN BRINGS INTO THE TARGET, UNDER ITS OWN NAME, A VARIABLE
-     THAT THE USES KNOW and that the source does not know, and the
-     analysis has no definition for it (types/join/FlambdaJoinEnv.v,
-     the imported variables). Tested outside this tree (28 November
-     2026), on inputs built by hand: where both of two uses know the
-     variable, the target knows it and the analysis has no definition
-     for it on 6 of 6 inputs; where one of the two uses knows it, on
-     4 of 12 inputs, and on the other 8 the target does not know it.
-     THE COMPILER'S N-WAY JOIN BRINGS VARIABLES IN ON UNITS OF THE
-     TREE'S TESTS. A count outside this tree (version 16 of the table
-     of reach, 27 November 2026: runs of the compiler's Simplify on
-     those units UNDER THE FLAG OF THE N-WAY JOIN, which is not the
-     compiler's default; no input built by hand): the compiler's join
-     of the uses of a continuation defines in its result a variable
-     of the environments joined at 502 of 2516 joins at the default
-     flags and at 724 of 3133 at -O3; at 41 of the 3133, and at none
-     of the 2516, it brings in a variable, with an equation, that
-     some and not all of the environments joined know. IT IS A COUNT
-     OF WHAT THE COMPILER'S JOIN DEFINES, NOT OF WHETHER THE ANALYSIS
-     HAS A DEFINITION: that was not counted; and nothing was counted
-     of the binary join, the compiler's default, of which the model
-     has no text. WHETHER A MEET OF THE LAST PHASE OF A JOIN CAN
-     DEFINE SUCH A VARIABLE TOO IS NOT KNOWN HERE. A CLOSED INSTANCE
-     AT WHICH IT FAILS is in FlambdaModelJoinInRangeUseWitnessSpec.v:
-     its target is CHOSEN, and the contract of a join is proved of
-     it; NO JOIN IS COMPUTED THERE. This file builds no join at which
-     it fails);
-   - the analysis describes the uses; at each use, every variable
-     with a definition that the source does not know has a simple
-     there, and a constant of a definition there is in range.
-   AND, FOR [extra]: what the contract gives of the valuation of the
-   target gives [extra] of it ([target_good] at [extra]). For the
-   property that every valuation has, this premise is discharged by
-   a theorem ([target_good_always_statement]); it stays a premise of
-   the statement. FOR THE TAGS IT IS A PREMISE
-   THAT NO FILE OF THIS FOLDER SHOWS, and that is false of one join
-   that the model computes (FlambdaModelJoinExitsWitnessSpec.v).
-
-   WHAT IT DOES NOT SAY: that a join has the contract, or the five
-   things of [answer_in_range]; anything of the compiler's join;
-   anything of a handler that is recursive.
-
-   A CLOSED WITNESS THAT THE PREMISES CAN HOLD TOGETHER IS IN
-   FlambdaModelJoinInRangeWitnessSpec.v: every premise of the
-   statement holds of one term, one application and the inputs of a
-   join on the environment that knows nothing, WITH A TARGET AND AN
-   ANALYSIS THAT ARE CHOSEN (the target is the source; the analysis
-   is the empty one): the contract of a join is proved of them
-   directly, and NO FUNCTION THAT COMPUTES A JOIN IS CALLED. A run
-   of the term leaves by the continuation. THAT TARGET LEARNS
-   NOTHING. No witness with a join that learns something is
-   provided: the contract of the join is proved of no closed join
-   that learns something. (The twelve things that [target_good]
-   supposes hold together of one use of a join that does learn, and
-   of valuations that are written out:
-   FlambdaModelJoinExitsWitnessSpec.v; no term is run there.)
-
-   Nothing is assumed.
-
-   WHICH JOIN AND WHICH MEET are meant in this file: README.md of this
-   folder, at those words. *)
+   The rule requires a listed application for each such exit, with a start
+   where its arguments have the exit values and the valuation satisfies the
+   [Let_cont] environment [tenv] ([exits_shown] at [within]). It assumes
+   that the source holds where the handler is entered with its parameters
+   bound ([source_shown]), [source_known] and [uses_shown], and that
+   [good_use] gives a valid static environment and [known_in_range]. It also
+   assumes [join_guarantees_on] at [run_with_values], [answer_in_range], and
+   [target_good] at [extra]; where [extra] is [good_always], the last follows
+   from [target_good_always_statement]. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
@@ -164,10 +68,9 @@ Import ListNotations.
 (* The two definitions                                                      *)
 (* ======================================================================== *)
 
-(* The property of the valuation of the target: the static
-   environment is valid; the whole static environment is in range,
-   and every variable that the environment knows has a value in
-   range; and [extra] holds. *)
+(* The static environment is valid, [known_in_range] holds (the whole static
+   environment is in range, and every variable that [tenv] binds has a value
+   in range), and [extra] holds. *)
 Definition valid_in_range_with
     (extra : Typing_env.t -> static_env -> env -> Prop)
     : Typing_env.t -> static_env -> env -> Prop :=
@@ -176,19 +79,21 @@ Definition valid_in_range_with
     ∧ known_in_range tenv statics valuation
     ∧ extra tenv statics valuation.
 
-(* WHAT IS SUPPOSED OF THE ANSWER OF A JOIN FOR THE RANGE OF THE
-   TARGET, beside its contract: each use knows every variable that
-   the source knows; every variable that the target knows is known
-   to the source or has a definition in the analysis; the analysis
-   describes the uses; and, at each use, every variable with a
-   definition that the source does not know has a simple there
-   ([kept_defined_at]), and a constant of a definition there is in
-   range. *)
+(* The rule assumes this of the answer of a join for the range of the
+   target, beside its contract. An environment knows a variable when it binds
+   it at any name mode ([knows], FlambdaJoinSpec.v). *)
 Definition answer_in_range {A : Type} (inputs : join_inputs A)
     (target : Typing_env.t) (analysis : Analysis.t A) : Prop :=
   (∀ (index : Index.t) (use : Typing_env.t),
      use_at inputs index use ->
      ∀ x : variable, knows (source inputs) x -> knows use x)
+  (* CR-someday mshinwell: This conjunct leaves out a join whose target knows
+     a variable that the source does not know and that has no definition in
+     the analysis. The model's join can bring into its target such a variable
+     that the uses know (the imported variables of
+     types/join/FlambdaJoinEnv.v). FlambdaModelJoinInRangeUseWitnessSpec.v
+     has a target with the contract of a join at which the conjunct fails
+     ([use_witness_not_in_range_statement]). *)
   ∧ (∀ x : variable,
        knows target x ->
        knows (source inputs) x

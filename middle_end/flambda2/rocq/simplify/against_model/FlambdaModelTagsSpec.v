@@ -25,35 +25,22 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* The names of which a type records a tag, and the valuations in which
-   those names hold no immediate.
+(* This file defines properties of the model about tags. [tag_names]
+   gives the names on which a type records a [Get_tag] relation, at any
+   depth; [tags_of_blocks] holds of a valuation in which no such name of a
+   type of the typing environment holds an immediate.
 
-   THIS FILE NAMES THE MODEL ONLY. It holds definitions only: one
-   recursion over a type and three definitions made of it. They are to
-   be reviewed.
-
-   What they are for. Where a naked immediate is the result of the
-   relation [Get_tag] on a name, and is met with numbers, the
-   compiler's meet gives the name a type of blocks. The model's
-   meaning of the relation holds of an immediate too
-   ([relation_holds], FlambdaTypeMeaningSpec.v), so that answer is
-   false of a valuation in which the name holds an immediate
-   (FlambdaMeetChoicesSpec.v, the first place). It is true of every
-   other value that the relation holds of
-   ([relation_get_tag_statement], FlambdaTypeMeaningSpec.v). So a
-   claim about the compiler's meet is made of the valuations in which
-   NO NAME UNDER A [Get_tag] RELATION HOLDS AN IMMEDIATE
-   ([tags_of_blocks]). The relation may be anywhere in a type: at its
-   top, in the immediates of a variant, in a field, in an extension;
-   the meet reaches each. So the names are collected at every depth
-   ([tag_names]).
-
-   Nothing is asked of the variable that holds the tag of a variant
-   (the [get_tag] of a [Variant]): it holds a naked immediate, and the
-   meet of two variants reads it only where the value is a block.
-
-   A machine that has run [Get_tag] on a name has a block there: the
-   primitive has a value on no immediate. *)
+   When the meet restricts the result of a recorded [Get_tag] relation to
+   a set of numbers, the compiler gives the name a type of blocks with the
+   tags in that set (the first choice in FlambdaMeetChoicesSpec.v). The
+   model's [relation_holds] (FlambdaTypeMeaningSpec.v) admits an immediate
+   for any result. A value that satisfies the relation and is not an
+   immediate satisfies that type if the result is in the set
+   ([relation_get_tag_statement]). So [meet_valued]
+   (SimplifyTypingEnvContractsSpec.v) asks that no name under [Get_tag], in
+   a type of the environment or in either operand, holds an immediate.
+   Nothing is asked of the variable [get_tag] of a [Variant]: the meet of
+   two variants uses it only where the value is a block. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -67,10 +54,10 @@ Import ListNotations.
 (* The names of the relations of a type                                     *)
 (* ======================================================================== *)
 
-(* The names that a type has in the relations of which a naked
-   immediate in it is the result, at any depth; [of_relations] says
-   which names of one list of relations are taken. The recursion is
-   that of [free_variables] (FlambdaTypeGrammar.v). *)
+(* [names_in] visits the naked immediate types at every depth of a type
+   and joins the lists that [of_relations] returns for their inverse
+   relations. The recursion follows that of [free_variables]
+   (FlambdaTypeGrammar.v). *)
 Section Names_in.
 
 Variable of_relations : list (Relation.t * name) -> list name.
@@ -82,7 +69,8 @@ Definition names_of_descr {head : Type} (names_of_head : head -> list name)
   | Ok (Equals _) | Unknown | Bottom => []
   end.
 
-(* The two arguments stand for the functions being defined below. *)
+(* The two arguments stand for [names_in] and [names_of_env_extension],
+   defined below. *)
 Definition names_of_block_case (names_in : flambda_type -> list name)
     (names_of_env_extension : env_extension -> list name)
     (case : row_like_block_case) : list name :=
@@ -175,7 +163,7 @@ with names_of_env_extension (extension : env_extension) : list name :=
 
 End Names_in.
 
-(* The names under a [Get_tag] relation in a type, at any depth. *)
+(* The names on which a type records a [Get_tag] relation, at any depth. *)
 Definition tag_names (t : flambda_type) : list name :=
   names_in
     (flat_map
@@ -187,16 +175,16 @@ Definition tag_names (t : flambda_type) : list name :=
     t.
 
 (* ======================================================================== *)
-(* The valuations in which a tag is the tag of no immediate                 *)
+(* The valuations in which no name under [Get_tag] holds an immediate       *)
 (* ======================================================================== *)
 
-(* No name under a [Get_tag] relation in the type holds an immediate.
-   Nothing is asked of a name that has no value. *)
+(* No name under a [Get_tag] relation of the type holds an immediate in
+   the valuation. Nothing is asked of a name that has no value. *)
 Definition type_tags_of_blocks (valuation : env) (t : flambda_type) : Prop :=
   ∀ (x : name) (w : value),
     x ∈ tag_names t -> value_of_name valuation x = Some w -> ~ is_immediate w.
 
-(* The same of every type that the environment has for a name. *)
+(* [type_tags_of_blocks] holds of every type that [tenv] gives a name. *)
 Definition tags_of_blocks (valuation : env) (tenv : Typing_env.t) : Prop :=
   ∀ (n : name) (ty : flambda_type) (mode : Binding_time.With_name_mode.t),
     Keyed.lookup name_eqb n (Typing_env.names_to_types tenv)

@@ -39,33 +39,24 @@
    one, or both with separately scoped notices? *)
 
 
-(* THE UNSIGNED COMPARISON OF TWO TAGGED IMMEDIATES, BY THEIR SIGNS. A
-   lemma of the model.
+(* The unsigned comparison of two tagged immediates, by their signs. This
+   file holds one lemma of the model, about [eval_int_comp]
+   (semantics/FlambdaPrimitiveSpec.v) at [tagged_width]
+   (deprecated/simplify/FlambdaSimplifyArithSpec.v); it names no file of the
+   Rocq text of Simplify. README.md explains the terms model and Rocq text of
+   Simplify. The proof is in FlambdaModelUnsignedCompareProofs.v.
 
-   THIS FILE NAMES THE MODEL ONLY, and no file of Simplify in Rocq. It
-   is in this folder, with a question open at its head (the comment
-   above). Its statement is about [eval_int_comp] of the model's
-   semantics/FlambdaPrimitiveSpec.v. It names [tagged_width] of the
-   model's deprecated/simplify/FlambdaSimplifyArithSpec.v: its place in the
-   model is beside that file.
+   The model compares two integers as unsigned by their unsigned values at a
+   width ([unsigned]: a negative integer plus two to the width). The compiler
+   compares them by their signs ([compare_unsigned_generic],
+   middle_end/flambda2/simplify/number_adjuncts.ml): a negative number is
+   above one that is not, and two numbers of one sign compare as signed.
 
-   This file is to be reviewed: the one statement.
-
-   The model compares two integers as unsigned by their unsigned
-   readings at a width (FlambdaPrimitiveSpec.unsigned: a negative
-   integer is read as itself plus two to the width). The compiler
-   compares them by their signs
-   (middle_end/flambda2/simplify/number_adjuncts.ml,
-   [compare_unsigned_generic]): a negative number is above one that is
-   not, and two numbers of one sign are compared as signed.
-   - [unsigned_compare_by_signs_statement]: on two integers in the
-     range of the tagged immediates the two are one: the model's
-     comparison as unsigned, where it behaves as the compare functions
-     do, is 1 where only the first is negative, -1 where only the
-     second is, and the comparison as signed otherwise.
-
-   The proof is in FlambdaModelUnsignedCompareProofs.v, which needs no
-   review. *)
+   [unsigned_compare_by_signs_statement] states that the two agree on two
+   integers in the range of the tagged immediates: the model's unsigned
+   comparison, in the form that behaves as the compare functions do, is 1
+   where only the first is negative, -1 where only the second is, and the
+   signed comparison otherwise. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic.

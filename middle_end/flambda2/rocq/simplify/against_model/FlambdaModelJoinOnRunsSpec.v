@@ -26,68 +26,31 @@
  ******************************************************************************)
 
 
-(* The contract of a join of typing environments for the runs that
-   have a property, and the handler of a continuation rewritten under
-   such a join.
+(* This file states the contract of a join of typing environments for the
+   runs that have a property, and the rewriting of the handler of a
+   non-recursive continuation under such a join, in the model. The proofs
+   are in FlambdaModelJoinOnRunsProofs.v; README.md explains the term model.
 
-   THIS FILE NAMES THE MODEL ONLY, and no file of Simplify in Rocq. It
-   is to move to the model: what is about the contract beside
-   types/join/FlambdaJoinInTermsSpec.v; for what is about [Let_cont] the
-   place is not yet chosen (it continues
-   deprecated/simplify/FlambdaSimplifyUsesSpec.v).
+   The strict contract of a join ([join_guarantees], FlambdaJoinSpec.v)
+   speaks of every valuation that satisfies a use, one of the environments
+   joined, and the source. The transcribed join follows the compiler's
+   n-way join (FlambdaJoinEnv.v, after types/env/join_env.ml), and an
+   instance of it does not have the strict contract
+   ([transcribed_join_not_strict_statement], FlambdaJoinEnvSpec.v;
+   discrepancy T5-10). The compiler chooses the binary, n-way or checked
+   join (types/join_levels.ml 60 to 127); binary is the default
+   (driver/oxcaml_flags.ml 212). So [join_guarantees_on] takes as a
+   parameter the runs: a property of a use, its index, a static
+   environment and a valuation; no term is run.
 
-   This file is to be reviewed: the three definitions and the seven
-   statements.
-
-   The strict contract ([join_guarantees], FlambdaJoinSpec.v) is of
-   every valuation that satisfies a use and the source. Instances of
-   the transcribed join have it not (FlambdaJoinEnvSpec.v,
-   [transcribed_join_not_strict_statement]; discrepancy T5-10, which
-   is issue 8104 of the compiler's repository; the change that closed
-   it there, pull request 8191, is not in this tree, and the model
-   follows this tree). What is proved is of the transcribed join with
-   a meet that is given, for inputs of one shape and for some runs
-   (FlambdaJoinInTermsSpec.v).
-
-   WHICH JOIN. The transcribed join is the model's text of the
-   compiler's N-WAY join of typing environments
-   (types/join/FlambdaJoinEnv.v, which follows the compiler's
-   types/env/join_env.ml). THE COMPILER'S DEFAULT IS THE BINARY
-   JOIN, of which the model has no text. For the join of the uses of
-   a continuation the compiler reads a flag for the join algorithm
-   (the compiler's types/join_levels.ml 60 to 127), with three
-   values: binary, the default (driver/oxcaml_flags.ml 212), where
-   it makes the binary join; n-way, where it makes the n-way join;
-   and checked, where it makes both and answers from what the n-way
-   join answers. So no statement of this file about the transcribed
-   join is about the join that the compiler makes by default.
-
-   Here the contract takes the runs as a parameter, so that it may be
-   true of that join, of the join as changed and of the binary join,
-   each for its own runs; and the two statements that take the strict
-   contract ([join_guarantees_in_machine_statement],
-   FlambdaJoinSpec.v; [let_cont_handler_joined_statement],
-   FlambdaSimplifyUsesSpec.v) are stated again for it.
-
-   Not here: which runs the joins of Simplify have; the extra
-   parameters of a handler; a recursive handler. Nothing is assumed
-   beyond the premises of each statement. The proofs are in
-   FlambdaModelJoinOnRunsProofs.v, which needs no review.
-
-   THE MEET IS ASSUMED. [model_join_with_guarantees_on_statement] takes
-   the meet of expanded types that the join calls as given, with its two
-   contracts ([meet_expanded_head_keeps], [meet_expanded_head_sound]);
-   no other statement of this file names a meet. The model's own text of
-   the compiler's meet (the compiler's choices, join depth 5, fuel 20 of
-   each kind) does not have the second
-   ([model_meet_not_sound_in_range_statement],
-   FlambdaJoinMeetCarriedSpec.v 373 to 375), so at that meet the premise
-   is false and that statement says nothing of its calls; that does not
-   refute it. It is not shown that a compiler term can give the meet the
-   counterexample's inputs and valuation.
-
-   WHICH JOIN AND WHICH MEET are meant in this file: README.md of this
-   folder, at those words. *)
+   With every run, [join_guarantees_on] is the strict contract; with the
+   runs of [values_are_read], it is the contract stated for the compiler's
+   join; and it holds for fewer runs. A statement transfers it to the
+   machine. For inputs of one shape, the transcribed join with a meet that
+   has both contracts of a meet has the contract for the runs
+   [run_with_values], where its answer passes [kept_defined_at_uses_b].
+   The last two statements say when the handler of a [Let_cont] may be
+   rewritten under the target of a join that has the contract. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
@@ -110,11 +73,10 @@ Local Open Scope Z_scope.
 (* The contract of a join, for the runs that have a property                *)
 (* ======================================================================== *)
 
-(* [join_guarantees] (FlambdaJoinSpec.v) with its sixth part for some
-   runs only: at each use, for the valuations that have the property
-   [run] of the index, the use and the static environment. The five
-   other parts are as they are there. [run] may be given from the
-   inputs, the target and the analysis, as [values_are_read] is. *)
+(* This is [join_guarantees] (FlambdaJoinSpec.v), with its sixth part said
+   only of the valuations that have the property [run] at a use. [run] may
+   depend on the inputs, the target and the analysis, as in
+   [values_are_read]. *)
 Definition join_guarantees_on {A : Type}
     (run : Index.t -> Typing_env.t -> static_env -> env -> Prop)
     (typing_env_well_formed : Typing_env.t -> Prop) (avoid : list variable)
@@ -131,7 +93,7 @@ Definition join_guarantees_on {A : Type}
          (Analysis.definitions_in_joined_envs analysis)
          (Analysis.canonical_definitions_at_normal_mode analysis) index).
 
-(* Where every run has the property, it is the strict contract. *)
+(* With every run, it is the strict contract. *)
 Definition join_guarantees_on_all_runs_statement : Prop :=
   ∀ (typing_env_well_formed : Typing_env.t -> Prop) (A : Type)
     (avoid : list variable) (inputs : join_inputs A) (target : Typing_env.t)
@@ -140,9 +102,9 @@ Definition join_guarantees_on_all_runs_statement : Prop :=
       inputs target analysis
     <-> join_guarantees typing_env_well_formed avoid inputs target analysis.
 
-(* For the runs that have the values that the join reads
-   ([values_are_read], FlambdaJoinSpec.v), it is the contract that
-   that file states for the compiler's join. *)
+(* With the runs of [values_are_read] (FlambdaJoinSpec.v), it is the
+   contract that that file states for the compiler's join
+   ([join_guarantees_where_values_are_read]). *)
 Definition join_guarantees_on_where_read_statement : Prop :=
   ∀ (typing_env_well_formed : Typing_env.t -> Prop) (A : Type)
     (avoid : list variable) (inputs : join_inputs A) (target : Typing_env.t)
@@ -155,9 +117,8 @@ Definition join_guarantees_on_where_read_statement : Prop :=
     <-> join_guarantees_where_values_are_read typing_env_well_formed avoid
           inputs target analysis.
 
-(* Fewer runs: what is guaranteed for the runs that have a property is
-   guaranteed for the runs that have another, if at each use the
-   second gives the first. *)
+(* What holds for the runs [run] holds for the runs [run'] if, at each
+   use, every run of [run'] is a run of [run]. *)
 Definition join_guarantees_on_fewer_runs_statement : Prop :=
   ∀ (run run' : Index.t -> Typing_env.t -> static_env -> env -> Prop)
     (typing_env_well_formed : Typing_env.t -> Prop) (A : Type)
@@ -177,17 +138,12 @@ Definition join_guarantees_on_fewer_runs_statement : Prop :=
 (* In the machine                                                           *)
 (* ======================================================================== *)
 
-(* [join_guarantees_in_machine_statement] (FlambdaJoinSpec.v) for the
-   contract on runs. If a variable that may occur in terms in the
-   source may occur in terms at each use, a state of the machine that
-   satisfies a use and the source through a valuation that has the
-   property of the runs satisfies the target (the first three parts of
-   the conclusion are [env_satisfies_strictly] of the target, with the
-   valuation named). That valuation gives each variable that the use
-   or the source knows what it had, and each variable with a
-   definition at the normal mode, by a [Simple] that may occur in
-   terms at the use, the value that the machine has for that
-   [Simple]. *)
+(* This is [join_guarantees_in_machine_statement] (FlambdaJoinSpec.v) for
+   the contract on runs. It assumes the contract and
+   [terms_in_scope_at_uses]. A state of the machine that satisfies a use and
+   the source, through a valuation that has the property [run] at that use,
+   then satisfies the target, through a valuation that keeps the values of
+   the variables that the use or the source knows ([knows]). *)
 Definition join_guarantees_on_in_machine_statement : Prop :=
   ∀ (run : Index.t -> Typing_env.t -> static_env -> env -> Prop)
     (typing_env_well_formed : Typing_env.t -> Prop) (A : Type)
@@ -221,39 +177,37 @@ Definition join_guarantees_on_in_machine_statement : Prop :=
 (* The transcribed join, with a meet that is given, on runs with values     *)
 (* ======================================================================== *)
 
-(* The transcribed join with a meet of expanded types that is given
-   ([model_join_with], FlambdaJoinMeetSpec.v) has the contract for the
-   runs [run_with_values] (FlambdaJoinInTermsSpec.v: the static
-   environment is valid, every variable that the use knows has a
-   value, and the blocks have tags in range). The premises are those
-   of the statements of that file, which this one puts together: the
-   meet has its two contracts; the inputs are those of the strict
-   contract ([join_inputs_well_formed], [uses_kinded]); the uses have
-   the names of the source at the kinds of the source
-   ([uses_agree_with_source_on_kinds]); a meet may be made in the
-   source and in each use ([typing_env_fits], [uses_fit_otherwise]);
-   each use knows the variables of the source and no other
-   ([uses_know_the_source]); and the answer passes the test
-   [kept_defined_at_uses_b]. It is not of [model_join], the join with
-   the model's meet.
-   The uses that Simplify gives its join need not have that shape: a
-   use knows the variables bound between the fork and the
-   application, where there are any. *)
+(* If [model_join_with] (FlambdaJoinMeetSpec.v) returns an answer that
+   passes [kept_defined_at_uses_b], then under the premises on the meet and
+   on the inputs the answer has the contract for the runs [run_with_values]
+   (FlambdaJoinInTermsSpec.v). *)
 Definition model_join_with_guarantees_on_statement : Prop :=
   ∀ (A : Type) (join_choices : Join_env.choices) (join_depth : nat)
     (fuel : fuels) (mh : meet_expanded_head) (avoid : list variable)
     (inputs : join_inputs A) (target : Typing_env.t)
     (analysis : Analysis.t A),
     meet_expanded_head_keeps mh ->
+    (* CR-someday mshinwell: The model's meet, at the compiler's choices and
+       at the depth and fuel that [model_meet_not_sound_in_range_statement]
+       (FlambdaJoinMeetCarriedSpec.v) fixes, fails this premise, so this
+       statement is not about [model_join]. *)
     meet_expanded_head_sound mh ->
     join_inputs_well_formed typing_env_invariant avoid inputs ->
     uses_kinded inputs ->
     uses_agree_with_source_on_kinds inputs ->
     typing_env_fits (source inputs) ->
     uses_fit_otherwise inputs ->
+    (* CR-someday mshinwell: This premise leaves out the uses that Simplify
+       gives its join where variables are bound between the fork and the
+       application: such a use knows those variables too. *)
     uses_know_the_source inputs ->
     model_join_with join_choices join_depth fuel mh avoid inputs
     = Some (target, analysis) ->
+    (* CR-someday mshinwell: This premise leaves out the joins whose
+       analysis keeps a variable that the source does not know and whose
+       definition has no [Simple] at some use that is not bottom;
+       [arms_shared_field_statement] (FlambdaJoinInTermsSpec.v) computes
+       such a join. *)
     kept_defined_at_uses_b inputs analysis = true ->
     join_guarantees_on
       (fun (_ : Index.t) (use : Typing_env.t) => run_with_values use)
@@ -263,9 +217,8 @@ Definition model_join_with_guarantees_on_statement : Prop :=
 (* The handler of a continuation, under a join that has the contract        *)
 (* ======================================================================== *)
 
-(* [expr_refines_under] (FlambdaTypingEnvRefinementSpec.v) from the
-   states that have a predicate: the premise is on the state of the
-   first expression. *)
+(* This is [expr_refines_under] (FlambdaTypingEnvRefinementSpec.v), asked
+   only from the states of the first expression that have [inv]. *)
 Definition expr_refines_under_from (inv : state -> Prop)
     (tenv : Typing_env.t) (e e' : expr) : Prop :=
   ∀ (vars : env) (conts : cont_env) (statics : static_env) (hp : heap)
@@ -275,9 +228,9 @@ Definition expr_refines_under_from (inv : state -> Prop)
     refines (State e vars conts statics hp rd)
       (State e' vars conts statics hp rd).
 
-(* The runs of the handler have the property [run]: every valuation
-   has it through which a state that has [inv], and that is to run the
-   handler, satisfies a use and the source. *)
+(* The runs of the handler have the property [run]: if a state that has
+   [inv] is to run the handler and satisfies a use and the source through a
+   valuation, that valuation is a run of [run] at that use. *)
 Definition runs_had {A : Type} (inv : state -> Prop)
     (run : Index.t -> Typing_env.t -> static_env -> env -> Prop)
     (inputs : join_inputs A) (handler : expr) : Prop :=
@@ -291,12 +244,11 @@ Definition runs_had {A : Type} (inv : state -> Prop)
     agrees_in_terms use valuation vars ->
     run index use statics valuation.
 
-(* [let_cont_handler_joined_statement] (FlambdaSimplifyUsesSpec.v) for
-   the contract on runs, from the states that have a predicate that a
-   step keeps. The handler may be rewritten under an environment that
-   has the guarantees of a join, for the runs that have a property,
-   of the environments made for the applications of the continuation
-   in the body; the runs of the handler are to have the property. *)
+(* This is [let_cont_handler_joined_statement] (FlambdaSimplifyUsesSpec.v)
+   for the contract on runs, from the states that have a predicate [inv]
+   that a step keeps. The join is of the environments made for the
+   applications of the continuation in the body. The theorem assumes that
+   the runs of the handler have the property [run] ([runs_had]). *)
 Definition let_cont_handler_joined_on_statement : Prop :=
   ∀ (inv : state -> Prop)
     (run : Index.t -> Typing_env.t -> static_env -> env -> Prop)
@@ -321,11 +273,9 @@ Definition let_cont_handler_joined_on_statement : Prop :=
       (Let_cont_non_recursive k (Handler params metadata handler) body)
       (Let_cont_non_recursive k (Handler params metadata handler') body).
 
-(* The same from every state, with the conclusion of
-   [let_cont_handler_joined_statement] as it is there: under the
-   environment of the [Let_cont], with the handler rewritten under the
-   target of the join. The runs of the handler from any state are to
-   have the property. *)
+(* This is the same statement from every state, with the conclusion of
+   [let_cont_handler_joined_statement]: under the environment of the
+   [Let_cont], with the handler rewritten under the target of the join. *)
 Definition let_cont_handler_joined_under_statement : Prop :=
   ∀ (run : Index.t -> Typing_env.t -> static_env -> env -> Prop)
     (well_formed : Typing_env.t -> Prop) (A : Type) (avoid : list variable)
