@@ -63,15 +63,32 @@ array and `Phys_equal` read a cell, or answer of it, where they are
 given a location. A step changes the heap only at a `Let`
 (`step_heap_statement`). The read record is carried: nothing adds
 to it (`step_keeps_reads_statement`) and nothing reads it
-(`step_ignores_reads_statement`; decisions D49 and D52). Two exits
+(`step_ignores_reads_statement`; decisions D49 and D52). A primitive
+that makes a cell puts it at a location that the heap does not bind
+(FlambdaHeapSpec.fresh_location). FlambdaSemanticsStepAtSpec.step_at
+is the step with that location given as an argument, and `step` is
+`step_at` at the location that `fresh_location` gives
+(`step_at_fresh_statement`). Two exits
 are compared with their heaps, which must
-be equal (`refines`). That is the strict relation. Decision D40
-(27 November 2026) is that a refinement observes neither a cell
+be equal (`refines`). That is the strict relation. Decision D40 is
+that a refinement observes neither a cell
 that the values of the exit do not reach nor which location a cell
 is at: the relation that observes neither is
 FlambdaUpToLocationsSpec.refines_up_to_locations, which stands
-beside `refines` and which `refines` implies. A statement says
-which of the two it concludes; the comment at `refines` says more.
+beside `refines` and which `refines` implies. Between the two is
+FlambdaRefinesModuloRenamingSpec.refines_modulo_renaming: two exits
+are the same when one permutation of locations carries the values
+of the first onto those of the second, and the heap of the first,
+as a finite map, onto the heap of the second. So every cell that a
+lookup of the heap returns is compared, an entry that a later write
+hides is not, and which location a cell is at is not observed.
+`refines` implies it, and it implies the relation up to locations.
+One permutation of locations applied to two states whose heaps bind
+every location that they hold keeps it
+(`refines_modulo_renaming_equivariant_statement`), and need not
+keep `refines` (`refines_not_equivariant_statement`). A statement
+says which of the three it concludes; the comment at `refines` says
+more of the first two.
 
 A function call (`call_function`) runs the body of the code of the
 closure called, with the code's return and exception continuations

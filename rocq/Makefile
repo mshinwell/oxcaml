@@ -195,6 +195,8 @@ FLAMBDA2 := $(addprefix $(FLAMBDA2_DIR)/, \
   rewrites/continuations/FlambdaDemoteScopeProofs.v \
   rewrites/continuations/FlambdaDemoteScopeSpec.v \
   rewrites/continuations/FlambdaDemoteSpec.v \
+  nominal/FlambdaEquivarianceLocationsProofs.v \
+  nominal/FlambdaEquivarianceLocationsSpec.v \
   nominal/FlambdaEquivarianceProofs.v \
   nominal/FlambdaEquivarianceSpec.v \
   nominal/FlambdaEquivarianceTactic.v \
@@ -374,6 +376,8 @@ FLAMBDA2 := $(addprefix $(FLAMBDA2_DIR)/, \
   rewrites/lets/FlambdaRecoverComparisonScopeProofs.v \
   rewrites/lets/FlambdaRecoverComparisonScopeSpec.v \
   rewrites/lets/FlambdaRecoverComparisonSpec.v \
+  semantics/FlambdaRefinesModuloRenamingProofs.v \
+  semantics/FlambdaRefinesModuloRenamingSpec.v \
   regions/machine/FlambdaRegionsCallsProofs.v \
   regions/machine/FlambdaRegionsCallsSpec.v \
   regions/machine/FlambdaRegionsCellsProofs.v \
@@ -454,6 +458,8 @@ FLAMBDA2 := $(addprefix $(FLAMBDA2_DIR)/, \
   semantics/FlambdaSemanticsLawsProofs.v \
   semantics/FlambdaSemanticsLawsSpec.v \
   semantics/FlambdaSemanticsSpec.v \
+  semantics/FlambdaSemanticsStepAtProofs.v \
+  semantics/FlambdaSemanticsStepAtSpec.v \
   rewrites/closures/FlambdaSetsOfCodeProofs.v \
   rewrites/closures/FlambdaSetsOfCodeSpec.v \
   rewrites/unboxing/FlambdaShadowParamsNamesProofs.v \

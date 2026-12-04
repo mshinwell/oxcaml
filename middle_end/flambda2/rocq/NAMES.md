@@ -85,7 +85,11 @@ primitives go through the action by an equation, but for the two
 that bind a location, which do up to the location chosen
 (`FlambdaLocationsPrimitiveSpec.v`); a step, a run and a behaviour of
 the machine, whose `Let` runs those primitives, do in that form
-(`FlambdaLocationsMachineSpec.v`). Section 4 has the premise.
+(`FlambdaLocationsMachineSpec.v`). Section 4 has the premise. With the
+location of an allocation given as an argument
+(`FlambdaSemanticsStepAtSpec.step_at`), every primitive and the step
+commute with the action by an equation, from every state
+(`FlambdaEquivarianceLocationsSpec.v`).
 
 **A rewrite that makes names** does not commute with renaming. It
 owes two things, defined in `FlambdaValidatorEquivarianceSpec.v`:
@@ -156,7 +160,8 @@ the number of a name is `fresh_name` (`FlambdaNameAbstractionSpec.v`),
 which gives a name outside a list of names. `fresh_location`
 (`FlambdaHeapSpec.v`) is that function on the domain of a heap, written
 out there because the primitives of the heap come before the semantics
-(`FlambdaHeapMachineSpec.fresh_location_fresh_name_statement`). Two
+(`FlambdaEquivarianceLocationsSpec.fresh_location_is_fresh_name_statement`).
+Two
 things only are to be used of it: that the heap does not bind the
 location that it gives, and that the location depends on the heap
 only through the locations that the heap binds
@@ -186,6 +191,7 @@ use the marks of the frames (section 9).
 | `FlambdaLocationsSpec.v` | The action of the permutations of locations on what the machine holds, the read record of a state included; each thing that holds locations obeys the laws of the interface, with its locations for its names; the action commutes with that of the renamings; lookups go through it |
 | `FlambdaLocationsPrimitiveSpec.v` | A primitive under a permutation of locations: an equation where it binds no location; every primitive up to the location chosen, where the heap binds the locations of all its entries; that premise is kept; a heap with a hidden entry where it fails |
 | `FlambdaLocationsMachineSpec.v` | A step, a run and a behaviour under a permutation of locations, up to the locations allocated, for a state whose heap binds every location of the state; a step, a run and the action keep that; the same of what a `Let` runs |
+| `FlambdaEquivarianceLocationsSpec.v` | The step with the location of an allocation given as an argument (`FlambdaSemanticsStepAtSpec.step_at`) commutes with every permutation of locations by an equation, from every state; what a step comes to, a behaviour and what a run leaves at an exit obey the laws of the interface, with their locations for their names; two locations that the state does not hold give the same result with the two exchanged; the step as a relation between a state and a result, which is equivariant and determinate up to a permutation |
 | `FlambdaExitWorldActionsSpec.v` | The two actions on what a run leaves at an exit: a state leaves a world exactly when the state renamed leaves the world renamed; refinement with the worlds related, the relation renamed; under a permutation of locations, the world that a state leaves, up to the locations allocated |
 | `FlambdaObserversActionsSpec.v` | The two actions on what may follow a unit: under a renaming, a continuation stands for an observer, no observer tells two worlds apart, and two terms are refined up to what may follow, exactly when the same holds of them renamed; under a renaming also, the two relations of a class of what a continuation may stand for, for every class that a renaming keeps; under one permutation of locations applied to both sides, what the way out compares of two worlds, and nothing of the relations of a class |
 | `FlambdaFreshQuantifierSpec.v`, `FlambdaFreshAbstractionSpec.v` | The quantifier "for all but finitely many names"; `fresh_names`; equal abstractions of one name and of a list of distinct names, said with the quantifier |
@@ -336,6 +342,20 @@ that is not a `Let`, with `p'` equal to `p` and without the premise:
 that is a lemma of the proofs and is not stated. The step of a
 `Let_set_of_closures` is such a step: it allocates nothing.
 
+The step with the location of the allocation given as an argument
+(`FlambdaSemanticsStepAtSpec.step_at`) has the statement in the first
+form, from every state: at the location moved by `p`, from the state
+moved by `p`, it comes to what it came to before, moved by `p`
+(`FlambdaEquivarianceLocationsSpec.step_at_permuted_statement`). The
+step of the machine is that step at the location that `fresh_location`
+gives (`step_at_fresh_statement`). Two locations that the state does
+not hold give the same result with the two exchanged
+(`step_at_fresh_choice_statement`). So a property of what a step comes
+to that no permutation changes holds at one such location exactly when
+it holds at every one. From a state whose heap binds every location of
+the state, it holds of the step of the machine exactly when it holds
+at such a location (`step_any_fresh_statement`).
+
 Between the runs of two terms on the machine of
 `FlambdaSemanticsSpec.v`, locations are not paired by a
 correspondence. The action of a permutation relates one run and the
@@ -394,21 +414,26 @@ every observer, and in particular of the way out
 `refines_world` is `refines`, asks of two exits the same continuation,
 the same values and the same heap, and compares neither their static
 environments nor their read records; so `refines` asks that the heaps
-of two exits are equal. What the tree has not, for that machine, is a
-comparison of the runs of two terms up to a correspondence between
-their locations. Where one of these comparisons is of the heaps of two
-exits, it asks that they bind the same locations in the same order,
+of two exits are equal. Where one of these comparisons is of the heaps
+of two exits, it asks that they bind the same locations in the same order,
 with its own condition on what the cells hold: that they are alike at
 the relation for `heap_alike`, none for `observed_refines`, and
 equality for `same_exit`, so for `refines`. So where two terms
 allocate in another order, or one allocates a cell that the other does
 not, a comparison of the heaps of their exits holds only where the two
 heaps come to bind the same locations in the same order. What an exit
-is to observe of the heap is decision D40, taken on 27 November 2026:
-a refinement observes neither unreachable garbage nor which location
-a cell is at. The relation that observes neither is
+is to observe of the heap is decision D40: a refinement observes
+neither unreachable garbage nor which location a cell is at. The relation that observes neither is
 `FlambdaUpToLocationsSpec.refines_up_to_locations`; it stands beside
-`refines`, which stays the strict relation and implies it. The
+`refines`, which stays the strict relation and implies it. Between the
+two is `FlambdaRefinesModuloRenamingSpec.refines_modulo_renaming`, which
+compares the runs of two terms up to a correspondence between their
+locations and observes every cell that a lookup of the heap returns:
+two exits are the same when one permutation of locations carries the
+values of the first onto those of the second and the first heap, as a
+finite map, onto the second. An entry that a later write hides is not
+compared.
+`refines` implies it, and it implies the relation up to locations. The
 prototype has, for its own machine, a relation between what two runs
 leave that is up to a correspondence between their locations
 (`FlambdaHeapMachineSpec.outcome_related`).
@@ -438,10 +463,18 @@ read record. A state whose heap binds every location of the state
 leaves a world whose heap binds every location of the world, and the
 state moved by `p` leaves the world moved by some `p'` that agrees
 with `p` on the locations that the heap of the state binds. Nothing is
-stated of `refines_world` under a permutation of locations:
-`same_exit` compares values and heaps by equality, and one
+stated of `refines_world` at every relation under a permutation of
+locations: `same_exit` compares values and heaps by equality, and one
 permutation applied to both worlds keeps it, where two independent
-permutations need not.
+permutations need not. So one permutation applied to two states need
+not keep `refines`
+(`FlambdaRefinesModuloRenamingSpec.refines_not_equivariant_statement`).
+It keeps the refinement and the equivalence modulo a renaming, for
+states whose heaps bind every location that they hold
+(`refines_modulo_renaming_equivariant_statement`,
+`equivalent_modulo_renaming_equivariant_statement`), and such a state
+and the state moved are equivalent modulo a renaming
+(`permuted_equivalent_modulo_renaming_statement`).
 
 What may follow a unit has the two actions as well
 (`FlambdaObserversActionsSpec.v`, on the definitions of
@@ -657,11 +690,16 @@ Locations. Each thing that holds locations (a value, a cell, a heap,
 an environment, a continuation, the static environment, a state) is
 an instance of the interface for that one sort, with `=` for its
 equality and all its locations for its names
-(`FlambdaLocationsSpec.v`). Nothing binds a location, so the names of
+(`FlambdaLocationsSpec.v`). So are what a step comes to, a behaviour
+and what a run leaves at an exit
+(`FlambdaEquivarianceLocationsSpec.v`). Nothing binds a location, so the names of
 a thing are its support, and there is no equality up to bound names
 to define. The read record of a state holds locations and is acted on
 with the state (`permute_reads`, `locations_of_reads`); it has no
-statement of its own.
+statement of its own. A heap is an instance a second time, as a finite
+map: its equality is that every location has the same lookup in both
+heaps, and its names are the locations that a lookup finds
+(`FlambdaRefinesModuloRenamingSpec.heap_map_locations`).
 
 ## 7. What is owed for each function on terms
 
