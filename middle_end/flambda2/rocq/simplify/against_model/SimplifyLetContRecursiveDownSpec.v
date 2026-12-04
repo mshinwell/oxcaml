@@ -25,62 +25,31 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* THE WAY DOWN OF A RECURSIVE [Let_cont]: THE CASE OF THE INDUCTION
-   OVER A TERM (SimplifyExprInductionSpec.v: [down_case] at
-   [is_let_cont_recursive]), at the clauses of
-   SimplifyLetContRecursiveClausesSpec.v. The statement only; the
-   proof is in SimplifyLetContRecursiveDownProofs.v.
+(* This file states the case of the induction over a term for the way down
+   of a recursive [Let_cont] ([down_case] at [is_let_cont_recursive]), under
+   the clauses of SimplifyLetContRecursiveClausesSpec.v. The proof is in
+   SimplifyLetContRecursiveDownProofs.v. README.md explains the terms
+   induction over a term, way down, states of record and [ok].
 
-   WHAT IS STATED ([let_cont_rec_down_statement]), at the states of
-   record. For every [reads] and [asks] that give, at a recursive
-   [Let_cont], the two clauses ([let_cont_rec_reads_clause];
-   [let_cont_rec_asks_clause], at [asks] itself for the terms
-   inside): where [simplify_expr] at every fuel below [f] goes down
-   rightly and [rebuild_expr] at every fuel goes up rightly
-   ([down_below]), [simplify_expr] at [f] goes down rightly at the
-   covered terms that are such a [Let_cont]. (The proof reads the
-   first half of that hypothesis only, at the body and at each
-   handler that the loop takes.) TO GO DOWN RIGHTLY ([down_at]) is of a
-   run that returns: where the run of [simplify_expr] RETURNS [out] at
-   [s'], [out] and [s'] are what a run of the [down_to_up] given
-   returns, at the same fuel of the run, from a state with [ok] that the
-   state at which [simplify_expr] is called stays to (that state or one
-   after it), on an accumulator and a simplified expression of which
-   [down_post] holds. The statement does not say that [simplify_expr]
-   called the [down_to_up], nor how often. NOT SAID: that
-   [simplify_expr] returns; anything of a run that raises or is out of
-   fuel; anything of the way up.
+   [let_cont_rec_down_statement]: at the states of record, let [reads] and
+   [asks] give [let_cont_rec_reads_clause] and [let_cont_rec_asks_clause] at
+   every recursive [Let_cont]. If [down_at] holds of [simplify_expr] at every
+   fuel below [f] and [up_at] of [rebuild_expr] at every fuel ([down_below]),
+   then [down_at] holds of [simplify_expr] at [f] at covered recursive
+   [Let_cont]s. That is: if [ok] and [down_pre] hold at entry and the run
+   returns, some run of [down_to_up] at the same fuel returns the same answer
+   and final state. It starts in a later state with [ok], on an accumulator
+   and a simplified expression that satisfy [down_post].
 
-   WHAT [down_post] SAYS HERE. The variant is the group in which the
-   term of each handler that the loop took is the variant that its
-   call handed, around the variant of the body. The uses of a
-   continuation held at the outer call are those after the body and
-   then those after each handler, in the order of the turns, AND
-   THEY COVER THE EXITS OF THAT [Let_cont] BY THE CONTINUATION: by
-   the model's rule of the way down of a recursive [Let_cont]
-   ([let_cont_rec_exits_shown], FlambdaModelExitsSpec.v), whose two
-   premises on the group ([code_closed], [entries_admit]) are of the
-   clause of [asks].
+   In the proof, for each continuation held at entry, the uses from the body
+   and from the handlers that the loop visits cover the exits by that
+   continuation of a variant of the recursive [Let_cont]
+   ([let_cont_rec_exits_shown_statement], FlambdaModelExitsSpec.v).
 
-   WHAT THE CLAUSE OF [asks] TAKES is said in the head of
-   SimplifyLetContRecursiveClausesSpec.v: the four conditions that
-   select one branch of the text, no use at the outer call, every
-   fact of the states along the path, the environment of each
-   handler and the entries (CONDITIONS TO BE DISCHARGED), the
-   readings of the model, and the data of the [Let_cont].
-
-   THE PREMISES OF THE STATEMENT beside the two clauses:
-   - the reading of a continuation held follows the states
-     ([reading_follows] of SimplifyExprStateLawsSpec.v, at
-     [cont_of]);
-   - A CLAIM, ASSUMED ([let_cont_rec_text]): the declared
-     [simplify_let_cont] returns as its text, on a recursive
-     [Let_cont];
-   - A CLAIM, ASSUMED ([create_recursive_answers_constructor] of
-     SimplifyLetContRecursiveCallsSpec.v).
-
-   This file follows no file of the compiler: it names functions of
-   the Rocq text of Simplify and writes out none of them. *)
+   The theorem also assumes [reading_follows] (SimplifyExprStateLawsSpec.v)
+   for the reading of held continuations, and two unproved claims:
+   [let_cont_rec_text] below and [create_recursive_answers_constructor]
+   (SimplifyLetContRecursiveCallsSpec.v). *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
@@ -96,7 +65,7 @@ From Simplify.decl Require Continuation Downwards_acc Flambda
 From SimplifyAgainstModel Require Import SimplifyExprStateLawsSpec
   SimplifyExprInductionSpec SimplifyLetContDownSpec
   SimplifyLetContRecursiveCallsSpec SimplifyLetContRecursiveClausesSpec.
-(* The names of the states, last. *)
+(* These modules of the states are imported last. *)
 From SimplifyAgainstModel Require Import SimplifyStatesSpec
   SimplifyCodesDecl SimplifyReachedSpec SimplifyTextCallsSpec.
 Import ListNotations.
@@ -123,11 +92,9 @@ Local Abbreviation asks_type :=
 (* 1. The claim of text                                                     *)
 (* ======================================================================== *)
 
-(* A CLAIM, ASSUMED. The declared [simplify_let_cont] returns as its
-   text ([returns_as_its_text] of SimplifyLetContDownSpec.v), at the
-   simplifier that the text of [simplify_expr] gives it
-   ([simplify_expr] at a fuel; Simplify_expr.v, the arm [Let_cont]),
-   on a recursive [Let_cont]. *)
+(* In the [Let_cont] arm of Simplify_expr.v, take a state with [ok] holding
+   the accumulator and recursive group. If the declared [simplify_let_cont]
+   returns, its text returns the same answer and state at the same fuel. *)
 Definition let_cont_rec_text (St : states) : Prop :=
   forall (f1 : fuel) (dacc : DAt) (handlers : RLCHt) (down_to_up : dtu_type),
     returns_as_its_text St
@@ -143,10 +110,9 @@ Definition let_cont_rec_text (St : states) : Prop :=
 (* 2. The case                                                              *)
 (* ======================================================================== *)
 
-(* THE WAY DOWN AT A RECURSIVE [Let_cont], at the states of record:
-   for every [reads] and [asks] that give the two clauses at such a
-   term, the premise [down_case] of the induction at
-   [is_let_cont_recursive]. *)
+(* At the states of record, for all [reads] and [asks] that give the two
+   clauses at a recursive [Let_cont], the premise [down_case] of the
+   induction holds at [is_let_cont_recursive]. *)
 Definition let_cont_rec_down_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
@@ -164,7 +130,7 @@ Definition let_cont_rec_down_statement : Prop :=
        SEt -> FlambdaModel.expr -> Prop)
     (acc_ok : ocaml_state -> Simplify.decl.Upwards_acc.t -> Prop),
     let St := record_states starts in
-    (* The reading of a continuation held follows the states. *)
+    (* The reading of a held continuation follows the states. *)
     reading_follows St (fun s => cont_of (Xs s)) ->
     (* The two claims. *)
     let_cont_rec_text St ->

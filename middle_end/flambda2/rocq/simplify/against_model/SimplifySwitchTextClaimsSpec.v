@@ -39,79 +39,31 @@
    gives that donor's LGPL 2.1/linking-exception notice. Are additional
    donor credits needed for the lines written out? *)
 
-(* THE TEXT CLAIMS AND THE KEEPS OF THE WAY DOWN OF A [Switch] IN THE FORM
-   OF THE STATES. Premises only: each is ASSUMED where a statement takes
-   it, and none is proved here.
+(* This file states contracts for the way down of a [Switch] in the form
+   of the states, which the walk of SimplifySwitchDownCallsSpec.v takes as
+   premises. They are unproved claims. README.md explains the terms
+   contract, form of the states, keeps the states and list of record.
 
-   WHAT IT IS OF. The text of [simplify_switch] (Simplify_switch_expr.v
-   1667 to 1754; simplify/simplify_switch_expr.ml 1040 to 1096) and of
-   [simplify_arm] (Simplify_switch_expr.v 1369 to 1427;
-   simplify_switch_expr.ml 848 to 887) has calls that take a function.
-   The list of record (SimplifyTextCallsSpec.v, by the sites of
-   SimplifyCallSites.v) has no site of this text, so the keeping of the
-   states at those calls is not had from it. A walk of the text in the
-   form of the states (SimplifySwitchDownCallsSpec.v) takes the five
-   premises here in its place.
+   The text of [simplify_switch] (Simplify_switch_expr.v 1667 to 1754;
+   simplify/simplify_switch_expr.ml 1040 to 1096) and of [simplify_arm]
+   (Simplify_switch_expr.v 1369 to 1427; simplify_switch_expr.ml 848 to
+   887) makes calls that take a function. The list of record
+   (SimplifyTextCallsSpec.v, SimplifyCallSites.v) has no site of this
+   text, so the walk assumes that these calls keep the states:
+   [used_flow_keeps], [arm_flow_keeps], [arm_arity_keeps],
+   [specialize_keeps] and [filter_map_keeps], grouped as [switch_keeps].
+   It also assumes [switch_bindings_held], that the bindings of a held map
+   of arms are held, and [ti_filter_map_text_claim], that
+   [TI.Map.filter_map] runs as [filter_map_bindings_text].
 
-   WHAT IS HERE.
-   - [filter_map_bindings_text] and [ti_filter_map_text_claim]: the
-     declared [TI.Map.filter_map] runs as the walk of the bindings of the
-     map, in the order of [ti_bindings], the function on each binding in
-     turn, and the map answered has the bindings that the walk keeps. A
-     CONTRACT OF TEXT, in the manner of [fold_left_map2_text_claim]
-     (SimplifyFoldLeftMap2TextSpec.v). THE FUNCTION IT STANDS FOR:
-     [Target_ocaml_int.Map] is [Container_types.Make_map] of
-     [Container_types.Make] (middle_end/flambda2/numbers/
-     target_ocaml_int.ml 613; middle_end/flambda2/algorithms/
-     container_types.ml 316 to 320), which includes the standard
-     library's [Map.Make] (container_types.ml 33 to 34) and does not
-     define [filter_map] again; so it is [filter_map] of [Map.Make] in
-     stdlib/map.ml, lines 442 to 452 at 047489e270. Read there: the
-     left subtree, then the function on the binding ("call [f] in the
-     expected left-to-right order"), then the right subtree; so the
-     bindings in the increasing order of the keys, which is the order of
-     [ti_bindings] by the field [ti_sorted] of [switches]. Not tested.
-     The field [ti_filter_map] of [switches]
-     (SimplifySwitchContractsSpec.v) says of the same function what holds
-     of the bindings answered, in the form of all states; it does not
-     say at which state each call of the function is made, which a walk
-     in the form of the states needs.
-   - [used_flow_keeps]: the call of [DA.map_flow_acc] at
-     [Flow.Acc.add_used_in_current_handler] of the free names of the
-     scrutinee (the expression of the branch [else]:
-     Simplify_switch_expr.v 1715 to 1717; simplify_switch_expr.ml 1072
-     to 1074) keeps the states.
-   - [arm_flow_keeps]: the call of [DA.map_flow_acc] at
-     [Flow.Acc.add_apply_cont_args] in [simplify_arm]
-     (the expression bound to [dacc]: Simplify_switch_expr.v 1418 to
-     1420; simplify_switch_expr.ml 878 to 882) keeps the states.
-   - [arm_arity_keeps]: the arity of the arguments, [List.map] at a
-     function then [Flambda_arity.create_singletons]
-     (the expression bound to [arity]: Simplify_switch_expr.v 1400 to
-     1407; simplify_switch_expr.ml 869 to 871), keeps the states.
-   - [switch_arm_meet], [filter_map_keeps]: the call of
-     [TI.Map.filter_map] at the function that the text gives it (the
-     meet of each arm; the call alone: Simplify_switch_expr.v 1678 to
-     1687; simplify_switch_expr.ml 1048 to 1054) keeps the states, so that the
-     map answered is held.
-   - [switch_bindings_held]: a law of [held], owed: the bindings that
-     [ti_bindings] gives of a map of arms held are held.
-   - [specialize_keeps]: the choice of a specialization and what it does
-     to the accumulator (the expression bound to [dacc]:
-     Simplify_switch_expr.v 1726 to 1741; simplify_switch_expr.ml 1080
-     to 1089), whose
-     [decide_continuation_specialization] calls
-     [Profile.record_with_counters] at two functions, keeps the states.
-     [specialize_text] is the text of those lines, under a name.
-   Each keeps premise is [call_keeps] (SimplifyStatesSpec.v) of the
-   lines named, from a state with [ok] that holds what the lines take.
-   NOT TESTED; the case in the tree had the end of the whole text only
-   ([switch_text_keeps], SimplifySwitchCorrectSpec.v, a walk owed).
-
-   [switch_arm_meet] writes out lines of Simplify_switch_expr.v,
-   Simplify's Rocq text, which follows a file of the compiler (the CR
-   above), with the names of that file; [specialize_text] and the three
-   other texts of [Text] are in SimplifySwitchTextClaimsText.v. *)
+   [Target_ocaml_int.Map] is [Container_types.Make_map]
+   (numbers/target_ocaml_int.ml 613; algorithms/container_types.ml 316 to
+   320), which includes [Map.Make] (container_types.ml 33 to 34), so its
+   [filter_map] is that of stdlib/map.ml 442 to 452 at 047489e270. That
+   function visits the left subtree, applies the function to the binding
+   ("call [f] in the expected left-to-right order"), then the right
+   subtree: it visits the keys in increasing order, which is the order of
+   [ti_bindings] by the field [ti_sorted] of [switches]. *)
 
 From Stdlib Require Import List.
 From Simplify Require Import Port_monad.
@@ -130,9 +82,9 @@ Import ListNotations.
 (* 1. The walk of [TI.Map.filter_map]                                       *)
 (* ======================================================================== *)
 
-(* The walk of a list of bindings: the function on each binding in
-   turn, from the first; the bindings kept are those at which it answers
-   [Some], with what it answers. *)
+(* [filter_map_bindings_text f l] applies [f] to each binding of [l] in
+   turn, from the first, and answers [(i, b)] for each binding [(i, a)] at
+   which [f] answers [Some b]. *)
 Fixpoint filter_map_bindings_text {K A B : Type}
     (f : K -> A -> M (option B)) (l : list (K * A)) {struct l}
     : M (list (K * B)) :=
@@ -147,14 +99,10 @@ Fixpoint filter_map_bindings_text {K A B : Type}
     end
   end.
 
-(* [TI.Map.filter_map] runs as the walk of the bindings: with each
-   function, map, fuel and state, the same end and state, and where both
-   return, the bindings of the map answered are the list answered. *)
-(* ASSUMED where a statement takes it. A CONTRACT OF TEXT, of every two
-   types, every function and map, every fuel and every state: the two
-   runs end alike at the same fuel. Read: stdlib/map.ml 442 to 452
-   ([filter_map] of [Map.Make]), through container_types.ml 33 to 34 and
-   target_ocaml_int.ml 613 (the head of this file). Not tested. *)
+(* From the same fuel and state, [TI.Map.filter_map f m] and the walk of
+   [ti_bindings] of [m] both run out of fuel, raise the same exception in
+   the same state, or return in the same state, with [ti_bindings] of the
+   map answered equal to the list answered. *)
 Definition ti_filter_map_text_claim (S : switch_readings) : Prop :=
   forall (A B : Type)
     (f : Simplify.decl.Target_ocaml_int.t -> A -> M (option B))
@@ -169,9 +117,10 @@ Definition ti_filter_map_text_claim (S : switch_readings) : Prop :=
     | _, _ => False
     end.
 
-(* The function that the text gives [TI.Map.filter_map], written out
-   (Simplify_switch_expr.v 1679 to 1686), with the environment at the
-   use and the type of the scrutinee named. *)
+(* [switch_arm_meet] is the function that [simplify_switch] gives
+   [TI.Map.filter_map], written out from Simplify_switch_expr.v 1679 to
+   1686, with the environment at the use and the type of the scrutinee as
+   inputs. *)
 Definition switch_arm_meet
     (typing_env_at_use : Simplify.decl.Flambda2_types.Typing_env.t)
     (scrutinee_ty : Simplify.decl.Flambda2_types.t)
@@ -190,19 +139,23 @@ Definition switch_arm_meet
   end.
 
 (* ======================================================================== *)
-(* 2. The keeps of the calls that take a function                           *)
+(* 2. Calls that take a function keep the states                            *)
 (* ======================================================================== *)
 
-(* [Text] is in SimplifySwitchTextClaimsText.v, under the same name. *)
+(* The module [Text] of SimplifySwitchTextClaimsText.v. *)
 Module Text := SimplifySwitchTextClaimsText.Text.
 
-(* ASSUMED where a statement takes it. Not tested. *)
+(* Given the names from Simplify_switch_expr.v 1715, the call of
+   [DA.map_flow_acc] at [Flow.Acc.add_used_in_current_handler] on lines
+   1716 to 1717 keeps the states (simplify_switch_expr.ml 1072 to 1074). *)
 Definition used_flow_keeps (St : states) : Prop :=
   forall (dacc : Simplify.decl.Downwards_acc.t)
     (names : Simplify.decl.Name_occurrences.t),
     call_keeps St (dacc, names) (Text.used_flow_text dacc names).
 
-(* ASSUMED where a statement takes it. Not tested. *)
+(* Given the continuation from Simplify_switch_expr.v 1418, the call of
+   [DA.map_flow_acc] at [Flow.Acc.add_apply_cont_args] on lines 1419 to
+   1420 keeps the states (simplify_switch_expr.ml 878 to 882). *)
 Definition arm_flow_keeps (St : states) : Prop :=
   forall (dacc : Simplify.decl.Downwards_acc.t)
     (rewrite_id : Simplify.decl.Apply_cont_rewrite_id.t)
@@ -211,12 +164,19 @@ Definition arm_flow_keeps (St : states) : Prop :=
     call_keeps St (dacc, rewrite_id, k, args)
       (Text.arm_flow_text dacc rewrite_id k args).
 
-(* ASSUMED where a statement takes it. Not tested. *)
+(* The computation of the arity of an arm's arguments, by [List.map] then
+   [Flambda_arity.create_singletons], keeps the states: the expression
+   bound to [arity] at Simplify_switch_expr.v 1400 to 1407
+   (simplify_switch_expr.ml 869 to 871). *)
 Definition arm_arity_keeps (St : states) : Prop :=
   forall arg_types : list Simplify.decl.Flambda2_types.t,
     call_keeps St arg_types (Text.arm_arity_text arg_types).
 
-(* ASSUMED where a statement takes it. Not tested. *)
+(* The choice of a specialization and its effect on the accumulator keep
+   the states: the expression bound to [dacc] at Simplify_switch_expr.v
+   1726 to 1741 (simplify_switch_expr.ml 1080 to 1089), where
+   [decide_continuation_specialization] calls [Profile.record_with_counters]
+   at two functions. *)
 Definition specialize_keeps (St : states) : Prop :=
   forall (dacc : Simplify.decl.Downwards_acc.t)
     (switch : Simplify.decl.Flambda.Switch.t)
@@ -224,9 +184,9 @@ Definition specialize_keeps (St : states) : Prop :=
     call_keeps St (dacc, switch, scrutinee)
       (Text.specialize_text dacc switch scrutinee).
 
-(* The call of [TI.Map.filter_map] at [switch_arm_meet] keeps the
-   states: so the map answered is held, and the state after has [ok]. *)
-(* ASSUMED where a statement takes it. Not tested. *)
+(* The call of [TI.Map.filter_map] at [switch_arm_meet] keeps the states
+   (Simplify_switch_expr.v 1678 to 1687; simplify_switch_expr.ml 1048 to
+   1054), so the map answered is held and the state after has [ok]. *)
 Definition filter_map_keeps (St : states) : Prop :=
   forall (te : Simplify.decl.Flambda2_types.Typing_env.t)
     (sty : Simplify.decl.Flambda2_types.t)
@@ -237,24 +197,19 @@ Definition filter_map_keeps (St : states) : Prop :=
       (Simplify.decl.Target_ocaml_int.Map.filter_map
          (switch_arm_meet te sty) arms).
 
-(* THE FIVE KEEPS, under one name. *)
+(* The five premises on calls, under one name. *)
 Definition switch_keeps (St : states) : Prop :=
   used_flow_keeps St /\ arm_flow_keeps St /\ arm_arity_keeps St
   /\ specialize_keeps St /\ filter_map_keeps St.
 
 (* ======================================================================== *)
-(* 3. What is held of a map held                                            *)
+(* 3. The bindings of a held map                                            *)
 (* ======================================================================== *)
 
-(* THE BINDINGS THAT THE READING GIVES OF A MAP HELD ARE HELD: of the map
-   of the arms of a [Switch], and of the map of the arms kept with the
-   environments at their uses. A LAW OF [held], OWED: of the kind of
-   [held_parts_by_call] (SimplifyHeldLawsSpec.v), which gives it of a
-   list that a call of the list of record answers at the state; here the
-   list is the reading [ti_bindings] of [switch_readings], which no call
-   of the list is said to answer ([TI.Map.bindings] is in the list, and
-   no claim says that it answers [ti_bindings]). *)
-(* ASSUMED where a statement takes it. *)
+(* At a state with [ok], the bindings that [ti_bindings] gives of a held
+   map of arms are held, and so are those of a held map of the arms kept,
+   each with the typing environment at its use. It is a law of the kind
+   of [held_parts_by_call] (SimplifyHeldLawsSpec.v). *)
 Definition switch_bindings_held (St : states) (S : switch_readings)
     : Prop :=
   (forall (s : ocaml_state)

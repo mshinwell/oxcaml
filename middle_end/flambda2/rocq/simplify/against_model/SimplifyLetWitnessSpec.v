@@ -26,65 +26,29 @@
  ******************************************************************************)
 
 
-(* A WITNESS, NOT A RESULT ABOUT SIMPLIFY: four statements that show
-   that premises of the way down of a [Let] (SimplifyLetDownSpec.v) can
-   hold. Two are about the model alone; one is about the reading of
-   the uses of a continuation of this folder; one is about a relation
-   between accumulators that holds of every two. NO THEOREM HERE
-   SAYS ANYTHING OF WHAT A CALL OF THE COMPILER RETURNS. All four are
-   proved (SimplifyLetWitnessProofs.v).
+(* This file holds four statements, proved in SimplifyLetWitnessProofs.v,
+   which show that premises of the statements about the way down of a [Let]
+   (SimplifyLetDownSpec.v) can hold. README.md explains the terms reading,
+   model, Rocq text of Simplify and the way down.
 
-   WHAT IS WITNESSED.
-   - THE OPENING OF A [Let] ([opening_of_a_let_statement]). The
-     reading of a [Let] asks that the [Let] of the variable that the
-     opening shows, with the body shown, is a variant of the term (the
-     last part of [opening_reads]). Here: a [Let] that stores the
-     variable 1, whose body applies a continuation to that variable,
-     and the [Let] of the variable 2 with the body on the variable 2,
-     are variants, for every kind, defining expression and
-     continuation. So the premise can hold where the opening shows a
-     variable that the term does not store.
-   - THE HYPOTHESIS ON THE READING OF THE USES
-     ([uses_read_reads_the_record_statement]). The statement of the
-     way down takes any reading of the uses of a continuation that
-     reads the record of the uses of the accumulator and nothing else
-     of it. The reading [uses_read] of SimplifyExprReadingsSpec.v is
-     one.
-   - AN ENVIRONMENT THAT FOLLOWS A [Let] WITH EVERY LIST OF OUTER
-     PLACES KEPT AND KEEPS THE ONE BEFORE, WITH WHAT MAY OCCUR IN
-     TERMS ([after_a_let_statement]). Under the environment that
-     knows nothing, with the property that every valuation has
-     ([good_always]): the environment in which the one variable is
-     defined, at the kind of values, follows the [Let] of that
-     variable at that kind, for every defining expression, with
-     every list of outer places kept that the environment that
-     knows nothing knows ([let_starts_all], [outers_known] of
-     FlambdaModelExitsSpec.v: not an arbitrary list; with the list
-     of no place that is [let_starts]); it keeps the
-     environment that knows nothing ([typing_env_kept]: it fits, and
-     what fitted that one or was of a kind in it is so in this one);
-     and what may occur in terms under that one may occur in terms
-     under it ([terms_kept]: constants only).
-   - THE PREMISES ON [kept] ([kept_can_hold_statement]). The two
-     statements of the way down are of every relation [kept] between
-     accumulators that is reflexive and transitive and that the calls
-     named keep. The relation that holds of every two accumulators
-     ([kept_always]) has the six premises. WITH IT THE PART OF THE
-     CONCLUSION ON [kept] ASKS NOTHING MORE. The form of the way down
-     still says, with any relation, what it says of the uses of each
-     continuation ([uses_know], SimplifyExprFormsSpec.v). A relation
-     that says something is for the statement of the top to give,
-     with the proof that the calls keep it.
-
-   WHAT THIS DOES NOT SHOW. That the premises on the calls hold (what
-   [Expr.descr], [Let.pattern_match], [simplify_named] and the
-   functions of the accumulator return): a test decides parts of them
-   on the calls tried, and a premise that is of every fuel and every
-   state is not proved by it. That an environment that Simplify
-   builds after a [Let] fits: the third statement is of one
-   environment, with no equation. NO JOINT INSTANCE OF ALL THE
-   PREMISES OF THE WAY DOWN OF A [Let] HAS BEEN ESTABLISHED, here or
-   by the tests.
+   - [opening_of_a_let_statement]: the [Let] of [stored_variable] whose body
+     applies a continuation to it is alpha-equivalent to that of
+     [shown_variable], so the last part of [opening_reads] can hold where an
+     opening shows a variable other than the one that the term binds.
+   - [uses_read_reads_the_record_statement]: [uses_read]
+     (SimplifyExprReadingsSpec.v) satisfies the premise on [uses_of] of the
+     statements of the way down: under it, two accumulators with the same
+     record of the uses of continuations ([cue_of]) have the same lists of
+     uses of each continuation.
+   - [after_a_let_statement]: from the empty typing environment
+     [Typing_env.create], with [good_always] as [good] and [good'],
+     [let_starts_all] holds of [one_variable_env] and the [Let] of its
+     variable at the kind of values, for every defining expression; and
+     [one_variable_env] keeps the empty environment ([typing_env_kept],
+     [terms_kept]).
+   - [kept_can_hold_statement]: [kept_always] satisfies the three premises on
+     [kept] of [let_down_step_statement] and the three additional premises of
+     [let_binary_down_step_statement].
 
    This file follows no file of the compiler. *)
 
@@ -104,8 +68,7 @@ Import ListNotations.
 (* 1. The opening of a [Let]                                                *)
 (* ======================================================================== *)
 
-(* The variable that the term stores, and the one that the opening
-   shows. *)
+(* The variable that the term binds, and the one that the opening shows. *)
 Definition stored_variable : variable := 1%positive.
 Definition shown_variable : variable := 2%positive.
 
@@ -132,10 +95,9 @@ Definition uses_read_reads_the_record_statement : Prop :=
 (* 3. An environment that follows a [Let] and keeps the one before          *)
 (* ======================================================================== *)
 
-(* [known_variable] and [one_variable_env] are those of
-   SimplifyBindsWitnessSpec.v: the variable 1, and the environment in
-   which it alone is defined, at the kind of values and the normal
-   mode. *)
+(* [known_variable] and [one_variable_env] (SimplifyBindsWitnessSpec.v) are
+   the variable 1 and the typing environment that defines it alone, at the
+   kind of values and the normal name mode. *)
 Definition after_a_let_statement : Prop :=
   forall d : named,
     let_starts_all good_always good_always Typing_env.create known_variable

@@ -26,82 +26,31 @@
  ******************************************************************************)
 
 
-(* THE SIMPLES AT THE NORMAL MODE, ASKED AT ONE CALL OF A RUN, AT THE
-   MACHINE OF SIMPLIFY'S ROCQ TEXT: the premises and the claim of
-   SimplifyTermsCallsSpec.v in the form of the states, each with its
-   instance of the form over a machine at the declared call and the
-   statement that the two are one.
-   - [equation_terms_calls], [port_equation_terms_calls]: the premise
-     on a call of [T.Typing_env.add_equation].
-   - [meet_terms_calls], [port_meet_terms_calls]: the premise on a
-     call of [T.meet].
-   - [equation_sound_claims], [port_equation_sound_claims]: the claim
-     of the adding of an equation WITHOUT THE SIMPLES: the field
-     [equation_ok] of [equation_claims]
-     (SimplifyEquationClaimsPortSpec.v) without its third part.
-   - [equation_claims_give_sound_statement]: the claim with three
-     parts gives the claim with two.
-   - [equation_sound_at_call_statement]: at an anchor, the claim with
-     two parts and the premise give what [equation_ok] says of the
-     call from that anchor.
-   The statements are proved in SimplifyTermsCallsPortProofs.v.
+(* This file holds the premises and the claim of SimplifyTermsCallsSpec.v
+   on [T.Typing_env.add_equation] and [T.meet] in the form of the states, at
+   the machine of the Rocq text of Simplify. Each has its instance of the
+   form over a machine, with a statement that the two agree; the proofs are
+   in SimplifyTermsCallsPortProofs.v. README.md explains the terms reading,
+   contract, form of the states, over a machine and Rocq text of Simplify.
 
-   WHAT THE PREMISE SAYS OF A RUN, IN PLAIN WORDS. At THIS call of
-   [T.Typing_env.add_equation] (or THIS call of [T.meet]) of the
-   text, at each state with [ok] that stays from the anchor and holds
-   the inputs, WHERE THE CALL RETURNS (and, for a meet, answers an
-   environment), and where the inputs read as the field asks, no
-   simple that was a member of the environment given at the normal
-   name mode is lost, and none is added: each reading of the
-   environment answered, at the state after, has the members of each
-   reading of the environment given. What is asked of the inputs, why
-   the name of an equation is not asked to read, and why the premise
-   is of each reading: the head of SimplifyTermsCallsSpec.v.
+   [equation_terms_calls] and [meet_terms_calls] are premises on one call,
+   asked at every fuel and every state after an anchor [s0] with [ok] that
+   holds the inputs. Where the call returns, and under the conditions on
+   readings that each states, the readings of the environment given and of
+   the environment answered have the same simples at the normal name mode.
 
-   WHY A PREMISE. The fields [equation_terms] and [meet_terms] of the
-   group [environments] (SimplifyTypingEnvContractsSpec.v) say the
-   same of all states and all inputs, and ARE RECORDED AS NOT HOLDING
-   OF THE COMPILER (README.md, the section CLAIMS THAT DO NOT HOLD OF
-   THE COMPILER, the entry AN EQUATION OR A MEET AFTER THE CURRENT
-   UNIT CHANGES).
+   [equation_sound_claims] is a group of one contract: what the field
+   [equation_ok] of [equation_claims] (SimplifyEquationClaimsPortSpec.v)
+   states, apart from its part on the simples.
+   [equation_sound_at_call_statement] shows that, with
+   [equation_terms_calls], it gives what [equation_ok] says of a call.
 
-   THE LIMITS (in full, with the list of the files: the head of
-   SimplifyTermsCallsSpec.v).
-   1. A premise is not a fact: nothing here shows it of a call of the
-      compiler. A count on runs was made, outside this tree, at the
-      four calls of the compiler's loop of the equations of the
-      parameters: the head of SimplifyJoinEquationsMachineSpec.v, at
-      the words WHAT A COUNT ON RUNS FOUND AT THE CALLS OF THE LOOP,
-      says what it found and what it does not show. A count at the
-      calls of some programs is not the premise.
-   2. [later_ok] asks the call at EACH state with [ok] that stays from
-      the anchor and holds the inputs, and the premise is of each
-      reading. A count on runs of the compiler is of the states at
-      which those runs made the call, and of the compiler's own
-      membership, or of one reading or two forms of one.
-   3. NOTHING HERE REPAIRS A STATEMENT THAT TAKES THE GROUP
-      [environments] WHOLE: the ways down of an [Apply_cont] and of a
-      [Switch], the binding of the variable of a result, the binary
-      and the unary primitives for the [Let], the way down of a
-      [Let], reification, the load marked mutable, the store to a
-      field of a block, and the statements of the join in the form
-      of all states.
-   4. No nest and no group of the folder is changed in this file.
-      The first nest of the equations in the form of the states
-      ([loop_asks_calls], SimplifyJoinEquationsStatesSpec.v) takes
-      [equation_terms_calls] and [meet_terms_calls], and the two
-      statements over the nests
-      (SimplifyJoinEquationsStatementsSpec.v) take
-      [equation_sound_claims]; they are of other files.
-
-   WHERE THE TEXT IS FROM. [equation_sound] repeats the field
-   [equation_ok] of SimplifyEquationClaimsPortSpec.v without its third
-   part. The body of [meet_terms_calls] repeats the body of
-   [ok_answers] of SimplifyTypingEnvContractsSpec.v at the predicate
-   of [meet_terms], with the readings at the states. The binders
-   follow [equation_keeps_calls] (SimplifyEquationClaimsPortSpec.v)
-   and [meet_keeps_calls] (SimplifyJoinEquationsStatesSpec.v).
-   This file follows no file of the compiler. *)
+   The body of [meet_terms_calls] repeats that of [ok_answers]
+   (SimplifyTypingEnvContractsSpec.v) at the predicate of [meet_terms], with
+   the readings at the states. The binders follow [equation_keeps_calls]
+   (SimplifyEquationClaimsPortSpec.v) and [meet_keeps_calls]
+   (SimplifyJoinEquationsStatesSpec.v). This file follows no file of the
+   compiler. *)
 
 From Stdlib Require Import ZArith Bool List.
 From Simplify Require Import Port_monad Kit_laws.
@@ -125,11 +74,11 @@ From SimplifyAgainstModel Require Export SimplifyReadingsSpec
 (* 1. The premise on a call of the adding of an equation                    *)
 (* ======================================================================== *)
 
-(* THE PREMISE "THIS EQUATION KEEPS THE SIMPLES AT THE NORMAL MODE",
-   for a unit that takes it: asked from the states that stay from
-   [s0]. The environment given and the type are read at the state of
-   the call, the environment answered at the state after. A PREMISE,
-   OF EACH READING BEFORE AND OF EACH READING AFTER. *)
+(* At each call of [T.Typing_env.add_equation] that [later_ok] asks from
+   [s0], if the call returns: for each reading of the environment given at
+   which [typing_env_fits] holds and each reading of the type that fits it
+   ([type_fits]), each reading of the environment answered has the same
+   simples at the normal name mode ([same_terms]). *)
 Definition equation_terms_calls (St : states) (Rs : ocaml_state -> readings)
     (te : T.Typing_env.t) (nm : Simplify.decl.Name.t) (ty : T.t)
     (s0 : ocaml_state) : Prop :=
@@ -143,7 +92,8 @@ Definition equation_terms_calls (St : states) (Rs : ocaml_state -> readings)
          env_reads (Rs s') te' tenv' ->
          same_terms tenv tenv').
 
-(* THE INSTANCE OF THE FORM OVER A MACHINE, at the declared call. *)
+(* This is [gequation_terms_calls] at the machine of the text and at the
+   declared [T.Typing_env.add_equation]. *)
 Definition port_equation_terms_calls (St : states)
     (Rs : ocaml_state -> readings) (te : T.Typing_env.t)
     (nm : Simplify.decl.Name.t) (ty : T.t) (s0 : ocaml_state) : Prop :=
@@ -152,7 +102,7 @@ Definition port_equation_terms_calls (St : states)
     (dcode_of T.t) (fun s => port_readings (Rs s)) T.Typing_env.add_equation
     te nm ty s0.
 
-(* THE INSTANCE IS THE PREMISE IN THE FORM OF THE STATES. *)
+(* The two forms of the premise agree. *)
 Definition port_equation_terms_calls_iff_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings) (te : T.Typing_env.t)
     (nm : Simplify.decl.Name.t) (ty : T.t) (s0 : ocaml_state),
@@ -163,11 +113,10 @@ Definition port_equation_terms_calls_iff_statement : Prop :=
 (* 2. The premise on a call of the meet                                     *)
 (* ======================================================================== *)
 
-(* THE PREMISE "THIS MEET KEEPS THE SIMPLES AT THE NORMAL MODE": asked
-   from the states that stay from [s0]. On what is asked of a meet at
-   the state of the call ([meet_asked]), where it answers a type and
-   an environment, each reading of the two at the state after has
-   the members of the environment given. *)
+(* At each call of [T.meet] that [later_ok] asks from [s0]: for readings of
+   the inputs with [meet_asked], where the meet returns an environment and a
+   type that has a reading, each reading of that environment has the same
+   simples at the normal name mode ([same_terms]) as the one given. *)
 Definition meet_terms_calls (St : states) (Rs : ocaml_state -> readings)
     (te : T.Typing_env.t) (ty1 ty2 : T.t) (s0 : ocaml_state) : Prop :=
   later_ok St s0 (te, ty1, ty2) (T.meet te ty1 ty2)
@@ -181,7 +130,8 @@ Definition meet_terms_calls (St : states) (Rs : ocaml_state -> readings)
            type_reads (Rs s') ty t ->
            same_terms tenv tenv').
 
-(* THE INSTANCE OF THE FORM OVER A MACHINE, at the declared call. *)
+(* This is [gmeet_terms_calls] at the machine of the text and at the
+   declared [T.meet]. *)
 Definition port_meet_terms_calls (St : states)
     (Rs : ocaml_state -> readings) (te : T.Typing_env.t) (ty1 ty2 : T.t)
     (s0 : ocaml_state) : Prop :=
@@ -189,7 +139,7 @@ Definition port_meet_terms_calls (St : states)
     (dcode_of T.Typing_env.t) (dcode_of T.t)
     (fun s => port_readings (Rs s)) T.meet te ty1 ty2 s0.
 
-(* THE INSTANCE IS THE PREMISE IN THE FORM OF THE STATES. *)
+(* The two forms of the premise agree. *)
 Definition port_meet_terms_calls_iff_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings) (te : T.Typing_env.t)
     (ty1 ty2 : T.t) (s0 : ocaml_state),
@@ -200,27 +150,14 @@ Definition port_meet_terms_calls_iff_statement : Prop :=
 (* 3. The claim of an equation without the simples                          *)
 (* ======================================================================== *)
 
-(* THE CLAIM IS ASSUMED, NOT PROVED. *)
+(* A group of one contract on [T.Typing_env.add_equation]. *)
 Record equation_sound_claims (St : states) (Rs : ocaml_state -> readings)
     {D : Type} (tn : table_view Simplify.decl.Name.t D)
     (nr : D -> name -> Prop) : Prop := {
-  (* ONE CLAIM ON [T.Typing_env.add_equation]. On what is asked of an
-     equation (the environment and the type read and fit, the name
-     reads through the view of the names, at the state of the call),
-     THERE IS an environment of the model that the environment
-     answered reads as, at the state after, that loses no valuation
-     in which the name has a value of the type ([equation_loses_none]
-     of SimplifyTermsCallsSpec.v, ALL OF IT: the valuation given back
-     agrees with the one given on what the environment given knew,
-     satisfies the environment answered strictly, AND HAS NO IMMEDIATE
-     UNDER A [Get_tag] RELATION OF THE ENVIRONMENT ANSWERED; the
-     comment at that Definition says the guards, and that the tree
-     has no evidence for the last part). NOTHING OF THE SIMPLES AT
-     THE NORMAL MODE: that is [equation_terms_calls], a premise on a
-     call. *)
-  (* ASSUMED. The evidence of the field [equation_ok] of
-     [equation_claims] (SimplifyEquationClaimsPortSpec.v), which says
-     this and one part more. *)
+  (* Where [T.Typing_env.add_equation] returns from a state with [ok] that
+     holds its inputs, and the input conditions below hold, the
+     environment answered has a reading at the state after with
+     [equation_loses_none] (SimplifyTermsCallsSpec.v). *)
   equation_sound :
     forall (te : T.Typing_env.t) (nm : Simplify.decl.Name.t) (ty : T.t)
       (tenv : Typing_env.t) (n : name) (t : flambda_type),
@@ -236,7 +173,8 @@ Record equation_sound_claims (St : states) (Rs : ocaml_state -> readings)
              /\ equation_loses_none tenv n t tenv')
 }.
 
-(* THE INSTANCE OF THE FORM OVER A MACHINE, at the declared call. *)
+(* This is [gequation_sound_claims] at the machine of the text and at the
+   declared [T.Typing_env.add_equation]. *)
 Definition port_equation_sound_claims (St : states)
     (Rs : ocaml_state -> readings) {D : Type}
     (tn : table_view Simplify.decl.Name.t D) (nr : D -> name -> Prop)
@@ -246,7 +184,7 @@ Definition port_equation_sound_claims (St : states)
     (dcode_of T.t) (fun s => port_readings (Rs s)) tn nr
     T.Typing_env.add_equation.
 
-(* THE INSTANCE IS THE CLAIM IN THE FORM OF THE STATES. *)
+(* The two forms of the claim agree. *)
 Definition port_equation_sound_claims_iff_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings) (D : Type)
     (tn : table_view Simplify.decl.Name.t D) (nr : D -> name -> Prop),
@@ -254,20 +192,19 @@ Definition port_equation_sound_claims_iff_statement : Prop :=
     <-> equation_sound_claims St Rs tn nr.
 
 (* ======================================================================== *)
-(* 4. What is proved of the two forms                                       *)
+(* 4. The statements                                                        *)
 (* ======================================================================== *)
 
-(* THE CLAIM WITH THREE PARTS GIVES THE CLAIM WITH TWO. *)
+(* [equation_claims] gives [equation_sound_claims]. *)
 Definition equation_claims_give_sound_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings) (D : Type)
     (tn : table_view Simplify.decl.Name.t D) (nr : D -> name -> Prop),
     equation_claims St Rs tn nr -> equation_sound_claims St Rs tn nr.
 
-(* AT AN ANCHOR, THE CLAIM WITH TWO PARTS AND THE PREMISE GIVE WHAT
-   [equation_ok] SAYS OF THE CALL: from the states that stay from
-   [s0], on what is asked of the equation, there is one reading of
-   the environment answered that loses no valuation and has the
-   members of the environment given. *)
+(* Under [equation_sound_claims] and [equation_terms_calls] at [s0]: where a
+   call that [later_ok] asks from [s0] returns, under the input conditions
+   below, the environment answered has one reading with both
+   [equation_loses_none] and [same_terms]. *)
 Definition equation_sound_at_call_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings) (D : Type)
     (tn : table_view Simplify.decl.Name.t D) (nr : D -> name -> Prop),

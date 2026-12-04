@@ -25,37 +25,28 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* THE WAY DOWN OF A [Let_cont] THAT IS NOT RECURSIVE AND WHOSE HANDLER
-   IS SIMPLIFIED UNDER THE ENVIRONMENT OF ITS ONE INLINABLE USE, WITH
-   THE SYMBOLS OF THE CONSTANTS LIFTED AFTER THE FORK: ONE RUN, at
-   the clause of SimplifyLetContSymbolsClausesSpec.v. The statement
-   only; the proof is in SimplifyLetContSymbolsDownProofs.v.
+(* The statement here, proved in SimplifyLetContSymbolsDownProofs.v, is
+   about one run of the way down of [simplify_expr] at the states of
+   record. The term is a [Let_cont] that is not recursive and whose
+   handler is simplified under the environment of its one inlinable use.
+   The clause [let_cont_symbols_asks_clause]
+   (SimplifyLetContSymbolsClausesSpec.v) asks that the environment of the
+   handler be made of that use and of some list of symbols with their
+   types, since the text adds there the constants lifted after the fork.
+   README.md explains the terms way down, states of record and claim of
+   text.
 
-   WHAT IS STATED, at the states of record
-   ([let_cont_symbols_down_run_statement]): the statement of one run
-   of this form ([let_cont_down_run_statement],
-   SimplifyLetContBothDownSpec.v), word for word, with the clause
-   [let_cont_symbols_asks_clause] in the place of
-   [let_cont_asks_clause]. Its premises are those of that statement:
-   the reading of a continuation held follows the states; [use_good]
-   gives [good]; the claim of text [let_cont_text]
-   (SimplifyLetContDownSpec.v); the two assumed keepings of the
-   second trace; the hypothesis of the induction below the fuel.
-   NOT SAID: that [simplify_expr] returns; anything of a run that
-   raises or is out of fuel.
+   If [simplify_expr] returns from a state [s] that satisfies the
+   premises of the statement, some state [s1] after [s] has [ok] and
+   satisfies [down_post], the postcondition of the way down, and the run
+   of [down_to_up] from [s1] returns the same answer and state.
 
-   NO CASE OF THE INDUCTION IS STATED HERE. The premise [down_case]
-   at [is_let_cont], for a choice that has this clause among its
-   arms, is to be made of this run and of the runs of the other
-   arms, as [let_cont_both_down_statement] of
-   SimplifyLetContBothDownSpec.v is made of two.
-
-   REACH IS NOT GAINED BY THIS FILE: what the clause asks of the
-   environment of the handler is shown of no run (the head of
-   SimplifyLetContSymbolsClausesSpec.v).
-
-   This file follows no file of the compiler: it names functions of
-   the Rocq text of Simplify and writes out none of them. *)
+   The statement assumes the claim of text [let_cont_text]
+   (SimplifyLetContDownSpec.v). It assumes that two calls of the trace to
+   the handler keep the states where they return, and that a continuation
+   held keeps its reading at later states. It also assumes that
+   [use_good] gives [good], and the hypothesis of the induction below the
+   fuel ([down_below]). The file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
@@ -75,7 +66,7 @@ From SimplifyAgainstModel Require Import SimplifyLetContToBodyTraceSpec
   SimplifyLetContToHandlerTraceSpec SimplifyLetContToEndTraceSpec
   SimplifyLetContClausesSpec SimplifyLetContDownSpec
   SimplifyLetContSymbolsClausesSpec.
-(* The names of the states, last. *)
+(* The files that name the states are imported last. *)
 From SimplifyAgainstModel Require Import SimplifyStatesSpec
   SimplifyCodesDecl SimplifyReachedSpec SimplifyTextCallsSpec.
 Import ListNotations.
@@ -100,12 +91,9 @@ Local Abbreviation asks_type :=
   (ocaml_state -> DAt -> Typing_env.t -> (Kc -> handler_metadata) -> FlE ->
    FlambdaModel.expr -> Prop).
 
-(* ONE RUN OF THE WAY DOWN AT A [Let_cont] WHOSE HANDLER IS PUT AT ITS
-   ONE USE, WITH THE SYMBOLS, at the states of record:
-   [let_cont_down_run_statement] of SimplifyLetContBothDownSpec.v,
-   word for word, with the clause [let_cont_symbols_asks_clause] of
-   SimplifyLetContSymbolsClausesSpec.v in the place of
-   [let_cont_asks_clause]. *)
+(* This is [let_cont_down_run_statement] of SimplifyLetContBothDownSpec.v,
+   word for word, with the clause [let_cont_symbols_asks_clause] in the
+   place of [let_cont_asks_clause]. *)
 Definition let_cont_symbols_down_run_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
@@ -123,12 +111,12 @@ Definition let_cont_symbols_down_run_statement : Prop :=
        SEt -> FlambdaModel.expr -> Prop)
     (acc_ok : ocaml_state -> Simplify.decl.Upwards_acc.t -> Prop),
     let St := record_states starts in
-    (* The reading of a continuation held follows the states. *)
+    (* A continuation held at a state keeps its reading at later states. *)
     reading_follows St (fun s => cont_of (Xs s)) ->
     (* [use_good] gives [good]. *)
     (forall (tenv : Typing_env.t) (statics : static_env) (valuation : env),
        use_good tenv statics valuation -> good tenv statics valuation) ->
-    (* The claim of text and the two keepings. *)
+    (* The claim of text; the two calls keep the states where they return. *)
     let_cont_text St ->
     enter_flow_keeps St ->
     lifting_fold_keeps St ->

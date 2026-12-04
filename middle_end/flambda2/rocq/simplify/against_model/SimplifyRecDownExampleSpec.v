@@ -27,96 +27,37 @@
 
 
 
-(* THE WAY DOWN OF A RECURSIVE Let_cont AT THE SMALL MACHINE OF
-   SimplifyExprCorrectExampleSpec.v, AGAINST TWO CONDITIONS THAT THE
-   CLAUSE OF A RECURSIVE Let_cont ASKS OF THE TEXT OF SIMPLIFY
-   (SimplifyLetContRecursiveClausesSpec.v: the environment of each
-   handler; the entries of the group, [entries_admit] of
-   FlambdaModelExitsSpec.v). Statements and definitions only; the proofs
-   are in SimplifyRecDownExampleProofs.v.
+(* The statements here, proved in SimplifyRecDownExampleProofs.v, are about the
+   made-up machine of SimplifyExprCorrectExampleSpec.v, which uses no function
+   of the Rocq text of Simplify. They check the way down of a recursive
+   [Let_cont] against two conditions of its clause
+   (SimplifyLetContRecursiveClausesSpec.v): the environment of each handler and
+   the entries of the group. README.md explains the terms model, Rocq text of
+   Simplify and the way down. The loop of the machine, [ix_rec_loop], takes the
+   first handler whose continuation is not yet taken and has a use in the
+   accumulator, and simplifies it with its parameter added to the environment
+   of the [Let_cont] ([ix_add_unknown]).
 
-   THE MACHINE IS MADE UP: nothing here is of the compiler, and no
-   function of the Rocq text of Simplify is used. The typing
-   environment of the machine is the one of the model. THE TERMS OF
-   THE MACHINE HAVE NO RUN OF THEIR OWN: the exits of a term are
-   those of a term of the model, and what ties the two is given, not
-   shown (see WHAT IS TAKEN).
-
-   WHAT THE LOOP OF THE MACHINE DOES ([ix_rec_loop]): the handler
-   taken is the one that comes before the others, in the group, among
-   those not yet taken whose continuation has a use in the
-   accumulator; it goes down in the environment of the Let_cont with
-   its parameter a variable of which nothing is known
-   ([ix_add_unknown]); where no handler may be taken the loop ends.
-
-   WHAT IS STATED.
-   1. THE WAY DOWN KEEPS THE USES: where the run of the way down
-      RETURNS, a run of the continuation returns the same on some
-      accumulator that has the uses of the accumulator of the call,
-      with new uses before them ([rx_grows]):
-      [example_simplify_expr_keeps_uses_statement].
-   2. THE END OF THE LOOP, for each function for a term that keeps the
-      uses: where the run of the loop RETURNS [out] at the counter [c'],
-      [out] and [c'] are what a run of the continuation of the Let_cont
-      returns, at the same fuel of the run, from a counter that is not
-      below the counter of the call, on an accumulator that has the uses
-      of the accumulator of the loop with new uses before them (the
-      statement does not say that the loop called the continuation, nor
-      how often), and
-      - A HANDLER THAT WAS NOT TAKEN HAS NO USE in that accumulator;
-      - each handler taken in this run is the one that the group
-        answers for its continuation ([rx_first]):
-      [example_rec_loop_correct_statement].
-   3. The same of a run of the way down on a recursive Let_cont, from
-      the accumulator of the call:
-      [example_let_cont_recursive_down_loop_correct_statement].
-   4. THE ENVIRONMENT OF A HANDLER IS THE ONE THAT THE MODEL MAKES
-      ([handler_env], FlambdaSimplifyHandlersSpec.v) for one parameter
-      of the kind Value, where the environment of the Let_cont is
-      well formed and does not know the parameter. So it holds where
-      the handler is entered ([source_shown]), and each variable that
-      may occur in terms under the environment of the Let_cont may
-      under it:
-      [example_rec_handler_environment_source_shown_statement].
-   5. THE ENTRIES OF THE GROUP ([entries_admit]) with, for each
-      continuation taken, the environment of 4, and none for another
-      ([rx_target]):
-      [example_rec_loop_entries_admit_statement].
-      It is the rule of the model for the entries
-      ([entries_admit_shown], FlambdaModelEntriesSpec.v) with two of
-      its premises discharged by 2 and 4.
-   6. Two runs of the way down on a group of one handler whose
-      continuation is used by no term: from an accumulator with no
-      use the handler is not taken; from an accumulator that has a
-      use of that continuation, recorded before the Let_cont, it is
-      taken:
-      [example_rec_loop_outer_use_takes_handler_statement].
-
-   WHAT IS TAKEN in 5, and not shown at the machine.
-   - A group of the model that has, in the same order, the
-     continuations of the group of the machine, each with the one
-     parameter of the machine's handler at the kind Value
-     ([rx_group_reads]). The terms of the model's handlers and the
-     body of the model are not tied to the terms of the machine.
-   - The environment of the Let_cont is well formed, and knows no
-     parameter of a handler taken. The machine does not open the
-     binder of a handler, so no run of it gives the second.
-   - For the body and for each handler taken, under its environment,
-     and for each continuation of the group, a list of uses of the
-     model that covers the exits ([exits_shown]): what the way down
-     of the text gives for a term.
-   - Each such list is empty for a continuation that has no use in
-     the accumulator of the end. The uses of the machine have no
-     environment; nothing more ties a list to them.
-   - [entry_good], for each list.
-
-   This file follows no file of the compiler. *)
+   - [example_simplify_expr_keeps_uses_statement]: the way down keeps the uses.
+   - [example_rec_loop_correct_statement]: if the function for a term keeps
+     the uses, then where the loop returns, a run of the continuation of the
+     [Let_cont] returns the same, on an accumulator with [rx_loop_end].
+     [example_let_cont_recursive_down_loop_correct_statement]: the same for
+     the way down on a recursive [Let_cont].
+   - [example_rec_handler_environment_source_shown_statement]: for a well
+     formed environment that does not bind the one parameter, of the kind
+     [Value], [handler_env] is [ix_add_unknown] and [source_shown] holds of it.
+   - [example_rec_loop_entries_admit_statement]: [entries_admit] holds with
+     the environments [rx_target].
+   - [example_rec_loop_outer_use_takes_handler_statement]: of two runs on a
+     group of one handler, only the one whose accumulator has a use of the
+     continuation takes the handler. *)
 
 From Stdlib Require Import ZArith String List.
 Require Simplify.Port_monad.
 From SimplifyAgainstModel Require Import SimplifyMachineSpec
   SimplifyExprInductionSpec SimplifyExprCorrectExampleSpec.
-(* The names of the model, last. *)
+(* The names of the model are imported last. *)
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaMapSpec FlambdaValueSpec FlambdaHeapSpec FlambdaSemanticsSpec
   FlambdaExitWorldSpec FlambdaBindersSpec FlambdaRangeSpec.
@@ -132,8 +73,7 @@ Import ListNotations.
 (* 1. The way down keeps the uses                                           *)
 (* ======================================================================== *)
 
-(* The second accumulator has the uses of the other, with new uses
-   before them. *)
+(* The uses of [dacc'] are those of [dacc] with new uses before them. *)
 Definition rx_grows (dacc dacc' : ix_dacc) : Prop :=
   exists new : list (continuation * nat * ix_use_args),
     ix_da_uses dacc' = new ++ ix_da_uses dacc.
@@ -145,13 +85,11 @@ Definition rx_grown (_ : unit) (_ : nat) (dacc : ix_dacc) (_ : ix_expr)
     (_ : nat) (dacc' : ix_dacc) (_ : ix_simplified) : Prop :=
   rx_grows dacc dacc'.
 
-(* A FUNCTION FOR A TERM KEEPS THE USES ([gcalled]): where its run
-   RETURNS an answer at a counter, that answer and that counter are what
-   a run of the continuation returns, at the same fuel of the run, from
-   a counter that is not below the counter of the call, on an
-   accumulator that has the uses of the one given with new uses before
-   them. It does not say that the function called the continuation, nor
-   how often. *)
+(* A function for a term keeps the uses ([gcalled]) if, wherever its run
+   returns an answer and a counter, a run of the continuation at the same
+   fuel returns them, from a counter not below that of the call, on an
+   accumulator whose uses are those of the accumulator given, with new uses
+   before them. *)
 Definition rx_keeps_uses
     (simplify_expr :
        ix_dacc -> ix_expr -> ix_d2u -> ix_comp (ix_simplified * ix_dacc))
@@ -166,7 +104,7 @@ Definition example_simplify_expr_keeps_uses_statement : Prop :=
 (* 2. The end of the loop                                                   *)
 (* ======================================================================== *)
 
-(* The continuations of the handlers simplified. *)
+(* The continuations of the simplified handlers. *)
 Definition rx_conts
     (simplified : list (continuation * variable * ix_simplified))
     : list continuation :=
@@ -174,22 +112,20 @@ Definition rx_conts
     (fun entry : continuation * variable * ix_simplified => fst (fst entry))
     simplified.
 
-(* The handler that a group answers for a continuation: the one that
-   comes before the others among those of that continuation. *)
+(* The handler that a group gives for a continuation: the first handler
+   of the group for that continuation. *)
 Definition rx_first (handlers : list (continuation * variable * ix_expr))
     (k : continuation) : option (continuation * variable * ix_expr) :=
   find
     (fun h : continuation * variable * ix_expr => Pos.eqb (fst (fst h)) k)
     handlers.
 
-(* WHAT HOLDS AT THE END OF A RUN OF THE LOOP that started from the
-   accumulator [dacc] with the handlers [simplified] done, of the
-   accumulator [dacc_end] and the handlers [more] on which (with the
-   environment of the Let_cont, and [more] before those) a run of the
-   continuation of the Let_cont gives what the loop returns: the uses
-   grew; a handler of the group that was not taken has no use in
-   [dacc_end]; each handler of [more] is the one that the group answers
-   for its continuation. *)
+(* What holds at the end of a run of the loop from [dacc], with
+   [simplified] already done and [more] simplified by the run: the uses of
+   [dacc] grow to those of [dacc_end]; a continuation of the group outside
+   [rx_conts (more ++ simplified)] has no use in [dacc_end]; and each entry
+   of [more] has the continuation and parameter of [rx_first] of its
+   continuation. *)
 Definition rx_loop_end (handlers : list (continuation * variable * ix_expr))
     (simplified more : list (continuation * variable * ix_simplified))
     (dacc dacc_end : ix_dacc) : Prop :=
@@ -224,7 +160,8 @@ Definition example_rec_loop_correct_statement : Prop :=
          = GReturned out c'
       /\ rx_loop_end handlers simplified more dacc dacc_end.
 
-(* The same of a run of the way down on a recursive Let_cont. *)
+(* The same statement for a run of the way down on a recursive [Let_cont],
+   from the accumulator of the call. *)
 Definition example_let_cont_recursive_down_loop_correct_statement : Prop :=
   forall (f : Port_monad.fuel) (dacc : ix_dacc)
     (handlers : list (continuation * variable * ix_expr)) (body : ix_expr)
@@ -260,9 +197,8 @@ Definition example_rec_handler_environment_source_shown_statement : Prop :=
 (* 4. The entries of the group                                              *)
 (* ======================================================================== *)
 
-(* A handler of the model reads a handler of the machine: the same
-   continuation, the one parameter of the machine's handler, and the
-   kind Value for it. The term is not read. *)
+(* The model's handler [h_m] matches the machine's handler [h]: the same
+   continuation and the one parameter of [h], at the kind [Value]. *)
 Definition rx_handler_reads (h : continuation * variable * ix_expr)
     (h_m : continuation * continuation_handler) : Prop :=
   fst h_m = fst (fst h)
@@ -275,9 +211,9 @@ Definition rx_group_reads
     (handlers_m : list (continuation * continuation_handler)) : Prop :=
   Forall2 rx_handler_reads handlers handlers_m.
 
-(* THE ENVIRONMENTS AFTER THE LOOP: a continuation taken has the
-   environment of the Let_cont with the parameter of its handler a
-   variable of which nothing is known; another has none. *)
+(* The environments after the loop: a continuation in [taken] that has a
+   handler in the group has [tenv] with the parameter of its first handler
+   added ([ix_add_unknown]); any other continuation has none. *)
 Definition rx_target (tenv : IXE.t)
     (handlers : list (continuation * variable * ix_expr))
     (taken : list continuation) (k : continuation) : option Typing_env.t :=
@@ -289,8 +225,9 @@ Definition rx_target (tenv : IXE.t)
     end
   else None.
 
-(* [uses] are the uses of the accumulator of the end of the loop;
-   [taken] the continuations of the handlers taken. *)
+(* The caller supplies [taken], [uses] and the model's use lists. For each
+   continuation in the group, those lists must cover exits to it from the
+   body and from each group handler with a target environment. *)
 Definition example_rec_loop_entries_admit_statement : Prop :=
   forall (good : Typing_env.t -> static_env -> env -> Prop) (tenv : IXE.t)
     (handlers : list (continuation * variable * ix_expr))
@@ -302,20 +239,24 @@ Definition example_rec_loop_entries_admit_statement : Prop :=
        continuation -> continuation -> list (Typing_env.t * list simple)),
     rx_group_reads handlers handlers_m ->
     typing_env_well_formed tenv = true ->
-    (* No parameter of a handler taken is known. *)
+    (* [tenv] does not bind the parameter of any handler of the group whose
+       continuation is in [taken]. *)
     (forall h : continuation * variable * ix_expr,
        In h handlers ->
        In (fst (fst h)) taken ->
        Typing_env.mem None tenv (Name_var (snd (fst h))) = false) ->
-    (* The end of the loop: a handler not taken has no use. *)
+    (* A continuation of the group outside [taken] has no use in [uses]. *)
     (forall h : continuation * variable * ix_expr,
        In h handlers ->
        ~ In (fst (fst h)) taken -> ix_uses_of (fst (fst h)) uses = []) ->
-    (* A list of the model is empty where no use is recorded. *)
+    (* The lists of the model are empty for a continuation that has no use
+       in [uses]. *)
     (forall k : continuation,
        ix_uses_of k uses = [] ->
        uses_of_body k = []
        /\ forall k_from : continuation, uses_of_handler k_from k = []) ->
+    (* [entry_good] holds of the lists of the model of each continuation of
+       the group that has an environment by [rx_target]. *)
     (forall (k : continuation) (params : list variable)
        (metadata : handler_metadata) (handler : expr)
        (target_env : Typing_env.t),
@@ -324,7 +265,8 @@ Definition example_rec_loop_entries_admit_statement : Prop :=
        entry_good good params (uses_of_body k) target_env
        /\ forall k_from : continuation,
             entry_good good params (uses_of_handler k_from k) target_env) ->
-    (* The exits of the body, and of each handler taken. *)
+    (* The lists of the model cover the exits of the model's body, and of
+       each handler that has an environment by [rx_target] ([exits_shown]). *)
     (forall (k : continuation) (params : list variable)
        (metadata : handler_metadata) (handler : expr) (def_vars : env),
        lookup k handlers_m = Some (Handler params metadata handler) ->
@@ -348,12 +290,12 @@ Definition example_rec_loop_entries_admit_statement : Prop :=
 (* 5. Two runs                                                              *)
 (* ======================================================================== *)
 
-(* A group of one handler; no term applies its continuation. *)
+(* A group of one handler, whose continuation no term applies. *)
 Definition rx_e_unused : ix_expr :=
   Ix_let_cont_rec [(ix_k3, ix_p, Ix_invalid ""%string)]
     (Ix_invalid ""%string).
 
-(* An accumulator that has one use of that continuation. *)
+(* An accumulator with one use of that continuation. *)
 Definition rx_dacc_outer : ix_dacc :=
   Ix_da IXI.call_env [(ix_k3, 0, Ix_use_simples [])] [].
 

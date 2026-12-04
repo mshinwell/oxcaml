@@ -25,123 +25,31 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* ON THE STATES OVER CODES. THE ARM OF A PRIMITIVE OF
-   [simplify_named] CALLS [try_to_reify] AT A STATE OF RECORD THAT
-   HOLDS WHAT THE CALL TAKES: two statements, of [simplify_named0] and
-   of [simplify_named] of Simplify (Simplify_named.v), where the
-   defining expression is a primitive, and a third of what they
-   conclude. They are proved (SimplifyNamedReachProofs.v).
-   THEY SAY WHERE TWO CALLS ARE MADE, AND NOTHING OF WHAT IS RETURNED.
-   In the text of Simplify, the declared [try_to_reify] is called at
-   one place, in this arm (Simplify_named.v 232).
+(* The theorems here, proved in SimplifyNamedReachProofs.v, are about the
+   arm of [simplify_named0] and [simplify_named] (Simplify_named.v) at a
+   primitive. They say at which states the arm calls the declared
+   [simplify_primitive] and [try_to_reify], which the text calls only here
+   (Simplify_named.v 232), and nothing of what the calls return. README.md
+   explains the terms declared function, states of record, held and stays.
 
-   THE STATES ARE THE STATES OF RECORD ([record_states starts],
-   SimplifyTextCallsSpec.v): those reached from the starts of
-   Simplify by the calls of the list of record. ONE CALL OF THE WALK
-   TAKES A FUNCTION: the call of [DA.map_denv] by which the arm notes
-   the cost of specialization, at the function that the text gives
-   it ([DE.map_specialization_cost] at [Specialization_cost.add_prim]
-   of the bound variable and the primitive). The list of record has
-   it as one call on the accumulator, the bound variable and the
-   primitive, among its calls of this arm
-   ([Named_sites.text_calls_named]). Text: Simplify_named.v 176 to
-   180; the original: simplify/simplify_named.ml 126 to 131. The
-   accumulator that this call answers is the one that the arm gives
-   to [simplify_primitive].
+   - [primitive_arm_reaches_reify]: from a state of record that holds the
+     accumulator, the pattern, the primitive and the debugging information,
+     a run of [simplify_named0] that returns satisfies [reaches_reify].
+   - [named_primitive_reaches_reify]: if [simplify_named] returns from such
+     a start, it catches a fatal error from [simplify_named0] or
+     [reaches_reify] holds.
+   - [reify_called_holds_three]: the state of the call of [try_to_reify]
+     holds the accumulator, the bound variable and the kind.
 
-   NO CLAIM AND NO LAW IS A PREMISE OF THE THREE: no claim of a
-   declared call, no law of the states, no reading. The premises of
-   the first two: that the start is a state of record that holds the
-   accumulator, the pattern, the primitive and the debugging
-   information (what a call of the walk takes and no call of the
-   walk answers); and that the run returns. That a call of the list
-   keeps the states reached, on a return and on a raise, is proved of
-   every list (SimplifyReachedProofs.v). The third is of the states
-   of record too: what is held of a tuple is what is held of its
-   parts, by computation on its code.
-
-   WHAT IS CONCLUDED ([reaches_reify]), of a run that returns, with
-   the fuel of that run:
-   - a run of the DECLARED [Name_mode.is_normal] RETURNED FALSE of
-     what [Bound_pattern.name_mode] answered of the pattern, at
-     states after the start ([mode_not_normal]). No reading is
-     assumed, so this is not a statement that the mode is not the
-     normal one. On that branch the text of the arm has no direct
-     call of either function; nothing is said of calls inside the
-     functions that it does call; or
-   - [Bound_pattern.must_be_singleton] answered a bound variable [x]
-     of the pattern ([pattern_variable]), and THE DECLARED
-     [simplify_primitive] RETURNED A RESULT [r] FROM A STATE OF
-     RECORD, after the start, THAT HOLDS ITS FOUR ARGUMENTS
-     ([primitive_called]); and IF [r] ASKS FOR REIFICATION
-     ([asks_reify]: it is [Simplified] of a term [Ok], the flag
-     [try_reify] true and an accumulator [dacc1]), THE DECLARED
-     [try_to_reify] RETURNED FROM A STATE OF RECORD, after the one at
-     which [simplify_primitive] returned, THAT HOLDS ITS SIX
-     ARGUMENTS ([reify_called]): [dacc1], the debugging information
-     that [simplify_primitive] was given, the term, [x], the kind
-     that [P.result_kind'] answered of the primitive at the state
-     before, and the flag that allows lifting. So that state holds
-     the accumulator, the bound variable and the kind (the third
-     statement, [reify_called_holds_three]).
-   Where [r] does not ask for reification (it is [Rewritten], or its
-   term is Invalid, or the flag is false) nothing more is said: the
-   arm does not call [try_to_reify] there.
-
-   WHAT THIS IS FOR. The statement about [try_to_reify] over the
-   states of record ([try_to_reify_binds_states],
-   SimplifyReifyBindsStatesSpec.v) takes as premises that its start
-   is a state of record and that it holds the accumulator, the bound
-   variable and the kind. These statements give those two premises
-   at the call that this arm makes, from the same two premises of
-   the start of the arm. THE CALL IS OF THE DECLARED FUNCTION: a
-   statement about the text of [try_to_reify]
-   (lifting/Reification.v) says something of it under the claim that
-   the declared function runs as that text ([text_try_to_reify],
-   SimplifyNamedPrimitiveBindsFullySpec.v). THEY DO NOT GIVE THE REST
-   OF WHAT THAT STATEMENT ASKS OF ITS START: the reading of the
-   typing environment of the text of the accumulator, that the
-   environment read fits and has the variable in scope, the reading
-   of the bound variable after the start, and the nest of premises
-   on the calls (with the reading of the type found and "the
-   equation keeps"). The accumulator of the call is the one that the
-   DECLARED [simplify_primitive] answered: these statements know of
-   it only that it is held. SimplifyNamedReifyBindsSpec.v says what
-   follows at this call where a caller gives the rest.
-
-   REACH: NOT CLASSIFIED in the count of the section "Claims that do
-   not hold of the compiler" of README.md. That section says: "A
-   statement of these files that was added after that reading is not
-   classified here."
-
-   REACH IS NOT SHOWN: that the start of the arm is a state of record
-   that holds its four values is not proved. The callers above it
-   are not walked: in the text the declared [simplify_named] is
-   called at one place, Simplify_let_expr.v 508.
-
-   NOT SAID: that the arm returns; what it returns; of which
-   primitive the result asks for reification; anything of the states
-   after the call of [try_to_reify]; anything where the run raises
-   or is out of fuel. NOT WALKED: the arm where the test of the mode
-   returns false, and what the arm does after the call of
-   [try_to_reify].
-   EXCEPTIONS: [simplify_named0] catches none; [simplify_named]
-   catches a fatal error of [simplify_named0], and of that run the
-   statement of [simplify_named] says only that it is one
-   ([fatal_caught]).
-
-   This file follows no file of the compiler: it names the functions
-   of the Rocq text of Simplify and of its declarations, and writes
-   out the body of none of them. ITS DEFINITIONS OF WHAT IS
-   CONCLUDED SAY SIX CALLS OF THE ARM IN THE ORDER OF THAT TEXT
-   (Simplify_named.v: [Bound_pattern.name_mode], 144;
-   [Name_mode.is_normal], 145; [Bound_pattern.must_be_singleton],
-   174; [simplify_primitive], 185; [P.result_kind'], 231;
-   [try_to_reify], 232), each applied to variables of the
-   definition; the case of the result at which the arm calls
-   [try_to_reify] (188 to 195 and 211), which [asks_reify] says as
-   an equation with the constructor and the record of that case;
-   and the handler of [simplify_named] (406 to 408). *)
+   The theorems assume no contract, no law of the states and no reading.
+   At the call of the arm, they give the premises of
+   [try_to_reify_binds_states] (SimplifyReifyBindsStatesSpec.v) that its
+   start is a state of record that holds those three values. That theorem is
+   about the Rocq text of [try_to_reify]; SimplifyNamedReifyBindsSpec.v
+   applies it to the declared call under the claim that the declared
+   function runs as its text. Before it calls [simplify_primitive], the arm
+   records the cost of specialization (Simplify_named.v 176 to 180;
+   simplify/simplify_named.ml 126 to 131). *)
 
 From Simplify Require Import Port_monad Kit_laws.
 Require Simplify.Simplify_named.
@@ -169,17 +77,18 @@ Module SN := Simplify.Simplify_named.
 (* 1. What is concluded                                                     *)
 (* ======================================================================== *)
 
-(* The result [r] of [simplify_primitive] asks for reification of the
-   term [term], with the accumulator [dacc1]. *)
+(* The result [r] of [simplify_primitive] asks for reification of [term]
+   with the accumulator [dacc1]: the case at which the arm calls
+   [try_to_reify] (Simplify_named.v 188 to 195 and 211). *)
 Definition asks_reify (r : SPR.t) (term : SdN.t) (dacc1 : DA.t) : Prop :=
   r = SdN.Simplified
         {| SPR.simplified_named := Simplify.decl.Or_invalid.Ok term;
            SPR.try_reify := true;
            SPR.dacc := dacc1 |}.
 
-(* At states after [s], with the fuel [n]: [Bound_pattern.name_mode]
-   answered a mode of the pattern, and [Name_mode.is_normal] answered
-   false of it at the state after. *)
+(* [Bound_pattern.name_mode] answers a mode of the pattern after [s], and
+   [Name_mode.is_normal] answers false of it (Simplify_named.v 144 and 145):
+   a fact of the declared calls, not a statement about the mode. *)
 Definition mode_not_normal (St : states) (s : ocaml_state) (n : nat)
     (pattern : BPt.t) : Prop :=
   exists (nm : NM.t) (s1 s2 s3 : ocaml_state),
@@ -187,17 +96,16 @@ Definition mode_not_normal (St : states) (s : ocaml_state) (n : nat)
     /\ run (BPt.name_mode pattern) n s1 = Returned nm s2
     /\ run (NM.is_normal nm) n s2 = Returned false s3.
 
-(* [Bound_pattern.must_be_singleton] answered [x] of the pattern, with
-   the fuel [n]. *)
+(* [Bound_pattern.must_be_singleton] answers [x] of the pattern
+   (Simplify_named.v 174). *)
 Definition pattern_variable (n : nat) (pattern : BPt.t) (x : BV.t)
     : Prop :=
   exists s1 s2 : ocaml_state,
     run (BPt.must_be_singleton pattern) n s1 = Returned x s2.
 
-(* THE DECLARED [simplify_primitive] RETURNED [r], at the state [s'],
-   with the fuel [n], FROM A STATE REACHED, after [s], THAT HOLDS ITS
-   FOUR ARGUMENTS: an accumulator, the primitive, the debugging
-   information [dbg1] and the bound variable. *)
+(* The declared [simplify_primitive] returns [r] at [s'], from a state with
+   [ok] after [s] that holds its four arguments: an accumulator, the
+   primitive, [dbg1] and [x] (Simplify_named.v 185). *)
 Definition primitive_called (St : states) (s : ocaml_state) (n : nat)
     (prim : P.t) (x : BV.t) (dbg1 : Simplify.decl.Debuginfo.t)
     (r : SPR.t) (s' : ocaml_state) : Prop :=
@@ -210,12 +118,9 @@ Definition primitive_called (St : states) (s : ocaml_state) (n : nat)
             dbg1 x) n s0
        = Returned r s'.
 
-(* THE DECLARED [try_to_reify] RETURNED, with the fuel [n], FROM A
-   STATE REACHED [s1], after [s], THAT HOLDS ITS SIX ARGUMENTS: the
-   accumulator [dacc1], the debugging information [dbg1], the term,
-   the bound variable, the kind [kind_c] and the flag. [s1] is the
-   state at which [P.result_kind'] answered [kind_c] of the
-   primitive. *)
+(* The declared [try_to_reify] returns from a state [s1] with [ok] after [s]
+   that holds its six arguments and at which [P.result_kind'] returns the
+   kind [kind_c] of the primitive (Simplify_named.v 231 and 232). *)
 Definition reify_called (St : states) (s : ocaml_state) (n : nat)
     (prim : P.t) (x : BV.t) (dbg1 : Simplify.decl.Debuginfo.t)
     (term : SdN.t) (dacc1 : DA.t) : Prop :=
@@ -230,8 +135,9 @@ Definition reify_called (St : states) (s : ocaml_state) (n : nat)
             kind_c allow) n s1
        = Returned out s2.
 
-(* WHAT A RUN OF THE ARM THAT RETURNS PASSES, from the start [s] with
-   the fuel [n]. *)
+(* A run of the arm that returns from [s] at the fuel [n] either satisfies
+   [mode_not_normal], or calls [simplify_primitive] and, where the result
+   asks for reification, calls [try_to_reify] after it. *)
 Definition reaches_reify (St : states) (s : ocaml_state) (n : nat)
     (pattern : BPt.t) (prim : P.t) : Prop :=
   mode_not_normal St s n pattern
@@ -243,9 +149,9 @@ Definition reaches_reify (St : states) (s : ocaml_state) (n : nat)
             asks_reify r term dacc1 ->
             reify_called St s' n prim x dbg1 term dacc1.
 
-(* The run of [simplify_named0] from [s] with the fuel [n] raises an
-   exception that the handler of [simplify_named] takes: a fatal
-   error. *)
+(* The run of [simplify_named0] from [s] at the fuel [n] raises a fatal
+   error, which the handler of [simplify_named] takes (Simplify_named.v 406
+   to 408). *)
 Definition fatal_caught (dacc : DA.t) (pattern : BPt.t) (prim : P.t)
     (dbg : Simplify.decl.Debuginfo.t)
     (sfb : Simplify.decl.Simplify_common.simplify_function_body)
@@ -261,10 +167,9 @@ Definition fatal_caught (dacc : DA.t) (pattern : BPt.t) (prim : P.t)
 (* 2. The statements                                                        *)
 (* ======================================================================== *)
 
-(* [simplify_named0] AT A PRIMITIVE, over the states of record: from a
-   state of record that holds the accumulator, the pattern, the
-   primitive and the debugging information, a run that returns passes
-   what [reaches_reify] says. *)
+(* [simplify_named0] at a primitive: from a state of record that holds the
+   accumulator, the pattern, the primitive and the debugging information, a
+   run that returns satisfies [reaches_reify]. *)
 Definition primitive_arm_reaches_reify_statement : Prop :=
   forall (starts : run_start -> Prop) (dacc : DA.t) (pattern : BPt.t)
     (prim : P.t) (dbg : Simplify.decl.Debuginfo.t)
@@ -274,6 +179,10 @@ Definition primitive_arm_reaches_reify_statement : Prop :=
        SdN.or_rewritten
          (Simplify.decl.Or_invalid.t
             Simplify.decl.Simplify_named_result.t)),
+    (* CR-someday mshinwell: That the start of the arm is a state of record
+       that holds these four values is not proved of any caller: the text
+       calls [simplify_named] at one place, Simplify_let_expr.v 508, and that
+       caller is not walked. The next statement has the same premises. *)
     ok (record_states starts) s ->
     held (record_states starts) s (dacc, pattern, prim, dbg) ->
     run
@@ -282,9 +191,8 @@ Definition primitive_arm_reaches_reify_statement : Prop :=
     = Returned answer s' ->
     reaches_reify (record_states starts) s n pattern prim.
 
-(* [simplify_named] AT A PRIMITIVE, the same: a run that returns
-   caught a fatal error of [simplify_named0], or passes what
-   [reaches_reify] says. *)
+(* [simplify_named] at a primitive, from the same start: a run that returns
+   satisfies [fatal_caught] or [reaches_reify]. *)
 Definition named_primitive_reaches_reify_statement : Prop :=
   forall (starts : run_start -> Prop) (dacc : DA.t) (pattern : BPt.t)
     (prim : P.t) (dbg : Simplify.decl.Debuginfo.t)
@@ -304,10 +212,9 @@ Definition named_primitive_reaches_reify_statement : Prop :=
     fatal_caught dacc pattern prim dbg sfb n s
     \/ reaches_reify (record_states starts) s n pattern prim.
 
-(* WHAT [reify_called] GIVES A STATEMENT ABOUT [try_to_reify], at the
-   states of record: a state reached, after [s], that holds the
-   accumulator, the bound variable and the kind, from which the
-   declared [try_to_reify] returned. *)
+(* At the states of record, where [reify_called] holds, the state of the
+   call holds the accumulator, the bound variable and the kind, and the
+   declared [try_to_reify] returns from it. *)
 Definition reify_called_holds_three_statement : Prop :=
   forall (starts : run_start -> Prop) (s : ocaml_state) (n : nat)
     (prim : P.t) (x : BV.t) (dbg1 : Simplify.decl.Debuginfo.t)

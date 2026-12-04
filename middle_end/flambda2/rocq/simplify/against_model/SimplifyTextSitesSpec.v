@@ -38,17 +38,15 @@
    2.1/linking-exception notice. Are additional donor credits needed for
    these two statements? *)
 
-(* THAT THE TEXT MAKES THE CALLS OF THREE ENTRIES OF THE LIST
-  : for three entries of [text_calls]
-   (SimplifyTextCallsSpec.v) whose call is the last of a function of
-   the text, the function of the text is what comes before, then the
-   call of the entry ([call_run]), so the entry is the text's call
-   and not a copy that differs. Proved by computation
-   (SimplifyTextSitesProofs.v), which also finds the functions of two
-   more entries in the text (1 and 4 of [Load_sites]). Of the other
-   entries, a walk whose tactics unify a call of the text with an entry
-   shows, where it compiles, that the entry is that call there; that is
-   not shown of every entry, nor of a use that no such walk makes.
+(* The three statements here say that three entries of [text_calls]
+   (SimplifyTextCallsSpec.v), call sites of the list of record, are the
+   calls that the Rocq text of Simplify makes, and not copies that differ.
+   Each statement is an equality that writes a function of the text with
+   [call_run], the run of the entry's call: for the whole function in the
+   first statement, for what follows [simplify_immutable_block_load0] in
+   the second, and for the branch where [at_unit_toplevel] returns false in
+   the third. The proofs, by computation, are in SimplifyTextSitesProofs.v.
+   README.md explains the terms Rocq text of Simplify and list of record.
 
    This file follows no file of the compiler. *)
 
@@ -61,9 +59,9 @@ From Simplify.decl Require Apply_cont_rewrite_id Bound_var Debuginfo
 From SimplifyAgainstModel Require Import SimplifyStatesSpec
   SimplifyReachedSpec SimplifyDeclCallsSpec SimplifyTextCallsSpec.
 
-(* Of Simplify's Rocq text: [record_free_names_of_apply_as_used] is the call
-   of the entry [Apply_sites.site_flow_of_apply] of the list of record on its
-   four arguments. *)
+(* The function [record_free_names_of_apply_as_used] of the text is the
+   call of the entry [Apply_sites.site_flow_of_apply] on its four
+   arguments. *)
 Definition flow_of_apply_in_text_statement : Prop :=
   forall (dacc : Simplify.decl.Downwards_acc.t)
     (use_id : option Simplify.decl.Apply_cont_rewrite_id.t)
@@ -74,7 +72,7 @@ Definition flow_of_apply_in_text_statement : Prop :=
     = call_run Apply_sites.site_flow_of_apply
         (dacc, apply, use_id, exn_cont_use_id).
 
-(* Of Simplify's Rocq text: [simplify_immutable_block_load] is
+(* The function [simplify_immutable_block_load] of the text is
    [simplify_immutable_block_load0], then the call of the entry
    [Load_sites.site_map_dacc_projection] on its answer and four of the
    arguments. *)
@@ -96,9 +94,9 @@ Definition projection_in_text_statement : Prop :=
            call_run Load_sites.site_map_dacc_projection
              (result, access_kind, field, arg, x)).
 
-(* Of Simplify's Rocq text: [add_symbol_projection] answers the accumulator
-   where its environment is at the top level of the unit, and is the call of
-   the entry [Load_sites.site_pattern_match] elsewhere. *)
+(* The function [add_symbol_projection] of the text returns [dacc] when
+   its environment is at the top level of the unit, and otherwise is the
+   call of the entry [Load_sites.site_pattern_match]. *)
 Definition pattern_match_in_text_statement : Prop :=
   forall (dacc : Simplify.decl.Downwards_acc.t)
     (projected_from : Simplify.decl.Simple.t)

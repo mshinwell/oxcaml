@@ -26,15 +26,17 @@
  ******************************************************************************)
 
 
-(* THE READINGS OF A GROUP OVER A MACHINE, WITH ITS TYPES AS
-   PARAMETERS. A toy machine cannot make a value of a declared
-   type that it was not given, so a group whose Example must have calls
-   that return takes the types of its values as parameters, and with
-   them the readings of those values ([greadings]: of a simple, a type,
-   a typing environment, the type of a variable of an accumulator, an
-   accumulator). OF SIMPLIFY'S ROCQ TEXT the types are the declared ones and the
-   readings those of SimplifyReadingsSpec.v, BY DEFINITION
-   ([port_readings]): no equality is assumed.
+(* The readings of a group of contracts over a machine. README.md explains
+   the terms reading, contract, machine and Rocq text of Simplify. A toy
+   machine cannot make a value of a declared type that it was not given, so
+   a group whose Example needs calls that return takes the types of its
+   values as parameters, with their readings. [greadings] holds readings of
+   a simple, a type, a typing environment, the type that an accumulator has
+   for a variable, and an accumulator.
+
+   For the declared types of the Rocq text of Simplify, [port_readings R]
+   takes four fields from [R] and uses [accumulator_reads R] from
+   SimplifyReadingsSpec.v for the accumulator.
 
    This file follows no file of the compiler. *)
 
@@ -61,8 +63,7 @@ Arguments r_env {Dacc Te Ty Smp BVar} _ _ _.
 Arguments r_type_of_variable {Dacc Te Ty Smp BVar} _ _ _.
 Arguments r_accumulator {Dacc Te Ty Smp BVar} _ _ _.
 
-(* THE READINGS OF SIMPLIFY'S ROCQ TEXT: the declared types, the readings of the
-   folder. *)
+(* The readings that [R] gives, at the declared types. *)
 Definition port_readings (R : readings)
     : greadings Simplify.decl.Downwards_acc.t
         Simplify.decl.Flambda2_types.Typing_env.t

@@ -45,115 +45,32 @@
    carry: the donor's head, this one, or both with separately scoped
    notices? *)
 
-(* THE WAY DOWN OF A [Let_cont] THAT IS NOT RECURSIVE, SECOND PART OF
-   THE WALK ON THE TWO ARMS OF AN EXCEPTION HANDLER THAT IS KEPT: from
-   the callback of the body's call of a first trace
-   (SimplifyLetContToBodyTraceSpec.v) to the call of the simplifier
-   on the handler, by the calls of the text, where the handler of the
-   first trace IS AN EXCEPTION HANDLER and the answer of the join
-   does not say "a single inlinable use". Proved:
-   SimplifyLetContToKeptExnHandlerTraceProofs.v. THE ARM OF A HANDLER
-   THAT IS KEPT AND IS NO EXCEPTION HANDLER is
-   SimplifyLetContToKeptHandlerTraceSpec.v, whose head leaves these
-   two out (its lines 1999 to 2004 and 2008 to 2010). Taken from that
-   file and from SimplifyLetContToHandlerTraceSpec.v by name: the
-   head, the middle and the preparation of the second trace, the
-   record of the trace, the four conditions before the test of line
-   2000, the two claims and the keepings.
+(* The way down of a [Let_cont] that is not recursive and whose handler is
+   an exception handler that is kept, from the callback of the body's call
+   to the call of the simplifier on the handler. The definitions follow
+   Simplify_let_cont_expr.v of the Rocq text, whose lines they cite; the
+   proofs are in SimplifyLetContToKeptExnHandlerTraceProofs.v. README.md
+   explains the terms Rocq text of Simplify, fuel, [ok], held and [stays],
+   and which join and which meet are meant.
 
-   THE TWO ARMS (the text, 1996 to 2010). Where the handler is an
-   exception handler, the text reads of the join's answer whether
-   the continuation ESCAPES ([Join_points.escapes]):
-   - IT ESCAPES: THE HANDLER STAYS AN EXCEPTION HANDLER. Nothing is
-     unboxed (the decisions are those of
-     [make_do_not_unbox_decisions]); the continuation is entered in
-     the accumulator of the flow as an exception handler; the record
-     of the handler that the text makes after the handler's call
-     says "an exception handler" ([trace_exn_k]).
-   - IT DOES NOT ESCAPE: THE HANDLER IS DEMOTED. The accumulator is
-     given to the declared [DA.demote_exn_handler] with the
-     continuation, and from there the text does what it does for a
-     handler that is no exception handler: it decides what to unbox,
-     enters the continuation as no exception handler, and the record
-     of the handler says "no exception handler".
+   If the join's answer says that the continuation escapes, the handler stays
+   an exception handler; if not, it is demoted (lines 1996 to 2010).
+   [to_kept_exn_handler_same_run_statement] is about the first arm and
+   [to_kept_demoted_handler_same_run_statement] about the second. Each assumes
+   a first trace (SimplifyLetContToBodyTraceSpec.v), a record of the answers
+   and states of the calls up to the body's call, and that the body's callback
+   is called from a state with [ok], after the end of that trace, that holds
+   its arguments. If the callback returns at a fuel, there is a second trace
+   on the arm, and the call on the handler, with the text's closure as
+   callback, returns the same answer at the same state and fuel.
 
-   WHAT IS STATED: two statements, one for each arm
-   ([to_kept_exn_handler_same_run_statement],
-   [to_kept_demoted_handler_same_run_statement]), each in the form of
-   [to_kept_handler_same_run_statement]. Where the text's own
-   callback of the body's call of a first trace ([trace_callback]),
-   called from a state with [ok] that comes after the state where the
-   first trace ends and holds what the callback is called on, RETURNS
-   at an execution fuel, the handler of the first trace is an
-   exception handler, and the conditions hold: there is a second
-   trace of that run on that arm, each computation returning at that
-   fuel from the state where the one before ended; and the call of
-   the simplifier on the handler, with the text's own closure for its
-   callback, returned at that fuel, from the state where the second
-   trace ends, the same answer at the same state. ONE WAY; OF A
-   NORMAL RETURN; AT ONE EXECUTION FUEL. Nothing is stated of a run
-   that raises or that is out of fuel, and no converse.
-
-   THE CALLBACK OF THE HANDLER'S CALL. Where the handler is demoted
-   it is that of the arm of a handler that is no exception handler
-   ([trace_handler_callback] of SimplifyLetContToHandlerTraceSpec.v),
-   at the record of this trace. Where the handler stays an exception
-   handler it is [trace_exn_handler_callback]: the same closures of
-   the text with [true] for the one argument that says so. Rocq
-   compares each with the call of the text, by conversion, at the
-   last step of the proof.
-
-   THE CONDITIONS THAT SELECT THE BRANCH. The first four are those of
-   SimplifyLetContToKeptHandlerTraceSpec.v ([not_lifting_at],
-   [uses_recorded_at], [sort_normal_at], [not_single_inlinable_at]).
-   Then:
-   5. THE HANDLER IS AN EXCEPTION HANDLER, A PREMISE
-      ([th_is_exn (bt_head tr) = true]: of what the declared
-      [Continuation_handler.is_exn_handler] answered in the first
-      trace).
-   6. [escapes_at], or [not_escapes_at]: where the declared call of
-      the join returns, its answer says that the continuation
-      escapes, or that it does not. With 5 and 6 the text takes line
-      2001, or line 2003.
-   Each of 1 to 4 and 6 is of the actual call of this run and says:
-   where that call returns, it answers so. NO INSTANCE OF THE
-   CONDITIONS IS SUPPLIED.
-
-   WHAT IS ASSUMED BESIDE THE CONDITIONS: the two claims about
-   declared constructors and the two keepings of the inlined arm
-   ([create_answers_record],
-   [create_non_recursive_answers_constructor]; [enter_flow_keeps],
-   [lifting_fold_keeps]); and, where the handler is demoted, the
-   keeping [lifting_types_keep] of
-   SimplifyLetContToKeptHandlerTraceSpec.v (an assumed keeping, of
-   every list of lifted parameters and every list of uses). None is
-   taken here from the list of record, and no instance of any is
-   supplied.
-
-   WHAT THE TRACES DO NOT SAY. Of the answer of the join they say two
-   fields (the mark "a single inlinable use" and whether the
-   continuation escapes); of [make_do_not_unbox_decisions],
-   [demote_exn_handler] and [make_decisions] that each returned:
-   each is a declared call, and what it computes is not said. NO
-   READING IS TAKEN: nothing here is read as a term or an environment
-   of the model. REACH IS NOT GAINED BY THIS FILE: it states runs of
-   the text only. The clause of the way down over the trace of the
-   first arm is SimplifyLetContKeptExnClausesSpec.v. NO CLAUSE IS
-   OVER THE TRACE OF THE DEMOTED ARM: the uses of a handler that is
-   demoted are [Apply_cont]s with a trap action, and the clause of
-   the way up of an [Apply_cont] of the one choice of the induction
-   (SimplifyExprCorrectSpec.v, [asks_up_apply_cont]) asks that the
-   [Apply_cont] has no trap action; the text of that way up clears
-   the trap action that names a demoted handler
-   (Simplify_common.v, [clear_demoted_trap_action]), and no
-   statement here is of that. So no term with a use of a demoted
-   handler is in that choice: on such a term a case of the demoted
-   arm fits with no other case.
-
-   THE LINES are of Simplify_let_cont_expr.v of the Rocq text.
-
-   WHICH JOIN AND WHICH MEET are meant in this file: README.md of this
-   folder, at those words. *)
+   They also assume that the handler is an exception handler, the conditions
+   [not_lifting_at], [uses_recorded_at], [sort_normal_at],
+   [not_single_inlinable_at], and [escapes_at] or [not_escapes_at] on what
+   declared calls of the run answer where they return, two claims about
+   declared constructors, and two keepings ([returns_keep]: a computation
+   keeps the states where it returns); the demoted arm adds
+   [lifting_types_keep]. *)
 
 From Stdlib Require Import ZArith List.
 From Simplify Require Import Port_monad Kit_laws.
@@ -167,7 +84,7 @@ From Simplify.decl Require Are_lifting_conts Bound_parameters
 From SimplifyAgainstModel Require Import
   SimplifyLetContToBodyTraceSpec SimplifyLetContToHandlerTextCopy
   SimplifyLetContToHandlerTraceSpec SimplifyLetContToKeptHandlerTraceSpec.
-(* The names of the states, last. *)
+(* The names of the states are imported last. *)
 From SimplifyAgainstModel Require Import SimplifyStatesSpec
   SimplifyCodesDecl SimplifyReachedSpec SimplifyTextCallsSpec.
 Import ListNotations.
@@ -190,23 +107,11 @@ Local Abbreviation Tyt := Simplify.decl.Flambda2_types.t.
 (* 1. The second trace where the handler stays an exception handler         *)
 (* ======================================================================== *)
 
-(* THE END, ON THE ARM OF AN EXCEPTION HANDLER THAT IS KEPT AND STAYS
-   ONE: fourteen computations after a preparation, each run at the
-   fuel of the trace from the state where the one before ended. The
-   first is the declared call of the join; its answer does NOT say "a
-   single inlinable use" and SAYS THAT THE CONTINUATION ESCAPES
-   ([Join_points.escapes]). After the four that make the environment
-   of the handler as the join answered it, NOTHING IS UNBOXED: the
-   decisions are what the declared
-   [Unbox_continuation_params.make_do_not_unbox_decisions] answers on
-   the parameters, and the environment of the handler is the one that
-   the four made. The seven last are those of [simplify_handler];
-   THE CONTINUATION IS ENTERED IN THE ACCUMULATOR OF THE FLOW AS AN
-   EXCEPTION HANDLER (the last computation). THE RECORD OF THE TRACE
-   IS THAT OF THE INLINED ARM (SimplifyLetContToHandlerTraceSpec.v);
-   its fields [ht_alc], [ht_u24], [ht_dacc3] and [ht_u25] are not
-   used. The lines are of Simplify_let_cont_expr.v of the Rocq
-   text. *)
+(* The end of a second trace where the handler stays an exception handler.
+   The join's answer says that the continuation escapes and does not say
+   "a single inlinable use"; the unboxing decisions are those of the
+   declared [Unbox_continuation_params.make_do_not_unbox_decisions], and
+   the continuation enters the flow accumulator as an exception handler. *)
 Definition kept_exn_end_holds (tr : body_trace) (ht : handler_trace) : Prop :=
   let h1 := bt_head tr in
   let pp := ht_prep ht in
@@ -266,9 +171,9 @@ Definition kept_exn_end_holds (tr : body_trace) (ht : handler_trace) : Prop :=
        n (ht_u33 ht)
      = Returned (ht_dacc_h ht) (ht_u34 ht).
 
-(* A SECOND TRACE ON THAT ARM, WHOLE, after a first trace: the head,
-   the middle and the preparation of the inlined arm, and the end
-   above. *)
+(* The whole second trace on that arm, after the first trace [tr], is
+   [head_start], [head_holds], [mid_holds] and [prep_holds] of
+   SimplifyLetContToHandlerTraceSpec.v, followed by the end above. *)
 Definition kept_exn_handler_trace_holds (St : states) (tr : body_trace)
     (ht : handler_trace) : Prop :=
   let pp := ht_prep ht in
@@ -280,14 +185,10 @@ Definition kept_exn_handler_trace_holds (St : states) (tr : body_trace)
   /\ prep_holds tr pp
   /\ kept_exn_end_holds tr ht.
 
-(* THE TEXT'S OWN CLOSURES AT THE VALUES OF THE TWO TRACES, FOR A
-   HANDLER THAT STAYS AN EXCEPTION HANDLER: [trace_k],
-   [trace_handler_callback] and [trace_handler_call] of
-   SimplifyLetContToHandlerTraceSpec.v with [true] in the place of
-   [false] for the one argument of the closure of lines 2353 to 2398
-   that says whether the handler is an exception handler (the record
-   of the handler that the closure makes has it, 2368). The argument
-   [false] of [handler_cb_text] says "not recursive" and stays. *)
+(* These are [trace_k], [trace_handler_callback] and [trace_handler_call]
+   of SimplifyLetContToHandlerTraceSpec.v with the exception-handler flag
+   of the closure of lines 2353 to 2398 (line 2368) set to [true]. The
+   [false] given to [handler_cb_text] means "not recursive". *)
 Definition trace_exn_k (c : lc_call) (f1 : fuel) (tr : body_trace)
     (ht : handler_trace) : k_type :=
   let h1 := bt_head tr in
@@ -315,19 +216,13 @@ Definition trace_exn_handler_call (c : lc_call) (f1 : fuel)
 (* 2. The second trace where the exception handler is demoted               *)
 (* ======================================================================== *)
 
-(* THE END, ON THE ARM OF AN EXCEPTION HANDLER THAT IS KEPT AND IS
-   DEMOTED: eighteen computations after a preparation. The first is
-   the declared call of the join; its answer does NOT say "a single
-   inlinable use" and SAYS THAT THE CONTINUATION DOES NOT ESCAPE.
-   After the four that make the environment of the handler as the
-   join answered it ([henv1]), THE ACCUMULATOR IS GIVEN TO THE
-   DECLARED [DA.demote_exn_handler] WITH THE CONTINUATION (its answer
-   is the field [ht_dacc3] of the record), and from there the text
-   does what it does for a handler that is no exception handler
-   ([kept_end_holds] of SimplifyLetContToKeptHandlerTraceSpec.v): it
-   decides what to unbox, and the continuation is entered in the
-   accumulator of the flow as no exception handler. The field
-   [ht_alc] of the record is not used. *)
+(* The end of a second trace where the exception handler is demoted. The
+   join's answer says that the continuation does not escape and does not
+   say "a single inlinable use". The declared [DA.demote_exn_handler],
+   given the accumulator and the continuation, answers [ht_dacc3]; then
+   the text goes on as [kept_end_holds]
+   (SimplifyLetContToKeptHandlerTraceSpec.v) does for a handler that is
+   not an exception handler. *)
 Definition kept_demoted_end_holds (tr : body_trace) (ht : handler_trace)
     : Prop :=
   let h1 := bt_head tr in
@@ -406,7 +301,8 @@ Definition kept_demoted_end_holds (tr : body_trace) (ht : handler_trace)
          n (ht_u33 ht)
        = Returned (ht_dacc_h ht) (ht_u34 ht).
 
-(* A SECOND TRACE ON THAT ARM, WHOLE, after a first trace. *)
+(* The same as [kept_exn_handler_trace_holds], with the end of the demoted
+   arm. *)
 Definition kept_demoted_handler_trace_holds (St : states) (tr : body_trace)
     (ht : handler_trace) : Prop :=
   let pp := ht_prep ht in
@@ -422,12 +318,10 @@ Definition kept_demoted_handler_trace_holds (St : states) (tr : body_trace)
 (* 3. The conditions                                                        *)
 (* ======================================================================== *)
 
-(* TWO CONDITIONS, EACH OF WHICH SELECTS ONE BRANCH OF THE RUN (2000),
-   in the form of [not_single_inlinable_at]
-   (SimplifyLetContToKeptHandlerTraceSpec.v): after the five
-   computations of a preparation, where the declared call of the join
-   (1946, 1947) returns, its answer says that the continuation
-   escapes; or that it does not. *)
+(* [escapes_at] says that, after the five computations of a preparation,
+   if the declared call of the join (lines 1946 and 1947) returns, its
+   answer says that the continuation escapes; [not_escapes_at] says that
+   it does not. They select the branch of line 2000. *)
 Definition escapes_at (tr : body_trace) (n : nat) (dacc0 : DAt) (se0 : SEt)
     (s0 : ocaml_state) : Prop :=
   forall (pp : handler_prep) (x : JRt) (s' : ocaml_state),
@@ -450,21 +344,11 @@ Definition not_escapes_at (tr : body_trace) (n : nat) (dacc0 : DAt)
 (* 4. The statements                                                        *)
 (* ======================================================================== *)
 
-(* FROM THE CALLBACK OF THE BODY TO THE CALL ON THE HANDLER, IN ONE
-   RUN, ON THE ARM OF AN EXCEPTION HANDLER THAT IS KEPT AND STAYS ONE:
-   where the callback of the body's call of a first trace returned at
-   a fuel, the handler of the first trace is an exception handler and
-   the join's answer says that the continuation escapes: a second
-   trace of that run on that arm, whole; what is said of its states;
-   and the call on the handler returned the same answer at the same
-   state, at that fuel. THE CALL ON THE HANDLER has the text's
-   closure for an exception handler as its callback
-   ([trace_exn_handler_call]). It is
-   [to_kept_handler_same_run_statement]
-   (SimplifyLetContToKeptHandlerTraceSpec.v) with: the handler IS an
-   exception handler; the condition [escapes_at] more; the trace and
-   the call of this arm; and without the premise [lifting_types_keep]
-   (the function that it is of is not called on this arm). *)
+(* This is [to_kept_handler_same_run_statement]
+   (SimplifyLetContToKeptHandlerTraceSpec.v) for an exception handler whose
+   continuation escapes: it adds [escapes_at], has the trace and the call
+   on the handler of this arm, and has no premise [lifting_types_keep],
+   since this arm does not call the function that it is about. *)
 Definition to_kept_exn_handler_same_run_statement : Prop :=
   forall (starts : run_start -> Prop) (c : lc_call) (f1 : fuel)
     (tr : body_trace) (n : nat) (dacc0 : DAt) (se0 : SEt)
@@ -494,14 +378,9 @@ Definition to_kept_exn_handler_same_run_statement : Prop :=
            (ht_u34 ht)
          = Returned r s'.
 
-(* THE SAME, ON THE ARM OF AN EXCEPTION HANDLER THAT IS KEPT AND IS
-   DEMOTED: the join's answer says that the continuation does not
-   escape. THE CALL ON THE HANDLER IS THAT OF A HANDLER THAT IS NO
-   EXCEPTION HANDLER ([trace_handler_call] of
-   SimplifyLetContToHandlerTraceSpec.v), at the record of this trace.
-   It is [to_kept_handler_same_run_statement] with: the handler IS an
-   exception handler; the condition [not_escapes_at] more; and the
-   trace of this arm. *)
+(* The same for a demoted handler: the condition is [not_escapes_at], and
+   the call on the handler is [trace_handler_call] of
+   SimplifyLetContToHandlerTraceSpec.v at the record of this trace. *)
 Definition to_kept_demoted_handler_same_run_statement : Prop :=
   forall (starts : run_start -> Prop) (c : lc_call) (f1 : fuel)
     (tr : body_trace) (n : nat) (dacc0 : DAt) (se0 : SEt)

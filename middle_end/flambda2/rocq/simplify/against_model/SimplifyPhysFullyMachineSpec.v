@@ -26,38 +26,20 @@
  ******************************************************************************)
 
 
-(* PHYSICAL EQUALITY WITH ITS RESULT BOUND, IN THE FORM THAT A [Let]
-   TAKES: THE WHOLE PREMISE OF THE THEOREM, OVER A MACHINE AND OVER
-   CODES, AS ONE CONJUNCTION. NOTHING IS PROVED HERE. The theorem
-   ([phys_equal_bound_fully], SimplifyPhysFullyStatesSpec.v) is about
-   the function of Simplify's Rocq text that simplifies the physical
-   equality of two values. Its statement over a machine takes ONE
-   PREMISE, [gphys_fully_premise] at the machine of the text.
+(* This file defines [gphys_fully_premise] over a machine
+   (SimplifyMachineSpec.v) and with codes (SimplifyCodesSpec.v). At the
+   machine of the text, it is the one premise of
+   [phys_fully_machine_statement] (SimplifyPhysFullyStatesSpec.v), the form
+   over a machine of the theorem [phys_equal_bound_fully] about
+   [simplify_phys_equal]. README.md explains the terms reading, contract,
+   model and Rocq text of Simplify.
 
-   WHAT THE CONJUNCTION HAS: FOUR CONJUNCTS.
-   1. THE WHOLE PREMISE OF THE THEOREM OF THE RESULT BOUND
-      ([gphys_bound_premise], SimplifyPhysBoundMachineSpec.v), as it
-      is there, with its fourteen conjuncts. Its head says what it
-      has and what it does not ask.
-   AND THREE MORE, each a definition of
-   SimplifyFullyPremisesMachineSpec.v, used as it is there:
-   2. THE FREE NAMES OF THE TERM THAT A RESULT KEEPS
-      ([gresult_names_ok]): a claim on the maker of results, ASKED
-      FROM EVERY STATE WITH [gok] THAT HOLDS THE THREE INPUTS OF THAT
-      CALL. It is not anchored at the state of the call of the
-      function.
-   3. WHAT THE CALLER KEEPS ([gkept_by_binding_after]), ANCHORED AT THE
-      STATE [s] OF THE CALL: asked of the adding of a variable from
-      the states after [s].
-   4. THE NEST OF THE BINDING FOR THE TYPES THAT THE FUNCTION MAY GIVE
-      ([gbinding_keeps_given]), ANCHORED AT THE STATE [s] OF THE CALL
-      too: asked at the states after [s].
-   NO LAW IS ADDED: the laws are the five of the first conjunct.
-
-   NOTHING HERE IS PROVED OF THE COMPILER. THE INSTANCE AT SIMPLIFY'S
-   ROCQ TEXT is in SimplifyPhysFullyStatesSpec.v.
-
-   This file follows no file of the compiler. *)
+   The conjunction is [gphys_bound_premise] (SimplifyPhysBoundMachineSpec.v)
+   and the three premises of SimplifyFullyPremisesMachineSpec.v; it adds no
+   law. [gresult_names_ok] is asked from every state with [gok] that holds
+   the inputs of the maker of results; [gkept_by_binding_after] and
+   [gbinding_keeps_given] are anchored at the state [s] of the call. This
+   file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith Bool List.
 From Simplify Require Import Port_monad.
@@ -89,16 +71,16 @@ Section Phys_fully_premise.
     (@SimplifyCodesSpec.gstates O El_o O1 El_o1 MC).
 
   Context (St : gstates).
-  (* The codes: those of the readings; a kind; the width of the
-     machine, a set of booleans, a number, the answer of the prover
-     and a term; and those that the binding adds (a name, a variable
-     and a bound name; an environment; the texts of an accumulator
-     and of an environment). *)
+  (* The codes of the types that the readings relate; of a kind; of the
+     machine width, a set of numbers, a number, an answer of the prover
+     and a term; and of the types that the binding adds: a name, a
+     variable, a bound name, an environment, and the texts of an
+     accumulator and of an environment. *)
   Context
     (dacc_c te_c ty_c smp_c bvar_c kd_c mw_c bools_c imm_c proof_c named_c
        nm_c vr_c bname_c denv_c dat_c det_c : code).
   Context (ND Res Mode : Type).
-  (* The readings and the view of the names. *)
+  (* The readings at each state, and a view of the table of names. *)
   Context
     (Rs : m_state MC ->
           greadings (El dacc_c) (El te_c) (El ty_c) (El smp_c) (El bvar_c))
@@ -107,25 +89,25 @@ Section Phys_fully_premise.
     (kind_of : El kd_c -> flambda_kind).
   (* The normal name mode. *)
   Context (normal : Mode).
-  (* The texts: of an accumulator and of an environment, read at a
-     state; the environment of the text of an accumulator; the typing
-     environment of an environment, read through its text at a
-     state. *)
+  (* The text of an accumulator and of an environment at a state; the
+     environment of the text of an accumulator; and the typing environment
+     of an environment at a state, through its text. *)
   Context (da_text : m_state MC -> El dacc_c -> El dat_c)
     (de_text : m_state MC -> El denv_c -> El det_c)
     (text_denv : El dat_c -> El denv_c)
     (de_te : m_state MC -> El denv_c -> El te_c).
-  (* The pieces of structure: the answer Proved of the prover; the
-     term of a simple; what a result made of a term is, and what its
-     flag is; what the term of a physical equality of two simples
-     is. *)
+  (* The answer Proved of the prover; the term of a simple; which term and
+     accumulator a result is made of, and what its flag is; and when a
+     term is the physical equality of two simples. *)
   Context (proved : bool -> El proof_c)
     (named_simple : El smp_c -> El named_c)
     (result_is : Res -> El named_c -> El dacc_c -> Prop)
     (flag_is : Res -> bool -> Prop)
     (prim_args : El named_c -> El smp_c -> El smp_c -> Prop).
-  (* The calls of the claims of text, and the two texts of the adding
-     of a variable. *)
+  (* The calls that the claims of text are about: the environment of an
+     accumulator, the typing environment of an environment, and the adding
+     of a variable to an accumulator, to an environment and to the text of
+     each. *)
   Context (da_denv : El dacc_c -> m_comp MC (El denv_c))
     (de_typing_env : El denv_c -> m_comp MC (El te_c))
     (da_add_variable :
@@ -136,7 +118,7 @@ Section Phys_fully_premise.
        El denv_c -> El bvar_c -> El ty_c -> m_comp MC (El denv_c))
     (de_add_variable_text :
        El det_c -> El bvar_c -> El ty_c -> m_comp MC (El det_c)).
-  (* The calls of the walk and of the ends. *)
+  (* The calls of [simplify_phys_equal] that its walk follows. *)
   Context (typing_env : El dacc_c -> m_comp MC (El te_c))
     (prove : El te_c -> El ty_c -> El ty_c -> m_comp MC (El proof_c))
     (untagged_const_bool : El mw_c -> bool -> m_comp MC (El smp_c))
@@ -146,7 +128,7 @@ Section Phys_fully_premise.
     (type_of_number : El imm_c -> m_comp MC (El ty_c))
     (create_simple : El smp_c -> m_comp MC (El named_c))
     (spr_create : El named_c -> bool -> El dacc_c -> m_comp MC Res).
-  (* The calls of the claims of the binding. *)
+  (* The calls that the claims of the binding are about. *)
   Context (name_var : El vr_c -> m_comp MC (El nm_c))
     (type_kind : El ty_c -> m_comp MC (El kd_c))
     (bv_var : El bvar_c -> m_comp MC (El vr_c))
@@ -157,14 +139,11 @@ Section Phys_fully_premise.
     (add_equation : El te_c -> El nm_c -> El ty_c -> m_comp MC (El te_c)).
 
 
-  (* THE WHOLE PREMISE OF THE THEOREM, of the inputs of a call of the
-     text and of the state [s] of that call: the whole premise of
-     physical equality with its result bound, and three more. [d] is
-     the defining expression of the [Let]: at the text, the model's
-     physical equality of the two arguments. [kept] is the caller's
-     relation; [may_give] has the types of the model that the function
-     may give the variable; [names_fit] is what a result says of its
-     names, read at a state. *)
+  (* The premise for the inputs of a call of [simplify_phys_equal] and its
+     state [s]. [d] is the defining expression of the [Let]; [kept] relates
+     accumulators at two states; [may_give] selects the types for which the
+     nest of the binding is asked; [names_fit] is what a result says of its
+     names at a state. *)
   Definition gphys_fully_premise
       (kept : m_state MC -> El dacc_c -> m_state MC -> El dacc_c -> Prop)
       (may_give : flambda_type -> Prop)
@@ -191,7 +170,7 @@ Section Phys_fully_premise.
     (* what the caller keeps *)
     /\ gkept_by_binding_after O El_o O1 El_o1 MC St dacc_c ty_c bvar_c
          da_add_variable kept dacc x s
-    (* the nest, for every type that the function may give *)
+    (* the nest of the binding, for the types that [may_give] selects *)
     /\ gbinding_keeps_given O El_o O1 El_o1 MC St dacc_c te_c ty_c smp_c
          bvar_c kd_c nm_c vr_c bname_c denv_c dat_c Rs da_text text_denv
          de_te name_var type_kind bv_var create_var add_definition

@@ -33,96 +33,31 @@
    credits owed? *)
 
 
-(* THE MAKERS, THE MAKERS OF RESULTS AND THE PROVERS AT SIMPLIFY'S ROCQ
-   TEXT, ASKED FROM THE STATES: the three groups of
-   SimplifyMakersMachineSpec.v, which are over a machine and over
-   codes, said here of the declared calls and the declared types.
+(* The groups of contracts [makers], [provers] (SimplifyContractsSpec.v)
+   and [result_makers] (SimplifyIntCompContractsSpec.v), stated in the form
+   of the states at the declared calls of the Rocq text of Simplify.
+   README.md explains the terms reading, contract, Rocq text of Simplify,
+   form of the states, anchored, codes and over a machine.
 
-   WHAT IS HERE.
-   1. The readings of numbers at the Rocq text ([port_number_readings],
-      [port_result_readings]) and what a result made of a term is
-      ([result_made_of]).
-   2. EACH GROUP IN THE FORM OF THE STATES ([makers_claims],
-      [result_makers_claims], [provers_claims]): a Record over a record
-      of states [St] and readings [Rs] of each state, whose fields are
-      written with [if_returns_ok] and [later_ok] of
-      SimplifyStatesSpec.v, at the declared calls. THIS IS THE FORM
-      THAT A STATEMENT ABOUT THE ROCQ TEXT TAKES.
-   3. EACH INSTANCE OF THE GROUP OVER A MACHINE ([port_makers_claims],
-      [port_result_makers_claims], [port_provers_claims]): at the
-      machine of the text, the codes of the declared types, the
-      readings of each state and the declared calls.
-   4. THE THREE EQUIVALENCES, as statements: the instance holds
-      exactly where the group in the form of the states holds. Their
-      proofs are in SimplifyMakersStatesProofs.v. They say that the
-      two ways of writing are one claim at the Rocq text; they say
-      nothing of whether the claim is true.
+   [port_number_readings] and [port_result_readings] give the readings of
+   numbers, and [result_made_of] says what a result made of a term is. The
+   records [makers_claims], [result_makers_claims] and [provers_claims] hold
+   the three groups in the form of the states. Their fields are unproved
+   claims; each states the field of its group that has its name without
+   the suffix _ok. A claim on a call is asked from the states with [ok]
+   that hold its inputs, and constrains what the call returns if it
+   returns. In
+   [make_constant_of_number_ok], [make_zero_ok] and
+   [make_naked_constant_ok], the second call is asked by [later_ok],
+   anchored at the state after the first.
 
-   WHAT A FIELD ASKS. A field in the tree (the groups [makers], [provers]
-   of SimplifyContractsSpec.v and [result_makers] of
-   SimplifyIntCompContractsSpec.v) is asked at every state, with one
-   reading of identifiers. Here a field is asked from the states with
-   [ok] that hold the inputs; the inputs are read BY THE READINGS OF
-   THE STATE OF THE CALL, and a value that the call returns BY THE
-   READINGS OF THE STATE AFTER. The groups in the tree stay as they are.
-
-   THE NAMES. The form of the states has the names [makers_claims],
-   [result_makers_claims] and [provers_claims]. The instances over a
-   machine keep the names [port_makers_claims],
-   [port_result_makers_claims] and [port_provers_claims]. Each
-   instance and its form of the states are tied by an equivalence
-   that is proved ([port_makers_claims_iff],
-   [port_result_makers_claims_iff] and [port_provers_claims_iff] of
-   SimplifyMakersStatesProofs.v).
-
-   THE READING OF AN ACCUMULATOR HAS NO CALL. In [make_variable_ok]
-   and [make_variable_of_one_constant_ok] the accumulator given is
-   read as THE TYPING ENVIRONMENT OF ITS TEXT
-   ([accumulator_typing_env], SimplifyBindingSpec.v), the text read at
-   the state of the call by the reading of expressions of that state
-   ([Xs]), and that typing environment read as an environment of the
-   model ([env_reads]) at that state. The predicate
-   [accumulator_reads] (SimplifyReadingsSpec.v), which is two declared
-   calls asked at every state and fuel, is not taken. Under the two
-   claims of text of a value (SimplifyValueTextsStatesSpec.v) the two
-   give each other; this file takes neither claim.
-
-   THE ANSWER OF A PROVER IS READ AT THE STATE AFTER
-   ([prover_known_ok]): the set of numbers that a prover answers is a
-   value that the call returns. The law that the readings of numbers
-   follow the states ([numbers_fixed], SimplifyStateLawsSpec.v) is of
-   a value held at the earlier state, and a set that the call makes
-   is not held at the state of the call; read there, what the prover
-   says of it could not be carried to a later state.
-
-   A CALL AFTER ANOTHER. In [make_constant_of_number_ok],
-   [make_zero_ok] and [make_naked_constant_ok] the second call is
-   asked by [later_ok], anchored at the state after the first: from
-   the states with [ok] that come after that state and hold the inputs
-   of the second call.
-   - WHAT THE NEST DOES NOT SAY: that the state after a call comes
-     after the state of the call. Over an arbitrary record of states
-     the bare nest does not give it. At the states of record, the
-     keeping of the calls of the list gives it; with [stays] reflexive
-     and transitive, every state asked along a nested path then comes
-     after the state of the first call. A proof that takes a nest uses
-     those facts; this file states none of them.
-   - THE NEST ASKS OF EVERY FUTURE of the state that it is anchored
-     at, not only of that state or of one run. The guard takes away
-     only what the relation [stays] of the states takes away.
-   - Each is a claim on what is returned, if the call returns.
-
-   THE EVIDENCE. Each field has the comment of evidence of the
-   field in the tree of which it is the new form (ASSUMED; what was read; what was
-   tested). THAT EVIDENCE WAS GATHERED FOR A READING THAT IS NOT OF A
-   STATE. A field that reads at the state after MAY FAIL IF the
-   readings at a state do not read a constant through the table of
-   that state. NOTHING HERE IS PROVED OF THE COMPILER.
-
-   WHAT IS NOT HERE: a theorem of a unit; an Example; the laws of the
-   states.
-
-   This file follows no file of the compiler. *)
+   [port_makers_claims], [port_result_makers_claims] and
+   [port_provers_claims] take the groups over a machine of
+   SimplifyMakersMachineSpec.v at the machine of the text, the codes of the
+   declared types and the declared calls. Three statements, proved in
+   SimplifyMakersStatesProofs.v, say that each holds exactly when the
+   record of the same group holds. This file follows no file of the
+   compiler. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require FlambdaModel.
@@ -156,8 +91,9 @@ Definition port_result_readings (Q : result_readings)
   {| q_value := result_value Q;
      q_contents := result_contents Q |}.
 
-(* What a result made of a term is: it is not Invalid, its accumulator
-   is the one given and its term is the term given. *)
+(* The result is neither Rewritten nor Invalid and has the given
+   accumulator. If the given term is a simple or a primitive, the result
+   contains that term ([is_the_term]). *)
 Definition result_made_of (r : SPR.t) (term : Named.t) (dacc : DA.t)
     : Prop :=
   match r with
@@ -175,31 +111,27 @@ Definition result_made_of (r : SPR.t) (term : Named.t) (dacc : DA.t)
 (* 2. The makers                                                            *)
 (* ======================================================================== *)
 
-(* THE MAKERS, IN THE FORM OF THE STATES. [Xs] is the reading of
-   expressions of each state: the two fields on the variable of a
-   result read the text of the accumulator by it. THE CLAIMS ARE
-   ASSUMED, NOT PROVED. *)
+(* The makers in the form of the states. [Xs] gives a reading of
+   expressions at each state. The two fields on [DA.add_variable] take the
+   typing environment of the accumulator from its text by [Xs] at the state
+   of the call ([accumulator_typing_env], SimplifyBindingSpec.v). *)
 Record makers_claims (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) : Prop := {
-  (* [Named.create_simple] returns the term of the simple. The
-     [make_simple]. *)
-  (* ASSUMED. Read: terms/flambda.ml 1398. *)
+  (* [Named.create_simple] returns the term of the simple. See
+     terms/flambda.ml, line 1398. *)
   make_simple_ok :
     forall v : Simple.t,
       if_returns_ok St v (Named.create_simple v)
         (fun _ named _ => named = Simplify.decl.Flambda.Simple v);
   (* [Named.create_prim] returns the term of the primitive, with the
-     debugging information. The [make_prim]. *)
-  (* ASSUMED. Read: terms/flambda.ml 1402. *)
+     debugging information. See terms/flambda.ml, line 1402. *)
   make_prim_ok :
     forall (prim : P.t) (dbg : Debuginfo.t),
       if_returns_ok St (prim, dbg) (Named.create_prim prim dbg)
         (fun _ named _ => named = Simplify.decl.Flambda.Prim prim dbg);
-  (* [P.compare] returns 0 only on two primitives of which the second
-     reads as every term that the first reads as, BY THE READINGS OF
-     THE STATE OF THE CALL. The [prim_compare]. *)
-  (* ASSUMED. Read: terms/flambda_primitive.ml 2698 to 2760 (the
-     constructors, then the primitives, then the simples). *)
+  (* [P.compare] returns 0 only if, by the readings of the state of the
+     call, every reading of the first primitive is a reading of the second.
+     See terms/flambda_primitive.ml, lines 2698 to 2760. *)
   prim_compare_ok :
     forall p1 p2 : P.t,
       if_returns_ok St (p1, p2) (P.compare p1 p2)
@@ -207,12 +139,11 @@ Record makers_claims (St : states) (Rs : ocaml_state -> readings)
            c = 0%Z ->
            forall d : FlambdaModel.named,
              primitive_reads (Rs s) p1 d -> primitive_reads (Rs s) p2 d);
-  (* The term of a number is the term of a simple that reads, AT THE
-     STATE AFTER, as the model's constant of the integer that the
-     number reads as. The [make_term_of_number]. *)
-  (* ASSUMED. Read: simplify/number_adjuncts.ml 288 to 289. The reading
-     of the constant: tests/semantics/types/type_converter.ml 172 to
-     173, 388 and 451, which Rocq does not have. *)
+  (* The term of a number is that of a simple whose reading at the state
+     after is the model's tagged constant of the number's value. See
+     simplify/number_adjuncts.ml, lines 288 to 289. For the intended
+     reading of constants, see tests/semantics/types/type_converter.ml,
+     lines 172 to 173, 388 and 451. *)
   make_term_of_number_ok :
     forall i : Num.t,
       if_returns_ok St i
@@ -224,13 +155,10 @@ Record makers_claims (St : states) (Rs : ocaml_state -> readings)
              /\ simple_reads (Rs s') v
                   (FlambdaModel.Const
                      (FlambdaModel.Tagged_immediate (value_of (Rs s') i))));
-  (* The simple of the constant of a number reads so too, at the state
-     after the second call. The [make_constant_of_number], which
-     is of the two calls one after the other. A CALL AFTER ANOTHER: the
-     second is asked from the states that come after the state [s1]
-     after the first and hold what the first answered. *)
-  (* ASSUMED. Read: simplify/number_adjuncts.ml 256; the reading of the
-     constant, as in the field before. *)
+  (* [Num.to_const] and then [Simple.const] on its answer give a simple
+     whose reading at the state after the second call is the model's tagged
+     constant of the number's value. See simplify/number_adjuncts.ml, line
+     256. *)
   make_constant_of_number_ok :
     forall i : Num.t,
       if_returns_ok St i (Num.to_const i)
@@ -240,12 +168,10 @@ Record makers_claims (St : states) (Rs : ocaml_state -> readings)
                 simple_reads (Rs s2) v
                   (FlambdaModel.Const
                      (FlambdaModel.Tagged_immediate (value_of (Rs s2) i)))));
-  (* The simple of the integer 0 at the kind of the tagged immediates
-     reads, at the state after, as the model's constant 0. The
-     [make_zero]. A CALL AFTER ANOTHER, as the field before. *)
-  (* ASSUMED. Read: term_basics/simple.ml 52 to 53;
-     identifiers/reg_width_const.ml 182 to 184. The reading: as in the
-     two fields before. *)
+  (* The simple of the integer 0 at the kind of tagged immediates has, at
+     the state after, the model's tagged constant 0 as a reading. See
+     term_basics/simple.ml, lines 52 to 53, and
+     identifiers/reg_width_const.ml, lines 182 to 184. *)
   make_zero_ok :
     forall mw : Target_system.Machine_width.t,
       if_returns_ok St mw
@@ -255,65 +181,34 @@ Record makers_claims (St : states) (Rs : ocaml_state -> readings)
              (fun _ v s2 =>
                 simple_reads (Rs s2) v
                   (FlambdaModel.Const (FlambdaModel.Tagged_immediate 0))));
-  (* [SPR.create] returns a result that is not Invalid, whose term is
-     the term given (a simple or a primitive) and whose accumulator is
-     the accumulator given. The [make_result]. *)
-  (* ASSUMED. Read: simplify/simplify_primitive_result.ml 27 to 33;
-     simplify/simplified_named.ml 38 to 61. *)
+  (* [SPR.create] returns a result made of the term and the accumulator
+     given. See simplify/simplify_primitive_result.ml, lines 27 to 33, and
+     simplify/simplified_named.ml, lines 38 to 61. *)
   make_result_ok :
     forall (term : Named.t) (try_reify : bool) (dacc : DA.t),
       if_returns_ok St (term, try_reify, dacc)
         (SPR.create term try_reify dacc)
         (fun _ r _ => result_made_of r term dacc);
-  (* [SPR.create_invalid] returns a result whose field is Invalid. The
-     [make_invalid]. *)
-  (* ASSUMED. Read: simplify/simplify_primitive_result.ml 38 to 39. *)
+  (* [SPR.create_invalid] returns an Invalid result. See
+     simplify/simplify_primitive_result.ml, lines 38 to 39. *)
   make_invalid_ok :
     forall dacc : DA.t,
       if_returns_ok St dacc (SPR.create_invalid dacc)
         (fun _ r _ => is_invalid_result r);
-  (* [DA.add_variable] with a type that reads as a type of the model
-     that is no alias, on an accumulator that reads as an environment
-     of the model that is not bottom and that has no type for the
-     variable: the accumulator returned has, for the variable, a type
-     that reads as that type of the model. The premises are read at
-     the state of the call, the type that the accumulator answered has
-     for the variable at the state after. The [make_variable].
-     NOT WHERE THE ENVIRONMENT IS BOTTOM. A typing environment of the
-     compiler that is bottom answers the bottom type for every name
-     (types/env/typing_env.ml 472), so the claim would be false there
-     of a type that is not bottom. IT IS MEANT that the reading of an
-     environment keeps the flag: an environment of the compiler that is
-     bottom reads only as one of the model that is bottom. Nothing
-     proves it.
-     NOT FOR A VARIABLE THAT THE ACCUMULATOR HAS ALREADY. The compiler
-     defines the variable and then adds the type by a meet
-     (simplify/env/downwards_env.ml 422 to 426); it stops on a variable
-     that is bound only where it checks its invariants
-     (types/env/typing_env.ml 656 to 659).
-     NOT FOR A TYPE THAT SHOWS ONE CONSTANT. Where the type is no alias
-     but the compiler's [must_be_singleton] answers a constant for it
-     (the tagged immediates of one number; a set of one naked number),
-     the compiler records an alias to that constant in the place of the
-     type (types/env/meet_env.ml 78 to 100; types/grammar/
-     type_grammar.ml 5110 on), so the claim would be false there. The
-     premise is on the model's [must_be_singleton], which follows the
-     compiler's. THE FIELD AFTER THIS ONE says what the accumulator has
-     in that case. *)
-  (* ASSUMED. Read: simplify/env/downwards_acc.ml 163;
-     simplify/env/downwards_env.ml 422 to 429; types/env/meet_env.ml
-     78 to 100 and 279 to 305 (a type that is no alias is met with the
-     type that the variable has); types/env/typing_env.ml 472 and 656
-     to 659; types/grammar/type_grammar.ml 5110 on. NOT READ: that
-     meet, and what [DA.add_variable] does to a variable that is bound.
-     Tested: a test outside this tree ran the compiler's
-     [DA.add_variable] on generated types, on a 64-bit target. Without
-     the premise on [must_be_singleton] it found the case of the one
-     constant. With the premise, 42685 generated cases hold and none
-     fails. On the generated types that read, the compiler's and the
-     model's [must_be_singleton] agreed. NOT GENERATED: kinds other
-     than values, naked immediates and naked floats; closures; arrays;
-     extensions; widths other than 64 bits. *)
+  (* Suppose that, at the state of the call, the typing environment of
+     [dacc] has a reading [tenv] that is not bottom, [type_of_variable]
+     gives [x] no type in [dacc], and [ty] has a reading [ty_m] that is no
+     alias and for which [must_be_singleton] returns [Some None]. Then the
+     accumulator that [DA.add_variable] returns gives [x], at the state
+     after, a type with the reading [ty_m]. In a bottom environment the
+     compiler gives every name the bottom type (types/env/typing_env.ml,
+     line 472). It stops on a variable that is already bound where it
+     checks its invariants (same file, lines 656 to 659). It records an
+     alias in place of a type of one constant (types/env/meet_env.ml, lines
+     78 to 100). See also simplify/env/downwards_acc.ml, line 163;
+     simplify/env/downwards_env.ml, lines 422 to 429;
+     types/env/meet_env.ml, lines 279 to 305; and
+     types/grammar/type_grammar.ml, from line 5110. *)
   make_variable_ok :
     forall (dacc : DA.t) (x : Bound_var.t) (ty : T.t)
       (tenv : FlambdaTypingEnv.Typing_env.t)
@@ -329,23 +224,11 @@ Record makers_claims (St : states) (Rs : ocaml_state -> readings)
            exists ty' : T.t,
              type_of_variable (Rs s') dacc' x = Some ty'
              /\ type_reads (Rs s') ty' ty_m);
-  (* [DA.add_variable] with a type that is no alias but SHOWS ONE
-     CONSTANT (the model's [must_be_singleton] answers it), under the
-     other premises of the field before: the accumulator returned has,
-     for the variable, a type that reads, at the state after, as the
-     model's alias type of that constant. The
-     [make_variable_of_one_constant]. *)
-  (* ASSUMED. Read: types/env/meet_env.ml 78 to 100 (an alias between
-     the variable and the constant is added, in the place of the
-     type). Tested: a test outside this tree ran the compiler's
-     [DA.add_variable] on 168 fixed cases (28 types: taggings of naked
-     immediates and of a poison, sets of one naked immediate, of one
-     naked float with four NaNs, of one naked float32, one element of
-     each other kind of naked number; three name modes; two
-     environments) and on 5811 generated ones, on a 64-bit target, and
-     compared the type found with the model's [this_const c]: no
-     failure. NOT TESTED: a type of one element that a meet makes; a
-     32-bit target; a type with an environment extension. *)
+  (* Under the premises of [make_variable_ok], but where
+     [must_be_singleton] gives the constant [c], the accumulator returned
+     gives [x], at the state after, a type with the reading [this_const c],
+     the model's alias type of [c]. See types/env/meet_env.ml, lines 78 to
+     100. *)
   make_variable_of_one_constant_ok :
     forall (dacc : DA.t) (x : Bound_var.t) (ty : T.t)
       (tenv : FlambdaTypingEnv.Typing_env.t)
@@ -361,10 +244,9 @@ Record makers_claims (St : states) (Rs : ocaml_state -> readings)
            exists ty' : T.t,
              type_of_variable (Rs s') dacc' x = Some ty'
              /\ type_reads (Rs s') ty' (FlambdaTypeGrammar.this_const c));
-  (* The two kinds of the module of the tagged immediates are those of
-     the tagged immediates. The [kind_is_tagged] and
-     [int_kind_is_tagged]: no call. *)
-  (* ASSUMED. Read: simplify/number_adjuncts.ml 278 and 280. *)
+  (* The two kinds of the module of tagged immediates are those of tagged
+     immediates; no call is made. See simplify/number_adjuncts.ml, lines 278
+     and 280. *)
   kind_is_tagged_ok :
     Simplify.decl.Number_adjuncts.For_tagged_immediates
       .standard_int_or_float_kind
@@ -373,26 +255,17 @@ Record makers_claims (St : states) (Rs : ocaml_state -> readings)
     Simplify.decl.Number_adjuncts.For_tagged_immediates
       .standard_int_kind
     = K.Standard_int.Tagged_immediate;
-  (* The compiler's type of any tagged immediate reads as the model's,
-     at every state with [ok]. The [type_any_tagged]. *)
-  (* ASSUMED. Tested: the creator is run in the model and in the
-     compiler and the two types are compared
-     (tests/semantics/types/types_difftest.ml 255 to 260, 470, 629 and
-     1158; types_difftest.expected 137). *)
+  (* At every state with [ok], the compiler's type of any tagged immediate
+     has the model's as a reading. *)
   type_any_tagged_ok :
     forall s : ocaml_state,
       ok St s ->
       type_reads (Rs s) T.any_tagged_immediate
         FlambdaTypeGrammar.any_tagged_immediate;
-  (* The type of the numbers of a set reads, at the state after, as
-     the model's type of the tagged immediates of the integers that its
-     contents read as. The [type_these]. *)
-  (* ASSUMED. Tested: as the field before (the same file, 469 and 627
-     to 628; the expected file, 136). ITS LIMIT: the tests compare
-     types in a normal form of their own; whether that form keeps the
-     order of a list of numbers was not read, and this field has the
-     list in the order of [contents_of]. Read:
-     simplify/number_adjuncts.ml 286. *)
+  (* The type of the numbers of a set has, at the state after, as a reading
+     the model's type of the tagged immediates of the values of the set's
+     contents, in the order of [contents_of]. See
+     simplify/number_adjuncts.ml, line 286. *)
   type_these_ok :
     forall set : Num.Set_.t,
       if_returns_ok St set
@@ -404,7 +277,7 @@ Record makers_claims (St : states) (Rs : ocaml_state -> readings)
                 (map (value_of (Rs s')) (contents_of (Rs s') set))))
 }.
 
-(* THE INSTANCE OF THE GROUP OVER A MACHINE: the machine of the text,
+(* The group [gmakers_claims] over a machine, at the machine of the text,
    the codes of the declared types, the readings of each state, the
    declared structure and the declared calls. *)
 Definition port_makers_claims (St : states) (Rs : ocaml_state -> readings)
@@ -431,7 +304,7 @@ Definition port_makers_claims (St : states) (Rs : ocaml_state -> readings)
     Simple.const_int_of_kind SPR.create SPR.create_invalid DA.add_variable
     Simplify.decl.Number_adjuncts.For_tagged_immediates.these_unboxed.
 
-(* The instance is the group in the form of the states. *)
+(* The instance holds exactly when [makers_claims] holds. *)
 Definition port_makers_claims_iff_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings),
@@ -441,31 +314,17 @@ Definition port_makers_claims_iff_statement : Prop :=
 (* 3. The makers of results                                                 *)
 (* ======================================================================== *)
 
-(* THE MAKERS OF RESULTS, IN THE FORM OF THE STATES. [Q] is the reading
-   of the numbers of a result; it is of no state. THE CLAIMS ARE
-   ASSUMED, NOT PROVED. *)
+(* The makers of results in the form of the states. [Q] is the reading of
+   the numbers of a result, the same at every state. *)
 Record result_makers_claims (St : states) (Rs : ocaml_state -> readings)
     (Q : result_readings) : Prop := {
-  (* The type of the naked immediates of a set reads, at the state
-     after, as the model's type of the naked immediates of the integers
-     that its contents read as. OF EVERY SET: of one number the model's
-     type is the alias type of that constant, and of no number the
-     bottom type, as the compiler's (FlambdaTypeGrammar.v,
-     [these_naked_immediates]). The [type_these_naked]. *)
-  (* ASSUMED. Tested: the creator is run in the model and in the
-     compiler and the two types are compared
-     (tests/semantics/types/types_difftest.ml 468 and 626;
-     types_difftest.expected 135). ITS LIMIT: the tests compare types
-     in a normal form of their own; whether that form keeps the order
-     of a list of numbers was not read, and this field has the list in
-     the order of [result_contents]. Read:
-     types/grammar/more_type_creators.ml 64. Tested also: the test
-     outside this tree ran the creator on 63 sets and compared the
-     reading of its type with the model's type of the list of the
-     elements, IN THE ORDER OF THE SET, by equality: none fails, the
-     empty set and the sets of one number among them. That test sees
-     the order: with the list in the other order it fails on each of
-     the 61 sets of two numbers or more. *)
+  (* [T.these_naked_immediates] returns a type that has, at the state
+     after, as a reading the model's type of the naked immediates of the
+     values of the set's contents, in the order of [result_contents]. For
+     one number that type is the alias type of the constant, and for none
+     the bottom type, as in the compiler ([these_naked_immediates],
+     FlambdaTypeGrammar.v). See types/grammar/more_type_creators.ml, line
+     64. *)
   type_these_naked_ok :
     forall set : Imm.Set_.t,
       if_returns_ok St set (T.these_naked_immediates set)
@@ -473,16 +332,11 @@ Record result_makers_claims (St : states) (Rs : ocaml_state -> readings)
            type_reads (Rs s') ty
              (FlambdaTypeGrammar.these_naked_immediates
                 (map (result_value Q) (result_contents Q set))));
-  (* The simple of the constant of a naked immediate reads, at the
-     state after, as the model's constant of the naked immediate that
-     the number reads as. The [make_naked_constant]. A CALL
-     AFTER ANOTHER: the second is asked from the states that come
-     after the state [s1] after the first and hold what the first
-     answered. *)
-  (* ASSUMED. Read: identifiers/int_ids.ml 376. The reading of the
-     constant: tests/semantics/types/type_converter.ml 387, which Rocq
-     does not have. Tested: the test outside this tree ran the two
-     functions on its 98 numbers: none fails. *)
+  (* The constant of a naked immediate, and then [Simple.const] on it,
+     give a simple whose reading at the state after the second call is the
+     model's naked constant of the number's value. See identifiers/int_ids.ml,
+     line 376. For the intended reading of constants, see
+     tests/semantics/types/type_converter.ml, line 387. *)
   make_naked_constant_ok :
     forall i : Imm.t,
       if_returns_ok St i (Simplify.decl.Reg_width_const.naked_immediate i)
@@ -494,7 +348,7 @@ Record result_makers_claims (St : states) (Rs : ocaml_state -> readings)
                      (FlambdaModel.Naked_immediate (result_value Q i)))))
 }.
 
-(* THE INSTANCE OF THE GROUP OVER A MACHINE. *)
+(* The group [gresult_makers_claims] over a machine. *)
 Definition port_result_makers_claims (St : states)
     (Rs : ocaml_state -> readings) (Q : result_readings) : Prop :=
   gresult_makers_claims opaque0 El_o0 opaque1 El_o1 port_machine St
@@ -512,24 +366,17 @@ Definition port_result_makers_claims_iff_statement : Prop :=
 (* 4. The provers                                                           *)
 (* ======================================================================== *)
 
-(* THE PROVERS, IN THE FORM OF THE STATES. The environment and the type
-   are read BY THE READINGS OF THE STATE OF THE CALL; the answer is
-   numbers, READ BY THE READINGS OF THE STATE AFTER. NOTHING IS ASKED
-   OF THE ANSWER
-   THAT IT DOES NOT KNOW. WHAT IS ASKED IS MORE THAN SOUNDNESS OF THE
-   COMPILER'S PROVER: [possible_tagged_immediate] is by the answer of
-   the model's prover, and holds of every integer in range where that
-   prover does not know. THE CLAIMS ARE ASSUMED, NOT PROVED. *)
+(* The provers in the form of the states. The environment and the type
+   take their readings at the state of the call. The set that the prover
+   answers takes its readings at the state after.
+   The fields ask more than soundness of the compiler's prover:
+   [possible_tagged_immediate] follows the answer of the model's prover,
+   and holds of every integer in range where that prover does not know. *)
 Record provers_claims (St : states) (Rs : ocaml_state -> readings)
     : Prop := {
-  (* Where it answers a set of numbers: every integer that is possible
-     in the model for the type is read from a number of the set. The
-     [prover_known]. *)
-  (* ASSUMED. Tested: on environments that Simplify made and on
-     generated ones, the answer is compared with the model's prover's,
-     a known set by its contents (tests/semantics/types/
-     prover_answers.ml 54 to 57 and 151 to 157; rocq/TRUST-LEDGER.md
-     3003 to 3006). Read: simplify/number_adjuncts.ml 282. *)
+  (* For well formed inputs, if the prover answers a set of numbers, every
+     integer that [possible_tagged_immediate] allows is the value of a number
+     of the set. See simplify/number_adjuncts.ml, line 282. *)
   prover_known_ok :
     forall (te : T.Typing_env.t) (ty : T.t)
       (tenv : FlambdaTypingEnv.Typing_env.t)
@@ -547,10 +394,8 @@ Record provers_claims (St : states) (Rs : ocaml_state -> readings)
                possible_tagged_immediate tenv ty_m i ->
                exists c : Num.t,
                  In c (contents_of (Rs s') nums) /\ value_of (Rs s') c = i);
-  (* NO FIELD SAYS THAT THE NUMBERS OF A SET THAT IT ANSWERS FIT. *)
-  (* Where it answers Invalid: no integer is possible in the model for
-     the type. The [prover_invalid]. *)
-  (* ASSUMED. Tested: as the first; Invalid is compared with Invalid. *)
+  (* For well formed inputs, if the prover answers Invalid,
+     [possible_tagged_immediate] allows no integer. *)
   prover_invalid_ok :
     forall (te : T.Typing_env.t) (ty : T.t)
       (tenv : FlambdaTypingEnv.Typing_env.t)
@@ -566,7 +411,7 @@ Record provers_claims (St : states) (Rs : ocaml_state -> readings)
            forall i : Z, ~ possible_tagged_immediate tenv ty_m i)
 }.
 
-(* THE INSTANCE OF THE GROUP OVER A MACHINE. *)
+(* The group [gprovers_claims] over a machine. *)
 Definition port_provers_claims (St : states) (Rs : ocaml_state -> readings)
     : Prop :=
   gprovers_claims opaque0 El_o0 opaque1 El_o1 port_machine St

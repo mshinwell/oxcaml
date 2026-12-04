@@ -40,37 +40,26 @@
    carry: the donor's head, this one, or both with separately scoped
    notices? *)
 
-(* THE WAY DOWN OF A [Let_cont] THAT IS NOT RECURSIVE, THIRD PART OF
-   THE WALK WHERE THE HANDLER STAYS AN EXCEPTION HANDLER: from the
-   callback of the handler's call of a second trace on that arm
-   (SimplifyLetContToKeptExnHandlerTraceSpec.v) to the call of the
-   [down_to_up] given, by the calls of the text. Proved:
-   SimplifyLetContToEndExnTraceProofs.v.
+(* This file states [to_end_exn_same_run_statement], proved in
+   SimplifyLetContToEndExnTraceProofs.v: the third part of the walk, on the
+   way down, of a [Let_cont] that is not recursive and whose handler stays an
+   exception handler, from the callback of the handler's call
+   ([trace_exn_handler_callback], SimplifyLetContToKeptExnHandlerTraceSpec.v)
+   to the call of the [down_to_up] of the outer call. README.md explains the
+   terms Rocq text of Simplify, walk and way down.
 
-   IT IS SimplifyLetContToEndTraceSpec.v WITH ONE VALUE CHANGED: the
-   record of the handler that the text makes (2364 to 2373) says "an
-   exception handler" ([end_rebuild_exn]: [true] in the place of
-   [false] in the one field [is_exn_handler]). That record is in the
-   map of the one handler (2381), the last computation of the head of
-   the third trace; so the head, the trace, the two conditions and
-   the statement are stated again with it ([end_head_holds_exn],
-   [end_trace_holds_exn], [no_lifted_at_exn],
-   [not_specializing_at_exn], [to_end_exn_same_run_statement]), each
-   word for word but that. The records of the trace, the middle, the
-   rest, the test of specialization and what the [down_to_up] is
-   handed are those of that file, by their names. Its head says what
-   the trace takes, what it leaves out and what it does not say; all
-   of it is so here.
+   If the callback returns at a fuel, and [no_lifted_at_exn] and
+   [not_specializing_at_exn] hold, there is a third trace of that run: the
+   computations of the text from line 2076 to line 1917, each returning at
+   that fuel from the state where the one before ended. The call of the
+   [down_to_up] on what the trace ends with then returns the same answer at
+   the same state.
 
-   THE ARM WHERE THE EXCEPTION HANDLER IS DEMOTED needs no file of
-   this kind: there the callback of the handler's call is that of a
-   handler that is no exception handler, and the third trace is that
-   of SimplifyLetContToEndTraceSpec.v as it is.
-
-   NO READING IS TAKEN: nothing here is read as a term or an
-   environment of the model. No instance of a condition is supplied.
-
-   THE LINES are of Simplify_let_cont_expr.v of the Rocq text. *)
+   The file restates the head of the third trace, the trace, the two
+   conditions and the statement of SimplifyLetContToEndTraceSpec.v, whose
+   head describes them, with [is_exn_handler] set to [true] in the record of
+   the handler that the text makes (lines 2364 to 2373). Line numbers are
+   those of Simplify_let_cont_expr.v. *)
 
 From Stdlib Require Import ZArith List.
 From Simplify Require Import Port_monad Kit_laws.
@@ -80,10 +69,9 @@ From Simplify.decl Require Bound_parameters Continuation
   Continuation_uses_env Downwards_acc Downwards_env Flow Join_points
   Lifted_constant_state Lifted_cont_params One_continuation_use
   Original_handlers Simplified_expr Simplify_common.
-(* The first trace; the closures and the second trace; the third
-   trace of a handler that is no exception handler; the second trace
-   of an exception handler. No file of the states is required
-   here. *)
+(* The first trace, the closures and the second trace, the third trace
+   where the handler is not an exception handler, and the second trace where
+   it stays one. *)
 From SimplifyAgainstModel Require Import
   SimplifyLetContToBodyTraceSpec SimplifyLetContToHandlerTextCopy
   SimplifyLetContToHandlerTraceSpec SimplifyLetContToEndTextCopy
@@ -102,11 +90,9 @@ Local Abbreviation HDt := LC.handler_after_downwards_traversal.
 (* 1. The third trace of a handler that stays an exception handler          *)
 (* ======================================================================== *)
 
-(* THE RECORD OF THE HANDLER THAT THE TEXT MAKES (2364 to 2373), at the
-   values of the two traces and the simplified handler that the
-   callback is called on, WHERE THE HANDLER STAYS AN EXCEPTION
-   HANDLER: [end_rebuild] of SimplifyLetContToEndTraceSpec.v with
-   [true] in the place of [false] in its one field that says so. *)
+(* The record of the handler that the text makes (lines 2364 to 2373), at
+   the values of the two traces and the simplified handler: [end_rebuild]
+   (SimplifyLetContToEndTraceSpec.v) with [is_exn_handler] set to [true]. *)
 Definition end_rebuild_exn (tr : body_trace) (ht : handler_trace)
     (se1 : SEt) : HDt :=
   let h1 := bt_head tr in
@@ -119,10 +105,9 @@ Definition end_rebuild_exn (tr : body_trace) (ht : handler_trace)
      LC.unbox_decisions := ht_decisions ht;
      LC.extra_params_and_args := JPd.extra_params_and_args (ht_join ht) |}.
 
-(* THE HEAD: [end_head_holds] of SimplifyLetContToEndTraceSpec.v with
-   [end_rebuild_exn] in the place of [end_rebuild] in its last
-   computation (the map of the one handler, 2381). The six others
-   are those. *)
+(* The head of the third trace: [end_head_holds] with [end_rebuild_exn] in
+   the place of [end_rebuild] in its last computation, the map of the one
+   handler (line 2381). *)
 Definition end_head_holds_exn (tr : body_trace) (ht : handler_trace)
     (eh : end_head) : Prop :=
   let h1 := bt_head tr in
@@ -152,9 +137,8 @@ Definition end_head_holds_exn (tr : body_trace) (ht : handler_trace)
        n (eh_v6 eh)
      = Returned (eh_handlers eh) (eh_v7 eh).
 
-(* A THIRD TRACE, WHOLE, at the values of a first and a second trace:
-   [end_trace_holds] with the head above. The middle and the rest
-   are those of SimplifyLetContToEndTraceSpec.v, by their names. *)
+(* A whole third trace, at the values of a first and a second trace:
+   [end_trace_holds] with the head above. *)
 Definition end_trace_holds_exn (tr : body_trace) (ht : handler_trace)
     (et : end_trace) : Prop :=
   let em := et_mid et in
@@ -169,7 +153,7 @@ Definition end_trace_holds_exn (tr : body_trace) (ht : handler_trace)
 (* ======================================================================== *)
 
 (* [no_lifted_at] and [not_specializing_at] of
-   SimplifyLetContToEndTraceSpec.v, of the heads above. *)
+   SimplifyLetContToEndTraceSpec.v, at the head above. *)
 Definition no_lifted_at_exn (tr : body_trace) (ht : handler_trace) (n : nat)
     (dacc1 : DAt) (se1 : SEt) (s1 : ocaml_state) : Prop :=
   forall (eh : end_head) (x : DAt * list (DEt * OHt)) (u : ocaml_state),
@@ -200,22 +184,20 @@ Definition not_specializing_at_exn (tr : body_trace) (ht : handler_trace)
 (* 3. The statement                                                         *)
 (* ======================================================================== *)
 
-(* FROM THE CALLBACK OF THE HANDLER TO THE CALL OF THE [down_to_up], IN
-   ONE RUN, WHERE THE HANDLER STAYS AN EXCEPTION HANDLER: where the
-   callback of the handler's call of a second trace on that arm
-   ([trace_exn_handler_callback],
-   SimplifyLetContToKeptExnHandlerTraceSpec.v) returned at a fuel,
-   under the two conditions: a third trace of that run, whole; and
-   the call of the [down_to_up] of the outer call on what the trace
-   ends with returned the same answer at the same state, at that
-   fuel. No fact of the states. It is [to_end_same_run_statement] of
-   SimplifyLetContToEndTraceSpec.v with that callback, the two
-   conditions and the trace above. *)
+(* Under the two conditions below, if the callback returns [r] in state [s']
+   at fuel [n], there is a third trace of that run. At the same fuel, the
+   outer [down_to_up] on the trace's final values returns [r] in [s']. *)
 Definition to_end_exn_same_run_statement : Prop :=
   forall (c : lc_call) (f1 : fuel) (tr : body_trace) (ht : handler_trace)
     (n : nat) (dacc1 : DAt) (se1 : SEt) (s1 : ocaml_state) (r : SEt * DAt)
     (s' : ocaml_state),
+    (* CR-someday mshinwell: This premise leaves out runs in which
+       [DA.get_and_clear_lifted_continuations] (line 1818) returns an
+       accumulator paired with a nonempty list of lifted continuations. *)
     no_lifted_at_exn tr ht n dacc1 se1 s1 ->
+    (* CR-someday mshinwell: This premise leaves out the runs in which the
+       test of specialization finds two uses or more of the continuation
+       (line 1754). *)
     not_specializing_at_exn tr ht n dacc1 se1 s1 ->
     run (trace_exn_handler_callback c f1 tr ht dacc1 se1) n s1
     = Returned r s' ->

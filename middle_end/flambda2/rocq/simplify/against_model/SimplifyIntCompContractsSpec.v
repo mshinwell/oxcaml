@@ -279,10 +279,7 @@ Record result_makers (R : readings) (Q : result_readings) : Prop := {
   (* [T.these_naked_immediates] of a set returns a type whose reading is the
      model's type of the naked immediates of the integers of the set's
      contents, in the order of [result_contents]. Read:
-     types/grammar/more_type_creators.ml 64. Tested:
-     tests/semantics/types/types_difftest.ml 468 and 626 compare the types
-     of the model and of the compiler in a normal form that sorts the naked
-     immediates (model_type.ml 109 to 115; types_difftest.expected 135). *)
+     types/grammar/more_type_creators.ml 64. *)
   type_these_naked :
     forall s : Imm.Set_.t,
       if_returns (T.these_naked_immediates s)

@@ -26,16 +26,20 @@
  ******************************************************************************)
 
 
-(* THE WALK OF [rebuild_let] AT ONE BINDING, WITH THE FLOW RESULT: the
-   statement [rebuild_let_one_binding_statement] of
-   SimplifyLetRebuildSpec.v, with one more thing said
-   of the accumulator handed on: its text has the flow result of the
-   text of the accumulator given ([UAt.flow_result]). The way up of the
-   induction keeps it (SimplifyExprInductionSpec.v,
-   [up_post]). Same premises: the claims of that file. Statement only;
-   the proof is in SimplifyLetRebuildFlowProofs.v.
+(* This file strengthens [rebuild_let_one_binding_statement] of
+   SimplifyLetRebuildSpec.v, about [rebuild_let] at a [Let] of one variable.
+   For a run of [rebuild_let] that returns, that statement gives a run of
+   [after_rebuild] with the same answer and final state, on an accumulator
+   [uacc']. The statement here, [rebuild_let_one_binding_flow_statement],
+   adds that the records ([ua_text]) of [uacc'] and of the accumulator [uacc]
+   given to [rebuild_let] have the same field [UAt.flow_result]. The
+   condition [up_post] of the way up of the induction over a term
+   (SimplifyExprInductionSpec.v) has a like equation. README.md explains the
+   terms contract, the way up and the induction over a term.
 
-   This file follows no file of the compiler. *)
+   The premises are those of [rebuild_let_one_binding_statement], including
+   its contracts. The proof is in SimplifyLetRebuildFlowProofs.v. This file
+   follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require Import FlambdaModel.
@@ -71,18 +75,32 @@ Definition rebuild_let_one_binding_flow_statement : Prop :=
       (s' : ocaml_state),
       SimplifyStatesSpec.ok (record_states starts) s ->
       held (record_states starts) s (sde, re_b, uacc) ->
+      (* CR-someday mshinwell: This premise leaves out a simplified [Let] whose
+         bindings to place are not one [Keep_binding] of a [Singleton]
+         pattern. *)
       SEd.bindings_to_place sde
       = [SNd.Keep_binding (BPd.Singleton xb) sn original] ->
+      (* CR-someday mshinwell: This premise leaves out a defining expression
+         from which constants are lifted. *)
       SEd.lifted_constants_from_defining_expr sde = LCSd.empty ->
       var_of I (bv_var I xb) = Some x ->
+      (* CR-someday mshinwell: This premise leaves out a bound variable whose
+         name mode is not normal. *)
       bv_mode I xb = Simplify.decl.Name_mode.normal ->
       result_term_reads R (SNd.named sn) d' ->
       names_read U (SNd.free_names sn)
         (FlambdaBindersSpec.free_variables_of_named d') ->
       acc_text_ok X uacc ->
+      (* CR-someday mshinwell: This premise leaves out runs in which the flag
+         of phantom lets is set. *)
       if_returns (UAt.generate_phantom_lets (ua_text X uacc))
         (fun b => b = false) ->
+      (* CR-someday mshinwell: This premise leaves out runs in which terms are
+         not rebuilt ([art_rebuilds]). *)
       if_returns (UAt.are_rebuilding_terms (ua_text X uacc)) (art_rebuilds I) ->
+      (* CR-someday mshinwell: This premise leaves out a variable whose
+         greatest name mode among the names of the accumulator is neither
+         absent nor normal. *)
       if_returns
         (Simplify.decl.Name_occurrences.greatest_name_mode_var
            (UAt.name_occurrences (ua_text X uacc)) (bv_var I xb))

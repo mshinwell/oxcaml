@@ -25,20 +25,27 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* THE ARMS OF A [Let] ARE MONOTONE in the predicate of the recursion:
-   the statements of the theorems of SimplifyLetArmsMonoProofs.v
-   ([later_ok_mono], [let_reads_arm_mono], [let_asks_arm_mono]), the
-   statements of the lemmas of SimplifyExprCorrectProofs.v that they
-   were. Statements only.
+(* The statements of three theorems, proved in SimplifyLetArmsMonoProofs.v.
+   Each says that a predicate is monotone in a predicate [A] that it takes:
+   if [A] implies [A'] at every argument, the predicate at [A] implies the
+   predicate at [A']. README.md explains the terms reading and asks. This
+   file follows no file of the compiler.
 
-   This file follows no file of the compiler. *)
+   - [later_ok_mono_statement]: [later_ok] (SimplifyStatesSpec.v), in the
+     property that it asks of a call that returns.
+   - [let_reads_arm_mono_statement]: [let_reads_arm]
+     (SimplifyLetClausesSpec.v), the arm of a [Let] in [reads_clause], in
+     the predicate that relates the body of the [Let] to its reading.
+   - [let_asks_arm_mono_statement]: [let_asks_arm]
+     (SimplifyLetClausesSpec.v), the arm of a [Let] in [asks_clause], in
+     the predicate that it asks of the body. *)
 
 From Simplify Require Import Port_monad Kit_laws.
 From SimplifyAgainstModel Require Import SimplifyCodesSpec
   SimplifyCodesDecl SimplifyExprCorrectSpec.
 From SimplifyAgainstModel Require SimplifyLetClausesSpec.
 
-(* A call asked after a state gives more of a larger property. *)
+(* [later_ok] is monotone in the property [Q] that it asks of the call. *)
 Definition later_ok_mono_statement : Prop :=
   forall (St : states) (s0 : ocaml_state) (cx : dcode) (A : Type)
     (x : dEl cx) (m : M A) (Q Q' : ocaml_state -> A -> ocaml_state -> Prop),

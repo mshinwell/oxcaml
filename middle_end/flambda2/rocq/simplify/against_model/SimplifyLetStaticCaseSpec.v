@@ -39,130 +39,31 @@
    file has the MIT header of an original file: are more credits
    owed? *)
 
-(* THE CASE OF A [Let] OF STATIC CONSTANTS IN THE INDUCTION OVER A TERM,
-   AGAINST THE MODEL'S RULES FOR A [Let_static] THAT BINDS NO CODE:
-   FlambdaModelLetStaticSpec.v ([let_static_starts],
-   [let_static_exits_shown]; [let_static_rebuilt], a congruence for the
-   SAME group) and
-   FlambdaModelLetStaticBindingsSpec.v ([let_static_bindings_rebuilt],
-   the group rebuilt to one that gives the same static environment;
-   [static_bindings_as_replaced]), both files of this folder. The
-   clauses that the one choice of the induction is to take at the
-   constructor [Let_static], the two named claims that the application
-   of the rule owes, the claims on the calls of the way up, and the walk
-   of the way up, and the rebuilding of the model that the way up of the
-   case makes of them. Definitions and statements only; the proofs
-   ([let_static_rebuild], [let_static_class_rebuilt] and two lemmas)
-   are in SimplifyLetStaticCaseProofs.v.
+(* This file states the case of a [Let_static] that binds no code in the
+   induction over a term, against the model's rules for a [Let_static]
+   (FlambdaModelLetStaticSpec.v, FlambdaModelLetStaticBindingsSpec.v). It
+   gives the class of terms covered, the arms that the choice takes at
+   [Let_static], the data of the case, the contracts of the way up, the walk
+   of [rebuild_let] ([let_static_rebuild_statement]) and the rebuilding in
+   the model ([let_static_class_rebuilt_statement]), proved in
+   SimplifyLetStaticCaseProofs.v. README.md explains the terms the induction
+   over a term, the choice, the ways down and up, walk, reading and contract.
 
-   THE CLASSES COVERED ([let_static_class], [group_rebuilt_as]): a
-   [Let_static] that binds ONE symbol to ONE CONSTANT that is no code
-   and no closure (a block, a boxed number, a string, an array of
-   values), KEPT at its place, the constant (i) as given, or (ii) with
-   fields replaced, each by a [Simple] that has its value from every
-   start that the judgement counts (the field itself, or the canonical
-   element that the environment answers for it; [simple_as]). The
-   count by a run of the compiler (standard library | the tree's tests,
-   default flags) of the [Let_static]s that bind no code: each binds
-   one symbol (2467 | 2026); (i) kept at its place, the constant as
-   given, 2310 | 363, all closed (a closed constant is never changed);
-   (ii) changed, still one [Let_static] of the symbol at its place, 76 |
-   894, all with a variable among the fields given (each variable
-   replaced by a symbol or a constant 64 | 217; a variable still there
-   12 | 677). That a field written has the value of the field is claim
-   (1) below.
+   A group of the class ([let_static_class]) binds one symbol to one
+   constant. Claim (1), on the way down, is that [simplify_named] lifts the
+   group with each field as given or replaced by a [Simple] that has the same
+   value ([group_rebuilt_as]), and gives no binding to place
+   ([group_lifted]). Claim (2) is that the environment of the body follows
+   the group given ([env_follows_group]). On the way up, the arm asks that
+   the fold of [keep_lifted_constant_only_if_used] keep the group, and the
+   contract [place_one_group] assumes that placing the lifted constants
+   makes one [Let] of those bindings around the body.
 
-   OUTSIDE: (iii) a [Let_static] dropped as unused: 81 | 675; no rule
-   (the static environment of an exit would differ), shut out on the
-   way up; (iv) a group regrouped, put in another order or another
-   place, or shared (none counted); (v) a group that binds code or a
-   closure; a [Let_static] not at the toplevel of the unit (the
-   compiler stops) or in a closure. The rules license none of (iii) to
-   (v).
-
-   THE TWO NAMED CLAIMS THAT THE APPLICATION OF THE RULE OWES:
-   - (1) THE GROUP, REBUILT TO ONE OF THE SAME VALUES, in order,
-     grouping and place. On the way down, [group_lifted]: the declared
-     [simplify_named] answers a result with no binding to place whose
-     accumulator has, as its lifted constants, a set that reads as a
-     list of bindings that [group_rebuilt_as] relates to the group
-     given (the same symbols, in the same order, the same kinds of
-     constant, each field the field or one of its value), at the
-     toplevel and not in a closure. On the way up, the claim
-     [place_one_group] of [let_static_up_claims]: placing that set
-     makes one [Let] of those bindings around the body, and nothing
-     else. A test can ask both (a count asks the whole of the way up;
-     that a field written is the field or its canonical element is
-     asked of the environment where the [Let] is simplified);
-   - (2) THE ENVIRONMENT FOLLOWS THE GROUP, [env_follows_group]: the
-     environment that the accumulator handed to the body reads as is one
-     at which [let_static_starts] holds, AT THE PROPERTY THAT THE
-     INDUCTION CARRIES ([good], with every list of outer places kept),
-     not only at the property that every valuation has (the rule's own
-     [let_static_starts_typed]), OF THE GROUP GIVEN (the compiler's
-     environment is made from the group rebuilt; the model's
-     [let_static_starts_as] turns the one into the other under
-     [static_bindings_as]). It is asked in the arm of the way down
-     and given by the way down to the data; what a test can ask of it is
-     that the environment of the body binds the symbol with the
-     type of its constant.
-
-   THE PATH DOWN (the text of [simplify_let0], Simplify_let_expr.v).
-   [Expr.descr] answers a [Let]; the opening gives the pattern [Static]
-   and the body; the defining expression is [Static_consts] of a group
-   that reads as the model's bindings ([let_static_reads_arm]). The
-   lifted constants are set aside; [simplify_named] answers as (1); the
-   constants set aside are put back, the data flow is recorded, and the
-   accumulator that goes to the body reads as an environment as (2); the
-   body asks [A] there ([let_static_asks_arm]). The simplified [Let] has
-   no binding, the group as its lifted constants, the mark of the
-   toplevel and the simplified body ([let_static_data_at]). The exits
-   of the body are those of the [Let_static]
-   ([let_static_exits_shown]).
-
-   THE PATH UP ([rebuild_let], its branch that places constants). The
-   body is rebuilt first. At [rebuild_let]: not in a closure, the fold
-   of [keep_lifted_constant_only_if_used] keeps the group (a symbol of
-   it is among the names required: (iii) is shut out here); there are
-   constants to place and the unit is at its toplevel, so the
-   constants of the body (none: [acc_text_ok]) are taken out of the
-   accumulator and [EB.place_lifted_constants] places the group around
-   the body, around which [put_bindings_around_body] has put no binding
-   ([let_static_asks_up_arm], [let_static_up_claims]). The term rebuilt
-   reads as [Let_static bs e_b] where the rebuilt body reads as [e_b]
-   ([let_static_rebuild_statement]); the model's [let_static_rebuilt]
-   then gives the rebuilding from that of the body.
-
-   WHAT THE INDUCTION AND THE FORMS IN THE TREE GAINED FOR THE CASE (not in
-   this file; in their files): the induction admits [Let_static]
-   ([in_eight], SimplifyExprInductionSpec.v) with two premises
-   ([down_case .. is_let_static], [up_case .. is_let_static]);
-   [term_data] (SimplifyExprFormsSpec.v) has an arm of [Let_static],
-   and [in_work] its field [let_static_data] ([let_static_data_at] in
-   the one choice); the one choice takes
-   the three arms here at [Let_static], [let_static_class] in
-   [the_covered], and the readings of statics ([static_readings]) as an
-   argument. A RISK TO CHECK: the body is simplified with the group
-   among the lifted constants of the accumulator; a [Let_cont] in the
-   body reads them at its join (simplify_let_expr.ml, lines 415 to 425),
-   and its cases in the tree may ask that there are none.
-
-   THE CLAIMS OF THE WAY UP ([let_static_up_claims]), each ASSUMED, NOT
-   PROVED, one line each in the compiler's terms:
-   - [fold_keep_keeps]: the fold of [keep_lifted_constant_only_if_used]
-     over the lifted constants keeps the states;
-   - [is_empty_group]: a set of lifted constants that reads as a group
-     of the class is not empty;
-   - [get_and_clear_none]: [UA.get_and_clear_lifted_constants] of an
-     accumulator with no lifted constants answers it and the empty set;
-   - [place_one_group]: claim (1) on the way up (above).
-   What [put_bindings_around_body] does with no binding is walked
-   through its text, by the claims of the walk of [rebuild_let]
-   (SimplifyLetRebuildSpec.v) and the [inline_texts] and
-   [inline_terms].
-
-   This file follows no file of the compiler but in what its claims say
-   (the CR above). *)
+   The fields of [let_static_up_claims] are unproved claims. The file writes
+   out no text of the compiler. Its claims describe [simplify_named] at
+   [Static_consts], the branch of [rebuild_let] that places constants,
+   [place_lifted_constants] and [keep_lifted_constant_only_if_used], at the
+   lines of the compiler that the CR above cites. *)
 
 From Stdlib Require Import ZArith List.
 From Simplify Require Import Port_monad Kit_laws.
@@ -191,8 +92,12 @@ Module LCSs := Simplify.decl.Lifted_constant_state.
 (* 1. The class, and the readings of statics                                *)
 (* ======================================================================== *)
 
-(* THE CLASSES: ONE SYMBOL BOUND TO ONE CONSTANT that is no code and no
-   closure. *)
+(* The class covered: one symbol bound to one constant that is a block, a
+   boxed number, an immutable string or an immutable array of values. *)
+(* CR-someday mshinwell: Only this class of [Let_static] is covered. A group
+   of several bindings, or one that binds code, a closure or another kind of
+   constant, is left out; [the_covered] (SimplifyExprCorrectSpec.v) excludes
+   it. *)
 Definition let_static_class (bs : list FlambdaModel.static_binding)
     : Prop :=
   exists (sym : FlambdaModel.symbol) (const : FlambdaModel.static_const),
@@ -205,18 +110,17 @@ Definition let_static_class (bs : list FlambdaModel.static_binding)
        | _ => False
        end.
 
-(* Such a group binds no code: the premise of the model's rules. *)
+(* A group of the class binds no code, as the model's rules require. *)
 Definition let_static_class_no_code_statement : Prop :=
   forall bs : list FlambdaModel.static_binding,
     let_static_class bs ->
     FlambdaModelLetStaticSpec.bindings_bind_no_code bs = true.
 
-(* CLAIM (1), THE GROUP REBUILT TO ONE OF THE SAME VALUES: [bs'] has
-   the bindings of [bs], one for one, each [Simple] of each constant
-   replaced by one that has its value from every start under [tenv] at
-   [good] (FlambdaModelLetStaticBindingsSpec.v; [simple_as] of
-   FlambdaModelExitsSpec.v: the [Simple] itself, or its canonical
-   element). Class (i) is [bs' = bs]. *)
+(* The relation of claim (1) between the group given [bs] and the group
+   [bs'] that Simplify lifts: the same bindings, one for one, with each
+   [Simple] of each constant replaced by one that has its value from every
+   start under [tenv] at [good] ([simple_as], FlambdaModelExitsSpec.v), such
+   as the [Simple] itself or its canonical element. *)
 Definition group_rebuilt_as (good : good_type)
     (tenv : FlambdaTypingEnv.Typing_env.t)
     (bs bs' : list FlambdaModel.static_binding) : Prop :=
@@ -225,18 +129,18 @@ Definition group_rebuilt_as (good : good_type)
        (FlambdaModelExitsSpec.simple_as good tenv))
     bs bs'.
 
-(* A group rebuilt so is of the classes where the group given is. *)
+(* A group so rebuilt from a group of the class is of the class. *)
 Definition group_rebuilt_class_statement : Prop :=
   forall (good : good_type) (tenv : FlambdaTypingEnv.Typing_env.t)
     (bs bs' : list FlambdaModel.static_binding),
     let_static_class bs -> group_rebuilt_as good tenv bs bs' ->
     let_static_class bs'.
 
-(* THE READINGS OF STATICS, AT A STATE (new; as the other readings, an
-   argument): the pattern and the group of a [Let] given read as the
-   model's bindings, in their order; a set of lifted constants reads as
-   the bindings of the one [Let_static] that placing it would make, in
-   their order. *)
+(* The readings of statics at a state are a parameter, like the other
+   readings. [group_of] interprets the pattern and the group of a [Let] as a
+   list of the model's bindings, and [lcs_of] a set of lifted constants; each
+   may give none. [lcs_of] is meant to give the bindings of the [Let_static]
+   that placing the set would make, in their order. *)
 Record static_readings : Type := {
   group_of :
     Simplify.decl.Bound_static.t ->
@@ -247,9 +151,11 @@ Record static_readings : Type := {
     option (list FlambdaModel.static_binding)
 }.
 
-(* CLAIM (2), THE ENVIRONMENT FOLLOWS THE GROUP: [let_static_starts] at
-   the property [good] that the induction carries, with every list of
-   outer places kept (the like of [let_starts_all]). *)
+(* Claim (2): the environment [tenv'] of the body follows the group [bs]
+   ([let_static_starts]) at [good] within every list of outer places that
+   [tenv] knows: pairs of an environment and variables by which
+   [within_all] restricts [good] ([outers_known]). [let_starts_all] is the
+   same for a [Let]. *)
 Definition env_follows_group (good : good_type)
     (tenv : FlambdaTypingEnv.Typing_env.t)
     (bs : list FlambdaModel.static_binding)
@@ -265,12 +171,13 @@ Definition env_follows_group (good : good_type)
 (* 2. The arm of [reads_clause]                                             *)
 (* ======================================================================== *)
 
-(* [Expr.descr] answers a [Let]; its opening gives the pattern [Static]
-   of [bst] and a body; its defining expression is [Static_consts] of a
-   group; at each state with [ok] that the state after
-   [Let.defining_expr] stays to, the pattern and the group read as [bs],
-   of the class, and the body reads as [b] ([A]). The opening does not
-   rename symbols: no variant is taken. *)
+(* The arm of [reads_clause] at a [Let_static]. [bs] is of the class;
+   [Expr.descr] answers a [Let] whose opening gives the pattern [Static] of
+   [bst] and a body, and whose defining expression is [Static_consts] of a
+   group. At each state with [ok] after the call of [Let.defining_expr], the
+   pattern and the group have the reading [bs], and the body has the reading
+   [b] by [A]. The opening does not rename symbols, so the arm takes no
+   variant of the term. *)
 Definition let_static_reads_arm (St : states)
     (Gs : ocaml_state -> static_readings) (A : reads_type)
     (s : ocaml_state) (expr : Simplify.decl.Flambda.Expr.t)
@@ -297,13 +204,13 @@ Definition let_static_reads_arm (St : states)
 (* 3. The arm of [asks_clause]: the way down                                *)
 (* ======================================================================== *)
 
-(* CLAIM (1) ON THE WAY DOWN, THE GROUP LIFTED: of a result [r] of
-   [simplify_named], from the state [s5] at which it returned: no
-   binding to place; [SNR.dacc] answers an accumulator whose lifted
-   constants read, at each state with [ok] that the state after
-   [SNR.dacc] stays to, as one [bs'] to which [bs] is
-   rebuilt ([group_rebuilt_as] at [good] and [tenv]), whose closure
-   information is of no closure. *)
+(* Claim (1) on the way down, of a result [r] of [simplify_named] returned
+   at the state [s5], where each call is constrained only if it returns: [r]
+   has no binding to place; for each return of [SNRd.dacc] there is one
+   [bs'] to which [bs] is rebuilt ([group_rebuilt_as] at [good] and [tenv])
+   such that, at each state with [ok] after that return, the lifted
+   constants of the accumulator have the reading [bs']; and that
+   accumulator is not in a closure. *)
 Definition group_lifted (St : states)
     (Gs : ocaml_state -> static_readings) (good : good_type)
     (tenv : FlambdaTypingEnv.Typing_env.t)
@@ -317,6 +224,8 @@ Definition group_lifted (St : states)
           /\ from_on St s6 (fun s7 =>
                if_returns (DAd.get_lifted_constants dacc1)
                  (fun l => lcs_of (Gs s7) l = Some bs')))
+       (* CR-someday mshinwell: This conjunct leaves out a [Let_static] inside
+          a closure. *)
        /\ if_returns (bind (DAd.denv dacc1) DEd.closure_info)
             (fun ci =>
                if_returns
@@ -324,16 +233,17 @@ Definition group_lifted (St : states)
                  (fun c =>
                     c = Simplify.decl.Closure_info.Not_in_a_closure_))).
 
-(* AFTER A RESULT [r] OF [simplify_named]: claim (1); [SNR.dacc]
-   answers [dacc1]; the lifted constants set aside are put back; the
-   record of the data flow is mapped, WITH EVERY FUNCTION; the
-   accumulator [dacc3] that goes to the body is at the toplevel of the
-   unit (claim (1)) and: for ONE environment
-   [tenv'] that keeps [tenv], with what may occur in terms, at which
-   claim (2) holds, at each state with [ok] that the state after the
-   calls that make it stays to, it reads as [tenv'], its uses
-   of each continuation are those of [dacc] at [s], and the body asks
-   what [A] says. *)
+(* What [let_static_asks_arm] asks after a result [r] of [simplify_named]:
+   claim (1); then, after the calls that put back the lifted constants
+   [prior] set aside and map the record of the data flow by any function,
+   the accumulator [dacc3] that goes to the body is at the toplevel of the
+   unit. There is one [tenv'] at which claim (2) holds, with
+   [typing_env_kept] and [terms_kept] from [tenv], such that at each state
+   with [ok] after the calls that make [dacc3], [tenv'] is a reading of
+   [dacc3] ([accumulator_reads]), [dacc3] keeps the uses of each
+   continuation that [dacc] has at [s], and the body asks [A]. A [Let_cont]
+   in the body reads these lifted constants at its join
+   (simplify/simplify_let_expr.ml, lines 415 to 425). *)
 Definition let_static_after_result (St : states)
     (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
     (Gs : ocaml_state -> static_readings) (good : good_type)
@@ -356,6 +266,10 @@ Definition let_static_after_result (St : states)
                   M Simplify.decl.Flow.Acc.t,
               later_ok St s7 dacc2 (DAd.map_flow_acc dacc2 g)
                 (fun _ dacc3 s8 =>
+                   (* CR-someday mshinwell: This conjunct leaves out a
+                      [Let_static] below the toplevel of the unit, where the
+                      compiler stops with a fatal error
+                      (simplify/simplify_named.ml, lines 190 to 198). *)
                    if_returns (bind (DAd.denv dacc3) DEd.at_unit_toplevel)
                      (fun t => t = true)
                    /\ exists tenv' : FlambdaTypingEnv.Typing_env.t,
@@ -371,12 +285,12 @@ Definition let_static_after_result (St : states)
                                 the_uses_of Rs Xs s9 dacc3 k u)
                           /\ A s9 dacc3 tenv' metadata_of body b)))).
 
-(* THE ARM OF A [Let_static] OF [asks_clause]: for what [Expr.descr]
-   answers and every opening with the pattern [Static]: from the state
-   after [DA.get_and_clear_lifted_constants] and [Let.defining_expr],
-   what the declared [simplify_named] answers, with the function for
-   the bodies of functions of the text at every fuel, is a result, and
-   after it [let_static_after_result]. *)
+(* The arm of [asks_clause] at a [Let_static]. For what [Expr.descr]
+   answers and every opening with the pattern [Static], from the state after
+   [DAd.get_and_clear_lifted_constants] and [Let.defining_expr], where the
+   declared [simplify_named] returns, given [simplify_function_body] at
+   every fuel, its answer is [Simplified] of a result [r], and
+   [let_static_after_result] holds of [r]. *)
 Definition let_static_asks_arm (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
     (Gs : ocaml_state -> static_readings) (good : good_type)
@@ -414,14 +328,13 @@ Definition let_static_asks_arm (St : states) (Rs : ocaml_state -> readings)
                            | _ => False
                            end))))).
 
-(* THE DATA OF A [Let_static] AT A STATE [s] (the field [let_static_data]
-   of [in_work]): the group given is of the classes (so a case that
-   rebuilds a term inside has, from its data, that [the_covered] admits
-   it); the simplified [Let] has no binding, lifted constants
-   that read as a group to which [bs] is rebuilt, the mark of the
-   toplevel, no closure; the simplified body is held
-   at [s] and has the data of the body under an environment at which
-   claim (2) holds. *)
+(* The data of a [Let_static] at a state [s], the field [let_static_data] of
+   [in_work]. The group [bs] is of the class, so that the data alone show
+   that [the_covered] admits the term. The simplified [Let] has no binding
+   to place, lifted constants with the reading of a group to which [bs] is
+   rebuilt, the mark of the toplevel and no closure. The simplified body is
+   held at [s] and has the data [inner] under an environment at which claim
+   (2) holds. *)
 Definition let_static_data_at (St : states) (s : ocaml_state)
     (X : expr_readings) (G : static_readings) (good : good_type)
     (inner : inner_data) (tenv : FlambdaTypingEnv.Typing_env.t)
@@ -453,16 +366,12 @@ Definition let_static_data_at (St : states) (s : ocaml_state)
 (* 4. The arm of [asks_up_clause]: the way up                               *)
 (* ======================================================================== *)
 
-(* THE ARM OF A [Let_static] OF [asks_up_clause], of the simplified
-   expression [se] of [Let_static bs b], at the state [s] and the
-   accumulator [uacc] at which its rebuilding starts: the fold of
-   [keep_lifted_constant_only_if_used] keeps the group at every
-   accumulator whose text has the flow result of [uacc] (the test reads
-   the names required and the code reachable, fields of that result; it
-   is made at the accumulator that the body is rebuilt to, which keeps
-   the flow result) (CLASS (iii), THE DROPPED [Let_static], IS SHUT
-   OUT); terms are rebuilt; and
-   the body asks [A] at every environment at which claim (2) holds. *)
+(* The arm of [asks_up_clause] at a [Let_static], for the simplified
+   expression [se] of [Let_static bs b] and the state [s] and accumulator
+   [uacc] at which its rebuilding starts. The fold of
+   [keep_lifted_constant_only_if_used] keeps the group at every accumulator
+   whose text has the flow result of [uacc]. Terms are rebuilt, and the
+   body asks [A] at every environment at which claim (2) holds. *)
 Definition let_static_asks_up_arm (X : expr_readings) (G : static_readings)
     (I : inline_readings) (good : good_type) (A : asks_up_type)
     (s : ocaml_state) (uacc : Simplify.decl.Upwards_acc.t)
@@ -475,6 +384,9 @@ Definition let_static_asks_up_arm (X : expr_readings) (G : static_readings)
     (removed : Simplify.decl.Removed_operations.t) (is_cold : bool),
     se_parts X se = (SE.Simplified_let sde rest, terminator, removed, is_cold)
     ->
+    (* CR-someday mshinwell: This conjunct shuts out a [Let_static] that the
+       compiler drops as unused. The model has no rule for it: the static
+       environment of an exit would differ. *)
     (forall (bs' : list FlambdaModel.static_binding)
        (u : Simplify.decl.Upwards_acc.t),
        lcs_of G (SE.lifted_constants_from_defining_expr sde) = Some bs' ->
@@ -485,6 +397,8 @@ Definition let_static_asks_up_arm (X : expr_readings) (G : static_readings)
             (Simplify.Simplify_let_expr.keep_lifted_constant_only_if_used
                u))
          (fun l => lcs_of G l = Some bs'))
+    (* CR-someday mshinwell: This conjunct leaves out runs in which Simplify
+       does not rebuild terms. *)
     /\ if_returns
          (Simplify.env.Upwards_acc.are_rebuilding_terms (ua_text X uacc))
          (art_rebuilds I)
@@ -498,33 +412,33 @@ Definition let_static_asks_up_arm (X : expr_readings) (G : static_readings)
 (* 5. The claims of the way up                                              *)
 (* ======================================================================== *)
 
+(* The contracts of the way up, at the record of states [St]. *)
 Record let_static_up_claims (St : states) (X : expr_readings)
     (U : up_readings) (G : static_readings) : Prop := {
   (* The fold of [keep_lifted_constant_only_if_used], given its first
-     argument, over a set of lifted constants keeps the states. *)
-  (* ASSUMED. Read: simplify/lifting/lifted_constant_state.ml (fold) and
-     simplify/simplify_let_expr.ml 19 to 38 (reads of the constant and
-     of the accumulator, and [LCS.add]). An entry of the list of record
-     would give it. Not tested. *)
+     argument, over a set of lifted constants keeps the states. The
+     compiler's code: simplify/lifting/lifted_constant_state.ml (fold) and
+     simplify/simplify_let_expr.ml lines 19 to 38, which read the constant
+     and the accumulator and add to the set. *)
   fold_keep_keeps :
     forall (lcs : LCSs.t) (uacc : Simplify.decl.Upwards_acc.t),
       call_keeps St (lcs, uacc)
         (LCSs.fold lcs LCSs.empty
            (Simplify.Simplify_let_expr.keep_lifted_constant_only_if_used
               uacc));
-  (* A set of lifted constants that reads as a group of the class is not
-     empty. *)
-  (* ASSUMED. Read: simplify/lifting/lifted_constant_state.ml
-     (is_empty). Not tested. *)
+  (* A set of lifted constants whose reading is a group of the class is not
+     empty. The compiler's code: simplify/lifting/lifted_constant_state.ml
+     (is_empty). *)
   is_empty_group :
     forall (lcs : LCSs.t) (bs : list FlambdaModel.static_binding),
       lcs_of G lcs = Some bs -> let_static_class bs ->
       if_returns (LCSs.is_empty lcs) (fun b => b = false);
-  (* [UA.get_and_clear_lifted_constants] of an accumulator whose text has
-     no lifted constant answers, at the same state, an accumulator of the
-     same text and the empty set. *)
-  (* ASSUMED. Read: simplify/env/upwards_acc.ml (a field read and set to
-     the empty set). Not tested. *)
+  (* From a state with [ok] that holds [uacc], where [acc_text_ok] holds of
+     [uacc], a return of [UAd.get_and_clear_lifted_constants] is at the same
+     state, with an accumulator of the same text and the empty set. The
+     compiler's code:
+     simplify/env/upwards_acc.ml, which reads the field and sets it to the
+     empty set. *)
   get_and_clear_none :
     forall (uacc : Simplify.decl.Upwards_acc.t) (n : nat)
       (s : ocaml_state)
@@ -533,20 +447,17 @@ Record let_static_up_claims (St : states) (X : expr_readings)
       acc_text_ok X uacc ->
       run (UAd.get_and_clear_lifted_constants uacc) n s = Returned r s' ->
       s' = s /\ ua_text X (fst r) = ua_text X uacc /\ snd r = LCSs.empty;
-  (* CLAIM (1) ON THE WAY UP, THE SAME GROUP PLACED:
-     [EB.place_lifted_constants], with no constants of the body and a set
-     that reads as a group of the class, runs [put] on the body given,
-     then places the group as ONE [Let] of the same bindings around what
-     [put] answers, and nothing else. The term reads as [Let_static bs e]
-     where what [put] answers reads as [e]; the names of the accumulator
-     are those that [put] leaves and the variables of the constant; the
-     upwards environment, the creation accumulator, the flow result and
-     [acc_text_ok] are kept. *)
-  (* ASSUMED. Read: simplify/expr_builder.ml 436 to 456 and
-     [create_let_symbols], 315 to 435 (no symbol projection: no other
-     [Let]). Tested in part (counted on the stdlib and the tests: one
-     [Let_static] of the symbol at its place, the constant as given, no
-     other grouping or order, no other [Let] placed at that place). *)
+  (* Claim (1) on the way up, for [place_lifted_constants] with no constants
+     of the body and a set whose reading is a group [bs] of the class, from a
+     state with [ok] that holds [uacc] and the body. Where it returns, [put]
+     on the body returns at the same fuel, at a state with [ok] after the
+     start and before the end, and if the term that [put] answers has the
+     reading [e], the placed term has the reading [Let_static bs e]. The
+     names of the accumulator are those that [put]
+     leaves and the free variables of [bs]; the upwards environment, the
+     creation accumulator, the flow result and [acc_text_ok] are kept. The
+     compiler's code: simplify/expr_builder.ml lines 436 to 456, and
+     [create_let_symbols], lines 315 to 435. *)
   place_one_group :
     forall (uacc : Simplify.decl.Upwards_acc.t) (lcs : LCSs.t)
       (bs : list FlambdaModel.static_binding)
@@ -592,21 +503,19 @@ Record let_static_up_claims (St : states) (X : expr_readings)
 (* 6. The walk of the way up                                                *)
 (* ======================================================================== *)
 
-(* THE WALK OF [rebuild_let] AT A [Let_static] OF THE CLASS: from the
-   claims of the walk of [rebuild_let] (SimplifyLetRebuildSpec.v) and
-   those of this file, where the simplified [Let] has no binding, lifted
-   constants that read as [bs] and that the fold of
-   [keep_lifted_constant_only_if_used] keeps, the mark of the toplevel,
-   and no closure, at an accumulator whose text has no
-   lifted constant: where the run of [rebuild_let] RETURNS [out] at
-   [s'], [out] and [s'] are what a run of [after_rebuild] returns, at
-   the same fuel of the run, from a state with [ok] that the state at
-   which [rebuild_let] is called stays to (that state or one after it),
-   on a term that reads as [Let_static bs e_b], where the rebuilt body
-   reads as [e_b], with the names of the accumulator given and the
-   variables of the group, and its upwards environment, creation
-   accumulator, flow result and [acc_text_ok]. The statement does not
-   say that [rebuild_let] called [after_rebuild], nor how often. *)
+(* The walk of [rebuild_let] at a [Let_static] of the class, from the
+   contracts of the walk of [rebuild_let] (SimplifyLetRebuildSpec.v) and
+   those of this file. It assumes that the simplified [Let] has no binding
+   to place, lifted constants with the reading [bs] that the fold of
+   [keep_lifted_constant_only_if_used] keeps, the mark of the toplevel and
+   no closure, and that the text of [uacc] has no lifted constant. Where
+   [rebuild_let] returns [out] at [s'], [out] and [s'] are what
+   [after_rebuild] returns at the same fuel of the run, from a state with
+   [ok] after [s], on a term with the reading [Let_static bs e_b], where
+   [e_b] is the reading of the rebuilt body. The accumulator that it is
+   given has the names of [uacc] and the free variables of [bs], and keeps
+   the upwards environment, the creation accumulator, the flow result and
+   [acc_text_ok]. *)
 Definition let_static_rebuild_statement : Prop :=
   forall (starts : run_start -> Prop) (R : readings) (X : expr_readings)
     (U : up_readings) (I : inline_readings) (G : static_readings),
@@ -666,13 +575,14 @@ Definition let_static_rebuild_statement : Prop :=
 (* 7. The rebuilding of the model                                           *)
 (* ======================================================================== *)
 
-(* WHAT THE WAY UP OF THE CASE MAKES OF THE WALK: a [Let_static] of the
-   classes whose group is rebuilt so ([group_rebuilt_as]), where claim
-   (2) holds of the environment of the body and the body is rebuilt
-   under it, is rebuilt, its group rebuilt and its body rebuilt. By the
-   model's [let_static_bindings_rebuilt] (with
-   [static_bindings_as_replaced]), at the list of no outer place of
-   claim (2). *)
+(* What the way up of the case makes of the walk, in the model: a
+   [Let_static] of the class whose group [bs] is rebuilt to [bs']
+   ([group_rebuilt_as]), where claim (2) holds of the environment of the
+   body and the body is rebuilt under it, is rebuilt to the [Let_static] of
+   [bs'] and the rebuilt body. It follows from
+   [let_static_bindings_rebuilt_statement] and
+   [static_bindings_as_replaced_statement], at the empty list of outer
+   places of claim (2). *)
 Definition let_static_class_rebuilt_statement : Prop :=
   forall (good : good_type) (tenv tenv' : FlambdaTypingEnv.Typing_env.t)
     (after : FlambdaModelExitsSpec.answers)

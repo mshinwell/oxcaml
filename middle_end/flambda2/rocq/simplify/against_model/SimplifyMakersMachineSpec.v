@@ -33,104 +33,31 @@
    credits owed? *)
 
 
-(* THE MAKERS, THE MAKERS OF RESULTS AND THE PROVERS, OVER A MACHINE AND
-   OVER CODES. PROPOSED FORMS: NOTHING IS PROVED HERE. THREE FILES TAKE
-   THESE FORMS: SimplifyMakersStatesSpec.v,
-   SimplifyUnaryArithKnownMachineSpec.v and
-   SimplifyUnaryArithInvalidJointExample.v. The three groups [makers]
-   and [provers]
+(* This file states the contracts [makers] and [provers]
    (SimplifyContractsSpec.v) and [result_makers]
-   (SimplifyIntCompContractsSpec.v) stated again, UNDER NEW NAMES, in
-   the form of a group over a machine (SimplifyMachineSpec.v) whose
-   held values have codes (SimplifyCodesSpec.v), with the readings of
-   SimplifyMachineReadingsSpec.v. The groups in the tree stay as they are.
+   (SimplifyIntCompContractsSpec.v) over a machine, as the records
+   [gmakers_claims], [gresult_makers_claims] and [gprovers_claims], with a
+   reading at each state (SimplifyMachineReadingsSpec.v). Their fields are
+   unproved claims about the compiler. The comment of each field names the
+   field of the tree to which it corresponds. SimplifyMakersStatesSpec.v
+   gives the instances at the Rocq text of Simplify. README.md explains the
+   terms contract, reading, codes, held, over a machine and anchored.
 
-   WHAT A CLAIM IS ASKED OF. A claim in the tree is asked at every state,
-   with one reading of identifiers. Here a claim is asked from the
-   states with [gok] that hold the inputs; the inputs are read BY THE
-   READINGS OF THE STATE OF THE CALL, and a value that the call returns
-   BY THE READINGS OF THE STATE AFTER. So the claim of a maker of a
-   constant says what its answer reads as at the state after, whatever
-   identifier the table gave it.
+   A claim on a call is asked from the states with [gok] that hold the
+   values that the claim lists, all of which have codes, and says what
+   holds if the call returns. The primitives, simples, types and typing
+   environments given to a call have their readings at the state of the
+   call. A value that the call returns has its readings at the state after,
+   and so does a number or set of numbers of [makers] or [provers]; the
+   readings [Q] of [result_makers] do not depend on the state. So the claim
+   of a maker of a constant says what reading its answer has at the state
+   after, whatever identifier the table gives it.
 
-   THE CODES. What is held is asked of a value of a type that has a
-   code: [gif_returns_ok St x m Q] finds the code of the type of [x]
-   from its text. So EVERY TYPE OF AN INPUT OF A CALL OF A GROUP IS
-   [El] OF A CODE THAT THE GROUP TAKES (the accumulator, a type, a
-   simple, a bound variable, a term, a primitive, the debugging
-   information, a number, a set of numbers, a constant, a kind, the
-   machine width; a naked immediate and a set of them; a typing
-   environment), or [bool], or the integers, or a pair of those. A TYPE
-   THAT NO CLAIM ASKS TO BE HELD stays an ordinary type that the group
-   takes: the answer of a call that no call of the group is given (a
-   result, the answer of a prover), and a type that a group only reads
-   or compares (a typing environment in the makers, the standard
-   integers). An instance may give such a type as the [El] of a code.
-   No group takes a function as an input, and no field quantifies over
-   an instance of the class of the codes.
-
-   A CALL AFTER ANOTHER. Three fields are of two calls, the second on
-   what the first answered: [g_make_constant_of_number], [g_make_zero]
-   and [g_make_naked_constant]. The first call is asked by
-   [gif_returns_ok]. THE SECOND IS ASKED BY [glater_ok], ANCHORED AT
-   THE STATE AFTER THE FIRST: from the states with [gok] that follow
-   that state ([gstays]) and hold the inputs of the second call.
-   [glater_ok St s1 x m Q] is, by definition,
-   [gif_returns_okp St (fun s => gstays St s1 s) x m Q].
-   - WHAT THIS NO LONGER ASKS. In the form before the codes the second
-     call was asked from EVERY state with [gok] that holds its input:
-     also from a state that has nothing to do with the run of the
-     first call. Here nothing is asked of the second call from a state
-     that does not follow the state after the first.
-   - WHAT THE NEST DOES NOT SAY: that the state after a call follows
-     the state of the call. Over an arbitrary record of states the
-     bare nest does not give it. At states for which each call of a
-     list keeps the states, that keeping gives it; with that, and with
-     [gstays] reflexive and transitive, every state asked along a
-     nested path follows the state of the first call. A proof that
-     takes a nest uses those facts; this file states none of them.
-   - THE NEST ASKS OF EVERY FUTURE of the state that it is anchored
-     at, not only of the state itself or of one run: calls may come
-     between the two. The guard takes away only what the relation
-     [gstays] of the states takes away: with a relation that lets
-     unrelated histories follow, those histories are still asked.
-   - Each is a claim on what is returned, if the call returns: nothing
-     says that a call returns.
-
-   THE READING OF AN ACCUMULATOR HAS NO CALL. In the two fields on the
-   variable of a result ([g_make_variable],
-   [g_make_variable_of_one_constant]) the accumulator given is read
-   through [acc_te]: the typing environment that the group takes for
-   an accumulator at a state (at the instance of Simplify's Rocq
-   text, the typing environment of the text of the accumulator), and
-   the reading of an environment of the state of the call. The
-   reading of an accumulator of the record of readings
-   ([r_accumulator], which at that instance is two declared calls
-   asked at every state) is not used.
-
-   THE ANSWER OF A PROVER IS READ AT THE STATE AFTER. A set of numbers
-   that a prover answers is a value that the call returns: its
-   contents and the integers of its numbers are read by the readings
-   of the state after the call ([g_prover_known]). The environment and
-   the type given are read at the state of the call.
-
-   WHAT IS NOT HERE. THE INSTANCES AT SIMPLIFY'S ROCQ TEXT: they need
-   the names of the declared types, which are not in the three files
-   that this one imports; with them go the definitions that are of the
-   declared types (what a result made of a term is). No field reads a
-   name, so no view of a table of names is taken; a simple and a type
-   are read by the readings of a state, as before. No field is a claim
-   of text.
-
-   THE FIELDS KEEP THEIR TEXT, but for the types (the [El] of a code
-   where a type stood) and for the three nests. Each field is a claim
-   about the compiler, as the field in the tree of which it is the new
-   form; the evidence of each is that of the field in the tree, which was
-   gathered for a reading that is not of a state. A field that reads
-   at the state after MAY FAIL IF the readings at a state do not read
-   a constant through the table of that state.
-
-   This file follows no file of the compiler. *)
+   [g_make_constant_of_number], [g_make_zero] and [g_make_naked_constant]
+   are about two calls, the second on what the first answers. The second is
+   asked by [glater_ok], anchored at the state after the first: from every
+   state with [gok] that comes after it and holds the inputs of the second
+   call, so other calls may run between the two. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require FlambdaModel.
@@ -146,9 +73,8 @@ Import ListNotations.
 (* 1. The readings that the groups add                                      *)
 (* ======================================================================== *)
 
-(* THE READINGS OF NUMBERS AND OF THEIR SETS, over the types of a
-   number and of a set: the integer of a number, that it fits, the
-   contents of a set. *)
+(* The readings of numbers and of sets of numbers: the integer of a number,
+   that it fits, and the contents of a set. *)
 Record gnumber_readings (Num NumSet : Type) : Type := {
   n_value : Num -> Z;
   n_fits : Num -> Prop;
@@ -159,8 +85,8 @@ Arguments n_value {Num NumSet} _ _.
 Arguments n_fits {Num NumSet} _ _.
 Arguments n_contents {Num NumSet} _ _.
 
-(* THE READINGS OF THE NUMBERS OF A RESULT: the integer of a number,
-   the contents of a set. They are of no state. *)
+(* The readings of the naked immediates of a result and of their sets: the
+   integer and the contents. They do not depend on the state. *)
 Record gresult_readings (Imm ImmSet : Type) : Type := {
   q_value : Imm -> Z;
   q_contents : ImmSet -> list Imm
@@ -173,16 +99,9 @@ Arguments q_contents {Imm ImmSet} _ _.
 (* 2. The makers                                                            *)
 (* ======================================================================== *)
 
-(* THE MAKERS, over a machine and over the names [O], [O1] of opaque
-   types. The twelve codes are those of the inputs of the calls. [Ns]
-   and [Ps] are the readings of numbers and of a primitive at a state;
-   [acc_te] is the typing environment of an accumulator at a state.
-   The pieces of structure: the term of a simple and of a primitive
-   ([named_simple], [named_prim]), what a result made of a term is and
-   what an Invalid result is ([result_is], [result_invalid]), the
-   tagged immediates among the standard integers ([tagged_int]), the
-   two kinds of the module of the tagged immediates and what they are
-   asked to be, and the type of any tagged immediate ([any_tagged]). *)
+(* The group [makers] over a machine. At each state, [Ns] and [Ps] give
+   the readings of numbers and of primitives, and [acc_te], with no call,
+   the typing environment of an accumulator. *)
 Record gmakers_claims (O : Type) (El_o : O -> Type) (O1 : Type)
     (El_o1 : O1 -> Type -> Type) (MC : machine)
     (St : @gstates O El_o O1 El_o1 MC)
@@ -230,28 +149,29 @@ Record gmakers_claims (O : Type) (El_o : O -> Type) (O1 : Type)
     (these_unboxed :
        El El_o El_o1 numset_c -> m_comp MC (El El_o El_o1 ty_c))
     : Prop := {
-  (* The term of a simple. The [make_simple]. *)
+  (* As [make_simple]: [create_simple] returns the term of the simple. *)
   g_make_simple :
     forall v : El El_o El_o1 smp_c,
       gif_returns_ok St v (create_simple v)
         (fun _ named _ => named = named_simple v);
-  (* The term of a primitive. The [make_prim]. *)
+  (* As [make_prim]: [create_prim] returns the term of the primitive, with
+     the debugging information. *)
   g_make_prim :
     forall (prim : El El_o El_o1 prim_c) (dbg : El El_o El_o1 dbg_c),
       gif_returns_ok St (prim, dbg) (create_prim prim dbg)
         (fun _ named _ => named = named_prim prim dbg);
-  (* The comparison of two primitives answers 0 only where the second
-     reads as every term that the first reads as, BY THE READINGS OF
-     THE STATE OF THE CALL. The [prim_compare]. *)
+  (* As [prim_compare]: the comparison answers 0 only if every reading of
+     the first primitive at the state of the call is a reading of the
+     second. *)
   g_prim_compare :
     forall p1 p2 : El El_o El_o1 prim_c,
       gif_returns_ok St (p1, p2) (prim_compare p1 p2)
         (fun s c _ =>
            c = 0%Z ->
            forall d : FlambdaModel.named, Ps s p1 d -> Ps s p2 d);
-  (* The term of a number is the term of a simple that reads, AT THE
-     STATE AFTER, as the model's tagged immediate of the integer of the
-     number. The [make_term_of_number]. *)
+  (* As [make_term_of_number]: [term_unboxed] returns the term of a simple
+     whose reading at the state after is the model's tagged immediate of the
+     integer of the number. *)
   g_make_term_of_number :
     forall i : El El_o El_o1 num_c,
       gif_returns_ok St i (term_unboxed i)
@@ -262,11 +182,9 @@ Record gmakers_claims (O : Type) (El_o : O -> Type) (O1 : Type)
                 = Some
                     (FlambdaModel.Const
                        (FlambdaModel.Tagged_immediate (n_value (Ns s') i))));
-  (* The simple of the constant of a number reads so too, at the state
-     after the second call. The [make_constant_of_number], which
-     is of the two calls one after the other. A CALL AFTER ANOTHER: the
-     second is asked from the states that follow the state [s1] after
-     the first and hold what the first answered. *)
+  (* As [make_constant_of_number], for [to_const] and then [const]: the
+     simple returned has, at the state after, the reading of the model's
+     tagged immediate of the integer of the number at that state. *)
   g_make_constant_of_number :
     forall i : El El_o El_o1 num_c,
       gif_returns_ok St i (to_const i)
@@ -277,9 +195,9 @@ Record gmakers_claims (O : Type) (El_o : O -> Type) (O1 : Type)
                 = Some
                     (FlambdaModel.Const
                        (FlambdaModel.Tagged_immediate (n_value (Ns s2) i)))));
-  (* The simple of the integer 0 at the kind of the tagged immediates
-     reads, at the state after, as the model's tagged immediate 0. The
-     [make_zero]. A CALL AFTER ANOTHER, as the field before. *)
+  (* As [make_zero], for [to_kind] and then [const_int_of_kind] at 0: the
+     simple returned has, at the state after, the reading of the model's
+     tagged immediate 0. *)
   g_make_zero :
     forall mw : El El_o El_o1 mw_c,
       gif_returns_ok St mw (to_kind tagged_int)
@@ -288,23 +206,22 @@ Record gmakers_claims (O : Type) (El_o : O -> Type) (O1 : Type)
              (fun _ v s2 =>
                 r_simple (Rs s2) v
                 = Some (FlambdaModel.Const (FlambdaModel.Tagged_immediate 0))));
-  (* The result made of a term. The [make_result]. *)
+  (* As [make_result]: [spr_create] returns a result made of the term and
+     the accumulator given. *)
   g_make_result :
     forall (term : El El_o El_o1 named_c) (try_reify : bool)
       (dacc : El El_o El_o1 dacc_c),
       gif_returns_ok St (term, try_reify, dacc)
         (spr_create term try_reify dacc)
         (fun _ r _ => result_is r term dacc);
-  (* The Invalid result. The [make_invalid]. *)
+  (* As [make_invalid]: [spr_create_invalid] returns an Invalid result. *)
   g_make_invalid :
     forall dacc : El El_o El_o1 dacc_c,
       gif_returns_ok St dacc (spr_create_invalid dacc)
         (fun _ r _ => result_invalid r);
-  (* The variable of a result gets its type: the premises are read at
-     the state of the call, the type that the accumulator answered has
-     for the variable at the state after. The [make_variable],
-     with its three exclusions (a bottom environment, a variable that
-     has a type, a type that shows one constant). *)
+  (* As [make_variable]: under the premises, which hold at the state of the
+     call, [add_variable] gives [x] in the new accumulator a type with the
+     reading [ty_m] at the state after. *)
   g_make_variable :
     forall (dacc : El El_o El_o1 dacc_c) (x : El El_o El_o1 bvar_c)
       (ty : El El_o El_o1 ty_c) (tenv : FlambdaTypingEnv.Typing_env.t)
@@ -320,9 +237,9 @@ Record gmakers_claims (O : Type) (El_o : O -> Type) (O1 : Type)
            exists ty' : El El_o El_o1 ty_c,
              r_type_of_variable (Rs s') dacc' x = Some ty'
              /\ r_type (Rs s') ty' = Some ty_m);
-  (* The same, of a type that shows one constant: the variable gets the
-     alias type of that constant, read at the state after. The
-     [make_variable_of_one_constant]. *)
+  (* As [make_variable_of_one_constant]: the same where [must_be_singleton]
+     returns [Some (Some c)]; the type that [x] gets has as reading the
+     alias type of [c]. *)
   g_make_variable_of_one_constant :
     forall (dacc : El El_o El_o1 dacc_c) (x : El El_o El_o1 bvar_c)
       (ty : El El_o El_o1 ty_c) (tenv : FlambdaTypingEnv.Typing_env.t)
@@ -338,19 +255,19 @@ Record gmakers_claims (O : Type) (El_o : O -> Type) (O1 : Type)
            exists ty' : El El_o El_o1 ty_c,
              r_type_of_variable (Rs s') dacc' x = Some ty'
              /\ r_type (Rs s') ty' = Some (FlambdaTypeGrammar.this_const c));
-  (* The two kinds of the module of the tagged immediates. The
-     [kind_is_tagged] and [int_kind_is_tagged]: no call. *)
+  (* As [kind_is_tagged] and [int_kind_is_tagged]: [sif_kind] is
+     [sif_tagged] and [si_kind] is [si_tagged]. These make no call. *)
   g_kind_is_tagged : sif_kind = sif_tagged;
   g_int_kind_is_tagged : si_kind = si_tagged;
-  (* The type of any tagged immediate reads as the model's, at every
-     state with [gok]. The [type_any_tagged]. *)
+  (* As [type_any_tagged]: at every state with [gok], the reading of
+     [any_tagged] is the model's type of any tagged immediate. *)
   g_type_any_tagged :
     forall s : m_state MC,
       gok St s ->
       r_type (Rs s) any_tagged = Some FlambdaTypeGrammar.any_tagged_immediate;
-  (* The type of the numbers of a set reads, at the state after, as the
-     model's type of the tagged immediates of the integers of its
-     contents. The [type_these]. *)
+  (* As [type_these]: [these_unboxed] returns a type whose reading at the
+     state after is the model's type of the tagged immediates of the
+     integers of the set. *)
   g_type_these :
     forall set : El El_o El_o1 numset_c,
       gif_returns_ok St set (these_unboxed set)
@@ -365,9 +282,9 @@ Record gmakers_claims (O : Type) (El_o : O -> Type) (O1 : Type)
 (* 3. The makers of results                                                 *)
 (* ======================================================================== *)
 
-(* THE MAKERS OF RESULTS, over a machine. The three codes are those of
-   a naked immediate, of a set of them and of a constant. [Q] is the
-   reading of the numbers of a result. *)
+(* The group [result_makers] over a machine. The three codes are those of
+   a naked immediate, of a set of them and of a constant; [Q] gives the
+   readings of the naked immediates of a result. *)
 Record gresult_makers_claims (O : Type) (El_o : O -> Type) (O1 : Type)
     (El_o1 : O1 -> Type -> Type) (MC : machine)
     (St : @gstates O El_o O1 El_o1 MC)
@@ -379,9 +296,9 @@ Record gresult_makers_claims (O : Type) (El_o : O -> Type) (O1 : Type)
     (naked_immediate :
        El El_o El_o1 imm_c -> m_comp MC (El El_o El_o1 cst_c))
     (const : El El_o El_o1 cst_c -> m_comp MC Smp) : Prop := {
-  (* The type of the naked immediates of a set reads, at the state
-     after, as the model's type of the naked immediates of the integers
-     of its contents. The [type_these_naked]. *)
+  (* As [type_these_naked]: [these_naked] returns a type whose reading at
+     the state after is the model's type of the naked immediates of the
+     integers of the set. *)
   g_type_these_naked :
     forall set : El El_o El_o1 immset_c,
       gif_returns_ok St set (these_naked set)
@@ -390,11 +307,9 @@ Record gresult_makers_claims (O : Type) (El_o : O -> Type) (O1 : Type)
            = Some
                (FlambdaTypeGrammar.these_naked_immediates
                   (map (q_value Q) (q_contents Q set))));
-  (* The simple of the constant of a naked immediate reads, at the
-     state after, as the model's naked immediate of the integer of the
-     number. The [make_naked_constant]. A CALL AFTER ANOTHER:
-     the second is asked from the states that follow the state [s1]
-     after the first and hold what the first answered. *)
+  (* As [make_naked_constant], for [naked_immediate] and then [const]: the
+     simple returned has, at the state after, the reading of the model's
+     naked immediate of the integer of the number. *)
   g_make_naked_constant :
     forall i : El El_o El_o1 imm_c,
       gif_returns_ok St i (naked_immediate i)
@@ -411,12 +326,10 @@ Record gresult_makers_claims (O : Type) (El_o : O -> Type) (O1 : Type)
 (* 4. The provers                                                           *)
 (* ======================================================================== *)
 
-(* THE PROVERS, over a machine. The two codes are those of a typing
-   environment and of a type. The environment and the type are read BY
-   THE READINGS OF THE STATE OF THE CALL; the answer is numbers, READ
-   BY THE READINGS OF THE STATE AFTER. The
-   pieces of structure: the answer of a set of numbers ([known]) and
-   the answer Invalid ([invalid]). *)
+(* The group [provers] over a machine. In both claims, the readings [tenv]
+   and [ty_m] of the environment and the type at the state of the call
+   satisfy [well_formed_input], and the set of a known answer and its
+   numbers have their readings at the state after. *)
 Record gprovers_claims (O : Type) (El_o : O -> Type) (O1 : Type)
     (El_o1 : O1 -> Type -> Type) (MC : machine)
     (St : @gstates O El_o O1 El_o1 MC)
@@ -429,9 +342,9 @@ Record gprovers_claims (O : Type) (El_o : O -> Type) (O1 : Type)
     (prover :
        El El_o El_o1 te_c -> El El_o El_o1 ty_c -> m_comp MC Answer)
     : Prop := {
-  (* Where it answers a set of numbers: every integer that is possible
-     in the model for the type is read from a number of the set. The
-     [prover_known]. *)
+  (* As [prover_known]: where the prover answers a set of numbers, every
+     tagged immediate possible for [ty_m] under [tenv] is the integer of a
+     number of the set. *)
   g_prover_known :
     forall (te : El El_o El_o1 te_c) (ty : El El_o El_o1 ty_c)
       (tenv : FlambdaTypingEnv.Typing_env.t)
@@ -447,8 +360,8 @@ Record gprovers_claims (O : Type) (El_o : O -> Type) (O1 : Type)
                possible_tagged_immediate tenv ty_m i ->
                exists c : Num,
                  In c (n_contents (Ns s') nums) /\ n_value (Ns s') c = i);
-  (* Where it answers Invalid: no integer is possible in the model for
-     the type. The [prover_invalid]. *)
+  (* As [prover_invalid]: where the prover answers Invalid, no tagged
+     immediate is possible for [ty_m] under [tenv]. *)
   g_prover_invalid :
     forall (te : El El_o El_o1 te_c) (ty : El El_o El_o1 ty_c)
       (tenv : FlambdaTypingEnv.Typing_env.t)

@@ -50,103 +50,31 @@
    this file carry: the donor's head, this one, or both with
    separately scoped notices? *)
 
-(* THE WAY UP OF A RECURSIVE [Let_cont]: THE CALLS THAT THE TEXT MAKES,
-   from [rebuild_expr] (Simplify_expr.v) on a simplified expression
-   whose first part is a [Let_cont] of ONE RECURSIVE GROUP to the call
-   of the [after_rebuild] given. Proved:
-   SimplifyLetContRecursiveRebuildCallsProofs.v.
+(* The theorem here, proved in SimplifyLetContRecursiveRebuildCallsProofs.v,
+   is about the way up of a [Let_cont] of one recursive group: the calls
+   that the Rocq text of Simplify makes from [rebuild_expr] (Simplify_expr.v)
+   on such a [Let_cont] to the call of the [after_rebuild] given. README.md
+   explains the terms way up, fuel and Rocq text of Simplify.
 
-   NO FACT OF THE STATES AND NO READING OF THE MODEL: the statement
-   has no record of states. It says, of computations of the text,
-   that each RETURNED, at one execution fuel, from the state where
-   the one before ended. One way, of normal returns; nothing of a
-   raise or of a run out of fuel; no converse.
+   A station is a sequence of calls of the text, each of which returns from
+   the state where the one before ended. Where [rebuild_expr] at the fuel
+   [f] returns on [se], [f] is at least two, the calls of
+   [rec_up_prefix_station] return, and some loop [LOOP] on the handlers,
+   with the continuation [K], returns what [rebuild_expr] returned. Where
+   [LOOP] returns with any continuation [k], either it takes a handler and
+   [rebuild_expr] at two units less than [f] returns on that handler what
+   [LOOP] returned, with a callback; where that callback returns, [LOOP] at
+   one unit less of its own fuel returns what the callback returned. Or no
+   handler remains, and [k] returns what [LOOP] returned. Where [K]
+   returns, [rebuild_expr] at one unit less than [f] returns on [se_b] what
+   [K] returned, with a callback; where that callback returns, the calls of
+   [rec_up_end_station] return and the [after_rebuild] given returns what
+   the callback returned.
 
-   THE PATH, in the order of the text.
-   1. TO THE LOOP ([rec_up_prefix_station], four computations): what
-      the accumulator given has is read (its name occurrences, its
-      cost metrics, its upwards environment), which the end puts
-      back; then THE REWRITES OF THE CONTINUATIONS OF THE GROUP ARE
-      MADE AND ENTERED, by [Continuation.Map.fold] over the handlers
-      (ONE computation here: the fold is a declared function, and
-      what it does with the function of the text is not stepped
-      through). Then the local loop of the text is called on the
-      handlers, with no invariant parameters yet and no handler
-      rebuilt.
-   2. ONE TURN OF THE LOOP, wherever the loop is called. The loop
-      takes the least binding of the handlers that remain.
-      - WHERE THERE IS ONE ([rec_up_pick_station], two computations;
-        [rec_up_enter_station], two): the accumulator is cleared of
-        its cost metrics and its name occurrences, and
-        [rebuild_expr], two units of fuel below the outer call, is
-        called on the simplified handler, with a callback of the
-        text; wherever that callback returns ([rec_up_exit_station],
-        twelve computations; [rec_up_next_station], one or two): the
-        rewrite of the continuation is found in the upwards
-        environment; the handler is made with the parameters that
-        the rewrite keeps as variant; the invariant parameters that
-        the rewrite keeps are those of the turns before, where there
-        was one; the handler rebuilt is added, and THE LOOP IS CALLED
-        AGAIN, one unit of its fuel lower.
-      - WHERE THERE IS NONE ([rec_up_last_station], two
-        computations): the continuation of the loop is called on the
-        invariant parameters and the handlers rebuilt.
-   3. WHEREVER THE CONTINUATION OF THE LOOP RETURNS
-      ([rec_up_body_station], two computations): the accumulator is
-      cleared, and [rebuild_expr], one unit of fuel below the outer
-      call, is called ON AN EXPRESSION WHOSE PARTS ARE THE REST, with
-      a callback of the text.
-   4. WHEREVER THAT CALLBACK RETURNS ([rec_up_end_station], fifteen
-      computations): the recursive [Let_cont] is made of the handlers
-      rebuilt around the rebuilt body; the name occurrences, the cost
-      metrics and the upwards environment that the accumulator had
-      at the start are put back; and the [after_rebuild] given is
-      called.
-
-   THE CALLBACKS, THE LOOP AND ITS CONTINUATION ARE THOSE OF THE TEXT,
-   AND ARE NOT WRITTEN OUT: the statement says that there are a loop
-   function and a continuation with which the calls returned the
-   same, and what holds wherever each returns. In the proof each is
-   the closure that the text has there. The statement says of a call
-   of the loop at ANY continuation what the text does; the text
-   calls the loop with the one continuation.
-
-   THE BODY IS REBUILT BY [rebuild_expr] IN THE STATEMENT, as in
-   SimplifyLetContRebuildCallsSpec.v: the text rebuilds it by the
-   local function of [rebuild_expr] on the rest, which runs as
-   [rebuild_expr] one unit above on an expression with those parts
-   ([se_b]).
-
-   THE PREMISES.
-   - The group [simplified_eliminator] (SimplifyExprFormsSpec.v).
-   - TWO CLAIMS, ASSUMED ([let_cont_eliminators]) and A CLAIM, ASSUMED
-     ([rebuild_let_cont_text]), of SimplifyLetContRebuildCallsSpec.v.
-   - A CLAIM, ASSUMED ([simplified_handler_made]): every simplified
-     handler is what the maker makes of seven parts. The handlers
-     come out of a map of the compiler, which the text reads by a
-     declared function; the eliminator is stepped through at what
-     the maker made only.
-   - The parts: the expression reads as the [Let_cont] of one
-     recursive group and the rest ([se_parts]); [se_b] reads as the
-     rest with the same terminator.
-   LEFT OUT: a [Let_cont] of several groups, or of one group that is
-   not recursive (SimplifyLetContRebuildCallsSpec.v has one branch of
-   that); the text of [make_rewrite_for_recursive_continuation],
-   which the fold is given; a turn where the rewrite is not found or
-   the invariant parameters differ (the text raises a fatal error:
-   such a run does not return).
-
-   THE FUEL. The loop holds the fuel of the run of the outer call,
-   read by the text; each turn takes one unit of it. The statement
-   says of the loop's fuel only that each turn takes one unit
-   ([fl = More g']) and that the next call is at the rest.
-
-   THE NAMES IN THE STATIONS: a value that only the station reads is
-   [v1], [v2], ...; a state inside it is [s1], [s2], .... Six of the
-   stations were made from the hypotheses of the proof by a script;
-   the proof checks each against the text.
-
-   THE LINES are of Simplify_let_cont_expr.v of the Rocq text. *)
+   The theorem assumes [simplified_eliminator] (SimplifyExprFormsSpec.v),
+   [let_cont_eliminators] and [rebuild_let_cont_text]
+   (SimplifyLetContRebuildCallsSpec.v) and [simplified_handler_made] below,
+   none of them proved. The lines cited are of Simplify_let_cont_expr.v. *)
 
 From Stdlib Require Import ZArith List Bool.
 From Simplify Require Import Port_monad Kit_laws.
@@ -180,24 +108,25 @@ Local Abbreviation ar_type := Simplify.decl.Simplify_common.after_rebuild.
 (* 1. The claim, the types of the loop, and a record that the text makes    *)
 (* ======================================================================== *)
 
-(* A CLAIM, ASSUMED. Every simplified handler is what the maker makes
-   of seven parts. Read: decl/Simplified_expr.v, where the type is
-   the compiler's record and the maker is extracted as the record of
-   its arguments. *)
+(* Every simplified handler is what [SEu.mk_simplified_handler_] makes of
+   seven parts. Evidence: decl/Simplified_expr.v, where the type is the
+   compiler's record and the maker is extracted as the record of its
+   arguments. *)
 Definition simplified_handler_made : Prop :=
   forall h : SEu.simplified_handler_,
     exists (params : BPs) (sh : SEt) (ie ic : bool) (epa iepa : EPAt)
       (rids : RIDs),
       h = SEu.mk_simplified_handler_ params sh ie ic epa iepa rids.
 
-(* The type of the continuation of the loop: the invariant parameters,
-   the handlers rebuilt, the accumulator. *)
+(* The type of the continuation of the loop, which takes the invariant
+   parameters, the handlers rebuilt and the accumulator. *)
 Definition up_k_type : Type :=
   BPs -> KLu.t LCu.rebuilt_handler -> UAt -> M (REt * UAt).
 
-(* The type of the local loop of the arm of a recursive group: its
-   fuel, the accumulator, the invariant parameters so far, the
-   handlers that remain, the handlers rebuilt, its continuation. *)
+(* The type of the local loop of the arm of a recursive group of
+   [rebuild_continuation_handlers_loop]. It takes its fuel, the accumulator,
+   the invariant parameters so far, the handlers that remain, the handlers
+   rebuilt and its continuation. *)
 Definition up_loop_type : Type :=
   fuel -> UAt -> option BPs -> KMu.t SEu.simplified_handler_ ->
   KLu.t LCu.rebuilt_handler -> up_k_type -> M (REt * UAt).
@@ -211,7 +140,8 @@ Definition rec_up_rebuilt (ch : REu.Continuation_handler.t) (re_h1 : REt)
      LCu.name_occurrences_of_handler := no_h;
      LCu.cost_metrics_of_handler := cm_h |}.
 
-(* The [Let_cont] of one recursive group, as the maker makes it. *)
+(* The handlers of a [Let_cont] of one recursive group, as the maker makes
+   them. *)
 Definition one_recursive_group (at_unit_toplevel : bool)
     (hsmap : KMu.t SEu.simplified_handler_)
     (original_invariant_params invariant_extra_params : BPs)
@@ -223,12 +153,11 @@ Definition one_recursive_group (at_unit_toplevel : bool)
 (* 2. The stations                                                          *)
 (* ======================================================================== *)
 
-(* TO THE LOOP: four computations at the fuel [n] from the state [s],
-   each from the state where the one before ended. The first three
-   read what the accumulator given has ([no1], [cm1], [ue1]); the
-   fourth is the fold that makes and enters the rewrites of the
-   continuations of the group ([uacc_r]). Lines 1341 to 1343, and
-   1237 to 1248. *)
+(* These are the calls before the loop, at the fuel [n] from the state [s]
+   (lines 1341 to 1343 and 1237 to 1248). The first three fetch the name
+   occurrences [no1], the cost metrics [cm1] and the upwards environment
+   [ue1] of [uacc]; the fourth is the fold that makes the rewrites of the
+   continuations of the group and enters them, giving [uacc_r]. *)
 Definition rec_up_prefix_station (uacc : UAt) (oip : BPs) (hsmap : KMu.t
     SEu.simplified_handler_) (n : nat) (s : ocaml_state) (no1 : NOt) (cm1 :
     CMt) (ue1 : UEt) (uacc_r : UAt) (v : ocaml_state) : Prop :=
@@ -245,10 +174,9 @@ Definition rec_up_prefix_station (uacc : UAt) (oip : BPs) (hsmap : KMu.t
        invariant_extra_params_and_args params extra_params_and_args
        rewrite_ids)) hsmap uacc) n s3 = Returned uacc_r v.
 
-(* THE LOOP TAKES A HANDLER: two computations at the fuel [p] from the
-   state [x0]. The least binding of the handlers that remain is a
-   continuation [cont] and a handler of seven parts; it is taken out
-   ([remaining1]). Lines 1263 and 1270. *)
+(* At the fuel [p] from the state [x0], the lookup of the least binding of
+   [remaining] returns [cont] and a handler made of seven parts, and the
+   removal of [cont] returns [remaining1] (lines 1263 and 1270). *)
 Definition rec_up_pick_station (remaining : Continuation.Map.t
     decl.Simplified_expr.simplified_handler_) (p : nat) (x0 : ocaml_state)
     (cont : Continuation.Map.key) (params : BPs) (sh : SEt) (ie : bool) (ic :
@@ -261,9 +189,9 @@ Definition rec_up_pick_station (remaining : Continuation.Map.t
     /\ run (Continuation.Map.remove cont remaining) p s1 = Returned remaining1
        x1.
 
-(* TO THE REBUILDING OF THE HANDLER: two computations from the state
-   [x1]: the accumulator is cleared of its cost metrics and of its
-   name occurrences ([uacc2]). Lines 1137 and 1138. *)
+(* Before the handler is rebuilt, from the state [x1] (lines 1137 and 1138):
+   the cost metrics and then the name occurrences of [uacc_l] are cleared,
+   giving [uacc2]. *)
 Definition rec_up_enter_station (uacc_l : UAt) (p : nat) (x1 : ocaml_state)
     (uacc2 : UAt) (x2 : ocaml_state) : Prop :=
   exists v1 s1,
@@ -271,15 +199,15 @@ Definition rec_up_enter_station (uacc_l : UAt) (p : nat) (x1 : ocaml_state)
     /\ run (Simplify_import.UA.clear_name_occurrences v1) p s1 = Returned
        uacc2 x2.
 
-(* FROM THE CALLBACK OF THE HANDLER'S REBUILDING, on the rebuilt
-   handler [re_h] and the accumulator [uacc_h]: twelve computations at
-   the fuel [q] from the state [y0]. The rewrite of the continuation
-   is found in the upwards environment ([rw]); the parameters that it
-   does not keep and that the handler names are bound as phantoms;
-   the parameters that it keeps are the invariant ones ([cont_inv])
-   and the variant ones ([variant]); the handler is made with the
-   variant ones ([ch]); [re_h1], [no_h] and [cm_h] are the three other
-   fields of the record of the handler rebuilt. Lines 1149 to 1184. *)
+(* These calls follow the rebuilding of the handler, on the rebuilt handler
+   [re_h] and the accumulator [uacc_h], at the fuel [q] from the state [y0]
+   (lines 1149 to 1184). The rewrite [rw] of [cont] is found in the upwards
+   environment. The call of [add_phantom_params_bindings] takes the
+   parameters that [rw] does not keep and whose variables occur in the name
+   occurrences that [add_lets_around_handler] returns. [rw] keeps the
+   invariant parameters [cont_inv] and the variant ones [variant], and [ch]
+   is the handler made with [variant]. [re_h1], [no_h] and [cm_h] are the
+   other fields of the handler rebuilt. *)
 Definition rec_up_exit_station (cont : Continuation.Map.key) (ic : bool) (re_h
     : REt) (uacc_h : UAt) (q : nat) (y0 : ocaml_state) (rw :
     decl.Apply_cont_rewrite.t) (cont_inv : BPs) (variant : BPs) (ch :
@@ -308,10 +236,9 @@ Definition rec_up_exit_station (cont : Continuation.Map.key) (ic : bool) (re_h
     /\ run (LCu.remove_params variant v7) q s10 = Returned v9 s11
     /\ run (LCu.remove_params cont_inv v9) q s11 = Returned no_h y1.
 
-(* FROM THE CONTINUATION OF THE LOOP TO THE REBUILDING OF THE BODY, on
-   the accumulator [uacc_k]: two computations at the fuel [m] from the
-   state [w0]: the accumulator is cleared of its name occurrences and
-   of its cost metrics ([uacc_b]). Lines 821 and 822. *)
+(* From the continuation of the loop to the rebuilding of the body, at the
+   fuel [m] from the state [w0] (lines 821 and 822): the name occurrences
+   and then the cost metrics of [uacc_k] are cleared, giving [uacc_b]. *)
 Definition rec_up_body_station (uacc_k : UAt) (m : nat) (w0 : ocaml_state)
     (uacc_b : UAt) (w : ocaml_state) : Prop :=
   exists v1 s1,
@@ -320,16 +247,13 @@ Definition rec_up_body_station (uacc_k : UAt) (m : nat) (w0 : ocaml_state)
     /\ run (Simplify_import.UA.clear_cost_metrics v1) m s1 = Returned uacc_b
        w.
 
-(* TO THE END, from the callback of the body's rebuilding on the
-   rebuilt body [re_b] and the accumulator [uacc_e0]: fifteen
-   computations at the fuel [p] from the state [x0]. The recursive
-   [Let_cont] is made of the invariant parameters, the handlers
-   rebuilt and the body ([re_e]); the name occurrences of the
-   handlers are added and the continuations of the group taken out;
-   the cost metrics are added; then the name occurrences, the cost
-   metrics and the upwards environment that the accumulator had at
-   the start ([no1], [cm1], [ue1]) are put back ([uacc_e]). Lines 649
-   and 650, 764 to 801, and 666 to 678. *)
+(* These calls end the way up, on the rebuilt body [re_b] and the
+   accumulator [uacc_e0], at the fuel [p] from the state [x0] (lines 649 and
+   650, 764 to 801, and 666 to 678). The recursive [Let_cont] [re_e] is
+   made of [ip], the handlers rebuilt and [re_b]. The name occurrences and
+   the cost metrics of the handlers are added to those of the body, and the
+   continuations of the group are removed from the name occurrences. Then
+   [no1] and [cm1] are added back and [ue1] is put back, giving [uacc_e]. *)
 Definition rec_up_end_station (ip : BPs) (rebuilt : Continuation.Lmap.t
     LCu.rebuilt_handler) (no1 : NOt) (cm1 : CMt) (ue1 : UEt) (re_b : REt)
     (uacc_e0 : UAt) (p : nat) (x0 : ocaml_state) (re_e : REt) (uacc_e : UAt)
@@ -367,13 +291,11 @@ Definition rec_up_end_station (ip : BPs) (rebuilt : Continuation.Lmap.t
        s14
     /\ run (Simplify_import.UA.with_uenv v13 ue1) p s14 = Returned uacc_e x.
 
-(* FROM THE HANDLER REBUILT TO THE NEXT CALL OF THE LOOP, from the
-   state [y1]: where there were no invariant parameters yet, those of
-   this handler are the invariant parameters; where there were some,
-   [Bound_parameters.equal] of them and those of this handler answers
-   true (the text raises a fatal error otherwise), and they stay.
-   Then the handler rebuilt is added to those rebuilt. Lines 1275 to
-   1292. *)
+(* From the handler rebuilt to the next call of the loop, from the state
+   [y1] (lines 1275 to 1292). If [inv] is [None], [inv1] is [Some cont_inv].
+   If [inv] is [Some ip0], [inv1] is [inv] and [Bound_parameters.equal]
+   answers true on [ip0] and [cont_inv]; the text raises a fatal error
+   otherwise. Then the addition of [rh] to [rebuilt] returns [rebuilt1]. *)
 Definition rec_up_next_station (inv : option BPs) (cont_inv : BPs)
     (cont : Kc) (rh : LCu.rebuilt_handler)
     (rebuilt : KLu.t LCu.rebuilt_handler) (q : nat) (y1 : ocaml_state)
@@ -388,9 +310,9 @@ Definition rec_up_next_station (inv : option BPs) (cont_inv : BPs)
        /\ run (BPsu.equal ip0 cont_inv) q y1 = Returned true s1
        /\ run (KLu.add cont rh rebuilt) q s1 = Returned rebuilt1 y.
 
-(* THE LOOP HAS NO HANDLER LEFT: two computations at the fuel [p] from
-   the state [x0]. No binding remains; [Option.get] of the invariant
-   parameters so far answers [ip]. Lines 1263 and 1266. *)
+(* At the fuel [p] from the state [x0], the lookup of the least binding of
+   [remaining] returns [None], and [Option.get] of [inv] returns [ip] (lines
+   1263 and 1266). *)
 Definition rec_up_last_station
     (remaining : KMu.t SEu.simplified_handler_) (inv : option BPs) (p : nat)
     (x0 : ocaml_state) (ip : BPs) (x2 : ocaml_state) : Prop :=
@@ -402,8 +324,10 @@ Definition rec_up_last_station
 (* 3. The statement                                                         *)
 (* ======================================================================== *)
 
-(* THE CALLS OF THE WAY UP OF A RECURSIVE [Let_cont], IN ONE
-   STATEMENT. *)
+(* The calls of the way up of a [Let_cont] of one recursive group. The text
+   rebuilds the body by the local function of [rebuild_expr] on the rest of
+   [se]; the statement writes this as [rebuild_expr] on [se_b], whose parts
+   are the rest, [t], [r] and [c]. *)
 Definition rebuild_let_cont_recursive_calls_statement : Prop :=
   forall (X : expr_readings) (f : fuel) (se : SEt) (uacc : UAt)
     (after_rebuild : ar_type) (n : nat) (s : ocaml_state) (out : REt * UAt)
@@ -416,6 +340,8 @@ Definition rebuild_let_cont_recursive_calls_statement : Prop :=
     let_cont_eliminators ->
     rebuild_let_cont_text ->
     simplified_handler_made ->
+    (* CR-someday mshinwell: This premise leaves out a [Let_cont] of several
+       groups and one of a group that is not recursive. *)
     se_parts X se
     = (SEu.Simplified_let_cont
          (one_recursive_group at_unit_toplevel hsmap

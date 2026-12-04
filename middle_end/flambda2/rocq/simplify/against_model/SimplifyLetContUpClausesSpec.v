@@ -38,78 +38,30 @@
    This file has the MIT header of an original file: are more credits
    owed? *)
 
-(* THE CLAUSES OF THE WAY UP OF A [Let_cont] THAT IS NOT RECURSIVE IN
-   THE ONE CHOICE OF THE INDUCTION OVER A TERM
-   (SimplifyExprInductionSpec.v): the data of such a [Let_cont]
-   ([let_cont_data_of]), what it asks of its rebuilding
-   ([let_cont_asks_up_clause]), and a relation of an accumulator and
-   the answers with what an inlinable entry owes ([answers_related]).
-   Definitions, and one statement: the clause of [asks_up] gives more
-   of a larger predicate for the terms inside
-   ([let_cont_asks_up_monotone_statement], proved in
-   SimplifyLetContUpClausesProofs.v). The case of the induction at
-   these clauses is stated in SimplifyLetContUpSpec.v.
+(* The clauses of the way up of a [Let_cont] that is not recursive, for the
+   induction over a term (SimplifyExprInductionSpec.v). README.md explains
+   the terms reading, Rocq text of Simplify, way up, induction over a term,
+   nest of premises on calls, [ok], held and [stays]. The data of a term
+   ([term_data], SimplifyExprFormsSpec.v) is what a simplified expression
+   says of a term of the model; answers ([answers], FlambdaModelExitsSpec.v)
+   say how the rebuilt term may end where the term exits.
 
-   THE DATA ([let_cont_data_of]): the simplified expression reads as a
-   [Let_cont] of ONE handler that is not recursive, no exception
-   handler, with the mark "a single inlinable use", and the rest; the
-   continuation of the handler reads as the continuation of the term;
-   an expression that reads as the rest has the data of the body; the
-   simplified handler has the data of the handler's term under some
-   environment. A [Let_cont] of another shape has not these data.
-
-   THE CLAUSE OF [asks_up] IS A NEST OVER THE CALLS OF THE WAY UP
-   (SimplifyLetContRebuildCallsSpec.v), asked from the state of the
-   outer call, of every accumulator-and-answers that the outer call
-   may be given. The handler is rebuilt first, then the body, UNDER
-   THE ANSWERS OF THE [Let_cont] WITH THE EXITS BY ITS CONTINUATION
-   ANSWERED THROUGH THE HANDLER (the model's [answers_through]); the
-   text enters the continuation as linearly used and inlinable
-   between the two. The nest is no record of one run: it says, of
-   EVERY values that the calls of a station returned, what holds
-   there; it does not say that they returned.
-   - Of the term: code is closed in the body.
-   - AT THE REBUILDING OF THE HANDLER ([up_handler_asks]): the state has
-     [ok], is one that the state of the outer call stays to, and holds
-     what is given; the handler's term is covered and its data are read
-     there; THE ACCUMULATOR, CLEARED,
-     IS RELATED TO THE ANSWERS THROUGH THE HANDLER and has no name;
-     the predicate for the terms inside, [acc_ok] and [answers_ok]
-     hold there.
-   - AT THE REBUILDING OF THE BODY, at whatever the handler's
-     [up_post] hands ([up_body_asks]): the same of the body; THE
-     ACCUMULATOR WITH THE CONTINUATION ENTERED IS RELATED TO THE
-     ANSWERS THROUGH THE HANDLER.
-   - AT THE END, at whatever the body's [up_post] hands
-     ([up_end_asks]): the count of the continuation answers zero (A
-     CONDITION THAT SELECTS A BRANCH: the text keeps the body and no
-     [Let_cont]); the state has [ok], is one that the state where the
-     body's [up_post] handed stays to, and holds what is handed; the
-     accumulator handed has the upwards environment, the
-     creation accumulator and the result of the flow analysis of the
-     one given, [acc_ok], and the names given with those of the
-     rebuilt body, which reads there as it read.
-
-   WHAT THE CLAUSE TAKES AND DOES NOT SHOW. Each is asked of the calls
-   of the run from the outer state; none is shown of a run of the
-   compiler here:
-   - the condition that selects the branch (a count of zero);
-   - EVERY READING OF AN ACCUMULATOR ALONG THE PATH, and above all
-     that the accumulator given to the body's rebuilding, in which the
-     text has entered the rebuilt handler, is related to the answers
-     through the handler ([answers_of] there): it says, in the one
-     choice, what the entry owes ([answers_related]: the handler in
-     the entry is a rebuilding of the handler's term under the
-     environment that the application starts). The handler in the
-     entry is not the one that its rebuilding handed back: the text
-     puts lets and phantom bindings around it. NOTHING HERE SHOWS IT
-     of that handler: a condition to be discharged;
-   - [answers_ok] of the two terms inside under the answers through
-     the handler; the data of the two terms inside at the later
-     states.
-
-   This file follows no file of the compiler: it names functions of
-   the Rocq text of Simplify and writes out none of them. *)
+   [let_cont_data_of] is the data of such a [Let_cont] of one handler, not
+   an exception handler, marked "a single inlinable use".
+   [let_cont_asks_up_clause] is the clause of [asks_up] there: a nest of
+   premises on the calls of the three groups [handler_station],
+   [body_station] and [end_station] (SimplifyLetContRebuildCallsSpec.v).
+   The text rebuilds the handler, enters it in the upwards environment with
+   lets and phantom bindings around it, and rebuilds the body. The clause
+   takes [answers_inside] as the answers of both. It asks [answers_of] of
+   the accumulator given to the rebuilding of the body, and that if the
+   calls that count the continuation in the body's name occurrences return,
+   the count is zero. [let_cont_asks_up_monotone_statement] (proved in
+   SimplifyLetContUpClausesProofs.v) says that the clause is monotone in
+   [A], the predicate for the terms inside. [answers_related] relates an
+   accumulator to answers. SimplifyLetContUpSpec.v states the case of the
+   induction at these clauses. The file follows no file of the compiler: it
+   names functions of the Rocq text of Simplify and writes out none. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
@@ -123,7 +75,7 @@ From Simplify.decl Require Apply_cont_rewrite_id Bound_parameters
 From SimplifyAgainstModel Require Import FlambdaModelExitsSpec.
 From SimplifyAgainstModel Require Import SimplifyExprInductionSpec
   SimplifyLetContRebuildCallsSpec.
-(* The names of the states, last. *)
+(* The names of the states are imported last. *)
 From SimplifyAgainstModel Require Import SimplifyStatesSpec
   SimplifyCodesDecl SimplifyReachedSpec SimplifyTextCallsSpec.
 Import ListNotations.
@@ -146,8 +98,10 @@ Local Abbreviation asks_up_type :=
 (* 1. The data of a [Let_cont] that is not recursive                        *)
 (* ======================================================================== *)
 
-(* THE DATA, under the readings [X] of a state, given the data [D_h] of
-   the handler's term and [D_b] of the body. *)
+(* The data under the readings [X], given the data [D_h] of the handler's
+   term and [D_b] of the body: [se] has the parts of [one_inlinable_handler]
+   for [k] and the rest; some [se_b] with the parts of the rest has [D_b];
+   the simplified handler has [D_h] under some environment. *)
 Definition let_cont_data_of (X : expr_readings) (D_h D_b : inner_data)
     (tenv : Typing_env.t) (k : continuation) (h : continuation_handler)
     (body : FlambdaModel.expr) (se : SEt) : Prop :=
@@ -174,29 +128,27 @@ Definition let_cont_data_of (X : expr_readings) (D_h D_b : inner_data)
 (* 2. The nest of the clause of [asks_up]                                   *)
 (* ======================================================================== *)
 
-(* THE ANSWERS UNDER WHICH THE TWO TERMS INSIDE ARE REBUILT: those of
-   the [Let_cont], with the exits by its continuation answered through
-   its handler. *)
+(* The answers under which the handler and the body are rebuilt: those of
+   the [Let_cont], with the exits by [k] answered through the handler. *)
 Definition answers_inside (k : continuation) (h : continuation_handler)
     (after : answers) : answers :=
   answers_through k (handler_params h) (handler_metadata_of h)
     (handler_term h) after.
 
-(* WHAT THE TWO TERMS INSIDE ARE REBUILT AT: the term, under an
-   environment and the answers inside, no name so far. *)
+(* The world at which the handler and the body are rebuilt: the term, an
+   environment and the answers inside, with no names so far. *)
 Definition inside_world (tenv : Typing_env.t) (after_in : answers)
     (e_m : FlambdaModel.expr) : up_world :=
   {| uw_tenv := tenv; uw_after := after_in; uw_names := [];
      uw_term := e_m |}.
 
-(* AT THE END, at the state [x] where the calls of the end returned the
-   accumulator [uacc_e], after the body's rebuilding handed [re_b] and
-   [uacc_e0] at the state [x0]: the state has [ok], is one that [x0]
-   stays to, and holds what is handed; the accumulator handed has the
-   upwards environment, the creation accumulator and the result of the
-   flow analysis of the one given, and [acc_ok]; the rebuilt body reads
-   there as it read, and the accumulator has the names given with
-   those of the rebuilt body. *)
+(* At the end, after the body's rebuilding hands [re_b] and [uacc_e0] at
+   [x0], at the state [x] where the calls of [end_station] return [uacc_e]:
+   [x] has [ok], comes after [x0] and holds [re_b] and [uacc_e]; [uacc_e] has
+   the upwards environment, creation accumulator and result of the flow
+   analysis of [uacc] at [s], and [acc_ok]. A reading of [re_b] at [x0] whose
+   free variables are the names of [uacc_e0] is still a reading at [x], and
+   [uacc_e] has [names] with those variables. *)
 Definition up_end_asks (St : states) (Xs : ocaml_state -> expr_readings)
     (Us : ocaml_state -> up_readings)
     (acc_ok : ocaml_state -> UAt -> Prop) (s : ocaml_state) (uacc : UAt)
@@ -219,16 +171,15 @@ Definition up_end_asks (St : states) (Xs : ocaml_state -> expr_readings)
        /\ uacc_names (Xs x) (Us x) uacc_e
             (names ++ free_variables_of_expr e').
 
-(* AT THE REBUILDING OF THE BODY, at the state [w] where the calls
-   after the handler's rebuilding returned the accumulator [uacc_b2]:
-   the state has [ok], is one that the state [v'] where the handler's
-   rebuilding handed back stays to, and holds what is given; the body is
-   covered and its data are read there; THE ACCUMULATOR IS RELATED TO
-   THE ANSWERS INSIDE, has [acc_ok] and no name; [answers_ok] and the
-   predicate for the terms inside hold of the body; and at whatever
-   the body's [up_post] hands, at every fuel: the count of the
-   continuation answers zero, and [up_end_asks] of what the calls of
-   the end return. *)
+(* At the rebuilding of the body, at the state [w] where the calls of
+   [body_station] return [uacc_b2]: [w] has [ok], comes after the state [v']
+   where the handler's rebuilding hands back, and holds [se_b] and
+   [uacc_b2]; the body is [covered], has its data at [w] and asks [A];
+   [uacc_b2] has [acc_ok], is related by [answers_of] to the answers inside,
+   and has no names; [answers_ok] holds of the body. At each later state
+   with [ok] where the body's [up_post] holds, at every fuel, a count of
+   [cont] that the calls return is zero ([count_zero_at]), and [up_end_asks]
+   holds wherever the calls of [end_station] return. *)
 Definition up_body_asks (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
@@ -255,21 +206,22 @@ Definition up_body_asks (St : states) (Rs : ocaml_state -> readings)
        stays St w x0 ->
        up_post St Xs Us good acc_ok (inside_world tenv after_in body_m) w
          se_b uacc_b2 x0 re_b uacc_e0 ->
+       (* CR-someday mshinwell: This conjunct leaves out the runs in which
+          the count of the continuation in the rebuilt body is not zero;
+          the text then keeps the handler alone or makes a [Let_cont]
+          (SimplifyLetContRebuildCallsSpec.v). *)
        count_zero_at cont uacc_e0 p x0
        /\ forall (x : ocaml_state) (uacc_e : UAt),
             end_station cont no1 cm1 ue1 uacc_e0 p x0 x uacc_e ->
             up_end_asks St Xs Us acc_ok s uacc names x0 re_b uacc_e0 x
               uacc_e.
 
-(* AT THE REBUILDING OF THE HANDLER, at the state [v] where the first
-   calls returned the cleared accumulator [uacc2]: the state has [ok],
-   is one that the state of the outer call stays to, and holds what is
-   given; the handler's term is covered and its data are read there
-   under [target]; THE ACCUMULATOR IS RELATED TO THE ANSWERS INSIDE, has
-   [acc_ok] and no name; [answers_ok] and the predicate for the terms
-   inside hold of the handler's term; and at whatever the handler's
-   [up_post] hands, at every fuel, [up_body_asks] of what the calls to
-   the body's rebuilding return. *)
+(* At the rebuilding of the handler: what [up_body_asks] asks of the body
+   before its last conjunct, here of the handler's term, [sh] and [target],
+   at the state [v], after [s], where the calls of [handler_station] return
+   the cleared accumulator [uacc2].
+   At each later state with [ok] where the handler's [up_post] holds, at
+   every fuel, [up_body_asks] holds after the calls of [body_station]. *)
 Definition up_handler_asks (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
@@ -311,12 +263,12 @@ Definition up_handler_asks (St : states) (Rs : ocaml_state -> readings)
 (* 3. The clause of [asks_up]                                               *)
 (* ======================================================================== *)
 
-(* THE CLAUSE OF [asks_up] AT A [Let_cont] THAT IS NOT RECURSIVE; [A] is
-   what the terms inside ask. Code is closed in the body. And for
-   every parts that the simplified expression reads as, with the data
-   of the two terms inside, every answers and names that the outer
-   call may be given with the accumulator, and every fuel:
-   [up_handler_asks] of what the first calls return. *)
+(* The clause of [asks_up] at a [Let_cont] that is not recursive, where [A]
+   is what the terms inside ask. Code is closed in the body. For all parts
+   of [se] as in [let_cont_data_of], with the data of the body and handler,
+   for answers [after] related to [uacc] by [answers_of], with [answers_ok]
+   of the [Let_cont], [acc_ok] and the names of [uacc], and at every fuel,
+   [up_handler_asks] holds after the calls of [handler_station]. *)
 Definition let_cont_asks_up_clause (St : states)
     (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
@@ -327,6 +279,8 @@ Definition let_cont_asks_up_clause (St : states)
     (s : ocaml_state) (uacc : UAt) (tenv : Typing_env.t) (se : SEt)
     (k_m : continuation) (h_m : continuation_handler)
     (body_m : FlambdaModel.expr) : Prop :=
+  (* CR-someday mshinwell: This conjunct leaves out bodies that contain code
+     that is not closed ([code_closed]). *)
   code_closed body_m = true
   /\ forall (rest : SEu.simplified_lets_and_let_conts_)
        (t : SEu.simplified_terminator_)
@@ -360,8 +314,8 @@ Definition let_cont_asks_up_clause (St : states)
          cont at_unit_toplevel rewrite_ids is_cold0 no1 cm1 ue1 params epa
          sh se_b target v uacc2.
 
-(* THE CLAUSE GIVES MORE OF A LARGER [A]: [A] occurs in it at the handler and
-   at the body only, and only positively, not in an implication antecedent. *)
+(* The clause is monotone in [A]: [A] occurs in it only at the handler and
+   at the body, and only positively. *)
 Definition let_cont_asks_up_monotone_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
@@ -382,20 +336,15 @@ Definition let_cont_asks_up_monotone_statement : Prop :=
         answers_ok acc_ok A' s uacc tenv se k_m h_m body_m.
 
 (* ======================================================================== *)
-(* 4. A relation of an accumulator and the answers, for the one choice      *)
+(* 4. A relation of an accumulator and answers                              *)
 (* ======================================================================== *)
 
-(* THE ACCUMULATOR IS RELATED TO THE ANSWERS, AND EACH INLINABLE ENTRY
-   HAS WHAT THE WAY UP OF ITS APPLICATION TAKES: for one map
-   [handler_of] of the handlers, the [uacc_relates]; and for
-   each continuation that the upwards environment has a handler to
-   inline for (with all its parameters, or with those that a rewrite
-   keeps), there are an environment of a use, arguments and an
-   environment [target] such that the application starts the handler
-   ([application_starts], at [good] on both sides), the answers are
-   stable in the handler's parameters, and the handler in the entry is
-   a rebuilding of the handler's term under [target] and the answers
-   ([rebuilt_under]). The environment of the outer call is not read. *)
+(* Some map [handler_of] satisfies [uacc_relates]. For each [inlined_to]
+   reading of an entry, some environment of a use, arguments and [target]
+   satisfy [application_starts], with [good] on both sides; [after] is
+   stable in the parameters of the mapped handler; and the handler in the
+   entry satisfies [rebuilt_under] for the mapped handler's body under
+   [target] and [after]. [tenv] is not used. *)
 Definition answers_related (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) (Us : ocaml_state -> up_readings)
     (Ws : ocaml_state -> rewrite_readings)

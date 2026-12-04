@@ -33,116 +33,31 @@
    owed? *)
 
 
-(* A DRAFT, ON THE KIT OF CODES: THE UNIT OF THE EQUATIONS ON THE
-   PARAMETERS OF A CONTINUATION AT A USE ([add_equations_on_params])
-   AT THE MACHINE OF SIMPLIFY'S ROCQ TEXT: WHAT ITS TWO STATEMENTS
-   TAKE. What is here: the parameters read at a state; what the two
-   statements ask of the calls of the loop, as NESTS in the form of
-   a call after another ([loop_asks_calls],
-   [loop_adds_no_name_calls], with what a meet keeps and that a meet
-   and an equation add no name; what an equation keeps is
-   [equation_keeps_calls] of SimplifyEquationClaimsPortSpec.v; that
-   a meet and an equation keep the simples at the normal name mode
-   is [meet_terms_calls] and [equation_terms_calls] of
-   SimplifyTermsCallsPortSpec.v); THE
-   START CONDITION of each statement, one definition
-   ([equations_start], [equations_names_start]); each with its
-   instance of the form over a machine
-   (SimplifyJoinEquationsMachineSpec.v) and the statement that the
-   two are one (proved in SimplifyJoinEquationsStatesProofs.v). The
-   groups are in SimplifyEnvironmentsPortSpec.v,
-   SimplifyEquationClaimsPortSpec.v and
-   SimplifyJoinParametersPortSpec.v. The two statements are in
-   SimplifyJoinEquationsStatementsSpec.v.
+(* This file defines the premises that the two statements about
+   [add_equations_on_params] (Join_points.v) take, in the form of the states
+   at the machine of the text: the readings of the parameters of the
+   continuation at a state, a nest of premises on the calls of the loop for
+   each statement, and the start condition of each statement. The two
+   statements are in SimplifyJoinEquationsStatementsSpec.v. README.md
+   explains the terms reading, nest of premises on calls, anchored, form of
+   the states, over a machine and machine of the text, and says which join
+   and which meet are meant.
 
-   THE NESTS. Each call is asked by [later_ok]
-   (SimplifyStatesSpec.v) from the states of the record given with
-   [ok] that FOLLOW THE STATE AFTER THE CALL BEFORE ([stays]) and
-   hold its inputs; the first call of the loop from the states that
-   follow [s0]. The order of the calls is that of the text
-   (Join_points.v 389 to 437; the OCaml original:
-   simplify/join_points.ml 267 to 301), taken from the nests of a
-   form before the codes, WHICH THIS TREE HAS NOT, and not certified
-   again against the compiler's text.
-   - WHAT IS ASKED: of the machine width, that it is the 64-bit one;
-     of the meet and of the equation, what each keeps
-     ([meet_keeps_calls], [equation_keeps_calls]) AND THAT IT KEEPS
-     THE SIMPLES AT THE NORMAL NAME MODE ([meet_terms_calls],
-     [equation_terms_calls]) or, in the second nest, that it adds no
-     name ([meet_adds_no_name_calls],
-     [equation_adds_no_name_calls]). THESE ARE PREMISES OF EVERY
-     READING of the environment given at the state of the call AND
-     OF EVERY READING of the answer at the state after. They are not
-     claims of a group, and THE ONE WITNESS OF A GROUP DOES NOT GIVE
-     THEM: where a reading after does not keep, or adds a name, the
-     premise is not met and a statement that takes the nest says
-     nothing. What the second nest asks of a meet is KNOWN FALSE OF
-     SOME MEETS (the head of SimplifyTypingEnvContractsSpec.v, 2,
-     (d)).
-     THE TWO PREMISES OF THE SIMPLES, IN THE FIRST NEST. They were a
-     part of what the statements took as claims, at every state
-     with [ok]: [meet_witness_ok] (SimplifyEnvironmentsPortSpec.v)
-     had it of one reading and has it no more; [equation_ok]
-     (SimplifyEquationClaimsPortSpec.v) has it of one reading, and
-     the statements take [equation_sound_claims]
-     (SimplifyTermsCallsPortSpec.v), which is without it, in its
-     place. Here they are asked of the calls of this nest only, of
-     every reading. README.md (the section "Claims
-     that do not hold of the compiler", the entry AN EQUATION OR A
-     MEET AFTER THE CURRENT UNIT CHANGES) records an equation and a
-     meet, at a state in which the current unit is not the unit of
-     a variable, that return with that variable at the name mode of
-     types: under a reading of that entry's coverage, which gives
-     the variable its modes, a premise of the simples is not met at
-     such a call. NOTHING
-     SHOWS THEM OF THE CALLS OF THE LOOP IN A RUN OF THE COMPILER.
-     Tested: by a count on runs, which found no call against them
-     where it asked them and which is not the premise: the head of
-     SimplifyJoinEquationsMachineSpec.v, at the words WHAT A COUNT
-     ON RUNS FOUND AT THE CALLS OF THE LOOP, has the counts and what
-     they do not show. OF THE SECOND NEST THE SAME ITEM HAS A SECOND
-     COUNT: under the reading of that count a name is added at some
-     calls of the equations, and by the compiler's own membership
-     at no call.
-   - WHAT A NEST DOES NOT SAY: that the state after a call follows
-     the state of the call. Of an arbitrary record of states the
-     bare nest does not give it. AT THE STATES OF RECORD THE KEEPING
-     OF EACH CALL OF THE LIST GIVES IT; with that, and with [stays]
-     reflexive and transitive, every state asked along a nested path
-     follows [s0]. A NEST IS NO RECORD OF ONE RUN, and it does not
-     say that a call returns: each call is asked from EVERY state
-     with [ok] that follows its anchor and holds its inputs.
+   The calls of the loop are in the order of Join_points.v, lines 389 to
+   437, which follow simplify/join_points.ml, lines 267 to 301. The first
+   nest, [loop_asks_calls], asks that each meet and each equation keeps
+   what it is given ([meet_keeps_calls]; [equation_keeps_calls],
+   SimplifyEquationClaimsPortSpec.v) and keeps the simples at the normal
+   name mode ([meet_terms_calls], [equation_terms_calls],
+   SimplifyTermsCallsPortSpec.v), and, for a parameter with useful subkind
+   information, that the machine width is 64 bits. The second nest,
+   [loop_adds_no_name_calls], asks that each meet and each equation adds no
+   name.
 
-   THE START CONDITION is of the state [s] of the call of the text:
-   what reads there (the environment, the parameters, the types of
-   the arguments), that the inputs fit, and THE NEST, asked from the
-   states that follow [s].
-   WHERE "THIS STATE FOLLOWS THE ANCHOR" COMES FROM, in the walk of
-   each of the two proofs (both in
-   SimplifyJoinEquationsStatementsProofs.v), at the states of
-   record:
-   - The first call of the nest (the name of the first parameter) is
-     made after ONE call of the text, the list of the parameters
-     ([Bound_parameters.to_list]), which is in the list of record:
-     the state after it follows [s] BY THE KEEPING OF THAT CALL.
-   - Every other call of the nest is made at the very state that its
-     anchor is (the state after the call before it; for the first
-     call of the rest of the loop, the state after the equation):
-     that state follows itself ([stays] is reflexive). Where the
-     meet answers a type and an environment, the answer is taken
-     apart before the equation by a value of the list, which makes
-     no step: the equation is called at the state of the answer.
-   So no state of a walk needs more than that one keeping to follow
-   its anchor, and the transitivity of [stays] is not used for it.
-
-   THE READINGS are those of each state ([Rs]); the variable of a
-   parameter is read through a view of the table of variables ([tv]
-   with [vr]) at the state of the call ([params_read_at]).
-
-   This file follows no file of the compiler.
-
-   WHICH JOIN AND WHICH MEET are meant in this file: README.md of this
-   folder, at those words. *)
+   Each nest and each start condition is equivalent to its instance of the
+   form over a machine (SimplifyJoinEquationsMachineSpec.v and
+   SimplifyJoinEquationsPremiseSpec.v): the file states this for each, and
+   SimplifyJoinEquationsStatesProofs.v proves it. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
@@ -165,13 +80,12 @@ From SimplifyAgainstModel Require Export SimplifyJoinUseEnvSpec
 Import ListNotations.
 
 (* ======================================================================== *)
-(* 1. The parameters read at a state                                        *)
+(* 1. The readings of the parameters at a state                             *)
 (* ======================================================================== *)
 
-(* THE PARAMETERS OF A CONTINUATION READ, AT A STATE, as the variables
-   [params], in their order, and as the kinds and the subkinds
-   [kinds], one for each: the variable of each parameter is read
-   through the view [tv] of the table of variables, at that state. *)
+(* At the state [s], through the view [tv] of the table of variables, the
+   variable of each parameter of [params'] has the reading in [params] at
+   its place, and [kinds] gives the kind and subkind of each parameter. *)
 Definition params_read_at (X : expr_readings) (J : join_readings)
     {Dv : Type} (tv : table_view Simplify.decl.Variable_.t Dv)
     (vr : Dv -> variable -> Prop) (s : ocaml_state)
@@ -186,10 +100,9 @@ Definition params_read_at (X : expr_readings) (J : join_readings)
 (* 2. The nest of the first statement                                       *)
 (* ======================================================================== *)
 
-(* What this meet answers keeps what it was given: asked from the
-   states that follow [s0] and hold the three inputs, the inputs read
-   at the state of the call and the answer at the state after. A
-   PREMISE, OF EVERY READING BEFORE AND OF EVERY READING AFTER. *)
+(* Where the meet answers [Ok]: for every reading of [te] and [ty1] before
+   and of the answer after, [typing_env_kept] holds, and the type answered
+   fits the new environment and has the kind of [ty1]. *)
 Definition meet_keeps_calls (St : states) (Rs : ocaml_state -> readings)
     (te : T.Typing_env.t) (ty1 ty2 : T.t) (s0 : ocaml_state) : Prop :=
   later_ok St s0 (te, ty1, ty2) (T.meet te ty1 ty2)
@@ -203,23 +116,9 @@ Definition meet_keeps_calls (St : states) (Rs : ocaml_state -> readings)
          type_reads (Rs s') ty t ->
          typing_env_kept tenv tenv' /\ type_fits tenv' t /\ kind t = kind t1).
 
-(* The same of what an equation answers is [equation_keeps_calls] of
-   SimplifyEquationClaimsPortSpec.v, THE ONE HOME of the premise.
-   That a meet and an equation keep the simples at the normal name
-   mode: [meet_terms_calls] and [equation_terms_calls] of
-   SimplifyTermsCallsPortSpec.v. *)
-
-(* WHAT IS ASKED OF THE CALLS OF THE LOOP, from the states that follow
-   [s0]. For a parameter whose subkind says something: the environment
-   answers the 64-bit width; the meet of the unknown type of the
-   subkind with the type of the argument keeps; then the equation on
-   the name of the parameter (of the type answered, or of the bottom
-   type where the meet is [Bottom]) keeps. For another parameter, the
-   equation of the type of the argument keeps. EACH MEET AND EACH
-   EQUATION THAT IS ASKED TO KEEP IS ALSO ASKED TO KEEP THE SIMPLES
-   AT THE NORMAL NAME MODE ([meet_terms_calls],
-   [equation_terms_calls]). And so on, from the environment that
-   the equation answers, after the state after the equation. *)
+(* The first nest, anchored at [s0]: each meet and each equation of the
+   loop keeps what it is given and the simples at the normal name mode;
+   for a parameter with useful subkind information, the width is 64 bits. *)
 Fixpoint loop_asks_calls (St : states) (Rs : ocaml_state -> readings)
     (te : T.Typing_env.t)
     (params : list Simplify.decl.Bound_parameter.t) (tys : list T.t)
@@ -247,6 +146,11 @@ Fixpoint loop_asks_calls (St : states) (Rs : ocaml_state -> readings)
                        (fun _ raw_kind s4 =>
                           later_ok St s4 te (T.Typing_env.machine_width te)
                             (fun _ width s5 =>
+                               (* CR-someday mshinwell: In the arm of a
+                                  parameter with useful subkind information,
+                                  this conjunct leaves out the runs where the
+                                  environment gives a machine width other
+                                  than 64 bits. *)
                                width
                                = Simplify.decl.Target_system
                                  .Machine_width.mk_Sixty_four
@@ -278,8 +182,9 @@ Fixpoint loop_asks_calls (St : states) (Rs : ocaml_state -> readings)
   | _, _ => True
   end.
 
-(* THE INSTANCE OF THE FORM OVER A MACHINE, at the declared calls, the
-   codes of the declared types and the readings of each state. *)
+(* The instance of [gloop_asks_calls] (SimplifyJoinEquationsMachineSpec.v)
+   at the declared calls, the codes of the declared types and the readings
+   at each state. *)
 Definition port_loop_asks_calls (St : states) (Rs : ocaml_state -> readings)
     (te : T.Typing_env.t)
     (params : list Simplify.decl.Bound_parameter.t) (tys : list T.t)
@@ -301,7 +206,7 @@ Definition port_loop_asks_calls (St : states) (Rs : ocaml_state -> readings)
     T.unknown_with_subkind T.meet T.bottom T.Typing_env.add_equation te
     params tys s0.
 
-(* The instance is the nest in the form of the states. *)
+(* The instance is equivalent to [loop_asks_calls]. *)
 Definition port_loop_asks_calls_iff_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings) (te : T.Typing_env.t)
     (params : list Simplify.decl.Bound_parameter.t) (tys : list T.t)
@@ -313,10 +218,15 @@ Definition port_loop_asks_calls_iff_statement : Prop :=
 (* 3. The nest of the second statement: no name is added                    *)
 (* ======================================================================== *)
 
-(* What this meet answers knows no name that the environment given
-   did not: asked from the states that follow [s0] and hold the three
-   inputs. A PREMISE, of every reading before and of every reading
-   after. KNOWN FALSE OF SOME MEETS. *)
+(* Where the meet answers [Ok], [no_new_name] holds of every reading of the
+   environment given, at the state of the call, and every reading of the
+   environment answered, at the state after. *)
+(* CR mshinwell: This premise is false of some meets: under the n-way join, a
+   meet on a type that names nothing but has two cases can answer an
+   environment with two new variables (the head of
+   SimplifyTypingEnvContractsSpec.v, 2 (d)). The premise fails when a
+   reading of the answer binds one of these variables and a reading of the
+   input does not. *)
 Definition meet_adds_no_name_calls (St : states)
     (Rs : ocaml_state -> readings) (te : T.Typing_env.t) (ty1 ty2 : T.t)
     (s0 : ocaml_state) : Prop :=
@@ -328,7 +238,13 @@ Definition meet_adds_no_name_calls (St : states)
          env_reads (Rs s') te' tenv' ->
          no_new_name tenv tenv').
 
-(* The same of what this equation answers. *)
+(* The same for the environment that this equation answers. *)
+(* CR mshinwell: A test on runs of the compiler found equations of the loop
+   (join_points.ml, lines 298 and 299) at which, under the reading that the
+   test used, the environment answered has a name of another compilation
+   unit that the reading of the environment given does not have, so this
+   premise does not hold of that reading there. The compiler's own
+   membership has that name before and after the call. *)
 Definition equation_adds_no_name_calls (St : states)
     (Rs : ocaml_state -> readings) (te : T.Typing_env.t)
     (nm : Simplify.decl.Name.t) (ty : T.t) (s0 : ocaml_state) : Prop :=
@@ -339,10 +255,9 @@ Definition equation_adds_no_name_calls (St : states)
          env_reads (Rs s') te' tenv' ->
          no_new_name tenv tenv').
 
-(* WHAT IS ASKED OF THE CALLS OF THE LOOP, ONE THING MORE, from the
-   states that follow [s0]: the calls of [loop_asks_calls] in the same
-   order and at the same anchors, the meet and the equation asked
-   that they add no name. The width is not asked here. *)
+(* The second nest: the calls of [loop_asks_calls], in the same order and
+   at the same anchors, where each meet and each equation is asked to add
+   no name. It asks nothing of the machine width. *)
 Fixpoint loop_adds_no_name_calls (St : states)
     (Rs : ocaml_state -> readings) (te : T.Typing_env.t)
     (params : list Simplify.decl.Bound_parameter.t) (tys : list T.t)
@@ -396,7 +311,8 @@ Fixpoint loop_adds_no_name_calls (St : states)
   | _, _ => True
   end.
 
-(* THE INSTANCE OF THE FORM OVER A MACHINE. *)
+(* The instance of [gloop_adds_no_name_calls]
+   (SimplifyJoinEquationsMachineSpec.v) at the machine of the text. *)
 Definition port_loop_adds_no_name_calls (St : states)
     (Rs : ocaml_state -> readings) (te : T.Typing_env.t)
     (params : list Simplify.decl.Bound_parameter.t) (tys : list T.t)
@@ -427,11 +343,10 @@ Definition port_loop_adds_no_name_calls_iff_statement : Prop :=
 (* 4. The start conditions                                                  *)
 (* ======================================================================== *)
 
-(* THE START CONDITION OF THE FIRST STATEMENT, of the state [s] of the
-   call of the text: the environment reads as [tenv], the parameters
-   as [params] and [kinds], the types as aliases of the arguments
-   [args]; the inputs fit; and THE NEST, asked from the states that
-   follow [s]. *)
+(* The start condition of the first statement, at the state [s] of the
+   call: [tenv] is a reading of [te], [params_read_at] and [arg_types_read]
+   hold, the inputs satisfy [equations_inputs_fit], and the first nest is
+   anchored at [s]. *)
 Definition equations_start (St : states) (Rs : ocaml_state -> readings)
     (X : expr_readings) (J : join_readings) {Dv : Type}
     (tv : table_view Simplify.decl.Variable_.t Dv)
@@ -446,11 +361,9 @@ Definition equations_start (St : states) (Rs : ocaml_state -> readings)
   /\ equations_inputs_fit (Rs s) tenv params kinds tys
   /\ loop_asks_calls St Rs te (params_of J params') tys s.
 
-(* THE INSTANCE OF THE START CONDITION OVER A MACHINE
-   ([gequations_start], SimplifyJoinEquationsPremiseSpec.v) at the
-   machine of the text: the codes of the declared types, the readings
-   of each state, the readings of the parameters of the folder and
-   the declared calls. *)
+(* The instance of [gequations_start] (SimplifyJoinEquationsPremiseSpec.v)
+   at the machine of the text, with the readings at each state and the
+   readings of the parameters [port_param_readings J]. *)
 Definition port_equations_start (St : states)
     (Rs : ocaml_state -> readings) (X : expr_readings) (J : join_readings)
     {Dv : Type} (tv : table_view Simplify.decl.Variable_.t Dv)
@@ -493,8 +406,8 @@ Definition port_equations_start_iff_statement : Prop :=
     <-> equations_start St Rs X J tv vr te params' tys tenv params kinds args
           s.
 
-(* THE START CONDITION OF THE SECOND STATEMENT: that of the first, and
-   the second nest, asked from the states that follow [s]. *)
+(* The start condition of the second statement: that of the first, and
+   the second nest anchored at [s]. *)
 Definition equations_names_start (St : states)
     (Rs : ocaml_state -> readings) (X : expr_readings) (J : join_readings)
     {Dv : Type} (tv : table_view Simplify.decl.Variable_.t Dv)

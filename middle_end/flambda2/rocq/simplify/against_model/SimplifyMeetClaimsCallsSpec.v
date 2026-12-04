@@ -26,110 +26,32 @@
  ******************************************************************************)
 
 
-(* THE TWO CLAIMS OF A MEET, EACH ASKED AT ONE CALL OF A RUN: the form
-   over a machine.
+(* The group [gmeet_claims] (SimplifyEnvironmentsMachineSpec.v) has two
+   fields, [g_meet_ok] and [g_meet_bottom], each a claim about every call of
+   the meet. This file states each field as a premise on one call, in the
+   form over a machine. README.md explains the terms reading, over a machine,
+   [ok], held, [stays] and anchored.
 
-   WHAT IT ANSWERS. The group [gmeet_claims]
-   (SimplifyEnvironmentsMachineSpec.v) has two fields, [g_meet_ok]
-   and [g_meet_bottom]. EACH IS OF EACH CALL OF THE MEET, at each
-   state with [ok] that holds the inputs. A statement that takes the
-   group for ONE meet of the text takes it of each other meet too:
-   where a field is false of one call, the group is false and such a
-   statement says nothing.
+   [gmeet_witness_calls] and [gmeet_bottom_calls] are anchored premises
+   ([glater_ok]) on the call of [meet] on [te], [ty1] and [ty2]: they ask from
+   the states that come after [s0], have [ok] and hold the inputs. Both take
+   the inputs at a reading of the state of the call; only
+   [gmeet_witness_calls] takes the answer at a reading of the state after.
 
-   WHAT IS HERE. The sentence of each field AS A PREMISE ON ONE CALL,
-   in the form of a call after another ([glater_ok]), with the
-   reading of the state of the call for what is given and of the
-   state after for what is answered, as [gmeet_terms_calls]
-   (SimplifyTermsCallsSpec.v) is for the field [ge_meet_terms].
-   - [gmeet_witness_guarded], [gmeet_witness_calls]: of [g_meet_ok].
-   - [gmeet_bottom_guarded], [gmeet_bottom_calls]: of [g_meet_bottom].
-   - [gmeet_claims_give_calls_statement]: the group gives the two
-     premises, of each call and at each [s0].
-   - [gmeet_calls_give_claims_statement]: THE CONVERSE, WHERE THE
-     RELATION OF THE STATES IS REFLEXIVE ([gstays St s s] at each
-     [s]): the two premises, of each call and at each [s0], give the
-     group. So, there, the premises taken of each call are the group,
-     and each body is the sentence of its field: no more, no less.
-   The two statements are proved in SimplifyMeetClaimsCallsProofs.v.
-   The form at the machine of Simplify's Rocq text is in
-   SimplifyMeetClaimsCallsPortSpec.v.
+   The two statements, proved in SimplifyMeetClaimsCallsProofs.v:
+   - [gmeet_claims_give_calls_statement]: the group gives both premises.
+   - [gmeet_calls_give_claims_statement]: where [gstays] is reflexive, both
+     premises, for every call and every [s0], give the group.
+   SimplifyMeetClaimsCallsPortSpec.v states the same at the machine of the
+   Rocq text of Simplify. The comment on the field [meet_witness_ok] of
+   [meet_claims] (SimplifyEnvironmentsPortSpec.v) says what is known of
+   [g_meet_ok] at the model's meet.
 
-   WHAT THE PREMISES SAY OF A RUN, IN THE WORDS OF THEIR DEFINITIONS.
-   Each is of THIS call of the meet, on the environment [te] and the
-   types [ty1] and [ty2]. At each fuel and at each state [s] with
-   [ok] that holds the three and that the state [s0] stays to
-   ([gstays St s0 s]): WHERE THE RUN OF THE CALL FROM [s] RETURNS an
-   answer at a state [s'], for each reading AT [s] of the three as an
-   environment and two types of the model that are inputs of which
-   the claims of a meet speak ([gmeet_asked]):
-   - [gmeet_witness_calls]: where the answer is a type and an
-     environment, THERE IS ONE reading of the two AT [s'] such that
-     each valuation of which the claims speak ([meet_valued]) and
-     each value that has both types under it give a valuation that
-     agrees with the one given on what the environment given knew
-     ([extended_from]), that satisfies the environment read strictly,
-     under which the value has the type read, and in which no name
-     under a [Get_tag] relation of the environment read or of the
-     type read holds an immediate ([tags_of_blocks],
-     [type_tags_of_blocks]).
-   - [gmeet_bottom_calls]: where the answer is [Bottom], no value has
-     both types under a valuation of which the claims speak.
-   NOTHING IS ASKED where the run raises or is out of fuel, nor where
-   a reading asked is not there. [gmeet_witness_calls] asks nothing
-   where the answer is [Bottom]; [gmeet_bottom_calls] asks nothing
-   where it is a type and an environment.
-   [s0] IS A STATE THAT THE USER OF THE PREMISE GIVES: in a nest of
-   calls it is the state at which the call before returned. [gstays]
-   is the relation of the record of states [St]; the premises do not
-   say that [s] is another state than [s0].
-
-   WHAT MAY NOT HOLD OF A CALL OF THE COMPILER, as far as it is known.
-   - THE MEET IS ASSUMED. Each premise is the sentence of a field of
-     the group at one call, with the guards of that field, and is
-     taken as given. What is known of the sentence of [g_meet_ok] at
-     the model's meet is said once, at the field [meet_witness_ok]
-     of [meet_claims] (SimplifyEnvironmentsPortSpec.v), at the words
-     A CASE IS KNOWN; it is not said again here.
-   - THE TAGS OF THE ANSWER, the last part of [gmeet_witness_calls]:
-     the field records no evidence for that part.
-   - A reading that does not follow the tables of a state: the
-     premises ask nothing of the readings but the three readings of
-     the inputs, and [gmeet_witness_calls] that one reading of the
-     answer is there.
-
-   TESTED: NOT YET, of the premises as they are stated here.
-
-   THE LIMITS.
-   1. A PREMISE IS NOT A FACT. Nothing here shows a premise of a call
-      of the compiler.
-   2. THE PREMISES ARE OF EACH STATE WITH [ok] THAT [s0] STAYS TO AND
-      THAT HOLDS THE INPUTS, AND NOT OF THE STATES OF A RUN ONLY.
-   3. WHAT IS GAINED IS ONLY THIS: a premise on a call is false where
-      it is false OF THAT CALL, at such a state. It does not ask the
-      other calls of the meet.
-   4. THE CONVERSE IS STATED ONLY WHERE [gstays] IS REFLEXIVE. The
-      group asks each state with [ok] that holds the inputs, and a
-      premise asks the states that [s0] stays to: where a state does
-      not stay to itself, it is not stated that the two premises, of
-      each call and at each [s0], give the group.
-   5. NOTHING HERE CHANGES A STATEMENT THAT TAKES THE GROUP.
-   6. THIS FILE STATES HELPERS, NOT A CASE OF THE INDUCTION OVER A
-      TERM. The helper statements that take a definition of this
-      file: those of this file, those of
-      SimplifyMeetClaimsCallsPortSpec.v and that of
-      SimplifyArmMeetAtCallSpec.v.
-
-   WHERE THE TEXT IS FROM. The body of [gmeet_witness_guarded]
-   repeats the body of the field [g_meet_ok] of [gmeet_claims]
-   (SimplifyEnvironmentsMachineSpec.v), with [gok_answers_one] and
-   [gmeet_answers] of that file written out; the body of
-   [gmeet_bottom_guarded] repeats the body of the field
-   [g_meet_bottom] in the same way. The form of the definitions and
-   of the statement follows [gmeet_terms_kept], [gmeet_terms_calls]
-   and [gmeet_all_give_terms_calls_statement]
-   (SimplifyTermsCallsSpec.v).
-   No function of the compiler is transcribed in this file. *)
+   The bodies of [gmeet_witness_guarded] and [gmeet_bottom_guarded] repeat
+   those of [g_meet_ok] and [g_meet_bottom], with [gok_answers_one] and
+   [gmeet_answers] written out. The definitions and statements follow
+   [gmeet_terms_kept], [gmeet_terms_calls] and
+   [gmeet_all_give_terms_calls_statement] (SimplifyTermsCallsSpec.v). *)
 
 From Stdlib Require Import ZArith Bool List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
@@ -151,9 +73,13 @@ Import ListNotations.
 (* 1. The two premises on a call of the meet                                *)
 (* ======================================================================== *)
 
-(* OF ONE RETURN OF THE MEET, from [s] to [s']: on what is asked of a
-   meet at [s], where it answers a type and an environment, ONE
-   reading of the two at [s'] has what the field [g_meet_ok] says. *)
+(* What [g_meet_ok] says of one return of the meet from [s] to [s']: for each
+   reading at [s] of the inputs with [gmeet_asked], if the answer is a type and
+   an environment, it has one reading at [s'] such that each valuation with
+   [meet_valued] and each value of both input types give a valuation
+   [extended_from] the first, which satisfies the answer's environment
+   strictly, gives the value the answer's type, and has [tags_of_blocks] and
+   [type_tags_of_blocks] of the answer. *)
 Definition gmeet_witness_guarded {O : Type} {El_o : O -> Type} {O1 : Type}
     {El_o1 : O1 -> Type -> Type} {MC : machine} (te_c ty_c : code O O1)
     {Dacc Smp BVar : Type}
@@ -184,9 +110,9 @@ Definition gmeet_witness_guarded {O : Type} {El_o : O -> Type} {O1 : Type}
                /\ tags_of_blocks valuation' tenv'
                /\ type_tags_of_blocks valuation' t.
 
-(* THE PREMISE "THIS MEET LOSES NO VALUE": asked from the states that
-   [s0] stays to. A PREMISE ON THE CALLS OF A STATEMENT, AND NO CLAIM
-   OF A GROUP. *)
+(* The premise [gmeet_witness_guarded] on this call of the meet, asked from
+   the states that come after [s0]. It is a premise on one call, not a field
+   of a group. *)
 Definition gmeet_witness_calls (O : Type) (El_o : O -> Type) (O1 : Type)
     (El_o1 : O1 -> Type -> Type) (MC : machine)
     (St : @gstates O El_o O1 El_o1 MC) (te_c ty_c : code O O1)
@@ -204,9 +130,10 @@ Definition gmeet_witness_calls (O : Type) (El_o : O -> Type) (O1 : Type)
   glater_ok St s0 (te, ty1, ty2) (meet te ty1 ty2)
     (gmeet_witness_guarded te_c ty_c Rs te ty1 ty2).
 
-(* OF ONE RETURN OF THE MEET, from [s]: on what is asked of a meet at
-   [s], where it answers [Bottom], what the field [g_meet_bottom]
-   says. It reads the inputs only. *)
+(* What [g_meet_bottom] says of one return of the meet from [s]: for each
+   reading at [s] of the inputs with [gmeet_asked], if the answer is [Bottom],
+   no value has both input types under a valuation with [meet_valued]. It uses
+   only the readings at [s]. *)
 Definition gmeet_bottom_guarded {O : Type} {El_o : O -> Type} {O1 : Type}
     {El_o1 : O1 -> Type -> Type} {MC : machine} (te_c ty_c : code O O1)
     {Dacc Smp BVar : Type}
@@ -227,9 +154,9 @@ Definition gmeet_bottom_guarded {O : Type} {El_o : O -> Type} {O1 : Type}
       ~ (type_satisfied statics valuation v t1
          /\ type_satisfied statics valuation v t2).
 
-(* THE PREMISE "WHERE THIS MEET ANSWERS [Bottom], NO VALUE HAS BOTH
-   TYPES": asked from the states that [s0] stays to. A PREMISE ON THE
-   CALLS OF A STATEMENT, AND NO CLAIM OF A GROUP. *)
+(* The premise that, where this call of the meet answers [Bottom], no value
+   has both types: [gmeet_bottom_guarded], asked from the states that come
+   after [s0]. It is a premise on one call, not a field of a group. *)
 Definition gmeet_bottom_calls (O : Type) (El_o : O -> Type) (O1 : Type)
     (El_o1 : O1 -> Type -> Type) (MC : machine)
     (St : @gstates O El_o O1 El_o1 MC) (te_c ty_c : code O O1)
@@ -251,8 +178,8 @@ Definition gmeet_bottom_calls (O : Type) (El_o : O -> Type) (O1 : Type)
 (* 2. What is proved of the premises                                        *)
 (* ======================================================================== *)
 
-(* THE GROUP [gmeet_claims] GIVES THE TWO PREMISES, of each call and
-   at each [s0]. *)
+(* The group [gmeet_claims] gives both premises, for every call and every
+   [s0]. *)
 Definition gmeet_claims_give_calls_statement : Prop :=
   forall (O : Type) (El_o : O -> Type) (O1 : Type)
     (El_o1 : O1 -> Type -> Type) (MC : machine)
@@ -274,8 +201,8 @@ Definition gmeet_claims_give_calls_statement : Prop :=
       /\ gmeet_bottom_calls O El_o O1 El_o1 MC St te_c ty_c Rs meet te ty1
            ty2 s0.
 
-(* THE CONVERSE, WHERE THE RELATION OF THE STATES IS REFLEXIVE: the
-   two premises, of each call and at each [s0], give the group. *)
+(* The converse, where [gstays] is reflexive: both premises, for every call
+   and every [s0], give the group. *)
 Definition gmeet_calls_give_claims_statement : Prop :=
   forall (O : Type) (El_o : O -> Type) (O1 : Type)
     (El_o1 : O1 -> Type -> Type) (MC : machine)

@@ -32,132 +32,31 @@
    an original file: are more credits owed? *)
 
 
-(* THE ENVIRONMENT OF A HANDLER,
-   WHERE NO JOIN IS MADE ([compute_handler_env] of
-   Simplify, Join_points.v, for a continuation with two uses or more
-   where the flag of the join at join points is off): ITS WHOLE
-   PREMISE AS ONE DEFINITION OVER A MACHINE AND OVER CODES
-   ([ghandler_no_join_premise]). NOTHING IS PROVED HERE, AND NO
-   STATEMENT IS IN THIS FILE: the statement is of Simplify's Rocq
-   text (SimplifyJoinHandlerNoJoinStatesSpec.v; PROVED,
-   [handler_no_join_machine],
-   SimplifyJoinHandlerNoJoinStatesProofs.v), because its proof
-   walks the text of the function; over a machine there is
-   the premise only, so that an Example can show the whole of it at
-   one toy machine. NO SUCH EXAMPLE IS BUILT.
+(* This file defines [ghandler_no_join_premise], over a machine and over
+   codes: the whole premise of the theorem about [compute_handler_env]
+   (Join_points.v) for a continuation with two uses or more when the flag
+   [join_points] is off, so that no join is made. The theorem is stated at
+   the Rocq text of Simplify in SimplifyJoinHandlerNoJoinStatesSpec.v and
+   proved, as [handler_no_join_machine], in
+   SimplifyJoinHandlerNoJoinStatesProofs.v. README.md explains the terms
+   over a machine, codes, contract, nest of premises on calls, and which
+   join and which meet are meant.
 
-   THE PREMISE WAS WRITTEN BEFORE THE PROOF, AND NOT CHANGED FOR IT:
-   the proof walked the text with it, and no part of it was
-   changed. TWO DEFINITIONS THAT IT
-   NAMES WERE CHANGED AFTER THAT PROOF
-   (SimplifyJoinUnknownTypesMachineSpec.v: the claim of an equation
-   is taken without its part on the simples at the normal name
-   mode, and the nest of the parameters given the unknown types
-   asks that part of each of its equations). No definition of this
-   file was changed for that; the statement is proved with them,
-   by the same text of proof.
+   In this case the function makes the environment of each use, sets the
+   replay history of the environment at the fork, adds the constants lifted
+   after the fork and reads the flag. It then gives each parameter, and each
+   extra parameter, the unknown type of its kind and subkind
+   ([DE.add_parameters_with_unknown_types]), sets the join analysis to none,
+   asks whether every use is cold and marks the environment cold if the
+   answer is true, and asks whether a use escapes.
 
-   THE CASE. The function makes the environment of every use, which
-   this case does not read; it sets the replay history in the
-   environment of the fork and adds the constants lifted after the
-   fork; it reads the flag; and, the flag off and the environments
-   made two or more, it gives each parameter the unknown type of
-   its kind and subkind ([DE.add_parameters_with_unknown_types]),
-   and the same for the extra parameters, which are none. Then it
-   sets the analysis of the join (there is none), asks whether
-   every use is cold and marks the environment cold if so, and asks
-   whether a use escapes.
-
-   WHAT THE PREMISE HAS.
-   - THE ELEVEN PARTS OF WHAT THE PARAMETERS GIVEN THE UNKNOWN TYPES TAKE
-     ([gunknown_types_groups],
-     SimplifyJoinUnknownTypesMachineSpec.v), AS THAT FILE HAS THEM:
-     the laws and the claims of that unit, whole (its claim of an
-     equation says nothing of what may occur in terms). The
-     function calls that one twice.
-   - ONE LAW MORE, ASSUMED: THE RECORD OF THE TEXT OF AN ENVIRONMENT HELD
-     FOLLOWS THE STATES ([creading_follows], of the kit, of
-     [de_text]). WHY IT IS HERE: the function makes calls between
-     the calls whose environments are read (the environments of the
-     uses before the replay history is set; the flag before the
-     parameters are added; the getter of the extra parameters
-     before they are added; the two questions on the uses at the
-     end), so what the text of an environment reads as at one state
-     has to be had at a later state. THE UNIT OF THE PARAMETERS GIVEN
-     THE UNKNOWN TYPES DID NOT NEED IT: there every reading of the
-     text is taken at the state of the call.
-   - ONE CLAIM OF THE UNIT OF THE ENVIRONMENT OF A USE, NOT CHANGED
-     ([gwith_replay_keeps_te], SimplifyJoinUseEnvPremiseSpec.v): the
-     call that sets the replay history keeps the typing environment
-     of the text. NOTHING ELSE OF THAT UNIT IS TAKEN: not its
-     statement, not its premise.
-   - THREE NEW CLAIMS ([gno_join_claims]), each ASSUMED, each IN THE
-     GUARDED FORM (asked from the states with [gok] that hold the
-     inputs of the call, and only where the call returns):
-     1. [g_no_join_analysis_keeps_te]: the call that sets the
-        analysis of the join, GIVEN NO ANALYSIS, answers an
-        environment whose typing environment of the text, read at
-        the state after, is that of the environment given, read at
-        the state of the call.
-     2. [g_mark_as_cold_keeps_te]: the same of the call that marks
-        an environment cold.
-     3. [g_use_envs_as_many]: the map that makes the environments
-        of the uses answers as many as there are uses. NOTHING ELSE
-        IS SUPPOSED OF WHAT IT ANSWERS.
-     A FORM BEFORE THE CODES, WHICH THIS TREE HAS NOT, TOOK A
-     CLAIM OF TEXT FOR EACH OF THE FIRST TWO (the call runs as its
-     text); THIS FORM IS ENOUGH, AND ASKS LESS OF A CALLER, because
-     the walk reads, of the environment that each call answers,
-     only the typing environment of its text (there the form was
-     derived from the claim of text; that derivation is not made on
-     this kit).
-   - FOUR CONDITIONS ON THE CALLER, which are no claims about a
-     function of the compiler:
-     a. THERE ARE TWO USES OR MORE: of the input alone.
-     b. [gjoin_flag_off_from]: THE FLAG IS OFF. From the states after
-        the state of the call, the function that reads the flag,
-        where it returns, answers [false]. ABOUT THE CONFIGURATION.
-     c. [gno_extra_params_from]
-        (SimplifyJoinHandlerOneUseMachineSpec.v, not changed): THERE
-        IS NO EXTRA PARAMETER.
-     d. [gno_join_asks_calls]: WHAT IS ASKED OF THE CALLS, A NEST. IT
-        IS NO RECORD OF ONE RUN. Where the setting of the replay
-        history returns, and where the addition of the lifted
-        constants then returns: no earlier reading of the typing
-        environment is lost by the addition (one way); if there is
-        a parameter, the width of the machine is the 64-bit one;
-        and THE NEST OF THE PARAMETERS GIVEN THE UNKNOWN TYPES
-        ([gunknown_types_asks_calls]) is asked from the states after
-        the addition. THAT NEST ASKS OF EACH OF ITS EQUATIONS THAT IT
-        KEEPS THE SIMPLES AT THE NORMAL NAME MODE: the head of
-        SimplifyJoinUnknownTypesMachineSpec.v says what README.md
-        records of that premise, and that nothing shows it of a run
-        of the compiler. FOR THE EXTRA PARAMETERS THAT NEST ASKS
-        NOTHING (of no parameter it is true), so it is asked once.
-   - Of the state [s] of the call: [gok]; that it holds the replay
-     history given, the uses, the environment of the fork, the
-     lifted constants, the parameters and the extra parameters and
-     arguments; and THE START ([gno_join_start]): the typing
-     environment of the text of the environment of the fork reads
-     as [tenv]; the parameters read; of the model alone, [tenv]
-     fits, the parameters are distinct, and [tenv] knows none of
-     them.
-
-   WHAT IS NOT IN IT: anything of [cut_after] and of whether the
-   continuation is recursive, which this case does not read; any
-   claim of the function that reads the flag, of the two questions
-   on the uses, or of the getter of the extra parameters beside the
-   condition c; the statement or the premise of the environment of
-   a use. That each call keeps the states is of a list of record,
-   and is no part of a premise over a machine.
-
-   NOT IN THIS FILE: the instances at Simplify's Rocq text and the
-   statement (SimplifyJoinHandlerNoJoinStatesSpec.v); an Example.
-
-   This file follows no file of the compiler.
-
-   WHICH JOIN AND WHICH MEET are meant in this file: README.md of this
-   folder, at those words. *)
+   The premise assumes the groups [gunknown_types_groups]
+   (SimplifyJoinUnknownTypesMachineSpec.v), the law [creading_follows] of
+   [de_text], the claim [gwith_replay_keeps_te] and the three claims
+   [gno_join_claims]; these are unproved claims. It asks that there are two
+   uses or more; that [gjoin_flag_off_from], [gno_extra_params_from] and
+   [gno_join_asks_calls] hold; and that the state of the call has [gok],
+   holds the inputs and satisfies [gno_join_start]. *)
 
 From Stdlib Require Import ZArith Bool List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
@@ -192,11 +91,11 @@ Section HandlerNoJoin.
   Variable St : gstates.
   Variables te_c ty_c bps_c bp_c nm_c ks_c kd_c mw_c am_c : code.
   Variables dacc_c smp_c bvar_c : code.
-  (* The codes of an environment and of the record of its text; of a
-     variable, of a debugging identifier and of a bound name. *)
+  (* The codes of an environment and of its text, of a variable, of a
+     debugging identifier and of a bound name. *)
   Variables denv_c det_c var_c uid_c bname_c : code.
-  (* The codes of a use, of a replay history, of the extra parameters
-     and arguments and of the lifted constants. *)
+  (* The codes of a use, of a replay history, of the extra parameters and
+     arguments, and of the lifted constants. *)
   Variables use_c rh_c epa_c lcs_c : code.
   Variables Dv Dn Mode : Type.
   Variable Rs :
@@ -212,11 +111,12 @@ Section HandlerNoJoin.
   Variable kind_of : El kd_c -> flambda_kind.
   Variable normal : Mode.
   Variable mw64 : El mw_c.
-  (* The readings of the text. *)
+  (* The Rocq record of the text of an environment at a state, and its
+     typing environment and machine width. *)
   Variable de_text : m_state MC -> El denv_c -> El det_c.
   Variable det_te : El det_c -> El te_c.
   Variable det_mw : El det_c -> El mw_c.
-  (* The calls of the parameters given the unknown types, as in
+  (* The calls that give the parameters unknown types, as in
      SimplifyJoinUnknownTypesMachineSpec.v. *)
   Variable to_list : El bps_c -> m_comp MC (list (El bp_c)).
   Variable name : El bp_c -> m_comp MC (El nm_c).
@@ -256,11 +156,9 @@ Section HandlerNoJoin.
   Variable typed_fold_text :
     bool -> El det_c -> list (El bp_c) -> list (El ty_c) ->
     m_comp MC (El det_c).
-  (* The calls of this case. The setting of the replay history; the
-     addition of the lifted constants (at the text: not said to be
-     defined already); the reading of the flag; the getter of the
-     extra parameters; the setting of the analysis of the join, given
-     no analysis; the marking of an environment as cold. *)
+  (* The calls of this case: setting the replay history, adding the lifted
+     constants, reading the flag, getting the extra parameters, setting no
+     join analysis and marking an environment cold. *)
   Variable with_replay_history :
     option (El rh_c * bool) -> El denv_c -> m_comp MC (El denv_c).
   Variable add_lifted : El denv_c -> El lcs_c -> m_comp MC (El denv_c).
@@ -268,16 +166,15 @@ Section HandlerNoJoin.
   Variable extra_params : El epa_c -> m_comp MC (El bps_c).
   Variable with_no_join_analysis : El denv_c -> m_comp MC (El denv_c).
   Variable mark_as_cold : El denv_c -> m_comp MC (El denv_c).
-  (* The map that makes the environments of the uses (at the text: the
-     declared [List.map] at the environment of a use, given whether
-     the continuation is recursive and the parameters), and the type
-     of what it makes of one use. *)
+  (* The map that makes the environments of the uses, and the type of what
+     it makes of one use. At the Rocq text of Simplify it is the declared
+     [List.map] at the function that makes the environment of a use, given
+     whether the continuation is recursive and the parameters. *)
   Variable Use3 : Type.
   Variable use_envs_map :
     bool -> El bps_c -> list (El use_c) -> m_comp MC (list Use3).
 
-  (* THE TYPING ENVIRONMENT OF THE TEXT OF AN ENVIRONMENT, at a state:
-     the projection of the record of the text. *)
+  (* The typing environment of the text of an environment at a state. *)
   Definition gno_join_de_te (s : m_state MC) (denv : El denv_c) : El te_c :=
     det_te (de_text s denv).
 
@@ -285,49 +182,37 @@ Section HandlerNoJoin.
   (* 1. The three claims                                                    *)
   (* ====================================================================== *)
 
-  (* EACH IS IN THE GUARDED FORM: from a state with [gok] that holds
-     the inputs of the call, where the call returns. *)
+  (* Three claims about calls of this case. Each is asked from the states
+     with [gok] that hold the inputs of the call, and constrains the answer
+     only if the call returns ([gif_returns_ok]). *)
   Record gno_join_claims : Prop := {
-    (* The call that sets the analysis of the join, GIVEN NO ANALYSIS,
-       answers an environment whose typing environment of the text,
-       read at the state after, is that of the environment given,
-       read at the state of the call. *)
-    (* ASSUMED. At Simplify's Rocq text it comes from the claim
-       [text_de_with_join_analysis]
-       (SimplifyJoinHandlerContractsSpec.v: the call runs as its
-       text, env/Downwards_env.v 1935 to 1938, which writes the
-       field of the analysis and not the typing environment), which
-       is asked at every fuel and from every state, with the law
-       that the text of an environment held follows the states. The
-       evidence and the limits are those of that claim: a test on 4
-       inputs built by hand, WITH NO ANALYSIS ONLY, WITH NO CONTROL,
-       in which the state after is not compared. *)
+    (* If the call that sets no join analysis returns an environment, the
+       typing environment of its text at the state after is that of the
+       environment given at the state of the call. At the Rocq text of
+       Simplify this follows from [text_de_with_join_analysis]
+       (SimplifyJoinHandlerContractsSpec.v), that the call runs as its text,
+       and from the law that the text of a held environment is the same at
+       later states. Evidence: env/Downwards_env.v lines 1935 to 1938 write
+       the field of the analysis, not the typing environment. *)
     g_no_join_analysis_keeps_te :
       forall denv : El denv_c,
         gif_returns_ok St denv (with_no_join_analysis denv)
           (fun s denv' s' => gno_join_de_te s' denv' = gno_join_de_te s denv);
-    (* The call that marks an environment cold: the same. *)
-    (* ASSUMED. At Simplify's Rocq text it comes from the claim
-       [text_de_mark_as_cold] (the same file: the call runs as its
-       text, env/Downwards_env.v 2234 to 2238, which does not write
-       the typing environment), with the same law. The evidence and
-       the limits are those of that claim: a test on 11 inputs, in
-       which the state after is not compared. *)
+    (* The call that marks an environment cold keeps the typing environment
+       of the text in the same way. At the Rocq
+       text of Simplify it follows from [text_de_mark_as_cold] (the same
+       file) and the same law. Evidence: env/Downwards_env.v lines 2234 to
+       2238 do not write the typing environment. *)
     g_mark_as_cold_keeps_te :
       forall denv : El denv_c,
         gif_returns_ok St denv (mark_as_cold denv)
           (fun s denv' s' => gno_join_de_te s' denv' = gno_join_de_te s denv);
-    (* The map that makes the environments of the uses, where it
-       returns from a state that holds the parameters and the uses,
-       answers as many as there are uses. *)
-    (* ASSUMED. Read: stdlib/list.ml 86 to 94. At Simplify's Rocq text
-       it is what the claim [map_inv]
-       (SimplifyJoinHandlerContractsSpec.v, of every function, at
-       every fuel and from every state) says of the length, at the
-       one family of functions that the text gives the map. That
-       claim was tested on 6 lists; a control differs on 4 of 4. THE
-       WORDS OF THAT TEST DO NOT SAY THAT THE FUNCTION OF THE TEXT WAS
-       AMONG THOSE TESTED. *)
+    (* If the map that makes the environments of the uses returns, from a
+       state with [gok] that holds the parameters and the uses, its result
+       list has the same length as the list of uses. At the Rocq text of
+       Simplify this is what [map_inv] (SimplifyJoinHandlerContractsSpec.v)
+       says of the length, at the functions that the text gives the map.
+       Evidence: stdlib/list.ml lines 86 to 94. *)
     g_use_envs_as_many :
       forall (is_recursive : bool) (params' : El bps_c)
         (uses : list (El use_c)),
@@ -341,30 +226,21 @@ Section HandlerNoJoin.
   (* 2. The conditions on the caller                                        *)
   (* ====================================================================== *)
 
-  (* THE FLAG OF THE JOIN AT JOIN POINTS IS OFF: A CONDITION ON THE CALLER,
-     ABOUT THE CONFIGURATION. From the states after [s0], the function
-     that reads the flag, where it returns, answers [false]. *)
+  (* The flag [join_points] is off, a condition on the caller about the
+     configuration: from each state after [s0] with [gok], the call that
+     reads the flag answers [false] if it returns. *)
   Definition gjoin_flag_off_from (s0 : m_state MC) : Prop :=
     glater_ok St s0 tt (join_points tt) (fun _ flag _ => flag = false).
 
-  (* WHAT IS ASKED OF THE CALLS: A CONDITION ON THE CALLER, A NEST. IT IS NO
-     RECORD OF ONE RUN, and it does not say that a call returns. From
-     the states after [s0], where the setting of the replay history
-     returns on the environment of the fork; from the states after,
-     where the addition of the constants lifted after the fork then
-     returns on what that answered:
-     - the typing environment of the text of what is answered reads,
-       at the state after, as every environment of the model that the
-       one before the addition read as, at the state of the addition
-       (NO EARLIER READING IS LOST BY THE ADDITION; one way);
-     - if there is a parameter, the width of the machine of the record
-       of the text of what is answered, read at the state after, is
-       the 64-bit one;
-     - the calls for the parameters, from what is answered, are asked
-       the nest of the parameters given the unknown types
-       ([gunknown_types_asks_calls],
-       SimplifyJoinUnknownTypesMachineSpec.v), from the states after
-       the state after, the record of the text read at that state. *)
+  (* What the premise asks of the calls, a nest of premises on calls; it
+     does not say that a call returns. Each call is asked from each later
+     state with [gok] that holds its inputs: setting the replay history of
+     the environment at the fork, after [s0], then adding the lifted
+     constants, after the first call returns. If the addition returns, each
+     reading of the typing environment of the text before it is a reading
+     of that of its answer; if there is a parameter, the machine width of
+     the text answered is the 64-bit one; and [gunknown_types_asks_calls]
+     (SimplifyJoinUnknownTypesMachineSpec.v) holds from the state after. *)
   Definition gno_join_asks_calls (replay : option (El rh_c * bool))
       (env_at_fork : El denv_c) (lifted : El lcs_c) (params' : El bps_c)
       (s0 : m_state MC) : Prop :=
@@ -376,6 +252,8 @@ Section HandlerNoJoin.
               (forall tenv : Typing_env.t,
                  r_env (Rs s) (gno_join_de_te s denv1) tenv ->
                  r_env (Rs s') (gno_join_de_te s' denv2) tenv)
+              (* CR-someday mshinwell: This conjunct leaves out runs with a
+                 parameter in which the machine width is not 64 bits. *)
               /\ (r_params Jr params' <> [] ->
                   det_mw (de_text s' denv2) = mw64)
               /\ gunknown_types_asks_calls O El_o O1 El_o1 MC St te_c ty_c
@@ -389,12 +267,11 @@ Section HandlerNoJoin.
   (* 3. The whole premise                                                   *)
   (* ====================================================================== *)
 
-  (* THE START, of the state [s] of the call: the typing environment of
-     the text of the environment of the fork reads as [tenv]; the
-     parameters read as [params] and [kinds] (the variable of each
-     through the view, at that state); and, of the model alone,
-     [tenv] fits, the parameters are distinct, and [tenv] knows none
-     of them. *)
+  (* The start, at the state [s] of the call: the typing environment of the
+     text of the environment at the fork has [tenv] as a reading; the
+     parameters have the readings [params] and [kinds] at [s]
+     ([gparams_read_at]); [tenv] satisfies [typing_env_fits] and binds none
+     of the parameters; and the parameters are distinct. *)
   Definition gno_join_start (env_at_fork : El denv_c) (params' : El bps_c)
       (tenv : Typing_env.t) (params : list variable)
       (kinds : list (flambda_kind * param_subkind)) (s : m_state MC)
@@ -407,15 +284,12 @@ Section HandlerNoJoin.
     /\ Forall (fun x => Typing_env.mem None tenv (Name_var x) = false)
          params.
 
-  (* THE LAWS AND THE CLAIMS: the eleven parts of what the parameters
-     given the unknown types take; the law that the record of the
-     text of an environment held follows the states; the claim that
-     the setting of the replay history keeps the typing environment
-     of the text; the three claims of this file. *)
-  (* THE LAW IS ASSUMED. At Simplify's Rocq text it is a field of the
-     kit's group of the laws of the readings of expressions
-     ([de_text_follows] of [expr_state_laws],
-     SimplifyExprStateLawsSpec.v). *)
+  (* The laws and claims that the premise assumes: [gunknown_types_groups];
+     the law that the text of a held environment is the same at later
+     states ([creading_follows]); [gwith_replay_keeps_te], that setting the
+     replay history keeps the typing environment of the text; and
+     [gno_join_claims]. At the Rocq text of Simplify the law is
+     [de_text_follows] of [expr_state_laws] (SimplifyExprStateLawsSpec.v). *)
   Definition gno_join_groups : Prop :=
     gunknown_types_groups O El_o O1 El_o1 MC St te_c ty_c bps_c bp_c nm_c
       ks_c kd_c mw_c am_c dacc_c smp_c bvar_c denv_c det_c var_c uid_c
@@ -430,13 +304,10 @@ Section HandlerNoJoin.
          gno_join_de_te with_replay_history
     /\ gno_join_claims.
 
-  (* THE WHOLE PREMISE, of the inputs of a call and of the state [s] of
-     that call: the laws and the claims; that the state has [gok] and
-     holds the replay history given, the uses, the environment of
-     the fork, the lifted constants, the parameters and the extra
-     parameters and arguments; that there are two uses or more; the
-     three other conditions on the caller, from that state; and the
-     start. *)
+  (* The whole premise, of the inputs of a call and its state [s]:
+     [gno_join_groups]; [s] has [gok] and holds the inputs; there are two
+     uses or more; the other conditions on the caller, from [s]; and
+     [gno_join_start]. *)
   Definition ghandler_no_join_premise (replay : option (El rh_c * bool))
       (uses : list (El use_c)) (env_at_fork : El denv_c) (lifted : El lcs_c)
       (params' : El bps_c) (extra : El epa_c) (tenv : Typing_env.t)

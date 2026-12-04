@@ -25,109 +25,31 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* THE WAY DOWN OF A [Switch], THE EXITS WITH EVERY LIST OF OUTER PLACES
-   KEPT, AND WHAT IS KEPT OF THE ACCUMULATOR: the statement (D) of
-   SimplifySwitchSpec.v, [simplify_switch] of Simplify
-   (Simplify_switch_expr.v), made stronger in what it tells
-   [down_to_up]; that statement is not changed.
+(* The theorem here, proved in SimplifySwitchWithinProofs.v, is about the way
+   down of a [Switch], [simplify_switch] (Simplify_switch_expr.v). README.md
+   explains the terms reading, accumulator, the way down, asks, Rocq text of
+   Simplify, [good] and [exits_shown]. This file follows no file of the
+   compiler.
 
-   REACH: SAYS NOTHING OF THE COMPILER UNDER ANY READING SATISFYING THE
-   STATED COVERAGE AND CONDITIONS: it assumes [type_simple_in_term] of
-   [simples] (coverage and conditions: the simple that reads as the
-   tagged 0 and the empty environment, with the outer kind of a type
-   preserved); [equation_terms] of [environments] (coverage and
-   conditions: the input environment, which fits, with its one variable
-   in its own cache, the name and the type of the equation, and a
-   faithful reading of the modes of the environment answered), which
-   fail separately or cannot hold together, as specified in their
-   respective entries (README.md, the section CLAIMS THAT DO NOT HOLD OF
-   THE COMPILER). A reading outside an entry's coverage and conditions
-   is not classified by that entry; another entry may still apply.
+   The theorem has the conclusion and the premises of
+   [simplify_switch_down_statement] (SimplifySwitchSpec.v), except that its
+   premise on [down_to_up] is asked only at an accumulator [dacc'] and data
+   [se] such that:
+   - for each continuation [k], the uses of [k] in [dacc'] have the reading
+     [new ++ old k] ([uses_read]) for a list [new] that shows the exits of
+     the [Switch] by [k] at [within_all good outers] ([exits_shown_all],
+     FlambdaModelExitsSpec.v), for every list [outers] of outer places, each
+     a typing environment with a valuation, that [outers_known] admits;
+   - the environment of each use of [new] keeps [tenv] ([uses_know]);
+   - [kept dacc dacc'] holds;
+   - [switch_described] holds of [se].
+   It also takes six premises on a relation [kept] between accumulators.
 
-   ON RUNS: reach not shown. On runs of Simplify on the tree's test
-   units (a count outside this tree: a table of reach, version 7, at the
-   default flags, 975 units simplified), the premises
-   of (D) that a run decides hold together on 1036 of the 1116 calls of
-   [simplify_switch]; [arms_run_ok] is decided by no run there, nor are
-   [good_meet_valued] and [good_kept_by_meets] of the model's [good],
-   nor the premises on [kept] (which [fun _ _ => True] has); on the 36
-   calls whose environment does not read, the reading of the
-   accumulator fails and [typing_env_fits], [no_extensions], the
-   scrutinee and the arguments of the arms are not decided; and
-   [arity_recorded_as] and [uses_read] are decided only in part.
-
-   (DW) UNDER ALL THE PREMISES OF (D), word for word: let [down_to_up]
-   give [Q] on return for every accumulator and data of this kind: for
-   each continuation [k], the accumulator's uses of [k] read as
-   [new ++ old k] for some list [new] that SHOWS THE EXITS of the
-   [Switch] by [k] AT EVERY LIST OF OUTER PLACES that [tenv] knows
-   (FlambdaModelExitsSpec.exits_shown_all: [exits_shown] at
-   [within_all good outers] for every [outers] with [outers_known tenv
-   outers]; with no place it is the [exits_shown] of (D)), and the
-   environment of EACH USE OF [new] KEEPS [tenv] ([uses_know] of
-   SimplifyExprFormsSpec.v: the model's [typing_env_kept], and every
-   simple that may occur in terms under [tenv] may occur in terms
-   under it); [kept dacc dacc'] holds; and the data describe the [Switch] under
-   [tenv] ([switch_described]). Then [simplify_switch] gives [Q] on
-   return.
-
-   [kept] IS ANY RELATION between accumulators that is reflexive (the
-   branch of several arms may hand on [dacc] itself), transitive, kept
-   by every DA.record_continuation_use and DA.map_flow_acc (the one-arm
-   branch makes them in [simplify_apply_cont],
-   SimplifyApplyContWithinSpec.v), kept by DA.with_denv where the
-   branch of one arm gives [dacc] the environment that the meet of an
-   arm answers ([arm_env_kept], in the nest of [arms_run_ok]: asked
-   only of the accumulators that that branch may hand on), and
-   BY CASES by the three calls of the branch that specializes
-   (DA.decrease_continuation_lifting_budget, DA.with_are_lifting_conts
-   and DA.add_continuation_to_specialize, Simplify_switch_expr.v 1729
-   to 1738): those are asked only where
-   [decide_continuation_specialization] answers [Specialized]
-   ([specialized_kept]). The relation is an argument: [fun _ _ => True]
-   has every premise.
-   THE THEOREM COVERS THE BRANCH THAT SPECIALIZES, for every [kept]
-   that those three calls keep. WITH THE RELATION THAT THE STEP OF A
-   [Let_cont] TAKES (among its parts, the same answer about lifting and
-   the same continuations to specialize), IT DOES NOT: that branch is
-   taken only where DA.are_lifting_conts answers [Analyzing] (1476 to
-   1482); DA.with_are_lifting_conts then sets the answer to what
-   [Are_lifting_conts.lift_continuations_out_of] gives (1733 to 1736;
-   [Lifting_out_of], in the compiler's
-   simplify/are_lifting_conts.ml 37), and
-   DA.add_continuation_to_specialize adds a continuation to
-   specialize, so that relation is not kept there. A
-   unit that takes it carries, by cases, that this [Switch] does not
-   specialize.
-   On runs outside this tree (a table of reach, version 10, at the
-   default flags), the accumulator given to [simplify_switch] answers
-   [Analyzing] on 253 of the 1116 calls (Not_lifting on the other 863).
-   On each of those 253 the compiler's [simplify_switch] was run again,
-   in a forked process, on the same arguments and with a [down_to_up]
-   supplied for that probe: in every such probe the accumulator handed
-   on still answers [Analyzing], so no probe takes the branch that
-   specializes and none sees [Lifting_out_of]. The probes are not the
-   calls of the run itself.
-
-   WHY: the rules of the model that give the handler of a [Let_cont]
-   its start ask the exits of the body at [within good tenv vars] for
-   every [vars], and a way down that keeps any list of outer places
-   gives that ([exits_shown_all_within] of FlambdaModelExitsSpec.v).
-   [kept]: after the body of a [Let_cont], Simplify's text reads the
-   accumulator that the body hands on (whether it is lifting
-   continuations, the constants lifted, the arities of the
-   continuations); [kept] says what a [Switch] keeps of it. NO NEW
-   PREMISE BUT THOSE ON [kept]: the property [good] is asked what (D)
-   asks of it; at each arm the meet and the meets of the use keep the
-   list, as the valuation that they give extends that of the start
-   ([within_all_extended]).
-
-   Everything that (D) says it does not cover or say, this does not
-   cover or say: the head of SimplifySwitchSpec.v.
-
-   The proof is in SimplifySwitchWithinProofs.v.
-
-   This file follows no file of the compiler. *)
+   The model's rules for a [Let_cont] ask the exits of its body at
+   [within good tenv vars] for every [vars], which
+   [exits_shown_all_within_statement] gives from [exits_shown_all]. After the
+   body of a [Let_cont], the Rocq text of Simplify uses the accumulator that
+   the body hands on; [kept] says what a [Switch] keeps of it. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel FlambdaMapSpec
@@ -149,10 +71,8 @@ From SimplifyAgainstModel Require FlambdaModelExitsSpec
 From SimplifyAgainstModel Require Export SimplifySwitchSpec.
 Import ListNotations.
 
-(* [DA.with_denv] KEEPS [kept] AT THE ENVIRONMENT OF AN ARM: the
-   accumulator [dacc] given the environment of [dacc] with the typing
-   environment [te'] is related to [dacc] by [kept], wherever the calls
-   return, at every fuel and state. *)
+(* [kept] relates [dacc] to the accumulator that [DA.with_denv] gives when
+   the environment of [dacc] is given the typing environment [te']. *)
 Definition env_given_kept (dacc : DA.t) (te' : T.Typing_env.t)
     (kept : DA.t -> DA.t -> Prop) : Prop :=
   if_returns (Simplify.decl.Downwards_acc.denv dacc)
@@ -162,10 +82,9 @@ Definition env_given_kept (dacc : DA.t) (te' : T.Typing_env.t)
             if_returns (Simplify.decl.Downwards_acc.with_denv dacc denv')
               (fun dacc' => kept dacc dacc'))).
 
-(* WHERE THE BRANCH OF ONE ARM HANDS ON AN ACCUMULATOR WITH AN ARM'S
-   ENVIRONMENT, [DA.with_denv] KEEPS [kept]: in the nest of
-   [arms_run_ok] (SimplifySwitchSpec.v), at every environment [te']
-   that the meet of an arm answers, [env_given_kept]. *)
+(* As in [arms_run_ok] (SimplifySwitchSpec.v): at every typing environment
+   [te'] that the meet of an arm answers, [env_given_kept] holds. The branch
+   of a single arm gives [dacc] such an environment. *)
 Definition arm_env_kept (R : readings) (X : expr_readings)
     (S : switch_readings) (dacc : DA.t)
     (sw : Simplify.decl.Flambda.Switch.t)
@@ -188,12 +107,10 @@ Definition arm_env_kept (R : readings) (X : expr_readings)
                           env_given_kept dacc te' kept
                         end)))).
 
-(* THE ACCUMULATORS FROM WHICH THE BRANCH IS CHOSEN: the one given,
-   with any uses of the same arities and any flow; no other field
-   differs. They hold the accumulator from which the run chooses
-   whether to specialize, after the arms (the steps between,
-   DA.record_continuation_use and DA.map_flow_acc, change those fields
-   only), and more; it is not shown that each is reached. *)
+(* [dacc'] is [dacc] with any continuation uses of the same arities and any
+   flow. This includes the accumulator from which the run chooses whether to
+   specialize, as the calls that record the uses of the arms change only
+   those fields. *)
 Definition choosing_accumulator (X : expr_readings) (dacc dacc' : DA.t)
     : Prop :=
   exists (cue : Simplify.decl.Continuation_uses_env.t)
@@ -208,18 +125,9 @@ Definition choosing_accumulator (X : expr_readings) (dacc dacc' : DA.t)
               (da_text X dacc) cue)
            fa.
 
-(* THE THREE CALLS OF THE BRANCH THAT SPECIALIZES KEEP [kept], WHERE
-   THE TEXT TAKES THAT BRANCH, BY CASES: for the scrutinee that
-   [simplify_simple] gives and every accumulator from which the branch
-   is chosen ([choosing_accumulator]), wherever the calls return, at
-   every fuel and state, where [decide_continuation_specialization]
-   (Simplify_switch_expr.v) answers [Specialized], each of
-   DA.decrease_continuation_lifting_budget, DA.with_are_lifting_conts
-   and DA.add_continuation_to_specialize keeps [kept]. Where it answers
-   anything else, nothing is asked. (It answers [Specialized] only
-   where DA.are_lifting_conts answers [Analyzing]; the second call
-   then sets the answer to what
-   [Are_lifting_conts.lift_continuations_out_of] gives.) *)
+(* Where [decide_continuation_specialization] answers [Specialized] for [sw],
+   the scrutinee from [simplify_simple] and a [choosing_accumulator], the three
+   calls of that branch (lines 1729 to 1738) keep [kept] from any input. *)
 Definition specialized_kept (R : readings) (X : expr_readings)
     (S : switch_readings) (dacc : DA.t)
     (sw : Simplify.decl.Flambda.Switch.t)
@@ -256,6 +164,8 @@ Definition specialized_kept (R : readings) (X : expr_readings)
               | _ => True
               end)).
 
+(* [kept] is any relation between accumulators with the six premises that
+   follow it; [fun _ _ => True] has them. *)
 Definition simplify_switch_down_within_statement : Prop :=
   forall (R : readings) (X : expr_readings) (S : switch_readings),
     texts X -> cmaps X -> apply_conts X -> simplified X -> accumulator R ->
@@ -296,9 +206,18 @@ Definition simplify_switch_down_within_statement : Prop :=
            if_returns (Simplify.decl.Downwards_acc.map_flow_acc d f)
              (fun d' => kept d d')) ->
         arm_env_kept R X S dacc sw kept ->
+        (* CR-someday mshinwell: For the relation that the step of a
+           [Let_cont] takes, this premise fails where the [Switch]
+           specializes: there DA.with_are_lifting_conts changes the answer
+           about lifting from [Analyzing] to [Lifting_out_of]
+           (Simplify_switch_expr.v, lines 1476 to 1482 and 1733 to 1736;
+           simplify/are_lifting_conts.ml, line 37). *)
         specialized_kept R X S dacc sw kept ->
         accumulator_reads R dacc tenv ->
         FlambdaMeetSpec.typing_env_fits tenv ->
+        (* CR-someday mshinwell: This premise leaves out typing environments
+           in which a type has an extension with an equation; no contract
+           says what the meet of an arm keeps there ([meet_kept]). *)
         no_extensions tenv ->
         switch_reads R X S sw s_m arms_m ->
         FlambdaTypingEnv.Typing_env.mem_simple

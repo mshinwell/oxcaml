@@ -47,118 +47,31 @@
    carry: the donor's head, this one, or both with separately scoped
    notices? *)
 
-(* THE WAY DOWN OF A [Let_cont] THAT IS NOT RECURSIVE AND WHOSE HANDLER
-   IS SIMPLIFIED UNDER THE ENVIRONMENT OF ITS ONE INLINABLE USE: THE
-   STATEMENT OF [compute_handler_env] WITH THE SYMBOLS OF THE CONSTANTS
-   LIFTED AFTER THE FORK, APPLIED AT THE CALL OF THE TRACE. Definitions
-   and three statements; the proofs are in
-   SimplifyLetContHandlerOneUseSymbolsProofs.v.
-
-   WHY. SimplifyLetContHandlerOneUseSpec.v applies the statement of
-   the function at one inlinable use
-   ([handler_one_use_made_statement]) at the declared call of a
-   second trace. That statement concludes [use_made], and its nest
-   leaves out a call where the addition of the constants lifted
-   after the fork loses a reading. The statement with the symbols
+(* The theorems here link the statement of [compute_handler_env] with the
+   symbols of the constants lifted after the fork
    ([handler_one_use_made_with_symbols_statement],
-   SimplifyJoinHandlerOneUseMadeWithStatesSpec.v) has, in the place
-   of that nest, one that asks that the environment after the
-   addition reads as the one before with the symbols added, and it
-   concludes [use_made_with]. This file makes the same link over
-   it, to the clause with the symbols
-   ([let_cont_symbols_asks_clause],
-   SimplifyLetContSymbolsClausesSpec.v).
+   SimplifyJoinHandlerOneUseMadeWithStatesSpec.v) to the way down of a
+   [Let_cont] that is not recursive and whose handler is simplified under the
+   environment of its one inlinable use. Their proofs are in
+   SimplifyLetContHandlerOneUseSymbolsProofs.v. README.md explains the terms
+   reading, contract, states of record and Rocq text of Simplify, and which
+   join and which meet this file means.
 
-   WHAT IS STATED.
-   1. [one_use_symbols_at_trace_statement]: THAT STATEMENT AT THE
-      DECLARED CALL OF A SECOND TRACE
-      (SimplifyLetContToHandlerTraceSpec.v), by the contract that the
-      declared function answers as its text ([handler_env_texts],
-      SimplifyJoinHandlerTextSpec.v): the typing environment of the
-      text of the environment that the join answered reads, at the
-      state after the call, as an environment that has
-      [use_made_with] of the one use and of the symbols. That the
-      state of the call has [ok] and holds what the call is given is
-      had from the trace.
-   2. [let_cont_one_use_symbols_asks_gives_statement]: a clause of
-      [asks] in which the conditions on the caller of that statement
-      are asked at that call ([let_cont_one_use_symbols_asks_clause])
-      GIVES [let_cont_symbols_asks_clause]. THE READING OF THE
-      ACCUMULATOR OF THE CALL ON THE HANDLER IS NOT ASKED IN THIS
-      CLAUSE: it is had from [handler_accumulator_reads_statement]
-      (SimplifyLetContHandlerReadsSpec.v), under its premises.
-   3. [let_cont_one_use_symbols_asks_monotone_statement].
+   - [one_use_symbols_at_trace_statement]: that statement at the declared
+     call of the join in a second trace (SimplifyLetContToHandlerTraceSpec.v).
+   - [let_cont_one_use_symbols_asks_gives_statement]: the clause
+     [let_cont_one_use_symbols_asks_clause], which asks the premises of that
+     statement at that call, gives [let_cont_symbols_asks_clause].
+   - [let_cont_one_use_symbols_asks_monotone_statement]: monotone in [A].
 
-   WHAT STAYS ASKED, of the run, at the call on the handler
-   ([handler_of_one_use_symbols_asks]):
-   - THE CONDITIONS ON THE CALLER OF THE STATEMENT, at the call of the
-     join ([handler_one_use_symbols_asks]): the uses are one use; THE
-     PACKAGED PREMISE OF THE ENVIRONMENT OF A USE, WHOLE, at the state
-     of that call; the use is inlinable; there is no extra
-     parameter; the nest of the addition of the lifted constants
-     with the symbols ([one_use_asks_symbols_calls]);
-   - THE HYPOTHESIS ON THE SYMBOLS ([symbols_hold_where]): under the
-     static environment of every run that is [good], the types of
-     the symbols are true of their values, in every valuation. In
-     the statement of the function it is a hypothesis of the model
-     alone; HERE THE CLAUSE ASKS IT, of the symbols of the call, AND
-     NOTHING SHOWS IT. The head of
-     SimplifyJoinHandlerOneUseMadeWithSpec.v says which question it
-     is (where the type of a symbol may be used);
-   - what [uses_of] says is recorded for the continuation made is
-     that one use; its environment knows no parameter;
-   - as in [let_cont_asks_clause]: the seven conditions that select
-     the branch, every other reading, the data at the end.
-
-   WHAT THE STATEMENTS TAKE AS PREMISES, beside the clause:
-   - ONE CONTRACT, ASSUMED ([handler_env_texts]): the declared
-     [compute_handler_env] answers as its text;
-   - the claims and the law of the statement of the function that
-     are of no call ([one_use_groups],
-     SimplifyLetContHandlerOneUseSpec.v; each ASSUMED);
-   - the hypothesis of the model alone that [good] gives [use_good];
-   - in 2, the premises of [handler_accumulator_reads_statement]:
-     three laws of the readings, FIVE CLAIMS OF TEXT, ASSUMED, the
-     claims of text of [DA.denv] and [DE.typing_env], the two
-     assumed keepings of the second trace, and THE TWO CLAIMS ON THE
-     TYPING ENVIRONMENT, ASSUMED AT THE TWO CALLS OF EVERY SECOND
-     TRACE ([handler_env_claims_at]); the head of
-     SimplifyLetContHandlerReadsSpec.v says each.
-   The readings of the statement of the function that the induction
-   over a term does not have ([X], [J], the two views of the tables
-   and the reading of a variable at a state) are arguments of the
-   clause and of the statements.
-
-   REACH IS NOT GAINED HERE. The packaged premise of the environment
-   of a use is asked whole, as in SimplifyLetContHandlerOneUseSpec.v,
-   whose head says that parts of it are recorded as false of the
-   compiler in the form in the tree; and the hypothesis on the symbols is
-   shown of no run. WHAT THE LINK IS FOR: the condition on the
-   environment of the handler, with the symbols, is derived from the
-   statement of the function and asked no longer.
-
-   WHAT IS NOT SHOWN OF THE HYPOTHESIS ON THE SYMBOLS, BY A READING OF
-   THE MODEL'S RULES (NO THEOREM STATES IT). The static environment of
-   a run changes only where the term that runs binds symbols
-   ([Let_static]; [step], FlambdaSemanticsSpec.v, and its arm
-   [rule_let_static], FlambdaEvalSpec.v). A symbol that
-   Simplify makes for a constant lifted after the fork is in no
-   [Let_static] of the source. So no step of a run of the source
-   binds it, and nothing says that the start of a run does. NOTHING
-   HERE ESTABLISHES THE HYPOTHESIS FOR SUCH SYMBOLS. THESE FILES SUPPLY
-   NO INITIAL-BINDING OR TYPE ARGUMENT THAT DISCHARGES IT. THIS DOES
-   NOT SAY THAT THE CLAUSE EXCLUDES EVERY CALL WITH SUCH A SYMBOL. With
-   no symbol at all [use_made_with] is [use_made], and the clause of
-   SimplifyLetContClausesSpec.v covers such a call already.
-
-   NOT COVERED, as that statement: extra parameters.
-
-   This file names functions of the Rocq text of Simplify and writes
-   out none of them. ITS NEST NAMES THE TRACES IN THE ORDER OF THE
-   PATH OF THAT TEXT: the CR above is for that.
-
-   WHICH JOIN AND WHICH MEET are meant in this file: README.md of this
-   folder, at those words. *)
+   The first two theorems assume the contract [handler_env_texts]
+   (SimplifyJoinHandlerTextSpec.v), that the declared [compute_handler_env]
+   runs as its text, the claims and the law of [one_use_groups]
+   (SimplifyLetContHandlerOneUseSpec.v), and that [good] gives [use_good].
+   The first also assumes [symbols_hold_where]. The second also assumes the
+   premises of [handler_accumulator_reads_statement]
+   (SimplifyLetContHandlerReadsSpec.v), which give it a reading of the
+   accumulator of the call on the handler. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
@@ -215,17 +128,11 @@ Local Abbreviation asks_type :=
 (*    of a trace                                                            *)
 (* ======================================================================== *)
 
-(* THE CONDITIONS ON THE CALLER OF THE STATEMENT WITH THE SYMBOLS
-   ([handler_one_use_made_with_symbols_statement],
-   SimplifyJoinHandlerOneUseMadeWithStatesSpec.v), AT THE CALL OF THE
-   JOIN OF A PREPARATION, from the state [hp_u18] of that call; for a
-   use, the environment and the arguments that it reads as, and a
-   list of symbols with their types. [handler_one_use_asks] of
-   SimplifyLetContHandlerOneUseSpec.v, word for word but for its last
-   line: THE NEST OF THE ADDITION OF THE LIFTED CONSTANTS IS
-   [one_use_asks_symbols_calls] (the environment after the addition
-   reads as the one before with the symbols added), in the place of
-   [one_use_asks_calls] (the addition loses no reading). *)
+(* The conditions on the caller of
+   [handler_one_use_made_with_symbols_statement] at the call of the join of a
+   preparation [pp], from its state [hp_u18 pp]: [handler_one_use_asks]
+   (SimplifyLetContHandlerOneUseSpec.v), with [one_use_asks_symbols_calls] in
+   the place of [one_use_asks_calls]. *)
 Definition handler_one_use_symbols_asks (St : states)
     (Rs : ocaml_state -> readings) (X : expr_readings)
     (Xs : ocaml_state -> expr_readings) (J : join_readings) {Dv Dn : Type}
@@ -246,27 +153,23 @@ Definition handler_one_use_symbols_asks (St : states)
   /\ one_use_asks_symbols_calls St Rs Xs None (th_params (bt_head tr)) use
        (hh_consts (hm_head md)) symbols (hp_u18 pp).
 
-(* THE HYPOTHESIS OF THE MODEL ALONE OF THAT STATEMENT, on the symbols:
-   under the static environment of every run that is [good], the
-   types of the symbols are true of their values, in every
-   valuation ([symbols_hold], SimplifyJoinHandlerOneUseMadeWithSpec.v). *)
+(* For every static environment at which [good] holds of some typing
+   environment and valuation, [symbols_hold]
+   (SimplifyJoinHandlerOneUseMadeWithSpec.v) holds of the symbols in every
+   valuation. *)
 Definition symbols_hold_where (good : good_type)
     (symbols : list (symbol * flambda_type)) : Prop :=
   forall (tenv : Typing_env.t) (statics : static_env) (valuation : env),
     good tenv statics valuation ->
     forall valuation' : env, symbols_hold symbols statics valuation'.
 
-(* THE STATEMENT WITH THE SYMBOLS AT THE DECLARED CALL OF A SECOND TRACE,
-   at the states of record. Under the contract that the declared
-   [compute_handler_env] answers as its text ([handler_env_texts],
-   SimplifyJoinHandlerTextSpec.v), the claims and the law of
-   [one_use_groups] (SimplifyLetContHandlerOneUseSpec.v), and the two
-   hypotheses of the model alone ([good] gives [use_good];
-   [symbols_hold_where]): where the conditions above hold at the call
-   of the join of the trace, the typing environment of the text of
-   the environment that the join answered reads, at the state after
-   the call, as an environment of the model that has [use_made_with]
-   of the use and of the symbols, with no extra parameter. *)
+(* The statement with the symbols at the declared call of the join in a
+   second trace [ht], at the states of record. The typing environment that
+   [port_de_te] takes from the returned handler environment has, at the
+   state [ht_u19 ht] after the call, a reading of which [use_made_with]
+   holds for the use and the symbols, with no extra parameter. The premises
+   on the trace give that the state of the call has [ok] and holds the
+   inputs of the call. *)
 Definition one_use_symbols_at_trace_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (X : expr_readings) (Xs : ocaml_state -> expr_readings)
@@ -299,19 +202,16 @@ Definition one_use_symbols_at_trace_statement : Prop :=
 (*    statement                                                             *)
 (* ======================================================================== *)
 
-(* AT THE CALL ON THE HANDLER, of a second trace [ht]. For a use, the
-   environment and the arguments that it reads as, a list of symbols
-   with their types, and a metadata: the conditions on the caller of
-   the statement with the symbols ([handler_one_use_symbols_asks]);
-   THE HYPOTHESIS ON THE SYMBOLS ([symbols_hold_where]); whatever
-   [uses_of] says is recorded for the continuation made is that one
-   use; its environment knows no parameter; the metadata has the
-   given one at every continuation held at the outer call; and, OF
-   EVERY ENVIRONMENT [target] THAT THE ANSWER OF THE JOIN READS AS, at
-   the state after its call, AND THAT HAS [use_made_with] of the use
-   and the symbols: the handler reads; no use is recorded; the terms
-   inside ask ([A]); and [after_handler_asks]. THAT THE ACCUMULATOR OF
-   THE CALL ON THE HANDLER READS AS [target] IS NOT ASKED. *)
+(* What is asked at the call on the handler of a second trace [ht]. For some
+   use, readings [tenv_use] and [args] of its environment and arguments,
+   symbols and metadata [metadata_h], [handler_one_use_symbols_asks] and
+   [symbols_hold_where] hold, with three conditions on the uses, the
+   parameters and the metadata. For every reading [target] of the typing
+   environment that [port_de_te] takes from the returned handler environment
+   at [ht_u19 ht], of which [use_made_with] holds, [reads] holds of the
+   handler, [uses_of] relates every continuation to the empty list, and [A]
+   and [after_handler_asks] hold. It does not ask that the
+   accumulator of the call on the handler has [target] as a reading. *)
 Definition handler_of_one_use_symbols_asks (St : states)
     (Rs : ocaml_state -> readings) (X : expr_readings)
     (Xs : ocaml_state -> expr_readings) (J : join_readings) {Dv Dn : Type}
@@ -330,6 +230,12 @@ Definition handler_of_one_use_symbols_asks (St : states)
     (metadata_h : Kc -> handler_metadata),
     handler_one_use_symbols_asks St Rs X Xs J tv vr tnm nmr Vs tr o
       (ht_prep ht) use tenv_use args symbols
+    (* CR-someday mshinwell: This conjunct asks [symbols_hold_where] of the
+       symbols of the call, and this file does not establish it for the
+       symbols that Simplify makes for constants lifted after the fork. The
+       model's rules bind symbols only at a [Let_static] ([rule_let_static],
+       FlambdaEvalSpec.v), no [Let_static] of the source binds these symbols,
+       and nothing says that the start of a run binds them. *)
     /\ symbols_hold_where good symbols
     /\ (forall us : uses_type,
           uses_of s0 dacc0 (th_cont (bt_head tr)) us ->
@@ -350,8 +256,9 @@ Definition handler_of_one_use_symbols_asks (St : states)
          /\ after_handler_asks St Rs Xs Ss Wks good uses_of kept s dacc tenv
               tr o s0 dacc0 se0 ht target metadata_h.
 
-(* AT WHATEVER THE BODY'S [down_post] HANDS ITS CALLBACK:
-   [after_body_asks] with [handler_of_one_use_symbols_asks]. *)
+(* What is asked of whatever the body's [down_post] hands its callback:
+   [after_body_asks] (SimplifyLetContClausesSpec.v) with
+   [handler_of_one_use_symbols_asks] in the place of [handler_asks]. *)
 Definition after_body_one_use_symbols_asks (St : states)
     (Rs : ocaml_state -> readings) (X : expr_readings)
     (Xs : ocaml_state -> expr_readings) (J : join_readings) {Dv Dn : Type}
@@ -382,8 +289,8 @@ Definition after_body_one_use_symbols_asks (St : states)
            good uses_of kept reads A s dacc tenv metadata_of tr o s0 dacc0
            se0 ht.
 
-(* OF A FIRST TRACE, WHOLE: [trace_asks] with
-   [after_body_one_use_symbols_asks]. *)
+(* What is asked of a first trace: [trace_asks] with
+   [after_body_one_use_symbols_asks] in the place of [after_body_asks]. *)
 Definition trace_one_use_symbols_asks (St : states)
     (Rs : ocaml_state -> readings) (X : expr_readings)
     (Xs : ocaml_state -> expr_readings) (J : join_readings) {Dv Dn : Type}
@@ -408,14 +315,12 @@ Definition trace_one_use_symbols_asks (St : states)
 (* 3. The clause of [asks]                                                  *)
 (* ======================================================================== *)
 
-(* THE CLAUSE OF [asks] AT A [Let_cont] THAT IS NOT RECURSIVE AND WHOSE
-   HANDLER IS SIMPLIFIED UNDER THE ENVIRONMENT OF ITS ONE INLINABLE
-   USE, WITH THE CONDITIONS OF THE STATEMENT WITH THE SYMBOLS:
-   [let_cont_symbols_asks_clause] of SimplifyLetContSymbolsClausesSpec.v
-   with [trace_one_use_symbols_asks] in the place of
-   [trace_symbols_asks]. The readings of that statement that the
-   induction does not have ([X], [J], [tv], [vr], [tnm], [nmr], [Vs])
-   are arguments. *)
+(* The clause of [asks] at a [Let_cont] that is not recursive and whose
+   handler is simplified under the environment of its one inlinable use:
+   [let_cont_symbols_asks_clause] with [trace_one_use_symbols_asks] in the
+   place of [trace_symbols_asks]. The readings [X], [J], [tv], [vr], [tnm],
+   [nmr] and [Vs], which the induction over a term does not have, are its
+   arguments. *)
 Definition let_cont_one_use_symbols_asks_clause (St : states)
     (Rs : ocaml_state -> readings) (X : expr_readings)
     (Xs : ocaml_state -> expr_readings) (J : join_readings) {Dv Dn : Type}
@@ -456,15 +361,9 @@ Definition let_cont_one_use_symbols_asks_clause (St : states)
 (* 4. The statements of the clause                                          *)
 (* ======================================================================== *)
 
-(* THE CLAUSE GIVES THE CLAUSE OF THE FORM WITH THE SYMBOLS
-   ([let_cont_symbols_asks_clause]), at the states of record: under
-   the contract of the text of [compute_handler_env], the claims and
-   the law of [one_use_groups], the hypothesis that [good] gives
-   [use_good], and the premises of
-   [handler_accumulator_reads_statement]
-   (SimplifyLetContHandlerReadsSpec.v: three laws of the readings,
-   the claims of text, the two keepings of the second trace and the
-   two claims on the typing environment at the calls of the traces). *)
+(* At the states of record, the clause gives [let_cont_symbols_asks_clause].
+   The theorem assumes the premises of [handler_accumulator_reads_statement],
+   which the head of SimplifyLetContHandlerReadsSpec.v explains. *)
 Definition let_cont_one_use_symbols_asks_gives_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (X : expr_readings) (Xs : ocaml_state -> expr_readings)
@@ -502,7 +401,7 @@ Definition let_cont_one_use_symbols_asks_gives_statement : Prop :=
       let_cont_symbols_asks_clause St Rs Xs Ss Wks good covered uses_of kept
         reads A s dacc tenv metadata_of expr k_m h_m body_m.
 
-(* THE CLAUSE GIVES MORE OF A LARGER [A]. *)
+(* The clause for [A] gives the clause for every [A'] that [A] implies. *)
 Definition let_cont_one_use_symbols_asks_monotone_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings) (X : expr_readings)
     (Xs : ocaml_state -> expr_readings) (J : join_readings) (Dv Dn : Type)

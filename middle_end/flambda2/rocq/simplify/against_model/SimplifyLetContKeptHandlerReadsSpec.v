@@ -44,163 +44,31 @@
    carry: the donor's head, this one, or both with separately scoped
    notices? *)
 
-(* THE ACCUMULATOR OF THE CALL ON THE HANDLER READS AS WHAT THE ANSWER
-   OF THE JOIN READS AS, at a second trace of the way down of a
-   [Let_cont] whose handler is kept, WHERE THE DECISIONS OF UNBOXING
-   ANSWER THE ENVIRONMENT THAT THEY WERE GIVEN. Definitions and one
-   statement; the proof is in SimplifyLetContKeptHandlerReadsProofs.v.
+(* The theorem here, [kept_handler_accumulator_reads_statement], proved in
+   SimplifyLetContKeptHandlerReadsProofs.v, is about the way down of a
+   [Let_cont] that is not recursive and whose handler is kept: the answer of
+   the join does not say "a single inlinable use". README.md explains the
+   terms reading, contract, model, Rocq text of Simplify and accumulator,
+   and which join and which meet this file means.
 
-   WHY. The clause of that way down where no join is made
-   ([let_cont_kept_no_join_asks_clause],
-   SimplifyLetContKeptNoJoinSpec.v) asks, of every environment that
-   the answer of the join reads as and that has [handler_made], that
-   the accumulator of the call on the handler reads as it. Between
-   the two, by the trace ([kept_end_holds],
-   SimplifyLetContToKeptHandlerTraceSpec.v), the environment
-   answered goes through [DE.with_code_age_relation] and
-   [DE.bump_current_level_scope] and is given to
-   [Unbox_continuation_params.make_decisions], WHICH ANSWERS AN
-   ENVIRONMENT; that one is put in the accumulator by
-   [DA.with_denv], and the accumulator goes through
-   [DA.with_continuation_uses_env] and [DA.map_flow_acc] at the
-   function that enters the continuation.
-   SimplifyLetContHandlerReadsSpec.v says the same of the other arm,
-   where the text makes no decision of unboxing.
+   It is stated of a second trace on this arm ([kept_handler_trace_holds],
+   SimplifyLetContToKeptHandlerTraceSpec.v): the computations of the text
+   from the first trace's body callback to the call on the handler, including
+   [Unbox_continuation_params.make_decisions]. It concludes that every
+   reading of the typing environment of the environment that the join
+   answers is a reading of the accumulator of the call on the handler. The
+   clause [let_cont_kept_no_join_asks_clause] (SimplifyLetContKeptNoJoinSpec.v)
+   asks for this of the readings that satisfy [handler_made].
+   SimplifyLetContHandlerReadsSpec.v states the same of the other arm.
 
-   WHAT [make_decisions] DOES TO THE ENVIRONMENT, BY A READING OF THE
-   OCAML TEXT. No theorem states it: the function is a declared
-   call. simplify/unboxing/unbox_continuation_params.ml 84 to 155
-   (and 157 on, which answers what that answers): for each parameter
-   it makes a decision and gives the environment to
-   [Build_unboxing_denv.denv_of_decision]
-   (simplify/unboxing/build_unboxing_denv.ml 34 on). For a decision
-   [Do_not_unbox] that function answers the environment given (its
-   line 36). For a decision [Unbox] it answers an environment made
-   by more calls: for each part an extra variable is defined
-   ([DE.define_extra_variable]), and an equation on the parameter
-   is added by a meet, or relations and equations of the primitives
-   that read a tag. So where every decision is [Do_not_unbox] the
-   environment answered is the one given; where one is [Unbox] and
-   has a part, it knows names that the one given did not. (Whether
-   a decision [Unbox] with no part can leave the environment as it
-   was, I did not determine.)
-
-   THE CONDITION ON THE RUN ([decisions_keep_env]): THE ENVIRONMENT
-   THAT [make_decisions] ANSWERS IN THE TRACE IS THE ENVIRONMENT THAT
-   IT WAS GIVEN. It is a condition that selects runs, as the
-   conditions of the trace are, and no claim. RUNS WHERE THE
-   ENVIRONMENT ANSWERED DIFFERS FROM THE ONE GIVEN ARE LEFT OUT. By
-   the reading above: where a PART of a parameter is unboxed the
-   environment answered defines extra variables, so such a run is
-   left out; for a decision [Unbox] with NO part it is not
-   determined whether the run is left out; where every decision is
-   [Do_not_unbox] the environment answered is the one given. The
-   handler of a run that is left out because a part is unboxed is
-   simplified under an environment with extra variables, and what
-   that environment reads as needs a statement of what
-   [make_decisions] makes (the head of
-   SimplifyLetContKeptExtraClausesSpec.v says that there is no such
-   statement yet).
-   HOW IT IS SAID: OF THE TRACE'S OWN CALL. The trace does not name
-   the environment given to that call: it is under an "exists" of
-   [kept_end_holds]. So the definition repeats the four equations
-   of [kept_end_holds] that make what the call is given (the
-   environment after [DE.bump_current_level_scope], the types that
-   the lifting adds, the typing environment, the types of the
-   parameters) and the equation of the call, and says: for every
-   environment [henv1] that satisfies them, the environment
-   answered is [henv1]. WITH THE TRACE HOLDING THERE IS EXACTLY ONE
-   SUCH [henv1]: a run from one state at one fuel has one answer,
-   and the first of the equations is a run from a state of the
-   record of the trace.
-   TESTED, by a test outside this tree, on 2 December 2026, on the
-   compiler of this tree with a probe at the call of
-   [make_decisions] in [prepare_dacc_for_handlers]
-   (simplify_let_cont_expr.ml 1418 to 1422). THE PROGRAMS, eight
-   sets: the 1021 .fl units of the tests of this tree and the 79
-   implementations of the standard library, each at the default and
-   at -O3, each with the binary join and with the n-way join.
-   WHAT WAS COMPARED: the environment answered against the
-   environment given, BY PHYSICAL EQUALITY of the two values;
-   nothing in them was read. THE CALLS COUNTED are those that the
-   test took to be of this arm (the sort is [Normal_or_exn], the
-   answer of the join does not say "a single inlinable use", the
-   handler is not an exception handler, no parameter is lifted):
-   2825 to 42318 calls a set of the eight. THE ENVIRONMENT ANSWERED
-   IS THE VALUE GIVEN AT EVERY CALL MET WITH NO DECISION [Unbox] (no
-   parameter, or every decision [Do_not_unbox]: 1605 to 36595 calls
-   a set), AND ANOTHER VALUE AT EVERY CALL MET WITH ONE (1220 to
-   5724 calls a set).
-   NOT SHOWN BY THAT TEST: where it is another value, THE CONTENTS OF
-   THE TWO WERE NOT COMPARED, so the test does not say there that
-   the condition fails (the reading of the text above says that the
-   environment answered then knows names that the one given did
-   not). A DECISION [Unbox] THAT BRINGS NO EXTRA PARAMETER WAS MET AT
-   NO CALL, so what such a decision leaves is not answered by a
-   run; no decision [Unbox] of a closure was met. What
-   [make_decisions] does inside was not looked at. The calls where
-   the text makes its decisions without [make_decisions] are not
-   counted. The states are those of these runs.
-
-   WHAT IS ASSUMED BESIDE IT, as on the other arm (the head of
-   SimplifyLetContHandlerReadsSpec.v says each):
-   1. the three claims of text on the accumulator
-      ([handler_dacc_texts], of that file) and the two on the
-      environment ([handler_denv_texts],
-      SimplifyLetContHandlerEnvCallsSpec.v);
-   2. THE TWO CLAIMS ON THE TYPING ENVIRONMENT, AT THE TWO CALLS OF
-      EVERY SECOND TRACE ON THIS ARM ([kept_handler_env_claims_at]):
-      [code_age_reads_at] and [bump_scope_reads_at] of
-      SimplifyLetContHandlerEnvCallsSpec.v, at the fuel, the state
-      and the values that the trace has for the call of
-      [T.Typing_env.with_code_age_relation] and for the call of
-      [T.Typing_env.bump_current_level_scope]: where the call
-      returns, the environment answered reads as every environment
-      of the model that the one given read as. They require this
-      preservation at those calls; they do not say in general what
-      the reading retains of the two fields. The head of that file
-      says what was read, and WHAT WAS TESTED OF THEM, with the
-      counts: OF ONE READING, which depends on neither, the
-      environment answered read as the one given at every call of
-      the runs where both read; A READING THAT CARRIES EITHER IS NOT
-      TESTED. The calls of those runs are of every continuation,
-      not sorted by arm.
-
-   WHAT THE STATEMENT TAKES BESIDE THEM: the three laws of the
-   readings and the claims of text of [DA.denv] and
-   [DE.typing_env], as on the other arm; the two assumed keepings of
-   the second trace and THE ONE MORE OF THIS ARM
-   ([lifting_types_keep], SimplifyLetContToKeptHandlerTraceSpec.v).
-
-   WHAT IS STATED ([kept_handler_accumulator_reads_statement]): of
-   every second trace on the arm of a handler that is kept, after a
-   first trace of which [trace_end_held] holds, and of which
-   [decisions_keep_env] holds: the accumulator of the call on the
-   handler reads, at the state of that call, as every environment
-   of the model that the typing environment of the text of the
-   environment that the join answered reads as, at the state after
-   the join.
-
-   NOT COVERED: a run where the environment that [make_decisions]
-   answers differs from the one given (so a run in which a part of
-   a parameter is unboxed); a kept exception handler (the trace
-   leaves it out).
-
-   REACH IS NOT GAINED HERE. The statement is of a trace given, under
-   claims of text and two claims on the typing environment that are
-   assumed (what was tested of them is said in the heads named
-   above: the texts on made inputs, the two claims of one reading),
-   and under a condition on the run that the runs counted above
-   show at the calls with no decision [Unbox], and do not show at
-   a call with one. Nothing here shows it of a run of the compiler.
-
-   This file names declared functions of the Rocq text of Simplify
-   and states and values of a trace. It writes out no call of that
-   text but the five of [decisions_keep_env]: the CR above is for
-   that.
-
-   WHICH JOIN AND WHICH MEET are meant in this file: README.md of this
-   folder, at those words. *)
+   The theorem assumes [decisions_keep_env], that [make_decisions] answers
+   the environment that it was given, and the claims
+   [kept_handler_env_claims_at] below. As on the other arm, it assumes that
+   some declared functions run as their Rocq text ([handler_dacc_texts],
+   [handler_denv_texts], [value_text_claims]), three laws of the readings
+   ([expr_state_laws], [type_env_follow], [reading_held]), and the premises
+   [enter_flow_keeps] and [lifting_fold_keeps] on functions of the trace;
+   on this arm it also assumes [lifting_types_keep]. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2Types Require Import FlambdaTypingEnv.
@@ -232,15 +100,14 @@ Local Abbreviation ATt :=
 (*    every second trace on the arm of a handler that is kept               *)
 (* ======================================================================== *)
 
-(* THE TWO CLAIMS OF SimplifyLetContHandlerEnvCallsSpec.v, AT THE CALLS
-   OF THE TRACES OF THIS ARM: [handler_env_claims_at] of
-   SimplifyLetContHandlerReadsSpec.v with [kept_handler_trace_holds]
-   in the place of [handler_trace_holds]. The two calls are at the
-   same fields of the record of the trace on the two arms. *)
-(* ASSUMED, OF THE CALLS OF THE TRACES OF A RUN AND OF NO OTHER STATE.
-   What is meant of the reading, what may fail and what was read are
-   said at the two definitions. Tested: see the head, 2 (of one
-   reading; the calls of the runs are not sorted by arm). *)
+(* At every second trace on this arm, [code_age_reads_at] and
+   [bump_scope_reads_at] (SimplifyLetContHandlerEnvCallsSpec.v) hold at the
+   calls of [T.Typing_env.with_code_age_relation] and
+   [T.Typing_env.bump_current_level_scope]: where such a call returns, every
+   reading of the environment given is a reading of the one answered. This
+   is [handler_env_claims_at] of SimplifyLetContHandlerReadsSpec.v with
+   [kept_handler_trace_holds] in place of [handler_trace_holds]. It is
+   assumed of the calls of the traces of a run, at no other state. *)
 Definition kept_handler_env_claims_at (St : states)
     (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
     : Prop :=
@@ -257,27 +124,16 @@ Definition kept_handler_env_claims_at (St : states)
 (* 2. The condition on the decisions of unboxing                            *)
 (* ======================================================================== *)
 
-(* A CONDITION THAT SELECTS RUNS: THE ENVIRONMENT THAT
-   [Unbox_continuation_params.make_decisions] ANSWERS IN THE TRACE IS
-   THE ENVIRONMENT THAT IT WAS GIVEN. OF THE TRACE'S OWN CALL: for
-   every environment [henv1] that satisfies the four equations of
-   [kept_end_holds] that make what the call is given, and the
-   equation of the call, the environment of the trace ([ht_henv]) is
-   [henv1]. With the trace holding there is exactly one such
-   [henv1]. The lines are of Simplify_let_cont_expr.v of the Rocq
-   text. *)
-(* A CONDITION ON THE RUN, NOT A CLAIM. MEANT: the equality: the
-   environment that [make_decisions] answers is the one that it was
-   given. It is not "no decision is [Unbox]". By a reading of
-   simplify/unboxing/unbox_continuation_params.ml 84 to 155 and of
-   simplify/unboxing/build_unboxing_denv.ml 34 on: the function
-   answers the environment given where every decision is
-   [Do_not_unbox]. FALSE of a run in which a part of a parameter is
-   unboxed: the environment answered defines extra variables. Of a
-   decision [Unbox] with no part it is not determined.
-   Tested: see the head (by physical equality; the value given at
-   every call met with no decision [Unbox], another value at every
-   call met with one). *)
+(* A condition that selects runs: the environment that
+   [Unbox_continuation_params.make_decisions] answers in the trace,
+   [ht_henv], is the one that it was given, which [kept_end_holds] binds
+   under an "exists". The lines are those of Simplify_let_cont_expr.v. By a
+   reading of simplify/unboxing/unbox_continuation_params.ml lines 84 to 155
+   and 157 on, and of simplify/unboxing/build_unboxing_denv.ml line 34 on,
+   the condition holds where every decision is [Do_not_unbox] (line 36
+   there) and fails where a part of a parameter is unboxed, since extra
+   variables are then defined. In the compiler the call is at
+   simplify_let_cont_expr.ml lines 1418 to 1422. *)
 Definition decisions_keep_env (ht : handler_trace) : Prop :=
   let pp := ht_prep ht in
   let md := hp_mid pp in
@@ -308,12 +164,11 @@ Definition decisions_keep_env (ht : handler_trace) : Prop :=
 (* 3. The accumulator of the call on the handler                            *)
 (* ======================================================================== *)
 
-(* OF A SECOND TRACE ON THE ARM OF A HANDLER THAT IS KEPT, IN WHICH THE
-   DECISIONS ANSWER THE ENVIRONMENT GIVEN: THE ACCUMULATOR OF THE CALL
-   ON THE HANDLER READS, AT THE STATE OF THAT CALL, AS EVERY
-   ENVIRONMENT OF THE MODEL THAT THE TYPING ENVIRONMENT OF THE TEXT OF
-   THE ENVIRONMENT THAT THE JOIN ANSWERED READS AS, AT THE STATE AFTER
-   THE JOIN. *)
+(* At a second trace on this arm, after a first trace of which
+   [trace_end_held] holds: every reading, at the state after the join, of
+   the typing environment that [port_de_te] gives the environment that the
+   join answered is a reading of the accumulator of the call on the handler
+   ([accumulator_reads]), at the state of that call. *)
 Definition kept_handler_accumulator_reads_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) (Us : ocaml_state -> up_readings)
@@ -328,7 +183,7 @@ Definition kept_handler_accumulator_reads_statement : Prop :=
     handler_denv_texts Xs ->
     handler_dacc_texts Xs ->
     (forall s : ocaml_state, value_text_claims (Xs s)) ->
-    (* The three keepings of the second trace on this arm. *)
+    (* Premises on three functions of the trace. *)
     enter_flow_keeps St ->
     lifting_fold_keeps St ->
     lifting_types_keep St ->
@@ -336,7 +191,11 @@ Definition kept_handler_accumulator_reads_statement : Prop :=
     kept_handler_env_claims_at St Rs Xs ->
     trace_end_held St c tr ->
     kept_handler_trace_holds St tr ht ->
-    (* The condition on the decisions of unboxing. *)
+    (* CR-someday mshinwell: this premise leaves out runs in which
+       [make_decisions] answers another environment, for example where a
+       part of a parameter is unboxed, which defines an extra variable. Such
+       a run needs a statement of the environment that [make_decisions]
+       answers. *)
     decisions_keep_env ht ->
     forall target : Typing_env.t,
       env_reads (Rs (ht_u19 ht))

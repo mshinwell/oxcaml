@@ -25,52 +25,29 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* A PROVER THROUGH THE MEET, OF A PROVER THAT ANSWERS AS THE MODEL'S.
+(* The theorems here, proved in SimplifyProverThroughMeetSoundProofs.v, are
+   about [through_meet_claim] (SimplifyBinaryIntArithKindsCorrectSpec.v), the
+   form of the claims on a prover that Simplify calls through the meet. Such a
+   claim says: from every state with [ok] that holds the input, if the call
+   returns, then for every input of the model that [input_reads] relates to
+   the input under the readings of the state before, [covered] relates the
+   answer of the model's prover on it to the answer of the call, under the
+   readings of the state after. Each claim gives its own [covered]. README.md
+   explains the terms reading, contract, model and Rocq text of Simplify.
 
-   WHICH JOIN AND WHICH MEET. The statements of this file are of
-   Simplify run with the n-way join and the meet of
-   types/meet_and_n_way_join.ml, which run together where
+   - [through_meet_claim_monotone]: a claim with a relation that implies
+     [covered] gives the claim with [covered].
+   - [numbers_agree_covers]: [numbers_agree] implies [numbers_covered].
+   - [binary_int_arith_kind_prover_sound]: [arith_kind_prover], the claim on
+     the prover of a kind of integers, tagged or naked, follows from the same
+     claim with [numbers_agree] in place of [numbers_covered].
+
+   The statements are about Simplify run with the n-way join and the meet of
+   types/meet_and_n_way_join.ml, which the compiler runs where
    Flambda_features.join_algorithm () answers N_way (for example with
-   -flambda2-join-algorithm n-way, or with -flambda2-match-in-match).
-   The default flags, at every optimisation level, run instead the
-   binary join (types/join_levels_old.ml) and the meet of
-   types/meet_and_join.ml; the model has neither, and these statements
-   are not about the compiler run that way.
-
-   The claims of a prover that Simplify calls through the meet have one
-   shape ([through_meet_claim], SimplifyBinaryIntArithKindsCorrectSpec.v):
-   from every state with [ok] that holds the input, where the call
-   returns, for every input of the model that the input reads as AT THE
-   STATE BEFORE, the answer is COVERED, AT THE STATE AFTER, by what the
-   model's prover answers. What is covered
-   is the claim's own. Here:
-
-   1. THE SHAPE IS MONOTONE in what is asked of the answer: a claim of
-      that shape with a relation that implies [covered] gives the claim
-      with [covered] ([through_meet_claim_monotone]). So each claim of
-      that shape follows from one in which the answer of the compiler
-      READS AS the model's answer, where that reading implies covered.
-
-   2. FOR THE NUMBERS ([numbers_covered]): the answer of the compiler
-      answers as the model's ([numbers_agree]): where the compiler
-      answers a set, the model answers a set, and each number of the
-      model's set in range is read from a number of the compiler's set;
-      where the compiler answers [Invalid], the model answers
-      [Invalid]. Of [Need_meet] nothing is asked. That implies
-      [numbers_covered] ([numbers_agree_covers]), and so the claim of
-      the prover of a kind of integers, tagged or naked (a
-      [standard_int], [arith_kind_prover]), follows from the same claim
-      with [numbers_agree] ([binary_int_arith_kind_prover_sound]).
-
-   WHAT STAYS ASSUMED: that the compiler's prover answers as the
-   model's, in that sense, from every state with [ok] that holds its
-   input. That is what the tests compare (the comments of
-   [arith_kind_prover]). No theorem of the model is needed: only the
-   definition of [possible_of_answer] (FlambdaModelIntArithKindsSpec.v).
-   The other provers through the meet (Is_null, Array_length,
-   Untag_immediate, Unbox_number, an immutable Block_load, the two
-   projections) take the same shape, each with its own [covered]; each
-   is then a [numbers_agree_covers] of its own, by 1. *)
+   -flambda2-join-algorithm n-way or -flambda2-match-in-match). By default it
+   runs the binary join of types/join_levels_old.ml and the meet of
+   types/meet_and_join.ml, which the model does not have. *)
 
 From Stdlib Require Import ZArith Bool List.
 From Simplify Require Import Port_monad.
@@ -91,7 +68,11 @@ Definition through_meet_claim_monotone_statement : Prop :=
     @through_meet_claim St Rs X A Xm Am CX call model input_reads same ->
     @through_meet_claim St Rs X A Xm Am CX call model input_reads covered.
 
-(* THE ANSWER OF THE COMPILER ANSWERS AS THE MODEL'S, for the numbers. *)
+(* The compiler's [answer] agrees with the model's [answer_m]: if the compiler
+   answers a set, the model answers a set, and each of its numbers in range of
+   the width [w] is the value by [Nk] of a number of the compiler's set; if the
+   compiler answers [Invalid], so does the model. Nothing is asked of
+   [Need_meet]. *)
 Definition numbers_agree {cn cs cp : dcode}
     (Nk : gnum_readings (dEl cn) (dEl cs) (dEl cp)) (w : Z)
     (answer_m : option (Meet_shortcut.t (list Z)))

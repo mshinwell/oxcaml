@@ -25,99 +25,24 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* REIFICATION KEEPS THE TERM AND THE ACCUMULATOR, IN THREE CASES
-   ([try_to_reify] of Simplify's Rocq text, lifting/Reification.v 281
-   to 333): THE NEST OF PREMISES ON THE CALLS OF THE TEXT, OVER A
-   MACHINE AND OVER CODES ([greify_keeps_term_calls]), AND THE WHOLE
-   PREMISE OF THE STATEMENT AS ONE CONJUNCTION
-   ([greify_keeps_term_premise]). NOTHING IS PROVED HERE, AND NO
-   STATEMENT IS IN THIS FILE: the statement is of Simplify's Rocq
-   text (SimplifyReifyKeepsTermStatesSpec.v); it is proved in
-   SimplifyReifyKeepsTermStatesProofs.v.
-
-   THE FORM IS THAT OF THE UNIT OF [try_to_reify_binds_states]
-   (SimplifyReifyBindsMachineSpec.v), of the same text. That unit
-   has a companion, the theorem [try_to_reify_keeps_states]. It is
-   about the states: under a nest (a premise on what the declared
-   calls answer) that asks only that the text does not lift, it
-   concludes of the state after and not which pair is returned; it
-   takes no group of claims and no reading. The statement that
-   takes the nest of this file concludes which pair is returned.
-   The nest of the companion
-   ([greify_does_not_lift_calls]) is, level by level, the calls of
-   the text down to the reification, each asked by [glater_ok] from
-   the states with [gok] that follow the state after the call before
-   and hold its arguments; the first from the states that follow
-   [s0]. The reification is ONE call on the environment, the typing
-   environment and the type: no function is an argument.
-   [glater_ok St s0 x m Q] is, by definition,
-   [gif_returns_okp St (fun s => gstays St s0 s) x m Q]
-   (SimplifyCodesSpec.v).
-
-   THE NEST OF THIS FILE HAS THE SAME EIGHT LEVELS. WHAT IT ASKS OF
-   THE ANSWER OF THE REIFICATION IS ANOTHER THING
-   ([ganswer_keeps_term_calls]), by the four shapes of an answer
-   ([answer_shape], of that file):
-    - "cannot": nothing is asked;
-    - a lifting: of what [is_normal] returns of the name mode, from
-      the states that follow the state after the reification and
-      hold the name mode, IF IT RETURNS, that it and the permission
-      to lift are not both true (as the companion's nest);
-    - a simple: of what [simple_var] returns of the variable, from
-      the states that follow the state after the reification and
-      hold the variable, and then of what [simple_equal] returns of
-      the simple of the answer and that simple, from the states that
-      follow the state after that call and hold the two, IF EACH
-      RETURNS, that the second answers true (the companion's nest
-      asks nothing of a simple);
-    - "invalid": False. AN ANSWER THAT IS INVALID IS SHUT OUT (the
-      companion's nest asks nothing of it).
-   IN THESE THREE CASES, IF THE TEXT RETURNS, ITS RESULT IS THE PAIR
-   (Ok term, dacc) OF THE GIVEN VALUES. Of the cases shut out (a constant
-   is lifted; a term is made of the simple of the answer; invalid)
-   nothing is said in this file or by the statement that takes its
-   nest: not that what the text returns there is another pair.
-
-   WHAT THE NEST DOES NOT SAY: that a call returns; which permitted
-   answer reification returns; that the state after a call follows the state
-   of the call (over an arbitrary record of states the bare nest does
-   not give it; at the states of record the keeping of each call of
-   the list gives it). THE NEST ASKS OF EVERY FUTURE of each state
-   that it is anchored at, at every fuel: IT IS A PREMISE, AND NO
-   RECORD OF ONE RUN.
-
-   THE WHOLE PREMISE ([greify_keeps_term_premise]), of the inputs of a
-   call of the text and of the state [s] of that call: the state has
-   [gok]; it holds the accumulator, the bound variable and the kind;
-   and the nest, asked from the states that follow [s]. THE NEST IS
-   ITSELF A PREMISE ON WHAT THE CALLS RETURN. No additional state
-   law, separate call claim, text claim or reading is assumed beyond
-   the displayed nest and imported framework. That the state holds
-   the term or the debugging information is not asked.
-
-   NOT IN THIS FILE: the instance at Simplify's Rocq text and the
-   statement (SimplifyReifyKeepsTermStatesSpec.v). NO EXAMPLE OF THIS
-   PREMISE IS GIVEN: none of the files of this statement has a
-   machine and a state at which it is shown to hold.
-
-   This file follows no file of the compiler. THE NEST FOLLOWS THE
-   BODY OF [try_to_reify] IN THE ROCQ TEXT OF SIMPLIFY
-   (lifting/Reification.v 281 to 333): its declared calls down to
-   the reification, in their order, as the functions of the
-   section; the four cases of the answer; the test of the name
-   mode and of the permission to lift; the two calls of the case
-   of a simple. IT IS A PROPOSITION ABOUT WHAT THOSE CALLS RETURN,
-   AND NOT A TRANSCRIPTION OF THE BODY OF THAT FUNCTION: it does
-   not compute what the function returns. LINES OF THIS FILE ARE
-   LINES OF SimplifyReifyBindsMachineSpec.v, white space apart: the
-   opening of the section and the variables of the calls; in
-   [ganswer_keeps_term_calls], the nine lines from "match" down to
-   the call of [simple_equal], which are lines of
-   [ganswer_binds_calls]; in [greify_keeps_term_calls], the
-   nineteen lines after its first, down to the reification, which
-   are lines of [greify_does_not_lift_calls]. What is asked of the
-   answer follows [answer_keeps] (SimplifyReifyKeepsSpec.v 188 to
-   202), over a machine and in the form of a call after another. *)
+(* This file gives the premise of a statement about [try_to_reify]
+   (lifting/Reification.v 281 to 333), over any machine with states over
+   codes (SimplifyCodesSpec.v). At the machine of the text, if
+   [try_to_reify] returns under this premise, its result is (Ok [term],
+   [dacc]) for the given term and accumulator. The premise asks nothing more
+   of an answer that cannot reify. For a lifting, if [is_normal] returns
+   true, lifting must not be allowed; for a simple, if [simple_var] and then
+   [simple_equal] return, the comparison must return true. An Invalid answer
+   is excluded. The statement is [try_to_reify_keeps_term_machine_statement]
+   (SimplifyReifyKeepsTermStatesSpec.v). Nothing is proved here, and the
+   file follows no file of the compiler. README.md explains the terms
+   machine, codes, nest of premises on calls, anchored and Rocq text of
+   Simplify.
+   The nest has the eight calls of [greify_does_not_lift_calls]
+   (SimplifyReifyBindsMachineSpec.v); what it asks of the answer follows
+   [answer_keeps] (SimplifyReifyKeepsSpec.v 188 to 202). The opening of the
+   section, the variables of the calls and parts of the two nests are lines
+   of SimplifyReifyBindsMachineSpec.v, white space apart. *)
 
 From Simplify Require Import Port_monad.
 From SimplifyAgainstModel Require Import SimplifyMachineSpec
@@ -154,15 +79,17 @@ Section Reify_keeps_term.
   Variable simple_var : El vr_c -> m_comp MC (El smp_c).
   Variable simple_equal : El smp_c -> El smp_c -> m_comp MC bool.
 
-  (* WHAT THE ANSWER OF THE REIFICATION ASKS, from the states that
-     follow [s0], the state after the reification. [mode] and [v] are
-     the name mode and the variable that the calls before it
-     returned. *)
+  (* This is what the nest asks of the answer of the reification, by its
+     shape, from the states after [s0], the state after the reification.
+     [mode] and [v] are the name mode and variable that earlier calls gave. *)
   Definition ganswer_keeps_term_calls (mode : El mode_c) (v : El vr_c)
       (allow_lifting : bool) (answer : El answer_c) (s0 : m_state MC)
       : Prop :=
     match answer_case answer with
     | shape_cannot => True
+    (* CR-someday mshinwell: These arms exclude a lifting when [is_normal]
+       returns true and lifting is allowed, a simple when the comparison with
+       the variable's simple returns false, and an Invalid answer. *)
     | shape_lift =>
       glater_ok St s0 mode (is_normal mode)
         (fun _ normal _ => normal && allow_lifting = false)
@@ -174,9 +101,9 @@ Section Reify_keeps_term.
     | shape_invalid => False
     end.
 
-  (* THE NEST: the calls of the text, in the order of the text, down
-     to the reification; then what its answer asks. It reads nothing
-     as the model's. *)
+  (* The nest: the declared calls of [try_to_reify] down to the reification,
+     in the order of the text, then [ganswer_keeps_term_calls]. Each call is
+     anchored where the call before returned, the first at [s0]. *)
   Definition greify_keeps_term_calls (dacc : El dacc_c) (x : El bvar_c)
       (kind : El kd_c) (allow_lifting : bool) (s0 : m_state MC) : Prop :=
     glater_ok St s0 x (bv_mode x)
@@ -200,8 +127,9 @@ Section Reify_keeps_term.
                               ganswer_keeps_term_calls mode v
                                 allow_lifting answer s8)))))))).
 
-  (* THE WHOLE PREMISE OF THE STATEMENT, of the inputs of a call of the
-     text and of the state [s] of that call. *)
+  (* The whole premise, at the state [s] of the call of [try_to_reify]: [gok]
+     holds of [s], [s] holds [dacc], [x] and [kind], and the nest is anchored
+     at [s]. *)
   Definition greify_keeps_term_premise (dacc : El dacc_c) (x : El bvar_c)
       (kind : El kd_c) (allow_lifting : bool) (s : m_state MC) : Prop :=
     gok St s

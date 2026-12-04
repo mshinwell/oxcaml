@@ -25,48 +25,31 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* THE WAY UP OF A [Let_cont] THAT IS NOT RECURSIVE: THE CASE OF THE
-   INDUCTION OVER A TERM (SimplifyExprInductionSpec.v: [up_case] at
-   [is_let_cont]), at the clauses of SimplifyLetContUpClausesSpec.v.
-   The statement only; the proof is in SimplifyLetContUpProofs.v.
+(* [let_cont_up_statement], proved in SimplifyLetContUpProofs.v, is the case
+   of the induction over a term (SimplifyExprInductionSpec.v) for the way up
+   at a [Let_cont] that is not recursive: [up_case] at [is_let_cont], at the
+   states of record. README.md explains these terms, [ok] and covered.
 
-   WHAT IS STATED ([let_cont_up_statement]), at the states of record.
-   For every data of a [Let_cont] that give [let_cont_data_of] and
-   every [asks_up] that gives, at a [Let_cont] that is not recursive,
-   the clause [let_cont_asks_up_clause] (at [asks_up] itself for the
-   terms inside): where [rebuild_expr] at every fuel below [f] goes
-   up rightly ([up_below]), [rebuild_expr] at [f] goes up rightly at
-   the covered terms that are such a [Let_cont]. TO GO UP RIGHTLY
-   ([up_at]) is of a run that returns: where the run of [rebuild_expr]
-   RETURNS [out] at [s'], [out] and [s'] are what a run of the
-   [after_rebuild] given returns, at the same fuel of the run, from a
-   state with [ok] that the state at which [rebuild_expr] is called
-   stays to (that state or one after it), on a rebuilt expression and an
-   accumulator of which [up_post] holds. The statement does not say that
-   [rebuild_expr] called the [after_rebuild], nor how often. NOT SAID:
-   that [rebuild_expr] returns; anything of a run that raises or is out
-   of fuel; anything of the recursive [Let_cont].
+   It concludes that if [rebuild_expr] satisfies [up_at] at every fuel below
+   [f] ([up_below]), it satisfies [up_at] at [f] on the covered terms that are
+   such a [Let_cont]. [up_at] says: if a run of [rebuild_expr] starts in an
+   [ok] state where [up_pre] holds and returns [out] at [s'], then some later
+   [ok] state, rebuilt expression and accumulator satisfy [up_post], and from
+   that state the [after_rebuild] given, on those arguments and at the same
+   fuel, returns [out] at [s'].
 
-   WHAT IS SHOWN, AND FROM WHAT. The term rebuilt is the rebuilt body.
-   That it is a rebuilding of the [Let_cont] under the answers given
-   is the model's rule of a [Let_cont] gone
-   ([let_cont_through_rebuilt], FlambdaModelExitsSpec.v), applied to
-   what the hypothesis of the induction says of the body under the
-   answers through the handler. ONE BRANCH OF THE TEXT: one handler
-   with the mark "a single inlinable use", and a count of zero of the
-   continuation in the rebuilt body. WHAT THE CLAUSE OF [asks_up]
-   TAKES is said in the head of SimplifyLetContUpClausesSpec.v: above
-   all the reading of the accumulator in which the text has entered
-   the rebuilt handler, A CONDITION TO BE DISCHARGED.
-
-   THE PREMISES OF THE STATEMENT beside the data and the clause: the
-   group [simplified_eliminator] at the readings of every
-   state; TWO CLAIMS, ASSUMED ([let_cont_eliminators]) and A CLAIM,
-   ASSUMED ([rebuild_let_cont_text]), of
-   SimplifyLetContRebuildCallsSpec.v.
-
-   This file follows no file of the compiler: it names functions of
-   the Rocq text of Simplify and writes out none of them. *)
+   It assumes [simplified_eliminator] at the readings of every state
+   (SimplifyExprFormsSpec.v), the claims [let_cont_eliminators] and
+   [rebuild_let_cont_text] (SimplifyLetContRebuildCallsSpec.v), that the data
+   of a [Let_cont] imply [let_cont_data_of], and that [asks_up] at such a
+   [Let_cont] implies [let_cont_asks_up_clause]. In
+   SimplifyLetContUpClausesSpec.v, [let_cont_data_of] requires one handler
+   marked as having a single inlinable use, and the clause requires that,
+   after the body is rebuilt, the count of the continuation in the body's
+   accumulator be zero where the counting calls return ([count_zero_at]). The
+   clause also asks that the accumulator in which the text has entered the
+   rebuilt handler be related to the answers through the handler
+   ([answers_through]). This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
@@ -79,7 +62,7 @@ From Simplify.decl Require Continuation Downwards_acc Flambda
 From SimplifyAgainstModel Require Import FlambdaModelExitsSpec.
 From SimplifyAgainstModel Require Import SimplifyExprInductionSpec
   SimplifyLetContRebuildCallsSpec SimplifyLetContUpClausesSpec.
-(* The names of the states, last. *)
+(* The names of the states are imported last. *)
 From SimplifyAgainstModel Require Import SimplifyStatesSpec
   SimplifyCodesDecl SimplifyReachedSpec SimplifyTextCallsSpec.
 Import ListNotations.
@@ -90,10 +73,9 @@ Local Abbreviation UAt := Simplify.decl.Upwards_acc.t.
 Local Abbreviation Kc := Simplify.decl.Continuation.t.
 Local Abbreviation FlE := Simplify.decl.Flambda.Expr.t.
 
-(* THE WAY UP AT A [Let_cont] THAT IS NOT RECURSIVE, at the states of
-   record: for every data of a [Let_cont] that give [let_cont_data_of]
-   and every [asks_up] that gives the clause at such a term, the
-   premise [up_case] of the induction at [is_let_cont]. *)
+(* [up_case] at [is_let_cont], at the states of record, given that the data
+   of a [Let_cont] imply [let_cont_data_of] and that [asks_up] at a
+   [Let_cont] that is not recursive implies [let_cont_asks_up_clause]. *)
 Definition let_cont_up_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
@@ -115,17 +97,17 @@ Definition let_cont_up_statement : Prop :=
        Prop)
     (acc_ok : ocaml_state -> UAt -> Prop),
     let St := record_states starts in
-    (* The group in the tree, and the three claims of the calls. *)
+    (* The group [simplified_eliminator] and the three assumed claims. *)
     (forall s : ocaml_state, simplified_eliminator (Xs s)) ->
     let_cont_eliminators ->
     rebuild_let_cont_text ->
-    (* The data of a [Let_cont] give [let_cont_data_of]. *)
+    (* At every state, the data of a [Let_cont] imply [let_cont_data_of]. *)
     (forall (s : ocaml_state) (D_h D_b : inner_data) (tenv : Typing_env.t)
        (k : continuation) (h : continuation_handler)
        (body : FlambdaModel.expr) (se : SEt),
        let_cont_data (Wks s) D_h D_b tenv k h body se ->
        let_cont_data_of (Xs s) D_h D_b tenv k h body se) ->
-    (* [asks_up] gives the clause. *)
+    (* At a [Let_cont] that is not recursive, [asks_up] implies the clause. *)
     (forall (s : ocaml_state) (uacc : UAt) (tenv : Typing_env.t) (se : SEt)
        (k_m : continuation) (h_m : continuation_handler)
        (body_m : FlambdaModel.expr),

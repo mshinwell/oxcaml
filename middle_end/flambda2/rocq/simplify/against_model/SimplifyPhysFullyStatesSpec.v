@@ -26,146 +26,31 @@
  ******************************************************************************)
 
 
-(* PHYSICAL EQUALITY WITH ITS RESULT BOUND, IN THE FORM THAT A [Let]
-   TAKES, AT THE STATES OF RECORD: THE STATEMENTS. NOTHING IS PROVED
-   HERE; the proofs are in SimplifyPhysFullyStatesProofs.v.
+(* The theorems here are about [simplify_phys_equal]
+   (Simplify_binary_primitive.v), which simplifies the physical equality [op]
+   of two arguments. They state [phys_equal_binds_fully_statement]
+   (SimplifyBinaryBindsFullySpec.v) at the states of record, in the form of
+   SimplifyPhysBoundStatesSpec.v. The proofs are in
+   SimplifyPhysFullyStatesProofs.v. README.md explains the terms reading,
+   contract, Rocq text of Simplify, states of record, the form of the states,
+   anchored and nest of premises on calls.
 
-   WHAT IS STATED AGAIN. The theorem [phys_equal_binds_fully]
-   (SimplifyBinaryBindsFullySpec.v), which is about the function of
-   Simplify's Rocq text that simplifies the physical equality of two
-   values ([simplify_phys_equal], Simplify_binary_primitive.v). The
-   theorem in the tree stays as it is. Here it is stated at the states of
-   record, in the form of SimplifyPhysBoundStatesSpec.v, whose theorem
-   ([phys_equal_bound]) concludes less.
+   - [phys_equal_bound_fully_statement], the theorem: if the function returns
+     a result, [does_not_reify] and [result_binds_fully_text], what the result
+     gives the [Let] that binds it, hold of it and of the state after.
+   - [phys_equal_binds_fully_states_statement]: a corollary that concludes
+     [result_binds_fully] (SimplifyBindsFullySpec.v) and [does_not_reify].
+   - [phys_fully_machine_statement]: the theorem with one premise, at the
+     machine of the text; [phys_fully_machine_statement_iff_statement] says
+     that it is equivalent to the theorem.
 
-   THE STATEMENTS OF THIS FILE.
-   - [phys_equal_bound_fully_statement]: THE THEOREM. Of the result
-     that the function returns and of the state after it
-     ([result_binds_fully_text], SimplifyFullyPremisesStatesSpec.v):
-      - the result is not rewritten;
-      - if it is Invalid, the physical equality never runs under the
-        environment of the [Let] (the function makes no such result);
-      - if not: its term reads, at the state after, as a defining
-        expression that the physical equality runs as, AND THE FREE
-        NAMES THAT THE RESULT KEEPS FOR ITS TERM READ, at the state
-        after, AS THE FREE VARIABLES OF THAT EXPRESSION; WHAT THE CALLER
-        KEEPS ([kept]) HOLDS from the accumulator given at the state
-        of the call to the accumulator of the result at the state
-        after; and the typing environment of the text of the
-        accumulator of the result reads, at the state after, as ONE
-        environment that KEEPS THE ENVIRONMENT GIVEN
-        ([typing_env_kept], whose first part is that it fits), under
-        which what may occur in terms under the one given may occur
-        in terms ([terms_kept]), under which the variable is in scope
-        in terms, as which that accumulator reads at every later
-        state of record, and that follows the [Let] at the two
-        properties with any list of outer places kept
-        ([let_starts_all]);
-      - it does not ask for reification ([does_not_reify]).
-   - [phys_equal_binds_fully_states_statement]: the same premises;
-     the conclusion is the [result_binds_fully]
-     (SimplifyBindsFullySpec.v), the definition used as it is, read
-     at the state after. A COROLLARY: it concludes less
-     ([result_binds_fully_text_gives_landed_statement]). IT IS THE
-     STATEMENT IN THE TREE AT THE STATES OF RECORD.
-   - [phys_fully_machine_statement]: the theorem with ONE PREMISE, the
-     instance at the machine of the text of the conjunction
-     [gphys_fully_premise] (SimplifyPhysFullyMachineSpec.v). It is
-     the theorem ([phys_fully_machine_statement_iff_statement]).
-
-   WHAT A CALLER MUST GIVE THAT THE THEOREM OF THE RESULT BOUND DID NOT
-   ASK. THREE THINGS, AND NO LAW. Each is a definition of
-   SimplifyFullyPremisesStatesSpec.v, used as it is there; that file
-   says each in full, with what gives it.
-   1. THE FREE NAMES OF THE TERM THAT A RESULT KEEPS
-      ([result_names_ok]): one claim on [SPR.create], with a reading
-      of sets of names of each state ([Us]). IT IS ASKED FROM EVERY
-      STATE OF RECORD WITH [ok] THAT HOLDS THE THREE INPUTS OF THAT
-      CALL. It is NOT anchored at the state of the call of the
-      function.
-   2. WHAT THE CALLER KEEPS ([kept_by_binding_after]): ANCHORED AT THE
-      STATE OF THE CALL. Asked of [DA.add_variable], at the
-      accumulator and the variable of the call and every type, from
-      the states of record after the state of the call.
-   3. THE NEST OF THE BINDING, FOR THE TYPES THAT THE FUNCTION MAY GIVE
-      THE VARIABLE ([binding_keeps_given] at
-      [naked_immediates_of_a_list], SimplifyResultBindsSpec.v):
-      ANCHORED AT THE STATE OF THE CALL too. Asked at the states of
-      record after the state of the call where the type reads as
-      the type of the naked immediates of a list. The function gives
-      the variable the type of one boolean, where the prover has an
-      answer, or the type of the two booleans; each reads so. It
-      makes the type before it adds the variable, so a caller cannot
-      name the type or the state of that call.
-   SO: THE CLAIM ON THE NAMES IS ASKED AT EVERY STATE OF RECORD WITH
-   [ok] THAT HOLDS ITS INPUTS; ONLY THE OTHER TWO ARE ANCHORED.
-   NOTHING ELSE IS ADDED: the other premises are those of
-   [phys_equal_bound_statement], word for word. The two laws of
-   texts that the theorem of the binding takes for the record of the
-   uses are NOT asked: what is kept is the caller's relation.
-
-   WHAT THE PREMISE OF THE RESULT BOUND STILL ASKS. It is the first
-   part of this premise, and SimplifyPhysBoundStatesSpec.v says it in
-   full. Against the theorems in the tree it asks less in five places.
-   THAT IS NOT: EVERY PREMISE OF THE THEOREMS IN THE TREE IS REMOVED.
-    - The claim on [DA.add_variable] of the theorem of physical
-      equality is not taken: the binding is walked, UNDER ITS
-      PREMISES (the claims of text, of the name and the kind, of the
-      definition and of the equation). A theorem under premises is
-      in the place of the claim.
-    - That the variable has no type in the accumulator at the start
-      is not asked. THAT THE VARIABLE IS NOT IN THE MODEL'S ENVIRONMENT
-      IS STILL ASKED (a part of [binds_premises_states]). They are
-      two conditions, and the proof does not take one for the other.
-    - That the environment is not bottom is not asked. That it is
-      well formed and fits is still asked.
-    - The [accumulator_reads] is not asked at the start. IT IS
-      DERIVED there from the reading through the text and the claims
-      of text of a value, and it is still the condition of the first
-      of the eight claims. Its use is not removed.
-    - Of the fifteen laws of the states five are asked; the proof of
-      the result bound uses three of the five.
-   THE NEST [binding_keeps] WAS NOT ASKED THERE AND NOT SHOWN
-   THERE. HERE THE NEST IS ASKED: it is the third of the three above.
-   It is a premise here too, and no theorem of these files shows it.
-
-   WHAT IS ASKED AT EVERY STATE, in the whole premise.
-    - Each of the eight claims on the calls of the walk, and the
-      claim on [SPR.create] for the names: from every state of record
-      with [ok] that holds the inputs of its call. The first of the
-      eight has the [accumulator_reads] as the condition of
-      what it says: a reading of runs of two declared calls from
-      every state and at every fuel.
-    - The first four of the five laws ([readings_follow]): each is of
-      a state, a state that stays after it, and a value held at the
-      first. They have no [ok]. The fifth is of ONE state with [ok]
-      that holds an accumulator and a variable: a type that the
-      reading answers there is held there.
-    - The two laws that the text of a value held is held: each is of
-      one state with [ok] that holds the value.
-    - The claims of text, of a value and of the adding of a variable:
-      at the reading of expressions of every state.
-    - The claims of the binding (the name and the kind, the
-      definition, the equation): as SimplifyBindingStatesSpec.v says
-      them.
-   OF THE STATE OF THE CALL ALONE ([phys_fully_start]): the inputs
-   read; the bound variable reads, from the states after; WHAT THE
-   CALLER KEEPS and THE NEST, each asked from the states after it.
-
-   WHAT THE STATEMENTS DO NOT SAY, as in the tree: which environment of
-   the model the accumulator of the result reads as; that the
-   function returns; of an Invalid result, anything of its
-   accumulator or of [kept]. And: that the term of the result or its
-   names read at a later state as they read at the state after.
-
-   NO EXAMPLE IS GIVEN WITH THESE STATEMENTS: nothing is shown here of
-   a machine that makes identifiers. REACH: reach not shown. No count
-   of the premises of these on a run of the compiler exists. NOTHING
-   HERE IS PROVED OF THE COMPILER: the laws and the groups are
-   premises, and each claim of a group is assumed.
-
-   This file follows no file of the compiler: it names the functions
-   of the Rocq text of Simplify, and writes out none of them. *)
+   The theorem takes the premises of [phys_equal_bound_statement]
+   (SimplifyPhysBoundStatesSpec.v) and three more, defined in
+   SimplifyFullyPremisesStatesSpec.v. The claim [result_names_ok] on
+   [SPR.create] is asked from every state of record with [ok] that holds the
+   inputs of that call. Two premises are anchored at the state from which
+   [simplify_phys_equal] runs: [kept_by_binding_after], on what the caller
+   keeps across [DA.add_variable], and the nest [binding_keeps_given]. *)
 
 From Stdlib Require Import ZArith Bool List.
 From Simplify Require Import Port_monad Kit_laws.
@@ -196,10 +81,9 @@ Import ListNotations.
 (* 1. The statements                                                        *)
 (* ======================================================================== *)
 
-(* WHAT THE THEOREM ASKS OF THE STATE FROM WHICH THE FUNCTION RUNS: what
-   the theorem of the result bound asks ([phys_bound_start]), what
-   the caller keeps, and the nest for the types of the naked
-   immediates of a list. *)
+(* What the theorem asks of the state [s] from which the function runs:
+   [phys_bound_start] and the two premises anchored at [s], with the nest
+   asked for the types that [naked_immediates_of_a_list] selects. *)
 Definition phys_fully_start (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
     (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
@@ -214,13 +98,9 @@ Definition phys_fully_start (St : states) (Rs : ocaml_state -> readings)
   /\ kept_by_binding_after St kept dacc x s
   /\ binding_keeps_given St Rs Xs naked_immediates_of_a_list dacc x s.
 
-(* THE THEOREM. [term] is the term that Simplify is given, [x] the
-   variable of the result; [tenv] is the environment of the [Let],
-   [x_m] its variable; its defining expression is the model's
-   physical equality [op] of the two arguments, its kind that of the
-   naked immediates. [kept] is what the caller keeps of the
-   accumulator. The state from which the function runs holds the
-   accumulator, the term, the two types and the variable. *)
+(* [term] is the term given to Simplify and [x] the result variable, with the
+   reading [x_m]. [kept] is the caller's relation between accumulators at two
+   states, and [Us] gives a reading of sets of names at each state. *)
 Definition phys_equal_bound_fully_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) (Us : ocaml_state -> up_readings)
@@ -241,6 +121,9 @@ Definition phys_equal_bound_fully_statement : Prop :=
       argument_typed tenv arg2_m ty2_m ->
       FlambdaProversSpec.well_formed_input tenv ty1_m ->
       FlambdaProversSpec.well_formed_input tenv ty2_m ->
+      (* CR-someday mshinwell: This premise leaves out two arguments whose
+         types are both the alias type of the poison constant of one kind
+         ([two_poisons_of_one_kind], SimplifyPhysEqualContractsSpec.v). *)
       ~ two_poisons_of_one_kind ty1_m ty2_m ->
       binds_premises_states good good' tenv x_m (phys_equal op arg1_m arg2_m)
         (Naked_number Kind_naked_immediate) ->
@@ -256,11 +139,9 @@ Definition phys_equal_bound_fully_statement : Prop :=
              (phys_equal op arg1_m arg2_m) dacc s r s'
            /\ does_not_reify r).
 
-(* THE STATEMENT WITH THE [result_binds_fully]: the same
-   premises; the result is read by the readings in the tree, at the state
-   after. A COROLLARY OF THE THEOREM: it concludes less. IT IS THE
-   STATEMENT [phys_equal_binds_fully_statement]
-   (SimplifyBinaryBindsFullySpec.v) AT THE STATES OF RECORD. *)
+(* Under the same premises, [result_binds_fully] holds at the readings of the
+   state after: this is [phys_equal_binds_fully_statement] at the states of
+   record. It is a corollary of the theorem. *)
 Definition phys_equal_binds_fully_states_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) (Us : ocaml_state -> up_readings)
@@ -301,13 +182,9 @@ Definition phys_equal_binds_fully_states_statement : Prop :=
 (* 2. The statement over a machine                                          *)
 (* ======================================================================== *)
 
-(* THE WHOLE PREMISE OF THE THEOREM AT THE MACHINE OF THE TEXT: the
-   instance of the one conjunction over a machine
-   ([gphys_fully_premise], SimplifyPhysFullyMachineSpec.v) at what
-   [port_phys_bound_premise] (SimplifyPhysBoundStatesSpec.v) takes,
-   the caller's relation, the types of the naked immediates of a
-   list, and what a result says of its names at the readings of a
-   state. Its first conjunct is [port_phys_bound_premise]. *)
+(* The whole premise of the theorem at the machine of the text: the instance
+   of [gphys_fully_premise] (SimplifyPhysFullyMachineSpec.v). Its first
+   conjunct is [port_phys_bound_premise] (SimplifyPhysBoundStatesSpec.v). *)
 Definition port_phys_fully_premise (St : states)
     (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
     (Us : ocaml_state -> up_readings)
@@ -358,8 +235,9 @@ Definition port_phys_fully_premise (St : states)
     arg1 arg1_ty arg2 arg2_ty x tenv arg1_m ty1_m arg2_m ty2_m x_m
     (phys_equal op arg1_m arg2_m) s.
 
-(* THE STATEMENT WITH THAT CONJUNCTION AS ITS ONE PREMISE: no premise
-   of it is in a form over [M]. *)
+(* The theorem with one premise, [port_phys_fully_premise] at the state [s]
+   of the call: at every fuel [n], if the function returns, the conclusion of
+   the theorem holds. *)
 Definition phys_fully_machine_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) (Us : ocaml_state -> up_readings)
@@ -387,6 +265,6 @@ Definition phys_fully_machine_statement : Prop :=
          /\ does_not_reify r)
       any_exn n s.
 
-(* The statement over a machine and the theorem are one. *)
+(* The statement over a machine is equivalent to the theorem. *)
 Definition phys_fully_machine_statement_iff_statement : Prop :=
   phys_fully_machine_statement <-> phys_equal_bound_fully_statement.

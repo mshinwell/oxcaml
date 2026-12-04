@@ -25,88 +25,30 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* THE UNIT OF [try_to_reify_binds_states] OVER A
-   MACHINE, ON THE STATES OVER CODES (SimplifyCodesSpec.v). THESE ARE
-   THE FORMS STATED FOR THE PREMISES OF THAT THEOREM; the theorem is
-   not stated in this file, and that these forms are all that its
-   proof needs is shown only where the theorem is stated with them
-   and proved. A type that a claim speaks of is [El] of a CODE that
-   the group takes; what is held is asked by the forms of
-   SimplifyCodesSpec.v that find the code from the type.
-   - [greified_reads], [greification_ok]: THE GROUP OF THE
-     REIFICATION, SIX CLAIMS. Three more claims of the unit have a
-     shared home, and the theorem takes them beside this group: the
-     adding of an equation ([gequation_claims],
-     SimplifyEquationClaimsSpec.v), the name of a variable and the
-     kind of a type ([gname_kind_claims],
-     SimplifyNameKindMachineSpec.v). THE FINDING OF A TYPE IS NOT A
-     CLAIM OF THE GROUP: what the theorem asks of it is asked AT ONE
-     PLACE, as a level of the nest ([gfound_type_reads]).
-   - [gfound_type_reads]: WHAT THE NEST ASKS AT THE ONE PLACE WHERE IT
-     CALLS THE FIND. Where the typing environment given reads, at
-     the state of the call, as the model's environment [tenv1], and
-     the name given reads there, THROUGH THE VIEW OF THE NAMES
-     ([tnm], [nmr]), as the name of the model's variable [x_m], and
-     [tenv1] knows that name: THERE IS A TYPE that the model's
-     [find] gives the name in [tenv1] at the kind read, and the type
-     answered reads as it AT THE STATE AFTER. The view gives the name
-     a description at the state named, and [nmr] relates the
-     description to a name of the model; [nmr] IS A RELATION: a
-     description may be related to several names, or to none. IT
-     SAYS NOTHING OF THE FIND AT ANOTHER PLACE, and it is asked with
-     the guards of its level: from EVERY state with [ok] that
-     follows the anchor and holds the arguments, with every fuel,
-     where the call returns.
-   - [galias_equation_keeps_calls], [ganswer_binds_calls],
-     [greify_binds_calls], [greify_does_not_lift_calls]: THE TWO
-     NESTS OF PREMISES ON THE CALLS. Their last level, of the
-     adding of an equation, is [gequation_keeps_calls] of
-     SimplifyEquationClaimsSpec.v. THE LEVEL OF THE FIND, in the nest
-     of the theorem, has [gfound_type_reads] beside the next level;
-     in the nest of the companion it reads nothing.
-     Each call is asked by [glater_ok] from the states with
-     [ok] that follow the state after the call before and hold its
-     arguments; the first from the states that follow [s0].
-     [glater_ok St s0 x m Q] is, by definition,
-     [gif_returns_okp St (fun s => gstays St s0 s) x m Q].
-     WHAT THE NEST DOES NOT SAY: that the state after a call follows
-     the state of the call. Over an arbitrary record of states the
-     bare nest does not give it. At the states of record the keeping
-     of each call of the list gives it; with that, and with [stays]
-     reflexive and transitive, every state asked along a nested path
-     follows [s0]. The proofs that take a nest use those facts.
-     THE NEST ASKS OF EVERY FUTURE of each state that it is anchored
-     at: a premise, not a claim of the group.
-   - [gbound_variable_var_reads]: the bound variable's variable.
-   - [greify_binds_start]: THE START CONDITION of the theorem, of the
-     state of the call: THE TYPING ENVIRONMENT THAT THE TEXTS GIVE
-     THE ACCUMULATOR AT THAT STATE ([acc_te]) READS THERE as [tenv1]
-     (a reading of a value at one state: NO CALL IS ASKED); the bound
-     variable's variable reads after the start; the nest.
-   - [greify_text_claims]: TWO CLAIMS OF TEXT, each of a declared
-     call and the text that it runs as, in the form [gruns_as_text]
-     of SimplifyMachineSpec.v. Two more claims of text, of a value
-     (the environment of an accumulator, the typing environment of
-     an environment), have a shared home, and the premise takes them
-     beside these two ([gvalue_text_claims],
-     SimplifyValueTextsMachineSpec.v). The four are those that the
-     proofs of the unit name.
-   - [greify_text_held]: TWO FORMS OF THE LAW "THE TEXT OF A VALUE
-     HELD IS HELD", of the two texts that the proofs of the unit
-     read.
-   - [greify_binds_premise]: THE WHOLE PREMISE OF THE THEOREM, as one
-     conjunction over a machine: the laws of the states
-     ([gstate_laws], SimplifyStateLawsMachineSpec.v), the two forms
-     of the law of the texts, the law of the reading of a variable
-     ([creading_follows], the same file), the two shared claims of
-     text of a value and the two claims of text of this file, the
-     three groups of claims, the two conditions on the model's
-     values, and, of the state of the call: it has [ok], it holds
-     the inputs, and the start condition. The typing environment of
-     an accumulator that the start and the nest take is the
-     composition of the readings of the claims of text.
-   Nothing is proved here. This file follows no file of the
-   compiler. *)
+(* This file gives, over any machine and on the states over codes
+   (SimplifyCodesSpec.v), the premises of [try_to_reify_binds_states]. That
+   theorem, in SimplifyReifyBindsStatesSpec.v, is about [try_to_reify]
+   (lifting/Reification.v) at the states of record;
+   [try_to_reify_binds_machine_statement] states it with
+   [greify_binds_premise] at the machine of the text as its premise. Nothing
+   is proved here, and the file follows no file of the compiler. README.md
+   explains the terms contract, reading, machine, codes, nest of premises on
+   calls and Rocq text of Simplify.
+   - [greification_ok]: six contracts on calls that [try_to_reify] makes,
+     among them the reification. The theorem also takes [gequation_claims]
+     (SimplifyEquationClaimsSpec.v) and [gname_kind_claims]
+     (SimplifyNameKindMachineSpec.v).
+   - [greify_binds_calls]: the nest of premises on the calls of
+     [try_to_reify], each asked by [glater_ok] (SimplifyCodesSpec.v), with
+     [ganswer_binds_calls] and [galias_equation_keeps_calls] for the calls
+     after the reification. At the call that finds the type of the variable
+     it also asks [gfound_type_reads].
+   - [greify_does_not_lift_calls]: the nest of [try_to_reify_keeps_states].
+   - [greify_binds_start]: the condition on the state of the call.
+   - [greify_text_claims] and [greify_text_held]: two claims of text, and
+     the law that the texts of a value held are held.
+   - [greify_binds_premise]: the whole premise of the theorem, as one
+     conjunction. *)
 
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaMapSpec FlambdaValueSpec FlambdaHeapSpec FlambdaSemanticsSpec
@@ -122,8 +64,8 @@ From SimplifyAgainstModel Require Import FlambdaModelTagsSpec
   SimplifyNameKindMachineSpec SimplifyEquationClaimsSpec
   SimplifyValueTextsMachineSpec.
 
-(* What an answer of the reification is: "cannot", a lifting, a
-   simple, or "invalid". *)
+(* The shape of an answer of the reification: it cannot reify, it
+   proposes a lifting, it gives a simple, or it is Invalid. *)
 Inductive answer_shape (Smp : Type) : Type :=
 | shape_cannot
 | shape_lift
@@ -152,11 +94,10 @@ Section Reify_groups.
   (* 1. The group of the reification                                        *)
   (* ====================================================================== *)
 
-  (* The simple [v] that the reification answered, from the state [s]
-     to the state [s'], reads as [s_m]: it was held at [s] and reads
-     there as [s_m]; or the table of constants of [s'] gives it a
-     description that reads as a constant, and [s_m] is that
-     constant. *)
+  (* The simple [v] that the reification answered, from [s] to [s'], has
+     the reading [s_m]: [v] is held at [s] with that reading there, or the
+     table of constants of [s'] gives [v] a description that [cr] relates
+     to a constant [c], and [s_m] is [Const c]. *)
   Definition greified_reads (St : gstates) (smp_c : code)
       {Dacc Te Ty BVar D : Type}
       (Rs : m_state MC -> greadings Dacc Te Ty (El smp_c) BVar)
@@ -166,6 +107,9 @@ Section Reify_groups.
     \/ exists (d : D) (c : const),
          glookup tc s' v = Some d /\ cr d c /\ s_m = Const c.
 
+  (* Six contracts on declared calls, each asked by [gif_returns_ok]: from
+     every state with [ok] that holds the inputs, at every fuel, where the
+     call returns. *)
   Record greification_ok (St : gstates)
       (dacc_c te_c ty_c smp_c bvar_c vr_c kd_c denv_c answer_c named_c mw_c
          sn_c : code)
@@ -186,6 +130,11 @@ Section Reify_groups.
       (create_simple : El smp_c -> m_comp MC (El named_c))
       (create_term : El mw_c -> El named_c -> m_comp MC (El sn_c))
       : Prop := {
+    (* Where [te] and [ty] have the readings [tenv] and [t] at the call, and
+       [well_formed_input tenv t] holds: a simple answer has a reading
+       [s_m], in [tenv] at the normal name mode and of the kind of [t], that
+       [only_value_of tenv t] holds of; an Invalid answer gives
+       [no_value_of tenv t]. *)
     g_reify_ok :
       forall (denv : El denv_c) (te : El te_c) (ty : El ty_c)
         (tenv : Typing_env.t) (t : flambda_type),
@@ -204,23 +153,32 @@ Section Reify_groups.
                   /\ simple_of_kind tenv s_m (FlambdaTypeGrammar.kind t)
                   /\ only_value_of tenv t s_m)
              /\ (answer = answer_invalid -> no_value_of tenv t));
+    (* At the state after, the simple of [v] has the reading [Var (Vs s v)],
+       where [s] is the state of the call. *)
     g_simple_of_variable_ok :
       forall v : El vr_c,
         gif_returns_ok St v (simple_var v)
           (fun s sv s' => r_simple (Rs s') sv = Some (Var (Vs s v)));
+    (* A simple is equal to itself. *)
     g_simple_equal_self_ok :
       forall s : El smp_c,
         gif_returns_ok St s (simple_equal s s) (fun _ e _ => e = true);
+    (* If [s] has the reading [s_m] at the state of the call, the alias type
+       answered has, at the state after, the reading
+       [alias_type_of (kind_of k) s_m]. *)
     g_alias_type_ok :
       forall (k : El kd_c) (s : El smp_c) (s_m : simple),
         gif_returns_ok St (k, s) (alias_of k s)
           (fun st ty s' =>
              r_simple (Rs st) s = Some s_m ->
              r_type (Rs s') ty = Some (alias_type_of (kind_of k) s_m));
+    (* [create_simple s] answers [named_simple s]. *)
     g_create_simple_ok :
       forall s : El smp_c,
         gif_returns_ok St s (create_simple s)
           (fun _ named _ => named = named_simple s);
+    (* What [create_term] answers at [term] is related to [term] by
+       [created_is]. *)
     g_term_of_created_ok :
       forall (machine_width : El mw_c) (term : El named_c),
         gif_returns_ok St (machine_width, term)
@@ -240,14 +198,15 @@ Section Reify_groups.
     Variable Rs :
       m_state MC ->
       greadings (El dacc_c) (El te_c) (El ty_c) (El smp_c) (El bvar_c).
-    (* The view of the names and the reading of a kind: the level of
-       the find reads a name and a kind. *)
+    (* [tnm] and [nmr] relate a name, at a state, to names of the model: a
+       description may stand for several names or none. [kind_of] gives the
+       model's kind of a kind. *)
     Variable ND : Type.
     Variable tnm : gtable_view MC (El nm_c) ND.
     Variable nmr : ND -> name -> Prop.
     Variable kind_of : El kd_c -> flambda_kind.
-    (* The typing environment of an accumulator, read through the text
-       of the accumulator at a state. *)
+    (* [acc_te s dacc] is the typing environment that the text of the
+       accumulator [dacc] has at the state [s]. *)
     Variable acc_te : m_state MC -> El dacc_c -> El te_c.
     Variable answer_case : El answer_c -> answer_shape (El smp_c).
     Variable bv_mode : El bvar_c -> m_comp MC (El mode_c).
@@ -267,9 +226,9 @@ Section Reify_groups.
     Variable add_equation :
       El te_c -> El nm_c -> El ty_c -> m_comp MC (El te_c).
 
-    (* The alias equation keeps: the kind of the type, the alias type
-       of the simple, the name of the variable, the equation. [te0] is
-       the typing environment of the accumulator. *)
+    (* The calls after a simple answer [s] that [simple_equal] finds not
+       equal to the simple of [v], down to [gequation_keeps_calls]. [te0]
+       is the typing environment of the accumulator. *)
     Definition galias_equation_keeps_calls (te0 : El te_c) (v : El vr_c)
         (ty : El ty_c) (s : El smp_c) (s0 : m_state MC) : Prop :=
       glater_ok St s0 ty (type_kind ty)
@@ -281,13 +240,17 @@ Section Reify_groups.
                      gequation_keeps_calls O El_o O1 El_o1 MC St te_c nm_c
                        ty_c Rs add_equation te0 nm alias s3))).
 
-    (* What the answer of the reification asks, from the states that
-       follow [s0], the state after the reification. *)
+    (* What the nest asks after the reification, by the shape of its
+       answer, from the states that come after [s0], the state after the
+       reification. *)
     Definition ganswer_binds_calls (te0 : El te_c) (mode : El mode_c)
         (v : El vr_c) (ty : El ty_c) (allow_lifting : bool)
         (answer : El answer_c) (s0 : m_state MC) : Prop :=
       match answer_case answer with
       | shape_cannot => True
+      (* CR-someday mshinwell: This arm, and the same arm of
+         [greify_does_not_lift_calls], leave out the runs that lift: those
+         where the name mode is normal and [allow_lifting] is true. *)
       | shape_lift =>
         glater_ok St s0 mode (is_normal mode)
           (fun _ normal _ => normal && allow_lifting = false)
@@ -301,13 +264,10 @@ Section Reify_groups.
       | shape_invalid => True
       end.
 
-    (* WHAT THE NEST ASKS OF THE ONE CALL OF THE FIND, of the typing
-       environment [te] and the name [nm] given, from the state [sc]
-       of the call to the state [s'] after: where [te] reads at [sc]
-       as [tenv1], and [nm] reads there through the view as the name
-       of [x_m], and [tenv1] knows that name, THERE IS A TYPE that
-       the model's [find] gives the name in [tenv1] at the kind read,
-       and the type answered reads as it at [s']. *)
+    (* What the nest asks of its call of the find, from [sc] to [s']: if [te]
+       has the reading [tenv1] at [sc] and [nm] stands there for the name of
+       [x_m], which is in [tenv1], the model's [find] gives that name a type
+       at [kind_of kind], and it is a reading at [s'] of the type answered. *)
     Definition gfound_type_reads (te : El te_c) (nm : El nm_c)
         (kind : El kd_c) (tenv1 : Typing_env.t) (x_m : variable)
         (sc : m_state MC) (ty : El ty_c) (s' : m_state MC) : Prop :=
@@ -318,15 +278,11 @@ Section Reify_groups.
         Typing_env.find tenv1 (Name_var x_m) (Some (kind_of kind)) = Some t
         /\ r_type (Rs s') ty = Some t.
 
-    (* THE NEST OF THE THEOREM: the calls of the text, in the order of
-       the text. [sa] is the state of the first call of the nest: the
-       typing environment of the accumulator is read through its text
-       there. THE LEVEL OF THE FIND has, beside the next level, the
-       reading of the type found ([gfound_type_reads], of the state
-       [sc] of that call), for the model's environment [tenv1] and
-       variable [x_m] of the start. The reification is ONE call on
-       the environment, the typing environment and the type: no
-       function is an argument. *)
+    (* The nest of the theorem: the declared calls of [try_to_reify], in the
+       order of the text. The first is anchored at [s0], each later one at
+       the state where the call before returned. [acc_te] is taken at [sa],
+       the state of the first call; the call of the find also asks
+       [gfound_type_reads]. *)
     Definition greify_binds_calls (dacc : El dacc_c) (x : El bvar_c)
         (kind : El kd_c) (allow_lifting : bool) (tenv1 : Typing_env.t)
         (x_m : variable) (s0 : m_state MC) : Prop :=
@@ -352,10 +308,9 @@ Section Reify_groups.
                                    ganswer_binds_calls (acc_te sa dacc) mode
                                      v ty allow_lifting answer s8)))))))).
 
-    (* THE NEST OF THE COMPANION: the same calls down to the
-       reification; where the answer is a lifting, [is_normal] of the
-       name mode and the flag are not both true. It reads nothing as
-       the model's. *)
+    (* The nest of [try_to_reify_keeps_states]: the same calls down to the
+       reification. Where the answer is a lifting, [is_normal] of the name
+       mode and [allow_lifting] are not both true. It asks no reading. *)
     Definition greify_does_not_lift_calls (dacc : El dacc_c) (x : El bvar_c)
         (kind : El kd_c) (allow_lifting : bool) (s0 : m_state MC) : Prop :=
       glater_ok St s0 x (bv_mode x)
@@ -384,19 +339,17 @@ Section Reify_groups.
                                 | _ => True
                                 end)))))))).
 
-    (* From a state that follows [s0] and holds a bound variable, the
-       variable that its first projection answers reads as [x_m] at
-       the state after. *)
+    (* From every state with [ok] that comes after [s0] and holds [x], the
+       variable that [bv_var] answers has the reading [x_m] by [Vs] at the
+       state after. *)
     Definition gbound_variable_var_reads
         (Vs : m_state MC -> El vr_c -> variable) (x : El bvar_c)
         (x_m : variable) (s0 : m_state MC) : Prop :=
       glater_ok St s0 x (bv_var x) (fun _ v s' => Vs s' v = x_m).
 
-    (* THE START CONDITION OF THE THEOREM, of the state [s] of the
-       call: the typing environment that the texts give the
-       accumulator at [s] reads there as [tenv1] (no call is asked);
-       after [s] the variable of the bound variable reads as [x_m];
-       and THE NEST, asked from the states that follow [s]. *)
+    (* The start condition of the theorem, at the state [s] of the call:
+       [acc_te s dacc] has the reading [tenv1] at [s], which asks no call,
+       and [gbound_variable_var_reads] and the nest hold from [s]. *)
     Definition greify_binds_start (Vs : m_state MC -> El vr_c -> variable)
         (dacc : El dacc_c) (x : El bvar_c) (kind : El kd_c)
         (allow_lifting : bool) (tenv1 : Typing_env.t) (x_m : variable)
@@ -410,18 +363,12 @@ Section Reify_groups.
 End Reify_groups.
 
 (* ======================================================================== *)
-(* 3. The claims of text that the proofs of the unit use                    *)
+(* 3. Two claims of text                                                    *)
 (* ======================================================================== *)
 
-(* [da_text] and [de_text]: the text of an accumulator and of an
-   environment, read at a state. Of each claim, a declared call and
-   THE TEXT THAT IT RUNS AS: at the instance of Simplify's Rocq text,
-   a function of that text; at a toy, a computation of the toy. EACH
-   CLAIM IS OF EVERY FUEL AND EVERY STATE, AND OF THE TEXT READ AT ANY
-   STATE [sx]. The two claims of text of a value that the proofs of
-   the unit use beside these are [gvalue_text_claims] of
-   SimplifyValueTextsMachineSpec.v, a file that this unit shares with
-   others. *)
+(* Two claims of text ([gruns_as_text], SimplifyMachineSpec.v), with the
+   texts taken at any state [sx]. The theorem also takes the claims of text
+   [gvalue_text_claims] (SimplifyValueTextsMachineSpec.v). *)
 Record greify_text_claims (MC : machine)
     {Dacc DaccT Denv DenvT Vr Ty : Type}
     (da_text : m_state MC -> Dacc -> DaccT)
@@ -457,9 +404,9 @@ Section Reify_premise.
   #[local] Abbreviation gstates :=
     (@SimplifyCodesSpec.gstates O El_o O1 El_o1 MC).
 
-  (* THE TEXT OF A VALUE HELD IS HELD, of the two texts that the
-     proofs of the unit read: the text of an accumulator and the text
-     of an environment, each read at a state. *)
+  (* At a state with [ok], the text of an accumulator held there is held
+     there, and so is the text of an environment held there
+     ([creading_held], SimplifyStateLawsMachineSpec.v). *)
   Record greify_text_held (St : gstates) (dacc_c dat_c denv_c det_c : code)
       (da_text : m_state MC -> El dacc_c -> El dat_c)
       (de_text : m_state MC -> El denv_c -> El det_c) : Prop := {
@@ -468,10 +415,9 @@ Section Reify_premise.
   }.
 
   Variable St : gstates.
-  (* The codes: of the types of the group of the reification and of
-     the nests; of a number, a set of numbers and a set of pairs (the
-     laws of the states); of the texts of an accumulator and of an
-     environment. *)
+  (* The codes: of the types of [greification_ok] and of the nests; of a
+     number, a set of numbers and a set of pairs, for the laws of the
+     states; of the texts of an accumulator and of an environment. *)
   Variables dacc_c te_c ty_c smp_c bvar_c nm_c vr_c kd_c denv_c answer_c
     named_c mw_c sn_c mode_c num_c nset_c pset_c dat_c det_c : code.
   Variables CD VD ND : Type.
@@ -522,8 +468,7 @@ Section Reify_premise.
   Variable elements : El nset_c -> m_comp MC (list (El num_c)).
   Variable pair_elements :
     El pset_c -> m_comp MC (list (El num_c * El num_c)).
-  (* The two declared calls of the claims of text of this file, and
-     their texts. *)
+  (* The two declared calls of [greify_text_claims], and their texts. *)
   Variable add_eq_var :
     El denv_c -> El vr_c -> El ty_c -> m_comp MC (El denv_c).
   Variable add_eq_var_text :
@@ -531,12 +476,10 @@ Section Reify_premise.
   Variable with_denv : El dacc_c -> El denv_c -> m_comp MC (El dacc_c).
   Variable with_denv_text : El dat_c -> El denv_c -> m_comp MC (El dat_c).
 
-  (* THE WHOLE PREMISE OF THE THEOREM, of the inputs of a call of the
-     text and of the state [s] of that call. THE TYPING ENVIRONMENT OF
-     AN ACCUMULATOR THAT THE START AND THE NEST TAKE is the
-     composition of the readings of the claims of text: the typing
-     environment of the text of the environment of the text of the
-     accumulator. *)
+  (* The whole premise of the theorem, at the inputs of a call and its state
+     [s]. At each state [sx], the start and the nest take
+     [de_te sx (text_denv (da_text sx dacc))] as the typing environment of
+     the accumulator. *)
   Definition greify_binds_premise (dacc : El dacc_c) (x : El bvar_c)
       (kind : El kd_c) (allow_lifting : bool) (tenv1 : Typing_env.t)
       (x_m : variable) (s : m_state MC) : Prop :=
@@ -546,12 +489,12 @@ Section Reify_premise.
       pair_elements
     /\ greify_text_held St dacc_c dat_c denv_c det_c da_text de_text
     /\ creading_follows St vr_c Vs
-    (* the claims of text: the shared two of a value, and the two of
-       a declared call and its text *)
+    (* the claims of text: the two of a value, and the two of a declared
+       call *)
     /\ gvalue_text_claims MC da_text text_denv de_te da_denv de_typing_env
     /\ greify_text_claims MC da_text de_text add_eq_var add_eq_var_text
          with_denv with_denv_text
-    (* the three groups of claims *)
+    (* the three groups of contracts *)
     /\ greification_ok O El_o O1 El_o1 MC St dacc_c te_c ty_c smp_c bvar_c
          vr_c kd_c denv_c answer_c named_c mw_c sn_c Rs Vs kind_of tc cr
          answer_simple answer_invalid named_simple created_is reify
@@ -560,7 +503,7 @@ Section Reify_premise.
          kind_of name_var type_kind
     /\ gequation_claims O El_o O1 El_o1 MC St te_c nm_c ty_c Rs tnm nmr
          add_equation
-    (* the two conditions on the model's values *)
+    (* two conditions on [tenv1] and [x_m] *)
     /\ in_scope_in_terms tenv1 x_m
     /\ typing_env_fits tenv1
     (* the state of the call *)

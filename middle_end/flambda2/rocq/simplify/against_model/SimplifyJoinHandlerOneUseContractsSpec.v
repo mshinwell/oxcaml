@@ -25,43 +25,20 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* THE CONTRACTS OF THE ENVIRONMENT OF A HANDLER FOR ONE INLINABLE USE:
-   the claims about the compiler that the theorem of that case of
-   [compute_handler_env] (SimplifyJoinHandlerOneUseSpec.v) takes,
-   beside the groups that the theorems before it take. THREE NEW
-   GROUPS: [typing_env_texts], [setter_texts], [param_definitions].
-   They change no other group.
-   THE TWO FIELDS OF [typing_env_texts] ARE REPEATS:
-   [text_de_typing_env] and [text_de_with_typing_env] are, word for
-   word, the fields of those names of the group [texts]
-   (SimplifyExprContractsSpec.v). They are stated again here, in a
-   group of their own, so that a theorem about a handler does not
-   take the eight other claims of that group, which are about an
-   accumulator and the uses of a continuation. Each is one claim,
-   tested once.
+(* This file declares three groups of contracts that the theorem of
+   [compute_handler_env] for one inlinable use
+   (SimplifyJoinHandlerOneUseSpec.v) takes, beside groups declared elsewhere.
+   The fields are unproved claims about the compiler. README.md explains the
+   terms contract, reading and Rocq text of Simplify.
 
-   A CONTRACT IS ASSUMED, NOT PROVED. Each field has one line of what
-   it says and one line of evidence that begins ASSUMED. The lines of
-   the OCaml original are under middle_end/flambda2/ of the tree of
-   this commit; the lines of the Rocq text of Simplify, under its
-   folder.
-
-   THE TEXTS. As in SimplifyExprContractsSpec.v: a declared function of
-   an environment RUNS AS ITS TEXT through the reading [de_text]
-   ([runs_as_text] of that file); what the function does is then proved
-   from the text. WHAT WAS CHECKED: the Rocq text of each function of
-   [setter_texts], with the update of the record that it makes, was
-   read beside its OCaml original, line for line, for this file: they
-   do the same. NOT CHECKED: that the reading [de_text] is the
-   compiler's value field for field.
-
-   NO FIELD IS A GENERAL CLAIM THAT A FUNCTION RETURNS. A field that
-   says that a declared function runs as its text says that it ends as
-   the text ends: so it returns where the text returns, and no more.
-   LIMITS: those of SimplifyContractsSpec.v.
-
-   This file follows no file of the compiler: the lines that it names
-   as read are named, and none is taken. *)
+   [typing_env_texts] repeats two fields of [texts]
+   (SimplifyExprContractsSpec.v), so that a theorem about a handler does not
+   take the other claims of that group. [setter_texts] is about four setters
+   of the downwards environment, and [param_definitions] about adding the
+   definitions of an empty list of parameters. In the first two groups a
+   declared function runs as its text ([runs_as_text]); [de_text], the
+   reading of a declared downwards environment as the text's record, relates
+   the two. Each field cites the lines that were read. *)
 
 From Stdlib Require Import ZArith List.
 From Simplify Require Import Port_monad Kit_laws.
@@ -77,26 +54,15 @@ Import ListNotations.
 (* ======================================================================== *)
 
 Record typing_env_texts (X : expr_readings) : Prop := {
-  (* [DE.typing_env] is the projection of its field. A REPEAT: word
-     for word the field [text_de_typing_env] of the group [texts]
-     (SimplifyExprContractsSpec.v). *)
-  (* ASSUMED. Text: env/Downwards_env.v 186 to 200 (the projection);
-     the original: simplify/env/downwards_env.ml 284.
-     MAY FAIL IF the reading of the declared type as the text's record
-     is not the compiler's value field for field, or if the text no
-     longer follows the original (the Git blob in its head).
-     Tested for the field of [texts]: the head of that file says what
-     was tested and the limits of it. *)
+  (* [DE.typing_env] runs as its text, the projection of its field. Text:
+     env/Downwards_env.v 186 to 200; the original:
+     simplify/env/downwards_env.ml 284. *)
   text_de_typing_env :
     forall denv : Simplify.decl.Downwards_env.t,
       runs_as_text (Simplify.decl.Downwards_env.typing_env denv)
         (fun te => te) (ret (denv_typing_env X denv));
-  (* [DE.with_typing_env] runs as its text. A REPEAT: word for word
-     the field [text_de_with_typing_env] of the group [texts]
-     (SimplifyExprContractsSpec.v). *)
-  (* ASSUMED. Text: env/Downwards_env.v 1166 to 1169; the original:
-     simplify/env/downwards_env.ml 542.
-     MAY FAIL IF: as above. Tested for the field of [texts]: as above. *)
+  (* [DE.with_typing_env] runs as its text. Text: env/Downwards_env.v 1166
+     to 1169; the original: simplify/env/downwards_env.ml 542. *)
   text_de_with_typing_env :
     forall (denv : Simplify.decl.Downwards_env.t)
       (te : Simplify.decl.Flambda2_types.Typing_env.t),
@@ -110,19 +76,9 @@ Record typing_env_texts (X : expr_readings) : Prop := {
 (* ======================================================================== *)
 
 Record setter_texts (X : expr_readings) : Prop := {
-  (* [DE.set_inlining_state] runs as its text. *)
-  (* ASSUMED. Text: env/Downwards_env.v 659 to 661, with the update of
-     the record, 624 to 656; the original:
-     simplify/env/downwards_env.ml 316.
-     MAY FAIL IF the reading of the declared type as the text's record
-     is not the compiler's value field for field, or if the text no
-     longer follows the original (the Git blob in its head).
-     Tested: by a test outside this tree, test 61, on 27 November
-     2026, on inputs built by hand: the compiler's function against
-     this text, the same outcome on 16 inputs (what is returned,
-     compared as data, or the exception caught on each side, compared
-     as strings; the state after is not compared); a control differs
-     on 4 of 4. Not a run of Simplify on a term. *)
+  (* [DE.set_inlining_state] runs as its text. Text: env/Downwards_env.v 659
+     to 661, with the update of the record at 624 to 656; the original:
+     simplify/env/downwards_env.ml 316. *)
   text_de_set_inlining_state :
     forall (denv : Simplify.decl.Downwards_env.t)
       (inlining_state : Simplify.decl.Inlining_state.t),
@@ -132,16 +88,9 @@ Record setter_texts (X : expr_readings) : Prop := {
         (de_text X)
         (Simplify.env.Downwards_env.set_inlining_state (de_text X denv)
            inlining_state);
-  (* [DE.set_inlining_history_tracker] runs as its text. *)
-  (* ASSUMED. Text: env/Downwards_env.v 706 to 709, with the update of
-     the record, 669 to 703; the original:
-     simplify/env/downwards_env.ml 323 to 324.
-     MAY FAIL IF: as above. Tested: by a test outside this tree, test
-     61, on 27 November 2026, on inputs built by hand: the same
-     outcome on 24 inputs (what is returned, compared as data, or the
-     exception caught on each side, compared as strings; the state
-     after is not compared); a control differs on 4 of 4. Not a run of
-     Simplify on a term. *)
+  (* [DE.set_inlining_history_tracker] runs as its text. Text:
+     env/Downwards_env.v 706 to 709, with the update of the record at 669 to
+     703; the original: simplify/env/downwards_env.ml 323 to 324. *)
   text_de_set_inlining_history_tracker :
     forall (tracker : Simplify.decl.Inlining_history.Tracker.t)
       (denv : Simplify.decl.Downwards_env.t),
@@ -151,18 +100,10 @@ Record setter_texts (X : expr_readings) : Prop := {
         (de_text X)
         (Simplify.env.Downwards_env.set_inlining_history_tracker tracker
            (de_text X denv));
-  (* [DE.set_inlined_debuginfo] runs as its text: the second
-     environment, from which the field is taken, is read as the text's
-     record too. *)
-  (* ASSUMED. Text: env/Downwards_env.v 1646 to 1648, with the update
-     of the record, 1610 to 1643; the original:
-     simplify/env/downwards_env.ml 670 to 671.
-     MAY FAIL IF: as above. Tested: by a test outside this tree, test
-     61, on 27 November 2026, on inputs built by hand: the same
-     outcome on 36 inputs (what is returned, compared as data, or the
-     exception caught on each side, compared as strings; the state
-     after is not compared); a control differs on 4 of 4. Not a run of
-     Simplify on a term. *)
+  (* [DE.set_inlined_debuginfo] runs as its text, with [de_text] applied to
+     both environments; the field is taken from the second. Text:
+     env/Downwards_env.v 1646 to 1648, with the update of the record at 1610
+     to 1643; the original: simplify/env/downwards_env.ml 670 to 671. *)
   text_de_set_inlined_debuginfo :
     forall denv from : Simplify.decl.Downwards_env.t,
       runs_as_text
@@ -170,16 +111,9 @@ Record setter_texts (X : expr_readings) : Prop := {
         (de_text X)
         (Simplify.env.Downwards_env.set_inlined_debuginfo (de_text X denv)
            (de_text X from));
-  (* [DE.set_at_unit_toplevel_state] runs as its text. *)
-  (* ASSUMED. Text: env/Downwards_env.v 610 to 612, with the update of
-     the record, 575 to 607; the original:
-     simplify/env/downwards_env.ml 307.
-     MAY FAIL IF: as above. Tested: by a test outside this tree, test
-     61, on 27 November 2026, on inputs built by hand: the same
-     outcome on 8 inputs (what is returned, compared as data, or the
-     exception caught on each side, compared as strings; the state
-     after is not compared); a control differs on 8 of 8. Not a run of
-     Simplify on a term. *)
+  (* [DE.set_at_unit_toplevel_state] runs as its text. Text:
+     env/Downwards_env.v 610 to 612, with the update of the record at 575 to
+     607; the original: simplify/env/downwards_env.ml 307. *)
   text_de_set_at_unit_toplevel_state :
     forall (denv : Simplify.decl.Downwards_env.t)
       (at_unit_toplevel : bool),
@@ -196,16 +130,10 @@ Record setter_texts (X : expr_readings) : Prop := {
 (* ======================================================================== *)
 
 Record param_definitions (J : join_readings) : Prop := {
-  (* [TE.add_definitions_of_params] of parameters that are none:
-     WHERE IT RETURNS, it returns the environment that it was given.
-     It is not claimed to return. *)
-  (* ASSUMED. Read: types/env/typing_env.ml 896 to 904 (a fold over
-     the list of the parameters, from the environment given: of no
-     parameter it is that environment). Tested: by a test outside
-     this tree, test 61, on 27 November 2026, on inputs built by
-     hand: on 4 environments the environment returned is physically
-     the one given; a control (one parameter) is equal on 0 of 4.
-     Not a run of Simplify on a term. *)
+  (* If [TE.add_definitions_of_params] returns for parameters of which
+     [params_of] gives the empty list, it returns the environment that it was
+     given. Read: types/env/typing_env.ml 896 to 904, a fold over the
+     parameters that starts from the given environment. *)
   definitions_of_no_param :
     forall (te : Simplify.decl.Flambda2_types.Typing_env.t)
       (params : Simplify.decl.Bound_parameters.t),

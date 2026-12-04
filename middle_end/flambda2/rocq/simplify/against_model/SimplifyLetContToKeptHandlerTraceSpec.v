@@ -42,82 +42,31 @@
    carry: the donor's head, this one, or both with separately scoped
    notices? *)
 
-(* THE WAY DOWN OF A [Let_cont] THAT IS NOT RECURSIVE, SECOND PART OF
-   THE WALK ON THE ARM OF A HANDLER THAT IS KEPT: from the callback of
-   the body's call of a first trace (SimplifyLetContToBodyTraceSpec.v)
-   to the call of the simplifier on the handler, by the calls of the
-   text, where the answer of the join does not say "a single
-   inlinable use". Proved: SimplifyLetContToKeptHandlerTraceProofs.v.
-   THE OTHER ARM (the handler is put at its one use) is
-   SimplifyLetContToHandlerTraceSpec.v. Taken from that file by name:
-   the head, the middle and the preparation of the second trace
-   ([head_holds], [mid_holds], [prep_holds]), the record of the
-   trace, the three conditions before the join, the two claims and
-   the two keepings.
+(* The theorem here, proved in SimplifyLetContToKeptHandlerTraceProofs.v,
+   follows the way down of a [Let_cont] that is not recursive and whose
+   handler is kept, from the callback that the first trace
+   (SimplifyLetContToBodyTraceSpec.v) gives the call on the body, to the
+   call of [simplify_expr] on the handler. On this arm the join's answer
+   does not say "a single inlinable use" and the handler is not an
+   exception handler. SimplifyLetContToHandlerTraceSpec.v has the arm where
+   the handler is put at its one use, and
+   SimplifyLetContToKeptExnHandlerTraceSpec.v the exception handler that is
+   kept (lines 1999 to 2004 and 2008 to 2010). README.md explains the terms
+   Rocq text of Simplify, declared function, [ok], [held], [stays] and walk,
+   and says which join and which meet are meant. Line numbers are those of
+   Simplify_let_cont_expr.v in the Rocq text.
 
-   WHAT IS STATED: one statement,
-   [to_kept_handler_same_run_statement]. Where the text's own
-   callback of the body's call of a first trace ([trace_callback]),
-   called from a state with [ok] that comes after the state where
-   the first trace ends and holds what the callback is called on,
-   RETURNS at an execution fuel, and the handler of the first trace
-   is not an exception handler: there is a second trace of that run
-   on this arm, thirty-five computations of the text, each returning
-   at that fuel from the state where the one before ended; and the
-   call of the simplifier on the handler, with the text's own closure
-   for its callback, returned at that fuel, from the state where the
-   second trace ends, the same answer at the same state. ONE WAY; OF
-   A NORMAL RETURN; AT ONE EXECUTION FUEL. Nothing is stated of a run
-   that raises or that is out of fuel, and no converse.
-
-   THE CALLBACK OF THE HANDLER'S CALL IS THAT OF THE OTHER ARM
-   ([trace_handler_callback] of SimplifyLetContToHandlerTraceSpec.v:
-   the text's closure of lines 2073 to 2085, given the closure of
-   lines 2353 to 2398), at the record of this trace: so at the
-   decisions that [make_decisions] answered and at the answer of the
-   join of this arm. Rocq compares it with the call of the text, by
-   conversion, at the last step of the proof.
-
-   THE CONDITIONS THAT SELECT THE BRANCH. The first three are those
-   of the other arm ([not_lifting_at], [uses_recorded_at],
-   [sort_normal_at]; the head of that file says what each leaves
-   out). Then:
-   4. [not_single_inlinable_at]. After the five computations of a
-      preparation: the answer of the declared call of the join (1946,
-      1947) has [is_single_inlinable_use = false]. With 3 and 4 the
-      text takes the arm of line 1994.
-   5. THE HANDLER IS NOT AN EXCEPTION HANDLER, A PREMISE
-      ([th_is_exn (bt_head tr) = false]: of what the declared
-      [Continuation_handler.is_exn_handler] answered in the first
-      trace). With it the text takes line 1998 and then the arm of
-      line 2011, where it decides what to unbox. ON THE OTHER ARM
-      THIS IS CONCLUDED; HERE IT IS ASSUMED. LEFT OUT: an exception
-      handler that is kept (lines 1999 to 2004 and 2008 to 2010).
-   Each of 1 to 4 is of the actual call of this run and says: where
-   that call returns, it answers so. Of the branches left out nothing
-   is stated.
-
-   WHAT IS ASSUMED BESIDE THE CONDITIONS: the two claims about
-   declared constructors and the two keepings of the other arm
-   ([create_answers_record],
-   [create_non_recursive_answers_constructor]; [enter_flow_keeps],
-   [lifting_fold_keeps]), and ONE MORE KEEPING
-   ([lifting_types_keep]): the text's
-   [arg_types_by_use_id_for_lifting] (367), a fold over the uses, is
-   taken whole and not walked. None is taken here from the list of
-   record, and no instance of any is supplied.
-
-   WHAT THE TRACE DOES NOT SAY. Of the answer of the join it says the
-   one field of condition 4, and of
-   [Unbox_continuation_params.make_decisions] that it returned a
-   pair: each is a declared call, and what the join computes or what
-   is decided to be unboxed is not said. NO READING IS TAKEN: nothing
-   here is read as a term or an environment of the model.
-
-   THE LINES are of Simplify_let_cont_expr.v of the Rocq text.
-
-   WHICH JOIN AND WHICH MEET are meant in this file: README.md of this
-   folder, at those words. *)
+   [to_kept_handler_same_run_statement]: if the callback, called from a
+   state with [ok] that comes after the end of the first trace and holds
+   its arguments, returns at the run fuel [n], there is a second trace of
+   that run: thirty-five computations of the text, each returning at [n].
+   The call of [simplify_expr] on the handler then returns from the end of
+   the second trace the same answer at the same state. The theorem assumes
+   four conditions that select the branch, that the handler is not an
+   exception handler, two claims about declared constructors and three
+   claims about the states after normal returns. The record of the trace,
+   its first three parts, three conditions and four claims are those of
+   SimplifyLetContToHandlerTraceSpec.v. *)
 
 From Stdlib Require Import ZArith List.
 From Simplify Require Import Port_monad Kit_laws.
@@ -131,7 +80,7 @@ From Simplify.decl Require Are_lifting_conts Bound_parameters
 From SimplifyAgainstModel Require Import
   SimplifyLetContToBodyTraceSpec SimplifyLetContToHandlerTextCopy
   SimplifyLetContToHandlerTraceSpec.
-(* The names of the states, last. *)
+(* The names of the states are imported last. *)
 From SimplifyAgainstModel Require Import SimplifyStatesSpec
   SimplifyCodesDecl SimplifyReachedSpec SimplifyTextCallsSpec.
 Import ListNotations.
@@ -169,23 +118,17 @@ Local Abbreviation Tyt := Simplify.decl.Flambda2_types.t.
 (* 1. The second trace on the arm of a handler that is kept                 *)
 (* ======================================================================== *)
 
-(* THE END, ON THE ARM OF A HANDLER THAT IS NOT INLINED AT ONE USE:
-   seventeen computations after a preparation, each run at the fuel of
-   the trace from the state where the one before ended. The first is
-   the declared call of the join, and its answer does NOT say "a
-   single inlinable use". After the four that make the environment of
-   the handler as the join answered it ([henv1]), THE TEXT DECIDES
-   WHAT TO UNBOX: the types of the arguments that the lifting of
-   continuations adds ([lt]; the function is taken whole), the types
-   of the parameters in that environment ([ptypes]), and the declared
-   [Unbox_continuation_params.make_decisions], whose answer is the
-   environment of the handler and the decisions of the trace. The
-   seven last are those of the inlined arm ([end_holds] of
-   SimplifyLetContToHandlerTraceSpec.v). THE RECORD OF THE TRACE IS
-   THAT OF THE INLINED ARM; its fields [ht_henv] and [ht_decisions]
-   are here what [make_decisions] answered, and its fields [ht_alc]
-   and [ht_dacc3] are not used. The lines are of
-   Simplify_let_cont_expr.v of the Rocq text. *)
+(* This is the end of a second trace on this arm: seventeen computations
+   after a preparation, each at the fuel of the trace from the state where
+   the one before ends. The first is the declared call of the join, whose
+   answer does not say "a single inlinable use"; the next four make the
+   handler's environment [henv1]. The text then decides what to unbox with
+   the declared [make_decisions], given among others the types [lt] of the
+   arguments that the lifting of continuations adds and the types [ptypes]
+   of the parameters in [henv1]. The last seven computations are as in
+   [end_holds] (SimplifyLetContToHandlerTraceSpec.v). The record is that of
+   the other arm; here [ht_henv] and [ht_decisions] are what
+   [make_decisions] answered, and [ht_alc] and [ht_dacc3] are not used. *)
 Definition kept_end_holds (tr : body_trace) (ht : handler_trace) : Prop :=
   let h1 := bt_head tr in
   let pp := ht_prep ht in
@@ -258,8 +201,8 @@ Definition kept_end_holds (tr : body_trace) (ht : handler_trace) : Prop :=
          n (ht_u33 ht)
        = Returned (ht_dacc_h ht) (ht_u34 ht).
 
-(* A SECOND TRACE ON THAT ARM, WHOLE, after a first trace: the head,
-   the middle and the preparation of the inlined arm, and the end
+(* A whole second trace on this arm, after the first trace [tr], has the
+   head, the middle and the preparation of the other arm, and the end
    above. *)
 Definition kept_handler_trace_holds (St : states) (tr : body_trace)
     (ht : handler_trace) : Prop :=
@@ -276,18 +219,20 @@ Definition kept_handler_trace_holds (St : states) (tr : body_trace)
 (* 2. The premises                                                          *)
 (* ======================================================================== *)
 
-(* ONE MORE ASSUMED KEEPING, at the actual function of the text, taken
-   whole and not walked: [arg_types_by_use_id_for_lifting] (367), a
-   fold over the uses. *)
+(* The text's [arg_types_by_use_id_for_lifting] (line 367), a fold over the
+   uses that the proof does not walk, satisfies [returns_keep]: from a state
+   with [ok] that holds its inputs, where it returns, the state after has
+   [ok], holds the answer and what the state before held, and comes after
+   it. *)
 Definition lifting_types_keep (St : states) : Prop :=
   forall (callee_lifted_params : LCPt) (uses : list Ut),
     returns_keep St (callee_lifted_params, uses)
       (LC.arg_types_by_use_id_for_lifting callee_lifted_params uses).
 
-(* A CONDITION THAT SELECTS ONE BRANCH OF THE RUN, in the place of the
-   fourth of the inlined arm: after the five computations of a
-   preparation, where the declared call of the join (1946, 1947)
-   returns, its answer does not say "a single inlinable use". *)
+(* With [sort_normal_at], this condition selects the arm of line 1994:
+   after a head, a middle and a preparation from [n], [dacc0], [se0] and
+   [s0], where the declared call of the join (lines 1946 and 1947) returns,
+   its answer does not say "a single inlinable use". *)
 Definition not_single_inlinable_at (tr : body_trace) (n : nat) (dacc0 : DAt)
     (se0 : SEt) (s0 : ocaml_state) : Prop :=
   forall (pp : handler_prep) (x : JRt) (s' : ocaml_state),
@@ -301,16 +246,15 @@ Definition not_single_inlinable_at (tr : body_trace) (n : nat) (dacc0 : DAt)
 (* 3. The statement                                                         *)
 (* ======================================================================== *)
 
-(* FROM THE CALLBACK OF THE BODY TO THE CALL ON THE HANDLER, IN ONE
-   RUN, ON THE ARM OF A HANDLER THAT IS KEPT: where the callback of the
-   body's call of a first trace returned at a fuel, and the handler
-   of the first trace is not an exception handler: a second trace of
-   that run on that arm, whole; what is said of its
-   states; and the call on the handler returned the same answer at
-   the same state, at that fuel. THE CALL ON THE HANDLER IS THAT OF
-   THE INLINED ARM at the record of the trace ([trace_handler_call]):
-   its callback is the text's closure at the decisions and the answer
-   of the join of the trace. *)
+(* Here [tr] is the first trace, and [n] is the run fuel: the number given
+   to [run], apart from the fuel [f1] given to [simplify_expr]. Each of the
+   four conditions says what a call of this run answers where it returns.
+   With [th_is_exn (bt_head tr) = false] the text takes line 1998 and then
+   the arm of line 2011, where it decides what to unbox. The call on the
+   handler is [trace_handler_call] (SimplifyLetContToHandlerTraceSpec.v) at
+   the second trace: its callback is the text's closure of lines 2073 to
+   2085, given that of lines 2353 to 2398, at the decisions and the join's
+   answer of the second trace. *)
 Definition to_kept_handler_same_run_statement : Prop :=
   forall (starts : run_start -> Prop) (c : lc_call) (f1 : fuel)
     (tr : body_trace) (n : nat) (dacc0 : DAt) (se0 : SEt)
@@ -323,6 +267,9 @@ Definition to_kept_handler_same_run_statement : Prop :=
     enter_flow_keeps St ->
     lifting_fold_keeps St ->
     lifting_types_keep St ->
+    (* CR-someday mshinwell: This premise and [not_single_inlinable_at]
+       leave out runs where the handler is an exception handler that is kept
+       and runs where the join's answer says "a single inlinable use". *)
     th_is_exn (bt_head tr) = false ->
     not_lifting_at n dacc0 s0 ->
     uses_recorded_at tr n dacc0 se0 s0 ->

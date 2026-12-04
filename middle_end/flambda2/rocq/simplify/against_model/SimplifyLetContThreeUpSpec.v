@@ -25,60 +25,23 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* THE WAY UP OF A [Let_cont] THAT IS NOT RECURSIVE, WITH THE THREE
-   FORMS OF ITS DATA: THE CASE OF THE INDUCTION OVER A TERM
-   (SimplifyExprInductionSpec.v) for a choice whose data of such a
-   [Let_cont] are the inlined form, the kept form OR the form with
-   extra parameters. The statement only; the proof is in
-   SimplifyLetContThreeUpProofs.v.
+(* The statement here, proved in SimplifyLetContThreeUpProofs.v, is the case
+   of the induction over a term (SimplifyExprInductionSpec.v) for the way up
+   at a [Let_cont] that is not recursive. README.md explains the terms
+   induction over a term, the way up, reading and contract.
 
-   WHAT IS STATED ([let_cont_three_up_statement]): the premise
-   [up_case] of the induction at [is_let_cont], for every data of a
-   [Let_cont] that give [let_cont_data_of]
-   (SimplifyLetContUpClausesSpec.v), [let_cont_kept_data_of]
-   (SimplifyLetContKeptUpClausesSpec.v) or
-   [let_cont_kept_extra_data_of]
-   (SimplifyLetContKeptExtraUpClausesSpec.v), and every [asks_up]
-   that gives, at such a term, [let_cont_asks_up_clause] and
-   [let_cont_kept_or_extra_asks_up_clause]
-   (SimplifyLetContKeptOrExtraUpClausesSpec.v).
-
-   HOW. By the three runs, unchanged: [let_cont_up_run]
-   (SimplifyLetContBothUpSpec.v) of data of the inlined form;
-   [let_cont_kept_up_run] (SimplifyLetContKeptUpSpec.v) where the
-   left side of the clause holds, with the data of the kept form
-   that it carries; [let_cont_kept_extra_up_run]
-   (SimplifyLetContKeptExtraUpSpec.v) where the right side holds,
-   with the data given (the data of the kept form give those with
-   extra parameters).
-
-   THE PREMISES: those of [let_cont_both_up_statement]
-   (SimplifyLetContBothUpSpec.v), beside the two on the data and on
-   [asks_up] that are said above. FOUR CLAIMS, ASSUMED:
-   - the one field of the group [simplified_eliminator]
-     ([match_t_parts], SimplifyExprFormsSpec.v), at the readings of
-     every state: the eliminator of a simplified expression runs
-     its function on the four parts that the reading gives;
-   - [let_cont_eliminators] (SimplifyLetContRebuildCallsSpec.v),
-     which is two: the eliminator of the handlers of a [Let_cont],
-     on what the maker made of four parts, runs its function on
-     those parts; the eliminator of one handler, on what its maker
-     made of seven parts, runs its function on those parts;
-   - [rebuild_let_cont_text] (the same file): the declared
-     [rebuild_let_cont] returns as its text, where the function that
-     rebuilds an expression is [rebuild_expr] at a fuel: one way, of
-     a return, at the same fuel, with the same answer and the same
-     state after.
-   AND A CONDITION ON THE PREDICATE [answers_ok] THAT IS GIVEN
-   ([answers_ok_gives_kept], SimplifyLetContKeptUpSpec.v): of a
-   [Let_cont] that is not recursive it gives that the answers avoid
-   its continuation and are stable in the parameters of its
-   handler. That the answers avoid the continuation, which the run
-   with extra parameters takes, is its first half.
-
-   NOTHING HERE IS OF THE WAY DOWN, and nothing here shows a clause
-   of a run.
-
+   [let_cont_three_up_statement] states that [up_case] holds at [is_let_cont]
+   when the data of such a [Let_cont] have one of three forms: inlined
+   ([let_cont_data_of]), kept ([let_cont_kept_data_of]) or kept with extra
+   parameters ([let_cont_kept_extra_data_of]), and [asks_up] implies both
+   [let_cont_asks_up_clause] and [let_cont_kept_or_extra_asks_up_clause].
+   Its other premises are those of [let_cont_both_up_statement]
+   (SimplifyLetContBothUpSpec.v). Three of them hold four unproved claims:
+   the field of [simplified_eliminator] (SimplifyExprFormsSpec.v) at the
+   readings of every state, the two claims of [let_cont_eliminators], and
+   [rebuild_let_cont_text] (SimplifyLetContRebuildCallsSpec.v). The fourth,
+   [answers_ok_gives_kept] (SimplifyLetContKeptUpSpec.v), is a premise on
+   [answers_ok].
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith List.
@@ -95,7 +58,7 @@ From SimplifyAgainstModel Require Import SimplifyExprInductionSpec
   SimplifyLetContUpClausesSpec SimplifyLetContKeptUpClausesSpec
   SimplifyLetContKeptUpSpec SimplifyLetContKeptExtraUpClausesSpec
   SimplifyLetContKeptOrExtraUpClausesSpec.
-(* The names of the states, last. *)
+(* The modules of the states are imported last. *)
 From SimplifyAgainstModel Require Import SimplifyStatesSpec
   SimplifyCodesDecl SimplifyReachedSpec SimplifyTextCallsSpec.
 Import ListNotations.
@@ -106,18 +69,8 @@ Local Abbreviation UAt := Simplify.decl.Upwards_acc.t.
 Local Abbreviation Kc := Simplify.decl.Continuation.t.
 Local Abbreviation FlE := Simplify.decl.Flambda.Expr.t.
 
-(* THE PREMISE [up_case] OF THE INDUCTION AT [is_let_cont], WITH THE
-   THREE FORMS OF THE DATA: for every data of a [Let_cont] that give
-   [let_cont_data_of], [let_cont_kept_data_of] or
-   [let_cont_kept_extra_data_of], and every [asks_up] that gives, at
-   such a term, the clause of the inlined form and
-   [let_cont_kept_or_extra_asks_up_clause]. THE FOUR OTHER PREMISES
-   are [simplified_eliminator] at the readings of every state,
-   [let_cont_eliminators], [rebuild_let_cont_text], and
-   [answers_ok_gives_kept] of the [answers_ok] that is given: four
-   of the six premises of [let_cont_both_up_statement]
-   (SimplifyLetContBothUpSpec.v), whose two others are on the data
-   and on [asks_up], with two forms. *)
+(* The premise [up_case] of the induction holds at [is_let_cont] for data of
+   a [Let_cont] of the three forms. *)
 Definition let_cont_three_up_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
@@ -143,7 +96,9 @@ Definition let_cont_three_up_statement : Prop :=
     let_cont_eliminators ->
     rebuild_let_cont_text ->
     answers_ok_gives_kept answers_ok ->
-    (* The data of a [Let_cont] give one of the three forms. *)
+    (* The data of a [Let_cont] have one of the three forms
+       (SimplifyLetContUpClausesSpec.v, SimplifyLetContKeptUpClausesSpec.v,
+       SimplifyLetContKeptExtraUpClausesSpec.v). *)
     (forall (s : ocaml_state) (D_h D_b : inner_data) (tenv : Typing_env.t)
        (k : continuation) (h : continuation_handler)
        (body : FlambdaModel.expr) (se : SEt),
@@ -151,8 +106,9 @@ Definition let_cont_three_up_statement : Prop :=
        let_cont_data_of (Xs s) D_h D_b tenv k h body se
        \/ let_cont_kept_data_of (Xs s) good D_h D_b tenv k h body se
        \/ let_cont_kept_extra_data_of (Xs s) D_h D_b tenv k se) ->
-    (* [asks_up] gives the clause of the inlined form and the clause
-       of a kept [Let_cont], with or without extra parameters. *)
+    (* At such a term, [asks_up] gives the clause of the inlined form and
+       [let_cont_kept_or_extra_asks_up_clause]
+       (SimplifyLetContKeptOrExtraUpClausesSpec.v). *)
     (forall (s : ocaml_state) (uacc : UAt) (tenv : Typing_env.t) (se : SEt)
        (k_m : continuation) (h_m : continuation_handler)
        (body_m : FlambdaModel.expr),

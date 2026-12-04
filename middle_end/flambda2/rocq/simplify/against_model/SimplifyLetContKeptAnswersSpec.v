@@ -25,28 +25,25 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* [the_answers_ok] OF THE ONE CHOICE (SimplifyExprCorrectBaseSpec.v)
-   AT A [Let_cont] THAT IS NOT RECURSIVE AND IS KEPT. Two statements;
-   the proofs are in SimplifyLetContKeptAnswersProofs.v.
-   - [the_answers_ok_gives_kept_statement]: the premise
-     [answers_ok_gives_kept] of the case (SimplifyLetContKeptUpSpec.v)
-     holds of [the_answers_ok]: the answers avoid the continuation of
-     the [Let_cont] and are stable in the parameters of its handler.
-     Both are parts of [the_answers_ok] of the [Let_cont].
-   - [let_cont_kept_answers_ok_inside_statement]: [the_answers_ok] of
-     the [Let_cont] under some answers gives, at every mask,
-     [the_answers_ok] of the handler's term under the same answers
-     and of the body under the answers of the body
-     ([answers_kept_inside]). NO CONDITION ON THE TERM (the statement
-     of the inlined form, [let_cont_answers_ok_inside_statement],
-     takes three). From the [answers_kept_at_fail_any],
-     [answers_kept_at_stable] and [answers_kept_at_avoid]
-     (FlambdaModelExitsSpec.v).
-   So two of the things that the clause of the kept form asks
-   ([answers_ok] of the two terms inside) follow at the choice from
-   [the_answers_ok] of the [Let_cont], which the way up is given.
+(* This file states two theorems about [the_answers_ok] at a [Let_cont] that
+   is not recursive and is kept, proved in SimplifyLetContKeptAnswersProofs.v.
+   It follows no file of the compiler. README.md explains what the choice is.
 
-   This file follows no file of the compiler. *)
+   The answers ([answers] in FlambdaModelExitsSpec.v) say how the rebuilt
+   term may end at an exit of the original term. [the_answers_ok], part of
+   the choice in SimplifyExprCorrectBaseSpec.v, requires three things. At an
+   exit where the answers permit failure, they permit every ending. Binding
+   values to a list of variables that the term binds leaves the permitted
+   endings unchanged (stability). For each continuation that the term binds,
+   if the original exit is by another continuation and the answers permit a
+   rebuilt exit by the bound one, they permit every ending at that original
+   exit (avoidance).
+
+   - [the_answers_ok_gives_kept_statement]: [the_answers_ok] satisfies the
+     premise [answers_ok_gives_kept] of the case (SimplifyLetContKeptUpSpec.v).
+   - [let_cont_kept_answers_ok_inside_statement]: if [the_answers_ok] holds
+     of the [Let_cont], it holds of the handler's term and of the body, at
+     every mask and with no condition on the term. *)
 
 From Stdlib Require Import List.
 From OxCamlFlambda2 Require FlambdaModel.
@@ -56,14 +53,14 @@ From SimplifyAgainstModel Require FlambdaModelExitsSpec
   SimplifyLetContKeptUpSpec.
 From SimplifyAgainstModel Require Export SimplifyExprCorrectBaseSpec.
 
-(* [the_answers_ok] OF A [Let_cont] THAT IS NOT RECURSIVE gives the
-   premise [answers_ok_gives_kept] of the case. *)
+(* [answers_ok_gives_kept]: the answers have avoidance at the continuation
+   of the [Let_cont] and stability at the parameters of its handler. *)
 Definition the_answers_ok_gives_kept_statement : Prop :=
   SimplifyLetContKeptUpSpec.answers_ok_gives_kept the_answers_ok.
 
-(* [the_answers_ok] GOES INSIDE A [Let_cont] THAT IS KEPT, at every
-   mask: of the handler's term under the same answers, and of the body
-   under the answers of the body. *)
+(* The handler keeps the original answers. The body uses [answers_kept_inside]:
+   at an accepted exit by [k], these answers permit only the same exit with
+   its values filtered by [mask]. *)
 Definition let_cont_kept_answers_ok_inside_statement : Prop :=
   forall (k : FlambdaModel.continuation)
     (params : list FlambdaModel.variable)

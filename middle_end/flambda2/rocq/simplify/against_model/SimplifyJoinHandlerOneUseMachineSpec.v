@@ -32,115 +32,31 @@
    an original file: are more credits owed? *)
 
 
-(* THE ENVIRONMENT OF A HANDLER FOR
-   ONE INLINABLE USE ([compute_handler_env] of Simplify, Join_points.v,
-   in the case where the continuation is not recursive and has one
-   use, which is inlinable): ITS WHOLE PREMISE AS ONE DEFINITION OVER A
-   MACHINE AND OVER CODES ([ghandler_one_use_premise]), AND ONE
-   STATEMENT OVER A MACHINE: what the environment of a use takes
-   holds at a later state ([guse_env_premise_later_statement];
-   proved in SimplifyJoinHandlerOneUsePremiseLemmas.v). NOTHING IS
-   PROVED HERE. The instance at the machine of Simplify's Rocq text,
-   the same premise in the form of the states, and the statement of
-   the function: SimplifyJoinHandlerOneUseStatesSpec.v.
+(* This file defines, over a machine and over codes, the whole premise
+   ([ghandler_one_use_premise]) of the statement about [compute_handler_env]
+   (Join_points.v) in the case where the continuation is not recursive and
+   has one use, which is inlinable. It also states
+   [guse_env_premise_later_statement], proved in
+   SimplifyJoinHandlerOneUsePremiseLemmas.v. The instance at the machine of
+   the text, the premise in the form of the states and the statement about
+   the function are in SimplifyJoinHandlerOneUseStatesSpec.v. README.md
+   explains the terms over a machine, held, reading, nest of premises on
+   calls and the form of the states, and says which join and which meet
+   are meant.
 
-   THE CASE. The function calls the environment of a use
-   ([compute_use_env_with_ids]) and what that answers becomes the
-   environment of the handler, after steps that are to keep its
-   typing environment: the typing environment of the environment is
-   taken, and the extra parameters and arguments are brought into
-   it (none here); it is set again in the environment; the
-   constants lifted after the fork are added; four fields are set
-   from the environment of the fork.
+   In this case the function takes the environment from the answer of
+   [compute_use_env_with_ids]. It takes its typing environment, adds to it
+   the extra parameters and arguments and sets it again, adds the constants
+   lifted after the fork, and sets four fields from the environment at the
+   fork.
 
-   WHAT THE PREMISE HAS.
-   - WHAT THE ENVIRONMENT OF A USE TAKES, the two definitions of
-     which its packaged premise is made
-     ([guse_map_runs_function], SimplifyJoinUseEnvPremiseSpec.v, and
-     [guse_env_premise_with_definition],
-     SimplifyJoinUseEnvDefinePremiseSpec.v), of the same inputs and
-     the same state. NOTHING OF IT IS CHANGED. So this premise takes
-     the premise of the equations on the parameters IN THE FORM OVER
-     A MACHINE THAT THE ENVIRONMENT OF A USE TAKES: the four groups
-     of claims of [gequations_groups] and the two nests relayed by
-     the start. REACH IS NOT GAINED BY GOING UP: parts of that
-     premise are recorded as false of the compiler in the
-     form in the tree (the head of the statement in the tree of this case,
-     SimplifyJoinHandlerOneUseSpec.v, names [equation_terms]; the
-     second nest asks of a meet what is known false of some meets).
-     The second is a premise here as it was there. Of the first,
-     THE GROUPS HERE SAY NOTHING: that an equation and a meet keep
-     the simples at the normal name mode is asked of the calls of
-     the first nest only, of every reading
-     ([gequation_terms_calls], [gmeet_terms_calls],
-     SimplifyTermsCallsSpec.v), and nothing shows it of those calls
-     in a run of the compiler (a count on runs was made, and is not
-     the premise: the head of SimplifyJoinEquationsMachineSpec.v, at
-     the words WHAT A COUNT ON RUNS FOUND AT THE CALLS OF THE LOOP).
-   - EIGHT NEW CLAIMS ([gone_use_claims]), each ASSUMED, each IN THE
-     GUARDED FORM: asked from the states with [gok] that hold the
-     inputs of the call, and only where the call returns.
-     1. [g_de_typing_env]: the call that takes the typing
-        environment of an environment answers the typing
-        environment of its text, read at the state of the call.
-     2. [g_de_with_typing_env]: the call that sets it answers an
-        environment whose typing environment of the text, read at
-        the state after, is the one given.
-     3 to 6. [g_set_inlining_state],
-        [g_set_inlining_history_tracker], [g_set_inlined_debuginfo],
-        [g_set_at_unit_toplevel_state]: each setter answers an
-        environment whose typing environment of the text, read at
-        the state after, is that of the environment given, read at
-        the state of the call.
-     7. [g_definitions_of_no_param]: the definitions of parameters
-        that read as none answer the typing environment given.
-     8. [g_extra_args_of_no_param]: the fold of the extra arguments
-        over no parameter answers the typing environment given, AT
-        THE STATE OF THE CALL. (At the text the call is given a
-        function and is in no list of record: the claim says that
-        the state after is the state of the call.)
-   - ONE NEW LAW OF A READING, ASSUMED: THE ENVIRONMENT OF THE TEXT OF A
-     USE HELD FOLLOWS THE STATES (it is the same at a later state).
-     WHY IT IS NEEDED: the function asks the kind of the use before it
-     calls the environment of a use, so the state at which the
-     environment of a use is called is a later state than the state
-     of this call; its premise is asked at the state of this call
-     and is carried to the later one, and its start reads the
-     environment of the text of the use. (The environment of a use
-     alone did not need this law: its first call is made at the
-     state of its call.)
-   - THREE CONDITIONS ON THE CALLER, which are no claims about a
-     function of the compiler: each is of the inputs of this call,
-     asked from the states after the state of the call.
-     c. [guse_inlinable_from]: THE USE IS INLINABLE: the getter of
-        the kind of the use, where it returns, answers the inlinable
-        kind.
-     d. [gno_extra_params_from]: THERE IS NO EXTRA PARAMETER: the
-        getter of the extra parameters of what was given, where it
-        returns, answers parameters that read as none.
-     e. [gone_use_asks_calls]: THE ADDITION OF THE LIFTED CONSTANTS
-        LOSES NO READING. RELAYED, AS A NEST: where the environment
-        of the use returns; where the setting of its own typing
-        environment then returns; where the addition of the
-        constants lifted after the fork then returns: the typing
-        environment of the text reads, at the state after, as every
-        environment of the model that it read as before the
-        addition. One way. It does not say that a call returns.
-   - That the state of the call holds the environment of the fork,
-     the lifted constants and the extra parameters and arguments.
-
-   WHAT IS NOT IN IT: any claim of the getter of the extra arguments,
-   of the lookup of the use in them, and of the three getters of the
-   fork. Nothing is supposed of what they answer; that they keep the
-   states is of a list of record, and is no part of a premise over a
-   machine. (That the list of the extra parameters is the reading of
-   them is a claim of the group of the parameters, which the
-   equations take.)
-
-   This file follows no file of the compiler.
-
-   WHICH JOIN AND WHICH MEET are meant in this file: README.md of this
-   folder, at those words. *)
+   The premise holds the premise of [compute_use_env_with_ids] unchanged;
+   eight unproved claims about the calls of these steps ([gone_use_claims]);
+   the law that the environment of the text of a held use is the same at
+   later states; that the state of the call holds the environment at the
+   fork, the lifted constants and the extra parameters and arguments; and
+   three conditions on the caller. This file follows no file of the
+   compiler. *)
 
 From Stdlib Require Import ZArith Bool List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
@@ -263,16 +179,16 @@ Section HandlerOneUse.
     El denv_c -> bool -> m_comp MC (El denv_c).
   Variable add_definitions_of_params :
     El te_c -> El bps_c -> m_comp MC (El te_c).
-  (* The fold of the extra arguments over no parameter (at the text:
-     the declared [List.fold_left2] at the function of the text, the
-     list of the parameters empty). *)
+  (* The fold of the extra arguments over no parameter; at the text, the
+     declared [List.fold_left2] at the function of the text, with an empty
+     list of parameters. *)
   Variable extra_args_of_no_param :
     El te_c -> list (El earg_c) -> m_comp MC (El te_c).
   (* The addition of the lifted constants, which may be defined
      already. *)
   Variable add_lifted : El denv_c -> El lcs_c -> m_comp MC (El denv_c).
-  (* The getters of the conditions: the extra parameters of what was
-     given; the kind of a use, and the inlinable kind. *)
+  (* The getters of the conditions: of the extra parameters given and of
+     the kind of a use; and the inlinable kind. *)
   Variable extra_params : El epa_c -> m_comp MC (El bps_c).
   Variable use_kind : El use_c -> m_comp MC (El ukind_c).
   Variable inlinable : El ukind_c.
@@ -283,9 +199,8 @@ Section HandlerOneUse.
   Variable compute_use_env :
     option (El rh_c * bool) -> El bps_c -> El use_c -> m_comp MC Use3.
 
-  (* THE TYPING ENVIRONMENT OF THE TEXT OF AN ENVIRONMENT, at a state:
-     the projection of the record of the text ([guse_de_te],
-     SimplifyJoinUseEnvDefinePremiseSpec.v). *)
+  (* The typing environment of the text of an environment at a state, as
+     [guse_de_te] (SimplifyJoinUseEnvDefinePremiseSpec.v). *)
   Definition ghandler_de_te (s : m_state MC) (denv : El denv_c) : El te_c :=
     det_te (de_text s denv).
 
@@ -293,45 +208,29 @@ Section HandlerOneUse.
   (* 1. The eight claims                                                    *)
   (* ====================================================================== *)
 
-  (* EACH IS IN THE GUARDED FORM: from a state with [gok] that holds
-     the inputs of the call, where the call returns. *)
+  (* Each claim is asked from the states with [gok] that hold the inputs of
+     the call, where the call returns ([gif_returns_ok]). *)
   Record gone_use_claims : Prop := {
     (* The call answers the typing environment of the text of the
-       environment, read at the state of the call. *)
-    (* ASSUMED. At Simplify's Rocq text it is what the claim
-       [text_de_typing_env] (SimplifyJoinHandlerOneUseContractsSpec.v:
-       the call runs as the projection of the field) says of a run
-       that returns. The evidence and the limits are those of that
-       claim, and are not repeated here. *)
+       environment at the state of the call. At the text this follows from
+       [text_de_typing_env] (SimplifyJoinHandlerOneUseContractsSpec.v). *)
     g_de_typing_env :
       forall denv : El denv_c,
         gif_returns_ok St denv (de_typing_env denv)
           (fun s te _ => te = ghandler_de_te s denv);
-    (* The call answers an environment whose typing environment of the
-       text, read at the state after, is the one given. *)
-    (* ASSUMED. At Simplify's Rocq text it comes from the claim
-       [text_de_with_typing_env] (the same file: the call runs as its
-       text), which is asked at every fuel and from every state, with
-       the law that the text of an environment held follows the
-       states. The evidence and the limits are those of that claim. *)
+    (* The call answers an environment whose text has, at the state after,
+       the typing environment given. At the text this follows from
+       [text_de_with_typing_env] and the law that the text of an environment
+       held follows the states. *)
     g_de_with_typing_env :
       forall (denv : El denv_c) (te : El te_c),
         gif_returns_ok St (denv, te) (with_typing_env denv te)
           (fun _ denv' s' => ghandler_de_te s' denv' = te);
-    (* EACH OF THE FOUR SETTERS answers an environment whose typing
-       environment of the text, read at the state after, is that of
-       the environment given, read at the state of the call. *)
-    (* ASSUMED, each. At Simplify's Rocq text each comes from the
-       claim of its setter ([text_de_set_inlining_state],
-       [text_de_set_inlining_history_tracker],
-       [text_de_set_inlined_debuginfo],
-       [text_de_set_at_unit_toplevel_state],
-       SimplifyJoinHandlerOneUseContractsSpec.v: the call runs as its
-       text, and the text does not write the typing environment), with
-       the law that the text of an environment held follows the
-       states. The evidence and the limits are those of those claims:
-       a test of each on inputs built by hand, IN WHICH THE STATE AFTER
-       IS NOT COMPARED. *)
+    (* Each of the four setters answers an environment whose text has, at
+       the state after, the typing environment of the text of the one given
+       at the state of the call. At the text each follows from the claim of
+       its setter (SimplifyJoinHandlerOneUseContractsSpec.v) and the law that
+       the text of an environment held follows the states. *)
     g_set_inlining_state :
       forall (denv : El denv_c) (inlining_state : El ist_c),
         gif_returns_ok St (denv, inlining_state)
@@ -355,27 +254,19 @@ Section HandlerOneUse.
           (set_at_unit_toplevel_state denv at_unit_toplevel)
           (fun s denv' s' =>
              ghandler_de_te s' denv' = ghandler_de_te s denv);
-    (* The definitions of parameters that read as none answer the
-       typing environment given. *)
-    (* ASSUMED. The [definitions_of_no_param]
-       (SimplifyJoinHandlerOneUseContractsSpec.v), asked with a guard.
-       The evidence and the limits are those of that claim. *)
+    (* Adding the definitions of parameters whose reading by [Jr] is the
+       empty list answers the typing environment given: the claim
+       [definitions_of_no_param] (SimplifyJoinHandlerOneUseContractsSpec.v)
+       with a guard. *)
     g_definitions_of_no_param :
       forall (te : El te_c) (params' : El bps_c),
         r_params Jr params' = [] ->
         gif_returns_ok St (te, params')
           (add_definitions_of_params te params') (fun _ te' _ => te' = te);
-    (* The fold of the extra arguments over no parameter answers the
-       typing environment given, AT THE STATE OF THE CALL. *)
-    (* ASSUMED. Read: stdlib/list.ml 136 to 146 (of two empty lists the
-       fold answers its start; of an empty list and one that is not,
-       it raises). The claim of the fold
-       ([fold_left2_inv], SimplifyJoinUnknownTypesContractsSpec.v) is
-       of every function and says nothing of the state after; THIS ONE
-       SAYS THAT THE STATE AFTER IS THE STATE OF THE CALL, which no
-       test of that claim compared. The call is given a function and
-       is in no list of record: without this, nothing says that the
-       state after it is a state of record. *)
+    (* The fold of the extra arguments over no parameter answers the typing
+       environment given, and the state after is the state of the call
+       (stdlib/list.ml lines 164 to 168). The call is in no list of record:
+       this claim makes the state after it a state of record. *)
     g_extra_args_of_no_param :
       forall (te : El te_c) (extra_args : list (El earg_c)),
         gif_returns_ok St (te, extra_args)
@@ -387,33 +278,27 @@ Section HandlerOneUse.
   (* 2. The three conditions on the caller                                  *)
   (* ====================================================================== *)
 
-  (* THE USE IS INLINABLE: A CONDITION ON THE CALLER, of the use given.
-     From the states after [s0] that hold the use, the getter of its
-     kind, where it returns, answers the inlinable kind. *)
+  (* A condition on the caller: from the states after [s0] that have [gok]
+     and hold the use, the getter of its kind, where it returns, answers the
+     inlinable kind. *)
   Definition guse_inlinable_from (use : El use_c) (s0 : m_state MC) : Prop :=
     glater_ok St s0 use (use_kind use) (fun _ kind _ => kind = inlinable).
 
-  (* THERE IS NO EXTRA PARAMETER: A CONDITION ON THE CALLER, of the extra
-     parameters and arguments given. From the states after [s0] that
-     hold them, the getter of their parameters, where it returns,
-     answers parameters that read as none. *)
+  (* A condition on the caller: from the states after [s0] that have [gok]
+     and hold [extra], the getter of its extra parameters, where it returns,
+     answers parameters whose reading by [Jr] is the empty list. *)
   Definition gno_extra_params_from (extra : El epa_c) (s0 : m_state MC)
       : Prop :=
     glater_ok St s0 extra (extra_params extra)
       (fun _ extra_params' _ => r_params Jr extra_params' = []).
 
-  (* THE ADDITION OF THE LIFTED CONSTANTS LOSES NO READING: A CONDITION ON
-     THE CALLER, RELAYED AS A NEST. IT IS NO RECORD OF ONE RUN. From the
-     states after [s0]: where the environment of the use returns an
-     answer; from the states after, where the setting of a typing
-     environment in the environment of that answer returns, the
-     typing environment being that of the text of that environment
-     at the state of the setting; from the states after, where the
-     addition of the lifted constants then returns: the typing
-     environment of the text of what it answers reads, at the state
-     after, as every environment of the model that the one before
-     the addition read as, at the state of the addition. ONE WAY. It
-     does not say that a call returns. *)
+  (* A condition on the caller, as a nest of premises on calls from the
+     states after [s0] that have [gok]: where [compute_use_env] returns,
+     then [with_typing_env] sets the typing environment of its text, then
+     [add_lifted] adds the lifted constants, each reading of the typing
+     environment of the text before the addition, at the state of the
+     addition, is one of the typing environment after it, at the state
+     after. It does not say that a call returns. *)
   Definition gone_use_asks_calls (replay : option (El rh_c * bool))
       (params' : El bps_c) (use : El use_c) (lifted : El lcs_c)
       (s0 : m_state MC) : Prop :=
@@ -435,18 +320,10 @@ Section HandlerOneUse.
   (* 3. The whole premise                                                   *)
   (* ====================================================================== *)
 
-  (* THE WHOLE PREMISE, of the inputs of a call and of the state [s] of
-     that call: the two definitions of the packaged premise of the
-     environment of a use, of the same inputs and state; the eight
-     claims; the law that the environment of the text of a use held
-     follows the states; that the state holds the environment of the
-     fork, the lifted constants and the extra parameters and
-     arguments; the three conditions on the caller, from that
-     state. *)
-  (* THE LAW IS ASSUMED. At Simplify's Rocq text it comes from the kit's
-     law that the text of a use held follows the states
-     ([ocu_text_follows] of [expr_state_laws],
-     SimplifyExprStateLawsSpec.v). *)
+  (* The whole premise, at the inputs of a call and at its state [s]. The
+     law [creading_follows] of [u_env] is assumed; at the text it follows
+     from [ocu_text_follows] of [expr_state_laws]
+     (SimplifyExprStateLawsSpec.v). *)
   Definition ghandler_one_use_premise (replay : option (El rh_c * bool))
       (params' : El bps_c) (use : El use_c) (env_at_fork : El denv_c)
       (lifted : El lcs_c) (extra : El epa_c) (tenv_use : Typing_env.t)
@@ -468,26 +345,28 @@ Section HandlerOneUse.
     /\ gone_use_claims
     /\ creading_follows St use_c u_env
     /\ gheld St s (env_at_fork, lifted, extra)
+    (* CR-someday mshinwell: At every state after [s] that has [gok] and
+       holds the use, any return of the kind getter must be inlinable,
+       not just its return in this handler call. *)
     /\ guse_inlinable_from use s
+    (* CR-someday mshinwell: This conjunct leaves out the runs in which the
+       continuation has extra parameters: [g_definitions_of_no_param] and
+       [g_extra_args_of_no_param] speak only of no parameter. *)
     /\ gno_extra_params_from extra s
+    (* CR-someday mshinwell: This conjunct leaves out the runs in which
+       adding the constants lifted after the fork loses a reading of the
+       typing environment; SimplifyJoinHandlerOneUseSpec.v lists this case
+       as not covered. *)
     /\ gone_use_asks_calls replay params' use lifted s.
 
   (* ====================================================================== *)
   (* 4. What the environment of a use takes, at a later state               *)
   (* ====================================================================== *)
 
-  (* WHAT THE ENVIRONMENT OF A USE TAKES HOLDS AT A LATER STATE. Over any
-     machine and record of states whose [gstays] is reflexive and
-     transitive ([cstays_laws]), where the environment of the text of
-     a use held follows the states ([creading_follows]): the premise
-     of the environment of a use up to the equations, with what the
-     definition takes ([guse_env_premise_with_definition]), of some
-     inputs and of a state [s], holds of the same inputs and of
-     every state [s'] that comes after [s], has [gok] and holds the
-     three inputs ([gheld]). (The readings of its start are carried
-     by the laws that the premise has and by that law; its nest is
-     asked from the states after [s'], which are states after
-     [s].) *)
+  (* Under [cstays_laws] and the law that the environment of the text of a
+     held use follows the states: if [guse_env_premise_with_definition]
+     holds at a state [s], it holds of the same inputs at every state [s']
+     after [s] that has [gok] and holds the three inputs. *)
   Definition guse_env_premise_later_statement : Prop :=
     cstays_laws St ->
     creading_follows St use_c u_env ->

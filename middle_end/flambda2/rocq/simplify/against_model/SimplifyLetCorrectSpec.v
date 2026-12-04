@@ -41,164 +41,31 @@
    functions and the texts of the port. This file has the MIT header of
    an original file: are more credits owed? *)
 
-(* THE WAY DOWN OF A [Let] IN THE INDUCTION OVER A TERM: the premise
-   [down_case .. is_let] of the induction (SimplifyExprInductionSpec.v)
-   at the fixed parameters of SimplifyExprCorrectSpec.v
-   ([correct_down_case .. is_let]): the way down at every smaller fuel
-   and the way up at every fuel ([down_below]) give the way down of
-   [simplify_expr] (Simplify_expr.v) at the fuel, at the terms that are
-   a [Let]; the proof uses only the way down below. The theorem is
-   [simplify_let_down_correct]. AND THE WAY UP OF A [Let]
-   ([simplify_let_up_correct], [correct_up_case .. is_let]), at the end
-   of this file: the way up at every smaller fuel ([up_below]) gives
-   the way up of [rebuild_expr] at the fuel. Statements only; the proofs are in
-   SimplifyLetCorrectProofs.v.
+(* This file states the cases of a [Let] in the induction over a term, at
+   the choice of SimplifyExprCorrectSpec.v; the proofs are in
+   SimplifyLetCorrectProofs.v. README.md explains the terms way down, way
+   up, induction over a term, choice, states of record, keeps the states,
+   held, reading and Rocq text of Simplify.
 
-   WHAT THE TEXT DOES, AND WHAT GIVES EACH STEP. [Expr.descr] answers a
-   [Let] (the reading at a [Let]); the declared [simplify_let] runs as
-   its text ([let_texts]); [Let.pattern_match] runs as its
-   first-order instance [open_let], then its function ([let_run_claims]
-   below); the lifted constants are set aside; [simplify_named] answers
-   (what the [Let] asks); an Invalid answer gives the terminator Invalid
-   ([let_results]) to the [down_to_up] given, on the
-   accumulator given; a result: the constants are put back, the data
-   flow is recorded, the body goes down at a smaller fuel (the way down
-   below, of the hypothesis), and the function that it is given
-   makes the simplified [Let] ([let_results]) and calls the
-   [down_to_up] given.
+   [simplify_let_down_correct_statement] concludes [correct_down_case] at
+   [is_let]: the way down at every smaller fuel and the way up at every fuel
+   ([down_below]) give the way down of [simplify_expr] at a [Let]. It
+   assumes [let_texts], [let_results] and [let_run_claims].
+   [simplify_let_up_correct_statement] concludes [correct_up_case] at
+   [is_let]: the way up at every smaller fuel ([up_below]) gives the way up
+   of [rebuild_expr] at a [Let]. It assumes [let_rebuild_claims],
+   [inline_texts], [inline_terms], [simplified_eliminator], [let_up_claims]
+   and the case of [Invalid]. The statements ending in _gen_statement state
+   the same at every choice of the clauses at a direct call.
 
-   THE PREMISES. The groups [let_texts] and [let_results], at
-   the readings of every state. AND ONE NEW GROUP, [let_run_claims], 6
-   fields, each ASSUMED, NOT PROVED, each at the states of record with
-   [ok] (the whole of each is its field below): [Let.pattern_match]
-   runs as its first-order instance and then its function, at every
-   fuel; three calls that the list of record does not have keep the
-   states (the opening, the declared [simplify_named] with the function
-   of the text for the bodies of functions at every fuel,
-   [DA.map_flow_acc] with the function of the text that records the
-   binding), where to keep the states is [call_keeps]: from a state
-   with [ok] that holds the inputs of the call, where the call returns
-   or raises, the state after has [ok], holds the answer or the
-   exception, holds what the state before held ([grows]) and comes
-   after it ([stays]); two calls answer, where they return, at the
-   state at which they are called ([SNR.bindings_to_place] and
-   [SE.simplified_let]). IN THE COMPILER'S TERMS, one line each:
-   - [let_opens_as]: [Flambda.Let.pattern_match le ~f] opens the
-     binder of [le] (fresh names) and then applies [f] to the pattern
-     and the body, and does nothing else;
-   - [open_let_keeps]: that opening, from a state of a run that holds
-     [le], ends, by an answer or an exception, at a state of a run that
-     holds what it gives (the pattern and the body made, or the
-     exception), keeps every entry of the tables, and comes after it;
-   - [simplify_named_keeps]: [Simplify_named.simplify_named], with
-     [Simplify_expr.simplify_function_body], does the same of the
-     state and of its answer;
-   - [map_flow_acc_keeps]: [DA.map_flow_acc] with the function of
-     [Simplify_let_expr.simplify_let] that records the binding for
-     the data flow does the same;
-   - [bindings_to_place_same], [simplified_let_same]: the projection
-     of a field of a record, and the making of a record, write
-     nothing.
-   WHY SO WIDE, one line each (each is asked only at the states of
-   record with [ok]):
-   - [let_opens_as] is asked of every function [f] and every answer
-     type: the function is the rest of the text of [simplify_let], a
-     closure the statement cannot name without writing out the text,
-     and OCaml's [pattern_match] takes any [f] and calls it once;
-   - [bindings_to_place_same] and [simplified_let_same] are asked of
-     every state with [ok] and every argument: the walk meets each call
-     at the state that the way down of the body ends at, which the
-     statement cannot name.
-   WHICH A THEOREM IN THE TREE COULD REPLACE. None does today. An entry of
-   the list of record would give each of the three that keep, at the
-   states of record (as the openers of a [Let_cont] and the call of
-   [DA.map_flow_acc] of the way down of an [Apply_cont] are entries
-   of it): the opening of a [Let] at its first-order instance; the
-   call of [DA.map_flow_acc] of Simplify_let_expr.v; the call of
-   [simplify_named]. FOR THE LAST, AT A PRIMITIVE, the
-   statements of SimplifyNamedReachSpec.v walk the arm of a
-   primitive only up to its call of [try_to_reify]; to derive the
-   claim there needs also the group [named_text] and a walk of
-   the rest of the arm and of [removed_operations], whose call of
-   [List.exists_] with a function of the text is not in the list.
-   The two of the same state: no form in the tree says it of a declared
-   call ([later_same] is of a nest, not a claim).
-
-   SHUT OUT ON THE WAY DOWN, by the parameters of
-   SimplifyExprCorrectSpec.v: what [named_binds_as] refuses, which is
-   every answer of [simplify_named] but these two: an Invalid answer
-   where the defining expression has, from no start, a value of the
-   kind ([named_no_value]); and a result whose bindings to place, if
-   [SNR.bindings_to_place] returns, are one kept binding of the
-   pattern with the original term, whose term reads as some [d'] that
-   does as the defining expression does ([named_as]). So an answer
-   [Rewritten] is refused. Also shut out: a pattern that is not one
-   variable. SHUT OUT ON THE WAY UP, by the arm of [asks_up_clause]
-   ([let_asks_up_arm], SimplifyLetClausesSpec.v). Its whole: for the
-   state [s] and the accumulator [uacc] at which the rebuilding
-   starts, and for every reading by [se_parts] of the simplified
-   expression as a simplified [Let] [sde] with a rest, a terminator,
-   removed operations and a coldness: the variable of the [Let] is not
-   in [names_of] the name occurrences of the text of [uacc]; the
-   lifted constants of [sde] ([lifted_constants_from_defining_expr])
-   are the empty set; [generate_phantom_lets] of the text of [uacc],
-   if it returns, answers false (SO THE PHANTOM [Let]S ARE SHUT OUT
-   HERE); [are_rebuilding_terms] of the text of [uacc], if it returns,
-   answers what [art_rebuilds] admits; where the bindings to place of
-   [sde] are exactly one kept binding of a singleton pattern of a bound
-   variable [xb]: [xb] is the variable of the [Let] ([var_of]), at the
-   normal mode ([bv_mode]), of the kind of the [Let] ([var_kind]), and
-   the free names of the simplified defining expression are read
-   ([names_read]) as the free variables of every term that it reads as
-   ([result_term_reads]); and, for every simplified body that
-   [se_parts] reads as that rest with the same terminator, removed
-   operations and coldness, and every environment at which the [Let]
-   starts ([let_starts]), the body asks [A] at the same [s] and
-   [uacc].
-
-   THE WAY UP ([simplify_let_up_correct_statement]). The statement
-   fixes [R], [X], [S], [U], [W] and [I] (the same at every state);
-   [Gs], [Iu], [Ps], [PRp] and [PRt] are families of the state. The
-   text of [rebuild_expr] opens the simplified [Let]
-   ([simplified_eliminator]), and its local function on the rest is [rebuild_expr] one
-   unit of fuel below on the simplified body, with a function that calls
-   [rebuild_let]: the way up below gives the body, rebuilt from the same
-   state and accumulator under the environment that follows the [Let]
-   (what the body asks is in the arm of [asks_up_clause],
-   [let_asks_up_arm], SimplifyLetClausesSpec.v); the walk of
-   [rebuild_let] at one binding with the flow result
-   ([rebuild_let_one_binding_flow], SimplifyLetRebuildFlowSpec.v,
-   proved: the walk of SimplifyLetRebuildSpec.v, and the accumulator
-   handed on has the flow result of the one given, which [up_post]
-   asks) gives the [Let] kept or dropped; the model's [let_rebuilt]
-   and [let_rebuilt_unused] (FlambdaModelExitsSpec.v, proved) give the
-   rebuilding. A simplified
-   Invalid: the way up at [Invalid] (a premise, the case of [Invalid]),
-   and the model's [let_wrong] and [wrong_rebuilt]. THE
-   PREMISES: the groups of the walk (the [let_rebuild_claims],
-   [inline_texts] and [inline_terms]); the
-   [simplified_eliminator]; [correct_up_case .. is_invalid]; and ONE NEW
-   GROUP, [let_up_claims], 2 fields, ASSUMED, NOT PROVED:
-   - [let_parts_held]: at a state of record ([ok]), the simplified
-     [Let] that [se_parts] reads of a simplified expression held at
-     that state is held at that state (a field of the record; its
-     statement is the Definition [let_parts_held_law], which the way up
-     of a [Let_static] takes alone);
-   - [no_phantom_occurrences]: at a state of record ([ok]), of an
-     upwards accumulator held at that state, and of a simplified
-     expression that [se_parts] reads as a simplified [Let] whose
-     bindings to place are exactly one kept binding of a singleton
-     pattern of a bound variable: given that the flag of phantom [Let]s
-     of the text of the accumulator, if it returns, is off (a premise
-     of the law), [greatest_name_mode_var] of the name occurrences of
-     that text at that variable, if it returns, is absent or the normal
-     mode. It is asked of that variable alone. It shuts nothing out:
-     the phantom [Let]s are shut out by [let_asks_up_arm] (the flag
-     answers false), above.
-
-   This file follows no file of the compiler: it names functions of the
-   Rocq text of Simplify and writes out none of them, but for what three
-   claims write of the compiler's text (the CR above). *)
+   The fields of [let_run_claims] and [let_up_claims] are unproved claims
+   that these statements assume at the states of record. On the way down
+   the choice covers a [Let] of one variable, and only the answers of
+   [simplify_named] that satisfy [named_binds_as]
+   (SimplifyNamedBindsAsSpec.v). On the way up it asks [let_asks_up_arm]
+   (SimplifyLetClausesSpec.v), which excludes phantom [Let]s. The file
+   follows no file of the compiler, except for what three claims write of
+   its text (the CR above). *)
 
 From Stdlib Require Import ZArith List.
 From Simplify Require Import Port_monad Kit_laws.
@@ -215,15 +82,12 @@ From SimplifyAgainstModel Require SimplifyLetStaticCaseSpec
   SimplifyExprInlineUseReadingsSpec SimplifyExprExtraUseReadingsSpec.
 From SimplifyAgainstModel Require SimplifyExprGeneralChoiceSpec.
 
-(* SIX CLAIMS ON THE CALLS OF A [Let] THAT THE LIST OF RECORD DOES NOT
-   HAVE, at a record of states. *)
+(* Six claims about calls on the way down of a [Let], for a record of
+   states [St]. *)
 Record let_run_claims (St : states) : Prop := {
-  (* At a state of record ([ok]), at every fuel, for every answer type
-     and every function [f]: [Let.pattern_match] runs as its
-     first-order instance, then [f] on the pattern and the body that the
-     instance answers. *)
-  (* ASSUMED. Read: flambda.ml, Let_expr.pattern_match (the binder is
-     opened, then [f] is applied). Not tested. *)
+  (* From a state with [ok], at every fuel and for every function [f],
+     [Let.pattern_match] runs as [open_let] followed by [f] on the pattern
+     and the body. Read: flambda.ml, Let_expr.pattern_match. *)
   let_opens_as :
     forall (B : Type) (le : Simplify.decl.Flambda.Let.t)
       (f : Simplify.decl.Bound_pattern.t ->
@@ -233,31 +97,22 @@ Record let_run_claims (St : states) : Prop := {
       run (Simplify.decl.Flambda.Let.pattern_match le f) n s
       = run (bind (open_let le) (fun opened => f (fst opened) (snd opened)))
           n s;
-  (* The first-order instance of the opening keeps the states
-     ([call_keeps], from a state with [ok] that holds [le]). *)
-  (* ASSUMED. An entry of the list of record would give it. Not
-     tested. *)
+  (* [open_let le] keeps the states. *)
   open_let_keeps :
     forall le : Simplify.decl.Flambda.Let.t,
       call_keeps St le (open_let le);
-  (* The declared [simplify_named], with the function of the text for
-     the bodies of functions at every fuel, keeps the states
-     ([call_keeps], from a state with [ok] that holds the accumulator,
-     the pattern and the defining expression). *)
-  (* ASSUMED. An entry of the list of record would give it. Not
-     tested. *)
+  (* The declared [simplify_named], given the function of the text for the
+     bodies of functions at any fuel, keeps the states, where the inputs are
+     the accumulator, the pattern and the defining expression. *)
   simplify_named_keeps :
     forall (dacc : DA.t) (pattern : Simplify.decl.Bound_pattern.t)
       (named : Simplify.decl.Flambda.Named.t) (f : fuel),
       call_keeps St (dacc, pattern, named)
         (Simplify.decl.Simplify_named.simplify_named dacc pattern named
            (Simplify.Simplify_expr.simplify_function_body f));
-  (* [DA.map_flow_acc], with the function of the text that records the
-     binding (Simplify_let_expr.v, [update_data_flow]), keeps the
-     states ([call_keeps], from a state with [ok] that holds the five
-     arguments of [update_data_flow] but the last). *)
-  (* ASSUMED. An entry of the list of record would give it. Not
-     tested. *)
+  (* [DA.map_flow_acc], given [update_data_flow] (Simplify_let_expr.v)
+     applied to all its arguments but the last, keeps the states, where the
+     inputs are those five arguments. *)
   map_flow_acc_keeps :
     forall (dacc : DA.t) (closure_info : Simplify.decl.Closure_info.t)
       (lifted : Simplify.decl.Lifted_constant_state.t)
@@ -268,11 +123,9 @@ Record let_run_claims (St : states) : Prop := {
            (fun data_flow =>
               Simplify.Simplify_let_expr.update_data_flow dacc
                 closure_info lifted r rewrite_id data_flow));
-  (* At a state of record ([ok]), at every fuel, where it returns:
-     [SNR.bindings_to_place] answers at the state at which it is
-     called. *)
-  (* ASSUMED. Read: simplify/simplify_named_result.ml (a field of a
-     record). Not tested. *)
+  (* From a state with [ok], at every fuel, if [SNR.bindings_to_place]
+     returns, it returns at the state at which it is called. Read:
+     simplify/simplify_named_result.ml (a field of a record). *)
   bindings_to_place_same :
     forall (r : Simplify.decl.Simplify_named_result.t) (n : nat)
       (s : ocaml_state)
@@ -282,10 +135,9 @@ Record let_run_claims (St : states) : Prop := {
       run (Simplify.decl.Simplify_named_result.bindings_to_place r) n s
       = Returned bindings s' ->
       s' = s;
-  (* At a state of record ([ok]), at every fuel, where it returns:
-     [SE.simplified_let] answers at the state at which it is called. *)
-  (* ASSUMED. Read: simplify/simplified_expr.ml 130 to 144 (a record
-     is made). Not tested. *)
+  (* From a state with [ok], at every fuel, if [SE.simplified_let] returns,
+     it returns at the state at which it is called. Read:
+     simplify/simplified_expr.ml lines 130 to 144 (a record is made). *)
   simplified_let_same :
     forall
       (bindings : list Simplify.decl.Simplified_named.binding_to_place)
@@ -306,10 +158,9 @@ Record let_run_claims (St : states) : Prop := {
       s' = s
 }.
 
-(* THE STATEMENT: at the fixed parameters, from the groups
-   [let_texts] and [let_results] at the readings of every state and the
-   six claims [let_run_claims], the premise of the way down at a [Let]
-   ([correct_down_case] at [is_let]). *)
+(* At the choice, the groups [let_texts] and [let_results] at the readings
+   of every state, and [let_run_claims] at the states of record, give the
+   premise of the way down at a [Let] ([correct_down_case] at [is_let]). *)
 Definition simplify_let_down_correct_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
@@ -333,10 +184,10 @@ Definition simplify_let_down_correct_statement : Prop :=
     correct_down_case starts Rs Xs Ss Gs Us Ws Is Iu Ps PRp PRt good
       is_let.
 
-(* The statement above at every choice of the clauses at a direct
-   call (SimplifyExprGeneralChoiceSpec.v), at the arms of a [Let] of today
-   ([with_landed_let D]: this case opens them), with the same premises;
-   at [D_none], the statement above. *)
+(* This is the statement above at every choice [D] of the clauses at a
+   direct call (SimplifyExprGeneralChoiceSpec.v), with the arms of a [Let]
+   set to those of [D_none] by [with_landed_let]. Its premises are the
+   same, and at [D_none] it is the statement above. *)
 Definition simplify_let_down_correct_gen_statement : Prop :=
   forall (D : SimplifyExprGeneralChoiceSpec.direct_clauses)
     (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
@@ -364,19 +215,14 @@ Definition simplify_let_down_correct_gen_statement : Prop :=
       is_let.
 
 (* ======================================================================== *)
-(* THE WAY UP                                                               *)
+(* The way up                                                               *)
 (* ======================================================================== *)
 
-(* THE FIRST LAW OF THE WAY UP OF A [Let], on its own: at a state [s]
-   of record ([ok]), where a simplified expression is held at [s] and
-   [se_parts] reads it as a simplified [Let] [sde] with a rest, a
-   terminator, removed operations and a coldness, [sde] is held at
-   [s]. The field [let_parts_held] of [let_up_claims] is of this type; the
-   way up of a [Let_static] (SimplifyLetStaticCorrectSpec.v) takes it
-   alone. *)
-(* ASSUMED. Read: simplify/simplified_expr.ml (the parts are fields of
-   the value). MAY FAIL IF [se_parts] reads a part that the value does
-   not hold. Not tested. *)
+(* At a state [s] with [ok] that holds [se], if the first part of
+   [se_parts X se] is [SEd.Simplified_let sde rest], then [s] holds [sde].
+   The field [let_parts_held] has this type; the way up of a
+   [Let_static] (SimplifyLetStaticCorrectSpec.v) takes it alone. Read:
+   simplify/simplified_expr.ml (the parts are fields of the value). *)
 Definition let_parts_held_law (St : states) (X : expr_readings) : Prop :=
   forall (s : ocaml_state) (se : Simplify.decl.Simplified_expr.t)
     (sde : SEd.simplified_defining_expr)
@@ -388,39 +234,22 @@ Definition let_parts_held_law (St : states) (X : expr_readings) : Prop :=
                      is_cold) ->
     held St s sde.
 
-(* TWO LAWS OF THE STATES OF RECORD ON THE WAY UP OF A [Let]. *)
+(* Two claims about the states of record on the way up of a [Let]. *)
 Record let_up_claims (St : states) (X : expr_readings) (U : up_readings)
     (I : inline_readings) : Prop := {
-  (* The simplified [Let] that [se_parts] reads of a held simplified
-     expression is held; the whole, with its guards, is
-     [let_parts_held_law] above. *)
-  (* ASSUMED: as [let_parts_held_law]. *)
+  (* As [let_parts_held_law]. *)
   let_parts_held : let_parts_held_law St X;
-  (* Where no phantom [Let] is made, the name occurrences of an upwards
-     accumulator have the variable of a simplified [Let] of one binding
-     at no mode but the normal one, or not at all. The guards: at a
-     state of record ([ok]), the accumulator held at it, the simplified
-     [Let] read by [se_parts], its bindings to place exactly one kept
-     binding of a singleton pattern, and the flag of phantom [Let]s of
-     the text of the accumulator off where it returns; the mode is that
-     of [greatest_name_mode_var], where it returns. *)
-  (* ASSUMED. Read: simplify/expr_builder.ml (create_let: occurrences
-     are downgraded only at a phantom [Let]) and simplify/
-     simplify_let_expr.ml 225 to 242 (the phantom mode is given only
-     where [generate_phantom_lets] and [can_phantomise] hold; a kept
-     binding asserts [Name_mode.can_be_in_terms]). MAY FAIL IF an
-     occurrence in types of the variable is recorded in the name
-     occurrences of the way up: terms/code_metadata.ml 446 to 450 puts
-     the names of the result types of code at the mode in types. The
-     terms that the choice covers have no code: no set of closures, and
-     a [Let_static] only of one symbol bound to a constant that is no
-     code and no closure ([let_static_class],
-     SimplifyLetStaticCaseSpec.v); so the body of the [Let] adds none; the
-     accumulator at which the way up of the [Let] starts holds the names
-     of what is rebuilt after it, which may hold code, whose result
-     types would then name the variable of the [Let] (not settled: the
-     variable is not in scope there unless the code is in its body).
-     Not tested. *)
+  (* Take a state with [ok], an upwards accumulator [u] held there, and a
+     simplified [Let] from [se_parts] whose bindings to place are one kept
+     binding of the singleton pattern of the bound variable [xb]. If the
+     flag of phantom [Let]s of [u] is off where it returns, the greatest
+     mode of the variable of [xb] in the name occurrences of [u]
+     ([greatest_name_mode_var]), if it returns, is absent or normal. Read:
+     simplify/expr_builder.ml (create_let downgrades occurrences only at a
+     phantom [Let]) and simplify/simplify_let_expr.ml lines 225 to 242 (the
+     phantom mode is given only where [generate_phantom_lets] and
+     [can_phantomise] hold). In terms/code_metadata.ml lines 446 to 450,
+     names in code result types occur at the in-types mode. *)
   no_phantom_occurrences :
     forall (s : ocaml_state) (u : Simplify.decl.Upwards_acc.t)
       (se : Simplify.decl.Simplified_expr.t)
@@ -447,14 +276,12 @@ Record let_up_claims (St : states) (X : expr_readings) (U : up_readings)
                     Simplify.decl.Name_mode.normal)
 }.
 
-(* THE STATEMENT OF THE WAY UP: at the fixed parameters, at [R], [X],
-   [S], [U], [W] and [I] fixed (the other readings families of the
-   state), from the claims of the walk of [rebuild_let]
-   ([let_rebuild_claims]), the groups [inline_texts],
-   [inline_terms] and [simplified_eliminator], the two laws
-   [let_up_claims] and the premise of the way up at [Invalid]
-   ([correct_up_case] at [is_invalid]), the premise of the way up at a
-   [Let] ([correct_up_case] at [is_let]). *)
+(* At the choice, with the readings [R], [X], [S], [U], [W] and [I] the
+   same at every state, the premise of the way up at a [Let]
+   ([correct_up_case] at [is_let]) follows from the groups
+   [let_rebuild_claims], [inline_texts], [inline_terms] and
+   [simplified_eliminator], from [let_up_claims] at the states of record,
+   and from the premise of the way up at [Invalid]. *)
 Definition simplify_let_up_correct_statement : Prop :=
   forall (starts : run_start -> Prop) (R : readings) (X : expr_readings)
     (S : switch_readings) (U : up_readings) (W : rewrite_readings)
@@ -476,9 +303,9 @@ Definition simplify_let_up_correct_statement : Prop :=
     correct_up_case starts (fun _ => R) (fun _ => X) (fun _ => S) Gs
       (fun _ => U) (fun _ => W) (fun _ => I) Iu Ps PRp PRt good is_let.
 
-(* The statement above at every choice of the clauses at a direct
-   call (SimplifyExprGeneralChoiceSpec.v), with the same premises; at
-   [D_none], the statement above. *)
+(* The statement above at every choice [D] of the clauses at a direct call
+   (SimplifyExprGeneralChoiceSpec.v), under the same premises. At [D_none]
+   it is the statement above. *)
 Definition simplify_let_up_correct_gen_statement : Prop :=
   forall (D : SimplifyExprGeneralChoiceSpec.direct_clauses)
     (starts : run_start -> Prop) (R : readings) (X : expr_readings)

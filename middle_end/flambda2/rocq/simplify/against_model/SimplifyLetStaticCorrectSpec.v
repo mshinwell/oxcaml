@@ -26,76 +26,31 @@
  ******************************************************************************)
 
 
-(* THE TWO WAYS OF A [Let_static] IN THE INDUCTION OVER A TERM.
+(* This file states the two premises of the induction over a term at a
+   [Let_static], at the choice of SimplifyExprCorrectSpec.v:
+   [correct_down_case] and [correct_up_case] at [is_let_static], and their
+   forms at every choice of the clauses at a direct call (the statements
+   ending in _gen_statement). The proofs are in
+   SimplifyLetStaticCorrectProofs.v. README.md explains the terms reading,
+   the choice, the induction over a term, the way down and up, and states
+   of record. This file follows no file of the compiler.
 
-   THE WAY DOWN: the
-   premise [down_case .. is_let_static] of the induction
-   (SimplifyExprInductionSpec.v) at the one choice
-   (SimplifyExprCorrectSpec.v: [correct_down_case .. is_let_static]):
-   the way down at every smaller fuel and the way up at every fuel
-   ([down_below]) give the way down of [simplify_expr] at the fuel, at
-   the terms that are a [Let_static] that the choice covers (its group
-   of [let_static_class], SimplifyLetStaticCaseSpec.v); the proof uses
-   only the way down below. The theorem is
-   [simplify_let_static_down_correct]. AND THE WAY UP
-   ([simplify_let_static_up_correct], [correct_up_case ..
-   is_let_static]), at the end of this file. Statements only; the proofs
-   are in SimplifyLetStaticCorrectProofs.v.
+   The choice covers a [Let_static] whose group is of [let_static_class],
+   and asks of it [let_static_asks_arm] on the way down and
+   [let_static_asks_up_arm] on the way up (SimplifyLetStaticCaseSpec.v).
 
-   WHAT THE TEXT DOES, AND WHAT GIVES EACH STEP. The text is that of a
-   [Let] ([simplify_let], [simplify_let0]): [Expr.descr] answers a
-   [Let]; its opening gives the pattern [Static] and the body; the
-   lifted constants are set aside; the defining expression is
-   [Static_consts] of a group that reads as the group of the term
-   ([let_static_reads_arm]); [simplify_named] answers a result (among
-   what the [Let_static] asks, [let_static_asks_arm] with
-   [let_static_after_result] and [group_lifted]: no binding to place,
-   the group rebuilt among the lifted constants of the accumulator,
-   claim (1); not in a closure; at the toplevel; the whole is those
-   definitions); the constants are put back, the data flow is recorded,
-   and the body goes down at a smaller fuel under an environment that
-   follows the group (claim (2)); the function
-   that it is given makes the simplified [Let] and calls the
-   [down_to_up] given. The exits of the body are those of the
-   [Let_static] (the model's [let_static_exits_shown]).
+   [simplify_let_static_down_correct_statement] concludes the way down of
+   [simplify_expr] at a [Let_static] from the way down at every smaller fuel
+   and the way up at every fuel ([down_below]). It assumes [let_texts] and
+   [let_results] at the readings of every state, and [let_run_claims]
+   (SimplifyLetCorrectSpec.v) at the states of record.
 
-   THE PREMISES: the groups [let_texts] and [let_results] at the
-   readings of every state, and the six claims of the calls of a [Let]
-   that the list of record does not have, [let_run_claims]
-   (SimplifyLetCorrectSpec.v, the way down of a [Let]): the same calls.
-   Nothing new is assumed here: what is asked of the run of a
-   [Let_static] is in the arms of the choice.
-
-   THE WAY UP ([simplify_let_static_up_correct_statement]). The
-   statement fixes [R], [X], [S], [G], [U], [W] and [I] (the same at
-   every state); [Iu], [Ps], [PRp] and [PRt] are families of the state.
-   As the way up of a [Let] (SimplifyLetCorrectSpec.v): the text of
-   [rebuild_expr] opens the simplified [Let] ([simplified_eliminator]),
-   and its local function on the rest is [rebuild_expr] one unit of fuel
-   below on the simplified body, with a function that calls
-   [rebuild_let]: the way up below gives the body, rebuilt from the same
-   state and accumulator under the environment that follows the group
-   (what the body asks is in [let_static_asks_up_arm]); the accumulator
-   that the body is rebuilt to has the flow result of the one given
-   ([up_post]), so the fold of
-   [keep_lifted_constant_only_if_used] keeps the group there; the walk of
-   [rebuild_let] at a [Let_static] (SimplifyLetStaticCaseSpec.v,
-   [let_static_rebuild], proved) gives the [Let_static] of the group
-   rebuilt; [let_static_class_rebuilt] gives the rebuilding: a lemma of
-   this folder, not a rule of the model (stated in
-   SimplifyLetStaticCaseSpec.v, proved in SimplifyLetStaticCaseProofs.v),
-   derived from the model's [let_static_bindings_rebuilt]. THE
-   PREMISES: the groups of the walk ([let_rebuild_claims],
-   [inline_texts], [inline_terms], and [let_static_up_claims]); the
-   [simplified_eliminator]; and, of the two laws of the way up
-   of a [Let] (the record [let_up_claims], SimplifyLetCorrectSpec.v),
-   the first alone, as its Definition [let_parts_held_law]: at a state
-   of record ([ok]), the simplified [Let] that [se_parts] reads of a
-   simplified expression held at that state is held at that state
-   (ASSUMED there; the whole is the definition). The second,
-   [no_phantom_occurrences], is not taken.
-
-   This file follows no file of the compiler. *)
+   [simplify_let_static_up_correct_statement] concludes the way up of
+   [rebuild_expr] at a [Let_static] from the way up at every smaller fuel
+   ([up_below]), for readings [R], [X], [S], [G], [U], [W] and [I] that are
+   the same at every state. It assumes [let_rebuild_claims], [inline_texts],
+   [inline_terms], [simplified_eliminator], [let_static_up_claims] and
+   [let_parts_held_law], the first of the two laws of [let_up_claims]. *)
 
 From Stdlib Require Import ZArith List.
 From Simplify Require Import Port_monad Kit_laws.
@@ -107,9 +62,8 @@ From SimplifyAgainstModel Require SimplifyLetStaticCaseSpec
 Import ListNotations.
 From SimplifyAgainstModel Require SimplifyExprGeneralChoiceSpec.
 
-(* THE STATEMENT OF THE WAY DOWN: at the one choice, from the
-   groups in the tree at the readings of every state and the claims of the calls of a
-   [Let], the premise of the way down at a [Let_static]. *)
+(* The premise of the induction for the way down at a [Let_static], at the
+   choice. *)
 Definition simplify_let_static_down_correct_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
@@ -133,9 +87,9 @@ Definition simplify_let_static_down_correct_statement : Prop :=
     correct_down_case starts Rs Xs Ss Gs Us Ws Is Iu Ps PRp PRt good
       is_let_static.
 
-(* The statement above at every choice of the clauses at a direct
-   call (SimplifyExprGeneralChoiceSpec.v), with the same premises; at
-   [D_none], the statement above. *)
+(* The statement above at every choice of the clauses at a direct call
+   (SimplifyExprGeneralChoiceSpec.v), with the same premises. Its instance
+   at [D_none], which picks no call, is the statement above. *)
 Definition simplify_let_static_down_correct_gen_statement : Prop :=
   forall (D : SimplifyExprGeneralChoiceSpec.direct_clauses)
     (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
@@ -161,11 +115,8 @@ Definition simplify_let_static_down_correct_gen_statement : Prop :=
       Ws Is Iu Ps PRp PRt good
       is_let_static.
 
-(* THE STATEMENT OF THE WAY UP: at the one choice, at [R], [X], [S],
-   [G], [U], [W] and [I] fixed (the other readings families of the
-   state), from the claims of the walks of [rebuild_let], the
-   groups in the tree and the law [let_parts_held_law] alone, the premise of the way
-   up at a [Let_static]. *)
+(* The premise of the induction for the way up at a [Let_static], at the
+   choice, where seven of the readings are the same at every state. *)
 Definition simplify_let_static_up_correct_statement : Prop :=
   forall (starts : run_start -> Prop) (R : readings) (X : expr_readings)
     (S : switch_readings) (G : SimplifyLetStaticCaseSpec.static_readings)
@@ -187,9 +138,9 @@ Definition simplify_let_static_up_correct_statement : Prop :=
       (fun _ => G) (fun _ => U) (fun _ => W) (fun _ => I) Iu Ps PRp PRt good
       is_let_static.
 
-(* The statement above at every choice of the clauses at a direct
-   call (SimplifyExprGeneralChoiceSpec.v), with the same premises; at
-   [D_none], the statement above. *)
+(* The statement above at every choice of the clauses at a direct call
+   (SimplifyExprGeneralChoiceSpec.v), with the same premises. Its instance
+   at [D_none], which picks no call, is the statement above. *)
 Definition simplify_let_static_up_correct_gen_statement : Prop :=
   forall (D : SimplifyExprGeneralChoiceSpec.direct_clauses)
     (starts : run_start -> Prop) (R : readings) (X : expr_readings)

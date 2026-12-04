@@ -26,19 +26,20 @@
  ******************************************************************************)
 
 
-(* A MACHINE: a type of states, a type of computations and a run of a
-   computation, at a fuel, from a state, to a result over those states
-   ([machine]); what holds of the end of a run ([gwp]); the state in
-   which a run ends ([gends_in]); a computation that runs as another
-   through a reading ([gruns_as_text], the one form of a claim of text
-   over a machine, and [gruns_as_value] where the text returns a
-   value); and the machine of Simplify's Rocq
-   text ([port_machine]: the state [ocaml_state], the computations [M],
-   the run of Port_monad.v), whose [gwp] is [wp] ([port_wp], proved in
-   SimplifyMachineProofs.v). The states of a run, what is held, and the
-   set reached over a machine are in SimplifyCodesSpec.v, over codes.
+(* This file defines machines ([machine]): a type of states, a computation
+   type for each result type, and a run of a computation at a fuel from a
+   state. Over a machine it defines what holds at the end of a run ([gwp])
+   and the state in which a run ends ([gends_in]). It also defines two forms
+   of a claim of text. In [gruns_as_text] a computation runs as another once
+   [read] is applied to its answer; [gruns_as_value] is the special case
+   where a computation returns a value and leaves the state unchanged.
 
-   This file follows no file of the compiler. *)
+   It then defines the machine of the text, [port_machine], and states that
+   its [gwp] is [wp] of Kit_laws.v ([port_wp_statement], proved in
+   SimplifyMachineProofs.v).
+
+   README.md explains the terms machine, the machine of the text and claim
+   of text. This file follows no file of the compiler. *)
 
 From Simplify Require Import Port_monad Kit_laws.
 
@@ -46,7 +47,7 @@ From Simplify Require Import Port_monad Kit_laws.
 (* 1. The machine                                                           *)
 (* ======================================================================== *)
 
-(* How a run ends, over the states [S]. *)
+(* How a run over the states [S] ends. *)
 Inductive gresult (S A : Type) : Type :=
 | GReturned (a : A) (s : S)
 | GRaised (e : exn) (s : S)
@@ -62,17 +63,21 @@ Record machine : Type := {
   m_run : forall A : Type, m_comp A -> nat -> m_state -> gresult m_state A
 }.
 
-(* What holds of the end of a run. *)
+(* [gwp MC m Q E n s]: if the run of [m] at the fuel [n] from [s] returns,
+   [Q] holds of the answer and the state after; if it raises, [E] holds of
+   the exception and the state after. *)
 Definition gwp (MC : machine) {A : Type} (m : m_comp MC A)
     (Q : A -> m_state MC -> Prop) (E : exn -> m_state MC -> Prop)
     (n : nat) (s : m_state MC) : Prop :=
   match m_run MC A m n s with
   | GReturned a s' => Q a s'
   | GRaised e s' => E e s'
+  (* CR-someday mshinwell: [gwp] gives no postcondition when the run is
+     out of fuel. *)
   | GOut_of_fuel => True
   end.
 
-(* The state in which a run ends, where it returns or raises. *)
+(* [gends_in r s']: the run with the result [r] returns or raises in [s']. *)
 Definition gends_in {S A : Type} (r : gresult S A) (s' : S) : Prop :=
   match r with
   | GReturned _ s1 => s1 = s'
@@ -80,7 +85,8 @@ Definition gends_in {S A : Type} (r : gresult S A) (s' : S) : Prop :=
   | GOut_of_fuel => False
   end.
 
-(* What holds of the end of a run holds of what it implies. *)
+(* If [Q] implies [Q'] and [E] implies [E'], then [gwp] with [Q] and [E]
+   implies [gwp] with [Q'] and [E']. *)
 Definition gwp_weaken_statement : Prop :=
   forall (MC : machine) (A : Type) (m : m_comp MC A)
     (Q Q' : A -> m_state MC -> Prop) (E E' : exn -> m_state MC -> Prop)
@@ -90,7 +96,7 @@ Definition gwp_weaken_statement : Prop :=
     (forall (e : exn) (s' : m_state MC), E e s' -> E' e s') ->
     gwp MC m Q' E' n s.
 
-(* What a run ends in, with the answer read by [read]. *)
+(* The result [r] with [read] applied to the answer of a return. *)
 Definition gresult_map {S A C : Type} (read : A -> C) (r : gresult S A)
     : gresult S C :=
   match r with
@@ -99,20 +105,17 @@ Definition gresult_map {S A C : Type} (read : A -> C) (r : gresult S A)
   | GOut_of_fuel => GOut_of_fuel
   end.
 
-(* A COMPUTATION RUNS AS ANOTHER THROUGH A READING: at every fuel and
-   from every state, the run of [m], with its answer read by [read],
-   ends as the run of [text] ends (the form of a claim of text, over a
-   machine; at the machine of the text it is [runs_as_text], proved in
-   SimplifyRunsAsTextProofs.v). *)
+(* At every fuel and from every state, the run of [m], with [read] applied
+   to its answer, ends as the run of [text] ends. SimplifyRunsAsTextProofs.v
+   proves that at the machine of the text this is [runs_as_text]. *)
 Definition gruns_as_text (MC : machine) {A C : Type} (m : m_comp MC A)
     (read : A -> C) (text : m_comp MC C) : Prop :=
   forall (n : nat) (s : m_state MC),
     gresult_map read (m_run MC A m n s) = m_run MC C text n s.
 
-(* A COMPUTATION RUNS AS A VALUE: at every fuel and from every state, it
-   returns [v] at the same state (the form over a machine of a claim of
-   text whose text is the return of a value, as a projection's; at the
-   machine of the text it is [runs_as_text m (fun a => a) (ret v)]). *)
+(* At every fuel and from every state, [m] returns [v] and leaves the state
+   unchanged, as a projection does. At the machine of the text it is
+   [runs_as_text m (fun a => a) (ret v)]. *)
 Definition gruns_as_value (MC : machine) {A : Type} (m : m_comp MC A) (v : A)
     : Prop :=
   forall (n : nat) (s : m_state MC), m_run MC A m n s = GReturned v s.
@@ -134,7 +137,7 @@ Definition port_machine : machine :=
      m_run := fun A m n s => port_result (run m n s) |}.
 
 (* The weakest precondition [wp] of a computation of the monad is [gwp] at
-   the machine of the monad, [port_machine]. *)
+   [port_machine]. *)
 Definition port_wp_statement : Prop :=
   forall (A : Type) (m : M A) (Q : A -> ocaml_state -> Prop)
     (E : exn -> ocaml_state -> Prop) (n : nat) (s : ocaml_state),

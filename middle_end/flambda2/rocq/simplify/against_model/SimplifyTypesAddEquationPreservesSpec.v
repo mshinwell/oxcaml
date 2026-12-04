@@ -25,34 +25,21 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* WHAT AN EQUATION KEEPS, OF AN EQUATION THAT ANSWERS AS THE MODEL'S.
+(* This file states two theorems that give [equation_keeps]
+   (SimplifyTypingEnvContractsSpec.v) of one call of
+   [T.Typing_env.add_equation]: wherever the call returns, for every reading
+   of the environment given and of the one answered, the second keeps the
+   first ([typing_env_kept]). Theorems that add an equation take
+   [equation_keeps] as a premise; no contract claims it. README.md explains
+   the terms reading, contract, model and Rocq text of Simplify.
 
-   [equation_keeps] (SimplifyTypingEnvContractsSpec.v) is a premise of
-   the theorems that add an equation: the environment that
-   [T.Typing_env.add_equation] answers keeps the one given, for every
-   reading of the two. No field claims it.
-
-   Here it is shown of one call, from one premise that stays assumed:
-   THE CALL ANSWERS AS THE MODEL'S. Wherever it returns, for every
-   reading of the environment given and of the environment answered,
-   the model's [add_equation] (rocq/types/meet/FlambdaMeet.v, module
-   [Flambda2_types]), of the repaired meet and of a join [join], at some
-   fuel, answers that reading of what was answered. The name and the
-   type are read as [n] and [t]. The model proves that its
-   [add_equation] keeps ([typing_env_functions_keep_statement],
-   rocq/types/meet/FlambdaMeetKeepsSpec.v) where the environment fits,
-   the type fits it and the name is of the kind of the type there
-   ([add_equation_inputs_fit], of every reading of the environment given). The
-   join is asked the half of its contract that is not about values
-   ([join_scoped_envs_keeps]), which the model's join has
-   (rocq/types/join/FlambdaJoinMeetFitsSpec.v,
-   [model_join_scoped_envs_keeps_outright_statement]): so the second
-   statement has no premise on the join.
-
-   NOT SHOWN: that the compiler's [add_equation] answers as the
-   model's. The model has a text of the n-way meet only, and the
-   compiler runs the binary one by default (the head of
-   SimplifyTypingEnvContractsSpec.v, WHICH MEET). *)
+   Both theorems assume [add_equation_agrees_with_model] and
+   [add_equation_inputs_fit], and that the name and the type have the
+   readings [n] and [t]. The first also assumes that the join has the part
+   of its contract that is not about values ([join_scoped_envs_keeps]); the
+   second takes the model's join, which has that part
+   ([model_join_scoped_envs_keeps_outright_statement],
+   FlambdaJoinMeetFitsSpec.v). *)
 
 From Stdlib Require Import ZArith Bool List.
 From Simplify Require Import Port_monad.
@@ -63,7 +50,9 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaMeetKeepsSpec FlambdaJoinEnv FlambdaJoinMeet.
 Import ListNotations.
 
-(* THE PREMISE THAT STAYS ASSUMED: the call answers as the model's. *)
+(* For every input and output reading on return, [add_equation] in
+   FlambdaMeet.v with [join] and the repaired n-way meet gives the output
+   from the input at some fuel. The compiler defaults to the binary meet. *)
 Definition add_equation_agrees_with_model (R : readings)
     (join : join_scoped_envs)
     (te : T.Typing_env.t) (nm : Simplify.decl.Name.t) (ty : T.t)
@@ -77,8 +66,9 @@ Definition add_equation_agrees_with_model (R : readings)
            Flambda2_types.add_equation join repaired_choices fuel tenv n t
            = Some tenv').
 
-(* What the model asks of the inputs, of every reading of the
-   environment given. *)
+(* For every reading of the environment given, [typing_env_fits] holds of
+   it, [t] fits it ([type_fits]) and [n] has the kind of [t] in it: the input
+   premises of [typing_env_functions_keep_statement], FlambdaMeetKeepsSpec.v. *)
 Definition add_equation_inputs_fit (R : readings) (te : T.Typing_env.t)
     (n : name)
     (t : flambda_type) : Prop :=
@@ -100,7 +90,8 @@ Definition types_add_equation_preserves_well_formed_statement : Prop :=
     add_equation_agrees_with_model R join te nm ty n t ->
     equation_keeps R te nm ty.
 
-(* The same with the model's join: no premise on the join. *)
+(* This is the first statement at the model's join, without the premise
+   [join_scoped_envs_keeps]. *)
 Definition types_add_equation_preserves_well_formed_model_join_statement
     : Prop :=
   forall (R : readings) (name_of : Simplify.decl.Name.t -> option name)

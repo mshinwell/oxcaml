@@ -26,69 +26,30 @@
  ******************************************************************************)
 
 
-(* [simplify_primitive] AND [simplify_named] AT A BINARY PRIMITIVE, IN
-   THE FORM WITH MORE (SimplifyBindsFullySpec.v): two statements. They
-   are proved (SimplifyNamedBinaryBindsFullyProofs.v).
+(* The two theorems here, proved in SimplifyNamedBinaryBindsFullyProofs.v,
+   are about [simplify_primitive] and [simplify_named] at a binary primitive.
+   README.md explains the terms reading, contract, model and Rocq text of
+   Simplify.
 
-   EACH IS A STATEMENT IN THE TREE WITH ANOTHER CONCLUSION. The new
-   statement, and the one in the tree that it is made from:
-   - [prim_binary_binds_fully_statement], from
-     [simplify_prim_binary_binds_statement] of
-     SimplifyPrimitiveBinaryBindsSpec.v;
-   - [named_binary_binds_fully_statement], from
-     [simplify_named_binary_binds_statement] of
-     SimplifyNamedBinaryBindsSpec.v.
-   THE READINGS, THE GROUPS OF CLAIMS AND THE PREMISES ARE THOSE OF
-   THE STATEMENT IN THE TREE, WORD FOR WORD, with these more: the reading
-   of the sets of names ([U]); ONE CLAIM, the group [result_names] of
-   SimplifyBindsFullySpec.v; and FOUR PREMISES on the relation [kept]
-   that the statement is of. See the head of each file in the tree for its
-   premises, for what was observed of them on test calls, and for what
-   it does not cover and does not say.
+   Each theorem takes the readings, contracts and premises of a theorem of
+   the tree, [simplify_prim_binary_binds_statement]
+   (SimplifyPrimitiveBinaryBindsSpec.v) and
+   [simplify_named_binary_binds_statement] (SimplifyNamedBinaryBindsSpec.v),
+   whose files explain them. The first concludes [binary_binds_fully_answer]
+   (SimplifyBinaryBindsFullySpec.v). The second concludes, for a primitive
+   with a reading in the model, [named_binds_fully]
+   (SimplifyBindsFullySpec.v), which implies [named_binds_as]. For a covered
+   primitive and a result that is not Invalid, both conclusions give
+   [names_read] of the free names of the kept term and [binding_after] of
+   the accumulator of the result; for [simplify_named], each holds if its
+   getter returns.
 
-   THE FOUR PREMISES ON [kept]. It is transitive. It is kept by the
-   three calls that the two functions and those that they call make on
-   the accumulator, between the accumulator given and the one of the
-   result: [DA.add_variable] ([kept_by_add_variable]); [DA.map_denv]
-   with a function that keeps the typing environment
-   ([kept_by_map_denv]: the text maps with [DE.add_cse] and with
-   [DE.map_specialization_cost], which keep it);
-   [DA.merge_debuginfo_rewrite] ([kept_by_merge_debuginfo]). NOT
-   ASKED: that it is reflexive.
-
-   WHAT IS CONCLUDED. Of [simplify_primitive]: the table of
-   SimplifyBinaryBindsFullySpec.v ([binary_binds_fully_answer]), of
-   the model's term on the two arguments, [dacc] being the accumulator
-   given. Of [simplify_named]: where the primitive reads,
-   [named_binds_fully] of SimplifyBindsFullySpec.v at the reading of a
-   term of SimplifyResultBindsSpec.v. So the answer of
-   [simplify_named] gives a [Let] what it takes ([named_binds_as], by
-   the theorem of SimplifyBindsFullyProofs.v) and what it asks more of
-   the binding. OF A PRIMITIVE THAT DOES NOT READ NOTHING IS SAID, as
-   in the statements in the tree.
-
-   WHICH STATEMENT TO TAKE. For a [Let], take
-   [named_binary_binds_fully]: its conclusion gives what a statement
-   of a [Let] takes of the term that is kept, and what it asks of
-   the accumulator of the result (SimplifyBindsFullySpec.v). Take the
-   [simplify_named_binary_binds] where the stronger form of
-   the term is needed ([never_runs], [runs_as]).
-
-   REACH: SAYS NOTHING OF THE COMPILER AS STATED: each of them assumes
-   [make_constant_of_number] and [make_zero] of [makers];
-   [make_naked_constant] of [result_makers]; [make_bool_constant] of
-   [physical_equality]; [num_minus_one] of [numbers], which cannot all
-   hold of the compiler, with no condition on the reading (README.md,
-   the section CLAIMS THAT DO NOT HOLD OF THE COMPILER).
-
-   ON RUNS: reach not shown. No count of the premises of these two
-   statements on runs of Simplify is recorded (version 10 of the table
-   of reach has no row of [simplify_primitive] nor of
-   [simplify_named]); the heads of the two files in the tree say what was
-   observed on test calls.
-
-   This file follows no file of the compiler: it names the functions
-   of the Rocq text of Simplify, and writes out none of them. *)
+   Each theorem also assumes the reading [U] of sets of names, the contract
+   [result_names] (SimplifyBindsFullySpec.v), and four premises on the
+   relation [kept]: [kept] is transitive, and [kept_by_add_variable],
+   [kept_by_map_denv] and [kept_by_merge_debuginfo] hold of it. The text
+   calls [DA.map_denv] with [DE.add_cse] and [DE.map_specialization_cost],
+   which keep the typing environment. *)
 
 From Stdlib Require Import ZArith List.
 From Simplify Require Import Port_monad Kit_laws.
@@ -111,9 +72,9 @@ Import ListNotations.
 (* 1. [simplify_primitive]                                                  *)
 (* ======================================================================== *)
 
-(* The statement of SimplifyPrimitiveBinaryBindsSpec.v, in the form
-   with more. [dacc] is the accumulator that [simplify_primitive] is
-   given. *)
+(* [simplify_primitive] on the binary primitive [prim] of [o1] and [o2], in
+   the form with more. [dacc] is the accumulator that [simplify_primitive]
+   is given. *)
 Definition prim_binary_binds_fully_statement : Prop :=
   forall (R : readings) (Q : result_readings) (X : expr_readings)
     (U : up_readings)
@@ -149,6 +110,8 @@ Definition prim_binary_binds_fully_statement : Prop :=
       Typing_env.mem_simple (Some Name_mode.normal) tenv o2_m = true ->
       types_well_formed tenv ->
       bound_variable_reads var_of x x_m ->
+      (* CR-someday mshinwell: The theorem does not cover a primitive that
+         [apply_cse] finds among the common subexpressions. *)
       cse_finds_nothing dacc prim o1 o2 ->
       premises_after_cse R X var_of good good' dacc prim o1 o2 dbg x tenv
         x_m o1_m o2_m ->
@@ -161,12 +124,10 @@ Definition prim_binary_binds_fully_statement : Prop :=
 (* 2. [simplify_named]                                                      *)
 (* ======================================================================== *)
 
-(* BY WHAT THE PRIMITIVE READS AS: [named_binary_answer] of
-   SimplifyNamedBinaryBindsSpec.v, with [named_binds_fully] in the
-   place of [named_binds], at the reading of a term of
-   SimplifyResultBindsSpec.v. [dacc] is the accumulator that
-   [simplify_named] is given. OF A PRIMITIVE THAT DOES NOT READ
-   NOTHING IS SAID. *)
+(* What the answer of [simplify_named] gives, by the primitive:
+   [named_binary_answer] (SimplifyNamedBinaryBindsSpec.v) with
+   [named_binds_fully] in place of [named_binds], at [result_term_reads].
+   [dacc] is the accumulator that [simplify_named] is given. *)
 Definition named_binary_fully_answer (R : readings) (U : up_readings)
     (kept : DA.t -> DA.t -> Prop)
     (good good' : Typing_env.t -> static_env -> env -> Prop)
@@ -183,11 +144,13 @@ Definition named_binary_fully_answer (R : readings) (U : up_readings)
     named_binds_fully (result_term_reads R) U kept R good good' x_m
       (FlambdaPrimitiveLawsSpec.result_kind_of_binary_primitive prim_m) tenv
       (binary_term prim_m o1_m o2_m) pattern original dacc answer
+  (* CR-someday mshinwell: Cover the primitives for which
+     [binary_primitive_reads] returns [None]. *)
   | None => True
   end.
 
-(* The statement of SimplifyNamedBinaryBindsSpec.v, in the form with
-   more. *)
+(* [simplify_named] given [pattern] and the defining expression [Prim] of
+   the binary primitive [prim] on [o1] and [o2]. *)
 Definition named_binary_binds_fully_statement : Prop :=
   forall (R : readings) (Q : result_readings) (X : expr_readings)
     (U : up_readings)

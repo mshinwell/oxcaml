@@ -37,57 +37,29 @@
    2.1/linking-exception notice. Are additional donor credits needed for
    these two entries? *)
 
-(* THE LIST OF RECORD ([list_of_record]): the one list of the states of
-   record ([record_states]), over which the statements that take those
-   states are stated (a form over any record of states, and an Example
-   over a machine of its own, are not), in four
-   parts:
-   - [decl_calls]: the declared calls that are first order as written,
-     of the forms that its generator reads;
-   - [decl_values]: the declared constants, and the constructors of
-     declared types, made and taken apart, as calls that answer at
-     once, of the forms that its generator reads;
-   - [text_values]: the same for the types that Simplify's Rocq text
-     defines (a type of a functor at each instance), of the forms that
-     its generator reads;
-   - [text_calls]: SELECTED calls that the text makes of a declared
-     function with its own functions: the call sites that the walks of
-     the theorems pass, among them instances of openers at [ret]; not
-     every callback call in the text is in it. A declared call that
-     takes a function is in the list at the functions that the text
-     gives it, as ONE first-order call on the free values of those
-     functions and its other arguments.
-   THE FIRST THREE PARTS ARE GENERATED, IN TWO FILES, by the generators
-   of tools/listgen (SimplifyDeclCallsSpec.v: [decl_calls] and
-   [decl_values]; SimplifyTextValuesSpec.v: [text_values]); the heads of
-   those files say which forms they read, which they leave out (among
-   them the forms exn, exception, tuple3 to tuple6, exn_payload, result,
-   M, fmt_args and fuel of the monad, of which the generator makes no
-   constructor entry: a tuple of the monad is no entry, and is held where
-   its parts are, by its code, SimplifyCodesSpec.v; the values of the
-   fuel are entries of SimplifyCallSites.v), and which entries have a
-   type that is a
-   function by a definition. [text_calls] is written by hand, here and in
-   SimplifyCallSites.v: selected call sites (the declared function, the
-   text's functions, their free values, and the lines of the text), and
-   entries of other forms, which the head of SimplifyCallSites.v counts.
-   AT [record_states] NO FIELD "keeps" IS ASSUMED OF A CALL OF THE LIST:
-   a call that a walk needs and the list lacks is added to the list;
-   over any other record of states such a field is to be supplied where
-   a statement needs it, as a premise or proved (the Example over a
-   machine proves its own, [joint_calls_keep]). A
-   theorem's proof that a call is in the list (SimplifyListTactics.v)
-   stands when the list grows; a law said of the states of record is said of
-   the list as it is, and again when it grows (SimplifyReachedSpec.v). THE
-   LIST IS FIXED by this file, SimplifyCallSites.v, SimplifyDeclCallsSpec.v
-   and SimplifyTextValuesSpec.v as they are in the tree; a theorem stated at
-   [record_states] is of that list, and an entry added makes another list. NO
-   ENTRY OF THE LIST IS, BY ITS NAME, A CALL THAT EMPTIES OR RESETS A TABLE:
-   what was checked, outside this tree, is the names of the direct entries of
-   the list against the assignments of the tables of identifiers and the
-   calls of an initialise or a reset in the compiler's source. NOT EXAMINED:
-   the bodies that an entry delegates to; callbacks and function values;
-   nested imports; modules outside middle_end/flambda2; the driver.
+(* This file defines the list of record [list_of_record] and the states of
+   record [record_states], reached from the starts of Simplify by calls of
+   that list. README.md explains the terms declared function, Rocq text of
+   Simplify, list of record, states of record and keeps the states.
+
+   The list has four parts. SimplifyDeclCallsSpec.v and
+   SimplifyTextValuesSpec.v give the forms that the generators of
+   tools/listgen accept. Each entry needs codes for its input and answer.
+   - [decl_calls]: declared calls with no arrow or M in an argument type
+     and no arrow in the answer type, as written;
+   - [decl_values]: declared constants, and operations that construct or
+     take apart values of declared types;
+   - [text_values]: constructor and record operations for types of the
+     text, including types in non-nested functors at the instances that
+     top-level modules of the same file make;
+   - [text_calls]: selected call sites, here and in SimplifyCallSites.v,
+     including calls whose inputs carry the free values of the functions
+     that the text passes, and other entries of SimplifyCallSites.v: opener
+     instances, parameters of the text and values of the fuel, among others.
+
+   A theorem stated at [record_states] is about the list as these four files
+   define it. By the theorem [reached_call_keeps], every call of the list
+   keeps these states.
 
    This file follows no file of the compiler. *)
 
@@ -117,10 +89,11 @@ From Simplify.decl Require Simplify_import Downwards_env
   Simplify_primitive_result List Flambda_features Apply_cont_rewrite_id.
 From SimplifyAgainstModel Require SimplifyCallSites.
 
-(* THE CALL SITES OF THE LIFTING. *)
+(* The call site of the lifting. *)
 Definition text_calls_lifting (c : call) : Prop :=
-  (* T.reify in [try_to_reify], lifting/Reification.v 295 to 300 of
-    Simplify's Rocq text: the two functions of [denv] that the text gives it; on
+  (* This entry is the call of T.reify in [try_to_reify], lines 295 to 300
+     of lifting/Reification.v, with the two functions that the text gives
+     it. Both take a variable and capture [denv]. The input of the entry is
      ((denv, typing_env), ty). *)
   c = mk_call _ _
         (fun p =>
@@ -135,15 +108,17 @@ Definition text_calls_lifting (c : call) : Prop :=
                 Simplify.decl.Option.is_some tmp1)
              (S (F p)) (S p)).
 
-(* THE CALL SITES OF THE BINARY PRIMITIVES. *)
+(* The call site of the binary primitives. *)
 Module SBP := Simplify.Simplify_binary_primitive.
 Module CT := SBP.Int_ops_for_binary_comp_tagged_immediate.
 Module CTR := SBP.Binary_int_comp_tagged_immediate.Possible_result.
 Definition text_calls_binary (c : call) : Prop :=
-  (* N.Pair.Set_.fold in Binary_arith_like.simplify,
-     Simplify_binary_primitive.v 706 to 718 of Simplify's Rocq text, at
-     Binary_int_comp_tagged_immediate: the text's function, on its free
-     values [denv] and [op]; on ((denv, op), all_pairs). *)
+  (* This entry is the call of N.Pair.Set_.fold in
+     Binary_arith_like.simplify, lines 706 to 718 of
+     Simplify_binary_primitive.v, at the instance
+     Binary_int_comp_tagged_immediate, with the text's function. The free
+     values of that function are [denv] and [op], and the input of the entry
+     is ((denv, op), all_pairs). *)
   c = mk_call _ _
         (fun p =>
            CT.Pair.Set_.fold
@@ -159,8 +134,7 @@ Definition text_calls_binary (c : call) : Prop :=
                 end)
              (S p) CTR.Set_.empty).
 
-(* THE GROUPS OF CALL SITES OF SimplifyCallSites.v, by their short
-   names. *)
+(* Short names for the groups of entries in SimplifyCallSites.v. *)
 Module Unary_sites := SimplifyCallSites.Unary_sites.
 Module Apply_cont_sites := SimplifyCallSites.Apply_cont_sites.
 Module Arith_tagged_sites := SimplifyCallSites.Arith_tagged_sites.
@@ -177,7 +151,7 @@ Module Binary_sites := SimplifyCallSites.Binary_sites.
 Module Fuel_values := SimplifyCallSites.Fuel_values.
 
 
-(* THE CALL SITES OF THE TEXT. *)
+(* The two entries above and the groups from SimplifyCallSites.v. *)
 Definition text_calls (c : call) : Prop :=
   text_calls_lifting c \/ text_calls_binary c
   \/ Unary_sites.text_calls_unary c
@@ -195,14 +169,12 @@ Definition text_calls (c : call) : Prop :=
   \/ Binary_sites.text_calls_binary_sites c
   \/ Fuel_values.text_calls_fuel c.
 
-(* THE LIST OF RECORD. *)
+(* The list of record. *)
 Definition list_of_record (c : call) : Prop :=
   decl_calls c \/ decl_values c \/ text_values c \/ text_calls c.
 
-(* THE STATES OF RECORD: reached from the starts of Simplify by the
-   list of record. The statements that take them are stated over them;
-   a form over any record of states, and an Example over a machine of
-   its own, are not. *)
+(* The states of record: the states that calls of [list_of_record] reach
+   from the starts in [starts] (SimplifyReachedSpec.v). *)
 Definition record_states (starts : run_start -> Prop) : states :=
   reached_states list_of_record (simplify_start starts)
     (simplify_seed starts).

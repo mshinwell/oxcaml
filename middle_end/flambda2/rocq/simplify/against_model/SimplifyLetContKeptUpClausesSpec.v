@@ -25,6 +25,32 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
+(* This file defines the clause of [asks_up], the premise of the way up in
+   the induction over a term (SimplifyExprInductionSpec.v), at a [Let_cont]
+   that is not recursive and whose one handler is kept: the data of such a
+   [Let_cont] ([let_cont_kept_data_of]) and what the clause asks of its
+   rebuilding ([let_cont_kept_asks_up_clause]). The data of a term are what
+   [term_data] (SimplifyExprFormsSpec.v) says of it. The choice admits three
+   forms of data for a [Let_cont] that is not recursive; one side of
+   [let_cont_kept_or_extra_asks_up_clause] asks both the kept data and this
+   clause. The case of the induction is in SimplifyLetContKeptUpSpec.v.
+   README.md explains the way up, the induction, the choice and reading.
+
+   The data include [exits_admit] (FlambdaModelExitsSpec.v) for the body:
+   from a [good] start under [tenv], in range and with closed static code, if
+   the body exits by the continuation, the handler accepts the exit's values
+   and binding the parameters to them succeeds, then a [good] start under the
+   handler's environment [target] exists with those bindings.
+
+   The clause asks what holds after each group of calls of the way up (a
+   station), in the order of the Rocq text, for whatever the calls return.
+   The handler is rebuilt under the answers of the [Let_cont]; a condition
+   selects the branch where it stays; the body is rebuilt under
+   [answers_kept_inside]; a condition selects the branch where the [Let_cont]
+   is made; [up_kept_end_asks] says what is asked of it. The one theorem
+   (SimplifyLetContKeptUpClausesProofs.v) says that the clause is monotone in
+   [A], what is asked of the terms inside. *)
+
 (* CR mshinwell: the clause [let_cont_kept_asks_up_clause], with
    [up_kept_handler_asks] and the two definitions before it, is a nest
    over the calls of the way up of a [Let_cont] that is not recursive
@@ -47,108 +73,6 @@
    carry: the donor's head, this one, or both with separately scoped
    notices? *)
 
-(* THE CLAUSES OF THE WAY UP OF A [Let_cont] THAT IS NOT RECURSIVE AND
-   IS KEPT, FOR THE INDUCTION OVER A TERM
-   (SimplifyExprInductionSpec.v): the data of such a [Let_cont]
-   ([let_cont_kept_data_of]) and what it asks of its rebuilding
-   ([let_cont_kept_asks_up_clause]). Definitions, and one statement:
-   the clause gives more of a larger predicate for the terms inside
-   ([let_cont_kept_asks_up_monotone_statement], proved in
-   SimplifyLetContKeptUpClausesProofs.v). The case of the induction
-   at these clauses is stated in SimplifyLetContKeptUpSpec.v.
-
-   THE ONE CHOICE OF THE INDUCTION (SimplifyExprCorrectSpec.v) HAS
-   THESE CLAUSES BESIDE those of SimplifyLetContUpClausesSpec.v (a
-   handler inlined at its one use): its data are one form OR the
-   other, and its arm of [asks_up] asks the two clauses.
-
-   THE DATA ([let_cont_kept_data_of]): the simplified expression reads
-   as a [Let_cont] of ONE handler that is not recursive, no exception
-   handler, WITHOUT the mark "a single inlinable use", and the rest;
-   the continuation of the handler reads as the continuation of the
-   term; an expression that reads as the rest has the data of the
-   body; the simplified handler has the data of the handler's term
-   under some environment; and THE BODY'S EXITS BY THE CONTINUATION
-   ADMIT THAT ENVIRONMENT (the model's [exits_admit], at [good] on
-   both sides: an exit of the body by the continuation, with values
-   that the handler accepts, starts the handler under that
-   environment). That last part is a fact of the way down, of the
-   join of the environments of the uses. NOTHING HERE SHOWS IT.
-
-   THE CLAUSE OF [asks_up] IS A NEST OVER THE CALLS OF THE WAY UP
-   (SimplifyLetContKeptRebuildCallsSpec.v), asked from the state of
-   the outer call, of every accumulator-and-answers that the outer
-   call may be given. The handler is rebuilt first, UNDER THE ANSWERS
-   OF THE [Let_cont] ITSELF. The text then makes the rewrite of the
-   continuation and enters the continuation as not inlinable. The
-   body is rebuilt UNDER ANSWERS THAT SAY, OF AN EXIT BY THE
-   CONTINUATION WHOSE VALUES THE HANDLER ACCEPTS, THAT THE REBUILT
-   BODY LEAVES BY IT WITH THE VALUES THAT A MASK KEEPS (the model's
-   [answers_kept_at]; no mask where every parameter is kept). Then
-   the [Let_cont] is made. The nest is no record of one run: it says,
-   of EVERY values that the calls of a station returned, what holds
-   there; it does not say that they returned.
-   - Of the term: code is closed in the body.
-   - AT THE REBUILDING OF THE HANDLER ([up_kept_handler_asks]): the
-     state has [ok], is one that the state of the outer call stays to,
-     and holds what is given; the handler's term is covered and its data
-     are read there; the accumulator, cleared, is related to the answers
-     of the [Let_cont] and has no name; the predicate for the terms
-     inside, [acc_ok] and [answers_ok] hold there.
-   - AFTER IT, at whatever the handler's [up_post] hands and whatever
-     the twenty calls to the decision return: THE HANDLER STAYS
-     ([handler_stays_at]: A CONDITION THAT SELECTS A BRANCH).
-   - AT THE REBUILDING OF THE BODY ([up_kept_body_asks]): there is a
-     mask such that the same holds of the body, and THE ACCUMULATOR
-     WITH THE CONTINUATION ENTERED IS RELATED TO THE ANSWERS OF THE
-     BODY at that mask.
-   - AFTER IT, at whatever the body's [up_post] hands: THE [Let_cont]
-     IS MADE ([let_cont_made_at]: A CONDITION THAT SELECTS A BRANCH).
-   - AT THE END ([up_kept_end_asks]): the state has [ok], is one that
-     the state where the body's [up_post] handed stays to, and holds
-     what is handed; the accumulator handed has the upwards
-     environment, the creation accumulator and the result of the flow
-     analysis of the one given, and [acc_ok]; and five things of the
-     [Let_cont] made, said below.
-
-   WHAT THE CLAUSE TAKES AND DOES NOT SHOW. Each is asked of the calls
-   of the run from the outer state; none is shown of a run of the
-   compiler here:
-   - the two conditions that select the branch;
-   - EVERY READING OF AN ACCUMULATOR ALONG THE PATH, and that the
-     accumulator given to the body's rebuilding, in which the text has
-     entered the rewrite and the continuation, is related to the
-     answers of the body at the mask ([answers_of] there);
-   - FIVE THINGS OF THE [Let_cont] MADE, at the end, for every terms
-     that the two rebuildings handed: (1) it reads as the [Let_cont]
-     of the continuation, a handler whose parameters are those that
-     the mask keeps of the handler's, and the term that the rebuilt
-     body read as; (2) the mask fits ([mask_fits]: the parameters
-     that it drops are not free in the term of the handler made); (3)
-     the metadata of the handler made are those kept
-     ([metadata_kept]); (4) THE TERM OF THE HANDLER MADE IS A
-     REBUILDING OF THE HANDLER'S TERM under the handler's environment
-     and the answers of the [Let_cont]; (5) code is closed in the
-     rebuilt body. The handler made is not the one that its
-     rebuilding handed back: the text puts lets and phantom bindings
-     around it and may mark it cold. (1) and (3) are owed by readings
-     of the makers of the text ([Continuation_handler.create],
-     [create_non_recursive_let_cont']); (2) by the rewrite, which the
-     text makes from the result of the flow analysis; (4) by rules of
-     the model for a let put around a handler. NOTHING HERE SHOWS
-     THEM: conditions to be discharged;
-   - [answers_ok] of the two terms inside; the data of the two terms
-     inside at the later states; the names of the accumulators.
-   LEFT OUT BY THE FORM OF (1): a rewrite that keeps an extra
-   parameter (the parameters of the handler made are then not those
-   that a mask keeps of the handler's).
-
-   This file names functions of the Rocq text of Simplify and writes
-   out none of them.
-
-   WHICH JOIN AND WHICH MEET are meant in this file: README.md of this
-   folder, at those words. *)
-
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaValueSpec FlambdaSemanticsSpec FlambdaBindersSpec
@@ -164,7 +88,7 @@ From SimplifyAgainstModel Require Import FlambdaModelExitsSpec
 From SimplifyAgainstModel Require Import SimplifyExprInductionSpec
   SimplifyLetContRebuildCallsSpec SimplifyLetContKeptRebuildCallsSpec
   SimplifyLetContUpClausesSpec.
-(* The names of the states, last. *)
+(* The files that name the states come last. *)
 From SimplifyAgainstModel Require Import SimplifyStatesSpec
   SimplifyCodesDecl SimplifyReachedSpec SimplifyTextCallsSpec.
 Import ListNotations.
@@ -188,12 +112,11 @@ Local Abbreviation asks_up_type :=
 (* 1. The data of a [Let_cont] that is kept                                 *)
 (* ======================================================================== *)
 
-(* THE DATA, under the readings [X] of a state, given the data [D_h] of
-   the handler's term and [D_b] of the body: as [let_cont_data_of]
-   (SimplifyLetContUpClausesSpec.v), but the handler DOES NOT HAVE the mark
-   "a single inlinable use", and THE BODY'S EXITS BY THE CONTINUATION
-   ADMIT THE ENVIRONMENT OF THE HANDLER (the model's [exits_admit], at
-   [good] on both sides). *)
+(* These are the data under the readings [X] of a state, given the data
+   [D_h] of the handler's term and [D_b] of the body. The one handler is not
+   recursive, is not an exception handler and does not have the mark of a
+   single inlinable use; [D_h] and [D_b] hold; and [exits_admit] holds at the
+   handler's environment [target], with [good] at both starts. *)
 Definition let_cont_kept_data_of (X : expr_readings) (good : good_type)
     (D_h D_b : inner_data) (tenv : Typing_env.t) (k : continuation)
     (h : continuation_handler) (body : FlambdaModel.expr) (se : SEt)
@@ -223,37 +146,29 @@ Definition let_cont_kept_data_of (X : expr_readings) (good : good_type)
 (* 2. The nest of the clause of [asks_up]                                   *)
 (* ======================================================================== *)
 
-(* THE ANSWERS UNDER WHICH THE BODY IS REBUILT: those of the
-   [Let_cont], but for the exits by its continuation, where the model's
-   [answers_kept_at] says that the rebuilt body leaves by it with the
-   values that the mask keeps (where the handler accepts the values).
-   THE HANDLER'S TERM IS REBUILT UNDER THE ANSWERS OF THE [Let_cont]
-   ITSELF. *)
+(* The body is rebuilt under these answers. At an exit by [k] whose values
+   the handler accepts, the rebuilt body must leave by [k] with the values
+   that [mask] keeps ([None] keeps them all); at other exits by [k] every
+   ending is permitted, and at other continuations the answers are [after].
+   The handler's term is rebuilt under [after] itself. *)
 Definition answers_kept_inside (k : continuation) (h : continuation_handler)
     (mask : option (list bool)) (after : answers) : answers :=
   answers_kept_at k (handler_metadata_of h) mask after.
 
-(* AT THE END, at the state [x] where the calls of the end returned the
-   [Let_cont] made [re_e] and the accumulator [uacc_e]; the handler's
-   rebuilding handed [re_h] and [uacc_h] at the state [v'], the
-   body's handed [re_b] and [uacc_e0] at the state [x0]. The state
-   has [ok], is one that [x0] stays to, and holds what is handed; the
-   accumulator handed has the upwards environment, the creation
-   accumulator and the result of the flow analysis of the one given, and
-   [acc_ok].
-   AND WHAT THE TWO REBUILDINGS HANDED
-   MAKES THE [Let_cont] OF THE MODEL'S RULE: for every term that the
-   rebuilt handler read as, a rebuilding of the handler's term under
-   [target] and the answers of the [Let_cont] with which the
-   accumulator had the names, and every term that the rebuilt body
-   read as with which the accumulator had the names, [re_e] reads at
-   [x] as the [Let_cont] of the continuation, a handler and that
-   body, where: the parameters of the handler are those that the mask
-   keeps; the mask fits them and the handler's term ([mask_fits]);
-   its metadata are those kept ([metadata_kept]); ITS TERM IS A
-   REBUILDING OF THE HANDLER'S TERM under [target] and the answers of
-   the [Let_cont]; code is closed in the rebuilt body; and the
-   accumulator has the names given with those of the [Let_cont]. *)
+(* What the clause asks at the end, at the state [x] where the calls of
+   [kept_end_station] returned [re_e] and [uacc_e]: [x] has [ok], comes
+   after [x0] and holds them; [uacc_e] has [acc_ok] and keeps the upwards
+   environment, creation accumulator and flow result of [uacc]. Take
+   readings [e_h'] of [re_h], a rebuilding of the handler's term under
+   [target] and [after] ([rebuilt_under]), and [e_b'] of [re_b], with
+   [uacc_names] of [uacc_h] at the free variables of [e_h'] and of [uacc_e0]
+   at those of [e_b']. Then [re_e] has as reading the [Let_cont] of [k_m] and
+   [e_b'] with a handler whose parameters are those that the mask keeps and
+   whose term [handler'] is a rebuilding of the handler's term; [mask_fits],
+   [metadata_kept] and [code_closed] of [e_b'] hold; and [uacc_names] holds
+   of [uacc_e] at [names] and the free variables of that [Let_cont].
+   [handler'] need not be [e_h']: the text puts lets and phantom bindings
+   around the rebuilt handler and may mark it cold. *)
 Definition up_kept_end_asks (St : states) (Xs : ocaml_state -> expr_readings)
     (Us : ocaml_state -> up_readings) (good : good_type)
     (acc_ok : ocaml_state -> UAt -> Prop) (s : ocaml_state) (uacc : UAt)
@@ -279,6 +194,9 @@ Definition up_kept_end_asks (St : states) (Xs : ocaml_state -> expr_readings)
        rebuilt_reads (Xs x0) re_b e_b' ->
        uacc_names (Xs x0) (Us x0) uacc_e0
          ([] ++ free_variables_of_expr e_b') ->
+       (* CR-someday mshinwell: This form of the [Let_cont] made leaves out a
+          rewrite that keeps an extra parameter: the handler made then has
+          other parameters than those that a mask keeps of the handler's. *)
        exists (metadata' : handler_metadata) (handler' : FlambdaModel.expr),
          rebuilt_reads (Xs x) re_e
            (Let_cont_non_recursive k_m
@@ -297,19 +215,15 @@ Definition up_kept_end_asks (St : states) (Xs : ocaml_state -> expr_readings)
                           metadata' handler')
                        e_b')).
 
-(* AT THE REBUILDING OF THE BODY, at the state [w] where the calls
-   after the handler's rebuilding returned the accumulator [uacc_b2],
-   in which the text has entered the continuation as not inlinable.
-   THERE IS A MASK (none, where the rewrite keeps every parameter)
-   such that: the state has [ok], is one that the state [v'] where the
-   handler's rebuilding handed back stays to, and holds what is given;
-   the body is covered and its data are read there; THE ACCUMULATOR IS
-   RELATED TO THE ANSWERS OF THE BODY ([answers_kept_inside] at the
-   mask), has [acc_ok] and no name; [answers_ok] and the predicate
-   for the terms inside hold of the body; and at whatever the body's
-   [up_post] hands, at every fuel: THE [Let_cont] IS MADE (a
-   condition that selects a branch: [let_cont_made_at]), and
-   [up_kept_end_asks] of what the calls of the end return. *)
+(* What the clause asks at the rebuilding of the body, at the state [w]
+   where the calls of [kept_entry_station] returned [uacc_b2]. For some mask,
+   [w] has [ok], comes after [v'] and holds what is given; the body is
+   covered, has its data, and [A] holds of it; [uacc_b2] has [acc_ok],
+   [uacc_names] at the empty list, and is related by [answers_of] to
+   [answers_kept_inside] at the mask, at which [answers_ok] holds of the
+   body. For every state [x0] with [ok] after [w], every result there that
+   [up_post] allows, and every fuel [p], the clause asks [let_cont_made_at],
+   and [up_kept_end_asks] of what the calls of [kept_end_station] return. *)
 Definition up_kept_body_asks (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
@@ -350,18 +264,16 @@ Definition up_kept_body_asks (St : states) (Rs : ocaml_state -> readings)
                 target after mask v' re_h uacc_h x0 re_b uacc_e0 x re_e
                 uacc_e.
 
-(* AT THE REBUILDING OF THE HANDLER, at the state [v] where the first
-   calls returned the cleared accumulator [uacc2]: the state has [ok],
-   is one that the state of the outer call stays to, and holds what is given;
-   the handler's term is covered and its data are read there under
-   [target]; THE ACCUMULATOR IS RELATED TO THE ANSWERS OF THE
-   [Let_cont], has [acc_ok] and no name; [answers_ok] and the
-   predicate for the terms inside hold of the handler's term; and at
-   whatever the handler's [up_post] hands, at every fuel and every
-   values that the twenty calls to the decision return: THE HANDLER
-   STAYS (a condition that selects a branch: [handler_stays_at]), and
-   [up_kept_body_asks] of what the calls to the body's rebuilding
-   return. *)
+(* What the clause asks at the rebuilding of the handler, at the state [v]
+   where the calls of [handler_station] returned the cleared accumulator
+   [uacc2]: [v] has [ok], comes after [s] and holds what is given; the
+   handler's term is covered, has its data under [target], and [A] holds of
+   it; [uacc2] has [acc_ok], [uacc_names] at the empty list, and is related
+   by [answers_of] to [after], at which [answers_ok] holds of the handler's
+   term. For every state [v'] with [ok] after [v], every result there that
+   [up_post] allows, every fuel [m] and every answer of the calls of
+   [entry_prefix_station], the clause asks [handler_stays_at], and
+   [up_kept_body_asks] of what the calls of [kept_entry_station] return. *)
 Definition up_kept_handler_asks (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
@@ -411,14 +323,17 @@ Definition up_kept_handler_asks (St : states) (Rs : ocaml_state -> readings)
 (* 3. The clause of [asks_up]                                               *)
 (* ======================================================================== *)
 
-(* THE CLAUSE OF [asks_up] AT A [Let_cont] THAT IS NOT RECURSIVE AND IS
-   KEPT; [A] is what the terms inside ask. Code is closed in the
-   body. And for every parts that the simplified expression reads as
-   (one handler without the mark), with the data of the two terms
-   inside, an environment of the handler which every exit of the body
-   by the continuation admits, every answers and names that the outer
-   call may be given with the accumulator, and every fuel:
-   [up_kept_handler_asks] of what the first calls return. *)
+(* The clause of [asks_up] at a [Let_cont] that is not recursive and whose
+   handler is kept; [A] is what is asked of the terms inside. It asks that
+   code is closed in the body. Then it takes parts of the simplified
+   expression of the form [one_kept_handler] whose continuation has the
+   reading [k_m], data of the body under [tenv] and of the handler's term
+   under an environment [target] at which [exits_admit] holds, answers
+   [after] related to the accumulator by [answers_of] and satisfying
+   [answers_ok] for the whole [Let_cont], a list [names] satisfying
+   [uacc_names] for that accumulator, and a fuel [n]. Given [acc_ok] for the
+   accumulator, it asks
+   [up_kept_handler_asks] of what the calls of [handler_station] return. *)
 Definition let_cont_kept_asks_up_clause (St : states)
     (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
@@ -429,6 +344,8 @@ Definition let_cont_kept_asks_up_clause (St : states)
     (s : ocaml_state) (uacc : UAt) (tenv : Typing_env.t) (se : SEt)
     (k_m : continuation) (h_m : continuation_handler)
     (body_m : FlambdaModel.expr) : Prop :=
+  (* CR-someday mshinwell: This conjunct leaves out a [Let_cont] whose body
+     holds code that is not closed ([code_closed], FlambdaBindersSpec.v). *)
   code_closed body_m = true
   /\ forall (rest : SEu.simplified_lets_and_let_conts_)
        (t : SEu.simplified_terminator_)
@@ -464,8 +381,8 @@ Definition let_cont_kept_asks_up_clause (St : states)
          at_unit_toplevel rewrite_ids is_cold0 no1 cm1 ue1 params epa sh
          se_b target v uacc2.
 
-(* THE CLAUSE GIVES MORE OF A LARGER [A]: [A] occurs in it at the handler and
-   at the body only, and only positively, not in an implication antecedent. *)
+(* If [A] implies [A'], the clause at [A] implies the clause at [A']: [A]
+   occurs in it only at the handler and at the body, and only positively. *)
 Definition let_cont_kept_asks_up_monotone_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)

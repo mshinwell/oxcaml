@@ -25,138 +25,31 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* A LOAD MARKED MUTABLE WITH ITS
-   RESULT BOUND ([simplify_mutable_block_load] of Simplify,
-   Simplify_unary_primitive.v) AT THE MACHINE OF SIMPLIFY'S ROCQ TEXT:
-   THE STATEMENT, AND ITS WHOLE PREMISE. NOTHING IS PROVED HERE. The
-   statement ([mutable_load_bound_statement]), its corollary and the
-   statement over a machine are proved in
-   SimplifyMutableLoadBoundStatesProofs.v; four bridges, which carry
-   a claim from one way of writing it to another, or from a wider
-   claim to a narrower one, in
-   the first part of that file.
+(* The theorem here is about [simplify_mutable_block_load]
+   (Simplify_unary_primitive.v), which simplifies a load from a field of a
+   block whose result a [Let] binds. It restates
+   [simplify_mutable_load_binds_statement] (SimplifyMutableBlockLoadSpec.v,
+   line 201) over a record of states [St] ([states], SimplifyStatesSpec.v),
+   with readings [Rs s] and [Xs s] that depend on the state [s]. README.md
+   explains the terms reading, contract, model and Rocq text of Simplify. The
+   proofs are in SimplifyMutableLoadBoundStatesProofs.v.
 
-   IT STATES AGAIN, in the form of the codes and of the states of
-   record, the [simplify_mutable_load_binds_statement]
-   (SimplifyMutableBlockLoadSpec.v 201).
+   [mutable_load_bound_statement] starts from a state reached from the starts
+   of Simplify ([record_states], SimplifyTextCallsSpec.v) that holds the
+   accumulator, the term, the argument and the variable, and at which
+   [mutable_load_bound_start] holds. It assumes [mutable_load_bound_premise]
+   and [binds_premises_states]. If the function returns a result [r] at a
+   state [s'], then [result_binds_as_text] (SimplifyBlockSetBoundStatesSpec.v)
+   and [does_not_reify] hold of [r]. The corollary
+   [mutable_load_binds_scoped_statement] concludes [result_binds_as] with the
+   readings of [s']. [mutable_load_bound_machine_statement], with the one
+   premise [port_mutable_load_bound_premise], is equivalent to the theorem.
 
-   THE STATEMENT, IN ONE SENTENCE: at the states of record, under the
-   groups, for every reading [B] of the access to a block and every
-   two properties [good] and [good'] of the valuations, from a state
-   with [ok] that holds the accumulator, the term, the argument and
-   the variable and at which the inputs read, IF THE FUNCTION RETURNS a
-   result [r] at a state [s'], then [r] gives the [Let] what its
-   rules take, READ AT [s'] ([result_binds_as_text],
-   SimplifyBlockSetBoundStatesSpec.v), and [r] does not ask for
-   reification. THE CONCLUSION OF THE STATEMENT IN THE TREE, read at [s'],
-   FOLLOWS ([mutable_load_binds_scoped_statement], a corollary).
-
-   THE CONCLUSION IS THAT OF THE UNIT BEFORE (the store to a field of a
-   block), THE SAME DEFINITION: a result is not rewritten; if it is
-   Invalid, the load has no value; if it has a term, the term reads
-   AT [s'] as some defining expression that the load runs as, and
-   there is ONE environment [tenv'] such that the typing environment
-   of the text of the accumulator of the result reads as [tenv'] at
-   [s'], the variable is in scope in terms under [tenv'], that
-   accumulator reads as [tenv'] at every state of record that comes
-   after [s'], and the [Let] starts ([let_starts]). THE TERM IS READ
-   BY [block_result_term_reads]: a load or a store that reads. THE
-   CONCLUSION DOES NOT SAY WHICH OF THE TWO KINDS OF RESULT IS RETURNED,
-   nor which term a result with a term has.
-
-   AGAINST THE STATEMENT IN THE TREE: THE SIX GROUPS AND WHAT IS IN THEIR
-   PLACE. The statement in the tree takes [makers] (14 fields), [texts]
-   (10), [binding_texts] (2), [definitions] (8), [environments] (14)
-   and [block_access] (7): six groups of no state, 55 fields, of
-   which some are claims about calls, asked at every fuel and from
-   every state, and some are facts of no call (in [makers]). HERE:
-    - of [makers]: ONE CLAIM, that what the declared
-      [SPR.create_invalid] returns is Invalid (the
-      [make_invalid]);
-    - of [block_access]: FIVE CLAIMS: whether a simple is a constant
-      (the [constant_is_constant]); the kind of the result of
-      a load (the [result_kind_of_load]); the unknown type of
-      a kind (the [type_unknown]); the declared
-      [SPR.create_unknown] returns as its text (the
-      [text_create_unknown]); the record of a term (the
-      [named_of_term]). The six are one group
-      ([mutable_load_bound_claims]), in the form of the states. ITS
-      TWO OTHER FIELDS ARE NOT TAKEN (they are of the store);
-    - of [texts], [binding_texts], [definitions], [environments]:
-      WHAT THE BINDING TAKES, as the unit of the binding has it
-      (SimplifyBindingStatesSpec.v, [add_variable_starts_carried]):
-      the two claims of text of a value and the two of the adding
-      of a variable, at the reading of expressions of every state;
-      the name of a variable and the kind of a type; the
-      definition; the equation;
-    - AND THE LAWS, which the statement in the tree has not: the five
-      laws that the readings follow the states, and the two that
-      the text of a value held is held.
-   The groups [makers] and [block_access] at one reading give
-   the six claims at that reading taken at every state, at the
-   reading in the tree of a kind ([landed_give_load_claims_statement]).
-
-   ONE READING OF A KIND. The claim in the tree on the kind of the result
-   says that the kind IS [K.Value]: it takes no reading of a kind.
-   The claim in the tree on the unknown type takes the fixed function
-   [kind_of_compiler]. (The claims in the tree of the binding take a
-   reading [kind_of] that the statement in the tree quantifies.)
-   HERE the two claims and the claims of the binding take ONE reading
-   of a kind, [kind_of], a variable of the statement: the kind of
-   the result READS AS the kind of the values, and the unknown type
-   of a kind reads as the model's unknown type of what the kind reads
-   as.
-
-   AGAINST THE PREMISES IN THE TREE ON THE INPUTS. The
-   [block_load_inputs_read] reads the accumulator by the
-   reading in the tree (two declared calls, from every state) and names the
-   model's access kind, the mark and the field. HERE THE TYPING
-   ENVIRONMENT OF THE TEXT OF THE ACCUMULATOR reads as the
-   environment, at the state of the call, and the statement names
-   the model's load [d] that the term reads as
-   ([block_load_inputs_read_text]; it gives the one in the tree, for some
-   access kind, mark and field of which [d] is the load:
-   [block_load_inputs_read_of_text_statement]). THE MARK OF THE LOAD
-   IS NOT ASKED TO BE [Mutable], as in the statement in the tree. Of the
-   seven parts of the [binds_premises]: five are of no state
-   and are asked as they are ([binds_premises_states]); the reading
-   of the bound variable is asked FROM THE STATES AFTER THE STATE OF
-   THE CALL ([bound_variable_reads_after]); [binding_keeps] IS NOT
-   ASKED (the claims of the binding are in its place).
-
-   WHAT THE STATE OF THE CALL HOLDS: the accumulator, the term, the
-   argument and the variable. NOT THE PRIMITIVE GIVEN, which the
-   function hands to [P.result_kind']: it is a part of the term, and
-   the proof shows that it is held where the term is (by the entries
-   of the list of record, as the two simples of the store in the
-   unit before). No premise is added for it.
-
-   WHAT IS ASKED AT EVERY STATE. Each of the six claims is asked from
-   EVERY state of record with [ok] that holds the inputs of its call.
-   The claims of the binding on the name, the kind, the definition
-   and the equation are in the form of the states too, each with the
-   guards that its file displays. THE FOUR CLAIMS OF TEXT OF THE
-   BINDING (two of a value, two of the adding of a variable) HAVE NO
-   SUCH GUARD: each is in its form in the tree, asked at every fuel and
-   from every state, and it is asked at the reading of expressions
-   of every state. Each law has its displayed guards of [ok], [held]
-   and [stays]. Only the start ([mutable_load_bound_start]) is of the
-   state of the call.
-
-   NOT SAID: that the function returns; anything of an exception;
-   which environment of the model the accumulator of the result
-   reads as; that the environment after fits; that the term of the
-   result reads at a later state as at [s']; a companion statement
-   that the state after is of the record and holds the result; which
-   theorems in the tree take the statement in the tree (no census of them is
-   made here). NO EXAMPLE: nothing here shows the premise of a run.
-
-   REACH: reach not shown. NOTHING HERE IS PROVED OF THE COMPILER: the
-   laws and the groups are premises, and each claim of a group is
-   assumed.
-
-   This file follows no file of the compiler: it names the functions
-   of the Rocq text of Simplify, and writes out none of them. *)
+   In place of [binding_keeps] and of the groups [makers], [block_access],
+   [texts], [binding_texts], [definitions] and [environments], the theorem
+   assumes the six unproved claims of [mutable_load_bound_claims], and the
+   claims on binding a variable and the laws of states in
+   [mutable_load_bound_premise], all at one reading of kinds [kind_of]. *)
 
 From Stdlib Require Import ZArith Bool List.
 From Simplify Require Import Port_monad Kit_laws.
@@ -192,25 +85,17 @@ Definition port_load_of_values (p : P.t) : Prop :=
   | _ => False
   end.
 
-(* THE CALLS OF THE WALK, IN THE FORM OF THE STATES. THE CLAIMS ARE
-   ASSUMED, NOT PROVED. The second is a field of the group
-   [makers] (SimplifyContractsSpec.v) and the five others are fields
-   of the group [block_access]
-   (SimplifyBlockAccessContractsSpec.v), where the evidence of each
-   is said; that evidence was gathered for a reading of no state, and
-   of one state of the compiler. Each is asked from the states with
-   [ok] that hold the input of its call. [kind_of] is the reading of
-   a kind. *)
+(* These claims correspond to fields of [makers] (SimplifyContractsSpec.v)
+   and of [block_access] (SimplifyBlockAccessContractsSpec.v), where their
+   evidence is given. Each claim applies from every state that satisfies
+   [ok St] and holds the inputs of its call. [kind_of] is the reading of a
+   kind. *)
 Record mutable_load_bound_claims (St : states)
     (Rs : ocaml_state -> readings) (kind_of : K.t -> flambda_kind)
     : Prop := {
-  (* WHETHER A SIMPLE IS A CONSTANT. IF THE SIMPLE HAS A READING AT THE
-     STATE OF THE CALL, the answer yes of [Simple.is_const] forces that
-     reading to be a constant. THE ANSWER YES ALONE GIVES NO READING: of
-     a simple with no reading at that state the claim says nothing
-     (the statement asks the reading of the argument at its start).
-     Of the answer no the claim says nothing. *)
-  (* ASSUMED. It is the field [constant_is_constant]. *)
+  (* If [Simple.is_const v] answers true and [v] has a reading [v_m] at the
+     state of the call, [v_m] is a constant. This restates
+     [constant_is_constant]. *)
   load_constant_is_constant_ok :
     forall v : Simple.t,
       if_returns_ok St v (Simple.is_const v)
@@ -218,48 +103,31 @@ Record mutable_load_bound_claims (St : states)
            forall v_m : simple,
              simple_reads (Rs s) v v_m ->
              b = true -> exists c : const, v_m = Const c);
-  (* What the declared [SPR.create_invalid] returns is Invalid. *)
-  (* ASSUMED. It is the field [make_invalid] of [makers]. *)
+  (* What [SPR.create_invalid] returns is Invalid. This restates
+     [make_invalid] of [makers]. *)
   load_create_invalid_ok :
     forall dacc : DA.t,
       if_returns_ok St dacc (SPR.create_invalid dacc)
         (fun _ r _ => is_invalid_result r);
-  (* THE KIND OF THE RESULT OF A LOAD with an access kind of values
-     reads as the kind of the values. *)
-  (* ASSUMED. The field [result_kind_of_load] says that the
-     kind IS [K.Value]; at a reading of a kind that reads [K.Value]
-     as the kind of the values it gives this. *)
+  (* If [P.result_kind'] returns a kind for a load with an access kind of
+     values, its reading is [Value]. Under [result_kind_of_load], any such
+     answer is [K.Value]. *)
   load_result_kind_ok :
     forall p : P.t,
       port_load_of_values p ->
       if_returns_ok St p (P.result_kind' p) (fun _ k _ => kind_of k = Value);
-  (* THE UNKNOWN TYPE OF A KIND reads, AT THE STATE AFTER, as the model's
-     unknown type of what the kind reads as. *)
-  (* ASSUMED. The field [type_unknown] is of the fixed reading
+  (* If [T.unknown k] returns a type, then at the state after, that type has
+     as a reading the model's unknown type of the kind [kind_of k]. This
+     restates [type_unknown], which is stated at the reading of kinds
      [kind_of_compiler]. *)
   load_type_unknown_ok :
     forall k : K.t,
       if_returns_ok St k (T.unknown k)
         (fun _ ty s' =>
            type_reads (Rs s') ty (FlambdaTypeGrammar.unknown (kind_of k)));
-  (* THE DECLARED [SPR.create_unknown] RETURNS AS ITS TEXT. From a state
-     with [ok] that holds the accumulator, the variable, the kind and
-     the term: where the declared function returns a result at a
-     state, the text of the function
-     (Simplify.Simplify_primitive_result.create_unknown) returns,
-     from the same state, WITH THE SAME FUEL, at that state, that
-     result as the text has it ([result_text]). ONE WAY, OF A RETURN
-     ONLY: nothing of an exception or of a run out of fuel; no
-     converse; it does not say that the function returns. *)
-  (* ASSUMED. IT GIVES MATCHING ENDPOINTS OF A RUN OF THE TEXT; IT DOES NOT
-     IDENTIFY WHAT THE DECLARED CALL DOES BETWEEN ITS TWO STATES. The
-     field [text_create_unknown] says that, with every fuel
-     and from every state, the declared function followed by the
-     reading of what it returns ENDS AS the text ends; its tests
-     compared what is returned, and NOT THE STATE AFTER (its words).
-     MAY FAIL IF the reading of the declared type as the text's
-     record is not the compiler's value field for field, or if the
-     text no longer follows the original. *)
+  (* If the declared [SPR.create_unknown] returns [r] at [s'], its Rocq text
+     returns [result_text r] at [s'] from the same starting state and with
+     the same fuel. This is the form over states of [text_create_unknown]. *)
   load_create_unknown_as_text :
     forall (dacc : DA.t) (x : Bound_var.t) (k : K.t) (term : Named.t),
       returns_as_text St (dacc, x, k, term) (SPR.create_unknown dacc x k term)
@@ -267,13 +135,10 @@ Record mutable_load_bound_claims (St : states)
         (fun _ =>
            Simplify.Simplify_primitive_result.create_unknown dacc x k
              term);
-  (* [Simplified_named.create] of a term that is a simple or a
-     primitive, IF IT RETURNS, returns a record whose term is that
-     simple, or that primitive with its debugging information
-     ([port_is_term], SimplifyBlockSetBoundStatesSpec.v: the
-     [is_the_term], which says nothing of a term of another
-     form). *)
-  (* ASSUMED. It is the field [named_of_term]. *)
+  (* If [Simplified_named.create] of a term that is a simple or a primitive
+     returns, its record has as its term that simple, or that primitive with
+     its debugging information ([port_is_term],
+     SimplifyBlockSetBoundStatesSpec.v). This restates [named_of_term]. *)
   load_named_of_term_ok :
     forall (mw : Simplify.decl.Target_system.Machine_width.t)
       (term : Named.t),
@@ -282,9 +147,10 @@ Record mutable_load_bound_claims (St : states)
         (fun _ sn _ => port_is_term term sn)
 }.
 
-(* THE INSTANCE OF THE GROUP OVER A MACHINE: the machine of the text,
-   the codes of the declared types, the declared structure and the
-   declared calls. *)
+(* This is the instance of [gmutable_load_claims]
+   (SimplifyMutableLoadBoundMachineSpec.v) at the machine of the Rocq text
+   ([port_machine]), its declared types, the readings of each state and the
+   calls that the claims name. *)
 Definition port_mutable_load_bound_claims (St : states)
     (Rs : ocaml_state -> readings) (kind_of : K.t -> flambda_kind) : Prop :=
   gmutable_load_claims opaque0 El_o0 opaque1 El_o1 port_machine St
@@ -300,16 +166,16 @@ Definition port_mutable_load_bound_claims (St : states)
     Simplify.Simplify_primitive_result.create_unknown
     Simplify.decl.Simplified_named.create.
 
-(* The instance is the group in the form of the states. *)
+(* The instance and [mutable_load_bound_claims] are equivalent. *)
 Definition port_mutable_load_bound_claims_iff_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
     (kind_of : K.t -> flambda_kind),
     port_mutable_load_bound_claims St Rs kind_of
     <-> mutable_load_bound_claims St Rs kind_of.
 
-(* The two groups in the tree at one reading give the six claims at that
-   reading taken at every state, at every record of states, at the
-   reading in the tree of a kind. *)
+(* [makers] and [block_access] at a reading [R] give
+   [mutable_load_bound_claims] with [R] at every state, for every record of
+   states, at the reading of kinds [kind_of_compiler]. *)
 Definition landed_give_load_claims_statement : Prop :=
   forall R : readings,
     makers R -> block_access R ->
@@ -320,11 +186,10 @@ Definition landed_give_load_claims_statement : Prop :=
 (* 2. The premise, and the start                                            *)
 (* ======================================================================== *)
 
-(* THE TERM IS A LOAD, BY THE PRIMITIVE GIVEN, OF THE SIMPLE [a], AND WHERE
-   [a] READS AS [arg_m] IT READS AS [d]: the
-   [block_load_inputs_read] (SimplifyMutableBlockLoadSpec.v) without
-   the readings of the accumulator, of the argument and of [a], with
-   the model's load named. *)
+(* [term] is the primitive [prim], a load from the simple [a], and [d] is the
+   model's load from [arg_m] with the readings of its access kind, mark and
+   field. This is [block_load_inputs_read] (SimplifyMutableBlockLoadSpec.v)
+   without the readings of the accumulator, the argument and [a]. *)
 Definition port_load_reads (B : block_readings) (term : Named.t)
     (prim : P.t) (a : Simple.t) (arg_m : simple) (d : named) : Prop :=
   exists (kind : P.Block_access_kind.t)
@@ -333,16 +198,17 @@ Definition port_load_reads (B : block_readings) (term : Named.t)
     (kind_m : FlambdaPrimitiveModel.block_access_kind),
     prim = P.Unary (P.Block_load kind mut field) a
     /\ term = Simplify.decl.Flambda.Prim prim dbg0
+    (* CR-someday mshinwell: This conjunct leaves out loads whose access kind
+       is [Naked_floats] or [Mixed], which have no reading
+       ([access_kind_of_compiler], SimplifyBlockAccessContractsSpec.v). *)
     /\ access_kind_of_compiler B kind = Some kind_m
     /\ d
        = block_load kind_m (mutability_of_compiler mut) (int_of B field)
            arg_m.
 
-(* THE INPUTS READ, with the accumulator read through its text: the
-   typing environment of the text of the accumulator reads as the
-   environment; the argument reads as [arg_m]; the term is a load,
-   by the primitive given, of a simple that reads as [arg_m], and it
-   reads as [d]. *)
+(* [block_load_inputs_read] with, in place of [accumulator_reads], the
+   premise that [tenv] is a reading of the typing environment of the text of
+   [dacc], and with the model's load [d] named ([port_load_reads]). *)
 Definition block_load_inputs_read_text (R : readings) (X : expr_readings)
     (B : block_readings) (dacc : DA.t) (term : Named.t) (prim : P.t)
     (arg : Simple.t) (tenv : Typing_env.t) (arg_m : simple) (d : named)
@@ -352,9 +218,9 @@ Definition block_load_inputs_read_text (R : readings) (X : expr_readings)
   /\ (exists a : Simple.t,
         port_load_reads B term prim a arg_m d /\ simple_reads R a arg_m).
 
-(* It gives the reading in the tree of the inputs, for some access kind,
-   mark and field of which [d] is the load, under the two claims of
-   text of a value. *)
+(* Under [value_text_claims], [block_load_inputs_read_text] gives
+   [block_load_inputs_read] for some access kind, mark and field of which [d]
+   is the load. *)
 Definition block_load_inputs_read_of_text_statement : Prop :=
   forall (R : readings) (X : expr_readings) (B : block_readings)
     (dacc : DA.t) (term : Named.t) (prim : P.t) (arg : Simple.t)
@@ -367,19 +233,10 @@ Definition block_load_inputs_read_of_text_statement : Prop :=
         arg_m
       /\ d = block_load kind_m (mutability_of_compiler mut) field_m arg_m.
 
-(* THE PREMISE OF THE STATEMENT, AS ONE DEFINITION: the groups, over a
-   record of states and the readings of each state.
-    - the five laws that the readings follow the states; the two
-      laws that the text of a value held is held (of an accumulator,
-      of an environment);
-    - the claims of text of the binding: of a value, of the adding
-      of a variable, each at the reading of expressions of every
-      state;
-    - the six claims on the calls of the walk;
-    - the claims of the binding: the name of a variable and the kind
-      of a type; the definition; the equation.
-   [tnm], [nmr] are the view of the names; [Vs] is the reading of a
-   variable at a state; [kind_of] the reading of a kind. *)
+(* The premise of the theorem, over a record of states [St]. [tnm] and [nmr]
+   are the view of the table of names and the reading of its descriptions,
+   [Vs s] gives the reading of a variable at the state [s], and [kind_of] the
+   reading of a kind. *)
 Definition mutable_load_bound_premise (St : states)
     (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
     {Dn : Type} (tnm : table_view Simplify.decl.Name.t Dn)
@@ -396,10 +253,11 @@ Definition mutable_load_bound_premise (St : states)
   /\ definition_joined St Rs Vs kind_of definition_holds
   /\ equation_claims St Rs tnm nmr.
 
-(* WHAT THE STATEMENT ASKS OF THE STATE FROM WHICH THE FUNCTION RUNS: the
-   inputs read there, with the accumulator read through its text; and
-   THE BOUND VARIABLE READS, from the states after it: the variable of
-   the result reads as [x_m], at the normal mode. *)
+(* The inputs have their readings at the starting state [s]
+   ([block_load_inputs_read_text]). From each later state that satisfies
+   [ok St] and holds [x], a return of [Bound_var.var x] has the reading [x_m]
+   at its return state, and a return of [Bound_var.name_mode x] is the normal
+   name mode. *)
 Definition mutable_load_bound_start (St : states)
     (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
     (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
@@ -413,15 +271,12 @@ Definition mutable_load_bound_start (St : states)
 (* 3. The statements                                                        *)
 (* ======================================================================== *)
 
-(* THE STATEMENT. [term] is the term that Simplify is given and
-   [original_prim] its primitive; [arg] is the argument, which reads
-   as [arg_m]; the term reads as the model's load [d]; [x] is the
-   variable of the result; [tenv] is the environment of the [Let],
-   [x_m] its variable; its kind is that of the values. The other
-   arguments are those that the function does not look at. The state
-   from which the function runs holds the accumulator, the term, the
-   argument and the variable. Proved: [mutable_load_bound],
-   SimplifyMutableLoadBoundStatesProofs.v. *)
+(* [term] is the term given to Simplify and [original_prim] its primitive;
+   [arg] is the argument, with the reading [arg_m], and [d] is the model's
+   load that [term] has as reading. [x] is the result variable; [tenv] is the
+   typing environment of the [Let], [x_m] its variable and [Value] its kind.
+   The function does not look at [access_kind], [field], [dbg] and [arg_ty].
+   The theorem [mutable_load_bound] proves it. *)
 Definition mutable_load_bound_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) (B : block_readings)
@@ -449,10 +304,9 @@ Definition mutable_load_bound_statement : Prop :=
              good' (record_states starts) Rs Xs x_m Value tenv d r s'
            /\ does_not_reify r).
 
-(* THE STATEMENT WITH THE [result_binds_as]: the same premises;
-   the accumulator of the result is read by the reading in the tree, at
-   the state after. A COROLLARY OF THE STATEMENT ABOVE: it concludes
-   less. Proved: [mutable_load_binds_scoped]. *)
+(* A corollary of the theorem above: under the same premises, it concludes
+   [result_binds_as] with the readings of the state after. The theorem
+   [mutable_load_binds_scoped] proves it. *)
 Definition mutable_load_binds_scoped_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) (B : block_readings)
@@ -484,15 +338,11 @@ Definition mutable_load_binds_scoped_statement : Prop :=
 (* 4. The statement over a machine                                          *)
 (* ======================================================================== *)
 
-(* THE WHOLE PREMISE OF THE STATEMENT AT THE MACHINE OF THE TEXT: the
-   instance of the one conjunction over a machine
-   ([gmutable_load_bound_premise],
-   SimplifyMutableLoadBoundMachineSpec.v) at the codes of the
-   declared types and of the two records of the text, the readings
-   of each state, the texts of an accumulator and of an environment
-   read at each state, the declared normal mode, the declared
-   structure, the declared calls, the text of [SPR.create_unknown]
-   and the two functions of the text that add a variable. *)
+(* The whole premise of the theorem at the machine of the Rocq text: the
+   instance of [gmutable_load_bound_premise]
+   (SimplifyMutableLoadBoundMachineSpec.v) at the declared types, the
+   readings and texts of each state, and the declared calls and the functions
+   of the Rocq text that it names. *)
 Definition port_mutable_load_bound_premise (St : states)
     (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
     (B : block_readings)
@@ -538,8 +388,8 @@ Definition port_mutable_load_bound_premise (St : states)
     T.Typing_env.add_equation good good' dacc term prim arg x tenv x_m arg_m
     d s.
 
-(* THE STATEMENT WITH THAT CONJUNCTION AS ITS ONE PREMISE: no premise
-   of it is in a form over [M]. Proved: [mutable_load_bound_machine]. *)
+(* The theorem with the one premise [port_mutable_load_bound_premise]. The
+   theorem [mutable_load_bound_machine] proves it. *)
 Definition mutable_load_bound_machine_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) (B : block_readings)
@@ -568,6 +418,7 @@ Definition mutable_load_bound_machine_statement : Prop :=
 (* 5. The bridge of the two statements                                      *)
 (* ======================================================================== *)
 
-(* The statement over a machine and the statement are one. *)
+(* The theorem over a machine and [mutable_load_bound_statement] are
+   equivalent. *)
 Definition mutable_load_bound_machine_statement_iff_statement : Prop :=
   mutable_load_bound_machine_statement <-> mutable_load_bound_statement.

@@ -47,65 +47,29 @@
    carry: the donor's head, this one, or both with separately scoped
    notices? *)
 
-(* THE CLAUSE OF THE WAY DOWN OF A [Let_cont] THAT IS NOT RECURSIVE AND
-   WHOSE HANDLER IS SIMPLIFIED UNDER THE ENVIRONMENT OF ITS ONE
-   INLINABLE USE, WITH THE SYMBOLS OF THE CONSTANTS LIFTED AFTER THE
-   FORK, FOR THE INDUCTION OVER A TERM (SimplifyExprInductionSpec.v).
-   Definitions and two statements; the proofs are in
-   SimplifyLetContSymbolsClausesProofs.v. One run of the way down at
-   this clause is stated in SimplifyLetContSymbolsDownSpec.v.
+(* This file defines a clause of [asks] for the induction over a term
+   (SimplifyExprInductionSpec.v), at a [Let_cont] that is not recursive and
+   whose handler is simplified under the environment of its one inlinable
+   use: [let_cont_symbols_asks_clause]. It is [let_cont_asks_clause]
+   (SimplifyLetContClausesSpec.v) with one change, at the call on the
+   handler. There the text adds to the environment of the use the constants
+   lifted after the fork, which is the [Let_cont]
+   ([DE.add_lifted_constant_state], in [Join_points.compute_handler_env]).
+   Where such a constant defines a symbol that the environment of the use
+   does not know, [use_made] does not hold of a reading that knows that
+   symbol. This clause asks [use_made_with]
+   (SimplifyJoinHandlerOneUseMadeWithSpec.v) instead, which lets the
+   environment of the handler also know some list of symbols with their
+   types. Both clauses give premises on the call to [Expr.descr] and use
+   three traces for the calls inside [simplify_let_cont]. README.md explains
+   the terms the way down, nest of premises on calls and the choice.
 
-   WHY. The clause of this form ([let_cont_asks_clause],
-   SimplifyLetContClausesSpec.v) asks that the environment of the
-   handler is made of the one use ([use_made],
-   SimplifyJoinUseEnvSpec.v): it knows the names of the use and the
-   parameters, AND NO OTHER. The text adds to the environment of the
-   use, for the handler, the constants lifted after the fork
-   ([DE.add_lifted_constant_state], in
-   [Join_points.compute_handler_env]). Where a constant so added
-   defines a symbol that the environment of the use does not know,
-   [use_made] does not hold of a reading that knows that symbol, and
-   that clause is not met at such a reading. The head of
-   SimplifyJoinHandlerOneUseMadeWithSpec.v says it, with a count,
-   and gives the definition that takes the symbols in
-   ([use_made_with]).
-
-   THE ONE CHANGE AGAINST THAT CLAUSE, at the call on the handler
-   ([handler_symbols_asks]): for some list of symbols with their
-   types, the environment of the handler IS MADE OF THE USE AND OF
-   THOSE SYMBOLS ([use_made_with], with no extra parameter). It
-   keeps the environment of the use; it knows the names of the use,
-   the parameters and the symbols; a simple may occur in terms under
-   it where it is a parameter, one of the symbols, or may under the
-   environment of the use; and it is shown of the use ([use_shown]),
-   as in [use_made]. Everything else is that clause, by its own
-   definitions ([body_asks], [after_handler_asks]).
-
-   WHAT IS STATED.
-   1. [let_cont_asks_gives_symbols_statement]: THE CLAUSE OF
-      SimplifyLetContClausesSpec.v GIVES THIS ONE, with no symbol.
-      So a choice may take this clause where it has that one.
-   2. [let_cont_symbols_asks_monotone_statement].
-
-   WHAT THE CLAUSE TAKES AND DOES NOT SHOW: what the head of
-   SimplifyLetContClausesSpec.v lists, with [use_made_with] in the
-   place of [use_made]. THE ENVIRONMENT OF THE HANDLER STAYS A
-   CONDITION TO BE DISCHARGED. The statement that concludes
-   [use_made_with] of the environment that the function answers
-   ([handler_one_use_made_with_symbols_statement],
-   SimplifyJoinHandlerOneUseMadeWithStatesSpec.v) takes, as a
-   hypothesis, that the types of the symbols are true under the
-   static environment of every run ([symbols_hold]). NOTHING HERE
-   SHOWS THAT HYPOTHESIS OF A RUN. The clause that asks the
-   conditions of that statement in the place of [use_made_with] is
-   in SimplifyLetContHandlerOneUseSymbolsSpec.v.
-
-   REACH IS NOT GAINED BY THIS FILE: it states a clause, and that the
-   clause of SimplifyLetContClausesSpec.v gives it.
-
-   This file names functions of the Rocq text of Simplify and writes
-   out none of them. ITS NEST NAMES THE TRACES IN THE ORDER OF THE
-   PATH OF THAT TEXT: the CR above is for that. *)
+   The statements, proved in SimplifyLetContSymbolsClausesProofs.v:
+   - [let_cont_asks_gives_symbols_statement]: [let_cont_asks_clause] gives
+     [let_cont_symbols_asks_clause], with no symbol, so a choice may take
+     this clause where it has the other.
+   - [let_cont_symbols_asks_monotone_statement]: the clause is monotone in
+     [A]. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
@@ -124,7 +88,7 @@ From SimplifyAgainstModel Require Import SimplifyExprStateLawsSpec
 From SimplifyAgainstModel Require Import SimplifyLetContToBodyTraceSpec
   SimplifyLetContToHandlerTraceSpec SimplifyLetContToEndTraceSpec
   SimplifyLetContClausesSpec.
-(* The names of the states, last. *)
+(* The files that define the states are imported last. *)
 From SimplifyAgainstModel Require Import SimplifyStatesSpec
   SimplifyCodesDecl SimplifyReachedSpec SimplifyTextCallsSpec.
 Import ListNotations.
@@ -153,11 +117,9 @@ Local Abbreviation asks_type :=
 (* 1. The nest, with the symbols                                            *)
 (* ======================================================================== *)
 
-(* AT THE CALL ON THE HANDLER, of a second trace [ht]: [handler_asks]
-   of SimplifyLetContClausesSpec.v, word for word but for one line.
-   In the place of "[target] is made of the use" ([use_made]): for
-   some list of symbols with their types, [target] IS MADE OF THE USE
-   AND OF THOSE SYMBOLS ([use_made_with], with no extra parameter). *)
+(* This is [handler_asks] (SimplifyLetContClausesSpec.v) at the call on the
+   handler, after a second trace [ht], with [use_made_with] in the place of
+   [use_made], for some list of symbols and no extra parameter. *)
 Definition handler_symbols_asks (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
@@ -187,8 +149,9 @@ Definition handler_symbols_asks (St : states) (Rs : ocaml_state -> readings)
     /\ after_handler_asks St Rs Xs Ss Wks good uses_of kept s dacc tenv tr o
          s0 dacc0 se0 ht target metadata_h.
 
-(* AT WHATEVER THE BODY'S [down_post] HANDS ITS CALLBACK:
-   [after_body_asks] with [handler_symbols_asks]. *)
+(* This is [after_body_asks], for what the way down on the body may hand its
+   callback ([down_post]), with [handler_symbols_asks] in the place of
+   [handler_asks]. *)
 Definition after_body_symbols_asks (St : states)
     (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
@@ -202,6 +165,11 @@ Definition after_body_symbols_asks (St : states)
     stays St (bt_t26 tr) s0 ->
     down_post St Rs Xs Ss Wks good uses_of kept (body_world tenv o)
       (bt_t26 tr) (bt_dacc_body tr) (th_body (bt_head tr)) s0 dacc0 se0 ->
+    (* CR-someday mshinwell: [not_lifting_at], [uses_recorded_at],
+       [sort_normal_at] and [single_inlinable_at] leave out the runs in
+       which Simplify is lifting out of a continuation, the lookup of the
+       uses returns [None], the sort is not [Normal_or_exn], or the join
+       does not report a single inlinable use. *)
     not_lifting_at n dacc0 s0
     /\ uses_recorded_at tr n dacc0 se0 s0
     /\ sort_normal_at tr n dacc0 se0 s0
@@ -213,8 +181,8 @@ Definition after_body_symbols_asks (St : states)
          handler_symbols_asks St Rs Xs Ss Wks good uses_of kept reads A s
            dacc tenv metadata_of tr o s0 dacc0 se0 ht.
 
-(* OF A FIRST TRACE, WHOLE: [trace_asks] with
-   [after_body_symbols_asks]. *)
+(* This is [trace_asks], what the clause asks of a first trace, with
+   [after_body_symbols_asks] in the place of [after_body_asks]. *)
 Definition trace_symbols_asks (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
@@ -234,11 +202,9 @@ Definition trace_symbols_asks (St : states) (Rs : ocaml_state -> readings)
 (* 2. The clause of [asks], with the symbols                                *)
 (* ======================================================================== *)
 
-(* THE CLAUSE OF [asks] AT A [Let_cont] THAT IS NOT RECURSIVE AND WHOSE
-   HANDLER IS SIMPLIFIED UNDER THE ENVIRONMENT OF ITS ONE INLINABLE
-   USE, WITH THE SYMBOLS OF THE CONSTANTS LIFTED AFTER THE FORK:
-   [let_cont_asks_clause] of SimplifyLetContClausesSpec.v with
-   [trace_symbols_asks] in the place of [trace_asks]. *)
+(* The clause of [asks]. It is [let_cont_asks_clause]
+   (SimplifyLetContClausesSpec.v), with [trace_symbols_asks] in the place of
+   [trace_asks]. *)
 Definition let_cont_symbols_asks_clause (St : states)
     (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
@@ -247,6 +213,9 @@ Definition let_cont_symbols_asks_clause (St : states)
     (A : asks_type) (s : ocaml_state) (dacc : DAt) (tenv : Typing_env.t)
     (metadata_of : Kc -> handler_metadata) (expr : FlE) (k_m : continuation)
     (h_m : continuation_handler) (body_m : FlambdaModel.expr) : Prop :=
+  (* CR-someday mshinwell: This conjunct leaves out the outer calls at which
+     [uses_of] gives a continuation held at [s] a list of uses that is not
+     empty. *)
   (forall (k : Kc) (us : uses_type),
      held St s k -> uses_of s dacc k us -> us = [])
   /\ later_ok St s expr (Simplify.decl.Flambda.Expr.descr expr)
@@ -257,6 +226,8 @@ Definition let_cont_symbols_asks_clause (St : states)
             = Simplify.decl.Flambda.Let_cont
                 (lc_term handler occurrences traps can_be_lifted) ->
             let c := {| en_s := s; en_dacc := dacc; en_dtu := down_to_up |} in
+            (* CR-someday mshinwell: [still_recording_from] leaves out the
+               runs in which the replay answers [Replayed]. *)
             still_recording_from St c n s1
               (lc_term handler occurrences traps can_be_lifted)
             /\ forall tr : body_trace,
@@ -274,8 +245,8 @@ Definition let_cont_symbols_asks_clause (St : states)
 (* 3. The statements of the clause                                          *)
 (* ======================================================================== *)
 
-(* THE CLAUSE IN THE TREE GIVES THIS ONE, with no symbol: [use_made] is
-   [use_made_with] at no extra parameter and no symbol. *)
+(* [let_cont_asks_clause] gives [let_cont_symbols_asks_clause], since
+   [use_made] is [use_made_with] with no extra parameter and no symbol. *)
 Definition let_cont_asks_gives_symbols_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
@@ -291,7 +262,7 @@ Definition let_cont_asks_gives_symbols_statement : Prop :=
     let_cont_symbols_asks_clause St Rs Xs Ss Wks good covered uses_of kept
       reads A s dacc tenv metadata_of expr k_m h_m body_m.
 
-(* THE CLAUSE GIVES MORE OF A LARGER [A]. *)
+(* The clause is monotone in [A], what it asks of the terms inside. *)
 Definition let_cont_symbols_asks_monotone_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)

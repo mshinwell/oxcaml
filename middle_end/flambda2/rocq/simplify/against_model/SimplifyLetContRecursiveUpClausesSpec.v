@@ -48,105 +48,30 @@
    the MIT head of this folder. Which notice should this file carry: the
    donor's head, this one, or both with separately scoped notices? *)
 
-(* THE CLAUSES OF THE WAY UP OF A RECURSIVE [Let_cont] IN THE ONE
-   CHOICE OF THE INDUCTION OVER A TERM (SimplifyExprInductionSpec.v):
-   the data of such a [Let_cont] ([let_cont_rec_data_of]) and what it
-   asks of its rebuilding ([let_cont_rec_asks_up_clause]).
-   Definitions, and one statement: the clause of [asks_up] gives more
-   of a larger predicate for the terms inside
-   ([let_cont_rec_asks_up_monotone_statement], proved in
-   SimplifyLetContRecursiveUpClausesProofs.v). The case of the
-   induction at these clauses is stated in
-   SimplifyLetContRecursiveUpSpec.v.
+(* This file gives the clause of [asks_up] at a recursive [Let_cont] in the
+   choice of the induction over a term (SimplifyExprInductionSpec.v), and
+   the data of such a [Let_cont] ([let_cont_rec_data_of]): a reading of the
+   simplified expression is a [Let_cont] of one recursive group around the
+   rest, and the simplified expression of the rest has the data of the body.
+   SimplifyLetContRecursiveUpSpec.v states the case of the induction at these
+   clauses. README.md explains the terms used here.
 
-   THE DATA ([let_cont_rec_data_of]): the simplified expression reads
-   as a [Let_cont] of ONE RECURSIVE GROUP and the rest; an expression
-   that reads as the rest has the data of the body. The handlers of
-   the group are in a map of the compiler, which has no reading here:
-   THE DATA SAY NOTHING OF THEM, and the clause of [asks_up] asks
-   their data where the loop takes each. A [Let_cont] of another
-   shape (several groups; a group that is not recursive) has not
-   these data.
+   The clause ([let_cont_rec_asks_up_clause]) is a nest over the stations of
+   SimplifyLetContRecursiveRebuildCallsSpec.v, in the order of the path of
+   the way up of one recursive group in Simplify_let_cont_expr.v. A station
+   says that the computations of one stretch of the text return; the nest
+   says what holds of whatever values they return, not that they return. It
+   recurs on the fuel of the loop of [rebuild_continuation_handlers_loop];
+   each turn of the loop rebuilds one handler, and the body is rebuilt after
+   the loop. Both are rebuilt under the answers of the [Let_cont] (the
+   endings allowed for the rebuilt term at each exit of the term), except at
+   the exits by the continuations of the group ([rec_answers_inside]). At the
+   end a reading of the expression made must be a recursive [Let_cont]
+   around the rebuilt body ([rec_up_end_asks]).
 
-   THE CLAUSE OF [asks_up] IS A NEST OVER THE CALLS OF THE WAY UP
-   (the stations of SimplifyLetContRecursiveRebuildCallsSpec.v),
-   asked from the state of the outer call, of every
-   accumulator-and-answers that the outer call may be given. The
-   handlers are rebuilt first, in the order in which the loop takes
-   them, then the body, EACH UNDER THE ANSWERS OF THE [Let_cont] BUT
-   FOR THE EXITS BY THE CONTINUATIONS OF THE GROUP, WHERE THE REBUILT
-   TERM LEAVES AS THE TERM DOES (the model's [answers_same_among]).
-   The nest is no record of one run: it says, of EVERY values that
-   the calls of a station returned, what holds there; it does not
-   say that they returned.
-   - Of the term: its code is closed.
-   - AT THE CALL OF THE LOOP, after the rewrites are made: the
-     answers avoid each continuation of the group and are stable in
-     the parameters of each handler (what the model's rule takes of the
-     answers); the state has [ok] and is one that the state of the outer
-     call stays to.
-   - AT A CALL OF THE LOOP ([rec_up_loop_asks]), BY RECURSION ON THE
-     LOOP'S FUEL, with the turns made so far ([rec_up_turn]):
-     . WHERE THE LOOP TAKES A HANDLER ([rec_up_turn_asks]): its
-       continuation reads as one of the group; the state of the call
-       of [rebuild_expr] on it has [ok], is one that the state of that
-       call of the loop stays to, and holds what is given; the handler's
-       term is covered and ITS DATA ARE READ
-       THERE UNDER AN ENVIRONMENT [target]; the accumulator, cleared,
-       is related to the answers inside and has no name; the
-       predicate for the terms inside, [acc_ok] and [answers_ok]
-       hold; and at whatever the handler's [up_post] hands, at the
-       state of the next call of the loop: [ok], a state that the state
-       where it handed stays to, and [rec_up_loop_asks] one unit of fuel
-       lower, with this turn added;
-     . WHERE NONE IS LEFT ([rec_up_k_asks]), at the state where the
-       body's [rebuild_expr] is called: the same of the body under
-       the environment of the [Let_cont]; and at whatever the body's
-       [up_post] hands, AT THE END ([rec_up_end_asks]): the state has
-       [ok], is one that the state where the body's [up_post] handed
-       stays to, and holds what is handed; the accumulator
-       has the upwards environment, the creation accumulator and the
-       result of the flow analysis of the one given, and [acc_ok];
-       and THE EXPRESSION MADE READS AS
-       A RECURSIVE [Let_cont] OF SOME GROUP AROUND THE REBUILT BODY,
-       of which: the accumulator has the names given with those of
-       that term; its code is closed; it binds nothing static if the
-       group binds nothing static, and no continuation that the
-       group does not bind; EVERY ENTRY INTO A HANDLER THAT WAS
-       REBUILT STARTS IT UNDER ITS ENVIRONMENT (the model's
-       [entries_admit]); and EACH HANDLER THAT WAS REBUILT HAS IN IT
-       A HANDLER OF THE SAME CONTINUATION, PARAMETERS AND METADATA
-       THAT IS A REBUILDING OF ITS TERM (the model's
-       [handlers_rebuilt]), where a handler that the loop took has
-       the environment of its turn and another has none
-       ([up_target_after]).
-
-   WHAT THE CLAUSE TAKES AND DOES NOT SHOW. Each is asked of the calls
-   of the run from the outer state; none is shown of a run of the
-   compiler here:
-   - EVERY FACT OF THE STATES along the path, EVERY READING OF AN
-     ACCUMULATOR, and the data of the terms inside at the later
-     states;
-   - what the model's rule takes of the answers ([answers_avoid],
-     [answers_stable]) and [answers_ok] of the terms inside under
-     the answers inside;
-   - THE GROUP THAT THE EXPRESSION MADE READS AS, AND
-     [handlers_rebuilt] OF IT: A CONDITION TO BE DISCHARGED. The
-     handler that the text puts in the group is not the one that its
-     rebuilding handed back: the text puts lets and phantom bindings
-     around it, and gives it the parameters that the rewrite of its
-     continuation keeps. That it is a rebuilding of the handler's
-     term WITH THE SAME PARAMETERS AND METADATA is asked, and
-     nothing here shows it. The model's rule does not cover a handler
-     that loses parameters or gains some (FlambdaModelExitsSpec.v
-     says so where it states the rule);
-   - THE ENTRIES ([entries_admit]): A CONDITION TO BE DISCHARGED, as
-     on the way down (SimplifyLetContRecursiveClausesSpec.v).
-   NOT COVERED: a simplified expression of another shape.
-
-   This file names functions of the Rocq text of Simplify and writes
-   out none of them. ITS NEST NAMES THE STATIONS IN THE ORDER OF THE
-   PATH OF THAT TEXT: the CR above is for that. *)
+   The one statement, [let_cont_rec_asks_up_monotone_statement], is proved
+   in SimplifyLetContRecursiveUpClausesProofs.v: if [A] implies [A'] at
+   every input, the clause at [A] implies the clause at [A']. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
@@ -161,7 +86,7 @@ From SimplifyAgainstModel Require Import FlambdaModelExitsSpec.
 From SimplifyAgainstModel Require Import SimplifyExprInductionSpec
   SimplifyLetContRebuildCallsSpec SimplifyLetContUpClausesSpec
   SimplifyLetContRecursiveRebuildCallsSpec.
-(* The names of the states, last. *)
+(* The modules that name the states are imported last. *)
 From SimplifyAgainstModel Require Import SimplifyStatesSpec
   SimplifyCodesDecl SimplifyReachedSpec SimplifyTextCallsSpec.
 Import ListNotations.
@@ -188,9 +113,9 @@ Local Abbreviation asks_up_type :=
 (* 1. The data of a recursive [Let_cont]                                    *)
 (* ======================================================================== *)
 
-(* THE DATA, under the readings [X] of a state, given the data [D_b]
-   of the body. The data [D_hs] of the handlers' terms are not read:
-   the handlers are in a map of the compiler. *)
+(* The data of a recursive [Let_cont] under the readings [X] of a state,
+   given the data [D_b] of the body. [D_hs], the data of the handlers' terms,
+   is not used: the handlers are in a map of the compiler. *)
 Definition let_cont_rec_data_of (X : expr_readings)
     (D_hs : continuation -> inner_data) (D_b : inner_data)
     (tenv : Typing_env.t) (handlers : group_type) (body : FlambdaModel.expr)
@@ -200,6 +125,9 @@ Definition let_cont_rec_data_of (X : expr_readings)
     (r : Simplify.decl.Removed_operations.t) (c at_unit_toplevel : bool)
     (hsmap : HMAP) (original_invariant_params invariant_extra_params : BPs)
     (se_b : SEt),
+    (* CR-someday mshinwell: The data leave out a simplified expression of
+       another shape, such as a [Let_cont] of several groups or of a group
+       that is not recursive. *)
     se_parts X se
     = (SEu.Simplified_let_cont
          (one_recursive_group at_unit_toplevel hsmap
@@ -213,12 +141,9 @@ Definition let_cont_rec_data_of (X : expr_readings)
 (* 2. The turns                                                             *)
 (* ======================================================================== *)
 
-(* ONE TURN OF THE LOOP: the continuation taken ([ut_cont]) and how it
-   reads ([ut_k]); the parameters, the metadata and the term of its
-   handler in the group; the environment under which the handler is
-   rebuilt; the simplified handler; the state and the accumulator of
-   the call of [rebuild_expr] on it; the state, the rebuilt
-   expression and the accumulator that it handed. *)
+(* One turn of the loop: the continuation taken and its reading, its
+   handler's parameters, metadata and term, the environment under which it is
+   rebuilt, and the states, accumulators and expressions of its rebuilding. *)
 Record rec_up_turn : Type := {
   ut_cont : Kc;
   ut_k : continuation;
@@ -234,9 +159,9 @@ Record rec_up_turn : Type := {
   ut_uacc_h : UAt
 }.
 
-(* What the rebuilding of the handler of a turn handed: [up_post]
-   (SimplifyExprInductionSpec.v) of the handler's term under the
-   environment of the turn and the answers inside. *)
+(* What the rebuilding of the handler of a turn hands on: [up_post]
+   (SimplifyExprInductionSpec.v) of the handler's term under the environment
+   of the turn and the answers inside. *)
 Definition rec_up_turn_post (St : states) (Xs : ocaml_state -> expr_readings)
     (Us : ocaml_state -> up_readings) (good : good_type)
     (acc_ok : ocaml_state -> UAt -> Prop) (after_in : answers)
@@ -253,8 +178,8 @@ Fixpoint up_turn_of (k : continuation) (hist : list rec_up_turn)
   | t :: l => if Pos.eqb (ut_k t) k then Some t else up_turn_of k l
   end.
 
-(* THE ENVIRONMENTS AFTER THE TURNS: a continuation that has a turn
-   has the environment of that turn; another has none. *)
+(* The environments after the turns: a continuation that has a turn has
+   the environment of that turn; any other has none. *)
 Definition up_target_after (hist : list rec_up_turn) (k : continuation)
     : option Typing_env.t :=
   match up_turn_of k hist with
@@ -266,17 +191,16 @@ Definition up_target_after (hist : list rec_up_turn) (k : continuation)
 (* 3. The nest of the clause of [asks_up]                                   *)
 (* ======================================================================== *)
 
-(* THE ANSWERS UNDER WHICH THE HANDLERS AND THE BODY ARE REBUILT:
-   those of the [Let_cont], but for the exits by the continuations of
-   the group, where the rebuilt term leaves as the term does. *)
+(* The answers under which the handlers and the body are rebuilt: those of
+   the [Let_cont], except at the exits by the continuations of the group,
+   where the rebuilt term leaves as the term does. *)
 Definition rec_answers_inside (handlers_m : group_type) (after : answers)
     : answers :=
   answers_same_among (map fst handlers_m) after.
 
-(* AT THE END, at the state [x] where the calls of the end returned
-   the expression [re_e] and the accumulator [uacc_e], after the
-   body's rebuilding handed [re_b] and [uacc_e0] at the state [x0],
-   with the turns [hist]. *)
+(* What is asked at the end, at the state [x] where the calls of the end
+   return [re_e] and [uacc_e], after the rebuilding of the body hands on
+   [re_b] and [uacc_e0] at [x0], with the turns [hist]. *)
 Definition rec_up_end_asks (St : states) (Xs : ocaml_state -> expr_readings)
     (Us : ocaml_state -> up_readings) (good : good_type)
     (acc_ok : ocaml_state -> UAt -> Prop) (s : ocaml_state) (uacc : UAt)
@@ -311,14 +235,22 @@ Definition rec_up_end_asks (St : states) (Xs : ocaml_state -> expr_readings)
          /\ (forall k : continuation,
                FlambdaMapSpec.lookup k handlers_m = None ->
                FlambdaMapSpec.lookup k handlers' = None)
+         (* CR-someday mshinwell: The clause leaves out a run with an exit of
+            the body, or of a handler that has a turn, that meets the
+            premises of [exits_admit_outside] and goes to a handler with no
+            turn or cannot start it under the environment of its turn
+            ([entries_admit]). *)
          /\ entries_admit good tenv (up_target_after hist) handlers_m body_m
+         (* CR-someday mshinwell: The clause leaves out a run in which, for a
+            handler that the loop took, the group made has no handler of the
+            same continuation, parameters and metadata that rebuilds its term
+            ([handlers_rebuilt]). *)
          /\ handlers_rebuilt good (up_target_after hist) after_in handlers_m
               handlers'.
 
-(* WHERE THE LOOP HAS NO HANDLER LEFT, at the state [x2] where its
-   continuation is called on the invariant parameters [ip], the
-   handlers rebuilt [rebuilt] and the accumulator [uacc_k], from a
-   call of the loop at the state [xl] with the turns [hist]. *)
+(* What is asked where the loop has no handler left, at the state [x2] where
+   its continuation is called, after a call of the loop at the state [xl] with
+   the turns [hist]. *)
 Definition rec_up_k_asks (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
@@ -355,8 +287,8 @@ Definition rec_up_k_asks (St : states) (Rs : ocaml_state -> readings)
            rec_up_end_asks St Xs Us good acc_ok s uacc tenv names handlers_m
              body_m after_in hist x0 re_b uacc_e0 x re_e uacc_e.
 
-(* WHERE THE LOOP TAKES A HANDLER, at a call of the loop at the state
-   [xl] with the turns [hist]; [next] is what the next call of the
+(* What is asked where the loop takes a handler, at a call of the loop at
+   the state [xl] with the turns [hist]; [next] is what the next call of the
    loop asks. *)
 Definition rec_up_turn_asks (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
@@ -416,10 +348,9 @@ Definition rec_up_turn_asks (St : states) (Rs : ocaml_state -> readings)
              /\ stays St y0 y
              /\ next (hist ++ [t]) uacc_x inv1 remaining1 rebuilt1 y.
 
-(* AT A CALL OF THE LOOP, at the state [xl], with the turns [hist] and
-   the loop's fuel [fl]. Of a call out of that fuel nothing is asked:
-   the statement of the calls says that such a call does not
-   return. *)
+(* What is asked at a call of the loop at the state [xl], with the turns
+   [hist] and the loop's fuel [fl]. Nothing is asked of a call out of that
+   fuel: the statement of the calls says that it does not return. *)
 Fixpoint rec_up_loop_asks (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
@@ -453,16 +384,12 @@ Fixpoint rec_up_loop_asks (St : states) (Rs : ocaml_state -> readings)
 (* 4. The clause of [asks_up]                                               *)
 (* ======================================================================== *)
 
-(* THE CLAUSE OF [asks_up] AT A RECURSIVE [Let_cont]; [A] is what the
-   terms inside ask. The code of the term is closed. And for every
-   parts that the simplified expression reads as, with the data of
-   the body, every answers and names that the outer call may be given
-   with the accumulator, and every fuel: at whatever the first calls
-   return, the answers avoid each continuation of the group and are
-   stable in the parameters of each handler; the state has [ok] and is
-   one that the state at which the clause is asked stays to; and
-   [rec_up_loop_asks] there at every fuel of the
-   loop, with no turn. *)
+(* The clause of [asks_up] at a recursive [Let_cont]; [A] is what it asks of
+   the terms inside. For whatever the calls up to the loop return, it asks
+   that binding the parameters of a handler keep the answers
+   ([answers_stable]), that an answer send an exit by another continuation to
+   one of the group only where it allows every ending of that exit
+   ([answers_avoid]), and [rec_up_loop_asks] with no turn at every fuel. *)
 Definition let_cont_rec_asks_up_clause (St : states)
     (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
@@ -472,6 +399,8 @@ Definition let_cont_rec_asks_up_clause (St : states)
     (acc_ok : ocaml_state -> UAt -> Prop) (A : asks_up_type)
     (s : ocaml_state) (uacc : UAt) (tenv : Typing_env.t) (se : SEt)
     (handlers_m : group_type) (body_m : FlambdaModel.expr) : Prop :=
+  (* CR-someday mshinwell: The clause leaves out a term whose code is not
+     closed. *)
   code_closed (Let_cont_recursive handlers_m body_m) = true
   /\ forall (rest : SEu.simplified_lets_and_let_conts_)
        (t : SEu.simplified_terminator_)
@@ -510,8 +439,9 @@ Definition let_cont_rec_asks_up_clause (St : states)
               (rec_answers_inside handlers_m after) n no1 cm1 ue1 se_b g0 []
               uacc_r None hsmap KLu.empty v.
 
-(* THE CLAUSE GIVES MORE OF A LARGER [A]: [A] occurs in it at the handlers and
-   at the body only, and only positively, not in an implication antecedent. *)
+(* If [A] implies [A'] at every input, the clause at [A] implies the clause
+   at [A']: [A] occurs in the clause only positively, at the handlers and at
+   the body. *)
 Definition let_cont_rec_asks_up_monotone_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)

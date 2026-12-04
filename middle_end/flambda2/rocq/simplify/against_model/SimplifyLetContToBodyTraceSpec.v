@@ -41,54 +41,31 @@
    carry: the donor's head, this one, or both with separately scoped
    notices? *)
 
-(* THE WAY DOWN OF A [Let_cont] THAT IS NOT RECURSIVE, FIRST PART OF THE
-   WALK: from the text of [simplify_let_cont] (Simplify_let_cont_expr.v
-   of the Rocq text, 2722 to 2753, with [split_non_recursive_let_cont],
-   299 to 316, and [simplify_let_cont0], 2542 to 2719) to its call of
-   the simplifier on the body. Proved:
-   SimplifyLetContToBodyTraceProofs.v.
+(* The theorem here, proved in SimplifyLetContToBodyTraceProofs.v, follows
+   the way down of a [Let_cont] that is not recursive, from the text of
+   [simplify_let_cont] (lines 2722 to 2753 of Simplify_let_cont_expr.v,
+   with [split_non_recursive_let_cont], 299 to 316, and
+   [simplify_let_cont0], 2542 to 2719) to its call of the simplifier on the
+   body. README.md explains the terms Rocq text of Simplify, declared
+   function, fuel, states of record, list of record, [ok], held, [stays]
+   and keeps the states.
 
-   WHAT IS STATED ([to_body_same_run_statement]), at the states of
-   record: IF the text of [simplify_let_cont] returns at an execution
-   fuel [n], from a state with [ok] that comes after the state of the
-   outer call and holds the accumulator and the [Let_cont], THEN there
-   is a trace at that [n] from that state, and the call of the
-   simplifier on the body, run AT THAT [n] from the state where the
-   trace ends, returns THE SAME ANSWER AT THE SAME STATE. One way, of a
-   normal return: nothing of a raise or of a run out of fuel, and no
-   converse.
-   THE OUTER CALL ([lc_call]): the state at which the simplifier was
-   called on the term, the accumulator and the [down_to_up] given.
-   THE TRACE ([trace_head], [body_trace], [trace_to_replay],
-   [trace_from_replay]): each of the twenty-six computations that the
-   text runs on that path, in the text's order, returned what the text
-   binds, at the same fuel [n] and from the state where the one before
-   ended. Twenty-four are one declared call each; two are conditional
-   sub-expressions of the text taken whole ([can_be_lifted_text],
-   [seen_text]). THE CALL ON THE BODY ([trace_call]) is the simplifier
-   at the lower fuel on the accumulator that the last call answered,
-   on the body that the opening answered, and on THE TEXT'S OWN
-   CLOSURE ([trace_callback]: [after_downwards_traversal_of_body] at
-   the fuel read, the same simplifier, the [down_to_up] of the outer
-   call and the record of data that the text builds).
-   ALSO SAID OF THE TRACE ([trace_end_held]): the state where it ends
-   has [ok], comes after the state of the outer call and holds the
-   accumulator of the body, the body, the continuation and the
-   parameters that the openings answered and the three parts of the
-   data.
+   [to_body_same_run_statement] is stated at the states of record. If the
+   text of [simplify_let_cont] returns at a fuel [n] from a state with [ok]
+   that comes after the state of the outer call and holds the accumulator
+   and the [Let_cont], then there is a trace at [n] from that state, the
+   state where the trace ends satisfies [trace_end_held], and the call of
+   the simplifier on the body, run at [n] from that state, returns the same
+   answer at the same state.
 
-   THE PREMISE. No keeping is assumed of a call: each call of the
-   path is in the list of record. One premise,
-   [still_recording_from], A CONDITION THAT SELECTS ONE BRANCH OF THE
-   RUN: where [Replay_history.replay_continuation_mapping] returns at
-   the actual call of a trace of this run (the fuel, the state and
-   the [Let_cont] of the statement), it answers [Still_recording]. A
-   run in which that call answers [Replayed] is left out (the text
-   then looks at the handlers, 2612 to 2695).
-   NO READING IS TAKEN: nothing here is read as a term or an
-   environment of the model.
-
-   THE LINES are of Simplify_let_cont_expr.v of the Rocq text. *)
+   A trace records the twenty-six computations of the text on this path, in
+   its order, each run at [n] from the state where the one before ended and
+   returning what the text binds. Twenty-four are one declared call each;
+   two are conditional sub-expressions ([can_be_lifted_text], [seen_text]).
+   Each call of the path is in the list of record, so the theorem does
+   not assume that any call keeps the states. It assumes [still_recording_from]:
+   on this path, [Replay_history.replay_continuation_mapping] answers
+   [Still_recording] where it returns. Lines cited are of the same file. *)
 
 From Stdlib Require Import ZArith List.
 From Simplify Require Import Port_monad Kit_laws.
@@ -126,15 +103,15 @@ Local Abbreviation dtu_type :=
 (* 0. The outer call and the term                                           *)
 (* ======================================================================== *)
 
-(* THE OUTER CALL: the state at which the simplifier was called on the
-   term, the accumulator and the [down_to_up] given. *)
+(* The outer call: the state at which the simplifier was called on the
+   term, the accumulator and the [down_to_up] that it was given. *)
 Record lc_call : Type := {
   en_s : ocaml_state;
   en_dacc : DAt;
   en_dtu : dtu_type
 }.
 
-(* The [Let_cont] that is not recursive, of its four parts. *)
+(* A [Let_cont] that is not recursive, built from its four parts. *)
 Definition lc_term (handler : NRHt) (occurrences : OCCt)
     (traps can_be_lifted : bool) : Simplify.decl.Flambda.Let_cont.t :=
   Simplify.decl.Flambda.Non_recursive handler occurrences traps
@@ -144,9 +121,8 @@ Definition lc_term (handler : NRHt) (occurrences : OCCt)
 (* 1. Five sub-expressions of the text                                      *)
 (* ======================================================================== *)
 
-(* The two openings, as [split_non_recursive_let_cont] has them (302
-   to 304 and 309, 310): each opener at the function that returns what
-   it is given. *)
+(* The two openings of [split_non_recursive_let_cont] (302 to 304, and 309
+   and 310), each with the function that returns what it is given. *)
 Definition open_cont_text (handler : NRHt) : M (Kc * FlE) :=
   Simplify.decl.Flambda.Non_recursive_let_cont_handler.pattern_match
     handler (fun cont body => ret (cont, body)).
@@ -155,7 +131,7 @@ Definition open_params_text (ch : CHt) : M (BPs * FlE) :=
   Simplify.decl.Flambda.Continuation_handler.pattern_match ch
     (fun params handler => ret (params, handler)).
 
-(* "can_be_lifted", as [simplify_let_cont0] has it (2556 to 2563): the
+(* The local [can_be_lifted] of [simplify_let_cont0] (2556 to 2563): the
    second call is made only where the first answers [true]. *)
 Definition can_be_lifted_text (handlers : OHt) (denv : DEt) : M bool :=
   let! tmp1 := Simplify.decl.Original_handlers.can_be_lifted handlers in
@@ -166,8 +142,9 @@ Definition can_be_lifted_text (handlers : OHt) (denv : DEt) : M bool :=
      in
      ret (negb tmp2)).
 
-(* The accumulator that has seen a continuation that is not to be
-   lifted, as [simplify_let_cont0] has it (2699 to 2703). *)
+(* The accumulator that records, where [can_be_lifted] is false, that a
+   continuation that is not liftable has been seen ([simplify_let_cont0],
+   2699 to 2703). *)
 Definition seen_text (can_be_lifted : bool) (dacc : DAt) : M DAt :=
   if can_be_lifted
   then ret dacc
@@ -175,7 +152,7 @@ Definition seen_text (can_be_lifted : bool) (dacc : DAt) : M DAt :=
     Simplify.decl.Downwards_acc.map_denv dacc
       Simplify.decl.Downwards_env.set_has_seen_a_non_liftable_continuation.
 
-(* One declared call under a shorter name (2580; the name is long). *)
+(* One declared call (2580), under a shorter name. *)
 Definition variables_defined_text (denv : DEt) : M LCPt :=
   Simplify.decl.Downwards_env.variables_defined_in_current_continuation
     denv.
@@ -184,10 +161,8 @@ Definition variables_defined_text (denv : DEt) : M LCPt :=
 (* 2. The trace                                                             *)
 (* ======================================================================== *)
 
-(* THE VALUES AND THE STATES OF ONE RUN OF THE PATH: the execution
-   fuel; the [Let_cont] and the state from which the text of
-   [simplify_let_cont] runs; then, for each computation of the path,
-   what it answered and the state where it ended. *)
+(* The first part of a trace: the fuel, the [Let_cont], the starting state,
+   and the answers and ending states of the first twenty computations. *)
 Record trace_head : Type := {
   th_n : nat;
   th_handler : NRHt;
@@ -243,8 +218,8 @@ Record trace_head : Type := {
   th_t20 : ocaml_state
 }.
 
-(* THE SAME FROM THE REPLAY HISTORY ON: the first part, then what the
-   six computations more answered and where each ended. *)
+(* The whole trace: its first part, then what the six later computations
+   answered and where each ended. *)
 Record body_trace : Type := {
   bt_head : trace_head;
   bt_t21 : ocaml_state;
@@ -266,19 +241,17 @@ Definition th_let_cont (h : trace_head)
   lc_term (th_handler h) (th_occurrences h) (th_traps h)
     (th_lc_can_be_lifted h).
 
-(* WHERE A TRACE STARTS: a state with [ok] that comes after the state
-   of the outer call and holds the accumulator of that call and
-   the [Let_cont]. *)
+(* Where a trace starts: a state with [ok] that comes after the state of the
+   outer call and holds the accumulator of that call and the [Let_cont]. *)
 Definition trace_start (St : states) (c : lc_call) (h : trace_head)
     : Prop :=
   ok St (th_s1 h)
   /\ stays St (en_s c) (th_s1 h)
   /\ held St (th_s1 h) (en_dacc c, th_let_cont h).
 
-(* THE TRACE, TO THE REPLAY HISTORY: twenty computations, each run at
-   the fuel of the trace from the state where the one before ended,
-   each returning what the text binds. The lines are of
-   Simplify_let_cont_expr.v of the Rocq text. *)
+(* The trace up to the replay history: twenty computations, each run at the
+   fuel of the trace from the state where the one before ended, and each
+   returning what the text binds. *)
 Definition trace_to_replay (c : lc_call) (h : trace_head) : Prop :=
   let n := th_n h in
   (* 302 to 304 *)
@@ -383,10 +356,10 @@ Definition trace_to_replay (c : lc_call) (h : trace_head) : Prop :=
        (th_t19 h)
      = Returned (th_replay h) (th_t20 h).
 
-(* THE TRACE, FROM THE REPLAY HISTORY: six computations more. The
-   first is the call of which [still_recording_at] is asked: it
-   answers [Still_recording], so the handlers of the data are those
-   that the text was given. *)
+(* The trace from the replay history on: six more computations. The first
+   is the call that [still_recording_from] requires to answer
+   [Still_recording], so the handlers of the data are those that the text
+   was given. *)
 Definition trace_from_replay (c : lc_call) (tr : body_trace) : Prop :=
   let n := th_n (bt_head tr) in
   (* 2609 to 2611 *)
@@ -425,9 +398,9 @@ Definition trace_from_replay (c : lc_call) (tr : body_trace) : Prop :=
 (* 3. The call on the body                                                  *)
 (* ======================================================================== *)
 
-(* THE CALL ON THE BODY, AS THE TEXT HAS IT: the state, the
-   accumulator, the body, the callback; the continuation and the
-   parameters that the openings made. *)
+(* A call on the body as the text makes it: the state, the accumulator, the
+   body and the callback, with the continuation and the parameters that the
+   openings answered. *)
 Record body_text_call : Type := {
   btc_s : ocaml_state;
   btc_dacc : DAt;
@@ -447,16 +420,16 @@ Definition trace_data (tr : body_trace)
        th_prior h;
      Simplify.Simplify_let_cont_expr.handlers__ := th_handlers h |}.
 
-(* THE TEXT'S OWN CLOSURE (2717 to 2719): the callback of the body, at
-   the fuel that the text reads where the trace ends, which is the
-   execution fuel of the trace. *)
+(* The text's own callback (2717 to 2719):
+   [after_downwards_traversal_of_body] at the fuel that the text reads where
+   the trace ends, which is the fuel of the trace. *)
 Definition trace_callback (c : lc_call) (f1 : fuel) (tr : body_trace)
     : dtu_type :=
   Simplify.Simplify_let_cont_expr.after_downwards_traversal_of_body
     (fuel_of_nat (th_n (bt_head tr)))
     (Simplify.Simplify_expr.simplify_expr f1) (en_dtu c) (trace_data tr).
 
-(* The body's call of a trace. *)
+(* The call on the body of a trace. *)
 Definition trace_call (c : lc_call) (f1 : fuel) (tr : body_trace)
     : body_text_call :=
   {| btc_s := bt_t26 tr; btc_dacc := bt_dacc_body tr;
@@ -470,18 +443,17 @@ Definition body_computation (f1 : fuel) (bt : body_text_call)
   Simplify.Simplify_expr.simplify_expr f1 (btc_dacc bt) (btc_body bt)
     (btc_cb bt).
 
-(* A TRACE OF AN OUTER CALL, WHOLE: it starts as [trace_start] says
-   and has its two parts. *)
+(* A whole trace of an outer call: it starts as [trace_start] says and has
+   its two parts. *)
 Definition trace_holds (St : states) (c : lc_call) (tr : body_trace)
     : Prop :=
   trace_start St c (bt_head tr)
   /\ trace_to_replay c (bt_head tr)
   /\ trace_from_replay c tr.
 
-(* WHAT IS SAID OF THE STATES, of a trace: the state where it ends
-   has [ok], comes after the state of the outer call and
-   holds the accumulator of the body, the body, the continuation and
-   the parameters, and the three parts of the data. *)
+(* The states of a trace: the state where it ends has [ok], comes after the
+   state of the outer call, and holds the accumulator of the body, the body,
+   the continuation, the parameters and the three parts of the data. *)
 Definition trace_end_held (St : states) (c : lc_call) (tr : body_trace)
     : Prop :=
   ok St (bt_t26 tr)
@@ -497,13 +469,9 @@ Definition trace_end_held (St : states) (c : lc_call) (tr : body_trace)
 (* 4. The condition                                                         *)
 (* ======================================================================== *)
 
-(* A CONDITION THAT SELECTS ONE BRANCH OF THE RUN, at the actual call:
-   where [Replay_history.replay_continuation_mapping] returns, on the
-   replay history of a trace of the outer call that runs at the fuel
-   [n] from the state [s1] on the [Let_cont] [lc], at that fuel and
-   from the state where the first part of the trace ends, it answers
-   [Still_recording]. Not a claim about the compiler: a run in which
-   that call answers [Replayed] is left out. *)
+(* Take any first part of a trace at the fuel [n] from [s1] on [lc]. If
+   [Replay_history.replay_continuation_mapping] on its replay history
+   returns at [n] from its ending state, the answer is [Still_recording]. *)
 Definition still_recording_from (St : states) (c : lc_call) (n : nat)
     (s1 : ocaml_state) (lc : Simplify.decl.Flambda.Let_cont.t) : Prop :=
   forall (h : trace_head)
@@ -526,17 +494,19 @@ Definition still_recording_from (St : states) (c : lc_call) (n : nat)
 (* 5. The statement                                                         *)
 (* ======================================================================== *)
 
-(* THE FIRST PART OF THE WALK, OF ONE EXECUTION, at the states of
-   record: if the text of [simplify_let_cont] returns at the fuel [n]
-   from a state as [trace_start] says, there is a trace at that fuel
-   from that state, with what is said of its states, and the body's
-   call of that trace returns the same answer at the same state when
-   it is run AT THAT FUEL from the state where the trace ends. *)
+(* At the states of record, the statement assumes [still_recording_from] and
+   the conditions of [trace_start]. A return at [n] gives a trace that
+   satisfies [trace_end_held], whose call on the body returns the same answer
+   at the same state at [n]. *)
 Definition to_body_same_run_statement : Prop :=
   forall (starts : run_start -> Prop) (c : lc_call) (f1 : fuel)
     (handler : NRHt) (occurrences : OCCt) (traps can_be_lifted : bool)
     (n : nat) (s1 : ocaml_state) (r : SEt * DAt) (s' : ocaml_state),
     let St := record_states starts in
+    (* CR-someday mshinwell: This premise leaves out the runs in which
+       [Replay_history.replay_continuation_mapping] answers [Replayed]; the
+       text then looks at the handlers (Simplify_let_cont_expr.v, 2612 to
+       2695). *)
     still_recording_from St c n s1
       (lc_term handler occurrences traps can_be_lifted) ->
     ok St s1 ->
