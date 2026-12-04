@@ -25,126 +25,34 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* Rewriting inside a handler or inside the body of code, where the
-   rewrite is sound only from the states that it can be run from.
+(* Rewriting inside a handler or the body of code, under a state invariant.
 
    This file is to be reviewed: [kept_by_step], [handler_refines_from],
    [code_refines_from], [code_refines_from_called] and the statements.
 
-   FlambdaContextSpec.v says that a rewrite which is a refinement under
-   all environments may be applied under any binder. Most rewrites of
-   the simplifier are not: they are sound because of what is known of
-   the state in which the rewritten expression runs. Here that is a
-   predicate on states [inv] that a step keeps ([kept_by_step]), so that
-   a run from a state that has it stays among the states that have it.
-   Examples are a condition on the static environment that its
-   extensions keep (what a symbol is bound to), that every number of
-   the state is in range (FlambdaRangeSpec.state_in_range), and their
-   conjunction.
+   A rewrite here need only be sound from the states that have a predicate
+   [inv] that a step keeps, such as [state_in_range] (FlambdaRangeSpec.v);
+   the first four statements assume [inv] of both enclosing states at the
+   start. In these four statements the parameters are bound to values of the
+   given kinds, under any static environment. A handler may run under any
+   continuation environment; the premise for code binds just its return and
+   exception continuations, to arbitrary continuation values. For a
+   recursive handler or the body of code, the two bodies must also agree on
+   whether they bind anything static.
 
-   A handler, and the body of code, do not run where they are written:
-   they are kept, and run later, any number of times, under the
-   variables of that place with the parameters bound. So the premise on
-   the two expressions is about every state in which they can come to
-   run:
+   - [let_cont_handler_refines_from_statement] and
+     [let_cont_recursive_handler_refines_from_statement]: a handler of a
+     [Let_cont], non-recursive or recursive.
+   - [let_static_code_refines_from_statement] and
+     [let_static_code_refines_from_called_statement]: the body of code
+     bound by a [Let_static].
+   - [let_static_code_refines_where_statement]: the body of code, for a
+     condition on the static environment that its extensions keep.
+   - The statements of the last section: the premises can be met, for the
+     predicate that holds of every state and for [state_in_range].
 
-   - a handler runs under the variables of its definition with its
-     parameters bound to some values, under any continuations and any
-     static environment. The application of a handler has no step unless
-     the values are of the kinds that the handler gives its parameters
-     (FlambdaControlFlowSpec.apply_cont_value), so that fact is given too
-     ([handler_refines_from]);
-   - the body of code runs at a call, under its parameters and, where
-     the code says that [my_closure] is used, [my_closure], and no
-     other variable, bound to the arguments and the callee, with its
-     two continuations bound and under any static environment. A call
-     has no step unless the arguments are of the kinds of the arity of
-     the code (FlambdaCallSpec.call_code), and its callee,
-     where it has one, is a closure, which is of kind [Value]; so those
-     two facts are given too ([code_refines_from]). A call with no
-     callee (FlambdaSemanticsSpec.call_no_callee) binds no callee, and
-     runs only code that says that [my_closure] is not used; the value
-     that stands for the callee there, FlambdaCallSpec.no_closure,
-     is of kind [Value] too. They are about the values: nothing is
-     asked of the kinds that the term gives.
-
-   In such a state the premise asks two things. The first expression,
-   if its state has [inv], refines the second: this is the rewrite, and
-   it is asked only from the states that have [inv]. And the two states
-   have [inv] together. The second is not there because a run could
-   leave the states that have [inv]: a step keeps it, and the
-   statements ask it of both whole states. It is what the proof needs.
-   The proof compares the runs of the two whole states through states
-   that neither need reach, the first expression under the handlers and
-   code of the rewritten term, and the second under those of the
-   original; [inv] of such a state is got from [inv] of the state with
-   the other expression under the same environments, which one of the
-   runs does reach. A predicate that does not look at the expression
-   of a state, such as a condition on the static environment, meets the
-   second for free.
-
-   The kinds of the values of the parameters of a handler are given, as
-   those of the arguments of a call are. The machine tests the kind of a
-   value where a handler binds it, as it does at a call (the review
-   comment before FlambdaSemanticsSpec.step says how certain the first
-   is). So [handler_refines_from] takes the kinds that the handler gives
-   its parameters, and hands the premise that the values are of those
-   kinds. Both are about the values, in the state where the expression
-   comes to run.
-
-   The statements are of states, not of expressions under all
-   environments: the two whole states are asked to have [inv] at the
-   start.
-
-   - [let_cont_handler_refines_from_statement]: the handler of a
-     non-recursive [Let_cont].
-   - [let_cont_recursive_handler_refines_from_statement]: one handler
-     of a recursive [Let_cont]. As in FlambdaContextSpec.v, the two
-     handlers must agree on whether they bind something static.
-   - [let_static_code_refines_from_statement]: the body of code bound by
-     a [Let_static], with the same condition.
-   - [let_static_code_refines_from_called_statement]: the same, with
-     less asked of the two bodies where the code says that [my_closure]
-     is used. They are then asked the two things only in the states in
-     which, besides, the callee is a closure whose code is the code id
-     that the [Let_static] binds the body to
-     ([code_refines_from_called]). A call that has a callee finds the
-     body that it runs by the code id of its callee
-     (FlambdaCallSpec.shape_of_closure_call, which looks the code
-     up at the code id that FlambdaValueSpec.closure_of gives), and a
-     call with no callee runs no code that says that [my_closure] is
-     used (FlambdaCallSpec.shape_of_no_callee_call): so the body
-     of such code, bound to a code id, comes to run in no other state.
-     Where the code says that [my_closure] is not used, nothing is
-     given of the callee but its kind: a call with no callee runs the
-     body with no closure. Two bodies that have the premise of
-     [code_refines_from] have this one, for every code id: so this
-     statement gives the one above.
-   - [let_static_code_refines_where_statement]: the last, for a
-     condition [ok] on the static environment that extensions keep. The
-     body need only refine at a call: under its parameters bound to
-     values of the kinds of its arity and, where the code says that
-     [my_closure] is used, [my_closure] to a value of kind [Value], and
-     a static environment of which [ok] holds. This is
-     FlambdaStaticSpec.let_static_code_refines_statement with the
-     premise weakened to where the code runs.
-   - That the premises can be met: for the predicate that holds of
-     every state they are a refinement in every state in which the
-     expressions run ([handler_refines_from_always_statement],
-     [code_refines_from_always_statement]). And for a predicate that
-     looks at the expression, that of the runs in range, which a step
-     keeps (FlambdaRangeSpec.step_in_range_statement): two handlers
-     that pass the check of numbers have it together
-     ([handler_refines_from_in_range_statement]), so in a run in range
-     a handler may be replaced by one that passes the check and that
-     it refines from the states in range
-     ([let_cont_handler_refines_in_range_statement]).
-
-   Nothing is trusted here. The proofs are in
-   FlambdaContextWhereProofs.v, which needs no review; they are
-   instances of one lemma of FlambdaContextProofs.v, by which a run
-   under some environments is carried to environments that hold
-   rewritten handlers and code. *)
+   The README.md of middle_end/flambda2/rocq/ explains the terms refinement
+   and under all environments. Nothing is trusted here. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -160,19 +68,9 @@ Import ListNotations.
 Definition kept_by_step (inv : state -> Prop) : Prop :=
   ∀ s s' : state, inv s -> step s = Step s' -> inv s'.
 
-(* A handler with parameters [params], which it gives the kinds [kinds],
-   defined under the variables [def_vars], runs under those variables
-   with its parameters bound to values of those kinds. In every such
-   state the two expressions have [inv] together, and the first, where
-   it has [inv], refines the second.
-
-   That the two have [inv] together is asked for the proof. It goes
-   through states that no run of the two whole states need reach (the
-   first expression under the rewritten handlers and code, the second
-   under the original ones), where that a step keeps [inv] gives
-   nothing, and it gets [inv] of such a state from [inv] of the state
-   with the other expression. It is not that a run could leave the
-   states that have [inv]. *)
+(* With the parameters bound in [def_vars] to values of the kinds [kinds],
+   the two bodies agree on [inv], and where it holds the source refines the
+   target. *)
 Definition handler_refines_from (inv : state -> Prop)
     (params : list variable) (kinds : list flambda_kind) (def_vars : env)
     (source target : expr) : Prop :=
@@ -186,14 +84,10 @@ Definition handler_refines_from (inv : state -> Prop)
        refines (State source handler_vars conts statics hp rd)
          (State target handler_vars conts statics hp rd)).
 
-(* The body of code with parameters [params], closure variable
-   [my_closure], continuations [ret] and [exn] and metadata [metadata]
-   runs at a call: under its parameters bound to the arguments, which
-   are of the kinds of its arity, and, where the code says that
-   [my_closure] is used, [my_closure] to the callee, which is of kind
-   [Value]; its two continuations are bound to what the call
-   returns and raises to. In every such state the two bodies have [inv]
-   together, and the first, where it has [inv], refines the second. *)
+(* The same, with the parameters and both continuations bound as at a call:
+   the arguments have the kinds of the arity, and the callee, of kind
+   [Value], is bound to [my_closure] only if the metadata says that it is
+   used. *)
 Definition code_refines_from (inv : state -> Prop) (params : list variable)
     (my_closure : variable) (ret exn : continuation)
     (metadata : code_metadata) (source target : expr) : Prop :=
@@ -221,13 +115,9 @@ Definition code_refines_from (inv : state -> Prop) (params : list variable)
          (State target callee_vars [(ret, return_to); (exn, exn_to)]
             statics hp rd)).
 
-(* The same for the body of the code that is bound to the code id [id],
-   asked of fewer states where the code says that [my_closure] is used:
-   those in which, besides, the callee is a closure whose code is [id],
-   whatever its value slots are. The static environment is that of the
-   state in which the body runs. Where the code says that [my_closure]
-   is not used, the states are those of [code_refines_from]: a call
-   with no callee runs the body too. *)
+(* [code_refines_from] for the body bound to the code id [id], except that,
+   where the metadata says that [my_closure] is used, the callee must also
+   be a closure whose code is [id] in the static environment of the state. *)
 Definition code_refines_from_called (inv : state -> Prop) (id : code_id)
     (params : list variable) (my_closure : variable)
     (ret exn : continuation) (metadata : code_metadata)
@@ -370,12 +260,11 @@ Definition let_static_code_refines_from_statement : Prop :=
             body)
          vars conts statics hp rd).
 
-(* The same, with the premise [code_refines_from_called]: where the
-   code says that [my_closure] is used, the two bodies are asked the
-   two things only in the states in which the callee is, besides, a
-   closure whose code is [id], the code id that the [Let_static] binds
-   the body to. Where the code says that it is not used, they are
-   asked them in the states of the statement above. *)
+(* [let_static_code_refines_from_statement] with the premise
+   [code_refines_from_called] at [id], the code id that the [Let_static]
+   binds the body to. Two bodies that meet [code_refines_from] meet
+   [code_refines_from_called] for every code id, so this statement gives
+   the one above. *)
 Definition let_static_code_refines_from_called_statement : Prop :=
   ∀ (inv : state -> Prop) (before : list static_binding) (id : code_id)
     (params : list variable) (my_closure : variable)
@@ -423,9 +312,10 @@ Definition let_static_code_refines_from_called_statement : Prop :=
             body)
          vars conts statics hp rd).
 
-(* For a condition on the static environment that its extensions keep:
-   the body refines at every call, under any continuations and any
-   static environment of which the condition holds. *)
+(* The theorem assumes that [ok] holds at the start and that extensions of
+   the static environment keep it. Its premise compares the bodies with
+   their variables bound as in [code_refines_from], under any continuations,
+   heap and static environment of which [ok] holds. *)
 Definition let_static_code_refines_where_statement : Prop :=
   ∀ (ok : static_env -> Prop) (before : list static_binding) (id : code_id)
     (params : list variable) (my_closure : variable)
@@ -470,8 +360,9 @@ Definition let_static_code_refines_where_statement : Prop :=
 (* The premises can be met                                                  *)
 (* ======================================================================== *)
 
-(* For the predicate that every state has, the premises are a refinement
-   in every state in which the expressions run. *)
+(* When [inv] always holds, [handler_refines_from] asks only for refinement
+   with the parameters bound to values of the given kinds, under any
+   continuations, static environment, heap and read record. *)
 Definition handler_refines_from_always_statement : Prop :=
   ∀ (params : list variable) (kinds : list flambda_kind) (def_vars : env)
     (source target : expr),
@@ -491,9 +382,9 @@ Definition code_refines_from_always_statement : Prop :=
     code_refines_from (fun _ => True) params my_closure ret exn metadata
       source target.
 
-(* For the runs in range, a predicate that looks at the expression: two
-   handlers that pass the check of numbers, of which the first refines
-   the second from the states in range. *)
+(* For [state_in_range], a predicate that looks at the expression, two
+   handlers that pass [numbers_in_range] meet [handler_refines_from] if the
+   first refines the second from the states in range. *)
 Definition handler_refines_from_in_range_statement : Prop :=
   ∀ (params : list variable) (kinds : list flambda_kind) (def_vars : env)
     (source target : expr),

@@ -25,8 +25,7 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* Calls of known arity: what a call that the compiler marks
-   [Indirect_known_arity] comes to.
+(* Calls of known arity: what a call marked [Indirect_known_arity] comes to.
 
    This file is to be reviewed: the statements, against
    FlambdaCallSpec.code_ids_allow, [known_arity_full] and
@@ -37,59 +36,30 @@
    to_cmm/to_cmm_expr.ml, the case [Indirect_known_arity];
    backend/cmm_helpers.ml, [indirect_full_call]). The two review
    comments at those definitions say where the compiler and the model
-   part (decisions D58 and D59).
+   differ (decisions D58 and D59).
 
-   The compiler has three kinds of call of a function
-   ([Call_kind.Function_call.t]). A direct call names the code. A call
-   of unknown arity is the generic application: it may give the callee
-   fewer or more arguments than its code has parameters. A call of
-   known arity promises that the callee is a closure of code that has
-   the arity of the call, so that the backend calls the code with the
-   arguments and tests nothing; it may list code ids, and then, by the
-   compiler's interface, only the functions listed, or a simplified
-   version of one, can be called (terms/call_kind.mli). The machine
-   of the model reads the list that the term has as exact membership.
-   The test tool's conversion adds to a list the newer versions of
-   the listed code that the metadata of code show and that are in
-   scope at the call, and no others; decision D59 and
-   rocq/TRUST-LEDGER.md say what it may miss.
+   A call of known arity promises that the callee is a closure of code
+   with the arity of the call, so that the backend calls the code with
+   the arguments and tests nothing. If it lists code ids, only those
+   functions, or a simplified version of one, can be called
+   (terms/call_kind.mli). The model reads the list as exact membership;
+   the test tool adds to it the newer versions of the listed code that
+   the metadata of code show and that are in scope at the call, and
+   decision D59 and rocq/TRUST-LEDGER.md say what it may miss.
 
-   - A call of known arity that has a shape is a full call, of code
-     that is not tupled, and it is what the call of unknown arity of the
-     same callee and arguments is ([known_arity_shape_statement]); and
-     it has that shape wherever its tests pass
-     ([known_arity_defined_statement]). So it is the call of unknown arity
-     kept where that is such a full call, and nowhere else
-     ([known_arity_of_unknown_statement]).
-   - So a step of such a call, in each of the three machines, is the
-     step of the call of unknown arity ([known_arity_call_statement],
-     [known_arity_step_statement], [known_arity_stack_step_statement];
-     that of the prototype of the heap is in
-     deprecated/heap-prototype/FlambdaKnownArityHeapMachineSpec.v). Not
-     the other way: the call of unknown arity is defined where this one
-     is not.
-   - It has no shape: with no group of arguments
-     ([known_arity_no_group_statement]); of a partial application, also
-     one that is given exactly what is left
-     ([known_arity_partial_application_statement]); of tupled code
-     ([known_arity_tupled_statement]); with another number of groups of
-     arguments than the code has parameters
-     ([known_arity_other_arity_statement]); of code that its list has
-     not ([known_arity_not_listed_statement]).
-   - The list is read as a set: two lists with the same members allow
-     the same code ([code_ids_allow_members_statement]), and the empty
-     list allows none ([code_ids_allow_none_statement]). A call that
-     has a shape keeps it when its list is forgotten
-     ([known_arity_forget_statement]).
-   - The examples: calls that are computed, of the code of
-     FlambdaPartialApplicationSpec.v and FlambdaTupledSpec.v
-     ([known_arity_examples_run_statement],
-     [known_arity_examples_undefined_statement],
-     [unknown_arity_examples_run_statement],
-     [unknown_arity_examples_undefined_statement]).
-
-   The proofs are in FlambdaKnownArityProofs.v, which needs no
-   review. *)
+   A call is undefined where [shape_of_call] (FlambdaCallSpec.v) gives it
+   no shape. Where a call of known arity has a shape, it is a full call
+   of code that is not tupled, and the call of unknown arity of the same
+   callee and arguments has the same shape; so where it has a step, that
+   call has the same step ([step], [stack_step]). A call of known arity
+   has no shape when it has no group of arguments, when its callee is a
+   partial application or a closure of tupled code, when its number of
+   groups differs from the number of parameters of the code, or when the
+   code id of its callee is not in its list. The list is read as a set.
+   The statement of the step for the prototype of the heap is in
+   deprecated/heap-prototype/FlambdaKnownArityHeapMachineSpec.v. The
+   proofs are in FlambdaKnownArityProofs.v, and the README.md of
+   middle_end/flambda2/rocq/ explains the terms step and undefined. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -102,12 +72,9 @@ Import ListNotations.
 (* The shape of a call of known arity                                       *)
 (* ======================================================================== *)
 
-(* A call of known arity that has a shape: the call of unknown arity of
-   the same callee and arguments has that shape; the callee is a
-   closure of code that is bound, is not tupled, has as many parameters
-   as the call has groups of arguments, of which there is one at least,
-   and is allowed by the list; and the shape is the full call of that
-   code with the arguments as they are. *)
+(* Where a call of known arity has a shape, the call of unknown arity of
+   the same callee and arguments has the same shape: the full call of a
+   closure whose code passes [known_arity_full] and [code_ids_allow]. *)
 Definition known_arity_shape_statement : Prop :=
   ∀ (statics : static_env) (callee : value)
     (code_ids : option (list code_id)) (vs : list value)
@@ -127,7 +94,8 @@ Definition known_arity_shape_statement : Prop :=
         ∧ code_ids_allow code_ids called = true
         ∧ shape = Full_call callee c vs args_arity.
 
-(* Where those tests pass, the call has that shape. *)
+(* If the callee is a closure whose code passes [known_arity_full] and
+   [code_ids_allow], the call of known arity has that full shape. *)
 Definition known_arity_defined_statement : Prop :=
   ∀ (statics : static_env) (callee : value)
     (code_ids : option (list code_id)) (vs : list value)
@@ -143,11 +111,10 @@ Definition known_arity_defined_statement : Prop :=
       args_arity return_arity
     = Some (Full_call callee c vs args_arity).
 
-(* The same in one equation: a call of known arity is the call of
-   unknown arity of the same callee and arguments, kept where the call
-   has a group of arguments, the callee is a closure and no partial
-   application, and the call of unknown arity is a full call of code
-   that is not tupled and that the list allows. *)
+(* The two statements above in one equation: a call of known arity has
+   the shape of the call of unknown arity where that is a full call of
+   code that the list allows and that is not tupled, with at least one
+   group of arguments and a callee that is not a partial application. *)
 Definition known_arity_of_unknown_statement : Prop :=
   ∀ (statics : static_env) (callee : value)
     (code_ids : option (list code_id)) (vs : list value)
@@ -193,8 +160,8 @@ Definition apply_with_kind (kind : call_kind) (ap : apply_expr)
     (ap_exn_continuation ap) (ap_exn_extra_args ap) (ap_args_arity ap)
     (ap_return_arity ap).
 
-(* A call of known arity that has a step: the same call made of unknown
-   arity has that step. *)
+(* Where a call of known arity has a step, the same call made of unknown
+   arity has the same step. *)
 Definition known_arity_step_statement : Prop :=
   ∀ (ap : apply_expr) (code_ids : option (list code_id)) (vars : env)
     (conts : cont_env) (statics : static_env) (hp : heap)
@@ -206,7 +173,9 @@ Definition known_arity_step_statement : Prop :=
          statics hp rd)
     = step (State (Apply ap) vars conts statics hp rd).
 
-(* The same of the machine with a stack of handlers (FlambdaTrapSpec.v). *)
+(* Where a call of known arity has a step of the machine with a stack of
+   handlers ([stack_step], FlambdaTrapSpec.v), the same call made of
+   unknown arity has the same step. *)
 Definition known_arity_stack_step_statement : Prop :=
   ∀ (ap : apply_expr) (code_ids : option (list code_id)) (vars : env)
     (conts : cont_env) (statics : static_env) (hp : heap)
@@ -224,8 +193,8 @@ Definition known_arity_stack_step_statement : Prop :=
 (* Where a call of known arity is undefined                                 *)
 (* ======================================================================== *)
 
-(* With no group of arguments. (A group may unarize to no value: the
-   arity is what is tested, not the values.) *)
+(* A call of known arity has no shape with no group of arguments. The
+   arity is tested, not the values: a group may stand for no value. *)
 Definition known_arity_no_group_statement : Prop :=
   ∀ (statics : static_env) (callee : value)
     (code_ids : option (list code_id)) (vs : list value)
@@ -234,7 +203,8 @@ Definition known_arity_no_group_statement : Prop :=
       return_arity
     = None.
 
-(* Of a partial application, whatever it is given. *)
+(* A call of known arity of a partial application has no shape, whatever
+   it is given. *)
 Definition known_arity_partial_application_statement : Prop :=
   ∀ (statics : static_env) (closure : value) (applied : list value)
     (applied_arity : arity) (code_ids : option (list code_id))
@@ -244,7 +214,8 @@ Definition known_arity_partial_application_statement : Prop :=
       (Indirect_known_arity code_ids) vs args_arity return_arity
     = None.
 
-(* Of a closure of tupled code, whatever it is given. *)
+(* A call of known arity of a closure of tupled code has no shape,
+   whatever it is given. *)
 Definition known_arity_tupled_statement : Prop :=
   ∀ (statics : static_env) (callee : value)
     (code_ids : option (list code_id)) (vs : list value)
@@ -257,9 +228,9 @@ Definition known_arity_tupled_statement : Prop :=
       args_arity return_arity
     = None.
 
-(* With another number of groups of arguments than the code of the
-   callee has parameters: fewer or more, and also where the call has
-   one. *)
+(* A call of known arity has no shape if it has fewer or more groups of
+   arguments than the code of the callee has parameters, even if it has
+   one group. *)
 Definition known_arity_other_arity_statement : Prop :=
   ∀ (statics : static_env) (callee : value)
     (code_ids : option (list code_id)) (vs : list value)
@@ -272,7 +243,8 @@ Definition known_arity_other_arity_statement : Prop :=
       args_arity return_arity
     = None.
 
-(* Of a closure of code that the list has not. *)
+(* A call of known arity has no shape if the code id of its closure is
+   not in its list. *)
 Definition known_arity_not_listed_statement : Prop :=
   ∀ (statics : static_env) (callee : value) (ids : list code_id)
     (vs : list value) (args_arity return_arity : arity) (called : code_id)
@@ -287,13 +259,15 @@ Definition known_arity_not_listed_statement : Prop :=
 (* The list of code ids                                                     *)
 (* ======================================================================== *)
 
-(* A list allows its members and nothing else; no list allows every
-   code. So two lists with the same members allow the same code,
-   whatever their order and however often they name an id. *)
+(* A list allows its members and nothing else. So two lists with the
+   same members allow the same code, whatever their order and however
+   often they name an id. *)
 Definition code_ids_allow_members_statement : Prop :=
   ∀ (ids : list code_id) (called : code_id),
     code_ids_allow (Some ids) called = true <-> called ∈ ids.
 
+(* The empty list allows no code, and a call with no list allows every
+   code. *)
 Definition code_ids_allow_none_statement : Prop :=
   ∀ called : code_id,
     code_ids_allow (Some []) called = false
@@ -315,15 +289,14 @@ Definition known_arity_forget_statement : Prop :=
 (* Examples                                                                 *)
 (* ======================================================================== *)
 
-(* Calls of the code of FlambdaPartialApplicationSpec.v ([first x y] is
-   [x], [identity x] is [x]) and of FlambdaTupledSpec.v ([first (x, y)]
-   is [x], tupled), and of five more pieces of code: [constant], which
-   has no parameter and returns 1; [of_void], which returns 1 and has
-   one parameter that stands for no variable; [newer_first], another
-   code id bound to the code of [first] (the same code, which states no
-   older version: [newer_first] is a newer version of [first] by no
-   link that code states); [tupled_one], tupled code of one parameter,
-   which returns it; and [tupled_none], tupled code of no parameter,
+(* The examples call the code of FlambdaPartialApplicationSpec.v, where
+   [first x y] is [x] and [identity x] is [x], and the tupled
+   [first (x, y)] of FlambdaTupledSpec.v. Five more pieces of code are
+   bound here. [constant] has no parameter and returns 1. [of_void]
+   returns 1 and has one parameter that stands for no variable.
+   [newer_first] is another code id bound to the code of [first], which
+   states no older version. [tupled_one] is tupled code of one parameter,
+   which returns it, and [tupled_none] is tupled code of no parameter,
    which returns 1. *)
 Section Examples.
 
@@ -436,9 +409,9 @@ Definition call_constant (kind : call_kind) : expr :=
 Definition call_of_void (kind : call_kind) : expr :=
   call_symbol known_arity_bindings of_void_symbol kind [] one_void one_value.
 
-(* [first 1 2] with the two arguments in one group, followed by a group
-   of none: as many groups as [first] has parameters, and the same
-   kinds, grouped otherwise. *)
+(* [first 1 2] with the two arguments in one group and a second group of
+   none: as many groups as [first] has parameters, and the same kinds,
+   grouped otherwise. *)
 Definition call_first_regrouped (kind : call_kind) : expr :=
   call_symbol known_arity_bindings first_symbol kind one_and_two
     two_values_regrouped one_value.
@@ -454,8 +427,8 @@ Definition call_first_to_naked (kind : call_kind) : expr :=
   call_symbol known_arity_bindings first_symbol kind one_and_two two_values
     one_naked_immediate.
 
-(* [first 1], of unknown arity, and then its result, a partial
-   application, called with [2]: exactly what is left. *)
+(* [first 1], a call of unknown arity, whose result, a partial
+   application, is then called with [2], exactly what is left. *)
 Definition call_partial (kind : call_kind) : expr :=
   Let_static known_arity_bindings
     (Let_cont_non_recursive apply_rest
@@ -479,8 +452,8 @@ Definition call_tupled_with_components (kind : call_kind) : expr :=
   call_symbol tupled_bindings tupled_first_symbol kind one_and_two
     two_values one_value.
 
-(* [tupled_one], given the tuple of the one field [1]: one group, of
-   tupled code that has one parameter. *)
+(* [tupled_one], tupled code of one parameter, given the tuple whose one
+   field is [1]. *)
 Definition call_tupled_one (kind : call_kind) : expr :=
   call_symbol known_arity_bindings tupled_one_symbol kind
     [Symbol single_symbol] one_value one_value.
@@ -490,12 +463,8 @@ Definition call_tupled_none (kind : call_kind) : expr :=
   call_symbol known_arity_bindings tupled_none_symbol kind
     [Symbol single_symbol] one_value one_value.
 
-(* Calls of known arity that run, and return 1: the full call of
-   [first], with no list, with a list that has its code, with one that
-   has it twice among other code, and with the same members in another
-   order; the full call of [identity], which has one group; the call
-   of [of_void], whose one group stands for no value; the call of
-   [newer_first] with a list that has its code id. *)
+(* These calls of known arity, of [first], [identity], [of_void] and
+   [newer_first], run and return 1. *)
 Definition known_arity_examples_run_statement : Prop :=
   ∀ e : expr,
     e
@@ -513,22 +482,9 @@ Definition known_arity_examples_run_statement : Prop :=
     behaves (State e [] [] empty_static_env empty_heap no_reads)
       (Exits done [Value_const (Tagged_immediate 1)] empty_heap).
 
-(* Calls of known arity that are undefined.
-   - By the list: of [first] with the empty list, and with a list that
-     has other code only; of [newer_first] with a list that has the
-     code id of [first] and not its own, though the two are bound to
-     the same code (the machine reads the list as it stands, and
-     reads no relation of code to its newer versions: decision D59;
-     and this code states no older version).
-   - By the arity: with one group of arguments, of [first]; with three,
-     of [identity]; with no group, of [constant].
-   - Of a partial application, given exactly what is left.
-   - Of tupled code: of two parameters, given the tuple, and given the
-     components; of one parameter, given one group; of no parameter.
-   - As the call of unknown arity of the same data is, by the tests of
-     the full call ([call_code]): the kinds of [first] grouped
-     otherwise; an argument of another kind than its arity says; a
-     return arity that is not the result arity of the code. *)
+(* These calls of known arity are undefined. The list of the code id of
+   [first] alone excludes [newer_first], though both ids are bound to the
+   same code (decision D59). *)
 Definition known_arity_examples_undefined_statement : Prop :=
   ∀ e : expr,
     e
@@ -548,11 +504,8 @@ Definition known_arity_examples_undefined_statement : Prop :=
        call_first_to_naked (Indirect_known_arity None)] ->
     behaves (State e [] [] empty_static_env empty_heap no_reads) Goes_wrong.
 
-(* The full call of [first], and four of the calls that are undefined
-   of known arity, made of unknown arity: they run and return 1. The
-   four: with no group, of [constant]; of the partial application; of
-   tupled code of two parameters, given the tuple; of tupled code of
-   one parameter, given the tuple. *)
+(* Calls made of unknown arity that run and return 1: the full call of
+   [first], and four calls that are undefined of known arity. *)
 Definition unknown_arity_examples_run_statement : Prop :=
   ∀ e : expr,
     e

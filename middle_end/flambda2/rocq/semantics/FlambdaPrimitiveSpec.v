@@ -16,6 +16,31 @@
 (*                                                                        *)
 (**************************************************************************)
 
+(* This file says what the primitives of FlambdaPrimitiveModel.v compute.
+   [eval_prim statics p vs] gives the result of applying [p] to [vs] without
+   consulting the heap, if it has a result. FlambdaHeapSpec.exec_prim handles
+   the primitives of the heap and the operations on locations.
+
+   A primitive has no value when it is not given as many arguments as it
+   takes, when an argument is not of its kind or is not what the primitive is
+   for (the comment at each primitive gives the cases), when it computes with
+   an integer out of the range of its kind, and when an argument is a symbol
+   that is bound to nothing.
+
+   The sections, in order:
+   - integers of a width: the model is of a 64-bit target, and arithmetic is
+     on mathematical integers and wraps ([wrap]);
+   - integer arithmetic and comparison, the unary operations after
+     unary_int_arith_primitive of to_cmm/to_cmm_primitive.ml;
+   - arrays: what their four primitives compute on the elements, for an
+     immutable array here and for a cell of the heap in FlambdaHeapSpec.v;
+   - the primitives, each against what Simplify takes it to compute
+     (simplify/simplify_unary_primitive.ml and its binary and variadic
+     counterparts).
+   The paths are under middle_end/flambda2/. FlambdaPrimitiveLawsSpec.v
+   states the laws of these primitives. The section "FlambdaPrimitiveSpec.v"
+   of the README.md of this folder says more. *)
+
 (* The following attribution account describes FlambdaPrimitiveSpec.v
    before this split. The tables of kinds that it names
    ([arg_kind_of_unary_primitive], [result_kind_of_unary_primitive],
@@ -83,42 +108,6 @@
 (*   Copyright 2014--2019 Jane Street Group LLC                           *)
    *)
 
-(* What the primitives of FlambdaPrimitiveModel.v compute.
-   [eval_prim statics p vs] is the value of the primitive [p]
-   applied to the values [vs], if it has one. Of a primitive that it
-   computes, where it has none, the term is undefined; the primitives of
-   the heap and the accesses to an array that has an identity it leaves
-   to FlambdaHeapSpec.exec_prim (below). In this order:
-   - integers of a width: the model is of a 64-bit target, and
-     arithmetic is on mathematical integers and wraps ([wrap]);
-   - integer arithmetic and comparison (after unary_int_arith_primitive of
-     middle_end/flambda2/to_cmm/to_cmm_primitive.ml for the unary
-     operations);
-   - arrays: what the four primitives of arrays compute on the elements of
-     an array, for an immutable array here and for a cell of the heap in
-     FlambdaHeapSpec.v;
-   - the primitives, each against what Simplify takes it to compute
-     (middle_end/flambda2/simplify/simplify_unary_primitive.ml,
-     simplify_binary_primitive.ml, simplify_variadic_primitive.ml), up to
-     [eval_prim].
-   The laws, with the definitions that they are stated with (which
-   integers are those of the compiler's types, the kinds of the arguments
-   and of the result of each primitive, the equality of primitives), are
-   in FlambdaPrimitiveLawsSpec.v.
-
-   A primitive has no value when it is not given as many arguments as it
-   takes, when an argument is not of its kind, when an argument is not
-   what the primitive is for (the cases are at each primitive), when it
-   computes with an integer out of the range of its kind, and when an
-   argument is a symbol that is bound to nothing. [eval_prim] has no value
-   on a primitive of the heap, nor on an access to an array that has an
-   identity: those are FlambdaHeapSpec.v's. The rest of the model does
-   not look inside a primitive: it uses the laws, which hold of every
-   primitive.
-
-   README.md of this folder, section "FlambdaPrimitiveSpec.v", has the
-   whole account. Next: FlambdaHeapSpec.v. *)
-
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
@@ -131,8 +120,8 @@ Local Open Scope Z_scope.
 (* Integers of a width                                                      *)
 (* ======================================================================== *)
 
-(* The integers of [width] bits: the signed reading of a machine register
-   of that width. *)
+(* Whether [z] is an integer of [width] bits, a signed value of a machine
+   register of that width. *)
 Definition in_range (width z : Z) : bool :=
   (- 2 ^ (width - 1) <=? z) && (z <? 2 ^ (width - 1)).
 
@@ -141,7 +130,7 @@ Definition in_range (width z : Z) : bool :=
 Definition wrap (width z : Z) : Z :=
   (z + 2 ^ (width - 1)) mod 2 ^ width - 2 ^ (width - 1).
 
-(* The unsigned reading of an integer of [width] bits. *)
+(* The value of an integer of [width] bits taken as unsigned. *)
 Definition unsigned (width z : Z) : Z :=
   if z <? 0 then z + 2 ^ width else z.
 
@@ -173,14 +162,10 @@ Definition const_of_int (kind : standard_int) (i : Z) : const :=
   | Standard_naked_nativeint => Naked_nativeint i
   end.
 
-(* The integer that a value is, if it is a constant of the kind and in
-   its range. A constant that is out of the range of its kind is not an
-   integer of that kind, so the arithmetic, the comparisons, tagging and
-   untagging have no value on it. The compiler cannot build such a
-   constant, a unit that passes FlambdaWellFormedSpec.numbers_in_range
-   has none, and no primitive makes one (the section "Numbers in
-   range"): so in the run of such a unit the test of the range here
-   never fails ([int_of_value_in_range_statement]). *)
+(* An integer constant of the requested kind gives its integer if it is in
+   range ([int_of_value_in_range_statement]); every other value gives [None].
+   So the arithmetic, the comparisons, tagging and untagging have no value on
+   a constant out of range. *)
 Definition int_of_value (kind : standard_int) (v : value) : option Z :=
   match kind, v with
   | Standard_tagged_immediate, Value_const (Tagged_immediate i)
@@ -201,14 +186,13 @@ Definition is_tagged_immediate (v : value) : bool :=
 (* Integer arithmetic and comparison                                        *)
 (* ======================================================================== *)
 
-(* [Int_arith]. Addition, subtraction and multiplication wrap. Division
-   truncates towards zero and [Mod] is its remainder, with the sign of
-   the dividend; the unsigned ones are those of the unsigned readings.
-   Neither has a value on a zero divisor: the compiler tests for zero
-   before a division, and Simplify takes one by zero to be unreachable
-   ([Simplify_binary_primitive], [op_lhs_unknown]). The least integer
-   divided by minus one wraps to itself. The bitwise operations are those
-   of two's complement. *)
+(* [Int_arith]. Addition, subtraction and multiplication wrap, and so does
+   the least integer divided by minus one. Division truncates towards zero
+   and [Mod] is its remainder, with the sign of the dividend; the unsigned
+   ones take the operands as unsigned. Neither has a value on a zero divisor:
+   the front end tests safe source divisions for zero, and Simplify takes a
+   division by zero to be unreachable ([Simplify_binary_primitive],
+   [op_lhs_unknown]). The bitwise operations are those of two's complement. *)
 (* CR mshinwell: [Div] and [Mod] have no value on a zero divisor. It is
    what Simplify assumes, which makes such a division [Invalid]. It is
    right for a division of the source, which follows a test of the
@@ -234,9 +218,8 @@ Definition eval_int_arith (width : Z) (op : binary_int_arith_op) (a b : Z)
   | Xor => Some (wrap width (Z.lxor a b))
   end.
 
-(* The integer whose bytes are those of a list, the least significant
-   first. Of each element of the list only the low eight bits are
-   taken, which changes nothing of a byte. It is at least 0. *)
+(* The integer whose bytes are those of a list, the least significant first.
+   Only the low eight bits of each element count. It is at least 0. *)
 Fixpoint little_endian (bytes : list Z) : Z :=
   match bytes with
   | [] => 0
@@ -256,26 +239,20 @@ Fixpoint bytes_of (count : nat) (z : Z) : list Z :=
 Definition swap_bytes (count : nat) (z : Z) : Z :=
   little_endian (rev (bytes_of count z)).
 
-(* The unary [Int_arith].
-   [Not] is the complement of every bit, which for an integer in two's
-   complement is its opposite less one. The result is in range as it
-   is; it is wrapped so that this is evident (FlambdaPrimitiveLawsProofs.v,
-   [eval_unary_int_arith_not]).
-   [Swap_byte_endianness] puts the bytes of an integer in the opposite
-   order, and is not the same thing at every kind:
-   - at the two kinds of immediates it is the swap of the two low bytes
-     and nothing of the others: the result is from 0 to 65535, whatever
-     the bits of the argument above the sixteenth. It is what [%bswap16]
-     of the source becomes, which is on an [int];
-   - at the naked int8 it is the integer itself (wrapped here, as for
-     [Not]);
-   - at the naked int16, int32, int64 and nativeint it is the integer
-     of the kind whose bytes are those of the argument in the opposite
-     order, so that the last byte of the argument gives the sign.
-   This is [To_cmm_primitive.unary_int_arith_primitive], and what
-   Simplify computes of a constant: [swap_byte_endianness] of each
-   [Int_number_kind] of [Number_adjuncts], which for the immediates is
-   [Target_ocaml_int.get_least_significant_16_bits_then_byte_swap]. *)
+(* The unary [Int_arith], as [To_cmm_primitive.unary_int_arith_primitive]
+   computes it and as Simplify folds it on a constant ([swap_byte_endianness]
+   of each [Int_number_kind] of [Number_adjuncts]).
+   [Not] complements every bit. Its result is in range already; the [wrap]
+   only makes that evident.
+   [Swap_byte_endianness] reverses the order of the bytes, and differs by kind:
+   - of an immediate, it swaps the two low bytes and drops the others, giving
+     0 to 65535, whatever the bits above the sixteenth. [%bswap16] of the
+     source, on an [int], becomes this; in Simplify it is
+     [Target_ocaml_int.get_least_significant_16_bits_then_byte_swap];
+   - of a naked int8, it is the integer itself;
+   - of a naked int16, int32, int64 or nativeint, it is the integer of the
+     kind whose bytes are those of the argument in reverse order, so the high
+     bit of the argument's low byte gives the sign. *)
 Definition eval_unary_int_arith (kind : standard_int)
     (op : unary_int_arith_op) (a : Z) : Z :=
   match op with
@@ -292,25 +269,22 @@ Definition eval_unary_int_arith (kind : standard_int)
     end
   end.
 
-(* The amounts by which an integer of a kind is shifted: those from 0 up
-   to, and not including, this bound. It is the width of the kind, but
-   64 for the tagged immediates, which have 63 bits: OCaml's [lsl],
-   [lsr] and [asr] are specified at the amount 63. These are the
-   amounts at which Simplify computes the shift ([Number_adjuncts], at
-   [integer_bit_width] and [with_shift]). *)
+(* The amounts by which an integer of a kind may be shifted are from 0 up to
+   this bound, excluded. It is the width of the kind, but 64 for the tagged
+   immediates, which have 63 bits: OCaml specifies [lsl], [lsr] and [asr] at
+   the amount 63. Simplify computes a shift at these amounts
+   ([Number_adjuncts], at [integer_bit_width] and [with_shift]). *)
 Definition shift_bound (kind : standard_int) : Z :=
   match kind with
   | Standard_tagged_immediate => 64
   | _ => int_width kind
   end.
 
-(* [Int_shift], by an amount that is not negative. [Lsl] shifts left
-   and wraps. [Lsr] shifts the unsigned reading right, and [Asr] the
-   integer itself, which keeps its sign. The result of a right shift is
-   wrapped too, so that every result is in range by its form; that
-   changes nothing but an [Lsr] by 0, which is the integer shifted and
-   not its unsigned reading (FlambdaPrimitiveLawsProofs.v,
-   [eval_int_shift_asr] and [eval_int_shift_lsr]). *)
+(* [Int_shift], by an amount that is not negative. [Lsl] shifts left and
+   wraps. [Lsr] shifts the integer taken as unsigned to the right, and [Asr]
+   shifts the integer itself, which keeps its sign. Every result is wrapped,
+   so that it is in range by its form; of the right shifts, the wrap changes
+   only [Lsr] by 0, whose result is the integer and not its unsigned value. *)
 (* CR mshinwell: [Int_shift] has no value on an amount that is negative,
    or at or above [shift_bound]. Simplify says that such a shift is
    undefined, and that it cannot make it [Invalid]
@@ -364,44 +338,32 @@ Definition eval_int_comp (width : Z) (behaviour : int_comparison_behaviour)
 (* Arrays                                                                   *)
 (* ======================================================================== *)
 
-(* What the primitives of arrays compute on the elements of an array,
-   given as a list, and on the kind that the array was made at. The
-   array itself is a cell of the heap (FlambdaHeapSpec.v), or, for an
-   immutable array, a value or what a symbol is bound to
-   (FlambdaValueSpec.array_of), which [eval_prim] reads with the same
-   functions; an immutable array has no kind, and only its length and
-   its elements are read.
+(* What the primitives of arrays compute on the elements of an array, given
+   as a list, and on the kind that the array was made at. A mutable array is a
+   cell of the heap (FlambdaHeapSpec.v). An immutable array is a value or what
+   a symbol is bound to (FlambdaValueSpec.array_of); it has no kind, and
+   [eval_prim] uses these functions on its length and its elements.
 
-   An array keeps the kind it was made at, and each of its elements is
-   a value that this kind holds ([array_element_ok]): a tagged
-   immediate for [Array_immediates], anything of kind [Value] for the
-   two others. The kind is kept because Simplify keeps it: the type
-   that it gives a mutable array has the kind of the elements, and
-   stays the type of the array across stores
-   ([Flambda2_types.mutable_array], in
-   [Simplify_variadic_primitive.simplify_make_array]); and
-   [Simplify_common.specialise_array_kind] makes a load or a store at
-   [Values] or at [Gc_ignorable_values] one at [Immediates] where that
-   type says that the elements are immediates. So a store of a value
-   that the kind of the array does not hold has no value here: it
-   would make that type wrong.
+   Each element of an array is a value that the kind it was made at holds
+   ([array_element_ok]). The kind is kept because Simplify keeps it: the type
+   that it gives a mutable array has the kind of the elements and stays the
+   type of the array across stores ([Flambda2_types.mutable_array], in
+   [Simplify_variadic_primitive.simplify_make_array]), and
+   [Simplify_common.specialise_array_kind] turns a load or a store at [Values]
+   or [Gc_ignorable_values] into one at [Immediates] where that type says that
+   the elements are immediates. So a store of a value that the kind of the
+   array does not hold has no value: it would make that type wrong.
 
-   The array kind that an access carries ([Array_length],
-   [Array_load], [Array_set]) is not looked at: every array kind of
-   the model is one of values, and among those Simplify changes the
-   kind of an access as just said. It is to matter when there are
-   arrays of naked numbers, where Simplify gives [Invalid] for a load
-   or a store at a kind of naked numbers of an array whose type has
-   another kind of element.
+   The array kind that an access carries ([Array_length], [Array_load],
+   [Array_set]) is not looked at: every array kind of the model is one of
+   values, and among those Simplify changes the kind of an access as above.
+   A load has no value on an element that is not what its load kind takes
+   ([array_load_kind]), and a store none on a new value that is not what its
+   set kind takes ([array_set_kind]). Whether a store is an initialisation or
+   an assignment does not matter. *)
 
-   A load says what it takes the element to be ([array_load_kind]) and
-   has no value on another: at [Load_immediates], on an element that
-   is not a tagged immediate. A store says the same of the new value
-   ([array_set_kind]). Whether a store is an initialisation or an
-   assignment changes nothing. *)
-
-(* The kind of array whose elements a load kind, and a set kind, take
-   the element to be one of. *)
+(* The array kind whose elements are those that a load kind takes;
+   [array_kind_of_set_kind] is the same for a set kind. *)
 Definition array_kind_of_load_kind (load_kind : array_load_kind)
     : array_kind :=
   match load_kind with
@@ -438,8 +400,8 @@ Definition array_element_ok (kind : array_kind) (v : value) : bool :=
     kind_eqb (kind_of_value v) Value
   end.
 
-(* [Make_array]: the elements of the array made are the arguments, each
-   of which is a value that the kind holds. *)
+(* [Make_array]: the arguments are the elements of the array made, and each
+   must be a value that the kind holds. *)
 (* CR mshinwell: A [Make_array] says nothing of its elements but what
    its array kind says. In the compiler the kind of the elements has a
    subkind, and Simplify meets the type of each argument with it and
@@ -452,20 +414,16 @@ Definition array_made (kind : array_kind) (vs : list value)
     : option (list value) :=
   if forallb (array_element_ok kind) vs then Some vs else None.
 
-(* [Array_length]: the number of elements, a tagged immediate. It does
-   not depend on the kind of the array nor on the kind that the
-   primitive carries: [Simplify_unary_primitive.simplify_array_length]
-   looks at neither. With [Float_array_opt_dynamic] the array may be
-   one of floats or one of values; the compiled code reads the size in
-   words either way, a float being a word on a 64-bit target, and the
-   model has no array of floats. *)
+(* [Array_length]: the number of elements if it fits in a tagged immediate,
+   whatever the kind of the array and the kind that the primitive carries;
+   [Simplify_unary_primitive.simplify_array_length] looks at neither. *)
 Definition array_length_of (elements : list value) : option value :=
   let length := Z.of_nat (length elements) in
   if in_range (int_width Standard_tagged_immediate) length
   then Some (Value_const (Tagged_immediate length))
   else None.
 
-(* The position in an array that an index is: the index is a tagged
+(* The position that an index gives in an array: the index must be a tagged
    immediate, at least 0 and below the number of elements. *)
 (* CR mshinwell: A load or a store at an index that the array has not
    got has no value. [Array_load] and [Array_set] are the accesses
@@ -496,8 +454,8 @@ Definition array_loaded (load_kind : array_load_kind)
   then Some v
   else None.
 
-(* A list with the element at a position replaced. There is none if the
-   list has no such position. *)
+(* The list with the element at a position replaced, or none if the list
+   does not have that position. *)
 Fixpoint replace_nth {A : Type} (n : nat) (x : A) (l : list A)
     : option (list A) :=
   match n, l with
@@ -524,10 +482,10 @@ Definition array_stored (set_kind : array_set_kind) (kind : array_kind)
 (* The primitives                                                           *)
 (* ======================================================================== *)
 
-(* A value that is a symbol is bound. A primitive that reads its
-   argument has no value on a symbol that is bound to nothing, because
-   no observation has an answer there. This is the test for one that
-   passes its argument on without reading it. *)
+(* Whether a value, if it is a symbol, is bound. A primitive that reads its
+   argument has no value on a symbol bound to nothing, as no observation
+   answers there; this test does the same for a primitive that passes its
+   argument on without reading it. *)
 Definition bound_if_symbol (statics : static_env) (v : value) : bool :=
   match v with
   | Value_symbol s => is_some (lookup s (static_values statics))
@@ -538,17 +496,13 @@ Definition bound_if_symbol (statics : static_env) (v : value) : bool :=
 Definition naked_bool (b : bool) : value :=
   Value_const (Naked_immediate (if b then 1 else 0)).
 
-(* [Is_int]. With [variant_only], the argument is taken to be a variant:
-   a tagged immediate or a block, and the primitive has no value on
-   anything else. That is what Simplify assumes: it takes the argument
-   to be a variant that is not null
-   ([Flambda2_types.add_is_int_relation]), and
-   [Provers.prove_is_int_generic_value] answers [Invalid] on closures,
-   boxed numbers, strings and arrays. The machine computes the low bit
-   of anything. Without [variant_only], the primitive also answers no
-   on every other allocated value. It has no value on null, on poison,
-   or on a symbol bound to nothing; on a poison constant Simplify folds
-   it to 1. *)
+(* [Is_int]. With [variant_only], the argument is taken to be a variant, a
+   tagged immediate or a block, and the primitive has no value on anything
+   else. Simplify assumes this ([Flambda2_types.add_is_int_relation]), and
+   [Provers.prove_is_int_generic_value] answers [Invalid] on closures, boxed
+   numbers, strings and arrays. Without [variant_only], the primitive also
+   answers no on every other allocated value. It has no value on null, on
+   poison, or on a symbol bound to nothing. *)
 (* CR mshinwell: With [variant_only], [Is_int] has no value on a closure,
    a boxed number, a string or an immutable array. The machine computes
    the low bit of the word and answers 0; Simplify answers [Invalid].
@@ -573,8 +527,7 @@ Definition eval_is_int (statics : static_env) (variant_only : bool)
   then Some false
   else None.
 
-(* [Is_null]. It has no value on poison or on a symbol bound to
-   nothing; on a poison constant Simplify folds it to 0. *)
+(* [Is_null]. It has no value on poison or on a symbol bound to nothing. *)
 (* CR mshinwell: [Is_null] has no value on poison. Simplify folds it to 0
    on a poison constant ([Reg_width_const.is_null]) and the backend
    makes a poison of kind [Value] a tagged immediate, so the compiler
@@ -607,67 +560,43 @@ Definition is_number_of_kind (kind : boxable_number) (c : const) : bool :=
   | _, _ => false
   end.
 
-(* What is known of a tag or a size is right. *)
+(* Whether a tag or a size, where it is known, is the actual one. *)
 Definition known_is (known : option Z) (actual : Z) : bool :=
   match known with
   | Some expected => expected =? actual
   | None => true
   end.
 
-(* [Block_load]: the field of an immutable block of values, the first
-   being field 0. It has no value on what is not a block; on a block
-   whose tag or whose number of fields is not the one the access kind
-   gives, where it gives one; on a field that the block has not got; on
-   a field that is not of kind [Value]; or, where the access kind says
-   that the field is an immediate, on one that is not a tagged
-   immediate. Simplify
-   ([Simplify_unary_primitive.simplify_immutable_block_load0]) takes the
-   block to have that tag and that field only where it does not already
-   know the field, when it reads it whatever the tag; it does not use
+(* [Block_load]: a field of an immutable block of values, the first being
+   field 0. It has no value on what is not a block; on a block whose tag or
+   number of fields is not the one that the access kind gives, where it gives
+   one; on a field that the block does not have or that is not of kind
+   [Value]; and, where the access kind says that the field is an immediate,
+   on a field that is not a tagged immediate. Simplify
+   ([Simplify_unary_primitive.simplify_immutable_block_load0]) takes the block
+   to have that tag and that field only where it does not know the field
+   already; where it knows it, it uses it whatever the tag. It does not use
    the size.
 
-   The mutability of the load is not looked at here. It says what
-   Simplify may take of the load where it simplifies the primitive:
-   one marked [Immutable] or [Immutable_unique] may be shared with
-   another of the same field and replaced by what is known of the
-   field, and one marked [Mutable] is neither shared nor replaced
-   there ([Simplify_unary_primitive.simplify_mutable_block_load] keeps
-   one whose argument is not a constant, and makes one of a constant
-   [Invalid], where the load has no value here either). That is not
-   all that Simplify does with a load marked [Mutable]. Its flow
-   analysis records each [Make_block], whatever its mutability, and
-   each load whose block is a variable, with its mark
-   ([Flow_acc.record_let_binding]; a load from a symbol is not
-   recorded). For a [Make_block] whose variable the analysis requires
-   and does not class as escaping
-   ([Mutable_unboxing.blocks_to_unbox]), it removes the block,
-   whatever its mutability, and replaces each recorded load from it by
-   what the field holds at that point, whatever the load is marked; a
-   load of a field that the block has not got, or that holds a value
-   of another kind than the load's, it makes [Invalid]. It is not a
-   test of the block: the machine reads the field
-   ([To_cmm_primitive.block_load]), and a block that is a value, or
-   that a symbol is bound to, is immutable, so that a load marked
-   [Mutable] from one, which is what [%field0] of the source makes
-   when it is applied to a tuple, reads what the block was made with.
-   ([fst] and [snd] of the standard library are [%field0_immut] and
-   [%field1_immut], and make loads marked [Immutable].)
+   The mark of mutability of the load is not looked at here. A block that is
+   a value, or that a symbol is bound to, is immutable, so a load marked
+   [Mutable] from it, such as [%field0] applied to a tuple, gives what the
+   block was made with; the machine reads the field
+   ([To_cmm_primitive.block_load]). Simplify, where it simplifies the
+   primitive, shares a load and replaces it by what is known of the field
+   only if it is marked [Immutable] or [Immutable_unique]
+   ([Simplify_unary_primitive.simplify_mutable_block_load]). For a required
+   block variable that does not escape, [Mutable_unboxing.blocks_to_unbox]
+   selects the block for unboxing. A recorded load from it gives the current
+   field, whatever its mark, or [Invalid] if the field is missing or has the
+   wrong kind.
 
-   This function is not all of [Block_load]. A block that can be
-   written is a cell of the heap, made by [Make_block_with_identity]
-   and written by [Block_set], which has an effect. Its value is a
-   location, and this function has no value on a location. A load from
-   a location is run on the heap (FlambdaHeapSpec.exec_unary_on_cell),
-   and there the mark of the load is looked at, against the mutability
-   that the cell was made with (FlambdaHeapSpec.load_allowed): that
-   test allows a load marked [Mutable] on a block cell of either
-   mutability, and allows none marked [Immutable] or
-   [Immutable_unique] on a cell made [Mutable]. Where it allows the
-   load, the load may still have no value, for the tag, the size or
-   the field as here; and it has none on a cell that is an array. In
-   the compiler the effects of a load go by its mark alone
-   ([Flambda_primitive.effects_and_coeffects]: a load marked [Mutable]
-   has a coeffect). *)
+   A block that can be written is a cell of the heap, made by
+   [Make_block_with_identity] and written by [Block_set]. Its value is a
+   location, on which this function has no value. A load from it is run by
+   FlambdaHeapSpec.exec_unary_on_cell, which checks the mark of the load
+   against the mutability of the cell (FlambdaHeapSpec.load_allowed) and then
+   the tag, the size and the field as here. *)
 (* CR mshinwell: [Block_load] has no value on a block whose tag or whose
    number of fields is not the one the access kind gives, nor, with
    [Immediate], on a field that is not a tagged immediate. The machine
@@ -698,21 +627,16 @@ Definition eval_block_load (statics : static_env) (kind : block_access_kind)
     else None
   end.
 
-(* [Reinterpret_64_bit_word], between a tagged immediate and an int64.
-   The machine word of the tagged immediate [i] is [2 * i + 1].
-   [Tagged_int63_as_unboxed_int64] is that word as an int64.
-   [Unboxed_int64_as_tagged_int63] is the tagged immediate whose word
-   is the int64 with its lowest bit set: the int64 halved, towards
-   minus infinity. The backend leaves the word as it is for the first
-   and sets the lowest bit for the second
-   ([To_cmm_primitive.unary_primitive]); Simplify computes [2 * i + 1],
-   and a logical shift to the right by one bit, read as an integer of
-   63 bits, which is the same half ([Simplify_unary_primitive], the
-   two modules [Simplify_reinterpret_] between these integers).
-   The first has no value on a value that is not a tagged immediate,
-   where the machine would give the address: Simplify makes it
-   [Invalid] there, as it asks the type of the argument to be that of
-   a tagged immediate. *)
+(* [Reinterpret_64_bit_word], between a tagged immediate and an int64. The
+   machine word of the tagged immediate [i] is [2 * i + 1].
+   [Tagged_int63_as_unboxed_int64] gives that word as an int64.
+   [Unboxed_int64_as_tagged_int63] gives the tagged immediate for the int64
+   divided by two, rounded towards minus infinity; its machine word is the
+   input word with its low bit set. The backend computes the same
+   ([To_cmm_primitive.unary_primitive]) and so does Simplify (the two
+   modules [Simplify_reinterpret_] of [Simplify_unary_primitive]). The first
+   has no value on what is not a tagged immediate: Simplify makes it
+   [Invalid] there. *)
 Definition eval_reinterpret_64_bit_word
     (reinterpret : reinterpret_64_bit_word) (v : value) : option value :=
   match reinterpret with
@@ -725,52 +649,36 @@ Definition eval_reinterpret_64_bit_word
   end.
 
 (* A unary primitive applied to a value.
-   - [Get_tag] is the tag of a block, and has no value on anything else,
-     a closure, a boxed number, a string and an immutable array
-     included: Simplify takes its argument to be a variant that is not
-     null ([Flambda2_types.add_get_tag_relation]).
-   - [Array_length] is the number of elements of an immutable array,
-     one that a primitive made or one that a symbol is bound to
-     ([array_length_of], above), and has no value on anything else. An
-     array of the heap is a location, which FlambdaHeapSpec.v reads.
-   - [String_length] is the number of bytes of an immutable string, and
-     has no value on anything else: Simplify makes it [Invalid] where
-     its argument cannot be a string
-     ([Simplify_unary_primitive.simplify_string_length]). A string so
-     long that its length is not a naked immediate has none; the
-     compiler has no such string.
-   - [Opaque_identity] is the identity, on a value of the kind it
-     carries that is not a symbol bound to nothing.
-   - [Box_number] makes a boxed number of a naked number of the kind it
-     carries, and [Unbox_number] is the naked number inside a boxed
-     number of that kind. Neither looks at the number: it is not
-     restricted to a range. Neither has a value on poison: a poison
-     constant is not boxed, and a boxed poison, which is a boxed number
-     (FlambdaValueSpec.v), is not unboxed, as [is_number_of_kind] goes
-     by the constructor of the constant.
-   - [Unary_int_arith] is on an integer of the kind it carries, and
-     gives one.
-   - [Num_conv] changes an integer of the kind [src] into the integer
-     of the kind [dst] that is the same modulo two to the width of
-     [dst]: the same integer where [dst] holds it, as it does where it
-     is at least as wide as [src], and the integer wrapped where it
-     does not. This is what Simplify folds it to
+   - [Get_tag] is the tag of a block, and has no value on anything else:
+     Simplify takes its argument to be a variant that is not null
+     ([Flambda2_types.add_get_tag_relation]).
+   - [Array_length] uses [array_length_of] on the elements of an immutable
+     array, and has no value on anything else.
+   - [String_length] is the number of bytes of an immutable string, and has
+     no value on anything else: Simplify makes it [Invalid] where its argument
+     cannot be a string ([Simplify_unary_primitive.simplify_string_length]).
+     It has none on a string too long for its length to be a naked
+     immediate; the compiler has no such string.
+   - [Opaque_identity] is the identity, on a value of the kind it carries
+     that is not a symbol bound to nothing.
+   - [Box_number] boxes a naked number of the kind it carries, and
+     [Unbox_number] takes the number out of a box of that kind, whatever its
+     range. Neither has a value on poison: [is_number_of_kind] looks at the
+     constructor of the constant, so a poison constant is not boxed and a
+     boxed poison (FlambdaValueSpec.v) is not unboxed.
+   - [Unary_int_arith] takes and gives an integer of the kind it carries.
+   - [Num_conv] turns an integer of the kind [src] into the integer of the
+     kind [dst] that is equal to it modulo two to the width of [dst]: the
+     same integer where [dst] holds it, and the integer wrapped where it does
+     not. Simplify folds it so
      ([Simplify_unary_primitive.Make_simplify_int_conv], with the
-     [to_immediate], [to_naked_int8], ... of [Number_adjuncts], each of
-     which keeps the low bits of the number and extends their sign),
-     and what the backend computes
-     ([Cmm_helpers.Scalar_type.Integral.static_cast]: nothing where
-     the destination holds every number of the source, a sign
-     extension of the low bits where it does not). Between the tagged
-     and the naked immediates it is [Untag_immediate] and
-     [Tag_immediate].
-   - [Boolean_not] is the negation of a boolean of the source, which is
-     the tagged immediate 0 or 1: 1 for 0 and 0 for 1. It has no value
-     on another tagged immediate, nor on anything else.
-   - [Untag_immediate] and [Tag_immediate] change a tagged immediate into
-     the naked immediate that is the same integer, and back.
-   - [Reinterpret_64_bit_word] reads the 64 bits of one integer as
-     another ([eval_reinterpret_64_bit_word], above). *)
+     [to_immediate], [to_naked_int8], ... of [Number_adjuncts]), and the
+     backend computes it so ([Cmm_helpers.Scalar_type.Integral.static_cast]).
+   - [Boolean_not] of the tagged immediate 0 is 1, and of 1 is 0; it has no
+     value on anything else.
+   - [Untag_immediate] and [Tag_immediate] turn a tagged immediate into the
+     naked immediate that is the same integer, and back.
+   - [Reinterpret_64_bit_word] is [eval_reinterpret_64_bit_word]. *)
 (* CR mshinwell: [Get_tag] has no value on what is not a block: a tagged
    immediate, null, a closure, a boxed number, a string, an immutable
    array. On anything allocated the machine reads the tag in the
@@ -809,9 +717,8 @@ Definition eval_unary_primitive (statics : static_env) (p : unary_primitive)
   | Get_tag =>
     let* '(tag, _) := block_of statics v in
     Some (Value_const (Naked_immediate tag))
-  (* The length of an immutable array, a value or what a symbol is
-     bound to. An array that can be written is a cell of the heap, and
-     has no value here (the section "Arrays"). *)
+  (* The length of an immutable array, a value or what a symbol is bound
+     to. A mutable array is a cell of the heap, and has no value here. *)
   | Array_length _ =>
     let* elements := array_of statics v in
     array_length_of elements
@@ -868,25 +775,21 @@ Definition byte_width_of_string_accessor_width
   | Sixty_four => 8%nat
   end.
 
-(* [String_or_bigstring_load] of an integer from an immutable string.
-   The index is a naked nativeint, and is that of a byte, the first
-   being at index 0, whatever the width. The load reads as many bytes as
-   the width has, from the one at the index on, the least significant
-   first: the model is of a little-endian target, as the two 64-bit
-   targets of the compiler are ([Arch.big_endian] is [false] for both).
-   With [Eight] and [Sixteen] the result is a naked immediate, of what
-   was read without a sign, from 0 to 255 and to 65535. With the others
-   it is the integer of the width that has the bits read: a naked int8
-   for [Eight_signed], a naked int16 for [Sixteen_signed], a naked int32
-   for [Thirty_two] and a naked int64 for [Sixty_four]. This is
-   [To_cmm_primitive.string_like_load], with the loads of
-   [Cmm_helpers.unaligned_load_16] and the like, and the kinds are those
-   of [Flambda_primitive.result_kind_of_binary_primitive'].
-   It has no value on what is not a string, or unless the string has
-   every byte that is read: the machine would read whatever is there,
-   and the front end makes such a load after a test of the index
-   ([Lambda_to_flambda_primitives.string_like_load]), or without one
-   for [String.unsafe_get] and the like. Simplify does not compute it
+(* [String_or_bigstring_load] of an integer from an immutable string. The
+   index, a naked nativeint, is that of the first byte read, the first byte of
+   the string being at index 0, whatever the width. The bytes are read least
+   significant first: the model is of a little-endian target, as both 64-bit
+   targets of the compiler are ([Arch.big_endian] is [false] for both). With
+   [Eight] and [Sixteen] the result is a naked immediate, the bytes taken as
+   unsigned; with the other widths it is the integer of the width that has the
+   bits read, a naked int8, int16, int32 or int64. This is
+   [To_cmm_primitive.string_like_load], with [Cmm_helpers.unaligned_load_16]
+   and the like, and the kinds are those of
+   [Flambda_primitive.result_kind_of_binary_primitive'].
+   It has no value on what is not a string, or unless the string has every
+   byte read: the front end tests the index first
+   ([Lambda_to_flambda_primitives.string_like_load]), but not for
+   [String.unsafe_get] and the like. Simplify does not compute the load
    ([Simplify_binary_primitive.simplify_string_or_bigstring_load]). *)
 (* CR mshinwell: the byte after the last of a string is one of the
    string's block in the compiler, and is 0, so that a load of two bytes
@@ -925,49 +828,33 @@ Definition eval_string_load (statics : static_env)
          end)
   else None.
 
-(* [Phys_equal]: whether two values of kind [Value] are the same value.
-   The compiler compares the two machine words
-   ([To_cmm_primitive.phys_equal]), which for two tagged immediates is
-   whether they are the same integer. It is what [=] and [<>] at type
-   [int] of the source become ([Lambda_to_flambda_primitives], at
-   [Pphys_equal]), as well as [==] and [!=]. Simplify folds it by
-   [Provers.prove_physical_equality], which on two constants answers
-   whether they are the same constant.
+(* [Phys_equal]: whether two values of kind [Value] are the same value. The
+   compiler compares the two machine words ([To_cmm_primitive.phys_equal]).
+   [==] and [!=] of the source become this primitive, and so do [=] and [<>]
+   at type [int] ([Lambda_to_flambda_primitives], at [Pphys_equal]). Simplify
+   folds it with [Provers.prove_physical_equality], which on two constants
+   answers whether they are the same constant.
 
-   It has a value on two tagged immediates: whether they are the same
-   integer. And on a tagged immediate against an allocated value (a
-   block, a closure, a boxed number, a string, an immutable array, or
-   a symbol bound to one): they are not the same, as the word of the
-   one is odd and that of the other a pointer, and as
-   [prove_physical_equality] answers.
-
-   An imported symbol ([FlambdaValueSpec.imported_of]) of the class of
-   identities or of data is not a tagged immediate either: it is a
-   pointer ([FlambdaValueSpec.is_imported_pointer]). Of one of the
-   class [Import_unknown] nothing is known, and the comparison has no
-   value on it against anything.
-
-   It has a value where one of the two is an identity: an imported
-   symbol of the class [Import_identity]
-   ([FlambdaValueSpec.identity_of]). Two identities are the same when
-   they are one symbol: [prove_physical_equality] answers so of any two
-   symbols. An identity is not an allocated value (a block, a closure,
-   a boxed number, a string, an immutable array, or a symbol bound to
-   one), and is not an imported symbol of the class [Import_data]; of
-   one of the class [Import_unknown] it is not known whether it is. This
-   is what a handler does to tell which exception it has caught: it
-   compares the exception, or its first field, with the symbol of a
-   predefined exception (lambda/matching.ml,
-   [combine_extension_constructor]), and what it caught may be a block:
-   an exception with arguments.
-
-   It has no value on anything else. So an imported symbol of the class
-   [Import_data] is as an immutable allocated value is: the comparison
-   has no value on it against an allocated value, against another
-   imported symbol of that class, or against itself. And an identity
-   against null, poison, a number that is not a value or a symbol that
-   is not bound has no value, as a tagged immediate against them has
-   none. *)
+   An identity is an imported symbol of the class [Import_identity]
+   ([FlambdaValueSpec.identity_of]). An imported symbol of the class
+   [Import_identity] or [Import_data] is a pointer
+   ([FlambdaValueSpec.is_imported_pointer]). The comparison has a value
+   - on two tagged immediates: whether they are the same integer;
+   - on two identities: whether they are one symbol, as
+     [prove_physical_equality] answers of any two symbols;
+   - on a tagged immediate against an allocated value (as tested by
+     FlambdaValueSpec.is_allocated, including partial applications) or an
+     imported pointer, and on an identity against an allocated value or an
+     imported symbol of the class [Import_data]: they are not the same.
+   It has no value on anything else: on an imported symbol of the class
+   [Import_unknown], of which nothing is known; on two values that are each
+   allocated or an imported symbol of the class [Import_data], including a
+   value compared with itself; and on null, poison, a naked number or a
+   symbol that is not bound against a tagged immediate or an identity.
+   A handler compares with an identity to tell which exception it has caught:
+   it compares the exception, or its first field, with the symbol of a
+   predefined exception (lambda/matching.ml, [combine_extension_constructor]),
+   and what it caught may be a block, an exception with arguments. *)
 (* CR mshinwell: [Phys_equal] has no value on two allocated values, on
    null or on poison, where the machine compares any two words. This is
    a first version, and not what the primitive is to mean in the end.
@@ -1042,21 +929,19 @@ Definition eval_phys_equal (statics : static_env) (v1 v2 : value)
     end
   end.
 
-(* A binary primitive applied to two values. For [Int_arith] and
-   [Int_comp], both are integers of the kind the primitive carries. For
-   [Int_shift], the first is one, and the second, the amount, a naked
-   immediate. The result of a comparison, and of [Phys_equal], is a
-   naked immediate: for [Phys_equal], 1 or 0 as the answer of [Phys_eq]
-   is yes or no, and the other way round for [Phys_neq]. *)
+(* A binary primitive applied to two values. The arguments of [Int_arith]
+   and [Int_comp] are integers of the kind that the primitive carries; so is
+   the first argument of [Int_shift], whose second, the amount, is a naked
+   immediate. A comparison and [Phys_equal] give a naked immediate: for
+   [Phys_eq], 1 if the two values are the same and 0 if not, and the reverse
+   for [Phys_neq]. *)
 Definition eval_binary_primitive (statics : static_env)
     (p : binary_primitive) (v1 v2 : value) : option value :=
   match p with
-  (* A load from an immutable array, a value or what a symbol is bound
-     to: the element at the index, where the index is one that the
-     array has and the element one that the load kind takes
-     ([array_loaded]). The array kind and the mark that the load
-     carries are not looked at. An array that can be written is a cell
-     of the heap, and has no value here (the section "Arrays"). *)
+  (* A load from an immutable array, a value or what a symbol is bound to
+     ([array_loaded]). The array kind and the mark that the load carries are
+     not looked at. A mutable array is a cell of the heap, and has no value
+     here. *)
   (* CR mshinwell: An immutable array is read at any load kind that
      its elements fit, whatever kind it was made at: a table of tagged
      immediates has a value read at [Load_values], and so has an array
@@ -1105,21 +990,17 @@ Definition eval_binary_primitive (statics : static_env)
          (Naked_immediate (eval_int_comp (int_width kind) behaviour a b)))
   end.
 
-(* A variadic primitive applied to values. [Make_block] makes an
-   immutable block of its arguments, with the tag it carries. It has no
-   value if an argument is not of kind [Value], or is a symbol that is
-   bound to nothing. A block of no fields is
-   made like another: the compiler's backend refuses to allocate one
-   ([To_cmm_primitive.check_alloc_fields]) and relies on Simplify's
-   having made it a symbol, which is an obligation of the compiler and
-   not a reason for the term to be undefined.
-   [Make_immutable_array] makes an immutable array of its arguments
-   ([Value_immutable_array]): the compiler's [Make_array] at the
-   mutability [Immutable]. It has no value if an argument is not a
-   value that its array kind holds ([array_made]), or is a symbol that
-   is bound to nothing. The array made does not keep the kind. An
-   array of no elements is made like another, and is told from no
-   other: no array value has an identity. *)
+(* A variadic primitive applied to values. [Make_block] makes an immutable
+   block of its arguments, with the tag that it carries. [Make_immutable_array],
+   the compiler's [Make_array] at the mutability [Immutable], makes an
+   immutable array of them ([Value_immutable_array]) that does not keep the
+   kind. Neither has a value if an argument is a symbol bound to nothing, or
+   if it is not of kind [Value] for [Make_block], or not a value that the array
+   kind holds for [Make_immutable_array] ([array_made]). A block with no fields
+   is made like another: the backend refuses to allocate one
+   ([To_cmm_primitive.check_alloc_fields]) and relies on Simplify having made
+   it a symbol, which is an obligation of the compiler. Two arrays with no
+   elements cannot be told apart: no array value has an identity. *)
 (* CR mshinwell: A [Make_block] says nothing of its fields but that each
    is of kind [Value]: the block kind of the model does not have the subkind
    that the compiler gives each field, and the conversion drops it. So

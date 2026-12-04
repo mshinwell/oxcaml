@@ -14,22 +14,11 @@
 (*                                                                        *)
 (**************************************************************************)
 
-(* The evaluation of what a [Let] binds: the simples, the named expressions
-   and the primitives on the heap, the static constants and the static
-   bindings; and the binding of parameters.
-
-   In this order: [eval_simple], [eval_simples] and [eval_value_slots];
-   [eval_named], the value of what a [Let] binds, and [exec_named], the
-   same on the heap, which runs a primitive by FlambdaHeapSpec.exec_prim;
-   the static constants and bindings ([eval_static_const],
-   [eval_static_bindings]) and which static names a term binds
-   ([binding_binds], [binds_statics], [handlers_bind_statics]);
-   [bind_params]; [set_closure_values], the closures that a
-   [Let_set_of_closures] binds; and the rules of [Let],
-   [Let_set_of_closures] and [Let_static] ([rule_let],
-   [rule_let_set_of_closures], [rule_let_static]), the arms of [step] for
-   those forms, given names. The compiler has no machine: these are
-   the model's own.
+(* The evaluation of what a [Let] binds, and the arms of [step] for [Let],
+   [Let_set_of_closures] and [Let_static]. The file evaluates simples,
+   named expressions with and without the heap, static constants and
+   static bindings, and binds parameters. The compiler has no machine:
+   these rules are the model's own.
 
    Every definition of this file but the three rules at its end was moved
    here, with its comments and unchanged, from FlambdaSemanticsSpec.v as it
@@ -39,10 +28,7 @@
    machine is README.md of this folder, section "The machine". The three
    definitions that are written after files of the compiler,
    [tuple_access], [tuple_fields_from] and [detuple], and the attribution
-   account that names them are in FlambdaCallSpec.v.
-
-   Read before this file: FlambdaStateSpec.v. Read after it:
-   FlambdaCallSpec.v. *)
+   account that names them are in FlambdaCallSpec.v. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
@@ -103,6 +89,9 @@ Fixpoint eval_value_slots (vars : env)
    can project, in code that runs, a slot that the closure has not got.
    Decision D3, which is about function slots; this is the same question
    for value slots. *)
+(* The value of a named expression, without the heap: a primitive has the
+   value that [eval_prim] gives it on the values of its arguments.
+   [exec_named] runs a named expression on the heap. *)
 Definition eval_named (statics : static_env) (vars : env)
     (defining_expr : named) : option value :=
   match defining_expr with
@@ -129,11 +118,9 @@ Definition eval_named (statics : static_env) (vars : env)
     project_function_slot statics move_from move_to v
   end.
 
-(* What a named expression does on a heap: its value, and the heap
-   after. A primitive is run on the values of its arguments by
-   FlambdaHeapSpec.exec_prim: it may read the heap, and a primitive of
-   the heap changes it. Anything else has the value that [eval_named]
-   gives it, and the heap is as it came. *)
+(* What a named expression does on a heap: its value and the heap after.
+   [exec_prim] runs a primitive and may read and change the heap; anything
+   else has the value that [eval_named] gives it, on the same heap. *)
 Definition exec_named (statics : static_env) (hp : heap)
     (rd : read_record) (vars : env) (defining_expr : named)
     : option (value * heap * read_record) :=
@@ -184,10 +171,9 @@ Definition eval_static_const (vars : env) (const : static_const)
    symbol or a code id is bound once. Discrepancy C0-4; no decision is
    asked yet. *)
 
-(* The static environment with a group of bindings added. Deleted code is
-   not bound. A code id or a symbol is bound once: binding one that is
-   bound already, by this group or by an earlier one, is undefined. So
-   what a name is bound to never changes (FlambdaWellFormedSpec.v). *)
+(* The static environment with a group of static bindings added; deleted
+   code binds nothing. Binding a code id or a symbol bound already, by this
+   group or before, is undefined, so what a name is bound to never changes. *)
 Fixpoint eval_static_bindings (vars : env) (bindings : list static_binding)
     (statics : static_env) : option static_env :=
   match bindings with
@@ -222,15 +208,16 @@ Fixpoint eval_static_bindings (vars : env) (bindings : list static_binding)
    undefined a term that the compiler runs. Discrepancy C0-3; no decision
    yet. *)
 
-(* Whether an expression has a [Let_static] that binds something, in its
-   body or in a handler. The code that a [Let_static] binds is not looked
-   into: it is checked when it is called. *)
+(* Whether a static binding binds a name: deleted code binds none. *)
 Definition binding_binds (binding : static_binding) : bool :=
   match binding with
   | Bind_deleted_code _ => false
   | Bind_code _ _ | Bind_symbol _ _ => true
   end.
 
+(* Whether an expression has a [Let_static] that binds something, in its
+   body or in a handler. The code that a [Let_static] binds is not looked
+   into: it is checked when it is called. *)
 Fixpoint binds_statics (e : expr) : bool :=
   match e with
   | Let _ _ _ body | Let_set_of_closures _ _ _ body => binds_statics body
@@ -248,6 +235,7 @@ with handler_binds_statics (h : continuation_handler) : bool :=
   | Handler _ _ handler => binds_statics handler
   end.
 
+(* Whether one of the handlers binds something static. *)
 Definition handlers_bind_statics
     (handlers : list (continuation * continuation_handler)) : bool :=
   existsb (fun '(_, h) => handler_binds_statics h) handlers.
@@ -274,7 +262,7 @@ Definition set_closure_values (function_decls : list (function_slot * code_id))
 (* The rules of [Let], [Let_set_of_closures] and [Let_static]              *)
 (* ======================================================================== *)
 
-(* The arms of [step] (FlambdaSemanticsSpec.v) for these three forms. *)
+(* The arms of [step] for these three forms, given names. *)
 
 (* CR mshinwell: a [Let] of a value of another kind than the one it
    gives its variable is undefined, and so is a handler applied to

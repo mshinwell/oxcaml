@@ -16,6 +16,32 @@
 (*                                                                        *)
 (**************************************************************************)
 
+(* The laws of the primitives, and the definitions they are stated with.
+   The primitives are those of [eval_prim] (FlambdaPrimitiveSpec.v). In
+   this order, the file holds:
+   - arrays: what the primitives of arrays do to the elements of an
+     array, and to elements related one by one;
+   - numbers in range: which integers the compiler's types hold on a
+     64-bit target ([prim_in_range], [value_in_range]);
+   - kinds: the kinds of the arguments and of the result of each
+     primitive, and [prim_args_well_kinded];
+   - the equality of primitives ([prim_eqb]);
+   - the laws of every primitive, each under the premises that its
+     statement names: its value depends on the static environment only
+     through the symbols among its arguments, and is kept when the
+     environment grows; it has no value on a symbol bound to nothing; its
+     arguments and its value are of its kinds; its value has a property
+     that its arguments have, under conditions on the property; a
+     primitive in range, on arguments in range whose symbols are bound to
+     values in range, has only values in range; where [Phys_equal]
+     answers, a value is itself and two distinct symbols differ; and
+     where it has a value on some arguments, it has a related value on
+     arguments related to them ([respects_observations]).
+   The proofs are in FlambdaPrimitiveLawsProofs.v. The section
+   "FlambdaPrimitiveSpec.v" of README.md in this folder describes the
+   primitives. The README.md of middle_end/flambda2/rocq/ explains the
+   terms static environment and in range. *)
+
 (* The following attribution account is retained, byte for byte, from
    FlambdaPrimitiveSpec.v as it was before the split that moved the
    statements of its laws here. In that account, 'this file' means that
@@ -88,39 +114,6 @@
 (*   Copyright 2014--2019 Jane Street Group LLC                           *)
    *)
 
-(* The laws of the primitives: what [eval_prim] (FlambdaPrimitiveSpec.v)
-   is shown to do, with the definitions that the laws are stated with.
-   In this order:
-   - arrays: what the primitives of arrays do to the elements of an
-     array, and to arrays related element by element;
-   - numbers in range: which integers are those of the compiler's types,
-     for a 64-bit target ([prim_in_range], [value_in_range] and what they
-     are made of);
-   - kinds: the kinds of the arguments and of the result of each
-     primitive (the tables after flambda_primitive.ml, with
-     [result_kind_of_heap_primitive] and [result_kind_of_region_primitive]),
-     and [prim_args_well_kinded];
-   - the equality of primitives ([prim_eq_dec], [prim_eqb]);
-   - the laws of the primitives, each under the premises that the
-     statement names: that a primitive computes the same under two
-     static environments ([eval_prim_static_values_statement]), and has
-     the same value under a second one
-     ([eval_prim_statics_extend_statement]); that no symbol among its
-     arguments is bound to nothing ([eval_prim_symbols_bound_statement]);
-     that its arguments are of its kinds and its value of its kind
-     ([eval_prim_kinds_statement]); that a property of values holds of
-     its value ([eval_prim_preserves_statement]); that its value is in
-     range ([eval_prim_in_range_statement]); what physical equality
-     answers, where it answers, of a value and itself (that they are the
-     same) and of two symbols (that they differ)
-     ([phys_equal_same_statement], [phys_equal_symbols_statement]); and
-     that where it has a value on the first arguments it has, on the
-     second, a value related to it, one way
-     ([eval_prim_related_statement]).
-   The proofs are in FlambdaPrimitiveLawsProofs.v. README.md of this
-   folder, section "FlambdaPrimitiveSpec.v", has the account of the
-   primitives. Next: FlambdaHeapLawsSpec.v. *)
-
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
@@ -133,28 +126,29 @@ Local Open Scope Z_scope.
 (* Arrays: the statements                                                   *)
 (* ======================================================================== *)
 
-(* What follows is what FlambdaHeapSpec.v needs of these functions. *)
+(* FlambdaHeapSpec.v needs these statements of the functions of arrays
+   of FlambdaPrimitiveSpec.v. *)
 
 (* An element that an array holds is of kind [Value]. *)
 Definition array_element_kind_statement : Prop :=
   ∀ (kind : array_kind) (v : value),
     array_element_ok kind v = true -> kind_of_value v = Value.
 
-(* The elements of an array made are its arguments, and each is one
-   that the kind holds. *)
+(* The elements of the array that [array_made] makes are its arguments,
+   each of which the kind holds. *)
 Definition array_made_of_arguments_statement : Prop :=
   ∀ (kind : array_kind) (vs elements : list value),
     array_made kind vs = Some elements ->
     elements = vs ∧ (∀ v : value, v ∈ vs -> array_element_ok kind v = true).
 
-(* The length is that of the list: it is the same for two arrays of as
-   many elements. *)
+(* Two lists of elements of the same length have the same
+   [array_length_of]. *)
 Definition array_length_of_same_length_statement : Prop :=
   ∀ elements elements' : list value,
     length elements' = length elements ->
     array_length_of elements' = array_length_of elements.
 
-(* What a load answers is an element of the array, and one that its
+(* What a load answers is an element of the array, and one that the
    load kind takes. *)
 Definition array_loaded_element_statement : Prop :=
   ∀ (load_kind : array_load_kind) (elements : list value) (index v : value),
@@ -162,10 +156,9 @@ Definition array_loaded_element_statement : Prop :=
     v ∈ elements
     ∧ array_element_ok (array_kind_of_load_kind load_kind) v = true.
 
-(* A store keeps the number of elements; the new value is one that the
-   kind of the array holds; and each element after the store is the new
-   value or an element before it. So an array whose elements are values
-   that its kind holds stays one. *)
+(* A store keeps the number of elements, the new value is one that the
+   kind of the array holds, and each element after the store is the new
+   value or an element before it. *)
 Definition array_stored_elements_statement : Prop :=
   ∀ (set_kind : array_set_kind) (kind : array_kind) (elements : list value)
     (index new : value) (stored : list value),
@@ -198,14 +191,12 @@ Definition array_load_after_other_store_statement : Prop :=
     array_loaded load_kind stored other
     = array_loaded load_kind elements other.
 
-(* What the functions compute on some elements they compute on related
-   ones, for a relation between values under which the second of two
-   related values is of the kind of the first, and is every integer
-   that the first is. A relation that [relates_constants]
-   (the section "The laws of every primitive") is one, and so is the
-   relation of FlambdaHeapMachineSpec.v between the values of two
-   runs, which relates a poison to any value of its kind. As for
-   [eval_prim_related_statement], the statements go one way. *)
+(* The three statements below say that where a function of arrays has a
+   result on some elements, it has a related result on related elements.
+   They ask of the relation [R] that the second of two related values is
+   of the kind of the first and is every integer that the first is. A
+   relation that satisfies [relates_constants] does, and so does equality
+   with pairs added from a poison to any value of its kind. *)
 Definition relates_numbers (R : value -> value -> Prop) : Prop :=
   ∀ v v' : value,
     R v v' ->
@@ -249,10 +240,10 @@ Definition array_stored_related_statement : Prop :=
 (* Numbers in range                                                         *)
 (* ======================================================================== *)
 
-(* The numbers of the compiler's terms are of types that hold a range
-   only; here they are integers. What follows says which integers the
-   compiler's are, for a 64-bit target. A term, a value or a primitive
-   is in range when every number in it is. *)
+(* The compiler's numbers are of types that hold a range only; the
+   model's are integers. This section says which integers the compiler's
+   types hold, on a 64-bit target. A term, a value or a primitive is in
+   range when every number in it is. *)
 
 (* The tag of a block of values: the compiler's [Tag.Scannable.t], at
    least 0 and below [Obj.no_scan_tag] ([Tag.Scannable.create]). *)
@@ -261,27 +252,25 @@ Definition tag_in_range (tag : Z) : bool := (0 <=? tag) && (tag <? 251).
 (* A byte of a string. *)
 Definition byte_in_range (byte : Z) : bool := (0 <=? byte) && (byte <? 256).
 
-(* An integer of the target's OCaml, of 63 bits: the compiler's
-   [Target_ocaml_int.t], which the fields and the sizes of blocks and
-   the discriminants of a [Switch] are, as well as the immediates. *)
+(* An integer of 63 bits, the compiler's [Target_ocaml_int.t]: an
+   immediate, the index of a field or the size of a block, or a
+   discriminant of a [Switch]. *)
 Definition ocaml_int_in_range (i : Z) : bool :=
   in_range (int_width Standard_tagged_immediate) i.
 
 (* A constant is in the range of its kind. An integer is one of the
-   width of its kind ([int_width]). The number of a float or of a vector
-   is its bit pattern, read as an integer in two's complement as the
-   integers are: of 32 bits for a float32, 64 for a float and for a
-   mask, and 128, 256 and 512 for the vectors. Null and poison have no
-   number.
+   width of its kind ([int_width]). A float or a vector is its bit
+   pattern, as a signed integer of 32 bits for a float32, 64 for a float
+   and a mask, and 128, 256 or 512 for the vectors. Null and poison have
+   no number.
 
-   In the compiler a constant is in range by its type
-   ([Int_ids.Const_data.t]): an immediate is a [Target_ocaml_int.t],
-   which every operation extends from the sign bit of its width
-   ([One_bit_fewer]); an int8 and an int16 are a [Numeric_types.Int8.t]
-   and an [Int16.t], of a private type whose values are made by
-   functions that wrap or fail; an int32 and an int64 are OCaml's, and
-   a nativeint a [Targetint_32_64.t]; a float and a vector are their
-   bit patterns, of one or several machine words. *)
+   In the compiler the type of a constant ([Int_ids.Const_data.t]) keeps
+   it in range: an immediate is a [Target_ocaml_int.t], whose operations
+   extend from the sign bit of its width ([One_bit_fewer]); an int8 and
+   an int16 are a [Numeric_types.Int8.t] and an [Int16.t], private types
+   whose values are made by functions that wrap or fail; an int32 and an
+   int64 are OCaml's, a nativeint is a [Targetint_32_64.t], and a float
+   or a vector is its bit pattern. *)
 Definition const_in_range (c : const) : bool :=
   match c with
   | Naked_immediate i | Tagged_immediate i => ocaml_int_in_range i
@@ -296,18 +285,16 @@ Definition const_in_range (c : const) : bool :=
   | Null | Poison _ => true
   end.
 
-(* What is known of a tag or a size is in range. *)
+(* A tag or a size that is known is in range. *)
 Definition known_in_range (test : Z -> bool) (known : option Z) : bool :=
   match known with
   | Some z => test z
   | None => true
   end.
 
-(* The numbers that a primitive carries are in range: the tag of the
-   block that a [Make_block] makes, and the tag, the size and the field
-   of a [Block_load]. The tags are the compiler's [Tag.Scannable.t], and
-   the size and the field its [Target_ocaml_int.t]. A primitive that is
-   added has its case here, which is [true] if it carries no number. *)
+(* The numbers that a primitive carries are in range: the tag of a
+   [Make_block], and the tag, the size and the field of a [Block_load].
+   A new primitive needs a case here, [true] if it carries no number. *)
 Definition unary_primitive_in_range (p : unary_primitive) : bool :=
   match p with
   | Block_load (Block_access_values tag size _) _ field =>
@@ -334,8 +321,8 @@ Definition variadic_primitive_in_range (p : variadic_primitive) : bool :=
   | Make_immutable_array _ => true
   end.
 
-(* The primitives of the heap, too, carry the numbers of the
-   [Make_block] and the access that they stand for. *)
+(* The primitives of the heap carry the numbers of the [Make_block] or
+   of the access that they stand for. *)
 Definition access_in_range (kind : block_access_kind) (field : Z) : bool :=
   match kind with
   | Block_access_values tag size _ =>
@@ -360,10 +347,11 @@ Definition prim_in_range (p : prim) : bool :=
   | Region_primitive _ => true
   end.
 
-(* A value is in range: its constants are, and the tags of its blocks,
-   all the way down the fields of blocks, the value slots of closures,
-   and the value called and the arguments of a partial application. A
-   symbol is: what it is bound to is not looked at here. *)
+(* A value is in range when its constants and the tags of its blocks
+   are, through the fields of blocks, the elements of immutable arrays,
+   the value slots of closures, and the callee and the arguments of a
+   partial application, at any depth.
+   A symbol is in range whatever it is bound to. *)
 Fixpoint value_in_range (v : value) : bool :=
   match v with
   | Value_const c | Value_boxed_number c => const_in_range c
@@ -478,8 +466,7 @@ Definition result_kind_of_variadic_primitive (p : variadic_primitive)
   | Make_block _ | Make_immutable_array _ => Value
   end.
 
-(* The kinds of the results of the primitives of the
-   heap. *)
+(* The kinds of the results of the primitives of the heap. *)
 Definition result_kind_of_heap_primitive (p : heap_primitive)
     : flambda_kind :=
   match p with
@@ -489,9 +476,9 @@ Definition result_kind_of_heap_primitive (p : heap_primitive)
   end.
 
 (* The kinds of the results of the primitives of regions: a region for
-   the two that begin one, and a value for the others (the unit value
-   for the two that end one, the allocation itself for
-   [Local_allocation]). *)
+   the two that begin one, and a value for the others, which is the unit
+   value for the two that end one and the allocation for
+   [Local_allocation]. *)
 Definition result_kind_of_region_primitive (p : region_primitive)
     : flambda_kind :=
   match p with
@@ -510,8 +497,9 @@ Definition prim_result_kind (p : prim) : flambda_kind :=
   | Region_primitive p => result_kind_of_region_primitive p
   end.
 
-(* Whether arguments of these kinds are as many as the primitive takes,
-   and of the kinds it takes. *)
+(* Whether the kinds are as many as the arguments that a unary, binary
+   or variadic primitive takes, and are the kinds that it takes. It is
+   [false] for every primitive of the heap and of regions. *)
 Definition prim_args_well_kinded (p : prim) (kinds : list flambda_kind)
     : bool :=
   match p, kinds with
@@ -541,9 +529,9 @@ Definition prim_eqb (p p' : prim) : bool :=
 (* ======================================================================== *)
 
 (* The value of a primitive depends on the static environment only
-   through what the symbols among its arguments are bound to. In
-   particular it does not depend on the code, and on constants it does
-   not depend on the static environment at all. *)
+   through what the symbols among its arguments are bound to. It does not
+   depend on the code, and on arguments that are not symbols it does not
+   depend on the static environment at all. *)
 Definition eval_prim_static_values_statement : Prop :=
   ∀ (statics statics' : static_env) (p : prim) (vs : list value),
     (∀ s : symbol,
@@ -551,13 +539,9 @@ Definition eval_prim_static_values_statement : Prop :=
       lookup s (static_values statics) = lookup s (static_values statics')) ->
     eval_prim statics p vs = eval_prim statics' p vs.
 
-(* A primitive that has a value keeps it when the static environment
-   grows: when each symbol among its arguments that is bound stays bound
-   to the same thing, whatever else comes to be bound. The statement
-   above does not give this, as it asks of a symbol that is not bound
-   that it stay so. It holds because no primitive has a value by a
-   symbol's being bound to nothing
-   ([eval_prim_symbols_bound_statement]). The premise is that of
+(* A primitive that has a value keeps it under a second static
+   environment that binds each symbol among its arguments that the first
+   binds to the same thing. The premise is that of
    [FlambdaWellFormedSpec.statics_extend], which a run of the machine
    keeps, asked of the symbols among the arguments only. *)
 Definition eval_prim_statics_extend_statement : Prop :=
@@ -570,11 +554,8 @@ Definition eval_prim_statics_extend_statement : Prop :=
     eval_prim statics p vs = Some v ->
     eval_prim statics' p vs = Some v.
 
-(* A primitive has no value on a symbol that is bound to nothing: any
-   operation on such a symbol is undefined. (The symbols that are in
-   the fields of an argument are not looked at: the primitive does not
-   operate on them. In a well-formed unit there is no such symbol
-   anywhere.) *)
+(* A primitive has no value on a symbol that is bound to nothing. The
+   symbols in the fields of an argument are not looked at. *)
 Definition eval_prim_symbols_bound_statement : Prop :=
   ∀ (statics : static_env) (p : prim) (vs : list value) (v : value)
     (s : symbol),
@@ -590,18 +571,17 @@ Definition eval_prim_kinds_statement : Prop :=
     prim_args_well_kinded p (map kind_of_value vs) = true
     ∧ kind_of_value v = prim_result_kind p.
 
-(* A primitive makes its value out of its arguments: it returns a number,
-   one of its arguments, a block or an immutable array of them, a field
-   of a block that is one of them, or an element of an immutable array
-   that is one of them. So a property of values that holds of numbers,
-   that holds of a block exactly when it holds of its fields and of an
-   immutable array exactly when it holds of its elements
-   ([holds_of_arrays]), and that holds of the fields of the static
-   block, and of the elements of the static array, that a symbol with
-   the property is bound to, holds of the value of a primitive whose
-   arguments have it. That no
-   primitive brings in a symbol or a code id is a case
-   (FlambdaUnusedStaticsProofs.eval_prim_avoids). *)
+(* A primitive makes its value of its arguments: a number, one of its
+   arguments, a block or an immutable array of them, or a field or an
+   element of one of them or of what a symbol among them is bound to.
+   [eval_prim_preserves_statement] says that if every argument has a
+   property [P], so does the value of the primitive, under five
+   conditions on [P]: it holds of every constant and boxed number; it
+   holds of a block exactly when it holds of its fields, and of an
+   immutable array exactly when it holds of its elements; and it holds
+   of the fields and the elements of the static block or array that a
+   symbol with [P] is bound to. That no primitive brings in a symbol or a
+   code id is a case of it (FlambdaUnusedStaticsProofs.eval_prim_avoids). *)
 Definition holds_of_numbers (P : value -> Prop) : Prop :=
   ∀ c : const, P (Value_const c) ∧ P (Value_boxed_number c).
 
@@ -641,14 +621,11 @@ Definition eval_prim_preserves_statement : Prop :=
     eval_prim statics p vs = Some v ->
     P v.
 
-(* A primitive brings no number out of range. One whose own numbers are
-   in range ([prim_in_range]), applied to values in range, has a value
-   in range, where each symbol among its arguments is bound to
-   something in range. The statement above does not give this: being
-   in range does not hold of every number, and holds of a block by its
-   tag as well as by its fields. So the constants that the arithmetic
-   makes are in the range of their kind, and the tag that [Get_tag]
-   reads is an immediate. *)
+(* A primitive makes no number out of range: if its own numbers are in
+   range ([prim_in_range]), its arguments are in range and each symbol
+   among them is bound to something in range, any value that it has is
+   in range. So the constants that the arithmetic makes are in the range
+   of their kind, and the tag that [Get_tag] reads is an immediate. *)
 Definition eval_prim_in_range_statement : Prop :=
   ∀ (statics : static_env) (p : prim) (vs : list value) (v : value),
     prim_in_range p = true ->
@@ -660,25 +637,22 @@ Definition eval_prim_in_range_statement : Prop :=
     eval_prim statics p vs = Some v ->
     value_in_range v = true.
 
-(* A constant of an integer kind that is in range is an integer of that
-   kind: among values in range, the arithmetic, the comparisons, tagging
-   and untagging have no value only on what is not a constant of their
-   kind. *)
+(* If [const_of_int kind i] is in range, [int_of_value] at that kind
+   returns [i] for that constant. *)
 Definition int_of_value_in_range_statement : Prop :=
   ∀ (kind : standard_int) (i : Z),
     const_in_range (const_of_int kind i) = true ->
     int_of_value kind (Value_const (const_of_int kind i)) = Some i.
 
 (* [Phys_equal] of a value against itself: where it has an answer, the
-   answer is that the two are the same. Simplify folds the comparison
-   of two arguments that are one constant, one symbol or one variable
-   to that answer (types/provers.ml, [prove_physical_equality], its
-   last match). Here there is an answer on a tagged immediate and on
-   an identity only. So a term in which the comparison is folded
-   refines the term that has it: it is defined wherever that one is,
-   with the same answer. The converse fails, as the folded term is
-   defined where the comparison has no answer, and the fold is no
-   equivalence. *)
+   answer is that the two are the same. The model has an answer only on
+   a tagged immediate and on an identity, which is an imported symbol of
+   the class [Import_identity] ([FlambdaValueSpec.identity_of]). Simplify
+   folds the comparison of one constant, symbol or variable with itself
+   to that answer (types/provers.ml, [prove_physical_equality], its last
+   match). So a term in which the comparison is folded refines the term
+   that has it; the fold need not be an equivalence, as the folded term
+   is defined where the comparison has no answer. *)
 Definition phys_equal_same_statement : Prop :=
   ∀ (statics : static_env) (op : equality_comparison)
     (v result : value),
@@ -691,15 +665,13 @@ Definition phys_equal_same_statement : Prop :=
         end.
 
 (* [Phys_equal] of two different symbols: where it has an answer, the
-   answer is that the two differ. Simplify folds the comparison of two
+   answer is that the two differ. The model has an answer only where one
+   of the two is an identity and the other is an identity, an allocated
+   value or an import that is data. Simplify folds the comparison of two
    symbols that are not the same to that answer (types/provers.ml,
-   [prove_physical_equality], its last match). Here there is an answer
-   only where one of the two is an identity
-   (FlambdaValueSpec.identity_of: an imported symbol of the class of
-   exceptions), and the other is an identity, an allocated value or an
-   import that is data. So, as for a value against itself, a term in
-   which the comparison is folded refines the term that has it, and
-   the fold is no equivalence. *)
+   [prove_physical_equality], its last match). As for a value against
+   itself, a term in which the comparison is folded refines the term that
+   has it, and the fold need not be an equivalence. *)
 Definition phys_equal_symbols_statement : Prop :=
   ∀ (statics : static_env) (op : equality_comparison) (s1 s2 : symbol)
     (result : value),
@@ -714,51 +686,20 @@ Definition phys_equal_symbols_statement : Prop :=
         | Phys_neq => true
         end.
 
-(* What a primitive computes on its arguments it computes on values
-   that the observations read alike. The premise is a relation between
-   values, the first read under [statics] and the second under
-   [statics'], in three parts:
-   - related values are the same constant, or neither is a constant
-     ([relates_constants]);
-   - a constant and a boxed number are related to themselves, and blocks
-     made alike of related fields, and immutable arrays of related
-     elements, are related ([relates_made]): what a primitive makes of
-     related arguments is related;
-   - what an observation answers of the first value it answers of the
-     second, with related parts; if the first is a closure or a partial
-     application so is the second; if the first is not a symbol bound
-     to nothing nor is the second; if the first is an imported symbol
-     the second is the same imported symbol, of the same class; and if
-     the first is an immutable array so is the second, with related
-     elements ([relates_observations]).
-   Equality is such a relation when the two static environments are the
-   same. So is the relation between a value and the same value with a
-   symbol in place of some of the blocks, boxed numbers and closures in
-   it, each symbol bound to what it stands for
-   (FlambdaLiftSpec.value_lifted): that is what lets a [Let] of a block
-   be made a static binding of a symbol.
-
-   The law goes one way: where the primitive has a value on the first
-   arguments it has a related one on the second. Nothing is said where
-   it has none on the first; the second may then have a value. So it is
-   not that related values cannot be told apart, only that an answer
-   given of the first is given of the second.
-
-   It holds because every primitive reads an allocated argument through
-   the observations only: by its tag, its fields, its contents, and
-   never by which allocation it is. It constrains what a primitive may
-   ever do: none may have a value that depends on the identity of an
-   immutable allocated value. In particular [Phys_equal] can have no
-   value on two of them, or it would tell a block from a symbol bound to
-   an equal block. What it answers of an imported symbol does depend on
-   its class, and of an identity on which symbol it is, and the part of
-   the premise on imported symbols is for that.
-   With a heap the premise needs one more part, that a location is
-   related to a location only. *)
+(* The law that a primitive computes alike on related arguments
+   ([eval_prim_related_statement]) is stated for a relation [R] between
+   values under the static environment [statics] and values under
+   [statics'], which [respects_observations] asks to have the three
+   parts below. The first: related values are the same constant, or
+   neither is a constant. *)
 Definition relates_constants (R : value -> value -> Prop) : Prop :=
   (∀ (c : const) (v' : value), R (Value_const c) v' -> v' = Value_const c)
   ∧ (∀ (v : value) (c : const), R v (Value_const c) -> v = Value_const c).
 
+(* The second part: a constant and a boxed number are related to
+   themselves. Two blocks of the same tag whose fields are related one by
+   one are related, and so are two immutable arrays whose elements are
+   related one by one. *)
 Definition relates_made (R : value -> value -> Prop) : Prop :=
   (∀ c : const,
     R (Value_const c) (Value_const c)
@@ -771,6 +712,11 @@ Definition relates_made (R : value -> value -> Prop) : Prop :=
       R (Value_immutable_array elements)
         (Value_immutable_array elements')).
 
+(* The third part: where [block_of], [boxed_number_of], [string_of],
+   [imported_of] or [array_of] answers of the first value, it answers the
+   same of the second, with related fields or elements. If the first is a
+   closure or a partial application, so is the second, and if the first
+   is not a symbol bound to nothing, neither is the second. *)
 Definition relates_observations (R : value -> value -> Prop)
     (statics statics' : static_env) : Prop :=
   ∀ v v' : value,
@@ -804,6 +750,15 @@ Definition respects_observations (R : value -> value -> Prop)
   relates_constants R ∧ relates_made R
   ∧ relates_observations R statics statics'.
 
+(* Where a primitive has a value on some arguments, it has a related
+   value on arguments related to them; the law goes one way. Equality
+   respects the observations when the two static environments are the
+   same, and so does [FlambdaLiftSpec.value_lifted], which puts in place
+   of some blocks, boxed numbers and closures of a value a symbol bound
+   to what it stands for: that lets a [Let] of a block become a static
+   binding of a symbol. So no primitive may have a value that depends on
+   which allocation an immutable argument is: [Phys_equal] has no value
+   on two immutable allocated values. *)
 Definition eval_prim_related_statement : Prop :=
   ∀ (R : value -> value -> Prop) (statics statics' : static_env) (p : prim)
     (vs vs' : list value) (v : value),

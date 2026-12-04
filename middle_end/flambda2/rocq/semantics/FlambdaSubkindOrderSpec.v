@@ -14,6 +14,38 @@
 (*                                                                        *)
 (**************************************************************************)
 
+(* The order on subkinds: when one says at least as much as another.
+
+   This file is to be reviewed: the definitions and the statements.
+
+   By decision D25, a run is undefined where a parameter is bound to a
+   value that does not pass the test of its subkind ([values_of_subkinds],
+   FlambdaSubkindSpec.v). If [a] says at least as much as [b], the test
+   accepts at [b] every value that it accepts at [a]. The validation asks
+   of paired binders that the binder of the term before says at least as
+   much as the binder of the term after.
+
+   The order is not the largest with that property. Every subkind says at
+   least as much as [Subkind_anything]. A tagged immediate, or a variant
+   with no constructor that is a block, says at least as much as a tagged
+   immediate: the test of a variant accepts a constant constructor only if
+   its number is in the range of a tagged immediate. A boxed number says
+   at least as much as a boxed number of the same kind. A variant says at
+   least as much as another when each of its constant constructors and
+   tags is one of the other's and, for each tag, taking the first entry of
+   each, the first gives fields wherever the other does, as many of them,
+   each saying at least as much as the other's field at the same place.
+   A field or a parameter that may not be null says at least as much as
+   the same one that may be. As in the metadata, a shorter list states
+   nothing of the parameters left over: a list says at least as much as a
+   longer one only if each parameter left over may be null and has the
+   subkind [Subkind_anything] ([says_nothing]).
+
+   The statements: the order on lists is reflexive and transitive, and if
+   the test accepts values at a list [a], it accepts them at every list
+   [b] such that [a] says at least as much as [b]. The proofs are in
+   FlambdaSubkindOrderProofs.v, which needs no review. *)
+
 (* One part of this file has the structure of a function of the compiler;
    the file as a whole transcribes no file. The function is
    [With_subkind.Non_null_value_subkind.compatible] of
@@ -42,50 +74,6 @@
    middle_end/flambda2/kinds/flambda_kind.ml,
    the file of the compiler that the lines above name. *)
 
-(* The order on subkinds: one says at least as much as another.
-
-   This file is to be reviewed: the definitions and the statements.
-
-   A subkind at a parameter is a promise about the value bound.
-   Decision D25, at parameters, is that a run is undefined where a
-   parameter binds a value that is not of what it states; the test is
-   that of FlambdaSubkindSpec.v ([value_at], [values_of_subkinds]).
-   Where [a] says at least as much as [b], every value that the test
-   accepts at [a] it accepts at [b]: that is the third statement, and
-   it is what the order is for. It is for the comparison of the
-   validation: where two paired binders are compared, the term before
-   is to say at least as much as the term after; the term after may
-   promise less, and is then defined wherever the term before is.
-
-   The order is read off the two subkinds and is not the largest with
-   that property. What it has:
-   - any subkind says at least as much as [Subkind_anything];
-   - a tagged immediate says at least as much as a tagged immediate,
-     and so does a variant with no constructor that is a block: the
-     test of a variant accepts a constant constructor only where its
-     number is in the range of a tagged immediate;
-   - a boxed number, as much as a boxed number of the same kind;
-   - a variant, as much as a variant that has its constant
-     constructors and, for each of its tags, the tag: with the fields
-     not given, or, where both give them, with as many fields, each
-     saying no more. Of the entries of the first variant only the
-     first for a tag is read, as the test reads it;
-   - a field or a parameter that may not be null says at least as much
-     as the same one that may.
-   For lists of parameters the convention of the metadata is kept: a
-   list that is shorter says nothing of the parameters that are left.
-   So any list says at least as much as a shorter one of which it says
-   at least as much entry by entry, and a shorter list says at least
-   as much as a longer one only if the entries that are left say
-   nothing ([says_nothing]: anything, and it may be null).
-
-   The statements: the order on lists is reflexive and transitive, and
-   what the test of the machine accepts at a list it accepts at any
-   list of which that list says at least as much.
-
-   The proofs are in FlambdaSubkindOrderProofs.v, which needs no
-   review. *)
-
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaValueSpec
@@ -96,8 +84,8 @@ Import ListNotations.
 (* The order                                                                *)
 (* ======================================================================== *)
 
-(* The first entry of [shapes] for a tag: [Some None] where its fields
-   are not given. *)
+(* [shape_of_tag] gives the first entry of [shapes] for a tag: [Some None]
+   where that entry does not give the fields. *)
 Fixpoint shape_of_tag (tag : Z) (shapes : constructor_shapes)
     : option (option field_subkinds) :=
   match shapes with
@@ -108,9 +96,9 @@ Fixpoint shape_of_tag (tag : Z) (shapes : constructor_shapes)
     if Z.eqb tag tag' then Some (Some sks) else shape_of_tag tag rest
   end.
 
-(* [a] says at least as much as [b]. For the shapes of a variant,
-   [seen] has the tags of the entries gone past: an entry for one of
-   them is not the first for its tag, and is not read. *)
+(* [a] says at least as much as [b]. In the shapes of a variant, [seen]
+   holds the tags of the entries already passed: a later entry for one of
+   these tags is ignored, as the test ignores it. *)
 Fixpoint subkind_says_at_least (a b : subkind) {struct a} : bool :=
   match b with
   | Subkind_anything => true
@@ -166,13 +154,14 @@ with fields_say_at_least (sks sks' : field_subkinds) {struct sks} : bool :=
   | _, _ => false
   end.
 
-(* The same for what a parameter states: whether it may be null, and
-   its subkind. *)
+(* Whether what one parameter states, whether it may be null and its
+   subkind, says at least as much as what another states. *)
 Definition param_says_at_least (a b : param_subkind) : bool :=
   (negb (fst a) || fst b) && subkind_says_at_least (snd a) (snd b).
 
-(* The same for the lists of two binders. A list that is shorter says
-   nothing of the parameters that are left. *)
+(* Whether the list that one binder states says at least as much as the
+   list of another. A list that is shorter states nothing of the
+   parameters that are left. *)
 Fixpoint params_say_at_least (a b : list param_subkind) {struct b} : bool :=
   match b with
   | [] => true
@@ -196,8 +185,8 @@ Definition params_say_at_least_trans_statement : Prop :=
     params_say_at_least b c = true ->
     params_say_at_least a c = true.
 
-(* What the test of the machine accepts at a list, it accepts at any
-   list of which that list says at least as much. *)
+(* If the test of the machine accepts values at a list [a], it accepts
+   them at every list [b] such that [a] says at least as much as [b]. *)
 Definition values_of_subkinds_weaken_statement : Prop :=
   ∀ (statics : static_env) (vs : list value) (a b : list param_subkind),
     params_say_at_least a b = true ->

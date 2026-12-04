@@ -14,6 +14,39 @@
 (*                                                                        *)
 (**************************************************************************)
 
+(* Calls of tupled functions and their inlining in the model.
+
+   This file is to be reviewed: the statements, against
+   FlambdaCallSpec.tuple_fields, [detuple], [arguments_for_code]
+   and [shape_of_closure_call], which they restate, and against what
+   the compiler does with a tupled function
+   (simplify/simplify_apply_expr.ml,
+   [simplify_direct_tuple_application]; at run time [caml_tuplifyN],
+   backend/cmm_helpers.ml, [tuplify_function]).
+
+   The compiler compiles [fun (x, y) -> e] to code with a parameter for
+   each component, marked as tupled ([Code_metadata.is_tupled]). A caller
+   that does not know the code gives the closure the tuple, and the entry
+   point of the closure takes it apart; where Simplify knows the code, it
+   makes the projections itself and calls the code with the components.
+   In the model every call gives tupled code the tuple, and the machine
+   takes it apart with the projections that Simplify makes.
+
+   The statements say which values are tuples; what a call of tupled code
+   with a tuple, or with a tuple and more arguments, comes to; where such a
+   call is undefined; and that it is never a partial application. The
+   statements of the full call and of the over-application assume that the
+   parameters of the code are single values, one for each of its variables,
+   as those of the compiler's tupled code are. Examples follow. For a direct
+   call that passes [tupled_inlinable], the code inlined, with its
+   parameters bound to the fields of the tuple, refines the call, and under
+   further premises the two are equivalent. FlambdaNormaliseSpec.inline_apply
+   can inline such calls.
+
+   The README.md of middle_end/flambda2/rocq/ explains the terms refinement,
+   equivalence, well-formed unit, run on its own and the term after. The
+   proofs are in FlambdaTupledProofs.v, which needs no review. *)
+
 (* One part of this file is written after a part of a file of the compiler;
    the file as a whole transcribes none. [let_tuple_fields] writes out, in
    one [Let] for each parameter, the immutable load of a field of a tuple
@@ -28,77 +61,6 @@
    the file of the compiler of which this file transcribes a part. *)
 
 
-(* Tupled functions: what a call of code that the compiler marks as
-   tupled comes to.
-
-   This file is to be reviewed: the statements, against
-   FlambdaCallSpec.tuple_fields, [detuple], [arguments_for_code]
-   and [shape_of_closure_call], which they restate, and against what
-   the compiler does with a tupled function
-   (simplify/simplify_apply_expr.ml,
-   [simplify_direct_tuple_application]; at run time [caml_tuplifyN],
-   backend/cmm_helpers.ml, [tuplify_function]).
-
-   A function of the source that takes a tuple, [fun (x, y) -> e], is
-   compiled to code with a parameter for each component, marked as
-   tupled ([Code_metadata.is_tupled]). A caller that does not know the
-   code gives the closure one argument, the tuple, and the entry point
-   of the closure takes the tuple apart; where Simplify knows the code,
-   it makes the projections itself and calls the code with the
-   components. In the model every call of the fragment gives tupled
-   code the tuple, and the machine takes it apart, with the projections
-   that Simplify makes.
-
-   - The fields that the machine reads of a tuple of a given size are
-     those of an immutable block of tag 0 that has exactly that many
-     fields, all of kind [Value]: the tuple is that block, or a symbol
-     bound to it ([tuple_is_block_statement]).
-   - A call that gives tupled code one argument, a tuple with a field
-     for each parameter, is the full call of the code with the fields
-     ([apply_tupled_statement]).
-   - A call that gives it more arguments is that full call, at the
-     result arity of the code, returning to what is left of the
-     application: an over-application, whose first argument is the
-     tuple ([apply_tupled_over_statement]).
-   - A call of tupled code is undefined where it has no argument, where
-     the first parameter of its arity is not one [Value], or where its
-     first argument is not such a tuple
-     ([apply_tupled_undefined_statement]); and it is never a partial
-     application ([tupled_never_partial_statement]).
-   - Three units run as they should: tupled code given a tuple that is
-     a symbol, given one that a primitive makes, and given a tuple and
-     one more argument. They are well-formed, and pass the check of
-     kinds ([examples_run_statement],
-     [examples_well_formed_statement]). Given a triple, or a block of
-     another tag, in place of the pair, the call is undefined
-     ([wrong_tuple_undefined_statement]).
-
-   The statements about calls suppose that the parameters of the code
-   are single values, as many as it has variables for them: so are
-   those of the compiler's tupled code, each the component of a tuple.
-
-   - A direct call that gives tupled code a tuple is refined by the body
-     of the code with its parameters bound to the fields of the tuple,
-     each by the projection that Simplify makes
-     ([inline_tupled_statement]), and the two are equivalent where the
-     callee is a closure of that code, the call returns at the result
-     arity of the code, the value of the tuple is no location, the
-     code states nothing of its parameters beyond their kinds, and
-     what its body gives to its return continuation is of the kinds
-     of its result arity ([inline_tupled_equivalent_statement]).
-     FlambdaApplySpec.inlinable excludes tupled code, as its bindings
-     are of the parameters to the arguments; these are the bindings for
-     tupled code. The validation inlines such a call
-     (FlambdaNormaliseSpec.inline_apply, by [inlined_tupled_call]).
-
-   What is not here: the direct call of tupled code as the compiler has
-   it, which gives the code the components (the review comment at
-   FlambdaCallSpec.shape_of_closure_call), and so the statement
-   that such a call is the call with the tuple; and the inlining of a
-   call that gives tupled code a tuple and more arguments.
-
-   The proofs are in FlambdaTupledProofs.v, which needs no review. *)
-
 From Stdlib Require Import ZArith List.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
@@ -110,11 +72,9 @@ Import ListNotations.
 (* Tuples                                                                   *)
 (* ======================================================================== *)
 
-(* The fields of a tuple of [size] components, for a size that is not
-   zero: the value is read as a block of tag 0 with exactly [size]
-   fields, each of kind [Value], and they are its fields. (A value read
-   as a block is a block or a symbol bound to one:
-   FlambdaValueSpec.block_of.) *)
+(* For a size that is not zero, [tuple_fields] gives the fields of a value
+   exactly where the value is a block of tag 0 with that many fields, each
+   of kind [Value], or a symbol bound to one (FlambdaValueSpec.block_of). *)
 Definition tuple_is_block_statement : Prop :=
   ∀ (statics : static_env) (size : nat) (tuple : value)
     (fields : list value),
@@ -133,10 +93,10 @@ Definition tuple_is_block_statement : Prop :=
 Definition params_are_values (c : code) : Prop :=
   code_params_arity c = arity_of_kinds (repeat Value (length (code_params c))).
 
-(* A call that gives a closure of tupled code one argument, at an arity
-   of one [Value], where the argument is a tuple with a field for each
-   parameter: it is the full call of the code with the fields, at the
-   arity of its parameters. *)
+(* A call of unknown arity or a direct call that gives a closure of tupled
+   code one argument at the arity of one [Value], a tuple with a field for
+   each parameter, steps as the full call of the code with the fields, at
+   the arity of its parameters ([call_code]). *)
 Definition apply_tupled_statement : Prop :=
   ∀ (ap : apply_expr) (vars : env) (conts : cont_env) (statics : static_env)
     (hp : heap) (rd : read_record)
@@ -160,12 +120,11 @@ Definition apply_tupled_statement : Prop :=
         (with_extra_args (resolve (ap_exn_continuation ap) conts) extra)
         statics hp rd.
 
-(* A call that gives it more arguments, of the kinds of its arity and
-   at arities that pass the compiler's test (which looks at the arity
-   of the call with the tuple taken apart: as many values as the code
-   has parameters, then the arity of the other arguments): it is that
-   full call, at the result arity of the code, and returns to what is
-   left of the application, which keeps the other arguments. *)
+(* A call that gives it the tuple and more arguments, of the kinds of the
+   arity of the call, at arities that pass [partial_or_over_application]
+   with the tuple taken apart, steps as that full call at the result arity
+   of the code, returning to what is left of the application, which applies
+   the result to the other arguments. *)
 Definition apply_tupled_over_statement : Prop :=
   ∀ (ap : apply_expr) (vars : env) (conts : cont_env) (statics : static_env)
     (hp : heap) (rd : read_record)
@@ -197,10 +156,10 @@ Definition apply_tupled_over_statement : Prop :=
         (with_extra_args (resolve (ap_exn_continuation ap) conts) extra)
         statics hp rd.
 
-(* A call of a closure of tupled code is undefined where it has no
-   argument; where its arity has no parameter, or the first is not one
-   [Value]; and where its first argument is not a tuple with a field
-   for each parameter of the code. *)
+(* A call of a closure of tupled code is undefined where it has no argument,
+   where its arity is empty or starts with a component that does not unarize
+   to one [Value], or where [tuple_fields], at the unarized size of the
+   parameter arity of the code, gives nothing for its first argument. *)
 Definition apply_tupled_undefined_statement : Prop :=
   ∀ (ap : apply_expr) (vars : env) (conts : cont_env) (statics : static_env)
     (hp : heap) (rd : read_record)
@@ -325,8 +284,8 @@ Definition examples_well_formed_statement : Prop :=
     well_formed_unit (Unit_interface done error) e = true
     ∧ well_kinded_unit [] done error e = true.
 
-(* [first] given a triple, and given a block of tag 1 with two fields:
-   both calls are undefined. *)
+(* [first] given the block of tag [tag] and the fields [fields], which a
+   primitive makes. *)
 Definition tupled_wrong_tuple (tag : Z) (fields : list simple) : expr :=
   Let_static tupled_bindings
     (Let pair Value
@@ -335,6 +294,8 @@ Definition tupled_wrong_tuple (tag : Z) (fields : list simple) : expr :=
           (Apply_expr (Some (Symbol tupled_first_symbol)) Indirect_unknown_arity
              [Var pair] done error [] a_value a_value))).
 
+(* Given a triple, or a block of tag 1 with two fields, the call is
+   undefined, and the unit, run on its own, goes wrong. *)
 Definition wrong_tuple_undefined_statement : Prop :=
   ∀ e : expr,
     e
@@ -352,10 +313,9 @@ End Examples.
 (* Inlining a call of tupled code                                           *)
 (* ======================================================================== *)
 
-(* The parameters bound to the fields of a tuple, one [Let] each, around
-   a body: the projections that Simplify makes of a call that gives
-   tupled code a tuple ([Simplify_common.project_tuple]), with the
-   parameters of the code for the variables that it binds. *)
+(* [body] under one [Let] for each parameter, which binds it to its field
+   of the tuple by an immutable load: the projections that Simplify makes of
+   a call that gives tupled code a tuple ([Simplify_common.project_tuple]). *)
 Fixpoint let_tuple_fields (params : list variable) (size field : nat)
     (tuple : simple) (body : expr) : expr :=
   match params with
@@ -368,10 +328,9 @@ Fixpoint let_tuple_fields (params : list variable) (size field : nat)
       (let_tuple_fields params size (S field) tuple body)
   end.
 
-(* A call that gives the tupled code [c] the tuple [tuple], inlined: [r]
-   renames the continuations of the code to those of the call. Where
-   the call has no callee, no [Let] of [my_closure] to a callee is
-   added. *)
+(* The tupled code [c] inlined at the call [ap] that gives it [tuple]: the
+   body of [c] renamed by [r], under bindings of the parameters to the fields
+   of [tuple] and, where [ap] has a callee, a [Let] of [my_closure] to it. *)
 Definition inlined_tupled_body (c : code) (r : renaming) (ap : apply_expr)
     (tuple : simple) : expr :=
   let body :=
@@ -392,10 +351,10 @@ Definition inlined_tupled_call (c : code) (r : renaming) (ap : apply_expr)
   | _ => Apply ap
   end.
 
-(* What makes that sound. The conditions are those of
-   FlambdaApplySpec.inlinable, but for the arguments: the call gives one
-   argument, the tuple, at the arity of one [Value]; the code is tupled,
-   and its parameters are single values, at least one. *)
+(* The conditions for inlining such a call: those of
+   FlambdaApplySpec.inlinable, except that the call gives one argument, the
+   tuple, at the arity of one [Value], and that the code is tupled, with at
+   least one parameter, each a single value. *)
 Definition tupled_inlinable (ap : apply_expr) (c : code) (r : renaming)
     (tuple : simple) : Prop :=
   (* the code is closed: its body has no free variable but those that
@@ -411,7 +370,9 @@ Definition tupled_inlinable (ap : apply_expr) (c : code) (r : renaming)
   ∧ rename_continuation r (code_exn_continuation c) = ap_exn_continuation ap
   (* the exception continuation of the call takes the exception alone *)
   ∧ ap_exn_extra_args ap = []
-  (* the call gives the tuple and nothing else *)
+  (* CR-someday mshinwell: The call gives the tuple and nothing else:
+     inlining leaves out a call that gives tupled code a tuple and more
+     arguments. *)
   ∧ ap_args ap = [tuple]
   ∧ ap_args_arity ap = [Singleton Value]
   (* the bindings do not capture the tuple *)
@@ -424,10 +385,11 @@ Definition tupled_inlinable (ap : apply_expr) (c : code) (r : renaming)
   ∧ code_params c <> []
   ∧ binds_statics (code_body c) = false.
 
-(* Where the code id of a direct call is bound to tupled code [c], the
-   call refines [c] inlined with its parameters bound to the fields of
-   the tuple. Nothing is asked of the tuple: where it is not one of as
-   many fields as the code has parameters, the call is undefined. *)
+(* A direct call of tupled code [c] that passes [tupled_inlinable] is
+   refined by [c] inlined: [refines] has the call as source and
+   [inlined_tupled_body] as target. The theorem asks nothing of the value of
+   the tuple: where it does not have a field for each parameter, the call
+   is undefined. *)
 Definition inline_tupled_statement : Prop :=
   ∀ (ap : apply_expr) (called : code_id) (c : code) (r : renaming)
     (tuple : simple) (vars : env) (conts : cont_env) (statics : static_env)
@@ -438,33 +400,11 @@ Definition inline_tupled_statement : Prop :=
     refines (State (Apply ap) vars conts statics hp rd)
       (State (inlined_tupled_body c r ap tuple) vars conts statics hp rd).
 
-(* Where the callee is a closure of the code called, the call returns
-   at the result arity of the code, and the value of the tuple is no
-   location, the two are equivalent, which is what a rewrite of the
-   term after Simplify needs. If the tuple has the fields, the two meet
-   as for the refinement. If it has not, the call is undefined and so
-   is one of the projections. If the argument has no value both go
-   wrong.
-   Of a location the two need not be equivalent, hence the premise on
-   locations. The code has a parameter ([tupled_inlinable]), so the call
-   reads the tuple, and is undefined: FlambdaCallSpec.tuple_fields
-   reads no cell. A projection reads the cell that the heap binds the
-   location to (FlambdaHeapSpec.exec_unary_on_cell). Where that is a
-   block made [Immutable_unique], of tag 0, with as many fields as the
-   code has parameters, each of kind [Value], the projections have
-   their values and the inlined body comes to the body of the code,
-   which the call does not. (Where the location is bound to nothing,
-   or one of the projections has no value on its cell, the inlined
-   body goes wrong, as the call does.) The refinement above asks
-   nothing of the tuple: an undefined call is refined by anything.
-   The code must state nothing of its parameters beyond their kinds:
-   the call tests the fields of the tuple against what it states, and
-   the projections of the inlined body test their kinds only. And the
-   code must pass the test of what it returns
-   (FlambdaWellKindedSpec.code_returns_at_kinds): the call tests the
-   values that the code returns against its return arity
-   (FlambdaCallSpec.call_code; decision D81), and the inlined
-   body gives them to the continuation of the call as they are. *)
+(* Under further premises the two are equivalent, as a rewrite of the term
+   after needs. The call tests the fields of the tuple against what the code
+   states of its parameters, and what the code returns against its return
+   arity (FlambdaCallSpec.call_code; decision D81); the inlined body tests
+   only the kinds of the fields. *)
 Definition inline_tupled_equivalent_statement : Prop :=
   ∀ (ap : apply_expr) (called : code_id) (c : code) (r : renaming)
     (tuple : simple) (callee : value) (slots : list (value_slot * value))
@@ -476,6 +416,11 @@ Definition inline_tupled_equivalent_statement : Prop :=
     lookup called (static_code statics) = Some c ->
     tupled_inlinable ap c r tuple ->
     ap_return_arity ap = code_result_arity c ->
+    (* CR-someday mshinwell: This premise leaves out a tuple whose value is
+       a location. There the call is undefined, since
+       FlambdaCallSpec.tuple_fields reads no cell, while the projections of
+       the inlined body read the cell that the heap binds the location to
+       and may come to the body of the code. *)
     (∀ l : location, eval_simple vars tuple <> Some (Value_location l)) ->
     subkinds_say_nothing (code_params_subkinds c) = true ->
     code_returns_at_kinds c = true ->

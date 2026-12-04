@@ -25,33 +25,31 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* The laws of the heap: what a primitive does on a heap
-   (FlambdaHeapSpec.exec_prim), with the definitions that the laws are
-   stated with. In this order:
-   - the primitives on a heap and [eval_prim]: what [exec_prim] does to
-     the symbols, the locations and the heap, and where it agrees with
-     [eval_prim];
-   - effects and coeffects of a primitive and of a named expression
+(* This file states the laws of [exec_prim] on a heap (FlambdaHeapSpec.v).
+   A primitive of the heap ([Heap]) allocates a cell or stores into one.
+   The proofs are in FlambdaHeapLawsProofs.v; the section
+   "FlambdaHeapSpec.v" of the README.md of this folder describes the heap,
+   and the README.md of middle_end/flambda2/rocq/ explains the terms
+   refines and up to locations.
+
+   The file has, in this order:
+   - where [exec_prim] agrees with [eval_prim], and what it asks of the
+     arguments and does to the heap;
+   - the effects and coeffects of a primitive and of a named expression
      ([effects], [coeffects]: the compiler's [Effects.t] and
-     [Coeffects.t]); [named_stable] and [stable_prim]; [heap_evolves],
-     what a heap may become;
-   - closed memories ([memory_closed]): a primitive run on one, on
-     arguments that are closed, keeps it closed
-     ([exec_prim_closed_statement]);
-   - the values that a heap holds ([heap_values_all]): under the
-     premises that [exec_prim_preserves_statement] names, a property of
-     values holds of the value of a primitive and of the values of the
-     heap after;
-   - two heaps alike up to a relation between values ([heap_alike]): on
-     related arguments and heaps alike, for a relation that respects the
-     observations and relates a location to itself only, a primitive
-     has a related value and heaps alike after, one way
-     ([exec_prim_related_statement]);
-   - the kinds of what a primitive run on a heap takes and gives;
-   - what a primitive does, said of the cells that its arguments name.
-   The proofs are in FlambdaHeapLawsProofs.v. README.md of this folder,
-   section "FlambdaHeapSpec.v", has the account of the heap. Next:
-   FlambdaSemanticsLawsSpec.v. *)
+     [Coeffects.t]), the tests [named_stable] and [stable_prim], and
+     [heap_evolves], what a run may do to a heap;
+   - closed memories ([memory_closed]), which a primitive keeps closed on
+     closed arguments;
+   - the conditions under which a primitive keeps a property of every
+     value of a heap ([exec_prim_preserves_statement]);
+   - heaps alike up to a relation between values ([heap_alike]): if the
+     relation respects the observations and relates each location to
+     itself only, then where a primitive has a value on some arguments and
+     a heap, it has a related value on related arguments and a heap alike,
+     and leaves heaps alike ([exec_prim_related_statement]);
+   - the kinds of the arguments and of the value of a primitive;
+   - laws that inspect the contents of only the cells named by arguments. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
@@ -64,8 +62,10 @@ Local Open Scope Z_scope.
 Definition fresh_location_statement : Prop :=
   ∀ h : heap, lookup (fresh_location h) h = None.
 
-(* FlambdaPrimitiveLawsSpec.eval_prim_symbols_bound_statement, of
-   [exec_prim], and the same of locations. *)
+(* [eval_prim_symbols_bound_statement] (FlambdaPrimitiveLawsSpec.v) for
+   [exec_prim]: where a primitive has a value, the static environment
+   binds every symbol among its arguments. The next statement says the
+   same of locations and the heap. *)
 Definition exec_prim_symbols_bound_statement : Prop :=
   ∀ (statics : static_env) (h h' : heap) (p : prim) (vs : list value)
     (v : value) (s : symbol),
@@ -84,13 +84,11 @@ Definition exec_prim_locations_bound_statement : Prop :=
 (* The primitives on a heap and [eval_prim]                                 *)
 (* ======================================================================== *)
 
-(* The primitives that may have, on a heap, a value that
-   FlambdaPrimitiveSpec.eval_prim does not give them: those of the heap;
-   the unary primitives that read the cell of a location
-   ([exec_unary_on_cell]); [Array_load]; and [Phys_equal], which compares
-   locations. Every other primitive has on a heap the value that
-   [eval_prim] gives it, or none. A primitive that is added and that
-   reads a cell has its case here. *)
+(* The primitives that may have, on a heap, a value that [eval_prim]
+   (FlambdaPrimitiveSpec.v) does not give them: those of the heap, the
+   unary primitives that read the cell of a location
+   ([exec_unary_on_cell]), [Array_load], and [Phys_equal], which compares
+   locations. A new primitive that reads a cell belongs here. *)
 Definition prim_reads_heap (p : prim) : bool :=
   match p with
   | Heap _ => true
@@ -112,11 +110,10 @@ Definition named_reads_heap (d : named) : bool :=
     false
   end.
 
-(* A named expression that may change the heap: a primitive of the
-   heap. Nothing else does ([exec_prim_heap_statement]). A [Let] of one
-   cannot in general be removed, added or moved past another for as
-   long as two exits are compared with their heaps. The test is
-   conservative: it is not said that no such [Let] ever could be. *)
+(* A named expression that may change the heap: a primitive of the heap
+   ([exec_prim_heap_statement]). Since [refines] compares the heaps of two
+   exits, a [Let] of one cannot in general be removed, added or moved
+   past another. *)
 Definition named_changes_heap (d : named) : bool :=
   match d with
   | Prim (Heap _) _ => true
@@ -143,9 +140,10 @@ Definition exec_prim_eval_prim_statement : Prop :=
     exec_prim statics h p vs = Some (v, h') ->
     eval_prim statics p vs = Some v ∧ h' = h.
 
-(* And it has on a heap the value that [eval_prim] gives it, when the
-   locations among its arguments are bound ([exec_prim] has no value on a
-   location that dangles, whatever the primitive). *)
+(* Conversely, such a primitive has on a heap the value that [eval_prim]
+   gives it, when the heap binds every location among its arguments.
+   [exec_prim] has no value on an unbound location, whatever the
+   primitive. *)
 Definition eval_prim_exec_prim_statement : Prop :=
   ∀ (statics : static_env) (h : heap) (p : prim) (vs : list value)
     (v : value),
@@ -154,10 +152,9 @@ Definition eval_prim_exec_prim_statement : Prop :=
     eval_prim statics p vs = Some v ->
     exec_prim statics h p vs = Some (v, h).
 
-(* A primitive that is not of the heap, applied to arguments none of
-   which is a location, is [eval_prim], and the heap is returned as it
-   came: so are the reads of a block that is a value or that a symbol is
-   bound to. *)
+(* On arguments none of which is a location, a primitive that is not of
+   the heap is [eval_prim] and leaves the heap as it is. This covers the
+   loads from a block that is a value or that a symbol is bound to. *)
 Definition exec_prim_no_location_statement : Prop :=
   ∀ (statics : static_env) (h : heap) (p : prim) (vs : list value),
     (∀ q : heap_primitive, p <> Heap q) ->
@@ -166,9 +163,9 @@ Definition exec_prim_no_location_statement : Prop :=
     = let* v := eval_prim statics p vs in
       Some (v, h).
 
-(* FlambdaPrimitiveLawsSpec.eval_prim_static_values_statement, of
-   [exec_prim]: what a primitive does depends on the static environment
-   only through what the symbols among its arguments are bound to. *)
+(* [eval_prim_static_values_statement] (FlambdaPrimitiveLawsSpec.v) for
+   [exec_prim]: a primitive depends on the static environment only
+   through what the symbols among its arguments are bound to. *)
 Definition exec_prim_static_values_statement : Prop :=
   ∀ (statics statics' : static_env) (h : heap) (p : prim) (vs : list value),
     (∀ s : symbol,
@@ -176,9 +173,9 @@ Definition exec_prim_static_values_statement : Prop :=
       lookup s (static_values statics) = lookup s (static_values statics')) ->
     exec_prim statics h p vs = exec_prim statics' h p vs.
 
-(* FlambdaPrimitiveLawsSpec.eval_prim_statics_extend_statement, of
-   [exec_prim]: a primitive that has a value keeps it, and returns the
-   same heap, when the static environment grows. *)
+(* [eval_prim_statics_extend_statement] (FlambdaPrimitiveLawsSpec.v) for
+   [exec_prim]: a primitive that has a value keeps it, and leaves the same
+   heap, when the static environment grows. *)
 Definition exec_prim_statics_extend_statement : Prop :=
   ∀ (statics statics' : static_env) (h h' : heap) (p : prim)
     (vs : list value) (v : value),
@@ -204,10 +201,10 @@ Inductive coeffects : Type :=
   | No_coeffects
   | Has_coeffects.
 
-(* [Flambda_primitive.effects_and_coeffects], its first component.
-   [Local_allocation] is no primitive of the compiler
-   (FlambdaPrimitiveModel.region_primitive) and is given the strongest:
-   arbitrary effects, and a coeffect below. *)
+(* The first component of [Flambda_primitive.effects_and_coeffects].
+   [Local_allocation] is not a primitive of the compiler
+   (FlambdaPrimitiveModel.region_primitive); it is given the strongest
+   effects and, below, a coeffect. *)
 Definition effects_of_prim (p : prim) : effects :=
   match p with
   | Unary (Opaque_identity _) => Arbitrary_effects
@@ -246,19 +243,12 @@ Definition at_most_generative_effects (p : prim) : bool :=
   | Arbitrary_effects => false
   end.
 
-(* The same of a named expression, as [Simplify_let_expr] asks it
-   ([Named.at_most_generative_effects]): everything that is not a
-   primitive qualifies. It is the compiler's test. It is the premise
-   of one statement of the model that erases a binding, which
-   concludes the refinement up to locations
-   (FlambdaUpToLocationsMachineSpec.unused_let_up_to_locations_statement).
-   The statements that conclude [FlambdaSemanticsSpec.refines], where
-   an exit is compared with its heap, instead exclude every primitive
-   of the heap ([named_changes_heap], above:
-   FlambdaNominalSpec.unused_let_statement; and
-   FlambdaNormaliseSpec.named_may_go leaves those primitives out): an
-   allocation of a cell, which this test lets through, is seen in the
-   heap of an exit. Neither test implies the other. *)
+(* [Named.at_most_generative_effects], as [Simplify_let_expr] asks it:
+   everything that is not a primitive passes. It is a premise of
+   [unused_let_up_to_locations_statement]. [unused_let_statement]
+   (FlambdaNominalSpec.v), which compares exact heaps, asks instead that
+   [named_changes_heap] is false: an allocation leaves a cell in the heap
+   of an exit. *)
 Definition named_at_most_generative_effects (d : named) : bool :=
   match d with
   | Prim p _ => at_most_generative_effects p
@@ -268,10 +258,10 @@ Definition named_at_most_generative_effects (d : named) : bool :=
     true
   end.
 
-(* A stricter, conservative test, for the statements that compare the
-   heaps of two exits exactly: deleting an allocation of a cell can
-   change the heap of an exit. An allocation of an immutable value
-   makes no cell, and this test refuses it too. *)
+(* A stricter test, for the statements that compare the heaps of two
+   exits exactly: deleting the allocation of a cell can change the heap
+   of an exit. It also refuses the allocation of an immutable value,
+   which makes no cell. *)
 Definition named_has_no_effects (d : named) : bool :=
   match d with
   | Prim p _ =>
@@ -286,9 +276,9 @@ Definition named_has_no_effects (d : named) : bool :=
   end.
 
 (* A named expression whose value, once it has one, is the same in every
-   heap that the heap evolves to: one that is not a primitive, or a
-   primitive with no effects and no coeffects. This is what a fact about
-   the value of a variable needs in order to be kept across a store. *)
+   heap that the heap evolves to ([heap_evolves]): one that is not a
+   primitive, or a primitive with no effects and no coeffects. It is
+   enough to keep a fact about that value across a store. *)
 Definition named_stable (d : named) : bool :=
   match d with
   | Prim p _ =>
@@ -325,10 +315,10 @@ Definition exec_prim_evolves_statement : Prop :=
     (v : value),
     exec_prim statics h p vs = Some (v, h') -> heap_evolves h h'.
 
-(* The elements of each array of a heap are values that the kind of the
-   array holds. It is what the kind of an array is recorded for: the
-   type that Simplify gives a mutable array says it of the array for as
-   long as the array lives. Every primitive keeps it. *)
+(* Every element of each array of the heap passes [array_element_ok] for
+   the kind of the array. The type that Simplify gives a mutable array
+   says this for as long as the array lives. Every primitive keeps it
+   ([exec_prim_arrays_statement]). *)
 Definition arrays_hold_their_kinds (h : heap) : Prop :=
   ∀ (l : location) (kind : array_kind) (elements : list value) (v : value),
     lookup l h = Some (Cell_array kind elements) ->
@@ -342,13 +332,12 @@ Definition exec_prim_arrays_statement : Prop :=
     exec_prim statics h p vs = Some (v, h') ->
     arrays_hold_their_kinds h'.
 
-(* What Simplify knows of a mutable array, from its [Make_array]
-   ([Simplify_variadic_primitive.simplify_make_array]): its length. The
-   length of an array is the number of arguments it was made of, in
-   every heap that the one after the allocation evolves to: an
-   [Array_length] of an array whose [Make_array] is in sight is that
-   number ([Simplify_unary_primitive.simplify_array_length]). There is
-   no length where the number is not a tagged immediate. *)
+(* The length of a mutable array is the number of arguments that it was
+   made of, in every heap that the heap after its allocation evolves to.
+   This is what Simplify knows of the array from its [Make_array]
+   ([Simplify_variadic_primitive.simplify_make_array],
+   [Simplify_unary_primitive.simplify_array_length]). There is no length
+   where the number does not fit a tagged immediate ([array_length_of]). *)
 Definition array_length_known_statement : Prop :=
   ∀ (statics : static_env) (h h1 h2 : heap) (kind : array_kind)
     (length_kind : array_kind_for_length) (vs : list value) (v : value),
@@ -358,11 +347,11 @@ Definition array_length_known_statement : Prop :=
     = let* n := array_length_of vs in
       Some (n, h2).
 
-(* The array kind that a length, a load or a store carries changes
-   nothing. [Simplify_common.specialise_array_kind] replaces [Values]
+(* The array kind that a length, a load or a store carries does not change
+   what it does. [Simplify_common.specialise_array_kind] replaces [Values]
    and [Gc_ignorable_values] by [Immediates] in a load and in a store,
-   where the type of the array says that its elements are immediates,
-   and keeps the load kind and the set kind. *)
+   where the type of the array says that its elements are immediates, and
+   keeps the load kind and the set kind. *)
 Definition array_kind_of_access_statement : Prop :=
   ∀ (statics : static_env) (h : heap) (vs : list value)
     (kind kind' : array_kind)
@@ -376,7 +365,7 @@ Definition array_kind_of_access_statement : Prop :=
     ∧ exec_prim statics h (Heap (Array_set kind set_kind)) vs
       = exec_prim statics h (Heap (Array_set kind' set_kind)) vs.
 
-(* A primitive with no effects returns the heap as it came. *)
+(* A primitive with no effects leaves the heap as it is. *)
 Definition no_effects_statement : Prop :=
   ∀ (statics : static_env) (h h' : heap) (p : prim) (vs : list value)
     (v : value),
@@ -384,9 +373,9 @@ Definition no_effects_statement : Prop :=
     exec_prim statics h p vs = Some (v, h') ->
     h' = h.
 
-(* A primitive with only generative effects returns the heap as it came,
-   or with one new cell at a fresh location, which is its value. One
-   whose result is immutable allocates nothing. *)
+(* A primitive with only generative effects leaves the heap as it is, or
+   adds one cell at a fresh location, which is its value. One whose result
+   is [Immutable] allocates nothing. *)
 Definition only_generative_effects_statement : Prop :=
   ∀ (statics : static_env) (h h' : heap) (p : prim) (vs : list value)
     (v : value) (mut : mutability),
@@ -409,8 +398,9 @@ Definition no_coeffects_statement : Prop :=
     exec_prim statics h1 p vs = Some (v, h1') ->
     exec_prim statics h2 p vs = Some (v, h2).
 
-(* The load marked [Mutable] is not such a primitive: its value changes
-   with a write, so it may not be shared with an earlier one. *)
+(* A primitive with no effects but with a coeffect may lack that
+   property: a load marked [Mutable], whose value changes with a write,
+   so that it may not be shared with an earlier load. *)
 Definition mutable_load_not_stable_statement : Prop :=
   ∃ (statics : static_env) (h1 h2 : heap) (p : prim) (vs : list value)
     (v1 v2 : value),
@@ -421,11 +411,10 @@ Definition mutable_load_not_stable_statement : Prop :=
     ∧ v1 <> v2.
 
 (* A primitive whose value, once it has one, is the same in every heap
-   that the heap evolves to, and that returns the heap as it came: it
-   reads no cell, or it has neither effects nor coeffects. A fact about
-   the value of a variable may be about such a primitive: the primitive
-   can be run again on the same values of its arguments under the same
-   static environment, now and after any step, and gives that value. *)
+   that the heap evolves to, and that leaves the heap as it is: one that
+   does not read the heap ([prim_reads_heap]), or that has neither
+   effects nor coeffects. [stable_prim_holds_statement] says so. A fact
+   about the value of a variable may be about such a primitive. *)
 Definition stable_prim (p : prim) : bool :=
   negb (prim_reads_heap p)
   || match effects_of_prim p, coeffects_of_prim p with
@@ -504,17 +493,16 @@ Definition exec_prim_closed_statement : Prop :=
 (* The values that a heap holds                                             *)
 (* ======================================================================== *)
 
-(* [P] holds of every value that a heap holds: of the values of every
-   entry, those of an entry that a later write hides included. *)
+(* [P] holds of every value that the heap holds, including the values of
+   an entry that a later write hides. *)
 Definition heap_values_all (P : value -> Prop) (h : heap) : Prop :=
   ∀ (l : location) (c : cell) (v : value),
     (l, c) ∈ h -> v ∈ values_of_cell c -> P v.
 
-(* A primitive makes its value, and the cells it makes or changes, out of
-   its arguments and of the cells it reads:
-   FlambdaPrimitiveLawsSpec.eval_prim_preserves_statement, on a heap. The
-   property is asked of every location, since an allocation returns
-   one. *)
+(* [eval_prim_preserves_statement] (FlambdaPrimitiveLawsSpec.v) on a heap:
+   a primitive makes its value, and the cells that it makes or changes,
+   out of its arguments and the cells that it reads. The property is
+   asked of every location, since an allocation returns one. *)
 Definition exec_prim_preserves_statement : Prop :=
   ∀ (P : value -> Prop) (statics : static_env) (h h' : heap) (p : prim)
     (vs : list value) (v : value),
@@ -544,12 +532,11 @@ Definition cell_alike (R : value -> value -> Prop) (c c' : cell) : Prop :=
   | _, _ => False
   end.
 
-(* Two heaps alike: the same locations, entry for entry and so in the
-   same order, bound to cells alike. The entries that a later write
-   hides are compared too. At equality it is equality of heaps
-   ([heap_alike_eq_statement]), which is how [refines] compares the
-   heaps of two exits. No location is paired with another: this is
-   not a correspondence between the locations of two runs. *)
+(* Two heaps alike: the same locations, entry for entry and in the same
+   order, bound to cells alike, including the entries that a later write
+   hides. At equality it is the equality of heaps
+   ([heap_alike_eq_statement]), which [refines] asks of the heaps of two
+   exits. It pairs no location with another. *)
 Definition heap_alike (R : value -> value -> Prop) (h h' : heap) : Prop :=
   Forall2 (fun b b' => fst b = fst b' ∧ cell_alike R (snd b) (snd b')) h h'.
 
@@ -564,19 +551,18 @@ Definition relates_locations (R : value -> value -> Prop) : Prop :=
   ∧ (∀ (v : value) (l : location),
       R v (Value_location l) -> v = Value_location l).
 
-(* The location that an allocation takes depends on the heap only
-   through the locations that it binds: two heaps alike allocate the
+(* The location that an allocation takes depends on the heap only through
+   the list of locations that it binds, so two heaps alike allocate the
    same location. *)
 Definition fresh_location_keys_statement : Prop :=
   ∀ h h' : heap,
     map fst h = map fst h' -> fresh_location h = fresh_location h'.
 
-(* FlambdaPrimitiveLawsSpec.eval_prim_related_statement, on a heap: what a
-   primitive does on some arguments and a heap it does on related
-   arguments and a heap alike, with a related value and heaps alike
-   after. The premise on the relation is that of the law of
-   [eval_prim], with the part that it says a heap needs: a location
-   is related to itself only. As that law, it goes one way. *)
+(* [eval_prim_related_statement] (FlambdaPrimitiveLawsSpec.v) on a heap:
+   where a primitive has a value on some arguments and a heap, it has a
+   related value on related arguments and a heap alike, and the heaps
+   after are alike. Beside the premise of that law, the relation must
+   relate each location to itself only ([relates_locations]). *)
 Definition exec_prim_related_statement : Prop :=
   ∀ (R : value -> value -> Prop) (statics statics' : static_env)
     (h h' h1 : heap) (p : prim) (vs vs' : list value) (v : value),
@@ -594,22 +580,24 @@ Definition exec_prim_related_statement : Prop :=
 (* The kinds of what a primitive run on a heap takes and gives              *)
 (* ======================================================================== *)
 
-(* The value that a primitive run on a heap gives is of the kind of the
-   result of the primitive: FlambdaPrimitiveLawsSpec.eval_prim_kinds_statement
-   for its second part, on a heap, of every primitive, those of the heap
-   included. *)
+(* The value of a primitive on a heap has the kind of the result of the
+   primitive, for every primitive, including those of the heap. It is the
+   second part of [eval_prim_kinds_statement] (FlambdaPrimitiveLawsSpec.v)
+   on a heap. *)
 Definition exec_prim_result_kind_statement : Prop :=
   ∀ (statics : static_env) (h h' : heap) (p : prim) (vs : list value)
     (v : value),
     exec_prim statics h p vs = Some (v, h') ->
     kind_of_value v = prim_result_kind p.
 
-(* And its arguments are as many as it takes and of the kinds it takes,
-   where the primitive is not of the heap ([prim_args_well_kinded] is
-   false of every primitive of the heap). *)
+(* A primitive that is not of the heap and that has a value has as many
+   arguments as it takes, of the kinds that it takes. *)
 Definition exec_prim_kinds_statement : Prop :=
   ∀ (statics : static_env) (h h' : heap) (p : prim) (vs : list value)
     (v : value),
+    (* CR-someday mshinwell: This premise leaves out the primitives of the
+       heap, whose argument kinds the statement does not give:
+       [prim_args_well_kinded] is false of every one of them. *)
     (∀ q : heap_primitive, p <> Heap q) ->
     exec_prim statics h p vs = Some (v, h') ->
     prim_args_well_kinded p (map kind_of_value vs) = true
@@ -619,26 +607,19 @@ Definition exec_prim_kinds_statement : Prop :=
 (* What a primitive does, said of the cells that its arguments name         *)
 (* ======================================================================== *)
 
-(* The laws above ask a property of every value of the heap
-   ([exec_prim_preserves_statement]) or of every entry of two heaps
-   ([exec_prim_related_statement]). A primitive looks at what no cell
-   holds but those that the heap binds the locations among its
-   arguments to, and it changes the heap by one entry at most. The
-   laws of this section say so: what they ask of what cells hold, they
-   ask of those cells alone. A location inside an argument, in a field
-   of a block that is an argument, names no cell here: no primitive
-   reads through one.
-   What they ask of the locations that a heap binds is not local. The
-   law on two heaps asks that the heaps bind the same locations,
-   entry for entry, the whole of both: an allocation takes its
-   location from all of them ([fresh_location]), so two heaps that
-   differ in a location that no argument names may still allocate
-   differently.
-   The premises are the same for every primitive: none is said to be
-   the weakest for a given one. *)
+(* Of the cells in a heap, these laws constrain the contents of only
+   those named directly by arguments. By contrast,
+   [exec_prim_preserves_statement] asks for a property of every value in
+   the heap, and [exec_prim_related_statement] compares every entry of
+   the two heaps. A primitive reads no other cell and
+   changes the heap by one entry at most. A location inside an argument,
+   in a field of a block, names no cell here: no primitive reads through
+   one. Two heaps must still bind the same locations, entry for entry,
+   since an allocation takes its location from all of them
+   ([fresh_location]). *)
 
-(* [P] holds of every value of the cells that the arguments name: of
-   the cell that the heap binds each location among them to. *)
+(* [P] holds of every value of the cell that the heap binds each location
+   among the arguments to. *)
 Definition heap_values_all_given (P : value -> Prop) (h : heap)
     (vs : list value) : Prop :=
   ∀ (l : location) (c : cell) (v : value),
@@ -647,12 +628,10 @@ Definition heap_values_all_given (P : value -> Prop) (h : heap)
     v ∈ values_of_cell c ->
     P v.
 
-(* L1. A primitive that is not of the heap makes its value out of its
-   arguments and of the cells that they name:
-   [exec_prim_preserves_statement] for the value, with the property
-   asked of those cells alone, and not of every location. A primitive
-   of the heap is left out: its value is a fresh location or unit
-   ([exec_prim_adds_statement]). *)
+(* [exec_prim_preserves_statement] for the value, with the property asked
+   of the cells that the arguments name and not of every location. A
+   primitive of the heap is left out: its value is a fresh location or
+   unit ([exec_prim_adds_statement]). *)
 Definition exec_prim_preserves_given_statement : Prop :=
   ∀ (P : value -> Prop) (statics : static_env) (h h' : heap) (p : prim)
     (vs : list value) (v : value),
@@ -667,19 +646,16 @@ Definition exec_prim_preserves_given_statement : Prop :=
     exec_prim statics h p vs = Some (v, h') ->
     P v.
 
-(* The two primitives whose value is a value that a cell holds, where
-   their first argument is a location. *)
+(* The two loads: their value is one that a cell holds, when their first
+   argument is a location. *)
 Definition prim_loads_cell (p : prim) : bool :=
   match p with
   | Unary (Block_load _ _ _) | Binary (Array_load _ _ _) => true
   | _ => false
   end.
 
-(* A load gives a value that the cell holds: the cell that the heap
-   binds its first argument to. No property of the value is asked or
-   given, where the law above asks one of every argument, the location
-   read included: a value may outlive, in a sense that a property
-   says, the cell that it is read from. *)
+(* If a load succeeds with a location as its first argument, its value is
+   one of the values of the cell that the heap binds that location to. *)
 Definition exec_prim_load_statement : Prop :=
   ∀ (statics : static_env) (h h' : heap) (p : prim) (l : location)
     (rest : list value) (c : cell) (v : value),
@@ -709,12 +685,11 @@ Definition cell_with_values_statement : Prop :=
     v ∈ values_of_cell c' ->
     v = w ∨ v ∈ values_of_cell c.
 
-(* L2. What a primitive of the heap adds: one entry, in front of the
-   heap. An allocation binds the fresh location to a cell whose values
-   are the arguments, in their order, and its value is that location.
-   A write binds the location that is its first argument to the cell
-   that the location was bound to with one value replaced by the last
-   argument, and its value is unit. *)
+(* A primitive of the heap adds one entry in front of the heap. An
+   allocation binds the fresh location to a cell whose values are the
+   arguments, in order, and its value is that location. A write binds
+   the location that is its first argument to its cell with one value
+   replaced by the last argument, and its value is unit. *)
 Definition exec_prim_adds_statement : Prop :=
   ∀ (statics : static_env) (h h' : heap) (q : heap_primitive)
     (vs : list value) (v : value),
@@ -731,12 +706,9 @@ Definition exec_prim_adds_statement : Prop :=
         ∧ v = unit_value
         ∧ h' = (l, c') :: h).
 
-(* Two heaps bind the same locations, entry for entry, and the cells
-   that the arguments name are alike: [heap_alike] asked of those cells
-   alone, and of each only the entry that [lookup] finds, the first.
-   Nothing is asked of what any other entry holds: not of the cell of
-   a location that no argument names, and not of an entry that a
-   later write hides, of a location that an argument names too. *)
+(* The two heaps bind the same locations, entry for entry, and the cells
+   that the arguments name are alike: [heap_alike] asked only of the
+   entry that [lookup] finds for each location among the arguments. *)
 Definition heap_alike_given (R : value -> value -> Prop) (h h' : heap)
     (vs : list value) : Prop :=
   map fst h = map fst h'
@@ -746,31 +718,18 @@ Definition heap_alike_given (R : value -> value -> Prop) (h h' : heap)
       ∃ c' : cell, lookup l h' = Some c' ∧ cell_alike R c c').
 
 (* What one primitive has done to two heaps: nothing to either, or one
-   entry in front of each, at one location, with cells alike. So
-   [lookup] finds at every other location what it found before. The
-   relation does not say which location the new entry is at, nor
-   whether that location was named by an argument or was fresh, so it
-   alone does not say that a location that no argument names is bound
-   as it was. Which location it is, [exec_prim_adds_statement] says,
-   of each heap: the fresh one, or the one that the first argument
-   names. *)
+   entry in front of each, at the same location, with cells alike.
+   [exec_prim_adds_statement] says which location it is: the fresh one,
+   or the one that the first argument names. *)
 Definition heap_alike_added (R : value -> value -> Prop) (h h1 h' h1' : heap)
     : Prop :=
   (h1 = h ∧ h1' = h')
   ∨ (∃ (l : location) (c c' : cell),
       h1 = (l, c) :: h ∧ h1' = (l, c') :: h' ∧ cell_alike R c c').
 
-(* L3. [exec_prim_related_statement] with the two heaps alike only
-   where the arguments name a cell. What the primitive does on some
-   arguments and a heap it does on related arguments and the other
-   heap, with a related value, and it adds to each heap nothing, or an
-   entry at one location with cells alike. So two heaps that bind the
-   same locations still do after. That the cell of a location bound
-   before, which no argument names, is found after as it was before
-   is not said by this law alone but with [exec_prim_adds_statement]
-   and [exec_prim_heap_statement], of each heap: an allocation binds
-   a location that no argument names, which was not bound. As that
-   law, it goes one way. *)
+(* [exec_prim_related_statement] with the two heaps alike only where the
+   arguments name a cell ([heap_alike_given]), and with the heaps after
+   related by [heap_alike_added]. *)
 Definition exec_prim_related_given_statement : Prop :=
   ∀ (R : value -> value -> Prop) (statics statics' : static_env)
     (h h' h1 : heap) (p : prim) (vs vs' : list value) (v : value),

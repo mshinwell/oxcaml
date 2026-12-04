@@ -25,18 +25,19 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* What a named expression does on a heap, without the read record
-   ([heap_exec_named]). FlambdaEvalSpec.exec_named is it with the read
-   record given back as it came (FlambdaHeapExecNamedProofs.v). Moved
-   here, unchanged, from the prototype of the heap
-   (deprecated/heap-prototype/FlambdaHeapMachineSpec.v), which uses it,
-   as do the statements of FlambdaLocationsMachineSpec.v. *)
+(* What a named expression does on a heap, without the read record.
+
+   [heap_exec_named] is [exec_named] (FlambdaEvalSpec.v) without the read
+   record, which [exec_named] gives back as it came
+   (FlambdaHeapExecNamedProofs.v). Two statements of
+   nominal/FlambdaLocationsMachineSpec.v are about [heap_exec_named]. *)
 
 From OxCamlStdlib Require Import OxCamlOption.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaSemanticsSpec.
 
-(* FlambdaEvalSpec.eval_named, with the heap. Only a primitive may
-   change it. *)
+(* [eval_named] with the heap: a primitive is run by [exec_prim]
+   (FlambdaHeapSpec.v) and may change the heap, and anything else leaves
+   it as it came. *)
 Definition heap_exec_named (statics : static_env) (h : heap) (vars : env)
     (defining_expr : named) : option (value * heap) :=
   match defining_expr with

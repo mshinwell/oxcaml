@@ -26,9 +26,7 @@
  ******************************************************************************)
 
 
-(* What some C functions of the runtime compute: a table of functions on
-   the values of the model, for the day a call of a C function has a
-   meaning. Nothing uses it yet.
+(* What fourteen C functions of the runtime return on the model's values.
 
    This file is to be reviewed: [eval_extcall] and what it is made of,
    against runtime/str.c ([caml_string_equal], [caml_string_notequal],
@@ -38,69 +36,29 @@
    middle_end/flambda2/simplify/simplify_extcall.ml, against
    [specialised_for_tagged_immediates]; and the statements.
 
-   The machine has no step for a call of a C function, and the conversion
-   from the compiler's terms refuses one. How such a call would step is
-   not decided, and is not this file's to decide
-   (requests/P1-c-calls.md). What is here is the part that does not
-   depend on it: for fourteen functions that the front end calls for
-   plain programs on strings and integers, the value of the function on
-   the values of its arguments, where it is a function of them alone.
+   The functions are [Caml_string_comparison c], the seven comparisons of
+   strings, and [Caml_comparison c], the seven polymorphic comparisons.
+   Nothing uses the table: the machine has no step for a call of a C
+   function (requests/P1-c-calls.md).
 
-   The functions, each of two arguments, by their names in the runtime:
-   - [Caml_string_comparison c]: [caml_string_compare],
-     [caml_string_equal], [caml_string_notequal], [caml_string_lessthan],
-     [caml_string_lessequal], [caml_string_greaterthan],
-     [caml_string_greaterequal], for [c] from [Cmp_compare] on. They are
-     what [compare], [=], [<>], [<], [<=], [>] and [>=] become at the
-     type [string], and what a [match] on a string is made of.
-   - [Caml_comparison c]: [caml_compare], [caml_equal], [caml_notequal],
-     [caml_lessthan], [caml_lessequal], [caml_greaterthan],
-     [caml_greaterequal]: the same seven at a type that the front end
-     does not know.
+   The comparisons of strings have a value on two strings, and the
+   polymorphic comparisons on two strings and on two tagged immediates. On
+   these the C functions read only the arguments and the bytes of the
+   strings, and allocate and raise nothing. Elsewhere the table has no value,
+   a decision to be reviewed, since the C functions do something there. The C
+   comparisons of strings answer at once on two arguments that are the same
+   word; otherwise they treat both words as pointers to string blocks, which
+   can cause an invalid memory access if either is a tagged immediate. The
+   polymorphic comparison orders ordinary blocks by tag, size and fields, has
+   rules of its own for some tags, may raise [Invalid_argument] on closures,
+   abstract blocks and continuations, polls on a long comparison, running
+   signal handlers and finalisers, and does not end on some cyclic values.
 
-   Where each has a value, and what the C function does elsewhere. "No
-   value" below is a decision to be reviewed, not a fact about C: in
-   each case the C function does something.
-   - The comparisons of strings have a value on two strings. On them
-     they read the two strings and nothing else, allocate nothing and
-     raise nothing. On anything else they have no value here. The C
-     functions do not look at what they are given. Each answers at
-     once, "equal", when its two arguments are the same word, be it a
-     pointer or a tagged immediate. Otherwise [caml_string_equal]
-     compares the words of two blocks of any tag, and
-     [caml_string_compare] takes the last byte of a block for the
-     padding of a string and compares the bytes that this leaves; given
-     a tagged immediate that is not its other argument, each reads the
-     memory before an address that is no block. None raises or
-     allocates.
-   - The polymorphic comparisons have a value on two tagged immediates,
-     which they compare as integers, and on two strings, which they
-     compare as the comparisons of strings do. On these they return at
-     once: they read nothing else, allocate nothing, raise nothing and
-     do not poll. On anything else they have no value here. The C
-     function does far more, and on a pair of values it may return,
-     raise or not end. A tagged immediate is less than any block that
-     is not a custom block; two blocks of different tags are ordered by
-     their tags, and two of one tag by their sizes, then their fields
-     in order, strings by their bytes, boxed integers by their numbers,
-     floats as numbers with a rule for NaN that differs between
-     [compare] and the others. It raises [Invalid_argument] when it
-     comes to compare two closures, two abstract blocks, two
-     continuations, or two blocks of one tag of which one is a mixed
-     block; it does not come to that where an earlier field or a
-     difference of tags has decided, nor, for [compare], where the two
-     values are the same pointer. On a long
-     comparison it runs pending actions (signal handlers and
-     finalisers, which may raise); it allocates its own stack outside
-     the heap for deep values; and it does not end on some cyclic
-     values.
-
-   The model's strings are immutable. A string that is the block of
-   bytes written later, which an erased conversion from bytes allows
-   (X5-3, at FlambdaPrimitiveSpec.eval_string_load), is outside the
-   model for these functions as it is for the loads.
-
-   The proofs are in FlambdaExtcallProofs.v, which needs no review. *)
+   The model's strings are immutable: a string made from bytes by an erased
+   conversion, whose bytes are written later, is outside the model here as
+   it is for the loads (X5-3). The README.md of middle_end/flambda2/rocq/
+   explains the terms static environment and in range. The proofs are in
+   FlambdaExtcallProofs.v, which needs no review. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
@@ -116,8 +74,8 @@ Local Open Scope Z_scope.
 (* The functions                                                            *)
 (* ======================================================================== *)
 
-(* What a comparison answers: an integer as [compare] does, or a boolean
-   for one of the six relations. *)
+(* The seven comparisons: [compare], which answers an integer, and the six
+   relations, which answer a boolean. *)
 Inductive extcall_comparison : Type :=
   | Cmp_compare
   | Cmp_equal
@@ -136,12 +94,10 @@ Inductive extcall : Type :=
 (* The order of strings                                                     *)
 (* ======================================================================== *)
 
-(* The order of two strings by their bytes: that of the first byte in
-   which they differ, the bytes read without a sign, and that of their
-   lengths if one is the beginning of the other. It is what
-   [caml_string_compare] computes with [memcmp] on the shorter length
-   and then the lengths. Of each element of a list only the low eight
-   bits are taken, as the loads do, which changes nothing of a byte. *)
+(* The order of two strings by their bytes: that of the first byte in which
+   they differ, read without a sign, or else that of their lengths, as
+   [caml_string_compare] computes it. Only the low eight bits of each element
+   are taken, as the loads do. *)
 Fixpoint compare_bytes (bytes1 bytes2 : list Z) : comparison :=
   match bytes1, bytes2 with
   | [], [] => Eq
@@ -167,10 +123,9 @@ Definition sign_of (order : comparison) : Z :=
   | Gt => 1
   end.
 
-(* What a comparison answers of an order: the integer of [compare], or
-   1 or 0 for a relation that holds or not. Each relation is read off
-   the integer, as in the C: [caml_string_lessthan] is
-   [caml_string_compare (s1, s2) < Val_int (0)]. *)
+(* What a comparison answers of an order: the integer of [compare], or 1 or
+   0 as the relation holds or not. For example, in the C,
+   [caml_string_lessthan] is [caml_string_compare (s1, s2) < Val_int (0)]. *)
 Definition answer_of (c : extcall_comparison) (order : comparison) : Z :=
   let sign := sign_of order in
   match c with
@@ -223,8 +178,7 @@ Definition compare_values (statics : static_env) (v1 v2 : value)
   end.
 
 (* [eval_extcall statics f vs] is what the C function [f] returns on the
-   values [vs], if it is given two and they are in the part of its
-   domain that the table has. *)
+   arguments [vs], where the table has a value. *)
 (* CR mshinwell: a comparison of strings has no value on what is not a
    string. The C functions compare the memory of whatever two blocks
    they are given, so [caml_string_equal] of two tuples answers by
@@ -249,11 +203,11 @@ Definition eval_extcall (statics : static_env) (f : extcall)
 (* What Simplify makes of a polymorphic comparison                          *)
 (* ======================================================================== *)
 
-(* Where the types prove that both arguments of a polymorphic comparison
-   are tagged immediates, Simplify replaces the call by this primitive
-   on the two arguments, followed by [Tag_immediate]
-   ([Simplify_extcall.simplify_comparison_of_tagged_immediates], with
-   the primitives that [simplify_returning_extcall] gives it). *)
+(* Where the types prove that both arguments of a polymorphic comparison are
+   tagged immediates, Simplify replaces the call by this primitive followed
+   by [Tag_immediate]
+   ([Simplify_extcall.simplify_comparison_of_tagged_immediates], with the
+   primitives that [simplify_returning_extcall] gives it). *)
 Definition specialised_for_tagged_immediates (c : extcall_comparison)
     : binary_primitive :=
   match c with
@@ -276,11 +230,10 @@ Definition specialised_for_tagged_immediates (c : extcall_comparison)
 (* Statements: the order of strings                                         *)
 (* ======================================================================== *)
 
-(* The order of strings is a total order on strings read by their
-   bytes: a string is equal to itself, two strings are equal exactly
-   when they have the same bytes, the order one way is the opposite of
-   the order the other way, and each of "less", "equal" and "greater"
-   is transitive. *)
+(* With each element taken modulo 256, [compare_bytes] is a total order: a
+   list is equal to itself, two are equal exactly when they agree modulo
+   256, swapping them reverses the order, and less, equal and greater are
+   each transitive. *)
 Definition compare_bytes_refl_statement : Prop :=
   ∀ bytes : list Z, compare_bytes bytes bytes = Eq.
 
@@ -290,9 +243,8 @@ Definition compare_bytes_eq_statement : Prop :=
     <-> map (fun byte => byte mod 256) bytes1
         = map (fun byte => byte mod 256) bytes2.
 
-(* Of strings whose bytes are bytes, as those of a unit that passes
-   FlambdaWellFormedSpec.numbers_in_range are: equal exactly when they
-   are the same string. *)
+(* Two lists of bytes from 0 to 255, as the strings of a unit that passes
+   [numbers_in_range] are, compare [Eq] exactly when they are equal. *)
 Definition compare_bytes_eq_in_range_statement : Prop :=
   ∀ bytes1 bytes2 : list Z,
     forallb byte_in_range bytes1 = true ->
@@ -319,9 +271,9 @@ Definition compare_bytes_eq_compat_statement : Prop :=
 (* Statements: the functions among themselves                               *)
 (* ======================================================================== *)
 
-(* On two strings the polymorphic comparison is the comparison of
-   strings: the front end calls the second where it knows the type and
-   the first where it does not, and they answer alike. *)
+(* On two strings a polymorphic comparison has the value of the comparison
+   of strings. The front end calls the second where it knows that the type
+   is [string], and the first where it does not. *)
 Definition polymorphic_comparison_of_strings_statement : Prop :=
   ∀ (statics : static_env) (c : extcall_comparison) (v1 v2 : value)
     (bytes1 bytes2 : list Z),
@@ -330,11 +282,8 @@ Definition polymorphic_comparison_of_strings_statement : Prop :=
     eval_extcall statics (Caml_comparison c) [v1; v2]
     = eval_extcall statics (Caml_string_comparison c) [v1; v2].
 
-(* On two tagged immediates a polymorphic comparison has the value of
-   the primitive that Simplify replaces it by, tagged. This is equality
-   of the two results and no more. If a call of a C function came to be
-   something that a run shows (an event), the rewrite would need a law
-   besides, that the event of such a call may be dropped. *)
+(* On two tagged immediates a polymorphic comparison has the value of the
+   primitive that Simplify replaces it by, tagged. *)
 Definition specialised_for_tagged_immediates_statement : Prop :=
   ∀ (statics : static_env) (c : extcall_comparison) (v1 v2 : value)
     (i1 i2 : Z),
@@ -351,9 +300,9 @@ Definition specialised_for_tagged_immediates_statement : Prop :=
 (* Statements: the laws that the primitives obey                            *)
 (* ======================================================================== *)
 
-(* The laws of FlambdaPrimitiveSpec.v, of the functions of the table: a
-   call of one of them could be evaluated as a primitive is, by a
-   machine that goes by those laws. *)
+(* The laws of FlambdaPrimitiveLawsSpec.v, stated of the functions of the
+   table, so that a call of one of them could be evaluated as a primitive
+   is. *)
 
 (* The value depends on the static environment only through what the
    symbols among the arguments are bound to. *)
@@ -375,7 +324,8 @@ Definition eval_extcall_statics_extend_statement : Prop :=
     eval_extcall statics f vs = Some v ->
     eval_extcall statics' f vs = Some v.
 
-(* No value on a symbol that is bound to nothing. *)
+(* A function has no value on a symbol that the static environment does
+   not bind. *)
 Definition eval_extcall_symbols_bound_statement : Prop :=
   ∀ (statics : static_env) (f : extcall) (vs : list value) (v : value)
     (s : symbol),
@@ -383,18 +333,16 @@ Definition eval_extcall_symbols_bound_statement : Prop :=
     Value_symbol s ∈ vs ->
     lookup s (static_values statics) <> None.
 
-(* A function that has a value was given two arguments of kind [Value],
-   and its value is of kind [Value]: the signature that the front end
-   declares for each of them, [val * val -> val]. *)
+(* Where a function has a value, its two arguments and its value have the
+   kind [Value]: the signature [val * val -> val] that the front end
+   declares for each of them. *)
 Definition eval_extcall_kinds_statement : Prop :=
   ∀ (statics : static_env) (f : extcall) (vs : list value) (v : value),
     eval_extcall statics f vs = Some v ->
     map kind_of_value vs = [Value; Value] ∧ kind_of_value v = Value.
 
-(* The value is the tagged immediate -1, 0 or 1 for a function like
-   [compare], and 0 or 1 for the others. So it is in range, and it is a
-   constant: the functions allocate nothing and return none of their
-   arguments. *)
+(* The value is the tagged immediate -1, 0 or 1 for [Cmp_compare], and 0 or
+   1 for the others. In either case it is a constant, and it is in range. *)
 Definition eval_extcall_answer_statement : Prop :=
   ∀ (statics : static_env) (f : extcall) (vs : list value) (v : value),
     eval_extcall statics f vs = Some v ->
@@ -410,12 +358,10 @@ Definition eval_extcall_in_range_statement : Prop :=
   ∀ (statics : static_env) (f : extcall) (vs : list value) (v : value),
     eval_extcall statics f vs = Some v -> value_in_range v = true.
 
-(* What a function computes on its arguments it computes on values that
-   the observations read alike, as a primitive does
-   (FlambdaPrimitiveLawsSpec.eval_prim_related_statement): a function reads
-   a string by its bytes, and never by which allocation it is. The C
-   functions do answer at once on two pointers that are the same, but
-   to say what they would have found by reading. *)
+(* Suppose [R] respects observations in the two static environments and
+   relates the arguments pairwise. If the first call returns a value, the
+   second returns a value related to it by [R], as in
+   [eval_prim_related_statement]. *)
 Definition eval_extcall_related_statement : Prop :=
   ∀ (R : value -> value -> Prop) (statics statics' : static_env)
     (f : extcall) (vs vs' : list value) (v : value),

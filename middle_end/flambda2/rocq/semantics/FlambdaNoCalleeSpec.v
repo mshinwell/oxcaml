@@ -32,52 +32,26 @@
    reviewed there; that a call with no callee is direct is a condition
    of a well-formed unit (FlambdaWellFormedSpec.no_callee_calls_direct).
 
-   The compiler's call has a callee or none ([Apply_expr.callee] is a
-   [Simple.t option]). It makes a direct call with no callee in three
-   places:
-   - closure conversion in classic mode, where the metadata of the
-     code called says that the code does not use its closure
-     (from_lambda/closure_conversion.ml, [can_erase_callee]);
-   - the reaper, where the name of the callee is not used after it
-     (reaper/rebuild.ml, [rewrite_simple_opt]);
-   - the reaper, where it unboxes the closure of the code called: the
-     fields go in front of the arguments and the callee goes
-     ([Unbox_my_closure], in the same file).
-   Simplify makes none: its one use of [Apply_expr.erase_callee] is
-   switched off (simplify/simplify_apply_expr.ml, rebuild_apply). The
-   backend goes by [Code_metadata.is_my_closure_used] of the code
-   named: where it is false the callee is not passed, and where it is
-   true and the call has no callee the compiler stops
+   The compiler's call may have no callee ([Apply_expr.callee] is a
+   [Simple.t option]). Closure conversion in classic mode makes a direct call
+   with no callee where the code called does not use its closure
+   (from_lambda/closure_conversion.ml, [can_erase_callee]). The reaper drops
+   the callee where its analysis finds the name of the callee unused, and
+   where it unboxes the closure of the code called, passing the fields in
+   front of the arguments (reaper/rebuild.ml, [rewrite_simple_opt],
+   [Unbox_my_closure]). Simplify makes none: its one use of
+   [Apply_expr.erase_callee] is switched off
+   (simplify/simplify_apply_expr.ml, rebuild_apply). The backend passes the
+   callee only where [Code_metadata.is_my_closure_used] of the code named is
+   true, and stops where it is true and the call has no callee
    (to_cmm/to_cmm_expr.ml, "Need callee to compile call").
 
-   The machine gives such a call this meaning
-   (FlambdaSemanticsSpec.step, at a call whose [ap_callee] is [None]):
-   the arguments are evaluated, and the call is the full call of the
-   code that it names, with no closure, where that code is bound, is
-   not tupled and says that [my_closure] is not used
-   ([cm_is_my_closure_used]); it is undefined otherwise. A full call
-   has the tests of FlambdaCallSpec.call_code: with no closure
-   there is no partial application, and an over-application is given
-   no meaning. The statements here say this of a step, and give the
-   rewrite that closure conversion does:
-   - [no_callee_call_step_statement]: where the call names such code
-     and its arguments have values, its step is the full call of that
-     code;
-   - [no_callee_call_defined_statement]: a call with no callee has a
-     step only so, to the body of the code under its parameters and no
-     other variable; and it never ends the run in its own step;
-   - [erase_callee_refines_statement]: a direct call of code that is
-     bound, is not tupled and says that [my_closure] is not used, made
-     at as many arguments as the code has parameters, counted by
-     parameter and not unarized (the two arities have as many
-     components), is refined by the same call with no callee
-     ([erase_callee]). The call that has its callee is undefined
-     unless the callee is a closure of the code named, so the converse
-     does not hold: the call with no callee runs whatever the callee
-     was.
-
-   The reaper's third case changes the parameters of the code as well
-   as the call, and is not stated here.
+   In the machine ([call_no_callee]), a call with no callee whose arguments
+   and extra arguments of its exception continuation have values is the full
+   call, with no closure, of the code that it names, where that code is
+   bound, is not tupled and says that [my_closure] is not used; otherwise it
+   is undefined. The README.md of middle_end/flambda2/rocq/ explains the
+   terms step, undefined and refinement.
 
    The proofs are in FlambdaNoCalleeProofs.v, which needs no review. *)
 
@@ -93,12 +67,9 @@ Definition erase_callee (ap : apply_expr) : apply_expr :=
     (ap_exn_continuation ap) (ap_exn_extra_args ap) (ap_args_arity ap)
     (ap_return_arity ap).
 
-(* Where a call with no callee names code that is bound, is not tupled
-   and says that [my_closure] is not used, and its arguments and the
-   extra arguments of its exception continuation have values, its step
-   is the full call of that code with those values. The value written
-   for the closure, FlambdaCallSpec.no_closure, is bound to
-   nothing. *)
+(* Suppose a direct call with no callee names bound, non-tupled code marked
+   as not using its closure. If its arguments and extra exception arguments
+   have values, its step is [call_code] with [no_closure]. *)
 Definition no_callee_call_step_statement : Prop :=
   ∀ (ap : apply_expr) (named : code_id) (c : code) (vs extra : list value)
     (vars : env) (conts : cont_env) (statics : static_env) (hp : heap)
@@ -116,14 +87,11 @@ Definition no_callee_call_step_statement : Prop :=
         (with_extra_args (resolve (ap_exn_continuation ap) conts) extra)
         statics hp rd.
 
-(* A call with no callee has a step only where it is direct and names
-   such code, and the step is to the body of the code under its
-   parameters, bound to the values of the arguments, and under no other
-   variable. The return continuation of the code stands for that of
-   the call, to be given values of the kinds of the return arity of
-   the call and no others (FlambdaStateSpec.Return_at), and its
-   exception continuation for that of the call. The call does not end
-   the run in its own step. *)
+(* A call with no callee never ends the run in its own step. If it has a
+   step, it is direct and names code that is bound, is not tupled and says
+   that [my_closure] is not used, and the step enters the body of the code
+   with only its parameters bound and its continuations standing for the
+   call's. *)
 Definition no_callee_call_defined_statement : Prop :=
   ∀ (ap : apply_expr) (vars : env) (conts : cont_env) (statics : static_env)
     (hp : heap) (rd : read_record),
@@ -149,22 +117,14 @@ Definition no_callee_call_defined_statement : Prop :=
                   extra)]
               statics hp rd
     | Exit _ _ _ _ => False
+    (* CR-someday mshinwell: This arm leaves out the calls with no callee
+       whose step is undefined. *)
     | Undefined => True
     end.
 
-(* A direct call of code that is bound, is not tupled and says that
-   [my_closure] is not used is refined by the call with its callee
-   taken away, where the call has as many arguments as the code has
-   parameters, counted by parameter and not unarized: the arity of
-   the arguments has as many components as that of the parameters.
-   That is the count by which a call that has its callee is a full
-   call (FlambdaCallSpec.shape_of_code_call). It does not count
-   the arguments themselves, or the variables of the code: a
-   parameter that is an unboxed product is one component, and takes
-   as many arguments as it has kinds, unarized, which may be none.
-   Without the premise the call that has its callee could be a
-   partial application or an over-application, which the call with no
-   callee is not. *)
+(* A direct call to bound, non-tupled code marked as not using its closure
+   is refined by the same call with no callee if the argument and parameter
+   arities have the same number of components. *)
 Definition erase_callee_refines_statement : Prop :=
   ∀ (ap : apply_expr) (called : code_id) (c : code) (vars : env)
     (conts : cont_env) (statics : static_env) (hp : heap) (rd : read_record),
@@ -172,6 +132,11 @@ Definition erase_callee_refines_statement : Prop :=
     lookup called (static_code statics) = Some c ->
     code_is_tupled c = false ->
     code_is_my_closure_used c = false ->
+    (* CR-someday mshinwell: This premise leaves out calls whose arity of
+       arguments does not have as many components as that of the parameters, an
+       unboxed product counting as one ([shape_of_code_call]). With its
+       callee such a call may be a partial application or an
+       over-application; with no callee it is undefined. *)
     length (ap_args_arity ap) = length (code_params_arity c) ->
     refines (State (Apply ap) vars conts statics hp rd)
       (State (Apply (erase_callee ap)) vars conts statics hp rd).

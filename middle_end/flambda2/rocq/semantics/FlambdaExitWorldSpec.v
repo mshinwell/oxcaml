@@ -25,39 +25,22 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* The world that a run leaves at an exit, and refinement with the worlds
-   of two exits related.
+(* This file defines exit worlds and refinement by a relation on them.
+   The README.md of middle_end/flambda2/rocq/ explains the terms exit,
+   refinement and world of an exit.
 
-   [FlambdaSemanticsSpec.refines] compares two exits by their
-   continuation, their values and their heap, each of which must be the
-   same. It does not look at the static environment that a run has built
-   when it exits: a behaviour does not carry it, and two runs that
-   [refines] relates need not build the same (a static binding that is
-   not used may be removed, and code is rewritten).
-
-   A statement that relates two exits otherwise than by equality needs
-   that static environment: where a value of the second exit is a symbol
-   that stands for a value of the first, what the symbol is bound to is
-   in the static environment of the second run. Such a statement is
-   that of a pass that changes values
-   (FlambdaLiftSpec.lift_simulates_statement, which takes the last state
-   of the second run by hand). This file gives the form once:
-   - [exit_world], what a run leaves at an exit: the continuation, the
-     values, the heap and the read record that the exit carries, and
-     the static environment of the state that takes the last step;
-   - [exits_world], that a state exits and leaves a world. The witness
-     is a run of that state, so the static environment is that of a
-     state of this run and of no other term;
-   - [refines_world R], which is [refines] with the worlds of the two
-     exits related by [R];
-   - [same_exit], the relation at which it is [refines]: the static
-     environments are not compared
-     ([refines_world_same_statement]).
-   Nothing here changes a statement that exists; no relation between
-   worlds other than [same_exit] is defined here.
-
-   What is proved is in FlambdaExitWorldProofs.v: every [_statement]
-   here. *)
+   [refines] (FlambdaSemanticsSpec.v) asks that two exits have the same
+   continuation, values and heap, and does not look at the static
+   environment that either run has built; two runs that it relates need not
+   build the same one. Some comparisons of exit values need the target's
+   static environment: where a value of the second exit is a symbol that
+   stands for a value of the first, what the symbol is bound to is in the
+   static environment of the second run. Such is the statement of a pass
+   that changes values: FlambdaLiftSpec.lift_simulates_statement quantifies
+   over the last state of the second run. This file defines [exit_world],
+   [exits_world], [refines_world] and [same_exit], the relation of worlds at
+   which [refines_world] is [refines]. Its statements are proved in
+   FlambdaExitWorldProofs.v. *)
 
 From Stdlib Require Import List.
 From OxCamlStdlib Require Import OxCamlLogic.
@@ -69,11 +52,9 @@ Import ListNotations.
 (* What a run leaves at an exit                                             *)
 (* ======================================================================== *)
 
-(* The continuation named by the exit; the values given to it; the
-   heap; the read record; and the static environment of the state that
-   takes the last step. The first three are those of
-   [FlambdaSemanticsSpec.Exits], which forgets the read record that
-   [FlambdaStateSpec.Exit] carries. *)
+(* The continuation, the values, the heap and the read record of an exit,
+   and the static environment of the state that takes the last step. A
+   behaviour [Exits] carries the first three but not the read record. *)
 Record exit_world : Type := Exit_world {
   exit_cont : continuation;
   exit_values : list value;
@@ -82,9 +63,9 @@ Record exit_world : Type := Exit_world {
   exit_reads : read_record
 }.
 
-(* The state exits and leaves this world: some run of it reaches a state
-   whose step is the exit, and the static environment of the world is
-   that of this state. *)
+(* Some run of the state reaches a state whose step is the exit of the
+   world, and the static environment of the world is that of this last
+   state. *)
 Definition exits_world (s : state) (w : exit_world) : Prop :=
   ∃ (n : nat) (last : state),
     run n s = Step last
@@ -92,8 +73,8 @@ Definition exits_world (s : state) (w : exit_world) : Prop :=
       = Exit (exit_cont w) (exit_values w) (exit_heap w) (exit_reads w)
     ∧ state_statics last = exit_statics w.
 
-(* A state exits with some values and heap exactly when it leaves a
-   world that has them. *)
+(* A state exits through a continuation with values and a heap exactly
+   when it leaves a world that has them. *)
 Definition exits_world_behaves_statement : Prop :=
   ∀ (s : state) (k : continuation) (vs : list value) (hp : heap),
     behaves s (Exits k vs hp)
@@ -109,16 +90,9 @@ Definition exits_world_unique_statement : Prop :=
 (* Refinement with the worlds of two exits related                          *)
 (* ======================================================================== *)
 
-(* [FlambdaSemanticsSpec.refines], with the worlds of the two exits
-   related by [R] where [refines] asks for the same continuation, values
-   and heap. An exit of the source is answered by an exit of the target
-   whose world [R] relates to that of the source. And the target ends,
-   by an exit or by going wrong, only if the source exits or goes
-   wrong: so a source that diverges has a target that does not end.
-   Nothing is said of a source that goes wrong. The second part does
-   not say that the two end alike; with the first part and
-   [FlambdaSemanticsLawsSpec.behaviour_unique_statement], a source that
-   exits has a target that exits, with a related world. *)
+(* Each source exit has a target exit, and [R] relates the source world to
+   the target world. If the target exits or goes wrong, the source must
+   exit or go wrong. *)
 Definition refines_world (R : exit_world -> exit_world -> Prop)
     (source target : state) : Prop :=
   (∀ w : exit_world,
@@ -129,9 +103,9 @@ Definition refines_world (R : exit_world -> exit_world -> Prop)
       behaves target b ->
       behaves source Goes_wrong ∨ ∃ w : exit_world, exits_world source w).
 
-(* The relation at which it is [refines]: the same continuation, values
-   and heap. Neither the static environments nor the read records are
-   compared, as [refines] compares neither. *)
+(* The relation at which [refines_world] is [refines]: the same
+   continuation, values and heap. Neither the static environments nor the
+   read records are compared, as [refines] compares neither. *)
 Definition same_exit (w w' : exit_world) : Prop :=
   exit_cont w = exit_cont w'
   ∧ exit_values w = exit_values w'
@@ -141,7 +115,8 @@ Definition refines_world_same_statement : Prop :=
   ∀ source target : state,
     refines_world same_exit source target <-> refines source target.
 
-(* Two of them compose, at the composite of the two relations. *)
+(* Two refinements with related worlds compose, at the composite of the two
+   relations. *)
 Definition refines_world_trans_statement : Prop :=
   ∀ (R1 R2 : exit_world -> exit_world -> Prop) (s1 s2 s3 : state),
     refines_world R1 s1 s2 ->
@@ -149,7 +124,7 @@ Definition refines_world_trans_statement : Prop :=
     refines_world (fun w w'' => ∃ w' : exit_world, R1 w w' ∧ R2 w' w'')
       s1 s3.
 
-(* A relation may be made larger. *)
+(* The relation may be replaced by a larger one. *)
 Definition refines_world_weaken_statement : Prop :=
   ∀ (R R' : exit_world -> exit_world -> Prop) (source target : state),
     (∀ w w' : exit_world, R w w' -> R' w w') ->

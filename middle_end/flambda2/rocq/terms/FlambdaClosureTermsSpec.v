@@ -14,27 +14,27 @@
 (*                                                                        *)
 (**************************************************************************)
 
+(* Builders of terms for a set of closures of several functions. They are
+   not forms of the syntax: each makes a term of FlambdaModel.v.
+
+   - [let_projections] binds each of a list of variables, by a [Let], to
+     the projection of its function slot from one closure.
+   - [let_closures] writes the compiler's [Let] of a set of closures
+     ([Bound_pattern.Set_of_closures]) as [Let]s of one variable each: the
+     first closure is made and the others are projected from it. The
+     binding itself is [Let_set_of_closures], a form of [expr].
+   - [bind_closures] gives the bindings of a [Let_static] that bind the
+     closures of a static set to their symbols, one [Bind_symbol] each.
+
+   The section "FlambdaModel.v" of README.md in this folder says how the
+   two forms of the binding of a set of closures relate. *)
+
 (* The header above is retained from FlambdaModel.v, from which the three
    definitions of this file were moved with their comments unchanged: it
    is the header of middle_end/flambda2/terms/flambda.mli. The
    attribution account of FlambdaModel.v, which that file keeps, counts
    these definitions among those "written for the model": none of them is
-   a transcription of a file of the compiler.
-
-   Builders of terms for a set of closures of several functions. They are
-   not syntax: each makes a term of the syntax of FlambdaModel.v. In this
-   order:
-   - [let_projections]: each variable bound, by a [Let], to the
-     projection of its function slot from one closure;
-   - [let_closures]: the compiler's [Let] of a set of closures
-     ([Bound_pattern.Set_of_closures]) as [Let]s of one variable each:
-     the first closure is made and the others are projected from it.
-     [Let_set_of_closures] is the binding itself, one form of [expr];
-   - [bind_closures]: the bindings of a [Let_static] that bind the
-     closures of a static set to their symbols, one [Bind_symbol] each.
-
-   README.md of this folder, section "FlambdaModel.v", says how the two
-   forms of the binding of a set of closures relate. *)
+   a transcription of a file of the compiler. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlStdlib Require Import OxCamlLogic.
@@ -46,8 +46,9 @@ Import ListNotations.
 (* Sets of closures of several functions                                    *)
 (* ======================================================================== *)
 
-(* Each variable bound to the projection of its function slot from the
-   closure [base], which is at [base_slot]. A closure has kind [Value]. *)
+(* Binds each variable of [bound], by a [Let] of kind [Value], to the
+   projection of its function slot from the closure [base], which is at
+   [base_slot]. *)
 Fixpoint let_projections (base : variable) (base_slot : function_slot)
     (bound : list (variable * function_slot)) (body : expr) : expr :=
   match bound with
@@ -57,13 +58,10 @@ Fixpoint let_projections (base : variable) (base_slot : function_slot)
       (let_projections base base_slot bound body)
   end.
 
-(* The compiler's [Let] of a set of closures as [Let]s of one variable
-   each ([Let_set_of_closures] is the binding itself): the variables
-   [bound_vars] ([Bound_pattern.Set_of_closures]) are bound, in the order
-   of the functions of the set, to its closures. The first closure is
-   made and the others are projected from it. There must be as many
-   variables as functions, and at least one; otherwise there is no such
-   term. *)
+(* Binds [bound_vars], in the order of [function_decls], to the closures
+   of a new set: a [Let] makes the first closure and [let_projections]
+   projects the others from it. It answers [None] unless there are as many
+   variables as functions, and at least one. *)
 Definition let_closures (bound_vars : list variable)
     (function_decls : list (function_slot * code_id))
     (value_slots : list (value_slot * simple)) (body : expr)
@@ -80,9 +78,9 @@ Definition let_closures (bound_vars : list variable)
   | _, _ => None
   end.
 
-(* The static set of closures whose closures are bound to
-   [closure_symbols], as the bindings of a [Let_static]: one for each
-   symbol. *)
+(* The bindings of a [Let_static] that bind each symbol of
+   [closure_symbols] to the closure at its function slot of one static
+   set. *)
 Definition bind_closures (closure_symbols : list (function_slot * symbol))
     (function_decls : list (function_slot * code_id))
     (value_slots : list (value_slot * simple)) : list static_binding :=

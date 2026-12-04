@@ -25,34 +25,21 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* Subkinds: whether a value is of what a binder states of it beyond
-   its kind. It holds definitions only, in this order:
-   [value_of_subkind], whether a value is of a subkind, by recursion on
-   the subkind; [value_at], the same for a subkind with whether the value
-   may be null ([FlambdaKindModel.param_subkind]); and
-   [values_of_subkinds], for a list of values and what a list of
-   parameters states.
+(* Subkinds: when a value is of what a binder states beyond its kind.
+   [value_of_subkind] says whether a value is of a subkind. [value_at] says
+   whether it is of what a binder states, including whether it may be null.
+   [values_of_subkinds] does the same for a list of values and the binders
+   of a list of parameters. The three are to be checked against
+   [With_subkind.Non_null_value_subkind.t] in
+   middle_end/flambda2/kinds/flambda_kind.mli, and against the type that
+   Simplify gives a parameter from its subkind ([unknown_with_subkind],
+   middle_end/flambda2/types/grammar/more_type_creators.ml).
 
-   It is to be read against [With_subkind.Non_null_value_subkind.t] of
-   middle_end/flambda2/kinds/flambda_kind.mli, and what Simplify reads of
-   a subkind into the type of a parameter
-   (middle_end/flambda2/types/more_type_creators.ml,
-   [unknown_with_subkind]). The machine uses it: where a handler is
-   applied and where the body of code is entered, it has no step unless
-   the values are of what the parameters state
-   (FlambdaControlFlowSpec.apply_cont_value and [call_code], through
-   [values_of_subkinds]; the machine with a heap and the machine of
-   regions do the same). That is decision D25, at parameters.
-
-   [value_of_subkind] reads the value, and for a symbol what the static
-   environment binds it to; it reads no heap, so a location is of no
-   subkind but [Subkind_anything]. A null is accepted only where the
-   binder says that the value may be null; poison only where nothing is
-   said. README.md of this folder, section "FlambdaSubkindSpec.v", says
-   what a variant accepts and where the subkinds come from.
-
-   Next: what follows from the test, FlambdaSubkindBinderSpec.v; the order
-   on what two binders state, FlambdaSubkindOrderSpec.v. *)
+   Where a handler is applied or the body of code is entered, the machine
+   has no step unless [values_of_subkinds] accepts the values at what the
+   parameters state ([apply_cont_value], [call_code]; decision D25). The
+   section "FlambdaSubkindSpec.v" of README.md in this folder says what a
+   variant accepts and where subkinds come from. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
@@ -60,6 +47,9 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaValueSpec FlambdaPrimitiveSpec.
 Import ListNotations.
 
+(* Whether a value is of a subkind. The test looks at the value itself and
+   can look up a symbol in the static environment. It reads no heap, so a
+   location is of no subkind but [Subkind_anything]. *)
 Fixpoint value_of_subkind (statics : static_env) (sk : subkind) (v : value)
     {struct sk} : bool :=
   match sk with
@@ -112,7 +102,8 @@ with fields_of_subkinds (statics : static_env) (sks : field_subkinds)
   end.
 
 (* Whether a value is of what a binder states of it: whether it may be
-   null, and its subkind if it is not. *)
+   null, and its subkind if it is not. Poison passes only where nothing is
+   stated ([says_nothing]). *)
 Definition value_at (statics : static_env) (ps : param_subkind) (v : value)
     : bool :=
   match v with
@@ -121,12 +112,9 @@ Definition value_at (statics : static_env) (ps : param_subkind) (v : value)
   | _ => value_of_subkind statics (snd ps) v
   end.
 
-(* Whether values are of what the binders state of them, one for one.
-   Nothing is asked of the values that are left where the list of what
-   is stated is the shorter, nor of what is stated beyond the values:
-   the empty list asks nothing. The recursion is on what is stated,
-   so that the test of the empty list computes with values not yet
-   known. *)
+(* Whether values are of what the binders state of them, one for one; the
+   entries left over in the longer list are not tested. The recursion is on
+   [sks], so that the empty list gives [true] even for unknown values. *)
 Fixpoint values_of_subkinds (statics : static_env) (vs : list value)
     (sks : list param_subkind) {struct sks} : bool :=
   match sks, vs with

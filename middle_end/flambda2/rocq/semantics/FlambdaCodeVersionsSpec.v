@@ -25,37 +25,31 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* The versions of code that the terms state, as a code age relation,
-   and the machine that calls by them.
+(* Links between versions of code, and the machine that uses them in calls.
 
-   WHICH MACHINE: [step_versions], another machine beside [step]. It is
-   the machine of FlambdaCodeAgeCallsSpec.v ([step_aged]) given the
-   relation that the code of the static environment states: a direct
-   call that names a code id runs that code with a closure of it or of
-   code that states it as an older version. THE BRIDGE TO step: where no
-   code of the static environment states an older version, the relation
-   is empty and the two machines are the same
-   ([code_age_of_no_links_statement], [step_versions_no_links_statement]).
-   [step] does not read the field; no statement outside this file and
-   FlambdaCodeAgeCallsSpec.v is of [step_versions].
+   Code may state the code id of which it is a newer version, in the field
+   FlambdaModel.cm_newer_version_of (the compiler's
+   [Code_metadata.newer_version_of]). [code_age_of] collects these links
+   for the code that a static environment binds, and [unit_age] for the
+   code that a term binds. [code_age_of] is to be checked against how the
+   compiler builds the relation of its typing environment
+   (middle_end/flambda2/simplify/env/downwards_env.ml, [define_code];
+   middle_end/flambda2/types/env/typing_env.ml, [add_to_code_age_relation]).
+   The relation and its order are in FlambdaCodeAgeRelation.v and
+   FlambdaCodeAgeRelationSpec.v (types/env/).
 
-   In this order: [older_version_stated] and [code_age_of], the relation
-   for the code that a static environment binds, and [links_of_expr] and
-   [unit_age], the same off a term; [versions_agree_b]; [step_versions]
-   and [refines_versions]; the statements. The field read is
-   FlambdaModel.cm_newer_version_of, the compiler's
-   [Code_metadata.newer_version_of]. The relation, its order and the
-   compiler's functions on it are FlambdaCodeAgeRelation.v and
-   FlambdaCodeAgeRelationSpec.v (types/env/). [code_age_of] is to be
-   read against how the compiler makes the relation of its typing
-   environment (middle_end/flambda2/simplify/env/downwards_env.ml,
-   [define_code]; middle_end/flambda2/types/env/typing_env.ml,
-   [add_to_code_age_relation]).
+   [step_versions] is another machine beside [step]: [step_aged]
+   (FlambdaCodeAgeCallsSpec.v) given [code_age_of]. Where no code of the
+   static environment states an older version, it is [step]
+   ([step_versions_no_links_statement]). [step] does not consult these
+   links.
 
-   README.md of this folder, section "FlambdaCodeVersionsSpec.v", says
-   what the compiler does and what is not here (deleted code, the code
-   of other units, a well-formed relation). Next: FlambdaCodeAgeCallsSpec.v,
-   the machine given any relation. *)
+   The statements say, among other things, that the order grows with the
+   static environment, that when a term runs on its own every link in a
+   state that it reaches is a link of the term, and that more links never
+   make a defined step undefined. README.md of this folder says what the
+   compiler does, and README.md of middle_end/flambda2/rocq/ explains the
+   term machine. *)
 
 From Stdlib Require Import PArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
@@ -78,10 +72,9 @@ Definition older_version_stated (bound : list (code_id * code))
   | None => None
   end.
 
-(* The code age relation of a static environment: for each code id
-   that it binds, the link that its code states, if it states one. A
-   code id that is bound twice has the link of the binding that counts
-   ([code_age_of_lookup_statement]). *)
+(* The code age relation of a static environment: for each code id that
+   it binds, the link that its code states, if any. Where [id] is bound
+   twice, the binding that [lookup] finds gives the link. *)
 (* CR mshinwell: deleted code has no link here: [Bind_deleted_code]
    keeps no metadata. So where code that stands between two versions
    in the compiler's relation is deleted, the two are not related
@@ -95,8 +88,9 @@ Definition code_age_of (statics : static_env) : Code_age_relation.t :=
   tabulate (older_version_stated (static_code statics))
     (domain (static_code statics)).
 
-(* The links that the code that a term binds states, at any depth and
-   in the order of the term: in handlers, and in the body of code. *)
+(* The links that the code bound in a term states, in the order of the
+   term and at any depth, including in handlers and in the bodies of
+   code. *)
 Fixpoint links_of_expr (e : expr) : list (code_id * code_id) :=
   match e with
   | Let _ _ _ body | Let_set_of_closures _ _ _ body => links_of_expr body
@@ -129,26 +123,19 @@ with links_of_code (c : code) : list (code_id * code_id) :=
   | Code _ _ _ _ _ body => links_of_expr body
   end.
 
-(* The code age relation of a unit, as data: the links that its code
-   states. Where a code id is bound twice in the term, by two pieces of
-   code that state different older versions, both links are in the
-   list, and the first is the one that the relation gives. A
-   well-formed unit binds a code id once
-   (FlambdaWellFormedSpec.well_formed_unit). *)
+(* A unit's code age relation lists the links its code states. If two links
+   start at the same id, lookup gives the first. A well-formed unit binds
+   no code id twice (FlambdaWellFormedSpec.well_formed_unit). *)
 Definition unit_age (e : expr) : Code_age_relation.t := links_of_expr e.
 
 (* ======================================================================== *)
 (* Versions that agree                                                      *)
 (* ======================================================================== *)
 
-(* Whether, at each link that code of the list [bound] states and of
-   which the older end is bound in the list, the two pieces of code
-   take their
-   arguments in the same way: the same arity of the parameters, the
-   same arity of the results, and both tupled or neither. These are
-   the three equalities of FlambdaCodeAgeCallsSpec.code_refines_for,
-   which make a direct call have one shape whichever of the two it
-   names. *)
+(* Whether, at each link that code of [bound] states to code that [bound]
+   binds, the two take their arguments alike: the same arities of
+   parameters and of results, and both tupled or neither, as
+   FlambdaCodeAgeCallsSpec.code_refines_for asks. *)
 (* CR mshinwell: this is a definition and no condition: nothing asks
    it of a unit. Is it true of every unit that the compiler builds
    that a newer version has the arity of the parameters, the arity of
@@ -176,19 +163,13 @@ Definition versions_agree_b (bound : list (code_id * code)) : bool :=
     bound.
 
 (* ======================================================================== *)
-(* The machine that reads the versions that code states                     *)
+(* The machine given the versions that code states                          *)
 (* ======================================================================== *)
 
-(* FlambdaCodeAgeCallsSpec.step_aged with the relation that the code of
-   the static environment states: a direct call that names a code id,
-   of a closure of that code or of code that states it as an older
-   version, in one link or more, runs the code named with that
-   closure. A statement of FlambdaCodeAgeCallsSpec.v that is of every
-   relation [age_of] gives one of this relation, with the same
-   premises: put [code_age_of] for [age_of]. The others give none by
-   themselves: they are of one relation (the examples, and the
-   statement of the empty relation), of no relation, or deny a claim
-   of every relation ([~ (∀ age_of, ...)]). *)
+(* [step_aged] given [code_age_of]: at a direct call with a callee, the
+   code id of the closure must be the one named or a newer version of it.
+   Statements of FlambdaCodeAgeCallsSpec.v about every [age_of] hold of
+   [code_age_of]. *)
 Definition step_versions : state -> step_result := step_aged code_age_of.
 
 Definition refines_versions : state -> state -> Prop :=
@@ -206,9 +187,8 @@ Definition code_age_of_lookup_statement : Prop :=
     = older_version_stated (static_code statics) id.
 
 (* Where no code of the static environment states an older version, the
-   relation is the empty one, and the machine is that of the tree. The
-   conversion of the test tool gives such code: it states no older
-   version (tests/tools/flsemantics.ml). *)
+   relation is empty and [step_versions] is [step]. The conversion of the
+   test tool gives no code an older version (tests/tools/flsemantics.ml). *)
 Definition code_age_of_no_links_statement : Prop :=
   ∀ statics : static_env,
     (∀ (id : code_id) (c : code),
@@ -223,22 +203,17 @@ Definition step_versions_no_links_statement : Prop :=
       code_newer_version_of c = None) ->
     step_versions s = step s.
 
-(* The order only grows where the static environment does: what is
-   bound stays bound (FlambdaWellFormedSpec.statics_extend), with the
-   link that it states. So along a run a code id that is a newer
-   version of another stays one
-   (FlambdaWellFormedSpec.run_extends_statics_statement). *)
+(* If the second static environment extends the first
+   (FlambdaWellFormedSpec.statics_extend), every pair of code ids that
+   [same_or_newer] relates in the first is related in the second. *)
 Definition code_age_of_statics_extend_statement : Prop :=
   ∀ (statics statics' : static_env) (id id' : code_id),
     statics_extend statics statics' ->
     same_or_newer (code_age_of statics) id id' ->
     same_or_newer (code_age_of statics') id id'.
 
-(* The links of the static environment of every state that the run of
-   a term comes to are links that the term states. The run is that of
-   a unit: it starts with nothing bound, as the runs of
-   FlambdaWellFormedSpec.v do. The machine is [step]; it binds code as
-   every machine of the tree does. *)
+(* When [step] runs a term on its own, every link in the relation of the
+   static environment of a state that it reaches is a link of the term. *)
 Definition code_age_of_run_statement : Prop :=
   ∀ (e : expr) (n : nat) (s : state) (id older : code_id),
     run n (State e [] [] empty_static_env empty_heap no_reads) = Step s ->
@@ -246,11 +221,12 @@ Definition code_age_of_run_statement : Prop :=
     = Some older ->
     (id, older) ∈ unit_age e.
 
-(* More links never make a defined step undefined. Where the order of
-   one relation is within that of another, at the static environment
-   of a state, a step that the machine has with the first is the step
-   that it has with the second; so is a run that does not go wrong,
-   where it is so at every static environment. *)
+(* More links never make a defined step undefined: if the second relation
+   relates every pair that the first does, at the static environment of
+   the state, a defined step is the same with both.
+   [run_aged_more_links_statement] says so of a run of at most [n] steps
+   whose result is not [Undefined], the inclusion holding at every static
+   environment. *)
 Definition step_aged_more_links_statement : Prop :=
   ∀ (age_of age_of' : static_env -> Code_age_relation.t) (s : state),
     (∀ id id' : code_id,

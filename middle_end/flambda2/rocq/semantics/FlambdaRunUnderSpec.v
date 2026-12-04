@@ -25,43 +25,33 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* A unit run under a continuation environment, and the unit run on its
-   own.
+(* A unit run under a continuation environment, and the unit run on its own.
 
    This file is to be reviewed: [same_but_conts], [static_code_closed],
    [step_result_behaves] and the four statements.
 
-   A unit leaves when it applies a way out: a continuation that its
-   continuation environment did not bind where the name was resolved
-   ([FlambdaStateSpec.Outer]; the name may be bound elsewhere in the
-   unit). Run on its own, from an empty continuation environment, that
-   is an exit. Run from a continuation environment [base], it is the
-   application of what [base] binds the name to, if it binds it. Until
-   then the two runs are the same run: the same term, variables, static
-   environment and heap at each step, and continuation environments
-   that differ only in what stands for a way out. So the run from
-   [base] is the run of the unit on its own and then, if that exits,
-   what [base] binds the continuation of the exit to, applied to the
-   values of the exit under the static environment and the heap that
-   the unit left.
+   Here the unit run on its own starts from no continuation, the run
+   under [base] from the continuation environment [base], and both from
+   the same term, variables, static environment and heap. Until the run
+   on its own exits by a way out, the states of the two runs are the same
+   but for their continuation environments ([same_but_conts]). There the
+   run under [base] applies the binding in [base] of the continuation of
+   the exit to its values, or exits too if [base] does not bind it.
 
-   The code that the term binds is to be closed
-   (FlambdaBindersSpec.code_closed), and so is the code of the static
-   environment that the run starts from ([static_code_closed]). A call
-   gives the body of code the continuations of the call and no other,
-   so a body that applied a continuation that it does not bind would
-   leave by it whatever [base] binds it to, and the statements would be
-   false of such a term. Nothing is asked of [base].
+   The statements assume that the code of the term is closed, and that so
+   is the code of the static environment that the runs start from
+   ([static_code_closed]). A call binds only the return and exception
+   continuations in the body, so applying a continuation that is unbound
+   there exits even if [base] binds its name. The empty static
+   environment and that of a unit's imports
+   (FlambdaImportsSpec.imports_statics) bind no code. Nothing is asked of
+   [base].
 
-   The run starts from any variables, static environment and heap, and
-   from no continuation: so from the empty static environment and heap,
-   and from the static environment of a unit's imports
-   (FlambdaImportsSpec.imports_statics), neither of which binds code.
-   The statements are what lets a statement about what a unit leaves at
+   The statements let a statement about the world that a unit leaves at
    its exit (FlambdaExitWorldSpec.exits_world) be used of the unit
-   followed by something that runs on what it left.
-
-   The proofs are in FlambdaRunUnderProofs.v, which needs no review. *)
+   followed by something that runs in that world. The README.md of
+   middle_end/flambda2/rocq/ explains the terms way out, exit, behaviour
+   and closed code. The proofs are in FlambdaRunUnderProofs.v. *)
 
 From Stdlib Require Import List.
 From OxCamlStdlib Require Import OxCamlLogic.
@@ -69,7 +59,7 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaValueSpec
   FlambdaSemanticsSpec FlambdaBindersSpec FlambdaExitWorldSpec.
 Import ListNotations.
 
-(* Two states that differ in their continuation environments only. *)
+(* Two states that are the same but for their continuation environments. *)
 Definition same_but_conts (s s' : state) : Prop :=
   state_expr s = state_expr s'
   ∧ state_vars s = state_vars s'
@@ -77,17 +67,20 @@ Definition same_but_conts (s s' : state) : Prop :=
   ∧ state_heap s = state_heap s'
   ∧ state_reads s = state_reads s'.
 
-(* The code that a static environment binds is closed. It is so of an
-   environment that binds no code. *)
+(* Every piece of code that the static environment binds is closed. An
+   environment that binds no code passes. *)
 Definition static_code_closed (statics : static_env) : Prop :=
   Forall (fun binding => code_is_closed (snd binding) = true)
     (static_code statics).
 
-(* A state that the unit reaches on its own is reached from [base] in as
-   many steps, the same but for its continuations. *)
+(* If the unit reaches a state on its own, the run under [base] reaches,
+   in as many steps, a state that is the same but for its continuations. *)
 Definition run_under_statement : Prop :=
   ∀ (base : cont_env) (e : expr) (vars : env) (statics : static_env)
     (hp : heap) (rd : read_record) (n : nat) (s : state),
+    (* CR-someday mshinwell: The four statements of this file leave out runs
+       whose term, or whose initial static environment, has code that is
+       not closed. *)
     code_closed e = true ->
     static_code_closed statics ->
     run n (State e vars [] statics hp rd) = Step s ->
@@ -95,10 +88,10 @@ Definition run_under_statement : Prop :=
       run n (State e vars base statics hp rd) = Step s'
       ∧ same_but_conts s s'.
 
-(* Where the unit exits on its own, the run from [base] reaches the same
-   state but for its continuations, and its step is what [base] binds
-   the continuation of the exit to, applied to the values of the exit:
-   the exit itself if [base] does not bind it. *)
+(* If the unit exits on its own, the run under [base] reaches the same
+   state but for its continuations. Its next step applies to the exit
+   values the binding in [base] of the continuation of the exit, or is the
+   same exit if [base] does not bind that continuation. *)
 Definition exit_under_statement : Prop :=
   ∀ (base : cont_env) (e : expr) (vars : env) (statics : static_env)
     (hp : heap) (rd : read_record) (n : nat) (last : state) (k : continuation)
@@ -113,8 +106,8 @@ Definition exit_under_statement : Prop :=
       ∧ step last'
         = apply_cont_value (resolve k base) vs (state_statics last) hp' rd'.
 
-(* Where the unit goes wrong on its own, so does the run from [base],
-   in as many steps. *)
+(* If the unit goes wrong on its own, so does the run under [base], in as
+   many steps. *)
 Definition wrong_under_statement : Prop :=
   ∀ (base : cont_env) (e : expr) (vars : env) (statics : static_env)
     (hp : heap) (rd : read_record) (n : nat),
@@ -123,8 +116,9 @@ Definition wrong_under_statement : Prop :=
     run n (State e vars [] statics hp rd) = Undefined ->
     run n (State e vars base statics hp rd) = Undefined.
 
-(* The behaviours of what a step comes to: those of the state it steps
-   to; the exit, if it is one; going wrong, if it is undefined. *)
+(* The behaviours of the result of a step are those of the state that it
+   steps to, the exit if it is an exit, and going wrong if it is
+   [Undefined]. *)
 Definition step_result_behaves (result : step_result) (b : behaviour)
     : Prop :=
   match result with
@@ -133,9 +127,9 @@ Definition step_result_behaves (result : step_result) (b : behaviour)
   | Undefined => b = Goes_wrong
   end.
 
-(* So the behaviours of the run from [base] are those of the unit on its
-   own, with an exit replaced by the behaviours of what [base] binds its
-   continuation to, applied to the world that the unit left. *)
+(* If the unit exits on its own, the run under [base] has the behaviours of
+   the continuation of the exit, resolved in [base] and applied in the world
+   of the exit. If the unit goes wrong or diverges, so does that run. *)
 Definition behaves_under_statement : Prop :=
   ∀ (base : cont_env) (e : expr) (vars : env) (statics : static_env)
     (hp : heap) (rd : read_record),

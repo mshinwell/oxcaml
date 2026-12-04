@@ -39,135 +39,32 @@
    each closure gets the type [T.exactly_this_closure], in which the
    closure at every slot of the set is the name bound to it).
 
-   - [let_closures] binds each of its variables to the closure of the set
-     at that variable's slot ([let_closures_runs_statement]), in as many
-     steps as there are variables; it is undefined where a value slot has
-     no value ([let_closures_undefined_statement]).
-   - A [Let_set_of_closures] comes to its body in one step, in the
-     environment that [closures_bound] describes
-     ([let_set_of_closures_steps_statement]). Where the variables are
-     distinct, that is the environment in which the term of
-     [let_closures] comes to its body; and where there is such a term
-     and the variables are distinct, the binding is equivalent to it
-     ([let_set_of_closures_expands_statement]).
-   - [bind_closures] binds each of its symbols to the closure of the set at
-     that symbol's slot ([bind_closures_binds_statement]); once so bound
-     ([static_set_bound]) the set stays bound, as nothing static is bound
-     twice, and the projection of a function slot from one of its symbols
-     is the symbol of that slot ([project_static_set_statement]).
-   - The projection of a function slot from a closure whose set is in
-     sight is what is bound at that slot: a variable of the [Let]
-     ([project_function_slot_let_closures_statement]), a symbol of the
-     static binding ([project_function_slot_static_statement]); and the
-     projection of a value slot is what the set gives the slot
-     ([project_value_slot_static_statement]). This is what Simplify does
-     to a projection from a closure of known type.
-   - A call of the closure projected from a closure of a set is a direct
-     call of the code of the slot ([apply_sibling_statement]): how a
-     function of a set calls another, through [my_closure].
-   - In a set whose functions have each their own code, the code of a
-     closure says which slot it is at
-     ([closure_code_determines_slot_statement]). It does not say which
-     set: two sets may have the same code.
-   - Two units in which two functions call each other through their set
-     and read a value slot of it, one with the set made by a [Let] and
-     one static, end as they should ([parity_let_statement],
-     [parity_static_statement]): the statements above are not about terms
-     that are all undefined. Both units are well-formed
-     ([parity_well_formed_statement]). A third binds one only of the two
-     symbols of the static set, and is not
-     ([partial_static_set_statement]).
-
-   The static statements ask that the set is bound as [bind_closures]
-   binds it. The semantics does not enforce that of a static environment:
-   a symbol may be bound to a closure that names, as the symbol of
-   another slot, a symbol bound to anything, or to nothing. A well-formed
-   unit (FlambdaWellFormedSpec.well_formed_unit) does not do that:
-   - in every state of its run, the symbols of every static set are bound
-     to the closures of the set ([well_formed_sets_bound_statement],
-     [static_sets_bound]), and then the projection of a function slot,
-     where it has a value, is a closure of the same set at the slot asked
-     for ([project_function_slot_bound_statement]);
-   - it never makes a closure at a function slot that its set has not
-     got, which the machine makes undefined
-     ([well_formed_makes_closures_statement]).
-   Statements about all environments, such as those above with
-   [expr_equivalent], hold also of environments that no well-formed unit
-   reaches. There they say what the machine does, which is a choice
-   (FlambdaSemanticsSpec.v); they need no premise to be true, and a
-   statement that is true only of sets that are bound takes
-   [static_set_bound] or [static_sets_bound] as a premise.
-
-   Such environments may also hold values of the shape of a closure of a
-   set that no term makes: at a function slot that its set has not got,
-   or of a set in which a function slot or a code id is given twice. A
-   value is valid ([value_valid]) when no closure in it is so, and what a
-   symbol is bound to is valid ([allocated_valid]) when the values in it
-   are and, for a closure of a static set, the set is so made and names a
-   symbol for each of its function slots. This is about the shape of
-   values only, not about whether the code or the symbols they name are
-   bound.
-   - A valid value that is a closure is at a function slot of a set whose
-     function slots are distinct and whose functions have each their own
-     code ([closure_in_set_valid_statement]); so the code it runs says
-     which slot it is at ([closure_code_determines_slot_statement]).
-   - Where what the symbols are bound to is valid, the projection of a
-     function slot from a closure at the slot named has a value whenever
-     the set has the slot asked for
-     ([project_function_slot_valid_statement]).
-   - Evaluation makes valid values out of valid ones: a defining
-     expression whose set is well-formed ([eval_named_valid_statement]),
-     a static constant whose binding passes the check of static sets
-     ([eval_static_const_valid_statement]).
-   - Every state of the run of a well-formed unit holds valid values
-     only, and the run ends with valid values
-     ([well_formed_values_valid_statement],
-     [well_formed_exit_valid_statement]). So a well-formed unit never
-     holds a value of the shapes above, and the facts about valid values
-     hold wherever it goes. In particular a closure that it calls is at
-     the only slot of its set that has the code called
-     ([well_formed_closure_slot_statement]).
-   - What the run keeps, of which these are consequences, is stated on
-     states, so that a statement about a state of such a run can take it
-     as a premise. [sets_inv]: the sets of every term that the state
-     holds are well-formed, and its static sets are bound. The state
-     that a unit starts in has it where the sets of the unit are
-     well-formed ([sets_inv_initial_statement]), a step keeps it
-     ([sets_inv_step_statement]), so every state of the run of a
-     well-formed unit has it ([well_formed_sets_inv_statement]); and
-     from a state that has it, a step keeps the values valid
-     ([state_valid_step_statement]).
-   - A call binds [my_closure] to the closure called, where the code
-     says that [my_closure] is used and [my_closure] is not also a
-     parameter of the code ([call_binds_my_closure_statement]). The
-     code that the run of a well-formed unit binds has distinct binders
-     ([well_formed_code_binders_statement]), so in such a run a call of
-     a closure that has a step, and is not a partial application, runs
-     the body of its code with [my_closure], where the code says that
-     it is used, bound to the closure called
-     ([well_formed_call_binds_my_closure_statement]), which is at the
-     slot of that code.
-
-   The code of a closure does not say which set the closure belongs to,
-   and a rewrite inside the code of a function that uses what is known
-   of the other closures of its set needs to know. [sets_are] is a test
-   on a unit: every set that it makes with a given code is the one set
-   given, static with given symbols if that is asked.
-   - Every state of the run of a unit that passes the test holds
-     closures of that set only with that code
-     ([sets_are_kept_statement]), so a closure of the code is a closure
-     of the set ([closure_of_code_statement]). The unit need not be
-     well-formed.
-   - If it is, a closure of the code is at the slot of the code, the
-     projection of each other function slot of the set from it has a
-     value, and that value is a closure of the code of that slot, with
-     the same value slots ([sibling_of_code_statement]). Where the set
-     is static, the closure is the symbol of its slot and the projection
-     is the symbol of the other slot
-     ([sibling_symbol_of_code_statement]), and the symbols of the set
-     are bound to its closures ([set_of_code_bound_statement]), which is
-     the premise [static_set_bound] of [project_static_set_statement].
-   - The two example units pass the test ([parity_sets_are_statement]).
+   The README.md of middle_end/flambda2/rocq/ explains the terms
+   equivalent, run on its own, valid static environment and well-formed
+   unit. The sections of the file state:
+   - of a set made by a [Let]: how [let_closures] and a
+     [Let_set_of_closures] run, that the projection of a function slot
+     from a closure of the set is the variable bound at that slot, and that
+     an indirect call of unknown arity of the closure projected is
+     equivalent to a direct call of its code;
+   - of a static set: that [bind_closures] binds each symbol to the closure
+     at its slot ([static_set_bound]), and that a projection from one of
+     its symbols is the symbol of the slot, or what the set gives the slot;
+   - of a well-formed unit: that it never makes a closure at a function
+     slot that its set does not have, and that in every state of its run
+     the symbols of its static sets are bound ([static_sets_bound]);
+   - of valid values ([value_valid], [allocated_valid]): that evaluation
+     keeps values valid, and that every state of the run of a well-formed
+     unit holds valid values only, so that a closure called is at the slot
+     of its code, and that when a full or over-application enters the body
+     of a closure whose code uses [my_closure], that variable is bound to
+     the closure;
+   - of the set that a piece of code belongs to: what holds of a unit that
+     passes [sets_are], a test that every set with a given code is one
+     given set;
+   - an example of two functions of one set that call each other.
+   A static closure can name a symbol that is not bound; in the run of a
+   well-formed unit every static set is bound.
 
    The proofs are in FlambdaClosuresProofs.v, which needs no review. *)
 
@@ -184,8 +81,7 @@ Import ListNotations.
 (* ======================================================================== *)
 
 (* What [let_closures] adds to the environment: each variable bound to the
-   closure at the slot of the function in its position, the last bound
-   first. *)
+   closure of the set at the slot in its position, the last one first. *)
 Definition closures_bound (bound_vars : list variable)
     (function_decls : list (function_slot * code_id))
     (slot_values : list (value_slot * value)) : env :=
@@ -219,12 +115,11 @@ Definition let_closures_undefined_statement : Prop :=
     eval_value_slots vars value_slots = None ->
     step (State e vars conts statics hp rd) = Undefined.
 
-(* What a [Let_set_of_closures] steps to, where its set has a function,
-   there are as many variables as functions and the value slots have
-   values: its body, in the environment that [closures_bound] describes.
-   Where the variables are distinct, that is the environment in which
-   the term that [let_closures] gives comes to its body
-   ([let_closures_runs_statement]). *)
+(* Where its set has a function, there is one variable per function and
+   the value slots have values, a [Let_set_of_closures] comes to its body
+   in one step, with the bindings of [closures_bound]. With distinct
+   variables, the term of [let_closures] comes to the same state in one
+   step per variable ([let_closures_runs_statement]). *)
 Definition let_set_of_closures_steps_statement : Prop :=
   ∀ (bound_vars : list variable)
     (function_decls : list (function_slot * code_id))
@@ -242,13 +137,10 @@ Definition let_set_of_closures_steps_statement : Prop :=
            (closures_bound bound_vars function_decls slot_values ++ vars)
            conts statics hp rd).
 
-(* The binding is equivalent to the term that [let_closures] gives of the
-   same variables, set and body, where there is one and the variables
-   are distinct. With a variable given twice the two need not be
-   equivalent: the binding binds each variable to the closure at its
-   place, and in the term of [Let]s a later projection may read the
-   first variable after it has been bound again, to another closure of
-   the set. *)
+(* Where the variables are distinct, the binding is equivalent to the term
+   that [let_closures] gives. With a variable given twice it need not be: in
+   that term a later projection may read the variable after it has been
+   bound again, to another closure of the set. *)
 Definition let_set_of_closures_expands_statement : Prop :=
   ∀ (bound_vars : list variable)
     (function_decls : list (function_slot * code_id))
@@ -281,8 +173,9 @@ Definition project_function_slot_let_closures_statement : Prop :=
     = Some e' ->
     expr_equivalent e e'.
 
-(* A call of the closure projected from a closure of a set made by a
-   [Let] is a direct call of the code of the slot projected. *)
+(* An indirect call of unknown arity of the closure projected from a
+   closure of a set made by a [Let] is equivalent to a direct call of the
+   code of the slot projected. *)
 Definition apply_sibling_statement : Prop :=
   ∀ (x : variable) (kind : flambda_kind)
     (move_from move_to : function_slot) (closure : simple)
@@ -365,7 +258,8 @@ Definition project_static_set_statement : Prop :=
     ∧ closure_in_set statics (Value_symbol s')
       = Some (move_to, function_decls, slot_values).
 
-(* The same of terms, with the binding of the set in sight. *)
+(* The same of terms: after the static binding of the set, the projection
+   is equivalent to the symbol of the slot. *)
 Definition project_function_slot_static_statement : Prop :=
   ∀ (closure_symbols : list (function_slot * symbol))
     (function_decls : list (function_slot * code_id))
@@ -384,8 +278,8 @@ Definition project_function_slot_static_statement : Prop :=
       (Let_static (bind_closures closure_symbols function_decls value_slots)
          (Let x kind (Simple (Symbol s')) body)).
 
-(* The projection of a value slot from a symbol of a static set, with
-   the binding of the set in sight, is what the set gives the slot. *)
+(* After the static binding of a set, the projection of a value slot from
+   one of its symbols is equivalent to what the set gives the slot. *)
 Definition project_value_slot_static_statement : Prop :=
   ∀ (closure_symbols : list (function_slot * symbol))
     (function_decls : list (function_slot * code_id))
@@ -420,8 +314,8 @@ Definition closure_code_determines_slot_statement : Prop :=
 (* The sets of a well-formed unit                                           *)
 (* ======================================================================== *)
 
-(* The state is one at which the machine is undefined because the closure
-   to be made is at a function slot that its set has not got. *)
+(* The state would have to make a closure at a function slot that its set
+   does not have, and the machine is undefined there. *)
 Definition makes_closure_outside_set (s : state) : bool :=
   match state_expr s with
   | Let _ _ (Closure_of_set slot function_decls _) _ =>
@@ -482,14 +376,10 @@ Definition project_function_slot_bound_statement : Prop :=
 (* Valid values                                                             *)
 (* ======================================================================== *)
 
-(* A value is valid when every closure of a set in it is at a function
-   slot of its set, whose function slots are distinct and whose functions
-   have each their own code ([set_well_formed]), and so on through the
-   values of the value slots of a closure and the fields of a block. A
-   symbol is valid whatever it is bound to, and whether or not it is
-   bound: what a symbol is bound to is asked to be valid where it is
-   bound ([allocated_valid]). So this says nothing of whether the symbols
-   or the code that a value names are bound. *)
+(* A value is valid when every closure of a set in it, at any depth, passes
+   [set_well_formed]: it is at a function slot of its set, whose function
+   slots are distinct and whose functions have each their own code. Every
+   symbol is valid: [allocated_valid] is asked of what it is bound to. *)
 Fixpoint value_valid (v : value) : bool :=
   match v with
   | Value_const _ | Value_symbol _ | Value_boxed_number _ | Value_location _ =>
@@ -505,11 +395,9 @@ Fixpoint value_valid (v : value) : bool :=
     value_valid callee && forallb value_valid args
   end.
 
-(* What a symbol is bound to is valid when the values in it are, and, if
-   it is a closure of a set, when it is at a function slot of its set,
-   whose function slots are distinct and whose functions have each their
-   own code, and the set names a symbol for each of its function slots,
-   in their order. *)
+(* What a symbol is bound to is valid when the values in it are and, for a
+   closure of a set, the set passes [set_well_formed] and names a symbol for
+   each of its function slots, in their order. *)
 Definition allocated_valid (allocated : statically_allocated_value) : bool :=
   match allocated with
   | Static_closure _ value_slots =>
@@ -528,8 +416,8 @@ Definition allocated_valid (allocated : statically_allocated_value) : bool :=
   | Static_string _ | Static_imported _ => true
   end.
 
-(* Every value of the environment is valid, those that a later binding of
-   the same variable hides included. *)
+(* Every value of the environment is valid, including those that a later
+   binding of the same variable hides. *)
 Definition env_valid (vars : env) : Prop :=
   env_values_all (fun v => value_valid v = true) vars.
 
@@ -538,19 +426,16 @@ Definition statics_valid (statics : static_env) : Prop :=
   Forall (fun binding => allocated_valid (snd binding) = true)
     (static_values statics).
 
-(* Every value that the state holds is valid: those of its variables, of
-   the environments that its continuations keep and of the cells of its
-   heap, and what each symbol is bound to
-   (FlambdaSemanticsLawsSpec.state_values_all, which says where a state holds
-   values). *)
+(* Every value that the state holds is valid, and so is what each symbol
+   is bound to. [state_values_all] (FlambdaSemanticsLawsSpec.v) says where a
+   state holds values. *)
 Definition state_valid (s : state) : Prop :=
   state_values_all (fun _ v => value_valid v = true)
     (fun _ allocated => allocated_valid allocated = true) s.
 
-(* A valid value that is a closure, made by a [Let] or by a
-   [Let_set_of_closures] or bound to a symbol, is at a function slot of
-   a set whose function slots are distinct and whose functions have each
-   their own code, and the values of its value slots are valid. *)
+(* Under a valid static environment, a valid closure is at a function slot
+   of a set that passes [set_well_formed], and the values of its value
+   slots are valid. *)
 Definition closure_in_set_valid_statement : Prop :=
   ∀ (statics : static_env) (v : value) (slot : function_slot)
     (function_decls : list (function_slot * code_id))
@@ -562,11 +447,10 @@ Definition closure_in_set_valid_statement : Prop :=
     ∧ ∀ (w : value_slot) (contents : value),
         (w, contents) ∈ slot_values -> value_valid contents = true.
 
-(* Where what the symbols are bound to is valid, the projection of a
-   function slot from a closure has a value whenever the closure is at
-   the slot named and its set has the slot asked for: from a symbol too,
-   as a valid static set names a symbol for each of its function slots.
-   [project_function_slot_bound_statement] says what the value is. *)
+(* Under a valid static environment, the projection of a function slot from
+   a closure at the slot named has a value whenever the set has the slot
+   asked for. Where the static sets are also bound, that value is a closure
+   of the same set at that slot ([project_function_slot_bound_statement]). *)
 Definition project_function_slot_valid_statement : Prop :=
   ∀ (statics : static_env) (move_from move_to : function_slot) (v : value)
     (function_decls : list (function_slot * code_id))
@@ -576,10 +460,10 @@ Definition project_function_slot_valid_statement : Prop :=
     is_bound move_to function_decls = true ->
     ∃ w : value, project_function_slot statics move_from move_to v = Some w.
 
-(* The value of a defining expression is valid, where the values of the
-   environment and what the symbols are bound to are, and the set of a
-   closure that the expression makes is well-formed. A primitive gives a
-   valid value because it makes its value out of its arguments
+(* The value of a defining expression is valid, where the environment and
+   the static environment are valid and the sets that the expression makes
+   are well-formed. A primitive makes its value out of its arguments and
+   of what it reads from static blocks and arrays
    (FlambdaPrimitiveLawsSpec.eval_prim_preserves_statement). *)
 Definition eval_named_valid_statement : Prop :=
   ∀ (statics : static_env) (vars : env) (d : named) (v : value),
@@ -589,9 +473,9 @@ Definition eval_named_valid_statement : Prop :=
     eval_named statics vars d = Some v ->
     value_valid v = true.
 
-(* What a static constant allocates is valid, where the values of the
-   environment are and the binding of the constant passes the check of
-   static sets ([static_set_whole], whatever the group). *)
+(* What a static constant allocates is valid, where the environment is
+   valid and the binding of the constant passes [static_set_whole] in a
+   group of bindings. *)
 Definition eval_static_const_valid_statement : Prop :=
   ∀ (bindings : list static_binding) (s : symbol) (const : static_const)
     (vars : env) (allocated : statically_allocated_value),
@@ -605,11 +489,9 @@ Definition eval_static_const_valid_statement : Prop :=
 (* ======================================================================== *)
 
 (* The handlers that a continuation keeps, and those of the continuations
-   that it keeps, have well-formed sets. What is left of an
-   over-application keeps no term: it is so when the two continuations
-   that it keeps are. What the return continuation of code stands for
-   keeps none either: it is so when the continuation that the call
-   returns to is. *)
+   that it keeps, have well-formed sets. For an over-application and the
+   return continuation of code, which keep no term, this asks it of the
+   continuations that they keep. *)
 Fixpoint cont_sets_ok (c : cont_value) : Prop :=
   match c with
   | Outer _ => True
@@ -632,43 +514,45 @@ Definition code_sets_ok (statics : static_env) : Prop :=
     lookup id (static_code statics) = Some c ->
     code_sets_well_formed c = true.
 
-(* The sets of all the terms that the state holds are well-formed (its
-   expression, the handlers that its continuations keep, the code that
-   is bound), and its static sets are bound. It says nothing of the
-   values of the state: that is [state_valid]. *)
+(* The sets of all the terms that the state holds are well-formed: its
+   expression, the handlers that its continuations keep and the code that
+   is bound; and its static sets are bound. [state_valid] is about its
+   values. *)
 Definition sets_inv (s : state) : Prop :=
   sets_well_formed (state_expr s) = true
   ∧ conts_sets_ok (state_conts s)
   ∧ code_sets_ok (state_statics s)
   ∧ static_sets_bound (state_statics s).
 
-(* The state that a unit starts in has it, where the sets of the unit are
-   well-formed: the unit need not pass the other checks of
-   [well_formed_unit]. *)
+(* The state that a unit starts in has [sets_inv] where the sets of the
+   unit are well-formed. *)
 Definition sets_inv_initial_statement : Prop :=
   ∀ e : expr,
     sets_well_formed e = true ->
     sets_inv (State e [] [] empty_static_env empty_heap no_reads).
 
-(* A step keeps it. *)
+(* A step keeps [sets_inv]. *)
 Definition sets_inv_step_statement : Prop :=
   ∀ s s' : state, sets_inv s -> step s = Step s' -> sets_inv s'.
 
-(* So every state of the run of a well-formed unit has it. *)
+(* So every state of the run of a well-formed unit has [sets_inv]. *)
 Definition well_formed_sets_inv_statement : Prop :=
   ∀ (u : unit_interface) (e : expr) (n : nat) (s : state),
     well_formed_unit u e = true ->
     run n (State e [] [] empty_static_env empty_heap no_reads) = Step s ->
     sets_inv s.
 
-(* From a state that has it and holds valid values only, a step gives a
-   state that holds valid values only, or ends with valid values. *)
+(* From a state that has [sets_inv] and holds valid values only, a step
+   that comes to a state comes to one that holds valid values only, and a
+   step that exits does so with valid values. *)
 Definition state_valid_step_statement : Prop :=
   ∀ s : state,
     sets_inv s -> state_valid s ->
     match step s with
     | Step s' => state_valid s'
     | Exit _ vs _ _ => Forall (fun v => value_valid v = true) vs
+    (* CR-someday mshinwell: Where the step is undefined, this states
+       nothing. *)
     | Undefined => True
     end.
 
@@ -677,7 +561,7 @@ Definition state_valid_step_statement : Prop :=
 (* ======================================================================== *)
 
 (* Every state of the run of a well-formed unit holds valid values only,
-   and if the run ends, it ends with valid values. *)
+   and a run that exits does so with valid values. *)
 Definition well_formed_values_valid_statement : Prop :=
   ∀ (u : unit_interface) (e : expr) (n : nat) (s : state),
     well_formed_unit u e = true ->
@@ -692,23 +576,11 @@ Definition well_formed_exit_valid_statement : Prop :=
       ->
     ∀ v : value, v ∈ vs -> value_valid v = true.
 
-(* In the run of a well-formed unit, a closure that a simple stands for
-   is at the only function slot of its set that has the code which a
-   call of it runs. Of the callee of a call this says that the closure
-   called is at the slot of the code called, whichever closure of the
-   set it is. It does not say which set that is: two sets may have the
-   same code.
-
-   It says nothing by itself of [my_closure] in the body of that code.
-   A call binds [my_closure] to the closure called, where the code says
-   that [my_closure] is used (FlambdaCallSpec.call_code), and then
-   the parameters to the arguments, so a parameter of the same name as
-   [my_closure] would hide it. Where the code says that [my_closure] is
-   used and it is not a parameter, the body starts with it bound to the
-   closure called ([call_binds_my_closure_statement]), and then
-   [my_closure] is at the slot of the code that runs. A well-formed
-   unit has no such parameter
-   ([well_formed_call_binds_my_closure_statement]). *)
+(* In the run of a well-formed unit, a closure that a simple stands for is
+   at the only function slot of its set that has the code of the closure.
+   So a closure called is at the slot of the code called, whichever closure
+   of its set it is. The code does not say which set, as two sets may have
+   the same code. *)
 Definition well_formed_closure_slot_statement : Prop :=
   ∀ (u : unit_interface) (e : expr) (n : nat) (s : state)
     (closure : simple) (v : value) (slot slot' : function_slot)
@@ -723,15 +595,12 @@ Definition well_formed_closure_slot_statement : Prop :=
     lookup slot' function_decls = Some code ->
     slot' = slot.
 
-(* A call of a closure that has a step, and gives the code of the
-   closure as many arguments as it has parameters or more, runs the body
-   of that code, and, where the code says that [my_closure] is used and
-   [my_closure] is not also a parameter of the code, with [my_closure]
-   bound to the closure called. With fewer
-   arguments the call is a partial application, and runs no code. (An
-   indirect call of a partial application runs the code of the closure
-   that it keeps, with [my_closure] bound to that closure; this is not
-   stated here.) *)
+(* A call of a closure that has a step, at an arity of the call no shorter
+   than the parameter arity of the code, runs the body of the code with
+   [my_closure] bound to the closure called, where the code says that
+   [my_closure] is used and is not a parameter. The call binds the
+   parameters after [my_closure] (FlambdaCallSpec.call_code), so a
+   parameter of that name would hide it. *)
 Definition call_binds_my_closure_statement : Prop :=
   ∀ (callee : value) (kind : call_kind) (vs : list value)
     (args_arity return_arity : arity) (return_to exn_to : cont_value)
@@ -741,6 +610,10 @@ Definition call_binds_my_closure_statement : Prop :=
     call_function callee kind vs args_arity return_arity return_to exn_to
       statics hp rd
     = Step s ->
+    (* CR-someday mshinwell: This premise leaves out a callee that is a
+       partial application, of which [closure_of] has no value. A call of
+       unknown arity can apply its saved closure to the saved and new
+       arguments together. *)
     closure_of statics callee = Some (called, slot_values) ->
     lookup called (static_code statics) = Some c ->
     code_is_my_closure_used c = true ->
@@ -749,11 +622,10 @@ Definition call_binds_my_closure_statement : Prop :=
     state_expr s = code_body c
     ∧ lookup (code_my_closure c) (state_vars s) = Some callee.
 
-(* The code that the run of a well-formed unit binds has distinct
-   binders (FlambdaBindersSpec.code_binders_distinct, which is what
-   well-formedness asks of the code of the unit): [my_closure] and the
-   parameters are different names, and so are the return and the
-   exception continuations. *)
+(* The code that the run of a well-formed unit binds has distinct binders
+   ([code_binders_distinct], FlambdaBindersSpec.v): [my_closure] and the
+   parameters are different names, and so are the return and the exception
+   continuations. *)
 Definition well_formed_code_binders_statement : Prop :=
   ∀ (u : unit_interface) (e : expr) (n : nat) (s : state) (id : code_id)
     (c : code),
@@ -762,10 +634,10 @@ Definition well_formed_code_binders_statement : Prop :=
     lookup id (static_code (state_statics s)) = Some c ->
     code_binders_distinct c = true.
 
-(* So in the run of a well-formed unit a call of a closure, if it has a
-   step and is not a partial application, runs the body of the code of
-   the closure, with [my_closure] bound to the closure called where the
-   code says that [my_closure] is used. *)
+(* So in the run of a well-formed unit, a call of a closure that has a step
+   and is not a partial application runs the body of the code of the
+   closure, with [my_closure] bound to the closure called where the code
+   says that [my_closure] is used. *)
 Definition well_formed_call_binds_my_closure_statement : Prop :=
   ∀ (u : unit_interface) (e : expr) (n : nat) (s s' : state)
     (ap : apply_expr) (callee : value) (called : code_id)
@@ -787,19 +659,18 @@ Definition well_formed_call_binds_my_closure_statement : Prop :=
 (* ======================================================================== *)
 
 (* The code of a closure does not say which set the closure belongs to:
-   two sets of a unit may have the same code. A rewrite of the body of
-   code that uses what is known of the set of [my_closure], such as the
-   code or the symbols of the other closures of the set, is right only
-   of a unit in which every set that has the code is the one that the
-   rewrite knows. This section says what that asks of a unit and what
-   it gives. What it asks is a test on the unit ([sets_are]), and a pass
-   that relies on it has to make the test: giving code new code ids does
-   not give it. Where Simplify simplifies sets of closures it gives
-   their code new code ids, one to each old one across the sets that it
-   simplifies together, and none to code that it does not simplify
+   two sets of a unit may have the same code. A rewrite of the body of code
+   that uses what is known of the set of [my_closure], such as the code or
+   the symbols of its other closures, can rely on a sufficient condition:
+   that every set of the unit that has the code is the one that the rewrite
+   knows. That is a test on the unit, [sets_are], which a pass that relies
+   on it has to make: new code ids do not ensure it. Where Simplify
+   simplifies sets of closures it gives their code new code ids, one to
+   each old one across the sets that it simplifies together, and none to
+   code that it does not simplify
    (simplify/simplify_set_of_closures_context.ml,
-   [compute_old_to_new_code_ids_all_sets]); so two of those sets that
-   had the same code have the same code afterwards. *)
+   [compute_old_to_new_code_ids_all_sets]); so two of those sets that have
+   the same code before have the same code after. *)
 
 Definition function_decls_eq_dec :
   ∀ decls decls' : list (function_slot * code_id),
@@ -811,11 +682,10 @@ Definition closure_symbols_eq_dec :
     {symbols = symbols'} + {symbols <> symbols'}.
 Proof. apply list_eq_dec. decide equality; apply Pos.eq_dec. Defined.
 
-(* What is asked of a set of closures, given by the function declarations
-   [decls] and, if it is static, the symbols [symbols] of its closures:
-   if it has the code [c], then its function declarations are
-   [function_decls]; and, where [closure_symbols] is given, it is static
-   and its closures are those symbols. *)
+(* A set, with the function declarations [decls] and, if it is static, the
+   symbols [symbols] of its closures, is as asked if it does not have the
+   code [c], or if its declarations are [function_decls] and, where
+   [closure_symbols] is given, it is static and has those symbols. *)
 Definition set_is (c : code_id)
     (function_decls : list (function_slot * code_id))
     (closure_symbols : option (list (function_slot * symbol)))
@@ -832,7 +702,7 @@ Definition set_is (c : code_id)
 
 (* The same of the set that a defining expression or a static constant
    makes. A set of one function with no function slot named is the set of
-   that function at [unnamed_function_slot], and has no symbols given. *)
+   that function at [unnamed_function_slot], with no symbols given. *)
 Definition named_set_is (c : code_id)
     (function_decls : list (function_slot * code_id))
     (closure_symbols : option (list (function_slot * symbol))) (d : named)
@@ -864,8 +734,8 @@ Definition static_const_set_is (c : code_id)
     true
   end.
 
-(* Every set of closures that the expression makes, in handlers and in
-   code too, is as [set_is] asks. *)
+(* Every set of closures that the expression makes, including those in its
+   handlers and code, is as [set_is] asks. *)
 Fixpoint sets_are (c : code_id)
     (function_decls : list (function_slot * code_id))
     (closure_symbols : option (list (function_slot * symbol))) (e : expr)
@@ -984,10 +854,9 @@ Definition state_sets_are (c : code_id)
        allocated_sets_are c function_decls closure_symbols allocated = true)
     s.
 
-(* Where the sets that a unit makes with the code [c] are all the one
-   set, every state of its run holds closures of that set only with that
-   code. Nothing is asked of the unit but that; it need not be
-   well-formed. *)
+(* Where every set that a unit makes with the code [c] is the one set
+   given, every state of its run holds closures of [c] of that set only.
+   The unit need not be well-formed. *)
 Definition sets_are_kept_statement : Prop :=
   ∀ (c : code_id) (function_decls : list (function_slot * code_id))
     (closure_symbols : option (list (function_slot * symbol))) (e : expr)
@@ -1012,15 +881,11 @@ Definition closure_of_code_statement : Prop :=
       = Some (slot, function_decls, slot_values)
       ∧ lookup slot function_decls = Some c.
 
-(* What the code [c] of a function slot may take [my_closure] and its
-   siblings to be, in the run of a well-formed unit all of whose sets
-   with that code are the one set: a closure of that code is at the slot
-   of the code, the projection of every other function slot of the set
-   from it has a value, and that value is a closure of the code that the
-   set gives the slot, with the same value slots. So a call of it may be
-   made direct ([apply_sibling_statement] says so of a closure in
-   sight). Of [my_closure] this holds where the call binds it to the
-   closure called ([call_binds_my_closure_statement]). *)
+(* In the run of a well-formed unit that passes [sets_are] for the code [c]
+   of a slot, the projection of each function slot of the set from a
+   closure of [c] is a closure of the code of that slot, with the same
+   value slots. So the projection has the code that a direct call of it
+   would name. *)
 Definition sibling_of_code_statement : Prop :=
   ∀ (u : unit_interface) (c : code_id)
     (function_decls : list (function_slot * code_id))
@@ -1040,11 +905,10 @@ Definition sibling_of_code_statement : Prop :=
       ∧ closure_of (state_statics s) w = Some (sibling_code, slot_values).
 
 (* The same where the one set is static, with the symbols
-   [closure_symbols]: a closure of the code [c] is the symbol of its
-   slot, and the projection of another function slot from it is the
-   symbol of that slot. This is what lets Simplify replace, in the code
-   of a function of a static set, the projection of a sibling from
-   [my_closure] by the sibling's symbol. *)
+   [closure_symbols]: a closure of [c] is the symbol of its slot, and the
+   projection of another function slot from it is the symbol of that slot.
+   So Simplify may replace, in the code of a function of a static set, the
+   projection of a sibling from [my_closure] by the sibling's symbol. *)
 Definition sibling_symbol_of_code_statement : Prop :=
   ∀ (u : unit_interface) (c : code_id)
     (function_decls : list (function_slot * code_id))
@@ -1066,13 +930,10 @@ Definition sibling_symbol_of_code_statement : Prop :=
       ∧ project_function_slot (state_statics s) slot sibling v
         = Some (Value_symbol sibling_symbol).
 
-(* And the static set is bound: wherever a closure of the code [c] is in
-   sight, every symbol of [closure_symbols] is bound to the closure of
-   the set at its slot, with the value slots of the closure in sight.
-   This is the premise [static_set_bound] of
-   [project_static_set_statement], which so holds of every symbol of the
-   set, in the code of each of its functions, with no premise about the
-   static environment. *)
+(* And the static set is bound: wherever a closure of [c] is in sight,
+   every symbol of [closure_symbols] is bound to the closure of the set at
+   its slot, with the value slots of that closure. This is the premise
+   [static_set_bound] of [project_static_set_statement]. *)
 Definition set_of_code_bound_statement : Prop :=
   ∀ (u : unit_interface) (c : code_id)
     (function_decls : list (function_slot * code_id))
@@ -1093,12 +954,10 @@ Definition set_of_code_bound_statement : Prop :=
 
 (* The parity of a number from 0 to 3, by two functions of one set that
    call each other: [even n] is 1 at 0 and [odd (n - 1)] otherwise, and
-   [odd n] is 0 at 0 and [even (n - 1)] otherwise. There is no arithmetic
-   (the primitives are abstract): the [Switch] gives the predecessor. A
-   function reaches the other by projecting its function slot from
-   [my_closure], and reads its answer at 0 from a value slot of the set,
-   also through [my_closure]. Numbers and answers are naked immediates,
-   and the code, the handlers and the calls say so. *)
+   [odd n] is 0 at 0 and [even (n - 1)] otherwise. A [Switch] gives the
+   predecessor. A function reaches the other by projecting its function
+   slot from [my_closure], and reads its answer at 0 from a value slot of
+   the set. Numbers and answers are naked immediates. *)
 Section Parity.
 
 Let n : variable := 1%positive.
@@ -1201,10 +1060,9 @@ Definition parity_static_statement : Prop :=
     behaves (State (parity_static i) [] [] empty_static_env empty_heap no_reads)
       (Exits done [Value_const (Naked_immediate answer)] empty_heap).
 
-(* Both are well-formed units: the statements about well-formed units
-   are about some unit with a set of two functions. The argument [i] is
-   a naked immediate of the unit, so it has to be one: a well-formed
-   unit has its numbers in range. *)
+(* Both are well-formed units, for every argument [i] in range: [i] is a
+   naked immediate of the unit, and a well-formed unit has its numbers in
+   range. *)
 Definition parity_well_formed_statement : Prop :=
   ∀ i : Z,
     ocaml_int_in_range i = true ->
@@ -1213,10 +1071,9 @@ Definition parity_well_formed_statement : Prop :=
         parity_let i = Some e
         ∧ well_formed_unit (Unit_interface done error) e = true.
 
-(* In both, the sets that have the code of one of the two functions are
-   the one set of the unit, which in the static unit is static, with its
-   two symbols: the statements about the set that a piece of code
-   belongs to are about some unit. *)
+(* In both, every set that has the code of one of the two functions is the
+   one set of the unit, which in the static unit is static, with its two
+   symbols. *)
 Definition parity_sets_are_statement : Prop :=
   ∀ (i : Z) (c : code_id),
     c ∈ [even_code; odd_code] ->

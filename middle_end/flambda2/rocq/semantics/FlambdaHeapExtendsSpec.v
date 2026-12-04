@@ -26,40 +26,34 @@
  ******************************************************************************)
 
 
-(* A heap with more cells: a step does not read a cell that its state
-   does not hold.
+(* A step of a state on a heap with more cells than the state's own heap.
 
    This file is to be reviewed: [heap_extends], [state_extends],
    [prim_results_extend] and the two statements.
 
-   It is the lemma that refinement up to locations
-   (FlambdaUpToLocationsSpec.v) needs of the machine besides the
-   action of a permutation of locations (FlambdaLocationsMachineSpec.v):
-   what a state does when its heap has cells more, at locations that
-   the state does not hold.
+   Refinement up to locations (FlambdaUpToLocationsSpec.v) needs this of
+   the machine, beside the action of a permutation of locations
+   (FlambdaLocationsMachineSpec.v). The README.md of middle_end/flambda2/rocq/
+   explains the terms step and refinement up to locations.
 
    A heap extends another when it binds every location that the other
-   binds, to the same cell; it may bind more ([heap_extends]). A state
-   whose heap binds every location that the state holds
-   (FlambdaLocationsMachineSpec.state_locations_bound) reads its heap
-   only at such locations: a primitive looks up the locations among
-   its arguments (FlambdaHeapSpec.exec_prim), and no other step reads
-   the heap. So the same state on a heap that extends its heap takes
-   the same step ([step_extends_statement]), with one difference: an
-   allocation takes its location from all the locations that its heap
-   binds (FlambdaHeapSpec.fresh_location), so on the larger heap it
-   may take another. The state after on the larger heap then extends
-   the state after on the first heap with those two locations
-   exchanged, neither of which the first heap bound. The cells more of
-   the larger heap remain: the two states after are not necessarily
-   the same up to a permutation.
+   binds, to the same cell, and maybe more ([heap_extends]). A state whose
+   heap binds every location that the state holds ([state_locations_bound],
+   FlambdaLocationsMachineSpec.v) reads its heap only at those locations: a
+   primitive looks up the locations among its arguments ([exec_prim],
+   FlambdaHeapSpec.v), and no other step reads the heap. So the same state
+   on a heap that extends its heap takes the same step
+   ([step_extends_statement]), except that an allocation takes its location
+   from all the locations that its heap binds ([fresh_location]), and so may
+   take another on the larger heap. The state after on the larger heap then
+   extends the state after on the first heap with those two locations
+   exchanged, neither of which the first heap binds.
 
-   The premise is of the first state alone. The second heap may bind
-   a cell that holds a location that it does not bind: nothing that
-   the first state holds reaches that cell.
+   Only the first state has to bind the locations that it holds: the larger
+   heap may bind a cell that holds a location that it does not bind, as
+   nothing that the first state holds reaches that cell.
 
-   The proofs are in FlambdaHeapExtendsProofs.v, which needs no
-   review. *)
+   The proofs are in FlambdaHeapExtendsProofs.v. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
@@ -83,12 +77,9 @@ Definition state_extends (s s' : state) : Prop :=
   ∧ state_reads s' = state_reads s
   ∧ heap_extends (state_heap s) (state_heap s').
 
-(* What one primitive, run on the same arguments, has done to a heap
-   and to a heap that extends it: it has no value on either; or the
-   same value, and each heap as it came; or an allocation, on each
-   heap at its own fresh location, of the same cell, which holds only
-   locations that the first heap bound; or a write, on both of the
-   same cell at the same location, which the first heap bound. *)
+(* A primitive on a heap and on one that extends it: both fail; the same value,
+   each heap unchanged; the same write at a location bound in the first heap; or
+   the same cell, its locations bound in the first, at each fresh location. *)
 Definition prim_results_extend (hp hp' : heap)
     (r r' : option (value * heap)) : Prop :=
   match r, r' with
@@ -109,27 +100,25 @@ Definition prim_results_extend (hp hp' : heap)
   | _, _ => False
   end.
 
-(* A primitive reads the heap at the locations among its arguments
-   only: where the first heap binds the locations of the arguments, it
-   does the same on a heap that extends it. *)
+(* A primitive reads the heap only at the locations among its arguments:
+   if the first heap binds them, the results on it and on a heap that
+   extends it are related by [prim_results_extend]. *)
 Definition exec_prim_extends_statement : Prop :=
   ∀ (statics : static_env) (hp hp' : heap) (p : prim) (vs : list value),
     heap_extends hp hp' ->
+    (* CR-someday mshinwell: This premise leaves out arguments that hold a
+       location that the first heap does not bind. *)
     locations_bound hp (locations_of_values vs) ->
     prim_results_extend hp hp' (exec_prim statics hp p vs)
       (exec_prim statics hp' p vs).
 
-(* A state whose heap binds every location that it holds, and the same
-   state on a heap that extends its heap, take the same step: both are
-   undefined; or both exit, with the same continuation, values and
-   read record, each with its heap; or both step, to two states of
-   which the second extends the first moved by a permutation of
-   locations. The permutation moves no location that the heap of the
-   first state bound before the step: it is the empty one, or the
-   exchange of the two locations that an allocation took. The cells
-   more of the second heap remain. *)
+(* If [s'] extends [s] and [state_locations_bound s], both are undefined, exit
+   with equal continuation, values and reads, or step: the second successor
+   extends the first after a permutation fixing every key of [s]'s heap. *)
 Definition step_extends_statement : Prop :=
   ∀ s s' : state,
+    (* CR-someday mshinwell: This premise leaves out states that hold a
+       location that their heap does not bind. *)
     state_locations_bound s ->
     state_extends s s' ->
     match step s, step s' with

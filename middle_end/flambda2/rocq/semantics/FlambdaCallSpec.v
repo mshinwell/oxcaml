@@ -14,6 +14,13 @@
 (*                                                                        *)
 (**************************************************************************)
 
+(* Function calls of the abstract machine: what a call is, and how it runs.
+
+   A call is a full call, an over-application or a partial application
+   ([call_shape]), and a call of tupled code takes its tuple apart first.
+   The README.md of middle_end/flambda2/rocq/ explains the terms undefined,
+   has no step and well-formed unit. *)
+
 (* The following attribution account is retained from the pre-split
    FlambdaSemanticsSpec.v. In that account, 'this file' and 'the rest of the
    file' mean that pre-split file. Its three named definitions,
@@ -144,31 +151,6 @@
 (*   Copyright 2014--2020 Jane Street Group LLC                           *)
    *)
 
-(* Function calls: the shape of a call (full, partial, over-application),
-   the calls of tupled code, and the running of a call.
-
-   In this order: the computations on arities that a call uses
-   ([kinds_agree_on_prefix], [is_one_param_of_kind_value],
-   [partial_or_over_application]); [with_extra_args]; [call_code], a full
-   call; [call_shape] and the calls of tupled code ([tuple_access],
-   [tuple_fields_from], [tuple_fields], [detuple], [arguments_for_code],
-   which follow Simplify as the first attribution account above says);
-   the shape of a call of a closure ([shape_of_code_call],
-   [code_ids_allow], [known_arity_full], [shape_of_closure_call],
-   [shape_of_call]) and of a call with no callee ([no_closure],
-   [shape_of_no_callee_call]); and [run_call], which runs a call of a
-   given shape.
-
-   Every definition of this file but the three computations on arities
-   was moved here, with its comments and unchanged, from
-   FlambdaSemanticsSpec.v as it was before the split; those three were
-   moved here, with their comments and unchanged, from FlambdaModel.v.
-   The account of the whole machine is README.md of this folder, section
-   "The machine".
-
-   Read before this file: FlambdaEvalSpec.v. Read after it:
-   FlambdaControlFlowSpec.v. *)
-
 From Stdlib Require Import ZArith List.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec.
@@ -179,9 +161,10 @@ Import ListNotations.
 
 #[local] Set Warnings "-register-all".
 
-(* [arity_mismatch] of simplify/simplify_apply_expr.ml, negated: the
-   kinds of the parameters and of the arguments, each unarized, agree as
-   far as the shorter of the two goes. *)
+(* The negation of [arity_mismatch] (simplify/simplify_apply_expr.ml):
+   the kinds of the parameters and of the arguments, each unarized (with
+   its unboxed products flattened), agree as far as the shorter list
+   goes. *)
 Fixpoint kinds_agree_on_prefix (params args : list (list flambda_kind))
     : bool :=
   match params, args with
@@ -197,31 +180,23 @@ Definition is_one_param_of_kind_value (a : arity) : bool :=
   | _ => false
   end.
 
-(* The test of arities by which the compiler takes a call made at the
-   arities [args_arity] and [return_arity], of code whose arities are
-   [params_arity] and [result_arity], for a partial application or an
-   over-application ([simplify_direct_function_call]): the arguments
-   agree with the parameters as far as they go, and there are more
-   arguments than parameters and the code returns one [Value], or fewer,
-   but not none, and the call expects one [Value]. The machine makes
-   this test of a call that has not as many arguments as the code has
-   parameters (FlambdaCallSpec.shape_of_closure_call).
+(* The test of arities by which the compiler takes a call for a partial
+   application or an over-application ([simplify_direct_function_call]).
+   The call is made at the arities [args_arity] and [return_arity], of
+   code whose arities are [params_arity] and [result_arity]. Arguments and
+   parameters are counted by group. The arguments must agree with the
+   parameters as far as they go, and either there are more arguments than
+   parameters and the code returns one [Value], or there are fewer, but
+   not none, and the call expects one [Value]. [shape_of_code_call] makes
+   this test of a call that does not have as many arguments as the code
+   has parameters.
 
-   It is a test of the arities and of nothing else. The compiler comes
-   to it with a call whose arguments have the kinds of [args_arity]: one
-   whose arguments have not is [Invalid] already
-   ([simplify_apply_shared]), whatever this test says of its arities;
-   the machine asks that too. And it comes to it with the arguments as
-   the code takes them: for tupled code, after the tuple that a call of
-   unknown arity gives has been taken apart
-   ([simplify_direct_tuple_application]), as the machine does.
-
-   Of the calls with more or fewer arguments than parameters that fail
-   the test, Simplify replaces by [Invalid] those whose arguments do not
-   agree with the parameters as far as they go, and those whose results
-   are not one [Value] as above. The one that is left is a call with no
-   argument of code that has parameters: there the compiler stops with a
-   fatal error, so no term it accepts has one. *)
+   The test looks at arities only. The compiler comes to it with arguments
+   that have the kinds of [args_arity] ([simplify_apply_shared] rejects a
+   mismatch) and, for tupled code, after the tuple has been taken apart
+   ([simplify_direct_tuple_application]); so does the machine. Simplify
+   rejects a call that fails the test, and stops on a call with no
+   argument of code that has parameters. *)
 Definition partial_or_over_application
     (args_arity return_arity params_arity result_arity : arity) : bool :=
   let provided := length args_arity in
@@ -235,8 +210,8 @@ Definition partial_or_over_application
         && is_one_param_of_kind_value return_arity).
 
 (* The exception continuation that a call gives its callee: the caller's,
-   to be applied to the exception followed by the extra arguments of the
-   call. With no extra argument it is the caller's as it is. *)
+   applied to the exception followed by the extra arguments of the call,
+   or the caller's itself where there are none. *)
 (* CR mshinwell: Extra arguments given to a way out of the term are not
    undefined: the exit has the exception followed by them, as a way out
    takes any number of values, whatever applies it. The exception
@@ -252,92 +227,54 @@ Definition with_extra_args (c : cont_value) (extra : list value)
   | _ :: _ => Extra_args c extra
   end.
 
-(* A full call of a closure of the code [c] runs the body of the code.
-   The only variables are the parameters, bound to the arguments, and
-   [my_closure], bound to the closure where the code says that its body
-   may use it ([cm_is_my_closure_used]); the only continuations are the
-   return and exception continuations of the code, which stand for what
-   the caller's stand for. So there is no stack: to return is to apply
-   the continuation the caller gave, which is done only to values of
-   the kinds that the call expects (below). The body must bind nothing
-   static: it would do so at each call.
+(* A full call of a closure of the code [c] with the values [vs]. The body
+   of the code runs with its parameters bound to [vs], [my_closure] bound
+   to the closure only where [cm_is_my_closure_used] says that the body
+   uses it, the exception continuation of the code standing for [exn_to],
+   and its return continuation for a [Return_at] of [return_to] (below):
+   there is no stack. The call is
+   undefined if the body binds anything static, as it would at each call.
 
-   Where the code says that [my_closure] is not used, the call adds no
-   binding of [my_closure] to the closure called; it still binds the
-   parameters. A step that reads a variable with no binding is
-   undefined. In a well-formed unit the binders of code are distinct,
-   so [my_closure] is not a parameter (row 5 of well-formedness), and
-   the free variables of the body of such code are among its
-   parameters (FlambdaBindersSpec.code_is_closed, row 6): so
-   [my_closure] is not free in the body. A binder in the body may
-   bind the same name, and a read of what it binds is no read of the
-   closure. No state of the run of a unit whose names are in scope
-   and whose code is closed reads a variable that has no value
-   (FlambdaScopeSpec.unit_run_statement, by
-   [in_scope_reads_bound_statement]). What the machine does with code
-   that the row refuses is chosen for the cost of the proofs: the call
-   itself is not made undefined, so that no fact about the free
-   variables of a body is needed where a call is made. Decision D83.
+   Where [my_closure] is not bound, a step that reads it is undefined. In
+   a well-formed unit [my_closure] is then not free in the body of the
+   code ([code_is_closed]); the call itself is not made undefined, for the
+   cost of the proofs. Decision D83.
 
-   The call must agree with the code, in three ways. Simplify assumes
-   each: it replaces by [Invalid] a call that fails one
+   The call must agree with the code in three ways, or it is undefined.
+   Simplify assumes each: it rejects a call that fails one
    (simplify/simplify_apply_expr.ml).
-   - The values of the arguments are of the kinds that the call's own
-     arity gives, unarized ([simplify_apply_shared], which compares the
-     kinds of the arguments with [Flambda_arity.unarize] of
-     [Apply.args_arity]; the reason is
-     [Application_argument_kind_mismatch]). The machine looks at the
-     kind of a value here, at a [Let] and where a handler is applied
-     ([step], [apply_cont_value]). A poison constant has the kind it
-     carries, and an allocated value or a symbol, bound or not, has kind
-     [Value]: so poison of the right kind passes, and that is
-     intended.
-   - The arity of the arguments is that of the parameters of the code,
-     each parameter unarized ([arity_mismatch], on
+   - The arguments have the kinds of the call's arity, unarized
+     ([simplify_apply_shared]; [Application_argument_kind_mismatch]). A
+     poison constant has the kind it carries, so poison of the right kind
+     passes.
+   - The call's arity, unarized per parameter, is that of the parameters
+     of the code ([arity_mismatch], on
      [Flambda_arity.unarize_per_parameter];
-     [Direct_application_parameter_kind_mismatch]). One parameter that
-     is an unboxed pair is not two parameters; how products are nested
-     inside one parameter does not count.
-   - The arity of the results that the call expects is that of the
-     results of the code, unboxed products and all
+     [Direct_application_parameter_kind_mismatch]). How products are
+     nested inside one parameter does not count.
+   - The return arity of the call is the result arity of the code
      ([simplify_direct_function_call], by
      [Flambda_arity.equal_ignoring_subkinds];
      [Application_result_kind_mismatch]).
+   Each argument must also be of what the code states of its parameter
+   beyond its kind ([values_of_subkinds], against [cm_params_subkinds]).
+   Simplify reads this into the type of the parameter; no test of the
+   compiler is transcribed here. Decision D25, at parameters.
 
-   And each argument must be of what the parameter of the code states
-   of it beyond its kind ([values_of_subkinds], against
-   [cm_params_subkinds]): the body is not entered with a value of
-   another shape. Simplify reads what a parameter states into its
-   type; no test of the compiler is transcribed here. Decision D25, at
-   parameters.
-
-   And what the code returns must be of the kinds of the return arity
-   of the call, unarized, which the third test above makes those of
-   the results of the code. The return continuation of the code stands
-   for the continuation that the call returns to, to be applied to
-   values of those kinds and to no others ([Return_at]): a return of
-   another number of values, or of a value of another kind, has no
-   step ([apply_cont_value]). So the test is made where the code
-   returns, by an [Apply_cont], by an arm of a [Switch], or by a call
-   in it that returns there, and not where it is called: code that has
-   such a return in an arm that is not run may be called. A call that
-   the code makes in tail position is given what the return
-   continuation of the code stands for, so it keeps the [Return_at] of
-   the code under its own. The values that return through this chain
-   of tail calls are tested against each stored unarized list of
-   kinds. If two of those lists differ, the return has no step. That
-   is meant: nothing else
-   compares the return arity of a call in tail position with the
-   result arity of the code that makes it. Simplify assumes that what
-   a call returns is of these kinds. Where it knows no more of the
-   results, it gives them the unknown types of the result arity of the
-   code, if it knows the code
-   ([simplify_direct_full_application]), and of the return arity of
-   the call, if it does not
-   ([simplify_function_call_where_callee's_type_unavailable]): both by
-   [Flambda2_types.unknown_types_from_arity]. No test of the compiler
-   is transcribed here: on a return of other kinds in a body that it
-   visits, Simplify stops (simplify/env/continuation_uses.ml,
+   The return continuation of the code stands for a [Return_at] of the
+   return arity of the call, unarized: a return of another number of
+   values, or of a value of another kind, has no step ([apply_cont_value]).
+   So the kinds are tested where the code returns, not where it is called:
+   code that has such a return in an arm that does not run may be called.
+   A call in tail position keeps the [Return_at] of the code under its
+   own, and a return through such a chain is tested against each list of
+   kinds; if two of them differ, the return has no step. That is intended:
+   nothing else compares the return arity of a tail call with the result
+   arity of the code that makes it. Simplify assumes that results have
+   these kinds: where it knows no more of the results, it gives them
+   unknown types of the arity ([Flambda2_types.unknown_types_from_arity]),
+   and it stops on a return of
+   other kinds in a body that it visits (simplify/env/continuation_uses.ml,
    [add_use]). Decision D81. *)
 (* CR mshinwell: what the code states of its results beyond their kinds
    ([cm_result_subkinds]) is not tested where the code returns. The
@@ -374,10 +311,10 @@ Definition call_code (closure : value) (c : code) (vs : list value)
     | None => Undefined
     end.
 
-(* What a call is, before anything runs: a full call of code; a full
-   call with the first arguments, whose result is then called with the
-   arguments that remain; or a partial application, the value that
-   stands for a closure given some of its arguments. *)
+(* What a call is, before anything runs: a full call of code; a full call
+   with the first arguments, whose result is then called with the
+   arguments that remain (an over-application); or a partial application,
+   the value that stands for a closure given some of its arguments. *)
 Inductive call_shape : Type :=
   | Full_call (closure : value) (c : code) (vs : list value)
       (args_arity : arity)
@@ -385,17 +322,19 @@ Inductive call_shape : Type :=
       (args_arity remaining_arity : arity)
   | Partial_call (partial : value).
 
-(* The access kind at which Simplify reads the fields of the tuple that
-   a call gives tupled code ([Simplify_common.project_tuple]): a block
-   of values of tag 0 with as many fields as the code has parameters. *)
+(* Tupled code ([code_is_tupled]) is given one tuple in the place of its
+   parameters. This is the access kind at which Simplify reads the fields
+   of that tuple ([Simplify_common.project_tuple]): a block of values of
+   tag 0 with one field for each kind of the parameters of the code,
+   unarized. *)
 Definition tuple_access (size : nat) : block_access_kind :=
   Block_access_values (Some 0%Z) (Some (Z.of_nat size)) Any_value.
 
-(* The fields [field], [field + 1], ... of a tuple of [size]
-   components, [count] of them: what the projections that
-   [simplify_direct_tuple_application] makes read, each an immutable
-   [Block_load] at [tuple_access]. Nothing if one of them has no
-   value. *)
+(* The [count] fields of a tuple of [size] components, from the field
+   [field] on. Each is read by an immutable [Block_load] at
+   [tuple_access], as in the projections that
+   [simplify_direct_tuple_application] makes. The result is [None] if one
+   of them has no value. *)
 Fixpoint tuple_fields_from (statics : static_env) (size : nat)
     (tuple : value) (field count : nat) : option (list value) :=
   match count with
@@ -410,10 +349,10 @@ Fixpoint tuple_fields_from (statics : static_env) (size : nat)
     Some (v :: vs)
   end.
 
-(* The fields of a tuple of [size] components. So the tuple is an
-   immutable block of tag 0 that has exactly [size] fields, all of kind
-   [Value], or a symbol bound to one
-   (FlambdaTupledSpec.tuple_is_block_statement). A tuple of no component
+(* The fields of a tuple of [size] components. Where they have values,
+   the tuple is an immutable block of tag 0 with exactly [size] fields,
+   all of kind [Value], or a symbol bound to one
+   (FlambdaTupledSpec.tuple_is_block_statement). A tuple of no components
    is not looked at. *)
 (* CR mshinwell: a tuple given to tupled code must have the tag 0 and
    exactly as many fields as the code has parameters, each of kind
@@ -429,15 +368,14 @@ Definition tuple_fields (statics : static_env) (size : nat) (tuple : value)
     : option (list value) :=
   tuple_fields_from statics size tuple 0 size.
 
-(* The arguments of a call of tupled code as the code takes them, with
-   their arity: the fields of the first argument, the tuple, then the
-   arguments that remain. [size] is the number of parameters of the
-   code, unarized. The arguments must be of the kinds of the arity of
-   the call, as for every call, and the first parameter of that arity
-   must be one [Value]. The arity that results is that of
-   [simplify_direct_tuple_application]: [size] values, then the arity of
-   the call less its first parameter. With no argument the call is
-   undefined: the compiler stops on one. *)
+(* The arguments of a call of tupled code, which is given one tuple, as
+   the code takes them, with their arity: the fields of the first
+   argument, the tuple, then the other arguments. [size] is the number of
+   parameters of the code, unarized. The arguments must have the kinds of
+   the call's arity, and its first parameter must unarize to one [Value]. The
+   arity that results is that of [simplify_direct_tuple_application]:
+   [size] values, then the arity of the call less its first parameter. A
+   call with no argument is undefined: the compiler stops on one. *)
 Definition detuple (statics : static_env) (size : nat) (vs : list value)
     (args_arity : arity) : option (list value * arity) :=
   match vs, args_arity with
@@ -462,27 +400,22 @@ Definition arguments_for_code (statics : static_env) (c : code)
   then detuple statics (cardinal_unarized (code_params_arity c)) vs args_arity
   else Some (vs, args_arity).
 
-(* What the call of a closure of the code [c] is, given the arguments
-   as the code takes them; [None] where it is undefined.
-
-   A call is the generic application of the compiler, which tells the
-   three shapes apart by the number of arguments, counted by parameter
-   and not unarized ([simplify_direct_function_call]; at run time, for a
-   call of unknown arity, [caml_applyN]). With as many arguments as the
-   code has parameters it is a full call, and [call_code] makes the
-   three tests. Otherwise the arguments must be of the kinds of the
-   arity that the call is made at, and the arities must pass the test by
-   which the compiler takes the call for a partial application or an
-   over-application ([partial_or_over_application]).
-   - With more arguments than parameters it is a full call with the
-     first of them, at the result arity of the code, which is one
-     [Value]; the result is then called with the rest.
-   - With fewer, but not none, it is a partial application of the
-     closure to the arguments, and nothing is called.
-   What is not tested: at a partial application, nothing is compared
-   with the result arity of the code; at an over-application, nothing
-   with the return arity of the call, until the result is called. A call
-   with no argument of code that has parameters is undefined: the
+(* What the call of a closure of the code [c] is, given the arguments as
+   the code takes them; [None] where it is undefined. As in the compiler's
+   generic application, the shape goes by the number of arguments, counted
+   by parameter and not unarized ([simplify_direct_function_call]; at run
+   time, for a call of unknown arity, [caml_applyN]).
+   - With as many arguments as parameters, it is a full call, which
+     [call_code] tests.
+   - Otherwise the arguments must have the kinds of the call's arity, and
+     the arities must pass [partial_or_over_application].
+   - With more arguments than parameters, it is a full call with the
+     first of them, at the result arity of the code, which is one [Value];
+     the result is then called with the rest.
+   - With fewer, but not none, and of code that is not tupled, it is a
+     partial application of the closure to the arguments, and nothing is
+     called.
+   A call with no argument of code that has parameters is undefined: the
    compiler stops on one. *)
 (* CR mshinwell: fewer arguments than parameters, of tupled code, is
    undefined. A partial application keeps the closure and the
@@ -517,8 +450,9 @@ Definition shape_of_code_call (closure : value) (c : code) (vs : list value)
   else Some (Partial_call (Value_partial_application closure vs args_arity)).
 
 (* Whether the code ids that a call of known arity lists allow the code
-   id [called]: a list allows its members, and no list allows every
-   code ([Or_unknown.Unknown]). The empty list allows none. *)
+   id [called]: a list allows its members, and no list
+   ([Or_unknown.Unknown] in the compiler) allows every code. The empty
+   list allows none. *)
 (* CR mshinwell: the code ids of a call of known arity. The compiler
    says that "only the provided functions (or a simplified version
    thereof) can be called" (terms/call_kind.mli). Here the call is
@@ -574,18 +508,17 @@ Definition known_arity_full (statics : static_env) (called : code_id)
   end.
 
 (* What the call of a closure is; [None] where it is undefined. A direct
-   call must be to a closure of the code named. A call of known arity
-   must be to a closure of code that its list allows ([code_ids_allow])
-   and must pass the tests of [known_arity_full]; it is then what the
-   call of unknown arity of the same closure is, which is a full call
-   (FlambdaKnownAritySpec.known_arity_shape_statement). The code takes
-   the arguments as they are, unless it is tupled: then the first
-   argument is a tuple, and the code takes its fields followed by the
-   other arguments ([arguments_for_code]). That is the rewrite of
-   [simplify_direct_tuple_application], made by the machine: the
-   compiler gives a tupled function a tuple wherever the call does not
-   go by the code (a call of unknown arity), and at run time the
-   closure's own entry point takes the tuple apart ([caml_tuplifyN]). *)
+   call must be to a closure of the code that it names. A call of known
+   arity must be to a closure of code that its list allows
+   ([code_ids_allow]) and must pass [known_arity_full]; it is then the
+   call of unknown arity of the same closure, which is a full call
+   (FlambdaKnownAritySpec.known_arity_shape_statement). Tupled code takes
+   the fields of its first argument, the tuple, followed by the other
+   arguments ([arguments_for_code]). This is the rewrite of
+   [simplify_direct_tuple_application], made by the machine: the compiler
+   gives a tupled function a tuple wherever the call does not go by the
+   code (a call of unknown arity), and at run time the closure's own entry
+   point takes the tuple apart ([caml_tuplifyN]). *)
 
 (* CR mshinwell: two calls are undefined in [shape_of_closure_call] on
    trust.
@@ -754,21 +687,19 @@ Definition shape_of_closure_call (statics : static_env) (closure : value)
   end.
 
 (* What a call is. A call of unknown arity of a partial application is
-   the call of its closure with the arguments that it has been given
-   already, followed by those of the call, of which there must be one at
-   least: the compiler makes a partial application a closure of code
-   with the parameters that are left, and stops on a call of it with no
-   argument. The arguments of the call must be of the kinds of the arity
-   that the call is made at, and that is tested here, of the call's own
-   arguments, as Simplify tests it of every call before it goes by the
-   code of the callee ([simplify_apply_shared]; where the kinds
-   disagree, [Application_argument_kind_mismatch]). The call of the
-   closure tests the arguments kept and the new ones together, and in
-   that test a partial application that no call made, one that keeps
-   arguments that are not of the kinds of the arity it keeps, could
-   hide a mismatch. A direct call of a partial application is
-   undefined: it is a closure of no code of the term. So is a call of
-   known arity (decision D58). *)
+   the call of its closure with the arguments that it holds, followed by
+   those of the call, whose arity must have one group at least: the compiler
+   makes a partial application a closure of code with the parameters that
+   are left, and stops on a call of it with no argument. The arguments of
+   the call must have the kinds of its arity, and that is tested here, as
+   Simplify tests it of every call before it goes by the code of the
+   callee ([simplify_apply_shared]; [Application_argument_kind_mismatch]).
+   The call of the closure tests the arguments held and the new ones
+   together, and there a partial application that no call made, holding
+   arguments not of the kinds of the arity it holds, could hide a
+   mismatch. A direct call of a partial application is undefined, as it
+   is a closure of no code of the term, and so is a call of known arity
+   (decision D58). *)
 Definition shape_of_call (statics : static_env) (callee : value)
     (kind : call_kind) (vs : list value) (args_arity return_arity : arity)
     : option call_shape :=
@@ -786,55 +717,46 @@ Definition shape_of_call (statics : static_env) (callee : value)
   | _, _ => shape_of_closure_call statics callee kind vs args_arity return_arity
   end.
 
-(* The value that the full call made by a call with no callee carries
-   for its closure. Such a call has no closure. [Full_call] carries
-   one, which [call_code] binds to [my_closure] only where the code
-   says that [my_closure] is used; and a call with no callee is a full
-   call only of code that says that it is not
-   ([shape_of_no_callee_call]). So this value is bound to nothing, and
-   nothing reads it. It is a constant of kind [Value]. *)
+(* The value that a call with no callee gives [Full_call] for its
+   closure: a constant of kind [Value]. [call_code] binds the closure to
+   [my_closure] only where the code says that [my_closure] is used, and a
+   call with no callee is a full call only of code that says that it is
+   not ([shape_of_no_callee_call]). So nothing reads this value. *)
 Definition no_closure : value := Value_const (Tagged_immediate 0).
 
-(* What a call with no callee is ([Apply_expr.callee] is [None]): the
-   full call of the code that it names, which runs with no closure.
+(* What a call with no callee is ([Apply_expr.callee] is [None]): the full
+   call of the code that it names, which runs with no closure.
 
-   What the compiler does. Among function calls,
-   [Apply_expr.invariant] allows no callee for a direct call only (it
-   stops on another, "Missing callee"); an effect operation, which
-   the model has not, has no callee either. Closure conversion makes
-   a direct function call with no callee in classic mode, where the
-   code called does not use its closure
-   (from_lambda/closure_conversion.ml, [can_erase_callee]), and the
-   reaper makes one where the callee is not used after it or the
-   closure of the code called is unboxed (reaper/rebuild.ml,
-   [rewrite_simple_opt]). At a direct call the backend passes the
-   callee, as the last argument, only where the metadata of the code
-   says [is_my_closure_used]; where the metadata says so and the call
-   has no callee, the backend stops (to_cmm/to_cmm_expr.ml, "Need
-   callee to compile call"). Where the backend makes the function of
-   the code, it adds the parameter for [my_closure] by another flag,
-   that of the body of the code
-   ([Function_params_and_body.is_my_closure_used], which is true
-   where the free names of the body are not known;
-   to_cmm/to_cmm_set_of_closures.ml). The model has one field for
-   the two flags (FlambdaModel.v, at [code_metadata]). Where Simplify
-   finds the metadata of the code that a direct function call with
-   no callee names, it takes the call for a full application
-   ([simplify_function_call], by [simplify_direct_full_application]);
-   where it does not find the metadata, it treats the call as one
-   whose callee has no known type. The backend stops on a direct call
-   whose arguments are not as many as the kinds of the parameter
-   arity of the code, unarized ("Wrong arity for direct call"); that
-   test compares no kind and no grouping.
+   In the compiler, [Apply_expr.invariant] allows a function call with no
+   callee only where the call is direct (it stops on another, "Missing
+   callee"); an effect operation, which the model does not have, has no
+   callee either. Closure conversion makes a direct call with no callee in
+   classic mode, where the code called does not use its closure
+   (from_lambda/closure_conversion.ml, [can_erase_callee]), and the reaper
+   makes one where the callee is not used after it or the closure of the
+   code called is unboxed (reaper/rebuild.ml, [rewrite_simple_opt]). At a
+   direct call the backend passes the callee, as the last argument, only
+   where the metadata of the code says [is_my_closure_used], and it stops
+   where the metadata says so and the call has no callee
+   (to_cmm/to_cmm_expr.ml, "Need callee to compile call"). Where it makes
+   the function of the code, it adds the parameter for [my_closure] by
+   another flag, that of the body
+   ([Function_params_and_body.is_my_closure_used], true where the free
+   names of the body are not known; to_cmm/to_cmm_set_of_closures.ml).
+   The model has one field for the two flags, [cm_is_my_closure_used].
+   Where Simplify finds the metadata of the code named, it takes the call
+   for a full application ([simplify_function_call], by
+   [simplify_direct_full_application]); where it does not, it treats the
+   call as one whose callee has no known type. The backend stops on a
+   direct call whose arguments are not as many as the parameters of the
+   code, unarized ("Wrong arity for direct call"), and compares no kind
+   and no grouping.
 
-   Here. The call is direct, and the code that it names is bound, is
-   not tupled and says that [my_closure] is not used
-   ([cm_is_my_closure_used]): otherwise the call is undefined. It is
-   then a full call ([Full_call]), which [call_code] runs: the body of
-   the code, with its parameters bound to the arguments and no
-   binding added for the closure. The tests of [call_code] make it
-   undefined unless the arity of the arguments is that of the
-   parameters, so there is no partial application and no
+   In the model, the call is undefined unless it is direct and the code
+   that it names is bound, is not tupled and says that [my_closure] is not
+   used ([cm_is_my_closure_used]). It is then a [Full_call], and the tests
+   of [call_code] make it undefined unless the arity of the arguments is
+   that of the parameters: there is no partial application and no
    over-application of code with no closure. Decision D83. *)
 (* CR mshinwell: a call with no callee of tupled code is undefined, and
    so is one that does not have the arity of the code. Closure conversion
@@ -858,14 +780,14 @@ Definition shape_of_no_callee_call (statics : static_env) (kind : call_kind)
   | Indirect_unknown_arity | Indirect_known_arity _ => None
   end.
 
-(* A call of a given shape runs. A full call is made at the return arity
-   of the call and returns to its return continuation. The full call
-   inside an over-application is made at the result arity of the code,
-   and returns to what is left of the application
-   ([Over_application]); its exception continuation is that of the
-   call. [return_partial] is what is done with a partial application: it
-   is given to the return continuation of the call ([call_function]
-   below). *)
+(* A call of a given shape runs; with no shape it is undefined. A full
+   call is made at the return arity of the call and returns to the return
+   continuation of the call. The full call inside an over-application is
+   made at the result arity of the code and returns to what is left of the
+   application ([Over_application]); its exception continuation is that
+   of the call. A partial application is given to [return_partial];
+   [call_function] passes a function that applies the return continuation
+   of the call to it. *)
 Definition run_call (return_partial : value -> step_result)
     (shape : option call_shape) (return_arity : arity)
     (return_to exn_to : cont_value) (statics : static_env)

@@ -25,44 +25,23 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* Subkinds at binders: what the machine tests of a value where a
-   parameter binds it, and what follows.
+(* Subkinds at binders: what follows from the machine's test of subkinds.
 
    This file is to be reviewed: the statements.
 
-   The machine has no step where a handler is applied, or the body of
-   code entered, with a value that is not of what the parameter states
-   of it (FlambdaControlFlowSpec.apply_cont_value and call_code, through
-   FlambdaSubkindSpec.values_of_subkinds). A [Let] states nothing in
-   the compiler ([Bound_var]) and has no test of a subkind here.
-   Decision D25, at parameters.
+   Where a handler is applied or the body of code is entered, the machine
+   has no step unless the values are of what the parameters state beyond
+   their kinds: [apply_cont_value] (FlambdaControlFlowSpec.v) and
+   [call_code] (FlambdaCallSpec.v) test [values_of_subkinds]
+   (FlambdaSubkindSpec.v). A [Let] states no subkind in the compiler
+   ([Bound_var]), and the machine tests none there. This is decision D25,
+   at parameters.
 
-   The statements:
-   - [handler_binds_at_subkinds_statement],
-     [call_binds_at_subkinds_statement]: the step that binds the
-     parameters of a handler, or of code, binds values of what they
-     state. No premise: this is the test of the machine, read back.
-   - [value_of_subkind_extend_statement],
-     [values_of_subkinds_extend_statement]: what a subkind says of a
-     value stays true as the static environment grows, so it is still
-     true where the parameter is read.
-   - [values_of_subkinds_related_statement]: the test reads a value
-     through the observations only.
-   - [value_of_block_subkind_statement]: a value of the subkind of a
-     block of one tag is a block of that tag with as many fields as the
-     subkind gives, each of kind [Value] and of its subkind.
-   - [load_at_block_subkind_statement]: so a load of a field of it has
-     the same value whether or not its access kind names the tag and
-     the size.
-   - [load_of_block_subkind_statement]: and a load, with the field
-     kind [Any_value], of a position for which the subkind gives an
-     entry has a value, of kind [Value] and of what the entry says.
-     The statement before it equates two loads, of any field kind,
-     which could both have no value; this one says that with
-     [Any_value] they have one.
-
-   The proofs are in FlambdaSubkindBinderProofs.v, which needs no
-   review. *)
+   The statements say that a parameter so bound holds a value of what it
+   states, that this stays true as the static environment grows, that the
+   test looks at a value only through its observations, and what a load
+   from a value of the subkind of a block of one tag gives. The proofs are
+   in FlambdaSubkindBinderProofs.v, which needs no review. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
@@ -75,6 +54,8 @@ Import ListNotations.
 (* A parameter holds a value of what it states                              *)
 (* ======================================================================== *)
 
+(* If applying a handler to values [vs] takes a step, [vs] are of what the
+   parameters of the handler state. *)
 Definition handler_binds_at_subkinds_statement : Prop :=
   ∀ (params : list variable) (metadata : handler_metadata) (handler : expr)
     (def_vars : env) (def_conts : cont_env)
@@ -87,6 +68,8 @@ Definition handler_binds_at_subkinds_statement : Prop :=
     = Step s ->
     values_of_subkinds statics vs (hm_params_subkinds metadata) = true.
 
+(* If [call_code] takes a step with the arguments [vs], [vs] are of what the
+   parameters of [c] state. *)
 Definition call_binds_at_subkinds_statement : Prop :=
   ∀ (closure : value) (c : code) (vs : list value)
     (args_arity return_arity : arity) (return_to exn_to : cont_value)
@@ -100,12 +83,16 @@ Definition call_binds_at_subkinds_statement : Prop :=
 (* What a subkind says stays true                                           *)
 (* ======================================================================== *)
 
+(* What a subkind says of a value stays true as the static environment
+   grows ([statics_extend]), so it still holds where the parameter is used. *)
 Definition value_of_subkind_extend_statement : Prop :=
   ∀ (statics statics' : static_env) (sk : subkind) (v : value),
     statics_extend statics statics' ->
     value_of_subkind statics sk v = true ->
     value_of_subkind statics' sk v = true.
 
+(* This holds too of a list of values and what a list of parameters states
+   of them ([values_of_subkinds]). *)
 Definition values_of_subkinds_extend_statement : Prop :=
   ∀ (statics statics' : static_env) (vs : list value)
     (sks : list param_subkind),
@@ -117,10 +104,10 @@ Definition values_of_subkinds_extend_statement : Prop :=
 (* The test reads a value through the observations only                     *)
 (* ======================================================================== *)
 
-(* Values that the observations read alike (FlambdaPrimitiveSpec.v,
-   [relates_constants] and [relates_observations]) are of the same
-   subkinds: where the first are, the second are. As for the
-   primitives, the law goes one way. *)
+(* Suppose that [R] relates a constant, on either side, only to itself
+   ([relates_constants]) and preserves observations
+   ([relates_observations], FlambdaPrimitiveLawsSpec.v). If [R] relates
+   [vs] to [vs'] one for one and [vs] pass the subkind test, so do [vs']. *)
 Definition values_of_subkinds_related_statement : Prop :=
   ∀ (R : value -> value -> Prop) (statics statics' : static_env)
     (vs vs' : list value) (sks : list param_subkind),
@@ -134,7 +121,8 @@ Definition values_of_subkinds_related_statement : Prop :=
 (* A block of one tag                                                       *)
 (* ======================================================================== *)
 
-(* A block of one tag with these fields: a tuple, or a record. *)
+(* The subkind of a block of tag [tag] whose fields are of [fields], such
+   as a tuple or a record. *)
 Definition block_subkind (tag : Z) (fields : field_subkinds) : subkind :=
   Subkind_variant [] (Shape_determined tag fields Shapes_nil).
 
@@ -144,6 +132,9 @@ Fixpoint number_of_fields (sks : field_subkinds) : nat :=
   | Fields_cons _ _ rest => S (number_of_fields rest)
   end.
 
+(* For a value of [block_subkind tag sks], [block_of] gives the tag [tag]
+   and one field per entry of [sks]. Each field has kind [Value] and passes
+   the test of its entry, of whether it may be null and of its subkind. *)
 Definition value_of_block_subkind_statement : Prop :=
   ∀ (statics : static_env) (tag : Z) (sks : field_subkinds) (v : value),
     value_of_subkind statics (block_subkind tag sks) v = true ->
@@ -153,6 +144,8 @@ Definition value_of_block_subkind_statement : Prop :=
       ∧ fields_of_subkinds statics sks fields = true
       ∧ Forall (fun field => kind_of_value field = Value) fields.
 
+(* A load from a value of [block_subkind tag sks] gives the same result
+   whether or not its access kind names the tag and the number of fields. *)
 Definition load_at_block_subkind_statement : Prop :=
   ∀ (statics : static_env) (tag : Z) (sks : field_subkinds) (v : value)
     (field_kind : block_access_field_kind) (field : Z),
@@ -164,7 +157,7 @@ Definition load_at_block_subkind_statement : Prop :=
     = eval_block_load statics (Block_access_values None None field_kind)
         field v.
 
-(* What is said of the field at a position: whether it may be null,
+(* What [sks] states of the field at a position: whether it may be null,
    and its subkind. *)
 Fixpoint field_subkind_at (sks : field_subkinds) (field : nat)
     : option param_subkind :=
@@ -174,6 +167,9 @@ Fixpoint field_subkind_at (sks : field_subkinds) (field : nat)
   | Fields_cons _ _ rest, S field => field_subkind_at rest field
   end.
 
+(* A load with the field kind [Any_value], from a value of
+   [block_subkind tag sks] at a position that [sks] describes, gives a value
+   of kind [Value] and of what [sks] states of that field. *)
 Definition load_of_block_subkind_statement : Prop :=
   ∀ (statics : static_env) (tag : Z) (sks : field_subkinds) (v : value)
     (field : nat) (ps : param_subkind),

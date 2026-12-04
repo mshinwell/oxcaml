@@ -25,33 +25,25 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* "Let symbol": first facts about [Let_static].
+(* Three statements about static bindings ([Let_static]). The proofs are
+   in FlambdaStaticProofs.v, which needs no review.
 
    This file is to be reviewed: the statements, against the meaning given
-   to [Let_static] in FlambdaEvalSpec.v ([eval_static_bindings]).
+   to [Let_static] in FlambdaEvalSpec.v ([eval_static_bindings]). The
+   README.md of middle_end/flambda2/rocq/ explains the terms equivalent
+   and refines.
 
-   - A group of bindings may be split in two, or two merged
-     ([let_static_split_statement]). The static environment is global and
-     a symbol is a pointer whether or not it is bound yet, so nothing
-     requires a recursive group to be bound at once.
-   - The projection of a value slot from a symbol bound to a closure is
-     the value of the slot ([project_static_closure_statement]).
-   - Calls of code bound by a [Let_static] are in FlambdaApplySpec.v
-     ([inline_let_code_statement]).
-
-   - The body of code bound by a [Let_static] may be replaced by one that
-     refines it and binds something static if and only if it does
-     ([let_static_code_refines_statement]): simplifying the body of a
-     function is sound. It is the case of FlambdaContextSpec.v
-     of a hole in code, stated on its own. The premise is a refinement
-     under all environments, the static one included, so a rewrite of the
-     body that relies on what other code or symbols are bound to is not
-     covered yet.
-
-   Not yet here: removing a binding that is not used, which needs the free
-   symbols and code ids of terms, of code and of values.
-
-   The proofs are in FlambdaStaticProofs.v, which needs no review. *)
+   - [let_static_split_statement]: a group of bindings may be split in
+     two, or two groups merged. A symbol is a pointer even before it is
+     bound, so a recursive group need not be bound at once.
+   - [project_static_closure_statement]: a [Let_static] binds a symbol to
+     a closure with one value slot. In the next [Let], using the slot's
+     contents is equivalent to projecting the slot from the symbol.
+   - [let_static_code_refines_statement]: the body of code bound by a
+     [Let_static] may be replaced by one that refines it under all
+     environments, if the two agree on whether they bind something static
+     ([binds_statics]). This is the case of FlambdaContextSpec.v where the
+     hole is in the body of bound code, stated on its own. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.

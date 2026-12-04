@@ -31,47 +31,29 @@
    what the simplifier builds when it inlines a call
    (simplify/inlining/inlining_transforms.ml), and the statements.
 
-   - A call whose callee is a closure of known code may be made direct
-     ([apply_indirect_known_statement]), whatever the number of its
-     arguments: a direct call is the generic application that an
-     indirect one is.
-   - Inlining a direct call is a refinement ([inline_statement]): the call
-     becomes the body of the code, with the closure and the arguments
-     bound by [Let] to [my_closure] and the parameters, and with the
-     code's return and exception continuations renamed to those of the
-     call. It is a refinement and not an equivalence because the call is
-     undefined when the callee is not a closure of the code named, and
-     when the call does not agree with the code
-     (FlambdaSemanticsSpec.call_function): the inlined body tests
-     neither.
+   - [apply_indirect_known_statement]: a call of unknown arity whose callee
+     is a closure of known code is equivalent to the direct call of that
+     code, whatever the number of its arguments.
+   - [inline_statement]: a direct call refines the body of its code, with
+     the arguments bound to the parameters, the callee, where there is one,
+     bound to [my_closure], and the code's return and exception
+     continuations renamed to those of the call. It is not an equivalence:
+     the call is undefined when a supplied callee is not a closure of the
+     code named, or when the call's return arity differs from the code's
+     result arity (FlambdaSemanticsSpec.call_function), and the inlined
+     body tests neither. The statement assumes that the static environment
+     binds the code id of the call to the code.
+   - [inline_let_code_statement]: the same, as a rewrite of terms, where a
+     [Let_static] around the call binds the code.
+   - [inline_renaming_exists_statement]: the renaming exists when the
+     code's two continuations are distinct and so are the call's.
+   The two inlining statements assume [inlinable]: the code is closed, the
+   bindings do not capture, the call is a full call, the body binds nothing
+   static and the code is not tupled.
 
-   The code must be what the code id of the call is bound to: in the
-   static environment ([inline_statement]), or by a [Let_static] around
-   the call ([inline_let_code_statement]). The other premises
-   ([inlinable]) are the conditions for this to be the same computation:
-   - the code is closed: the free variables of its body are its parameters
-     and [my_closure], and its free continuations are its return and
-     exception continuations. In the call the body runs under these only;
-     inlined, it runs under everything in scope at the call;
-   - the bindings do not capture: [my_closure] and the parameters are not
-     free in the arguments. The simplifier ensures it by taking fresh
-     names for them, which FlambdaNominalSpec.v allows;
-   - there are as many arguments as parameters, and the call is a full
-     call: it gives the code as many arguments as it has parameters,
-     counted by parameter. With fewer or more it would be a partial
-     application or an over-application
-     (FlambdaCallSpec.shape_of_closure_call);
-   - the body binds nothing static. The call of code that does is
-     undefined, wherever it is; inlined at toplevel, the body would have
-     a meaning.
-   The renaming is a permutation, so a call whose return and exception
-   continuations are one continuation, of code in which they are two, is
-   not covered; otherwise there is such a renaming
-   ([inline_renaming_exists_statement]).
-
-   Nothing here decides whether to inline.
-
-   The proofs are in FlambdaApplyProofs.v, which needs no review. *)
+   The README.md of middle_end/flambda2/rocq/ explains the terms
+   refinement, equivalent and closed code. The proofs are in
+   FlambdaApplyProofs.v, which needs no review. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -107,11 +89,9 @@ Definition apply_indirect_known_statement : Prop :=
 (* Inlining                                                                 *)
 (* ======================================================================== *)
 
-(* The parameters bound to the arguments, one [Let] each, around a body.
-   The [Let] of a parameter gives it the kind that the list of kinds has
-   for it. Every parameter that has an argument is bound, also where the
-   list of kinds is too short (the kind is then [Value]): the bindings
-   are those the call makes, whatever the term is annotated with. *)
+(* Binds each parameter to the argument at the same place with a [Let], at
+   the kind at that place in the list of kinds, or [Value] where that list
+   runs out. It stops at the end of the parameters or of the arguments. *)
 Fixpoint let_params (params : list variable) (kinds : list flambda_kind)
     (args : list simple) (body : expr) : expr :=
   match params, args with
@@ -121,13 +101,9 @@ Fixpoint let_params (params : list variable) (kinds : list flambda_kind)
   | _, _ => body
   end.
 
-(* A call of code [c] inlined: [r] renames the continuations of the code
-   to those of the call. The parameters have the kinds that the code
-   gives them. Where the call has a callee, one more [Let] binds
-   [my_closure] to it, at the kind [Value]. Where it has none, no
-   [Let] of [my_closure] to a callee is added; the parameters are
-   bound in both cases. The compiler does the same
-   ([Inlining_helpers.make_inlined_body]). *)
+(* The body of code [c] inlined at a call [ap]; [r] renames the code's
+   continuations to those of the call, and a [Let] binds [my_closure] to the
+   callee where there is one, as [Inlining_helpers.make_inlined_body] does. *)
 Definition inlined_body (c : code) (r : renaming) (ap : apply_expr) : expr :=
   let body :=
     let_params (code_params c) (code_params_kinds c) (ap_args ap)
@@ -138,12 +114,9 @@ Definition inlined_body (c : code) (r : renaming) (ap : apply_expr) : expr :=
   | None => body
   end.
 
-(* The variables that may be free in the body of code for a call of
-   it to be inlined: those that a call binds
-   (FlambdaModel.code_bound_variables: the parameters, and
-   [my_closure] where the code says that it is used); and the
-   parameters alone where the call has no callee, since the inlined
-   body adds no [Let] of [my_closure] to a callee there. *)
+(* The variables that the inlining tests of FlambdaNormaliseSpec.v allow
+   free in the body of code [c] at a call [ap]: [code_bound_variables c]
+   where the call has a callee, and only the parameters where it has none. *)
 Definition inlinable_variables (c : code) (ap : apply_expr)
     : list variable :=
   match ap_callee ap with
@@ -151,11 +124,12 @@ Definition inlinable_variables (c : code) (ap : apply_expr)
   | None => code_params c
   end.
 
-(* What makes inlining a call [ap] of code [c] sound, [r] being the
-   renaming of the code's continuations. *)
+(* What makes inlining a call [ap] of code [c] sound, where [r] renames
+   the continuations of the code. *)
 Definition inlinable (ap : apply_expr) (c : code) (r : renaming) : Prop :=
-  (* the code is closed: its body has no free variable but those that
-     a call of it binds *)
+  (* CR-someday mshinwell: These two conjuncts leave out code that is not
+     closed: a body with a free variable that a call of the code does not
+     bind, or a free continuation other than the code's two. *)
   (∀ x : variable,
     var_free_in_expr x (code_body c) -> x ∈ code_bound_variables c)
   ∧ (∀ k : continuation,
@@ -163,29 +137,37 @@ Definition inlinable (ap : apply_expr) (c : code) (r : renaming) : Prop :=
       k = code_return_continuation c ∨ k = code_exn_continuation c)
   (* the renaming *)
   ∧ (∀ x : variable, rename_variable r x = x)
+  (* CR-someday mshinwell: A renaming is a permutation, so these two
+     conjuncts leave out a call that has one continuation as both its
+     return and its exception continuation, of code whose two
+     continuations are distinct. *)
   ∧ rename_continuation r (code_return_continuation c) = ap_continuation ap
   ∧ rename_continuation r (code_exn_continuation c) = ap_exn_continuation ap
-  (* the exception continuation of the call takes the exception alone: the
-     exception continuation of the code does *)
+  (* CR-someday mshinwell: This conjunct leaves out a call whose exception
+     continuation is given extra arguments: that of the code takes the
+     exception alone. *)
   ∧ ap_exn_extra_args ap = []
-  (* the bindings do not capture *)
+  (* CR-someday mshinwell: These two conjuncts leave out a call whose
+     arguments have [my_closure] or a parameter of the code free, which the
+     bindings of the inlined body could capture. *)
   ∧ ~ var_free_in_simples (code_my_closure c) (ap_args ap)
   ∧ (∀ param : variable,
       param ∈ code_params c -> ~ var_free_in_simples param (ap_args ap))
+  (* CR-someday mshinwell: This conjunct and the next leave out a call
+     whose numbers of arguments, or of entries of its arity, differ from
+     the code's numbers of parameters and of entries of its arity. *)
   ∧ length (code_params c) = length (ap_args ap)
-  (* the call is a full call: it has as many arguments as the code has
-     parameters, counted by parameter. With fewer or more it is a
-     partial application or an over-application, which does more, or
-     less, than run the body; and it may be one with as many values as
-     the code has variables, where a parameter is an unboxed product of
-     nothing *)
+  (* the arities are compared by entries, not by values: an unboxed product
+     of nothing is an entry with no value
+     (FlambdaCallSpec.shape_of_closure_call) *)
   ∧ length (ap_args_arity ap) = length (code_params_arity c)
-  (* the body binds nothing static: inlined, it could come to be at
-     toplevel, where it would be allowed to *)
+  (* CR-someday mshinwell: This conjunct leaves out code whose body binds
+     something static. A call of such code is undefined, while the body
+     inlined at toplevel could have a meaning. *)
   ∧ binds_statics (code_body c) = false
-  (* the code is not tupled: a call gives tupled code a tuple, and the
-     bindings of the inlined body bind the parameters to the arguments
-     as they are *)
+  (* CR-someday mshinwell: This conjunct leaves out tupled code: a call
+     gives tupled code a tuple, whereas the inlined body binds the
+     parameters to the arguments as they are. *)
   ∧ code_is_tupled c = false.
 
 (* Where the code id of a direct call is bound to code [c], the call
@@ -200,7 +182,8 @@ Definition inline_statement : Prop :=
     refines (State (Apply ap) vars conts statics hp rd)
       (State (inlined_body c r ap) vars conts statics hp rd).
 
-(* The same as a rewrite of terms, with the binding of the code in sight. *)
+(* The same as a rewrite of terms, where a [Let_static] around the call
+   binds the code. *)
 Definition inline_let_code_statement : Prop :=
   ∀ (ap : apply_expr) (called : code_id) (c : code) (r : renaming),
     ap_call_kind ap = Direct called ->

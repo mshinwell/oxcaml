@@ -66,6 +66,234 @@ the route; `deprecated/README.md` says what takes the place of each.
 The accounts in prose: `terms/README.md`, `semantics/README.md`,
 `heap/README.md`, `wellformed/README.md`, `regions/machine/README.md`.
 
+## Terms used in the comments
+
+The comments of the model's files use these terms without explaining them
+again.
+
+**Statement.** A definition of type `Prop` in a Spec file, with a name that
+ends in `_statement`. The theorem of the same name without the suffix, in
+the Proofs file beside it, proves it, and `make -C rocq claims` checks that
+every statement has its theorem (`rocq/HACKING.md`, "The layout of a
+model").
+
+**To be reviewed; needs no review.** The head of a Spec file names what a
+reviewer has to check, and what to check it against. A Proofs file needs no
+review: Rocq checks its proofs, and nothing in it can change what a Spec
+file says.
+
+**Trusted.** "Nothing is trusted here" says that the file and its proofs add
+no axiom and no parameter. An argument that is "not trusted" is one for
+which the statement holds whatever its value: for example, the list of code
+ids whose calls the validation is told not to inline.
+
+**D40, T4-5.** A label such as D40 names a decision about what the model
+means. A label such as T4-5 or C3-9 names a discrepancy between the model
+and the compiler. `DECISIONS.md` says in a line or two what each label
+stands for.
+
+**The machine; a step.** The abstract machine of Flambda 2 is `step`
+(`semantics/FlambdaSemanticsSpec.v`), a function from a state to the result
+of one step. A state (`state`, `FlambdaStateSpec.v`) is an expression with
+the values of its variables, what its continuations stand for, the static
+environment, the heap and the read record (see below). A step comes to a
+state (`Step`), to an exit (`Exit`) or to `Undefined`, and `run n` takes at
+most n steps. Another machine, in the head of a file, is a step function of
+its own beside `step`; the head says how the two are tied.
+
+**Undefined; has no step.** Execution is undefined at a state whose step is
+`Undefined`, for example at `Invalid`, or where a rule needs the value of a
+variable that has none. The comments also say of such a state that it has no
+step.
+
+**Behaviour.** What a run of a state comes to (`behaviour`, `behaves`,
+`FlambdaSemanticsSpec.v`): it exits, through a continuation with values and
+a heap (`Exits`); it goes wrong, when some run of it reaches `Undefined`
+(`Goes_wrong`); or it diverges, when a run of any length reaches a state
+(`Diverges`). A behaviour does not carry the read record.
+
+**Exit; a way out.** The continuation value `Outer k` is a way out through
+`k`, and a continuation `k` that the continuation environment does not bind
+stands for `Outer k` (`resolve`, `semantics/FlambdaControlFlowSpec.v`).
+Applying `Outer k` to values ends the run with `Exit`, which carries `k`,
+the values, the heap and the read record.
+
+**Refines; source and target.** `refines source target`
+(`FlambdaSemanticsSpec.v`) is the statement of correctness of a
+transformation: every exit of the source, by a continuation with values and
+a heap, is an exit of the target, and a target that exits or goes wrong does
+so as the source does, unless the source goes wrong. The heaps of the two
+exits must be the same list of entries. `expr_refines` asks this of two
+expressions under all environments.
+
+**Equivalent.** Two states are equivalent when they have the same behaviours
+(`equivalent`, `FlambdaSemanticsSpec.v`); `expr_equivalent` asks this of two
+expressions under all environments.
+
+**Under all environments.** For every environment of variables, environment
+of continuations, static environment, heap and read record, the two
+expressions being run under the same ones (`expr_refines`,
+`expr_equivalent`).
+
+**Run on its own; from its imports.** A unit run on its own starts with no
+variable and no continuation bound, the empty heap and the empty read
+record, under a static environment that binds nothing (`program_refines`,
+`rewrites/statics/FlambdaUnusedStaticsSpec.v`), or that has no code and
+binds each import, and nothing else, to `Static_imported` of its class
+(`unit_refines`, `imports_statics`, `semantics/FlambdaImportsSpec.v`).
+Refinement under all environments implies both.
+
+**The static environment.** The code bound to code ids and what symbols are
+bound to (`static_env`, `semantics/FlambdaValueSpec.v`); a `Let_static` can
+add to it. It is part of the state and is not kept in closures, and binding
+a code id or a symbol that it binds already is undefined.
+
+**Valid static environment.** Every entry for a symbol in the static
+environment passes `allocated_valid` (`statics_valid`,
+`semantics/FlambdaClosuresSpec.v`), a check of the shape of what the symbol
+is bound to. It asks, among other things, that no closure in it is at a
+function slot that its set does not have.
+
+**Read record.** A list of places marked as read by a load that reads memory
+as immutable: a location with one field, or with the whole cell
+(`read_record`, `semantics/FlambdaHeapSpec.v`). Every state and every `Exit`
+carries one, and no step adds to it or looks at it (decisions D49 and D52).
+
+**World of an exit; up to locations.** What a run leaves where it exits
+(`exit_world`, `semantics/FlambdaExitWorldSpec.v`): the continuation, the
+values, the heap and the read record of the exit, and the static environment
+of the state that takes the last step. `refines_world R` is `refines` with
+the worlds of the two exits related by `R` in the place of the same
+continuation, values and heap. `refines_up_to_locations`
+(`semantics/FlambdaUpToLocationsSpec.v`) is `refines_world` at a comparison
+of exits that asks nothing of a cell that the values do not reach, following
+locations through cells and not through symbols, and compares locations up
+to a permutation (decision D40). `refines` implies it, and each statement
+says which of the two it concludes.
+
+**Observer.** What the continuation of an exit may stand for (`observer`,
+`semantics/FlambdaObserversSpec.v`): a way out, or a handler with no
+environment of its own whose body has no `Let_static`, names no symbol and
+no code id, and projects none of the value slots of a list given. Two worlds
+are related by `worlds_observed` when their exits are through the same
+continuation and every observer, run in each world on its values, static
+environment and heap, comes to results that `observed_refines` relates. That
+relation compares exits by their continuation, by the constants and the
+locations among their values, and by the locations that their heaps bind. It
+is for a pass that changes the values that a unit exits with, such as one
+that gives a symbol where there was a block.
+
+**Closed code.** Code is closed when its body has no free variable but its
+parameters and `my_closure`, where the code says that it is used, and no
+free continuation but its return and exception continuations. `code_closed`
+(`terms/FlambdaBindersSpec.v`) asks it of every piece of code in a term, at
+any depth.
+
+**In range.** A number is in range when the compiler's type for it holds it
+on a 64-bit target: the tag of a block of values is at least 0 and below
+251, an immediate is an integer of 63 bits, an int8 one of 8 bits, and so on
+(`const_in_range`, `semantics/FlambdaPrimitiveLawsSpec.v`).
+`numbers_in_range` (`wellformed/FlambdaWellFormedSpec.v`) is the check of
+the numbers of a term, its code and handlers included. A state is in range
+(`state_in_range`, `wellformed/FlambdaRangeSpec.v`) when its term passes
+that check and its environments, static environment and heap are in range.
+
+**Well-formed unit.** A unit that passes `well_formed_unit`
+(`wellformed/FlambdaWellFormedSpec.v`), a check of a term given the return
+and exception continuations of the unit. Its conditions say, among others,
+that the static bindings are outside loops and code and bind each name once,
+that the variables and continuations are in scope, that the names of each
+binder are distinct, that the code is closed, that the term passes the check
+of numbers in range, and that the exception handlers and the trap actions
+follow a discipline.
+
+**Renaming; commutes with renaming.** A renaming is a permutation of
+variables and one of continuations, each a list of swaps (`renaming`,
+`nominal/FlambdaNominalSpec.v`); `rename_expr` applies it to bound and free
+names alike, so it never captures. A rewrite commutes with renaming when the
+result for the renamed term is the result renamed (`rewrite_equivariant`).
+It commutes with renaming up to the names that it makes when, on a term
+whose code is closed, the result for the renamed term is the result under a
+second renaming that renames the free names of the result as the first does
+(`equivariant_up_to`,
+`validation/names/FlambdaValidatorEquivarianceSpec.v`).
+
+**Keeps scope.** A rewrite keeps scope when, on a term whose code is closed,
+the code of the result is closed and every variable and continuation free in
+the result is free in the term; symbols and code ids are not counted
+(`keeps_scope`, `validation/names/FlambdaValidatorEquivarianceSpec.v`).
+
+**Up to bound names; alpha-equivalent.** Two terms are alpha-equivalent when
+one is the other with bound names renamed (`alpha_equivalent`,
+`nominal/FlambdaAlphaSpec.v`, whose rules that rename ask that the code is
+closed). If both terms have closed code and pass `binders_distinct`
+(`terms/FlambdaBindersSpec.v`), the comparison `expr_eqb [] []`
+(`nominal/FlambdaCompareSpec.v`) accepts them only if they are
+alpha-equivalent (`expr_eqb_alpha_equivalent_statement`,
+`nominal/FlambdaCompareConverseSpec.v`).
+
+**The validation; a verdict.** The check of what Simplify did to a unit,
+`validate_unit` (`validation/checks/FlambdaValidateSpec.v`), which is
+extracted to OCaml and run by the test of
+`middle_end/flambda2/tests/semantics/` on the term of a unit before Simplify
+and the term after. Its answer, a verdict, names the route by which it
+accepted the pair, or is `Not_validated`. Every verdict but `Not_validated`
+gives `program_refines` of the two terms (`validate_unit_sound_statement`).
+
+**The term before, the term after.** The two terms that the validation is
+given: the term of a unit before Simplify and the term after. A rewrite of
+the term before gives a term that refines it, and a rewrite of the term
+after gives a term that it refines, as the chain of refinements runs from
+the one to the other; the normalisations of the term after are equivalences.
+
+**Normalisation; a round.** A normalisation is a rewrite that the validation
+applies to a term before it compares the two terms; one that only refines is
+applied to the term before only. The validation applies a round of rewrites
+at most a number of times that it is given, and stops early after a round
+whose result `expr_eqb [] []` accepts as the same as its input (`iterate`,
+`FlambdaValidateSpec.v`).
+
+**Valuation; satisfies.** A valuation gives values to variables; it is an
+`env`, as the values of the variables of a state are. A valuation satisfies
+a typing environment strictly (`typing_env_satisfied_strictly`,
+`types/env/FlambdaTypingEnvSpec.v`) when the environment is not bottom,
+every name of it that has a value has the type that the environment gives
+it, and every name that the environment records as an alias of a canonical
+element has the same value as that element, or neither has one
+(`aliases_respected`, `types/aliases/FlambdaEnvAliasesSpec.v`).
+`typing_env_satisfied` asks the same, except that the value of a name that
+holds poison, or whose type is an `Is_int` or `Get_tag` relation on a name
+that holds poison, need only have the kind of its type (`exempt_by_poison`,
+decision D26).
+
+**Contract.** In `types/`, a contract is a proposition about a function of
+the model that has the type of a function of the compiler
+(`types/meet/FlambdaMeetSpec.v`). The contract of the meet, `meet_contract`,
+is `meet_sound` with conditions on well-formedness, kinds and bottom. Under
+premises that include `meet_inputs_well_formed`, a valid static environment,
+and a valuation that strictly satisfies the environment and gives a value
+both types, `meet_sound` says that a meet that answers does not answer
+bottom, and that some valuation that agrees with the first on the variables
+that the environment knows satisfies the environment answered and gives the
+value the type answered. The contract of a join, `join_scoped_envs_sound`,
+is what the meet asks of the join that it is given.
+
+**The transcribed meet; the join that forgets.** `Meet.meet`
+(`types/meet/FlambdaMeet.v`) transcribes the compiler's meet, with a join, a
+record of choices and the fuel as parameters. With `repaired_choices` it is
+`meet_to_prove`, the transcribed meet that the contract is proved of: it has
+`meet_contract` for every fuel and every join that has the contract of a
+join (`transcription_sound`). With the compiler's choices it is
+`compiler_meet`, which at fuel 3 does not have `meet_sound`
+(`types/meet/FlambdaMeetChoicesSpec.v`). The join that forgets
+(`forgetful_join`, `types/meet/FlambdaMeetExamplesSpec.v`) answers the
+environment of the meet and has the contract of a join.
+
+**Fuel.** A number that bounds how far a function of the model goes. `run n`
+takes at most n steps, and `Meet.meet_expanded_head`
+(`types/meet/FlambdaMeet.v`) recurses on its fuel and answers `None` at
+zero.
+
 ## The tree
 
 The `.v` files are in folders by subject. The order is an order to read

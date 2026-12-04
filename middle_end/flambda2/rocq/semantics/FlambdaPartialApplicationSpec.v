@@ -25,9 +25,7 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* Partial applications and over-applications: what a call comes to
-   that does not give a function as many arguments as its code has
-   parameters.
+(* What a call comes to when it gives too few or too many arguments.
 
    This file is to be reviewed: the statements, against
    FlambdaCallSpec.shape_of_closure_call, [shape_of_call] and
@@ -37,74 +35,27 @@
    [simplify_direct_over_application]; at run time, [caml_applyN] and
    [caml_curryN]).
 
-   - A call that gives a closure fewer arguments than its code has
-     parameters calls nothing: it gives its return continuation a
-     partial application, the value that keeps the closure and the
-     arguments ([apply_partial_statement]).
-   - An indirect call of a partial application, with one argument at
-     least and arguments of the kinds of its arity, is the call of the
-     closure that it keeps with the arguments that it keeps followed by
-     those of the call ([apply_partial_application_statement]). A
-     direct call of one, and a call that gives it no argument, are
-     undefined ([apply_partial_application_undefined_statement]). So is
-     a call whose own arguments are not of the kinds of its own arity,
-     whatever the partial application keeps
-     ([apply_partial_application_kinds_statement]): the test is not
-     left to the call of the closure, which looks at the arguments kept
-     and the new ones together, where a partial application that no
-     call made could hide the mismatch
-     ([malformed_partial_application_statement] is an example).
-   - So a partial application whose result is at once called with more
-     arguments refines the one call with all the arguments
-     ([partial_then_apply_statement]). It is a refinement and not an
-     equivalence because the first call is undefined where the
-     compiler's test of arities fails for it, or its arguments are not
-     of the kinds of its arity, and the one call need not be.
-   - A call that gives a closure more arguments than its code has
-     parameters is a full call with the first of them, at the result
-     arity of the code, that returns to what is left of the application
-     ([apply_over_statement]); and what is left, applied to the one
-     value that the full call returns, is an indirect call of that value
-     with the arguments that remain
-     ([over_application_applied_statement]).
-   - So an over-application is refined by the full call followed, in a
-     continuation, by the call of its result with the arguments that
-     remain ([over_application_split_statement]): the term that Simplify
-     makes of an over-application of a function it knows
-     ([Simplify_common.split_direct_over_application]), but for the
-     regions that it opens around the two calls when the function may
-     allocate locally, which the fragment has not got. The two runs are
-     not step for step the same: where the machine applies what is left
-     of the application, the term applies a handler, which takes one
-     step more.
-   - These statements are about code that is not tupled. A call of
-     tupled code takes its first argument apart before it counts its
-     arguments (FlambdaTupledSpec.v), so that it is never a partial
-     application, and is an over-application where it has a second
-     argument.
-   - Two units run as they should, one with a partial application that
-     is then applied and one with an over-application; they are
-     well-formed, and pass the check of kinds
-     ([examples_run_statement], [examples_well_formed_statement]).
+   When a call makes a partial application, its return continuation receives
+   a value that keeps the closure, arguments and argument arity
+   ([apply_partial_statement]). A valid indirect call of unknown arity of
+   that value supplies the saved arguments before the new ones
+   ([apply_partial_application_statement]). So the two calls are refined by
+   the one call ([partial_then_apply_statement]).
 
-   Exceptions. A call evaluates the extra arguments of its exception
-   continuation whatever it turns out to be, so each statement about a
-   step supposes that they have values. A partial application raises
-   nothing. The full call inside an over-application and the call of
-   its result raise to the one exception continuation of the
-   over-application, with its extra arguments: what is left of the
-   application keeps that continuation with the values of the extra
-   arguments ([apply_over_statement]), and the term that splits an
-   over-application gives the two calls the same exception continuation
-   and the same extra arguments. Two units show it, one that raises in
-   the full call and one that raises in the call of its result
-   ([over_raises_statement]). A call whose extra arguments have no value
-   is undefined even where it would make a partial application and not
-   use them ([apply_extra_undefined_statement]). The machine does not
-   execute trap actions, so no statement here depends on one.
+   In an over-application the full call takes the first arguments
+   ([apply_over_statement]). If it returns one value, that value is called
+   with the remaining arguments ([over_application_applied_statement]). The
+   over-application is refined by the term that Simplify makes of an
+   over-application of a known function ([over_application_split_statement]),
+   except that Simplify opens regions around the calls where the function may
+   allocate locally, which the model drops, and makes the handler [Invalid]
+   where the code does not return one [Value].
 
-   The proofs are in FlambdaPartialApplicationProofs.v, which needs no
-   review. *)
+   The statements about a call of a closure assume that its code is not
+   tupled; FlambdaTupledSpec.v is about calls of tupled code. A call
+   evaluates the extra arguments of its exception continuation even
+   where it only makes a partial application. The README.md of
+   middle_end/flambda2/rocq/ explains the term refinement. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -119,11 +70,9 @@ Import ListNotations.
 
 (* A call that gives a closure fewer arguments than its code has
    parameters, of the kinds of its arity and at arities that pass the
-   compiler's test (which asks that there is one argument at least, and
-   that the call expects one [Value]), runs no code: it applies its
-   return continuation to the partial application of the closure to the
-   arguments. The extra arguments of its exception continuation have
-   values, and are not used. *)
+   compiler's test [partial_or_over_application], applies its return
+   continuation to the partial application of the closure to the
+   arguments. *)
 Definition apply_partial_statement : Prop :=
   ∀ (ap : apply_expr) (vars : env) (conts : cont_env) (statics : static_env)
     (hp : heap) (rd : read_record)
@@ -147,12 +96,10 @@ Definition apply_partial_statement : Prop :=
         [Value_partial_application callee vs (ap_args_arity ap)] conts
         statics hp rd.
 
-(* An indirect call of a partial application, with one argument at
-   least and arguments of the kinds of its arity, is the call of the
-   closure that the partial application keeps with the arguments that it
-   keeps, followed by those of the call. (The closure kept is not itself
-   a partial application: a call makes a partial application of a
-   closure only.) *)
+(* An indirect call of unknown arity of a partial application, at a
+   nonempty arity and with arguments of its kinds, calls the closure
+   kept with the arguments kept followed by those of the call. The
+   statement assumes that the closure kept is not a partial application. *)
 Definition apply_partial_application_statement : Prop :=
   ∀ (ap : apply_expr) (vars : env) (conts : cont_env) (statics : static_env)
     (hp : heap) (rd : read_record)
@@ -173,8 +120,8 @@ Definition apply_partial_application_statement : Prop :=
         (with_extra_args (resolve (ap_exn_continuation ap) conts) extra)
         statics hp rd.
 
-(* A direct call of a partial application is undefined, as it is a
-   closure of no code; and so is a call that gives it no argument. *)
+(* A call of a partial application is undefined if it is not an
+   indirect call of unknown arity, or if its argument arity is empty. *)
 Definition apply_partial_application_undefined_statement : Prop :=
   ∀ (ap : apply_expr) (vars : env) (conts : cont_env) (statics : static_env)
     (hp : heap) (rd : read_record)
@@ -185,14 +132,10 @@ Definition apply_partial_application_undefined_statement : Prop :=
     step (State (Apply ap) vars conts statics hp rd) = Undefined.
 
 (* A call of a partial application whose own arguments are not of the
-   kinds of its own arity is undefined, whatever the partial application
-   keeps. (Simplify tests the arguments of every call against the arity
-   of the call before it goes by the code of the callee:
-   [simplify_apply_shared].) The call of the closure tests the arguments
-   kept and the new ones together, against the two arities together:
-   that test alone would let a partial application that keeps arguments
-   that are not of the arity it keeps, which no call makes, make up for
-   a mismatch in the call. *)
+   kinds of its own arity is undefined, as Simplify checks every call
+   ([simplify_apply_shared]). Checking the arguments kept and the new
+   ones together would let a partial application that no call makes
+   hide the mismatch ([malformed_partial_application_statement]). *)
 Definition apply_partial_application_kinds_statement : Prop :=
   ∀ (ap : apply_expr) (vars : env) (conts : cont_env) (statics : static_env)
     (hp : heap) (rd : read_record)
@@ -203,14 +146,11 @@ Definition apply_partial_application_kinds_statement : Prop :=
     map kind_of_value vs <> unarize (ap_args_arity ap) ->
     step (State (Apply ap) vars conts statics hp rd) = Undefined.
 
-(* A call of a closure with fewer arguments than its code has
-   parameters, whose result is at once called with more arguments,
-   refines the one call with all the arguments. The continuation [k]
-   that takes the partial application is bound around the first call;
-   its parameter [p] is not free in the arguments of the second, nor in
-   the extra arguments of its exception continuation. The exception
-   continuation of the first call is not used: a partial application
-   raises nothing. *)
+(* A call that gives a closure fewer arguments than its code has
+   parameters, whose result is at once called with more arguments, is
+   refined by the one call with all the arguments. The statement assumes
+   that [p], the parameter of the handler of [k], is not free in the
+   arguments of the second call nor in its extra arguments. *)
 Definition partial_then_apply_statement : Prop :=
   ∀ (f : simple) (kind : call_kind) (args args' : list simple)
     (k k' exn exn' : continuation)
@@ -251,14 +191,13 @@ Definition partial_then_apply_statement : Prop :=
 (* ======================================================================== *)
 
 (* A call that gives a closure more arguments than its code has
-   parameters, of the kinds of its arity and at arities that pass the
-   compiler's test (which asks that the code returns one [Value]), is a
-   full call with the first arguments, as many as the code has
-   variables for its parameters, made at the result arity of the code.
-   It returns to what is left of the application, which keeps the
-   arguments that remain and the two continuations of the call; its
-   exception continuation is that of the call, with the extra arguments
-   of the call. *)
+   parameters, of the kinds of its arity and at arities that pass
+   [partial_or_over_application], is a full call of the code at its
+   result arity, with as many arguments as [cardinal_unarized] counts in
+   its parameter arity. The full call returns to what is left of the
+   application, which keeps the other arguments and the continuations of
+   the call; both raise to the exception continuation of the call, with
+   its extra arguments. *)
 Definition apply_over_statement : Prop :=
   ∀ (ap : apply_expr) (vars : env) (conts : cont_env) (statics : static_env)
     (hp : heap) (rd : read_record)
@@ -309,27 +248,15 @@ Definition over_application_applied_statement : Prop :=
       | _ => Undefined
       end.
 
-(* A call that gives a closure more arguments than its code has
-   parameters is refined by the term that splits it: the full call,
-   direct, with the first arguments, at the two arities of the code,
-   whose result a continuation [k] takes and calls, indirectly, with
-   the arguments that remain, at the arity that remains and the return
-   arity of the call. The arguments are split where the arity is: the
-   first are as many as the code has variables for its parameters. The
-   continuation [k] is bound around the full call and is not the
-   exception continuation of the call, which both calls of the term
-   have, with its extra arguments; its handler takes one [Value] and is
-   not an exception handler; its parameter [p] is not free in the
-   arguments that remain, nor in the extra arguments.
-   The call may be of any kind: a direct call of other code than the
-   closure's is undefined, and so is a call of known arity, which is
-   not full. It is a refinement and not an equivalence:
-   the over-application is undefined where the compiler's test of
-   arities fails for it, or an argument that remains is not of the kind
-   of its arity, even when the full call never returns. (Where the code
-   does not return one [Value], the handler that the compiler makes is
-   [Invalid]; there the test of arities fails, the over-application is
-   undefined, and any term refines it.) *)
+(* An over-application is refined by the term that splits it, as
+   [Simplify_common.split_direct_over_application] does: the full call,
+   direct and at the arities of the code, with as many arguments as
+   [cardinal_unarized] counts in its parameter arity, whose result the
+   handler of [k] calls indirectly with the other arguments. Both calls
+   have the exception continuation of the call, with its extra
+   arguments. The statement assumes that [k] is not that continuation,
+   and that [p], the parameter of the handler, is not free in the other
+   arguments nor in the extra arguments. *)
 Definition over_application_split_statement : Prop :=
   ∀ (f : simple) (kind : call_kind) (args args' : list simple)
     (k k' exn' : continuation) (extra : list (simple * flambda_kind))
@@ -341,6 +268,9 @@ Definition over_application_split_statement : Prop :=
     eval_simple vars f = Some callee ->
     closure_of statics callee = Some (called, slots) ->
     lookup called (static_code statics) = Some c ->
+    (* CR-someday mshinwell: This premise leaves out over-applications of
+       tupled code; FlambdaTupledSpec.v states their steps but not their
+       split. *)
     code_is_tupled c = false ->
     length args_arity = length (code_params_arity c) ->
     length args = cardinal_unarized (code_params_arity c) ->
@@ -406,7 +336,7 @@ Definition example_bindings : list static_binding :=
    Bind_symbol identity_symbol
      (Static_const_set_of_closures identity_code_id [])].
 
-(* [first 1], and then its result applied to [2]. *)
+(* This unit calls [first 1], then applies its result to [2]. *)
 Definition partial_example : expr :=
   Let_static example_bindings
     (Let_cont_non_recursive apply_rest
@@ -447,11 +377,10 @@ Definition examples_well_formed_statement : Prop :=
     ∧ well_kinded_unit [] done error e = true.
 
 (* A partial application that no call makes: it keeps one argument, at
-   an arity of no parameter. Called with no argument at an arity of one
-   [Value], it would give [identity] one [Value] at one parameter, the
-   arguments kept and the new ones taken together. The call is
-   undefined: its own arguments are not of the kinds of its own
-   arity. *)
+   an arity with no parameter. Called with no argument at an arity of one
+   [Value], it would give [identity] one [Value] for its one parameter if
+   the arguments kept and the new ones were checked together. The call
+   is undefined, as its own arguments are not of the kinds of its arity. *)
 Definition malformed_partial_application_statement : Prop :=
   step
     (State
@@ -465,7 +394,8 @@ Definition malformed_partial_application_statement : Prop :=
        (Static_env [(identity_code_id, identity_code)] []) empty_heap no_reads)
   = Undefined.
 
-(* [raise x] raises [x], and [raiser x] returns [raise]. *)
+(* [raise x] raises [x]. The machine does not execute the trap action
+   [Pop]. *)
 Definition raise_code : code :=
   Code [x] my_closure ret exn (make_code_metadata one_value one_value)
     (Apply_cont
@@ -476,6 +406,7 @@ Definition raiser_code_id : code_id := 4%positive.
 Definition raise_symbol : symbol := 3%positive.
 Definition raiser_symbol : symbol := 4%positive.
 
+(* [raiser x] returns [raise]. *)
 Definition raiser_code : code :=
   Code [x] my_closure ret exn (make_code_metadata one_value one_value)
     (Apply_cont (Apply_cont_expr ret [Symbol raise_symbol] None)).
@@ -487,7 +418,7 @@ Definition raising_bindings : list static_binding :=
    Bind_symbol raiser_symbol
      (Static_const_set_of_closures raiser_code_id [])].
 
-(* The callee given two arguments, of which its code takes one; the
+(* The callee is given two arguments, of which its code takes one; the
    exception continuation of the call has one extra argument, 9. *)
 Definition over_raising (callee : symbol) (first second : Z) : expr :=
   Let_static raising_bindings
@@ -517,9 +448,9 @@ Definition over_raises_statement : Prop :=
 
 End Examples.
 
-(* A call whose extra arguments have no value is undefined, whatever
-   the call would be: a call that would make a partial application, and
-   so would not use them, too. *)
+(* A call whose extra arguments of its exception continuation have no
+   value is undefined, even one that would make a partial application
+   and so would not use them. *)
 Definition apply_extra_undefined_statement : Prop :=
   ∀ (ap : apply_expr) (vars : env) (conts : cont_env) (statics : static_env)
     (hp : heap) (rd : read_record),

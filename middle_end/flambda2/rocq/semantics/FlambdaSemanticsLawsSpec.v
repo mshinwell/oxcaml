@@ -14,41 +14,31 @@
 (*                                                                        *)
 (**************************************************************************)
 
+(* Laws of the machine: statements about [step] and what it is made of.
+   That is FlambdaSemanticsSpec.v and the files that it exports. The
+   proofs are in FlambdaSemanticsLawsProofs.v. The README.md of
+   middle_end/flambda2/rocq/ explains the terms behaviour, refinement,
+   equivalent, way out and read record. The file has five parts:
+   - closures: what [closure_of], [closure_in_set] and the projections of
+     slots give of a closure made by a [Let] or statically;
+   - a [Let] and the heap: how [exec_named] and [step] depend on the
+     static environment and change the heap, and under which premises a
+     primitive keeps a property of values;
+   - the read record: no step looks at it or adds to it; what the memory
+     may become ([memory_evolves]); a stable primitive ([stable_prim])
+     that has run runs again with the same value;
+   - where a state holds values ([state_values_all]), and under which
+     premises a property holds of the values of the next state or of the
+     arguments of an exit;
+   - behaviours: a state has at most one, what [refines] comes to, and a
+     step does not change the behaviour. *)
+
 (* The header above is retained from FlambdaSemanticsSpec.v, from which
    every definition of this file was moved with its comments unchanged:
    it is the header of middle_end/flambda2/simplify/simplify_common.ml.
    The attribution account that FlambdaSemanticsSpec.v keeps counts these
    definitions in "the rest of the file", which is not a transcription;
-   the three definitions that it names are in FlambdaCallSpec.v.
-
-   The laws of the machine: statements of [step] and of what it is made
-   of (FlambdaSemanticsSpec.v and the files that it exports), with the
-   definitions that they are stated with. In this order:
-   - closures: what the observations of a closure ([closure_of],
-     [closure_in_set]) and the projections of slots see of a closure
-     made, by a [Let] or statically;
-   - a [Let] and the heap: what [exec_named] and [step] do to the static
-     environment and the heap, said without what the primitives of the
-     heap do; and, under the premises that
-     [exec_named_preserves_statement] names, that a property of values
-     holds of the value of a [Let] of a primitive and of the values of
-     the heap after;
-   - the read record, which does nothing yet: a step ignores it and keeps
-     it ([step_ignores_reads_statement], [step_keeps_reads_statement];
-     [with_reads], [result_with_reads]); what the memory may become
-     ([memory_evolves]); a stable primitive that has run runs again with
-     the same value ([stable_prim_again_statement]);
-   - where a state holds values ([env_values_all], [cont_values_all],
-     [conts_values_all], [state_values_all], [state_values_all_but_cells]),
-     and, under the premises that [step_values_all_statement] names,
-     that a property of them holds after a step, and of the values of an
-     exit;
-   - behaviours: a state has one at most ([behaviour_unique_statement]);
-     what [refines] comes to; a step does not change the behaviour
-     ([step_equivalent_statement]).
-   The proofs are in FlambdaSemanticsLawsProofs.v. Read before this file:
-   FlambdaSemanticsSpec.v, FlambdaPrimitiveLawsSpec.v and
-   FlambdaHeapLawsSpec.v. *)
+   the three definitions that it names are in FlambdaCallSpec.v. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
@@ -90,8 +80,9 @@ Definition project_value_slot_defined_statement : Prop :=
           ∧ lookup slot value_slots = Some w.
 
 (* A function slot is projected only from a closure at [move_from] of a
-   set that has [move_to]. These are necessary conditions: from a symbol
-   the projection also needs the set to name a symbol for [move_to]. *)
+   set that has [move_to]. These conditions are necessary: from a symbol
+   bound to a [Static_closure_of_set], the set must also name a symbol for
+   [move_to]. *)
 Definition project_function_slot_defined_statement : Prop :=
   ∀ (statics : static_env) (move_from move_to : function_slot)
     (v w : value),
@@ -102,8 +93,8 @@ Definition project_function_slot_defined_statement : Prop :=
       ∧ lookup move_from function_decls = Some code
       ∧ lookup move_to function_decls = Some code'.
 
-(* From a closure made by a [Let] it gives the closure of the same set at
-   the other slot. *)
+(* If both slots are in the set, projecting from a closure made by a [Let]
+   at [move_from] gives the closure of the same set at [move_to]. *)
 Definition project_function_slot_of_set_statement : Prop :=
   ∀ (statics : static_env) (move_from move_to : function_slot)
     (function_decls : list (function_slot * code_id))
@@ -114,9 +105,9 @@ Definition project_function_slot_of_set_statement : Prop :=
       (Value_closure_of_set move_from function_decls value_slots)
     = Some (Value_closure_of_set move_to function_decls value_slots).
 
-(* What is made at a function slot of a set, by a [Let] or statically, is
-   a closure at that slot of that set: a closure at a slot that its set
-   has not got is not made. *)
+(* A closure made by a [Let] at a function slot of a set is a closure at
+   that slot of that set, with the values of its value slots. So no
+   closure is made at a slot that its set does not have. *)
 Definition closure_of_set_made_statement : Prop :=
   ∀ (statics : static_env) (vars : env) (slot : function_slot)
     (function_decls : list (function_slot * code_id))
@@ -127,6 +118,8 @@ Definition closure_of_set_made_statement : Prop :=
       eval_value_slots vars value_slots = Some slot_values
       ∧ closure_in_set statics v = Some (slot, function_decls, slot_values).
 
+(* The same holds of a set of closures made statically: a symbol bound to
+   it is a closure at that slot of that set. *)
 Definition static_closure_of_set_made_statement : Prop :=
   ∀ (statics : static_env) (vars : env) (slot : function_slot)
     (closure_symbols : list (function_slot * symbol))
@@ -147,18 +140,13 @@ Definition static_closure_of_set_made_statement : Prop :=
 (* A [Let] and the heap                                                     *)
 (* ======================================================================== *)
 
-(* What [exec_named] does, said without saying what the primitives of
-   the heap do. A primitive is run by FlambdaHeapSpec.exec_prim, and
-   these statements are proved of [exec_named] so defined, from
-   statements of FlambdaHeapSpec.v about [exec_prim]:
-   [exec_prim_heap_statement], [exec_prim_eval_prim_statement],
-   [eval_prim_exec_prim_statement], [exec_prim_no_location_statement],
-   [exec_prim_evolves_statement] and [no_coeffects_statement]. They
-   are how a proof reasons about the step of a [Let].
+(* These statements say what [exec_named] does without saying what the
+   primitives of the heap do. [exec_named] runs a primitive by
+   FlambdaHeapSpec.exec_prim. *)
 
-   A named expression that is not a primitive does not look at the heap:
-   it has the value that [eval_named] gives it, and the heap is as it
-   came. *)
+(* A named expression that is not a primitive does not look at the heap:
+   it has the value that [eval_named] gives it, and the heap and the read
+   record are as they came. *)
 Definition exec_named_not_prim_statement : Prop :=
   ∀ (statics : static_env) (hp : heap) (rd : read_record) (vars : env)
     (d : named),
@@ -168,8 +156,8 @@ Definition exec_named_not_prim_statement : Prop :=
       Some (v, hp, rd).
 
 (* A primitive is run on the values of its arguments: two lists of
-   arguments that have the same values, each under its environment, do
-   the same. *)
+   arguments that have the same values, each under its environment, give
+   the same result. *)
 Definition exec_named_args_statement : Prop :=
   ∀ (statics : static_env) (hp : heap) (rd : read_record) (vars vars' : env)
     (p : prim)
@@ -178,7 +166,7 @@ Definition exec_named_args_statement : Prop :=
     exec_named statics hp rd vars' (Prim p args')
     = exec_named statics hp rd vars (Prim p args).
 
-(* And a primitive has no value when one of its arguments has none. *)
+(* A primitive has no value when one of its arguments has none. *)
 Definition exec_named_no_args_statement : Prop :=
   ∀ (statics : static_env) (hp : heap) (rd : read_record) (vars : env)
     (p : prim)
@@ -187,12 +175,8 @@ Definition exec_named_no_args_statement : Prop :=
     exec_named statics hp rd vars (Prim p args) = None.
 
 (* A primitive depends on the static environment only through what the
-   symbols among the values of its arguments are bound to; and one that
-   has a value keeps it, and returns the same heap, when the static
-   environment grows: when each of those symbols that is bound stays
-   bound to the same thing (FlambdaHeapLawsSpec.exec_prim_static_values_statement
-   and exec_prim_statics_extend_statement, which are the two statements
-   of FlambdaPrimitiveSpec.v on a heap). *)
+   symbols among the values of its arguments are bound to. This is
+   FlambdaHeapLawsSpec.exec_prim_static_values_statement for [exec_named]. *)
 Definition exec_named_static_values_statement : Prop :=
   ∀ (statics statics' : static_env) (hp : heap) (rd : read_record) (vars : env)
     (p : prim)
@@ -204,6 +188,11 @@ Definition exec_named_static_values_statement : Prop :=
     exec_named statics hp rd vars (Prim p args)
     = exec_named statics' hp rd vars (Prim p args).
 
+(* A primitive that has a value keeps it, with the same heap and record,
+   when the static environment grows: when each symbol among the values of
+   its arguments that is bound stays bound to the same thing. This is
+   FlambdaHeapLawsSpec.exec_prim_statics_extend_statement for
+   [exec_named]. *)
 Definition exec_named_statics_extend_statement : Prop :=
   ∀ (statics statics' : static_env) (hp hp' : heap) (rd rd' : read_record)
     (vars : env) (p : prim)
@@ -217,7 +206,8 @@ Definition exec_named_statics_extend_statement : Prop :=
     exec_named statics hp rd vars (Prim p args) = Some (v, hp', rd') ->
     exec_named statics' hp rd vars (Prim p args) = Some (v, hp', rd').
 
-(* Only a primitive of the heap changes the heap. *)
+(* Only a primitive of the heap, a [Prim (Heap q) args], changes the
+   heap. *)
 Definition exec_named_heap_statement : Prop :=
   ∀ (statics : static_env) (hp hp' : heap) (rd rd' : read_record) (vars : env)
     (d : named)
@@ -226,11 +216,9 @@ Definition exec_named_heap_statement : Prop :=
     exec_named statics hp rd vars d = Some (v, hp', rd') ->
     hp' = hp.
 
-(* A primitive that does not read the heap
-   (FlambdaHeapLawsSpec.prim_reads_heap) and that has a value has it by
-   [eval_named], and leaves the heap and the read record as they came.
-   The last is not the record doing nothing: such a primitive reads no
-   cell, so there is nothing for it to record. *)
+(* A primitive that does not read the heap ([prim_reads_heap],
+   FlambdaHeapLawsSpec.v) and that has a value has it by [eval_named], and
+   leaves the heap and the read record as they came. *)
 Definition exec_named_eval_named_statement : Prop :=
   ∀ (statics : static_env) (hp hp' : heap) (rd rd' : read_record) (vars : env)
     (p : prim)
@@ -239,8 +227,9 @@ Definition exec_named_eval_named_statement : Prop :=
     exec_named statics hp rd vars (Prim p args) = Some (v, hp', rd') ->
     eval_named statics vars (Prim p args) = Some v ∧ hp' = hp ∧ rd' = rd.
 
-(* And it has the value that [eval_named] gives it, when the locations
-   among the values of its arguments are bound in the heap. *)
+(* Such a primitive has the value that [eval_named] gives it, and leaves
+   the heap and the record as they came, when the locations among the
+   values of its arguments are bound in the heap. *)
 Definition eval_named_exec_named_statement : Prop :=
   ∀ (statics : static_env) (hp : heap) (rd : read_record) (vars : env)
     (p : prim)
@@ -251,9 +240,10 @@ Definition eval_named_exec_named_statement : Prop :=
     eval_named statics vars (Prim p args) = Some v ->
     exec_named statics hp rd vars (Prim p args) = Some (v, hp, rd).
 
-(* A primitive that is not of the heap, applied to arguments none of
-   whose values is a location, is as [eval_named] has it: a read of a
-   block that is a value or that a symbol is bound to, for one. *)
+(* A primitive that is not of the heap, with no location among the values
+   of its arguments, gives what [eval_named] gives and leaves the heap and
+   the record as they came. A read of a block that is a value, or that a
+   symbol is bound to, is such a primitive. *)
 Definition exec_named_no_location_statement : Prop :=
   ∀ (statics : static_env) (hp : heap) (rd : read_record) (vars : env)
     (p : prim)
@@ -265,23 +255,23 @@ Definition exec_named_no_location_statement : Prop :=
     = let* v := eval_named statics vars (Prim p args) in
       Some (v, hp, rd).
 
-(* The heap after is one that the heap before evolves to
-   (FlambdaHeapLawsSpec.heap_evolves): what is bound stays bound, and what
-   is not mutable stays as it is. So does the heap of a state at each
-   step. *)
+(* The heap after a named expression is one that the heap before evolves
+   to ([heap_evolves], FlambdaHeapLawsSpec.v): what is bound stays bound,
+   and what is not mutable stays as it is. *)
 Definition exec_named_evolves_statement : Prop :=
   ∀ (statics : static_env) (hp hp' : heap) (rd rd' : read_record) (vars : env)
     (d : named)
     (v : value),
     exec_named statics hp rd vars d = Some (v, hp', rd') -> heap_evolves hp hp'.
 
+(* The heap of a state evolves in the same way at each step. *)
 Definition step_evolves_statement : Prop :=
   ∀ s s' : state,
     step s = Step s' -> heap_evolves (state_heap s) (state_heap s').
 
-(* A step changes the heap only at a [Let]: there the heap after is the
-   one that the defining expression leaves, and at every other
-   construct it is the heap before. *)
+(* After a step the heap is the heap before, or the state is at a [Let]
+   and the heap and the read record after are those that [exec_named]
+   leaves of its defining expression. *)
 Definition step_heap_statement : Prop :=
   ∀ s s' : state,
     step s = Step s' ->
@@ -293,7 +283,7 @@ Definition step_heap_statement : Prop :=
           (state_vars s) d
           = Some (v, state_heap s', state_reads s').
 
-(* An exit leaves the heap of the state that exits: the steps that can
+(* An exit carries the heap of the state that exits: the steps that can
    exit are a call and the application of a continuation, and neither
    changes the heap. *)
 Definition step_exit_heap_statement : Prop :=
@@ -301,11 +291,9 @@ Definition step_exit_heap_statement : Prop :=
     (rd : read_record),
     step s = Exit k vs hp rd -> hp = state_heap s.
 
-(* A named expression that is stable (FlambdaHeapLawsSpec.named_stable: not a
-   primitive, or a primitive with no effects and no coeffects) and that
-   has a value has the same value, and changes nothing, in every heap
-   that the heap evolves to. This is what keeps a fact about the value
-   of a variable across the steps that follow, stores among them. *)
+(* A stable named expression ([named_stable], FlambdaHeapLawsSpec.v) that
+   has a value has the same value, and changes nothing, in every heap that
+   the heap evolves to and under every read record. *)
 Definition exec_named_stable_statement : Prop :=
   ∀ (statics : static_env) (hp hp' later : heap) (rd rd' rd_later : read_record)
     (vars : env) (d : named)
@@ -315,10 +303,10 @@ Definition exec_named_stable_statement : Prop :=
     exec_named statics hp rd vars d = Some (v, hp', rd') ->
     exec_named statics later rd_later vars d = Some (v, later, rd_later).
 
-(* A primitive makes its value, and what it puts in the heap, out of
-   the values of its arguments and of what the heap holds
-   (FlambdaHeapLawsSpec.exec_prim_preserves_statement, which is
-   FlambdaPrimitiveLawsSpec.eval_prim_preserves_statement on a heap). *)
+(* A property [P] that holds of the arguments of a primitive and of the
+   values of the heap holds of its value and of the values of the heap
+   after, under the premises on numbers, blocks, arrays, locations and
+   symbols (FlambdaHeapLawsSpec.exec_prim_preserves_statement). *)
 Definition exec_named_preserves_statement : Prop :=
   ∀ (P : value -> Prop) (statics : static_env) (hp hp' : heap)
     (rd rd' : read_record) (vars : env)
@@ -339,16 +327,17 @@ Definition exec_named_preserves_statement : Prop :=
 (* The read record does nothing yet                                         *)
 (* ======================================================================== *)
 
-(* The record is carried by the machine and is not yet used: nothing
-   looks at it and nothing adds to it. That is said here, once. Decisions
-   D49 and D52 change [exec_named], and these statements with it. *)
+(* The machine carries the read record and does not use it: nothing looks
+   at it and nothing adds to it. The read record is for decisions D49 and
+   D52. *)
 
-(* A state with another record, and what a step or a run comes to with
-   another record. *)
+(* The state [s] with the read record [rd]. *)
 Definition with_reads (rd : read_record) (s : state) : state :=
   State (state_expr s) (state_vars s) (state_conts s) (state_statics s)
     (state_heap s) rd.
 
+(* The result of a step with the read record [rd]: that of its state, or
+   that of its exit. *)
 Definition result_with_reads (rd : read_record) (result : step_result)
     : step_result :=
   match result with
@@ -357,9 +346,8 @@ Definition result_with_reads (rd : read_record) (result : step_result)
   | Undefined => Undefined
   end.
 
-(* Nothing looks at the record: with another record the executor of a
-   named expression and a step do what they do with this one, where
-   they fail and where a step is undefined as well. *)
+(* Nothing looks at the record: with another record, [exec_named] gives
+   the same value and heap, or fails as well, and gives back that record. *)
 Definition exec_named_ignores_reads_statement : Prop :=
   ∀ (statics : static_env) (hp : heap) (rd1 rd2 : read_record) (vars : env)
     (d : named),
@@ -369,24 +357,25 @@ Definition exec_named_ignores_reads_statement : Prop :=
       | None => None
       end.
 
+(* A step of a state with another record comes to what the step of the
+   state comes to, with that record. *)
 Definition step_ignores_reads_statement : Prop :=
   ∀ (rd : read_record) (s : state),
     step (with_reads rd s) = result_with_reads rd (step s).
 
-(* Nothing adds to the record: the executor gives back the record it was
-   given, and a step leaves the record of the state. *)
+(* Nothing adds to the record: [exec_named] gives back the record that it
+   was given. *)
 Definition exec_named_keeps_reads_statement : Prop :=
   ∀ (statics : static_env) (hp hp' : heap) (rd rd' : read_record)
     (vars : env) (d : named) (v : value),
     exec_named statics hp rd vars d = Some (v, hp', rd') -> rd' = rd.
 
+(* A step leaves the record of the state as it is. *)
 Definition step_keeps_reads_statement : Prop :=
   ∀ s : state, result_with_reads (state_reads s) (step s) = step s.
 
-(* What the heap and the record of a state may become. While the record
-   does nothing: the heap evolves (FlambdaHeapLawsSpec.heap_evolves) and the
-   record stays. Decisions D49 and D52 change this definition, not the
-   two statements under it. *)
+(* What the heap and the record of a state may become: the heap evolves
+   ([heap_evolves], FlambdaHeapLawsSpec.v) and the record stays. *)
 Definition memory_evolves (hp : heap) (rd : read_record) (hp' : heap)
     (rd' : read_record) : Prop :=
   heap_evolves hp hp' ∧ rd' = rd.
@@ -400,22 +389,25 @@ Definition memory_evolves_trans_statement : Prop :=
     memory_evolves hp2 rd2 hp3 rd3 ->
     memory_evolves hp1 rd1 hp3 rd3.
 
-(* The executor of a named expression and a step only do that. *)
+(* The heap and the record after [exec_named] are related to those before
+   by [memory_evolves]. *)
 Definition exec_named_memory_evolves_statement : Prop :=
   ∀ (statics : static_env) (hp hp' : heap) (rd rd' : read_record)
     (vars : env) (d : named) (v : value),
     exec_named statics hp rd vars d = Some (v, hp', rd') ->
     memory_evolves hp rd hp' rd'.
 
+(* The heap and the record after a step are related to those before by
+   [memory_evolves]. *)
 Definition step_memory_evolves_statement : Prop :=
   ∀ s s' : state,
     step s = Step s' ->
     memory_evolves (state_heap s) (state_reads s) (state_heap s')
       (state_reads s').
 
-(* A stable primitive (FlambdaHeapLawsSpec.stable_prim) that has run runs
-   again where it left the heap and the record, with the same value, and
-   changes neither. *)
+(* A stable primitive ([stable_prim], FlambdaHeapLawsSpec.v) that has run
+   runs again on the heap and the record that it left, with the same
+   value, and changes neither. *)
 Definition stable_prim_again_statement : Prop :=
   ∀ (statics : static_env) (hp hp' : heap) (rd rd' : read_record)
     (vars : env) (p : prim) (args : list simple) (v : value),
@@ -423,8 +415,8 @@ Definition stable_prim_again_statement : Prop :=
     exec_named statics hp rd vars (Prim p args) = Some (v, hp', rd') ->
     exec_named statics hp' rd' vars (Prim p args) = Some (v, hp', rd').
 
-(* It stays: a stable primitive that runs and changes nothing does the
-   same wherever the heap and the record evolve to. *)
+(* A stable primitive that runs and changes nothing does the same, with
+   the same value, on every heap and record that those may become. *)
 Definition stable_prim_stays_statement : Prop :=
   ∀ (statics : static_env) (hp hp2 : heap) (rd rd2 : read_record)
     (vars : env) (p : prim) (args : list simple) (v : value),
@@ -437,22 +429,17 @@ Definition stable_prim_stays_statement : Prop :=
 (* Where a state holds values                                               *)
 (* ======================================================================== *)
 
-(* An invariant of a run that is about values (they are well formed, the
-   symbols in them are bound) has to hold of every value that a state
-   holds. This is where they are, said once: a new place for values, such
-   as a heap, is added here.
-
-   [P] is asked of every value that an environment binds, shadowed
-   bindings included. *)
+(* The definitions below say where a state holds values, for invariants
+   about values such as that the symbols in them are bound.
+   [env_values_all P vars] asks [P] of every value that [vars] binds,
+   shadowed bindings included. *)
 Definition env_values_all (P : value -> Prop) (vars : env) : Prop :=
   Forall (fun binding => P (snd binding)) vars.
 
-(* A continuation holds the values of the environment that its closure
-   keeps, and those that the continuations it keeps hold. A way out holds
-   none. A continuation with extra arguments holds those, and what the
-   continuation inside holds. What the return continuation of code
-   stands for holds what the continuation that the call returns to
-   holds. *)
+(* A closure holds the values of its environment and what the
+   continuations that it keeps hold; a way out holds none. [Extra_args]
+   and [Over_application] hold the values that they carry, and every form
+   holds what the continuations inside it hold. *)
 Fixpoint cont_values_all (P : value -> Prop) (c : cont_value) : Prop :=
   match c with
   | Outer _ => True
@@ -473,14 +460,12 @@ Definition conts_values_all (P : value -> Prop) (conts : cont_env) : Prop :=
   fold_right (fun binding rest => cont_values_all P (snd binding) ∧ rest)
     True conts.
 
-(* A state holds values in its variables, in the environments that its
-   continuations keep, in its static environment and in the cells of its
-   heap. [P] is asked of the values of the first two and of the values
-   of every entry of the heap (FlambdaHeapLawsSpec.heap_values_all), and [Q]
-   of what each symbol is bound to; what is to hold of the values inside
-   a statically allocated value is for [Q] to say. Both may depend on
-   the static environment of the state. The arguments of an exit are
-   not in a state: the statement covers them. *)
+(* A state holds values in its variables, in its continuations, in its
+   static environment and in the cells of its heap. [P] is asked of the
+   values of the variables, of the continuations and of the heap
+   ([heap_values_all]), and [Q] of what each symbol is bound to; [Q] says
+   what is to hold of the values inside a statically allocated value.
+   Both may depend on the static environment of the state. *)
 Definition state_values_all (P : static_env -> value -> Prop)
     (Q : static_env -> statically_allocated_value -> Prop) (s : state)
     : Prop :=
@@ -490,10 +475,7 @@ Definition state_values_all (P : static_env -> value -> Prop)
       (static_values (state_statics s))
   ∧ heap_values_all (P (state_statics s)) (state_heap s).
 
-(* The same without the cells of the heap: the variables, the
-   environments that the continuations keep and the static environment.
-   It is what [state_values_all] asked before the cells were a place
-   where a state holds values. *)
+(* The same as [state_values_all], without the cells of the heap. *)
 Definition state_values_all_but_cells (P : static_env -> value -> Prop)
     (Q : static_env -> statically_allocated_value -> Prop) (s : state)
     : Prop :=
@@ -502,7 +484,7 @@ Definition state_values_all_but_cells (P : static_env -> value -> Prop)
   ∧ Forall (fun binding => Q (state_statics s) (snd binding))
       (static_values (state_statics s)).
 
-(* Of a state whose heap is empty the two say the same: the empty heap
+(* On a state whose heap is empty the two say the same: the empty heap
    holds no value. The state that a unit starts in, run on its own or
    from its imports, is such a state. *)
 Definition state_values_all_empty_heap_statement : Prop :=
@@ -511,31 +493,24 @@ Definition state_values_all_empty_heap_statement : Prop :=
     state_heap s = empty_heap ->
     (state_values_all P Q s <-> state_values_all_but_cells P Q s).
 
-(* A step keeps it, and the arguments of an exit satisfy [P], given of
-   the state at hand:
-   - at a [Let], [P] of the value of the defining expression and of the
-     values of the heap after ([exec_named_preserves_statement] gives
-     both for a primitive);
-   - at a [Let_set_of_closures] whose value slots evaluate, [P] of the
-     closures that it binds;
-   - at a [Let_static] whose bindings evaluate, that [P] is kept by the
-     static environment that results, and [Q] of everything bound in it;
-   - at an [Apply] and at an [Apply_cont], [P] of the values of the
-     simples that the step reads and passes on: the callee, where the
-     call names one, the arguments, and the extra arguments of the
-     exception continuation of a call, which the continuation given to
-     the callee keeps. The value of a variable satisfies [P] already;
-     this is for the constants and the symbols among them, of which [P]
-     need not hold in general (a symbol that is not bound).
-   What a call or the application of a continuation binds are those
-   values, so nothing more is asked for them. A call may also make a
-   partial application out of its callee and its arguments, or call one
-   that an argument or a continuation holds: so [P] of a partial
-   application is to be [P] of the value it calls and of its
-   arguments. And a call of tupled code binds the fields of the tuple
-   that it is given, by an argument or by a continuation: so [P] is to
-   hold of the fields of a tuple of which it holds, under the static
-   environment of the state. *)
+(* A step keeps [state_values_all P Q], and the arguments of an exit
+   satisfy [P], under these premises:
+   - in every static environment, a partial application satisfies [P] if
+     and only if its callee and all its arguments satisfy [P];
+   - in the static environment of this state, if a tuple satisfies [P],
+     so do all its fields;
+   - at a [Let], [P] holds of the value of the defining expression and of
+     the values of the heap after ([exec_named_preserves_statement] gives
+     both for a primitive, under its own premises);
+   - at a [Let_set_of_closures] whose value slots evaluate, [P] holds of
+     the closures that it binds;
+   - at a [Let_static] whose bindings evaluate, the static environment
+     that results keeps [P], and [Q] holds of what each symbol in it is
+     bound to;
+   - at an [Apply] or an [Apply_cont], [P] holds of the values of the
+     callee, where the call names one, of the arguments, and of the extra
+     arguments of the exception continuation of a call. These may be
+     constants or symbols, of which [P] need not hold. *)
 Definition step_values_all_statement : Prop :=
   ∀ (P : static_env -> value -> Prop)
     (Q : static_env -> statically_allocated_value -> Prop) (s : state),
@@ -587,23 +562,24 @@ Definition step_values_all_statement : Prop :=
     match step s with
     | Step s' => state_values_all P Q s'
     | Exit _ vs _ _ => Forall (P (state_statics s)) vs
+    (* CR-someday mshinwell: This arm concludes nothing of a step that is
+       undefined. *)
     | Undefined => True
     end.
 
-(* A state has at most one behaviour. (That it has one is not provable
-   without the excluded middle.) *)
+(* A state has at most one behaviour. *)
 Definition behaviour_unique_statement : Prop :=
   ∀ (s : state) (b b' : behaviour), behaves s b -> behaves s b' -> b = b'.
 
-(* What [refines] comes to: a source that does not go wrong and its target
-   are equivalent, divergence included; and two states that refine each
-   other are equivalent. *)
+(* A source that does not go wrong is equivalent to a target that refines
+   it, divergence included. *)
 Definition refines_defined_statement : Prop :=
   ∀ source target : state,
     refines source target ->
     ~ behaves source Goes_wrong ->
     equivalent source target.
 
+(* Two states that refine each other are equivalent. *)
 Definition refines_antisymmetric_statement : Prop :=
   ∀ s s' : state, refines s s' -> refines s' s -> equivalent s s'.
 

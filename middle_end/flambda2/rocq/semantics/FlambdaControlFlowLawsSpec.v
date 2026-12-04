@@ -25,21 +25,25 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* Rewrites of control flow that the simplifier performs, stated against the
-   semantics of FlambdaSemanticsSpec.v.
+(* Laws of control flow: rewrites of continuations and switches.
 
-   Each statement but [loop_forever_diverges_statement]
-   ([let_cont_apply_cont_statement],
-   [let_cont_apply_cont_one_param_statement],
-   [let_cont_recursive_apply_cont_statement], [switch_const_statement],
-   [switch_same_arms_statement]) says, under the premises that it names,
-   that a rewrite preserves behaviour ([equivalent], [expr_equivalent])
-   or may only remove undefined behaviour ([expr_refines]); that one says
-   that a loop with no way out diverges. They are first checks that the
-   semantics says what is meant; none is tied to the code of the
-   simplifier. The rewrites are local: each relates two terms, or two
-   states, as they stand; FlambdaContextSpec.v lets those between terms
-   be applied inside a larger term.
+   The statements are first checks of the semantics of
+   FlambdaSemanticsSpec.v; none is tied to the code of the simplifier.
+   Under the premises that it names, each of the five below says that a
+   rewrite gives an equivalent state or term, or one that may only remove
+   undefined behaviour:
+   - [let_cont_apply_cont_statement]: applying a continuation just bound
+     runs its handler; [let_cont_apply_cont_one_param_statement] binds
+     the parameter with a [Let] around the handler body;
+   - [let_cont_recursive_apply_cont_statement]: the handler runs with
+     the recursive group in scope;
+   - [switch_const_statement], [switch_same_arms_statement]: a [Switch]
+     on a naked immediate takes its first matching arm; one whose arms
+     are all the same may become that arm.
+   [loop_forever_diverges_statement] says that a loop with no way out
+   diverges. FlambdaContextSpec.v lets a rewrite of terms be applied inside
+   a larger term. The README.md of middle_end/flambda2/rocq/ explains the
+   terms behaviour, equivalent and refines.
 
    The proofs are in FlambdaControlFlowLawsProofs.v. *)
 
@@ -53,14 +57,12 @@ Import ListNotations.
 (* Continuations                                                            *)
 (* ======================================================================== *)
 
-(* Inlining a non-recursive continuation at its application: binding [k] and
-   applying it at once is running its handler with the parameters bound to
-   the arguments. The handler runs under the continuations of the
-   [Let_cont], in which [k] is not bound, as it is not in scope there. The
-   premises say when the application has a step: the arguments have
-   values, of the kinds that the handler gives its parameters and of
-   what it states of them beyond their kinds, and as many as there are
-   parameters. *)
+(* Binding a non-recursive [k] and applying it at once is running its
+   handler, with the parameters bound to the arguments, under the
+   continuations outside the [Let_cont]. The theorem assumes that the
+   application has a step: the arguments have values, one for each
+   parameter, of the kind that the handler gives it and of what it states
+   of it beyond its kind. *)
 Definition let_cont_apply_cont_statement : Prop :=
   ∀ (k : continuation) (params : list variable) (metadata : handler_metadata)
     (handler : expr) (args : list simple) (vars handler_vars : env)
@@ -77,23 +79,24 @@ Definition let_cont_apply_cont_statement : Prop :=
          vars conts statics hp rd)
       (State handler handler_vars conts statics hp rd).
 
-(* The same with one parameter, as a rewrite of terms: the parameter becomes
-   a [Let], at the kind that the handler gives it. The application and the
-   [Let] then test the same of the value of the argument, provided that
-   the handler states nothing of its parameter beyond its kind: a [Let]
-   tests the kind only. *)
+(* The same with one parameter, as a rewrite of terms: a [Let] at the kind
+   that the handler gives the parameter binds it around the handler body. *)
 Definition let_cont_apply_cont_one_param_statement : Prop :=
   ∀ (k : continuation) (x : variable) (metadata : handler_metadata)
     (kind : flambda_kind) (handler : expr) (arg : simple),
     hm_params_kinds metadata = [kind] ->
+    (* CR-someday mshinwell: This premise leaves out handlers that state more
+       of their parameter than its kind: the application tests that of the
+       value, and a [Let] tests only the kind. *)
     subkinds_say_nothing (hm_params_subkinds metadata) = true ->
     expr_equivalent
       (Let_cont_non_recursive k (Handler [x] metadata handler)
          (Apply_cont (Apply_cont_expr k [arg] None)))
       (Let x kind (Simple arg) handler).
 
-(* Entering a recursive continuation: the handler runs with all the handlers
-   of the [Let_cont] in scope. The handlers must bind nothing static. *)
+(* Applying a recursive continuation just bound runs its handler with all
+   the handlers of the [Let_cont] in scope. The theorem assumes that the
+   handlers bind nothing static and that the application has a step. *)
 Definition let_cont_recursive_apply_cont_statement : Prop :=
   ∀ (k : continuation) (params : list variable) (metadata : handler_metadata)
     (handler : expr) (handlers : list (continuation * continuation_handler))
@@ -113,7 +116,8 @@ Definition let_cont_recursive_apply_cont_statement : Prop :=
       (State handler handler_vars
          (rec_closures handlers vars conts ++ conts) statics hp rd).
 
-(* A continuation that only applies itself, applied. *)
+(* [loop_forever k] binds [k] to a handler that only applies [k], then
+   applies [k]. *)
 Definition loop_forever (k : continuation) : expr :=
   Let_cont_recursive
     [(k,
@@ -130,7 +134,7 @@ Definition loop_forever_diverges_statement : Prop :=
 (* Switches                                                                 *)
 (* ======================================================================== *)
 
-(* A [Switch] on a constant is its arm for that constant. *)
+(* A [Switch] on a naked immediate [i] is the first of its arms for [i]. *)
 Definition switch_const_statement : Prop :=
   ∀ (i : Z) (arms : list (Z * apply_cont)) (ac : apply_cont),
     find_arm i arms = Some ac ->
@@ -138,7 +142,7 @@ Definition switch_const_statement : Prop :=
 
 (* A [Switch] whose arms are all the same [Apply_cont] may become it. This
    is a refinement and not an equivalence: the [Switch] is undefined when
-   its scrutinee has no arm, and the [Apply_cont] is not. *)
+   its scrutinee has no arm, where the [Apply_cont] may have a step. *)
 Definition switch_same_arms_statement : Prop :=
   ∀ (scrutinee : simple) (arms : list (Z * apply_cont)) (ac : apply_cont),
     (∀ (i : Z) (arm : apply_cont), (i, arm) ∈ arms -> arm = ac) ->

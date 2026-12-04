@@ -14,6 +14,13 @@
 (*                                                                        *)
 (**************************************************************************)
 
+(* How a term of Flambda 2 runs, and when two terms behave alike. This file
+   defines the rules of [Apply] and [Invalid], the step function [step] of
+   the machine, [run], the behaviours of a state, and equivalence and
+   refinement. The README.md of middle_end/flambda2/rocq/ explains these
+   terms, and the section "The machine" of semantics/README.md gives the
+   whole account of the machine. *)
+
 (* The following attribution account is retained from this file before it was
    split. In that account, 'this file' and 'the rest of the file' mean the
    pre-split FlambdaSemanticsSpec.v. The three definitions it names,
@@ -49,59 +56,11 @@
 (*   Copyright 2014--2020 Jane Street Group LLC                           *)
    *)
 
-(* How a term of Flambda 2 runs, and what it means for two terms to
-   behave alike: the semantics. The machine is built of the files that
-   this one requires and exports, read in this order: FlambdaValueSpec.v
-   (values, the static environment), FlambdaPrimitiveSpec.v (what a
-   primitive computes), FlambdaHeapSpec.v (the heap and what its
-   primitives do), FlambdaSubkindSpec.v, FlambdaStateSpec.v (the state
-   of the machine and the result of a step), FlambdaEvalSpec.v ([Let],
-   [Let_set_of_closures], [Let_static]), FlambdaCallSpec.v ([Apply]) and
-   FlambdaControlFlowSpec.v ([Let_cont], [Apply_cont], [Switch]). This
-   file holds, in this order:
-   - [eval_callee], [call_function], [call_no_callee]: the call that an
-     [Apply] makes, of the shape that FlambdaCallSpec.v gives it;
-   - [rule_apply] and [rule_invalid]: the rules of [Apply] and [Invalid];
-   - [step]: one step, with one arm for each form of [expr], each arm the
-     rule of that form (the rules of the other forms are at the ends of
-     FlambdaEvalSpec.v and FlambdaControlFlowSpec.v). A state
-     steps to a state ([Step]), to a way out of the unit ([Exit]), or
-     has no step ([Undefined]);
-   - [run]: at most a given number of steps;
-   - [behaviour] and [behaves]: a run exits with a continuation, its
-     values and the heap ([Exits]), goes wrong or diverges;
-   - [equivalent] and [refines], and the same of two expressions under
-     every environment ([expr_equivalent], [expr_refines]). [refines] is
-     the statement of correctness of a transformation, which may do
-     anything to a term whose execution is undefined; [equivalent] is
-     the stronger, symmetric one.
-   The laws of the machine, with the definitions that they are stated
-   with, are in FlambdaSemanticsLawsSpec.v.
-
-   The machine in short. A state is an expression with an environment
-   giving values to variables, one giving closures to continuations,
-   the static environment, a heap and a read record. [step] is a
-   function, so a run is deterministic. A continuation closure keeps the
-   environments of its definition: no substitution, and a binder
-   shadows. There is no stack: a call runs the body of the code with its
-   return and exception continuations standing for the caller's. An
-   exception handler is a continuation and a raise is an [Apply_cont] of
-   it; a trap action is not executed.
-
-   README.md of this folder, section "The machine", has the whole
-   account: static bindings, ways out, the heap, calls, exceptions, sets
-   of closures, where execution is undefined, and kinds. Next: what a
-   well-formed unit is, wellformed/FlambdaWellFormedSpec.v. *)
-
 From Stdlib Require Import ZArith List.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec.
 From OxCamlFlambda2 Require Export FlambdaValueSpec FlambdaPrimitiveSpec
   FlambdaHeapSpec FlambdaSubkindSpec.
-(* The definitions of the state, of the evaluation, of the calls and of the
-   control flow that the account above names are in FlambdaStateSpec.v,
-   FlambdaEvalSpec.v, FlambdaCallSpec.v and FlambdaControlFlowSpec.v, which
-   this file exports. *)
 From OxCamlFlambda2 Require Export FlambdaStateSpec FlambdaEvalSpec
   FlambdaCallSpec FlambdaControlFlowSpec.
 Import ListNotations.
@@ -115,8 +74,9 @@ Definition eval_callee (vars : env) (ap : apply_expr) : option value :=
   | None => None
   end.
 
-(* A call: what [shape_of_call] says it is runs, and a partial
-   application is given to the return continuation of the call. *)
+(* A call of [callee]: [shape_of_call] gives the shape of the call and
+   [run_call] runs it, passing a partial application to the return
+   continuation [return_to]. *)
 Definition call_function (callee : value) (kind : call_kind)
     (vs : list value) (args_arity return_arity : arity)
     (return_to exn_to : cont_value) (statics : static_env)
@@ -125,10 +85,8 @@ Definition call_function (callee : value) (kind : call_kind)
     (shape_of_call statics callee kind vs args_arity return_arity)
     return_arity return_to exn_to statics hp rd.
 
-(* A call with no callee. [step] evaluates its arguments and the extra
-   arguments of its exception continuation, as it does of every call,
-   and resolves its continuations; then what [shape_of_no_callee_call]
-   says the call is runs. That is never a partial application. *)
+(* A call with no callee: [shape_of_no_callee_call] gives the shape of the
+   call, never a partial application, and [run_call] runs it. *)
 Definition call_no_callee (kind : call_kind) (vs : list value)
     (args_arity return_arity : arity) (return_to exn_to : cont_value)
     (statics : static_env) (hp : heap) (rd : read_record) : step_result :=
@@ -136,12 +94,9 @@ Definition call_no_callee (kind : call_kind) (vs : list value)
     (shape_of_no_callee_call statics kind vs args_arity) return_arity
     return_to exn_to statics hp rd.
 
-(* An [Apply]: the callee, where the call names one, the arguments and
-   the extra arguments of the exception continuation are evaluated, and
-   the two continuations resolved; then the call runs ([call_function],
-   or [call_no_callee] for a call with no callee). This rule is here and
-   not in FlambdaCallSpec.v because the return of a partial application
-   applies a continuation (FlambdaControlFlowSpec.v). *)
+(* The rule of [Apply]: it evaluates the arguments, the extra arguments of
+   the exception continuation and the callee, if there is one. If all have
+   values, it resolves both continuations and makes the call. *)
 Definition rule_apply (ap : apply_expr) (vars : env) (conts : cont_env)
     (statics : static_env) (hp : heap) (rd : read_record) : step_result :=
   match ap_callee ap with
@@ -174,11 +129,9 @@ Definition rule_apply (ap : apply_expr) (vars : env) (conts : cont_env)
 (* [Invalid] has no step: reaching it is undefined behaviour. *)
 Definition rule_invalid : step_result := Undefined.
 
-(* One step of the machine: the rule of the form of the term that the
-   state is to run. The rules of [Let], [Let_set_of_closures] and
-   [Let_static] are in FlambdaEvalSpec.v; those of [Let_cont],
-   [Apply_cont] and [Switch] in FlambdaControlFlowSpec.v; those of
-   [Apply] and [Invalid] just above. *)
+(* One step of the machine: the rule for the form of the state's expression,
+   which comes to [Step], [Exit] or [Undefined]. There is no call stack. A
+   raise applies the exception continuation; trap actions are not executed. *)
 Definition step (s : state) : step_result :=
   match s with
   | State (Let x kind defining_expr body) vars conts statics hp rd =>
@@ -217,11 +170,16 @@ Fixpoint run (fuel : nat) (s : state) : step_result :=
 (* Behaviours                                                               *)
 (* ======================================================================== *)
 
+(* What a run of a state comes to: an exit through a continuation, with
+   values and a heap; going wrong; or divergence. *)
 Inductive behaviour : Type :=
   | Exits (k : continuation) (vs : list value) (hp : heap)
   | Goes_wrong
   | Diverges.
 
+(* For [Exits], some run of [s] ends in an exit with the given continuation,
+   values and heap, whatever its read record. For [Goes_wrong], some run ends
+   in [Undefined]. For [Diverges], [run] reaches a state at every fuel. *)
 Definition behaves (s : state) (b : behaviour) : Prop :=
   match b with
   | Exits k vs hp =>
@@ -230,46 +188,14 @@ Definition behaves (s : state) (b : behaviour) : Prop :=
   | Diverges => ∀ fuel : nat, ∃ s' : state, run fuel s = Step s'
   end.
 
+(* Two states are equivalent when they have the same behaviours. *)
 Definition equivalent (s s' : state) : Prop :=
   ∀ b : behaviour, behaves s b <-> behaves s' b.
 
-(* The target behaves as the source does, unless the source goes wrong: an
-   exit of the source is one of the target, and the way the target ends, if
-   it does, is the way the source ends, unless the source goes wrong. With
-   the excluded middle this is to say that every behaviour of the target is
-   one of the source unless the source goes wrong; it is stated of the
-   behaviours that end so that it can be proved without. *)
-(* [refines] IS THE STRICT RELATION. An exit is compared with its heap,
-   and the two heaps are to be equal: the same locations, bound to the
-   same cells, entry for entry. Different heaps are refused even when
-   the difference is only garbage that is unreachable from the exit,
-   or a consistent correspondence of locations: so a term after that
-   does not allocate a block which the term before allocates and
-   which is unreachable from the exit, and one that allocates two
-   blocks in the other order, each then having the location of the
-   other. (A change of order that leaves the same heap is not
-   refused: a block allocated after a load in place of before it.)
-   SO UNREACHABLE GARBAGE IS OBSERVED HERE, AND SO IS THE LOCATION
-   THAT A CELL IS AT.
-
-   Decision D40 (ruled 27 November 2026) is that a refinement
-   does not observe unreachable garbage and is up to a renaming of
-   locations. The relation that observes neither is
-   FlambdaUpToLocationsSpec.refines_up_to_locations. It stands beside
-   this one, which stays as it is, and this one implies it
-   (FlambdaUpToLocationsSpec.refines_up_to_locations_of_refines_statement):
-   what is proved of [refines] is proved of that relation, and each
-   statement says which of the two it concludes. That relation follows
-   no symbol, so it is not for a whole unit run on its own (the head
-   of FlambdaUpToLocationsSpec.v says why): the statements of a whole
-   unit (FlambdaUnusedStaticsSpec.program_refines,
-   FlambdaImportsSpec.unit_refines and the verdicts of the validation)
-   conclude [refines], and what they are to conclude where a pass
-   deletes garbage is not decided.
-
-   The prototype has a relation for its own machine
-   (FlambdaHeapMachineSpec.outcome_related), which relates outcomes
-   that carry their static environments, as an exit here does not. *)
+(* Every exit of the source is an exit of the target with the same
+   continuation, values and heap. If the target exits or goes wrong, the
+   source has that behaviour or goes wrong. [refines] implies
+   [refines_up_to_locations], the relation of decision D40. *)
 (* CR mshinwell: An exit does not carry the static environment of the
    state that exits, and a symbol is a value whether it is bound or
    not. So a target may exit with a symbol that it never binds, and
@@ -292,13 +218,14 @@ Definition refines (source target : state) : Prop :=
       b <> Diverges ->
       behaves target b -> behaves source b ∨ behaves source Goes_wrong).
 
-(* The same for expressions: under all environments. *)
+(* [equivalent] of two expressions, under all environments. *)
 Definition expr_equivalent (e e' : expr) : Prop :=
   ∀ (vars : env) (conts : cont_env) (statics : static_env) (hp : heap)
     (rd : read_record),
     equivalent (State e vars conts statics hp rd)
       (State e' vars conts statics hp rd).
 
+(* [refines] of two expressions, under all environments. *)
 Definition expr_refines (source target : expr) : Prop :=
   ∀ (vars : env) (conts : cont_env) (statics : static_env) (hp : heap)
     (rd : read_record),

@@ -25,34 +25,28 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* The heap of the machine, and what each primitive does to it. It comes
-   before FlambdaSemanticsSpec.v, whose machine runs these primitives
-   (FlambdaEvalSpec.exec_named, by [exec_prim]). The compiler has no
-   heap of its own: this is the model's. In this order:
-   - the heap: a finite map from locations to cells ([heap],
-     [empty_heap], [cell_of]), a cell being a block of values that has an
-     identity or a mutable array of values ([cell]); and the read record
-     of a state ([read_extent], [read_record], [no_reads]);
+(* The heap of the machine, and what each primitive does to it.
+
+   The compiler has no heap of its own: this one is the model's. The machine
+   of FlambdaSemanticsSpec.v runs the primitives defined here
+   (FlambdaEvalSpec.exec_named, by [exec_prim]). The file defines:
+   - the heap, a finite map from locations to cells ([heap], [cell],
+     [cell_of]), and the read record of a state ([read_record]);
    - allocation ([fresh_location]);
-   - a load from a field and a store into one ([load_field],
-     [store_field]), the tests of a location ([is_location],
-     [eval_phys_equal_location]), what a primitive of the heap does
+   - loads from fields and stores into them ([load_field], [store_field]),
+     physical equality where a value is a location
+     ([eval_phys_equal_location]), the primitives of the heap
      ([exec_heap_primitive]), which loads a cell allows ([load_allowed]),
      and what the other primitives do where they are given a location;
-   - [exec_prim]: what any primitive does on a heap, over
-     FlambdaPrimitiveSpec.eval_prim, which is unchanged. The mutable
-     arrays of values are cells too ([Cell_array]); what their four
-     primitives do to a cell is here, over the section "Arrays" of
-     FlambdaPrimitiveSpec.v, which says what they compute on the
-     elements.
-   The laws, with the definitions that they are stated with (what reads
-   and what changes a heap, the compiler's classification of primitives
-   by effects and coeffects, what a run may do to a heap, closed
-   memories, heaps alike), are in FlambdaHeapLawsSpec.v.
-
-   README.md of this folder, section "FlambdaHeapSpec.v", says what the
-   laws are for. Next: FlambdaSubkindSpec.v, then FlambdaStateSpec.v, the
-   state of the machine, which carries the heap. *)
+   - [exec_prim], what any primitive does on a heap, built on
+     FlambdaPrimitiveSpec.eval_prim. Mutable arrays of values are cells
+     ([Cell_array]); what their four primitives compute on the elements is
+     in the section "Arrays" of FlambdaPrimitiveSpec.v.
+   The laws of the heap, with the definitions they are stated with, are in
+   FlambdaHeapLawsSpec.v; the section "FlambdaHeapSpec.v" of README.md in
+   this folder says what they are for. The README.md of
+   middle_end/flambda2/rocq/ explains the terms "the machine" and "read
+   record". *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
@@ -66,30 +60,26 @@ Local Open Scope Z_scope.
 (* The heap                                                                 *)
 (* ======================================================================== *)
 
-(* What a location is bound to: a block of values with an identity,
+(* What a location is bound to: a block of values that has an identity,
    mutable or not ([cell_mutability], FlambdaPrimitiveModel.v), or a
-   mutable array of values, with the kind it was made at. An immutable
-   block is a value and no cell. An array is always mutable: the
-   compiler has none that is [Immutable_unique], and one made
-   [Immutable] has no identity and is no cell (the values have not got
-   one yet). *)
+   mutable array of values, with the kind it was made at. Blocks and
+   arrays made [Immutable] have no identity and are not cells, and the
+   compiler has no array that is [Immutable_unique], so an array cell is
+   always mutable. *)
 Inductive cell : Type :=
   | Cell_block (mut : cell_mutability) (tag : Z) (fields : list value)
   | Cell_array (kind : array_kind) (elements : list value).
 
 (* The heap: a finite map of FlambdaMapSpec.v from locations to cells. A
-   write is a new binding in front. *)
+   write adds a new binding in front. *)
 Definition heap : Type := list (location * cell).
 
 Definition empty_heap : heap := [].
 
 (* What the loads that read memory as immutable have read: a location,
-   after a symbol is resolved, with one field of a block or with the
-   whole of the bytes or of the elements. A write to what the record
-   covers is undefined ([Read_whole] covers every field of its
-   location); order and repetition mean nothing. Nothing adds to the
-   record and nothing reads it yet: FlambdaSemanticsSpec.step carries
-   it. Decisions D49 and D52. *)
+   after a symbol is resolved, with one field of a block or with the whole
+   of the bytes or of the elements. Order and repetition mean nothing. No
+   step adds to the record or looks at it (decisions D49 and D52). *)
 Inductive read_extent : Type :=
   | Read_field (i : nat)
   | Read_whole.
@@ -98,7 +88,7 @@ Definition read_record : Type := list (location * read_extent).
 
 Definition no_reads : read_record := [].
 
-(* A record that the context determines. *)
+(* A read record that the context determines. *)
 Abbreviation rd_ := _ (only parsing).
 
 (* A value as a cell: a location, and what the heap binds it to. *)
@@ -112,13 +102,12 @@ Definition cell_of (h : heap) (v : value) : option cell :=
 (* Allocation                                                               *)
 (* ======================================================================== *)
 
-(* A location that the heap does not bind: one greater than all those
-   it binds. It is FlambdaNameAbstractionSpec.fresh_name of the domain of
-   the heap ([FlambdaHeapMachineSpec.fresh_location_fresh_name_statement]),
-   written out because that file comes after the machine, which runs the
-   primitives of this one. Nothing is to look at the number a location
-   is: only [fresh_location_statement] and
-   [fresh_location_keys_statement] are to be used of this function. *)
+(* A location that the heap does not bind. It is
+   FlambdaNameAbstractionSpec.fresh_name of the domain of the heap
+   ([FlambdaHeapMachineSpec.fresh_location_fresh_name_statement]), written
+   out because that file comes after the machine. Of this function, use only
+   [fresh_location_statement] and [fresh_location_keys_statement], and not
+   the number of the location. *)
 Definition fresh_location (h : heap) : location :=
   Pos.succ (fold_right Pos.max xH (domain h)).
 
@@ -148,9 +137,9 @@ Definition load_field (kind : block_access_kind) (field : Z) (block_tag : Z)
   end.
 
 (* The fields with [field] replaced by [new], under the same checks: the
-   tag and the size are those the access kind gives, the field is one the
-   block has, and the new value is of kind [Value], and a tagged
-   immediate where the access kind says so. *)
+   tag and the size match those that the access kind gives, where it gives
+   them, the block has the field, and the new value has kind [Value], and
+   is a tagged immediate where the access kind says so. *)
 Definition store_field (kind : block_access_kind) (field : Z) (new : value)
     (block_tag : Z) (fields : list value) : option (list value) :=
   match kind with
@@ -172,22 +161,14 @@ Definition is_location (v : value) : bool :=
   | _ => false
   end.
 
-(* [Phys_equal] where one of the two values is a location: option (b) of
-   the request. Two locations are equal when they are the same location.
-   A location differs from a tagged immediate, from an immutable
-   allocated value and from an imported symbol of the class of
-   identities or of data, which is an object that was there before the
-   unit ran. Against an import of the class [Import_unknown] there is
-   no answer, as there is none on such an import against anything
-   (FlambdaPrimitiveSpec.eval_phys_equal): the model knows nothing of
-   it, and says less than the program does (decision D41). Against
-   anything else there is no answer: null, poison, a number that is
-   not a value, a symbol that is not bound.
-   Where neither value is a location the comparison is
-   FlambdaPrimitiveSpec.eval_phys_equal, which answers of two tagged
-   immediates and of one against an allocated value, and has no value on
-   two immutable allocated values. That is a limit of the model and not
-   what the compiler does; the CR is there (decision D19; decision 3 of
+(* [Phys_equal] where one of the two values is a location. Two locations
+   are equal when they are the same location. A location differs from a
+   tagged immediate in its range ([int_of_value]), from an immutable
+   allocated value, and from an imported symbol of the class
+   [Import_identity] or [Import_data]. Against anything else there is no
+   answer, including an import of the class [Import_unknown] (decision
+   D41). Where neither value is a location, [exec_bound_prim] uses
+   FlambdaPrimitiveSpec.eval_phys_equal (decision D19; decision 3 of
    requests/C4-heap.md; discrepancies C4-3 and R2-21). *)
 Definition eval_phys_equal_location (statics : static_env) (v1 v2 : value)
     : option bool :=
@@ -204,19 +185,16 @@ Definition eval_phys_equal_location (statics : static_env) (v1 v2 : value)
 Definition unit_value : value := Value_const (Tagged_immediate 0).
 
 (* What a primitive of the heap does: its value and the heap after.
-   - [Make_block_with_identity] binds a fresh location to a cell holding
-     the arguments, which must be of kind [Value].
-   - [Block_set] replaces a field of a mutable cell, and its value is
-     unit. It has no value on anything else.
-   - [Make_mutable_array] binds a fresh location to an array of the
-     kind it carries, holding the arguments, of which there is at least
-     one and each of which is a value that the kind holds
-     (FlambdaPrimitiveSpec.array_made).
-   - [Array_set] replaces an element of an array, and its value is
-     unit (FlambdaPrimitiveSpec.array_stored: the index is in the
-     bounds of the array, and the new value is one that the set kind
-     takes and that the kind of the array holds). It has no value on
-     anything else. *)
+   - [Make_block_with_identity] binds a fresh location to a block holding
+     the arguments, which must have kind [Value].
+   - [Block_set] replaces a field of a block made mutable; its value is
+     unit.
+   - [Make_mutable_array] binds a fresh location to an array of the kind
+     it carries, holding the arguments: at least one, each a value that
+     the kind holds (FlambdaPrimitiveSpec.array_made).
+   - [Array_set] replaces an element of an array, under the checks of
+     FlambdaPrimitiveSpec.array_stored; its value is unit.
+   Each has no value on anything else. *)
 (* CR mshinwell: [Block_set] has no value on a block that was not made
    [Mutable]: an immutable block, a symbol, an [Immutable_unique] cell.
    The machine would write; Simplify keeps the facts it has about the
@@ -289,9 +267,10 @@ Definition exec_heap_primitive (statics : static_env) (h : heap)
   | _, _ => None
   end.
 
-(* Whether a [Block_load] with this mark reads a cell of this
-   mutability: one marked [Mutable] reads any cell, and one marked
-   [Immutable] or [Immutable_unique] a cell made [Immutable_unique]. *)
+(* The check of mutability of a load with this mark, on a cell made with
+   this mutability: a load marked [Mutable] passes on any cell, and one
+   marked [Immutable] or [Immutable_unique] only on a cell made
+   [Immutable_unique]. *)
 Definition load_allowed (load_mut : mutability) (mut : cell_mutability)
     : bool :=
   match load_mut, mut with
@@ -299,24 +278,17 @@ Definition load_allowed (load_mut : mutability) (mut : cell_mutability)
   | (Immutable | Immutable_unique), Cell_mutable => false
   end.
 
-(* A unary primitive of FlambdaPrimitiveModel.v applied to a location: it
-   reads the cell, and has no value on a location that is not bound.
-   A [Block_load] reads the field as it is now, where its mark allows
-   ([load_allowed]). [Get_tag] is the tag of the cell; [Is_int] and
-   [Is_null] answer no; [Opaque_identity] is the location. The remaining
-   unary primitives are on numbers or on strings, and have no value: a
-   cell is neither. A primitive that is added and that reads a cell has
-   its case here.
-   Of an array, [Array_length] is the number of elements
-   (FlambdaPrimitiveSpec.array_length_of), whatever the kind it
-   carries; [Is_null] answers no, and so does [Is_int] without
-   [variant_only]; [Opaque_identity] is the location. With
-   [variant_only], [Is_int] has no value on an array, which is no
-   variant: Simplify makes it [Invalid] there
-   ([Provers.prove_is_int_generic_value]), as on a closure, a boxed
-   number or a string (FlambdaPrimitiveSpec.eval_is_int). [Get_tag] and
-   [Block_load] have no value on an array, nor [Array_length] on a
-   block. *)
+(* A unary primitive of FlambdaPrimitiveModel.v applied to a location [l]
+   bound to the cell [c]. Of a block, a [Block_load] reads the field as it
+   is now, where [load_allowed] permits; [Get_tag] is the tag of the cell;
+   [Is_int] and [Is_null] answer false. Of an array, [Array_length] is
+   FlambdaPrimitiveSpec.array_length_of of the elements, whatever the kind
+   it carries; [Is_null], and [Is_int] without [variant_only], answer
+   false. Of either, [Opaque_identity] at kind [Value] is the location.
+   Every other case has no value. With [variant_only], [Is_int] has none on
+   an array, which is no variant: Simplify makes it [Invalid] there
+   ([Provers.prove_is_int_generic_value]), as on a closure, a boxed number
+   or a string (FlambdaPrimitiveSpec.eval_is_int). *)
 (* CR mshinwell: a [Block_load] marked [Immutable] has no value on a
    block made [Mutable]. Simplify takes a field so read never to change
    afterwards (it records the field in the type of the block and shares
@@ -372,15 +344,12 @@ Definition exec_unary_on_cell (p : unary_primitive) (l : location) (c : cell)
     end
   end.
 
-(* A binary primitive of FlambdaPrimitiveModel.v whose first argument is
-   a location: it reads the cell. The only one is [Array_load], of an
-   array: the element at the index, as it is now
-   (FlambdaPrimitiveSpec.array_loaded), where the mark of the load
-   allows. An array that has an identity is mutable, so that is where
-   the load is marked [Mutable] ([load_allowed]). The remaining binary
-   primitives have no value: [Phys_equal] with a location is not read
-   here ([exec_bound_prim]), and the others are on numbers or on
-   strings. *)
+(* A binary primitive of FlambdaPrimitiveModel.v whose first argument is a
+   location [l] bound to the cell [c]. Only [Array_load] of an array has a
+   value: the element at the index as it is now
+   (FlambdaPrimitiveSpec.array_loaded), where the load is marked [Mutable],
+   since an array that is a cell is mutable ([load_allowed]). [Phys_equal]
+   with a location is handled by [exec_bound_prim]. *)
 (* CR mshinwell: An [Array_load] marked [Immutable] has no value on an
    array that has an identity, as a [Block_load] so marked has none on
    a block made [Mutable] (the CR before [exec_unary_on_cell]). The
@@ -410,12 +379,13 @@ Definition argument_bound (statics : static_env) (h : heap) (v : value)
   | _ => true
   end.
 
-(* What a primitive does to arguments that are bound. One that does not
-   touch the heap is FlambdaPrimitiveSpec.eval_prim, and the heap is
-   returned as it came. A unary primitive of a location reads its cell,
-   [Phys_equal] with a location among its two arguments is the
-   comparison above, and another binary primitive whose first argument
-   is a location reads its cell. *)
+(* What a primitive does to arguments that are bound. A primitive of the
+   heap is [exec_heap_primitive]. A unary primitive of a location reads its
+   cell. [Phys_equal] with a location among its arguments is
+   [eval_phys_equal_location], which reads no cell; another binary
+   primitive whose first argument is a location reads its cell. Any other
+   primitive is FlambdaPrimitiveSpec.eval_prim, and leaves the heap as it
+   is. *)
 Definition exec_bound_prim (statics : static_env) (h : heap) (p : prim)
     (vs : list value) : option (value * heap) :=
   match p, vs with
@@ -448,16 +418,10 @@ Definition exec_bound_prim (statics : static_env) (h : heap) (p : prim)
   end.
 
 (* What a primitive does. It has no value when one of its arguments is a
-   symbol or a location that is bound to nothing: any operation on such
-   a name is undefined (the ruling on symbols, taken for locations too),
-   whether or not the primitive would read what the name is bound to.
-   So an allocation and a write take no such name, and [Phys_equal] does
-   not compare a location that dangles. No state reached from a closed
-   state has a location bound to nothing ([heap_step_closed_statement]).
-   For symbols the same is intended and is not so yet:
-   FlambdaWellFormedSpec.well_formed_unit does not ask that a unit bind
-   the symbols it names (section 6 of the request). The machine relies
-   on neither. *)
+   symbol or a location that is bound to nothing, whether or not the
+   primitive would read what the name is bound to: any operation on such a
+   name is undefined, as for symbols. So no allocation or write takes such
+   a name, and [Phys_equal] does not compare a location that dangles. *)
 Definition exec_prim (statics : static_env) (h : heap) (p : prim)
     (vs : list value) : option (value * heap) :=
   if forallb (argument_bound statics h) vs

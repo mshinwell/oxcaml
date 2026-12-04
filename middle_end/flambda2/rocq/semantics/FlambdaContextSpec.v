@@ -25,37 +25,32 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* Rewriting inside a term: refinement and equivalence of expressions are
-   preserved by every context.
+(* When filling the hole of a context preserves refinement and equivalence.
 
    This file is to be reviewed: [context] and [plug], against the terms of
-   FlambdaModel.v (a context is a term with one hole, which may be under
-   any binder and in the handler of a continuation), and the two
-   statements. They are what lets a rewrite proved of two expressions on
-   their own, such as those of FlambdaControlFlowLawsSpec.v, be applied to a
-   subterm of a program, the body of a function included.
+   FlambdaModel.v, and the two statements.
 
-   Where the hole is in the body of code or in the handler of a recursive
-   continuation ([hole_runs_many_times]), nothing static may be bound, and
-   the machine makes the call or the [Let_cont] undefined if something is
-   (FlambdaEvalSpec.binds_statics). So there the two expressions
-   must agree on whether they bind something static.
+   A context is a term with one hole, which may be under any binder. With
+   the statements, a rewrite proved of two expressions on their own, such as
+   a law of FlambdaControlFlowLawsSpec.v, applies to a subterm of a program,
+   including the body of a function.
 
-   The premise is a refinement under all environments ([expr_refines]). A
-   rewrite that is sound only under what is known of the variables in
-   scope, as most of the simplifier's are, is not covered: that needs a
-   refinement relative to a property of the environments.
-
-   The proofs are in FlambdaContextProofs.v, which needs no review. *)
+   Where the hole is in the body of code or in a handler of a recursive
+   continuation, the machine makes the call or the [Let_cont_recursive]
+   undefined if the expression binds something static ([binds_statics],
+   FlambdaEvalSpec.v). There the statements assume that the two
+   expressions agree on [binds_statics]. The README.md of
+   middle_end/flambda2/rocq/ explains refinement and equivalence; the
+   proofs are in FlambdaContextProofs.v. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlStdlib Require Import OxCamlLogic.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaSemanticsSpec.
 Import ListNotations.
 
-(* An expression with a hole: in the body of a [Let], of either sort, or of
-   a [Let_cont], in a handler of a [Let_cont], or in the body of code
-   bound by a [Let_static]. *)
+(* An expression with a hole: the hole itself, or a hole in the body of a
+   [Let], a [Let_set_of_closures], a [Let_static] or a [Let_cont], in a
+   handler of a [Let_cont], or in the body of code bound by a [Let_static]. *)
 Inductive context : Type :=
   | Hole
   | Let_body (x : variable) (kind : flambda_kind) (defining_expr : named)
@@ -114,8 +109,8 @@ Fixpoint plug (c : context) (e : expr) : expr :=
       body
   end.
 
-(* Whether the hole is in the body of code or in the handler of a
-   recursive continuation. *)
+(* Whether the hole is in the body of code or in a handler of a recursive
+   continuation. *)
 Fixpoint hole_runs_many_times (c : context) : bool :=
   match c with
   | Hole => false

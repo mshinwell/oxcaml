@@ -25,43 +25,31 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* The values of the machine of FlambdaSemanticsSpec.v, what symbols are
-   bound to, and how a value is read. The compiler has no type of values:
-   this file is the model's own, and FlambdaSemanticsSpec.v exports it.
-   In this order:
+(* Values of the model, what symbols are bound to, and how a value is read.
+   The compiler has no type of values: the definitions here are the model's
+   own, and FlambdaSemanticsSpec.v exports them. The file holds:
    - [location] and [value]. A value is a constant (a tagged immediate, a
-     naked number of any kind, null or poison), a pointer to what a
-     symbol is bound to, something allocated that is immutable (a
-     closure, a block of values, an immutable array of values, a boxed
-     number, a partial application), or a location of the heap. Then
-     [kind_of_value]: the kind of its constant, and [Value] for every
-     other value.
+     naked number of any kind, null or poison), a pointer to what a symbol
+     is bound to, an allocated immutable value (a closure, a block of
+     values, an immutable array of values, a boxed number, a partial
+     application), or a location of the heap. [kind_of_value] gives its
+     kind.
    - What a symbol is bound to ([statically_allocated_value], with
-     [import_class] for what a unit imports), and the static environment
-     ([static_env]): the code of the code ids and what the symbols are
-     bound to.
-   - The types of the heap and of the read record are not here: they are
-     in FlambdaHeapSpec.v, with what each primitive does to a heap.
-   - How an allocated value is read: the five observations [closure_of],
-     [block_of], [boxed_number_of], [string_of] and [array_of], each of
-     which looks through a symbol to what it is bound to; a closure read
-     as one of a set ([closure_in_set], [project_value_slot],
-     [project_function_slot]); and [is_allocated], [imported_of],
-     [is_imported_pointer], [identity_of].
-   - Last, the statements that the observations are exclusive: a value is
-     at most one of a closure, a block, a boxed number, a string and an
-     immutable array ([observations_disjoint_statement],
-     [array_of_disjoint_statement]).
+     [import_class] for what a unit imports), and [static_env].
+   - The observations [closure_of], [block_of], [boxed_number_of],
+     [string_of] and [array_of], each of which looks through a symbol to
+     what it is bound to; [closure_in_set] and the two projections from a
+     closure; [is_allocated], [imported_of], [is_imported_pointer] and
+     [identity_of].
+   - Two statements that a value is at most one of a closure, a block, a
+     boxed number, a string and an immutable array.
 
-   An allocated immutable value is its contents: two of them are the same
-   value when they have the same contents, and nothing tells one
-   allocation from another. A symbol is a value by itself, whether or not
-   it is bound. README.md of this folder, section "FlambdaValueSpec.v",
-   says more: symbols and blocks, immutable arrays, imports and their
-   classes, closures, and boxed numbers.
-
-   Next: FlambdaPrimitiveSpec.v, what a primitive computes on these
-   values. *)
+   An allocated immutable value is its contents: nothing tells one
+   allocation from another with the same contents. A symbol is a value by
+   itself, whether or not it is bound. The README.md of
+   middle_end/flambda2/rocq/ explains the static environment, and the
+   section "FlambdaValueSpec.v" of the README.md of this folder says more
+   of the values. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption.
@@ -76,20 +64,13 @@ Import ListNotations.
    only; nothing may depend on which number it is. *)
 Definition location : Type := positive.
 
-(* The values of variables: constants, closures made by a [Let], pointers
-   to what symbols are bound to, and the immutable blocks, the immutable
-   arrays and the boxed numbers that primitives make. A closure of a set
-   of one function is the code of its function and the values of its
-   value slots ([Value_closure]). A closure of a set of functions at
-   named slots is the slot it is at, the code of each function slot of
-   the set, and the values of the value slots ([Value_closure_of_set]).
-   The contents of a boxed number are a constant, whose constructor says
-   which number it is. A partial application
-   ([Value_partial_application]) is what a call that gives a function
-   fewer arguments than it has parameters comes to: the value called,
-   the arguments given so far, and the arity they were given at. (The
-   warning silenced is about induction schemes through the lists, which
-   nothing uses yet.) *)
+(* [Value_closure] is the closure of a set of one function: its code and
+   the values of its value slots. [Value_closure_of_set] is a closure of a
+   set at named function slots: the slot it is at, the code of each slot of
+   the set and the values of the value slots. A partial application holds
+   the callee, the arguments given so far and the arity they were given at.
+   The warning silenced is about induction schemes through the lists, which
+   nothing uses. *)
 #[local] Set Warnings "-register-all".
 Inductive value : Type :=
   | Value_const (c : const)
@@ -113,16 +94,15 @@ Definition kind_of_value (v : value) : flambda_kind :=
   end.
 
 (* What the model knows of an object that a unit imports. An identity is
-   an object that is made once and never shared or copied: a predefined
-   exception, or an exception that another unit declares. Nothing that a
-   unit allocates is it, and two of them are one object exactly when
-   their symbols are one symbol. An allocated object of another unit
-   that is not an identity is data: its contents are not known here,
-   and the compiler may know them, so it is not told apart from what
-   the unit allocates. Anything else is unknown: a value that another
-   unit computed, of which the model knows nothing, not even that it
-   is a pointer (a field of a module block that holds a number, a
-   mutable object or an identity under another name). *)
+   an object that is made once and never shared or copied, such as a
+   predefined exception or an exception that another unit declares. Two
+   identities are one object exactly when their symbols are one symbol, and
+   nothing that a unit allocates is one. Data is an allocated object of
+   another unit that is not an identity: its contents are not known here,
+   though the compiler may know them. An unknown import is a value that
+   another unit computed, of which the model does not even know that it is
+   a pointer: for example a field of a module block that holds a number, a
+   mutable object, or an identity under another name. *)
 
 (* CR mshinwell: an import of the class [Import_unknown] has no value
    under [Phys_equal], even against itself, where the program answers
@@ -135,12 +115,11 @@ Inductive import_class : Type :=
   | Import_data
   | Import_unknown.
 
-(* What a symbol points to. [Static_closure_of_set] is the closure at
-   [slot] of a static set; [closure_symbols] are the symbols of the
-   closures of the set. [Static_immutable_array] is an immutable array
-   of values, by its elements. [Static_imported] is what the unit
-   imports: an object of the class given, whose contents are not
-   known. *)
+(* What a symbol is bound to. [Static_closure_of_set] is the closure at
+   [slot] of a static set, and [closure_symbols] are the symbols of the
+   closures of the set. [Static_immutable_array] is an immutable array of
+   values, by its elements. [Static_imported] is an object that the unit
+   imports, of the class given, whose contents are not known. *)
 Inductive statically_allocated_value : Type :=
   | Static_closure (code : code_id) (value_slots : list (value_slot * value))
   | Static_closure_of_set (slot : function_slot)
@@ -193,8 +172,9 @@ Definition unnamed_function_slot : function_slot := 1%positive.
 
 (* A value as a closure of a set: the function slot it is at, the code of
    each function slot of the set, and the values of the value slots. It
-   is defined where [closure_of] is, and the code [closure_of] gives is
-   that of the slot (FlambdaSemanticsLawsSpec.closure_in_set_of_statement). *)
+   sees the closures that [closure_of] sees, and the code that [closure_of]
+   gives is that of the slot ([closure_in_set_of_statement],
+   FlambdaSemanticsLawsSpec.v). *)
 
 (* CR mshinwell: A value of the shape of a closure at a function slot
    that its set has not got is not a closure for [closure_in_set], nor
@@ -392,8 +372,8 @@ Definition is_allocated (statics : static_env) (v : value) : bool :=
   || is_some (partial_application_of v).
 
 (* A value as an imported symbol: a symbol that the static environment
-   binds to [Static_imported]. The answer is the symbol and the class of
-   what it points to. *)
+   binds to [Static_imported]. The answer is the symbol and its import
+   class. *)
 Definition imported_of (statics : static_env) (v : value)
     : option (symbol * import_class) :=
   match v with
@@ -432,7 +412,8 @@ Definition identity_of (statics : static_env) (v : value) : option symbol :=
 (* The observations are exclusive                                           *)
 (* ======================================================================== *)
 
-(* The four ways in which a value is allocated are exclusive. *)
+(* A value is at most one of a block, a closure, a boxed number and a
+   string. *)
 Definition observations_disjoint_statement : Prop :=
   ∀ (statics : static_env) (v : value),
     (block_of statics v <> None
@@ -443,7 +424,7 @@ Definition observations_disjoint_statement : Prop :=
        -> boxed_number_of statics v = None ∧ string_of statics v = None)
     ∧ (boxed_number_of statics v <> None -> string_of statics v = None).
 
-(* And an immutable array is none of the four. *)
+(* An immutable array is none of those four. *)
 Definition array_of_disjoint_statement : Prop :=
   ∀ (statics : static_env) (v : value),
     array_of statics v <> None ->
