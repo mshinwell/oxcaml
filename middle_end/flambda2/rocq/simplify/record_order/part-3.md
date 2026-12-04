@@ -770,7 +770,7 @@ R: `create` reads the table of variables
 (middle_end/flambda2/identifiers/int_ids.ml:474), only when a renaming changes
 the variable of a parameter
 F: fatal error at middle_end/flambda2/bound_identifiers/bound_parameter.ml:65 if
-the new variable has not the kind of the parameter; `Not_found` or
+the new variable does not have the kind of the parameter; `Not_found` or
 `Assert_failure` from the table lookup
 (middle_end/flambda2/algorithms/table_by_int_id.ml:110-111)
 A: fresh immutable values

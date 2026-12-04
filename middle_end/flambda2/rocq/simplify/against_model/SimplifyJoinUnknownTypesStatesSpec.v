@@ -102,8 +102,8 @@
      that the state has [ok] and holds the environment and the
      parameters; and the start ([unknown_types_start]).
 
-   WHAT A FORM BEFORE THE CODES HAD AND THIS HAS NOT (this tree has
-   not that form, which was proved): the law that the view
+   WHAT A FORM BEFORE THE CODES HAD AND THIS HAS NOT (this tree does
+   not have that form, which was proved): the law that the view
    of the names follows the states (the name of the variable of a
    parameter is read at the state at which the equation is called:
    THE PROOF DOES NOT NEED THE LAW); a nest asked from every state of

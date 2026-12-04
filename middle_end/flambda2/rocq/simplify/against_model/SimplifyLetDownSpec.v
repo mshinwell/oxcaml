@@ -105,7 +105,7 @@
      [primitive_premises], of the accumulator that goes to
      [simplify_named]. THAT THE VARIABLE SHOWN IS FRESH IS INSIDE
      THEM: the model's side of the premises of the binding asks that
-     the environment has not the variable.
+     the environment does not bind the variable.
    - On [kept], three things more: [DA.add_variable], [DA.map_denv]
      with every function that keeps the typing environment, and
      [DA.merge_debuginfo_rewrite] keep it ([kept_by_add_variable],

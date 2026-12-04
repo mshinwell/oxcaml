@@ -170,7 +170,7 @@
    has a type of arrays, or a simple with a coercion, which the
    model has not), at
      1523 | 1752 | 10510 | 10977 || 1523 | 1752 | 10510 | 10977
-   calls; where the model's environment has not the simple (at each
+   calls; where the model's environment does not bind the simple (at each
    of them a symbol of another compilation unit), at
      212 | 212 | 1123 | 1138 || 212 | 212 | 1123 | 1138
    calls; and where the simple given does not read (at each of them

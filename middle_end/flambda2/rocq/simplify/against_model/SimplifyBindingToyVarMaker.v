@@ -1293,8 +1293,8 @@ Proof.
   intros Hs H. exact (proj1 joint_invariant (oc0 _ _ o_dacc) s d (H Hs)).
 Qed.
 
-(* The typing environment that has the equation of the new name has
-   not its names in the table of the first start. *)
+(* The typing environment that has the equation of the new name does
+   not have its names in the table of the first start. *)
 Lemma jte1_not_ok : ~ te_ok js0 jte1.
 Proof.
   intro L. inversion L as [ | p l Hp Hl]. cbn in Hp. lia.

@@ -78,7 +78,7 @@
    other kinds of integers, the shifts, the load from an array, the
    load from a string or a bigstring. Or this theorem does not use the
    one that is: the store in a block ([simplify_block_set_binds], in
-   SimplifyBlockSetSpec.v). Or the model has not the primitive: the
+   SimplifyBlockSetSpec.v). Or the model does not have the primitive: the
    arithmetic and the comparison of floats, the load from a bigarray
    and its alignment, the atomic load, the poke, the read at an offset.
 
@@ -136,7 +136,7 @@ Inductive binary_gap : Type :=
      the function of Simplify that the dispatcher calls for it, or the
      theorem of the dispatcher does not use the one that is. *)
   | No_theorem_yet
-  (* The model has not the primitive. *)
+  (* The model does not have the primitive. *)
   | Not_in_the_model.
 
 (* NOT COVERED, for the reason [g]: NOTHING IS SAID of the result. *)

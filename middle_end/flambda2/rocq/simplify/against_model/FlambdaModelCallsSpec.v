@@ -212,7 +212,7 @@
      fails of a call and the direct call of a newer version of the
      code of its callee WHERE THERE IS A START under the environment
      at which the call has a step and its callee is a closure of
-     the older code: there the second call has not that step. Of
+     the older code: there the second call does not have that step. Of
      the starts at which the call has no step [call_as] asks
      nothing. The model states that replacement of another machine
      (FlambdaCodeAgeCallsSpec.v), which no rule here is about.

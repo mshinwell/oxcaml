@@ -84,7 +84,7 @@
      the static environment is valid; the whole static environment is
      in range; and every variable that the target knows has a value
      in range.
-   - IT HAS NOT THE TAGS at the target (the statement of
+   - IT DOES NOT HAVE THE TAGS at the target (the statement of
      FlambdaModelTagsJoinInstanceSpec.v, said again): so, of these
      valuations, a premise [target_good] that concluded the tags
      would be false.
@@ -215,7 +215,7 @@ Definition valid_in_range : Typing_env.t -> static_env -> env -> Prop :=
    environment: the twelve things hold, with [valid_tags_in_range] as
    the property at the application and at the use; the valuation of
    the use satisfies the source; the valuation of the target has
-   [valid_in_range] at the target; and it has not the tags there. *)
+   [valid_in_range] at the target; and it does not have the tags there. *)
 Definition target_good_run_witnessed_statement : Prop :=
   ∃ (use target : Typing_env.t) (analysis : Analysis.t unit),
     tags_instance_joined = Some (target, analysis)

@@ -63,7 +63,7 @@
    of its primitive, the kind of its results and the types that its
    function may give the variable: the variable of the result reads as
    the model's variable at the normal mode; the environment is well
-   formed, has not the variable, and fits; [binding_keeps] for those
+   formed, does not bind the variable, and fits; [binding_keeps] for those
    types; [good_valid] and [good_kept_by_binding]. The arithmetic and
    the comparison: the 64-bit width, and the numbers that the prover
    answers fit. The arithmetic: the types of the arguments are of the

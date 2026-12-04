@@ -148,7 +148,7 @@
      FlambdaJoinMeetSpec.v, takes [meet_expanded_head_sound] of the
      model's own meet as a premise). The model shows more of its own
      text of the compiler's meet (the compiler's choices, join depth 5,
-     fuel 20 of each kind): it has not that contract
+     fuel 20 of each kind): it does not have that contract
      ([model_meet_not_sound_in_range_statement],
      FlambdaJoinMeetCarriedSpec.v 373 to 375), so at that meet that
      premise of [model_join_admits_use_statement] is false. That does

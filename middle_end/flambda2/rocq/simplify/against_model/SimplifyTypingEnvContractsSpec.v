@@ -379,8 +379,8 @@ Definition equation_keeps (R : readings) (te : T.Typing_env.t)
    READING THE GROUP IS FALSE, whatever the function (tested, outside
    the tree): the unknown type of an array does not read
    ([subkind_type_reads]); the immediate 0 is of the subkind
-   [Subkind_anything], nullable or not, and has not the type of a
-   block of floats, and a block of an undetermined tag has not the
+   [Subkind_anything], nullable or not, and does not have the type of a
+   block of floats, and a block of an undetermined tag does not have the
    type of the variant ([subkind_type_ok]). *)
 Record environments (R : readings)
     (name_of : Simplify.decl.Name.t -> option name)
@@ -422,7 +422,7 @@ Record environments (R : readings)
      what a meet defines. No counterexample to this port claim arising
      from those two choices is established here, and the claim is not
      proved. THE JOIN INSIDE THE MEET: the model proves that its text
-     of the n-way join has NOT the contract that the theorem of the
+     of the n-way join does NOT have the contract that the theorem of the
      meet asks of a join (rocq/types/join/FlambdaJoinRepairSpec.v,
      [model_join_scoped_envs_not_sound_statement]). A CASE IS KNOWN OF
      [model_meet_expanded_head]: the model's own text of the compiler's

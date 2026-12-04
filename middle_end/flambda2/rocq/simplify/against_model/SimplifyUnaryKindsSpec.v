@@ -140,7 +140,7 @@
    THE DISPATCHER SAYS NOTHING OF MOST PRIMITIVES: for each primitive
    that no statement here or in SimplifyUnaryPrimitivesSpec.v covers,
    its conclusion is [not_covered] with the reason ([gap]: through the
-   meet; the model has not the primitive; a lemma of the model is
+   meet; the model does not have the primitive; a lemma of the model is
    missing; no value in the model's machine; a reading not given), and
    [not_covered] is [True]. For the others it is the conclusion of the
    function's statement, with its NOT COVERED parts (and, for [Is_int]
@@ -1200,7 +1200,7 @@ Inductive gap : Type :=
      these primitives where the prover answers without a meet, and a
      contract of the meet.) *)
   | Through_the_meet
-  (* The model has not the primitive. *)
+  (* The model does not have the primitive. *)
   | Model_has_not_the_primitive
   (* The model has the primitive, and a lemma about it that the case
      needs is missing. *)

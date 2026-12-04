@@ -82,7 +82,7 @@
    that the join calls as given, with its two contracts
    ([meet_expanded_head_keeps], [meet_expanded_head_sound]). The model's
    own text of the compiler's meet (the compiler's choices, join depth
-   5, fuel 20 of each kind) has not the second
+   5, fuel 20 of each kind) does not have the second
    ([model_meet_not_sound_in_range_statement],
    FlambdaJoinMeetCarriedSpec.v 373 to 375), so at that meet the premise
    is false and the theorems say nothing of its calls; that does not

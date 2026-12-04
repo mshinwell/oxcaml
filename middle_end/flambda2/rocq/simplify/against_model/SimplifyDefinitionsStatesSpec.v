@@ -194,7 +194,7 @@ Definition port_bound_variable_reads_after_iff_statement : Prop :=
    for the bound name that the first call answers, and from a state
    after the end of the first call that holds the environment, that
    bound name and the kind, where the environment reads as [tenv] AT
-   THAT STATE and [tenv] has not the variable: [says], of the state
+   THAT STATE and [tenv] does not bind the variable: [says], of the state
    after, the environment answered, [tenv], [x_m] and the model's
    kind. *)
 Definition definition_nest (St : states) (Rs : ocaml_state -> readings)
@@ -300,7 +300,7 @@ Record definitions_claims (St : states) (Rs : ocaml_state -> readings)
      that it answered is asked from the states after the end of that
      call that hold the environment, the bound name and the kind.
      Where the environment given reads, at the state of the second
-     call, as an environment of the model that has not the variable:
+     call, as an environment of the model that does not bind the variable:
      THERE IS ONE READING, AT THE STATE AFTER, OF THE ENVIRONMENT
      RETURNED, AND THAT READING HAS THE FOUR PROPERTIES OF
      [definition_holds]:

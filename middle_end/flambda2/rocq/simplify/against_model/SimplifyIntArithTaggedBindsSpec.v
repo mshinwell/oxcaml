@@ -95,7 +95,7 @@
      (SimplifyBindingSpec.v). Its premises that no claim gives are ONE
      PREMISE here, [binds_premises] (SimplifyResultBindsSpec.v): the
      variable of the result reads as the model's variable [x_m] at the
-     normal mode; the environment is well formed, has not the variable
+     normal mode; the environment is well formed, does not bind the variable
      at any mode, and fits; [binding_keeps], for every type that reads
      as a type that this function may give the variable
      ([arith_result_type]: the tagged immediates of a list, any tagged

@@ -50,7 +50,7 @@
      one side, and discharges nothing of them. What can hold of a
      declared call is seen on test calls of the compiler's functions,
      on states built by hand.
-   - ON THE MODEL ([binds_model_side]): the environment has not the
+   - ON THE MODEL ([binds_model_side]): the environment does not bind the
      variable; it is well formed; it fits ([typing_env_fits]); the
      property of the valuation of a start says that the static
      environment is valid and that no name under a [Get_tag] relation

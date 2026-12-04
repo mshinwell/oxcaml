@@ -400,7 +400,7 @@ Definition kept_end_station (cont : Kc) (ch : CHt) (free_names2 : NOt)
 (* ======================================================================== *)
 
 (* The [Let_cont] of one handler that is not recursive, is no
-   exception handler and HAS NOT the mark "a single inlinable use", as
+   exception handler and DOES NOT HAVE the mark "a single inlinable use", as
    the two makers make it. *)
 Definition one_kept_handler (at_unit_toplevel : bool) (cont : Kc)
     (params0 : BPs) (sh : SEt) (is_cold0 : bool) (epa0 iepa0 : EPAt)

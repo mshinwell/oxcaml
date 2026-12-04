@@ -114,8 +114,8 @@
      PART, IN THE FORM OF THE STATES
      ([port_handler_no_join_premise_parts_statement]).
 
-   WHAT A FORM BEFORE THE CODES HAD AND THIS HAS NOT (this tree has
-   not that form): the nest asked from
+   WHAT A FORM BEFORE THE CODES HAD AND THIS HAS NOT (this tree does
+   not have that form): the nest asked from
    every state of record (there the second call was asked from
    every state that holds the answer of the first; here each call
    is asked from the states after

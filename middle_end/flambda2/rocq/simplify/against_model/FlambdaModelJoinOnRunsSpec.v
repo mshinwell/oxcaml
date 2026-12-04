@@ -79,7 +79,7 @@
    contracts ([meet_expanded_head_keeps], [meet_expanded_head_sound]);
    no other statement of this file names a meet. The model's own text of
    the compiler's meet (the compiler's choices, join depth 5, fuel 20 of
-   each kind) has not the second
+   each kind) does not have the second
    ([model_meet_not_sound_in_range_statement],
    FlambdaJoinMeetCarriedSpec.v 373 to 375), so at that meet the premise
    is false and that statement says nothing of its calls; that does not

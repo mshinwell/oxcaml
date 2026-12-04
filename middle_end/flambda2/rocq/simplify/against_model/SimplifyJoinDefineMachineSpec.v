@@ -109,7 +109,7 @@
    PROOF.
 
    THE VARIABLE OF A PARAMETER ([gparam_variable_claims]): the group
-   that a form of this file before the codes had (this tree has not
+   that a form of this file before the codes had (this tree does not have
    that form), with [El] of a code where the type of the parameter
    stood. The identifier of a variable and the
    debugging identifier are two ordinary types in the group; in the

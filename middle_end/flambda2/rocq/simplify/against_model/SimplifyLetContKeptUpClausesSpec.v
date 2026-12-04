@@ -190,7 +190,7 @@ Local Abbreviation asks_up_type :=
 
 (* THE DATA, under the readings [X] of a state, given the data [D_h] of
    the handler's term and [D_b] of the body: as [let_cont_data_of]
-   (SimplifyLetContUpClausesSpec.v), but the handler HAS NOT the mark
+   (SimplifyLetContUpClausesSpec.v), but the handler DOES NOT HAVE the mark
    "a single inlinable use", and THE BODY'S EXITS BY THE CONTINUATION
    ADMIT THE ENVIRONMENT OF THE HANDLER (the model's [exits_admit], at
    [good] on both sides). *)

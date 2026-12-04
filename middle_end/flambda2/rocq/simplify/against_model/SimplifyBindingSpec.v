@@ -239,8 +239,8 @@ Definition variable_defined (tenv : Typing_env.t) (x_m : variable)
   Typing_env.add_variable_definition tenv x_m kind_m Name_mode.normal.
 
 (* THE PREMISES OF EVERY CLAIM ABOUT THE DEFINITION OF A VARIABLE: the
-   environment and the bound variable read, and the environment has
-   not the variable. *)
+   environment and the bound variable read, and the environment does
+   not bind the variable. *)
 Definition definition_asked (R : readings)
     (var_of : Simplify.decl.Variable_.t -> variable)
     (te : T.Typing_env.t) (x : Simplify.decl.Bound_var.t)

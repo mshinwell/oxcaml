@@ -696,7 +696,7 @@ Section The_walk.
   (* THE DEFINITION OF A VARIABLE, walked: from a state that holds the
      bound variable, the kind and the five fields of the text, where
      the bound variable reads from the states after that state and
-     the typing environment of the text reads as [tenv], which has not
+     the typing environment of the text reads as [tenv], which does not bind
      the variable and fits. *)
   Lemma define_variable0_walk (extra : bool) (t : DEt.t) (x : BV.t)
       (k : K.t) (tenv : Typing_env.t) (x_m : variable) (n : nat)

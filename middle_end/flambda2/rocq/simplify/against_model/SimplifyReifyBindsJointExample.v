@@ -2236,8 +2236,8 @@ Qed.
 (* 11. A second history; two entries that read as one constant              *)
 (* ======================================================================== *)
 
-(* The type of an immediate is made and reified at a table that has
-   not its constant: the constant is added, and its identifier is
+(* The type of an immediate is made and reified at a table that does
+   not have its constant: the constant is added, and its identifier is
    held after. *)
 Lemma jmake (s : jstate) (b : bool) (n : nat) :
   jok s -> cheld jstates c_denv s jdenv0 ->

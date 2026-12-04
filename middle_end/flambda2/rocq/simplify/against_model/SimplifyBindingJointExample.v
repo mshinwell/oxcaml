@@ -1484,7 +1484,7 @@ Proof.
 Qed.
 
 (* The typing environment that has the equation of the name of the
-   variable made has not its names in the table of the first start. *)
+   variable made does not have its names in the table of the first start. *)
 Lemma jte2_not_ok : ~ te_ok js0 jte2.
 Proof.
   intro L. inversion L as [ | p l Hp Hl]. cbn in Hp. lia.

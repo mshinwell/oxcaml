@@ -64,7 +64,7 @@
    AT THE NORMAL MODE (the compiler's binding at the normal mode
    does not give this by itself: a reading of an environment need
    not keep the compiler's name modes): a reading of the environment
-   answered that keeps the compiler's name modes has not that
+   answered that keeps the compiler's name modes does not bind that
    variable at the normal mode; it does not keep the membership of
    that variable, and is no witness of this field. IF EVERY reading
    of the environment answered that the readings allow loses that

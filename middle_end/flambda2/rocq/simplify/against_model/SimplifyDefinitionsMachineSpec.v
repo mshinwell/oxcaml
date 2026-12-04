@@ -152,7 +152,7 @@
      4544 | 4809 | 25035 | 27449 || 4544 | 4809 | 25010 | 27424
    BY THE COMPILER'S OWN ANSWERS, at each of them: the name mode of
    the bound variable is the normal one; the compiler's membership,
-   at no minimum name mode, says that the environment given has not
+   at no minimum name mode, says that the environment given does not bind
    the variable; and BY THE COMPILER'S OWN MEMBERSHIP AT THE NORMAL
    NAME MODE no name is lost, none is added but the variable defined,
    and that variable is a member after and was not before. It was
@@ -163,7 +163,7 @@
    that the compiler's membership knows is counted as known). The
    environment given and the environment answered are replayed in
    the model. Where the environment given reads, the variable reads,
-   and the environment as read has not the variable, the simples at
+   and the environment as read does not bind the variable, the simples at
    the normal name mode of the environment answered, as read, are
    compared with those of the model's definition of the variable
    ([variable_defined]) on the environment given, as read. Constants
@@ -327,7 +327,7 @@ Definition definition_holds (tenv : Typing_env.t) (x_m : variable)
    for the bound name that the first call answers, and from a state
    after the end of the first call that holds the environment, that
    bound name and the kind, where the environment reads as [tenv] AT
-   THAT STATE and [tenv] has not the variable: [says], of the state
+   THAT STATE and [tenv] does not bind the variable: [says], of the state
    after, the environment answered, [tenv], [x_m] and the model's
    kind. *)
 Definition gdefinition_nest (O : Type) (El_o : O -> Type) (O1 : Type)
