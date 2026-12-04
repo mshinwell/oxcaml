@@ -32,9 +32,10 @@
 #   OxCamlFlambda2          the terms of Flambda 2 and their semantics, with
 #                           rewrites proved against it; extracted for tests
 #                           only (validation/checks/FlambdaExtract.v)
-#   OxCamlFlambda2Types     its folders types/ and simplify/: Flambda types
-#                           and typing environments, and refinement relative
-#                           to a typing environment; extracted likewise
+#   OxCamlFlambda2Types     its folders types/ and deprecated/simplify/:
+#                           Flambda types and typing environments, and
+#                           refinement relative to a typing environment;
+#                           extracted likewise
 #
 # The extracted files are run through ocamlformat so that they satisfy the
 # repository's `make fmt` check like any other source under backend/ssa/.
@@ -70,7 +71,7 @@ FLAMBDA2_FOLDERS := terms semantics wellformed heap regions/machine \
   rewrites/unboxing rewrites/lets validation/checks validation/names \
   deprecated/heap-prototype
 FLAMBDA2_TYPES_FOLDERS := types/grammar types/env types/aliases types/meet \
-  types/join types/provers types/naive simplify
+  types/join types/provers types/naive deprecated/simplify
 
 FLAGS := -Q $(STDLIB_DIR) OxCamlStdlib -Q $(BACKEND_DIR) OxCamlBackend \
   -Q $(SSA_DIR) OxCamlSsa -Q $(LOOP_DIR) OxCamlLoop \
@@ -793,52 +794,52 @@ FLAMBDA2_TYPES := $(addprefix $(FLAMBDA2_DIR)/, \
   types/provers/FlambdaReify.v \
   types/provers/FlambdaReifyProofs.v \
   types/provers/FlambdaReifySpec.v \
-  simplify/FlambdaSimplifyApplyProofs.v \
-  simplify/FlambdaSimplifyApplySpec.v \
-  simplify/FlambdaSimplifyArithProofs.v \
-  simplify/FlambdaSimplifyArithSpec.v \
-  simplify/FlambdaSimplifyArmsProofs.v \
-  simplify/FlambdaSimplifyArmsSpec.v \
-  simplify/FlambdaSimplifyBoxingProofs.v \
-  simplify/FlambdaSimplifyBoxingSpec.v \
-  simplify/FlambdaSimplifyCarriedProofs.v \
-  simplify/FlambdaSimplifyCarriedSpec.v \
-  simplify/FlambdaSimplifyClosuresUnionProofs.v \
-  simplify/FlambdaSimplifyClosuresUnionSpec.v \
-  simplify/FlambdaSimplifyCodeEnvProofs.v \
-  simplify/FlambdaSimplifyCodeEnvSpec.v \
-  simplify/FlambdaSimplifyHandlersProofs.v \
-  simplify/FlambdaSimplifyHandlersSpec.v \
-  simplify/FlambdaSimplifyPassProofs.v \
-  simplify/FlambdaSimplifyPassRenamingProofs.v \
-  simplify/FlambdaSimplifyPassRenamingSpec.v \
-  simplify/FlambdaSimplifyPassSpec.v \
-  simplify/FlambdaSimplifyPrimitivesProofs.v \
-  simplify/FlambdaSimplifyPrimitivesRenamingProofs.v \
-  simplify/FlambdaSimplifyPrimitivesRenamingSpec.v \
-  simplify/FlambdaSimplifyPrimitivesSpec.v \
-  simplify/FlambdaSimplifyProjectionsProofs.v \
-  simplify/FlambdaSimplifyProjectionsSpec.v \
-  simplify/FlambdaSimplifyPruningProofs.v \
-  simplify/FlambdaSimplifyPruningRenamingProofs.v \
-  simplify/FlambdaSimplifyPruningRenamingSpec.v \
-  simplify/FlambdaSimplifyPruningSpec.v \
-  simplify/FlambdaSimplifyStaticsProofs.v \
-  simplify/FlambdaSimplifyStaticsSpec.v \
-  simplify/FlambdaSimplifySwitchArmsProofs.v \
-  simplify/FlambdaSimplifySwitchArmsSpec.v \
-  simplify/FlambdaSimplifySwitchFuelProofs.v \
-  simplify/FlambdaSimplifySwitchFuelSpec.v \
-  simplify/FlambdaSimplifySwitchMergeProofs.v \
-  simplify/FlambdaSimplifySwitchMergeSpec.v \
-  simplify/FlambdaSimplifySwitchProofs.v \
-  simplify/FlambdaSimplifySwitchRewriteProofs.v \
-  simplify/FlambdaSimplifySwitchRewriteSpec.v \
-  simplify/FlambdaSimplifySwitchSpec.v \
-  simplify/FlambdaSimplifyUsesProofs.v \
-  simplify/FlambdaSimplifyUsesSpec.v \
-  simplify/FlambdaSimplifyValueSlotsProofs.v \
-  simplify/FlambdaSimplifyValueSlotsSpec.v \
+  deprecated/simplify/FlambdaSimplifyApplyProofs.v \
+  deprecated/simplify/FlambdaSimplifyApplySpec.v \
+  deprecated/simplify/FlambdaSimplifyArithProofs.v \
+  deprecated/simplify/FlambdaSimplifyArithSpec.v \
+  deprecated/simplify/FlambdaSimplifyArmsProofs.v \
+  deprecated/simplify/FlambdaSimplifyArmsSpec.v \
+  deprecated/simplify/FlambdaSimplifyBoxingProofs.v \
+  deprecated/simplify/FlambdaSimplifyBoxingSpec.v \
+  deprecated/simplify/FlambdaSimplifyCarriedProofs.v \
+  deprecated/simplify/FlambdaSimplifyCarriedSpec.v \
+  deprecated/simplify/FlambdaSimplifyClosuresUnionProofs.v \
+  deprecated/simplify/FlambdaSimplifyClosuresUnionSpec.v \
+  deprecated/simplify/FlambdaSimplifyCodeEnvProofs.v \
+  deprecated/simplify/FlambdaSimplifyCodeEnvSpec.v \
+  deprecated/simplify/FlambdaSimplifyHandlersProofs.v \
+  deprecated/simplify/FlambdaSimplifyHandlersSpec.v \
+  deprecated/simplify/FlambdaSimplifyPassProofs.v \
+  deprecated/simplify/FlambdaSimplifyPassRenamingProofs.v \
+  deprecated/simplify/FlambdaSimplifyPassRenamingSpec.v \
+  deprecated/simplify/FlambdaSimplifyPassSpec.v \
+  deprecated/simplify/FlambdaSimplifyPrimitivesProofs.v \
+  deprecated/simplify/FlambdaSimplifyPrimitivesRenamingProofs.v \
+  deprecated/simplify/FlambdaSimplifyPrimitivesRenamingSpec.v \
+  deprecated/simplify/FlambdaSimplifyPrimitivesSpec.v \
+  deprecated/simplify/FlambdaSimplifyProjectionsProofs.v \
+  deprecated/simplify/FlambdaSimplifyProjectionsSpec.v \
+  deprecated/simplify/FlambdaSimplifyPruningProofs.v \
+  deprecated/simplify/FlambdaSimplifyPruningRenamingProofs.v \
+  deprecated/simplify/FlambdaSimplifyPruningRenamingSpec.v \
+  deprecated/simplify/FlambdaSimplifyPruningSpec.v \
+  deprecated/simplify/FlambdaSimplifyStaticsProofs.v \
+  deprecated/simplify/FlambdaSimplifyStaticsSpec.v \
+  deprecated/simplify/FlambdaSimplifySwitchArmsProofs.v \
+  deprecated/simplify/FlambdaSimplifySwitchArmsSpec.v \
+  deprecated/simplify/FlambdaSimplifySwitchFuelProofs.v \
+  deprecated/simplify/FlambdaSimplifySwitchFuelSpec.v \
+  deprecated/simplify/FlambdaSimplifySwitchMergeProofs.v \
+  deprecated/simplify/FlambdaSimplifySwitchMergeSpec.v \
+  deprecated/simplify/FlambdaSimplifySwitchProofs.v \
+  deprecated/simplify/FlambdaSimplifySwitchRewriteProofs.v \
+  deprecated/simplify/FlambdaSimplifySwitchRewriteSpec.v \
+  deprecated/simplify/FlambdaSimplifySwitchSpec.v \
+  deprecated/simplify/FlambdaSimplifyUsesProofs.v \
+  deprecated/simplify/FlambdaSimplifyUsesSpec.v \
+  deprecated/simplify/FlambdaSimplifyValueSlotsProofs.v \
+  deprecated/simplify/FlambdaSimplifyValueSlotsSpec.v \
   types/grammar/FlambdaTypeAccessProofs.v \
   types/grammar/FlambdaTypeAccessSpec.v \
   types/grammar/FlambdaTypeAliasKindsProofs.v \
@@ -930,11 +931,12 @@ all: layout $(SOURCES:.v=.vo) claims
 # have no name, or the name of the other library; and two files of one name,
 # in two folders, would be one module to Rocq. So each of these is an error
 # here, with the name of the file, and so is a .v file in
-# middle_end/flambda2/types/rocq/, where the files of types/ and simplify/
-# were. A folder in both lists of folders, and a folder of the lists inside
-# another, are errors with the name of the folder. The lines of _CoqProject
-# there, which an editor reads, must be the flags of FLAGS: the same
-# directories under the same libraries. The recipe itself does not run Rocq.
+# middle_end/flambda2/types/rocq/, where the files of types/ and
+# deprecated/simplify/ were. A folder in both lists of folders, and a folder
+# of the lists inside another, are errors with the name of the folder. The
+# lines of _CoqProject there, which an editor reads, must be the flags of
+# FLAGS: the same directories under the same libraries. The recipe itself
+# does not run Rocq.
 #
 # Every .v file of the sources begins with a header. For a file of
 # FLAMBDA2_TRANSCRIBED it is the header of a file of the compiler, and
@@ -1013,7 +1015,8 @@ layout:
 	  for f in ../types/rocq/*.v; do \
 	    [ -e "$$f" ] || continue; bad=1; \
 	    echo "error: $$f: no .v file is in that directory any more; the" \
-	      "folders types/ and simplify/ of $(FLAMBDA2_DIR) hold them" >&2; \
+	      "folders types/ and deprecated/simplify/ of" \
+	      "$(FLAMBDA2_DIR) hold them" >&2; \
 	  done; \
 	  for f in $(FLAMBDA2_LISTED); do \
 	    case " $(FLAMBDA2_FOLDERS) " in *" $${f%/*} "*) ;; *) bad=1; \

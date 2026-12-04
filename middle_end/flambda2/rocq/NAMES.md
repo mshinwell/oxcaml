@@ -782,22 +782,22 @@ Simplify that rewrites a term from the types (below); that of a term
 in which something was lifted applies it so too, once, between its
 rounds and the same rounds again. What the two call is
 `simplify_by_types_carried`
-(`rocq/simplify/FlambdaSimplifyCarriedSpec.v`), which carries what is
-known of the typing environment in place of a test of it at every
+(`rocq/deprecated/simplify/FlambdaSimplifyCarriedSpec.v`), which carries
+what is known of the typing environment in place of a test of it at every
 `Let`, and which is that function, of every term
 (`simplify_by_types_carried_eq_statement`): so what is stated of
 that function under renaming holds of what is called.
 Where that function rewrites the handler of a continuation under what
 is known at its one application, the application may be in the handler
 of another continuation of the body (`find_one_use`,
-`rocq/simplify/FlambdaSimplifyPassSpec.v`): it makes no name, it compares
-names only to keep the rewritten handler where no binder passed on the
-way to the application is free in it, and the environment and the
-binders that it answers are renamed with the term
+`rocq/deprecated/simplify/FlambdaSimplifyPassSpec.v`): it makes no name,
+it compares names only to keep the rewritten handler where no binder
+passed on the way to the application is free in it, and the environment
+and the binders that it answers are renamed with the term
 (`find_one_use_equivariant_statement`). With pruning, the test
 `find_one_use_keeps_fit` answers the same on renamed arguments
 (`find_one_use_keeps_fit_equivariant_statement`,
-`rocq/simplify/FlambdaSimplifyPruningRenamingSpec.v`).
+`rocq/deprecated/simplify/FlambdaSimplifyPruningRenamingSpec.v`).
 
 Rewrites that have both compose and iterate, a rewrite that commutes
 with renaming has the first, and the comparison answers the same on

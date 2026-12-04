@@ -481,14 +481,14 @@ term that `erase` is meant for, with fresh region names (`erasable`,
 
 ## Where the account here comes from, and its notice
 
-The section "FlambdaRegionsSpec.v" was moved, word for word, from
-the opening comment of `regions/machine/FlambdaRegionsSpec.v` (its
-lines 28-495), as the file stood before the stage that gave it a short
-head. The text is unchanged except that `[x]` is written `` `x` ``,
-the indentation of the comment is taken off, and the sentences listed
-below are changed. It stood under the notice below, the MIT License
-notice of OxCaml, "Copyright (c) 2026 Jane Street Group LLC", at lines
-1-26 of that file.
+The section "FlambdaRegionsSpec.v" was moved, word for word, from the
+opening comment of `regions/machine/FlambdaRegionsSpec.v` (its lines
+28-495), as the file stood before the stage that gave it a short head.
+The text is unchanged except that `[x]` is written `` `x` ``, the marks
+and the indentation of the comment are taken off, and the sentences
+listed below are changed. It stood under the notice below, the MIT
+License notice of OxCaml, "Copyright (c) 2026 Jane Street Group LLC", at
+lines 1-26 of that file.
 
 Written for this file, and not part of the imported account: the title,
 the paragraph before the section, the section heading, this section, and

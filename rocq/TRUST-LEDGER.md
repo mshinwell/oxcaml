@@ -35,7 +35,7 @@ between the heading "Flambda 2" and the next heading of its level.
 
 The libraries `OxCamlFlambda2` and `OxCamlFlambda2Types`, both in the
 folders of `middle_end/flambda2/rocq/` (the second is `types/` and
-`simplify/` there).
+`deprecated/simplify/` there).
 
 ### Axioms
 

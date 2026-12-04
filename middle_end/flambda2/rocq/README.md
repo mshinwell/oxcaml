@@ -7,6 +7,65 @@ semantics of Flambda 2") says how the work is done and how to build it,
 `PARALLEL-PLAN.md` here how it is shared out, and `OWNERS.md` who owns
 which file.
 
+## Reading the model: the route
+
+The terms and the semantics of Flambda 2, in the order to read them. Each
+file opens with a short head (what it defines, in what order, after which
+file of the compiler); the longer accounts are in the README of its
+folder.
+
+1. `terms/FlambdaKindModel.v`: kinds and subkinds.
+2. `terms/FlambdaPrimitiveModel.v`: the primitives, as syntax.
+3. `terms/FlambdaModel.v`: names, constants, arities, terms and code.
+4. `terms/FlambdaMapSpec.v`: finite maps, which the environments are.
+5. `semantics/FlambdaValueSpec.v`: values, what symbols are bound to, the
+   static environment.
+6. `semantics/FlambdaPrimitiveSpec.v`: what each primitive computes
+   (`eval_prim`).
+7. `semantics/FlambdaHeapSpec.v`: the heap, and what each primitive does
+   to it (`exec_prim`).
+8. `semantics/FlambdaSubkindSpec.v`: when a value is of a subkind.
+9. `semantics/FlambdaStateSpec.v`: environments, continuations, the
+   state of the machine, the result of a step.
+10. `semantics/FlambdaEvalSpec.v`: `Let`, `Let_set_of_closures`,
+    `Let_static`, and the arms of `step` for them (`rule_let`,
+    `rule_let_set_of_closures`, `rule_let_static`).
+11. `semantics/FlambdaCallSpec.v`: `Apply`: full, partial and
+    over-application, tupled code.
+12. `semantics/FlambdaControlFlowSpec.v`: `Let_cont`, `Apply_cont`,
+    `Switch`; exceptions as continuations; the arms of `step` for them
+    (`rule_let_cont_non_recursive`, `rule_let_cont_recursive`,
+    `rule_apply_cont`, `rule_switch`).
+13. `semantics/FlambdaSemanticsSpec.v`: `step`, one arm for each form of
+    term, each a named rule (`rule_apply` and `rule_invalid` are here);
+    `run`; behaviours; `equivalent` and `refines`.
+
+Then, as needed: `semantics/FlambdaImportsSpec.v` (what a unit starts
+with), `semantics/FlambdaExitWorldSpec.v` (exits with the statics and
+the reads), and `wellformed/FlambdaWellFormedSpec.v` (what a unit must
+be). The laws of the route are in files of their own beside it
+(`semantics/FlambdaPrimitiveLawsSpec.v`, `FlambdaHeapLawsSpec.v`,
+`FlambdaSemanticsLawsSpec.v`, `FlambdaControlFlowLawsSpec.v`); they are
+not needed to know what a term does.
+
+Other machines, each beside `step`; the head of each says which machine
+it is and how it is tied to `step`:
+
+- `wellformed/FlambdaTrapSpec.v`: a stack of exception handlers, as the
+  backend's code goes.
+- `semantics/FlambdaCodeAgeCallsSpec.v` and
+  `semantics/FlambdaCodeVersionsSpec.v`: direct calls by the versions
+  of code.
+- `regions/machine/FlambdaRegionsSpec.v`: regions and local allocation.
+
+What has been replaced and is still built is in `deprecated/`: the
+prototype of the heap (`deprecated/heap-prototype/`) and the model of
+Simplify written before the port (`deprecated/simplify/`). It is not on
+the route; `deprecated/README.md` says what takes the place of each.
+
+The accounts in prose: `terms/README.md`, `semantics/README.md`,
+`heap/README.md`, `wellformed/README.md`, `regions/machine/README.md`.
+
 ## The tree
 
 The `.v` files are in folders by subject. The order is an order to read
@@ -42,7 +101,6 @@ types/            the model of the types library
   provers/        the provers and reification
   naive/          the first, naive model of types; following aliases through
                   a term
-simplify/         the model of Simplify: a term rewritten from the types
 rewrites/         the rewrites that the validation applies, a folder a
                   family
   common/         the first rewrites (inlining calls, folding constants);
@@ -63,8 +121,10 @@ rewrites/         the rewrites that the validation applies, a folder a
 validation/       the validation of what Simplify did to a unit
   checks/         the checks, that they are sound, the extraction
   names/          the validation commutes with renaming and keeps scope
-deprecated/       what has been replaced, and is still built (its README.md
-                  says what takes its place)
+deprecated/       what has been replaced and is still built, for the files
+                  that require it (its README.md says which)
+  simplify/       the model of Simplify written before the port: a term
+                  rewritten from the types
   heap-prototype/ the prototype of the heap, a machine of its own
 ```
 
@@ -90,10 +150,10 @@ see below).
   rewrite. The files that collect those laws for the validation are
   `validation/names/`.
 - **Where the compiler has a directory for the subject, the name is the
-  compiler's**: `nominal/`, `terms/`, `simplify/`, `types/` with its
-  `env/` and `grammar/`. One difference: the compiler has `meet_env` and
-  `join_env` in `types/env/`; here `FlambdaMeetEnv*` and `FlambdaJoinEnv*`
-  are with the meet and the join.
+  compiler's**: `nominal/`, `terms/`, `types/` with its `env/` and
+  `grammar/`, and `simplify/` in `deprecated/`. One difference: the
+  compiler has `meet_env` and `join_env` in `types/env/`; here
+  `FlambdaMeetEnv*` and `FlambdaJoinEnv*` are with the meet and the join.
 - **Two names that invite a mistake.** `FlambdaLiftConts*` moves
   continuations out of a handler and is in `rewrites/continuations/`;
   `rewrites/lifting/` is the lifting of a `Let` to a symbol.
@@ -113,11 +173,11 @@ The name of a file is its name to Rocq: `FlambdaCseSpec.v` is
 `OxCamlFlambda2.FlambdaCseSpec` in any folder of that library.
 `rocq/Makefile` gives each folder to Rocq, with `-Q`, under the library
 of its files: `OxCamlFlambda2Types` for the folders of `types/` and for
-`simplify/`, `OxCamlFlambda2` for the others. So a file can move between
-the folders of its library with no change to a `Require` sentence, to
-the name of a theorem, or to what is extracted. Three rules follow, and
-`make -C rocq all` stops, naming the file or the folder, where one is
-broken:
+`deprecated/simplify/`, `OxCamlFlambda2` for the others. So a file can
+move between the folders of its library with no change to a `Require`
+sentence, to the name of a theorem, or to what is extracted. Three rules
+follow, and `make -C rocq all` stops, naming the file or the folder, where
+one is broken:
 
 - a folder is of one library;
 - the folders given to Rocq are not nested, and each `.v` file is
@@ -153,7 +213,7 @@ compiled files of what a file requires.
 
 ## Before the folders
 
-The files of `types/` and `simplify/` were in
+The files of `types/` and `deprecated/simplify/` were in
 `middle_end/flambda2/types/rocq/`, and the others were side by side at
 the top of this directory. A status or a request written then may still
 say "in `middle_end/flambda2/types/rocq/`"; no file has changed its name,

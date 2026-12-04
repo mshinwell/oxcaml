@@ -451,14 +451,14 @@ In the folders of `middle_end/flambda2/rocq/types/`, library
     extensions of a typing environment, after
     `types/env/typing_env_extension.ml`; T3's by agreement with T2,
     though the names match T2's pattern)
-  - `middle_end/flambda2/rocq/simplify/FlambdaSimplifyValueSlots*` (the
-    projection of a value slot replaced by the `Simple` that a prover
+  - `middle_end/flambda2/rocq/deprecated/simplify/FlambdaSimplifyValueSlots*`
+    (the projection of a value slot replaced by the `Simple` that a prover
     answers, a slice of the rewrites through types, by agreement with
     T2, who puts the rewrites together)
-  - `middle_end/flambda2/rocq/simplify/FlambdaSimplifyStatics*` (the
+  - `middle_end/flambda2/rocq/deprecated/simplify/FlambdaSimplifyStatics*` (the
     types that Simplify gives the symbols of a `Let_static`, after
     `simplify/simplify_static_const.ml`; the same agreement)
-  - `middle_end/flambda2/rocq/simplify/FlambdaSimplifyCodeEnv*` (the
+  - `middle_end/flambda2/rocq/deprecated/simplify/FlambdaSimplifyCodeEnv*` (the
     environment in which the body of code is rewritten, with the
     types of the symbols, after `Typing_env.closure_env`; the same
     agreement)
@@ -532,60 +532,60 @@ pass into the validator.
 
 - S1, primitives through types. Owner of the first slice: T2, on
   `flambda2-rocq/T2-env`; the rest unassigned.
-  - `middle_end/flambda2/rocq/simplify/FlambdaSimplifyPrimitives*` (a
+  - `middle_end/flambda2/rocq/deprecated/simplify/FlambdaSimplifyPrimitives*` (a
     primitive replaced by a constant, or the term by `Invalid`, on the
     answer of a prover about the types of its arguments; after
     `simplify/simplify_primitive.ml`, `simplify_unary_primitive.ml` and
     `simplify_binary_primitive.ml`)
-  - `middle_end/flambda2/rocq/simplify/FlambdaSimplifyProjections*` (a
-    load from a block or a projection from a closure replaced by the
+  - `middle_end/flambda2/rocq/deprecated/simplify/FlambdaSimplifyProjections*`
+    (a load from a block or a projection from a closure replaced by the
     `Simple` that a prover answers, and the type of a block that is
     made; after `simplify/simplify_unary_primitive.ml` and
     `simplify_variadic_primitive.ml`)
-  - `middle_end/flambda2/rocq/simplify/FlambdaSimplifyBoxing*` (the types
-    of a number that is tagged or boxed, and the unboxing primitive
+  - `middle_end/flambda2/rocq/deprecated/simplify/FlambdaSimplifyBoxing*` (the
+    types of a number that is tagged or boxed, and the unboxing primitive
     replaced by the `Simple` that a prover answers for the number
     inside; after `simplify/simplify_unary_primitive.ml` and
     `simplify/unboxing/unboxing_epa.ml`)
-  - `middle_end/flambda2/rocq/simplify/FlambdaSimplifyArith*` (the
+  - `middle_end/flambda2/rocq/deprecated/simplify/FlambdaSimplifyArith*` (the
     arithmetic of tagged immediates replaced by a constant, by one of
     its arguments or by `Invalid`, and the types of its result; after
     `simplify/simplify_binary_primitive.ml`)
-  - `middle_end/flambda2/rocq/simplify/FlambdaSimplifyPass*` (one function
-    on terms that carries a typing environment down a term and applies
+  - `middle_end/flambda2/rocq/deprecated/simplify/FlambdaSimplifyPass*` (one
+    function on terms that carries a typing environment down a term and applies
     the rewrites of the files above, with the proof that its answer
     refines the term; for the validator to run)
-  - `middle_end/flambda2/rocq/simplify/FlambdaSimplifyPrimitivesRenaming*`
-    and `middle_end/flambda2/rocq/simplify/FlambdaSimplifyPassRenaming*`
+  - `middle_end/flambda2/rocq/deprecated/**/FlambdaSimplifyPrimitivesRenaming*`
+    and `middle_end/flambda2/rocq/deprecated/**/FlambdaSimplifyPassRenaming*`
     (that function and its parts commute with renaming)
-  - `middle_end/flambda2/rocq/simplify/FlambdaSimplifyHandlers*` (the
+  - `middle_end/flambda2/rocq/deprecated/simplify/FlambdaSimplifyHandlers*` (the
     environment under which the handler of a continuation is
     rewritten, at the kinds that the handler gives its parameters;
     after `simplify/simplify_let_cont_expr.ml`)
-  - `middle_end/flambda2/rocq/simplify/FlambdaSimplifyUses*` (the handler
-    of a continuation rewritten under the environment of its one
+  - `middle_end/flambda2/rocq/deprecated/simplify/FlambdaSimplifyUses*` (the
+    handler of a continuation rewritten under the environment of its one
     application, and under any environment that has the guarantees of
     the join of the environments of its applications; after
     `simplify/join_points.ml`)
-  - `middle_end/flambda2/rocq/simplify/FlambdaSimplifyPruning*` (a second
-    function, which also removes the arms of a `Switch` that the type
+  - `middle_end/flambda2/rocq/deprecated/simplify/FlambdaSimplifyPruning*` (a
+    second function, which also removes the arms of a `Switch` that the type
     of the scrutinee excludes; its theorem is of the states of the run
     of a unit whose sets of closures are well formed; and that it
     commutes with renaming, `FlambdaSimplifyPruningRenaming*`)
-  - `middle_end/flambda2/rocq/simplify/FlambdaSimplifyCarried*` (the
+  - `middle_end/flambda2/rocq/deprecated/simplify/FlambdaSimplifyCarried*` (the
     first function without the test of the environment at every
     `Let`: it carries what is known of the environment, as the second
     does, and is proved equal to the first; the validation calls it)
-  - `middle_end/flambda2/rocq/simplify/FlambdaSimplifyArms*` (the arms of
-    a `Switch`, each rewritten under what its arm knows)
-  - `middle_end/flambda2/rocq/simplify/FlambdaSimplifyClosuresUnion*` (the
-    environment of the handler of a continuation in which a parameter
+  - `middle_end/flambda2/rocq/deprecated/simplify/FlambdaSimplifyArms*` (the
+    arms of a `Switch`, each rewritten under what its arm knows)
+  - `middle_end/flambda2/rocq/deprecated/simplify/FlambdaSimplifyClosuresUnion*`
+    (the environment of the handler of a continuation in which a parameter
     is one of the closures that the applications pass, and the handler
     rewritten under it; no pass uses it yet)
 - S2, switch. Owner of the first three slices: T1, on
   `flambda2-rocq/T1-grammar`; the rest unassigned.
-  - `middle_end/flambda2/rocq/simplify/FlambdaSimplifySwitch*` (the arms
-    of a `Switch` that the type of its scrutinee excludes are removed,
+  - `middle_end/flambda2/rocq/deprecated/simplify/FlambdaSimplifySwitch*` (the
+    arms of a `Switch` that the type of its scrutinee excludes are removed,
     those that are kept are rewritten in the environment that the
     meet answers for each, and arms that all apply one continuation
     are merged into that application, with arguments computed from
@@ -600,8 +600,8 @@ pass into the validator.
 - S3, continuations. Owner: unassigned.
 - S4, calls. Owner of the first slice: T4, on
   `flambda2-rocq/T4-meet-rename`; the rest unassigned.
-  - `middle_end/flambda2/rocq/simplify/FlambdaSimplifyApply*` (an indirect
-    call of a callee whose type a prover shows to be a closure of known
+  - `middle_end/flambda2/rocq/deprecated/simplify/FlambdaSimplifyApply*` (an
+    indirect call of a callee whose type a prover shows to be a closure of known
     code is made the direct call of that code; after
     `simplify/simplify_apply_expr.ml`)
 - S5, lets, CSE and lifting. Owner: unassigned.

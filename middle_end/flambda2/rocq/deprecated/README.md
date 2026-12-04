@@ -1,16 +1,45 @@
 # deprecated/: what has been replaced and is still built
 
-The files here are kept, compiled and proved as before. Each one has
-been replaced by something else. Nothing new is to be written on them.
+The files here are kept, compiled and proved as before; some of them
+because live files still require them. Each one has been replaced by
+something else. Nothing new is to be written on them.
 
 **The rule.** A file in `deprecated/` may require live files. No new
 live file may require a file in `deprecated/`. Each section below says
 which live files still require its folder, so this README is also the
-list of what must be redone before a thing here can be deleted.
+list of what must be redone before a thing here can be deleted. The
+counts below, and the full list, one line for each module and file, in
+`REQUIRED-BY.txt` beside this file, are of the tree at the commit that
+added that list, and are not kept up to date: the port changes after it.
+The head of `REQUIRED-BY.txt` says how the list is made.
 
 Moving a folder here changes no `Require` line. Every folder of the
 model is bound to its library by name (`-Q`, in `rocq/Makefile` and
 `_CoqProject`), so a module keeps its name wherever its folder is.
+
+## simplify/
+
+- WHAT IT WAS: the model-level simplifier, written before the port:
+  functions on terms that rewrite a term from a typing environment, made
+  of rewrites that Simplify makes, with the proofs that each refines.
+  Its own heads say that it "is not Simplify, and is not a definition of
+  what Simplify does" (`FlambdaSimplifyPassSpec.v`). It is in the
+  library `OxCamlFlambda2Types`, as before.
+- WHAT TAKES ITS PLACE: the port of the compiler's Simplify to Rocq,
+  with its proofs against the model (`../simplify_port/`).
+- STILL REQUIRED BY, at the commit that added `REQUIRED-BY.txt`: 24
+  of its 46 modules, from 174 files outside it. 155 are files
+  of the port (`simplify_port/`), 12 are of `validation/` (9 of
+  `checks/`, 3 of `names/`), and 7 are of `types/` (4 of
+  `join/`, 3 of `meet/`). Among those of `validation/` is
+  `validation/checks/FlambdaValidateSpec.v`, of the validator: its
+  `normalise_before` calls `simplify_by_types_carried` of
+  `FlambdaSimplifyCarriedSpec.v` here, and the test tool that
+  `middle_end/flambda2/tests/semantics/` runs
+  (`middle_end/flambda2/tests/tools/flsemantics.ml`) calls
+  `normalise_before` as `validation/checks/FlambdaExtract.v` extracts
+  it. So that test tool still calls code of this folder. The other
+  22 modules are required by nothing outside it.
 
 ## heap-prototype/
 
@@ -39,9 +68,10 @@ model is bound to its library by name (`-Q`, in `rocq/Makefile` and
   relations of the prototype on its environments, continuations, states
   and exits (`env_related`, `cont_related`, `conts_related`,
   `states_related`, `outcome_related`) and its statements stayed with
-  it: no file outside `deprecated/` names one of them, checked over the
-  `.glob` files of the build.
-- STILL REQUIRED BY: no live file. Checked over the `.v` files outside
+  it: when it moved here, no file outside `deprecated/` named one of
+  them, checked over the `.glob` files of the build.
+- STILL REQUIRED BY, at the commit that added `REQUIRED-BY.txt`: no live
+  file. Checked, as for that list, over the `.v` files outside
   `deprecated/`, the port's included, for a `Require` of any of the
   eight modules here.
 

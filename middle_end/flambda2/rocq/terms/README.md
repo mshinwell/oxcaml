@@ -529,23 +529,40 @@ that `env_satisfies` is preserved.
 The sections "FlambdaPrimitiveModel.v", "FlambdaModel.v" and
 "FlambdaMapSpec.v" were moved, word for word, from the opening comments
 of those files, as the files stood before the stage that gave them short
-heads. Their text is unchanged except that `[x]` is written `` `x` ``, the
-indentation of the comment is taken off, and the sentences listed below
-are changed. Each stood under the notice and the account of credit
-reproduced below for it. The file `LICENSE` that a notice names is
-`LICENSE` at the root of the repository.
+heads. Their text is unchanged except that `[x]` is written `` `x` ``,
+and some names of files and of definitions that it wrote bare are
+written so too; the marks and the indentation of the comment are taken
+off; the paragraphs are reflowed; a paragraph that opened by naming its
+subject has that subject as a heading above it instead (listed below);
+and the sentences listed below are changed. Each stood under the notice
+and the account of credit reproduced below for it. The file `LICENSE`
+that a notice names is `LICENSE` at the root of the repository.
 
 | Section | Source file | Lines of the source | Notice and credit |
 |---|---|---|---|
-| FlambdaPrimitiveModel.v | `terms/FlambdaPrimitiveModel.v` | 62-217 | A |
-| FlambdaModel.v | `terms/FlambdaModel.v` | 99-258 | B |
-| FlambdaMapSpec.v | `terms/FlambdaMapSpec.v` | 28-183 | C |
+| FlambdaPrimitiveModel.v | `terms/FlambdaPrimitiveModel.v` | 69-217 | A |
+| FlambdaModel.v | `terms/FlambdaModel.v` | 102-258 | B |
+| FlambdaMapSpec.v | `terms/FlambdaMapSpec.v` | 31-183 | C |
 
 Written for this file, and not part of any imported account: the title,
 the paragraphs before the first section, the section headings, the first
 paragraph of the sections "FlambdaKindModel.v", "FlambdaPrimitiveModel.v"
 and "FlambdaModel.v", this section, and these changed sentences:
 
+- The first lines of each comment are not moved: its title, and in
+  FlambdaPrimitiveModel.v and FlambdaModel.v what was to be reviewed, in
+  whose place the first paragraph of the section, written for this file,
+  stands; of line 102 of `terms/FlambdaModel.v`, only its last words, "The
+  fragment has", are moved.
+- The headings made of the words that opened a paragraph: "What the
+  fragment has" (was "The fragment has, with the compiler's names:", of
+  which "With the compiler's names:" stays, in FlambdaPrimitiveModel.v;
+  was "The fragment has" in FlambdaModel.v); "Differences from the
+  compiler" (was "Differences from the compiler:"); "To add a primitive"
+  (was "To add a primitive: add", of which "Add" stays); "Kinds" (was
+  "Kinds."); "Exception handlers" (was "Exception handlers.");
+  "Differences of presentation from the compiler" (was "Differences of
+  presentation from the compiler:").
 - "FlambdaPrimitiveModel.v": "under `Heap`:" (was "under [Heap] below:");
   "this is provisional: the part of decision D25 on the fields of a made
   block is open (the note ...)" (was "... provisional; the part ... is open

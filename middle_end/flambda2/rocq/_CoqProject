@@ -38,4 +38,4 @@
 -Q types/join OxCamlFlambda2Types
 -Q types/provers OxCamlFlambda2Types
 -Q types/naive OxCamlFlambda2Types
--Q simplify OxCamlFlambda2Types
+-Q deprecated/simplify OxCamlFlambda2Types

@@ -370,8 +370,8 @@ The proofs are in FlambdaTrapProofs.v.
 The two sections were moved, word for word, from the opening comments of
 the files of their names, as the files stood before the stage that gave
 them short heads. The text is unchanged except that `[x]` is written
-`` `x` ``, the indentation of the comment is taken off, and the
-sentences listed below are changed.
+`` `x` ``, the marks and the indentation of the comment are taken off,
+and the sentences listed below are changed.
 
 | Section | Source file | Lines of the source | Notice |
 |---|---|---|---|

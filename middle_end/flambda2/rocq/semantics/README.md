@@ -898,11 +898,11 @@ load has no value here: the last part of
 Each section after the first paragraphs was moved, word for word, from
 the opening comment of a file, as the file stood before the stage that
 gave it a short head. The text is unchanged except that `[x]` is written
-`` `x` ``, the indentation of the comment is taken off, paragraphs are
-reflowed where a changed sentence made a line too long, and the
-sentences listed below are changed. Each stood under the notice, and the
-account of credit, reproduced below for it. The file `LICENSE` that
-notice A names is `LICENSE` at the root of the repository.
+`` `x` ``, the marks and the indentation of the comment are taken off,
+paragraphs are reflowed where a changed sentence made a line too long,
+and the sentences listed below are changed. Each stood under the notice,
+and the account of credit, reproduced below for it. The file `LICENSE`
+that notice A names is `LICENSE` at the root of the repository.
 
 | Section | Source file | Lines of the source | Notice and credit |
 |---|---|---|---|
