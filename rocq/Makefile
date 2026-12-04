@@ -172,6 +172,8 @@ FLAMBDA2 := $(addprefix $(FLAMBDA2_DIR)/, \
   nominal/FlambdaCompareProofs.v \
   nominal/FlambdaCompareSpec.v \
   semantics/FlambdaContAlikeProofs.v \
+  semantics/FlambdaContextModuloProofs.v \
+  semantics/FlambdaContextModuloSpec.v \
   semantics/FlambdaContextProofs.v \
   semantics/FlambdaContextMemoryProofs.v \
   semantics/FlambdaContextSpec.v \
@@ -376,6 +378,8 @@ FLAMBDA2 := $(addprefix $(FLAMBDA2_DIR)/, \
   rewrites/lets/FlambdaRecoverComparisonScopeProofs.v \
   rewrites/lets/FlambdaRecoverComparisonScopeSpec.v \
   rewrites/lets/FlambdaRecoverComparisonSpec.v \
+  semantics/FlambdaRefinesModuloProofs.v \
+  semantics/FlambdaRefinesModuloSpec.v \
   semantics/FlambdaRefinesModuloRenamingProofs.v \
   semantics/FlambdaRefinesModuloRenamingSpec.v \
   regions/machine/FlambdaRegionsCallsProofs.v \

@@ -433,7 +433,20 @@ two exits are the same when one permutation of locations carries the
 values of the first onto those of the second and the first heap, as a
 finite map, onto the second. An entry that a later write hides is not
 compared.
-`refines` implies it, and it implies the relation up to locations. The
+`refines` implies it, and it implies the relation up to locations.
+Each of the three holds of two states exactly when
+`FlambdaRefinesModuloSpec.refines_modulo` does, at one comparison of
+the values and the heaps of two exits for each. That file states the
+laws of the refinement once, for every relation between worlds, with
+the properties of the relation that a law needs as premises.
+`FlambdaContextModuloSpec.v` states that a context keeps the
+refinement of two expressions modulo a comparison that is reflexive
+and transitive, asked from the states whose heaps bind every location
+that they hold, and their equivalence where the comparison is
+symmetric too. Where the hole of the context is in the body of code or
+in a handler of a recursive `Let_cont`
+(`FlambdaContextSpec.hole_runs_many_times`), a premise of both is that
+the two expressions agree on `binds_statics`. The
 prototype has, for its own machine, a relation between what two runs
 leave that is up to a correspondence between their locations
 (`FlambdaHeapMachineSpec.outcome_related`).

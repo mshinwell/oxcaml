@@ -88,7 +88,23 @@ every location that they hold keeps it
 (`refines_modulo_renaming_equivariant_statement`), and need not
 keep `refines` (`refines_not_equivariant_statement`). A statement
 says which of the three it concludes; the comment at `refines` says
-more of the first two.
+more of the first two. Each of the three holds of two states
+exactly when FlambdaRefinesModuloSpec.refines_modulo does, at one
+comparison of the values and the heaps of two exits for each. That
+file states the laws of the refinement once, for every relation
+between what two runs leave at an exit, with the properties of the
+relation that a law needs as premises. FlambdaContextModuloSpec.v
+states that a context, which is a term with one hole, keeps the
+refinement of two expressions modulo a comparison that is reflexive
+and transitive. That refinement is asked from every state whose
+heap binds every location that the state holds. Where the second
+expression refines the first, the context with the second in its
+hole refines the context with the first in its hole. Where the hole
+is in the body of code or in a handler of a recursive `Let_cont`, a
+premise is that the two expressions agree on `binds_statics`. The
+refinement modulo a renaming and the refinement up to locations are
+two cases (`plug_refines_modulo_renaming_statement`,
+`plug_refines_up_to_locations_statement`).
 
 A function call (`call_function`) runs the body of the code of the
 closure called, with the code's return and exception continuations
