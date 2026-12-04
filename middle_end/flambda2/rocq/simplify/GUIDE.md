@@ -671,7 +671,7 @@ code is NOT established now (section 8).
   `decl/` (`Simplify_binary_primitive.v`). Polymorphic variants:
   `env/Downwards_env.v`.
 - INSIDE A ROCQ FUNCTOR (facts found by trying): a directive on a
-  `Parameter` of the body is not honoured, and Rocq says nothing; a module
+  `Parameter` of the body is not honoured, and Rocq gives no warning; a module
   of `decl/` that the body names through an alias (`Module R :=
   Target_ocaml_int.`) loses its directives there (Rocq prints
   `R.Set_.cardinal`), and its value names get in the way of local
@@ -829,7 +829,7 @@ interfaces and the same `.mli` files of this tree, not against the
 compiler as it was at REV. It does NOT say that a constructor written
 without its module is the constructor of the same TYPE as before:
 constructors of two types can have the same instructions (read the
-places, or compare OCaml's typed trees). It says nothing of native code,
+places, or compare OCaml's typed trees). It does not compare native code,
 and it is not a proof about the program. Two kinds of places are made
 blank before the comparison, and nothing else: the place of a failed
 assertion (where the instructions build it and raise `Assert_failure` at
@@ -1084,8 +1084,8 @@ build `M A` is
    that lets an exception go on. The state of the real monad does not hold
    it: a raise changes no state there. `Printexc.get_raw_backtrace` and
    `Printexc.raise_with_backtrace` are declared functions like the others,
-   and what the port assumes of them (`contracts/Printexc.v`) says nothing
-   of that record. No statement of Rocq speaks of a backtrace.
+   and what the port assumes of them (`contracts/Printexc.v`) does not
+   mention that record. No statement of Rocq speaks of a backtrace.
 11. A TEXT IS READ WHERE IT STANDS. The OCaml text of a name of the kit or
    of `decl/` is put at each use as it is, and OCaml reads its names
    there. A text that is ONE NAME WITHOUT A MODULE would be the file's
@@ -1103,7 +1103,7 @@ build `M A` is
    is A PATH (`List.rev`, `Int32.add`) is read in a module of the file
    if the file has one with the path's first name, and the compiler's
    files have such modules too (`module List = ListLabels`, `module
-   Int32 = Numeric_types.Int32`). OCaml says nothing when the types
+   Int32 = Numeric_types.Int32`). OCaml gives no error when the types
    agree. Rocq does not see it: there the names differ.
    The paths of the other files of `decl/` (`List.rev`) keep their
    names; Rocq's own texts of `andb` and `orb` are `(&&)` and `(||)`.
@@ -1251,8 +1251,8 @@ none of it.
    Rocq is read as a statement about OCaml only if what it says of a
    state, a value or an exception does not tell apart two that stand for
    the same thing of OCaml: it must not speak of a fuel that a function
-   holds, of the place of an assertion, or of a backtrace. Of a run of
-   OCaml that does not end, the sentence says nothing.
+   holds, of the place of an assertion, or of a backtrace. The sentence
+   does not apply to a run of OCaml that does not end.
    THE SENTENCE IS FALSE of a run in which one of these happens, so the
    reader trusts with it that none does:
    - an exception that the program does not raise itself:
@@ -1268,7 +1268,7 @@ none of it.
    two names.
 
 WHY THE FIRST IS A LARGE THING TO TRUST. A statement of the form `spec`
-says nothing of a run that is out of fuel: the computation that is out of
+does not restrict a run that is out of fuel: the computation that is out of
 fuel with every fuel satisfies every such statement
 (`out_of_fuel_has_every_spec` in `Kit_laws.v`). So a theorem alone tells
 nothing about any run of OCaml. Everything that it tells comes through

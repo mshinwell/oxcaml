@@ -51,7 +51,7 @@ file:
     name (it writes it, or keeps the field in a record update): the declaration
     of the place must be one that the name has there, or have the shape of one
     (the same layout: a type that a unit gives again with its definition).
-    Where the source has no such definition, or the definition has not the
+    Where the source has no such definition, or the definition lacks the
     name, the place is compared with the whole source in the same way. A field
     of an inline record goes with its constructor. A name that the source does
     not write is not compared (the arms that the extracted file has for a [_]
@@ -69,7 +69,7 @@ list of PLACES READ BY A PERSON names it (--read FILE; tab-separated; the
 first five columns are: the extracted file, "41" or "declaration", the name,
 the types or the declaration, and the top-level definition of the extracted
 file around the place, all as this script prints them; the other columns are
-the reader's, and a line that begins with # says nothing). A failure of (c)
+the reader's, and a line that begins with # is a comment). A failure of (c)
 is never on the list.
 
 WHAT IT DOES NOT SEE: (b) is by name within a definition, not place by

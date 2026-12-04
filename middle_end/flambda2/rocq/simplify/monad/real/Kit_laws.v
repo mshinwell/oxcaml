@@ -71,7 +71,7 @@ Local Open Scope string_scope.
 (* ------------------------------------------------------------------ *)
 
 (* A handler for [e] takes what [raise_ e p] raises. This holds of EVERY
-   exception, also of one that is a parameter (a declared exception). *)
+   exception, including one that is a parameter (a declared exception). *)
 Theorem exn_match_make {P : Type} {C : Carried P} (e : exception P) (p : P) :
   exn_match e (exn_make e p) = Some p.
 Proof.
@@ -375,10 +375,10 @@ Proof.
   - right. right. reflexivity.
 Qed.
 
-(* OF A RUN THAT IS OUT OF FUEL A STATEMENT SAYS NOTHING: the computation
-   that is out of fuel with every fuel has every specification. So a
-   statement of this form tells nothing of OCaml's run without the sentence
-   of adequacy (GUIDE.md, section 8). *)
+(* A RUN THAT IS OUT OF FUEL SATISFIES EVERY STATEMENT OF THIS FORM: the
+   computation that is out of fuel with every fuel has every specification.
+   So a statement of this form tells nothing of OCaml's run without the
+   sentence of adequacy (GUIDE.md, section 8). *)
 Theorem out_of_fuel_has_every_spec {A : Type} (P : ocaml_state -> Prop)
     (Q : A -> ocaml_state -> Prop) (E : exn -> ocaml_state -> Prop) :
   spec P out_of_fuel Q E.

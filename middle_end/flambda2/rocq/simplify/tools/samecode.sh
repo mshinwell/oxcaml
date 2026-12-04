@@ -64,7 +64,7 @@
 # part would be compared as if it were whole. The functions compare and
 # places are called as commands of the script, not inside `$( )`, where
 # `set -e` would not hold in them. If the script stops before its last
-# lines, it says so (the shell says nothing when `set -e` stops it): the
+# lines, it says so (the shell prints nothing when `set -e` stops it): the
 # lines above that one are then no result.
 set -eu
 compared=no

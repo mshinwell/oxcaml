@@ -83,7 +83,7 @@ That shows that the tool reads the same characters that are not white
 space, outside comments, as the compiler's lexer. It is no identity of
 the tokens or of the source: it does not show that the two lexers cut the
 characters into the same tokens (they do not: a label, an attribute, a
-type variable), and it says nothing of the white space inside a string,
+type variable), and it does not compare the white space inside a string,
 which it leaves out on both sides. If the checksum differs (the donor
 has changed, or the tool misreads it), or one of the two tables of decl/
 is not there or has rows of another width, that is an error, and no text
@@ -221,7 +221,7 @@ before the definition; a name that is changed inside a text.
 
 THE MARKS that may stand over a given text: verbatim, type, update, init,
 decl, unported. A text that holds nothing under one of them is counted in
-the line of numbers, and the tool says nothing more of it. The other kinds
+the line of numbers, and the tool prints no more about it. The other kinds
 (loose, papp, record-order ..) are about ported code: they stand for no
 text.
 
@@ -236,7 +236,7 @@ WHAT THE TOOL DOES NOT ESTABLISH.
   the lines elsewhere (inside a module, inside a function). The tool does
   not read extracted/: OCaml's types check it (make check).
 - That Rocq honours a directive (GUIDE.md, section 4: inside a Rocq
-  functor it does not honour one on a Parameter, and says nothing).
+  functor it does not honour one on a Parameter, and gives no warning).
 - That the Rocq type has the arguments of a constructor in the order of
   the fields: their number is compared. OCaml's types see a swap only
   where the two fields have different types.

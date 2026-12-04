@@ -3906,7 +3906,7 @@ and answered (t : R.term) : (R.binder list * R.term) option =
   | R.Let_amp (x, rhs, k) -> under [x] k (fun body -> R.Let_amp (x, rhs, body))
   | _ -> None
 
-(* [wider] takes every value that [p] takes. A [false] says nothing. *)
+(* [wider] takes every value that [p] takes. A [false] is no answer. *)
 and pattern_covers (wider : R.pattern) (p : R.pattern) : bool =
   wider = p
   ||
@@ -3926,7 +3926,7 @@ and pattern_covers (wider : R.pattern) (p : R.pattern) : bool =
   | _, R.Palias (p, _) -> pattern_covers wider p
   | _ -> false
 
-(* No value is taken by both. A [false] says nothing. *)
+(* No value is taken by both. A [false] is no answer. *)
 and pattern_apart (a : R.pattern) (b : R.pattern) : bool =
   match a, b with
   | R.Por l, _ -> List.for_all (fun a -> pattern_apart a b) l
@@ -6107,7 +6107,7 @@ let note_of (first : int) (last : int) =
    attributes: a module of the file, the abbreviation of a module. (No rule
    marks such an attribute: the rules mark the attributes of the items under it,
    and of other items. A row of another item for an attribute of the same name
-   on the same line says nothing about these.) *)
+   on the same line does not count for these.) *)
 let unmarked_attributes (i : item) ~(under : item list) : R.item list =
   let inside (a : loc) (l : loc) =
     a.start_char >= l.start_char && a.end_char <= l.end_char

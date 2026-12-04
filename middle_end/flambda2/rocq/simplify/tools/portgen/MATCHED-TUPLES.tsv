@@ -16,7 +16,7 @@
 # place, with its modules; one letter a part (C: it may run a call; M: a read
 # of a field that can be assigned; P: an application that answers a function,
 # which may run something before it answers; order.ml has the others, which
-# are at rest). Separated by tabs; a line that begins with # says nothing.
+# are at rest). Separated by tabs; a line that begins with # is a comment.
 middle_end/flambda2/simplify/env/downwards_env.ml	add_cse	CC
 middle_end/flambda2/simplify/number_adjuncts.ml	compare_unsigned_generic	CC
 middle_end/flambda2/simplify/rebuilt_expr.ml	Matching_for_unique_handler.match_apply_cont	CC

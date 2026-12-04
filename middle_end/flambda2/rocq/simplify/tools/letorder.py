@@ -109,7 +109,7 @@ forms are right (a [let&] of a constant between a [let!] and its use
 changes no order, and A refuses it; so does A a function without brackets
 that ends before the use).
 
-WHAT IT DOES NOT SEE, so that a file of which it says nothing may still
+WHAT IT DOES NOT SEE, so that a file that it does not report may still
 run its calls in two orders:
 - A USE THAT THE EXTRACTION ERASES. The tool counts a use in the text. A
   temporary whose one use stands in a proof or in a type (the proof of a
@@ -127,8 +127,8 @@ run its calls in two orders:
 - ROCQ. It reads words: a name that hides a temporary; a notation that is
   not the kit's; brackets and projections in forms that it was not tried
   on.
-It says nothing of [let*], [let&] and [;;], which the extraction keeps
-where they are, nor of the other problems of the extraction (GUIDE.md,
+It does not check [let*], [let&] and [;;], which the extraction keeps
+where they are, nor the other problems of the extraction (GUIDE.md,
 section 7). The order of OCaml that it assumes inside one expression (from
 the last argument to the first; the left side of [&&] and [||] first; for
 a matched tuple, from the first part) is the one that tests/order/ shows

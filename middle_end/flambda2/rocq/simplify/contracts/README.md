@@ -52,13 +52,13 @@ own files; a note under it says which definition follows which lines
    model can contradict each other. Contracts of different parameters need
    no common model as long as each speaks of its own parameter only.
 4. A contract of a function is stated for EVERY fuel and every state, in
-   the forms of `Kit_laws.v`: `wp`, `spec`, `returns_or_fatal`. So it says
-   nothing of a run that is out of fuel. ONE OTHER FORM: THE FUNCTION RUNS
+   the forms of `Kit_laws.v`: `wp`, `spec`, `returns_or_fatal`. So it does
+   not restrict a run that is out of fuel. ONE OTHER FORM: THE FUNCTION RUNS
    AS A TEXT, for every fuel and every state (the section "A contract that
    says: the function runs as this text"). Such a contract does say when
    the run is out of fuel: when the text is.
-5. A contract says nothing that the real monad has no word for: nothing of
-   a backtrace, of what is printed, of time or of memory.
+5. A contract states only what the real monad has words for: it cannot speak
+   of a backtrace, of what is printed, of time or of memory.
 6. A theorem takes its contracts as premises: a `Hypothesis` of a section,
    or `contract -> ..`. Never an `Axiom`. `Print Assumptions` of the
    theorem then lists parameters of the port and of the kit and nothing of

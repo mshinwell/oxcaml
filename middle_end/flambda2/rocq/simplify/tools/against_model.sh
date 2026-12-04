@@ -220,8 +220,8 @@
 #    only. The counts of step 2 (wc after printf, in the text of an echo):
 #    a count that fails leaves its place empty on the printed line, and
 #    decides nothing. The two names of a theorem's line (sed after
-#    printf): a name that is empty stops the script, as a line that has
-#    not the form does.
+#    printf): a name that is empty stops the script, and so does a line
+#    that does not have the form.
 set -eu
 if [ $# != 2 ] || [ -z "$1" ]; then
   echo "against-model: say where the built model is: make against-model MODEL=ROOT" >&2

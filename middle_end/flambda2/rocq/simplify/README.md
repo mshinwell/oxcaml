@@ -209,7 +209,7 @@ definition of the file is of one of three kinds:
    file has the same bytecode instructions as that of the hand port's
    (`tools/samecode.sh`). The extracted file is that of the identity
    build, the one that `make` extracts; the comparison is of that file,
-   before and after the swap, and says nothing more. No file of the
+   before and after the swap, and of nothing else. No file of the
    compiler is on either side.
 3. Rocq holds another term for it, and the bytecode instructions of the
    extracted file differ too.
@@ -449,7 +449,7 @@ the places of their bytes. A file that the lexer refuses is refused.
    after the one before; else the file is refused. `make comments`
    compares the notice of the ported file with the compiler's.
 5. THE SPELLING OF A NUMBER: the text at the place of an integer
-   constant, kept only if it reads as the number that the tree has.
+   constant, kept only if it denotes the number that the tree has.
 6. TEXTS TAKEN WHOLE BY THE PLACES OF THE TREE, without a reading: the
    bytes from the first to the last of an item that is given as lines of
    OCaml (below), of a type's declaration, or of a value that is
@@ -530,7 +530,7 @@ it has no table of its own: a table made from the library's text has to
 find which binding of a name is the one that the unit gives, and that is
 the work of the compiler, not of this tool.
 
-WHAT THE LIST DOES NOT COVER. A variable of a pattern that Rocq reads as
+WHAT THE LIST DOES NOT COVER. A variable of a pattern that Rocq takes for
 a constructor: the tool has a list of such names (`pattern_constructors`
 in `port.ml`), made by asking Rocq in a file with every import that a
 file of the tool has. An import that is added later can bring another

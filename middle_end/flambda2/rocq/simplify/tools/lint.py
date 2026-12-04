@@ -36,7 +36,7 @@ It COUNTS WORDS, it does not know Rocq's scopes: after the [in] that ends
 The extraction writes the call where the temporary is used: one that is not
 used would vanish with its call. What it does not see: where the use is
 (under a [fun], in a branch), and a use that is in truth of another variable
-of the same name. A label of the kit ([~l:x], which Rocq reads as [x]) is
+of the same name. A label of the kit ([~l:x], which is [x] for Rocq) is
 made blank before the uses are counted, as tools/papp.py reads it (LABELS,
 there): the name of a label is no use of a temporary. It follows no file of
 the compiler."""

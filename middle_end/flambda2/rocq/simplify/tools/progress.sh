@@ -59,7 +59,7 @@
 # command that makes the list, and a list that was made in part would be
 # taken for the whole. The functions are called as commands of the script
 # and not inside `$( )`, where `set -e` would not hold in them. If the
-# script stops, it says so on the standard error (the shell says nothing
+# script stops, it says so on the standard error (the shell prints nothing
 # when `set -e` stops it), and make deletes what it has written of
 # PROGRESS.md.
 set -eu

@@ -41,8 +41,8 @@ some names the text is ONE NAME WITHOUT A MODULE: [not], [max], [compare],
 [fst], [Stdlib_.incr]). OCaml reads such a name where it stands: if the
 extracted file has, around the use, its own binding of that name (a
 variable [max], a function [compare] of a module of the file), the use is
-of that binding and not of the standard library's value, and OCaml says
-nothing when the types agree. Rocq does not see it: there the two names
+of that binding and not of the standard library's value, and OCaml gives
+no error when the types agree. Rocq does not see it: there the two names
 differ. The other texts are paths ([Lazy.force], [Flambda.Expr.descr]), and
 OCaml reads the first name of a path where it stands, too: in a file that
 defines a module of that name, the path is read in that module.
@@ -93,7 +93,7 @@ has no [Z.max].) Both sides are read AS WORDS.
 
 2. A MODULE OF THE FILE NAMED LIKE A UNIT. THE FIRST NAMES are the first
 names of the paths of all the texts of the kit and of decl/ (every
-[Extract] directive, also those of types and of constructors; not the
+[Extract] directive, including those of types and of constructors; not the
 files decl/X__local.v, which declare the modules that the file X makes for
 itself: their first names are those modules). F DEFINES A MODULE U, as
 words, by [module U] (not [module type U]) or [module rec U]. For each

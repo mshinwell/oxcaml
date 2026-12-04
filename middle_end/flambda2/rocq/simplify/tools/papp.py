@@ -83,8 +83,8 @@ value). NOT SEEN: a partial application that is reached under another name
 library or in the file; in the file the line that makes it is itself
 refused, or is read as a use).
 
-LABELS. The kit has a notation for the reader, [~l:x], which Rocq reads
-as [x]: a label of the compiler's text before an argument (GUIDE.md,
+LABELS. The kit has a notation for the reader, [~l:x], which is [x]
+for Rocq: a label of the compiler's text before an argument (GUIDE.md,
 section 1). The tool reads FILE.v with each label made blank: the sign [~],
 a name and a colon (one that does not begin [:=], [::] or [:>]), outside
 comments and strings. So [pappN F ~l:a] is read as [pappN F a]; an argument
