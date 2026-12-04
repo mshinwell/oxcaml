@@ -647,11 +647,11 @@ Definition text_calls_arith_tagged (c : call) : Prop :=
 End Arith_tagged_sites.
 
 (* THE OPENERS OF A NON-RECURSIVE LET_CONT, by their first-order
-   instances (SimplifyOpeningSpec.v): the opening of the binder of the
-   continuation and of the binder of the parameters, each with the
-   function that returns what it is given. Not call sites of the text:
-   the text gives them its own functions, and the claim [opens_as]
-   relates the two. *)
+   instances: the opening of the binder of the continuation and of the
+   binder of the parameters, each with the function that returns what
+   it is given. SimplifyLetContToBodyTraceSpec.v has the two openings
+   of [split_non_recursive_let_cont] in this form ([open_cont_text],
+   [open_params_text]). *)
 Module Opener_sites.
 (* A CALL THAT MAKES SOMETHING AND GIVES IT TO A FUNCTION ([op], at
    every type of answers): its FIRST-ORDER INSTANCE is the call with

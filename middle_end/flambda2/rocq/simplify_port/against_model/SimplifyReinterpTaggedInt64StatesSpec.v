@@ -39,9 +39,9 @@
    to 1049; the function of the functor, 964): THE FOUR STATEMENTS AT
    THE STATES OF RECORD THAT STATE AGAIN THE LANDED
    [reinterp_tagged_int64_binds], [reinterp_tagged_int64_cases]
-   (SimplifyUnaryBindsProofs.v 708 and 1172),
+   (SimplifyUnaryBindsProofs.v 709 and 1173),
    [reinterp_tagged_int64_correct] and [reinterp_tagged_int64_unknown]
-   (SimplifyUnaryKindsProofs.v 473 and 705): rows 108, 128, 148 and
+   (SimplifyUnaryKindsProofs.v 474 and 706): rows 108, 128, 148 and
    165 (THE NUMBERS ARE THOSE OF A LIST OF STATEMENTS ABOUT SIMPLIFY
    WHICH THIS TREE HAS NOT; a number with no name beside it names
    nothing in this tree). THE FOUR ARE PROVED IN

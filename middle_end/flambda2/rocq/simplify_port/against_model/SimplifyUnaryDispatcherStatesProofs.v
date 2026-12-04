@@ -44,7 +44,7 @@
      ([held_unary_parts], [held_num_conv_parts]); a float kind at either
      end is not covered;
    - the six other callees: ONLY the hypothesis [others_answer], at
-     [start_other] from the dispatcher's start at [s2].
+     [other_start] from the dispatcher's start at [s2].
    Each callee is asked from [s2] with [split_start] there: the reading
    of the accumulator's text from the start's later states, [tenv] not
    bottom, and the variable's freedom carried to [s2] by

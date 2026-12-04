@@ -1180,6 +1180,19 @@ Definition the_asks_up (St : states) (Rs : ocaml_state -> readings)
 (* 7. The induction at the one choice                                       *)
 (* ======================================================================== *)
 
+(* NO CLOSED CHECK OF THE PRE-CONDITION. This is said of every statement
+   of this folder that concludes [correct_down_case] or
+   [correct_up_case] below. No Rocq check in this folder shows that the
+   whole pre-condition of such a statement holds of some state at which
+   it is used, and none can be made here: the pre-condition asks that
+   values of declared types be held ([DA.t], [UA.t], [Flambda.Expr.t],
+   [Simplified_expr.t]: Parameters of decl/ with no closed value), and
+   it speaks of runs of declared functions ([Expr.descr], [DA.denv],
+   ...) that Rocq does not compute. Of its clauses, two have a closed
+   check in the tree: [typing_env_fits], at environments of the model
+   (FlambdaModelFitsWitnessProofs.v), and [the_answers_ok], at
+   [answers_same] (FlambdaModelExitsProofs.v). *)
+
 (* The premise of the way down at one constructor, at the choice. *)
 Definition correct_down_case (starts : run_start -> Prop)
     (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)

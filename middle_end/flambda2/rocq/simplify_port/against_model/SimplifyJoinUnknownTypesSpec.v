@@ -263,7 +263,7 @@ Definition unknown_types_asks (R : readings) (X : expr_readings)
    [tenv] strictly; no name under a [Get_tag] relation of [tenv] holds
    an immediate in it), with the parameters bound to values of the
    kinds and of the subkinds [kinds], one for one ([bind_params],
-   rocq/semantics/FlambdaSemanticsSpec.v), gives a valuation that
+   rocq/semantics/FlambdaEvalSpec.v), gives a valuation that
    gives each variable that [tenv'] knows the value that the first,
    parameters bound, gives it ([extended_from],
    rocq/types/meet/FlambdaMeetSpec.v), satisfies [tenv'] strictly, and

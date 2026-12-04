@@ -73,7 +73,7 @@
    own function. The two differ: where Simplify answers the negation or
    the bitwise complement of the other argument, the model's function
    answers that it cannot simplify (the comment of the model's
-   simplify/FlambdaSimplifyPassSpec.v, lines 393 to 395).
+   simplify/FlambdaSimplifyPassSpec.v, lines 401 to 403).
    The limits of every theorem over the contracts are in the head of
    SimplifyContractsSpec.v.
 

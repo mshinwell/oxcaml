@@ -33,7 +33,7 @@
 
    WHY. That statement concludes that the environment of the handler
    reads as a [target] that has [use_made] (SimplifyJoinUseEnvSpec.v
-   346 to 366): it knows the names of the use and the parameters, AND
+   349 to 369): it knows the names of the use and the parameters, AND
    NO OTHER. The compiler adds to the environment of the use, for the
    handler, the constants lifted after the fork
    (DE.add_lifted_constant_state, Join_points.v 586 to 587; the

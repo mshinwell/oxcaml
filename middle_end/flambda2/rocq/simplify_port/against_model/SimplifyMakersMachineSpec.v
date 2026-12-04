@@ -34,8 +34,11 @@
 
 
 (* THE MAKERS, THE MAKERS OF RESULTS AND THE PROVERS, OVER A MACHINE AND
-   OVER CODES. PROPOSED FORMS: NOTHING IS PROVED HERE, AND NO STATEMENT
-   TAKES THESE FORMS YET. The three groups [makers] and [provers]
+   OVER CODES. PROPOSED FORMS: NOTHING IS PROVED HERE. THREE FILES TAKE
+   THESE FORMS: SimplifyMakersStatesSpec.v,
+   SimplifyUnaryArithKnownMachineSpec.v and
+   SimplifyUnaryArithInvalidJointExample.v. The three groups [makers]
+   and [provers]
    (SimplifyContractsSpec.v) and [result_makers]
    (SimplifyIntCompContractsSpec.v) stated again, UNDER NEW NAMES, in
    the form of a group over a machine (SimplifyMachineSpec.v) whose

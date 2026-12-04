@@ -177,13 +177,13 @@
    condition is asked so that the heap after is the heap before:
    [named_as] is of the heap after, a simple leaves the heap as it
    came, and a primitive of the heap MAY change it. The test is
-   conservative (its comment in FlambdaHeapSpec.v): it is not said
+   conservative (its comment in FlambdaHeapLawsSpec.v): it is not said
    that the step is false of every primitive of the heap.
    The model has four ([heap_primitive], FlambdaPrimitiveModel.v):
    a block that is made mutable or unique, an array that is made
    mutable, and the two stores. [named_changes_heap]
-   (FlambdaHeapSpec.v) is true of them and of nothing else. OF A [Let]
-   OF ONE OF THEM WHOSE TERM BECOMES ANOTHER SIMPLE, THE STATEMENT
+   (FlambdaHeapLawsSpec.v) is true of them and of nothing else. OF A
+   [Let] OF ONE OF THEM WHOSE TERM BECOMES ANOTHER SIMPLE, THE STATEMENT
    GIVES THE ENVIRONMENT ONLY. In the runs counted no such call was
    seen (above); nothing here says that there is none.
 
@@ -401,7 +401,7 @@ Definition reify_binds_asks (R : readings) (X : expr_readings) (dacc : DA.t)
      fits, and what fitted [tenv1], was of a kind in it or was known
      to it is so in [tenv2]); and, of every such [Let]:
      IF [d] IS NO PRIMITIVE OF THE HEAP ([named_changes_heap],
-     FlambdaHeapSpec.v of the model), [Simple s_m] does as [d] does
+     FlambdaHeapLawsSpec.v of the model), [Simple s_m] does as [d] does
      ([named_as]); and, if the property [good'] says that the static
      environment is valid and that no name under a [Get_tag] relation
      holds an immediate ([good_valid]) and is kept by an equation

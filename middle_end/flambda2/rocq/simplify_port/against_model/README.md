@@ -2129,6 +2129,38 @@ numbering: a variable, of which nothing is assumed.
   have it. NOTHING HERE TIES `simple_reads` TO IT. The relation of the
   statements is any relation: no premise keeps it from relating a
   `Simple.t` that has a coercion.
+- WHAT A READING THAT DROPS A COERCION OF DEPTH WOULD HAVE TO BE. The
+  claims that read a simple of a term take any relation that has their
+  premises. For them to say something of a simple under a coercion,
+  the relation has to read such a simple. The reading that is meant
+  reads a `Simple.t` that has a coercion as the simple WITHOUT THE
+  COERCION: its variable or its symbol under the same numbering of
+  names, and nothing of the depth. It reads a set of names WITHOUT ITS
+  VARIABLES OF THE KIND `Rec_info`: the free names of a simple have
+  the variables of its coercion, and the model's simple has its
+  variable alone. AND IT READS A TYPE IN THE SAME WAY: an alias to a
+  simple under a coercion of depth reads as the alias to the simple
+  without it. TERMS ALONE ARE NOT ENOUGH: for a simple under a
+  coercion the environment answers an alias type that carries the
+  coercion, and a reading that refuses that type gives the claim
+  `type_simple_in_term` nothing to conclude there. (The compiler has
+  one coercion that is not the identity, the change of a depth; the
+  model has nothing of a depth. The conversion of terms of the model's
+  tests, `tests/tools/flsemantics.ml`, drops a coercion in the same
+  way.) NO CODE OF THIS READING IS IN THIS TREE: `type_converter.ml`
+  is not changed, and its `simple_to_model` and its reading of types
+  refuse such a simple. THREE THINGS FOLLOW. Two simples of the
+  compiler that differ in a coercion alone read as ONE simple of the
+  model, and `Simple.equal` tells them apart: a claim that says that
+  two simples which read as one are one simple does not hold under
+  this reading. The claim that the coercion of a simple that reads is
+  the identity (`coercion_of_reading`) does not hold under it. And the
+  reading of a set of names rests on this: that in a term the
+  variables of the kind `Rec_info` are the depth variables, and no
+  others. THAT IS NOT PROVED. Rocq has no function of this reading,
+  and NOTHING HERE TIES a relation of a statement TO IT: as with
+  `simple_reads`, a statement that takes a reading takes any relation
+  that has its premises.
 - THE SAME NUMBERING AS THE ENVIRONMENT. By the model's definitions a
   simple has `argument_type` under `tenv` only if the model's
   `mem_simple` at the normal name mode is true of it: of a constant it
@@ -10983,7 +11015,7 @@ target prints 559, as before.
 FORTY THEOREMS ABOUT THE MODEL ALONE, in nine pairs of files:
 twenty-nine in six pairs beside the model's
 `simplify/FlambdaSimplifyPrimitivesSpec.v`, and eleven in three pairs
-beside the model's `heap/FlambdaHeapSpec.v`.
+beside the model's `semantics/FlambdaHeapSpec.v`.
 They name the model and each other, and no file of Simplify in Rocq.
 THEOREMS OF THIS FOLDER ABOUT SIMPLIFY USE THEM, in the proofs that
 follow Simplify through a `Let`. `SimplifyBindingProofs.v`,
@@ -11155,12 +11187,13 @@ through the meet), and nothing of that way is said here.
 `block_load_runs_typed`: every value of a `Block_load` has the unknown
 type of the kind of the values. IT SAYS THE KIND AND NOTHING MORE:
 there is no general law here of which value a load marked `Mutable`
-reads from a location (the laws of the model's `heap/FlambdaHeapSpec.v`
-say that); the witness shows one such read. `unknown_fits`: the
-unknown type of a kind fits every environment. `block_load_witnesses`:
-two closed runs, so that the first theorem is seen to be about the
-argument: from a constant the load has no value, and from a variable
-bound to a location of a mutable block it has the value of the field.
+reads from a location (the laws of the model's
+`semantics/FlambdaHeapLawsSpec.v` say that); the witness shows one such
+read. `unknown_fits`: the unknown type of a kind fits every environment.
+`block_load_witnesses`: two closed runs, so that the first theorem is
+seen to be about the argument: from a constant the load has no value,
+and from a variable bound to a location of a mutable block it has the
+value of the field.
 
 THE STORE TO A FIELD OF A BLOCK (`FlambdaModelBlockSetRunsSpec.v`,
 three theorems, of the model's heap). `block_set_value`: every value
@@ -11196,7 +11229,7 @@ the proof of `load_of_constant_never_runs`, and `block_set_value` in
 the proof of `block_set_runs_typed`. The two witnesses,
 `block_load_witnesses` and `block_set_witness`, are applied in no
 proof. The eight move to the model later, beside
-`heap/FlambdaHeapSpec.v`.
+`semantics/FlambdaHeapSpec.v`.
 
 THE LOAD OF AN IMMUTABLE FIELD OF A BLOCK OF VALUES
 (`FlambdaModelImmutableLoadRunsSpec.v`, three theorems, of the model's

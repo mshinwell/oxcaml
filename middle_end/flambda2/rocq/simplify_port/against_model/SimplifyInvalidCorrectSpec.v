@@ -46,7 +46,7 @@
    Statements only; the proofs are in SimplifyInvalidCorrectProofs.v.
 
    THE WAY DOWN ([simplify_invalid_down_correct_statement]). At a term read as
-   [Invalid], the text of [simplify_expr] (Simplify_expr.v 175 to 191)
+   [Invalid], the text of [simplify_expr] (Simplify_expr.v 261 to 284)
    asks [Expr.descr], which answers [Invalid message] (the reading of
    the choice), then the declared [Simplified_expr.simplified_invalid]
    of [Invalid.Message message], and calls [down_to_up] on the
@@ -75,7 +75,7 @@
 
    THE WAY UP ([simplify_invalid_up_correct_statement]). Of a simplified
    expression that is the terminator Invalid alone, the text of
-   [rebuild_expr] (Simplify_expr.v 64 to 105) opens it
+   [rebuild_expr] (Simplify_expr.v 66 to 106) opens it
    ([Simplified_expr.match_t]), goes to its terminator, and asks the
    declared [Expr_builder.rebuild_invalid] with a continuation that asks
    [UA.notify_removed] of the count of removed operations, then

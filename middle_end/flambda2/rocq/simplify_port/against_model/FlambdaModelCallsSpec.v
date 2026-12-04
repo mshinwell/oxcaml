@@ -110,18 +110,18 @@
    makes of the call: what the code that runs returns or, where the
    call is a partial application, the value of the partial
    application, with no code run (FlambdaCallSpec.run_call and
-   call_function). What it gives its exception continuation is what
-   the code raises and, after it, the values of the extra arguments
-   of the call, which the term does name ([ap_exn_extra_args]; the
-   machine puts them after the others:
-   FlambdaCallSpec.with_extra_args and apply_cont_value). NO
-   RULE HERE USES THAT THE LAST VALUES OF SUCH AN EXIT ARE THOSE OF
-   THE EXTRA ARGUMENTS. The use of a rule is at an environment that
-   follows the environment of the call ([results_start]): one that
-   has, for all the values of the exit, some [Simple]s that hold
-   them. The rule that names such an environment defines a variable
-   for each value, at the kind that the handler gives the parameter,
-   and nothing more is known of it
+   FlambdaSemanticsSpec.call_function). What it gives its exception
+   continuation is what the code raises and, after it, the values of the
+   extra arguments of the call, which the term does name
+   ([ap_exn_extra_args]; the machine puts them after the others:
+   FlambdaCallSpec.with_extra_args and
+   FlambdaControlFlowSpec.apply_cont_value). NO RULE HERE USES THAT THE
+   LAST VALUES OF SUCH AN EXIT ARE THOSE OF THE EXTRA ARGUMENTS. The use
+   of a rule is at an environment that follows the environment of the
+   call ([results_start]): one that has, for all the values of the exit,
+   some [Simple]s that hold them. The rule that names such an
+   environment defines a variable for each value, at the kind that the
+   handler gives the parameter, and nothing more is known of it
    ([results_start_declared_statement]).
 
    WHAT THE MACHINE DOES AT A CALL, as far as the rules use it. The

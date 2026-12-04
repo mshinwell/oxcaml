@@ -37,7 +37,7 @@
    statements are about the model alone; where a comment names a
    function of Simplify, it says where the fact is used. It is in
    this folder with the theorem that uses it. It moves to the model,
-   beside heap/FlambdaHeapSpec.v.
+   beside semantics/FlambdaHeapSpec.v.
 
    This file is to be reviewed: the five statements.
 
@@ -94,7 +94,7 @@
    Not here: that Simplify makes the test, and on which inputs; any
    type of the value that says more than its kind. NO GENERAL LAW IS
    HERE of what a load marked [Mutable] reads from a location (those
-   are the laws of heap/FlambdaHeapSpec.v,
+   are the laws of semantics/FlambdaHeapLawsSpec.v,
    [exec_prim_load_statement]): the second run of the witness shows
    one such read, and no more.
 

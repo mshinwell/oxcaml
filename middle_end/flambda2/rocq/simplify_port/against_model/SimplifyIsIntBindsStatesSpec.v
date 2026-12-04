@@ -37,7 +37,7 @@
    ([simplify_is_int] of Simplify's Rocq text,
    Simplify_unary_primitive.v 352): THE TWO STATEMENTS AT THE STATES OF
    RECORD THAT STATE AGAIN THE LANDED [simplify_is_int_binds] AND
-   [simplify_is_int_cases] (SimplifyUnaryBindsProofs.v 835 and 1204):
+   [simplify_is_int_cases] (SimplifyUnaryBindsProofs.v 836 and 1205):
    rows 111 and 129 (THE NUMBERS ARE THOSE OF A LIST OF STATEMENTS ABOUT
    SIMPLIFY WHICH THIS TREE HAS NOT; a number with no name beside it
    names nothing in this tree). They are proved in

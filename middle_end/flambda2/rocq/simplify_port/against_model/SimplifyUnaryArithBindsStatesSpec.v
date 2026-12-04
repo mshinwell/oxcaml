@@ -60,7 +60,8 @@
    start and the claim of [SPR.create_unknown] read the accumulator as
    the typing environment of ITS TEXT ([accumulator_typing_env (Xs s)
    dacc], no call), and the law [accumulator_follows]
-   (SimplifyBindingStatesSpec.v) is not taken. The
+   (SimplifyStateLawsSpec.v; SimplifyBindingStatesSpec.v says what it
+   compares) is not taken. The
    claims of a call are asked from the states with [ok] that hold the
    inputs; the law that follows is of [stays] and a value held (no
    premise [ok]); the first part of the start is of the states with

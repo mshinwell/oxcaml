@@ -41,10 +41,10 @@
    name beside it names nothing in this tree):
    - row 91, [opaque_identity_binds_statement]
      (SimplifyUnaryBindsSpec.v 223; proved at SimplifyUnaryBindsProofs.v
-     442 to 451) -> [opaque_identity_binds_states_statement];
+     443 to 452) -> [opaque_identity_binds_states_statement];
    - row 131, [opaque_identity_correct_statement]
      (SimplifyUnaryKindsSpec.v 238; proved at SimplifyUnaryKindsProofs.v
-     209 to 217) -> [opaque_identity_correct_states_statement].
+     210 to 218) -> [opaque_identity_correct_states_statement].
    Each conclusion has every part of the landed one, at the landed
    kind and with the landed defining expression
    ([unary_term (Opaque_identity (kind_of_compiler kind)) arg_m]),
@@ -120,8 +120,8 @@
      type they are facts of the model, proved in this unit
      ([opaque_model_premises_give_nine]) from the landed lemmas
      [unknown_fits], [free_variables_unknown] and [unknown_tags_hold]
-     (SimplifyUnaryBindsProofs.v 82, 77 and 99) and
-     [unknown_kind_correct] (SimplifyUnaryKindsProofs.v 103), as the
+     (SimplifyUnaryBindsProofs.v 83, 78 and 100) and
+     [unknown_kind_correct] (SimplifyUnaryKindsProofs.v 104), as the
      landed statement has them;
    - THE START ([opaque_binds_start]), of the state of the call: at
      every later state with [ok] that holds the accumulator, the

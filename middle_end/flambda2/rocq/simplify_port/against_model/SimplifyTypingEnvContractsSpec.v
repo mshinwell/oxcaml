@@ -375,7 +375,7 @@ Definition equation_keeps (R : readings) (te : T.Typing_env.t)
    are not all values. The reading of the tests of the terms reads the
    first two as the subkind [Subkind_anything] and the third as a tag
    that is undetermined ([convert_subkind], tests/tools/flsemantics.ml
-   1717 to 1778; rocq/terms/FlambdaKindModel.v 167 to 178). OF THAT
+   1790 to 1851; rocq/terms/FlambdaKindModel.v 170 to 181). OF THAT
    READING THE GROUP IS FALSE, whatever the function (tested, outside
    the tree): the unknown type of an array does not read
    ([subkind_type_reads]); the immediate 0 is of the subkind

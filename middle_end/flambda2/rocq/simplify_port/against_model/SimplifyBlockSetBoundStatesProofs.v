@@ -547,8 +547,8 @@ Section The_bound.
      SimplifyStatesSpec.v). BY TWO ENTRIES OF THE LIST OF RECORD, each a
      call that returns at once: the one that answers [Some] of the
      arguments of [Prim] ([values_Flambda], SimplifyDeclCallsSpec.v
-     2914 to 2919), then the one that answers [Some] of the arguments
-     of [Binary] ([values_Flambda_primitive], 5586 to 5591). What such
+     2916 to 2921), then the one that answers [Some] of the arguments
+     of [Binary] ([values_Flambda_primitive], 5588 to 5593). What such
      a call answers, from a state with [ok] that holds its input, is
      held at that state ([held_of_inverse], SimplifyHeldLawsProofs.v).
      NO PREMISE IS ADDED FOR IT. (It is [held_term_simples] of

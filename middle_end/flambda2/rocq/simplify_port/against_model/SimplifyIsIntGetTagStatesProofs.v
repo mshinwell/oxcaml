@@ -439,7 +439,7 @@ Section The_calls.
 
   (* THE DECLARED VALUE [K.naked_immediate] IS HELD AT EVERY STATE WITH
      [ok]: an entry of the list of record (a declared constant,
-     SimplifyDeclCallsSpec.v 4471). *)
+     SimplifyDeclCallsSpec.v 4473). *)
   Lemma naked_immediate_held (s : ocaml_state) :
     ok St s -> held St s K.naked_immediate.
   Proof.

@@ -42,8 +42,9 @@
    (SimplifyApplyContProofs.v), from the groups [texts],
    [accumulator] and [simples]; and, for the scrutinee, the field
    [text_simplify_simple] of the group [switches] with the theorem
-   [simplify_simple_correct] (SimplifySwitchProofs.v). HERE THE
-   READING IS OF EACH STATE ([Rs]) and the premises are in the form
+   [simplify_simple_correct] (SimplifySimpleProofs.v; used in
+   SimplifySwitchProofs.v). HERE THE READING IS OF EACH STATE ([Rs])
+   and the premises are in the form
    of the states: the calls of [simplify_simple0] one after the
    other ([simple_calls], [simples_calls]), as the two statements of
    SimplifySimplesCallsPortSpec.v take them for the texts of the two

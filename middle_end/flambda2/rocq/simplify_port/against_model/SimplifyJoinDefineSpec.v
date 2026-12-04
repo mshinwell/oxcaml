@@ -101,7 +101,7 @@ Import ListNotations.
    simples that may occur in terms are those that could and the
    parameters. And a valuation that satisfies [tenv] strictly, with the
    parameters bound to values of the kinds [kinds], one for one
-   ([bind_params], rocq/semantics/FlambdaSemanticsSpec.v), satisfies
+   ([bind_params], rocq/semantics/FlambdaEvalSpec.v), satisfies
    [tenv'] strictly; if no name under a [Get_tag] relation of [tenv]
    holds an immediate in the first, none of [tenv'] does in the
    second. *)

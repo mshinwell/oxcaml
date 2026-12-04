@@ -54,7 +54,7 @@
    THE TERM OR OF THE ARGUMENT IS USED. The landed [result_reads] of the
    result, written out, is the decision [Stays_with_type] of that
    type; it is right of the model's opaque identity by the landed
-   [unknown_kind_correct] (SimplifyUnaryKindsProofs.v 103: the value of
+   [unknown_kind_correct] (SimplifyUnaryKindsProofs.v 104: the value of
    a primitive, in a state that satisfies the environment strictly,
    has the unknown type of its result kind). NO PREMISE THAT IS A LAW
    IS TAKEN, AND NO KEEPING OF A CALL IS USED: the inputs that the

@@ -106,7 +106,7 @@
    - [invalid_maker] (SimplifyUnaryArithPremisesStatesSpec.v, ASSUMED).
    - [term_is_prim]: the term is a primitive, a premise of no state. The
      landed statements have it from [kinds_inputs_read]
-     ([kinds_term_is_prim], SimplifyUnaryKindsProofs.v 77); here the term
+     ([kinds_term_is_prim], SimplifyUnaryKindsProofs.v 78); here the term
      is not read through the landed [kinds_term_reads].
    - In the branch of [Need_meet], RIGHT and UNKNOWN take
      [unary_arith_claims] (the readback of the type of the variable), which

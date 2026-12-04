@@ -33,7 +33,7 @@
    constructor, the arguments of a value held at a state with [ok] that
    the constructor made are held there), at the registered inverses of
    [P.Unary] and [P.Num_conv] (declared values of [Flambda_primitive],
-   SimplifyDeclCallsSpec.v 5574 to 5579 and 5080 to 5085). No law is
+   SimplifyDeclCallsSpec.v 5576 to 5581 and 5082 to 5087). No law is
    added. The two keepers found by a search of their modules for the
    name ([fast_list] of SimplifyStringLengthListedLemmas.v); the two
    inverses by the kit's [in_values] (the name search does not serve

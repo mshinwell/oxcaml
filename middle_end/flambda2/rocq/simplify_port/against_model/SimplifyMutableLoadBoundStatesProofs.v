@@ -592,9 +592,9 @@ Section The_bound.
      of SimplifyStatesSpec.v). BY AN ENTRY OF THE LIST OF RECORD, a call
      that returns at once: for the first, the one that answers
      [Some] of the arguments of [Prim] ([values_Flambda],
-     SimplifyDeclCallsSpec.v 2914 to 2919); for the second, the one
+     SimplifyDeclCallsSpec.v 2916 to 2921); for the second, the one
      that answers [Some] of the arguments of [Unary]
-     ([values_Flambda_primitive], 5574 to 5579). What such a call
+     ([values_Flambda_primitive], 5576 to 5581). What such a call
      answers, from a state with [ok] that holds its input, is held at
      that state ([held_of_inverse], SimplifyHeldLawsProofs.v). NO
      PREMISE IS ADDED FOR IT. *)

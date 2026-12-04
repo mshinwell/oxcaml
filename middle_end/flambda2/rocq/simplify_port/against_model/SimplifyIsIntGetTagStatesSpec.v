@@ -40,8 +40,8 @@
    [simplify_relational_primitive], 334): THE THREE STATEMENTS AT THE
    STATES OF RECORD THAT STATE AGAIN THE LANDED
    [simplify_is_int_correct], [simplify_get_tag_correct]
-   (SimplifyUnaryPrimitivesProofs.v 253 and 312) AND
-   [simplify_get_tag_cases] (SimplifyUnaryBindsProofs.v 1229): rows
+   (SimplifyUnaryPrimitivesProofs.v 254 and 313) AND
+   [simplify_get_tag_cases] (SimplifyUnaryBindsProofs.v 1230): rows
    169, 170 and 130 (THE NUMBERS ARE THOSE OF A LIST OF STATEMENTS ABOUT
    SIMPLIFY WHICH THIS TREE HAS NOT; a number with no name beside it
    names nothing in this tree). They are proved in

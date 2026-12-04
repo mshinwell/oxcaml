@@ -112,7 +112,7 @@ Fixpoint fold_bindings {K A B : Type} (f : K -> A -> B -> M B)
 Record switches (R : readings) (X : expr_readings) (S : switch_readings)
     : Prop := {
   (* The declared [Simplify_simple.simplify_simple] runs as its text. *)
-  (* ASSUMED. Text: Simplify_simple.v 38 to 45 (with 22 to 36); the
+  (* ASSUMED. Text: Simplify_simple.v 74 to 83 (with 48 to 71); the
      original: simplify/simplify_simple.ml 22 to 45.
      Tested outside this tree: 297 inputs, none against it. *)
   text_simplify_simple :

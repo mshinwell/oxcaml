@@ -71,8 +71,8 @@
    type, where the call returns and the type read at the state of the
    call is one of [arith_type_ok], [Q] holds. [Q] is the caller's: the
    theorem of the binding in the form of the states
-   (add_variable_starts_states, of a unit that is read and not yet
-   landed) gives the [Q] that the [Let] starts; that composition is
+   ([add_variable_starts_states], SimplifyBindingStatesProofs.v)
+   gives the [Q] that the [Let] starts; that composition is
    not here.
 
    THE READINGS. Of the values of the compiler at each state ([Rs]),

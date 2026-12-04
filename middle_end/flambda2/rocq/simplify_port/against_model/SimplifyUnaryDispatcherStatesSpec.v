@@ -28,7 +28,7 @@
 (* THE DISPATCHER OF THE UNARY PRIMITIVES ([simplify_unary_primitive],
    Simplify_unary_primitive.v 1632 to 1727; the compiler's 1036 to 1106),
    IN THE FORM OF THE STATES: the landed [unary_primitive_correct]
-   (SimplifyUnaryKindsProofs.v 756; its statement
+   (SimplifyUnaryKindsProofs.v 757; its statement
    SimplifyUnaryKindsSpec.v 1301 to 1323, its table [unary_answer] 1221
    to 1295). The proof is in SimplifyUnaryDispatcherStatesProofs.v.
 
@@ -49,9 +49,9 @@
      tagged int63, [Tag_immediate], [Box_number], [Is_int] and
      [Get_tag]. Each is here AN OPEN HYPOTHESIS BY NAME,
      [others_answer] (below): the callee, from the states that satisfy a
-     start [start_other] OF THE CALLER'S CHOOSING (indexed by the
+     start [other_start] OF THE CALLER'S CHOOSING (indexed by the
      primitive), returns a result of which [unary_answer] of its
-     primitive holds. The dispatcher's start asks [start_other] at the
+     primitive holds. The dispatcher's start asks [other_start] at the
      states after its call that hold its inputs, at the term it makes.
      Their statements at the states are in their own files
      (SimplifyOpaqueIdentityStatesSpec.v,
@@ -165,7 +165,7 @@ Definition others_answer (St : states) (Rs : ocaml_state -> readings)
    statements of the cases proved here ([split_start]: the accumulator's
    text reads as [tenv] at the later states that hold it, [tenv] not
    bottom, the accumulator has no type for the variable at [s]), and
-   [start_other] at the states after the
+   [other_start] at the states after the
    call that hold the inputs, at the term that the dispatcher makes. *)
 Definition dispatcher_start (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) (start : other_start)

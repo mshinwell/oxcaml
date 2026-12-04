@@ -154,7 +154,7 @@ Definition reifies_by_keeping (prim : P.t) (x : Bound_var.t) (r : SPR.t)
    variable and [kind] its kind; [tenv] is the environment where the
    [Let] is. The result has a term, and:
    - [d] IS NO PRIMITIVE OF THE HEAP ([named_changes_heap],
-     FlambdaHeapSpec.v of the model; that test is conservative);
+     FlambdaHeapLawsSpec.v of the model; that test is conservative);
    - the property [good'] says what a property of a start has to say
      ([good_valid]);
    - the variable reads as [x_m] at the normal name mode;

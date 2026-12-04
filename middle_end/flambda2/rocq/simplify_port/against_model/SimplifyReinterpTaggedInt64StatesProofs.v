@@ -168,7 +168,7 @@
    what the proofs of the binding use of what they are handed.
 
    ONE LEMMA IS A COPY ([made_computed], section 2): the bytes of
-   lines 137 to 150 of SimplifyUnaryArithSplitStatesProofs.v, with the
+   lines 138 to 151 of SimplifyUnaryArithSplitStatesProofs.v, with the
    comment that is before it there. This file does not require that
    file: the files that it requires compile in more than an hour.
 
@@ -385,7 +385,7 @@ Section The_calls.
 
   (* THE DECLARED VALUE [T.any_naked_int64] IS HELD AT EVERY STATE WITH
      [ok]: an entry of the list of record (a declared constant,
-     SimplifyDeclCallsSpec.v 3505). *)
+     SimplifyDeclCallsSpec.v 3507). *)
   Lemma any_naked_int64_held (s : ocaml_state) :
     ok St s -> held St s T.any_naked_int64.
   Proof.
@@ -408,7 +408,7 @@ Ltac the_text :=
 (* 2. What a result says                                                    *)
 (* ======================================================================== *)
 
-(* THE LEMMA [made_computed] IS A COPY: the bytes of lines 137 to 150 of
+(* THE LEMMA [made_computed] IS A COPY: the bytes of lines 138 to 151 of
    SimplifyUnaryArithSplitStatesProofs.v, with the comment that is
    before it there. THE COPY STARTS
    AFTER THIS COMMENT. *)

@@ -76,10 +76,10 @@
    environment of Simplify is the one of a rule, is not proved here.
 
    WHAT THE MACHINE DOES AT A [Let_static]
-   (FlambdaSemanticsSpec.step, [eval_static_bindings]): it adds the
-   bindings of the group to the static environment, in their order,
-   and goes on with the body under the same variables. A binding of
-   deleted code adds nothing and stops nothing, whether its code id
+   (FlambdaSemanticsSpec.step, [FlambdaEvalSpec.eval_static_bindings]):
+   it adds the bindings of the group to the static environment, in their
+   order, and goes on with the body under the same variables. A binding
+   of deleted code adds nothing and stops nothing, whether its code id
    is bound or not. The machine has no step where a binding of code
    is of a code id that is bound already, or a binding of a symbol is
    of a symbol that is bound already (by the static environment of

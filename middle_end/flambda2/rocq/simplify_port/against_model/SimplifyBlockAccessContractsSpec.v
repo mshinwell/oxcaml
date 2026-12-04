@@ -132,7 +132,7 @@ Import ListNotations.
 Record block_readings : Type := {
   (* A tag of a block that is scanned, as an integer. MEANT: the tag
      itself (the conversion of the tests of the terms reads it by
-     [Tag.Scannable.to_int]: tests/tools/flsemantics.ml 740). *)
+     [Tag.Scannable.to_int]: tests/tools/flsemantics.ml 744). *)
   tag_of : SimplifyPort.decl.Tag.Scannable.t -> Z;
   (* A number of the target, as an integer: the size of a block, the
      number of a field. MEANT: the number itself (the same file, 741

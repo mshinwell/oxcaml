@@ -37,7 +37,7 @@
 
 (* A REWRITE THAT CHANGES NOTHING: every original parameter used, every
    extra parameter unused. A PROPOSAL OF FORM: definitions and two
-   statements, no proof yet.
+   statements; the proofs are in SimplifyExprRewriteUnchangedProofs.v.
 
    WHY. At a kept [Apply], the return continuation often has such a
    rewrite (extra parameters, all unused; entries of [extra_args] that

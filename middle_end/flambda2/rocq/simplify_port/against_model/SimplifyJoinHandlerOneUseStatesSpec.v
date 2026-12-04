@@ -279,7 +279,7 @@ Record one_use_claims (St : states) (Xs : ocaml_state -> expr_readings)
   (* The declared [List.fold_left2], AT THE FUNCTION OF THE TEXT AND AT
      NO PARAMETER, answers the typing environment given, AT THE STATE
      OF THE CALL. *)
-  (* ASSUMED. Read: stdlib/list.ml 136 to 146 (of two empty lists the
+  (* ASSUMED. Read: stdlib/list.ml 164 to 168 (of two empty lists the
      fold answers its start; of an empty list and one that is not,
      it raises [Invalid_argument]: so it is said only of a run that
      returns). The landed claim of the fold ([fold_left2_inv],

@@ -133,13 +133,13 @@
    ([let_static_rebuild_statement]); the model's [let_static_rebuilt]
    then gives the rebuilding from that of the body.
 
-   WHAT THE INDUCTION AND THE LANDED FORMS MUST GAIN FOR THE CASE (not
-   in this file; in their files): [in_seven] of the induction admits
-   seven constructors, so the induction gains [Let_static] and two
-   premises ([down_case .. is_let_static], [up_case .. is_let_static]);
-   [term_data] (SimplifyExprFormsSpec.v) is False at [Let_static], so
-   [in_work] gains a field of the data of a [Let_static]
-   ([let_static_data_at]) and [term_data] its arm; the one choice takes
+   WHAT THE INDUCTION AND THE LANDED FORMS GAINED FOR THE CASE (not in
+   this file; in their files): the induction admits [Let_static]
+   ([in_eight], SimplifyExprInductionSpec.v) with two premises
+   ([down_case .. is_let_static], [up_case .. is_let_static]);
+   [term_data] (SimplifyExprFormsSpec.v) has an arm of [Let_static],
+   and [in_work] its field [let_static_data] ([let_static_data_at] in
+   the one choice); the one choice takes
    the three arms here at [Let_static], [let_static_class] in
    [the_covered], and the readings of statics ([static_readings]) as an
    argument. A RISK TO CHECK: the body is simplified with the group

@@ -58,7 +58,7 @@
      constructor.
    Each is an EQUALITY OF NO STATE, so the form of the states reads it as
    it is. The landed proofs take the same fields
-   (SimplifyUnaryBindsProofs.v 477 to 566).
+   (SimplifyUnaryBindsProofs.v 478 to 567).
    AND [d] IS THE LANDED DEFINING EXPRESSION, [unary_term u arg_m], as in
    the landed statements.
 

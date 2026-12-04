@@ -155,7 +155,7 @@ files beside the donors first. Points marked HUMAN are the human's to judge.
   `decl/INDEX.tsv`; `decl/README.md` has the form), also the other files of
   Simplify: port against the declarations, never against another ported
   file. If a declaration is missing or wrong, declare the thing in your own
-  file in the form of `decl/`, marked `PORT-GAP(decl)`, and tell the lead;
+  file in the form of `decl/`, marked `PORT-GAP(decl)`, and report it;
   never edit `decl/`.
 
 ## 2. Four ways to write OCaml's `let` and `;`
@@ -242,7 +242,7 @@ the calls back inside the record, where OCaml's order is not fixed), and
 the place is marked `PORT-GAP(record-order)`; a record with a call in at
 most one field needs no mark. A place of the
 compiler whose result depends on another order than right to left, or on
-the order of the fields of a record: tell the lead (it is a suspected bug
+the order of the fields of a record: report it (it is a suspected bug
 of the compiler, for the human).
 
 THE MATCHED TUPLE: FROM THE FIRST PART TO THE LAST. A tuple that is written
@@ -579,7 +579,7 @@ code is NOT established now (section 8).
   reads the type AS IT IS SPELT: never give the name `unit` or `string`
   to another type in a file (the tool would take the declaration; Rocq
   would still refuse each use). For an
-  exception that carries another type, tell the lead: the kit needs one
+  exception that carries another type, report it: the kit needs one
   more case. Write the sentence in this form and no other (one name, no
   `Axiom`), and never name the class `Carried` in a file. In the real
   build `E` is a parameter, and Rocq knows its type only: its NAME, by
@@ -752,7 +752,7 @@ compiler's interface; `strict`: your file has the whole interface).
 lemmas about ported files (`monad/real/Kit_laws.v`, `contracts/`,
 `proofs/`; section 8). A lemma of `proofs/` is about the text of a ported
 file: if you change a ported function that a lemma is about, `make` may
-stop at the lemma. Tell the lead; do not take the lemma away. One
+stop at the lemma. Report it; do not take the lemma away. One
 commit a file: the `.v` and its `extracted/` file, nothing else. Read your
 extracted file beside the donor before you commit: that reading is the
 review. If OCaml says `Unbound record field`, `This form is not allowed as
@@ -1071,7 +1071,7 @@ build `M A` is
    read its text in the file's module: it is allowed only between
    `Module U.` and `End U.` (a module's name is not in sight inside its
    own definition) and before a constructor. If `make names` refuses a
-   file, tell the lead: the binding is the compiler's, and the text is
+   file, report it: the binding is the compiler's, and the text is
    one for all the files.
    TWO OF THESE ARE ALLOWED BY THEIR FORM ALONE: the tool checks no more.
    `module U = struct include U ..` is a test of the four words after the

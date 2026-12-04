@@ -31,7 +31,7 @@
    Simplify's Rocq text, Simplify_unary_primitive.v 321 and 295): THE
    TWO STATEMENTS AT THE STATES OF RECORD THAT STATE AGAIN THE LANDED
    [simplify_tag_immediate_binds] AND [simplify_box_number_binds]
-   (SimplifyUnaryBindsProofs.v 734 and 777): rows 109 and 110 (THE
+   (SimplifyUnaryBindsProofs.v 735 and 778): rows 109 and 110 (THE
    NUMBERS ARE THOSE OF A LIST OF STATEMENTS ABOUT SIMPLIFY WHICH THIS
    TREE HAS NOT; a number with no name beside it names nothing in this
    tree). They are proved in SimplifyBoxTagBindsStatesProofs.v, and the

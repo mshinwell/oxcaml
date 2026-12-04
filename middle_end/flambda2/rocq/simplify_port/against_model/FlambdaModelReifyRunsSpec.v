@@ -70,11 +70,11 @@
      [tenv1] finds for the variable has only the value of the
      [Simple], the [Simple] is not the variable and may occur in
      terms under [tenv1], and THE DEFINING EXPRESSION IS NO PRIMITIVE
-     OF THE HEAP ([named_changes_heap], FlambdaHeapSpec.v). The last
+     OF THE HEAP ([named_changes_heap], FlambdaHeapLawsSpec.v). The last
      is asked so that the heap after is the heap before: [named_as]
      is of the heap after, and a [Simple] leaves the heap as it
      came. That test is conservative (its comment in
-     FlambdaHeapSpec.v): it is not said that the statement is false
+     FlambdaHeapLawsSpec.v): it is not said that the statement is false
      of every primitive of the heap.
    - [reified_invalid_no_value_statement]: where that type has no
      value: from a start under the environment of the [Let]

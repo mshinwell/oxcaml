@@ -318,7 +318,7 @@ Proof. destruct b; reflexivity. Qed.
    the model's prover proves: it fits; it has no free variable; every
    value of the primitive has it; no name of it is under a [Get_tag]
    relation. By the lemmas that the landed proof names
-   (SimplifyUnaryBindsProofs.v 869 to 873). *)
+   (SimplifyUnaryBindsProofs.v 870 to 874). *)
 Lemma bool_type_binds_facts (tenv : Typing_env.t) (arg_m : simple)
     (ty_m : flambda_type) (b : bool) :
   argument_typed tenv arg_m ty_m ->

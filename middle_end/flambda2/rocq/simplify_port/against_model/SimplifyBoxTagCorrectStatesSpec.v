@@ -32,7 +32,7 @@
    Simplify_unary_primitive.v 295 and 321): THE TWO STATEMENTS AT THE
    STATES OF RECORD THAT STATE AGAIN THE LANDED
    [simplify_box_number_correct] AND [simplify_tag_immediate_correct]
-   (SimplifyUnaryPrimitivesProofs.v 202 and 151): rows 168 and 167 (THE
+   (SimplifyUnaryPrimitivesProofs.v 203 and 152): rows 168 and 167 (THE
    NUMBERS ARE THOSE OF A LIST OF STATEMENTS ABOUT SIMPLIFY WHICH THIS
    TREE HAS NOT; a number with no name beside it names nothing in this
    tree). They are proved in SimplifyBoxTagCorrectStatesProofs.v, and
@@ -84,7 +84,7 @@
    made, [tag_immediate ty_m] (it is not [None]). The landed proof
    closes that case by a claim that is certified not to hold
    ([add_variable_no_singleton_answer], SimplifyUnaryPrimitivesProofs.v
-   192). That claim is not taken here, in any form; the case is
+   193). That claim is not taken here, in any form; the case is
    outside the statement. WHICH TYPES OF THE ARGUMENT THE PREMISE SHUTS
    OUT is said by computation ([tag_immediate_singleton_statement]):
    those at which [must_be_singleton] has no answer, and those that

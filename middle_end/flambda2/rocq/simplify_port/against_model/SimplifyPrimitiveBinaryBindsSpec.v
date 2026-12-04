@@ -369,7 +369,7 @@ Record primitive_checks (kind_of : K.t -> flambda_kind) : Prop := {
      kinds returned read as the kinds that the model's primitive
      takes. *)
   (* ASSUMED. Read: terms/flambda_primitive.ml 2040 to 2066. The
-     model: rocq/semantics/FlambdaPrimitiveSpec.v 1515 to 1524.
+     model: rocq/semantics/FlambdaPrimitiveLawsSpec.v 437 to 446.
      Tested: on the 24 primitives that read (10 operations of the
      arithmetic and 12 comparisons of tagged immediates, 2 of physical
      equality), with the same reading of a kind: none fails; the
