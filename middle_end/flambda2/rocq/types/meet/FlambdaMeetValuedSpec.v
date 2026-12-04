@@ -91,7 +91,7 @@
      [add_env_extension_precise_statement]).
 
    What is NOT here.
-   - Nothing is said of a meet whose join has not the precise
+   - Nothing is said of a meet whose join does not have the precise
      contract. The precise contract of a join is not the signed one
      with one clause more: it supposes more of the meet that the join
      is given (the precise contract) and answers more (the precise

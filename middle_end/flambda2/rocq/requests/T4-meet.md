@@ -493,7 +493,7 @@ passes 0.
 
 - The contract is stated as it should be; T1's meaning is not changed.
 - Proved: `get_tag_reduction_unsound`: a value that is not poison, a
-  number that `Get_tag` relates to it, and the value has not the type
+  number that `Get_tag` relates to it, and the value does not have the type
   that the step adds. On the transcribed functions:
   `compiler_meet_get_tag` (the meet answers an environment that no
   valuation that keeps the scrutinee satisfies) and
@@ -858,7 +858,7 @@ What is not stated.
 
 - Nothing, in this section, for a join that does not commute on
   the nose. T5's join picks its new variables outside the names to
-  avoid by a choice that reads those names, so it has not the
+  avoid by a choice that reads those names, so it does not satisfy the
   premise. Section 17 is for such a join, with its source of new
   names renamed. A statement up to the choice of the new variables
   for one source of names (N1's form) is not made and not proved,
@@ -1069,7 +1069,7 @@ It is false, for a join that has `join_scoped_envs_sound`:
   once; the second holds 7 and is given the type of 7 and 8.
   `example_params_premises`: every premise of the contract holds.
   `example_params_answer`: the function answers the bottom
-  environment. `add_equations_on_params_not_sound`: so it has not
+  environment. `add_equations_on_params_not_sound`: so it does not have
   the contract.
 
 It is a fault of the model's supply of names and not of the

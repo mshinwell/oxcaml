@@ -1139,8 +1139,8 @@ Definition well_formed_coincide_statement : Prop :=
     aliases_well_formed binding_time_resolver binding_times_and_modes t ->
     aliases_well_formed binding_time_resolver binding_times_and_modes' t.
 
-(* The same of the name modes recorded alone, for an invariant that has
-   not the order: they are kept when the typing environment gives the
+(* The same of the name modes recorded alone, for an invariant that does
+   not have the order: they are kept when the typing environment gives the
    same name mode to every name that the structure speaks of. *)
 Definition name_modes_recorded_coincide_statement : Prop :=
   ∀ (A A' : Type)

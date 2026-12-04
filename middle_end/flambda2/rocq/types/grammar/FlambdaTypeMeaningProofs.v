@@ -1417,7 +1417,7 @@ Example block_tag_has_not
            [this_tagged_immediate 7; unknown Value]).
 Proof. no. Qed.
 
-(* The shapes. A block of values has not the type of a mixed block of
+(* The shapes. A block of values does not have the type of a mixed block of
    its tag and size, which [a_mixed_block] has, and the other way
    round; a block of naked floats has the type of a float record. *)
 Definition mixed_block_type : flambda_type :=
@@ -1661,9 +1661,9 @@ Example closure_types_has_not
         (closure_with_closure_type (alias_type_of Value (Symbol a_block))).
 Proof. no. Qed.
 
-(* Exactly and at least: the closure has one value slot, so it has not
+(* Exactly and at least: the closure has one value slot, so it does not have
    the type of a closure with exactly none, but has that of one with at
-   least none; and it has not the type of a closure with at least a
+   least none; and it does not have the type of a closure with at least a
    value slot that it lacks. *)
 Example exactly_no_value_slot_has_not
   : ~ has (Value_symbol a_closure)

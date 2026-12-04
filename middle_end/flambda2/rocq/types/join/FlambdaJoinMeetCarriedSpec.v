@@ -35,7 +35,7 @@
    FlambdaJoinMeetCarriedProofs.v, which needs no review.
 
    What it is for. FlambdaJoinMeetTagRangeSpec.v shows that the meet
-   of expanded types of the model has not the half of the meet's
+   of expanded types of the model does not have the half of the meet's
    contract that is about values ([meet_expanded_head_sound],
    FlambdaMeetSpec.v), by a block whose tag is out of range. Here
    the same is shown on runs that have no such block, and in which

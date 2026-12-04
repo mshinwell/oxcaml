@@ -33,7 +33,7 @@
    is to mean is the human's to decide, between this form and a
    structural one (below, "What that is, and is not"). The test tool
    asks the check only of a unit that it reports as not validated, and
-   prints what the check accepts on a line of its own, which has not
+   prints what the check accepts on a line of its own, which does not have
    the word "validated": such a unit stays not validated, and is in no
    count of the units validated.
 

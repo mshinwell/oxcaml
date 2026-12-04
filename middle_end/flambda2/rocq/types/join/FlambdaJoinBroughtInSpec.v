@@ -59,7 +59,7 @@
    transcribed join with a meet of expanded types that is given
    ([model_join_with], FlambdaJoinMeetSpec.v), which is supposed to
    have the two contracts of a meet, and with any test for recovering
-   relations. It is not [model_join]: THE MODEL'S OWN MEET HAS NOT
+   relations. It is not [model_join]: THE MODEL'S OWN MEET DOES NOT HAVE
    THE SECOND CONTRACT, with the repaired choices or with the
    compiler's, at the depth and the fuel of two files of examples
    ([model_meet_not_sound_statement], FlambdaJoinMeetTagRangeSpec.v,

@@ -376,7 +376,7 @@ Definition fold_block_load (sets : static_env) (d : named) : named :=
 (* An indirect call of a symbol that [sets] binds to a closure, made a
    direct call of the code of that closure: a call of unknown arity,
    and a call of known arity, whatever its list of code ids. (The
-   list is not looked at. Where it has not the code, the call is
+   list is not looked at. Where it does not have the code, the call is
    undefined in the model, by exact membership, decision D59, and the
    direct call that is made of it is within the refinement. Simplify
    has another test: it makes [Invalid] of a call whose list has a
@@ -388,8 +388,8 @@ Definition fold_block_load (sets : static_env) (d : named) : named :=
    ([fold_known_apply_unknown_arity_statement]). A call of known arity
    is undefined more often than the direct call: where the call has no
    group of arguments, where the code has not as many parameters as the
-   call has groups, where the code is tupled, and where the list has
-   not the code (FlambdaKnownAritySpec.v, the statements under "Where a
+   call has groups, where the code is tupled, and where the list does
+   not have the code (FlambdaKnownAritySpec.v, the statements under "Where a
    call of known arity is undefined"). Where it has a step, the direct
    call has that step ([fold_known_apply_sound_statement]); where it
    has none, the direct call may have one

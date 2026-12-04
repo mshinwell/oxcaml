@@ -58,7 +58,7 @@
      ([n_way_join_simples_sound_statement] and the two after it).
    - That those three functions keep the definitions of the state at
      every state, with no premise (the last section).
-   - An instance, [Witness], that shows that the transcription has not
+   - An instance, [Witness], that shows that the transcription does not have
      the strict contract ([sound_join_of_environments]): two uses in
      which a variable [x] that exists only in types has a type that
      says that [r] holds whether [x] is null (at the first use [x] may
@@ -158,7 +158,7 @@ Definition repaired_join {A meet_env meet_expanded_head : Type}
     meet_expanded_head_fn.
 
 (* ======================================================================== *)
-(* The transcription has not the strict contract                            *)
+(* The transcription does not have the strict contract                      *)
 (* ======================================================================== *)
 
 Module Witness.
@@ -312,7 +312,7 @@ Definition witness_run_satisfies_statement : Prop :=
 
 (* The join answers, and its target does not admit the first use: no
    valuation satisfies the target and gives [r] and [x] what the run
-   gives them. The run has not the values that the join reads: [r] has
+   gives them. The run does not have the values that the join reads: [r] has
    a value and [x], on which the target has a relation with [r] for
    result, has none; and [x] is a variable of the source that every
    use has an equation on. *)
@@ -328,7 +328,7 @@ Definition witness_use_not_admitted_statement : Prop :=
     ∧ ~ joined_variables_have_values Witness.inputs Witness.valuation.
 
 (* So the transcription of the compiler's join, with these stand-ins,
-   has not the strict contract. *)
+   does not have the strict contract. *)
 Definition transcribed_join_not_strict_statement : Prop :=
   ~ sound_join_of_environments typing_env_invariant Witness.join.
 

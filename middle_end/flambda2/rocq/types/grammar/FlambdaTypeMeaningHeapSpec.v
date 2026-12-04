@@ -81,8 +81,8 @@
    - Nothing of the tag, the size or the fields of a block made
      [Mutable]: the compiler's type says nothing of them.
    - The allocation mode means nothing, as in [type_satisfied].
-   - A location bound to a block made [Immutable_unique] has not the
-     type, nor has one bound to an array ([Cell_array]): the compiler
+   - A location bound to a block made [Immutable_unique] does not have the
+     type, nor does one bound to an array ([Cell_array]): the compiler
      gives neither the type [Mutable_block]. A location that the heap
      does not bind has it not.
    - No symbol has the type: the model has no static block that is

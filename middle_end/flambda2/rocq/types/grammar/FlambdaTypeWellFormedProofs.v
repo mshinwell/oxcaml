@@ -733,7 +733,7 @@ Proof. discriminate. Qed.
 Example nway_join_not_well_formed : ~ well_formed nway_join_with_known_code.
 Proof. discriminate. Qed.
 
-(* 8b: an exact set of closures that has not the slot of the closure. *)
+(* 8b: an exact set of closures that does not have the slot of the closure. *)
 Example exact_without_slot_not_well_formed
   : ~ well_formed
         (exactly_this_closure unnamed_function_slot [] [] [] Alloc_mode.Heap).

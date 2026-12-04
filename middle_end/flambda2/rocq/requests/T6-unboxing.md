@@ -359,7 +359,7 @@ Asked of C2 and C0, and a decision for the human:
 - binders carry subkinds, at least: tagged immediate, the boxed
   numbers, and a block of given tag whose fields have given subkinds
   (the compiler's `Variant`);
-- binding a value that has not the subkind of its binder is undefined,
+- binding a value that does not have the subkind of its binder is undefined,
   as a mismatch of kinds is where it is executed. The compiler takes
   it so wherever it reads a subkind into a type.
 

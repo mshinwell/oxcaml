@@ -138,7 +138,7 @@
      one for the statements about types. With an exempt name what the
      compiler does with types is not right: if [n] has the type of the
      number 4 and holds poison, poison has the alias type of [n] and
-     has not the type found for [n], so that to put the type of a name
+     does not have the type found for [n], so that to put the type of a name
      for an alias to it, as [Expand_head.expand_head] does, is wrong,
      and a meet that reaches [n] can answer bottom where there are
      values ([alias_has_type_found_statement] and

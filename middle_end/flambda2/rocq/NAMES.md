@@ -1435,7 +1435,7 @@ does, in the rounds that follow a lifting, which are given the
 continuations of the units of the liftings to avoid. The test tool
 asks the check only of a unit
 that it reports as not validated, and prints what the check accepts
-on a line of its own, which has not the word "validated"; such a
+on a line of its own, which does not have the word "validated"; such a
 unit stays not validated and is in no count of the units validated.
 
 Proved by the owner of the meet and the third prover, in the types

@@ -89,7 +89,7 @@
    argument, a table each one that is not the same in every arm and
    is not computed from the number of the arm. Nothing is guessed
    here: the tables are read off the term. The term before Simplify
-   has not the tables that Simplify makes. The validation binds, at
+   does not have the tables that Simplify makes. The validation binds, at
    the head of the term before, the tables that a lifting is given,
    where the checks of FlambdaUnusedHeadStaticsSpec.add_head_tables
    pass (FlambdaValidateSpec.with_lifting; where they fail the term

@@ -350,7 +350,7 @@
    terms; so a meet adds no variable that may
    ([meet_to_prove_keeps_terms_statement], FlambdaMeetTermsSpec.v).
 
-   The compiler's n-way join. It has not the first clause as it is
+   The compiler's n-way join. It does not have the first clause as it is
    stated (discrepancy T5-10; FlambdaJoinSpec.v states what it has).
    It takes a variable that an environment has a type for to have a
    value there, and a valuation that satisfies an environment strictly
@@ -1198,7 +1198,7 @@ Definition meet_to_prove (join : join_scoped_envs) (fuel : nat)
 (* ======================================================================== *)
 
 (* The compiler's step is not sound: there are a value that is not
-   poison and a number that [Get_tag] relates, and the value has not
+   poison and a number that [Get_tag] relates, and the value does not have
    the type that the step adds. The value is an immediate. *)
 Definition get_tag_reduction_unsound_statement : Prop :=
   ∃ (statics : static_env) (vars : env) (w : value) (n : Z),

@@ -212,7 +212,7 @@ Definition example_env_poison_not_strictly_statement : Prop :=
         (example_vars (poison Value) (poison Value)).
 
 (* ... and there the statements about types are not to be had: poison
-   has the alias type of [p], and has not the type that the environment
+   has the alias type of [p], and does not have the type that the environment
    finds for [p]. So an alias to an exempt name may not be replaced by
    the type of the name. *)
 Definition example_env_poison_alias_type_statement : Prop :=

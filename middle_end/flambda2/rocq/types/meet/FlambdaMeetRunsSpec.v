@@ -34,7 +34,7 @@
    What it is for. The contract of a meet of expanded types and the
    contract that the meet has for its join (FlambdaMeetSpec.v) are
    for every valuation that satisfies the environment strictly. The
-   model's n-way join has not its contract on every such valuation
+   model's n-way join does not have its contract on every such valuation
    (discrepancies T5-5 and T5-10; FlambdaJoinRepairSpec.v): what is
    stated of it is for the runs that have conditions. So a meet can
    be given a contract on the runs of some predicate only.

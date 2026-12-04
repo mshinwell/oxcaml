@@ -138,7 +138,7 @@
    parameters, and binds them
    (FlambdaControlFlowSpec.apply_cont_value), and the [Apply_cont] put
    in its place does none of that, so the first term is undefined
-   where an argument that the arm does not read has no value, has not
+   where an argument that the arm does not read has no value, does not have
    the kind of its parameter or is not of what the handler states of
    it, and the second need not be. It is for the term before
    Simplify.

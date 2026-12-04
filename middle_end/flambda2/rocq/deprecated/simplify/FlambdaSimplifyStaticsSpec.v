@@ -169,7 +169,7 @@
      ([example_group_well_formed_statement]).
 
    Not here: that the test of well-formedness is passed from an
-   environment that passes the test and has not the invariant (the
+   environment that passes the test and does not satisfy the invariant (the
    test does not see that the levels agree). The types of the symbols
    as they are seen in the body of code, which runs later and under
    other variables, are in FlambdaSimplifyCodeEnvSpec.v, with an

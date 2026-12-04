@@ -68,7 +68,7 @@
    a place where it has no parameter, or where the jump has no
    argument, has no step, because its kinds, its parameters and the
    arguments are not as many, and the term with its regions dropped,
-   which has not the kind, may have one.
+   which does not have the kind, may have one.
 
    SYMBOLS AS TIMES
 

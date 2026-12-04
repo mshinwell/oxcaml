@@ -56,8 +56,8 @@
    not the second, where the second holds 7 and is given the type of
    7 and 8, the function answers the bottom environment
    ([example_params_answer_statement]), though every premise of the
-   contract holds ([example_params_premises_statement]); so it has
-   not the contract ([add_equations_on_params_not_sound_statement]).
+   contract holds ([example_params_premises_statement]); so it does
+   not have the contract ([add_equations_on_params_not_sound_statement]).
 
    This is of the model and not of the compiler. A variable that the
    compiler's join makes ([Variable.create]) differs from every
@@ -242,7 +242,7 @@ Definition example_params_answer_statement : Prop :=
     = Some tenv'
     ∧ Typing_env.is_bottom tenv' = true.
 
-(* So the function has not the contract as agreed, though the join
+(* So the function does not have the contract as agreed, though the join
    has its own. *)
 Definition add_equations_on_params_not_sound_statement : Prop :=
   join_scoped_envs_sound (naming_join example_unknown_param)

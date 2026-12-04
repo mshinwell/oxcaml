@@ -76,7 +76,7 @@
    the contract of the join ([join_admits_use], FlambdaJoinSpec.v), at
    one use, for the join with a meet that is GIVEN and is supposed to
    have the two contracts of a meet on every run. The model's own meet
-   has not the second of them ([model_meet_not_sound_statement],
+   does not have the second of them ([model_meet_not_sound_statement],
    FlambdaJoinMeetTagRangeSpec.v;
    [model_meet_not_sound_in_range_statement],
    FlambdaJoinMeetCarriedSpec.v). It has it on the runs admitted
@@ -102,7 +102,7 @@
      static block of every symbol has: a symbol has no variable), and
      every variable that may occur in terms under the target has a
      value. The second, the predicate of the contract for the runs
-     with values, has not that conclusion. The premise that is
+     with values, does not have that conclusion. The premise that is
      changed is not just the contract of the meet asked of fewer
      valuations: it also asks that the run is admitted in the
      environment that the meet answers. No implication between the

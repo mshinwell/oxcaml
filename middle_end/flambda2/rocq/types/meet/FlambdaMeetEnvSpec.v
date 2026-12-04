@@ -158,7 +158,7 @@ Definition add_variable_definition_keeps_statement : Prop :=
    not ask more than the compiler checks (decisions D10, D12 and
    D32). The compiler checks the kind of the name of an equation only
    where the type is not an alias and the canonical element of the
-   name is a name. It is not known whether an extension that has not
+   name is a name. It is not known whether an extension that does not have
    this can reach [Meet_env.add_env_extension] in the middle of a
    meet. Discrepancy T5-9. *)
 Definition env_extension_kinded (tenv : Typing_env.t)

@@ -204,7 +204,7 @@ Proof.
     exists Value. reflexivity.
 Qed.
 
-(* A value that is not the tagged immediate 7 or 8 has not the type of
+(* A value that is not the tagged immediate 7 or 8 does not have the type of
    [p]. *)
 Lemma not_tagged_7_or_8 (statics : static_env) (vars : env) (v : value) :
   v <> tagged 7 -> v <> tagged 8 ->

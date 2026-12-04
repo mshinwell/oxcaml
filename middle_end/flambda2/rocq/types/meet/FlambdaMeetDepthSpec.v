@@ -434,7 +434,7 @@ Definition example_join_fuel (fuel_of_env : nat) : FlambdaJoinMeet.fuels :=
 (* With fuel, the environment that the join of the model answers has
    the typing environment that the join was given, and is not the
    environment that it was given; with no fuel for the environment the
-   join answers nothing, and so has not the property. *)
+   join answers nothing, and so does not have the property. *)
 Definition example_model_join_statement : Prop :=
   option_map Meet_env.typing_env
     (example_model_join_answer (example_join_fuel 8))

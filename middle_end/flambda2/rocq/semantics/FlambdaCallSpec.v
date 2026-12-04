@@ -660,7 +660,7 @@ Definition known_arity_full (statics : static_env) (called : code_id)
    backend/cmm_helpers.ml, [indirect_full_call]). With two groups or
    more: a closure of code that is not tupled and has one parameter
    or none has no third field with a code pointer; of a closure of
-   other code that has not the number of parameters of the call,
+   other code that does not have the number of parameters of the call,
    the third field is the code of the full application, which is
    then given another number of arguments than it takes. With one
    group the backend's call is that of the generic application; it
@@ -706,7 +706,7 @@ Definition known_arity_full (statics : static_env) (called : code_id)
    callee, and the test tool refuses a unit that has a call of known
    arity and binds tupled code (the next comment).
    Asked of the developers: is a call of known arity whose callee
-   has not the arity of the call a broken promise, which a check
+   does not have the arity of the call a broken promise, which a check
    could catch under [-flambda2-invariants] or in [to_cmm]; or has
    it the meaning of the generic application, which the backend
    would then have to keep? A direct call is still a generic
@@ -837,7 +837,7 @@ Definition no_closure : value := Value_const (Tagged_immediate 0).
    parameters, so there is no partial application and no
    over-application of code with no closure. Decision D83. *)
 (* CR mshinwell: a call with no callee of tupled code is undefined, and
-   so is one that has not the arity of the code. Closure conversion
+   so is one that does not have the arity of the code. Closure conversion
    makes a call of tupled code indirect, with its callee, and omits the
    callee of a full call only. Not known: whether the reaper makes a
    call with no callee of tupled code, or one that is not a full call.

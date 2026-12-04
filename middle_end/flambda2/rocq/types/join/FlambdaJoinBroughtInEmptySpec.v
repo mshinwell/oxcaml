@@ -99,7 +99,7 @@
      [relation_scrutinees_have_values] there.
    - WITH THE TYPE BOTTOM ITSELF ([brought_in_bottom_refused_statement]):
      the first use is not bottom; the join answers a target that no
-     valuation satisfies; and the inputs have not the premise
+     valuation satisfies; and the inputs do not satisfy the premise
      [environments_without_bottom_types] (a part of
      [join_inputs_well_formed], FlambdaJoinSpec.v), which refuses the
      instance.

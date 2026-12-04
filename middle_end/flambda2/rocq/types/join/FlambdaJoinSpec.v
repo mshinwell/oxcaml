@@ -220,7 +220,7 @@
    same condition and the same agreement. (That the compiler's join
    has exact agreement is for the runs of the conditions above; the
    condition on bottom types does not give it by itself.)
-   An instance that shows that the transcription has not the strict
+   An instance that shows that the transcription does not have the strict
    contract without the first condition is in FlambdaJoinEnvSpec.v
    ([transcribed_join_not_strict_statement]). The upper bound of the join of
    types ([n_way_join_type_sound]) has no such condition: it is of a
@@ -1702,7 +1702,7 @@ Definition closures_type_with (slot : function_slot)
            index empty_env_extension)]).
 
 (* There are two closure types that differ only in their function
-   types, and a value that has the first, such that the value has not
+   types, and a value that has the first, such that the value does not have
    the type whose function types are those that the compiler's n-way
    join made of the two before it was changed. (The first says nothing
    of the code of the closure's own function, the second names a code,

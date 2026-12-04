@@ -1121,7 +1121,7 @@ Definition eval_binary_primitive (statics : static_env)
    array of no elements is made like another, and is told from no
    other: no array value has an identity. *)
 (* CR mshinwell: A [Make_block] says nothing of its fields but that each
-   is of kind [Value]: the block kind of the model has not the subkind
+   is of kind [Value]: the block kind of the model does not have the subkind
    that the compiler gives each field, and the conversion drops it. So
    nothing is undefined here by a field's subkind. The checks of the
    arguments' kinds and of symbols being bound still apply. In the

@@ -111,7 +111,7 @@ Proof.
 Qed.
 
 (* ======================================================================== *)
-(* It has not the new contract                                              *)
+(* It does not have the new contract                                        *)
 (* ======================================================================== *)
 
 (* The environment of the instance: the source of [Brought_in], where

@@ -65,7 +65,7 @@
      scannable block).
    - A head has no [Array] (FlambdaTypeGrammar.v), so the two cases of
      arrays, the functor [Make_lift_array_of_naked_numbers] and its
-     twelve instances are not here, and [to_lift] has not the
+     twelve instances are not here, and [to_lift] does not have the
      fourteen constructors of arrays.
    - The nine [Boxed_float32], ..., [Boxed_mask] of [to_lift] are the
      one [To_lift.Boxed_number], which carries the number boxed

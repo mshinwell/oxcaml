@@ -87,7 +87,7 @@
    the join adds is discharged, with one premise replaced).
 
    With nothing supposed of the run, one instance of the transcribed
-   join with the repaired test has not the strict contract
+   join with the repaired test does not have the strict contract
    ([sound_join_of_environments], FlambdaJoinSpec.v, which is for
    every valuation that satisfies a use and the source): the
    instance of FlambdaJoinEnvSpec.v ([Witness]) with its variable
@@ -137,7 +137,7 @@
    - That every equation added is on a name that has a value. The
      repair does not bear on it, and it cannot go: the instance below
      is a run of the contract of the join that the meet calls on
-     which the join, with either test, answers a result that has not
+     which the join, with either test, answers a result that does not have
      the conclusion of the contract.
 
    The instance ([Brought_in]). The first environment knows [p], a
@@ -161,7 +161,7 @@
    Hence ([brought_in_no_valuation_statement]) no valuation has the
    three parts of the conclusion, and
    ([model_join_scoped_envs_not_sound_statement]) the join of the
-   model has not the contract that the meet has for its join, with
+   model does not have the contract that the meet has for its join, with
    the compiler's test or the repaired one. No relation on [x] is
    involved: the test for recovering relations is not what fails.
    The part of the conclusion that fails is the one about the names
@@ -455,7 +455,7 @@ Definition in_terms_use_not_admitted_statement : Prop :=
           (Analysis.definitions_in_joined_envs analysis)
           (Analysis.canonical_definitions_at_normal_mode analysis) 0.
 
-(* So the join with the repaired test, with these stand-ins, has not
+(* So the join with the repaired test, with these stand-ins, does not have
    the strict contract. *)
 Definition repaired_join_not_strict_statement : Prop :=
   ~ sound_join_of_environments typing_env_invariant In_terms.join.
@@ -767,7 +767,7 @@ Definition brought_in_result_satisfied_statement : Prop :=
           typing_env_satisfied_strictly statics
             Brought_in.valuation_of_result (Meet_env.typing_env result).
 
-(* So the join of the model that the meet calls has not the contract
+(* So the join of the model that the meet calls does not have the contract
    that the meet has for its join, with the compiler's test or the
    repaired one. *)
 Definition model_join_scoped_envs_not_sound_statement : Prop :=

@@ -925,7 +925,7 @@ functions (`FlambdaJoinMeet.v`), by T5's statements and mine there.
   the model's. I was asked to tie the two for that half as for
   the other, once the join has the value clause of its contract
   with no condition on runs. T5 has since found, by computing an
-  instance, that the join of the model has not that clause with
+  instance, that the join of the model does not have that clause with
   either of its choices (a variable brought in from one
   environment joined with a type that no value has on the run),
   and T4 that no premise that the meet can carry gives it. So

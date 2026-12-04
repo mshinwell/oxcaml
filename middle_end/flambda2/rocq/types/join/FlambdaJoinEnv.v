@@ -213,7 +213,7 @@
    - A fatal error of the compiler, and a failed [assert], is [None]:
      an index with no environment or no external identifier, a
      variable with two equations in the target, a join of no type, a
-     name that has not a type of naked immediates where an inverse
+     name that does not have a type of naked immediates where an inverse
      relation is to be added. The checks that the compiler makes only
      with [Flambda_features.check_light_invariants] are not made.
    - The test for recovering relations. In [n_way_join_round] the

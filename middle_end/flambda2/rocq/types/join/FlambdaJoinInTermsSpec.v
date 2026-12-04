@@ -36,7 +36,7 @@
    ([sound_join_of_environments], FlambdaJoinSpec.v) is for every
    valuation that satisfies a use and the source. Two instances of
    the transcribed join, each with stand-ins for the join of types
-   and for the environment of the meet, have not that contract
+   and for the environment of the meet, do not have that contract
    (FlambdaJoinEnvSpec.v, [Witness], with the compiler's test for
    recovering relations; FlambdaJoinRepairSpec.v, [In_terms], with
    the repaired one). What is merged of its sixth part

@@ -1211,7 +1211,7 @@ Qed.
    does to every name of the term, and to every continuation to avoid,
    what it does, with which the first candidate of the renamed term is
    the renamed first candidate. The candidate that
-   [rename_apart_avoiding] takes now has not this
+   [rename_apart_avoiding] takes now does not have this
    (FlambdaRenameApartCanonicalSpec
    .canonical_avoiding_not_equivariant_up_to_names_statement); what it
    has is in FlambdaRenameApartCanonicalProofs.v. *)

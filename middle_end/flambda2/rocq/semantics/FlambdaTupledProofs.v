@@ -430,7 +430,7 @@ Proof.
       exact Hrun.
 Qed.
 
-(* Where the tuple has not the fields and is no location, one of the
+(* Where the tuple does not have the fields and is no location, one of the
    [Let]s is undefined. (Of a location a projection reads the cell, and
    may have a value where [tuple_fields_from], which reads none, has
    not.) *)

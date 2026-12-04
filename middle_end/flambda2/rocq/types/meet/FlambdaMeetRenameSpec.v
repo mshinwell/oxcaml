@@ -52,7 +52,7 @@
    statement is for a join that commutes with renaming in the same
    sense ([join_scoped_envs_equivariant]). The join that forgets
    (FlambdaMeetExamplesSpec.v) does. A join that makes new variables
-   by a choice that looks at the names it is given has not that
+   by a choice that looks at the names it is given does not have that
    property: the second part of the file is for such a join, with
    its source of new names renamed. A statement up to the choice of
    the new variables, for one source of names, is not made and not
