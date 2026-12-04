@@ -640,6 +640,11 @@ Record environments (R : readings)
      current guards do not exclude that membership loss. The source witness
      and two test runs outside this tree are recorded separately; the
      runs do not establish the formal reading or all model-fit guards. *)
+  (* CR mshinwell: this field and [meet_terms] are false of the compiler
+     for a reading that covers the witness in README.md, section "Claims
+     that do not hold of the compiler": after the current unit changes, an
+     equation or a meet moves a variable of another unit to the mode of
+     types, so that it is no longer a member at the normal mode. *)
   equation_terms :
     equation_answers R name_of
       (fun tenv _ _ tenv' =>

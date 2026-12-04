@@ -226,6 +226,97 @@ statement has only where it takes those laws. At the states of record
 (`cafter_refl`) with no premise; there `reached_stays_laws`
 (`SimplifyReachedSpec.v`) gives the laws.
 
+## Terms used in the comments
+
+The comments of the files of this folder use these terms without explaining
+them again.
+
+**The model.** The rest of `middle_end/flambda2/rocq/`: Flambda 2's terms,
+types and semantics written in Rocq, and, in its Spec files, what Simplify
+may do.
+
+**The Rocq text of Simplify.** The port of the compiler's Simplify to Rocq,
+in `middle_end/flambda2/rocq/simplify/`, which follows the OCaml source
+definition by definition. The theorems here about Simplify's functions are
+about this text; the folder also has theorems about the model alone.
+
+**Declared function.** A function of the compiler that the Rocq text of
+Simplify calls through a declaration, of which Rocq knows the name and type
+only. A premise on its calls covers the fuels and states that the premise
+names, usually all of them; it is not a fact seen in one run.
+
+**Contract.** An unproved claim about a declared function or constant of the
+compiler, collected in groups (records such as `makers` or `numbers`; see
+`SimplifyContractsSpec.v`). A theorem assumes the groups that its proof uses.
+A claim may record evidence, the compiler lines read or a test, and evidence
+is not a proof.
+
+**Reading.** A parameter of the theorems that interprets values of the Rocq
+text of Simplify. `R : readings` relates simples, types and typing
+environments to values of the model; `Q` interprets the numbers and sets of
+results; `X` gives Rocq records for some declared values. A simple or type
+may have no reading, and a typing environment may have none or several.
+
+**The accumulator.** Simplify's downward accumulator `dacc : DA.t`, which
+holds the current environment. `accumulator_reads R dacc tenv` says: if the
+calls that fetch its typing environment return, that environment has `tenv`
+as a reading.
+
+**Covered.** A case is covered when the theorem gives its main conclusion
+there under its premises. A premise may exclude a case, or the conclusion
+for a case may be `True` or something weaker; which cases are covered
+differs by theorem.
+
+**`if_returns`.** For every fuel and every starting state, if the call returns
+a value, the property holds of that value. It promises no return, and it asks
+nothing of a call that raises an exception or runs out of fuel.
+
+**Strictly satisfies.** A state strictly satisfies `tenv` when the machine
+binds every variable that may occur in terms, and a valuation that agrees
+with it on those variables satisfies `tenv` with no name exempt from its type
+(`env_satisfies_strictly`, `FlambdaTypingEnvSpec.v`).
+
+**`good`, `good'`.** Parameters: properties of a typing environment, a static
+environment and a valuation, assumed at the start before the `Let` and
+required after it.
+
+**`result_binds`.** What a result `r` of Simplify on a primitive gives the
+model's rules for a `Let` that binds `x_m` to `d` (`SimplifyResultBindsSpec.v`).
+If `r` is `Rewritten`, it is `False`. If `r` is Invalid, `d` has no value in
+any state that strictly satisfies `tenv` (`never_runs`). If `r` has a term,
+the term has a reading `d'` that gives the same value, heap and record as `d`
+wherever `d` returns in such a state (`runs_as`), and the result's accumulator
+has a reading `tenv'` such that, if `d` runs in range from a `good` start to a
+value of the `Let`'s kind, a `good'` start under `tenv'` exists with `x_m`
+bound to that value (`let_starts`). It does not look at the flag `try_reify`.
+
+**`does_not_reify`.** `r` is not `Rewritten`, and if it has a term its flag
+`try_reify` is false; an Invalid result satisfies it whatever its flag.
+
+**`binds_premises`.** Premises of the theorem about binding the result
+variable (`add_variable_starts`, `SimplifyBindingSpec.v`), grouped for the
+theorems about primitives: the result variable has the reading `x_m` at the
+normal name mode; `tenv` does not bind `x_m` and is well formed;
+`typing_env_fits` holds of it; `binding_keeps` holds for each type whose
+reading satisfies `may_give`; `good_valid` and `good_kept_by_binding` hold. A
+theorem assumes them; the caller must establish them.
+
+**`typing_env_fits`.** The premise of the model's statements about the meet
+(`FlambdaMeetSpec.v`): the typing environment's invariant holds, its types are
+well formed, the environment is kinded, each name with an equation inside one
+of its types has the kind of that equation's type, and no name has an
+obviously bottom type unless the environment is bottom.
+
+**`binding_keeps`.** A premise on what the declared calls inside
+`DA.add_variable` return, for every fuel and state; it is not one trace of a
+run.
+
+**Canonical element.** The simple that the typing environment returns as the
+canonical alias of a simple, at the name mode asked for. `simplify_primitive`
+simplifies its arguments at the name mode of the result variable.
+`argument_typed` lets an argument's type be the type of the argument or of a
+simple whose canonical element at the normal name mode is the argument.
+
 ## What is here
 
 | theorem | statement | says |

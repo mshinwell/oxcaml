@@ -26,120 +26,26 @@
  ******************************************************************************)
 
 
-(* THE COMPARISON OF TAGGED IMMEDIATES GIVES THE [Let] WHAT ITS RULES
-   TAKE: one statement of the whole function [simplify] of Simplify's
-   [Binary_arith_like], at the comparisons of the tagged immediates
-   ([Binary_int_comp_tagged_immediate.simplify]). It is the function of
-   SimplifyIntCompTaggedSpec.v, and both forms of a comparison. THE
-   CONCLUSION IS ANOTHER: not that the result reads as a decision that
-   is right of a [Let] ([decision_correct]), but what the model's rules
-   for a [Let] take ([result_binds], SimplifyResultBindsSpec.v), said
-   of the RUNS of the comparison:
-   - the result is Invalid, and the comparison has no value;
-   - or the result has a term that reads as SOME term of the model,
-     the comparison runs as that term, and the accumulator of the
-     result reads as SOME environment that follows the [Let]
-     ([let_starts]: from a start under the environment given
-     ([starts good]), where the comparison has run in range to a value
-     of the kind, a run starts under it with the variable of the
-     result bound to the value).
-   And the result does not ask for reification ([does_not_reify]: it
-   is not rewritten, and it is Invalid or its flag is false).
-   THE CONCLUSION DOES NOT SAY WHICH TERM AN OK RESULT HAS (a result
-   with a term): of such a result [result_binds] says that its term
-   reads as SOME term of the model. OF AN INVALID RESULT IT ASKS ONLY
-   THAT THE COMPARISON HAS NO VALUE ([never_runs]): nothing of the
-   result is read, and its flag is not constrained. WHAT THE TEXT OF
-   SIMPLIFY DOES, which the conclusion does not encode: the term
-   is the constant of a naked immediate, or the comparison given.
+(* [Tagged_comp.simplify] handles both forms of comparison of tagged
+   immediates. [Tagged_comp] is an instance of [Binary_arith_like]. The
+   theorem is proved in SimplifyIntCompTaggedBindsProofs.v.
+   README.md explains the terms reading, contract, model
+   and Rocq text of Simplify, and the other common terms used here.
 
-   Under the readings and twelve groups of contracts: the seven of
-   SimplifyIntCompTaggedSpec.v; [texts] (SimplifyExprContractsSpec.v),
-   [binding_texts] and [definitions] (SimplifyBindingSpec.v),
-   [environments] (SimplifyTypingEnvContractsSpec.v) and [result_flags]
-   (SimplifyResultBindsSpec.v). AND UNDER ALL THE PREMISES OF THE
-   STATEMENT.
+   If the function returns a result [r], [r] satisfies [does_not_reify], and
+   [result_binds] holds of [r] at the kind of naked immediates, for the
+   model's comparison of [arg1_m] and [arg2_m], the readings of the
+   arguments.
 
-   THE PREMISES OF SimplifyIntCompTaggedSpec.v THAT STAY. The inputs
-   read as the model's; the 64-bit width; the numbers that the provers
-   answer fit; the types of the two arguments and the types of the
-   environment are well formed ([well_formed_input], twice).
-   THE PREMISES THAT CHANGE.
-   - The type of each argument: [argument_typed]
-     (FlambdaModelPrimitiveRunsSpec.v), which asks less than
-     [argument_type]: the type may be that of a simple of which the
-     argument is the canonical element.
-   - NO PREMISE says that the environment is not bottom, and none
-     reads the type of the variable of the result. The claim about
-     [DA.add_variable] of SimplifyContractsSpec.v ([make_variable]) is
-     not used by the proof, by names. IT STAYS ASSUMED, as a field of
-     the group [makers]. For the binding the proof has the theorem of
-     the binding (SimplifyBindingSpec.v). Its premises that no claim
-     gives are ONE PREMISE here, [binds_premises]
-     (SimplifyResultBindsSpec.v): the variable of the result reads as
-     the model's variable [x_m] at the normal mode; the environment is
-     well formed, does not bind the variable at any mode, and fits;
-     [binding_keeps], for every type that reads as the type of the
-     naked immediates of a list, and for no other; [good_valid] and
-     [good_kept_by_binding], at the kind of the naked immediates.
-   - THAT THE ENVIRONMENT FITS ([typing_env_fits]) IS SHOWN BY NO
-     THEOREM HERE. A caller has to show it.
-   - [binding_keeps] IS A NEST OF PREMISES ON WHAT THE CALLS RETURN,
-     and not one trace of a run: what the equation of the variable
-     answers keeps the environment that the definition answered.
-     Every type that this function gives the variable on a result that
-     is not Invalid reads as the type of the naked immediates of a
-     list.
-     The like is known false of some equations
-     (SimplifyTypingEnvContractsSpec.v, the head, 2); nothing false is
-     known of an equation with such a type on a variable that the
-     environment has not.
-
-   THE TYPE OF THE VARIABLE IS NOT READ BACK from the accumulator of
-   the result, and no environment of the model is named
-   (SimplifyBindingSpec.v says why).
-
-   NOT COVERED: a run on which a prover answers a number that does not
-   fit (the two premises [answer_fits]).
-   NOT SAID: that [simplify] returns (SimplifyIntCompTaggedSpec.v names
-   the three places where the text asserts).
-   NOT SAID: which numbers the type of the variable has. The first
-   statement (SimplifyIntCompTaggedSpec.v) reads the result as a
-   decision, BY ITS CONSTRUCTOR: where the term stays, the decision
-   has the type; where the result is Invalid or becomes a constant, no
-   type is read. Here the start of the run is all that is said of the
-   accumulator.
-   NOT SAID: what the caller does with the result.
-   The limits of every theorem over the contracts are in the head of
-   SimplifyContractsSpec.v.
-
-   REACH: SAYS NOTHING OF THE COMPILER AS STATED: it assumes
-   [make_constant_of_number] and [make_zero] of [makers];
-   [make_naked_constant] of [result_makers], which cannot all hold of
-   the compiler, with no condition on the reading (README.md, the
-   section CLAIMS THAT DO NOT HOLD OF THE COMPILER).
-
-   ON RUNS: reach not shown. By a count outside this tree, on runs of
-   Simplify on the tree's test units, a checker outside this tree
-   reports no failure among its selected checks on 541 of the 564 calls
-   of the dispatcher on a comparison of tagged immediates that it
-   checked (of 765), with the bound 33000 on the checker's work in a
-   unit ([binding_keeps] in part, and for the type that the function
-   gave only). On the others the environment does not read as one of
-   the model's. In each of two reported default-flag runs of a later
-   form of that checker, outside this tree, with the same work bound,
-   537 calls have no failure among its selected checks. A comparison
-   outside this tree attributes the difference to four calls that fail
-   a check that the later form adds (that recovery of a comparison
-   answers no primitive), with no failure among the older checks. That
-   check is a limit of the checker, not a premise of the theorem of the
-   comparison. At those four calls the checker's copy of recovery
-   returns a primitive. These counts do not assert every premise of the
-   theorem. The checker does not check what is asked of the term given,
-   [good_valid] nor [good_kept_by_binding].
-
-   The proof is in SimplifyIntCompTaggedBindsProofs.v. This file
-   follows no file of the compiler. *)
+   The theorem assumes the twelve groups of contracts in its statement. It
+   assumes that the inputs have readings ([int_comp_inputs_read]), including
+   that, if the calls that fetch the typing environment of [dacc] return,
+   that environment has the reading [tenv]. It assumes [width_is_64] of
+   [dacc]. Both argument types must satisfy [answer_fits] and
+   [well_formed_input]. By [argument_typed], each argument's type may be
+   that of a simple whose canonical alias in [tenv] at the normal name mode
+   is the argument. The theorem assumes [binds_premises] with
+   [naked_immediates_of_a_list] as its [may_give] predicate. *)
 
 From Stdlib Require Import ZArith List.
 From Simplify Require Import Port_monad Kit_laws.
@@ -155,12 +61,8 @@ From OxCamlFlambda2Types Require FlambdaProversSpec.
 From SimplifyAgainstModel Require Export SimplifyResultBindsSpec.
 Import ListNotations.
 
-(* [term] is the term that Simplify is given, [x] the variable of the
-   result, which reads as [x_m]. The model's term is the comparison
-   [behaviour] of what the two arguments read as. [good] and [good']
-   are the properties of the valuation before and after the [Let]
-   (FlambdaModelExitsSpec.v). FOR THE 64-BIT WIDTH ONLY: the premise
-   [width_is_64]. *)
+(* [term] is the input comparison. The theorem assumes that the result
+   variable [x] has the reading [x_m]. *)
 Definition simplify_comp_tagged_binds_statement : Prop :=
   forall (R : readings) (Q : result_readings) (X : expr_readings)
     (name_of : Simplify.decl.Name.t -> option name)
@@ -181,6 +83,11 @@ Definition simplify_comp_tagged_binds_statement : Prop :=
       (ty2_m : flambda_type) (x_m : variable),
       int_comp_inputs_read R dacc term behaviour arg1 arg1_ty arg2
         arg2_ty tenv arg1_m ty1_m arg2_m ty2_m ->
+      (* CR-someday mshinwell: [width_is_64] excludes any other machine width
+         that the environment of [dacc] gives. On either argument type,
+         [answer_fits] excludes a known answer of the prover of tagged
+         immediates whose set has, under [contents_of], a number that fails
+         [fits]. See SimplifyReadingsSpec.v. *)
       width_is_64 dacc ->
       answer_fits R dacc arg1_ty ->
       answer_fits R dacc arg2_ty ->

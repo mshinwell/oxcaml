@@ -216,6 +216,13 @@ Record reification (R : readings) (X : expr_readings)
   (* ASSUMED. NONE: that a value of the compiler reads is shown
      nowhere (the head of SimplifyReadingsSpec.v). Compared: the head
      of this file (the simple converted at each of 2605 calls). *)
+  (* CR mshinwell: this field and [reify_simple_only_value] cannot hold
+     together for a reading that covers the witness in README.md, section
+     "Claims that do not hold of the compiler": in alternative calls from
+     the same empty table of constants, reification answers one identifier
+     for the naked 0 and the tagged 0, and the two fields then require one
+     model simple to evaluate to both constants in one valuation that
+     strictly satisfies the environment. *)
   reify_simple_reads :
     reify_answers R
       (fun _ _ answer =>
@@ -255,6 +262,9 @@ Record reification (R : readings) (X : expr_readings)
      quantified validity for the compiler. Compared: the head of this
      file (the model's text answers the same simple at 2605 calls,
      another answer at none). *)
+  (* CR mshinwell: this field cannot hold together with
+     [reify_simple_reads] for a reading that covers the witness that the CR
+     at that field describes. *)
   reify_simple_only_value :
     reify_answers R
       (fun tenv t answer =>
@@ -364,6 +374,11 @@ Record reification (R : readings) (X : expr_readings)
      [Const (Poison Value)] makes this field assert that false is true. The
      tests named here and there did not establish the field for every pair,
      and are not contradicted. *)
+  (* CR mshinwell: this field is false of the compiler for a reading that
+     covers the witness in README.md, section "Claims that do not hold of
+     the compiler": two poisons of kind Value with different strings get
+     different identifiers, so [Simple.equal] answers false, while the
+     reading gives both the model simple [Const (Poison Value)]. *)
   simples_equal :
     forall (s t : Simplify.decl.Simple.t) (a b : simple),
       simple_reads R s a ->

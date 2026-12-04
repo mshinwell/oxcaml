@@ -176,6 +176,9 @@ Record physical_equality (R : readings) : Prop := {
      false); numbers/target_ocaml_int.ml 337 to 342. The reading of the
      constant: tests/semantics/types/type_converter.ml, which Rocq does
      not have. *)
+  (* CR mshinwell: this field cannot hold together with
+     [make_constant_of_number] and [make_zero] of [makers]; the CR at
+     [make_constant_of_number] in SimplifyContractsSpec.v says why. *)
   make_bool_constant :
     forall (machine_width : Target_system.Machine_width.t) (b : bool),
       if_returns (Simple.untagged_const_bool machine_width b)

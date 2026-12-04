@@ -363,6 +363,9 @@ Record result_makers (R : readings) (Q : result_readings) : Prop := {
      constant: tests/semantics/types/type_converter.ml 387, which Rocq
      does not have. Tested: the test outside this tree ran the two
      functions on its 98 numbers: none fails. *)
+  (* CR mshinwell: this field cannot hold together with
+     [make_constant_of_number] and [make_zero] of [makers]; the CR at
+     [make_constant_of_number] in SimplifyContractsSpec.v says why. *)
   make_naked_constant :
     forall i : Imm.t,
       if_returns (Simplify.decl.Reg_width_const.naked_immediate i)

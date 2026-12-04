@@ -259,6 +259,10 @@ Record unary_makers (R : readings) : Prop := {
      type passes [T.tag_immediate] because an alias type has the kind
      that it is given, whatever the constant. NOT READ: what
      [add_variable] does to a variable that is bound. *)
+  (* CR mshinwell: this field is false of the compiler for a reading that
+     covers the witness in README.md, section "Claims that do not hold of
+     the compiler", entry on adding a variable when the model finds no
+     singleton: there [DA.add_variable] adds the variable and returns. *)
   add_variable_no_singleton_answer :
     forall (dacc : DA.t) (tenv : FlambdaTypingEnv.Typing_env.t)
       (x : Bound_var.t) (ty : T.t) (ty_m : FlambdaTypeGrammar.flambda_type),
@@ -360,6 +364,11 @@ Record unary_provers (R : readings) : Prop := {
      all agree; 725: the disagreements recorded as C2-2 are where the
      compiler stops on a type of another kind, and so answers
      nothing). *)
+  (* CR mshinwell: this field is false of the compiler for a reading that
+     covers the witness in README.md, section "Claims that do not hold of
+     the compiler": after a reset, the old identifier of the null constant
+     denotes the tagged 1, and the compiler proves that an alias of it is an
+     immediate, where the model's prover does not know. *)
   prove_is_int_proved :
     forall (te : T.Typing_env.t) (ty : T.t)
       (tenv : FlambdaTypingEnv.Typing_env.t)

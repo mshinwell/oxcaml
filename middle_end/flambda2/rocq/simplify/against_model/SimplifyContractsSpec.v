@@ -145,6 +145,11 @@ Record numbers (R : readings) : Prop := {
   num_one :
     one_is_1 Target_system.Machine_width.mk_Sixty_four (value_of R)
       (fits R);
+  (* CR mshinwell: this field cannot hold together with
+     [make_constant_of_number] and [make_zero] of [makers], under any
+     reading: in alternative calls from the same empty table of constants,
+     the compiler gives the tagged -1 and the tagged 0 the same identifier
+     (README.md, section "Claims that do not hold of the compiler"). *)
   num_minus_one :
     minus_one_is_m1 Target_system.Machine_width.mk_Sixty_four (value_of R)
       (fits R);
@@ -341,6 +346,12 @@ Record makers (R : readings) : Prop := {
   (* The simple of the constant of a number reads so too. *)
   (* ASSUMED. Read: simplify/number_adjuncts.ml 256; the reading of the
      constant, as above. *)
+  (* CR mshinwell: this field and [make_zero] cannot hold together with
+     [make_naked_constant] of [result_makers], nor with
+     [make_bool_constant] of [physical_equality], under any reading: in
+     alternative calls from the same empty table of constants, the
+     compiler gives the tagged 0 and the naked 0 the same identifier
+     (README.md, section "Claims that do not hold of the compiler"). *)
   make_constant_of_number : constant_of_a_number (number_simple R);
   (* The simple of the integer 0 at the kind of the tagged immediates
      reads as the model's constant 0. *)

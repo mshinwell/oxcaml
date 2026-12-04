@@ -26,85 +26,25 @@
  ******************************************************************************)
 
 
-(* THE DISPATCHER OF THE BINARY PRIMITIVES GIVES THE [Let] WHAT ITS
-   RULES TAKE: one statement of [simplify_binary_primitive] of Simplify
-   (Simplify_binary_primitive.v). It is the function of
-   SimplifyBinaryPrimitiveSpec.v. THE CONCLUSION IS ANOTHER: by the
-   primitive, the conclusion of the theorem of that form of the
-   function that the dispatcher calls ([result_binds] and
-   [does_not_reify], SimplifyResultBindsSpec.v), said of the RUNS of
-   the model's term of the primitive.
+(* The theorem here is about [simplify_binary_primitive]
+   (Simplify_binary_primitive.v), which dispatches a binary primitive to the
+   simplifier for that primitive. The proof is in
+   SimplifyBinaryPrimitiveBindsProofs.v. README.md explains the terms
+   reading, contract, model and Rocq text of Simplify.
 
-   Under the readings, the seventeen groups of contracts of the three
-   theorems that it uses AND ALL THE PREMISES OF THE STATEMENT: if
-   [simplify_binary_primitive] returns, its result has
-   [binary_binds_answer] of the primitive, which is a table.
-   - The arithmetic of two tagged immediates: the conclusion of the
-     theorem of SimplifyIntArithTaggedBindsSpec.v, at the kind of the
-     values.
-   - The comparison of two tagged immediates, in both forms: that of
-     the theorem of SimplifyIntCompTaggedBindsSpec.v, at the kind of
-     the naked immediates.
-   - Physical equality: that of the theorem of
-     SimplifyPhysEqualBindsSpec.v, at the kind of the naked immediates.
-   - EVERY OTHER PRIMITIVE: [binary_not_covered] with the reason, which
-     is [True]. THE DISPATCHER SAYS NOTHING OF IT.
+   The theorem covers three families of primitives: the arithmetic of
+   tagged immediates, their comparison in both its forms, and physical
+   equality. If [simplify_binary_primitive] returns a result [r], then
+   [binary_binds_answer] holds of [r]. For a covered primitive this is the
+   conclusion of the theorem about it: [r] satisfies [result_binds] and
+   [does_not_reify] (SimplifyResultBindsSpec.v) for the model's term of the
+   primitive. For any other primitive the conclusion is [True].
 
-   THE PREMISES. THE SEVENTEEN GROUPS ARE PREMISES OF EVERY CASE, also
-   of the cases of which nothing is said. THEN, OF EVERY CASE: the
-   accumulator, the two arguments and their types read; the primitive
-   that Simplify is given is the binary primitive on two simples that
-   read as the two arguments read; the premises of the model on the
-   types of the arguments ([argument_typed] and [well_formed_input],
-   twice each). THEN THOSE OF ONE CASE ([binary_binds_premises]): each
-   covered case has the others of its own theorem, and not those of
-   another case. EACH COVERED CASE HAS THE PREMISES ON THE BINDING
-   ([binds_premises], SimplifyResultBindsSpec.v), for the model's term
-   of its primitive, the kind of its results and the types that its
-   function may give the variable: the variable of the result reads as
-   the model's variable at the normal mode; the environment is well
-   formed, does not bind the variable, and fits; [binding_keeps] for those
-   types; [good_valid] and [good_kept_by_binding]. The arithmetic and
-   the comparison: the 64-bit width, and the numbers that the prover
-   answers fit. The arithmetic: the types of the arguments are of the
-   kind of the values. The comparison that yields a boolean:
-   [recovers_nothing]. Physical equality: the two types are not the
-   alias types of the poison constant of one kind; [recovers_nothing].
-   THAT THE ENVIRONMENT FITS IS SHOWN BY NO THEOREM HERE.
-
-   NOT COVERED: [recover_comparison_primitive] ANSWERING A PRIMITIVE
-   (SimplifyBinaryPrimitiveSpec.v says where the text can answer one).
-
-   NOT SAID: that [simplify_binary_primitive] returns; what the caller
-   does with the result. What each of the three theorems does not cover
-   and does not say is in its file. The limits of every theorem over
-   the contracts are in the head of SimplifyContractsSpec.v.
-
-   REACH: SAYS NOTHING OF THE COMPILER AS STATED: it assumes
-   [make_constant_of_number] and [make_zero] of [makers];
-   [make_naked_constant] of [result_makers]; [make_bool_constant] of
-   [physical_equality]; [num_minus_one] of [numbers], which cannot all
-   hold of the compiler, with no condition on the reading (README.md,
-   the section CLAIMS THAT DO NOT HOLD OF THE COMPILER).
-
-   ON RUNS: reach not shown. By a count outside this tree (version 7 of
-   the table of reach, row binary_primitive_binds), on runs of Simplify
-   on the tree's test units the cited checker reports no failure among
-   its selected checks on 2536 of the 2650 calls of
-   [simplify_binary_primitive] on a primitive of the three cases that it
-   checked (of 2930; 2536 and 2650 as version 21 of the table of reach
-   gives them, with the bound 33000 on the checker's work in a unit)
-   ([binding_keeps] in part, and for the type that the function gave
-   only). On the others the environment does not read as one of the
-   model's (101 calls), [recover_comparison_primitive] answers a
-   primitive (4), or an argument that is a symbol is not known to the
-   environment at the normal name mode (9). It does not check
-   [good_valid] nor [good_kept_by_binding], and it counts no call on a
-   primitive of another case.
-
-   The proof is in SimplifyBinaryPrimitiveBindsProofs.v. This file
-   follows no file of the compiler: it names the functions of the Rocq
-   text of Simplify, and writes out none of them. *)
+   For every primitive the theorem assumes seventeen groups of contracts,
+   readings of the arguments and their types, [accumulator_reads] of [dacc]
+   and [tenv], and the model's conditions on the argument types. For a
+   covered primitive it also assumes the premises of
+   [binary_binds_premises], which the caller must establish. *)
 
 From Stdlib Require Import ZArith List.
 From Simplify Require Import Port_monad Kit_laws.
@@ -123,10 +63,9 @@ From SimplifyAgainstModel Require Export SimplifyIntArithTaggedBindsSpec
   SimplifyBinaryPrimitiveSpec.
 Import ListNotations.
 
-(* THE PREMISES OF ONE CASE, by the primitive. [numbers_fit]: the
-   64-bit width, and the numbers that the prover of the tagged
-   immediates answers for the type of each argument fit. The others are
-   those of the theorem of the case. *)
+(* The premises of a covered primitive that are specific to its own theorem,
+   and [recovers_nothing] for the boolean comparison and physical equality.
+   [numbers_fit] groups the premises on the machine width and the prover. *)
 Definition binary_binds_premises (R : readings) (X : expr_readings)
     (var_of : Simplify.decl.Variable_.t -> variable)
     (good good' : Typing_env.t -> static_env -> env -> Prop) (dacc : DA.t)
@@ -149,6 +88,11 @@ Definition binary_binds_premises (R : readings) (X : expr_readings)
   | P.Int_comp K.Standard_int.Tagged_immediate behaviour =>
     numbers_fit
     /\ match behaviour with
+       (* CR-someday mshinwell: by [recovers_nothing], here and in the arm of
+          [P.Phys_equal], the theorem does not cover the calls on which
+          [recover_comparison_primitive] returns a primitive. It can when
+          the primitive tests the result of a three-way comparison that
+          Simplify has recorded (SimplifyBinaryPrimitiveSpec.v). *)
        | P.Yielding_bool _ => recovers_nothing dacc prim arg1 arg2
        | P.Yielding_int_like_compare_functions _ => True
        end
@@ -164,11 +108,8 @@ Definition binary_binds_premises (R : readings) (X : expr_readings)
   | _ => True
   end.
 
-(* WHAT THE DISPATCHER'S RESULT SAYS, BY THE PRIMITIVE: the conclusion
-   of the theorem of the function that it calls, on the model's term of
-   the primitive and at the kind of its results, or
-   [binary_not_covered] with the reason. [arg1_m] and [arg2_m] are what
-   the two arguments read as. *)
+(* In a covered case, the conclusion is about the model's term of the
+   primitive applied to [arg1_m] and [arg2_m], readings of the arguments. *)
 Definition binary_binds_answer (R : readings)
     (good good' : Typing_env.t -> static_env -> env -> Prop)
     (prim : P.binary_primitive) (arg1_m arg2_m : simple) (x_m : variable)
@@ -177,18 +118,20 @@ Definition binary_binds_answer (R : readings)
     result_binds good good' R x_m kind tenv d r /\ does_not_reify r
   in
   match prim with
-  (* SimplifyIntArithTaggedBindsSpec.v *)
+  (* The conclusion of SimplifyIntArithTaggedBindsSpec.v. *)
   | P.Int_arith_ K.Standard_int.Tagged_immediate op =>
     binds Value (arith op arg1_m arg2_m)
-  (* SimplifyIntCompTaggedBindsSpec.v *)
+  (* The conclusion of SimplifyIntCompTaggedBindsSpec.v. *)
   | P.Int_comp K.Standard_int.Tagged_immediate behaviour =>
     binds (Naked_number Kind_naked_immediate)
       (comparison behaviour arg1_m arg2_m)
-  (* SimplifyPhysEqualBindsSpec.v *)
+  (* The conclusion of SimplifyPhysEqualBindsSpec.v. *)
   | P.Phys_equal test =>
     binds (Naked_number Kind_naked_immediate)
       (phys_equal test arg1_m arg2_m)
-  (* not covered *)
+  (* CR-someday mshinwell: the conclusion is [True] for the primitives of these
+     two arms, so the theorem gives no binding result for them; [binary_gap]
+     gives the reason for each arm. *)
   | P.Int_arith_ _ _ | P.Int_comp _ _ | P.Int_shift _ _
   | P.Array_load _ _ _ | P.String_or_bigstring_load _ _
   | P.Block_set _ _ _ =>
@@ -199,10 +142,9 @@ Definition binary_binds_answer (R : readings)
     binary_not_covered Not_in_the_model
   end.
 
-(* THE DISPATCHER. [original_prim] is the primitive [prim] on two
-   simples [a1] and [a2] that read as the two arguments read. The types
-   of the two arguments read as [ty1_m] and [ty2_m]; the variable of
-   the result reads as [x_m]. *)
+(* [original_prim] is [prim] applied to [a1] and [a2], which have the same
+   readings as [arg1] and [arg2]. [argument_typed] and [well_formed_input]
+   are the model's conditions on the argument types and on [tenv]. *)
 Definition binary_primitive_binds_statement : Prop :=
   forall (R : readings) (Q : result_readings) (X : expr_readings)
     (name_of : Simplify.decl.Name.t -> option name)
