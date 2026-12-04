@@ -25,107 +25,35 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* The model's own meet, with the model's own join inside it, is not
-   right on values on a run in which every variable that the
-   environment of the input knows has a value, and whose blocks have
-   tags in range.
+(* Even on runs with tags in range, the model's meet is not sound on values.
 
    This file is to be reviewed: the definitions of the instances
    ([Carried]) and the statements. The proofs are in
    FlambdaJoinMeetCarriedProofs.v, which needs no review.
 
-   What it is for. FlambdaJoinMeetTagRangeSpec.v shows that the meet
-   of expanded types of the model does not have the half of the meet's
-   contract that is about values ([meet_expanded_head_sound],
-   FlambdaMeetSpec.v), by a block whose tag is out of range. Here
-   the same is shown on runs that have no such block, and in which
-   every variable that the environment of the input knows has a value
-   ([model_meet_not_sound_in_range_statement]), for the repaired
-   choices of the meet and of the join and for the compiler's, at the
-   depth and the fuel of the examples. The cause, as it is read below
-   and which no statement here says, is the one that
-   FlambdaJoinRepairSpec.v shows of the join that the meet calls
-   ([Brought_in], where the type is another): the join brings a
-   variable from one of the environments joined into its result,
-   with its equation, and on a run through another of them no value
-   has the type of that equation.
+   The meets are [model_meet_expanded_head] (FlambdaJoinMeet.v), which calls
+   the model's join, at the depth and fuel of the examples, with the repaired
+   choices and with the compiler's. The model transcribes the compiler's n-way
+   join and the meet that calls it, not the join run by default.
 
-   What is said of the runs, and where. [carried_run_statement]:
-   every variable that the environment of the input knows has a
-   value, and every block that a [Simple] evaluates to has its tag
-   in range ([blocks_have_tags], FlambdaJoinSpec.v, with no
-   restriction on the variables). The second is vacuous here: no
-   variable holds a block, and the static environment is empty. The
-   value that is met is not the value of a [Simple], and no statement
-   speaks of its blocks: its definition ([Carried.value]) has two, of
-   the tags 0 and 1.
+   FlambdaJoinMeetTagRangeSpec.v shows, with a block whose tag is out of
+   range, that these meets do not have [meet_expanded_head_sound]
+   (FlambdaMeetSpec.v), the half of the meet's contract about values.
+   This file shows it on two inputs, where the value met is a block of tag
+   0 whose field is a block of tag 1:
+   - [carried_inputs_statement]: both inputs satisfy the input premises of
+     [meet_expanded_head_sound];
+   - [carried_run_statement]: in their runs every variable that the
+     environment knows has a value, and every block that a [Simple]
+     evaluates to has a tag in range;
+   - [carried_meet_statement]: on each input, both meets answer a type that
+     the value does not have under any valuation that extends the input's;
+   - [model_meet_not_sound_in_range_statement]: so neither meet has
+     [meet_expanded_head_sound].
 
-   The inputs ([carried_inputs_statement] says that each is one that
-   the contract speaks of). There are two, which differ in one type
-   and in one number of the run. The environment has five variables
-   and says nothing of them: [y], [z], [a] and [b], of kind value,
-   and [t], a naked immediate. Two types are met, each a block of tag
-   0 or 1 with one field. In the second, in the case of tag 0, the
-   field is a block of tag 0 or 1 of which:
-   - in the case of tag 0, the field is a block of tag 0 or 1 again,
-     and the extension of its case of tag 0 says that [y] and [z] are
-     blocks of tag 0 whose field is [a], and gives [a] a type that
-     names [t]; the extension of its case of tag 1 says the same with
-     [b] for [a];
-   - in the case of tag 1, the extension says that [y] and [z] are
-     the immediate 3 or 4.
-   In the run [y] and [z] hold the immediate 3, and [a] and [b] the
-   immediate 0. The value is a block of tag 0 whose field is a block
-   of tag 1. The type that names [t], and what [t] holds:
-   - first input ([Carried.flagged]): "the immediate 0 or 1, or a
-     block; and [t] holds whether it is an immediate"; [t] holds 7.
-     No number but 0 and 1 says whether a value is an immediate, so
-     this is a run in which [t] holds what no such answer is.
-   - second input ([Carried.tagged]): "a block of tag 0 or 1; and [t]
-     holds its tag"; [t] holds 2. The number 2 is a tag in range
-     ([is_tag], FlambdaTypeMeaningSpec.v): [t] holds a number that is
-     the tag of some block, and not of a block of tag 0 or 1.
-
-   What the meet answers ([carried_meet_statement]), on each input: a
-   type that the value has under no valuation that keeps the values
-   of the variables of the environment. Why, which the statement
-   does not say. The proof computes this much: in the type answered,
-   the extension of the case of tag 0 gives a variable that is new
-   the type that names [t]. The value is in that case, and an
-   extension is true only if each of its names has a value of its
-   type (FlambdaTypeMeaningSpec.v). No value has that type in the
-   run: [t] holds 7, which is not 0 or 1; or [t] holds 2, and the
-   value would be a block of tag 0 or 1 whose tag is 2. How the
-   variable comes there, as the owner of this file reads the meet,
-   and which nothing here checks: the meet makes an environment for
-   each of the two innermost cases and joins the two, and the join
-   makes a variable for the field of [y] and of [z], which is [a] in
-   one and [b] in the other, with the type that both have. The meet
-   then joins the result with the environment of the case in which
-   [y] and [z] are immediates: [y] and [z] may be blocks whose field
-   is the variable made, so the join brings that variable into its
-   result, with its type. The equations of that result are the
-   extension of the case of tag 0.
-
-   What this does not say. Nothing of what the compiler does on a
-   term: the statements are about the contract, which is for every
-   valuation that satisfies the environment, and about the functions
-   of the model. Whether a term can bring the compiler's meet to
-   such types, with such a run, is not known here. It is not said
-   that [t] is the result of a primitive in the run: the environment
-   of the input says only that [t] is a naked immediate. Nothing of
-   the first input on a run in which [t] holds 0 or 1, nor of the
-   second on a run in which [t] holds 0 or 1. What it shows is that
-   the contract cannot be had of the model's own meet by supposing,
-   of the run, that every variable that the environment of the input
-   knows has a value and that the blocks that its variables hold
-   have tags in range.
-
-   The path. The model transcribes the compiler's n-way join and the
-   meet that calls it, and the choices called the compiler's are
-   those of that path. It does not transcribe the join that the
-   compiler runs by default (FlambdaMeet.v, FlambdaJoinSpec.v).
-   Nothing here is about the default path. *)
+   The cause appears to be the one of [Brought_in] (FlambdaJoinRepairSpec.v):
+   the join brings a variable and its equation from one joined environment
+   into its result, and on a run through another no value has that type. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
@@ -152,9 +80,9 @@ Module Carried.
   Definition t : variable := 4%positive.
   Definition z : variable := 5%positive.
 
-  (* Five variables, of which the environment says nothing: [y], [a],
-     [b] and [z] of kind value and [t], a naked immediate. Each may
-     occur in terms. *)
+  (* The environment binds five variables and has no equation on them:
+     [y], [a], [b] and [z] of kind value, and [t] a naked immediate. Each
+     may occur in terms. *)
   Definition tenv : Typing_env.t :=
     let tenv :=
       Typing_env.add_variable_definition Typing_env.create y Value
@@ -231,10 +159,9 @@ Module Carried.
   Definition block_of (x : variable) : flambda_type :=
     blocks [(0, plain (alias_type_of Value (Var x)))].
 
-  (* A block of tag 0 or 1. The extension of the case of tag 0: [y]
-     and [z] are blocks of tag 0 whose field is [a], and [a] has the
-     type given. That of the case of tag 1: the same with [b] for
-     [a]. *)
+  (* A block of tag 0 or 1. In the case of tag 0, [y] and [z] are blocks
+     of tag 0 whose field is [a], and [a] has the type given; the case of
+     tag 1 gives the same equations with [b] in place of [a]. *)
   Definition innermost (ty : flambda_type) : flambda_type :=
     blocks
       [(0,
@@ -303,11 +230,9 @@ Module Carried.
 
 End Carried.
 
-(* The premises of [meet_expanded_head_sound], for [Carried.left] and
-   [Carried.right ty] under [Carried.valuation n]. (The environment
-   says nothing of [a] and of [b]: the type [ty] is given to them by
-   the extensions of two innermost cases of [Carried.right ty], and
-   the value is in neither of those cases.) *)
+(* The input premises of [meet_expanded_head_sound], for [Carried.left] and
+   [Carried.right ty] under [Carried.valuation n]. Only the innermost cases
+   of [Carried.right ty], which the value is not in, give [a] and [b] [ty]. *)
 Definition carried_premises (ty : flambda_type) (n : Z) : Prop :=
   meet_inputs_well_formed Carried.tenv
     (Expanded_type.to_type Carried.left)
@@ -320,20 +245,15 @@ Definition carried_premises (ty : flambda_type) (n : Z) : Prop :=
   ∧ type_satisfied empty_static_env (Carried.valuation n) Carried.value
       (Expanded_type.to_type (Carried.right ty)).
 
-(* They hold of the two inputs. *)
+(* They hold of both inputs. In the first [t] holds 7, which answers
+   [Is_int] of no value; in the second it holds 2, a tag, but not that of a
+   block of tag 0 or 1. *)
 Definition carried_inputs_statement : Prop :=
   carried_premises Carried.flagged 7 ∧ carried_premises Carried.tagged 2.
 
-(* The run has more than the contract asks, whatever [t] holds: every
-   variable that the environment of the input knows has a value; so
-   has every variable that may occur in terms ([bound_in_terms],
-   FlambdaTypingEnvSpec.v); and every block that a [Simple] evaluates
-   to has its tag in range ([blocks_have_tags], FlambdaJoinSpec.v,
-   with no restriction on the variables of the [Simple]). The last is
-   vacuous: no variable holds a block, and the static environment is
-   empty. Nothing is said here of the value that is met
-   ([Carried.value]), which is not the value of a [Simple], nor of
-   the variables that the answer of the meet adds. *)
+(* Whatever [t] holds, every variable that the environment knows has a
+   value, as has every variable that may occur in terms ([bound_in_terms]),
+   and every block that a [Simple] evaluates to has a tag from 0 to 255. *)
 Definition carried_run_statement : Prop :=
   ∀ n : Z,
     (∀ x : variable,
@@ -347,9 +267,9 @@ Definition carried_run_statement : Prop :=
 (* What the meet answers                                                    *)
 (* ======================================================================== *)
 
-(* A meet of expanded types answers, on the input, a type that the
-   value has under no valuation that keeps the values of the
-   variables of the environment. *)
+(* The meet answers, on the input, a type that the value does not have
+   under any valuation that agrees with [Carried.valuation n] on the
+   variables that the environment knows. *)
 Definition carried_meet_fails (ty : flambda_type) (n : Z)
     (meet_head : meet_expanded_head) : Prop :=
   ∃ (r : meet_return_value Expanded_type.t) (menv' : Meet_env.t),
@@ -361,15 +281,17 @@ Definition carried_meet_fails (ty : flambda_type) (n : Z)
             (Expanded_type.to_type
                (extract_value r Carried.left (Carried.right ty))).
 
+(* The proof computes that in the type answered the extension of the case
+   of tag 0, which holds the value, gives a new variable the type
+   [Carried.flagged] or [Carried.tagged], which no value has in the run. *)
 Definition carried_meet_statement : Prop :=
   carried_meet_fails Carried.flagged 7 Carried.repaired_meet
   ∧ carried_meet_fails Carried.flagged 7 Carried.compiler_meet
   ∧ carried_meet_fails Carried.tagged 2 Carried.repaired_meet
   ∧ carried_meet_fails Carried.tagged 2 Carried.compiler_meet.
 
-(* So neither has the half of the meet's contract that is about
-   values. What the runs are is not repeated in this statement: it is
-   [carried_run_statement], and the definition of the value. *)
+(* So neither meet has [meet_expanded_head_sound]. The runs are those of
+   [carried_run_statement], with the value [Carried.value]. *)
 Definition model_meet_not_sound_in_range_statement : Prop :=
   ~ meet_expanded_head_sound Carried.repaired_meet
   ∧ ~ meet_expanded_head_sound Carried.compiler_meet.

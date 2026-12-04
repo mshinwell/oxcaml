@@ -26,72 +26,35 @@
  ******************************************************************************)
 
 
-(* The types of the equations that the state of an n-way join of
-   environments holds are well formed, through its first phases, and
-   so are those of the equations that its last phase adds.
+(* The equations an n-way join of environments produces have well-formed types.
+   Its first phases answer a state whose equations have well-formed types,
+   and its last phase adds equations with well-formed types.
 
    This file is to be reviewed: the definitions and the statements.
    The proofs are in FlambdaJoinWellFormedProofs.v, which needs no
    review.
 
-   An extension that the environment of the meet is given is supposed
-   to have well-formed types ([env_extension_fits], FlambdaMeetSpec.v).
-   Of the two extensions that the join adds, that is the first part
-   of what FlambdaJoinMeetSpec.v leaves as a premise
-   ([types_fit_otherwise]). The equations of the two extensions are
-   made, by the last phase, from the equations that the state holds.
-   This file says what the first phases keep of the types of those
-   ([equations_well_formed]): the type of each equation of the target
-   made so far is well formed ([type_well_formed],
-   FlambdaTypeWellFormedSpec.v), and so is each type kept to be
-   joined.
+   The meet asks that an extension given to its environment have well-formed
+   types ([env_extension_fits], FlambdaMeetSpec.v). For the two extensions
+   that the join adds, FlambdaJoinMeetSpec.v takes this, with a condition on
+   kinds, as a premise ([types_fit_otherwise]).
 
-   The types that the state holds have four origins: a type that a
-   joined environment has for a name (the levels cut from them, the
-   variables brought in, the [Simple]s that a variable made stands
-   for); the type that the parameters give for a constant
-   ([Join_env.expand_const]); an alias type, which is always well
-   formed; and a type that the join of types answers, with or without
-   the relations recovered from it. So the statements suppose that
-   the joined environments have well-formed types
-   ([types_well_formed], FlambdaTypingEnvInvariantSpec.v), that the
-   type of a constant is well formed ([expand_const_well_formed]),
-   and of the join of types that the type it answers is well formed
-   ([n_way_join_type_well_formed], FlambdaJoinTypesSpec.v) and that it
-   keeps [equations_well_formed] ([join_of_types_keeps_well_formed]).
+   [equations_well_formed] says that each target equation has a well-formed
+   type and each type waiting to be joined is well formed.
+   [first_phases_well_formed_statement] assumes that the joined environments
+   have well-formed types ([types_well_formed],
+   FlambdaTypingEnvInvariantSpec.v) and [expand_const_well_formed]. It
+   assumes [n_way_join_type_well_formed] (FlambdaJoinTypesSpec.v) of the type
+   that the join of types answers, and [join_of_types_keeps_well_formed] of
+   the state.
 
-   The statements:
-   - the join of types of FlambdaJoinTypes.v, given the three
-     functions of the join of environments, keeps
-     [equations_well_formed], whatever the other four functions that
-     it is given and with no premise on the parameters
-     ([n_way_join_keeps_well_formed_statement]). That the type which
-     it answers is well formed is
-     [n_way_join_of_types_well_formed_statement] of
-     FlambdaJoinTypesWithEnvSpec.v;
-   - recovering the relations of a well-formed type answers a
-     well-formed type
-     ([recover_inverse_relations_well_formed_statement]);
-   - the first phases answer a state that has [equations_well_formed]
-     ([first_phases_well_formed_statement]), under the premises of
-     [first_phases_true_statement] (FlambdaJoinStateSpec.v) and those
-     named above;
-   - each type of the two extensions that the last phase adds
-     ([last_phase_adds], FlambdaJoinAddsSpec.v) is well formed, if the
-     equations of the target that the state holds are
-     ([last_phase_adds_well_formed_statement]);
-   - of what the join is given in FlambdaJoinMeet.v, what the
-     statements above suppose: the join of types
-     ([n_way_join_of_types], FlambdaJoinTypesWithEnvSpec.v) keeps
-     [equations_well_formed], whatever its arguments
-     ([n_way_join_of_types_keeps_well_formed_statement]); the type
-     that the parameters give for a constant is well formed
-     ([join_parameters_well_formed_statement]); and the expansion of
-     heads answers a well-formed type for a well-formed one in an
-     environment whose types are well formed
-     ([expand_head_for_join_well_formed_statement]), which the
-     well-formedness of the type that the join of types answers
-     supposes of it ([n_way_join_of_types_well_formed_statement]). *)
+   The join of types of FlambdaJoinTypes.v, given the functions of the join
+   of environments, keeps [equations_well_formed], and recovering inverse
+   relations keeps a type well formed. For the functions that
+   FlambdaJoinMeet.v gives the join, the last three statements show that the
+   join of types keeps [equations_well_formed], that the type of each
+   constant is well formed, and that the expansion of heads has
+   [FlambdaJoinTypesSpec.expand_head_well_formed]. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -110,8 +73,8 @@ Import ListNotations.
 (* ======================================================================== *)
 
 (* The types that the state holds are well formed: the type of each
-   equation of the target made so far, and each type kept to be
-   joined. *)
+   equation that it has made so far in the target environment, and each
+   type of a joined environment that it keeps to be joined. *)
 Definition equations_well_formed (s : Join_env.t) : Prop :=
   (∀ (x : variable) (ty : flambda_type),
      lookup x (Join_env.types_in_target_env s) = Some ty ->
@@ -130,9 +93,8 @@ Definition expand_const_well_formed (p : Join_env.parameters) : Prop :=
 (* The join of types                                                        *)
 (* ======================================================================== *)
 
-(* What is asked of the join of types: it keeps
-   [equations_well_formed], where the joined environments have
-   well-formed types. *)
+(* What the statements ask of the join of types: where the joined
+   environments have well-formed types, it keeps [equations_well_formed]. *)
 Definition join_of_types_keeps_well_formed (jt : Join_env.n_way_join_type)
     : Prop :=
   ∀ (s s' : Join_env.t) (ts : list (Index.t * flambda_type))
@@ -142,9 +104,9 @@ Definition join_of_types_keeps_well_formed (jt : Join_env.n_way_join_type)
     equations_well_formed s ->
     equations_well_formed s'.
 
-(* The join of types of FlambdaJoinTypes.v, given the three functions
-   of the join of environments, keeps it: whatever the other four
-   functions that it is given. *)
+(* The join of types of FlambdaJoinTypes.v, given the functions of the join
+   of environments, keeps [equations_well_formed], whatever the other
+   functions it is given. *)
 Definition n_way_join_keeps_well_formed_statement : Prop :=
   ∀ (p : Join_env.parameters) (fuel_of_env fuel : nat)
     (expand_head : Typing_env.t -> flambda_type -> option Expanded_type.t)
@@ -178,12 +140,9 @@ Definition recover_inverse_relations_well_formed_statement : Prop :=
 (* The first phases                                                         *)
 (* ======================================================================== *)
 
-(* The first phases answer a state whose types are well formed: under
-   the premises of [first_phases_true_statement]
-   (FlambdaJoinStateSpec.v), with a join of types that answers
-   well-formed types and keeps [equations_well_formed], a type of
-   constants that is well formed, and joined environments that have
-   well-formed types. *)
+(* The first phases answer a state with [equations_well_formed]. The
+   statement assumes the premises of [first_phases_true_statement]
+   (FlambdaJoinStateSpec.v) and those that the head of this file names. *)
 Definition first_phases_well_formed_statement : Prop :=
   ∀ (source : Typing_env.t) (jt : Join_env.n_way_join_type)
     (choices : Join_env.choices) (p : Join_env.parameters) (fuel : nat)
@@ -244,9 +203,9 @@ Definition first_phases_well_formed_statement : Prop :=
 (* The last phase                                                           *)
 (* ======================================================================== *)
 
-(* Each type of the two extensions that the last phase adds is well
-   formed, if the types of the equations of the target that the state
-   holds are. *)
+(* Each type of the two extensions that the last phase adds is well formed.
+   The statement assumes that the type of each equation of the target
+   environment that the state holds is well formed. *)
 Definition last_phase_adds_well_formed_statement : Prop :=
   ∀ (tenv : Typing_env.t) (fuel : nat) (s : Join_env.t)
     (relations : Join_env.inverse_relations)
@@ -280,12 +239,13 @@ Definition n_way_join_of_types_keeps_well_formed_statement : Prop :=
       (n_way_join_of_types p fuel_of_env expand_head
          reduce_head_of_kind_naked_immediate fuel).
 
-(* The type that the parameters fixed there give for a constant is
-   well formed. *)
+(* The parameters of the join in FlambdaJoinMeet.v ([join_parameters])
+   give a well-formed type to every constant. *)
 Definition join_parameters_well_formed_statement : Prop :=
   ∀ join_depth : nat, expand_const_well_formed (join_parameters join_depth).
 
-(* The expansion of heads that the join of types is given there has
-   what the join of types supposes of it for well-formedness. *)
+(* If [expand_head_for_join] answers for a well-formed type in an environment
+   whose types are well formed, the type of its answer is well formed
+   ([FlambdaJoinTypesSpec.expand_head_well_formed]). *)
 Definition expand_head_for_join_well_formed_statement : Prop :=
   FlambdaJoinTypesSpec.expand_head_well_formed expand_head_for_join.

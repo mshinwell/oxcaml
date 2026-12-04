@@ -26,84 +26,30 @@
  ******************************************************************************)
 
 
-(* What the state of the n-way join means: the invariant that the
-   whole join is proved from.
+(* What the state of the n-way join means, and its invariant.
 
-   To be reviewed: every definition and statement of this file. The
-   proofs are in FlambdaJoinStateProofs.v.
+   To be reviewed: every definition and statement of this file. The proofs
+   are in FlambdaJoinStateProofs.v. The README.md of middle_end/flambda2/rocq/
+   explains the term valuation.
 
-   FlambdaJoinEnvSpec.v has a first invariant of the state of a join
-   ([state_valid]), which is about its names. This file has what the
-   equations that the state keeps mean, and the invariant with both
-   ([state_true]).
+   The join builds a target environment from a source environment and the
+   joined environments, its inputs. An environment knows a variable when it
+   binds it ([knows], FlambdaJoinSpec.v). The invariant [state_true] asks
+   [state_valid] (FlambdaJoinEnvSpec.v), which is about the names of the
+   state; [state_holds], which says what the equations kept in the state mean
+   under [target_valuation], a valuation of the target for each valuation of
+   an input; and that the source is a given one. The equations of the target
+   are asked only of runs in which the value of every [Simple] whose
+   variables the input or the source knows, if it is a block, has its tag in
+   range ([tags_at]).
 
-   - One valuation of the target for each valuation of an input
-     ([target_valuation]): a variable that the join has made has the
-     value of its definition at that input, a variable that the input
-     or the source knows has what the valuation of the input gives it,
-     and every other variable has no value. It extends the valuation
-     of the input, as the interface with the join of types asks of a
-     witness ([target_valuation_extends_statement]). A variable that
-     the join has brought in from other inputs has no value in it at
-     an input that does not know it: nothing is asked of such a
-     variable by the equations below, which speak of the value of a
-     variable only where it has one.
-   - What the state means ([state_holds]). Every equation of the
-     target made so far is true at every input: the value that its
-     variable has in the valuation of the target, if it has one, has
-     the type there ([equation_holds]). The types kept to be joined
-     for a variable are types of the environments of their indices,
-     and at an input where the variable has a value there is one, and
-     the value has it ([types_hold]). A variable that is to be an
-     alias of a variable that the join has made has the value of that
-     one, where it has a value, and is known to the inputs at which
-     that one has a definition ([alias_holds]). And each [Simple] of a
-     definition is at the index of a joined environment, in its scope
-     ([definitions_in_envs]).
-   - The equations are asked of the runs whose blocks have tags in
-     range ([tags_at], which is [blocks_have_tags] of FlambdaJoinSpec.v
-     for the variables that the input or the source knows): the rounds
-     need it where they recover a [Get_tag] relation.
-   - The invariant ([state_true]) is [state_valid], [state_holds], and
-     that the source of the state is a given one: the join of types is
-     known to keep the invariant that it is given, and this is what
-     tells that it keeps the source.
-   - The three functions that the join of types calls meet their
-     contracts of FlambdaJoinSpec.v with this invariant
-     ([n_way_join_simples_true_statement] and the two after it), and
-     the invariant has the witnesses that the interface asks for
-     ([state_true_has_witnesses_statement]). So a join of types that
-     is proved from those contracts keeps it.
-   - The state that a join starts from has it
-     ([created_state_true_statement]), and the first phase of the
-     join, which gives each variable of the source its alias or keeps
-     its types to be joined, keeps it
-     ([join_aliases_true_statement]).
-
-   - What [recover_inverse_relations] does to the type joined for a
-     variable and to the relations kept
-     ([recover_free_variables_statement] and the two after it): the
-     type answered is true of a value of the type given, and a
-     relation recorded is true of it, if the blocks of the value have
-     tags in range.
-   - The rounds ([delayed_equations_true_statement],
-     [loop_true_statement]) keep the invariant and the truth of the
-     relations kept ([relations_hold]), given a join of types that
-     meets its contract of FlambdaJoinSpec.v with the invariant. With
-     the first phase, that is the state and the relations that the
-     join has when it comes to define the variables of the target
-     ([first_phases_true_statement]).
-
-   What is asked of the parameters of the model's functions, besides
-   what FlambdaJoinEnvSpec.v asks: the equality of types that stands
-   for physical equality is sound for meaning
-   ([parameters_type_eqb_sound]), and the type that stands for a
-   constant is that of the constant ([expand_const_sound]).
-
-   The definition of the variables of the target
-   ([define_or_eliminate_variables_and_add_equations]) is in
-   FlambdaJoinDefineSpec.v. Not here yet: the contract of the whole
-   join. *)
+   The statements: the three functions that the join of types calls meet
+   their contracts of FlambdaJoinSpec.v with this invariant, which has the
+   witnesses that the interface asks for; what [recover_inverse_relations]
+   does; the state that a join starts from has the invariant, and the phases
+   before the variables of the target are defined keep it, given a join of
+   types that meets its contract with it. [first_phases_true_statement]
+   assumes [parameters_type_eqb_sound] and [expand_const_sound]. *)
 
 From Stdlib Require Import ZArith List Bool PeanoNat.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
@@ -120,25 +66,24 @@ Import ListNotations.
 (* One valuation of the target for each valuation of an input               *)
 (* ======================================================================== *)
 
-(* A variable that an input, or the source, knows. *)
+(* The input [use] or the source knows [x]. *)
 Definition known_to (s : Join_env.t) (use : Typing_env.t) (x : variable)
     : bool :=
   Typing_env.mem None use (Name_var x)
   || Typing_env.mem None (Join_env.source_env s) (Name_var x).
 
-(* The valuation of the target that a valuation of an input gives: a
-   variable that the join has made has the value of its definition at
-   that input, if it has one; a variable that the input or the source
-   knows has what the valuation gives it; every other variable has no
-   value, whatever the valuation gives it. *)
+(* The valuation of the target at an input: a variable that the join has
+   made has the value of its definition there, if any; a variable that the
+   input or the source knows keeps its value; any other variable has none. *)
 Definition target_valuation (s : Join_env.t) (index : Index.t)
     (use : Typing_env.t) (valuation : env) : env :=
   tabulate (value_of_definition s index valuation)
     (domain (Join_env.definitions_of_existentials s))
   ++ filter_bindings (fun x _ => known_to s use x) valuation.
 
-(* It is a witness of [valid_states_have_witnesses], and it gives the
-   variables that the source knows what they had. *)
+(* At a valid state, [target_valuation] is a witness for
+   [valid_states_have_witnesses], and it agrees with the valuation of the
+   input on the variables that the source knows. *)
 Definition target_valuation_extends_statement : Prop :=
   ∀ (s : Join_env.t) (index : Index.t) (use : Typing_env.t) (valuation : env),
     state_valid s ->
@@ -159,18 +104,18 @@ Definition in_reach (s : Join_env.t) (x : variable) : Prop :=
   ∨ ∃ (index : Index.t) (use : Typing_env.t),
       Join_env.joined_env s index = Some use ∧ knows use x.
 
-(* The blocks of a run have tags in range, for the variables that the
-   input or the source knows. *)
+(* The value of every [Simple] whose variables the input or the source
+   knows, if it is a block, has its tag in range ([blocks_have_tags],
+   FlambdaJoinSpec.v). *)
 Definition tags_at (s : Join_env.t) (use : Typing_env.t)
     (statics : static_env) (valuation : env) : Prop :=
   blocks_have_tags (fun x => known_to s use x = true) statics valuation.
 
-(* An equation of the target is true at every input: the variable is
-   one of the target, the type mentions variables in reach, and the
-   value that the variable has in the valuation of the target has the
-   type there. (The variables of the type need not be variables of the
-   target yet: the join adds an equation before it brings in the
-   variables of its type.) *)
+(* An equation of the target on [x] holds: [x] is in the target, the type
+   mentions only variables in reach, and at every input, under a valuation
+   that satisfies it strictly and meets [tags_at], the value of [x] under
+   [target_valuation], if it has one, has the type. The type may mention
+   variables not yet in the target: the join adds an equation first. *)
 Definition equation_holds (s : Join_env.t) (x : variable)
     (ty : flambda_type) : Prop :=
   exists_in_target_env kind_in_target_env s x = true
@@ -188,10 +133,9 @@ Definition equations_hold (s : Join_env.t) : Prop :=
     lookup x (Join_env.types_in_target_env s) = Some ty ->
     equation_holds s x ty.
 
-(* Types kept to be joined for a variable of the target are true of
-   it: each is a type of the environment of its index, in scope and
-   kinded there; and at an input where the variable has a value, there
-   is a type for that input, and the value has it. *)
+(* The types kept to be joined for [x] hold: each is in scope and kinded in
+   the environment of its index, and at an input where [x] has a value there
+   is a type for that input, which the value has. *)
 Definition types_hold (s : Join_env.t) (x : variable)
     (types : Keyed.finite_map Index.t flambda_type) : Prop :=
   exists_in_target_env kind_in_target_env s x = true
@@ -215,10 +159,9 @@ Definition types_to_join_hold (s : Join_env.t) : Prop :=
     lookup x (Join_env.types_in_joined_envs s) = Some types ->
     types_hold s x types.
 
-(* Where a variable that is to be an alias of a variable that the join
-   has made is: every input at which the definition of that one has a
-   [Simple] knows it. (The vector of the definition is made of the
-   types that the inputs that know the variable have for it.) *)
+(* Every input at which the definition of [e], a variable that the join has
+   made, has a [Simple] knows [x], the variable that is to be an alias of
+   [e]. *)
 Definition alias_located (s : Join_env.t) (e x : variable) : Prop :=
   ∀ (simples : Simples_in_joined_envs.t) (kind : flambda_kind)
     (index : Index.t) (simple : simple),
@@ -228,8 +171,8 @@ Definition alias_located (s : Join_env.t) (e x : variable) : Prop :=
     ∃ use : Typing_env.t,
       Join_env.joined_env s index = Some use ∧ knows use x.
 
-(* A variable has an equation in the level kept with every joined
-   environment. *)
+(* [x] has an equation in the level kept with every joined environment: the
+   equations that the join cut from that environment. *)
 Definition joined_everywhere (s : Join_env.t) (x : variable) : Prop :=
   ∀ (index : Index.t) (use : Typing_env.t)
     (equations : Keyed.finite_map name flambda_type),
@@ -237,17 +180,12 @@ Definition joined_everywhere (s : Join_env.t) (x : variable) : Prop :=
     = Some (use, equations) ->
     Keyed.is_bound name_eqb (Name_var x) equations = true.
 
-(* A variable of the target that is to be an alias of a variable that
-   the join has made has the value of that variable, at every input
-   where it has a value. And two facts about where it comes from,
-   which say nothing of values: it is located ([alias_located]); and
-   if the source knows it, it has an equation in every level
-   ([joined_everywhere]: only the first phase of the join makes an
-   alias of a variable of the source, and it looks at the variables
-   that have one). With them, the converse of the first part follows
-   from two of the conditions on the runs of the compiler's join
-   ([aliases_have_values_of_values_statement],
-   FlambdaJoinDefineSpec.v). *)
+(* [x], a variable of the target that is to be an alias of [e], has the value
+   of [e] at every input where [x] has a value. It is also located
+   ([alias_located]) and, if the source knows it, has an equation in every
+   level ([joined_everywhere]). With these two parts, the converse of the
+   first follows from two conditions on the run
+   ([aliases_have_values_of_values_statement], FlambdaJoinDefineSpec.v). *)
 Definition alias_holds (s : Join_env.t) (e x : variable) : Prop :=
   exists_in_target_env kind_in_target_env s x = true
   ∧ is_existential s e
@@ -267,8 +205,8 @@ Definition aliases_hold (s : Join_env.t) : Prop :=
         (Join_env.aliases_of_existentials s) e ->
     alias_holds s e x.
 
-(* A vector of [Simple]s is over the joined environments: each of its
-   [Simple]s is at the index of one of them, and in its scope. *)
+(* Each [Simple] of the vector is at the index of a joined environment, and
+   in its scope. *)
 Definition vector_in_envs (s : Join_env.t)
     (simples : Simples_in_joined_envs.t) : Prop :=
   ∀ (index : Index.t) (simple : simple),
@@ -282,15 +220,16 @@ Definition definitions_in_envs (s : Join_env.t) : Prop :=
     lookup x (Join_env.definitions_of_existentials s) = Some (simples, kind) ->
     vector_in_envs s simples.
 
-(* What the state means: the four together. *)
+(* What the equations kept in the state mean. *)
 Definition state_holds (s : Join_env.t) : Prop :=
   equations_hold s
   ∧ types_to_join_hold s
   ∧ aliases_hold s
   ∧ definitions_in_envs s.
 
-(* The invariant of the state of a join whose source is [source]: its
-   names, what it means, and that its source is that one. *)
+(* The invariant of the state of a join whose source is [source]. Since the
+   join of types keeps the invariant that it is given, the last conjunct
+   shows that it keeps the source. *)
 Definition state_true (source : Typing_env.t) (s : Join_env.t) : Prop :=
   state_valid s ∧ state_holds s ∧ Join_env.source_env s = source.
 
@@ -298,10 +237,10 @@ Definition state_true (source : Typing_env.t) (s : Join_env.t) : Prop :=
 (* The invariant, and the functions that the join of types calls            *)
 (* ======================================================================== *)
 
-(* What is asked of the equality of types: if it finds the first equal
-   to the second, a value of the second has the first. (The join asks
-   it with the type of the least index first, and that is the type
-   that it keeps.) *)
+(* The equality of types that stands for physical equality: if it finds [t]
+   equal to [t'], a value of [t'] has [t]. The join compares the type of the
+   least index with each of the others, and keeps it if every comparison
+   succeeds. *)
 Definition parameters_type_eqb_sound (p : Join_env.parameters) : Prop :=
   ∀ (t t' : flambda_type) (statics : static_env) (valuation : env)
     (v : value),
@@ -309,8 +248,8 @@ Definition parameters_type_eqb_sound (p : Join_env.parameters) : Prop :=
     type_satisfied statics valuation v t' ->
     type_satisfied statics valuation v t.
 
-(* The state that a join starts from has the invariant, if the names
-   to avoid include what the environments know. *)
+(* The state that a join starts from has the invariant, if the names to
+   avoid include every variable that the source or an input knows. *)
 Definition created_state_true_statement : Prop :=
   ∀ (avoid : list variable) (source : Typing_env.t) (envs : Joined_envs.t),
     (∀ x : variable, knows source x -> x ∈ avoid) ->
@@ -322,14 +261,16 @@ Definition created_state_true_statement : Prop :=
       (Join_env.create envs
          (Bindings_in_target_env.from_source_env avoid source)).
 
-(* What the interface asks of the invariant. *)
+(* The invariant has the witnesses that the interface with the join of
+   types asks for. *)
 Definition state_true_has_witnesses_statement : Prop :=
   ∀ source : Typing_env.t,
     valid_states_have_witnesses Join_env.joined_env
       Join_env.definitions_of_existentials (state_true source).
 
-(* The three functions that the join of types calls meet their
-   contracts (FlambdaJoinSpec.v) with this invariant. *)
+(* This statement and the two after it: the three functions that the join
+   of types calls meet their contracts (FlambdaJoinSpec.v) with the
+   invariant. *)
 Definition n_way_join_simples_true_statement : Prop :=
   ∀ (p : Join_env.parameters) (fuel : nat) (source : Typing_env.t),
     fresh_avoids p ->
@@ -360,10 +301,9 @@ Definition n_way_join_env_extension_true_statement : Prop :=
 (* The aliases of the variables of the source                               *)
 (* ======================================================================== *)
 
-(* The equations of the level kept with each joined environment are
-   types that the environment has. (The levels are cut from the
-   environments: [cut_equations_found_statement],
-   FlambdaTypingEnvInvariantSpec.v.) *)
+(* Each equation of the level kept with a joined environment is a type that
+   the environment gives the name. The levels are cut from the environments
+   ([cut_equations_found_statement], FlambdaTypingEnvInvariantSpec.v). *)
 Definition levels_found (envs : Joined_envs.t) : Prop :=
   ∀ (index : Index.t) (use : Typing_env.t)
     (equations : Keyed.finite_map name flambda_type) (n : name)
@@ -374,10 +314,10 @@ Definition levels_found (envs : Joined_envs.t) : Prop :=
       Keyed.lookup name_eqb n (Typing_env.names_to_types use)
       = Some (ty, binding_time_and_mode).
 
-(* [join_aliases_into_bindings] keeps the invariant, from a state whose
-   variables are those of the source (the state that the join starts
-   from is one), if the state is kinded and the joined environments
-   have their invariant and are kinded. *)
+(* The first phase of the join, [join_aliases_into_bindings], deals with the
+   variables of the target that have an equation in every level. From a state
+   whose variables are those of the source, a call that answers keeps the
+   invariant, and the state grows. *)
 Definition join_aliases_true_statement : Prop :=
   ∀ (p : Join_env.parameters) (fuel : nat) (source : Typing_env.t)
     (s s' : Join_env.t),
@@ -401,12 +341,9 @@ Definition join_aliases_true_statement : Prop :=
 (* The relations that the rounds recover                                    *)
 (* ======================================================================== *)
 
-(* A relation kept for the variable that holds its result is true at
-   every input where the variable that it is on has a value: the
-   result is there the number that the relation gives for that value.
-   (Where the variable that it is on has no value, nothing is said:
-   that the result has no value there either is the condition
-   [scrutinees_have_values] on the runs of the compiler's join.) *)
+(* The relation on [x] whose result [r] holds is true at every input where
+   [x] has a value, under a valuation that satisfies the input strictly and
+   meets [tags_at]: there [r] holds the number that the relation gives. *)
 Definition relation_holds_at (s : Join_env.t) (r : variable)
     (relation : Relation.t) (x : variable) : Prop :=
   exists_in_target_env kind_in_target_env s x = true
@@ -428,10 +365,9 @@ Definition relations_hold (s : Join_env.t)
     relation_recorded relations r relation n ->
     ∃ x : variable, n = Name_var x ∧ relation_holds_at s r relation x.
 
-(* [recover_inverse_relations], given the type joined for a variable
-   and the relations kept so far. The type that it answers mentions no
-   variable that the type given does not, but the one that the
-   relations are on. *)
+(* Given the type joined for [x] and the relations kept so far, the type
+   that [recover_inverse_relations] answers, if any, mentions no variable
+   that the given type does not mention, except [x]. *)
 Definition recover_free_variables_statement : Prop :=
   ∀ (relations relations' : Join_env.inverse_relations) (x : variable)
     (ty ty' : flambda_type) (y : variable),
@@ -440,12 +376,12 @@ Definition recover_free_variables_statement : Prop :=
     y ∈ free_variables ty' ->
     y ∈ free_variables ty ∨ y = x.
 
-(* A relation that it records is on that variable; the variable that
-   holds its result is one of the type; and of a value of the type
-   whose blocks have tags in range, that variable holds the number
-   that the relation gives. (A type of variants says of a block of any
-   tag that its variable for the tag holds the tag; [Get_tag] relates
-   a block to its tag only if the tag is in range.) *)
+(* A relation that it adds is on [x], its result is held by a variable of
+   the given type, and for a value of that type whose blocks have tags in
+   range, that variable holds the number that the relation gives. A type of
+   variants says of a block of any tag that its variable for the tag holds
+   the tag, but [Get_tag] relates a block to its tag only if the tag is in
+   range. *)
 Definition recovered_relations_hold_statement : Prop :=
   ∀ (relations relations' : Join_env.inverse_relations) (x : variable)
     (ty ty' : flambda_type) (r : variable) (relation : Relation.t) (n : name),
@@ -463,10 +399,9 @@ Definition recovered_relations_hold_statement : Prop :=
              lookup r vars = Some (Value_const (Naked_immediate i))
              ∧ relation_holds statics relation v i).
 
-(* And the value of the variable, if it has the type given and its
-   blocks have tags in range, has the type answered: the relation that
-   is put in the extension for blocks of a type of variants is true of
-   the variable that holds the tag. *)
+(* If the value of [x] has the given type and its blocks have tags in range,
+   it has the type answered: the relation that is put in the extension for
+   the blocks of a type of variants is true of the variable for the tag. *)
 Definition recover_keeps_meaning_statement : Prop :=
   ∀ (relations relations' : Join_env.inverse_relations) (x : variable)
     (ty ty' : flambda_type) (statics : static_env) (vars : env) (v : value),
@@ -482,12 +417,10 @@ Definition recover_keeps_meaning_statement : Prop :=
 (* The rounds                                                               *)
 (* ======================================================================== *)
 
-(* What is asked of the type that stands for a constant that is not an
-   alias: it mentions no variable, it is kinded in every environment,
-   and the constant has it. (The compiler's type for a tagged immediate
-   is a type of variants whose type of immediates is an alias of a
-   constant: it has an alias inside it, of a constant, which is of its
-   kind whatever the environment.) *)
+(* The type that [expand_const] gives a constant mentions no variable, is
+   kinded in every environment, and the constant has it. The compiler's type
+   for a tagged immediate is a type of variants whose immediates are an alias
+   of a constant, which has its kind in any environment. *)
 Definition expand_const_sound (p : Join_env.parameters) : Prop :=
   ∀ c : const,
     free_variables (Join_env.expand_const p c) = []
@@ -496,13 +429,10 @@ Definition expand_const_sound (p : Join_env.parameters) : Prop :=
         type_satisfied statics valuation (Value_const c)
           (Join_env.expand_const p c).
 
-(* The rounds that join the types kept ([n_way_join_delayed_equations]),
-   given a join of types that meets its contract with the invariant:
-   from a state that has the invariant, with relations that are true
-   and types to join that are true, they come to a state that has the
-   invariant, with relations that are true. Whether the relations are
-   recovered or not makes no difference here: a relation recovered is
-   true where its variable has a value. *)
+(* The rounds that join the types kept ([n_way_join_delayed_equations]) keep
+   the invariant and [relations_hold], given a join of types that meets its
+   contract with the invariant and equations to join that satisfy
+   [types_hold]. This holds whether or not they recover relations. *)
 Definition delayed_equations_true_statement : Prop :=
   ∀ (source : Typing_env.t) (jt : Join_env.n_way_join_type)
     (choices : Join_env.choices) (fuel : nat) (s s' : Join_env.t)
@@ -525,8 +455,8 @@ Definition delayed_equations_true_statement : Prop :=
     ∧ state_grows Join_env.joined_env Join_env.definitions_of_existentials
         kind_in_target_env s s'.
 
-(* The loop over the variables that the join has made
-   ([n_way_join_loop]), given definitions that the state has. *)
+(* The loop over the variables that the join has made ([n_way_join_loop])
+   keeps them likewise, given definitions that the state has. *)
 Definition loop_true_statement : Prop :=
   ∀ (source : Typing_env.t) (jt : Join_env.n_way_join_type)
     (choices : Join_env.choices) (p : Join_env.parameters)
@@ -551,13 +481,13 @@ Definition loop_true_statement : Prop :=
     ∧ state_grows Join_env.joined_env Join_env.definitions_of_existentials
         kind_in_target_env s s'.
 
-(* The phases of [cut_and_n_way_join0] before the variables of the
-   target are defined, together: the state and the relations that
-   [define_or_eliminate_variables_and_add_equations] is given. Asked of
-   the joined environments: the names to avoid include what they and
-   the source know; each has its invariant and is kinded; the levels
-   kept with them are types that they have; and a variable of the
-   source that one of them has is of the source's kind there. *)
+(* The phases of [cut_and_n_way_join0] before the variables of the target
+   are defined keep the invariant and [relations_hold]; their result is what
+   [define_or_eliminate_variables_and_add_equations] is given. The theorem
+   assumes that the names to avoid include what the source and the joined
+   environments know, that each joined environment has its invariant and is
+   kinded, [levels_found], and that a variable of the source has the source's
+   kind in each joined environment that has it. *)
 Definition first_phases_true_statement : Prop :=
   ∀ (source : Typing_env.t) (jt : Join_env.n_way_join_type)
     (choices : Join_env.choices) (p : Join_env.parameters) (fuel : nat)

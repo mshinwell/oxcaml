@@ -25,45 +25,27 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* THE LAST PHASE OF THE TRANSCRIBED JOIN, WHERE THE NAMES WITHOUT A
-   VALUE ARE GIVEN VALUES. The proof is in
-   FlambdaJoinLastPhaseAssignedProofs.v.
+(* The transcribed join's last phase, with values for names that have none.
+   The file defines [unvalued_assigned] and states
+   [last_phase_satisfied_assigned_statement].
 
-   THIS FILE NAMES THE MODEL ONLY. It is beside
-   FlambdaJoinLastPhaseCompletedSpec.v, whose
-   [last_phase_satisfied_completed_statement] asks a completed valuation
-   [tv'] of the valuation of the target [tv] at which both extensions
-   of the last phase are true. No definition of the model is changed;
-   one is added ([unvalued_assigned]).
+   [last_phase_satisfied_completed_statement]
+   (FlambdaJoinLastPhaseCompletedSpec.v) assumes a valuation [tv'] that
+   completes the valuation of the target [tv], and at which the equations
+   and the relation equations that the last phase adds are true.
+   [target_valuation] gives [tv]; [valuation_completed] states what [tv']
+   must preserve about [tv] and which kinds its new values must have.
+   The statement here assumes instead that some [assign] satisfies
+   [unvalued_assigned], and takes [tv ++ assign] for [tv']. Its other
+   premises and its conclusion are those of
+   [last_phase_satisfied_completed_statement]. The use is the input
+   environment of the join at [index].
 
-   WHAT IS SAID HERE. Such a [tv'] is had from values for the names
-   without a value alone: it is [tv ++ assign]. So the statement asks
-   ([unvalued_assigned]) only an [assign] that gives values, at
-   [tv ++ assign], to the names of the equations added that have none
-   in [tv], each of its own types there.
-
-   WHY NOTHING IS ASKED OF THE TYPES AT THE NAMES THAT HAVE A VALUE.
-   Where a name of an equation added has a value in [tv], the model
-   shows the equation true of that value at [tv]
-   ([last_phase_adds_true], FlambdaJoinAddsSpec.v, from the valuation
-   that satisfies the use and the run's three conditions). It stays
-   true at [tv ++ assign], which has each value that [tv] has, since a
-   type that a value has at a valuation it has at every valuation that
-   keeps the values of the variables that had one
-   ([type_satisfied_monotone], FlambdaTypeMeaningSpec.v: the meaning of
-   a type never asks that a variable have none).
-
-   [unvalued_assigned] ASKS, in full: [assign] gives no value to a
-   variable that the use or the source knows ([known_to]); a value that
-   it gives a variable that the last phase defines is of the kind of
-   that variable; and for each equation added on a name that has no
-   value in [tv], the name has a value at [tv ++ assign] of the type of
-   the equation there.
-
-   THE STATEMENT ([last_phase_satisfied_assigned_statement]):
-   [last_phase_satisfied_completed_statement] with its premise on [tv']
-   replaced by such an [assign]; the other premises and the conclusion
-   are the same words. *)
+   Under the other premises, the equations on names that have a value in
+   [tv] are true at [tv] ([last_phase_adds_true_statement],
+   FlambdaJoinAddsSpec.v). They stay true at [tv ++ assign], which keeps
+   every value of [tv] ([type_satisfied_monotone_statement],
+   FlambdaTypeMeaningSpec.v). *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
@@ -84,11 +66,9 @@ Import ListNotations.
 (* Values for the names without one                                         *)
 (* ======================================================================== *)
 
-(* [assign] gives no value to a variable that the use or the source
-   knows; a value that it gives a variable of [defined] is of the kind
-   of that variable; and each name of an equation of [added] that has
-   no value in [tv] has, at [tv ++ assign], a value of the type of that
-   equation there. *)
+(* [assign] gives no value to a variable that the use or the source knows,
+   and only values of their kinds to the variables of [defined]. Each name of
+   [added] with no value in [tv] has a value of its type at [tv ++ assign]. *)
 Definition unvalued_assigned (statics : static_env) (s : Join_env.t)
     (use : Typing_env.t) (defined : list (variable * flambda_kind))
     (added : list (name * flambda_type)) (tv assign : env) : Prop :=
@@ -106,9 +86,9 @@ Definition unvalued_assigned (statics : static_env) (s : Join_env.t)
 (* The last phase, at the values given                                      *)
 (* ======================================================================== *)
 
-(* [last_phase_satisfied_completed_statement]
-   (FlambdaJoinLastPhaseCompletedSpec.v) with its premise on [tv']
-   replaced by values for the names without one. *)
+(* This is [last_phase_satisfied_completed_statement]
+   (FlambdaJoinLastPhaseCompletedSpec.v) with [tv ++ assign] in the place of
+   [tv'], for an [assign] that [unvalued_assigned] accepts. *)
 Definition last_phase_satisfied_assigned_statement : Prop :=
   ∀ (tenv : Typing_env.t) (fuel : nat) (source : Typing_env.t)
     (s : Join_env.t) (relations : Join_env.inverse_relations)

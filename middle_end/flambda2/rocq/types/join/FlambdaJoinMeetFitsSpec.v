@@ -26,86 +26,32 @@
  ******************************************************************************)
 
 
-(* The types of the equations that the join adds fit the environment
-   of the meet: what FlambdaJoinMeetSpec.v leaves as a premise
-   ([types_fit_otherwise], [join_adds_types_that_fit_otherwise]) is
-   true of the join put together in FlambdaJoinMeet.v.
+(* The join of FlambdaJoinMeet.v adds types that fit the meet's environment.
+   FlambdaJoinMeetSpec.v leaves part of this as a premise,
+   [types_fit_otherwise]: each type of an equation that the last phase of
+   the join adds is well formed, and the names of the equations inside it
+   are of the kinds of their types. Such types are said here to fit
+   otherwise. This file states that they do, and what follows:
+
+   - the expansion of heads given to the join of types keeps the names of
+     the equations inside a type at their kinds, in an environment whose
+     types have theirs at their kinds;
+   - the join that the meet calls satisfies
+     [join_adds_types_that_fit_otherwise], so the statements of
+     FlambdaJoinMeetSpec.v about that join hold without that premise;
+   - for a run of the join that Simplify calls ([model_join]),
+     [types_fit_otherwise] follows from [uses_fit_otherwise] and the
+     premises on the inputs of FlambdaJoinMeetSpec.v;
+   - the meet of expanded types of the model has
+     [meet_expanded_head_keeps], for choices of the meet like
+     [repaired_choices]. With such choices, [model_join] has five of the
+     six parts of [join_guarantees] (FlambdaJoinSpec.v) under premises on
+     its inputs only, and the meet of the model has [meet_keeps_terms].
+
+   The README.md of middle_end/flambda2/rocq/ explains the term contract.
 
    This file is to be reviewed: the statements. The proofs are in
-   FlambdaJoinMeetFitsProofs.v, which needs no review.
-
-   An extension that the environment of the meet is given is supposed
-   to have types that are well formed and in which the names of the
-   equations inside them are of the kinds of their types
-   ([type_fits], FlambdaMeetSpec.v, with the variables and the aliases
-   that FlambdaJoinMeetSpec.v has). Of the two extensions that the
-   last phase of the join adds:
-
-   - the types are well formed: FlambdaJoinWellFormedSpec.v, for the
-     state that the first phases answer and for what the last phase
-     makes of it;
-   - the names of the equations inside the types are of their kinds
-     in the target, by the kinds that the bindings of the state
-     record: FlambdaJoinEquationNamesSpec.v. Here: so they are in the
-     environment of the meet in which the variables of the target
-     are defined ([last_phase_equation_names_known_statement]), as
-     [last_phase_kinds_known_statement] (FlambdaJoinMeetSpec.v) says
-     of the aliases, and under its premises;
-   - so the join that the meet calls adds types that fit otherwise
-     ([model_join_adds_types_that_fit_otherwise_statement]), and has
-     the conclusions of the contract that the meet has for its join
-     that are not about values, with no premise left about the join
-     itself ([model_join_scoped_envs_keeps_outright_statement]:
-     [model_join_scoped_envs_keeps_statement] of FlambdaJoinMeetSpec.v
-     with its premise discharged). The same of the conclusion about
-     values that FlambdaJoinMeetSpec.v has on the runs that have its
-     conditions ([model_join_scoped_envs_satisfied_outright_statement]:
-     [model_join_scoped_envs_satisfied_statement] with its premise
-     about the join discharged, and nothing else changed).
-
-   The expansion of heads that the join of types is given has what
-   the join of types supposes of it for the names of equations
-   ([expand_head_for_join_equations_kinded_statement]).
-
-   The same of the join that Simplify calls ([model_join]), in a
-   section of its own. The statements of FlambdaJoinMeetSpec.v about
-   it have the premise [types_fit_otherwise] for the run that they
-   name.
-   Here it follows from their premises about the inputs and one
-   more, [uses_fit_otherwise]: the types of the uses that are joined
-   are well formed and have the names of their equations at their
-   kinds ([model_join_run_adds_types_that_fit_otherwise_statement]).
-   So that join has five of the six parts of [join_guarantees]
-   (FlambdaJoinSpec.v) with no premise about a run: the four that
-   are about the target ([model_join_keeps_outright_statement]) and
-   what the analysis speaks of
-   ([model_join_describes_uses_outright_statement]). What stays a
-   premise of the two: that the meet of expanded types of the model
-   has the half of what the meet's contract for its join supposes of
-   the one it is given that is not about values
-   ([meet_expanded_head_keeps]). The sixth part, about values, is
-   had on the runs that have the conditions, of that join made with
-   any meet of expanded types that has both halves
-   ([model_join_with_admits_use_outright_statement]); it is not
-   stated at the meet of the model, which is not shown to have the
-   half about values and may not have it.
-
-   The meet of the model has the half of that which is not about
-   values ([meet_expanded_head_keeps]), for the choices of the meet
-   that its contract is proved of
-   ([model_meet_expanded_head_keeps_statement]): the meet has it at
-   every fuel from a join that has the conclusions of its contract
-   that are not about values (FlambdaMeetKeepsSpec.v), and the join
-   of the model has them outright (above). So the join that Simplify
-   calls has those five parts of [join_guarantees] under premises
-   about its inputs and the choices of the meet only
-   ([model_join_guarantees_on_inputs_statement]): nothing is supposed
-   of a function of the model. And the meet of the model, with
-   such choices, adds no variable that may occur in terms
-   ([model_meet_keeps_terms_statement]: [meet_keeps_terms],
-   FlambdaMeetTermsSpec.v, which is what the simplification of a
-   [Switch] supposes of the meet that it is given,
-   FlambdaSimplifySwitchArmsSpec.v). *)
+   FlambdaJoinMeetFitsProofs.v, which needs no review. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -123,18 +69,17 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaJoinEquationNamesSpec FlambdaMeetTermsSpec.
 Import ListNotations.
 
-(* The expansion of heads that the join of types is given in
-   FlambdaJoinMeet.v keeps the names of the equations inside a type
-   at their kinds. *)
+(* If a type and the types of the environment have the names of their
+   equations at their kinds, so does the type that the expansion of heads of
+   FlambdaJoinMeet.v answers for it. *)
 Definition expand_head_for_join_equations_kinded_statement : Prop :=
   FlambdaJoinTypesSpec.expand_head_equations_kinded expand_head_for_join.
 
-(* The names of the equations inside the types of the equations that
-   the last phase adds are of their kinds in the environment in which
-   the variables are defined. The premises are those of
-   [last_phase_kinds_known_statement] (FlambdaJoinMeetSpec.v), with
-   [equation_names_kinded] (FlambdaJoinEquationNamesSpec.v) of the
-   state where that has the kinds of its aliases. *)
+(* The names of the equations inside the types that the last phase adds are
+   of their kinds in the environment in which the variables are defined.
+   The premises are those of [last_phase_kinds_known_statement], with
+   [equation_names_kinded] in place of [equations_kinded] and
+   [relations_kinded]. *)
 Definition last_phase_equation_names_known_statement : Prop :=
   ∀ (tenv : Typing_env.t) (fuel : nat) (source : Typing_env.t)
     (s : Join_env.t) (relations : Join_env.inverse_relations)
@@ -164,22 +109,22 @@ Definition last_phase_equation_names_known_statement : Prop :=
       (n, ty) ∈ equations ++ relation_equations ->
       type_equations_kinded (Meet_env.typing_env menv') ty.
 
-(* The join that the meet calls adds types that fit otherwise. *)
+(* The join that the meet calls adds types that fit otherwise, for every
+   choice of the join, depth and fuel. *)
 Definition model_join_adds_types_that_fit_otherwise_statement : Prop :=
   ∀ (join_choices : Join_env.choices) (join_depth : nat) (fuel : fuels),
     join_adds_types_that_fit_otherwise join_choices join_depth fuel.
 
-(* So it has the conclusions of the contract that the meet has for
-   its join that are not about values. *)
+(* So that join has [join_scoped_envs_keeps] (FlambdaMeetKeepsSpec.v): the
+   conclusions of the contract of a join that are not about values. *)
 Definition model_join_scoped_envs_keeps_outright_statement : Prop :=
   ∀ (join_choices : Join_env.choices) (join_depth : nat) (fuel : fuels),
     join_scoped_envs_keeps
       (model_join_scoped_envs join_choices join_depth fuel).
 
-(* And it has the conclusion of that contract about values, on the
-   runs that have the conditions of FlambdaJoinMeetSpec.v: the
-   statement there ([model_join_scoped_envs_satisfied_statement]),
-   word for word, without its premise about the join. *)
+(* And it has the conclusion of that contract about values, on the runs
+   that have the conditions of [model_join_scoped_envs_satisfied_statement]:
+   this is that statement without its premise about the join. *)
 Definition model_join_scoped_envs_satisfied_outright_statement : Prop :=
   ∀ (join_choices : Join_env.choices) (join_depth : nat) (fuel : fuels)
     (meet_head : meet_expanded_head) (initial_env result : Meet_env.t)
@@ -243,6 +188,9 @@ Definition model_join_scoped_envs_satisfied_outright_statement : Prop :=
     aliases_have_values s3 index scoped_env valuation ->
     relation_scrutinees_have_values s3 relations3 index scoped_env valuation
     ->
+    (* CR-someday mshinwell: This premise leaves out the runs in which a name
+       of an equation that the last phase adds has no value in
+       [target_valuation]. *)
     (∀ (n : name) (ty : flambda_type),
        (n, ty) ∈ equations ++ relation_equations ->
        ∃ v : value,
@@ -259,13 +207,10 @@ Definition model_join_scoped_envs_satisfied_outright_statement : Prop :=
 (* The join that Simplify calls                                             *)
 (* ======================================================================== *)
 
-(* What is supposed more of the uses that are joined (those that are
-   not bottom), beside the premises of the contract of
-   FlambdaJoinSpec.v: the types of each are well formed, and the names
-   of the equations inside them are of the kinds of their types. With
-   the invariant and the absence of bottom types that the contract
-   supposes, and the kinds ([uses_kinded]), it is that a meet may be
-   made in each such use ([typing_env_fits], FlambdaMeetSpec.v). *)
+(* Each use joined that is not bottom has well-formed types, and the names
+   of the equations inside them are of the kinds of their types. Together
+   with [join_inputs_well_formed] for [typing_env_invariant] and
+   [uses_kinded], this gives [typing_env_fits] of each such use. *)
 (* CR mshinwell: the contract of the join (FlambdaJoinSpec.v) does not
    suppose this of the uses, as it does not suppose that a meet may be
    made in the source. It is supposed here because the join puts
@@ -279,11 +224,9 @@ Definition uses_fit_otherwise {A : Type} (inputs : join_inputs A) : Prop :=
     Typing_env.is_bottom use = false ->
     types_well_formed use ∧ types_equations_kinded use.
 
-(* The types of the equations that the last phase of a run of that
-   join adds fit otherwise, in the environment in which its variables
-   are defined: the premise [types_fit_otherwise] of the statements
-   of FlambdaJoinMeetSpec.v about that join. The premises are theirs
-   about the inputs, and [uses_fit_otherwise]. *)
+(* A run of that join adds types that fit otherwise, in the environment in
+   which its variables are defined, given [uses_fit_otherwise] and the
+   premises on the inputs of FlambdaJoinMeetSpec.v. *)
 Definition model_join_run_adds_types_that_fit_otherwise_statement : Prop :=
   ∀ (A : Type) (join_choices : Join_env.choices) (join_depth : nat)
     (fuel : fuels) (avoid : list variable) (inputs : join_inputs A)
@@ -303,15 +246,9 @@ Definition model_join_run_adds_types_that_fit_otherwise_statement : Prop :=
       (Meet_env.typing_env (model_join_defined inputs s3 kept))
       (equations ++ relation_equations).
 
-(* So the join that Simplify calls has the four parts of
-   [join_guarantees] that [model_join_keeps_statement]
-   (FlambdaJoinMeetSpec.v) concludes, with no premise about a run: a
-   meet may be made in the target, the target keeps the source, and
-   the variables that it has and the source has not are as the
-   contract says. What is left of the premises of that statement:
-   those about the inputs, and that the meet of expanded types of the
-   model has what the meet's contract for its join supposes of the one
-   it is given ([meet_expanded_head_keeps]). *)
+(* So that join has the four parts of [join_guarantees] that
+   [model_join_keeps_statement] concludes, without its premise
+   [model_join_run], assuming [meet_expanded_head_keeps] of its meet. *)
 Definition model_join_keeps_outright_statement : Prop :=
   ∀ (A : Type) (join_choices : Join_env.choices) (meet_choices : meet_choices)
     (join_depth : nat) (fuel : fuels) (avoid : list variable)
@@ -330,10 +267,9 @@ Definition model_join_keeps_outright_statement : Prop :=
     ∧ join_keeps_source (source inputs) target
     ∧ join_introduces avoid inputs target.
 
-(* And what the analysis speaks of ([analysis_describes_uses],
-   FlambdaJoinSpec.v): the conclusion of
-   [model_join_describes_uses_statement] (FlambdaJoinMeetSpec.v),
-   likewise with no premise about a run. *)
+(* Likewise, that join has [analysis_describes_uses], the conclusion of
+   [model_join_describes_uses_statement], without its premise
+   [model_join_run]. *)
 Definition model_join_describes_uses_outright_statement : Prop :=
   ∀ (A : Type) (join_choices : Join_env.choices) (meet_choices : meet_choices)
     (join_depth : nat) (fuel : fuels) (avoid : list variable)
@@ -350,16 +286,10 @@ Definition model_join_describes_uses_outright_statement : Prop :=
     = Some (target, analysis) ->
     analysis_describes_uses inputs target analysis.
 
-(* And the valuations, on the runs that have the conditions, for
-   that join made with any meet of expanded types that has the two
-   contracts ([model_join_with], FlambdaJoinMeetSpec.v):
-   [model_join_with_admits_use_statement] of that file, word for
-   word, with [uses_fit_otherwise] of the inputs in the place of its
-   premise about the types that the last phase adds. Its conclusion
-   is that of [join_admits_use] (FlambdaJoinSpec.v). The join that
-   Simplify calls is this join at the meet of the model; that meet is
-   not shown to have the second contract ([meet_expanded_head_sound])
-   and may not have it, so nothing is stated here at that meet. *)
+(* For the join made with any meet of expanded types, this is
+   [model_join_with_admits_use_statement] with [uses_fit_otherwise] in place
+   of its premise on the types that the last phase adds. Its conclusion is
+   that of [join_admits_use]. *)
 Definition model_join_with_admits_use_outright_statement : Prop :=
   ∀ (A : Type) (join_choices : Join_env.choices) (join_depth : nat)
     (fuel : fuels) (mh : meet_expanded_head) (avoid : list variable)
@@ -408,15 +338,15 @@ Definition model_join_with_admits_use_outright_statement : Prop :=
 (* The join and the meet of the model together                              *)
 (* ======================================================================== *)
 
-(* The meet of expanded types of the model keeps what a meet keeps
-   ([meet_expanded_head_keeps], FlambdaMeetSpec.v), whatever the
-   choices of the join, the depth and the fuel, for choices of the
-   meet as its contract has them: the type of the [Get_tag] step that
-   is true, no variable defined again, the variables of a single case
-   lifted ([repaired_choices], FlambdaMeet.v, has the three). *)
+(* The meet of expanded types of the model has [meet_expanded_head_keeps]
+   for every choice of the join, depth and fuel, given the three choices of
+   the meet that [repaired_choices] makes. *)
 Definition model_meet_expanded_head_keeps_statement : Prop :=
   ∀ (join_choices : Join_env.choices) (meet_choices : meet_choices)
     (join_depth : nat) (fuel : fuels),
+    (* CR-someday mshinwell: These three premises leave out the choices that
+       the compiler makes, [compiler_choices] (FlambdaMeet.v), which differ
+       in all three. *)
     type_of_get_tag_scrutinee meet_choices
     = immediate_or_blocks_with_these_tags ->
     define_again meet_choices = false ->
@@ -424,9 +354,8 @@ Definition model_meet_expanded_head_keeps_statement : Prop :=
     meet_expanded_head_keeps
       (model_meet_expanded_head join_choices meet_choices join_depth fuel).
 
-(* So the meet of the model, with such choices, adds no variable
-   that may occur in terms ([meet_keeps_terms],
-   FlambdaMeetTermsSpec.v). *)
+(* So, with such choices, the meet of the model adds no variable that may
+   occur in terms ([meet_keeps_terms], FlambdaMeetTermsSpec.v). *)
 Definition model_meet_keeps_terms_statement : Prop :=
   ∀ (join_choices : Join_env.choices) (meet_choices : meet_choices)
     (join_depth : nat) (fuel : fuels),
@@ -436,16 +365,9 @@ Definition model_meet_keeps_terms_statement : Prop :=
     lift_variables_of_single_case meet_choices = true ->
     meet_keeps_terms (model_meet join_choices meet_choices join_depth fuel).
 
-(* And the join that Simplify calls, with such choices of the meet,
-   has five of the six parts of [join_guarantees] (FlambdaJoinSpec.v)
-   under premises about its inputs only: the conclusions of
-   [model_join_keeps_outright_statement] and of
-   [model_join_describes_uses_outright_statement], without their
-   premise about the meet. (That a meet may be made in the target
-   says that the target has the invariant of typing environments and
-   no bottom type, the first two parts.) The sixth part,
-   [join_admits_use], is not here: see
-   [model_join_with_admits_use_outright_statement]. *)
+(* With such choices, [model_join] has five of the six parts of
+   [join_guarantees] under premises on its inputs only; [typing_env_fits] of
+   the target gives the first two. *)
 Definition model_join_guarantees_on_inputs_statement : Prop :=
   ∀ (A : Type) (join_choices : Join_env.choices) (meet_choices : meet_choices)
     (join_depth : nat) (fuel : fuels) (avoid : list variable)

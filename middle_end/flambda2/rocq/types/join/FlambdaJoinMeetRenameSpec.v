@@ -26,64 +26,33 @@
  ******************************************************************************)
 
 
-(* The join and the meet of the model, put together, under a renaming
-   of variables.
+(* The model's join and meet, put together, under a renaming of variables.
 
    This file is to be reviewed: the definitions and the statements.
-   FlambdaJoinMeet.v puts the join of environments, the join of types
-   and the meet together, each given the others. The join of
-   environments under renaming is FlambdaEnvRenameJoinSpec.v, and the
-   meet under renaming is FlambdaMeetRenameSpec.v, which says what
-   follows for the meet from a join that a renaming relates to another
-   ([join_scoped_envs_related]). This file says that the model's join
-   is such a join.
+   The proofs are in FlambdaJoinMeetRenameProofs.v. The README.md of
+   middle_end/flambda2/rocq/ explains renaming and commuting with it.
 
-   The join makes variables, with a source of new names that is one of
-   its parameters, and no source commutes with every renaming
-   (FlambdaEnvRenameJoinSpec.no_source_commutes_statement). So the
-   statements are about two joins: the join with some parameters, and
-   the join with parameters that the renaming relates to them
-   (FlambdaEnvRenameJoinSpec.parameters_related). For the model's own
-   parameters the second is the model's join with the source of new
-   names renamed (FlambdaEnvRenameJoinSpec.rename_fresh: the renaming
-   is undone on the names to avoid, the source is asked, and what it
-   answers is renamed), and nothing else changed.
+   FlambdaJoinMeet.v puts together the join of environments, the join of
+   types and the meet. FlambdaMeetRenameSpec.v says what follows for the
+   meet from a join that a renaming relates to another
+   ([join_scoped_envs_related]). This file states that the model's join is
+   such a join, using FlambdaEnvRenameJoinSpec.v, which states the join of
+   environments under renaming.
 
-   - [join_scoped_envs_with] is the join that the meet calls, with the
-     parameters as an argument; the model's is that at the model's
-     parameters ([model_join_scoped_envs_with_statement]), and
-     [join_with_parameters] is the same for the join that Simplify
-     calls ([model_join_with_statement]).
-   - The functions of the environment of the meet that the join uses
-     are related to themselves by every renaming, at the action on the
-     environments of the meet and the relation between meets of
-     expanded types of FlambdaMeetRenameSpec.v
-     ([model_meet_env_functions_related_statement]).
-   - Two joins with related parameters and related choices are related
-     ([join_scoped_envs_with_related_statement]); so the model's join
-     and the model's join with the renamed source are, with the
-     compiler's choices and with the repaired ones
-     ([model_join_scoped_envs_related_statement]).
-   - So the meet of the model, of a renamed environment and renamed
-     types, with the renamed source, answers the renamed answer
-     ([model_meet_related_statement]), for choices of the meet that a
-     renaming fixes (FlambdaMeetRenameSpec.meet_choices_closed), as
-     the compiler's and the repaired ones are.
-   - The join that Simplify calls, with the renamed source, of the
-     renamed names to avoid and the renamed inputs, answers the
-     renamed environment and the renamed analysis
-     ([model_join_related_statement]).
-
-   What this does not say: that the model's join or meet with one
-   source of new names answers, of renamed arguments, the answer
-   renamed up to the variables made. That needs one more fact, that
-   two sources give answers that differ by a renaming of the variables
-   made, which is not stated. Nothing is said of an answer [None] but
-   that the two sides answer it together, and the fuel is the same on
-   both sides.
-
-   The proofs are in FlambdaJoinMeetRenameProofs.v, which needs no
-   review. *)
+   The join makes variables with a source of new names, one of its
+   parameters, and no source commutes with every renaming
+   ([no_source_commutes_statement]). So the statements that relate two
+   joins take one with some parameters and one with parameters that the
+   renaming relates to them ([parameters_related]). For the model's
+   parameters the second has the source renamed ([rename_fresh]: it undoes
+   the renaming on the names to avoid, asks the source and renames its
+   answer), and the rest is the same ([renamed_join_parameters]). The last
+   statements say that, with the renamed source and of renamed arguments,
+   the model's meet and the join that Simplify calls answer the renamed
+   answer. They assume [meet_choices_closed]: for every tag list and
+   allocation mode, every renaming leaves the type returned by
+   [type_of_get_tag_scrutinee] unchanged. The compiler's and the repaired
+   choices satisfy it. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
@@ -145,13 +114,16 @@ Definition renamed_join_parameters (r : renaming) (join_depth : nat)
 (* The join that the meet calls                                             *)
 (* ======================================================================== *)
 
-(* The functions of the environment of the meet that the join uses. *)
+(* Every renaming relates the functions of the environment of the meet
+   that the join uses ([meet_env_functions]) to themselves, at the action
+   [rename_meet_env] and the relation [meet_expanded_head_related]. *)
 Definition model_meet_env_functions_related_statement : Prop :=
   ∀ r : renaming,
     meet_env_functions_related r (rename_meet_env r)
       (meet_expanded_head_related r) meet_env_functions meet_env_functions.
 
-(* Two joins with related parameters and related choices. *)
+(* Two joins with parameters and choices of the join that the renaming
+   relates are related. *)
 Definition join_scoped_envs_with_related_statement : Prop :=
   ∀ (r : renaming) (p p' : Join_env.parameters)
     (choices choices' : Join_env.choices) (fuel : fuels),
@@ -160,7 +132,9 @@ Definition join_scoped_envs_with_related_statement : Prop :=
     join_scoped_envs_related r (join_scoped_envs_with p choices fuel)
       (join_scoped_envs_with p' choices' fuel).
 
-(* The model's join, and the model's join with the renamed source. *)
+(* The renaming relates the model's join to the model's join with the
+   renamed source, with the compiler's choices of the join and with the
+   repaired ones. *)
 Definition model_join_scoped_envs_related_statement : Prop :=
   ∀ (r : renaming) (join_depth : nat) (fuel : fuels),
     join_scoped_envs_related r
@@ -176,9 +150,14 @@ Definition model_join_scoped_envs_related_statement : Prop :=
 (* The meet                                                                 *)
 (* ======================================================================== *)
 
-(* The meet of the model, and the meet with the join that has the
-   renamed source: of a renamed environment and renamed types, the
-   second answers the renamed answer of the first. *)
+(* The meet with the join that has the renamed source answers, of a renamed
+   environment and renamed types, the renamed answer of the model's meet.
+   The theorem assumes [meet_choices_closed]. *)
+(* CR-someday mshinwell: This statement and [model_join_related_statement]
+   give the renamed source to one side only. That the meet or the join with
+   one source answers, of renamed arguments, the renamed answer up to the
+   variables made is not stated: it needs that two sources give answers
+   that differ by a renaming of the variables made. *)
 Definition model_meet_related_statement : Prop :=
   ∀ (r : renaming) (meet_choices : meet_choices) (join_depth : nat)
     (fuel : fuels),
@@ -213,10 +192,10 @@ Definition rename_join_inputs {A : Type} (r : renaming)
             (fst use, rename_typing_env r (snd use)))
          (uses inputs) |}.
 
-(* Two joins with related parameters and related choices of the join,
-   and choices of the meet that a renaming fixes: of the renamed names
-   to avoid and the renamed inputs, the second answers the renamed
-   environment and the renamed analysis of the first. *)
+(* Two joins that Simplify calls, with parameters and choices of the join
+   that the renaming relates, and choices of the meet that pass
+   [meet_choices_closed]: of the renamed names to avoid and the renamed
+   inputs, the second answers the renamed answer of the first. *)
 Definition join_with_parameters_related_statement : Prop :=
   ∀ (A : Type) (r : renaming) (p p' : Join_env.parameters)
     (choices choices' : Join_env.choices) (meet_choices : meet_choices)
@@ -231,8 +210,8 @@ Definition join_with_parameters_related_statement : Prop :=
            (rename_typing_env r (fst result), rename_analysis r (snd result)))
         (join_with_parameters p choices meet_choices fuel avoid inputs).
 
-(* The model's join, and the model's join with the renamed source,
-   with the compiler's choices of the join. *)
+(* The same holds of the model's join and the model's join with the
+   renamed source, with the compiler's choices of the join. *)
 Definition model_join_related_statement : Prop :=
   ∀ (A : Type) (r : renaming) (meet_choices : meet_choices)
     (join_depth : nat) (fuel : fuels) (avoid : list variable)

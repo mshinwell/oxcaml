@@ -25,92 +25,31 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* A VARIABLE BROUGHT IN WHOSE TYPE HAS NO VALUE AT ANOTHER USE: THE
-   JOIN THAT SIMPLIFY CALLS, ON THREE INSTANCES. The proofs are in
-   FlambdaJoinBroughtInEmptyProofs.v.
+(* The join on instances where a variable brought in can have no value.
+   The model of Simplify's join brings [x] from the first use into the
+   target. The README.md of middle_end/flambda2/rocq/ explains the terms
+   valuation, satisfies and contract.
 
-   THE CODE OF THIS FILE NAMES THE MODEL ONLY. Its comments name two
-   statements of the folder of the Simplify proofs
-   (simplify/against_model/), which are not of the model:
-   [model_join_with_guarantees_on_statement]
-   (FlambdaModelJoinOnRunsSpec.v), the contract of the model's join on
-   the runs of the compiler's uses, and [join_relations_valued]
-   (FlambdaModelJoinValuedRunsSpec.v). They speak, without naming it,
-   of a statement of that folder that is not in the tree: THE
-   CONTRACT ON RUNS WITH ASSIGNED NAMES, that contract with a premise
-   more, that at each use the names below can be given values.
+   The last phase of the join adds equations whose names may have no
+   value in the valuation of the target. The file shows a run of a use at
+   which the conclusion of the contract of the join ([join_admits_use],
+   FlambdaJoinSpec.v) has a witness, but such names cannot be given
+   values of their own types ([unvalued_assigned],
+   FlambdaJoinLastPhaseAssignedSpec.v).
 
-   WHAT IT IS FOR. The contract on runs with assigned names asks, at
-   each use, values for the names of the equations that the last phase
-   adds that have none in the valuation of the target, each of its own
-   types ([unvalued_assigned], FlambdaJoinLastPhaseAssignedSpec.v).
-   This file asks, by computing the join of the model on instances,
-   whether that premise can fail at a run of a use at which the
-   conclusion of the contract ([join_admits_use], FlambdaJoinSpec.v)
-   has a witness, and whether
-   the contract fails where the type of such a name has no value. It
-   is not a counterexample to the theorem of that file.
-
-   THE INSTANCES. The source, the second use, the meet and the run are
-   those of [Brought_in] (FlambdaJoinRepairSpec.v). The source knows
-   [p], a value, and [g], a naked immediate, and says nothing of them.
-   The second use is the source one scope further, where [p] is the
-   tagged immediate 3 or 4. The first use ([first_with ty]) is the
-   source one scope further, where [x] is defined for types only with
-   the type [ty] and [p] is a block of tag 0 whose one field is [x].
-   The join brings [x] into the target with the type [ty]: the type
-   joined for [p] has a case for the block, whose field is [x]. Three
-   types for [x]:
-   - [Brought_in.type_of_x]: a value that may be null, of which [g]
-     holds whether it is. The first use has a run with values
-     ([first_valuation]); at the run of the second ([g] is 7) no value
-     has that type.
-   - [bottom_field]: a block of tag 0 whose one field has the type
-     bottom. No value has it, at any valuation; so the first use has
-     no run with values ([run_with_values] asks a value for [x]),
-     though it is not bottom and the inputs' premises hold.
-   - [bottom Value]: the type bottom itself.
-   The meet is one that has the two contracts
-   ([brought_in_inputs_statement], FlambdaJoinRepairSpec.v, from
-   [meet_with_forgetful_join_has_contracts_statement]).
-
-   WHAT IS STATED. For the compiler's test for recovering relations
-   and the repaired one:
-   - The inputs at the first two types have the premises on the inputs
-     of the contract on runs with assigned names, and one direction of
-     [uses_know_the_source], written out
-     ([brought_in_empty_inputs_statement]).
-   - The runs ([brought_in_empty_runs_statement]): the run of
-     [Brought_in] satisfies the second use and the source strictly and
-     has [run_with_values] there; [first_valuation] does so at the
-     first use with [Brought_in.type_of_x]; no valuation that gives
-     [x] a value satisfies the first use with [bottom_field].
-   - THE CONCLUSION OF THE CONTRACT HOLDS AT THE NAMED RUN OF THE
-     SECOND USE, at the first two types
-     ([brought_in_empty_admitted_statement]): the join answers a target
-     that is not bottom, and the run with a value for the variable that
-     the join makes and none for [x]
-     ([Brought_in.valuation_of_result]) has the conclusion of
-     [join_admits_use] there. The model's satisfaction of an
-     environment asks a type only of a name that has a value.
-   - THE PREMISE FAILS THERE ([brought_in_empty_not_assignable_statement]):
-     at the run of the join, at the second use and its run, there is
-     no [assign] with [unvalued_assigned]; and the relations kept have
-     [relation_scrutinees_have_values] there.
-   - WITH THE TYPE BOTTOM ITSELF ([brought_in_bottom_refused_statement]):
-     the first use is not bottom; the join answers a target that no
-     valuation satisfies; and the inputs do not satisfy the premise
-     [environments_without_bottom_types] (a part of
-     [join_inputs_well_formed], FlambdaJoinSpec.v), which refuses the
-     instance.
-
-   WHAT IT DOES NOT SAY. The contract at the second use is shown at one
-   valuation, not at every one; nothing is said of the first use with
-   [Brought_in.type_of_x] beyond its run. The premise
-   [join_relations_valued], and the premise of the contract on runs
-   with assigned names that the names can be given values, are of
-   every run and every use: only the second use at its run is stated
-   here. Nothing of the compiler. *)
+   The source, the second use, the meet and the run are those of
+   [Brought_in] (FlambdaJoinRepairSpec.v). The first use, [first_with ty],
+   defines [x] for types only, with type [ty], and makes [p] a block whose
+   one field is [x]. With [Brought_in.type_of_x], [g] records whether [x]
+   is null: the type has a value at the first use but none at the run of
+   the second, where [g] is 7. With [bottom_field], the first use is not
+   bottom, but no valuation that binds [x] satisfies it strictly. The
+   third type is [bottom Value], at which a premise on the inputs of the
+   join fails. At the first two types, the conclusion of [join_admits_use]
+   holds at the run of the second use and no [assign] has
+   [unvalued_assigned] there. Each statement about the join holds with
+   both tests for recovering relations, the compiler's and the repaired
+   one. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
@@ -141,10 +80,9 @@ Module Brought_in_empty.
     immutable_block false 0 (Scannable Value_only) Alloc_mode.Heap
       [bottom Value].
 
-  (* The first use: the source, one scope further, where [x] is
-     defined for types only with the type given, and [p] is a block of
-     tag 0 whose one field is [x]. ([Brought_in.first_env] is this at
-     [Brought_in.type_of_x].) *)
+  (* The first use: the source one scope further, where [x] is defined
+     for types only, with type [ty], and [p] is a block of tag 0 whose one
+     field is [x]. [Brought_in.first_env] is this at [Brought_in.type_of_x]. *)
   Definition first_with (ty : flambda_type) : Typing_env.t :=
     Typing_env.replace_equation
       (Typing_env.replace_equation
@@ -169,9 +107,8 @@ Module Brought_in_empty.
       : option (Typing_env.t * Analysis.t unit) :=
     model_join_with choices 5 fuel meet_head avoid (inputs ty).
 
-  (* A run of the first use at [Brought_in.type_of_x]: [p] is a block
-     of tag 0 whose field is the immediate 0, which [x] is, and [g]
-     is 0. *)
+  (* A run of the first use at [Brought_in.type_of_x]: [p] is a block of
+     tag 0 whose field, [x], is the tagged immediate 0, and [g] is 0. *)
   Definition first_valuation : env :=
     [(p, Value_block 0 [Value_const (Tagged_immediate 0)]);
      (g, Value_const (Naked_immediate 0));
@@ -191,9 +128,9 @@ Definition either_type (ty : flambda_type) : Prop :=
 (* The inputs and the runs                                                  *)
 (* ======================================================================== *)
 
-(* The premises on the inputs of the contract on runs with assigned
-   names: those of [model_join_with_guarantees_on_statement] on the
-   inputs, and each use knows every variable that the source knows. *)
+(* At the first two types, the inputs have the premises on inputs of
+   [model_join_with_guarantees_on_statement], with [uses_know_the_source]
+   weakened to: each use knows every variable that the source knows. *)
 Definition brought_in_empty_inputs_statement : Prop :=
   ∀ ty : flambda_type,
     either_type ty ->
@@ -207,11 +144,9 @@ Definition brought_in_empty_inputs_statement : Prop :=
     ∧ ∀ (index : Index.t) (use : Typing_env.t) (x : variable),
         use_at inputs index use -> knows (source inputs) x -> knows use x.
 
-(* The run of [Brought_in] satisfies the second use and the source
-   strictly and has [run_with_values] there; [first_valuation] does
-   so at the first use with [Brought_in.type_of_x]; and no valuation
-   that gives [x] a value satisfies the first use with [bottom_field]
-   strictly. *)
+(* The two named valuations satisfy their uses and the source strictly and
+   have [run_with_values] at those uses. No valuation that binds [x]
+   satisfies the first use with [bottom_field] strictly. *)
 Definition brought_in_empty_runs_statement : Prop :=
   (typing_env_satisfied_strictly empty_static_env Brought_in.valuation
      Brought_in.second_env
@@ -232,12 +167,12 @@ Definition brought_in_empty_runs_statement : Prop :=
           (Brought_in_empty.first_with Brought_in_empty.bottom_field).
 
 (* ======================================================================== *)
-(* Admission at one run of the second use; assignment fails there           *)
+(* At the run of the second use                                             *)
 (* ======================================================================== *)
 
-(* The join answers a target that is not bottom, and the run of the
-   second use (index 1), with a value for the variable that the join
-   makes and none for [x], has there the conclusion of
+(* The join answers a target that is not bottom. At the run of the second
+   use (index 1), [Brought_in.valuation_of_result], which binds the variable
+   that the join makes but not [x], witnesses the conclusion of
    [join_admits_use]. *)
 Definition brought_in_empty_admitted_statement : Prop :=
   ∀ (choices : Join_env.choices) (ty : flambda_type),
@@ -260,11 +195,9 @@ Definition brought_in_empty_admitted_statement : Prop :=
               (Analysis.canonical_definitions_at_normal_mode analysis) 1
               Brought_in.valuation Brought_in.valuation_of_result.
 
-(* There is a run of the join ([model_join_run], FlambdaJoinMeetSpec.v)
-   at which, at the second use and its run, the relations kept have
-   [relation_scrutinees_have_values], and no [assign] has
-   [unvalued_assigned] of the valuation of the target, of the variables
-   that the last phase defines and of the equations that it adds. *)
+(* In a run of the join ([model_join_run], FlambdaJoinMeetSpec.v), at the
+   run of the second use, the relations kept pass
+   [relation_scrutinees_have_values] and no [assign] has [unvalued_assigned]. *)
 Definition brought_in_empty_not_assignable_statement : Prop :=
   ∀ (choices : Join_env.choices) (ty : flambda_type),
     either_test choices ->
@@ -294,9 +227,9 @@ Definition brought_in_empty_not_assignable_statement : Prop :=
 (* The type bottom itself                                                   *)
 (* ======================================================================== *)
 
-(* With the type bottom for [x], the first use is not bottom, the join
-   answers a target that no valuation satisfies, and the inputs have
-   not [environments_without_bottom_types]. *)
+(* With [bottom Value] for [x], the first use is not bottom, no valuation
+   satisfies strictly the target that the join answers, and the inputs fail
+   [environments_without_bottom_types], a part of [join_inputs_well_formed]. *)
 Definition brought_in_bottom_refused_statement : Prop :=
   ∀ choices : Join_env.choices,
     either_test choices ->

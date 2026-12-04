@@ -27,41 +27,31 @@
 
 
 
-(* The names of an n-way join of environments: the names to avoid that
-   it is given are kept, and the variables that it makes are none of
-   them.
+(* An n-way join of environments keeps the names to avoid it is given.
 
    This file is to be reviewed: the definitions and the statements.
    The proofs are in FlambdaJoinNamesProofs.v, which needs no review.
 
-   A variable that the compiler makes differs from every other. The
-   model makes a variable outside a list of names to avoid, which the
-   state of the join carries and to which the variable is added
-   (FlambdaJoinEnv.v, "New names"). The invariant of the state
-   ([state_valid], FlambdaJoinEnvSpec.v) says that the list has the
-   variables that the environments know and those that the join has
-   made. It does not say what the list has of the names that the join
-   was given, which may be names that no environment of this join
-   knows: the join that the meet calls is given the names to avoid of
-   the meet's environment, among them the variables that a join in
-   another branch of the meet has made. The contract that the meet
-   has for its join ([join_scoped_envs_sound], FlambdaMeetSpec.v)
-   asks that a variable that the join makes is none of the names to
-   avoid of the environment given, and that none of those is
-   forgotten. So, here:
-   - a relation between two states ([names_kept]): the names to avoid
-     of the first are among those of the second, and a variable that
-     the join has made at the second was made at the first or is
-     none of the names to avoid of the first;
-   - the first phases keep it from the state that the join starts
-     from, which has made no variable and has the names given for
-     names to avoid ([first_phases_names_statement]), given a join
-     of types that keeps it ([join_of_types_keeps_names]) and a
-     source of new names that avoids the names given
-     ([fresh_avoids], FlambdaJoinEnvSpec.v);
-   - the join of types of FlambdaJoinTypes.v, given the three
-     functions of the join of environments, keeps it
-     ([n_way_join_keeps_names_statement]). *)
+   A variable that the compiler makes differs from every other. The model
+   gives its source of new names the list of names to avoid that the state
+   of the join carries (FlambdaJoinEnv.v, "New names"), and [fresh_avoids]
+   (FlambdaJoinEnvSpec.v) asks that the variable made is outside that list.
+   The names that the join is given may include names that no
+   environment of the join knows: the join that the meet calls is given
+   the names to avoid of the meet's environment, among them variables
+   that a join in another branch of the meet has made. The contract
+   [join_scoped_envs_sound] (FlambdaMeetSpec.v) asks that a variable
+   that the join makes is none of those names, and that none of them is
+   forgotten. This file states:
+   - [names_kept], a relation between two states of the join;
+   - [first_phases_names_statement]: the phases of the join before the
+     last keep the names given and make no variable among them, if the
+     join of types has [join_of_types_keeps_names] and the source of new
+     names has [fresh_avoids];
+   - [n_way_join_keeps_names_statement]: if the source of new names has
+     [fresh_avoids], the join of types of FlambdaJoinTypes.v, run with the
+     three functions of the join of environments, has
+     [join_of_types_keeps_names]. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -70,25 +60,25 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaJoinEnv FlambdaJoinEnvSpec FlambdaJoinTypes.
 Import ListNotations.
 
-(* Between two states of a join: the names to avoid of the first are
-   among those of the second, and a variable that the join has made
-   at the second was made at the first or is none of the names to
-   avoid of the first. *)
+(* The names to avoid of [s] are among those of [s'], and a variable that
+   the join has made at [s'] was made at [s] or is not a name to avoid of
+   [s]. *)
 Definition names_kept (s s' : Join_env.t) : Prop :=
   (∀ x : variable, x ∈ names_to_avoid s -> x ∈ names_to_avoid s')
   ∧ ∀ x : variable,
       is_existential s' x -> is_existential s x ∨ ~ x ∈ names_to_avoid s.
 
-(* What is asked of the join of types: it keeps the names. *)
+(* What is asked of the join of types: if it answers a state [s'] from a
+   state [s], then [names_kept s s'] holds. *)
 Definition join_of_types_keeps_names (jt : Join_env.n_way_join_type) : Prop :=
   ∀ (s s' : Join_env.t) (ts : list (Index.t * flambda_type))
     (joined : Or_unknown.t flambda_type),
     jt s ts = Some (joined, s') -> names_kept s s'.
 
-(* The join of types of FlambdaJoinTypes.v, given the three functions
-   of the join of environments, keeps them, if a new name is none of
-   the names to avoid. (By [n_way_join_keeps_statement],
-   FlambdaJoinTypesKeepsSpec.v.) *)
+(* If the source of new names has [fresh_avoids], the join of types of
+   FlambdaJoinTypes.v, run with the three functions of the join of
+   environments, has [join_of_types_keeps_names]. The proof uses
+   [n_way_join_keeps_statement] (FlambdaJoinTypesKeepsSpec.v). *)
 Definition n_way_join_keeps_names_statement : Prop :=
   ∀ (p : Join_env.parameters) (fuel_of_env fuel : nat)
     (expand_head : Typing_env.t -> flambda_type -> option Expanded_type.t)
@@ -105,10 +95,11 @@ Definition n_way_join_keeps_names_statement : Prop :=
          (Join_env.n_way_join_env_extension p fuel_of_env) expand_head
          reduce_head_of_kind_naked_immediate type_eqb block_shape_eqb fuel).
 
-(* The first phases, from the state that the join starts from: the
-   names that the join was given are among the names to avoid of the
-   state that they answer, and a variable that the join has made is
-   none of them. *)
+(* If the three phases of the join before the last answer, run from the
+   state that the join starts from, every name to avoid that the join was
+   given is a name to avoid of the state answered, and no variable that the
+   join has made is one of those names. The theorem assumes
+   [join_of_types_keeps_names] and [fresh_avoids]. *)
 Definition first_phases_names_statement : Prop :=
   ∀ (jt : Join_env.n_way_join_type) (choices : Join_env.choices)
     (p : Join_env.parameters) (fuel : nat) (avoid : list variable)

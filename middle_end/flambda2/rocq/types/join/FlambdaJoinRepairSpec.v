@@ -26,195 +26,36 @@
  ******************************************************************************)
 
 
-(* The join with the repaired test for recovering relations: what the
-   repair gains, and what it does not.
+(* The join of environments with the repaired test for recovering relations.
 
    This file is to be reviewed: the definitions of the instance
    ([Brought_in]) and the statements. The proofs are in
    FlambdaJoinRepairProofs.v, which needs no review.
 
-   The repair. In a round of the join ([n_way_join_round],
-   FlambdaJoinEnv.v, after types/env/join_env.ml) the compiler
-   recovers the relations that the type joined for a variable names
-   ([recover_inverse_relations]) if every joined environment gave a
-   type for the variable. The repaired test
-   ([Join_env.repaired_choices], in the same file, beside
-   [Join_env.compiler_choices]) asks one thing more before the
-   relations are recovered: in every joined environment, what the
-   variable stands for (the [Simple] of its definition there, if the
-   join made the variable; the variable itself, otherwise) has a
-   canonical element at the normal name mode that is bound there at
-   that mode, that is, an alias that may occur in terms. Where the
-   test answers no, the type joined is the equation of the variable
-   as it is, and no relation is recorded. Nothing else of the join
-   changes: the first phase, the join of types, the variables brought
-   in and the last phase are the compiler's. This is the test of the
-   change to join_env.ml that was proposed for discrepancy T5-10 and
-   measured against the compiler (the change is not in this tree),
-   written as one test where that change has two cases (a variable of
-   the first environment that may occur in terms; otherwise, the
-   canonical element at each joined environment). It is not shown
-   here that the two tests answer alike.
+   In a round of the join ([n_way_join_round], FlambdaJoinEnv.v, after
+   types/env/join_env.ml) the compiler recovers the relations that the type
+   joined for a variable names ([recover_inverse_relations]) if every joined
+   environment gives a type for the variable. The repaired test
+   ([Join_env.repaired_choices]), not the compiler's (discrepancy T5-10),
+   also asks that in every joined environment what the variable stands for
+   there ([Join_env.stands_for]: the [Simple] of its definition if the join
+   made it, else the variable) has an alias that may occur in terms
+   ([Join_env.in_terms_in_all_joined_envs]). The repair changes only this
+   test. The README.md of middle_end/flambda2/rocq/ explains the terms
+   valuation and contract.
 
-   What the repair gains. The statements about the model's join have
-   the value of the target on the runs that have four conditions
-   (FlambdaJoinMeetSpec.v, [model_join_scoped_envs_satisfied_statement]
-   for the join that the meet calls, [model_join_with_admits_use_statement]
-   for the one that Simplify calls). With the repaired test one of the
-   four follows from another condition, which is part of what it is
-   for a machine to satisfy a typing environment:
-   - [relation_scrutinees_have_values] (FlambdaJoinDefineSpec.v):
-     where the variable that holds the result of a relation kept has
-     a value, the variable that the relation is on has one. With the
-     repaired test it holds at the run of a joined environment that
-     gives a value to every variable that may occur in terms there
-     ([bound_in_terms], FlambdaTypingEnvSpec.v):
-     [repaired_scrutinees_have_values_statement]. That condition is
-     what [env_satisfies_strictly] (same file) asks where it relates
-     the variables of a machine to a typing environment: the machine
-     binds the variables that may occur in terms, and the valuation
-     has what the machine has for them. That definition is not a
-     proof that the runs of the compiler's terms satisfy the
-     environments that Simplify builds; nothing here shows that. And
-     the condition is not a premise of the contract that the meet has
-     for its join, nor of the contract of the join that Simplify
-     calls: both are for every valuation that satisfies the
-     environments.
-   So the two statements, at the repaired test, have that premise in
-   the place of the condition ([repaired_join_scoped_envs_satisfied_statement],
-   [repaired_join_with_admits_use_statement]: the statements of
-   FlambdaJoinMeetFitsSpec.v, where the premise about the types that
-   the join adds is discharged, with one premise replaced).
-
-   With nothing supposed of the run, one instance of the transcribed
-   join with the repaired test does not have the strict contract
-   ([sound_join_of_environments], FlambdaJoinSpec.v, which is for
-   every valuation that satisfies a use and the source): the
-   instance of FlambdaJoinEnvSpec.v ([Witness]) with its variable
-   [x] made a variable that may occur in terms, and with the
-   stand-ins of [Witness] for the join of types and for the
-   environment of the meet ([In_terms],
-   [repaired_join_not_strict_statement]). The valuation gives [x]
-   no value. This is of that instance and those stand-ins: nothing
-   is shown here of the join of types and the meet of the model, nor
-   of the compiler's. Such a valuation is not one that
-   [env_satisfies_strictly] (FlambdaTypingEnvSpec.v) relates to a
-   machine, since that asks [bound_in_terms] of the machine and
-   that the valuation agrees with it.
-
-   On the three joins of the shape of the program of discrepancy T5-10
-   (FlambdaJoinMeetExamplesSpec.v, [Recovered]), by computation
-   ([Three_joins], [three_joins_compiler_statement],
-   [three_joins_repaired_statement]): with the repaired test the first
-   two joins answer the environments that the compiler's test answers
-   (the relation of the first is on a variable that may occur in
-   terms, and is kept); the third records no relation on the older
-   variable [t0], of which nothing is then known; and the environment
-   in which [t0] is 2, which is bottom with the compiler's test, is
-   not.
-
-   What stays, and why:
-   - [tags_at] (FlambdaJoinStateSpec.v): the blocks of the run have
-     tags in range. It is a rule of well-formed terms (decision D23;
-     FlambdaJoinSpec.v, [blocks_have_tags], says what is stated of it
-     for the machine and what is owed to have it of a valuation). It
-     is needed by any join that makes a [Get_tag] relation from the
-     variable that a type of variants has for the tag, with either
-     test.
-   - [aliases_have_values] (FlambdaJoinDefineSpec.v): a variable of
-     the target that takes the place of a variable that the join made
-     has a value where that one has. It follows from two conditions
-     ([aliases_have_values_of_values_statement], same file). One of
-     them, that a variable of the first environment that has an
-     equation in the level of every joined environment has a value,
-     is what the contract of the join that the meet calls supposes of
-     a run ([equations_valued], FlambdaMeetSpec.v):
-     [equations_valued_joined_have_values_statement]. The other, that
-     a variable brought in has a value at a joined environment that
-     knows it, is not shown from anything, and no instance is known
-     in which it fails on a run of the contract. The repair does not
-     bear on it.
-   - That every equation added is on a name that has a value. The
-     repair does not bear on it, and it cannot go: the instance below
-     is a run of the contract of the join that the meet calls on
-     which the join, with either test, answers a result that does not have
-     the conclusion of the contract.
-
-   The instance ([Brought_in]). The first environment knows [p], a
-   value, and [g], a naked immediate, and says nothing of them. The
-   first joined environment defines [x], for types only, as a value
-   that may be null, of which [g] holds whether it is; and [p] is
-   there a block of tag 0 whose field is [x]. In the second joined
-   environment [p] is the tagged immediate 3 or 4. The join brings
-   [x] into its result with the type that it has in the first joined
-   environment: the type joined for [p] has a case for the block, and
-   the field of that case is [x]. The run: [p] is 3 and [g] is 7. It
-   satisfies the first environment and the second joined environment,
-   and the one equation that the second has after the scope of the
-   first is on [p], which has a value. In the result [x] has an
-   equation in the level of the scope of the first environment, which
-   has no equation there; so the contract asks that the valuation
-   answered give [x] a value ([keeps_equations_valued],
-   FlambdaMeetSpec.v), and it is to be a value of the type of [x],
-   which no value is where [g] is 7; and [g] is known to the second
-   joined environment, so that the valuation answered has 7 for it.
-   Hence ([brought_in_no_valuation_statement]) no valuation has the
-   three parts of the conclusion, and
-   ([model_join_scoped_envs_not_sound_statement]) the join of the
-   model does not have the contract that the meet has for its join, with
-   the compiler's test or the repaired one. No relation on [x] is
-   involved: the test for recovering relations is not what fails.
-   The part of the conclusion that fails is the one about the names
-   of equations: the run, with a value for the one variable that the
-   join makes and none for [x], extends the run and satisfies the
-   result ([brought_in_result_satisfied_statement]; the reviewer's
-   observation). So the result is not an environment that no
-   valuation of the run satisfies; what it has not is an equation
-   only on names that have values.
-
-   Where the meet needs that part (from its owner): in one lemma,
-   which takes a joined environment that is satisfied and whose
-   equations after the scope are on names that have values to the
-   satisfaction of the extension made of the level cut from it
-   ([scoped_extension_satisfied], FlambdaMeetScopesProofs.v); an
-   extension is satisfied only if each of its names has a value
-   (FlambdaTypeMeaningSpec.v). The extension is then added to the
-   environment of the meet, or put in the type answered for one
-   alternative of a variant or one case of a row-like type. The
-   contract asks every join and every meet to hand that on.
-
-   A way to remove this obstruction, proposed and not proved: it is
-   not shown to be enough for the contract, and it is a change of
-   another size than the repair. The join would give no equation in
-   its result to a variable unless every joined environment has a
-   type for what the variable stands for there. That leaves out a
-   variable brought in from some of the joined environments only, as
-   [x] here, and a variable made whose definition has no [Simple] at
-   some joined environment. The type of such a variable would be
-   forgotten; or put where the variable is mentioned, as the last
-   phase does already for a variable made that is mentioned once; or
-   put in the environment extension of the case of the type that
-   mentions it, where the meet finds it when the case is known to be
-   the one (the meet does that for the variables that it defines
-   after a join, its owner says). The test is the compiler's test
-   for recovering relations, asked earlier: with it, a name that has
-   an equation in the result would be one that has a type in every
-   joined environment, and "a name that has an equation has a value"
-   might be kept by every join, which is also what the compiler's
-   test for relations supposes. None of this is defined here and
-   nothing is proved of it. The other ways are not changes of the
-   join: the contract of the meet for its join, or the meaning of an
-   equation of an environment extension on a name that has no value
-   (which the owner of the meet says would make the meet wrong where
-   it drops a case whose extensions do not meet).
-
-   Not here: the same question for the contract of the join that
-   Simplify calls ([sound_join_of_environments], FlambdaJoinSpec.v),
-   which does not ask that the names of equations have values. The
-   instance does not refute it; the statements above have its
-   conclusion on the runs that have the conditions, and whether it
-   holds of the repaired join on every run that has tags in range and
-   values for the variables that may occur in terms is open. *)
+   The file states:
+   - with the repaired test, [relation_scrutinees_have_values] holds under a
+     valuation that strictly satisfies a joined environment and gives a value
+     to every variable that may occur in terms there, and the two statements
+     about values of FlambdaJoinMeetFitsSpec.v hold with [bound_in_terms] in
+     the place of that condition;
+   - an instance ([In_terms]) on which the transcribed join with the
+     repaired test does not have [sound_join_of_environments];
+   - what the three joins of discrepancy T5-10 answer with each test;
+   - an instance ([Brought_in]) on which the model's join that the meet
+     calls does not have the meet's contract for its join
+     ([join_scoped_envs_sound], FlambdaMeetSpec.v), with either test. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
@@ -235,15 +76,12 @@ Import ListNotations.
 (* What the repair gains                                                    *)
 (* ======================================================================== *)
 
-(* The two loops of rounds of a join, run with the repaired test from
-   no relation: at a joined environment, under a valuation that
-   satisfies it and gives a value to every variable that may occur in
-   terms there, the variable that each relation kept is on has a
-   value in the valuation of the target ([target_valuation],
-   FlambdaJoinStateSpec.v). The join of types is supposed to keep the
-   definitions of the state, as the model's does
-   ([n_way_join_of_types_keeps_definitions_statement],
-   FlambdaJoinTypesWithEnvSpec.v). *)
+(* With the repaired test, the two loops of rounds of the join, started from
+   no relation, give [relation_scrutinees_have_values] at a joined
+   environment, under a valuation that strictly satisfies it and gives a
+   value to every variable that may occur in terms there. The join of types
+   is assumed to keep the definitions of the state, as the model's does
+   ([n_way_join_of_types_keeps_definitions_statement]). *)
 Definition repaired_scrutinees_have_values_statement : Prop :=
   ∀ (depth : nat) (p : Join_env.parameters) (fuel : nat)
     (jt : Join_env.n_way_join_type) (s1 s2 s3 : Join_env.t)
@@ -267,8 +105,7 @@ Definition repaired_scrutinees_have_values_statement : Prop :=
    [model_join_scoped_envs_satisfied_outright_statement]
    (FlambdaJoinMeetFitsSpec.v) at [Join_env.repaired_choices], with
    [bound_in_terms] of the joined environment in the place of
-   [relation_scrutinees_have_values]. The three other conditions on
-   the run are as there. *)
+   [relation_scrutinees_have_values]. *)
 Definition repaired_join_scoped_envs_satisfied_statement : Prop :=
   ∀ (join_depth : nat) (fuel : fuels) (meet_head : meet_expanded_head)
     (initial_env result : Meet_env.t) (scoped_envs : list Typing_env.t)
@@ -328,7 +165,14 @@ Definition repaired_join_scoped_envs_satisfied_statement : Prop :=
     statics_valid statics ->
     typing_env_satisfied_strictly statics valuation initial_tenv ->
     typing_env_satisfied_strictly statics valuation scoped_env ->
+    (* CR-someday mshinwell: This premise leaves out the valuations that give
+       no value to some variable that may occur in terms at the joined
+       environment. The contract that the meet has for its join
+       ([join_scoped_envs_sound], FlambdaMeetSpec.v) asks values for the
+       names of the equations after the cut, and not for every variable that
+       may occur in terms. *)
     bound_in_terms scoped_env valuation ->
+    (* Block tags are in range (decision D23). *)
     tags_at s3 scoped_env statics valuation ->
     aliases_have_values s3 index scoped_env valuation ->
     (∀ (n : name) (ty : flambda_type),
@@ -376,6 +220,11 @@ Definition repaired_join_with_admits_use_statement : Prop :=
     statics_valid statics ->
     typing_env_satisfied_strictly statics valuation use ->
     typing_env_satisfied_strictly statics valuation (source inputs) ->
+    (* CR-someday mshinwell: This premise leaves out the valuations that give
+       no value to some variable that may occur in terms at the use. The
+       contract of the join that Simplify calls ([sound_join_of_environments],
+       FlambdaJoinSpec.v) is for every valuation that strictly satisfies a use
+       and the source. *)
     bound_in_terms use valuation ->
     tags_at s3 use statics valuation ->
     aliases_have_values s3 index use valuation ->
@@ -397,10 +246,10 @@ Definition repaired_join_with_admits_use_statement : Prop :=
 (* The strict contract, the repaired test and stand-ins: an instance        *)
 (* ======================================================================== *)
 
-(* The instance [Witness] of FlambdaJoinEnvSpec.v, with [x] defined
-   as a variable that may occur in terms, and the join with the
-   repaired test. The types, the stand-ins and the run are those of
-   [Witness]: [r] holds 0 and [x] has no value. *)
+(* The instance [Witness] of FlambdaJoinEnvSpec.v, with [x] defined as a
+   variable that may occur in terms, and the join with the repaired test.
+   The types, the stand-ins for the join of types and the meet, and the run
+   are those of [Witness]: [r] holds 0 and [x] has no value. *)
 Module In_terms.
 
   Definition source_env : Typing_env.t :=
@@ -428,7 +277,8 @@ Module In_terms.
 
 End In_terms.
 
-(* The inputs are what the contract asks. *)
+(* The inputs are well formed and each use is kinded, as the contract
+   asks. *)
 Definition in_terms_inputs_well_formed_statement : Prop :=
   join_inputs_well_formed typing_env_invariant [Witness.r; Witness.x]
     In_terms.inputs
@@ -456,7 +306,7 @@ Definition in_terms_use_not_admitted_statement : Prop :=
           (Analysis.canonical_definitions_at_normal_mode analysis) 0.
 
 (* So the join with the repaired test, with these stand-ins, does not have
-   the strict contract. *)
+   the strict contract [sound_join_of_environments] (FlambdaJoinSpec.v). *)
 Definition repaired_join_not_strict_statement : Prop :=
   ~ sound_join_of_environments typing_env_invariant In_terms.join.
 
@@ -464,11 +314,11 @@ Definition repaired_join_not_strict_statement : Prop :=
 (* The three joins of discrepancy T5-10, with either test                   *)
 (* ======================================================================== *)
 
-(* The three joins of [Recovered] (FlambdaJoinMeetExamplesSpec.v,
-   which says what program they are of), with the test for recovering
-   relations as an argument: the same inputs, made in the same way,
-   with the same names. The meet that makes the environments calls
-   the join with that test too. *)
+(* The three joins of [Recovered] (FlambdaJoinMeetExamplesSpec.v, which
+   says what program they are of), with the test for recovering relations
+   as an argument: the same inputs, made in the same way, with the same
+   names. The meet that makes the environments calls the join with that
+   test too. *)
 Module Three_joins.
 
   Import Recovered.
@@ -568,14 +418,13 @@ Definition three_joins_compiler_statement : Prop :=
   ∧ Three_joins.after_k2 Join_env.compiler_choices = Recovered.after_k2
   ∧ Three_joins.arm_two Join_env.compiler_choices = Recovered.arm_two.
 
-(* With the repaired test, the first two joins answer the same
-   environments. After the third: the field of [s], if its tag is 0,
-   is a block whose tag is [t0] (the variable made for the field is
-   mentioned once and no relation is on it, so its type is put for
-   it); nothing is known of [t0]; and the tag of [s] is held by a
-   variable made, as with the compiler's test. The target is not
-   bottom, and the environment in which [t0] is 2 after it is not
-   bottom. *)
+(* With the repaired test the first two joins answer the same environments.
+   After the third, the field of [s], if its tag is 0, is a block whose tag
+   is [t0]: the variable made for the field is mentioned once and no
+   relation is on it, so its type is put in its place. Nothing is known of
+   [t0], and the tag of [s] is held by a variable made, as with the
+   compiler's test. Neither the target nor the environment in which [t0] is
+   2 after it is bottom. *)
 Definition three_joins_repaired_statement : Prop :=
   Three_joins.after_kx Join_env.repaired_choices = Recovered.after_kx
   ∧ Three_joins.after_k0 Join_env.repaired_choices = Recovered.after_k0
@@ -602,15 +451,12 @@ Definition three_joins_repaired_statement : Prop :=
 (* What the contract's premise on a run gives                               *)
 (* ======================================================================== *)
 
-(* The premise on a run of the contract that the meet has for its
-   join ([equations_valued] of the joined environment, after the
-   scope of the first) gives one of the two conditions from which
-   [aliases_have_values] follows
-   ([aliases_have_values_of_values_statement],
-   FlambdaJoinDefineSpec.v): a variable that has an equation in the
-   level kept with every joined environment has a value. It is for
-   any state whose joined environments are those cut for the join,
-   and for either test. *)
+(* The premise on a run of the meet's contract for its join
+   ([equations_valued] of the joined environment, after the scope of the
+   first) gives [joined_have_values]: a variable of the source that has an
+   equation in the level of every joined environment has a value. That is
+   one of the two conditions from which [aliases_have_values] follows
+   ([aliases_have_values_of_values_statement], FlambdaJoinDefineSpec.v). *)
 Definition equations_valued_joined_have_values_statement : Prop :=
   ∀ (cut_after : Scope.t) (scoped_envs : list Typing_env.t)
     (s : Join_env.t) (index : Index.t) (scoped_env : Typing_env.t)
@@ -625,6 +471,12 @@ Definition equations_valued_joined_have_values_statement : Prop :=
 (* The instance: a variable brought in from one joined environment          *)
 (* ======================================================================== *)
 
+(* The join brings [x] into its result with its type in the first joined
+   environment, since the type joined for [p] has a case for the block whose
+   field is [x]. On the run through the second joined environment the
+   contract then asks for a value of [x] of that type
+   ([keeps_equations_valued], FlambdaMeetSpec.v), and no value has that type
+   where [g] is 7. *)
 Module Brought_in.
 
   (* [p] and [g] may occur in terms; [x] exists only in types, and only
@@ -700,11 +552,12 @@ Module Brought_in.
 
 End Brought_in.
 
-(* The inputs have what the contract that the meet has for its join
-   supposes ([join_scoped_envs_sound], FlambdaMeetSpec.v): the meet of
-   expanded types has its two contracts; a meet may be made in the
-   first environment; each joined environment is made from it; and
-   no [Simple] is of two kinds in them. *)
+(* The inputs have what the meet's contract for its join assumes
+   ([join_scoped_envs_sound], FlambdaMeetSpec.v): the meet of expanded types
+   has its two contracts, a meet may be made in the first environment
+   ([typing_env_fits]), each
+   joined environment is made from it, and no [Simple] is of two kinds in
+   them. *)
 Definition brought_in_inputs_statement : Prop :=
   meet_expanded_head_sound Brought_in.meet_head
   ∧ meet_expanded_head_keeps Brought_in.meet_head
@@ -714,11 +567,11 @@ Definition brought_in_inputs_statement : Prop :=
       scoped_env_of Brought_in.initial_tenv scoped_env)
   ∧ scoped_envs_agree [Brought_in.first_env; Brought_in.second_env].
 
-(* The run has what the contract supposes of a run, at the second
-   joined environment and whatever the static environment: it
-   satisfies the first environment and that one, and the equations
-   that that one has after the scope of the first are on names that
-   have a value. And it gives a value to every variable that may
+(* The run has what the contract assumes of a run at the second joined
+   environment, whatever the static environment: it strictly satisfies the
+   first environment and the second joined environment, and the equations
+   of the second joined environment after the scope of the first are on
+   names that have a value. And it gives a value to every variable that may
    occur in terms there, which the contract does not ask. *)
 Definition brought_in_run_statement : Prop :=
   ∀ statics : static_env,
@@ -749,11 +602,10 @@ Definition brought_in_no_valuation_statement : Prop :=
                  (Meet_env.typing_env result) Brought_in.valuation
                  valuation').
 
-(* The two other parts of the conclusion can be had: the run, with a
-   value for the variable that the join makes and none for [x],
-   extends the run and satisfies the result, with either test and
-   whatever the static environment. What fails is the part about the
-   names of equations alone. *)
+(* The other two parts of the conclusion hold: the run, with a value for the
+   variable that the join makes and none for [x], extends the run and
+   satisfies the result, with either test and whatever the static
+   environment. Only the part about the names of equations fails. *)
 Definition brought_in_result_satisfied_statement : Prop :=
   ∀ choices : Join_env.choices,
     choices = Join_env.compiler_choices

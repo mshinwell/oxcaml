@@ -26,65 +26,32 @@
  ******************************************************************************)
 
 
-(* What the last phase of the n-way join of environments adds to the
-   target, as data: the variables that it defines and the equations
-   of the two extensions that it adds.
+(* What the last phase of the n-way join of environments adds to its target.
+   The file names the variables that the phase defines and the equations of
+   the two extensions that it adds.
 
    This file is to be reviewed: the definitions at its start, and the
    statements. The proofs are in FlambdaJoinAddsProofs.v, which needs
    no review.
 
-   The statements of FlambdaJoinDefineSpec.v and of
-   FlambdaJoinFitsSpec.v about the last phase
-   ([Join_env.define_or_eliminate_variables_and_add_equations],
-   FlambdaJoinEnv.v) each say "there are variables and two lists of
-   equations such that the target is the environment given with the
-   variables defined and the two extensions added, and ...". Two such
-   statements cannot be used together: nothing says that the
-   variables and the equations of the one are those of the other.
-   Here they are named.
+   The last phase is
+   [Join_env.define_or_eliminate_variables_and_add_equations]
+   (FlambdaJoinEnv.v). FlambdaJoinDefineSpec.v and FlambdaJoinFitsSpec.v
+   each state a property of some variables and two lists of equations that
+   the phase adds, and nothing says that the two speak of the same lists.
+   The phase consults the typing environment once, after it has defined
+   the variables that the join brings in, to choose the alias that the
+   target binds first. So a run with functions that only write down what
+   they are asked ([recording]) gives the variables that it defines and the
+   extensions that it adds ([last_phase_adds]).
 
-   The last phase uses the environment of the meet through functions
-   that it is given, and does not look at what they answer but to
-   choose, among the aliases of a variable that the join has made,
-   the one that the target binds first (it reads the typing
-   environment once, after it has defined the variables brought in).
-   So what it defines and what it adds can be had by running it with
-   functions that only write down what they are asked ([recording]):
-   the variables defined, in order, and the extensions added, in
-   order. [last_phase_adds] says of some variables, two lists of
-   equations and a map of definitions that they are what such a run
-   writes down and answers, for a given typing environment in which
-   to choose aliases.
-
-   - That relation has at most one answer
-     ([last_phase_adds_functional_statement]).
-   - A run of the last phase with any functions is the run that
-     records, replayed ([last_phase_replayed_statement]): if it
-     answers, there are variables and equations that the last phase
-     adds, for the typing environment that those functions answer
-     after the variables brought in are defined, and the target is
-     the environment given with the variables brought in and those
-     variables defined and the two extensions added.
-   - The same for the join up to what it adds
-     ([cut_and_n_way_join0_replayed_statement]), which also names the
-     states and the relations that the first phases answer, by the
-     equations that determine them.
-   - The variables that the last phase defines are variables that the
-     join has made, each once ([last_phase_adds_kept_statement]).
-   - The equations are on variables
-     ([last_phase_adds_on_variables_statement]).
-   - What the equations mean ([last_phase_adds_true_statement]): the
-     conclusion of [define_variables_true_statement], of these
-     equations.
-   - The variables of the equations
-     ([last_phase_adds_in_scope_statement]): the conclusion of
-     [define_variables_in_scope_statement], of these equations.
-   - The definitions answered are of variables that the target is to
-     have ([last_phase_adds_definitions_statement]).
-
-   The two before the last are those statements at the functions that
-   record. *)
+   The statements say that [last_phase_adds] has at most one answer. A
+   successful run of the last phase with any functions is the run that
+   records, replayed, and so is the last phase of a successful join of at
+   least one environment. The variables in [kept] are variables that the
+   join has made, each once, and every equation is on a variable. The
+   equations are true and in scope, and the definitions answered are of
+   variables that the target is to have. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -101,10 +68,8 @@ Import ListNotations.
 (* The functions that record                                                *)
 (* ======================================================================== *)
 
-(* What has been asked of the environment of the meet: the variables
-   defined, with their kinds, in the order in which they were
-   defined; and the extensions added, in the order in which they were
-   added. *)
+(* [recorded] holds the variables defined in the meet's environment, with
+   their kinds, and the extensions added to it, each in order. *)
 Record recorded : Type := {
   recorded_variables : list (variable * flambda_kind);
   recorded_extensions : list env_extension
@@ -113,11 +78,10 @@ Record recorded : Type := {
 Definition nothing_recorded : recorded :=
   {| recorded_variables := []; recorded_extensions := [] |}.
 
-(* The functions of the meet's environment that only write down what
-   they are asked. The typing environment that they answer is always
-   the one given; adding an extension never fails; the name mode of a
-   definition is not written down (the last phase defines every
-   variable at the mode of variables that exist only in types). *)
+(* [recording tenv] writes down the variables defined and the extensions
+   added, answers [tenv] as the typing environment, and never fails to add an
+   extension. The name mode of a definition, which is not written down, is
+   always [Name_mode.in_types] in the last phase. *)
 Definition recording (tenv : Typing_env.t)
     : Join_env.meet_env_functions recorded unit :=
   {| Join_env.create_meet_env := fun _ => nothing_recorded;
@@ -140,12 +104,9 @@ Definition recording (tenv : Typing_env.t)
 (* What the last phase adds                                                 *)
 (* ======================================================================== *)
 
-(* The variables, the equations of the first extension, those of the
-   second and the definitions are what the last phase adds at a state,
-   with relations, where aliases are chosen in [tenv]: the run that
-   records, from nothing recorded, answers the definitions, and has
-   written down the variables brought in and then the variables, and
-   the two extensions. *)
+(* Run with [recording tenv] from nothing recorded, the last phase answers
+   [definitions] and writes down the variables brought in, then [kept], and
+   the extensions of [equations] and then of [relation_equations]. *)
 Definition last_phase_adds (tenv : Typing_env.t) (fuel : nat)
     (s : Join_env.t) (relations : Join_env.inverse_relations)
     (kept : list (variable * flambda_kind))
@@ -181,9 +142,9 @@ Definition last_phase_adds_functional_statement : Prop :=
     ∧ relation_equations' = relation_equations
     ∧ definitions' = definitions.
 
-(* A run of the last phase with any functions is that run, replayed:
-   aliases are chosen in the typing environment that the functions
-   answer once the variables brought in are defined. *)
+(* A successful run of the last phase with any functions [ops] is the run
+   that records, replayed, with aliases chosen in the typing environment
+   that [ops] answers once the variables brought in are defined. *)
 Definition last_phase_replayed_statement : Prop :=
   ∀ (meet_env meet_expanded_head : Type)
     (ops : Join_env.meet_env_functions meet_env meet_expanded_head)
@@ -213,11 +174,9 @@ Definition last_phase_replayed_statement : Prop :=
           mh
         = Some target.
 
-(* The same for the join up to what it adds, where there is an
-   environment to join. The states and the relations that the first
-   phases answer are named by the equations that determine them. The
-   environment that the last phase is given is the one given to the
-   join with the names of the last state for names to avoid. *)
+(* A successful join of at least one environment is its first phases, named
+   by the equations that determine them, then the last phase replayed as
+   above, given [menv] with the names of the last state to avoid. *)
 Definition cut_and_n_way_join0_replayed_statement : Prop :=
   ∀ (meet_env meet_expanded_head : Type)
     (ops : Join_env.meet_env_functions meet_env meet_expanded_head)
@@ -227,6 +186,8 @@ Definition cut_and_n_way_join0_replayed_statement : Prop :=
     (envs : Joined_envs.t)
     (definitions : finite_map (Simples_in_joined_envs.t * flambda_kind))
     (names : list variable),
+    (* CR-someday mshinwell: This premise leaves out the join of no
+       environment, for which the join does not run the last phase. *)
     Keyed.is_empty envs = false ->
     Join_env.cut_and_n_way_join0 ops p fuel choices jt mh avoid menv source
       envs
@@ -275,8 +236,7 @@ Definition cut_and_n_way_join0_replayed_statement : Prop :=
 (* Of the variables and the equations that it adds                          *)
 (* ======================================================================== *)
 
-(* The variables that the last phase defines are variables that the
-   join has made, and none is defined twice. *)
+(* Each variable in [kept] occurs once and is one that the join has made. *)
 Definition last_phase_adds_kept_statement : Prop :=
   ∀ (tenv : Typing_env.t) (fuel : nat) (s : Join_env.t)
     (relations : Join_env.inverse_relations)
@@ -305,8 +265,9 @@ Definition last_phase_adds_on_variables_statement : Prop :=
       (n, ty) ∈ equations ++ relation_equations ->
       ∃ x : variable, n = Name_var x.
 
-(* What the equations mean: as [define_variables_true_statement]
-   (FlambdaJoinDefineSpec.v). *)
+(* For each input and valuation satisfying the premises, the equations hold
+   in the target valuation. If a definition's simple for that input has a
+   value in the input valuation, its variable has that value in the target. *)
 Definition last_phase_adds_true_statement : Prop :=
   ∀ (tenv : Typing_env.t) (fuel : nat) (source : Typing_env.t)
     (s : Join_env.t) (relations : Join_env.inverse_relations)
@@ -334,7 +295,8 @@ Definition last_phase_adds_true_statement : Prop :=
       ∧ definitions_hold definitions index valuation
           (target_valuation s index use valuation).
 
-(* The variables of the equations: as
+(* The equations of both extensions are on variables that the target is to
+   have and mention only such variables, as in
    [define_variables_in_scope_statement] (FlambdaJoinFitsSpec.v). *)
 Definition last_phase_adds_in_scope_statement : Prop :=
   ∀ (tenv : Typing_env.t) (fuel : nat) (source : Typing_env.t)
@@ -352,11 +314,9 @@ Definition last_phase_adds_in_scope_statement : Prop :=
     equations_in_final_target s kept equations
     ∧ equations_in_final_target s kept relation_equations.
 
-(* The definitions that the last phase answers are of variables that
-   the target is to have ([in_final_target], FlambdaJoinFitsSpec.v):
-   a definition is that of a variable that the join has made and the
-   phase defines, or has been moved to the variable of the target
-   that stands for one that it removes. *)
+(* The definitions that the last phase answers are of variables that the
+   target is to have ([in_final_target], FlambdaJoinFitsSpec.v): variables
+   that the source knows, variables brought in, and those of [kept]. *)
 Definition last_phase_adds_definitions_statement : Prop :=
   ∀ (tenv : Typing_env.t) (fuel : nat) (source : Typing_env.t)
     (s : Join_env.t) (relations : Join_env.inverse_relations)

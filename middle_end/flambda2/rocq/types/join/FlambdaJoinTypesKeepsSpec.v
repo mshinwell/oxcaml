@@ -26,46 +26,31 @@
  ******************************************************************************)
 
 
-(* What the n-way join of types does to the state of the join of
-   environments: nothing but what the functions of the environment
-   side do.
+(* The n-way join of types changes its state only through three functions.
 
-   To be reviewed: the two statements of this file. The functions are
+   To be reviewed: the two statements of this file. The functions are in
    FlambdaJoinTypes.v.
 
-   The join of types threads the state of the join of environments,
-   and changes it only by calling the three functions of the
-   environment side that it is given: the join of [Simple]s, the
-   import of a type, and the join of environment extensions. So a
-   relation between states that those three keep, and that is
-   reflexive and transitive, is kept by the join of types: between the
-   state that it is given and the state that it answers, whatever the
-   types and whatever the state. Nothing is asked of the state, of the
-   types or of the other functions that the join of types is given
-   ([Expand_head], the reduction of naked immediates, the two tests of
-   equality): this is about where the state goes, not about what the
-   answer means.
+   The join of types, [n_way_join] (FlambdaJoinTypes.v), threads a state
+   and changes it only by calling three of the functions that it is given:
+   the join of [Simple]s, the import of a type and the join of environment
+   extensions. The first statement says that a reflexive and transitive
+   relation on states that those three keep is kept by the join of types,
+   from the state that it is given to the state that it answers. It asks
+   nothing of the state, of the types or of the other functions that the
+   join of types is given.
 
-   What it is for. The contract of the join of types
-   ([n_way_join_type_sound], FlambdaJoinSpec.v) says that the state
-   grows only at a valid state and for types in scope and kinded. The
-   statements about the rounds of the join of environments need less
-   of the state and with no premise: that the environments joined and
-   the definitions made are kept, at every state. That is this
-   statement at that relation, and the second statement of this file
-   says so: the join of types, given the three functions of the join
-   of environments (FlambdaJoinEnv.v), keeps the definitions
-   ([join_of_types_keeps_definitions], FlambdaJoinEnvSpec.v), which is
-   what the statements about the rounds suppose of the join of types
-   that they are given.
+   The second statement is the first at the relation [keeps_definitions]
+   (FlambdaJoinEnvSpec.v), with the three functions of the join of
+   environments (FlambdaJoinEnv.v). It gives
+   [join_of_types_keeps_definitions], which the statements about the rounds
+   of the join of environments assume of the join of types. The contract of
+   the join of types ([n_way_join_type_sound], FlambdaJoinSpec.v) gives
+   [state_grows] only at a valid state and for types in scope and kinded.
+   For any input state and types, if the join returns a state, it keeps
+   the joined environments and all existing definitions of existentials.
 
-   One place deserves a look: [n_way_join_variant] answers the state
-   of before the extensions were joined when both joined extensions
-   are empty. That state is one that the function went through, so
-   the relation holds of it too.
-
-   The proofs are in FlambdaJoinTypesKeepsProofs.v, which needs no
-   review. *)
+   The proofs are in FlambdaJoinTypesKeepsProofs.v. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -77,9 +62,8 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaJoinTypes.
 Import ListNotations.
 
-(* A reflexive and transitive relation on states that the three
-   functions of the environment side keep is kept by the join of
-   types. *)
+(* A reflexive and transitive relation [keeps] on states that the three
+   functions of the environment side keep is kept by the join of types. *)
 Definition n_way_join_keeps_statement : Prop :=
   ∀ (state : Type) (keeps : state -> state -> Prop)
     (joined_env : state -> Index.t -> option Typing_env.t)
@@ -117,11 +101,9 @@ Definition n_way_join_keeps_statement : Prop :=
       = Some (joined, s') ->
       keeps s s'.
 
-(* The join of types, given the three functions of the join of
-   environments, keeps the definitions of the state: at every state,
-   for every list of types, and whatever the other four functions that
-   it is given. The two amounts of fuel are that of the functions of
-   the join of environments and that of the join of types. *)
+(* Given the three functions of the join of environments, the join of types
+   has [join_of_types_keeps_definitions], whatever the other four functions.
+   [fuel_of_env] is the fuel of those three, and [fuel] that of the join. *)
 Definition n_way_join_keeps_definitions_statement : Prop :=
   ∀ (p : Join_env.parameters) (fuel_of_env fuel : nat)
     (expand_head : Typing_env.t -> flambda_type -> option Expanded_type.t)

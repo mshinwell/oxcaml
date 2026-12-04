@@ -26,79 +26,30 @@
  ******************************************************************************)
 
 
-(* Uses made from the source, and the premises on the inputs of the
-   join.
+(* Uses of a join made from its source, and the join's premises on inputs.
 
    This file is to be reviewed: the definitions and the statements.
    The proofs are in FlambdaJoinUsesProofs.v, which needs no review.
 
-   What it is for. The statements of FlambdaJoinInTermsSpec.v about
-   the join that Simplify calls have premises about the inputs:
-   those of the five parts
-   ([model_join_with_guarantees_on_inputs_statement]:
-   [join_inputs_well_formed], [uses_kinded],
-   [uses_agree_with_source_on_kinds], [uses_fit_otherwise], and that
-   a meet may be made in the source), the shape that the sixth part
-   supposes ([uses_know_the_source]), and what the statement in the
-   machine supposes ([terms_in_scope_at_uses], FlambdaJoinSpec.v).
-   This file gives a way of making uses of which they all hold, with
-   side conditions on the environment before each step and on what
-   the step is given.
+   The statements of FlambdaJoinInTermsSpec.v about the join that
+   Simplify calls have premises about its inputs: those of
+   [model_join_with_guarantees_on_inputs_statement],
+   [uses_know_the_source] and [terms_in_scope_at_uses]
+   (FlambdaJoinSpec.v). This file makes uses of which they all hold.
 
-   The uses. A use is made from the source ([made_from]) by going one
-   scope further ([Typing_env.increment_scope]) and then, any number
-   of times and in any order, by one of two steps.
-   - A variable is made equal to a [Simple] ([alias_with_equation]):
-     [Typing_env.add_alias] of the two, and then the equation of the
-     name that is no longer canonical, an alias to the one that is.
-     The meet's environment adds that equation after such an alias
-     ([Meet_env.record_demotion], FlambdaMeetEnv.v), and the uses of
-     the examples of FlambdaJoinInTermsSpec.v are made so
-     ([Arms.alias] with the equation, which is this function:
-     [alias_with_equation_is_arms_alias_statement]); without it the
-     join says nothing of the two
-     ([arms_without_equations_statement], same file). The two are to
-     be canonical, different and of one kind. Either may be the one
-     that is no longer canonical afterwards.
-   - A variable is given a type that is not an alias
-     ([Typing_env.replace_equation]). The type is to fit the
-     environment ([type_fits], FlambdaMeetSpec.v: it is well formed,
-     the environment knows its variables, and it is kinded there), to
-     be of the kind of the variable, and to be neither obviously
-     unknown nor obviously bottom.
-   No step defines a variable. So a type that is given speaks of
-   variables that the source knows: a caller whose types mention
-   variables defined between the source and the application has them
-   removed first ([project_variables_out], FlambdaTypeProject.v,
-   whose statements are in FlambdaJoinFitsSpec.v and
-   FlambdaJoinDefineSpec.v, is one way).
+   A use is made from the source ([made_from]) by going one scope
+   further and then by steps, each with side conditions: a variable is
+   made equal to a [Simple] ([alias_with_equation]), or given a type
+   that is not an alias. No step defines a variable, so a caller whose
+   types mention variables that the source does not know removes them
+   first ([project_variables_out], FlambdaTypeProject.v, is one way).
 
-   The statement ([uses_made_from_source_statement]): if a meet may
-   be made in the source ([typing_env_fits], FlambdaMeetSpec.v), the
-   variables to avoid include those that the source knows, and each
-   use is made from the source, then the inputs with these uses, cut
-   after the scope of the source, have the six premises; and a use is
-   bottom exactly if the source is.
-
-   The examples ([arms_made_from_source_statement]): a meet may be
-   made in the source of the examples of FlambdaJoinInTermsSpec.v,
-   and each of their uses with equations is made from it. So the
-   side conditions hold of some uses; and by the statement above the
-   six premises hold of inputs made of these uses, with variables to
-   avoid that include those of that source.
-
-   What this does not give. The statement is about what the uses
-   know, their kinds and their scopes. It does not say that a
-   valuation satisfies a use, nor that there is one. The other
-   premises of the statements of FlambdaJoinInTermsSpec.v stay with
-   the caller: the contracts of the meet that is given; that the join
-   answers; the use at its index (that it is not bottom is had here
-   if the source is not); the test on the answer ([kept_defined_at]);
-   that the valuation satisfies the use and the source strictly; the
-   conditions on the run ([run_with_values]); and, for the statement
-   in the machine, that the machine binds the variables that may
-   occur in terms at the use and that the valuation agrees with it on
-   them.
+   [uses_made_from_source_statement]: if a meet may be made in the
+   source ([typing_env_fits], FlambdaMeetSpec.v) and the variables to
+   avoid include those that it knows, then inputs whose uses are made
+   from it, cut after its scope, have those premises.
+   [arms_made_from_source_statement]: the uses with equations of the
+   examples of FlambdaJoinInTermsSpec.v are made from their source.
 
    Nothing is assumed beyond the premises of each statement. *)
 
@@ -119,10 +70,10 @@ Local Open Scope Z_scope.
 (* The uses                                                                 *)
 (* ======================================================================== *)
 
-(* A variable is made equal to a [Simple]: the two are made aliases,
-   and the name that is no longer canonical is given the equation
-   that says so. [None] where [Typing_env.add_alias] answers nothing,
-   or bottom (two different constants). *)
+(* A variable is made equal to a [Simple] by [Typing_env.add_alias], then
+   the name that is no longer canonical is given the alias type of the
+   canonical one, as [Meet_env.record_demotion] does (FlambdaMeetEnv.v).
+   The answer is [None] unless [Typing_env.add_alias] answers [Ok]. *)
 Definition alias_with_equation (kind : flambda_kind) (tenv : Typing_env.t)
     (x : variable) (simple : simple) : option Typing_env.t :=
   let* result := Typing_env.add_alias tenv (Var x) simple in
@@ -135,15 +86,21 @@ Definition alias_with_equation (kind : flambda_kind) (tenv : Typing_env.t)
   | Unknown | Bottom => None
   end.
 
-(* It is the function of the examples of FlambdaJoinInTermsSpec.v. *)
+(* [Arms.alias] of FlambdaJoinInTermsSpec.v with the equation is
+   [alias_with_equation]. Without the equations, the join of two uses of
+   the examples gives both parameters the type [unknown Value]
+   ([arms_without_equations_statement]). *)
 Definition alias_with_equation_is_arms_alias_statement : Prop :=
   ∀ (kind : flambda_kind) (tenv : Typing_env.t) (x : variable)
     (simple : simple),
     Arms.alias true kind tenv x simple
     = alias_with_equation kind tenv x simple.
 
-(* A use made from the source: the source one scope further, and then
-   variables made equal to [Simple]s and variables given types. *)
+(* A use is made from the source by going one scope further, then by
+   steps that make a variable equal to a [Simple] or give one a type that
+   is not an alias and fits the environment ([type_fits],
+   FlambdaMeetSpec.v: it is well formed and kinded there, and the
+   environment knows its variables). *)
 Inductive made_from (source : Typing_env.t) : Typing_env.t -> Prop :=
   | Made_one_scope_further :
       made_from source (Typing_env.increment_scope source)
@@ -171,10 +128,11 @@ Inductive made_from (source : Typing_env.t) : Typing_env.t -> Prop :=
 (* The premises on the inputs                                               *)
 (* ======================================================================== *)
 
-(* The inputs whose uses are made from the source, cut after the
-   scope of the source, have the premises about inputs of the
-   statements of FlambdaJoinInTermsSpec.v; and a use is bottom
-   exactly if the source is. *)
+(* Inputs whose uses are made from the source, cut after its scope, have
+   the premises about inputs of FlambdaJoinInTermsSpec.v, and a use is
+   bottom exactly when the source is. The statement assumes that a meet
+   may be made in the source and that the variables to avoid include
+   those it knows. *)
 Definition uses_made_from_source_statement : Prop :=
   ∀ (A : Type) (avoid : list variable) (source : Typing_env.t)
     (uses : list (A * Typing_env.t)),

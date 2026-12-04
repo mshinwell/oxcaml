@@ -26,99 +26,34 @@
  ******************************************************************************)
 
 
-(* The last phase of the n-way join: the variables of the target are
-   defined, and its equations are added.
+(* The last phase of the n-way join, and what the join adds to the target.
 
    To be reviewed: every definition and statement of this file. The
    proofs are in FlambdaJoinDefineProofs.v.
 
    The phase is [define_or_eliminate_variables_and_add_equations]
-   (FlambdaJoinEnv.v, after types/env/join_env.ml). It is given the
-   state and the relations that the first phases leave
-   ([first_phases_true_statement], FlambdaJoinStateSpec.v). It defines
-   in the target the variables that the join has brought in; then, for
-   each variable that the join has made: if a variable of the target is
-   to be its alias, that one takes its place (its definition, its
-   equation and its relations move to it, and the other aliases get an
-   equation to it); if it is mentioned once and no relation is about it,
-   it is removed, and its type is put where it was mentioned; otherwise
-   it is defined. The equations, with the variables that have gone
-   projected out of their types, are then added to the target through
-   the environment of the meet, and after them the relations, as
-   equations on the variables that hold their results.
+   (FlambdaJoinEnv.v, after types/env/join_env.ml). The target is the
+   environment that the join answers. The join brings in variables that some
+   joined environments know and the source does not, and makes variables of its
+   own, each defined by a vector of [Simple]s, one at each of some of the joined
+   environments. The phase defines in the target the variables brought in. A
+   variable of the target that is to be the alias of a variable made takes its
+   place; else a variable made that is mentioned at most once in the equations,
+   and that no relation is about, is removed and its type put where it was
+   mentioned; else it is defined. The equations, with the removed variables
+   projected out of their types, are then added through the environment of the
+   meet, and after them the relations kept ([Is_null], [Is_int] or [Get_tag] of
+   a name), as equations on the variables that hold their results.
 
-   What is here:
-
-   - The projection keeps what a type says
-     ([project_variables_out_sound_statement], and the same of an
-     environment extension): if, in a valuation, each variable that is
-     projected out has the type that is put for it, a value of a type
-     has the type with those variables projected out. The valuation
-     gives values to the variables that are projected out: it is a
-     valuation of the state of the join, and not only of the target.
-   - The type that is put for a variable that goes
-     ([expand_variable_sound_statement]): [Join_env.expand_variable]
-     follows the types of the variables that go, and what it answers
-     is true of the variable if each of those types is.
-   - What the phase does and what it adds
-     ([define_variables_true_statement]). The target that it answers
-     is the environment given, with the variables brought in and some
-     of the variables made defined in it, to which two environment
-     extensions have been added: the equations, and those of the
-     relations. At the run of an input, in the valuation of the target
-     that the state gives ([target_valuation], FlambdaJoinStateSpec.v),
-     every equation of the two is true of the value of its variable,
-     where it has one, and the definitions answered hold. This is of
-     the runs that have two conditions, below.
-   - Of the relations given, the phase needs that no variable is kept
-     with an empty list of them ([relations_nonempty]): the rounds
-     keep that ([delayed_equations_relations_nonempty_statement],
-     [loop_relations_nonempty_statement]), and start from no
-     relation.
-   - An extension asks more than that its equations are true where
-     their names have values: each name is to have a value
-     (FlambdaTypeMeaningSpec.v). [equations_true_with_values_statement]
-     is the step from one to the other.
-
-   The two conditions on a run, which nothing in the compiler
-   establishes (there is a CR at each):
-
-   - [aliases_have_values]: a variable of the target that is to be an
-     alias of a variable that the join has made has a value where that
-     one has. The state knows the converse ([alias_holds]), and this
-     follows from two conditions of the contract read on the state
-     ([aliases_have_values_of_values_statement]).
-   - [relation_scrutinees_have_values]: where the variable that holds
-     the result of a relation kept has a value, the variable that the
-     relation is on has one.
-
-   They are stated of the state of the join and of its valuation, and
-   not of the target answered as the conditions of the contract are
-   ([values_are_read], FlambdaJoinSpec.v). How the two sets are related
-   is not stated here; see the CRs.
-
-   - The join up to what it adds to the target
-     ([cut_and_n_way_join0_true_statement]): the first phases
-     ([first_phases_true_statement], FlambdaJoinStateSpec.v), which
-     also keep the state kinded ([first_phases_kinded_statement]),
-     and then this phase.
-
-   - The same of the join that Simplify calls, from the premises of
-     the contract ([join_with_true_statement], whose conclusion is
-     [join_adds_true]): the joined environments are the uses that are
-     not bottom, with the levels cut from them, and two of the
-     conditions on the run are the contract's own. And of the
-     compiler's join with the join of types of the model
-     ([compiler_join_true_statement]).
-   - The valuation of the target is in range if that of the input is
-     and the constants of the definitions are
-     ([target_valuation_in_range_statement]).
-
-   Not here yet: that the two extensions fit the environment that they
-   are added to (the variables of their types are variables of the
-   target, at their kinds), which the functions of the meet's
-   environment ask before they say anything; and the contract of the
-   whole join. *)
+   The projection keeps what a type says. What the phase adds is true in the
+   valuation of the target that the state gives ([target_valuation],
+   FlambdaJoinStateSpec.v), for a valuation that strictly satisfies the input
+   and has, among other conditions, [aliases_have_values] and
+   [relation_scrutinees_have_values]. The same holds of [cut_and_n_way_join0],
+   of the join that Simplify calls and of the compiler's join. The valuation of
+   the target is in range if that of the input and the constants of the
+   definitions are. The README.md of middle_end/flambda2/rocq/ explains the
+   terms valuation and contract. *)
 
 From Stdlib Require Import ZArith List Bool PeanoNat.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
@@ -149,7 +84,9 @@ Definition expansions_true (statics : static_env) (vars : env)
     lookup e vars = Some w ->
     type_satisfied statics vars w ty.
 
-(* A value of a type has the type with the variables projected out. *)
+(* A value of a type has the type with the variables of [to_project]
+   projected out ([project_variables_out], FlambdaTypeProject.v), if each
+   of them that has a value has the type put for it. *)
 Definition project_variables_out_sound_statement : Prop :=
   ∀ (statics : static_env) (vars : env) (to_project : list variable)
     (expand : variable -> option flambda_type) (t t' : flambda_type)
@@ -159,8 +96,8 @@ Definition project_variables_out_sound_statement : Prop :=
     type_satisfied statics vars v t ->
     type_satisfied statics vars v t'.
 
-(* The same of an environment extension. (The equations on the
-   variables that are projected out are dropped.) *)
+(* The same of an environment extension, from which the equations on the
+   variables projected out are dropped. *)
 Definition project_env_extension_sound_statement : Prop :=
   ∀ (statics : static_env) (vars : env) (to_project : list variable)
     (expand : variable -> option flambda_type)
@@ -171,8 +108,8 @@ Definition project_env_extension_sound_statement : Prop :=
     env_extension_satisfied statics vars extension'.
 
 (* The type that [Join_env.expand_variable] answers for a variable is
-   true of it, if the type kept for each variable is true of that
-   variable. *)
+   true of it, if each type in [to_expand] is true of its variable where
+   that variable has a value. *)
 Definition expand_variable_sound_statement : Prop :=
   ∀ (statics : static_env) (vars : env)
     (to_expand : finite_map flambda_type) (fuel : nat) (e : variable)
@@ -189,9 +126,9 @@ Definition expand_variable_sound_statement : Prop :=
 (* Two conditions on a run                                                  *)
 (* ======================================================================== *)
 
-(* At the run of an input, a variable of the target that is to be an
-   alias of a variable that the join has made has a value where that
-   one has. (It is then the same value: [alias_holds].) *)
+(* At the run of an input, if a variable that the join has made has a
+   value, each variable of the target that is to be its alias has one.
+   [alias_holds] (FlambdaJoinStateSpec.v) makes it the same value. *)
 (* CR mshinwell: nothing in the compiler establishes this. The
    variable that takes the place of a variable that the join has made
    gets its definition, and the others get an equation to it: so, on
@@ -222,10 +159,8 @@ Definition aliases_have_values (s : Join_env.t) (index : Index.t)
     lookup e (target_valuation s index use valuation) = Some v ->
     ∃ w : value, lookup x (target_valuation s index use valuation) = Some w.
 
-(* At the run of an input, a variable that the join has brought in,
-   and that the input knows, has a value; and a variable of the source
-   that has an equation in the level of every joined environment has
-   one. *)
+(* At the run of an input, each variable that the join has brought in
+   and that the input knows has a value. *)
 Definition imported_have_values (s : Join_env.t) (use : Typing_env.t)
     (valuation : env) : Prop :=
   ∀ x : variable,
@@ -233,12 +168,16 @@ Definition imported_have_values (s : Join_env.t) (use : Typing_env.t)
     knows use x ->
     ∃ v : value, lookup x valuation = Some v.
 
+(* Each variable of the source that has an equation among the equations
+   kept with every joined environment has a value. *)
 Definition joined_have_values (s : Join_env.t) (valuation : env) : Prop :=
   ∀ x : variable,
     knows (Join_env.source_env s) x ->
     joined_everywhere s x ->
     ∃ v : value, lookup x valuation = Some v.
 
+(* For a state with the invariant, the two conditions above give
+   [aliases_have_values]. *)
 Definition aliases_have_values_of_values_statement : Prop :=
   ∀ (source : Typing_env.t) (s : Join_env.t) (index : Index.t)
     (use : Typing_env.t) (valuation : env),
@@ -275,15 +214,16 @@ Definition relation_scrutinees_have_values (s : Join_env.t)
 (* What the phase does, and what it adds                                    *)
 (* ======================================================================== *)
 
-(* Every variable that holds the result of a relation kept has one
-   kept for it. (The rounds add a relation to those kept for a
-   variable, and start from none.) *)
+(* Each variable in [relations] has at least one relation kept for it.
+   The rounds of the join start from no relation, and add each relation
+   to the list of its variable. *)
 Definition relations_nonempty (relations : Join_env.inverse_relations)
     : Prop :=
   ∀ (r : variable) (names : list (Relation.t * name)),
     lookup r relations = Some names -> names <> [].
 
-(* The rounds keep it, whatever the join of types. *)
+(* [Join_env.n_way_join_delayed_equations] keeps [relations_nonempty],
+   whatever the join of types. *)
 Definition delayed_equations_relations_nonempty_statement : Prop :=
   ∀ (fuel : nat) (choices : Join_env.choices)
     (jt : Join_env.n_way_join_type) (s s' : Join_env.t)
@@ -295,6 +235,7 @@ Definition delayed_equations_relations_nonempty_statement : Prop :=
     = Some (relations', s') ->
     relations_nonempty relations'.
 
+(* So does [Join_env.n_way_join_loop]. *)
 Definition loop_relations_nonempty_statement : Prop :=
   ∀ (depth : nat) (p : Join_env.parameters) (fuel : nat)
     (choices : Join_env.choices) (jt : Join_env.n_way_join_type)
@@ -314,7 +255,8 @@ Definition equations_true_at (statics : static_env) (vars : env)
     value_of_name vars n = Some v ->
     type_satisfied statics vars v ty.
 
-(* An extension is satisfied if its equations are true and each of its
+(* An extension is satisfied ([env_extension_satisfied],
+   FlambdaTypeMeaningSpec.v) if its equations are true and each of its
    names has a value. *)
 Definition equations_true_with_values_statement : Prop :=
   ∀ (statics : static_env) (vars : env)
@@ -324,9 +266,9 @@ Definition equations_true_with_values_statement : Prop :=
        (n, ty) ∈ equations -> ∃ v : value, value_of_name vars n = Some v) ->
     env_extension_satisfied statics vars (Env_extension equations).
 
-(* The environment of the meet in which variables have been defined,
-   in order, each at its kind and at the name mode of the variables
-   that exist only in types. *)
+(* The environment of the meet with the variables of [vars] defined in
+   order, each at its kind and at the name mode of variables that exist
+   only in types. *)
 Definition variables_defined {meet_env meet_expanded_head : Type}
     (ops : Join_env.meet_env_functions meet_env meet_expanded_head)
     (menv : meet_env) (vars : list (variable * flambda_kind)) : meet_env :=
@@ -336,15 +278,15 @@ Definition variables_defined {meet_env meet_expanded_head : Type}
          Name_mode.in_types)
     vars menv.
 
-(* [define_or_eliminate_variables_and_add_equations], given a state
-   that has the invariant and relations that are true of it. The
-   target answered is made from the environment given by defining the
-   variables brought in and some of the variables made, and adding two
-   extensions. At the run of an input that has the two conditions
-   above, and whose blocks have tags in range, each equation of the
-   two extensions is true, in the valuation of the target that the
-   state gives, of the value of its variable where it has one; and the
-   definitions answered hold in that valuation. *)
+(* Suppose the state satisfies its invariant, the state and the joined
+   environments are kinded, and the recorded relations are true of the state,
+   with no empty list at any entry. The target that the phase answers is the
+   environment given, with the variables brought in and some of those made
+   defined, and two extensions added: the equations, and those of the relations.
+   For a valuation that strictly satisfies the input and has the two conditions
+   above and blocks with tags in range, each equation of the two is true in
+   [target_valuation] where its name has a value, and the definitions answered
+   hold. *)
 Definition define_variables_true_statement : Prop :=
   ∀ (meet_env meet_expanded_head : Type)
     (ops : Join_env.meet_env_functions meet_env meet_expanded_head)
@@ -396,10 +338,11 @@ Definition define_variables_true_statement : Prop :=
 (* The join, up to what it adds to the target                               *)
 (* ======================================================================== *)
 
-(* The first phases keep the state kinded, under the premises of
-   [first_phases_true_statement] (FlambdaJoinStateSpec.v). The last
-   phase needs it: the value that a variable that the join has made
-   has at an input is of the kind of the variable. *)
+(* The first phases keep the state kinded ([state_kinded],
+   FlambdaJoinEnvSpec.v), under the premises of
+   [first_phases_true_statement] (FlambdaJoinStateSpec.v). The last phase
+   needs it: the value at an input of a variable that the join has made
+   is of the kind of that variable. *)
 Definition first_phases_kinded_statement : Prop :=
   ∀ (source : Typing_env.t) (jt : Join_env.n_way_join_type)
     (choices : Join_env.choices) (p : Join_env.parameters) (fuel : nat)
@@ -450,23 +393,16 @@ Definition first_phases_kinded_statement : Prop :=
     state_kinded s3.
 
 
-(* [cut_and_n_way_join0], where there is an environment to join, given
-   a join of types that meets its contract with the invariant, and
-   joined environments as [first_phases_true_statement] asks. There is
-   a state that has the invariant, is kinded, and has grown from the
-   state that the join starts from, and relations that are true of
-   it, such that: the names answered are the names to avoid of that
-   state; the target answered is the environment given, with those
-   names for names to avoid (so that a join that the meets of the
-   two extensions call makes none of them: FlambdaJoinEnv.v, "New
-   names"), with the variables brought in and some of the variables
-   made defined in it, and two extensions added; and at the run of an
-   input that has the
-   two conditions, and whose blocks have tags in range, the equations
-   of the two extensions are true where their variables have values,
-   and the definitions answered hold, in the valuation of the target
-   that the state gives. Nothing is said of what the functions of the
-   meet's environment answer. *)
+(* [cut_and_n_way_join0], given at least one environment to join, a join
+   of types that meets its contract with the invariant, and joined
+   environments as [first_phases_true_statement] asks. There is a state
+   with the invariant, kinded and grown from the state that the join
+   starts from, with relations true of it, such that the names answered
+   are its names to avoid, and the target answered is made as in
+   [define_variables_true_statement] from the environment given with
+   those names to avoid. The conclusion at a run is the same as there.
+   FlambdaJoinEnv.v ("New names") explains why the names are passed to
+   the meet. *)
 Definition cut_and_n_way_join0_true_statement : Prop :=
   ∀ (meet_env meet_expanded_head : Type)
     (ops : Join_env.meet_env_functions meet_env meet_expanded_head)
@@ -502,6 +438,9 @@ Definition cut_and_n_way_join0_true_statement : Prop :=
        Keyed.lookup name_eqb (Name_var x) (Typing_env.names_to_types source)
        = Some (ty, binding_time_and_mode) ->
        FlambdaTypeGrammar.kind ty = kind) ->
+    (* CR-someday mshinwell: the statement leaves out the join of no
+       environments, for which [Join_env.cut_and_n_way_join0] answers
+       [make_bottom] of the environment given. *)
     Keyed.is_empty envs = false ->
     Join_env.cut_and_n_way_join0 ops p fuel choices jt mh avoid menv source
       envs
@@ -552,18 +491,18 @@ Definition cut_and_n_way_join0_true_statement : Prop :=
 (* The join that Simplify calls, up to what it adds to the target           *)
 (* ======================================================================== *)
 
-(* The join of types keeps the joined environments, with the levels
-   kept with them. This is more than its contract gives ([state_grows]
-   is about the environments and not about their levels). It is so of
-   a join of types that changes the state only through the three
-   functions of the environment side, which keep them at every
-   state. *)
+(* The join of types keeps the joined environments and the levels kept
+   with them. This is more than its contract gives: [state_grows] is
+   about the environments and not their levels. It holds of a join of
+   types that changes the state only through the three functions below. *)
 Definition join_of_types_keeps_envs (jt : Join_env.n_way_join_type) : Prop :=
   ∀ (s s' : Join_env.t) (ts : list (Index.t * flambda_type))
     (joined : Or_unknown.t flambda_type),
     jt s ts = Some (joined, s') ->
     Join_env.joined_envs s' = Join_env.joined_envs s.
 
+(* The three functions of the environment side keep the joined
+   environments and their levels. *)
 Definition n_way_join_simples_keeps_envs_statement : Prop :=
   ∀ (p : Join_env.parameters) (fuel : nat) (s s' : Join_env.t)
     (kind : flambda_kind) (simples : list (Index.t * simple))
@@ -584,10 +523,9 @@ Definition n_way_join_env_extension_keeps_envs_statement : Prop :=
     = Some (Or_bottom.Ok (joined, s')) ->
     Join_env.joined_envs s' = Join_env.joined_envs s.
 
-(* So the n-way join of types (FlambdaJoinTypes.v), given the three
-   functions, keeps them: by the statement of
-   FlambdaJoinTypesKeepsSpec.v about the relations that the three
-   functions keep. *)
+(* So the n-way join of types ([n_way_join], FlambdaJoinTypes.v), given
+   these three functions, keeps the joined environments and their
+   levels, by the statement of FlambdaJoinTypesKeepsSpec.v. *)
 Definition n_way_join_keeps_envs_statement : Prop :=
   ∀ (p : Join_env.parameters) (fuel_of_env fuel : nat)
     (expand_head : Typing_env.t -> flambda_type -> option Expanded_type.t)
@@ -603,32 +541,23 @@ Definition n_way_join_keeps_envs_statement : Prop :=
          (Join_env.n_way_join_env_extension p fuel_of_env) expand_head
          reduce_head_of_kind_naked_immediate type_eqb block_shape_eqb fuel).
 
-(* What the join that Simplify calls adds to the target is true: the
-   conclusion of the two statements below. There is a state with the
-   invariant, kinded, whose joined environments are the uses that are
+(* The conclusion of the two statements below. There is a state with the
+   invariant and kinded, whose joined environments are the uses that are
    not bottom, each at its index, and relations true of it, such that
    the target answered is the final environment of the meet's
-   environment made from the source, with the names to avoid of the
-   state, by defining variables and adding two extensions; and at
-   the run of a use that is not bottom, the
-   equations of the two extensions are true where their variables
-   have values, and the two maps of definitions of the analysis hold,
-   in the valuation of the target that the state gives.
+   environment made from the source, with the state's names to avoid, as
+   in [cut_and_n_way_join0_true_statement]. At the run of a use that is
+   not bottom, the equations of the two extensions are true where their
+   names have values, and the two maps of definitions of the analysis
+   hold, in [target_valuation].
 
-   The run is supposed to have: its blocks with tags in range, and
-   the variables joined with values ([blocks_have_tags] and
+   The valuation must strictly satisfy the use, and the run must satisfy
+   [blocks_have_tags] and
    [joined_variables_have_values], two of the four conditions of
-   [values_are_read], as they are in FlambdaJoinSpec.v); the
-   variables brought in with values ([imported_have_values]: the
-   contract's [imported_variables_have_values], read on the state);
-   and the scrutinees of the relations kept with values
-   ([relation_scrutinees_have_values], which is not the contract's
-   [scrutinees_have_values]: see its CR).
-
-   Nothing is said of what the functions of the meet's environment
-   answer: so nothing of whether the target is satisfied, of what it
-   keeps of the source, nor of the kinds of the variables of the
-   analysis in it. *)
+   [values_are_read] (FlambdaJoinSpec.v); [imported_have_values], the
+   contract's [imported_variables_have_values] stated of the state of the
+   join; and [relation_scrutinees_have_values], which differs from the
+   contract's [scrutinees_have_values] (see its CR). *)
 Definition join_adds_true {A meet_env meet_expanded_head : Type}
     (ops : Join_env.meet_env_functions meet_env meet_expanded_head)
     (mh : meet_expanded_head) (inputs : join_inputs A) (target : Typing_env.t)
@@ -683,14 +612,11 @@ Definition join_adds_true {A meet_env meet_expanded_head : Type}
 
 (* [join_with] (FlambdaJoinEnvSpec.v), which is
    [cut_and_n_way_join_with_analysis] on the inputs of the contract,
-   where some use is not bottom. Supposed: a join of types that meets
-   its contract with the invariant and keeps the joined environments;
-   the parameters as before; the inputs of the contract
-   ([join_inputs_well_formed], [uses_kinded]); and that the uses have
-   the names of the source that they know at the source's kinds
-   ([uses_agree_with_source_on_kinds], which the contract does not
-   ask). Then what the join adds to the target is true
-   ([join_adds_true]). *)
+   where some use is not bottom. The theorem assumes a join of types that
+   meets its contract with the invariant and keeps the joined
+   environments, the premises on [p] of the statements above, the
+   premises of the contract on the inputs ([join_inputs_well_formed],
+   [uses_kinded]), and [uses_agree_with_source_on_kinds]. *)
 Definition join_with_true_statement : Prop :=
   ∀ (A meet_env meet_expanded_head : Type)
     (ops : Join_env.meet_env_functions meet_env meet_expanded_head)
@@ -707,6 +633,9 @@ Definition join_with_true_statement : Prop :=
     expand_const_sound p ->
     join_inputs_well_formed typing_env_invariant avoid inputs ->
     uses_kinded inputs ->
+    (* CR-someday mshinwell: the contract does not ask this premise. It
+       leaves out inputs whose uses know a name of the source at a kind
+       that is not the source's. *)
     uses_agree_with_source_on_kinds inputs ->
     (∃ (index : Index.t) (use : Typing_env.t),
        use_at inputs index use ∧ Typing_env.is_bottom use = false) ->
@@ -715,15 +644,13 @@ Definition join_with_true_statement : Prop :=
     join_adds_true ops mh inputs target analysis.
 
 (* The same of the compiler's join ([compiler_join],
-   FlambdaJoinEnvSpec.v: the choices of the compiler) with the join
+   FlambdaJoinEnvSpec.v, with the choices of the compiler) and the join
    of types of the model ([n_way_join_of_types],
-   FlambdaJoinTypes.v). The join of types is no longer a premise:
-   that it meets its contract with the invariant is
-   [n_way_join_of_types_true] (FlambdaJoinTypesWithEnvSpec.v), and
-   that it keeps the joined environments is
-   [n_way_join_keeps_envs_statement] above. What is supposed of the
-   parameters is what those two ask: of the expansion of heads and of
-   the reduction of heads of kind naked immediate, their contracts
+   FlambdaJoinTypesWithEnvSpec.v). The premises on the join of types are
+   discharged by [n_way_join_of_types_true_statement] and
+   [n_way_join_keeps_envs_statement]. The extra premises are
+   [env_extension_eqb_sound] and the contracts of the expansion of heads
+   and of the reduction of heads of kind naked immediate
    (FlambdaJoinTypesSpec.v). *)
 Definition compiler_join_true_statement : Prop :=
   ∀ (A meet_env meet_expanded_head : Type)
@@ -758,10 +685,8 @@ Definition compiler_join_true_statement : Prop :=
 (* The valuation of the target is in range                                 *)
 (* ---------------------------------------------------------------------- *)
 
-(* The constants of the definitions of the variables that the join
-   has made are in range ([value_in_range], FlambdaRangeSpec.v). A
-   definition is a vector of [Simple]s of the joined environments, so
-   these are constants of the types of the uses. *)
+(* The constants in the definitions of the variables that the join has
+   made are in range ([value_in_range], FlambdaPrimitiveLawsSpec.v). *)
 Definition definitions_in_range (s : Join_env.t) : Prop :=
   ∀ (x : variable) (simples : Simples_in_joined_envs.t) (kind : flambda_kind)
     (index : Index.t) (c : const),
@@ -770,19 +695,15 @@ Definition definitions_in_range (s : Join_env.t) : Prop :=
     Simples_in_joined_envs.find index simples = Some (Const c) ->
     value_in_range (Value_const c) = true.
 
-(* The valuation of the target that the state gives
-   ([target_valuation], FlambdaJoinStateSpec.v) is in range
-   ([env_in_range]) if the valuation of the use is and the constants
-   of the definitions are: a variable of it has the value that the
-   valuation of the use gives to a variable, or the address of a
-   symbol, or a constant of a definition.
-
-   That the constants of the definitions are in range is not shown
-   of a state that the join reaches: it would follow from the
-   constants of the types of the uses being in range, which no
-   statement of the environments asks here. *)
+(* [target_valuation] is in range ([env_in_range], FlambdaRangeSpec.v)
+   if the valuation of the use is and the constants of the definitions
+   are: each value in it is one that the valuation of the use gives, the
+   address of a symbol, or a constant of a definition. *)
 Definition target_valuation_in_range_statement : Prop :=
   ∀ (s : Join_env.t) (index : Index.t) (use : Typing_env.t) (valuation : env),
+    (* CR-someday mshinwell: this premise is not shown of a state that the
+       join reaches. It would follow if the constants of the types of the
+       uses were in range, which no statement here asks. *)
     definitions_in_range s ->
     env_in_range valuation ->
     env_in_range (target_valuation s index use valuation).

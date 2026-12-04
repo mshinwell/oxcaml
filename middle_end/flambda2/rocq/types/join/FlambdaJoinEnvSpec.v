@@ -26,89 +26,31 @@
  ******************************************************************************)
 
 
-(* The environment side of the n-way join: what is stated of the
-   functions of FlambdaJoinEnv.v.
+(* Statements about the n-way join of environments of FlambdaJoinEnv.v.
 
    To be reviewed: every definition and statement of this file. The
-   contract of a join is FlambdaJoinSpec.v; this file is about the
-   transcription of the compiler's join.
+   contract of a join is in FlambdaJoinSpec.v; this file is about the
+   transcription of the compiler's join. The README.md of
+   middle_end/flambda2/rocq/ explains the terms contract and valuation.
 
-   What is here so far:
-   - [compiler_join]: the transcription of the join that Simplify
-     calls, as a join of environments in the sense of the contract.
-     [repaired_join]: the same with another test for recovering
-     relations ([Join_env.repaired_choices]), which is not the
-     compiler's.
-   - Of the rounds, whatever the test: a relation is recorded only on
-     a variable for which the test answered [true]
-     ([round_records_where_chosen_statement] and the two that follow).
-     Of the repaired test: such a variable has a value at every use,
-     in a run that binds the variables of terms
-     ([repaired_test_gives_values_statement],
-     [repaired_rounds_scrutinees_have_values_statement]). On the
-     instance below, the repaired join admits both uses
-     ([witness_repaired_join_admits_statement]).
-   - The state of a join (the last section): the readings that the
-     interface with the join of types asks for, a first invariant
-     ([state_valid], about the names of the state), and, of the three
-     functions that the join of types calls, the parts of their
-     contracts that are not about kinds.
-   - Kinds, and the contracts (the section after it): [state_kinded],
-     and that those three functions meet their contracts
-     ([n_way_join_simples_sound_statement] and the two after it).
-   - That those three functions keep the definitions of the state at
-     every state, with no premise (the last section).
-   - An instance, [Witness], that shows that the transcription does not have
-     the strict contract ([sound_join_of_environments]): two uses in
-     which a variable [x] that exists only in types has a type that
-     says that [r] holds whether [x] is null (at the first use [x] may
-     be null or not, at the second it is null); a run through the
-     first use in which [x] has no value and [r] holds 0. The join puts the
-     relation back on [r] ("[r] is the result of [Is_null] on [x]"),
-     and no valuation that gives [x] no value satisfies that. The run
-     meets neither [scrutinees_have_values] nor
-     [joined_variables_have_values], two of the conditions that the
-     contract of the compiler's join has
-     ([sound_join_where_values_are_read]): [x] is a variable of the
-     source that both uses have refined. An instance in which only the
-     first fails needs the scrutinee to be a variable that the join
-     makes, standing at one use for a variable with no value (the
-     shape of the program that the compiler compiles wrongly); it is
-     owed, with the model's join of types.
-
-   What the instance is made with, and why it shows something of the
-   compiler's function and not of its stand-ins. The join is given
-   the functions of the environment of the meet, the meet, and the
-   join of types. Those of the model are not under this file yet, so
-   the instance has stand-ins, each of which does, on the inputs that
-   this instance gives it, what the compiler's function does:
-   - The join of types is given, for [x], the two types of the uses.
-     The stand-in answers the first, which is their upper bound, if
-     every type given is one of the two, and unknown otherwise. It is
-     an upper bound ([witness_join_of_types_upper_bound_statement]),
-     and what it answers mentions only [r], which the source has. (The
-     compiler's function, on these two types, joins the two [is_null]
-     variables, which are both [r], into [r], and the two parts that
-     are not null, unknown and bottom, into unknown: the same type.)
-   - The environment of the meet is the typing environment; an
-     equation is added by replacing the type of a name whose type is
-     unknown, and the stand-in answers [None] for any other equation.
-     The compiler's function meets the two types; the meet of unknown
-     with a type that is not an alias and has more than one value is
-     that type, and it then replaces the type of the name
-     ([Meet_env.replace_concrete_equation]).
-   - The equality of types that stands for physical equality is one
-     that is right of the two types of [x], which are all that it is
-     asked about: they differ, so they are joined and not kept as they
-     stand. (The equality of the meaning of types is not under this
-     file yet.)
-   The type of [x] in the uses is what a join
-   brings into an environment for a variable of one of its uses whose
-   type was made by reading the same field of an older block that
-   another variable was read from (discrepancy T5-10 has the stages).
-   That such environments, and such a run, come from a program is not
-   shown: the instance is about the contract, and is the reason why
-   the contract of the compiler's join has its conditions. *)
+   The file defines [compiler_join], the transcribed join with the
+   compiler's test for recovering relations, and [repaired_join], the same
+   with a test that is not the compiler's ([Join_env.repaired_choices]).
+   It states:
+   - on an instance, [Witness], that the transcription does not have the
+     strict contract of a join, [sound_join_of_environments], and that the
+     repaired join admits both uses of the instance;
+   - that the rounds of the join, given a join of types that keeps the
+     definitions of the state, record a relation only on a variable for
+     which the test answers [true], and that with the repaired test such a
+     variable has a value at every use, under the conditions of
+     [repaired_test_gives_values_statement];
+   - for the state of a join, what the interface of FlambdaJoinSpec.v with
+     the join of types asks for: three functions on the state, the
+     invariant [state_valid] and the kinds [state_kinded]; and that the
+     functions that the join of types calls meet their contracts and keep
+     the definitions of the state;
+   - two facts that other files use. *)
 
 From Stdlib Require Import ZArith List Bool PeanoNat.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
@@ -125,9 +67,9 @@ Import ListNotations.
 (* The compiler's join, as a join of environments                           *)
 (* ======================================================================== *)
 
-(* [Join_env.cut_and_n_way_join_with_analysis], given what the model's
-   function needs besides the compiler's arguments, and a test for
-   recovering relations. *)
+(* [cut_and_n_way_join_with_analysis] (FlambdaJoinEnv.v) as a join of
+   environments, given a test for recovering relations and what the
+   model's function needs besides the compiler's arguments. *)
 Definition join_with {A meet_env meet_expanded_head : Type}
     (choices : Join_env.choices)
     (ops : Join_env.meet_env_functions meet_env meet_expanded_head)
@@ -139,7 +81,7 @@ Definition join_with {A meet_env meet_expanded_head : Type}
       meet_expanded_head_fn avoid (cut_after inputs) (source inputs)
       (uses inputs).
 
-(* The compiler's join: with the compiler's test. *)
+(* The compiler's join, with the compiler's test. *)
 Definition compiler_join {A meet_env meet_expanded_head : Type}
     (ops : Join_env.meet_env_functions meet_env meet_expanded_head)
     (p : Join_env.parameters) (fuel : nat)
@@ -161,13 +103,30 @@ Definition repaired_join {A meet_env meet_expanded_head : Type}
 (* The transcription does not have the strict contract                      *)
 (* ======================================================================== *)
 
+(* The instance has two uses in which a variable [x] that exists only in
+   types has a type that says that [r] holds whether [x] is null; at the
+   second use [x] is null. The valuation [valuation] satisfies the first
+   use, and gives [r] the value 0 and [x] none. The join puts on [r] the
+   relation "[r] is the result of [Is_null] on [x]", which no valuation
+   that gives [r] a value and [x] none satisfies. This valuation meets
+   neither [scrutinees_have_values] nor [joined_variables_have_values],
+   two conditions of the contract of
+   the compiler's join ([sound_join_where_values_are_read]). The type of
+   [x] at the uses is what a join gives a variable that it brings in from
+   one of its uses, where the type of the variable came from reading the
+   same field of an older block as another variable (discrepancy T5-10).
+
+   The join is given the environment of the meet, the meet and the join
+   of types. The instance gives it stand-ins, each of which does, on the
+   inputs of the instance, what the compiler's function does. *)
+
 Module Witness.
 
   (* [r] may occur in terms; [x] exists only in types. *)
   Definition r : variable := 1%positive.
   Definition x : variable := 2%positive.
 
-  (* A value that may be null, of which [r] holds whether it is. *)
+  (* The type of a value that may be null; [r] holds whether it is. *)
   Definition type_of_x : flambda_type :=
     Type_value
       (Ok (No_alias (Head_of_kind_value Unknown (Maybe_null (Some r))))).
@@ -178,12 +137,13 @@ Module Witness.
          (Naked_number Kind_naked_immediate) Name_mode.normal)
       x Value Name_mode.in_types.
 
-  (* The same of a value that is null. *)
+  (* The type of a value that is null, with [r] as above. *)
   Definition type_of_x_null : flambda_type :=
     Type_value
       (Ok (No_alias (Head_of_kind_value Bottom (Maybe_null (Some r))))).
 
-  (* A use: the source, one scope further, where [x] has its type. *)
+  (* The first use: the source one scope further, where [x] has the type
+     [type_of_x]. *)
   Definition use_env : Typing_env.t :=
     Typing_env.replace_equation (Typing_env.increment_scope source_env)
       (Name_var x) type_of_x.
@@ -198,7 +158,13 @@ Module Witness.
        cut_after := Typing_env.current_scope source_env;
        uses := [(tt, use_env); (tt, use_env_null)] |}.
 
-  (* The stand-in for the join of types. *)
+  (* The stand-in for the join of types. On an empty list it answers
+     [None]. Otherwise it answers [type_of_x], an upper bound of the two
+     types of [x], if every type given is one of the two, and unknown if not
+     ([witness_join_of_types_upper_bound_statement]).
+     On these two types the compiler's function joins the two [is_null]
+     variables, both [r], into [r], and the parts that are not null,
+     unknown and bottom, into unknown: the same type. *)
   Definition is_type_of_x (t : flambda_type) : bool :=
     match t with
     | Type_value
@@ -228,13 +194,20 @@ Module Witness.
         else Some (Or_unknown.Unknown, s)
       end.
 
-  (* The stand-in for the equality of types: right of the two types of
-     [x]. *)
+  (* The stand-in for the equality of types that stands for physical
+     equality. It is correct on the two types of [x], the only types that
+     it is asked about: they differ, so the join joins them. *)
   Definition type_eqb (t t' : flambda_type) : bool :=
     (is_type_of_x t && is_type_of_x t')
     || (is_type_of_x_null t && is_type_of_x_null t').
 
-  (* The stand-in for the environment of the meet. *)
+  (* The stand-in for the environment of the meet is the typing
+     environment. An equation is added by replacing the type of a name
+     whose type is the unknown type of values or of naked immediates; any
+     other equation gives [None]. The compiler's
+     function meets the two types, and the meet of unknown with a type that
+     is not an alias and has more than one value is that type, which then
+     replaces the type of the name ([Meet_env.replace_concrete_equation]). *)
   Definition replace_unknown (tenv : option Typing_env.t)
       (equation : name * flambda_type) : option Typing_env.t :=
     let* tenv := tenv in
@@ -261,8 +234,8 @@ Module Witness.
        Join_env.names_to_avoid := fun _ => [];
        Join_env.with_names_to_avoid := fun tenv _ => tenv |}.
 
-  (* No variable is made and no constant is expanded in this instance:
-     the first and the fourth are never called. *)
+  (* No variable is made and no constant is expanded in this instance, so
+     [fresh] and [expand_const] are never called. *)
   Definition parameters : Join_env.parameters :=
     {| Join_env.fresh := fun _ => 3%positive;
        Join_env.type_eqb := type_eqb;
@@ -282,10 +255,10 @@ Module Witness.
 
 End Witness.
 
-(* The stand-in for the join of types answers an upper bound, and
-   leaves the state as it is: a value that has one of the types given,
-   under a valuation, has the type answered under any valuation that
-   gives [r] the same. *)
+(* The stand-in for the join of types answers an upper bound and leaves
+   the state as it is: a value that has one of the types given under a
+   valuation has the type answered under any valuation that agrees with it
+   on [r]. *)
 Definition witness_join_of_types_upper_bound_statement : Prop :=
   ∀ (s s' : Join_env.t) (ts : list (Index.t * flambda_type))
     (ty : flambda_type) (index : Index.t) (t_index : flambda_type)
@@ -303,19 +276,20 @@ Definition witness_inputs_well_formed_statement : Prop :=
     Witness.inputs
   ∧ uses_kinded Witness.inputs.
 
-(* The run satisfies the first use and the source, strictly. *)
+(* The valuation of the run strictly satisfies the first use and the
+   source. *)
 Definition witness_run_satisfies_statement : Prop :=
   ∀ statics : static_env,
     typing_env_satisfied_strictly statics Witness.valuation Witness.use_env
     ∧ typing_env_satisfied_strictly statics Witness.valuation
         Witness.source_env.
 
-(* The join answers, and its target does not admit the first use: no
-   valuation satisfies the target and gives [r] and [x] what the run
-   gives them. The run does not have the values that the join reads: [r] has
-   a value and [x], on which the target has a relation with [r] for
-   result, has none; and [x] is a variable of the source that every
-   use has an equation on. *)
+(* The join answers a target that does not admit the first use: no
+   valuation satisfies the target and agrees with the run on [r] and [x].
+   The run breaks two conditions of the compiler's contract: [r] has a
+   value and [x], the scrutinee of a relation of the target whose result
+   is [r], has none; and [x] is a variable of the source that every use
+   has an equation on. *)
 Definition witness_use_not_admitted_statement : Prop :=
   ∃ (target : Typing_env.t) (analysis : Analysis.t unit),
     Witness.join [Witness.r; Witness.x] Witness.inputs
@@ -328,7 +302,7 @@ Definition witness_use_not_admitted_statement : Prop :=
     ∧ ~ joined_variables_have_values Witness.inputs Witness.valuation.
 
 (* So the transcription of the compiler's join, with these stand-ins,
-   does not have the strict contract. *)
+   does not have the strict contract [sound_join_of_environments]. *)
 Definition transcribed_join_not_strict_statement : Prop :=
   ~ sound_join_of_environments typing_env_invariant Witness.join.
 
@@ -366,15 +340,12 @@ Definition keeps_definitions (s s' : Join_env.t) : Prop :=
       lookup x (Join_env.definitions_of_existentials s) = Some definition ->
       lookup x (Join_env.definitions_of_existentials s') = Some definition.
 
-(* What is supposed of the join of types in the statements below: at
-   every state and for every list of types, the state that it answers
-   keeps the definitions. This is more than the contract of the join of
-   types gives ([n_way_join_type_sound] has [state_grows] only at a
-   valid state, for well-formed and kinded inputs, distinct indices and
-   types in scope and kinded), and it is not shown of the model's join
-   of types. To use the statements below of the whole join, either
-   this is proved of that function, or they are stated again with the
-   premises of the calls that the rounds make. *)
+(* What the statements below assume of the join of types: at every state
+   and for every list of types, the state that it answers keeps the
+   definitions. [n_way_join_type_sound] (FlambdaJoinSpec.v) gives
+   [state_grows] only at a valid state and for inputs that meet its
+   premises. FlambdaJoinTypesKeepsSpec.v states
+   [join_of_types_keeps_definitions] of the model's join of types. *)
 Definition join_of_types_keeps_definitions
     (n_way_join_type : Join_env.n_way_join_type) : Prop :=
   ∀ (s s' : Join_env.t) (ts : list (Index.t * flambda_type))
@@ -382,11 +353,9 @@ Definition join_of_types_keeps_definitions
     n_way_join_type s ts = Some (joined, s') ->
     keeps_definitions s s'.
 
-(* Every relation of the second map is in the first, or is on a
-   variable for which the test answered [true] in some state [s0] that
-   keeps the definitions of [s] and whose definitions [s'] keeps.
-   (Nothing else is said of [s0]: it is not said to be a state that
-   the join went through.) *)
+(* Every relation of [relations'] is in [relations], or is on a variable
+   for which the test answers [true] at some state [s0] that keeps the
+   definitions of [s] and whose definitions [s'] keeps. *)
 Definition recorded_where_chosen (choices : Join_env.choices)
     (s s' : Join_env.t) (relations relations' : Join_env.inverse_relations)
     : Prop :=
@@ -400,8 +369,9 @@ Definition recorded_where_chosen (choices : Join_env.choices)
         ∧ keeps_definitions s0 s'
         ∧ Join_env.recover_relations_on choices s0 x types = true.
 
-(* A round, and each of the two loops of rounds, records a relation
-   only where the test answers [true]. *)
+(* A round keeps the definitions and records a relation only where the
+   test answers [true]. The next two statements say the same of the two
+   loops of rounds. *)
 Definition round_records_where_chosen_statement : Prop :=
   ∀ (choices : Join_env.choices) (n_way_join_type : Join_env.n_way_join_type)
     (s s' : Join_env.t)
@@ -443,10 +413,9 @@ Definition loop_records_where_chosen_statement : Prop :=
 (* ======================================================================== *)
 
 (* A variable for which the repaired test answers [true] has a value at
-   every use, in a valuation that satisfies the use and gives a value
-   to the variables that may occur in terms there. (Of the valuation
-   only that it respects the aliases of the use is needed, so any
-   names may be exempt.) *)
+   every use, under a valuation that satisfies the use but for the names
+   [exempt] ([typing_env_satisfied_but]) and gives a value to every
+   variable that may occur in terms there. *)
 Definition repaired_test_gives_values_statement : Prop :=
   ∀ (s : Join_env.t) (x : variable)
     (types : Keyed.finite_map Index.t flambda_type) (index : Index.t)
@@ -460,9 +429,9 @@ Definition repaired_test_gives_values_statement : Prop :=
       index valuation x.
 
 (* So, with the repaired test, every relation that the two loops of
-   [cut_and_n_way_join0] record is on a variable that has a value at
-   every use, in such a valuation: what [scrutinees_have_values] asks,
-   of the relations before they are put in the target. *)
+   [cut_and_n_way_join0] record is on a variable that has a value at every
+   use, under such a valuation. This gives what [scrutinees_have_values]
+   asks of the relations, before they are put in the target. *)
 Definition repaired_rounds_scrutinees_have_values_statement : Prop :=
   ∀ (depth : nat) (p : Join_env.parameters) (fuel : nat)
     (n_way_join_type : Join_env.n_way_join_type) (s s1 s2 : Join_env.t)
@@ -488,9 +457,9 @@ Definition repaired_rounds_scrutinees_have_values_statement : Prop :=
       ∧ has_value_at_use (knows tenv)
           (Join_env.definitions_of_existentials s2) index valuation x.
 
-(* On the instance, the repaired join answers a target that admits
-   both uses: the relation on [r] is not recovered, since [x] may not
-   occur in terms. *)
+(* On the instance, the repaired join answers a target that admits both
+   uses: it does not recover the relation on [r], since [x] may not occur
+   in terms. *)
 Definition witness_repaired_join_admits_statement : Prop :=
   ∃ (target : Typing_env.t) (analysis : Analysis.t unit),
     Witness.repaired_join [Witness.r; Witness.x] Witness.inputs
@@ -502,22 +471,20 @@ Definition witness_repaired_join_admits_statement : Prop :=
           (Analysis.canonical_definitions_at_normal_mode analysis) index.
 
 (* ======================================================================== *)
-(* The state of a join: its readings and its invariant                      *)
+(* The state of a join: the functions on it and its invariant               *)
 (* ======================================================================== *)
 
-(* The interface between the two halves of the join (FlambdaJoinSpec.v,
-   section [Join_of_types]) is stated for any state with three
-   readings and an invariant. Here they are for the state of
-   FlambdaJoinEnv.v: the environment of an index is
-   [Join_env.joined_env], the definitions are
-   [Join_env.definitions_of_existentials], and the kinds of the
-   variables of the target are read from the bindings. *)
+(* The interface between the join of environments and the join of types
+   (section [Join_of_types] of FlambdaJoinSpec.v) is stated for any state,
+   given three functions on it and an invariant. For the state of
+   FlambdaJoinEnv.v, the environment of an index is [Join_env.joined_env],
+   the definitions are [Join_env.definitions_of_existentials], and the
+   kinds of the variables of the target come from the bindings
+   ([kind_in_target_env]). *)
 
-(* The kind of a variable of the target so far: the reading
-   [kind_in_target_env] of FlambdaJoinSpec.v, for the state of
-   FlambdaJoinEnv.v. A variable of the source has the kind of its type
-   there; a variable that the join has made or brought in, the kind
-   recorded with it. *)
+(* The kind of a variable of the target so far. A variable of the source
+   has the kind of its type there; a variable that the join has made or
+   brought in has the kind recorded with it. *)
 Definition kind_in_target_env (s : Join_env.t) (x : variable)
     : option flambda_kind :=
   let bindings := Join_env.bindings s in
@@ -568,10 +535,10 @@ Definition existentials_new (s : Join_env.t) : Prop :=
     ∧ ∀ (index : Index.t) (use : Typing_env.t),
         Join_env.joined_env s index = Some use -> ~ knows use x.
 
-(* A variable that has a definition is one that the join has made, at
-   the kind of the definition; the variable that stands for a vector
-   of [Simple]s has that vector for definition; and a variable that
-   the join has made has a definition. *)
+(* A variable that has a definition is one that the join has made, at the
+   kind of the definition; the variable that the bindings give for a
+   vector of [Simple]s has a definition equal to that vector; and every
+   variable that the join has made has a definition. *)
 Definition existentials_recorded (s : Join_env.t) : Prop :=
   (∀ (x : variable) (simples : Simples_in_joined_envs.t)
      (kind : flambda_kind),
@@ -603,12 +570,10 @@ Definition imports_recorded (s : Join_env.t) : Prop :=
       ∧ ∃ (index : Index.t) (use : Typing_env.t),
           Join_env.joined_env s index = Some use ∧ knows use x.
 
-(* The invariant of the state: [state_valid] of FlambdaJoinSpec.v. It
-   says what the names of the state are. What the equations that the
-   state keeps mean (those of the target made so far, the types still
-   to be joined, the aliases of the variables made) is in
-   FlambdaJoinStateSpec.v, with the invariant that has both and the
-   functions below shown to keep it. *)
+(* The invariant of the state, [state_valid] of FlambdaJoinSpec.v: what
+   the names of the state are. FlambdaJoinStateSpec.v adds what the
+   equations that the state keeps mean, and shows that the functions below
+   keep that invariant. *)
 Definition state_valid (s : Join_env.t) : Prop :=
   names_avoided s
   ∧ existentials_new s
@@ -629,12 +594,13 @@ Definition value_of_definition (s : Join_env.t) (index : Index.t)
   | None => None
   end.
 
-(* What is asked of the source of new names. *)
+(* What is asked of [fresh], which makes new names: the name that it
+   answers is not among those that it is given. *)
 Definition fresh_avoids (p : Join_env.parameters) : Prop :=
   ∀ names : list variable, ~ Join_env.fresh p names ∈ names.
 
-(* The reading of kinds answers for the variables that the compiler's
-   test finds. *)
+(* [kind_in_target_env] gives a kind to exactly the variables that the
+   compiler's test [Bindings_in_target_env.exists_in_target_env] finds. *)
 Definition kind_in_target_env_exists_statement : Prop :=
   ∀ (s : Join_env.t) (x : variable),
     exists_in_target_env kind_in_target_env s x
@@ -653,19 +619,18 @@ Definition created_state_valid_statement : Prop :=
       (Join_env.create envs
          (Bindings_in_target_env.from_source_env avoid source)).
 
-(* What the interface asks of the invariant. *)
+(* [state_valid] meets [valid_states_have_witnesses], what the interface
+   asks of the invariant. *)
 Definition state_valid_has_witnesses_statement : Prop :=
   valid_states_have_witnesses Join_env.joined_env
     Join_env.definitions_of_existentials state_valid.
 
 
-(* The three functions that the join of types calls, against their
-   contracts in FlambdaJoinSpec.v ([import_type_sound],
-   [n_way_join_simples_sound], [n_way_join_env_extension_sound]), with
-   the readings and the invariant above: each statement below has the
-   parts of its contract that are not about kinds. The parts about
-   kinds ([state_kinded], and that a symbol is answered only at the
-   kind of values) are not here yet. *)
+(* The three functions that the join of types calls, against the parts of
+   their contracts in FlambdaJoinSpec.v ([import_type_sound],
+   [n_way_join_simples_sound], [n_way_join_env_extension_sound]) that are
+   not about kinds, with the functions on the state and the invariant
+   above. *)
 
 (* [Join_env.import_type]. *)
 Definition import_type_valid_statement : Prop :=
@@ -679,10 +644,9 @@ Definition import_type_valid_statement : Prop :=
         kind_in_target_env s s'
     ∧ type_in_target kind_in_target_env s' ty.
 
-(* [Join_env.n_way_join_simples]. Of the [Simple]s given it is asked
-   here only that each is in the scope of the environment of its
-   index; the contract asks that each is of the kind given there,
-   which is more. *)
+(* [Join_env.n_way_join_simples]. Of the [Simple]s given, it assumes only
+   that each is in the scope of the environment of its index; the contract
+   asks that each is also of the kind given. *)
 Definition n_way_join_simples_valid_statement : Prop :=
   ∀ (p : Join_env.parameters) (fuel : nat) (s s' : Join_env.t)
     (kind : flambda_kind) (simples : list (Index.t * simple))
@@ -712,12 +676,9 @@ Definition n_way_join_simples_valid_statement : Prop :=
             eval_simple valuation' joined = Some v.
 
 
-(* What is asked of the equality of environment extensions: if it
-   finds the first equal to the second, the second holds wherever the
-   first does. (Nothing is asked of the variables that the two
-   mention: an equality that passes over the equations that do not
-   count may find equal two extensions of which one mentions a
-   variable that the other does not.) *)
+(* What is asked of the equality of environment extensions: if it finds
+   the first equal to the second, the second holds wherever the first
+   does. *)
 Definition env_extension_eqb_sound (p : Join_env.parameters) : Prop :=
   ∀ (extension extension' : env_extension) (statics : static_env)
     (valuation : env),
@@ -759,12 +720,12 @@ Definition n_way_join_env_extension_valid_statement : Prop :=
 (* The state of a join: kinds, and the three contracts                      *)
 (* ======================================================================== *)
 
-(* The kinds of the state agree with those of the joined environments:
-   [state_kinded] of FlambdaJoinSpec.v. A variable of the source that a
+(* The kinds of the state agree with those of the joined environments
+   ([state_kinded] of FlambdaJoinSpec.v). A variable of the source that a
    joined environment has at a kind is of that kind in the source; a
-   variable brought in is of the kind recorded in every joined
-   environment that knows it; and each simple of a definition is of
-   the kind of the definition in its environment. *)
+   variable brought in is of the kind recorded in every joined environment
+   that knows it; and each [Simple] of a definition is of the kind of the
+   definition in its environment. *)
 Definition state_kinded (s : Join_env.t) : Prop :=
   (∀ (index : Index.t) (use : Typing_env.t) (x : variable)
      (kind : flambda_kind) (ty : flambda_type)
@@ -815,13 +776,13 @@ Definition created_state_kinded_statement : Prop :=
       (Join_env.create envs
          (Bindings_in_target_env.from_source_env avoid source)).
 
-(* The three functions that the join of types calls meet their
-   contracts (FlambdaJoinSpec.v), with the readings, the invariant and
-   the kinds of this file, and the invariant of typing environments
-   for their well-formedness. Asked of the parameters: a new name is
-   none of the names to avoid, and the equality of extensions is
-   sound. The statements of the section before are the parts of these
-   that are not about kinds, under weaker premises. *)
+(* The three functions that the join of types calls meet their contracts
+   (FlambdaJoinSpec.v), with the functions on the state, the invariant and
+   the kinds of this file, and with [typing_env_invariant] as the
+   well-formedness of environments. The statements assume [fresh_avoids]
+   and, for the join of extensions, [env_extension_eqb_sound]. The
+   statements of the section before are the parts of these that are not
+   about kinds, under weaker premises. *)
 
 (* [Join_env.n_way_join_simples]. *)
 Definition n_way_join_simples_sound_statement : Prop :=
@@ -848,13 +809,15 @@ Definition n_way_join_env_extension_sound_statement : Prop :=
       Join_env.definitions_of_existentials kind_in_target_env state_valid
       state_kinded (Join_env.n_way_join_env_extension p fuel).
 
-(* The same two functions, against the contracts for the names of the
-   equations inside what is answered
+(* [Join_env.import_type] and [Join_env.n_way_join_env_extension] meet the
+   contracts on the names of the equations inside what they answer
    ([import_type_equations_kinded] and
-   [n_way_join_env_extension_equations_kinded], FlambdaJoinSpec.v):
-   the type imported and the extension answered are those given, and
-   their variables are variables of the target at the kinds that the
-   inputs have them. *)
+   [n_way_join_env_extension_equations_kinded], FlambdaJoinSpec.v): the
+   imported type's equation names have their required kinds in the target
+   if they do in some joined environment. The returned extension's
+   equation names have their required kinds in the target if each input
+   extension's equation names have theirs in the environment at its
+   index. *)
 Definition import_type_equations_kinded_statement : Prop :=
   ∀ (p : Join_env.parameters) (fuel : nat),
     fresh_avoids p ->
@@ -873,10 +836,9 @@ Definition n_way_join_env_extension_equations_kinded_statement : Prop :=
 (* The definitions are kept at every state                                  *)
 (* ======================================================================== *)
 
-(* The three functions that the join of types calls keep the
-   definitions of the state, at every state: what a join of types that
-   changes the state only through them needs in order to keep them
-   too ([join_of_types_keeps_definitions]). *)
+(* The three functions that the join of types calls keep the definitions
+   of the state, at every state. A join of types that changes the state
+   only through them needs this for [join_of_types_keeps_definitions]. *)
 Definition n_way_join_simples_keeps_definitions_statement : Prop :=
   ∀ (p : Join_env.parameters) (fuel : nat) (s s' : Join_env.t)
     (kind : flambda_kind) (simples : list (Index.t * simple))
@@ -897,23 +859,23 @@ Definition n_way_join_env_extension_keeps_definitions_statement : Prop :=
     keeps_definitions s s'.
 
 (* ======================================================================== *)
-(* Two facts for the others                                                 *)
+(* Two facts that other files use                                           *)
 (* ======================================================================== *)
 
-(* The variables listed for an environment are those that it knows:
-   so the join that the meet calls ([Join_env.cut_and_n_way_join])
-   makes its variables outside what the environments it is given
-   know, as the join that Simplify calls is supposed to be told to
-   ([avoids_known], FlambdaJoinSpec.v). *)
+(* The variables listed for an environment are those that it knows. The
+   join that the meet calls ([Join_env.cut_and_n_way_join]) puts these
+   variables on its list of names to avoid, as [avoids_known]
+   (FlambdaJoinSpec.v) asks of the names that the join that Simplify calls
+   is given to avoid. *)
 Definition variables_of_env_knows_statement : Prop :=
   ∀ (tenv : Typing_env.t) (x : variable),
     x ∈ Join_env.variables_of_env tenv <-> knows tenv x.
 
-(* [Join_env.n_way_join_env_extension] answers one of the extensions
-   that it is given, or the empty one. (So what is true of each
-   extension given and of the empty one, and does not depend on the
-   state, is true of the one answered: the join of types uses it for
-   the well-formedness of what it answers.) *)
+(* [Join_env.n_way_join_env_extension] answers one of the extensions that
+   it is given, or the empty one. So what holds of each extension given
+   and of the empty one, and does not depend on the state, holds of the
+   one answered: the join of types uses this for the well-formedness of
+   what it answers. *)
 Definition n_way_join_env_extension_answers_given_statement : Prop :=
   ∀ (p : Join_env.parameters) (fuel : nat) (s s' : Join_env.t)
     (extensions : list (Index.t * env_extension)) (extension : env_extension),

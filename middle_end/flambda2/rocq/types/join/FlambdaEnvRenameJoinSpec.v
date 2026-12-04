@@ -26,141 +26,31 @@
  ******************************************************************************)
 
 
-(* The join of typing environments under a renaming of variables: the
-   source of new names, and the action of a renaming on what the join
-   holds.
+(* The join of typing environments under a renaming of variables.
 
    This file is to be reviewed: the definitions and the statements.
-   The join is FlambdaJoinEnv.v, put together with the join of types
-   and the meet in FlambdaJoinMeet.v; the renaming of types is
-   FlambdaTypeRenameSpec.v and that of typing environments
-   FlambdaEnvRenameSpec.v. The contract of the join, FlambdaJoinSpec.v
-   and the files beside it, does not speak of renaming.
+   The join is FlambdaJoinEnv.v, put together with the join of types and
+   the meet in FlambdaJoinMeet.v; the renaming of types and of typing
+   environments is in FlambdaTypeRenameSpec.v and FlambdaEnvRenameSpec.v.
+   The README.md of middle_end/flambda2/rocq/ explains the term renaming.
 
-   The compiler has no such statement: its join is not given renamed
-   environments, and a variable that it makes ([Variable.create])
-   differs from every other by construction. It is here because every
-   function of the model that reads names is to commute with renaming
-   (NAMES.md, section 7), and the meet of types, which is stated to
-   commute with renaming for a join that does, calls this join.
+   Every function of the model on names is to commute with renaming
+   (NAMES.md, section 7). The compiler's join makes variables with
+   [Variable.create] and is not given renamed environments. The model's
+   join calls a source of new names, [Join_env.fresh], with the names to
+   avoid; the model's source answers a name outside that list. The
+   variables that the join makes show in its answer. No source commutes
+   with every renaming ([no_source_commutes_statement]), and
+   FlambdaJoinMeetRenameExampleSpec.v gives a renaming with which the
+   model's join does not commute. So a renaming acts on the source as well
+   ([rename_fresh]), and the statements say that the join with the renamed
+   source, given renamed arguments, answers the renamed answer. The
+   equations assume related parameters, choices, joins of types, functions
+   of the environment of the meet and meets of expanded types. The model's
+   choices are related to themselves; its parameters and join of types are
+   related to the same with the source renamed.
 
-   The join makes variables. The model's is given a source of new
-   names, [Join_env.fresh], a function from the names to avoid to a
-   name that is not one of them, and calls it in one place
-   ([Bindings_in_target_env.existential_for_these_simples]). The
-   variables that it makes are defined by the environment that it
-   answers, so they show in its answer.
-
-   No function from lists of variables to variables commutes with
-   every renaming ([no_source_commutes_statement]): the empty list is
-   left as it is by every renaming, and no variable is. This is a fact
-   about the source alone. What follows from it is that no source is
-   related to itself by every renaming, so the equation below cannot
-   be had with one source on both of its sides in the way it is proved
-   here, function by function down to the call of the source. Nothing
-   here proves that the join as a whole, with one source, fails to
-   commute with some renaming: a join that does not call the source,
-   or that fails, does not show the source in its answer, and of one
-   that calls it an example is needed. There is one, of the model's
-   join with the source that the model uses, in
-   FlambdaJoinMeetRenameExampleSpec.v. It is not a defect of that
-   source (FlambdaNameAbstractionSpec.fresh_name): no other is related
-   to itself by every renaming either.
-
-   What is stated instead: a renaming acts on the source of new names
-   too, and the join with the renamed source, of the renamed
-   arguments, answers the renamed answer. The renamed source
-   ([rename_fresh]) undoes the renaming on the list that it is given,
-   asks the source, and renames the name that the source answers; this
-   is the action of a renaming on a function. It is said here as a
-   relation between two sources, [fresh_related r fresh fresh']: on a
-   renamed list, [fresh'] answers the renamed answer of [fresh]. The
-   two say the same ([rename_fresh_related_statement],
-   [fresh_related_unique_statement]); the relation needs no inverse
-   and no equality of functions. A source related to one that avoids
-   the names it is given avoids them too
-   ([fresh_related_avoids_statement]).
-
-   The other things that the join is given are related in the same
-   way. Its parameters ([parameters_related]): the two tests of
-   equality answer the same of renamed types and of renamed
-   extensions, the type of a constant is renamed, the depth is the
-   same. The model's parameters, with the source renamed, are related
-   to the model's parameters ([join_parameters_related_statement]):
-   its tests of equality do not see a renaming and the type of a
-   constant holds no variable.
-
-   The action of a renaming on what the join holds, which is to be
-   reviewed: a vector of [Simple]s across the joined environments
-   ([rename_simples_in_joined_envs]: the indices are kept); the
-   candidate for the canonical [Simple] of a vector
-   ([rename_candidate]); the names of the target
-   ([rename_bindings_in_target_env]: the source environment, the
-   variable made for each vector, with the vector, the variables
-   imported and made, with their kinds, and the names to avoid); the
-   joined environments ([rename_joined_envs]: each environment and the
-   equations of the level cut from it, on both sides); the aliases of
-   the variables made ([rename_aliases_of_existentials]); and the
-   state of the join ([rename_join_env]: every variable in it, where
-   it is a key as where it is in a type). Indices, kinds and symbols
-   are kept.
-
-   Statements, beside those of the source: the one function that
-   calls the source, and the function of the state that calls it,
-   answer the renamed variable and the renamed state when the sources
-   are related ([existential_for_these_simples_renamed_statement],
-   [existential_for_these_canonicals_renamed_statement]). These are
-   where a variable is made. The other functions of the join make no
-   variable and compare variables by equality and by binding time
-   only; that each gives the renamed answer on renamed arguments is in
-   the Proofs file as lemmas, one for a function, named after it.
-
-   The join of environments is handed two more functions of its
-   state: the join of types and the choices of the model. What it is
-   for a renaming to relate two of each is defined
-   ([n_way_join_type_related], [choices_related]), and the choices
-   that the model has, the compiler's and the repaired ones, are
-   related to themselves ([compiler_choices_related_statement],
-   [repaired_choices_related_statement]). The join of types that the
-   model gives the join of environments is related to itself where
-   the parameters are related
-   ([n_way_join_of_types_related_statement]): the traversal of types
-   (FlambdaJoinTypes.v) makes no variable, and what it calls of the
-   state does as the statements above say.
-
-   The equation of the join as a whole is the last statement
-   ([cut_and_n_way_join_related_statement]): the join that the meet
-   calls ([Join_env.cut_and_n_way_join]), where everything that it is
-   given is related, answers of the renamed environments the renamed
-   answer. That join is written for any functions of the environment
-   of the meet ([Join_env.meet_env_functions]) and any type of meets
-   of expanded types, so the statement is for any action of the
-   renaming on the environments of the meet and any relation between
-   two meets of expanded types under which the functions are related
-   ([meet_env_functions_related], which is to be reviewed). That the
-   functions of the model's meet are so related, at the action and the
-   relation of FlambdaMeetRenameSpec.v, is not stated here.
-
-   The join that Simplify calls answers an analysis as well: the
-   definitions of the variables that the join made, and the
-   identifiers that the caller gave the environments. A renaming acts
-   on the definitions and keeps the identifiers ([rename_analysis],
-   which is to be reviewed). The same equation is stated of that join
-   ([cut_and_n_way_join_with_analysis_related_statement]) and of the
-   function of types/join_levels.ml that Simplify calls
-   ([join_levels_cut_and_n_way_join_related_statement]), and what
-   Simplify reads of an analysis is read renamed of the renamed
-   analysis ([analysis_read_renamed_statement]).
-
-   What this does not say: that the join with one source of new names
-   answers, of renamed arguments, the answer renamed up to the
-   variables that it made. That follows from the equation with the
-   renamed source and one more fact, that two sources of new names
-   give answers that differ by a renaming of the variables made; that
-   fact is not stated.
-
-   The proofs are in FlambdaEnvRenameJoinProofs.v, which needs no
-   review. *)
+   The proofs are in FlambdaEnvRenameJoinProofs.v, which needs no review. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
@@ -176,30 +66,31 @@ Import ListNotations.
 (* The source of new names                                                  *)
 (* ======================================================================== *)
 
-(* A source of new names is, to renamed lists, what another is to the
-   lists: on a renamed list the second answers the renamed answer of
-   the first. *)
+(* A renaming [r] relates two sources of new names when, given a list
+   renamed by [r], the second answers what the first answers of the list,
+   renamed by [r]. *)
 Definition fresh_related (r : renaming)
     (fresh fresh' : list variable -> variable) : Prop :=
   ∀ names : list variable,
     fresh' (map (rename_variable r) names) = rename_variable r (fresh names).
 
-(* No function from lists of variables to variables is so related to
-   itself by every renaming. *)
+(* No source of new names is related to itself by every renaming: every
+   renaming leaves the empty list as it is, and some renaming moves the
+   variable that the source answers on the empty list. *)
 Definition no_source_commutes_statement : Prop :=
   ∀ fresh : list variable -> variable,
     ¬ (∀ r : renaming, fresh_related r fresh fresh).
 
-(* The action of a renaming on a source of new names: the list is
-   renamed back, the source asked, and its answer renamed. *)
+(* The action of a renaming on a source of new names: the list is renamed
+   back, the source asked, and its answer renamed. *)
 Definition rename_fresh (r : renaming) (fresh : list variable -> variable)
     : list variable -> variable :=
   fun names =>
     rename_variable r
       (fresh (map (rename_variable (inverse_renaming r)) names)).
 
-(* The renamed source is related to the source, and is the only one
-   that is. *)
+(* The renamed source is related to the source, and is the only one that
+   is. *)
 Definition rename_fresh_related_statement : Prop :=
   ∀ (r : renaming) (fresh : list variable -> variable),
     fresh_related r fresh (rename_fresh r fresh).
@@ -209,8 +100,8 @@ Definition fresh_related_unique_statement : Prop :=
     fresh_related r fresh fresh' ->
     ∀ names : list variable, fresh' names = rename_fresh r fresh names.
 
-(* A source related to one that avoids the names it is given avoids
-   them too. *)
+(* A source related to one that avoids the names it is given avoids them
+   too. *)
 Definition fresh_related_avoids_statement : Prop :=
   ∀ (r : renaming) (fresh fresh' : list variable -> variable),
     fresh_related r fresh fresh' ->
@@ -221,8 +112,10 @@ Definition fresh_related_avoids_statement : Prop :=
 (* The parameters of the join                                               *)
 (* ======================================================================== *)
 
-(* The parameters of a join are, to renamed arguments, what others are
-   to the arguments. *)
+(* A renaming relates two sets of parameters of the join when it relates
+   their sources, their tests of equality answer the same of renamed types
+   and of renamed extensions, the type of a constant is renamed, and the
+   depth is the same. *)
 Definition parameters_related (r : renaming) (p p' : Join_env.parameters)
     : Prop :=
   fresh_related r (Join_env.fresh p) (Join_env.fresh p')
@@ -246,15 +139,17 @@ Definition with_fresh (fresh : list variable -> variable)
      Join_env.expand_const := Join_env.expand_const p;
      Join_env.join_depth := Join_env.join_depth p |}.
 
-(* The parameters of the model, with the source renamed, are related
-   to the parameters of the model. *)
+(* The model's parameters are related to the same with the source
+   renamed: renaming keeps the results of their tests of equality of types
+   and of environment extensions, and the type of a constant holds no
+   variable. *)
 Definition join_parameters_related_statement : Prop :=
   ∀ (r : renaming) (join_depth : nat),
     parameters_related r (join_parameters join_depth)
       (with_fresh (rename_fresh r fresh_name) (join_parameters join_depth)).
 
-(* Related parameters: if the source of the first avoids the names it
-   is given, so does that of the second. *)
+(* If the source of the first of two related sets of parameters avoids
+   the names it is given, so does that of the second. *)
 Definition parameters_related_avoids_statement : Prop :=
   ∀ (r : renaming) (p p' : Join_env.parameters),
     parameters_related r p p' -> fresh_avoids p -> fresh_avoids p'.
@@ -263,8 +158,8 @@ Definition parameters_related_avoids_statement : Prop :=
 (* The action of a renaming on what the join holds                          *)
 (* ======================================================================== *)
 
-(* A vector of [Simple]s across the joined environments: each is
-   renamed, at its index. *)
+(* A vector of [Simple]s across the joined environments: each [Simple] is
+   renamed, and keeps the index of its environment. *)
 Definition rename_simples_in_joined_envs (r : renaming)
     (simples : Simples_in_joined_envs.t) : Simples_in_joined_envs.t :=
   Keyed.map_values (rename_simple r) simples.
@@ -289,9 +184,10 @@ Definition rename_keys {A : Type} (r : renaming) (bindings : finite_map A)
     : finite_map A :=
   Keyed.map_bindings (rename_variable r) (fun a => a) bindings.
 
-(* The names of the target: the source environment; the variable made
-   for each vector, with the vector; the variables imported and those
-   made, which keep their kinds; the names to avoid. *)
+(* The names of the target ([Bindings_in_target_env.t]): the source
+   environment; the variable made for each vector, with the vector; the
+   variables imported and those made, which keep their kinds; the names to
+   avoid. *)
 Definition rename_bindings_in_target_env (r : renaming)
     (bindings : Bindings_in_target_env.t) : Bindings_in_target_env.t :=
   {| Bindings_in_target_env.source_env :=
@@ -353,10 +249,11 @@ Definition rename_join_env (r : renaming) (env : Join_env.t) : Join_env.t :=
 (* Where a variable is made                                                 *)
 (* ======================================================================== *)
 
-(* The variable that stands for a vector: the one made for it before,
-   or a new one. With related sources, the renamed names of the target
-   and the renamed vector give the renamed variable and the renamed
-   names. *)
+(* [Bindings_in_target_env.existential_for_these_simples], the only
+   function of the join that asks the source, answers the variable made
+   for a vector before, or the variable that the source answers. With
+   related sources, on the renamed names of the target and the renamed
+   vector, it answers the renamed variable and the renamed names. *)
 Definition existential_for_these_simples_renamed_statement : Prop :=
   ∀ (r : renaming) (fresh fresh' : list variable -> variable)
     (bindings : Bindings_in_target_env.t) (simples : Simples_in_joined_envs.t)
@@ -374,7 +271,9 @@ Definition existential_for_these_simples_renamed_statement : Prop :=
             (Bindings_in_target_env.existential_for_these_simples fresh
                bindings simples kind))).
 
-(* The same of the function of the state that calls it. *)
+(* The same equation holds of [Join_env.existential_for_these_canonicals],
+   the function of the state of the join that calls it, with related
+   parameters. *)
 Definition existential_for_these_canonicals_renamed_statement : Prop :=
   ∀ (r : renaming) (p p' : Join_env.parameters) (env : Join_env.t)
     (canonicals : Simples_in_joined_envs.t) (kind : flambda_kind),
@@ -392,9 +291,9 @@ Definition existential_for_these_canonicals_renamed_statement : Prop :=
 (* The join of types and the choices that the join is handed                *)
 (* ======================================================================== *)
 
-(* Two joins of types: on the renamed state and the renamed types, the
-   second answers the renamed type and the renamed state of the
-   first. *)
+(* A renaming relates two joins of types when, on the renamed state and
+   the renamed types, the second answers the renamed type and the renamed
+   state of the first. *)
 Definition n_way_join_type_related (r : renaming)
     (join_type join_type' : Join_env.n_way_join_type) : Prop :=
   ∀ (env : Join_env.t) (types : list (Index.t * flambda_type)),
@@ -406,8 +305,9 @@ Definition n_way_join_type_related (r : renaming)
             rename_join_env r (snd result)))
         (join_type env types).
 
-(* Two choices: the second decides of the renamed state, variable and
-   types as the first does of the state, the variable and the types. *)
+(* A renaming relates two records of choices when the second decides of
+   the renamed state, variable and types as the first does of the state,
+   the variable and the types. *)
 Definition choices_related (r : renaming) (choices choices' : Join_env.choices)
     : Prop :=
   ∀ (env : Join_env.t) (var : variable)
@@ -416,7 +316,7 @@ Definition choices_related (r : renaming) (choices choices' : Join_env.choices)
       (rename_variable r var) (Keyed.map_values (rename_type r) types)
     = Join_env.recover_relations_on choices env var types.
 
-(* The choices of the compiler, and the repaired ones, are related to
+(* The compiler's choices and the repaired ones are each related to
    themselves by every renaming. *)
 Definition compiler_choices_related_statement : Prop :=
   ∀ r : renaming,
@@ -427,13 +327,10 @@ Definition repaired_choices_related_statement : Prop :=
     choices_related r Join_env.repaired_choices Join_env.repaired_choices.
 
 (* The join of types that the model gives the join of environments
-   (FlambdaJoinTypesWithEnvSpec.n_way_join_of_types, with the
-   expansion of heads and the reduction of the heads of naked
-   immediates that FlambdaJoinMeet.v gives it): with related
-   parameters, a renaming relates the two. The traversal of the types
-   makes no variable and compares variables by equality only; the
-   variables are made by the functions of the state that it calls,
-   with the source of the parameters. *)
+   ([n_way_join_of_types] of FlambdaJoinTypesWithEnvSpec.v, with the
+   expansion of heads and the reduction of the heads of naked immediates
+   that FlambdaJoinMeet.v gives it): a renaming that relates two sets of
+   parameters relates the joins of types made with them. *)
 Definition n_way_join_of_types_related_statement : Prop :=
   ∀ (r : renaming) (p p' : Join_env.parameters) (fuel_of_env fuel : nat),
     parameters_related r p p' ->
@@ -447,15 +344,12 @@ Definition n_way_join_of_types_related_statement : Prop :=
 (* The join that the meet calls                                             *)
 (* ======================================================================== *)
 
-(* The join is given the functions of the environment of the meet that
-   it uses ([Join_env.meet_env_functions]), and the meet of expanded
-   types, which it hands to one of them. Two sets of such functions
-   are related by a renaming, given an action [rename_env] of the
-   renaming on the environments of the meet and a relation
-   [heads_related] between two meets of expanded types: each function
-   of the second, on renamed arguments, answers the renamed answer of
-   the first; the one that takes a meet of expanded types does so for
-   two that are related. *)
+(* Two sets of the functions of the environment of the meet that the join
+   uses ([Join_env.meet_env_functions]), given an action [rename_env] of
+   the renaming on such environments: on renamed arguments, each function
+   of the second answers the renamed answer of the first. For
+   [add_env_extension], the meets of expanded types given to the two must
+   be related by [heads_related]. *)
 Definition meet_env_functions_related {meet_env meet_expanded_head : Type}
     (r : renaming) (rename_env : meet_env -> meet_env)
     (heads_related : meet_expanded_head -> meet_expanded_head -> Prop)
@@ -493,12 +387,15 @@ Definition meet_env_functions_related {meet_env meet_expanded_head : Type}
         (map (rename_variable r) names)
       = rename_env (Join_env.with_names_to_avoid ops env names).
 
-(* The join that the meet calls: where everything that it is given is
-   related (the functions of the environment of the meet, the
-   parameters, the choices, the join of types and the meet of expanded
-   types), the second join answers, of the renamed environment of the
-   meet and the renamed typing environments, the renamed answer of the
-   first. The scope is not renamed. *)
+(* The join that the meet calls ([Join_env.cut_and_n_way_join]): where
+   everything that it is given is related, the second join, of the renamed
+   environment of the meet and the renamed typing environments, answers
+   the renamed answer of the first. The scope is not renamed. *)
+(* CR-someday mshinwell: This statement relates the join to the join with
+   the renamed source. That the join with one source answers, of renamed
+   arguments, its answer renamed up to the variables that it makes is not
+   stated: it needs that two sources give answers that differ by a
+   renaming of the variables made. *)
 Definition cut_and_n_way_join_related_statement : Prop :=
   ∀ (meet_env meet_expanded_head : Type) (r : renaming)
     (rename_env : meet_env -> meet_env)
@@ -535,8 +432,8 @@ Definition rename_definitions (r : renaming)
        (rename_simples_in_joined_envs r (fst definition), snd definition))
     definitions.
 
-(* The analysis of a join: its two maps of definitions. The
-   identifiers that the caller gave the environments joined are
+(* The analysis of a join: its two maps of definitions are renamed, and
+   the identifiers that the caller gave the joined environments are
    kept. *)
 Definition rename_analysis {A : Type} (r : renaming)
     (analysis : Analysis.t A) : Analysis.t A :=
@@ -560,11 +457,10 @@ Definition rename_simple_refined_at_join (r : renaming)
       (rename_simples_in_joined_envs r canonicals) kind
   end.
 
-(* The join that Simplify calls, which answers the joined environment
-   and an analysis: where everything that it is given is related, the
-   second join answers, of the renamed names to avoid and the renamed
-   environments, the renamed environment and the renamed analysis. The
-   scope and the identifiers of the environments are not renamed. *)
+(* The same equation holds of the join that Simplify calls
+   ([cut_and_n_way_join_with_analysis]), which answers an environment and
+   an analysis: it answers both renamed. The scope and the identifiers of
+   the environments are not renamed. *)
 Definition cut_and_n_way_join_with_analysis_related_statement : Prop :=
   ∀ (A meet_env meet_expanded_head : Type) (r : renaming)
     (rename_env : meet_env -> meet_env)
@@ -593,10 +489,10 @@ Definition cut_and_n_way_join_with_analysis_related_statement : Prop :=
         (cut_and_n_way_join_with_analysis ops p fuel choices join_type m
            avoid cut_after source_tenv joined_envs).
 
-(* The same of the function of types/join_levels.ml, which checks
-   first that the parameters of the continuation and the symbols
-   lifted are defined at the fork. The parameters are renamed; the
-   symbols are not. *)
+(* The same equation holds of the function of types/join_levels.ml that
+   calls that join after checking that the parameters of the continuation
+   and the symbols lifted are defined at the fork. The parameters are
+   renamed; the symbols are not. *)
 Definition join_levels_cut_and_n_way_join_related_statement : Prop :=
   ∀ (A meet_env meet_expanded_head : Type) (r : renaming)
     (rename_env : meet_env -> meet_env)
@@ -630,9 +526,9 @@ Definition join_levels_cut_and_n_way_join_related_statement : Prop :=
            definition_typing_env ts_and_use_ids params cut_after
            extra_lifted_consts_in_use_envs).
 
-(* What Simplify reads of an analysis: of the renamed analysis it reads
-   the renamed answer. A value at a use is a constant or unknown, and
-   is the same. *)
+(* Renaming all the inputs of each query of an analysis that Simplify makes
+   renames its result. A value at a use is a constant or unknown, and is
+   the same. *)
 Definition analysis_read_renamed_statement : Prop :=
   ∀ (A : Type) (r : renaming),
     (∀ (analysis : Analysis.t A) (env : Typing_env.t) (simple : simple),

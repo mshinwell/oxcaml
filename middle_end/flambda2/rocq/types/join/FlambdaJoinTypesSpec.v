@@ -26,8 +26,7 @@
  ******************************************************************************)
 
 
-(* What the n-way join of types guarantees: the type traversal of the
-   join, against the join of environments.
+(* What the n-way join of types guarantees inside a join of environments.
 
    To be reviewed: every definition and statement of this file, with
    the section "The join of types, inside a join of environments" of
@@ -36,131 +35,31 @@
    a transcription of the join functions of
    middle_end/flambda2/types/meet_and_n_way_join.ml.
 
-   What is proved is one thing ([n_way_join_sound_statement]): the join
-   of types meets [n_way_join_type_sound], the contract that the join
-   of environments assumes of the join of types that it is given, as
-   that file states it, whatever the number that bounds its depth. With
-   it ([n_way_join_bound_is_met_statement]): where the join answers a
-   type, a value of a type given, under a valuation that satisfies its
-   input, has the type answered under some valuation of the target
-   that extends it, so that the upper bound is not said of nothing.
-   This file also states the same contract of the functions that join
-   heads with no types inside them, each in its own form
-   ([flat_heads_sound_statement]); the same of every other function of
-   the traversal is proved on the way, and stated with its proof.
+   Each type given to the join comes with the index of the environment
+   joined in which it holds (its input), and the type answered is a type
+   of the target, the environment that the join builds. The join expands
+   aliases, so it is not a recursion on a type: it takes fuel, and answers
+   [None] only when the fuel runs out or at a fatal error of the compiler.
 
-   Proved beside it ([n_way_join_equations_kinded_statement]): the
-   join of types meets the contract for the names of the equations
-   inside the type that it answers
-   ([n_way_join_type_equations_kinded], FlambdaJoinSpec.v), if the
-   import of a type and the join of extensions meet theirs. A type
-   answered has equations inside it only in extensions that the join
-   of extensions answered and in types that were imported as they
-   stood.
+   - [n_way_join_sound_statement]: for any fuel, the join of types meets
+     [n_way_join_type_sound], the contract that the join of environments
+     assumes of it; [n_way_join_bounded_sound_statement] says the same of
+     [n_way_join_bounded], for any bound.
+   - [n_way_join_bound_is_met_statement]: where the join answers a type, a
+     value of a type given, under a valuation that strictly satisfies its
+     input, has the type answered under some valuation of the target that
+     extends that one.
+   - [n_way_join_equations_kinded_statement] and
+     [n_way_join_well_formed_statement]: the join of types meets
+     [n_way_join_type_equations_kinded] and [n_way_join_type_well_formed].
+   - [flat_heads_sound_statement]: the functions that join heads with no
+     types inside them meet [join_step_sound].
 
-   Proved beside it too ([n_way_join_well_formed_statement]): the
-   type that the join of types answers is well formed
-   ([type_well_formed], FlambdaTypeWellFormedSpec.v) if the types
-   given are, the environments joined have well-formed types and the
-   state is kinded ([n_way_join_type_well_formed]). The join of
-   extensions is to answer a well-formed extension for well-formed
-   extensions. That the state is kinded is asked because the proof
-   goes by the kinds of the answer, which the contract gives of a
-   state that is kinded; it is not known to be needed.
-
-   How it is stated. The functions of the traversal thread the state of
-   the join of environments, of which this file knows what
-   FlambdaJoinSpec.v says and no more: three readings, two invariants,
-   and the contracts of the functions of the environment side that the
-   traversal calls. Each function of the traversal is given a list of
-   things (types, heads, cases, [Simple]s), each with the index of the
-   environment in which it holds, and answers one thing and a state.
-   [join_step_sound] says of such a function what [n_way_join_type_sound]
-   says of the join of types, in the same words: the invariant is kept,
-   the state grows, the answer mentions only variables of the target,
-   the answer is an upper bound of each thing given, under any valuation
-   of the target that extends that of its index, and the answer is
-   kinded in the target if the state is kinded. What "upper bound"
-   means depends on the things: for types, that a value that has the
-   one has the other. The contract of the join of types says one thing
-   more, which is of types only and which [join_step_sound] does not
-   say: the type answered is of the kind of each type given. It is
-   proved of the join of types itself, with the rest of its contract.
-
-   The join of types is not a recursion on a type: when it is given an
-   alias and something that is not one it expands the alias, to a type
-   of an environment, which is no part of the types that it was given.
-   So the functions are defined with a number that bounds the depth of
-   the calls of the join of types to itself, and what is proved of the
-   join of types is proved by induction on that number. An answer of
-   [None] is the number run out, or a fatal error of the compiler; it
-   is never a refusal of something that the compiler answers.
-
-   What is assumed. Nothing here is an axiom; what a statement needs of
-   another file's functions is a premise of it, a named proposition of
-   this file:
-   - [environment_side_sound]: the four statements of FlambdaJoinSpec.v
-     about the functions of the environment side. The owner of the join
-     of environments proves them of its functions. The first, that a
-     valid state has witnesses, is used by the second statement only.
-   - [reduce_head_of_kind_naked_immediate_sound]: a number that has a
-     head of naked immediates, under a valuation that satisfies an
-     environment strictly, has the head as the function reduces it in
-     that environment; in particular the function does not answer
-     bottom. The owner of the meet proves it. It is true because a
-     relation [Is_int] or [Get_tag] is never true of a scrutinee that
-     holds poison (decision D26, as amended; [relation_holds] of
-     FlambdaTypeMeaningSpec.v).
-   - [expand_head_sound]: a value that has a type has the type as
-     [Expand_head] expands it, under a valuation that satisfies the
-     environment strictly; the expanded type is in the scope of the
-     environment and kinded there, where the type is; and it is of the
-     kind of the type, if the type is kinded and the environment has
-     [constants_of_kind] (FlambdaTypingEnvKindedSpec.v). The owner of
-     the meet proves it.
-   - [expand_head_equations_kinded], for the statement about the
-     names of the equations only: in an environment that has the
-     names of the equations inside its types at their kinds, a type
-     that has its own at their kinds is expanded to one that has. (An
-     expanded type is the type itself, an unknown type, the type of a
-     constant or a type of the environment.)
-   - [expand_head_well_formed], for the statement about
-     well-formedness only: in an environment whose types are well
-     formed, a type that is well formed is expanded to one that is.
-   - [n_way_join_env_extension_well_formed], for the same statement
-     only: the extension that the join of extensions answers is well
-     formed if those given are. It is true of the join of extensions
-     of the join of environments, which answers an extension that it
-     was given or the empty one
-     ([n_way_join_env_extension_answers_given_statement],
-     FlambdaJoinEnvSpec.v).
-   - [joined_envs_constants_of_kind]: in each environment joined, a
-     constant that is the canonical element of a [Simple] of a kind is
-     of that kind ([constants_of_kind]). It is a premise about kinds,
-     beside [joined_envs_kinded] of the contract and, like it, no part
-     of the well-formedness of environments. [Expand_head] answers the
-     type of such a constant whatever the kind of the alias
-     (discrepancy T4-7), so without it the join of aliases of one kind
-     could be a type of another. It follows from [joined_envs_kinded]
-     where the well-formedness of environments has their aliases
-     consistent: an environment that is kinded has its aliases of one
-     kind ([aliases_kinded] of that file). This file is for any
-     well-formedness, so it is asked here;
-     FlambdaJoinTypesWithEnvSpec.v, which is at the invariant of
-     typing environments, does not ask it. (A condition of structure
-     would give it too, that the type an environment has for a name
-     that is not canonical is the alias type of its canonical element;
-     the compiler's environments do not all have that one: a later
-     demotion of the canonical element leaves the type as it was, and
-     discrepancy T4-10 is another way.)
-   - [type_eqb_sound] and [block_shape_eqb_sound]: two types that the
-     test of structural equality identifies have the same values, and
-     two shapes that the test of shapes identifies are one shape. The
-     tests of FlambdaTypeEqualSpec.v have them.
-
-   What is found of the compiler on the way is said at the function
-   concerned, in FlambdaJoinTypes.v, and recorded as a discrepancy
-   (T5b-1 and after; R1-16 and X3-5 are met here too). *)
+   Nothing here is an axiom: what a statement needs of the functions of
+   other files is a premise. FlambdaJoinTypes.v says where
+   its functions differ from the compiler (T5b-1 and after, R1-16, X3-5).
+   The README.md of middle_end/flambda2/rocq/ explains the terms
+   valuation, satisfies, contract and fuel. *)
 
 From Stdlib Require Import ZArith List Bool PeanoNat.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -177,9 +76,9 @@ Import ListNotations.
 (* What an upper bound is                                                   *)
 (* ======================================================================== *)
 
-(* Whatever has the thing given, under a valuation of an input, has the
-   answer under a valuation of the target. [W] is what has it: a value
-   for a type or a head, a tag and fields for blocks. *)
+(* The answer bounds the thing given: whatever has the thing under a
+   valuation of an input has the answer under one of the target. For
+   example, [w] can be a value, or a block tag and its fields. *)
 Definition all_kept {W X Y : Type}
     (holds : static_env -> env -> W -> X -> Prop)
     (holds' : static_env -> env -> W -> Y -> Prop)
@@ -187,7 +86,8 @@ Definition all_kept {W X Y : Type}
   fun statics valuation x valuation' y =>
     ∀ w : W, holds statics valuation w x -> holds' statics valuation' w y.
 
-(* An answer that may be unknown: unknown says nothing. *)
+(* [bound] for an answer that may be unknown; the unknown answer bounds
+   every thing given. *)
 Definition known_bound {X Y : Type}
     (bound : static_env -> env -> X -> env -> Y -> Prop)
     : static_env -> env -> X -> env -> Or_unknown.t Y -> Prop :=
@@ -197,8 +97,8 @@ Definition known_bound {X Y : Type}
     | Or_unknown.Unknown => True
     end.
 
-(* The same where the thing given may be unknown too: then the answer
-   is unknown. *)
+(* The same where the thing given may be unknown too: only the unknown
+   answer bounds an unknown thing. *)
 Definition or_unknown_bound {X Y : Type}
     (bound : static_env -> env -> X -> env -> Y -> Prop)
     : static_env -> env -> Or_unknown.t X -> env -> Or_unknown.t Y -> Prop :=
@@ -218,10 +118,9 @@ Definition of_known {X A : Type} (of_x : X -> list A) (x : Or_unknown.t X)
   | Or_unknown.Unknown => []
   end.
 
-(* What a head of kind value says of whether a value is null:
-   [is_null_says vars is_null null] is what it asks of a value that is
-   null, if [null], and of one that is not, if not
-   ([head_of_kind_value_satisfied]). *)
+(* [is_null_says vars is_null null] is what [is_null], in a head of kind
+   value, asks of a value that is null if [null] is true, and of one that
+   is not otherwise, as in [head_of_kind_value_satisfied]. *)
 Definition is_null_says (vars : env) (is_null : is_null) (null : bool)
     : Prop :=
   match is_null with
@@ -281,8 +180,9 @@ Context
   (type_eqb : flambda_type -> flambda_type -> bool)
   (block_shape_eqb : block_shape -> block_shape -> bool).
 
-(* What is assumed of the environment side: its invariant has
-   witnesses, and its three functions meet their contracts. *)
+(* Assumed of the environment side: at a valid state, every valuation that
+   strictly satisfies an input extends to one of the target, and its three
+   functions meet their contracts (FlambdaJoinSpec.v). *)
 Definition environment_side_sound : Prop :=
   valid_states_have_witnesses joined_env definitions_of_existentials
     state_valid
@@ -296,9 +196,10 @@ Definition environment_side_sound : Prop :=
       definitions_of_existentials kind_in_target_env state_valid state_kinded
       join_env_n_way_join_env_extension.
 
-(* What is assumed of the reduction of a head of naked immediates: a
-   number that has the head has the reduced head, which is then not
-   bottom. *)
+(* Assumed of the reduction of a head of naked immediates: under a
+   valuation that strictly satisfies the environment, a number that has
+   the head has the reduced head, which is then not bottom. It holds as
+   [Is_int] and [Get_tag] are never true of poison (decision D26). *)
 Definition reduce_head_of_kind_naked_immediate_sound : Prop :=
   ∀ (tenv : Typing_env.t) (statics : static_env) (valuation : env)
     (v : value) (head : head_of_kind_naked_immediate),
@@ -308,11 +209,11 @@ Definition reduce_head_of_kind_naked_immediate_sound : Prop :=
       reduce_head_of_kind_naked_immediate tenv head = Or_bottom.Ok head'
       ∧ head_of_kind_naked_immediate_satisfied statics valuation v head'.
 
-(* What is assumed of [Expand_head.expand_head]: the expanded type has
-   the values of the type; it is in scope and kinded where the type is;
-   and it is of the kind of the type, in an environment whose canonical
-   constants are of the kinds of their aliases, if the type is
-   kinded. *)
+(* Assumed of [Expand_head.expand_head]: under a valuation that strictly
+   satisfies the environment, the expanded type has the values of the type.
+   Expansion keeps a type in scope in a well-formed environment and kinded
+   ([type_kinded]) in a kinded one, and keeps the kind of a kinded type in
+   an environment that has [constants_of_kind]. *)
 Definition expand_head_sound : Prop :=
   ∀ (tenv : Typing_env.t) (ty : flambda_type) (expanded : Expanded_type.t),
     expand_head tenv ty = Some expanded ->
@@ -331,10 +232,9 @@ Definition expand_head_sound : Prop :=
        Expanded_type.kind expanded = kind ty
        ∧ kind (Expanded_type.to_type expanded) = kind ty).
 
-(* What is assumed of [Expand_head.expand_head] for the names that
-   have equations inside a type: in an environment that has those of
-   its types at their kinds, the expanded type has its own at their
-   kinds, if the type has. *)
+(* Assumed of [Expand_head.expand_head] for the names that have equations
+   inside a type: where [types_equations_kinded] holds, the expansion of a
+   type that has [type_equations_kinded] has it too. *)
 Definition expand_head_equations_kinded : Prop :=
   ∀ (tenv : Typing_env.t) (ty : flambda_type) (expanded : Expanded_type.t),
     expand_head tenv ty = Some expanded ->
@@ -342,9 +242,8 @@ Definition expand_head_equations_kinded : Prop :=
     type_equations_kinded tenv ty ->
     type_equations_kinded tenv (Expanded_type.to_type expanded).
 
-(* What is assumed of [Expand_head.expand_head] for the well-formedness
-   of types: in an environment whose types are well formed, a type
-   that is well formed is expanded to one that is. *)
+(* Assumed of [Expand_head.expand_head]: in an environment whose types
+   are well formed, a well-formed type expands to a well-formed type. *)
 Definition expand_head_well_formed : Prop :=
   ∀ (tenv : Typing_env.t) (ty : flambda_type) (expanded : Expanded_type.t),
     expand_head tenv ty = Some expanded ->
@@ -352,8 +251,10 @@ Definition expand_head_well_formed : Prop :=
     type_well_formed ty = true ->
     type_well_formed (Expanded_type.to_type expanded) = true.
 
-(* What is assumed of the join of extensions for the same: the
-   extension that it answers is well formed if those given are. *)
+(* Assumed of the join of extensions: at a valid state, an extension that
+   it answers for well-formed ones is well formed. That of FlambdaJoinEnv.v
+   answers one that it was given or the empty one
+   ([n_way_join_env_extension_answers_given_statement]). *)
 Definition n_way_join_env_extension_well_formed : Prop :=
   ∀ (s s' : state) (extensions : list (Index.t * env_extension))
     (joined : env_extension),
@@ -365,9 +266,11 @@ Definition n_way_join_env_extension_well_formed : Prop :=
     = Some (Or_bottom.Ok (joined, s')) ->
     env_extension_well_formed joined = true.
 
-(* What is assumed of the kinds of the environments joined, beside
-   [joined_envs_kinded]: in each, a constant that is the canonical
-   element of a [Simple] of a kind is of that kind. *)
+(* Assumed of the environments joined, beside [joined_envs_kinded]: in
+   each, a constant that is the canonical element of a [Simple] of a kind
+   is of that kind ([constants_of_kind]). It would follow if the type of
+   each name that is not canonical were the alias type of its canonical
+   element, which the compiler does not always give (discrepancy T4-10). *)
 (* CR mshinwell: this is a premise about kinds, and the compiler does
    not check it: [Expand_head] answers the type of a constant that is
    the canonical element of an alias, whatever the kind of the alias
@@ -388,7 +291,9 @@ Definition joined_envs_constants_of_kind : Prop :=
     joined_envs_kinded joined_env s ->
     joined_env s index = Some use -> constants_of_kind use.
 
-(* What is assumed of the two tests of equality. *)
+(* Assumed of the two tests of equality: types that [type_eqb] identifies
+   have the same values, and shapes that [block_shape_eqb] identifies are
+   equal. The tests of FlambdaTypeEqualSpec.v have these properties. *)
 Definition type_eqb_sound : Prop :=
   ∀ t t' : flambda_type,
     type_eqb t t' = true ->
@@ -410,7 +315,7 @@ Definition arg_in_scope_and_kinded {X : Type}
   ∧ ∀ (simple : simple) (kind : flambda_kind),
       (simple, kind) ∈ aliases_of x -> simple_of_kind tenv simple kind.
 
-(* An answer mentions only variables of the target; and its aliases are
+(* An answer mentions only variables of the target, and its aliases are
    at their kinds there. For a type these are [type_in_target] and
    [type_kinded_in_target]. *)
 Definition answer_in_target {Y : Type} (variables_of : Y -> list variable)
@@ -425,17 +330,10 @@ Definition answer_kinded_in_target {Y : Type}
     (simple, kind) ∈ aliases_of y ->
     simple_of_kind_in_target joined_env kind_in_target_env s simple kind.
 
-(* A function of the traversal is sound. It is given, at a state that
-   is valid, things at distinct indices, each in scope and kinded in
-   the environment of its index. If it answers, the state that it
-   answers is valid and has grown; its answer is in the target; its
-   answer is an upper bound, as [bound] says it, of each thing given,
-   under each valuation of the target that extends one that satisfies
-   the environment of the thing's index; and if the state given is
-   kinded, so is the state answered, and the answer is kinded in the
-   target. This is [n_way_join_type_sound], for any things, but for
-   one clause of it that is of types only and is not said here: that
-   the type answered is of the kind of each type given. *)
+(* A function of the traversal is sound: it meets what
+   [n_way_join_type_sound] asks of the join of types, with [bound] as the
+   upper bound, except that the answer need not have the kind of each
+   thing given. *)
 Definition join_step_sound {X Y : Type}
     (variables_of_arg : X -> list variable)
     (aliases_of_arg : X -> list (simple * flambda_kind))
@@ -501,9 +399,8 @@ Definition n_way_join_relation_simples_sound : Prop :=
     (fun s simples =>
        n_way_join_relation_simples n_way_join_simples s (Some simples)).
 
-(* The join of what heads of kind value say of null: what each head
-   asks of a value that is null, and of one that is not, the answer
-   asks no more of it. *)
+(* [n_way_join_is_null]: a value that meets what a head given says of
+   whether it is null meets what the answer says. *)
 Definition n_way_join_is_null_sound : Prop :=
   join_step_sound free_variables_of_head_of_kind_value
     aliases_of_head_of_kind_value variables_of_is_null aliases_of_is_null
@@ -513,7 +410,8 @@ Definition n_way_join_is_null_sound : Prop :=
          is_null_says valuation' is_null null)
     (n_way_join_is_null n_way_join_simples).
 
-(* [n_way_join_head_of_kind_naked_immediate]. *)
+(* [n_way_join_head_of_kind_naked_immediate]: a number that has a head
+   given has the head answered. *)
 Definition n_way_join_head_of_kind_naked_immediate_sound : Prop :=
   join_step_sound free_variables_of_naked_immediate (fun _ => [])
     (of_known free_variables_of_naked_immediate) (fun _ => [])
@@ -523,9 +421,10 @@ Definition n_way_join_head_of_kind_naked_immediate_sound : Prop :=
     (n_way_join_head_of_kind_naked_immediate joined_env
        reduce_head_of_kind_naked_immediate).
 
-(* [n_way_join_head_of_kind_naked_float32], ...: the first head is
-   given apart from the others, as [n_way_join_expanded_head] gives
-   it. *)
+(* [n_way_join_head_of_kind_naked_float32] and the other joins of heads
+   of naked numbers of kind [k]: a number in a head given is in the head
+   answered. The first head is given apart, as [n_way_join_expanded_head]
+   gives it. *)
 Definition n_way_join_head_of_kind_naked_numbers_sound : Prop :=
   ∀ k : naked_number_kind,
     join_step_sound (fun _ : list Z => []) (fun _ => [])
@@ -552,7 +451,7 @@ Definition n_way_join_env_extension_sound_here : Prop :=
 
 (* What [deduce_is_int_simple] and [deduce_get_tag_simple] answer for a
    variant is true of its values: the [Simple] holds 1 for an immediate
-   and 0 for a block; and the tag of a block. A variant of which
+   and 0 for a block, or the tag of a block. A variant for which
    [deduce_get_tag_simple] answers bottom has no block. *)
 Definition deduce_is_int_simple_sound : Prop :=
   ∀ (statics : static_env) (vars : env) (v : value)
@@ -593,10 +492,9 @@ Definition joined_envs_types_well_formed (s : state) : Prop :=
   ∀ (index : Index.t) (use : Typing_env.t),
     joined_env s index = Some use -> types_well_formed use.
 
-(* The join of types, under the premises of [n_way_join_type_sound]: if
-   the types given are well formed, the type answered is. The state
-   is to be kinded, as for the names of the equations
-   ([n_way_join_type_equations_kinded], FlambdaJoinSpec.v). *)
+(* The join of types, under the premises of [n_way_join_type_sound] and
+   at a kinded state: if the types given and the types of the environments
+   joined are well formed, so is the type answered. *)
 (* CR mshinwell: that the state is kinded is asked because the proof
    goes by the kinds clause of the contract of the join of types,
    which is under that premise. It is not known to be needed for
@@ -667,7 +565,7 @@ Definition flat_heads_sound_statement : Prop :=
     ∧ deduce_get_tag_simple_sound.
 
 (* The join of types meets the contract that the join of environments
-   assumes of it, whatever bounds the depth of its calls to itself. *)
+   assumes of it, whatever its fuel. *)
 Definition n_way_join_sound_statement : Prop :=
   ∀ (typing_env_well_formed : Typing_env.t -> Prop) (state : Type)
     (joined_env : state -> Index.t -> option Typing_env.t)
@@ -704,10 +602,9 @@ Definition n_way_join_sound_statement : Prop :=
          join_env_n_way_join_env_extension expand_head
          reduce_head_of_kind_naked_immediate type_eqb block_shape_eqb fuel).
 
-(* The same of the join of types with a bound on its expansions
-   ([n_way_join_bounded], FlambdaJoinTypes.v), whatever the bound: to
-   answer the unknown type where the bound is reached keeps the
-   contract. *)
+(* The same of [n_way_join_bounded] (FlambdaJoinTypes.v), the join of
+   types with a bound on its expansions of aliases, whatever the bound:
+   answering the unknown type at the bound keeps the contract. *)
 Definition n_way_join_bounded_sound_statement : Prop :=
   ∀ (typing_env_well_formed : Typing_env.t -> Prop) (state : Type)
     (joined_env : state -> Index.t -> option Typing_env.t)
@@ -747,8 +644,9 @@ Definition n_way_join_bounded_sound_statement : Prop :=
          depth).
 
 (* The upper bound is met: where the join answers a type, a value of a
-   type given, under a valuation that satisfies its input, has the type
-   answered under a valuation of the target that extends that one. *)
+   type given, under a valuation that strictly satisfies its input, has
+   the type answered under some valuation of the target that extends that
+   one. *)
 Definition n_way_join_bound_is_met_statement : Prop :=
   ∀ (typing_env_well_formed : Typing_env.t -> Prop) (state : Type)
     (joined_env : state -> Index.t -> option Typing_env.t)
@@ -802,14 +700,9 @@ Definition n_way_join_bound_is_met_statement : Prop :=
             valuation valuation'
           ∧ type_satisfied statics valuation' v ty.
 
-(* The join of types meets the contract for the names of the equations
-   inside the type that it answers, whatever bounds the depth of its
-   calls to itself: if the types given have the names of their
-   equations at their kinds, each in the environment of its index, and
-   the environments joined have those of their types, the type
-   answered has its own at their kinds in the target. The import of a
-   type and the join of extensions are to meet their contracts for
-   those names too. *)
+(* The join of types meets [n_way_join_type_equations_kinded], whatever
+   its fuel, if the expansion of a head, the import of a type and the join
+   of extensions meet their contracts for the names of equations. *)
 Definition n_way_join_equations_kinded_statement : Prop :=
   ∀ (typing_env_well_formed : Typing_env.t -> Prop) (state : Type)
     (joined_env : state -> Index.t -> option Typing_env.t)
@@ -852,12 +745,8 @@ Definition n_way_join_equations_kinded_statement : Prop :=
          join_env_n_way_join_env_extension expand_head
          reduce_head_of_kind_naked_immediate type_eqb block_shape_eqb fuel).
 
-(* The type that the join of types answers is well formed, whatever
-   bounds the depth of its calls to itself: if the types given are
-   well formed and the environments joined have well-formed types, so
-   is the type answered. The join of extensions is to answer a
-   well-formed extension for well-formed extensions, and the expansion
-   of a head a well-formed type for one. *)
+(* The join of types meets [n_way_join_type_well_formed], whatever its
+   fuel. *)
 Definition n_way_join_well_formed_statement : Prop :=
   ∀ (typing_env_well_formed : Typing_env.t -> Prop) (state : Type)
     (joined_env : state -> Index.t -> option Typing_env.t)

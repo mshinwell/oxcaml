@@ -26,38 +26,21 @@
  ******************************************************************************)
 
 
-(* The join that the meet calls, of environments to which nothing was
-   added.
+(* The meet can join typing environments to which nothing was added.
 
    This file is to be reviewed: the two statements. The proofs are in
    FlambdaJoinNothingProofs.v, which needs no review.
 
-   The meet of two variants, and of two row-like structures, enters a
-   scope for each alternative and joins the environments of the
-   alternatives that are left, even where no name was met in them:
-   it then joins environments that are each the environment of the
-   meet one scope further, with nothing added. The statements about
-   the fuel of the meet (FlambdaMeetDepthSpec.v) suppose of the join
-   that it then answers one environment, whatever meet of expanded
-   types it is given, and that this environment has the typing
-   environment of the environment of the meet ([join_of_nothing],
-   same file). Here that is shown of the join of the model
-   ([model_join_scoped_envs], FlambdaJoinMeet.v), with any test for
-   recovering relations and at any depth, where the fuel of the join
-   of environments is not zero; the first statement is the body of
-   that predicate at that join, under that premise on the fuel:
-   - the join answers an environment that has the typing environment
-     of the environment of the meet, the same whatever meet of
-     expanded types it is given, and whatever the two other amounts
-     of fuel ([model_join_scoped_envs_of_nothing_statement]). No
-     invariant is asked of the environment, which may be bottom. The
-     environment answered need not be the one given: its names to
-     avoid are those of the join.
-   - With no fuel for the join of environments, and an environment
-     that is not bottom, the join answers nothing
-     ([model_join_scoped_envs_no_fuel_statement]): the first of the
-     rounds that join the types kept reads the fuel before it looks
-     at what there is to join. So the premise on the fuel is needed.
+   When the meet compares two variants or two row-like structures, it can
+   join the typing environments of the surviving alternatives. Consider
+   a nonempty list of alternatives, each with the typing environment of
+   the meet one scope further on and nothing added. The statements about
+   the fuel of the meet assume [join_of_nothing] (FlambdaMeetDepthSpec.v):
+   on such a list, the join returns the same result for every meet of
+   expanded types it is given, and that result has the typing environment
+   of the environment of the meet. The first statement says this of the
+   model's join, [model_join_scoped_envs] (FlambdaJoinMeet.v), when the
+   join of environments has fuel. The second shows why it needs fuel.
 
    Nothing is assumed beyond the premises of each statement. *)
 
@@ -68,11 +51,9 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaJoinEnv FlambdaMeetEnv FlambdaMeetSpec FlambdaJoinMeet.
 Import ListNotations.
 
-(* The join of environments, one at least, that are each the
-   environment of the meet one scope further with nothing added,
-   answers an environment that has the typing environment of the
-   environment of the meet; and it answers that one environment
-   whatever meet of expanded types it is given. *)
+(* With fuel for the join of environments, [join_of_nothing] holds at any
+   depth, for any test for recovering relations and any amounts of fuel
+   for joining types and meeting them. The environment may be bottom. *)
 Definition model_join_scoped_envs_of_nothing_statement : Prop :=
   ∀ (join_choices : Join_env.choices) (join_depth : nat) (fuel : fuels)
     (env : Meet_env.t) (scoped_envs : list Typing_env.t),
@@ -89,9 +70,9 @@ Definition model_join_scoped_envs_of_nothing_statement : Prop :=
             (Meet_env.typing_env env) scoped_envs
           = Some result.
 
-(* With no fuel for the join of environments, the join of such
-   environments answers nothing, if the environment of the meet is
-   not bottom. *)
+(* On such a nonempty list, if the environment of the meet is not bottom
+   and the join of environments has no fuel, the join returns [None].
+   It checks the fuel before looking for types to join in the first round. *)
 Definition model_join_scoped_envs_no_fuel_statement : Prop :=
   ∀ (join_choices : Join_env.choices) (join_depth : nat) (fuel : fuels)
     (mh : meet_expanded_head) (env : Meet_env.t)

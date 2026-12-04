@@ -25,60 +25,29 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* THE LAST PHASE OF THE TRANSCRIBED JOIN, WHERE THE VALUATION OF THE
-   TARGET IS COMPLETED. Version 3; versions 1 and 2, which are not in
-   this tree, were refuted and are withdrawn.
-   This version states no new statement of the meet: it is proved with
-   [meet_env_add_env_extension_sound] (FlambdaMeetEnvSpec.v) as it is,
-   in FlambdaJoinLastPhaseCompletedProofs.v.
+(* The last phase of the transcribed join at a completed target valuation.
+   Both statements of the file have the premises of
+   [last_phase_satisfied_statement] (join/FlambdaJoinMeetSpec.v) other
+   than its last. That one asks that the name of each equation that the
+   last phase adds have a value in [tv], the valuation of the target that
+   the state gives for one use of the join ([target_valuation],
+   FlambdaJoinStateSpec.v).
 
-   THIS FILE NAMES THE MODEL ONLY. It is beside
-   [last_phase_satisfied_statement] (join/FlambdaJoinMeetSpec.v); no
-   definition of the model is changed; one is added
-   ([valuation_completed]).
+   [last_phase_satisfied_valued_statement] keeps that premise.
+   [last_phase_satisfied_completed_statement] assumes instead a completion
+   of [tv] ([valuation_completed]) at the variables that the last phase
+   brings in or keeps, in which each name bound by either extension that
+   the last phase adds has a value of the type that the extension gives it
+   ([env_extension_satisfied]).
 
-   WHY. The last premise of [last_phase_satisfied_statement] asks that
-   every name of an equation that the last phase adds have a value in
-   the valuation of the target that the state gives
-   ([target_valuation], FlambdaJoinStateSpec.v). That fails where the
-   join makes or brings in a variable that has no value at the
-   environment of a use.
+   In both, some valuation agrees with the valuation given on the
+   variables that the use or the source knows ([extended_from]), strictly
+   satisfies the target, and satisfies the definitions that the last phase
+   answers at this use ([definitions_hold]). The proofs, in
+   FlambdaJoinLastPhaseCompletedProofs.v, use
+   [meet_env_add_env_extension_sound] (FlambdaMeetEnvSpec.v).
 
-   WHAT CHANGES, AGAINST [last_phase_satisfied_statement]:
-   - THE LAST PREMISE GOES. In its place one premise: there is a
-     valuation [tv'] such that [valuation_completed] holds of the
-     valuation of the target [tv] and [tv'], with the variables that
-     the last phase defines (brought in and kept), and both extensions
-     are true at [tv'] ([env_extension_satisfied], of the equations
-     and of the relation equations: the effective map of each, and each
-     of its names with a value).
-   - [valuation_completed] asks, in full: [tv'] has what [tv] has for
-     each variable that has a value in [tv]; [tv'] has what [tv] has
-     (a value, or none) for each variable that the use or the source
-     knows ([known_to]); and each value that [tv'] gives a variable that
-     the last phase defines and that has no value in [tv] is of the kind
-     of that variable.
-   - THE CONCLUSION LOSES [keeps_equations_valued] (FlambdaMeetSpec.v);
-     the rest is as it was: a valuation that has what the valuation
-     given has for each variable that the use knows and for each that
-     the source knows ([extended_from], both), satisfies the target
-     strictly, and in which the definitions that the last phase answers
-     hold ([definitions_hold]).
-   The other premises are those of [last_phase_satisfied_statement],
-   the same words.
-
-   WHAT IT LEAVES TO THE CALLER: that such a [tv'] exists, for a join of
-   the compiler's uses; nothing here shows that.
-
-   THE CASE WHERE IT IS [tv] ITSELF
-   ([last_phase_satisfied_valued_statement], the second statement):
-   the premises of [last_phase_satisfied_statement] in the same words,
-   its last premise among them (every name of an equation that the last
-   phase adds has a value in [tv]), and the conclusion above. It is
-   proved from the first statement with [tv'] = [tv]. A test outside
-   this tree counted, at the joins of the n-way sets, the uses at which
-   that last premise holds; the count is in the head of the file that
-   takes this case to the join. *)
+   The README.md of middle_end/flambda2/rocq/ explains the term valuation. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
@@ -99,11 +68,9 @@ Import ListNotations.
 (* A valuation of the target, completed                                     *)
 (* ======================================================================== *)
 
-(* [completed] is [tv] completed at the variables [defined]: it has
-   what [tv] has where [tv] has a value, and what [tv] has, a value or
-   none, at each variable that the use or the source knows; a value
-   that it gives a variable of [defined] that has none in [tv] is of
-   the kind of that variable. *)
+(* [completed] keeps every value of [tv], and at a variable that the use
+   or the source knows it has no value where [tv] has none. A value that it
+   adds for a variable of [defined] has the kind listed there. *)
 Definition valuation_completed (s : Join_env.t) (use : Typing_env.t)
     (defined : list (variable * flambda_kind)) (tv completed : env) : Prop :=
   (∀ (x : variable) (v : value),
@@ -120,10 +87,8 @@ Definition valuation_completed (s : Join_env.t) (use : Typing_env.t)
 (* The last phase, at a completed valuation                                 *)
 (* ======================================================================== *)
 
-(* [last_phase_satisfied_statement] (FlambdaJoinMeetSpec.v) with its
-   last premise replaced by a completed valuation at which both
-   extensions are true, and without [keeps_equations_valued] in its
-   conclusion. *)
+(* The theorem assumes a completion [tv'] of [tv] at which both
+   extensions hold. *)
 Definition last_phase_satisfied_completed_statement : Prop :=
   ∀ (tenv : Typing_env.t) (fuel : nat) (source : Typing_env.t)
     (s : Join_env.t) (relations : Join_env.inverse_relations)
@@ -172,6 +137,8 @@ Definition last_phase_satisfied_completed_statement : Prop :=
     aliases_have_values s index use valuation ->
     relation_scrutinees_have_values s relations index use valuation ->
     let tv := target_valuation s index use valuation in
+    (* CR-someday mshinwell: This premise leaves out the runs at which no
+       completion of [tv] makes both extensions hold. *)
     (∃ tv' : env,
        valuation_completed s use defined tv tv'
        ∧ env_extension_satisfied statics tv' (Env_extension equations)
@@ -188,12 +155,8 @@ Definition last_phase_satisfied_completed_statement : Prop :=
 (* The case where every name of an equation added has a value              *)
 (* ======================================================================== *)
 
-(* [last_phase_satisfied_statement] (FlambdaJoinMeetSpec.v), all its
-   premises the same words, its last premise among them (every name of
-   an equation that the last phase adds has a value in the valuation of
-   the target), and without [keeps_equations_valued] in its conclusion:
-   the case in which the valuation of the target is its own completion
-   ([valuation_completed] of [tv] and [tv]). *)
+(* The case where [tv] itself serves: every name of an added equation
+   has a value in [tv]. *)
 Definition last_phase_satisfied_valued_statement : Prop :=
   ∀ (tenv : Typing_env.t) (fuel : nat) (source : Typing_env.t)
     (s : Join_env.t) (relations : Join_env.inverse_relations)
@@ -242,6 +205,8 @@ Definition last_phase_satisfied_valued_statement : Prop :=
     aliases_have_values s index use valuation ->
     relation_scrutinees_have_values s relations index use valuation ->
     let tv := target_valuation s index use valuation in
+    (* CR-someday mshinwell: This premise leaves out the runs at which a
+       name of an equation that the last phase adds has no value in [tv]. *)
     (∀ (n : name) (ty : flambda_type),
        (n, ty) ∈ equations ++ relation_equations ->
        ∃ v : value, value_of_name tv n = Some v) ->

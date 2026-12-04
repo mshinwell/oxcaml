@@ -26,8 +26,7 @@
  ******************************************************************************)
 
 
-(* Examples of the n-way join of types: what the traversal of
-   FlambdaJoinTypes.v answers on small types.
+(* Examples of what the n-way join of types in FlambdaJoinTypes.v computes.
 
    To be reviewed: the environment side of the examples, which is
    defined here and is not the join of environments, and each
@@ -35,77 +34,23 @@
    middle_end/flambda2/types/meet_and_n_way_join.ml answers on the
    same types.
 
-   Why they are here. What is proved of the join of types
-   (FlambdaJoinTypesSpec.v) is that its answer is an upper bound. A
-   function that always answered "unknown" would be one too. These
-   examples say what the transcription computes, so that it can be
-   compared with the compiler: the union of sets of numbers, the cases
-   of variants tag by tag, the fields of blocks of one tag joined
-   position by position or kept as they are, a variable made for
-   [Is_int] or for [Get_tag] where the inputs disagree, the function
-   types of closures, and the answers that are [None].
+   FlambdaJoinTypesSpec.v proves, under contracts on the environment
+   side, that a type that the join answers is an upper bound; the
+   unknown type is one too. These examples, on small types, say what
+   the transcription computes: the union of sets of numbers, the
+   cases of variants tag by tag, the fields of blocks of one tag, a
+   variable made for [Is_int] or [Get_tag] where the inputs disagree,
+   the function types of closures, and the answers that are [None].
 
-   What they are not. No answer here was read off a run of the
-   compiler: each is what the transcription computes, and was compared
-   with the compiler's code by reading. And the environment side is
-   not the compiler's, so an example says nothing of what the join of
-   environments does with the variables made here.
+   The environment side is a stub. The environments joined are empty,
+   so nothing is looked up, no scope is checked, and [Simple]s are
+   compared as written. To compare with the compiler an example that
+   mentions a variable, give the compiler environments in which the
+   variable is bound and canonical. The join compares types and block
+   shapes with the tests of FlambdaTypeEqualSpec.v.
 
-   They have since been compared with the compiler by running, by the
-   workstream of the differential tests of the types library. The
-   types of an example were given as the types of an argument at the
-   uses of a continuation and joined by
-   the compiler's n-way join of environments (the join of types cannot
-   be called alone from outside the types library). No answer of the
-   compiler was unexpected in the cases compared. Where no variable
-   is made, the compiler answers what is written here, sets compared
-   as sets. Where a variable is made for [Get_tag] or for [Is_int],
-   the compiler makes one, whose type is the two numbers with the
-   relation. Where one is made for the [Simple]s of an alias that is
-   mentioned once, the join of environments puts the join of their
-   types in its place. The last example stops the compiler at the
-   [assert false] that it names, and the example of closure types of
-   another kind at the fatal error of the creation function of a
-   product of function slots. The example of the two mutable blocks
-   was not compared as it is written, of the modes [Heap] and
-   [Local]: the compiler has no function that makes the mode [Local]
-   of a type, and the modes [Heap] and [Heap_or_local] were compared
-   in its place. Not run: no type, types of two kinds, the bound on
-   the depth.
-
-   The environment side of the examples is a stub: the least that
-   lets the traversal run on types whose only aliases are to constants
-   and to variables. It is not an instance of the contracts of the
-   environment side (FlambdaJoinSpec.v), so nothing that is proved of
-   the join of types is said of these examples through it. It looks
-   nothing up: the environments joined are empty, so the variables
-   that some examples mention are bound in none of them, no scope is
-   checked, no canonical element is looked for, and the join of
-   [Simple]s compares the [Simple]s as they are written. To compare
-   with the compiler an example that mentions a variable, the
-   environments given to the compiler must bind that variable and
-   have it canonical. The stub:
-   - the state is a number, the next variable to make;
-   - every environment joined is the empty one;
-   - the join of [Simple]s that are all the same is that [Simple]; of
-     others, a variable made for them (the compiler makes an
-     existential variable and gives it a type in the target, the join
-     of the types that the [Simple]s have, which is the business of
-     the join of environments and is not shown here);
-   - importing a type and joining extensions do nothing;
-   - a type that is not an alias expands to itself; an alias to a
-     naked or a tagged immediate expands as [Expand_head] expands it,
-     whatever the kind of the alias; another alias is not expanded;
-   - a head of naked immediates reduces to itself.
-   The two tests of equality are not stubs: they are those of
-   FlambdaTypeEqualSpec.v.
-
-   The sets of numbers of the model are lists. The order of the
-   numbers in an answer is the one that the transcription makes, and
-   has no meaning.
-
-   The proofs are by computation, in FlambdaJoinTypesExamplesProofs.v,
-   which needs no review. *)
+   The sets of numbers of the model are lists; the order of the numbers
+   in an answer has no meaning. The proofs are by computation. *)
 
 From Stdlib Require Import ZArith List Bool PeanoNat.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -123,10 +68,15 @@ Local Open Scope Z_scope.
 (* The environment side of the examples                                     *)
 (* ======================================================================== *)
 
+(* Every environment joined is the empty one. *)
 Definition example_joined_env (_ : positive) (_ : Index.t)
     : option Typing_env.t :=
   Some Typing_env.create.
 
+(* Empty input gives bottom. Identical simples give that simple.
+   Otherwise the stub returns [Var s] and advances the state. The
+   compiler gives its existential variable the join of the simples'
+   types in the target. *)
 Definition example_n_way_join_simples (s : positive) (_ : flambda_kind)
     (simples : list (Index.t * simple))
     : option (Or_bottom.t simple * positive) :=
@@ -138,15 +88,20 @@ Definition example_n_way_join_simples (s : positive) (_ : flambda_kind)
     else Some (Or_bottom.Ok (Var s), Pos.succ s)
   end.
 
+(* Importing a type does nothing. *)
 Definition example_import_type (s : positive) (_ : flambda_type)
     : option positive :=
   Some s.
 
+(* The join of extensions answers the empty extension. *)
 Definition example_n_way_join_env_extension (s : positive)
     (_ : list (Index.t * env_extension))
     : option (Or_bottom.t (env_extension * positive)) :=
   Some (Or_bottom.Ok (empty_env_extension, s)).
 
+(* A type that is not an alias expands to itself. An alias to a naked
+   or a tagged immediate expands as [Expand_head] expands it, whatever
+   the kind of the alias; on another alias the answer is [None]. *)
 Definition example_expand_head (_ : Typing_env.t) (ty : flambda_type)
     : option Expanded_type.t :=
   let of_descr {head : Type} (kind : flambda_kind)
@@ -183,13 +138,14 @@ Definition example_expand_head (_ : Typing_env.t) (ty : flambda_type)
   | Type_region ty => of_descr Region Expanded_type.create_region ty
   end.
 
+(* A head of naked immediates reduces to itself. *)
 Definition example_reduce (_ : Typing_env.t)
     (head : head_of_kind_naked_immediate)
     : Or_bottom.t head_of_kind_naked_immediate :=
   Or_bottom.Ok head.
 
-(* The join of types of the examples, with the bound on its depth, from
-   the state 1. *)
+(* The join of types with the environment side above, at the fuel
+   given and from the state 1. *)
 Definition example_join (fuel : nat) (ts : list flambda_type)
     : option (Or_unknown.t flambda_type * positive) :=
   n_way_join example_joined_env example_n_way_join_simples example_import_type
@@ -233,12 +189,13 @@ Definition example_join_block (tag : Z) (fields : list flambda_type)
     : flambda_type :=
   immutable_block false tag (Scannable Value_only) Alloc_mode.Heap fields.
 
-(* The closure at a function slot of a set of closures of that one
-   function, with or without a function type for it, and one value
-   slot. *)
+(* The function slot and the value slot of the closures below. *)
 Definition example_join_function_slot : function_slot := 1%positive.
 Definition example_join_value_slot : value_slot := 1%positive.
 
+(* The closure at [example_join_function_slot], with a function type at
+   that slot for each code id listed, and one value slot of the type
+   given. *)
 Definition example_join_closure (function_types : list code_id)
     (value_slot_type : flambda_type) : flambda_type :=
   exactly_this_closure example_join_function_slot
@@ -255,14 +212,15 @@ Definition example_join_closure (function_types : list code_id)
 (* Numbers                                                                  *)
 (* ======================================================================== *)
 
-(* The join of two sets of naked immediates is their union. One level
-   of calls is enough. *)
+(* The join of two sets of naked immediates is their union. Fuel 1 is
+   enough. *)
 Definition example_join_naked_immediates_statement : Prop :=
   example_join 1 [these_naked_immediates [1; 2]; these_naked_immediates [2; 3]]
   = Some (Or_unknown.Known (these_naked_immediates [1; 2; 3]), 1%positive).
 
-(* Of tagged immediates too. They are variants with no block, whose
-   immediates are a type that is joined in its turn: two levels. *)
+(* The join of two sets of tagged immediates is their union too. They
+   are variants with no block, whose immediates are a type joined in its
+   turn, so the fuel is 2. *)
 Definition example_join_tagged_immediates_statement : Prop :=
   example_join 2
     [these_tagged_immediates [1; 2]; these_tagged_immediates [3; 4]]
@@ -303,9 +261,8 @@ Definition example_join_one_constant_statement : Prop :=
   example_join 1 [this_tagged_immediate 5; this_tagged_immediate 5]
   = Some (Or_unknown.Known (this_tagged_immediate 5), 1%positive).
 
-(* If they are two constants, a variable is made, and the state moves.
-   (In the compiler the variable is existential, and its type in the
-   target is the join of the types of the constants.) *)
+(* Of two constants, the join is an alias to a variable made for them,
+   and the state moves to the next variable. *)
 Definition example_join_two_constants_statement : Prop :=
   example_join 1 [this_tagged_immediate 5; this_tagged_immediate 6]
   = Some (Or_unknown.Known (alias_type_of Value (Var 1%positive)), 2%positive).
@@ -406,8 +363,8 @@ Definition example_join_fields_of_two_variables_statement : Prop :=
          (example_join_block 0 [alias_type_of Value (Var 1%positive)]),
        2%positive).
 
-(* Blocks of one tag and two sizes: blocks of that tag with at least
-   as many fields as the smaller, those fields joined. *)
+(* Blocks of one tag and two sizes: the join is the blocks of that tag
+   with at least as many fields as the smaller, those fields joined. *)
 Definition example_join_two_sizes_statement : Prop :=
   example_join 3
     [example_join_block 0 [these_tagged_immediates [1; 2]];
@@ -425,8 +382,8 @@ Definition example_join_two_sizes_statement : Prop :=
        1%positive).
 
 (* Blocks of one tag and two shapes (two fields that are values; a
-   value and then a naked float): nothing is known of the blocks of
-   that tag. *)
+   value and then a naked float): the join is the blocks of that tag on
+   the heap, of which nothing more is known. *)
 Definition example_join_two_shapes_statement : Prop :=
   example_join 2
     [example_join_block 0 [any_tagged_immediate; any_tagged_immediate];
@@ -439,8 +396,7 @@ Definition example_join_two_shapes_statement : Prop :=
 
 (* Blocks of two tags: a variant with the two cases, each as it was.
    The tag is the constant 0 in one input and 1 in the other, so a
-   variable is made for [Get_tag]. (In the compiler its type in the
-   target is the join of the two constants.) *)
+   variable is made for [Get_tag]. *)
 Definition example_join_two_tags_statement : Prop :=
   example_join 2
     [example_join_block 0 [any_tagged_immediate];
@@ -454,11 +410,9 @@ Definition example_join_two_tags_statement : Prop :=
              (1, [these_tagged_immediates [1; 2]; any_tagged_immediate])]),
        2%positive).
 
-(* A constant constructor and a block, as [None] and [Some _] are: a
-   variant with the immediate and the block. [Is_int] is the constant
-   1 in one input and 0 in the other, so a variable is made for it;
-   the only tag is 0, a constant, and no variable is made for
-   [Get_tag]. *)
+(* A constant constructor and a block, as [None] and [Some _] are. A
+   variable is made for [Is_int], which is 1 in one input and 0 in the
+   other; none for [Get_tag], as the only tag is 0. *)
 Definition example_join_immediate_and_block_statement : Prop :=
   example_join 2
     [this_tagged_immediate 0; example_join_block 0 [any_tagged_immediate]]
@@ -468,11 +422,9 @@ Definition example_join_immediate_and_block_statement : Prop :=
             [(0, [any_tagged_immediate])]),
        2%positive).
 
-(* Two variants with immediates and blocks: the immediates are joined,
-   the case of a tag that both have is joined field by field, and the
-   case of a tag that one has is kept. Neither [Is_int] nor [Get_tag]
-   is a constant in the first input, which has no variable for them:
-   none is made. *)
+(* Two variants: the immediates are joined, the case of a tag that both
+   have is joined field by field, and that of a tag that one has is
+   kept. No variable is made for [Is_int] or [Get_tag]. *)
 Definition example_join_variants_statement : Prop :=
   example_join 4
     [example_join_variant None (this_naked_immediate 0) None
@@ -517,12 +469,9 @@ Definition example_join_closures_of_two_codes_statement : Prop :=
             Alloc_mode.Heap),
        1%positive).
 
-(* One input has a function type for the slot and the other, the
-   closures of at least that value slot, has none: the join has none.
-   (A function type kept from the one input that has it would not be
-   an upper bound: discrepancy T1-4.) The sets of closures are of
-   different contents, and the join is of the sets that have at least
-   what both have. *)
+(* The second input, with at least the slots given, has no function
+   type for the slot, so the join has none: one kept from the first
+   would not be an upper bound (discrepancy T1-4). *)
 Definition example_join_closures_one_without_function_type_statement : Prop :=
   example_join 4
     [example_join_closure [1%positive] (these_tagged_immediates [1; 2]);
@@ -540,30 +489,24 @@ Definition example_join_closures_one_without_function_type_statement : Prop :=
 (* The answers that are [None]                                              *)
 (* ======================================================================== *)
 
-(* No type; types of two kinds: the two fatal errors of [n_way_join]. *)
+(* No type, and types of two kinds: the two fatal errors of
+   [n_way_join]. *)
 Definition example_join_no_type_statement : Prop :=
   example_join 1 [] = None.
 
 Definition example_join_two_kinds_statement : Prop :=
   example_join 1 [these_naked_immediates [1; 2]; any_tagged_immediate] = None.
 
-(* The bound on the depth of the calls is reached: the compiler has no
-   such bound. *)
+(* The fuel runs out. The compiler has no such bound. *)
 Definition example_join_bound_reached_statement : Prop :=
   example_join 1
     [these_tagged_immediates [1; 2]; these_tagged_immediates [3; 4]]
   = None.
 
-(* The closures of a set have types, slot by slot, which are of kind
-   value: the compiler's creation function of the product stops on
-   another kind ([Product.Function_slot_indexed.create]), where a type
-   is made and where the join makes the product of the joined types.
-   Here the two inputs are of kind value, and the compiler can make
-   them: the type that the first has for the function slot is an alias
-   of kind value to a naked immediate, and the second has the unknown
-   type. The alias expands to a head of naked immediates, the join of
-   it and of an unknown type is the unknown type of naked immediates,
-   and the product of the joined types is refused. *)
+(* The closure types of a set are of kind value, and the compiler's
+   [Product.Function_slot_indexed.create] stops on another kind. Here
+   an alias of kind value to a naked immediate, joined with the unknown
+   type, gives the unknown type of naked immediates, which is refused. *)
 Definition example_join_closure_types_of_another_kind_statement : Prop :=
   example_join 3
     [exactly_this_closure example_join_function_slot
@@ -578,12 +521,11 @@ Definition example_join_closure_types_of_another_kind_statement : Prop :=
        [(example_join_function_slot, unknown Value)] [] Alloc_mode.Heap]
   = None.
 
-(* An alias of kind value to a naked immediate, beside a type of kind
-   value. The kinds of the types as they are written agree; the alias
-   expands to a head of naked immediates, and the heads are then not of
-   one kind: the [assert false] of [n_way_join_expanded_head]
-   (discrepancy T5b-3). The statement that the join is an upper bound
-   excludes this input: such an alias is not kinded. *)
+(* The alias expands to a head of naked immediates, but the other input
+   has a value head. Joining the two reaches the [assert false] of
+   [n_way_join_expanded_head] (discrepancy T5b-3). The contract of the
+   join asks for kinded types, and this alias is not kinded: its
+   constant is not of its kind. *)
 Definition example_join_alias_of_another_kind_statement : Prop :=
   example_join 2
     [any_tagged_immediate; Type_value (Ok (Equals (Const (Naked_immediate 1))))]

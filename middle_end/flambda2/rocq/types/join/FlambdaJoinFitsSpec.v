@@ -26,99 +26,32 @@
  ******************************************************************************)
 
 
-(* That what the n-way join adds to the target fits it: the variables,
-   the kinds of the aliases and the kinds of the names of equations
-   of the types that the last phase of the join makes.
+(* Variable scope in the n-way join and properties of type projection.
 
    This file is to be reviewed: the statements. The proofs are in
-   FlambdaJoinFitsProofs.v, which needs no review.
+   FlambdaJoinFitsProofs.v, which needs no review. The README.md of
+   middle_end/flambda2/rocq/ explains the term contract.
 
-   The meet's environment adds an extension only if it fits
-   ([env_extension_fits], FlambdaMeetSpec.v): the environment knows
-   the names of its equations and the variables of their types, the
-   aliases of those types and the names of the equations inside them
-   are of the kinds at which the types have them, and the types are
-   well formed. The types of the two extensions that the join adds
-   are made by [project_variables_out] (FlambdaTypeProject.v) from
-   the types of the state. What is here so far is about that
-   function alone, for any variables to remove and any types put for
-   them:
-   - the variables ([project_variables_out_scope_statement]): if the
-     variables of the type that are not removed have a property, and
-     so have the variables of the types put for those removed, then
-     the variables of the type answered have it. (The property is to
-     be "a variable of the target".)
-   - the aliases ([project_variables_out_kinded_statement]): the same
-     of the aliases with their kinds ([aliases_with_kinds]), where an
-     alias of a variable that is removed is supposed to be at the
-     kind of the type put for it. (An alias is replaced by that type
-     only if the kinds agree; but a variable that holds the result of
-     [Is_int], [Get_tag] or [Is_null], and a variable that an inverse
-     relation is on, are replaced by what the type put for them is an
-     alias of, whatever the kind of that type.)
-   - the names of the equations inside the type
-     ([project_variables_out_equations_kinded_statement]): the same
-     of [equation_names_with_kinds]. An equation on a variable that
-     is removed is dropped, so nothing is supposed of it.
-   - the kind ([project_variables_out_kind_statement]): the type
-     answered is of the kind of the type given.
-   - well-formedness ([project_variables_out_well_formed_statement]):
-     the type answered is well formed ([type_well_formed],
-     FlambdaTypeWellFormedSpec.v) if the type given is and the types
-     put for the variables removed are.
-   Each but the kind is stated of a type and of an environment
-   extension.
+   The meet's soundness contract for adding an environment extension
+   assumes that it fits ([env_extension_fits], FlambdaMeetSpec.v). The
+   last phase of the join adds two extensions to its target, with types
+   built by [project_variables_out] (FlambdaTypeProject.v), which removes
+   some of the variables that the join has made and puts a type in their
+   place.
 
-   And about the function that the last phase gives the projection
-   for the types to put ([Join_env.expand_variable], FlambdaJoinEnv.v:
-   the type kept for a variable that is removed, in which the
-   variables that are removed are replaced in turn): the variables of
-   a type that it answers have a property if those of the types kept
-   that are not removed have it ([expand_variable_scope_statement]);
-   and the type is well formed if the types kept are
-   ([expand_variable_well_formed_statement]).
+   Projection keeps the kind of a type. For types and extensions it keeps
+   well-formedness and properties of the free variables, of the aliases
+   with their kinds and of the names of equations with their kinds, under
+   the premises that each statement gives. [Join_env.expand_variable]
+   gives the types put; its statements are about their free variables and
+   their well-formedness.
 
-   And about the variables of the two extensions, for the join of
-   environments up to what it adds to the target:
-   - the last phase ([define_variables_in_scope_statement]): the
-     equations of the two extensions that it adds are on variables
-     that the target is to have, and their types mention only such
-     variables: those that the source knows, those brought in, and
-     those of the variables that the join has made that the phase
-     defines ([in_final_target]). This is of a state whose equations
-     mention only variables of the target so far
-     ([equations_in_target]), and where no variable that is to be an
-     alias of one that the join has made is itself one that the join
-     has made ([aliases_not_made]).
-   - the first phases ([first_phases_scoped_statement]): the state
-     that they answer has those two properties ([state_scoped], and
-     [scoped_aliases_not_made_statement]), given a join of types that
-     has its contract and keeps them
-     ([join_of_types_keeps_scoped]).
-   - the join of types of FlambdaJoinTypes.v, given the three
-     functions of the join of environments, keeps them
-     ([n_way_join_keeps_scoped_statement]).
-   - together ([cut_and_n_way_join0_in_scope_statement]): the
-     equations of the two extensions that [cut_and_n_way_join0] adds
-     are on such variables and mention only such variables.
-
-   [in_final_target] is a set of variables read from the state of the
-   join: it is what the target is to know, not what the environment
-   answered knows. The functions of the meet's environment are any
-   functions here, and nothing is supposed of them: that the
-   environment that they answer knows these variables is for the
-   statements about those functions. A symbol of an equation is said
-   nothing of (the target is to know it too). And the witnesses of
-   these statements (the variables kept, the two lists of equations)
-   are not said to be those of the statements of
-   FlambdaJoinDefineSpec.v about what the equations mean: the proofs
-   take the same ones, and a statement that has both conclusions is
-   still to be made.
-
-   Not here yet: the kinds of what [Join_env.expand_variable] answers;
-   and the kinds and the well-formedness of the equations that the
-   state of a join holds, through the phases of the join, which is
-   what would give them of the two extensions. *)
+   The other statements say that every variable of the equations of the
+   two extensions is one that the target is to have. The first phases give
+   the scope conditions that the last phase needs when the join of types
+   keeps them, as the join of FlambdaJoinTypes.v does. The statement on
+   [cut_and_n_way_join0] is about a join of at least one environment.
+   Nothing is assumed of the functions of the meet's environment. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -137,7 +70,10 @@ Definition project_variables_out_kind_statement : Prop :=
     (t t' : flambda_type),
     project_variables_out to_project expand t = Some t' -> kind t' = kind t.
 
-(* The variables. *)
+(* If every variable of the type given that is not removed, and every
+   variable of a type put for a removed one, satisfies [in_target], so
+   does every variable of the type answered; and the same holds of an
+   environment extension. *)
 Definition project_variables_out_scope_statement : Prop :=
   ∀ (to_project : list variable) (expand : variable -> option flambda_type)
     (in_target : variable -> Prop),
@@ -162,9 +98,9 @@ Definition project_variables_out_scope_statement : Prop :=
         ∀ x : variable,
           x ∈ free_variables_of_env_extension extension' -> in_target x.
 
-(* What is supposed of an alias of the type given, at a kind: if it is
-   of a variable that is removed, the type put for the variable is of
-   that kind; otherwise it has the property. *)
+(* What is asked of an alias of the type given, at a kind: if it is a
+   removed variable, the type put for it is of that kind; otherwise
+   [of_kind] holds of it. *)
 Definition alias_before (to_project : list variable)
     (expand : variable -> option flambda_type)
     (of_kind : simple -> flambda_kind -> Prop)
@@ -177,7 +113,9 @@ Definition alias_before (to_project : list variable)
   | Symbol _ | Const _ => of_kind (fst alias) (snd alias)
   end.
 
-(* The aliases, with their kinds. *)
+(* The same for the aliases with their kinds ([aliases_with_kinds]): if
+   those of the type given satisfy [alias_before] and those of the types
+   put satisfy [of_kind], those of the type answered satisfy [of_kind]. *)
 Definition project_variables_out_kinded_statement : Prop :=
   ∀ (to_project : list variable) (expand : variable -> option flambda_type)
     (of_kind : simple -> flambda_kind -> Prop),
@@ -202,14 +140,16 @@ Definition project_variables_out_kinded_statement : Prop :=
         ∀ (s : simple) (k : flambda_kind),
           (s, k) ∈ aliases_of_env_extension extension' -> of_kind s k.
 
-(* A name that is not a variable that is removed. *)
+(* A name that is not a removed variable. *)
 Definition name_kept (to_project : list variable) (n : name) : Prop :=
   match n with
   | Name_var e => among e to_project = false
   | Name_symbol _ => True
   end.
 
-(* The names of the equations inside the type, with their kinds. *)
+(* The same for the names of the equations inside a type, with their
+   kinds ([equation_names_with_kinds]). An equation on a removed variable
+   is dropped, so nothing is asked of it. *)
 Definition project_variables_out_equations_kinded_statement : Prop :=
   ∀ (to_project : list variable) (expand : variable -> option flambda_type)
     (of_kind : name -> flambda_kind -> Prop),
@@ -236,7 +176,9 @@ Definition project_variables_out_equations_kinded_statement : Prop :=
         ∀ (n : name) (k : flambda_kind),
           (n, k) ∈ equation_names_of_env_extension extension' -> of_kind n k.
 
-(* Well-formedness. *)
+(* The type answered is well formed if the type given and the types put
+   for the removed variables are; and the same holds of an environment
+   extension. *)
 Definition project_variables_out_well_formed_statement : Prop :=
   ∀ (to_project : list variable) (expand : variable -> option flambda_type),
     (∀ (e : variable) (ty : flambda_type),
@@ -257,10 +199,10 @@ Definition project_variables_out_well_formed_statement : Prop :=
 (* The types put for the variables that the last phase removes              *)
 (* ======================================================================== *)
 
-(* The variables of a type that [Join_env.expand_variable] answers:
-   they have a property if every variable of a type kept that is not
-   itself removed has it. (With "is not removed" as part of the
-   property: no variable that is removed is left.) *)
+(* The variables of a type that [Join_env.expand_variable] answers have
+   a property if the variables of the types in [to_expand], other than
+   the removed ones, have it. A property that excludes the removed
+   variables shows that none of them is left. *)
 Definition expand_variable_scope_statement : Prop :=
   ∀ (to_expand : finite_map flambda_type) (in_target : variable -> Prop),
     (∀ (e : variable) (ty : flambda_type) (x : variable),
@@ -273,7 +215,8 @@ Definition expand_variable_scope_statement : Prop :=
       x ∈ free_variables ty ->
       in_target x.
 
-(* A type that it answers is well formed if the types kept are. *)
+(* A type that [Join_env.expand_variable] answers is well formed if the
+   types in [to_expand] are. *)
 Definition expand_variable_well_formed_statement : Prop :=
   ∀ to_expand : finite_map flambda_type,
     (∀ (e : variable) (ty : flambda_type),
@@ -287,10 +230,9 @@ Definition expand_variable_well_formed_statement : Prop :=
 (* ======================================================================== *)
 
 (* The types of the equations that the state holds mention only
-   variables of the target so far. (The invariant of the state asks
-   less: a variable of such a type may be one that only a joined
-   environment knows, as it is between the adding of an equation and
-   the bringing in of the variables of its type.) *)
+   variables of the target so far. The invariant of the state allows a
+   variable that only a joined environment knows, until the join brings
+   it into the target. *)
 Definition equations_in_target (s : Join_env.t) : Prop :=
   ∀ (x : variable) (ty : flambda_type),
     lookup x (Join_env.types_in_target_env s) = Some ty ->
@@ -305,18 +247,16 @@ Definition aliases_not_made (s : Join_env.t) : Prop :=
         (Join_env.aliases_of_existentials s) e ->
     ~ is_existential s x.
 
-(* A variable that the target that the last phase answers is to have,
-   given the variables that the join has made that the phase defines:
-   one that the source knows, one brought in, or one of those. (This
-   is read from the state of the join. That the environment answered
-   knows such a variable depends on the functions of the meet's
-   environment, of which nothing is supposed here.) *)
+(* A variable that the target is to have after the last phase, given the
+   variables made by the join that the phase defines ([kept]): one that
+   the source knows, one brought in, or one of [kept]. It is defined from
+   the state of the join, not from the environment answered. *)
 Definition in_final_target (s : Join_env.t)
     (kept : list (variable * flambda_kind)) (x : variable) : Prop :=
   knows (Join_env.source_env s) x ∨ is_imported s x ∨ x ∈ map fst kept.
 
-(* The equations of an extension are on such variables, and their
-   types mention only such variables. *)
+(* Every variable on the left or in the type of an equation satisfies
+   [in_final_target]. *)
 Definition equations_in_final_target (s : Join_env.t)
     (kept : list (variable * flambda_kind))
     (equations : list (name * flambda_type)) : Prop :=
@@ -326,13 +266,11 @@ Definition equations_in_final_target (s : Join_env.t)
        x ∈ free_variables_of_name n -> in_final_target s kept x)
     ∧ ∀ x : variable, x ∈ free_variables ty -> in_final_target s kept x.
 
-(* The last phase, at a state that has the invariant and the two
-   properties above, with relations that are true of it: the target
-   is as [define_variables_true_statement] (FlambdaJoinDefineSpec.v)
-   has it, the environment given with the variables brought in and
-   some of the variables made defined in it and two extensions added;
-   and the equations of the two extensions are on variables that the
-   target is to have, and mention only such variables. *)
+(* Suppose the state satisfies [state_true], [equations_in_target] and
+   [aliases_not_made], and the inverse relations hold and have no empty
+   entry. If the last phase succeeds, it defines the variables brought in
+   and those of a list [kept] of variables made by the join, and adds two
+   extensions whose equations satisfy [equations_in_final_target]. *)
 Definition define_variables_in_scope_statement : Prop :=
   ∀ (meet_env meet_expanded_head : Type)
     (ops : Join_env.meet_env_functions meet_env meet_expanded_head)
@@ -382,32 +320,27 @@ Definition aliases_from_envs (s : Join_env.t) : Prop :=
         (Join_env.aliases_of_existentials s) e ->
     knows (Join_env.source_env s) x ∨ is_imported s x.
 
-(* The variables listed as brought in are recorded with a kind (the
-   first part of [imports_recorded], FlambdaJoinEnvSpec.v, which a
-   valid state has). *)
+(* Every variable listed as brought in is recorded with a kind: the
+   first part of [imports_recorded] (FlambdaJoinEnvSpec.v), which a valid
+   state has. *)
 Definition imports_listed (s : Join_env.t) : Prop :=
   ∀ x : variable,
     among x (Join_env.imported_vars s) = true -> is_imported s x.
 
-(* What the first phases keep of the variables of the state: the types
-   of its equations mention only variables of the target so far, and
-   the aliases of the variables made are of the source or brought
-   in. *)
+(* What the first phases keep: [equations_in_target] and
+   [aliases_from_envs]. *)
 Definition state_scoped (s : Join_env.t) : Prop :=
   equations_in_target s ∧ aliases_from_envs s.
 
-(* At a valid state, the second gives the premise of
-   [define_variables_in_scope_statement]: no environment knows a
-   variable that the join has made. *)
+(* At a valid state, [aliases_from_envs] gives [aliases_not_made], a
+   premise of [define_variables_in_scope_statement], since no environment
+   knows a variable that the join has made. *)
 Definition scoped_aliases_not_made_statement : Prop :=
   ∀ s : Join_env.t,
     state_valid s -> aliases_from_envs s -> aliases_not_made s.
 
-(* What is asked of the join of types: it keeps the two properties,
-   at a state whose imports are listed. (Its contract,
-   [n_way_join_type_sound] of FlambdaJoinSpec.v, says that the type
-   answered mentions only variables of the target, and nothing of the
-   equations that the state holds.) *)
+(* What is asked of the join of types: if every listed import is
+   recorded, a successful join of types preserves [state_scoped]. *)
 Definition join_of_types_keeps_scoped (jt : Join_env.n_way_join_type) : Prop :=
   ∀ (s s' : Join_env.t) (ts : list (Index.t * flambda_type))
     (joined : Or_unknown.t flambda_type),
@@ -416,11 +349,9 @@ Definition join_of_types_keeps_scoped (jt : Join_env.n_way_join_type) : Prop :=
     state_scoped s ->
     state_scoped s'.
 
-(* The join of types of FlambdaJoinTypes.v, given the three functions
-   of the join of environments, keeps them: at every state, for every
-   list of types, and whatever the other four functions that it is
-   given. (By [n_way_join_keeps_statement], FlambdaJoinTypesKeepsSpec.v:
-   the three functions keep them, between any two states.) *)
+(* The join of types of FlambdaJoinTypes.v, given the three functions of
+   the join of environments, satisfies [join_of_types_keeps_scoped],
+   whatever its other four functions. *)
 Definition n_way_join_keeps_scoped_statement : Prop :=
   ∀ (p : Join_env.parameters) (fuel_of_env fuel : nat)
     (expand_head : Typing_env.t -> flambda_type -> option Expanded_type.t)
@@ -436,9 +367,10 @@ Definition n_way_join_keeps_scoped_statement : Prop :=
          (Join_env.n_way_join_env_extension p fuel_of_env) expand_head
          reduce_head_of_kind_naked_immediate type_eqb block_shape_eqb fuel).
 
-(* The first phases answer a state that has the two properties: under
-   the premises of [first_phases_true_statement]
-   (FlambdaJoinStateSpec.v), with a join of types that keeps them. *)
+(* Under the premises of [first_phases_true_statement]
+   (FlambdaJoinStateSpec.v), and with a join of types that satisfies
+   [join_of_types_keeps_scoped], the first phases answer a state that
+   satisfies [state_scoped]. *)
 Definition first_phases_scoped_statement : Prop :=
   ∀ (source : Typing_env.t) (jt : Join_env.n_way_join_type)
     (choices : Join_env.choices) (p : Join_env.parameters) (fuel : nat)
@@ -493,16 +425,12 @@ Definition first_phases_scoped_statement : Prop :=
 (* The join, up to what it adds to the target                               *)
 (* ======================================================================== *)
 
-(* [cut_and_n_way_join0], where there is an environment to join, under
-   the premises of [cut_and_n_way_join0_true_statement]
-   (FlambdaJoinDefineSpec.v) and with a join of types that keeps the
-   two properties: there is a state that has the invariant, whose
-   names to avoid are the names answered, such that the target
-   answered is the environment given with those names for names to
-   avoid, the variables brought in and some of the variables made
-   defined in it, and two extensions added; and the equations of the
-   two extensions are on variables
-   that the target is to have, and mention only such variables. *)
+(* Under the premises of [cut_and_n_way_join0_true_statement]
+   (FlambdaJoinDefineSpec.v), with a join of types that satisfies
+   [join_of_types_keeps_scoped]: for some state [s] with the invariant,
+   the list [names] answered is the names to avoid of [s], and the
+   conclusion of [define_variables_in_scope_statement] holds of [s] for
+   the environment given with [names] to avoid. *)
 Definition cut_and_n_way_join0_in_scope_statement : Prop :=
   ∀ (meet_env meet_expanded_head : Type)
     (ops : Join_env.meet_env_functions meet_env meet_expanded_head)
@@ -539,6 +467,8 @@ Definition cut_and_n_way_join0_in_scope_statement : Prop :=
        Keyed.lookup name_eqb (Name_var x) (Typing_env.names_to_types source)
        = Some (ty, binding_time_and_mode) ->
        FlambdaTypeGrammar.kind ty = kind) ->
+    (* CR-someday mshinwell: This premise excludes the case where there
+       are no environments to join. *)
     Keyed.is_empty envs = false ->
     Join_env.cut_and_n_way_join0 ops p fuel choices jt mh avoid menv source
       envs

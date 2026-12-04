@@ -26,78 +26,36 @@
  ******************************************************************************)
 
 
-(* Examples of the n-way join of typing environments: what the join
-   that Simplify calls answers on small inputs, with the meet, the
-   join of types and the join of environments of the model put
-   together ([model_join], FlambdaJoinMeet.v).
+(* Examples of the n-way join of typing environments and of the meet.
 
-   To be reviewed: how the inputs are made, and each statement,
-   against what the compiler's [Join_levels.cut_and_n_way_join]
-   answers at a continuation whose parameter is given the types of
-   the example at its uses.
+   They give what the model's join ([model_join], FlambdaJoinMeet.v) and meet
+   answer on small inputs. What is proved of the join says that what it adds
+   to the target is true, which a join that added nothing would satisfy too.
 
-   Why they are here. What is proved of the join says that what it
-   adds to the target is true. A join that added nothing would have
-   that too. The examples say what the model computes, with nothing
-   stood in for: the same functions as in the statements, and
-   environments made with the model's own [Typing_env.add_equation].
-   An answer [None] on one of these inputs would be a fatal error of
-   the compiler, too little fuel, or the state at which the model's
-   meet stops and the compiler does not (FlambdaJoinMeet.v says
-   which): there is none.
+   To be reviewed: how the inputs are made, and each statement, against what
+   the compiler's [Join_levels.cut_and_n_way_join] answers at a continuation
+   whose parameter is given the types of the example at its uses.
 
-   What they are not. No answer here was read off a run of the
-   compiler: each is what the model computes, and was compared with
-   the compiler's code by reading.
+   In the sections before the three joins in a row, the source environment
+   defines three variables of kind value that may occur in terms: [y], [z]
+   and the parameter [p]. A use is the source one scope further, where [p] is
+   given a type and any additional variables are first defined, then given
+   types by [Typing_env.add_equation]. The uses are joined after the scope of
+   the source. A statement shows the type of [p] in the target, whether the
+   target is bottom, the two maps of definitions of the analysis
+   ([definitions] and [definitions_at_normal_mode]), and the type of [a], a
+   variable that some uses define. A variable that a join makes there is
+   numbered above [y], [z], [p] and [a], so the first is 5. In every section
+   the choices are the compiler's, the depth of the join is its default, 5,
+   the fuel is more than the inputs need, and the order of the numbers within
+   a set has no meaning.
 
-   They have since been compared with the compiler by running, by the
-   workstream of the differential tests of the types library, for
-   every section on the join that Simplify calls but the one with
-   three joins in a row. The inputs were made in the compiler
-   as they are here ([increment_scope], a definition and
-   [Meet_env.add_equation] for each variable, then for [p]), and
-   joined both by [Join_env.cut_and_n_way_join_with_analysis] and by
-   [Join_levels.cut_and_n_way_join] with the n-way join chosen. The
-   twelve agree with the statements: the type of [p], whether the
-   target is bottom, the type of [a], and the two maps of
-   definitions, sets compared as sets. What the compiler shows and
-   the statements do not: where a variable is made for [Is_int] or
-   [Get_tag], it has a type in the target, the numbers 0 and 1 with
-   the relation on [p].
-
-   The section with three joins in a row is of the shape of the
-   program of discrepancy T5-10. Its answers were compared with what
-   the compiler prints for the three joins of that program (run by
-   the workstream that demonstrated the discrepancy, with the n-way
-   join and the types of the joins printed): on the variables that
-   the example keeps, the equations are the same.
-
-   The last two sections are not about the join that Simplify calls,
-   and were not compared with the compiler: a meet that calls the
-   join, and a join whose last phase runs a meet that calls the
-   join. Each says what it is for.
-
-   The inputs. The source environment knows three variables of kind
-   value that may occur in terms: [y], [z] and the parameter [p]. A
-   use is the source one scope further, in which some variables may
-   have been defined and given types, and in which [p] has been given
-   a type, all by [Typing_env.add_equation]. The uses are joined
-   after the scope of the source. What a statement shows of the
-   answer: the type that the target has for [p]; whether the target
-   is bottom; the two maps of definitions of the analysis; and the
-   type that the target has for [a], a variable that some uses define
-   and the source does not.
-
-   The choices are the compiler's, the depth of the join is the
-   compiler's default, 5, and the fuel is more than these inputs
-   need. A new variable is one greater than the names to avoid, which
-   are [y], [z], [p] and [a]: so the first variable that a join makes
-   here is 5. The sets of numbers of the model are lists, and the
-   order of the numbers in an answer is the one that the model makes;
-   it has no meaning.
-
-   The proofs are by computation, in FlambdaJoinMeetExamplesProofs.v,
-   which needs no review. *)
+   The sections before the last two are about the join that Simplify calls;
+   the last of these is on three joins in a row, in the shape of the
+   program of discrepancy T5-10. The last two are on a meet that calls the
+   join, and on a join whose last phase runs such a meet. The proofs, by
+   computation, are in FlambdaJoinMeetExamplesProofs.v, which needs no
+   review. *)
 
 From Stdlib Require Import ZArith List Bool PeanoNat.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
@@ -134,7 +92,7 @@ Definition example_add_equation : add_equation_function :=
   model_add_equation Join_env.compiler_choices compiler_choices 5
     example_fuel.
 
-(* An environment in which variables have been defined, each at a name
+(* An environment in which the variables given are defined, each at a name
    mode and with a type. *)
 Fixpoint example_with_variables (tenv : Typing_env.t)
     (variables : list (variable * Name_mode.t * flambda_type))
@@ -236,11 +194,10 @@ Definition example_definition (x : variable) (indices : nat * nat)
 (* Constants                                                                *)
 (* ======================================================================== *)
 
-(* [p] is 1 at a use and 2 at the other. The join of types makes a
-   variable for the two constants, of which [p] is an alias in the
-   target; so the variable is replaced by [p], which has its type, the
-   set of the two, and its definition: [p] is the constant 1 at the
-   first use and 2 at the second. *)
+(* [p] is 1 at one use and 2 at the other. The join of types makes a
+   variable for the two constants, of which [p] is an alias in the target, so
+   the variable is replaced by [p]. The type of [p] is the set of the two, and
+   its definition says that it is 1 at the first use and 2 at the second. *)
 Definition example_join_env_two_constants_statement : Prop :=
   example_join_types (this_tagged_immediate 1) (this_tagged_immediate 2)
   = example_answer_of (these_tagged_immediates [1; 2])
@@ -270,9 +227,9 @@ Definition example_join_env_one_alias_statement : Prop :=
     (alias_type_of Value (Var example_y))
   = example_answer_of (alias_type_of Value (Var example_y)) [].
 
-(* [p] is [y] at a use and [z] at the other: nothing is known of it
-   in the target (nothing is known of [y] nor of [z]), and the
-   analysis says what it is at each use. *)
+(* [p] is [y] at one use and [z] at the other. Nothing is known of [p] in
+   the target, since nothing is known of [y] or [z], and the analysis records
+   what [p] is at each use. *)
 Definition example_join_env_two_aliases_statement : Prop :=
   example_join_types (alias_type_of Value (Var example_y))
     (alias_type_of Value (Var example_z))
@@ -284,8 +241,8 @@ Definition example_join_env_two_aliases_statement : Prop :=
 (* Blocks                                                                   *)
 (* ======================================================================== *)
 
-(* Two pairs of constants: a pair of sets. The two variables that the
-   join of types makes for the fields are mentioned once each, and are
+(* Two pairs of constants give a pair of sets. The two variables that the
+   join of types makes for the fields are mentioned once each, so they are
    replaced by their types. *)
 Definition example_join_env_pairs_statement : Prop :=
   example_join_types
@@ -296,10 +253,9 @@ Definition example_join_env_pairs_statement : Prop :=
          [these_tagged_immediates [1; 3]; these_tagged_immediates [2; 4]])
       [].
 
-(* An immediate at a use and a block at the other, as for a value of
-   an option type: a variant with both, and a variable made for the
-   result of [Is_int], which is 1 at the first use and 0 at the
-   second. *)
+(* An immediate at one use and a block at the other, as for a value of an
+   option type, give a variant with both, and a variable for the result of
+   [Is_int], which is 1 at the first use and 0 at the second. *)
 Definition example_join_env_immediate_and_block_statement : Prop :=
   example_join_types (this_tagged_immediate 0)
     (example_join_block 0 [alias_type_of Value (Var example_y)])
@@ -310,9 +266,9 @@ Definition example_join_env_immediate_and_block_statement : Prop :=
          (Const (Naked_immediate 0), Const (Naked_immediate 1))
          (Naked_number Kind_naked_immediate)).
 
-(* Blocks of two tags: a variant with the two cases, and a variable
-   made for the result of [Get_tag], which is 0 at the first use and 1
-   at the second. *)
+(* Blocks of two tags give a variant with the two cases, and a variable for
+   the result of [Get_tag], which is 0 at the first use and 1 at the
+   second. *)
 Definition example_join_env_two_tags_statement : Prop :=
   example_join_types (example_join_block 0 [this_tagged_immediate 1])
     (example_join_block 1 [this_tagged_immediate 2])
@@ -328,9 +284,9 @@ Definition example_join_env_two_tags_statement : Prop :=
 (* Variables of the uses                                                    *)
 (* ======================================================================== *)
 
-(* The field of the block is a variable that the first use defines,
-   one of two numbers, and a constant at the second use: the field is
-   one of the three in the target, which does not know the variable. *)
+(* The field of the block is, at the first use, a variable that the use
+   defines as one of two numbers, and at the second use a constant. In the
+   target, which does not know the variable, the field is one of the three. *)
 Definition example_join_env_variable_of_one_use_statement : Prop :=
   example_join_uses
     [example_use
@@ -340,9 +296,9 @@ Definition example_join_env_variable_of_one_use_statement : Prop :=
   = example_answer_of
       (example_join_block 0 [these_tagged_immediates [7; 1; 2]]) [].
 
-(* The field is a variable that both uses define, which exists only in
-   types: the target has the variable, with the type that it has at
-   the uses, and the field is that variable. *)
+(* The field is a variable that both uses define and that exists only in
+   types. The target has the variable, with the type that it has at the uses,
+   and the field is that variable. *)
 Definition example_join_env_variable_of_both_uses_statement : Prop :=
   example_join_uses
     [example_use
@@ -363,7 +319,7 @@ Definition example_join_env_variable_of_both_uses_statement : Prop :=
 (* Uses that are bottom                                                     *)
 (* ======================================================================== *)
 
-(* A use that is bottom is left out: the definitions are at the first
+(* A use that is bottom is left out: the definitions are at the first use
    and the third. *)
 Definition example_join_env_bottom_use_statement : Prop :=
   example_join_uses
@@ -387,9 +343,9 @@ Definition example_join_env_no_use_statement : Prop :=
 (* A relation recovered on a variable that has no value at a use            *)
 (* ======================================================================== *)
 
-(* Three joins, one after another, as Simplify makes them for a
-   function of this shape, where [t0] is a naked immediate and [n] a
-   value, both known before:
+(* Three joins in a row, as Simplify makes them for a function of this
+   shape, where [t0] is a naked immediate and [n] a value, both defined
+   before:
 
      if c then
        (switch t0 with
@@ -404,37 +360,28 @@ Definition example_join_env_no_use_statement : Prop :=
                     pd = block of tag 0 (z); k2 (pd))
        where k2 (s) = switch t0 with 0 -> .. | 1 -> .. | 2 -> ..
 
-   It is the shape of the program of discrepancy T5-10 (which has two
-   more parameters, left out here), for which the compiler prints the
-   types after each of its three joins, and deletes the last arm,
-   which a run through [pb] and [k2 (p)] with [t0] equal to 2
-   reaches. The model answers the same equations on these variables,
-   and the same bottom:
-   - at [kx], the tag of [x] is 0 at a use and 1 at the other, as
-     [t0] is, so the join names it [t0], and records that [t0] is the
-     tag of [x];
-   - at [k0], [x] is a variable of the first use only; the join brings
-     it into the target under its own name, with the type that it has
-     at that use, which says that its tag is [t0]. On a run through
-     the second use, [x] has no value and [t0] is any number;
-   - at [k2], the field of the block is [x] at a use and [z] at the
-     other; the join makes a variable for it, whose tag is [t0] at
-     both ([z] is made where [t0] is 0), and records that [t0] is the
-     tag of that variable. Its test for recording it is that every
-     use has a type for the variable, and the first has one for [x];
-   - in the arm where [t0] is 2, the meet reads the relation: the
-     variable would be a block of tag 2, and its type has the tags 0
-     and 1. The environment of the arm is bottom.
-   This does not contradict [model_join_true_statement]: what it
-   concludes is about the runs on which the scrutinees of the
-   relations that the join adds have values
-   ([relation_scrutinees_have_values]). At [k2], on the run through
-   the second use of [k0] and the first of [k2], the new variable
-   stands for [x], which has no value, while [t0] has one. (At [k0]
-   nothing fails: the second use does not know [x], and nothing is
-   asked or said of a variable brought in at a use that does not know
-   it.) The statements here are computations; they prove nothing of
-   runs. *)
+   It is the shape of the program of discrepancy T5-10, without two of its
+   parameters. A run through [pb] and [k2 (p)] reaches the last arm when [t0]
+   is 2. In the model:
+   - at [kx], the tag of [x] is 0 at one use and 1 at the other, as [t0] is,
+     so the join gives [x] the tag [t0] and records that [t0] is the tag of
+     [x];
+   - at [k0], [x] is a variable of the first use only. The join brings it into
+     the target under its own name, with its type at that use, which says that
+     its tag is [t0]. On a run through the second use, [x] has no value and
+     [t0] is any number;
+   - at [k2], the field of the block of tag 0 is [x] at one use and [z] at the
+     other.
+     The join makes a variable for it, whose tag is [t0] at both uses ([z] is
+     made where [t0] is 0), and records that [t0] is the tag of that variable,
+     since every use has a type for it, the first through [x];
+   - in the arm where [t0] is 2, the meet uses that relation: the variable
+     would be a block of tag 2, but its type has only the tags 0 and 1, so the
+     environment of the arm is bottom.
+   This does not contradict [model_join_true_statement]: at [k2], on the run
+   through the second use of [k0] and the first of [k2], the new variable
+   stands for [x], which has no value, while [t0] has one
+   ([relation_scrutinees_have_values]). *)
 
 Module Recovered.
 
@@ -462,8 +409,8 @@ Module Recovered.
   Definition alias (var : variable) : flambda_type :=
     alias_type_of Value (Var var).
 
-  (* A join after the scope of the source; [made] is the variables
-     that the joins before have made. *)
+  (* A join after the scope of the source. [made] lists the variables that
+     the earlier joins made. *)
   Definition join (made : list variable) (source : Typing_env.t)
       (uses : list Typing_env.t) : option Typing_env.t :=
     let* '(target, _) :=
@@ -623,26 +570,17 @@ Definition example_recovered_bottom_statement : Prop :=
 (* A meet that joins                                                        *)
 (* ======================================================================== *)
 
-(* The meet of the model calls the join of the model
-   ([Join_env.cut_and_n_way_join], through [model_join_scoped_envs])
-   where the two types met may each be an immediate or a block: it
-   meets the immediates in one environment and the blocks in another,
-   each one scope further and with the extension that the type has
-   for that alternative, and if neither is bottom it joins the two
-   environments.
+(* The model's meet calls the model's join ([Join_env.cut_and_n_way_join],
+   through [model_join_scoped_envs]) where each of the two types met may be an
+   immediate or a block. It meets the immediates in one environment and the
+   blocks in another, each one scope further and with the extension that the
+   type has for that alternative, and joins the two environments if neither is
+   bottom.
 
-   Here a type says that [z] is 7 if the value is an immediate and 8
-   if it is a block. The types are met in the source of the examples
-   above; what is shown is the type answered and the type that the
-   environment answered has for [z].
-
-   These were not compared with the compiler. They were the first
-   runs of the model's meet through the model's join, and before them
-   that join took its names to avoid from the meet's environment
-   alone, which has none when a meet begins: the first example then
-   answered [None], the join having made a variable that the
-   environment knew. It now avoids the variables that the
-   environments it is given know ([Join_env.variables_of_env]). *)
+   Here a type says that [z] is 7 if the value is an immediate and 8 if it is
+   a block. The types are met in the source environment of the examples above,
+   and a statement shows the type answered and the type of [z] in the
+   environment answered. *)
 
 (* An immediate that is 0 or 1, or a block of tag 0 with one field,
    with extensions for the two alternatives. *)
@@ -684,9 +622,8 @@ Definition example_meet (ty1 ty2 : flambda_type)
     Some (Or_bottom.Ok (ty, Typing_env.find tenv (Name_var example_z) None))
   end.
 
-(* Both alternatives are left: the type keeps the two extensions, and
-   the environments of the two alternatives are joined, so that [z] is
-   7 or 8. *)
+(* Both alternatives are left. The type keeps the two extensions, and the
+   environments of the two alternatives are joined, so that [z] is 7 or 8. *)
 Definition example_meet_joins_alternatives_statement : Prop :=
   example_meet (example_immediate_or_block (example_z_is 7 8))
     (example_immediate_or_block No_extensions)
@@ -716,50 +653,32 @@ Definition example_meet_block_alternative_statement : Prop :=
 (* A join in a meet in a join, and the names that it avoids                 *)
 (* ======================================================================== *)
 
-(* The last phase of a join adds its equations to the target through
-   the meet, and that meet may call the join. These are two runs of
-   the join that the meet calls ([model_join_scoped_envs]) where it
-   does.
+(* The last phase of a join adds its equations to the target through the
+   meet, and that meet may call the join. These are two runs of the join that
+   the meet calls ([model_join_scoped_envs]) in which the meet calls it.
 
-   The source has [y], [z], [p] and [a], and [p] may be an immediate
-   or a block: [z] is a pair of [y] and [y] if it is an immediate,
-   and a pair of [a] and [a] if it is a block. Two environments are
-   joined, both one scope further, in which [p] may be an immediate
-   or a block and nothing more is said (they are the same; they are
-   made with [Typing_env.replace_equation], with no meet). The join
-   adds the type that [p] has in them to the target, where it is met
-   with the type that [p] has there. Both alternatives are left, so
-   the environments of the two are joined, and that join makes a
-   variable for [y] and [a], of which [z] is then a pair. The
-   variable is mentioned twice, so it is kept.
+   In the source, which defines [y], [z], [p] and [a], [p] may be an
+   immediate or a block: [z] is a pair of [y] and [y] if [p] is an immediate,
+   and a pair of [a] and [a] if [p] is a block. Two equal environments are
+   joined, both one scope further, in which [p] may be an immediate or a block
+   and nothing more is said; they are made with [Typing_env.replace_equation],
+   with no meet. The join adds the type of [p] in them to the target, where it
+   is met with the type of [p] there. Both alternatives are left, so their
+   environments are joined, and that inner join makes a variable for [y] and
+   [a], of which [z] is then a pair. The variable is mentioned twice, so it is
+   kept.
 
-   What is shown: whether the environment answered knows the
-   variables 5 and 6, whether each is among its names to avoid, and
-   the type that it has for [z].
-
-   These runs showed a fault of the model, which is corrected; they
-   are here so that it does not come back. The compiler's new
-   variables differ from every other variable by construction. The
-   model's are made outside the names to avoid that the environment
-   of the meet carries (FlambdaJoinEnv.v, "New names"). Before the
-   correction the last phase ran its meets in the environment that
-   the join was given, whose names to avoid had not what the join
-   knew, and the join answered the target with the names of its own
-   state, forgetting what those meets had added. So:
-   - in the first run the answer knew 5, which the inner join had
-     made, and 5 was not among its names to avoid: the contract that
-     the meet has for its join ([join_scoped_envs_sound],
-     FlambdaMeetSpec.v) says that it is;
-   - in the second run, where the environments joined know 5 as a
-     naked immediate and the target does not bring it in, the inner
-     join made 5 again, and the answer knew 5 as a value: the same
-     contract says that a variable that the answer knows is there of
-     the kind that an environment joined has it at.
-   Now the inner join makes 5 in the first run and 6 in the second,
-   and each is among the names to avoid of the answer. (That the
-   inputs have what that contract supposes is not proved; and the
-   runs were not compared with the compiler, which has no names to
-   avoid.) *)
+   The compiler's new variables differ from every other variable by
+   construction. The join that the meet calls avoids the names to avoid of
+   the environment of the meet and every variable known to the source or to
+   any joined environment (FlambdaJoinEnv.v, "New names"). The contract of
+   the join that the meet calls ([join_scoped_envs_sound], FlambdaMeetSpec.v)
+   asks that a variable that the answer knows and no environment given knows
+   is among the names to avoid of the answer, and that if an environment
+   joined gives a kind to a simple that the answer knows, the answer gives it
+   that kind. A statement shows whether the environment answered knows the
+   variables 5 and 6, whether each is among its names to avoid, and the type
+   of [z]. *)
 
 Definition example_b : variable := 5%positive.
 
@@ -834,9 +753,8 @@ Definition example_nested_join_names_statement : Prop :=
          avoids_6 := false;
          type_of_z := Some (example_pair_of 5%positive) |}.
 
-(* The environments joined know 5, as a naked immediate; the target
-   does not bring it in. The inner join does not make it again: it
-   makes 6. *)
+(* The environments joined know 5, as a naked immediate, and the target
+   does not bring it in. The inner join does not make 5 again: it makes 6. *)
 Definition example_nested_join_avoids_statement : Prop :=
   example_nested_join [(example_b, Naked_number Kind_naked_immediate)]
   = Some
