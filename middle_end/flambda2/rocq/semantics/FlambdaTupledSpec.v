@@ -418,7 +418,7 @@ Definition inline_tupled_equivalent_statement : Prop :=
     ap_return_arity ap = code_result_arity c ->
     (* CR-someday mshinwell: This premise leaves out a tuple whose value is
        a location. There the call is undefined, since
-       FlambdaCallSpec.tuple_fields reads no cell, while the projections of
+       [tuple_fields] reads no cell, while the projections of
        the inlined body read the cell that the heap binds the location to
        and may come to the body of the code. *)
     (∀ l : location, eval_simple vars tuple <> Some (Value_location l)) ->

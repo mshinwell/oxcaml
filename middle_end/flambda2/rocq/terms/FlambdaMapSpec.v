@@ -157,8 +157,8 @@ Definition tabulate {A : Type} (f : positive -> option A)
 Definition compact {A : Type} (bindings : finite_map A) : finite_map A :=
   tabulate (fun name => lookup name bindings) (domain bindings).
 
-(* [Map.filter]. It is the bindings that count that are kept or not: a
-   binding that is shadowed never comes back. *)
+(* [Map.filter], applied to the bindings that count: a binding that is
+   shadowed never comes back. *)
 Definition filter_bindings {A : Type} (keep : positive -> A -> bool)
     (bindings : finite_map A) : finite_map A :=
   tabulate
@@ -169,16 +169,17 @@ Definition filter_bindings {A : Type} (keep : positive -> A -> bool)
        end)
     (domain bindings).
 
-(* [Map.merge], without the key: each name bound by either map is bound to
-   what [f] makes of what the two bind it to. [f None None] must be
-   [None], as it is not asked. *)
+(* [Map.merge] without the key: for each name bound by either map, [f] is
+   given what the two maps bind it to; [Some c] binds the name to [c], and
+   [None] leaves it out. [f] is never applied to [None] and [None]. *)
 Definition merge {A B C : Type} (f : option A -> option B -> option C)
     (bindings : finite_map A) (bindings' : finite_map B) : finite_map C :=
   tabulate (fun name => f (lookup name bindings) (lookup name bindings'))
     (dedup (map fst bindings ++ map fst bindings')).
 
-(* [Map.union]: the names of either, those of both combined by [f]. This
-   is the shape of a meet of environments. *)
+(* [Map.union]: the names bound by either map; a name bound by both is
+   bound to [f] of its two values. This is the shape of a meet of
+   environments. *)
 Definition union_with {A : Type} (f : A -> A -> A)
     (bindings bindings' : finite_map A) : finite_map A :=
   merge
@@ -190,8 +191,8 @@ Definition union_with {A : Type} (f : A -> A -> A)
        end)
     bindings bindings'.
 
-(* [Map.inter]: the names of both, combined by [f]. This is the shape of
-   a join of environments. *)
+(* [Map.inter]: the names bound by both maps, each bound to [f] of its
+   two values. This is the shape of a join of environments. *)
 Definition inter_with {A B C : Type} (f : A -> B -> C)
     (bindings : finite_map A) (bindings' : finite_map B) : finite_map C :=
   merge
@@ -202,8 +203,8 @@ Definition inter_with {A B C : Type} (f : A -> B -> C)
        end)
     bindings bindings'.
 
-(* Two maps bind the same names to the same things. This, and not [=], is
-   when two maps are the same. *)
+(* Two maps bind the same names to the same things. Use this, not [=], to
+   say that two maps are the same. *)
 Definition map_equal {A : Type} (bindings bindings' : finite_map A) : Prop :=
   ∀ name : positive, lookup name bindings = lookup name bindings'.
 
@@ -313,21 +314,18 @@ Definition lookup_inter_with_statement : Prop :=
 
 (* What is above is keyed by names. What follows is the same for keys of
    any type that has an equality test: see "Keys that are not names" in
-   the header. *)
+   the section on this file of README.md in this folder. *)
 
 From Stdlib Require Import ZArith.
 
-(* [eqb] tells whether two keys are the same key. A statement below that
-   depends on the test assumes this of it. *)
+(* [eqb] tells whether two keys are equal. The statements below that
+   depend on the test assume this of it. *)
 Definition decides_equality {K : Type} (eqb : K -> K -> bool) : Prop :=
   ∀ key key' : K, eqb key key' = true <-> key = key'.
 
-(* [P] holds of every element of a list. This is [Forall] as a function
-   that goes through the list, so that Rocq accepts a definition by
-   recursion on a type that holds lists or maps of itself, in which [P]
-   makes the recursive call. For that, [P] is a parameter of the
-   definition and not of its recursion, here and in the definitions
-   below that take a predicate or a test. *)
+(* [Forall] as a function, with [P] fixed outside its recursion, so that
+   Rocq accepts it in a recursive definition over a type that holds lists
+   or maps of itself. The definitions below that take a test do the same. *)
 Definition every {A : Type} (P : A -> Prop) : list A -> Prop :=
   fix every (l : list A) : Prop :=
     match l with
@@ -463,9 +461,10 @@ Definition filter_bindings {A : Type} (keep : K -> A -> bool)
        end)
     (domain bindings).
 
-(* [Map.merge], without the key: each key bound by either map is bound to
-   what [f] makes of what the two bind it to. [f None None] must be
-   [None], as it is not asked. *)
+(* [Map.merge] without the key: for each key bound by either map, [f] is
+   given what the two maps bind it to; [Some c] binds the key to [c], and
+   [None] leaves it out. If [eqb] decides equality, at least one lookup
+   succeeds. *)
 Definition merge {A B C : Type} (f : option A -> option B -> option C)
     (bindings : finite_map K A) (bindings' : finite_map K B)
     : finite_map K C :=
@@ -517,10 +516,9 @@ Definition get_singleton_binding {A : Type} (bindings : finite_map K A)
   | _ => None
   end.
 
-(* Going through a map. The four definitions below go through every pair
-   of the list that the map is, for the reason given at [every], and ask
-   something only of the pairs that [lookup] finds: the bindings that
-   count. *)
+(* Going through a map. The four definitions below ask something only of
+   the bindings that count, those that [lookup] finds. The two propositions
+   go through every pair of the list, for the reason given at [every]. *)
 
 (* [Map.for_all], as a proposition: [P] holds of every binding. *)
 Definition for_all_bindings {A : Type} (P : K -> A -> Prop)
@@ -538,8 +536,8 @@ Definition at_binding {A : Type} (P : A -> Prop) (key : K)
     (fun binding => lookup key bindings = Some (snd binding) -> P (snd binding))
     bindings.
 
-(* [Map.for_all]: [for_all_bindings], as a test. [seen] is the keys of
-   the bindings gone past, which shadow those to come. *)
+(* [Map.for_all]: [for_all_bindings], as a test. [seen] holds the keys
+   already passed, whose bindings shadow those that follow. *)
 Definition for_all_bindings_b {A : Type} (p : K -> A -> bool)
     (bindings : finite_map K A) : bool :=
   (fix for_all_bindings_b (seen : list K) (bindings : list (K * A))
@@ -563,11 +561,9 @@ Definition at_binding_b {A : Type} (p : A -> bool) (key : K)
 
 (* Changing the keys. *)
 
-(* The map that binds [f] of each key to [g] of what the key was bound
-   to. It is meant for an [f] that sends different keys to different
-   keys, as a renaming does. With another [f], the bindings of two keys
-   that [f] sends to one key are both kept, and the first of them is the
-   one that counts. *)
+(* Each pair of a key and a value becomes the pair of [f] of the key and
+   [g] of the value. It is meant for an [f] that sends different keys to
+   different keys, as a renaming does; otherwise the first pair counts. *)
 Definition map_bindings {K' A B : Type} (f : K -> K') (g : A -> B)
     (bindings : finite_map K A) : finite_map K' B :=
   map (fun binding => (f (fst binding), g (snd binding))) bindings.
@@ -599,9 +595,9 @@ Definition fold2 {A B S : Type} (f : K -> option A -> option B -> S -> S)
     (m1 : finite_map K A) (m2 : finite_map K B) (init : S) : S :=
   fold2_on (keys_of_both m1 m2) f m1 m2 init.
 
-(* [tabulate] with a state: the keys are gone through in their order,
-   [f] is given the state as the keys before have left it, and the map
-   binds each key to what [f] answers for it, if it answers something. *)
+(* [tabulate] with a state: the keys are taken in order, and [f] is given
+   the state that the keys before have left. Where [f] answers [Some a] for
+   a key, a binding of the key to [a] is added; [None] adds nothing. *)
 Fixpoint tabulate_fold {A S : Type} (f : K -> S -> option A * S)
     (keys : list K) (s : S) : finite_map K A * S :=
   match keys with
@@ -616,8 +612,8 @@ Fixpoint tabulate_fold {A S : Type} (f : K -> S -> option A * S)
      s)
   end.
 
-(* [fold2_on] that also builds the map of what [f] answers at each key:
-   [tabulate_fold] of what the two maps bind each key to
+(* [fold2_on] that also builds the map of what [f] answers at each key. It
+   is [tabulate_fold] of what the two maps bind each key to
    ([keyed_merge_fold_on_statement]). *)
 Definition merge_fold_on {A B C S : Type} (keys : list K)
     (f : K -> option A -> option B -> S -> option C * S)
@@ -667,7 +663,7 @@ Fixpoint tabulate_fold_opt {A S : Type}
   end.
 
 (* [tabulate_fold_opt] over the keys given, with what the map binds each
-   to; a key that the map does not bind is passed over. *)
+   to; a key that the map does not bind is skipped. *)
 Definition filter_map_fold_on {A B S : Type} (keys : list K)
     (f : K -> A -> S -> option (option B * S)) (bindings : finite_map K A)
     (s : S) : option (finite_map K B * S) :=
@@ -679,8 +675,9 @@ Definition filter_map_fold_on {A B S : Type} (keys : list K)
        end)
     keys s.
 
-(* [Map.filter_map] with a state and a failure: each key that the map
-   binds is visited once, with what [lookup] finds for it. *)
+(* [Map.filter_map] with a state and a failure: it goes through [domain]
+   of the map, with what [lookup] finds for each key, and fails if [f]
+   fails. *)
 Definition filter_map_fold {A B S : Type}
     (f : K -> A -> S -> option (option B * S)) (bindings : finite_map K A)
     (s : S) : option (finite_map K B * S) :=
@@ -690,8 +687,8 @@ End Keys.
 
 End Keyed.
 
-(* On names, the four definitions that go through a map have the short
-   names that the rest of what is on names has. *)
+(* Short names for the four definitions that go through a map, at the
+   equality test of names. *)
 Abbreviation for_all_bindings := (Keyed.for_all_bindings Pos.eqb).
 Abbreviation at_binding := (Keyed.at_binding Pos.eqb).
 Abbreviation for_all_bindings_b := (Keyed.for_all_bindings_b Pos.eqb).
@@ -709,8 +706,8 @@ Definition pos_eqb_decides_equality_statement : Prop :=
 Definition z_eqb_decides_equality_statement : Prop :=
   decides_equality Z.eqb.
 
-(* Every definition on names of the first half of this file is the one of
-   [Keyed] at the equality test of names. *)
+(* Every definition on names in the first half of this file is the one of
+   [Keyed] at [positive], with [Pos.eqb] as the test where it takes one. *)
 Definition names_are_keys_statement : Prop :=
   among = Keyed.among Pos.eqb
   ∧ all_among = Keyed.all_among Pos.eqb
@@ -795,7 +792,8 @@ Definition keyed_is_empty_among_statement : Prop :=
       Keyed.is_empty keys = true
       <-> (∀ key : K, Keyed.among eqb key keys = false).
 
-(* The set has a singleton when its keys are that one key. *)
+(* [get_singleton] answers [key] exactly when [key] is the only key of the
+   set. *)
 Definition keyed_get_singleton_statement : Prop :=
   ∀ (K : Type) (eqb : K -> K -> bool),
     decides_equality eqb ->
@@ -903,7 +901,8 @@ Definition keyed_is_empty_lookup_statement : Prop :=
       Keyed.is_empty bindings = true
       <-> (∀ key : K, Keyed.lookup eqb key bindings = None).
 
-(* The map has a singleton when it binds that one key, to that. *)
+(* [get_singleton_binding] answers the pair of [key] and [a] exactly when
+   the map binds [key] to [a] and binds no other key. *)
 Definition keyed_get_singleton_binding_statement : Prop :=
   ∀ (K : Type) (eqb : K -> K -> bool),
     decides_equality eqb ->
@@ -950,7 +949,7 @@ Definition keyed_at_binding_b_statement : Prop :=
     Keyed.at_binding_b eqb p key bindings = true
     <-> Keyed.at_binding eqb (fun a => p a = true) key bindings.
 
-(* The same two on names, as they are written. *)
+(* The lookup laws of [for_all_bindings] and [at_binding], on names. *)
 
 Definition for_all_bindings_lookup_statement : Prop :=
   ∀ (A : Type) (P : positive -> A -> Prop) (m : finite_map A),
@@ -961,8 +960,9 @@ Definition at_binding_lookup_statement : Prop :=
   ∀ (A : Type) (P : A -> Prop) (name : positive) (m : finite_map A),
     at_binding P name m <-> (∀ a : A, lookup name m = Some a -> P a).
 
-(* Changing the keys. The statements are for an [f] that sends different
-   keys to different keys, but for the two that say so. *)
+(* Changing the keys. Most statements below assume an [f] that sends
+   different keys to different keys; two say that they hold whatever [f]
+   is. *)
 
 Definition keyed_lookup_map_bindings_statement : Prop :=
   ∀ (K K' : Type) (eqb : K -> K -> bool) (eqb' : K' -> K' -> bool),
@@ -974,8 +974,8 @@ Definition keyed_lookup_map_bindings_statement : Prop :=
         Keyed.lookup eqb' (f key) (Keyed.map_bindings f g bindings)
         = option_map g (Keyed.lookup eqb key bindings).
 
-(* The same, for an [f] that is given with a function that undoes it, as
-   a renaming is: a key that is not [f] of a key is not bound. *)
+(* The same, for an [f] given with a function [f_inverse] that undoes it,
+   as a renaming is: a key that is not [f] of any key is not bound. *)
 Definition keyed_lookup_map_bindings_inverse_statement : Prop :=
   ∀ (K K' : Type) (eqb : K -> K -> bool) (eqb' : K' -> K' -> bool),
     decides_equality eqb ->
@@ -988,7 +988,7 @@ Definition keyed_lookup_map_bindings_inverse_statement : Prop :=
           then option_map g (Keyed.lookup eqb (f_inverse key') bindings)
           else None.
 
-(* Whatever [f] is, a key that is not [f] of a key is not bound. *)
+(* Whatever [f] is, a key that is not [f] of any key is not bound. *)
 Definition keyed_lookup_map_bindings_off_image_statement : Prop :=
   ∀ (K K' : Type) (eqb' : K' -> K' -> bool),
     decides_equality eqb' ->
@@ -1006,7 +1006,8 @@ Definition keyed_among_map_statement : Prop :=
       ∀ (key : K) (keys : list K),
         Keyed.among eqb' (f key) (map f keys) = Keyed.among eqb key keys.
 
-(* Whatever [f] is, the keys bound are [f] of the keys that were. *)
+(* Whatever [f] is, the keys that the result binds are [f] of the keys
+   that the given map binds. *)
 Definition keyed_domain_map_bindings_statement : Prop :=
   ∀ (K K' : Type) (eqb : K -> K -> bool) (eqb' : K' -> K' -> bool),
     decides_equality eqb ->
@@ -1051,9 +1052,9 @@ Definition keyed_tabulate_fold_stateless_statement : Prop :=
     Keyed.tabulate_fold (fun key s => (f key, s)) keys s
     = (Keyed.tabulate f keys, s).
 
-(* What [tabulate_fold] binds a key to: what [f] answers for it in the
-   state that the keys before it have left. The keys are distinct, as
-   the keys of a map gone through are. *)
+(* If the keys are distinct, [lookup] of a key in the map that
+   [tabulate_fold] makes is what [f] answers for it in the state that the
+   keys before it have left. [domain] and [keys_of_both] give distinct keys. *)
 Definition keyed_lookup_tabulate_fold_statement : Prop :=
   ∀ (K : Type) (eqb : K -> K -> bool),
     decides_equality eqb ->
@@ -1083,8 +1084,8 @@ Definition keyed_merge_fold_on_statement : Prop :=
         (fun key => f key (Keyed.lookup eqb key m1) (Keyed.lookup eqb key m2))
         keys init.
 
-(* With an [f] that looks at neither the key nor the state, [merge_fold]
-   is [merge]. *)
+(* If the callback chooses the binding from the two lookup results alone
+   and returns the state unchanged, [merge_fold] gives [merge] and [init]. *)
 Definition keyed_merge_fold_stateless_statement : Prop :=
   ∀ (K : Type) (eqb : K -> K -> bool) (A B C S : Type)
     (f : option A -> option B -> option C) (m1 : Keyed.finite_map K A)
@@ -1099,10 +1100,10 @@ Definition keyed_tabulate_fold_opt_total_statement : Prop :=
     Keyed.tabulate_fold_opt (fun key s => Some (f key s)) keys s
     = Some (Keyed.tabulate_fold f keys s).
 
-(* What a fold that did not fail has done: if each step keeps [I] of the
-   state and gives [Q] of what it binds the key to, then [I] holds of
-   the state at the end and [Q] of every binding of the map; and the map
-   binds none but the keys given. *)
+(* Suppose that [I] holds at the start and that each successful step on a
+   key given keeps [I] and adds only pairs that satisfy [Q]. Then after a
+   fold that succeeds [I] holds, and every pair of the map satisfies [Q]
+   and has a key given. *)
 Definition keyed_tabulate_fold_opt_invariant_statement : Prop :=
   ∀ (K A S : Type) (f : K -> S -> option (option A * S)) (I : S -> Prop)
     (Q : K -> A -> Prop) (keys : list K) (s s' : S)

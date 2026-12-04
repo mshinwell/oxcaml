@@ -285,10 +285,8 @@ Definition handler_names_among (vs : list variable)
   all_among (free_variables_of_handler h) vs
   && all_among (free_continuations_of_handler h) ks.
 
-(* Row 3 of well-formedness. A unit, with its return and exception
-   continuations: it has no free variable, and no free continuation but
-   those two. So every variable and every continuation that the unit
-   uses is bound around the use, by one of the binders above. *)
+(* Row 3 of well-formedness: the unit has no free variable, and no free
+   continuation but its return and exception continuations. *)
 Definition names_in_scope (unit_return unit_exn : continuation) (e : expr)
     : bool :=
   names_among [] [unit_return; unit_exn] e.
@@ -305,26 +303,25 @@ Definition names_in_scope (unit_return unit_exn : continuation) (e : expr)
      together with [my_closure]. The compiler checks this only when its
      invariant checks are on ([Bound_parameters.create] and
      [check_no_duplicates], [Bound_for_function.create]), and then
-     compares whole parameters, so that two parameters with one variable
-     and different kinds pass. Discrepancies N1-3 and R2-16.
+     compares whole parameters, so two parameters with one variable and
+     different kinds pass. Discrepancies N1-3 and R2-16.
    - The return and exception continuations of code differ. Nothing in
-     the compiler checks it. Discrepancy N1-3.
-   - The variables of a [Let_set_of_closures] are distinct. Nothing was
-     found in the compiler that checks it: where the pattern is built,
-     the compiler checks that there is a variable and that the
-     variables have one name mode ([Bound_pattern.set_of_closures]).
-     Decision D82.
-   A term that breaks one of these is not one the compiler builds: its
-   binders are name abstractions, opened at fresh names. The machine
-   runs such a term (a later parameter shadows an earlier one, and so
-   does a later variable of a [Let_set_of_closures]; the first of two
-   handlers of one continuation counts), and the comparison of
-   FlambdaCompareSpec.v then accepts terms that no renaming relates. *)
+     the compiler checks this. Discrepancy N1-3.
+   - The variables of a [Let_set_of_closures] are distinct. No check of
+     this is known in the compiler: where it builds the pattern
+     ([Bound_pattern.set_of_closures]), it checks that there is a
+     variable and that the variables have one name mode. Decision D82.
+   The compiler expects these conditions to hold of the terms it builds.
+   The machine can run terms with repeated names: a later
+   parameter, or a later variable of a [Let_set_of_closures], shadows an
+   earlier one, and of two handlers of one continuation the first counts.
+   The comparison of FlambdaCompareSpec.v then accepts terms that no
+   renaming relates. *)
 
-(* Row 5 of well-formedness, and the part of row 15 that is about names.
-   The names that one binder binds are distinct, at every binder of the
-   expression, those of handlers and of code included; and a recursive
-   [Let_cont] has a handler. *)
+(* Row 5 of well-formedness, and the part of row 15 that is about names:
+   at every binder of the expression, those of handlers and code
+   included, the names bound are distinct; and a recursive [Let_cont] has
+   a handler. *)
 Fixpoint binders_distinct (e : expr) : bool :=
   match e with
   | Let _ _ _ body => binders_distinct body
@@ -365,30 +362,26 @@ with code_binders_distinct (c : code) : bool :=
 (* Here the model is stricter than the compiler (decisions D31 and D32).
    The compiler refuses code with a free variable or a free continuation
    where the code is created ([Code0.create], by
-   [check_free_names_of_params_and_body]), but what it tests is the free
-   names that the caller of [create] supplies, not free names that it
-   computes from the body. So that code is closed is, in the compiler, a
-   claim of whoever creates the code. Discrepancies N1-4 and C0-5. *)
+   [check_free_names_of_params_and_body]), but it tests the free names
+   that the caller of [create] supplies, not free names computed from the
+   body. In the compiler, it is whoever creates the code that claims it
+   is closed. Discrepancies N1-4 and C0-5. *)
 
 (* Row 6 of well-formedness. Every piece of code bound in the
-   expression, at any depth, is closed: its body has no free variable
-   but those that a call of the code binds
-   (FlambdaModel.code_bound_variables: its parameters, and [my_closure]
-   where the code says that it is used), and no free continuation but
-   its return and exception continuations ([closed_code_statement]).
-   So the code has no free variable and no free continuation
-   ([closed_code_free_names_statement]). The code bound inside the body
-   of code is asked the same.
+   expression, at any depth, is closed: its body has no free variable but
+   those that a call of the code binds ([code_bound_variables]: its
+   parameters, and [my_closure] where the code says that it is used), and
+   no free continuation but its return and exception continuations
+   ([closed_code_statement]). So the code has no free variable and no
+   free continuation ([closed_code_free_names_statement]).
 
-   [my_closure] is a name of the binder of code whatever the code says
-   of its use ([free_variables_of_code], row 5, and the renaming of
-   bound names): with the distinct binders of row 5, what the code
-   says decides whether [my_closure] may be free in the body, not
-   whether the binder of code binds it. A binder in the body may bind
-   the same name. The compiler writes that [my_closure] is not used
-   where it is not among the free names of the body (FlambdaModel.v,
-   at [code_metadata]); a call then adds no binding of it to the
-   closure called (FlambdaCallSpec.call_code). Decision D83. *)
+   The binder of code binds [my_closure] whatever [cm_is_my_closure_used]
+   says. With the distinct binders of row 5, [my_closure] is free in the
+   body of closed code only where that field is true. A binder in the
+   body may bind the same name. Where the field is false, a call binds the
+   parameters but not [my_closure] (FlambdaCallSpec.call_code). The
+   comment at [code_metadata] (FlambdaModel.v) says how the compiler sets
+   the field. Decision D83. *)
 Fixpoint code_closed (e : expr) : bool :=
   match e with
   | Let _ _ _ body | Let_set_of_closures _ _ _ body => code_closed body
@@ -423,7 +416,9 @@ with code_is_closed (c : code) : bool :=
 (* What the checks say                                                      *)
 (* ======================================================================== *)
 
-(* Closed code, said of its body. *)
+(* [code_is_closed] said of the body: the free names of the body are
+   among those that a call of the code binds, and the code bound in the body is
+   closed. *)
 Definition closed_code_statement : Prop :=
   ∀ c : code,
     code_is_closed c = true
@@ -435,7 +430,7 @@ Definition closed_code_statement : Prop :=
 
 (* Closed code adds nothing to the free names of the term that binds
    it: the free variables of a group of static bindings whose code is
-   closed are those of its static constants, and it has no free
+   closed are those of its static constants, and the group has no free
    continuation. *)
 Definition closed_code_free_names_statement : Prop :=
   ∀ bindings : list static_binding,
@@ -451,7 +446,7 @@ Definition closed_code_free_names_statement : Prop :=
     ∧ flat_map free_continuations_of_binding bindings = [].
 
 (* What row 3 asks, said of each name: no variable is free in the unit,
-   and a continuation that is free in it is one of the two given. *)
+   and a continuation free in it is one of the two given. *)
 Definition unit_free_names_statement : Prop :=
   ∀ (unit_return unit_exn : continuation) (e : expr),
     names_in_scope unit_return unit_exn e = true
