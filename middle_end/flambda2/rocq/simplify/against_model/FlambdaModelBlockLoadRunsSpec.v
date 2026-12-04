@@ -26,80 +26,31 @@
  ******************************************************************************)
 
 
-(* The load of a field of a block on runs: two facts about the run of
-   a [Block_load] that a proof about Simplify's function for a load
-   marked [Mutable] takes, and one fact about the unknown type of a
-   kind. Lemmas of the model.
+(* Lemmas of the model about the run of a [Block_load], the load of a field
+   of a block, for the theorem about [simplify_mutable_block_load]
+   (Simplify_unary_primitive.v). README.md explains the terms model and
+   Rocq text of Simplify. Of a load marked [Mutable] from a constant,
+   Simplify answers [Invalid]; of any other such load, it keeps the term and
+   gives the result variable the unknown type of the result's kind
+   (middle_end/flambda2/simplify/simplify_unary_primitive.ml).
 
-   THIS FILE IMPORTS THE MODEL ONLY, and one file that moves to the
-   model with it (FlambdaModelPrimitiveRunsSpec.v, for [never_runs]
-   and [runs_typed]). It imports no file of Simplify in Rocq, and its
-   statements are about the model alone; where a comment names a
-   function of Simplify, it says where the fact is used. It is in
-   this folder with the theorem that uses it. It moves to the model,
-   beside semantics/FlambdaHeapSpec.v.
-
-   This file is to be reviewed: the five statements.
-
-   What Simplify does. Of a load marked [Mutable], Simplify knows
-   nothing of the value: it keeps the term and gives the variable the
-   unknown type of the kind of the result. Before that it looks at the
-   argument: where the argument is a constant, the result is [Invalid]
-   (middle_end/flambda2/simplify/simplify_unary_primitive.ml,
-   [simplify_mutable_block_load]).
-
-   What is here.
-   - [load_of_constant_no_value_statement]: a [Block_load] whose
-     argument is a constant has no value, in every state of the
-     machine, on every heap: whatever the access kind, the field and
-     the mark of the load. A constant is no block, no symbol and no
-     location, and those are the three things that a load reads
-     (FlambdaPrimitiveSpec.eval_block_load;
+   - [load_of_constant_no_value_statement]: a load from a constant has no
+     value, whatever its access kind, field and mark: a load reads only a
+     block, a symbol or a location (FlambdaPrimitiveSpec.eval_block_load;
      FlambdaHeapSpec.exec_unary_on_cell).
-   - [load_of_constant_never_runs_statement]: the same, in the
-     form that the model's rule for a [Let] that goes wrong takes
-     ([never_runs]). It asks nothing of the environment.
-   - [block_load_runs_typed_statement]: every value that a run of a
-     [Block_load] gives has the unknown type of the kind of the values
-     ([runs_typed]): it is of that kind. So it is for every primitive
-     and its result kind (FlambdaHeapLawsSpec.exec_prim_result_kind_statement);
-     this is the case of a load, of which the result kind is that of
-     the values (the access kinds of the model are of blocks of
-     values).
-   - [unknown_fits_statement]: the unknown type of a kind fits every
-     environment (FlambdaMeetSpec.type_fits): it names nothing.
-   - [block_load_witnesses_statement]: two runs, so that the first
-     statement is seen to be about the argument. The load of field 0
-     from the constant 5 has no value on the empty heap. The same
-     load, marked [Mutable], from a variable bound to a location whose
-     cell is a mutable block with the one field 7, has the value 7,
-     and leaves the heap and the record as they came.
+   - [load_of_constant_never_runs_statement]: the same, as [never_runs].
+     From it, [FlambdaSimplifyPrimitivesSpec.let_invalid_statement] and
+     [FlambdaModelPrimitiveRunsSpec.never_runs_let_statement] give that the
+     [Let] of such a load is equivalent to [Invalid].
+   - [block_load_runs_typed_statement]: in a state that strictly satisfies
+     the typing environment, any value the load returns is of kind [Value].
+   - [unknown_fits_statement]: the unknown type of a kind satisfies
+     [type_fits] in every typing environment.
+   - [block_load_witnesses_statement]: two runs with given inputs, which
+     show that the first statement depends on the argument.
 
-   How it stands to the statements of the model.
-   - [FlambdaSimplifyPrimitivesSpec.let_invalid_statement] and
-     [FlambdaModelPrimitiveRunsSpec.never_runs_let_statement] give,
-     from the second statement, that the [Let] of such a load is
-     equivalent to [Invalid].
-   - A load with another mark from a constant has no value either:
-     the first statement is of every mark. For a load that is not
-     marked [Mutable] the dispatcher of Simplify calls another
-     function, and the theorem of the dispatcher of the unary
-     primitives, in this folder, does not cover that case (its
-     reason: through the meet). Nothing of that way is said here.
-
-   What is assumed: nothing. That a load from a constant is undefined
-   is how the machine is defined: no decision of the model is about
-   it.
-
-   Not here: that Simplify makes the test, and on which inputs; any
-   type of the value that says more than its kind. NO GENERAL LAW IS
-   HERE of what a load marked [Mutable] reads from a location (those
-   are the laws of semantics/FlambdaHeapLawsSpec.v,
-   [exec_prim_load_statement]): the second run of the witness shows
-   one such read, and no more.
-
-   The proofs are in FlambdaModelBlockLoadRunsProofs.v, which needs no
-   review. *)
+   The statements assume no contracts. The proofs are in
+   FlambdaModelBlockLoadRunsProofs.v. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -113,45 +64,51 @@ Import ListNotations.
 
 Local Open Scope Z_scope.
 
-(* The model's term of a load: the field [field] of the block [arg],
-   read with the access kind [kind] and the mark [mut]. *)
+(* The model's term of a load: the field [field] of the block [arg], with
+   the access kind [kind] and the mark [mut]. *)
 Definition block_load (kind : block_access_kind) (mut : mutability)
     (field : Z) (arg : simple) : named :=
   Prim (Unary (Block_load kind mut field)) [arg].
 
-(* A load from a constant has no value, in every state of the machine
-   and on every heap. *)
+(* A load from a constant has no value, in every state of the machine and
+   on every heap. *)
 Definition load_of_constant_no_value_statement : Prop :=
   ∀ (statics : static_env) (hp : heap) (rd : read_record) (vars : env)
     (kind : block_access_kind) (mut : mutability) (field : Z) (c : const),
     exec_named statics hp rd vars (block_load kind mut field (Const c))
     = None.
 
-(* [Simplify_unary_primitive.simplify_mutable_block_load]: where the
-   argument is a constant, the load has no value. *)
+(* The case of a constant argument in
+   [Simplify_unary_primitive.simplify_mutable_block_load]: the load never
+   runs, for every typing environment. *)
 Definition load_of_constant_never_runs_statement : Prop :=
   ∀ (tenv : Typing_env.t) (kind : block_access_kind) (mut : mutability)
     (field : Z) (c : const),
     never_runs tenv (block_load kind mut field (Const c)).
 
-(* Every value of a load is of the kind of the values. *)
+(* In a state that strictly satisfies [tenv], any value the load returns
+   has the unknown type of kind [Value]. *)
 Definition block_load_runs_typed_statement : Prop :=
   ∀ (tenv : Typing_env.t) (kind : block_access_kind) (mut : mutability)
     (field : Z) (arg : simple),
     runs_typed tenv (block_load kind mut field arg) (unknown Value).
 
-(* The unknown type of a kind fits every environment. *)
+(* The unknown type of a kind satisfies [type_fits] in every typing
+   environment. *)
 Definition unknown_fits_statement : Prop :=
   ∀ (tenv : Typing_env.t) (k : flambda_kind), type_fits tenv (unknown k).
 
-(* Two runs. The access kind says nothing of the tag and of the size,
-   and takes any value in the field. *)
+(* The access kind of the two runs below: it fixes neither the tag nor the
+   size of the block, and it accepts any field of kind [Value]. *)
 Definition any_value_field : block_access_kind :=
   Block_access_values None None Any_value.
 
 Definition one_cell_heap : heap :=
   [(1%positive, Cell_block Cell_mutable 0 [Value_const (Tagged_immediate 7)])].
 
+(* The load of field 0 from the constant 5 has no value on the empty heap.
+   From a variable bound to location 1, which holds a mutable block with
+   the one field 7, it gives 7 and leaves the heap and the record unchanged. *)
 Definition block_load_witnesses_statement : Prop :=
   exec_named empty_static_env empty_heap no_reads []
     (block_load any_value_field Mutable 0 (Const (Tagged_immediate 5)))

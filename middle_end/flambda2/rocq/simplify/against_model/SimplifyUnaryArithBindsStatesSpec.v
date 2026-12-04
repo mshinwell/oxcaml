@@ -25,108 +25,31 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* THE BRANCH OF [Need_meet], ON THE CODES OF THE DECLARED TYPES
-   (SimplifyCodesDecl.v): the shared function [Unary_int_arith.simplify]
-   of the unary primitives
-   (Simplify_unary_primitive.v 465 to 506), IN ITS BRANCH OF
-   [Need_meet] (the prover of its numbers answers [Need_meet]), IN THE
-   FORM OF THE STATES, with ITS COMPANION (the text keeps the states)
-   and ITS JOINT EXAMPLE (SimplifyUnaryArithBindsJointExample.v). The
-   proofs are in SimplifyUnaryArithBindsStatesProofs.v.
+(* The theorems here, proved in SimplifyUnaryArithBindsStatesProofs.v, are
+   about [Unary_int_arith.simplify] (Simplify_unary_primitive.v lines 465 to
+   506), which the unary integer arithmetic primitives share, in its branch
+   where the prover of its numbers answers [Need_meet]. README.md explains
+   the terms reading, contract, Rocq text of Simplify, form of the states,
+   states of record, keeps the states and over a machine.
 
-   WHAT THE THEOREM CONCLUDES, AND WHAT IT DOES NOT. On a return of the
-   text in the branch of [Need_meet]: the result is a result of the
-   term given ([port_result_is]), its accumulator has a type for the
-   bound variable at the state after, and that type reads as the
-   model's unknown type of the kind of the module. NOTHING ELSE: not
-   [result_binds] (that the [Let] that the accumulator answers
-   follows), nothing of a [Let], nothing of the flag of the result
-   ([does_not_reify]); these need the theorem of the binding
-   (SimplifyBindingStatesSpec.v) and are concluded by a second statement
-   (SimplifyUnaryArithBindsFullStatesSpec.v). THE BRANCHES OF
-   [Known_result] AND OF [Invalid] ARE OUTSIDE THIS FILE
-   (SimplifyUnaryArithKnownStatesSpec.v, SimplifyUnaryArithInvalidStatesSpec.v).
-   THE FLAG OF REIFICATION: by the source, this branch makes its result
-   with the flag false ([SPR.create_unknown] ends in [create
-   original_term false dacc]: Simplify_primitive_result.v 91 to 95;
-   simplify/simplify_primitive_result.ml 51 to 54); IF that result
-   reaches the caller unchanged, the caller does not ask for
-   reification here. Neither that nor the flag is proved here: the
-   theorem concludes nothing of the flag.
+   [unary_arith_unknown_states_statement] assumes one law of the states, two
+   contracts (SimplifyUnaryArithPremisesStatesSpec.v) and [prover_keeps]. The
+   starting state must have [ok], hold the inputs and meet [unary_arith_start].
+   If the function returns, the result is one for the term given, and at the
+   state after its accumulator gives the bound variable a type whose reading is
+   the model's unknown type of [kind]. By the source, this branch makes its
+   result with the reification flag false (Simplify_primitive_result.v lines 91
+   to 95; simplify/simplify_primitive_result.ml lines 51 to 54).
+   SimplifyUnaryArithBindsFullStatesSpec.v concludes [result_binds_states] and
+   [does_not_reify].
 
-   WHAT IS ASKED AT EVERY STATE: no claim of a call. THE
-   [accumulator_reads] (two declared calls, [DA.denv] and
-   [DE.typing_env], asked at every state and fuel) IS NOT TAKEN: the
-   start and the claim of [SPR.create_unknown] read the accumulator as
-   the typing environment of ITS TEXT ([accumulator_typing_env (Xs s)
-   dacc], no call), and the law [accumulator_follows]
-   (SimplifyStateLawsSpec.v; SimplifyBindingStatesSpec.v says what it
-   compares) is not taken. The
-   claims of a call are asked from the states with [ok] that hold the
-   inputs; the law that follows is of [stays] and a value held (no
-   premise [ok]); the first part of the start is of the states with
-   [ok] after the state of the call that hold the accumulator.
+   [unary_arith_keeps_statement]: under the same premise on the prover and
+   the nest of [unary_arith_start], the function keeps the states of record
+   where it returns.
 
-   WHAT THE TEXT DOES there: [DA.typing_env] of the accumulator; the
-   prover of the module, of that environment and the type of the
-   argument; at the answer [Need_meet], [K.Standard_int_or_float.to_kind]
-   of the kind of the module, and [SPR.create_unknown] of the
-   accumulator, the bound variable, that kind and the term.
-
-   THE STATEMENT ([unary_arith_unknown_states_statement]): at the
-   states of record, under WHAT ITS PROOF USES AND NOTHING MORE: one
-   law of the states ([unary_arith_laws]: the
-   type of a variable follows the states) and two claims
-   ([unary_arith_claims]: [to_kind] and [create_unknown], the second
-   with the accumulator read through its text), each a field of a
-   larger group ([state_laws]; [kind_contracts_ok], [unary_makers_ok])
-   which gives it ([state_laws_give_unary_arith_laws];
-   [groups_give_unary_arith_claims], under the two shared claims of
-   text of a value, [value_text_claims]); from a state with the
-   start condition that holds the inputs, IF THE TEXT RETURNS, the
-   conclusion above.
-   - THE START CONDITION ([unary_arith_start]), of the state [s] of the
-     call: AT EVERY STATE WITH [ok] AFTER [s] THAT HOLDS THE ACCUMULATOR,
-     the typing environment of the text of the accumulator reads as
-     [tenv] (the claim of [SPR.create_unknown] reads it at the state of
-     its call; no law carries the text of an accumulator here: that
-     would take the kit's laws of the readings of expressions); [tenv]
-     is not bottom; the accumulator has no type for the variable at
-     [s]; and THE NEST
-     ([need_meet_answered_calls]): [DA.typing_env] asked from the
-     states after [s], the prover from the states after the state at
-     the end of that call, and it answers [Need_meet]. THE NEST IS
-     USED AT ONE PLACE: it chooses the branch of [Need_meet]; each of
-     its two levels is taken at the state where the call before ended,
-     which is its anchor.
-   - The prover is an ARGUMENT of the function: a premise says that it
-     KEEPS THE STATES ([prover_keeps], on every environment and type).
-     ITS FORM OVER A MACHINE IS [gprover_keeps], and the two are proved
-     EQUIVALENT at the machine of the text ([port_prover_keeps_iff]):
-     the joint Example proves [gprover_keeps] of its prover. A prover
-     that is a call of the list of record has it, one way
-     ([prover_keeps_of_list]); each instance's prover is one. It
-     claims nothing of the compiler.
-   - The types of the numbers and of their sets are the [dEl] of two
-     codes ([cn], [cs]), as a type variable of a statement over codes
-     is.
-   - EVERY PREMISE has its form over a machine with the instance at the
-     machine of the text proved equivalent to it: [unary_arith_laws]
-     ([port_unary_arith_laws_iff]), [unary_arith_claims]
-     ([port_unary_arith_claims_iff]), [prover_keeps]
-     ([port_prover_keeps_iff]), the start ([port_unary_arith_start_iff]);
-     the joint Example proves the forms over a machine
-     ([gunary_arith_laws], [gunary_arith_claims], [gprover_keeps],
-     [gunary_arith_start]) together on one toy.
-
-   THE COMPANION ([unary_arith_keeps_statement]): at the states of
-   record, from a state that holds the inputs and after which the nest
-   holds, if the text returns, the state after is of the record, holds
-   what the start held, comes after it, and holds the result. Its one
-   premise beyond the nest is [prover_keeps]. No claim, no reading and
-   no law of the states is in it.
-
-   This file follows no file of the compiler. *)
+   Two statements show the start condition and [prover_keeps] equivalent to
+   their forms over a machine, at the machine of the text. A prover that is a
+   call of the list of record keeps the states of record. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel.
@@ -148,8 +71,10 @@ Module U := Simplify.Simplify_unary_primitive.
 (* 1. The start condition                                                   *)
 (* ======================================================================== *)
 
-(* THE START CONDITION, of the state [s] of the call of the text: what
-   reads there, and the nest, asked from the states after [s]. *)
+(* [s] is the state of the call; the first conjunct uses the text of [dacc],
+   with no call. In the nest, asked after [s], the prover runs after
+   [DA.typing_env] ends, on its answer and [arg_ty]; if it returns, it answers
+   [Need_meet]. *)
 Definition unary_arith_start (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
     {A : Type} (prover : T.Typing_env.t -> T.t -> M (T.meet_shortcut A))
@@ -158,11 +83,19 @@ Definition unary_arith_start (St : states) (Rs : ocaml_state -> readings)
   (forall s' : ocaml_state,
      ok St s' -> stays St s s' -> held St s' dacc ->
      env_reads (Rs s') (accumulator_typing_env (Xs s') dacc) tenv)
+  (* CR-someday mshinwell: This conjunct leaves out runs where [tenv] is
+     bottom. *)
   /\ Typing_env.is_bottom tenv = false
+  (* CR-someday mshinwell: This conjunct leaves out runs where the
+     accumulator already gives [x] a type. *)
   /\ type_of_variable (Rs s) dacc x = None
+  (* CR-someday mshinwell: This conjunct leaves out runs where the prover
+     answers [Known_result] or [Invalid]; SimplifyUnaryArithKnownStatesSpec.v
+     and SimplifyUnaryArithInvalidStatesSpec.v state those branches. *)
   /\ need_meet_answered_calls St prover dacc arg_ty s.
 
-(* THE PROVER KEEPS THE STATES, on every typing environment and type. *)
+(* The prover, an argument of the function, keeps the states on every typing
+   environment and type. This premise is not a claim about the compiler. *)
 Definition prover_keeps (St : states) (cs : dcode)
     (prover : T.Typing_env.t -> T.t -> M (T.meet_shortcut (dEl cs)))
     : Prop :=
@@ -173,6 +106,8 @@ Definition prover_keeps (St : states) (cs : dcode)
 (* 2. The statement                                                         *)
 (* ======================================================================== *)
 
+(* [starts] chooses the states of record, and [cn] and [cs] are the codes of
+   the numbers and of their sets. *)
 Definition unary_arith_unknown_states_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings),
@@ -204,6 +139,9 @@ Definition unary_arith_unknown_states_statement : Prop :=
 (* 3. The companion: the text keeps the states                              *)
 (* ======================================================================== *)
 
+(* If the function returns from a state with [ok] that holds the inputs and
+   after which the nest holds, the state after has [ok], holds what the start
+   held and the result, and comes after the start. *)
 Definition unary_arith_keeps_statement : Prop :=
   forall (starts : run_start -> Prop) (cn cs : dcode)
     (is_empty : dEl cs -> M bool)
@@ -230,8 +168,9 @@ Definition unary_arith_keeps_statement : Prop :=
 (* 4. The premises over a machine, at the machine of the text              *)
 (* ======================================================================== *)
 
-(* THE START CONDITION over a machine, at the machine of the text, the
-   codes of the declared types and the readings of each state. *)
+(* The start condition over a machine ([gunary_arith_start]), taken at the
+   machine of the text, the codes of the declared types and the readings of
+   each state. *)
 Definition port_unary_arith_start (St : states)
     (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
     {A : Type}
@@ -244,6 +183,8 @@ Definition port_unary_arith_start (St : states)
     (fun s d => accumulator_typing_env (Xs s) d) DA.typing_env
     prover T.Need_meet dacc arg_ty x tenv s.
 
+(* At the machine of the text, the start condition over a machine is
+   equivalent to [unary_arith_start]. *)
 Definition port_unary_arith_start_iff_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) (A : Type)
@@ -253,8 +194,8 @@ Definition port_unary_arith_start_iff_statement : Prop :=
     port_unary_arith_start St Rs Xs prover dacc arg_ty x tenv s
     <-> unary_arith_start St Rs Xs prover dacc arg_ty x tenv s.
 
-(* THE PREMISE THAT THE PROVER KEEPS THE STATES IS ITS FORM OVER A
-   MACHINE at the machine of the text: an equivalence. *)
+(* At the machine of the text, [gprover_keeps] is equivalent to
+   [prover_keeps]. *)
 Definition port_prover_keeps_iff_statement : Prop :=
   forall (St : states) (cs : dcode)
     (prover : T.Typing_env.t -> T.t -> M (T.meet_shortcut (dEl cs))),
@@ -263,8 +204,8 @@ Definition port_prover_keeps_iff_statement : Prop :=
       (c_opaque1 o_Flambda2_types__meet_shortcut cs) prover
     <-> prover_keeps St cs prover.
 
-(* A PROVER THAT IS A CALL OF THE LIST OF RECORD KEEPS THE STATES OF
-   RECORD (one way: a call that keeps need not be in the list). *)
+(* A prover that is a call of the list of record keeps the states of
+   record. *)
 Definition prover_keeps_of_list_statement : Prop :=
   forall (starts : run_start -> Prop) (cs : dcode)
     (prover : T.Typing_env.t -> T.t -> M (T.meet_shortcut (dEl cs))),

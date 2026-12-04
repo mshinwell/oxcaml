@@ -32,29 +32,22 @@
    This file has the MIT header of an original file: are more credits
    owed? *)
 
-(* PHYSICAL EQUALITY OVER A MACHINE AND CODES: the group of the seven
-   claims ([gphys_equal_claims]) with its types (the [El] of codes), its
-   readings, the pieces of structure that its claims name and its calls
-   as parameters; the start condition ([gphys_equal_start]); THE WHOLE
-   PREMISE of the theorem as one conjunction over a machine
-   ([gphys_equal_premise]: the laws of the states [gstate_laws], the
-   group, [ok] and what is held at the state of the call, the start
-   condition, and the model's premises). Their instances of Simplify's
-   Rocq text, at the codes of the declared types and the declared
-   calls ([port_phys_equal_claims], [port_phys_equal_start],
-   [port_phys_equal_premise]), and that each is its form of
-   SimplifyPhysEqualStatesSpec.v ([port_phys_equal_claims_iff],
-   [port_phys_equal_start_iff], [port_phys_equal_premise_iff], proved in
-   SimplifyPhysEqualMachineProofs.v). The theorem with the group over a
-   machine at the text ([phys_equal_correct_machine]) is the theorem of
-   SimplifyPhysEqualStatesSpec.v ([machine_statement_iff]).
-   THE PIECES OF STRUCTURE: the answer Proved of a prover ([proved]),
-   the term of a simple ([named_simple]), what a result of a
-   simplification is ([result_is]) and what the term of a physical
-   equality of two simples is ([prim_args]); of Simplify's Rocq text,
-   [T.Proved], [Flambda.Simple], [port_result_is] and
-   [port_prim_args]. The Example: SimplifyPhysEqualJointExample.v.
+(* This file states, over a machine, the premise of the theorem of
+   SimplifyPhysEqualStatesSpec.v about [simplify_phys_equal]
+   (Simplify_binary_primitive.v), and states that theorem again with this
+   premise. README.md explains the terms reading, over a machine, codes,
+   [ok], held, states of record and state laws.
 
+   Over a machine, it defines the group of seven unproved claims on the
+   calls of the function ([gphys_equal_claims]), the condition at the state
+   of the call ([gphys_equal_start]) and the whole premise of the theorem
+   ([gphys_equal_premise]). [port_phys_equal_claims],
+   [port_phys_equal_start] and [port_phys_equal_premise] take them at the
+   machine of the text, and three statements say that each is equivalent to
+   its form in SimplifyPhysEqualStatesSpec.v. The theorem
+   [phys_equal_correct_machine] takes the whole premise at the states of
+   record; [machine_statement_iff] says that it is equivalent to the
+   theorem of that file. The proofs are in SimplifyPhysEqualMachineProofs.v.
    This file follows no file of the compiler. *)
 
 From OxCamlFlambda2 Require FlambdaModel.
@@ -98,7 +91,9 @@ Section Machine.
   #[local] Abbreviation Named := (El named_c).
   #[local] Abbreviation Res := (El res_c).
 
-  (* THE GROUP, over a machine. *)
+  (* The seven claims. Each is asked from the states with [ok] that hold the
+     inputs of its call. In [g_all_bools_ok], [these_naked_immediates] is
+     asked only after the end of the call of [all_bools] ([glater_ok]). *)
   Record gphys_equal_claims (St : gstates)
       (Rs : m_state MC -> greadings Dacc Te Ty Smp BVar)
       (proved : bool -> Proof) (named_simple : Smp -> Named)
@@ -171,9 +166,10 @@ Section Machine.
                /\ r_type (Rs s') ty' = Some ty_m)
   }.
 
-  (* THE START CONDITION, over a machine: the inputs read at [s], the
-     term is the physical equality of two simples that read as the two
-     arguments, and the variable has no type. *)
+  (* At the state [s] of the call, the readings relate [dacc] to [tenv] and
+     give each argument and its type their readings in the model.
+     [prim_args] holds of [term] and two simples with the readings [arg1_m]
+     and [arg2_m], and [x] has no type in [dacc]. *)
   Definition gphys_equal_start
       (Rs : m_state MC -> greadings Dacc Te Ty Smp BVar)
       (prim_args : Named -> Smp -> Smp -> Prop) (dacc : Dacc)
@@ -196,8 +192,10 @@ Section Machine.
 
   Variables num_c nset_c pset_c k_c : code.
 
-  (* THE WHOLE PREMISE OF THE THEOREM, over a machine, at the state of
-     the call [s0]. *)
+  (* The premise of the theorem at the state [s0] of the call: the state
+     laws, the seven claims, the premises on the model's types and [tenv],
+     and the start condition. [s0] has [ok] and holds [dacc], [term],
+     [arg1_ty], [arg2_ty] and [x]. *)
   Definition gphys_equal_premise (St : gstates) {CD VD : Type}
       (Rs : m_state MC -> greadings Dacc Te Ty Smp BVar)
       (Ns : m_state MC -> gnum_readings (El num_c) (El nset_c) (El pset_c))
@@ -234,6 +232,11 @@ Section Machine.
     /\ FlambdaSimplifyPrimitivesSpec.argument_type tenv arg2_m ty2_m
     /\ FlambdaProversSpec.well_formed_input tenv ty1_m
     /\ FlambdaProversSpec.well_formed_input tenv ty2_m
+    (* CR-someday mshinwell: the next two conjuncts leave out two arguments
+       whose types are both the alias type of the poison constant of one
+       kind, and a typing environment [tenv] that is bottom. The comment on
+       [two_poisons_of_one_kind] (SimplifyPhysEqualContractsSpec.v) says how
+       the compiler and the model differ in the first case. *)
     /\ ~ two_poisons_of_one_kind ty1_m ty2_m
     /\ FlambdaTypingEnv.Typing_env.is_bottom tenv = false
     /\ gok St s0 /\ gheld St s0 (dacc, term, arg1_ty, arg2_ty, x)
@@ -242,7 +245,9 @@ Section Machine.
 
 End Machine.
 
-(* What a result of the simplification is, of Simplify's Rocq text. *)
+(* [result_is] at the Rocq text of Simplify: [r] is a simplified result,
+   not Invalid, with the accumulator [dacc]. If [term] is a simple or a
+   primitive, the simplified term is the same ([is_the_term]). *)
 Definition port_result_is (r : SPR.t) (term : Named.t) (dacc : DA.t)
     : Prop :=
   match r with
@@ -256,15 +261,17 @@ Definition port_result_is (r : SPR.t) (term : Named.t) (dacc : DA.t)
   | Simplify.decl.Simplified_named.Rewritten _ => False
   end.
 
-(* The term of a physical equality [op] of two simples, of Simplify's
-   Rocq text, with any debugging information. *)
+(* [prim_args] at the Rocq text of Simplify: [term] is the physical
+   equality [op] of [a1] and [a2], with any debugging information. *)
 Definition port_prim_args (op : P.equality_comparison) (term : Named.t)
     (a1 a2 : Simple.t) : Prop :=
   exists dbg : Debuginfo.t,
     term = Simplify.decl.Flambda.Prim (P.Binary (P.Phys_equal op) a1 a2)
              dbg.
 
-(* THE INSTANCES OF SIMPLIFY'S ROCQ TEXT. *)
+(* Here the three definitions over a machine are taken at the machine of
+   the text, at the codes of the declared types and with the declared
+   calls. *)
 Definition port_phys_equal_claims (St : states)
     (Rs : ocaml_state -> readings) : Prop :=
   gphys_equal_claims opaque0 El_o0 opaque1 El_o1 port_machine
@@ -323,7 +330,8 @@ Definition port_phys_equal_premise (St : states)
     T.these_naked_immediates Named.create_simple SPR.create DA.add_variable
     dacc term arg1 arg1_ty arg2 arg2_ty x tenv arg1_m ty1_m arg2_m ty2_m s0.
 
-(* EACH INSTANCE IS ITS FORM OF SimplifyPhysEqualStatesSpec.v. *)
+(* Each of the three is equivalent to its form in
+   SimplifyPhysEqualStatesSpec.v. *)
 Definition port_phys_equal_claims_iff_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings),
     port_phys_equal_claims St Rs
@@ -376,10 +384,10 @@ Definition port_phys_equal_premise_iff_statement : Prop :=
          /\ phys_equal_start Rs dacc term op arg1 arg1_ty arg2 arg2_ty x
               tenv arg1_m ty1_m arg2_m ty2_m s0).
 
-(* THE THEOREM WITH ITS ONE PREMISE OVER A MACHINE, at the text: from a
-   state of record where the whole premise over a machine holds at its
-   instance, if [simplify_phys_equal] returns, its result reads at the
-   state after as a decision right of the model's term. *)
+(* If [port_phys_equal_premise] holds at the states of record and [s0], and
+   [simplify_phys_equal] returns [r] in a state [s'], then [r] has a
+   decision [a] at [s'] ([result_reads]) that is correct for the model's
+   term [phys_equal op arg1_m arg2_m] under [tenv] ([decision_correct]). *)
 Definition phys_equal_correct_machine_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (tc : table_view Simple.t Simplify.decl.Int_ids.Const.Descr.t)
@@ -403,6 +411,7 @@ Definition phys_equal_correct_machine_statement : Prop :=
            /\ decision_correct tenv (phys_equal op arg1_m arg2_m) a)
       any_exn n s0.
 
-(* ITS STATEMENT IS THAT OF SimplifyPhysEqualStatesSpec.v. *)
+(* The statement above is equivalent to
+   [phys_equal_correct_states_statement] of SimplifyPhysEqualStatesSpec.v. *)
 Definition machine_statement_iff_statement : Prop :=
   phys_equal_correct_machine_statement <-> phys_equal_correct_states_statement.

@@ -25,75 +25,31 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* THE ORIGIN OF THIS FILE. The statement [call_use_typed_statement]
-   is a statement of the model that was stated as a premise owed, for
-   the theorems about Simplify's [Apply] ([typed_call_use_statement], in
-   SimplifyApplyCorrectSpec.v), WITH ONE PREMISE MORE, which was found
-   to be needed. The definitions here are written after definitions of
-   files of this project that name Simplify's Rocq text and so cannot be
-   required by a file about the model alone; each has the same body as
-   the one it is written after, so that the statement there can be
-   discharged by this one: [use_types_fit] after [types_fit] and
-   [typed_use_env] after [typed_params_env]
-   (SimplifyApplyClausesSpec.v); [good_declares_at_types] after
-   [good_declares_typed] and [call_exits_typed] after [exits_satisfy]
-   (SimplifyApplyCorrectSpec.v); [use_envs_keep] after [uses_know]
-   (SimplifyExprFormsSpec.v); [type_names_nothing] after
-   [names_nothing], with its [relations_in] written out
-   (SimplifyTypingEnvContractsSpec.v). Those files are of this project
-   and have the same notice. For this file those definitions and the
-   comments on them were read, and no other statement of those files. No
-   file of the compiler was read for this file. *)
+(* This file states [call_use_typed_statement], about the model alone: the
+   exits of a call by a continuation [k], with values of given types, are
+   among the uses ([exits_shown]) for one use at an environment that binds
+   the parameters at those types, and that environment keeps the
+   environment of the call. It discharges the premise
+   [typed_call_use_statement] of SimplifyApplyCorrectSpec.v. The proofs are
+   in FlambdaModelCallUseTypedProofs.v. README.md explains the terms model,
+   Rocq text of Simplify and [exits_shown]. Each of the six definitions
+   before the statements has the body of one in a file that names the Rocq
+   text of Simplify, which a file about the model alone cannot require; its
+   comment names that definition.
 
-(* The use of a call at types: where a call exits by a continuation
-   with values that have given types, the exit is the use at the
-   environment that has variables defined for the values and gives
-   each its type, and that environment keeps the environment of the
-   call. A statement of the model alone. It is the typed form of
-   three statements: FlambdaModelCallsSpec.v
-   ([results_start_declared_statement], [apply_exits_shown_statement])
-   and FlambdaModelParamsKeptSpec.v ([use_env_kept_statement]). This
-   file is to be reviewed: the definitions and the two statements.
+   The statement assumes [typing_env_fits] of [tenv]; distinct parameters,
+   not bound by [tenv], of the kinds of the handler's parameters; types that
+   satisfy [use_types_fit] and are not obviously bottom;
+   [good_declares_at_types]; and [call_exits_typed]. For the one use at
+   [typed_use_env], with the parameters as arguments, it concludes
+   [use_envs_keep] and [exits_shown_all], which is [exits_shown] with any
+   list of outer places that [outers_known] admits.
 
-   THE PREMISE THAT WAS MISSING. As it was first stated, with no
-   premise that the types are not obviously bottom, the statement is
-   false: the environment that knows nothing, one variable of the
-   kind of values, the bottom type of that kind, and a continuation
-   that is neither of the two of the call. The bottom type is of its
-   kind, is no alias, names nothing and is well formed; the call has
-   no exit by that continuation, so every exit has the type; and the
-   environment of the use gives a variable an obviously bottom type
-   and is not bottom, so it does not fit
-   (FlambdaMeetSpec.typing_env_fits, its last part), and an
-   environment that keeps another fits
-   (FlambdaMeetKeepsSpec.typing_env_kept, its first part). Hence the
-   premise that no type given is obviously bottom, which
-   FlambdaModelParamsKeptSpec.use_env_kept_statement has too.
-
-   WHAT THE STATEMENT ASKS. The environment fits; the variables are
-   all different and the environment knows none of them; they are of
-   the kinds that the handler gives its parameters; each type is of
-   its kind, is no alias, names nothing and is well formed
-   ([use_types_fit]) and is not obviously bottom; the property of
-   valuations follows the definition of the variables at the types
-   ([good_declares_at_types]); and the values of every exit of the
-   call by the continuation, that the handler accepts, have the types
-   ([call_exits_typed]).
-
-   WHAT IT GIVES. The exits of the call by the continuation are the
-   use at [typed_use_env] with the variables as the arguments, at the
-   property with any list of outer places kept
-   (FlambdaModelExitsSpec.exits_shown_all); and that environment
-   keeps the environment of the call, and every [Simple] that may
-   occur in terms under the one may under the other
-   ([use_envs_keep]).
-
-   Not here: that the types which Simplify records at a call have
-   these properties, or that the exits of a call have them
-   ([call_exits_typed] is a premise). A type that names a variable.
-
-   The proofs are in FlambdaModelCallUseTypedProofs.v, which needs no
-   review. *)
+   The premise on bottom types is needed: with the environment that binds
+   nothing, one parameter of kind [Value] at the bottom type and a [k] that
+   is not a continuation of the call, no exit is by [k], but the environment
+   of the use gives a variable an obviously bottom type and is not bottom,
+   so [typing_env_fits], which [typing_env_kept] requires, fails of it. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
@@ -109,9 +65,10 @@ From SimplifyAgainstModel Require Import FlambdaModelTagsSpec
   FlambdaModelExitsSpec.
 Import ListNotations.
 
-(* A type that names nothing: no variable occurs in it, no relation,
-   no equation of an extension, and each alias in it is of a constant
-   of the kind at which it stands. *)
+(* No variable, relation or equation of an extension occurs in [t], and each
+   alias in [t] is of a constant of the kind at which it stands. This is
+   [names_nothing] (SimplifyTypingEnvContractsSpec.v), with [relations_in]
+   inlined. *)
 Definition type_names_nothing (t : flambda_type) : Prop :=
   free_variables t = []
   ∧ names_in (map snd) t = []
@@ -121,20 +78,25 @@ Definition type_names_nothing (t : flambda_type) : Prop :=
       (s, k) ∈ aliases_with_kinds t ->
       ∃ c : const, s = Const c ∧ kind (type_for_const c) = k.
 
-(* Types fit to stand for parameters of these kinds: each is of its
-   kind, is no alias, names nothing and is well formed. *)
+(* The lists have one length; each type of [ts] has the kind at its place in
+   [kinds], is not an alias, names nothing and is well formed. This is
+   [types_fit] (SimplifyApplyClausesSpec.v). *)
 Definition use_types_fit (ts : list flambda_type) (kinds : list flambda_kind)
     : Prop :=
   Forall2
     (fun (t : flambda_type) (k : flambda_kind) =>
        kind t = k
        ∧ get_alias_opt t = None
+       (* CR-someday mshinwell: This conjunct leaves out the types that name a
+          variable, so [call_use_typed_statement] does not cover a use at
+          such types. *)
        ∧ type_names_nothing t
        ∧ type_well_formed t = true)
     ts kinds.
 
-(* The environment of the use: the parameters defined at their kinds,
-   and then each given its type, the first first. *)
+(* The environment of the use: [tenv] with every parameter defined at its
+   kind, then each parameter that has a type at its place in [ts] given that
+   type, in order. This is [typed_params_env] (SimplifyApplyClausesSpec.v). *)
 Definition typed_use_env (tenv : Typing_env.t)
     (params : list (variable * flambda_kind)) (ts : list flambda_type)
     : Typing_env.t :=
@@ -143,10 +105,10 @@ Definition typed_use_env (tenv : Typing_env.t)
        Typing_env.replace_equation te (Name_var (fst (fst pt))) (snd pt))
     (combine params ts) (Typing_env.add_definitions_of_params tenv params).
 
-(* The property of valuations follows the definition of the variables
-   at the types: it holds of the valuation that binds them, as the
-   machine binds parameters, to values in range of their kinds that
-   have the types. *)
+(* From any start under [tenv], the valuation that binds the parameters, as
+   the machine binds parameters, to values in range of their kinds that have
+   the types satisfies [good] at the environment of the use. This is
+   [good_declares_typed] (SimplifyApplyCorrectSpec.v). *)
 Definition good_declares_at_types
     (good : Typing_env.t -> static_env -> env -> Prop) (tenv : Typing_env.t)
     (params : list (variable * flambda_kind)) (ts : list flambda_type)
@@ -163,8 +125,11 @@ Definition good_declares_at_types
     bind_params (map fst params) vs valuation = Some valuation' ->
     good (typed_use_env tenv params ts) statics valuation'.
 
-(* The values of every exit of the call by [k], that a handler with
-   this metadata accepts, have the types. *)
+(* From every start under [tenv] in range and with closed static code, at each
+   exit of the call alone by [k] whose values have the kinds and subkinds of
+   [metadata], the values have the types, in the exit's static environment
+   and the starting valuation. This is [exits_satisfy]
+   (SimplifyApplyCorrectSpec.v). *)
 Definition call_exits_typed (tenv : Typing_env.t) (ap : apply_expr)
     (k : continuation) (metadata : handler_metadata) (ts : list flambda_type)
     : Prop :=
@@ -185,8 +150,9 @@ Definition call_exits_typed (tenv : Typing_env.t) (ap : apply_expr)
          type_satisfied (exit_statics w) valuation v t)
       (exit_values w) ts.
 
-(* The environment of each use keeps [tenv], and every [Simple] that
-   may occur in terms under [tenv] may occur in terms under it. *)
+(* The environment of each use keeps [tenv], and every simple that may occur
+   in terms under [tenv] may occur in terms under it. This is [uses_know]
+   (SimplifyExprFormsSpec.v). *)
 Definition use_envs_keep (tenv : Typing_env.t)
     (uses : list (Typing_env.t * list simple)) : Prop :=
   Forall
@@ -197,13 +163,12 @@ Definition use_envs_keep (tenv : Typing_env.t)
            Typing_env.mem_simple (Some Name_mode.normal) (fst use) s = true)
     uses.
 
-(* A type that names nothing and is well formed fits every
-   environment. *)
+(* A type that names nothing and is well formed fits every environment. *)
 Definition names_nothing_fits_statement : Prop :=
   ∀ (tenv : Typing_env.t) (t : flambda_type),
     type_names_nothing t -> type_well_formed t = true -> type_fits tenv t.
 
-(* THE USE OF A CALL AT TYPES. *)
+(* The use of a call at types, as the head comment states it. *)
 Definition call_use_typed_statement : Prop :=
   ∀ (good : Typing_env.t -> static_env -> env -> Prop) (tenv : Typing_env.t)
     (ap : apply_expr) (k : continuation) (metadata : handler_metadata)

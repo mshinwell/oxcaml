@@ -25,54 +25,30 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* THE ORIGIN OF THIS FILE. [starts_same_values_statement] and
-   [starts_bound_again_statement] are written after no statement;
-   they say of [starts] of FlambdaModelExitsSpec.v, a file of this
-   folder, what its definition gives at once.
-   [handler_reads_same_again_statement] is
-   [handler_reads_same_new_statement] of
-   FlambdaModelLetContExtraMaskedSpec.v, a file of this folder,
-   with a weaker premise. No file of the compiler was read for this
-   file. *)
+(* Three lemmas about the model, for a [Let_cont] of the rules of
+   FlambdaModelLetContExtraMaskedSpec.v where an extra parameter has the
+   name of a variable that is bound already. README.md explains the terms
+   model and starts. The proofs are in FlambdaModelLetContExtraAgainProofs.v.
 
-(* AN EXTRA PARAMETER UNDER A VARIABLE THAT IS BOUND ALREADY: three
-   lemmas for the user of the rules of
-   FlambdaModelLetContExtraMaskedSpec.v, which this file requires;
-   nothing of that file changes. This file names the model only. It
-   is to be reviewed: the three statements.
+   By a reading of the compiler's text for Simplify's [Let_cont], a
+   variable that becomes an extra parameter for aliases can be in scope
+   where the [Let_cont] starts: it comes in as an extra parameter under
+   its own name, and its argument at every application is itself. The
+   machine, entering the handler, then binds it again to the value that
+   it has, and the handler of the term may use it.
 
-   WHAT OF SIMPLIFY THEY ARE FOR. The text of the compiler was read for
-   how the variables that become extra parameters for aliases are
-   chosen; NO LINE OF IT WAS READ FOR THIS FILE. By that reading such a
-   variable can be one that is in scope where the [Let_cont] starts: it
-   comes in as an extra parameter under its own name, and its argument
-   at every application is itself. Then the environment of the handler
-   has the variable already; the machine, entering the handler, binds it
-   again, to the value that it has; and the handler of the term may
-   read it. How often that happens is not said here.
-
-   WHAT THE RULES ASK THERE, AND WHAT THESE LEMMAS GIVE. The rule of
-   a [Let_cont] asks, at each entry, that a run starts under the
-   environment of the handler from the variables with the parameters
-   and the extra parameters bound, and that the handler of the term
-   reads there the values that it reads with no extra parameter bound
-   ([exits_admit_masked]).
-   - A start is a start from any variables that give the variables in
-     scope in terms the same values ([starts_same_values_statement]):
-     so from the variables with one of them bound again to the value
-     that it has ([starts_bound_again_statement]).
-   - The handler reads the same where each extra parameter THAT IT
-     READS is bound to the value that it had
-     ([handler_reads_same_again_statement]); the lemma of
-     FlambdaModelLetContExtraMaskedSpec.v is the case where it reads
-     none.
-   That the value passed for such an extra parameter is the value
-   that the variable had where the [Let_cont] starts is for [passes]
-   to say, at the variables of the start (the change (c) of that
-   file).
-
-   The proofs are in FlambdaModelLetContExtraAgainProofs.v, which
-   needs no review. *)
+   For each exit meeting its premises and each list of extra values that
+   [passes] permits there, [exits_admit_masked] requires a start under
+   the handler's environment with the parameters and extra parameters
+   bound. It also requires [handler_reads_same]: binding the extra
+   parameters leaves the lookup of every variable free in the handler
+   unchanged. [starts_same_values_statement] and
+   [starts_bound_again_statement] follow from the definition of [starts].
+   [handler_reads_same_again_statement] gives [handler_reads_same] where
+   each extra parameter free in the handler is bound to the value that it
+   had; [handler_reads_same_new_statement] of that file is the case where
+   none is free. [passes], which is given the variables of the start, can
+   say that the value passed for such a parameter is the one it had there. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
@@ -89,12 +65,11 @@ From SimplifyAgainstModel Require Import FlambdaModelParamsDroppedSpec
 Import ListNotations.
 
 (* ======================================================================== *)
-(* A start, from other variables of the machine                             *)
+(* Starts from other variables of the machine                               *)
 (* ======================================================================== *)
 
-(* A start under an environment is one from any variables of the
-   machine that give the variables that may occur in terms the values
-   that they had. *)
+(* A start under [tenv] from [vars] is a start from any [vars'] that gives
+   the variables that may occur in terms the same values. *)
 Definition starts_same_values_statement : Prop :=
   ∀ (good : Typing_env.t -> static_env -> env -> Prop) (tenv : Typing_env.t)
     (statics : static_env) (vars vars' valuation : env),
@@ -103,8 +78,7 @@ Definition starts_same_values_statement : Prop :=
     starts good tenv statics vars valuation ->
     starts good tenv statics vars' valuation.
 
-(* So it is one with a variable bound again to the value that it
-   has. *)
+(* So binding a variable again to the value that it has keeps a start. *)
 Definition starts_bound_again_statement : Prop :=
   ∀ (good : Typing_env.t -> static_env -> env -> Prop) (tenv : Typing_env.t)
     (statics : static_env) (vars valuation : env) (x : variable) (v : value),
@@ -113,12 +87,11 @@ Definition starts_bound_again_statement : Prop :=
     starts good tenv statics ((x, v) :: vars) valuation.
 
 (* ======================================================================== *)
-(* What the handler of the term reads                                       *)
+(* The handler of the term with the extra parameters bound                  *)
 (* ======================================================================== *)
 
-(* Where each extra parameter that is free in the handler is bound to
-   the value that it had, the handler reads the same with the extra
-   parameters bound. *)
+(* [handler_reads_same] holds where each extra parameter that is free in
+   the handler is bound to the value that it had. *)
 Definition handler_reads_same_again_statement : Prop :=
   ∀ (extra : list variable) (extras : list value) (handler : expr)
     (handler_vars all_vars : env),

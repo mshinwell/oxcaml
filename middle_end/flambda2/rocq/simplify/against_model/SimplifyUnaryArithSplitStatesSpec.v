@@ -25,100 +25,30 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* THE THREE ANSWERS OF THE PROVER OF [Unary_int_arith.simplify]
-   (Simplify_unary_primitive.v 465 to 506), IN THE FORM OF THE STATES:
-   the statements in the tree of the cases, of the right decision and of the
-   right decision where the prover knows nothing, at the function and at the
-   seven modules of the integers, AT THEIR FIXED MODEL KINDS. The proofs are
-   in SimplifyUnaryArithSplitStatesProofs.v, the facts of the list at the
-   seven modules in SimplifyUnaryArithSplitListedLemmas.v.
+(* The statements here are about [Unary_int_arith.simplify]
+   (Simplify_unary_primitive.v, lines 465 to 506) in the form of the states:
+   in section 2 for the function, with a premise that maps its kind to an
+   integer kind [kind_m] of the model, and in section 3 for each of the seven
+   integer modules at a fixed kind of the model, with a premise that the
+   module declares the matching kind of the compiler. Each restates one of
+   these statements of the tree, at the readings of the state after the call:
+   - [unary_int_arith_cases_statement] (SimplifyUnaryBindsSpec.v): whatever
+     the prover answers, a result satisfies [cases_answer];
+   - [unary_int_arith_correct_statement] (SimplifyUnaryKindsSpec.v): whatever
+     the prover answers, a result satisfies [correct_answer];
+   - [unary_int_arith_unknown_statement] (SimplifyUnaryKindsSpec.v): where the
+     prover answers [Need_meet], a result is right ([result_correct]).
+   The proofs are in SimplifyUnaryArithSplitStatesProofs.v. README.md explains
+   the terms reading, contract, form of the states and list of record.
 
-   WHICH STATEMENTS IN THE TREE:
-   - SimplifyUnaryBindsSpec.v [unary_int_arith_cases_statement] and
-     [int_arith_{tagged,naked_imm,int8,int16,int32,int64,nativeint}_cases_
-     statement] -> [unary_arith_cases_fixed_statement] and the seven
-     [int_arith_*_cases_fixed_statement];
-   - SimplifyUnaryKindsSpec.v [unary_int_arith_correct_statement] and the
-     seven [int_arith_*_correct_statement] -> [unary_arith_correct_fixed_
-     statement] and the seven [int_arith_*_correct_fixed_statement];
-   - SimplifyUnaryKindsSpec.v [unary_int_arith_unknown_statement] and the
-     seven [int_arith_*_unknown_statement] -> [unary_arith_unknown_fixed_
-     statement] and the seven [int_arith_*_unknown_fixed_statement].
-   Each conclusion has every part of the one in the tree, at the fixed
-   kind in the tree and with the [d] ([unary_term u arg_m]), read at the state
-   after; for the cases, [result_binds] with the accumulator read through
-   its text ([result_binds_states]), as the eight bridges of
-   SimplifyUnaryArithBindsFixedKindsStatesSpec.v (THE BRIDGES below).
-
-   THE GROUPS ARE NARROWED, as for THE BRIDGES: NO GROUP IN THE TREE IS TAKEN
-   WHOLE. LEFT OUT, of the [unary_makers]
-   (SimplifyUnaryContractsSpec.v), [add_variable_no_singleton_answer]: it
-   does NOT hold of the compiler under a reading that covers its witness
-   (README.md of this folder, CLAIMS THAT DO NOT HOLD OF THE COMPILER:
-   [T.tag_immediate] of an alias of the naked immediates that holds the
-   tagged 0), and no proof in the tree of these statements uses it: in the branch
-   of [Need_meet] the type added is the unknown type of a kind, which is no
-   alias and shows no constant; the other branches add no type that is read.
-   Left out too: every other field of [makers], [unary_makers] and
-   [kind_contracts] that the proofs do not use.
-
-   WHAT IS TAKEN, BY KIND OF STATEMENT.
-   - UNKNOWN: exactly the premises of the statement of the branch of
-     [Need_meet] ([unary_arith_unknown_states_statement],
-     SimplifyUnaryArithBindsStatesSpec.v): [unary_arith_laws] (the type of a
-     variable follows the states), [unary_arith_claims] ([to_kind];
-     [SPR.create_unknown], where the text of the accumulator reads as an
-     environment that is not bottom and the variable has no type, gives the
-     variable a type that reads as the unknown type: the
-     [make_unknown] of [unary_makers]), [prover_keeps] (of the function
-     only) and its start [unary_arith_start] (the [kinds_premises]:
-     the accumulator reads as [tenv], [tenv] not bottom, the variable fresh;
-     and the nest that answers [Need_meet], the
-     [need_meet_answered]); AND ONE MORE: [term_is_prim] below.
-   - RIGHT: the same, less the nest (the statement in the tree has none), and
-     MORE: [invalid_maker] (of SimplifyUnaryArithPremisesStatesSpec.v:
-     [SPR.create_invalid] gives an Invalid result; the [make_invalid]
-     of [makers]); [result_maker] below (the [make_result] of
-     [makers]); and, OF THE FUNCTION ONLY, [known_keeps] below.
-   - CASES: the premises of THE BRIDGES (the theorem of the binding's laws,
-     claims of text and groups, [need_meet_binds_claims], [prover_keeps] of
-     the function, [binding_model_premises] at the unknown type) with the
-     start of THE BRIDGES LESS THE NEST ([cases_start] below), and MORE:
-     [invalid_maker], [result_maker], [term_is_prim] and, of the function
-     only, [known_keeps].
-
-   THE PREMISES THAT THE BRIDGES DO NOT TAKE, and why each is needed:
-   - [known_keeps] (of the function, NEW): in the branch of
-     [Known_result] the text calls [is_empty] of the set, the map of the
-     set by [swap_byte_endianness] or [not_], and [these]; the walk to
-     [SPR.create] must keep the states through them. They are arguments
-     of the function, as the prover is: a premise that they keep the
-     states, like [prover_keeps]. It adds NO NUMERICAL SEMANTICS; the
-     keeping of the endpoints is still an obligation about the
-     operations given. At the seven modules it is not a premise: each
-     is DERIVED from the list of record (decl/ calls
-     [Num.Set_.is_empty] and [these_unboxed]; the fourteen map sites of
-     [Unary_sites], SimplifyCallSites.v), by [known_keeps_*] of
-     SimplifyUnaryArithSplitListedLemmas.v.
-   - [result_maker] (NEW here; ASSUMED, the evidence of [make_result_ok]
-     of SimplifyMakersStatesSpec.v: Read simplify/simplify_primitive_
-     result.ml 27 to 33, simplified_named.ml 38 to 61): of [SPR.create].
-   - [invalid_maker] (SimplifyUnaryArithPremisesStatesSpec.v, ASSUMED).
-   - [term_is_prim]: the term is a primitive, a premise of no state. The
-     statements in the tree have it from [kinds_inputs_read]
-     ([kinds_term_is_prim], SimplifyUnaryKindsProofs.v 78); here the term
-     is not read through the [kinds_term_reads].
-   - In the branch of [Need_meet], RIGHT and UNKNOWN take
-     [unary_arith_claims] (the readback of the type of the variable), which
-     THE BRIDGES do not: they read the [Let] through the theorem of the
-     binding instead.
-
-   THE FORMS OVER A MACHINE of [known_keeps], [result_maker],
-   [term_is_prim], [split_start] and [cases_start], with their equivalences,
-   are NOT HERE, nor elsewhere in this tree: still owed, with a joint
-   Example.
-
-   This file follows no file of the compiler. *)
+   All the statements take [term_is_prim]. Those of the unknown case take the
+   premises of [unary_arith_unknown_states_statement]
+   (SimplifyUnaryArithBindsStatesSpec.v), which include that the prover
+   answers [Need_meet] and, for the function only, [prover_keeps]. Those of
+   correctness take the same premises except the one on [Need_meet]; those of
+   the cases take those of SimplifyUnaryArithBindsFixedKindsStatesSpec.v
+   except that one too. Both add [invalid_maker], [result_maker] and, for the
+   function only, [known_keeps]. *)
 
 From Stdlib Require Import ZArith Bool List.
 From Simplify Require Import Port_monad Kit_laws.
@@ -135,17 +65,19 @@ From SimplifyAgainstModel Require SimplifyUnaryBindsSpec
 Import ListNotations.
 
 (* ======================================================================== *)
-(* 1. The new premises                                                      *)
+(* 1. The premises and the conclusions                                      *)
 (* ======================================================================== *)
 
-(* THE TERM IS A PRIMITIVE (no state). *)
+(* The term is a primitive. This premise does not depend on the state. *)
+(* CR-someday mshinwell: The statements leave out calls in which [term] is
+   not a primitive. *)
 Definition term_is_prim (term : Named.t) : Prop :=
   exists (prim : P.t) (dbg : Simplify.decl.Debuginfo.t),
     term = Simplify.decl.Flambda.Prim prim dbg.
 
-(* THE CALLS OF THE BRANCH OF [Known_result] KEEP THE STATES: [is_empty]
-   of a set, the map of a set by each of the two operations, [these] of
-   a set. Arguments of the function, as the prover. *)
+(* The calls of the branch where the prover answers [Known_result], which
+   are arguments of the function, keep the states: [is_empty], the map by
+   [swap_byte_endianness] and by [not_], and [these], each on a set. *)
 Definition known_keeps (St : states) (cn cs : dcode)
     (is_empty : dEl cs -> M bool)
     (map : (dEl cn -> M (dEl cn)) -> dEl cs -> M (dEl cs))
@@ -156,9 +88,13 @@ Definition known_keeps (St : states) (cn cs : dcode)
   /\ (forall set : dEl cs, call_keeps St set (map not_ set))
   /\ (forall set : dEl cs, call_keeps St set (these set)).
 
-(* [SPR.create]: a result made of the term and the accumulator given. *)
+(* An unproved claim: from a state with [ok] that holds its inputs, if
+   [SPR.create] returns, its result is made of the term and the accumulator
+   given ([result_made_of]). *)
 Record result_maker (St : states) : Prop := {
-  (* ASSUMED. The evidence of [make_result_ok]. *)
+  (* The evidence is that of [make_result_ok] (SimplifyMakersStatesSpec.v):
+     simplify/simplify_primitive_result.ml lines 27 to 33 and
+     simplified_named.ml lines 38 to 61. *)
   rm_make_result :
     forall (term : Named.t) (try_reify : bool) (dacc : DA.t),
       if_returns_ok St (term, try_reify, dacc)
@@ -166,19 +102,24 @@ Record result_maker (St : states) : Prop := {
         (fun _ r _ => result_made_of r term dacc)
 }.
 
-(* THE START OF THE RIGHT DECISION, of the state [s] of the call: that of
-   [unary_arith_start] (SimplifyUnaryArithBindsStatesSpec.v) LESS THE NEST. *)
+(* The start of the statements of correctness, at the state [s] of the
+   call: [unary_arith_start] (SimplifyUnaryArithBindsStatesSpec.v) without
+   its premise that the prover answers [Need_meet]. *)
 Definition split_start (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) (dacc : DA.t) (x : Bound_var.t)
     (tenv : Typing_env.t) (s : ocaml_state) : Prop :=
   (forall s' : ocaml_state,
      ok St s' -> stays St s s' -> held St s' dacc ->
      env_reads (Rs s') (accumulator_typing_env (Xs s') dacc) tenv)
+  (* CR-someday mshinwell: This start leaves out the runs where [tenv] is
+     bottom, and those where the reading already gives [x] a type in
+     [dacc]. *)
   /\ Typing_env.is_bottom tenv = false
   /\ type_of_variable (Rs s) dacc x = None.
 
-(* THE START OF THE CASES: that of [need_meet_binds_start]
-   (SimplifyUnaryArithBindsFullStatesSpec.v) LESS THE NEST. *)
+(* The start of the statements of the cases: [need_meet_binds_start]
+   (SimplifyUnaryArithBindsFullStatesSpec.v) without its premise that the
+   prover answers [Need_meet]. *)
 Definition cases_start (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
     (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
@@ -192,13 +133,17 @@ Definition cases_start (St : states) (Rs : ocaml_state -> readings)
         term_reads_as (Rs s') term d)
   /\ bound_variable_reads_after St Vs s x x_m.
 
-(* The conclusions in the tree, at the readings of the state after. *)
+(* The conclusion of [unary_int_arith_correct_statement]. [result_correct]
+   says that the result has a reading as a decision that is right for [d]. *)
 Definition correct_answer (R : readings) (term : Named.t) (x : Bound_var.t)
     (tenv : Typing_env.t) (d : named) (r : SPR.t) : Prop :=
   SimplifyUnaryPrimitivesSpec.result_correct R term x tenv d r
   \/ SimplifyUnaryKindsSpec.computed_type_not_read term r
   \/ SimplifyUnaryKindsSpec.invalid_not_shown r.
 
+(* The conclusion of [unary_int_arith_cases_statement], with
+   [result_binds_states]: [result_binds] with the typing environment of the
+   accumulator given by [accumulator_typing_env]. *)
 Definition cases_answer
     (good good' : Typing_env.t -> static_env -> env -> Prop) (R : readings)
     (X : expr_readings) (x_m : variable) (kind : flambda_kind)
@@ -212,7 +157,8 @@ Definition cases_answer
 (* 2. The function, at the fixed kind                                       *)
 (* ======================================================================== *)
 
-(* The [unary_int_arith_unknown] (SimplifyUnaryKindsProofs.v). *)
+(* The theorem [unary_int_arith_unknown] (SimplifyUnaryKindsProofs.v), in
+   the form of the states. *)
 Definition unary_arith_unknown_fixed_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings),
@@ -227,6 +173,9 @@ Definition unary_arith_unknown_fixed_statement : Prop :=
       (op : P.unary_int_arith_op) (dacc : DA.t) (term : Named.t)
       (arg : Simple.t) (arg_ty : T.t) (x : Bound_var.t)
       (tenv : Typing_env.t) (arg_m : simple),
+      (* CR-someday mshinwell: This statement and the two after it leave out
+         calls with a float kind: [standard_int_of_int_or_float] gives [None]
+         for both float kinds. *)
       standard_int_of_int_or_float kind = Some kind_m ->
       let d := SimplifyUnaryKindsSpec.unary_term (arith_u kind_m op) arg_m in
       prover_keeps (record_states starts) cs prover ->
@@ -240,7 +189,8 @@ Definition unary_arith_unknown_fixed_statement : Prop :=
         (fun _ (r : SPR.t) s' =>
            SimplifyUnaryPrimitivesSpec.result_correct (Rs s') term x tenv d r).
 
-(* The [unary_int_arith_correct] (SimplifyUnaryKindsProofs.v). *)
+(* The theorem [unary_int_arith_correct] (SimplifyUnaryKindsProofs.v), in
+   the form of the states. *)
 Definition unary_arith_correct_fixed_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings),
@@ -270,7 +220,8 @@ Definition unary_arith_correct_fixed_statement : Prop :=
            kind prover these op dacc term arg arg_ty x)
         (fun _ (r : SPR.t) s' => correct_answer (Rs s') term x tenv d r).
 
-(* The [unary_int_arith_cases] (SimplifyUnaryBindsProofs.v). *)
+(* The theorem [unary_int_arith_cases] (SimplifyUnaryBindsProofs.v), in the
+   form of the states. *)
 Definition unary_arith_cases_fixed_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
@@ -321,10 +272,10 @@ Definition unary_arith_cases_fixed_statement : Prop :=
 (* 3. The seven modules, at their fixed kinds                               *)
 (* ======================================================================== *)
 
-(* THE STATEMENTS OF ONE MODULE, of its kind of the model [kind_m], its
-   prover and the instance [simplify] of its module: those of section 2
-   WITHOUT [prover_keeps] AND [known_keeps] (calls of the list of record)
-   and without the kind as an input held (a declared constant). *)
+(* The statements of section 2 for one module, given its model kind
+   [kind_m], prover and instance [simplify], without [prover_keeps] and
+   [known_keeps], which follow from the list of record
+   (SimplifyUnaryArithSplitListedLemmas.v). *)
 Definition unknown_fixed_states (cs : dcode) (kind_m : standard_int)
     (prover : T.Typing_env.t -> T.t -> M (T.meet_shortcut (dEl cs)))
     (simplify :
@@ -408,12 +359,13 @@ Definition cases_fixed_states (cs : dcode) (kind_m : standard_int)
            cases_answer good good' (Rs s') (Xs s') x_m
              (SimplifyUnaryBindsSpec.unary_kind u) tenv term d r).
 
-(* Each: the field in the tree that identifies the module's kind (ONE MORE
-   PREMISE, an equality of no state, as the bridges of the seven modules),
-   then the statement at the fixed kind. The cases, then the right
-   decision, then the unknown, in the order of the files in the tree. *)
+(* Each statement below takes one more premise, which does not depend on the
+   state: an equation that fixes the kind that its module declares
+   ([standard_int_or_float_kind]), as in
+   SimplifyUnaryArithBindsFixedKindsStatesSpec.v. It then states one of the
+   three forms above at that kind, as one theorem of the tree states it. *)
 
-(* The [int_arith_tagged_cases] (SimplifyUnaryBindsProofs.v). *)
+(* The theorem [int_arith_tagged_cases] (SimplifyUnaryBindsProofs.v). *)
 Definition int_arith_tagged_cases_fixed_statement : Prop :=
   NAI.For_tagged_immediates.standard_int_or_float_kind
   = K.Standard_int_or_float.Tagged_immediate ->
@@ -421,7 +373,7 @@ Definition int_arith_tagged_cases_fixed_statement : Prop :=
     Standard_tagged_immediate NAI.For_tagged_immediates.unboxed_prover
     U.Unary_int_arith_tagged_immediate.simplify.
 
-(* The [int_arith_naked_imm_cases] (SimplifyUnaryBindsProofs.v). *)
+(* The theorem [int_arith_naked_imm_cases] (SimplifyUnaryBindsProofs.v). *)
 Definition int_arith_naked_imm_cases_fixed_statement : Prop :=
   NAI.For_naked_immediates.standard_int_or_float_kind
   = K.Standard_int_or_float.Naked_immediate ->
@@ -429,7 +381,7 @@ Definition int_arith_naked_imm_cases_fixed_statement : Prop :=
     Standard_naked_immediate NAI.For_naked_immediates.unboxed_prover
     U.Unary_int_arith_naked_immediate.simplify.
 
-(* The [int_arith_int8_cases] (SimplifyUnaryBindsProofs.v). *)
+(* The theorem [int_arith_int8_cases] (SimplifyUnaryBindsProofs.v). *)
 Definition int_arith_int8_cases_fixed_statement : Prop :=
   NAI.For_int8s.standard_int_or_float_kind
   = K.Standard_int_or_float.Naked_int8 ->
@@ -437,7 +389,7 @@ Definition int_arith_int8_cases_fixed_statement : Prop :=
     Standard_naked_int8 NAI.For_int8s.unboxed_prover
     U.Unary_int_arith_naked_int8.simplify.
 
-(* The [int_arith_int16_cases] (SimplifyUnaryBindsProofs.v). *)
+(* The theorem [int_arith_int16_cases] (SimplifyUnaryBindsProofs.v). *)
 Definition int_arith_int16_cases_fixed_statement : Prop :=
   NAI.For_int16s.standard_int_or_float_kind
   = K.Standard_int_or_float.Naked_int16 ->
@@ -445,7 +397,7 @@ Definition int_arith_int16_cases_fixed_statement : Prop :=
     Standard_naked_int16 NAI.For_int16s.unboxed_prover
     U.Unary_int_arith_naked_int16.simplify.
 
-(* The [int_arith_int32_cases] (SimplifyUnaryBindsProofs.v). *)
+(* The theorem [int_arith_int32_cases] (SimplifyUnaryBindsProofs.v). *)
 Definition int_arith_int32_cases_fixed_statement : Prop :=
   NAI.For_int32s.standard_int_or_float_kind
   = K.Standard_int_or_float.Naked_int32 ->
@@ -453,7 +405,7 @@ Definition int_arith_int32_cases_fixed_statement : Prop :=
     Standard_naked_int32 NAI.For_int32s.unboxed_prover
     U.Unary_int_arith_naked_int32.simplify.
 
-(* The [int_arith_int64_cases] (SimplifyUnaryBindsProofs.v). *)
+(* The theorem [int_arith_int64_cases] (SimplifyUnaryBindsProofs.v). *)
 Definition int_arith_int64_cases_fixed_statement : Prop :=
   NAI.For_int64s.standard_int_or_float_kind
   = K.Standard_int_or_float.Naked_int64 ->
@@ -461,7 +413,7 @@ Definition int_arith_int64_cases_fixed_statement : Prop :=
     Standard_naked_int64 NAI.For_int64s.unboxed_prover
     U.Unary_int_arith_naked_int64.simplify.
 
-(* The [int_arith_nativeint_cases] (SimplifyUnaryBindsProofs.v). *)
+(* The theorem [int_arith_nativeint_cases] (SimplifyUnaryBindsProofs.v). *)
 Definition int_arith_nativeint_cases_fixed_statement : Prop :=
   NAI.For_nativeints.standard_int_or_float_kind
   = K.Standard_int_or_float.Naked_nativeint ->
@@ -469,7 +421,7 @@ Definition int_arith_nativeint_cases_fixed_statement : Prop :=
     Standard_naked_nativeint NAI.For_nativeints.unboxed_prover
     U.Unary_int_arith_naked_nativeint.simplify.
 
-(* The [int_arith_tagged_correct] (SimplifyUnaryKindsProofs.v). *)
+(* The theorem [int_arith_tagged_correct] (SimplifyUnaryKindsProofs.v). *)
 Definition int_arith_tagged_correct_fixed_statement : Prop :=
   NAI.For_tagged_immediates.standard_int_or_float_kind
   = K.Standard_int_or_float.Tagged_immediate ->
@@ -477,7 +429,7 @@ Definition int_arith_tagged_correct_fixed_statement : Prop :=
     Standard_tagged_immediate NAI.For_tagged_immediates.unboxed_prover
     U.Unary_int_arith_tagged_immediate.simplify.
 
-(* The [int_arith_naked_imm_correct] (SimplifyUnaryKindsProofs.v). *)
+(* The theorem [int_arith_naked_imm_correct] (SimplifyUnaryKindsProofs.v). *)
 Definition int_arith_naked_imm_correct_fixed_statement : Prop :=
   NAI.For_naked_immediates.standard_int_or_float_kind
   = K.Standard_int_or_float.Naked_immediate ->
@@ -485,7 +437,7 @@ Definition int_arith_naked_imm_correct_fixed_statement : Prop :=
     Standard_naked_immediate NAI.For_naked_immediates.unboxed_prover
     U.Unary_int_arith_naked_immediate.simplify.
 
-(* The [int_arith_int8_correct] (SimplifyUnaryKindsProofs.v). *)
+(* The theorem [int_arith_int8_correct] (SimplifyUnaryKindsProofs.v). *)
 Definition int_arith_int8_correct_fixed_statement : Prop :=
   NAI.For_int8s.standard_int_or_float_kind
   = K.Standard_int_or_float.Naked_int8 ->
@@ -493,7 +445,7 @@ Definition int_arith_int8_correct_fixed_statement : Prop :=
     Standard_naked_int8 NAI.For_int8s.unboxed_prover
     U.Unary_int_arith_naked_int8.simplify.
 
-(* The [int_arith_int16_correct] (SimplifyUnaryKindsProofs.v). *)
+(* The theorem [int_arith_int16_correct] (SimplifyUnaryKindsProofs.v). *)
 Definition int_arith_int16_correct_fixed_statement : Prop :=
   NAI.For_int16s.standard_int_or_float_kind
   = K.Standard_int_or_float.Naked_int16 ->
@@ -501,7 +453,7 @@ Definition int_arith_int16_correct_fixed_statement : Prop :=
     Standard_naked_int16 NAI.For_int16s.unboxed_prover
     U.Unary_int_arith_naked_int16.simplify.
 
-(* The [int_arith_int32_correct] (SimplifyUnaryKindsProofs.v). *)
+(* The theorem [int_arith_int32_correct] (SimplifyUnaryKindsProofs.v). *)
 Definition int_arith_int32_correct_fixed_statement : Prop :=
   NAI.For_int32s.standard_int_or_float_kind
   = K.Standard_int_or_float.Naked_int32 ->
@@ -509,7 +461,7 @@ Definition int_arith_int32_correct_fixed_statement : Prop :=
     Standard_naked_int32 NAI.For_int32s.unboxed_prover
     U.Unary_int_arith_naked_int32.simplify.
 
-(* The [int_arith_int64_correct] (SimplifyUnaryKindsProofs.v). *)
+(* The theorem [int_arith_int64_correct] (SimplifyUnaryKindsProofs.v). *)
 Definition int_arith_int64_correct_fixed_statement : Prop :=
   NAI.For_int64s.standard_int_or_float_kind
   = K.Standard_int_or_float.Naked_int64 ->
@@ -517,7 +469,7 @@ Definition int_arith_int64_correct_fixed_statement : Prop :=
     Standard_naked_int64 NAI.For_int64s.unboxed_prover
     U.Unary_int_arith_naked_int64.simplify.
 
-(* The [int_arith_nativeint_correct] (SimplifyUnaryKindsProofs.v). *)
+(* The theorem [int_arith_nativeint_correct] (SimplifyUnaryKindsProofs.v). *)
 Definition int_arith_nativeint_correct_fixed_statement : Prop :=
   NAI.For_nativeints.standard_int_or_float_kind
   = K.Standard_int_or_float.Naked_nativeint ->
@@ -525,7 +477,7 @@ Definition int_arith_nativeint_correct_fixed_statement : Prop :=
     Standard_naked_nativeint NAI.For_nativeints.unboxed_prover
     U.Unary_int_arith_naked_nativeint.simplify.
 
-(* The [int_arith_tagged_unknown] (SimplifyUnaryKindsProofs.v). *)
+(* The theorem [int_arith_tagged_unknown] (SimplifyUnaryKindsProofs.v). *)
 Definition int_arith_tagged_unknown_fixed_statement : Prop :=
   NAI.For_tagged_immediates.standard_int_or_float_kind
   = K.Standard_int_or_float.Tagged_immediate ->
@@ -533,7 +485,7 @@ Definition int_arith_tagged_unknown_fixed_statement : Prop :=
     Standard_tagged_immediate NAI.For_tagged_immediates.unboxed_prover
     U.Unary_int_arith_tagged_immediate.simplify.
 
-(* The [int_arith_naked_imm_unknown] (SimplifyUnaryKindsProofs.v). *)
+(* The theorem [int_arith_naked_imm_unknown] (SimplifyUnaryKindsProofs.v). *)
 Definition int_arith_naked_imm_unknown_fixed_statement : Prop :=
   NAI.For_naked_immediates.standard_int_or_float_kind
   = K.Standard_int_or_float.Naked_immediate ->
@@ -541,7 +493,7 @@ Definition int_arith_naked_imm_unknown_fixed_statement : Prop :=
     Standard_naked_immediate NAI.For_naked_immediates.unboxed_prover
     U.Unary_int_arith_naked_immediate.simplify.
 
-(* The [int_arith_int8_unknown] (SimplifyUnaryKindsProofs.v). *)
+(* The theorem [int_arith_int8_unknown] (SimplifyUnaryKindsProofs.v). *)
 Definition int_arith_int8_unknown_fixed_statement : Prop :=
   NAI.For_int8s.standard_int_or_float_kind
   = K.Standard_int_or_float.Naked_int8 ->
@@ -549,7 +501,7 @@ Definition int_arith_int8_unknown_fixed_statement : Prop :=
     Standard_naked_int8 NAI.For_int8s.unboxed_prover
     U.Unary_int_arith_naked_int8.simplify.
 
-(* The [int_arith_int16_unknown] (SimplifyUnaryKindsProofs.v). *)
+(* The theorem [int_arith_int16_unknown] (SimplifyUnaryKindsProofs.v). *)
 Definition int_arith_int16_unknown_fixed_statement : Prop :=
   NAI.For_int16s.standard_int_or_float_kind
   = K.Standard_int_or_float.Naked_int16 ->
@@ -557,7 +509,7 @@ Definition int_arith_int16_unknown_fixed_statement : Prop :=
     Standard_naked_int16 NAI.For_int16s.unboxed_prover
     U.Unary_int_arith_naked_int16.simplify.
 
-(* The [int_arith_int32_unknown] (SimplifyUnaryKindsProofs.v). *)
+(* The theorem [int_arith_int32_unknown] (SimplifyUnaryKindsProofs.v). *)
 Definition int_arith_int32_unknown_fixed_statement : Prop :=
   NAI.For_int32s.standard_int_or_float_kind
   = K.Standard_int_or_float.Naked_int32 ->
@@ -565,7 +517,7 @@ Definition int_arith_int32_unknown_fixed_statement : Prop :=
     Standard_naked_int32 NAI.For_int32s.unboxed_prover
     U.Unary_int_arith_naked_int32.simplify.
 
-(* The [int_arith_int64_unknown] (SimplifyUnaryKindsProofs.v). *)
+(* The theorem [int_arith_int64_unknown] (SimplifyUnaryKindsProofs.v). *)
 Definition int_arith_int64_unknown_fixed_statement : Prop :=
   NAI.For_int64s.standard_int_or_float_kind
   = K.Standard_int_or_float.Naked_int64 ->
@@ -573,7 +525,7 @@ Definition int_arith_int64_unknown_fixed_statement : Prop :=
     Standard_naked_int64 NAI.For_int64s.unboxed_prover
     U.Unary_int_arith_naked_int64.simplify.
 
-(* The [int_arith_nativeint_unknown] (SimplifyUnaryKindsProofs.v). *)
+(* The theorem [int_arith_nativeint_unknown] (SimplifyUnaryKindsProofs.v). *)
 Definition int_arith_nativeint_unknown_fixed_statement : Prop :=
   NAI.For_nativeints.standard_int_or_float_kind
   = K.Standard_int_or_float.Naked_nativeint ->

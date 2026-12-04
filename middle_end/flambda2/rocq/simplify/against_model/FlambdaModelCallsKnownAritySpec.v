@@ -25,52 +25,26 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* A DIRECT CALL MADE A CALL OF KNOWN ARITY WITH NO LIST OF CODE IDS.
-   A lemma of the model, beside FlambdaModelCallsSpec.v, which this
-   file requires; nothing of that file changes. This file names the
-   model only. It is to be reviewed: the statement. The proof is in
-   FlambdaModelCallsKnownArityProofs.v.
+(* The lemma here, [direct_as_known_arity_statement], is about the model
+   only; its proof is in FlambdaModelCallsKnownArityProofs.v. README.md
+   explains the terms model and starts.
 
-   WHAT OF SIMPLIFY IT IS FOR: on the path where the type of the callee
-   is not available
-   ([simplify_function_call_where_callee's_type_unavailable] of
-   simplify/simplify_apply_expr.ml, at the case [Direct code_id]), a
-   direct call whose code id Simplify has not simplified
-   ([DA.code_ids_never_simplified]) is made a call of known arity whose
-   code ids are unknown, which the model writes
-   [Indirect_known_arity None]. That a use of Simplify reads as this
-   statement is not proved here.
+   In [simplify_function_call_where_callee's_type_unavailable]
+   (simplify/simplify_apply_expr.ml), at the case [Direct code_id], Simplify
+   turns a direct call into a call of known arity with no list of code ids,
+   which the model writes [Indirect_known_arity None], when it has not
+   simplified the call's code id ([DA.code_ids_never_simplified]). The lemma
+   concludes [call_as] (FlambdaModelCallsSpec.v): wherever the direct call
+   has a step from a start under [tenv], the call of known arity has the
+   same step.
 
-   WITH NO PREMISE IT IS FALSE: this is decision D58 of
-   rocq/DECISIONS.md, said as a theorem with its premise.
-   In the model a direct call is the generic
-   application (FlambdaCallSpec.shape_of_closure_call, discrepancy
-   C3-9): given fewer groups of arguments than its code has
-   parameters it can step, to a partial application ([Partial_call]),
-   when the remaining checks pass, and given more, to an
-   over-application; it gives tupled code one
-   argument, the tuple. A call of known arity has a step only where it
-   is a full call of code that is not tupled ([known_arity_full]). So
-   the premise asks, at each start, of the code bound at [c]: that it
-   is not tupled, and that the call has one group of arguments at
-   least and as many groups as the code has parameters. A call with no
-   callee is ruled out as well: a direct one is the full call of its
-   code (FlambdaCallSpec.shape_of_no_callee_call), and one of
-   known arity has no step. For Simplify what is missing is an
-   invariant of the compiler, or a bridge to it, that the calls it
-   makes so are full calls of code that is not tupled. Whether every
-   relevant Simplify call satisfies these premises is not proved here;
-   observations of runs do not by themselves establish that
-   invariant.
-
-   WHY IT HOLDS WITH THE PREMISE: for a direct call and a call of known
-   arity, [shape_of_call] is [shape_of_closure_call]. Where the direct
-   call has a shape, its callee is a closure of [c] and [c] is bound;
-   then the list allows [c] ([code_ids_allow None] is [true]), the
-   premise makes [known_arity_full] true, and the two calls have the
-   one shape.
-
-   This file follows no file of the compiler. *)
+   It assumes that the direct call has a callee, and that at each start
+   where [c] is bound, its code is not tupled and the call has at least one
+   group of arguments and as many groups as the code has parameters. This is
+   decision D58 of rocq/DECISIONS.md: a call of known arity has a step only
+   where it is a full call of code that is not tupled ([known_arity_full]),
+   while a direct call is the generic application (C3-9), which may step to
+   a partial application or an over-application. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
@@ -85,6 +59,11 @@ Definition direct_as_known_arity_statement : Prop :=
   forall (good : Typing_env.t -> static_env -> env -> Prop)
     (tenv : Typing_env.t) (ap : apply_expr) (callee : simple)
     (c : code_id),
+    (* CR-someday mshinwell: Show that the direct calls that Simplify turns
+       into calls of known arity satisfy the premises below. Where a direct
+       call has a step, the call of known arity has none if the call has no
+       callee, or if the code is tupled or its number of groups of arguments
+       is zero or differs from the number of parameters of the code (D58). *)
     ap_callee ap = Some callee ->
     ap_call_kind ap = Direct c ->
     (forall (statics : static_env) (vars valuation : env) (cd : code),

@@ -32,49 +32,23 @@
    the row). This file has the MIT header of an original file: are more
    credits owed? *)
 
-(* PHYSICAL EQUALITY AT THE STATES OF RECORD, ON THE CODES OF THE
-   DECLARED TYPES ([phys_equal_correct_states]): the
-   [simplify_phys_equal_correct] (SimplifyPhysEqualSpec.v) stated again
-   under a new name; the theorem in the tree stays as it is.
+(* This file states [phys_equal_correct_states], the counterpart of
+   [simplify_phys_equal_correct] (SimplifyPhysEqualSpec.v) in the form of
+   the states, at the states of record. README.md explains the terms
+   reading, contract, model, Rocq text of Simplify, the form of the states
+   and the states of record.
 
-   THE STATEMENT. From every state of record ([record_states starts]:
-   reached from the starts of Simplify by the list of record) with
-   [ok], that holds the accumulator, the term, the two types and the
-   bound variable and where the start condition holds
-   ([phys_equal_start]: the inputs read as the model's there, the
-   variable has no type there), if [simplify_phys_equal] returns, its
-   result reads, at the state after, as a decision right of the
-   model's term. PREMISES: the laws of the states ([state_laws]), and
-   the group [phys_equal_state_claims] of SEVEN CLAIMS of the declared
-   calls of the walk, each asked from the states with [ok] that hold
-   the arguments of its call, the inputs read at the state of the call
-   and the answer at the state after. The second call of
-   [all_bools_ok] ([T.these_naked_immediates] on the set of booleans
-   answered) is asked only from the states after the end of the first
-   ([later_ok]). No field says that a call keeps the states: each of
-   the twelve calls is in the list of record, which keeps them
-   (SimplifyPhysEqualStatesProofs.v). The group over a machine, its
-   instance at the text and that the two are one:
-   SimplifyPhysEqualMachineSpec.v; its Example, one toy with a maker,
-   where the whole premise holds: SimplifyPhysEqualJointExample.v.
+   From every state of record with [ok] that holds the accumulator, the
+   term, the two argument types and the result variable, and at which
+   [phys_equal_start] holds, if [simplify_phys_equal] returns a result,
+   then at the state after the result has a reading as a decision that is
+   right for the model's term ([decision_correct]).
 
-   REACH IS NOT SHOWN. That Simplify calls the function from such a
-   state is not proved: the theorems of its callers, up to
-   Simplify.run, have to give it. The starts are named and not
-   defined; a statement from starts that are empty says nothing.
-   ASSUMED, NOT PROVED: the laws of the states ([state_laws]); the
-   seven claims (the calls have no text in this tree). No claim of
-   text is taken. WHAT IS ASKED AT EVERY STATE: the start condition and
-   two claims ([typing_env_ok], [make_variable_ok]) use the
-   [accumulator_reads], and the laws include [accumulator_follows]:
-   that reading is of runs of two declared calls from every state and
-   at every fuel.
-   NOT DECIDED, for the intended instance: the claims [prover_ok],
-   [make_bool_constant_ok], [all_bools_ok] and [make_variable_ok]; and
-   each clause of [state_laws] that the proof uses ([follows],
-   [accumulator_follows]).
-
-   This file follows no file of the compiler. *)
+   The theorem assumes [state_laws] and the contracts
+   [phys_equal_state_claims] on the declared calls of the function. It
+   assumes [argument_type] and [well_formed_input] of each argument, that
+   the argument types are not both the alias type of the poison constant of
+   one kind, and that the reading [tenv] of the accumulator is not bottom. *)
 
 From OxCamlFlambda2 Require FlambdaModel.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
@@ -90,7 +64,8 @@ From SimplifyAgainstModel Require Export
   SimplifyDeclCallsSpec SimplifyTextValuesSpec SimplifyTextCallsSpec
   SimplifyStateLawsSpec.
 
-(* THE GROUP: the seven claims, of the calls given. *)
+(* The contracts on the declared calls of [simplify_phys_equal], each
+   asked from the states with [ok] that hold the arguments of its call. *)
 Record phys_equal_state_claims (St : states) (Rs : ocaml_state -> readings)
     (typing_env : DA.t -> M T.Typing_env.t)
     (prove : T.Typing_env.t -> T.t -> T.t -> M (T.proof_of_property bool))
@@ -104,11 +79,17 @@ Record phys_equal_state_claims (St : states) (Rs : ocaml_state -> readings)
     (create_simple : Simple.t -> M Named.t)
     (spr_create : Named.t -> bool -> DA.t -> M SPR.t)
     (add_variable : DA.t -> Bound_var.t -> T.t -> M DA.t) : Prop := {
+  (* If [tenv] is a reading of [dacc] at the state of the call, it is a
+     reading of the typing environment that the call returns, at the state
+     after. *)
   typing_env_ok :
     forall (dacc : DA.t) (tenv : FlambdaTypingEnv.Typing_env.t),
       if_returns_ok St dacc (typing_env dacc)
         (fun s te s' =>
            accumulator_reads (Rs s) dacc tenv -> env_reads (Rs s') te tenv);
+  (* Where the call answers [Proved b] on inputs whose readings at the state
+     of the call are well formed and not [two_poisons_of_one_kind], the
+     model's prover of physical equality answers [Proved b] on the readings. *)
   prover_ok :
     forall (te : T.Typing_env.t) (ty1 ty2 : T.t)
       (tenv : FlambdaTypingEnv.Typing_env.t)
@@ -125,11 +106,16 @@ Record phys_equal_state_claims (St : states) (Rs : ocaml_state -> readings)
              answer = T.Proved b ->
              FlambdaProvers.Provers.prove_physical_equality tenv ty1_m ty2_m
              = Some (FlambdaProvers.Proof_of_property.Proved b));
+  (* The simple that the call returns has the reading [naked_bool_const b]
+     at the state after. *)
   make_bool_constant_ok :
     forall (mw : Simplify.decl.Target_system.Machine_width.t) (b : bool),
       if_returns_ok St (mw, b) (untagged_const_bool mw b)
         (fun _ s s' =>
            simple_reads (Rs s') s (FlambdaSimplifyPassSpec.naked_bool_const b));
+  (* If [all_bools] returns a set, then from every later state with [ok]
+     that holds the set, the type that [these_naked_immediates] returns for it
+     has the reading [any_naked_bool] at the state after. *)
   all_bools_ok :
     forall mw : Simplify.decl.Target_system.Machine_width.t,
       if_returns_ok St mw (all_bools mw)
@@ -137,10 +123,13 @@ Record phys_equal_state_claims (St : states) (Rs : ocaml_state -> readings)
            later_ok St s' bools (these_naked_immediates bools)
              (fun _ ty s'' =>
                 type_reads (Rs s'') ty FlambdaTypeGrammar.any_naked_bool));
+  (* If [create_simple s] returns, its answer is [Simple s]. *)
   make_simple_ok :
     forall s : Simple.t,
       if_returns_ok St s (create_simple s)
         (fun _ named _ => named = Simplify.decl.Flambda.Simple s);
+  (* If the call returns, its result is neither rewritten nor Invalid. It
+     has accumulator [dacc] and a term that [is_the_term] relates to [term]. *)
   make_result_ok :
     forall (term : Named.t) (try_reify : bool) (dacc : DA.t),
       if_returns_ok St (term, try_reify, dacc) (spr_create term try_reify dacc)
@@ -156,6 +145,10 @@ Record phys_equal_state_claims (St : states) (Rs : ocaml_state -> readings)
                 end
            | Simplify.decl.Simplified_named.Rewritten _ => False
            end);
+  (* If, at the state of the call, [tenv] is a reading of [dacc] and is not
+     bottom, [dacc] gives [x] no type, and [ty] has a reading [ty_m] with no
+     alias and with [must_be_singleton ty_m = Some None], then the result
+     gives [x] a type with the reading [ty_m] at the state after. *)
   make_variable_ok :
     forall (dacc : DA.t) (x : Bound_var.t) (ty : T.t)
       (tenv : FlambdaTypingEnv.Typing_env.t)
@@ -173,8 +166,8 @@ Record phys_equal_state_claims (St : states) (Rs : ocaml_state -> readings)
              /\ type_reads (Rs s') ty' ty_m)
 }.
 
-(* THE START CONDITION: the inputs read as the model's at the state of
-   the call, and the variable of the result has no type there. *)
+(* At the state [s], [phys_equal_inputs_read] holds with the reading
+   [Rs s], which gives the result variable [x] no type in [dacc]. *)
 Definition phys_equal_start (Rs : ocaml_state -> readings) (dacc : DA.t)
     (term : Named.t) (op : P.equality_comparison) (arg1 : Simple.t)
     (arg1_ty : T.t) (arg2 : Simple.t) (arg2_ty : T.t) (x : Bound_var.t)
@@ -185,11 +178,6 @@ Definition phys_equal_start (Rs : ocaml_state -> readings) (dacc : DA.t)
     arg1_m ty1_m arg2_m ty2_m
   /\ type_of_variable (Rs s) dacc x = None.
 
-(* [simplify_phys_equal_correct] OVER THE STATES REACHED FROM THE STARTS
-   OF SIMPLIFY: from every reached state at which the inputs read as
-   the model's (the readings of that state) and that holds them, if
-   [simplify_phys_equal] returns, its result reads, at the state after,
-   as a decision that is right of the model's term. *)
 Definition phys_equal_correct_states_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (tc : table_view Simple.t Simplify.decl.Int_ids.Const.Descr.t)
@@ -215,6 +203,12 @@ Definition phys_equal_correct_states_statement : Prop :=
       FlambdaSimplifyPrimitivesSpec.argument_type tenv arg2_m ty2_m ->
       FlambdaProversSpec.well_formed_input tenv ty1_m ->
       FlambdaProversSpec.well_formed_input tenv ty2_m ->
+      (* CR-someday mshinwell: The next two premises leave out two arguments
+         whose types are both the alias type of the poison constant of one
+         kind, and cases where the model environment [tenv] is bottom. The
+         comment on [two_poisons_of_one_kind]
+         (SimplifyPhysEqualContractsSpec.v) says how the compiler and the
+         model differ in the first case. *)
       ~ two_poisons_of_one_kind ty1_m ty2_m ->
       FlambdaTypingEnv.Typing_env.is_bottom tenv = false ->
       if_returns_okp (record_states starts)

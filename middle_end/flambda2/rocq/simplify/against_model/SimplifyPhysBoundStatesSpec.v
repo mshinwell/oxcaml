@@ -32,129 +32,31 @@
    the MIT header of an original file: are more credits owed? *)
 
 
-(* PHYSICAL EQUALITY WITH ITS RESULT BOUND, AT THE STATES OF RECORD: THE
-   STATEMENTS. NOTHING IS PROVED HERE; the proofs are in
-   SimplifyPhysBoundStatesProofs.v.
+(* The theorems here are about [simplify_phys_equal]
+   (Simplify_binary_primitive.v), which simplifies the physical equality
+   [op] of two arguments, gives the result variable its type by
+   [DA.add_variable] and then makes the result by [SPR.create]. The proofs
+   are in SimplifyPhysBoundStatesProofs.v. README.md explains the terms
+   reading, contract, model, Rocq text of Simplify, states of record, form
+   of the states, [result_binds] and [does_not_reify].
 
-   WHAT IS STATED AGAIN. The theorem [simplify_phys_equal_binds]
-   (SimplifyPhysEqualBindsSpec.v), which is about the function of
-   Simplify's Rocq text that simplifies the physical equality of two
-   values ([simplify_phys_equal], Simplify_binary_primitive.v). The
-   theorem in the tree stays as it is.
+   The main theorem, [phys_equal_bound_statement], is a form of
+   [simplify_phys_equal_binds_statement] (SimplifyPhysEqualBindsSpec.v) at
+   the states of record. If the function starts from a state with [ok] that
+   holds the accumulator, the term, the two argument types and the result
+   variable, and returns a result [r] at a state [s'], [result_binds_text]
+   and [does_not_reify] hold of [r] at [s']. The corollary
+   [phys_equal_binds_scoped_statement] concludes [result_binds].
 
-   WHAT THE THEOREM IS ABOUT. The function does two things at each of
-   its two ends: it gives the variable of the result its type in the
-   accumulator ([DA.add_variable]), and THEN it makes the result with
-   the accumulator that this call returned ([SPR.create]). So the
-   binding of the variable is inside the function, before the result
-   is made. The theorem ([phys_equal_bound_statement]) says, of the
-   result that the function returns and of the state after it
-   ([result_binds_text]):
-    - the result is not rewritten;
-    - its term reads as a defining expression that the physical
-      equality runs as; the typing environment of the text of ITS
-      ACCUMULATOR reads, at the state after, as an environment under
-      which the [Let] starts ([let_starts], FlambdaModelExitsSpec.v);
-      the variable is in scope in terms under that environment; and
-      that accumulator reads as that environment at every later
-      state of record;
-    - it does not ask for reification ([does_not_reify]).
-   An Invalid result is not excluded by the form of the conclusion,
-   which says of one that the expression never runs; the function
-   makes none. The statement with the [result_binds]
-   (SimplifyResultBindsSpec.v) in the place of the first two is a
-   corollary ([phys_equal_binds_scoped_statement]): IT IS THE
-   STATEMENT IN THE TREE AT THE STATES OF RECORD.
+   The fields of [phys_bound_claims] are unproved claims on the calls of the
+   function. The theorem assumes them and the laws of the states
+   ([phys_bound_premise]), [phys_bound_start] at the state of the call,
+   [argument_typed] of each argument, that [tenv] and the argument types are
+   well formed ([well_formed_input]) and the types not both the alias type of
+   the poison constant of one kind, and [binds_premises_states].
 
-   HOW IT IS MADE OF THE TWO THEOREMS BEFORE IT. Physical equality
-   ([phys_equal_correct_states], SimplifyPhysEqualStatesSpec.v) is a
-   walk of the function with a claim on [DA.add_variable] at its two
-   ends. The binding ([add_variable_starts_carried],
-   SimplifyBindingStatesSpec.v) is a theorem about [DA.add_variable].
-   Here the walk is taken again, and at each end the binding is in
-   the place of that claim. THE CONCLUSION OF PHYSICAL EQUALITY IS NOT
-   USED: it is of the type of the variable in the accumulator.
-
-   WHAT A CALLER GIVES MORE THAN THE TWO THEOREMS TAKE.
-    - THE TYPE OF ONE BOOLEAN ([type_this_bool_states]): where the
-      prover has an answer, the function makes the number of a
-      boolean ([Target_ocaml_int.bool_]) and the type of that number
-      ([T.this_naked_immediate]), and gives the variable that type.
-      The binding asks what that type reads as. Physical equality
-      does not: it asks only that the two calls keep the states. The
-      claim is the field [type_this_bool] of [unary_makers]
-      (SimplifyUnaryContractsSpec.v), with the second call asked
-      from the states after the state where the first ended, and the
-      type read at the state after the second.
-    - THE FLAG OF A RESULT MADE OF A TERM: one of the two fields of
-      the group of the flags ([result_flags_claims],
-      SimplifyDefinitionsStatesSpec.v), for [does_not_reify].
-    - THE MODEL'S PREMISES OF THE BINDING ([binds_premises_states]) and
-      the type of each argument in the wider form
-      ([argument_typed]), as the statement in the tree has them.
-   WHAT IS NO LONGER ASKED, against the theorem of physical equality:
-    - its claim on [DA.add_variable] ([make_variable_ok]): the claims
-      of the binding are in its place;
-    - that the variable has no type in the accumulator at the start;
-    - that the environment is not bottom;
-    - the reading of the accumulator by the
-      [accumulator_reads] at the start: the accumulator is read
-      through its text, as the binding reads it, and that gives the
-      reading in the tree ([phys_equal_inputs_read_of_text_statement]);
-    - TEN OF THE FIFTEEN LAWS OF THE STATES ([state_laws]): the theorem
-      takes the five that say that the readings follow the states
-      ([readings_follow], the first group of that record), and not
-      the law of the reading in the tree of an accumulator, the laws of
-      the numbers or the laws of the tables. OF THE FIVE THE PROOF
-      USES THREE (of a simple, of a type, of an environment); the two
-      of the type of a variable in an accumulator are not used, and
-      they come with the group.
-   So of the seven claims of the group of physical equality the
-   premise takes six, AS THEY ARE THERE, with the two above: EIGHT
-   CLAIMS ([phys_bound_claims]). A caller that has the group of
-   physical equality whole, the group of the flags and the type of
-   one boolean has the eight
-   ([groups_give_phys_bound_claims_statement]).
-
-   WHAT IS ASKED AT EVERY STATE. Each claim of the eight is asked
-   from EVERY state of record with [ok] that holds the inputs of its
-   call. Of the five laws, the first four are each of a state, a
-   state that stays after it, and a value held at the first; they
-   have no [ok]. The fifth is of ONE state with [ok] that holds an
-   accumulator and a variable: a type that the reading answers
-   there is held there. The two laws that the text of a value held
-   is held are each of one state with [ok] that holds the value. The
-   claims of text, of a value and of the adding of a variable, are
-   asked at the reading of expressions of every state. Only the
-   start ([phys_bound_start]) is of the state of the call alone. ONE
-   CLAIM OF THE EIGHT NAMES A READING THAT IS OF EVERY STATE: the
-   first (the typing environment of an accumulator) has the
-   [accumulator_reads] as the condition of what it says, and that
-   reading is of runs of two declared calls from every state and at
-   every fuel. It is so in the theorem of physical equality too. The
-   law of that reading, which that theorem takes with the laws of the
-   states, is not taken here. A claim of text for [DA.typing_env]
-   would remove that condition; it is not a field of the group of
-   physical equality and it is not taken.
-
-   THE PREMISE IS ONE DEFINITION ([phys_bound_premise]): the groups,
-   each in the form of the states. THE STATEMENT OVER A MACHINE
-   ([phys_bound_machine_statement]) takes one conjunction, the
-   instance at the machine of the text of [gphys_bound_premise]
-   (SimplifyPhysBoundMachineSpec.v); the two statements are one
-   ([phys_bound_machine_statement_iff_statement]).
-
-   WHAT THE STATEMENTS DO NOT SAY, as in the tree: which environment of
-   the model the accumulator of the result reads as; that the
-   function returns; that the environment after fits.
-
-   REACH: reach not shown. No count of the premises of these on a run
-   of the compiler exists. NOTHING HERE IS PROVED OF THE COMPILER: the
-   laws and the groups are premises, and each claim of a group is
-   assumed.
-
-   This file follows no file of the compiler: it names the functions
-   of the Rocq text of Simplify, and writes out none of them. *)
+   [phys_bound_machine_statement], equivalent to the theorem, has instead
+   the one premise [port_phys_bound_premise], at the machine of the text. *)
 
 From Stdlib Require Import ZArith Bool List.
 From Simplify Require Import Port_monad Kit_laws.
@@ -179,21 +81,12 @@ From SimplifyAgainstModel Require Export FlambdaModelPrimitiveRunsSpec
 Import ListNotations.
 
 (* ======================================================================== *)
-(* 1. What the result gives the [Let], read through the text                *)
+(* 1. What the result gives the [Let]                                       *)
 (* ======================================================================== *)
 
-(* THE [result_binds] (SimplifyResultBindsSpec.v), AT A STATE:
-   [d] is the defining expression of the [Let], [x_m] its variable and
-   [kind] its kind; [tenv] is the environment where the [Let] is. The
-   result is read at the state [s']. A result that is rewritten is
-   rejected. Of a result that is not Invalid, in the place of the
-   reading in the tree of its accumulator: THE TYPING ENVIRONMENT OF THE
-   TEXT OF ITS ACCUMULATOR, read at [s'], reads as [tenv']; the
-   variable is in scope in terms under [tenv']; and at every state
-   [s1] of the record that comes after [s'], the typing environment
-   of the text of that accumulator, READ AT [s1], reads as [tenv'].
-   NOT SAID: that the term of the result reads at a later state as
-   it reads at [s']. *)
+(* The cases of [result_binds] (SimplifyResultBindsSpec.v) at the state
+   [s']. For a result with a term, [x_m] is in scope in terms under [tenv'],
+   a reading of [accumulator_typing_env] at [s'] and at every later state. *)
 Definition result_binds_text
     (good good' : Typing_env.t -> static_env -> env -> Prop) (St : states)
     (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
@@ -220,8 +113,8 @@ Definition result_binds_text
     end
   end.
 
-(* It gives the [result_binds], under the two claims of text
-   of a value at the reading of expressions of the state. *)
+(* [result_binds_text] gives [result_binds], under [value_text_claims] at
+   [Xs s']. *)
 Definition result_binds_text_gives_landed_statement : Prop :=
   forall (good good' : Typing_env.t -> static_env -> env -> Prop)
     (St : states) (Rs : ocaml_state -> readings)
@@ -233,21 +126,12 @@ Definition result_binds_text_gives_landed_statement : Prop :=
     result_binds good good' (Rs s') x_m kind tenv d r.
 
 (* ======================================================================== *)
-(* 2. The eight claims on the calls of the walk and of the ends             *)
+(* 2. The contracts on the calls                                            *)
 (* ======================================================================== *)
 
-(* THE TYPE OF ONE BOOLEAN, IN THE FORM OF THE STATES. Two calls: the
-   number of a boolean at a width, and the type of one number. From a
-   state of record that holds the width and the boolean, if the
-   first returns: from the states of record after the state where it
-   ended that hold the number, if the second returns, the type reads,
-   AT THE STATE AFTER THE SECOND, as the model's type of the one naked
-   immediate 1 or 0. *)
-(* ASSUMED, NOT PROVED. It is the field [type_this_bool] of
-   [unary_makers] (SimplifyUnaryContractsSpec.v), whose evidence is
-   said there and was gathered for a reading of no state. MAY FAIL IF
-   the readings at a state do not read the type of one number
-   through what that state has of the number. *)
+(* [type_this_bool] of [unary_makers] in the form of the states: if
+   [Target_ocaml_int.bool_] returns a number and [T.this_naked_immediate]
+   then returns a type of it, the type has the reading of 1 or 0 after. *)
 Definition type_this_bool_states (St : states)
     (Rs : ocaml_state -> readings) : Prop :=
   forall (mw : Simplify.decl.Target_system.Machine_width.t) (b : bool),
@@ -258,31 +142,26 @@ Definition type_this_bool_states (St : states)
               type_reads (Rs s'') ty
                 (this_naked_immediate (if b then 1%Z else 0%Z)))).
 
-(* The group in the tree at one reading gives it at that reading taken at
-   every state, at every record of states. *)
+(* [unary_makers] at one reading gives [type_this_bool_states] with that
+   reading at every state, for every record of states. *)
 Definition type_this_bool_gives_statement : Prop :=
   forall R : readings,
     unary_makers R ->
     forall St : states, type_this_bool_states St (fun _ => R).
 
-(* THE CALLS OF THE WALK AND OF THE ENDS, IN THE FORM OF THE STATES. THE
-   CLAIMS ARE ASSUMED, NOT PROVED. THE FIRST SIX are fields of the group
-   of physical equality ([phys_equal_state_claims],
-   SimplifyPhysEqualStatesSpec.v) at the declared calls, AS THEY ARE
-   THERE, where each is said. The seventh is one of the two fields of
-   the flags ([result_flags_claims], SimplifyDefinitionsStatesSpec.v),
-   as it is there, with its evidence. The eighth is the type of one
-   boolean, above. Each is asked from the states with [ok] that hold
-   the input of its call. *)
+(* Contracts on the calls of [simplify_phys_equal], in the form of the
+   states: six fields of [phys_equal_state_claims]
+   (SimplifyPhysEqualStatesSpec.v), one of [result_flags_claims]
+   (SimplifyDefinitionsStatesSpec.v), and [type_this_bool_states]. *)
 Record phys_bound_claims (St : states) (Rs : ocaml_state -> readings)
     : Prop := {
-  (* [DA.typing_env]. The field [typing_env_ok]. *)
+  (* [DA.typing_env]: the field [typing_env_ok]. *)
   bound_typing_env_ok :
     forall (dacc : DA.t) (tenv : Typing_env.t),
       if_returns_ok St dacc (DA.typing_env dacc)
         (fun s te s' =>
            accumulator_reads (Rs s) dacc tenv -> env_reads (Rs s') te tenv);
-  (* [T.prove_physical_equality]. The field [prover_ok]. *)
+  (* [T.prove_physical_equality]: the field [prover_ok]. *)
   bound_prover_ok :
     forall (te : T.Typing_env.t) (ty1 ty2 : T.t) (tenv : Typing_env.t)
       (ty1_m ty2_m : flambda_type),
@@ -298,49 +177,46 @@ Record phys_bound_claims (St : states) (Rs : ocaml_state -> readings)
              answer = T.Proved b ->
              FlambdaProvers.Provers.prove_physical_equality tenv ty1_m ty2_m
              = Some (FlambdaProvers.Proof_of_property.Proved b));
-  (* [Simple.untagged_const_bool]. The field
-     [make_bool_constant_ok]. *)
+  (* [Simple.untagged_const_bool]: the field [make_bool_constant_ok]. *)
   bound_bool_constant_ok :
     forall (mw : Simplify.decl.Target_system.Machine_width.t) (b : bool),
       if_returns_ok St (mw, b) (Simple.untagged_const_bool mw b)
         (fun _ v s' =>
            simple_reads (Rs s') v (FlambdaSimplifyPassSpec.naked_bool_const b));
-  (* [Target_ocaml_int.all_bools], then [T.these_naked_immediates],
-     asked from the states after the end of the first. The field
-     [all_bools_ok]. *)
+  (* [Target_ocaml_int.all_bools], then [T.these_naked_immediates] from a
+     later state: the field [all_bools_ok]. *)
   bound_all_bools_ok :
     forall mw : Simplify.decl.Target_system.Machine_width.t,
       if_returns_ok St mw (Simplify.decl.Target_ocaml_int.all_bools mw)
         (fun _ bools s' =>
            later_ok St s' bools (T.these_naked_immediates bools)
              (fun _ ty s'' => type_reads (Rs s'') ty any_naked_bool));
-  (* [Named.create_simple]. The field [make_simple_ok]. *)
+  (* [Named.create_simple]: the field [make_simple_ok]. *)
   bound_term_of_simple_ok :
     forall v : Simple.t,
       if_returns_ok St v (Named.create_simple v)
         (fun _ named _ => named = Simplify.decl.Flambda.Simple v);
-  (* [SPR.create]: the result is not rewritten and not Invalid, its
-     term is the term given and its accumulator the accumulator
-     given. The field [make_result_ok]. *)
+  (* [SPR.create]: the result is neither rewritten nor Invalid, and keeps
+     the accumulator given and, for a simple or a primitive, the term given
+     ([port_result_is]). The field [make_result_ok]. *)
   bound_result_of_term_ok :
     forall (term : Named.t) (try_reify : bool) (dacc : DA.t),
       if_returns_ok St (term, try_reify, dacc)
         (SPR.create term try_reify dacc)
         (fun _ r _ => port_result_is r term dacc);
-  (* [SPR.create]: where the result returned is [Simplified], its flag
-     is the flag given. The field [flag_of_create_ok] of the flags. *)
+  (* [SPR.create]: a [Simplified] result has the flag given. The field
+     [flag_of_create_ok] of [result_flags_claims]. *)
   bound_flag_of_result_ok :
     forall (term : Named.t) (try_reify : bool) (dacc : DA.t),
       if_returns_ok St (term, try_reify, dacc)
         (SPR.create term try_reify dacc)
         (fun _ r _ => result_flag_is r try_reify);
-  (* The type of one boolean. *)
+  (* The type of a boolean: [type_this_bool_states]. *)
   bound_type_this_bool_ok : type_this_bool_states St Rs
 }.
 
-(* THE INSTANCE OF THE GROUP OVER A MACHINE: the machine of the text,
-   the codes of the declared types, the declared structure and the
-   declared calls. *)
+(* [gphys_bound_claims] (SimplifyPhysBoundMachineSpec.v) at the machine of
+   the text, the codes of the declared types and the declared calls. *)
 Definition port_phys_bound_claims (St : states)
     (Rs : ocaml_state -> readings) : Prop :=
   gphys_bound_claims opaque0 El_o0 opaque1 El_o1 port_machine St
@@ -357,13 +233,13 @@ Definition port_phys_bound_claims (St : states)
     Simplify.decl.Target_ocaml_int.bool_ T.this_naked_immediate
     Named.create_simple SPR.create.
 
-(* The instance is the group in the form of the states. *)
+(* [port_phys_bound_claims] is equivalent to [phys_bound_claims]. *)
 Definition port_phys_bound_claims_iff_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings),
     port_phys_bound_claims St Rs <-> phys_bound_claims St Rs.
 
-(* The group of physical equality whole, the group of the flags
-   whole and the type of one boolean give the eight claims. *)
+(* [phys_equal_state_claims], [result_flags_claims] and
+   [type_this_bool_states] give [phys_bound_claims]. *)
 Definition groups_give_phys_bound_claims_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings),
     phys_equal_state_claims St Rs DA.typing_env T.prove_physical_equality
@@ -378,10 +254,9 @@ Definition groups_give_phys_bound_claims_statement : Prop :=
 (* 3. The premise, and the start                                            *)
 (* ======================================================================== *)
 
-(* THE INPUTS READ, with the accumulator read through its text: the
-   [phys_equal_inputs_read] (SimplifyPhysEqualContractsSpec.v)
-   with, in the place of [accumulator_reads], the typing environment
-   of the text of the accumulator read as the environment. *)
+(* [phys_equal_inputs_read] (SimplifyPhysEqualContractsSpec.v), with [tenv]
+   a reading of the typing environment [accumulator_typing_env] in place of
+   [accumulator_reads]. *)
 Definition phys_equal_inputs_read_text (R : readings) (X : expr_readings)
     (dacc : DA.t) (term : Named.t) (op : P.equality_comparison)
     (arg1 : Simple.t) (arg1_ty : T.t) (arg2 : Simple.t) (arg2_ty : T.t)
@@ -397,8 +272,8 @@ Definition phys_equal_inputs_read_text (R : readings) (X : expr_readings)
         /\ simple_reads R a1 arg1_m
         /\ simple_reads R a2 arg2_m).
 
-(* It gives the reading in the tree of the inputs, under the two claims
-   of text of a value. *)
+(* [phys_equal_inputs_read_text] gives [phys_equal_inputs_read], under
+   [value_text_claims]. *)
 Definition phys_equal_inputs_read_of_text_statement : Prop :=
   forall (R : readings) (X : expr_readings) (dacc : DA.t) (term : Named.t)
     (op : P.equality_comparison) (arg1 : Simple.t) (arg1_ty : T.t)
@@ -411,18 +286,9 @@ Definition phys_equal_inputs_read_of_text_statement : Prop :=
     phys_equal_inputs_read R dacc term op arg1 arg1_ty arg2 arg2_ty tenv
       arg1_m ty1_m arg2_m ty2_m.
 
-(* THE PREMISE OF THE THEOREM, AS ONE DEFINITION: the groups, over a
-   record of states and the readings of each state.
-    - the five laws that the readings follow the states; the two
-      laws that the text of a value held is held (of an accumulator,
-      of an environment);
-    - the claims of text: of a value, of the adding of a variable,
-      each at the reading of expressions of every state;
-    - the eight claims on the calls of the walk and of the ends;
-    - the claims of the binding: the name of a variable and the kind
-      of a type; the definition; the equation.
-   [tnm], [nmr] are the view of the names; [Vs] is the reading of a
-   variable at a state; [kind_of] the reading of a kind. *)
+(* The contracts and laws that the theorem assumes, over a record of states
+   and readings [Rs] at each state. [Vs] gives the model's variable of a
+   variable at a state, and [kind_of] the model's kind of a kind. *)
 Definition phys_bound_premise (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
     {Dn : Type} (tnm : table_view Simplify.decl.Name.t Dn)
@@ -439,10 +305,9 @@ Definition phys_bound_premise (St : states) (Rs : ocaml_state -> readings)
   /\ definition_joined St Rs Vs kind_of definition_holds
   /\ equation_claims St Rs tnm nmr.
 
-(* WHAT THE THEOREM ASKS OF THE STATE FROM WHICH THE FUNCTION RUNS: the
-   inputs read there, with the accumulator read through its text; and
-   THE BOUND VARIABLE READS, from the states after it: the variable of
-   the result reads as [x_m], at the normal mode. *)
+(* What the theorem assumes at the state of the call: the inputs have
+   readings there, and from later states the result variable has the
+   reading [x_m] at the normal name mode ([bound_variable_reads_after]). *)
 Definition phys_bound_start (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
     (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
@@ -459,12 +324,9 @@ Definition phys_bound_start (St : states) (Rs : ocaml_state -> readings)
 (* 4. The statements                                                        *)
 (* ======================================================================== *)
 
-(* THE THEOREM. [term] is the term that Simplify is given, [x] the
-   variable of the result; [tenv] is the environment of the [Let],
-   [x_m] its variable; its defining expression is the model's
-   physical equality [op] of the two arguments, its kind that of the
-   naked immediates. The state from which the function runs holds the
-   accumulator, the term, the two types and the variable. *)
+(* [term] is the term given to Simplify and [x] the result variable. The
+   [Let] is in [tenv] and binds [x_m] to the model's physical equality [op]
+   of the arguments, at the kind of naked immediates. *)
 Definition phys_equal_bound_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
@@ -483,6 +345,11 @@ Definition phys_equal_bound_statement : Prop :=
       argument_typed tenv arg2_m ty2_m ->
       FlambdaProversSpec.well_formed_input tenv ty1_m ->
       FlambdaProversSpec.well_formed_input tenv ty2_m ->
+      (* CR-someday mshinwell: This premise leaves out two arguments whose
+         types are both the alias type of the poison constant of one kind.
+         The comment on [two_poisons_of_one_kind]
+         (SimplifyPhysEqualContractsSpec.v) says how the compiler and the
+         model differ there. *)
       ~ two_poisons_of_one_kind ty1_m ty2_m ->
       binds_premises_states good good' tenv x_m (phys_equal op arg1_m arg2_m)
         (Naked_number Kind_naked_immediate) ->
@@ -498,9 +365,8 @@ Definition phys_equal_bound_statement : Prop :=
              (phys_equal op arg1_m arg2_m) r s'
            /\ does_not_reify r).
 
-(* THE STATEMENT WITH THE [result_binds]: the same premises; the
-   accumulator of the result is read by the reading in the tree, at the
-   state after. A COROLLARY OF THE THEOREM: it concludes less. *)
+(* The corollary of [phys_equal_bound_statement], with the same premises:
+   it concludes [result_binds] at the state after the call. *)
 Definition phys_equal_binds_scoped_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
@@ -538,15 +404,9 @@ Definition phys_equal_binds_scoped_statement : Prop :=
 (* 5. The statement over a machine                                          *)
 (* ======================================================================== *)
 
-(* THE WHOLE PREMISE OF THE THEOREM AT THE MACHINE OF THE TEXT: the
-   instance of the one conjunction over a machine
-   ([gphys_bound_premise], SimplifyPhysBoundMachineSpec.v) at the
-   codes of the declared types and of the two records of the text,
-   the readings of each state, the texts of an accumulator and of an
-   environment read at each state, the declared normal mode, the
-   declared structure, the declared calls and the two functions of
-   the text that add a variable. The defining expression is the
-   model's physical equality of the two arguments. *)
+(* The whole premise of the theorem: [gphys_bound_premise]
+   (SimplifyPhysBoundMachineSpec.v) at the machine of the text, the declared
+   types and calls, and the model's physical equality of the arguments. *)
 Definition port_phys_bound_premise (St : states)
     (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
     {Dn : Type} (tnm : table_view Simplify.decl.Name.t Dn)
@@ -593,8 +453,8 @@ Definition port_phys_bound_premise (St : states)
     T.Typing_env.add_equation good good' dacc term arg1 arg1_ty arg2 arg2_ty
     x tenv arg1_m ty1_m arg2_m ty2_m x_m (phys_equal op arg1_m arg2_m) s.
 
-(* THE STATEMENT WITH THAT CONJUNCTION AS ITS ONE PREMISE: no premise
-   of it is in a form over [M]. *)
+(* The theorem with [port_phys_bound_premise] as its one premise; no part
+   of that premise is in a form over [M]. *)
 Definition phys_bound_machine_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
@@ -621,6 +481,6 @@ Definition phys_bound_machine_statement : Prop :=
          /\ does_not_reify r)
       any_exn n s.
 
-(* The statement over a machine and the theorem are one. *)
+(* [phys_bound_machine_statement] and the theorem are equivalent. *)
 Definition phys_bound_machine_statement_iff_statement : Prop :=
   phys_bound_machine_statement <-> phys_equal_bound_statement.

@@ -25,60 +25,31 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* THE ENTRIES OF THE HANDLERS OF A RECURSIVE [Let_cont], SHOWN FROM
-   THE EXITS THAT THE WAY DOWN SHOWS, FOR AN ENVIRONMENT OF A HANDLER
-   THAT HOLDS THROUGH ANOTHER VALUATION ([target_shown]).
+(* This file states two theorems about the model alone, proved in
+   FlambdaModelEntriesTargetProofs.v, on the entries into the handlers of a
+   recursive [Let_cont]. They are the statements of FlambdaModelEntriesSpec.v
+   for a handler whose environment holds through another valuation
+   ([target_shown], FlambdaModelJoinExitsSpec.v): one that agrees with the
+   valuation of the entry, parameters bound, on what the environment of the
+   [Let_cont] knows and on the parameters. FlambdaModelEntriesSpec.v takes
+   [source_shown] instead: the valuation of the entry itself, parameters
+   bound, satisfies the environment. The statements here assume
+   [target_shown] of the target. A use is a typing environment and a list of
+   arguments, as in [exits_shown]. README.md explains the terms model,
+   [good], [exits_shown] and strictly satisfies, and says which join and
+   which meet are meant.
 
-   THIS FILE NAMES THE MODEL ONLY, and no file of Simplify in Rocq. It
-   stands beside FlambdaModelEntriesSpec.v and changes nothing there.
-   The definitions are of FlambdaModelExitsSpec.v ([starts], [within],
-   [exits_shown], [exits_admit_outside], [entries_admit]) and of
-   FlambdaModelJoinExitsSpec.v ([target_shown], [agrees_at_use]).
+   - [exits_admit_outside_target_statement] is
+     [exits_admit_outside_shown_statement] with [target_shown]: from
+     [exits_shown] and the premises on the target, it gives
+     [exits_admit_outside] for a term run with variables bound over the
+     place where the handler is defined.
+   - [entries_admit_target_statement] is [entries_admit_shown_statement]
+     with [target_shown] for each handler that has an environment.
 
-   WHY. FlambdaModelEntriesSpec.v takes [source_shown] of the
-   environment of a handler: the valuation of the entry itself, with
-   the parameters bound, satisfies it. An environment that is made
-   with meets (in Simplify, the parameters at the unknown types of
-   their subkinds, and what an unboxing decision adds) is not shown
-   so: what is shown of it is [target_shown], where the environment
-   holds through SOME valuation that agrees with the first, parameters
-   bound, on what the environment of the [Let_cont] knows and on the
-   parameters. The [unjoined_exits_admit_statement]
-   (FlambdaModelJoinExitsSpec.v) uses that form for the exits of a
-   body at its own environment. The two statements here use it for a
-   term that runs with variables bound over the place of a handler's
-   definition, and for the entries of a group.
-
-   WHAT IS STATED.
-   1. [exits_admit_outside_target_statement]. As
-      [exits_admit_outside_shown_statement] of
-      FlambdaModelEntriesSpec.v, with [target_shown] in the place of
-      [source_shown], and two premises on the properties in the place
-      of [entry_good]: a valuation that is [good] at a use of the
-      list has [good_start] ([use_good_start]); and the valuation
-      through which the target holds, which has [good_target], is
-      [good] at the target ([target_good]).
-   2. [entries_admit_target_statement]. As
-      [entries_admit_shown_statement], with those premises for each
-      handler that has an environment.
-
-   WHAT IS NOT SAID.
-   - Nothing says that [target_shown] holds of an environment that
-     Simplify makes for a handler of a recursive group, nor for which
-     [good_start] and [good_target]. The statements on
-     [target_shown] are of an environment made for a [Let_cont] that
-     is not recursive.
-   - [use_good_start] and [target_good] are premises. Both hold where
-     the three properties are the ones that every valuation has
-     ([target_good_always_statement], [use_good_start_always_statement]);
-     for other properties nothing here shows them.
-   - Nothing is said of a handler that is entered with other values
-     than those of an exit that [exits_admit_outside] counts.
-
-   PROVED: FlambdaModelEntriesTargetProofs.v.
-
-   WHICH JOIN AND WHICH MEET are meant in this file: README.md of this
-   folder, at those words. *)
+   In the place of [entry_good], both assume [use_good_start] and
+   [target_good], which carry [good] from a use to the handler. Both hold
+   when the properties are those that every valuation has. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
@@ -97,9 +68,8 @@ Import ListNotations.
 (* 1. The two premises on the properties of valuations                      *)
 (* ======================================================================== *)
 
-(* A VALUATION THAT IS [good] AT A USE HAS [good_start]: where it
-   satisfies the environment of a use of the list strictly and is
-   [good] there. *)
+(* A valuation that satisfies the environment of a use of [uses] strictly
+   and is [good] there has [good_start]. *)
 Definition use_good_start
     (good : Typing_env.t -> static_env -> env -> Prop)
     (good_start : static_env -> env -> Prop)
@@ -111,13 +81,11 @@ Definition use_good_start
     good (fst use) statics valuation ->
     good_start statics valuation.
 
-(* THE VALUATION THROUGH WHICH THE TARGET HOLDS IS [good] THERE: where
-   a valuation satisfies the environment of a use of the list
-   strictly and is [good] there, the static environment is in range,
-   and a valuation that agrees with it, the parameters bound to
-   values in range, on what [tenv] knows and on the parameters
-   satisfies [target] strictly and has [good_target], that valuation
-   is [good] at [target]. *)
+(* Take a valuation that satisfies the environment of a use of the list
+   strictly and is [good] there, a static environment in range, and the
+   parameters bound to values in range. A valuation that agrees with the
+   first, parameters bound ([agrees_at_use]), satisfies [target] strictly
+   and has [good_target] is then [good] at [target]. *)
 Definition target_good (good : Typing_env.t -> static_env -> env -> Prop)
     (good_target : static_env -> env -> Prop) (tenv : Typing_env.t)
     (params : list variable) (uses : list (Typing_env.t * list simple))
@@ -135,7 +103,8 @@ Definition target_good (good : Typing_env.t -> static_env -> env -> Prop)
     good_target statics valuation_target ->
     good target statics valuation_target.
 
-(* Both hold of the properties that every valuation has. *)
+(* [use_good_start] holds when [good] and [good_start] are true of every
+   valuation, and [target_good] when [good] is. *)
 Definition use_good_start_always_statement : Prop :=
   forall uses : list (Typing_env.t * list simple),
     use_good_start good_always (fun _ _ => True) uses.
@@ -150,12 +119,9 @@ Definition target_good_always_statement : Prop :=
 (* 2. An exit of a term run with variables bound over a place               *)
 (* ======================================================================== *)
 
-(* EVERY EXIT OF THE TERM BY [k] STARTS THE HANDLER UNDER [target],
-   the term run under [tenv_from] with the variables [bound] bound
-   over the variables of the place of the handler's definition, whose
-   environment is [tenv]; [target] holds through a valuation that
-   agrees with that of the use, parameters bound, on what [tenv] knows
-   and on the parameters. *)
+(* For the starts in [exits_admit_outside], an exit of [e] by [k] admits
+   a start under [target] if its values have the handler's kinds and subkinds
+   and can be bound to [params] where the handler is defined. *)
 Definition exits_admit_outside_target_statement : Prop :=
   forall (good : Typing_env.t -> static_env -> env -> Prop)
     (good_start good_target : static_env -> env -> Prop)
@@ -181,12 +147,11 @@ Definition exits_admit_outside_target_statement : Prop :=
 (* 3. The entries of a group                                                *)
 (* ======================================================================== *)
 
-(* THE ENTRIES OF THE HANDLERS OF A GROUP, as
-   [entries_admit_shown_statement] of FlambdaModelEntriesSpec.v, each
-   handler that has an environment having [target_shown] of it, at
-   properties [good_start k] and [good_target k] of its own, with
-   [use_good_start] and [target_good] for its uses in the body and in
-   each handler. *)
+(* This is [entries_admit_shown_statement] with [target_shown] in the
+   place of [source_shown]: each handler that has an environment has
+   [target_shown] of it, at its own [good_start] and [good_target], with
+   [use_good_start] and [target_good] for its uses in the body and in each
+   handler. *)
 Definition entries_admit_target_statement : Prop :=
   forall (good : Typing_env.t -> static_env -> env -> Prop)
     (good_start good_target : continuation -> static_env -> env -> Prop)

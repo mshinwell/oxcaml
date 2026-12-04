@@ -25,84 +25,31 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* THE WAY UP OF A [Switch] WHOSE ARMS' CONTINUATIONS HAVE A REWRITE
-   THAT READS AS A MASK: the statement of [rebuild_switch] of Simplify
-   (Simplify_switch_expr.v) where the continuation of each arm stays or
-   is unreachable, with no rewrite or with a rewrite that reads as a
-   mask (SimplifyExprRewriteReadingsSpec.v; the mask of all [true] is
-   the rewrite that drops nothing). Simplify records a rewrite for
-   every continuation whose [Let_cont] handler it rebuilds (the
-   compiler's simplify/simplify_let_cont_expr.ml 709 to 712 and 376),
-   so this is the case of the arms that go to such continuations.
+(* The theorem here is about [rebuild_switch] (Simplify_switch_expr.v), the
+   way up of a [Switch], at arms whose continuation stays or is unreachable,
+   with no rewrite or with a rewrite whose reading is a mask ([rewrite_mask],
+   SimplifyExprRewriteReadingsSpec.v): there are no extra parameters, each
+   use has no extra arguments or the empty list, and each Boolean of the mask
+   marks an original parameter used or unused. Simplify records a rewrite for
+   every continuation whose [Let_cont] handler it rebuilds (the compiler's
+   simplify/simplify_let_cont_expr.ml 709 to 712 and 376). README.md explains
+   the terms reading, contract, model, Rocq text of Simplify and the way up.
 
-   REACH: reach not shown. On runs of Simplify on the tree's test units
-   (a count outside this tree: a table of reach, version 10,
-   row rebuild_switch_kept, at the default flags, 975 units
-   simplified), the premises that a run decides hold together on 324 of
-   the 925 calls of [rebuild_switch] (5 of them with a mask that drops
-   an argument); [uacc_relates] and the model's premises in
-   [switch_data_described] ([arm_starts], [arm_not_taken]) are decided
-   by no run there, and [merge_fails_kept], the readings of the
-   environments of all but three arms and [uacc_names] only in part.
-   (The count reads the extra arguments of a rewrite at every use that
-   the rewrite records, as [rewrite_mask] asks.)
+   The theorem assumes the groups of contracts of the way up of an
+   [Apply_cont], of a [Switch] and of the rewrites, including [kepts]. It
+   assumes that the data of the way down describe the model's
+   [Switch] on [s_m] with the arms [arms_m] ([switch_data_described]), that
+   [uacc_relates] (SimplifyExprUpRelationSpec.v) relates the accumulator
+   [uacc] to the model's answers [after], that [names] is a reading of its
+   free names, that no arm has a trap action, [arm_up_kept_ok] of each arm,
+   [merge_fails_kept] and [rebuilds_terms].
 
-   COUNTEREXAMPLE AT A STORE OR HISTORY NOT ADMITTED BY THIS COUNT: A
-   claim that it assumes has a witness in which the compiler returns, at
-   a store that is well typed and whose table entry for a handle of an
-   auxiliary simple holds a bare constant. The fixed reading reads that
-   handle as a variable, and gives the readings of structure, of names
-   and of substitution that the witness needs. No history of the
-   compiler's public calls is shown to make that particular store; a
-   reading that refuses flagged simples excludes it. This does not say
-   that no history of public calls can give a witness against the claim.
-   The formal statement has no explicit guard requiring an admitted
-   public-call history.
-
-   (K) IT IS NOT A THEOREM THAT [after_rebuild] IS CALLED. UNDER ALL
-   THE PREMISES: the readings, the groups of the way up of an
-   [Apply_cont], of a [Switch] ([switches], [switches_up], [merges_up])
-   and of the rewrites ([rewrites], [kepts]); the data of the way down
-   describing the model's [Switch] ([switch_data_described]); the
-   accumulator read through the relation [uacc_relates]
-   (SimplifyExprUpRelationSpec.v) as [after], and its free names as
-   [names]; and the premises below: each arm's continuation stays or
-   is unreachable, with or without a mask ([arm_up_kept_ok]), and the
-   merge of the arguments that the rewrites keep fails
-   ([merge_fails_kept], in the nested form of [merge_fails]). Let
-   [after_rebuild] give [Q] on return for every rebuilt term that reads
-   as a term [e'] that is a right rebuilding of the [Switch] under
-   [tenv] and [after], and for every accumulator whose upwards
-   environment and creation accumulator are those of [uacc] and whose
-   free names are [names] and those of [e']. Then [rebuild_switch]
-   gives [Q] on return.
-
-   NO PREMISE [arms_not_single] OR [all_stay] (of SimplifySwitchUpSpec.v
-   and SimplifySwitchMergeSpec.v): an arm whose continuation is
-   unreachable is rebuilt to any term (the model's
-   [apply_cont_any_rebuilt]: the relation permits every ending there),
-   so the arms may collapse to one [Apply_cont] with an unreachable arm
-   kept. [merge_fails_kept] is still a premise on the arms together.
-
-   NOT COVERED: an arm whose use is specialised, whose continuation has
-   a shortcut, a rewrite that does not read as a mask (one with extra
-   parameters or extra arguments: [EB.rewrite_switch_arm] makes a
-   wrapper), or a handler to inline in place; a goto to a continuation
-   whose handler is one [Apply_cont]; an arm with a trap action; a
-   merge that succeeds; an accumulator that does not rebuild terms.
-
-   A PREMISE MENDED. In the commit "Flambda 2 Rocq:
-   Simplify: the way up of a Switch with a mask rewrite", (K) TOOK the
-   group [merges_up X], whose field
-   [ac_import_free_names] took every reading [U] of names and held of
-   nothing (SimplifySwitchMergeContractsSpec.v): the statement was true
-   for want of an instance. It now takes [merges_up R X U], at the
-   readings of the statement, and so assumes less; its printed premise
-   changes. The group [switches_up] is the same with [ac_set_add]
-   mended (SimplifySwitchUpContractsSpec.v); the other fields of both
-   groups remain assumed.
-
-   This file follows no file of the compiler. *)
+   Suppose that [after_rebuild] gives [Q] on return for every rebuilt term
+   with a reading [e'] that [rebuilt_under] admits as a rebuilding of the
+   [Switch] under [tenv] and [after], and for every accumulator [uacc'] with
+   the upwards environment and creation accumulator of [uacc], if the free
+   names of [uacc'] have as a reading [names] and the free variables of
+   [e']. Then [rebuild_switch] gives [Q] on return. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require FlambdaModel FlambdaBindersSpec FlambdaValueSpec
@@ -120,39 +67,46 @@ From SimplifyAgainstModel Require Export SimplifySwitchMergeSpec
 Import ListNotations.
 
 (* ======================================================================== *)
-(* 1. What is asked                                                         *)
+(* 1. The premises on the arms                                              *)
 (* ======================================================================== *)
 
-(* [k] STAYS, with no rewrite or with a rewrite that reads as a mask. *)
+(* [k] stays ([stays]: with no rewrite) or stays with a rewrite whose reading
+   is a mask ([stays_dropping]). *)
 Definition stays_kept (X : expr_readings) (W : rewrite_readings)
     (uacc : Simplify.decl.Upwards_acc.t)
     (k : Simplify.decl.Continuation.t) : Prop :=
   stays X uacc k \/ exists mask, stays_dropping X W uacc k mask.
 
-(* [k] IS UNREACHABLE, with no rewrite or with a rewrite that reads as a
-   mask. *)
+(* [k] is unreachable ([unreachable]: with no rewrite, and its entry in the
+   upwards environment is Invalid) or is so with a rewrite whose reading is a
+   mask ([unreachable_dropping]). *)
 Definition unreachable_kept (X : expr_readings) (W : rewrite_readings)
     (uacc : Simplify.decl.Upwards_acc.t)
     (k : Simplify.decl.Continuation.t) : Prop :=
   unreachable X uacc k \/ exists mask, unreachable_dropping X W uacc k mask.
 
-(* WHAT IS ASKED OF AN ARM OF THE DATA: no use of it is specialised; its
-   continuation stays or is unreachable, with no rewrite or one that
-   reads as a mask of the length of its arguments; and where its
-   continuation's handler is known and of no parameter,
-   [RE.to_apply_cont] of that handler answers [None] WHEREVER IT
-   RETURNS (an obligation on every answer), whatever the arguments of
-   the arm (the mask may drop them all and make the arm a goto). *)
+(* The use of the arm is not specialised; its continuation stays or is
+   unreachable, with no rewrite or a mask as long as the arm's arguments; and
+   wherever [RE.to_apply_cont] returns on a known handler of the continuation
+   with no parameters, it answers [None]. *)
 Definition arm_up_kept_ok (X : expr_readings) (U : up_readings)
     (W : rewrite_readings) (uacc : Simplify.decl.Upwards_acc.t)
     (arm : Simplify.decl.Simplified_expr.arms_tuple) : Prop :=
   match arm with
   | Simplify.decl.Simplified_expr.Arms_tuple action _ id _ _ =>
     let k := fst (fst (ac_parts X action)) in
+    (* CR-someday mshinwell: This leaves out an arm whose use is
+       specialised. *)
     specialised_to X U uacc k id = None
+    (* CR-someday mshinwell: This leaves out a continuation with a shortcut,
+       a handler to inline in place, or a rewrite whose reading is no mask,
+       including one with extra parameters or arguments. *)
     /\ (stays_kept X W uacc k \/ unreachable_kept X W uacc k)
     /\ (forall mask, rewrite_mask X W uacc k mask ->
           length mask = length (snd (fst (ac_parts X action))))
+    (* CR-someday mshinwell: This leaves out a known handler of no parameters
+       that [RE.to_apply_cont] may answer as an [Apply_cont], even when the
+       arm has arguments before the rewrite. *)
     /\ forall handler : Simplify.decl.Rebuilt_expr.t,
          cont_in_env X uacc k
          = Some (Simplify.decl.Continuation_in_env.Non_inlinable_zero_arity
@@ -161,9 +115,9 @@ Definition arm_up_kept_ok (X : expr_readings) (U : up_readings)
            (fun o => o = None)
   end.
 
-(* THE ARGUMENTS THAT THE REWRITE OF AN ARM'S CONTINUATION KEEPS: all of
-   them where there is no rewrite, those of the mask where it reads as
-   one. *)
+(* The arguments [args] that the rewrite of the continuation of the arm [a]
+   keeps: all of them if there is no rewrite, and those that the mask keeps
+   if its reading is a mask. *)
 Definition arm_args_kept (X : expr_readings) (W : rewrite_readings)
     (uacc : Simplify.decl.Upwards_acc.t)
     (a : Simplify.decl.Simplified_expr.arms_tuple)
@@ -174,7 +128,8 @@ Definition arm_args_kept (X : expr_readings) (W : rewrite_readings)
        rewrite_mask X W uacc (data_arm_continuation X a) mask
        /\ args = FlambdaUnusedParamsSpec.keep mask (data_arm_args X a).
 
-(* The arms of the data that stay, in their order. *)
+(* [sl] is the list of the arms of [l] that stay, with or without a mask,
+   in their order. *)
 Definition stays_kept_filtered (X : expr_readings) (W : rewrite_readings)
     (uacc : Simplify.decl.Upwards_acc.t)
     (l sl : list (Simplify.decl.Target_ocaml_int.t
@@ -185,8 +140,9 @@ Definition stays_kept_filtered (X : expr_readings) (W : rewrite_readings)
        \/ (~ stays_kept X W uacc (data_arm_continuation X a) /\ o = None))
     l sl.
 
-(* THE ARGUMENTS OF A MERGE, as the fold of the arms makes them from the
-   arguments that the rewrites keep. *)
+(* The arguments [args] of a merge, from those that the rewrites of the arms
+   [sl] keep: at each position, a map from the discriminant of each arm to an
+   alias set that [find_all_aliases] can return for its argument there. *)
 Definition merge_args_kept (X : expr_readings) (W : rewrite_readings)
     (S : switch_readings) (uacc : Simplify.decl.Upwards_acc.t)
     (sl : list (Simplify.decl.Target_ocaml_int.t
@@ -209,10 +165,9 @@ Definition merge_args_kept (X : expr_readings) (W : rewrite_readings)
                    (snd b))
       (ti_bindings S _ m) sl.
 
-(* THE MERGE OF THE ARGUMENTS KEPT FAILS: [merge_fails] of
-   SimplifySwitchUpSpec.v, of the arms that stay with or without a mask
-   and of the arguments that their rewrites keep. A premise about the
-   data of this run, in the nested form of what the calls return. *)
+(* The merge of the arguments kept fails: [merge_fails]
+   (SimplifySwitchUpSpec.v) for the arms that stay, with or without a mask,
+   and the arguments that their rewrites keep. *)
 Definition merge_fails_kept (X : expr_readings) (W : rewrite_readings)
     (S : switch_readings) (uacc : Simplify.decl.Upwards_acc.t)
     (data : Simplify.decl.Simplified_expr.simplified_switch_) : Prop :=
@@ -247,7 +202,7 @@ Definition merge_fails_kept (X : expr_readings) (W : rewrite_readings)
                   end)).
 
 (* ======================================================================== *)
-(* 2. (K)                                                                   *)
+(* 2. The statement                                                         *)
 (* ======================================================================== *)
 
 Definition rebuild_switch_kept_statement : Prop :=
@@ -272,12 +227,17 @@ Definition rebuild_switch_kept_statement : Prop :=
       (Q : Simplify.decl.Rebuilt_expr.t * Simplify.decl.Upwards_acc.t
            -> Prop),
       switch_data_described R X S good tenv s_m arms_m data ->
+      (* CR-someday mshinwell: This leaves out a [Switch] with a trap action
+         on an arm. *)
       (forall (d : Z) (ac_m : FlambdaModel.apply_cont),
          In (d, ac_m) arms_m -> FlambdaModel.ac_trap_action ac_m = None) ->
       (forall arm,
          In arm (ti_bindings S _ (Simplify.decl.Simplified_expr.arms data))
          -> arm_up_kept_ok X U W uacc (snd arm)) ->
+      (* CR-someday mshinwell: This leaves out a merge that succeeds. *)
       merge_fails_kept X W S uacc data ->
+      (* CR-someday mshinwell: This leaves out an accumulator that does not
+         rebuild terms. *)
       rebuilds_terms X uacc ->
       uacc_relates R X U W I handler_of uacc after ->
       uacc_names X U uacc names ->

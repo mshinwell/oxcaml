@@ -25,211 +25,29 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* The rules for a call that is kept: what holds where a call leaves,
-   and what a call does that is rebuilt to a call with the same first
-   step, to a call with other continuations, to a call under a new
-   continuation, or to a direct call. Lemmas of the model, stated
-   with the two conditions of FlambdaModelExitsSpec.v, which this
-   file requires; nothing of that file changes.
-
-   This file names the model only; it moves to the model's folder
-   later. It is to be reviewed: the definitions and the statements.
-
-   WHAT OF SIMPLIFY THE RULES ARE FOR: a call of a function that
-   Simplify does not inline, on the path where it knows nothing of
-   the callee
+(* Lemmas of the model about a call that Simplify keeps: where a call leaves,
+   which environments the uses of its continuations may have on the way down,
+   and when a call rebuilt on the way up is a rebuilding of it in the sense of
+   [rebuilt_under] (FlambdaModelExitsSpec.v). They are for a call that
+   Simplify does not inline, on the path where it knows nothing of the callee
    ([simplify_function_call_where_callee's_type_unavailable] of
-   simplify/simplify_apply_expr.ml, with [simplify_apply_shared]
-   before it and [rebuild_apply] on the way up). The account of that
-   path is a reading of the compiler's text, not checked here; no file
-   of the compiler and none of Simplify's Rocq text was read for the
-   rules.
-   By that account Simplify records, on the way down, ONE use of the
-   return continuation and ONE use of the exception continuation,
-   each at the environment of the call, with the unknown types of an
-   arity for the values: the return arity of the call; for the
-   exception, one value and then the extra arguments. On the way up
-   the call is made again with its callee and its arguments replaced
-   by what they were simplified to. The rules are about the model
-   only: that a use of Simplify reads as the use of a rule, and that
-   the call of a rule is the one that Simplify makes, is not proved
-   here.
+   simplify/simplify_apply_expr.ml, with [simplify_apply_shared] before it and
+   [rebuild_apply] on the way up), and for the changes to continuations made
+   by [rebuild_apply] with [rewrite_fixed_arity_apply] of
+   simplify/expr_builder.ml. The lemmas are about the model only.
 
-   THE CONTINUATIONS OF A CALL ON THE WAY UP, ITS KIND, AND A USE
-   WHOSE TYPES STATE SUBKINDS. A second account is a reading of the
-   compiler's text, not checked here; none of the lines of the compiler
-   that it names was read for the rules ([rebuild_apply] of
-   simplify/simplify_apply_expr.ml, and [rewrite_fixed_arity_apply] of
-   simplify/expr_builder.ml with what it calls). By that account: where
-   the return continuation has no rewrite, or one that does nothing, the
-   call returns to that continuation or to its alias, and, where the
-   call can return, the exception continuation is replaced by its alias
-   ([apply_renamed_rebuilt_statement]). Where the rewrite does
-   something, the call is put under a new
-   continuation, a wrapper, with one parameter for each component of
-   the return arity, at its kind AND AT WHAT THE ARITY STATES BEYOND
-   IT, whose handler applies the return continuation to the
-   arguments that the rewrite makes of those parameters
-   ([apply_under_new_rebuilt_statement] is for the call under a new
-   continuation whose handler gives its parameters as they are;
-   that the wrapper, which gives the arguments of the rewrite, is a
-   rebuilding of that term is for the user of the rules to show, by
-   the rules of a [Let_cont] and of an [Apply_cont] of
-   FlambdaModelExitsSpec.v under their premises, with
-   [apply_exits_admit_statement] for the exits of the call). By the
-   same account: on the path of a direct call that is
-   kept and not inlined, where the result types of the code are not
-   known, the types of the use are the unknown types of the result
-   arity of the code, with what it states beyond kinds
-   ([params_start_equation_statement]); and the kind of the call is
-   made direct at a code id that a meet of code ids answers
-   ([call_as_direct_statement], which is for the code of the closure
-   that the callee is, and for no other code id). And by a count outside
-   this tree (a table of reach, version 15, on runs of Simplify on the
-   tree's test units; it is not checked here, and these numbers were
-   read in its lines D10 and meets_give of the direct call kept): at
-   933 of the 954 direct calls that are kept and not inlined at the
-   default flags, and at 840 of the 859 at -O3, by the table's test of
-   the subkinds, what Simplify has recorded for a parameter of the
-   handler of the exception continuation does not imply what the use
-   states of the value, and the compiler's meet of the type of the
-   use with the unknown type of what is recorded does not read as
-   that unknown type (by a reading not checked here: the handler's
-   parameter may be null, the type of the use is of a
-   value that is not null). For the return continuation, of the 954
-   calls: that meet does not read as that unknown type at 59, reads
-   as it at 865 and is not decided at 30; of the 859 calls at -O3:
-   at 49, at 778 and at 32. For a use whose types say what the
-   handler does not state there is
-   [exits_shown_accepted_statement], under a premise about the runs
-   of the call.
+   On the way down Simplify records one use of each continuation of the call.
+   [apply_exits_shown_statement] shows the exits of a call by one use at an
+   environment that follows the call ([results_start]);
+   [exits_shown_accepted_statement] is for a use whose types say more than
+   the handler states of its parameters. On the way up Simplify makes the
+   call again with its callee and arguments simplified ([call_as]).
+   [apply_rebuilt_as_statement], [apply_renamed_rebuilt_statement] and
+   [apply_under_new_rebuilt_statement] make a rebuilding of the call kept as
+   it is, given two other continuations, or put under a new continuation.
 
-   THE VALUES OF AN EXIT OF A CALL ARE NOT ARGUMENTS THAT THE TERM
-   NAMES, BUT FOR THE EXTRA ARGUMENTS OF THE EXCEPTION CONTINUATION.
-   What a call gives its return continuation is what the machine
-   makes of the call: what the code that runs returns or, where the
-   call is a partial application, the value of the partial
-   application, with no code run (FlambdaCallSpec.run_call and
-   FlambdaSemanticsSpec.call_function). What it gives its exception
-   continuation is what the code raises and, after it, the values of the
-   extra arguments of the call, which the term does name
-   ([ap_exn_extra_args]; the machine puts them after the others:
-   FlambdaCallSpec.with_extra_args and
-   FlambdaControlFlowSpec.apply_cont_value). NO RULE HERE USES THAT THE
-   LAST VALUES OF SUCH AN EXIT ARE THOSE OF THE EXTRA ARGUMENTS. The use
-   of a rule is at an environment that follows the environment of the
-   call ([results_start]): one that has, for all the values of the exit,
-   some [Simple]s that hold them. The rule that names such an
-   environment defines a variable for each value, at the kind that the
-   handler gives the parameter, and nothing more is known of it
-   ([results_start_declared_statement]).
-
-   WHAT THE MACHINE DOES AT A CALL, as far as the rules use it. The
-   code that runs binds nothing static
-   (FlambdaCallSpec.call_code), so the static environment of an
-   exit is that of the start ([quiet_keeps_statics_statement]);
-   [starts] reads no heap, so what the code did to the heap asks
-   nothing. An exit of a call is by its return continuation or its
-   exception continuation, where the static code is closed
-   ([apply_leaves_by_statement]). The rule of the way down asks
-   nothing of the kinds of what the call returns: [exits_shown] is
-   about the exits whose values are of the kinds, and of what is
-   stated beyond the kinds, of the handler that they reach.
-
-   EACH RULE HOLDS UNDER ALL ITS PREMISES, and says nothing where one
-   fails. FOR WHAT NO RULE OF THIS FILE IS GIVEN, AND WHICH CALLS
-   THAT IS. The two definitions that the rules of a use and of a
-   rebuilding take, [results_start] and [call_as], are conditions on
-   runs of the machine, not on the text of an environment or of a
-   call: they exclude nothing by the form of what they are given.
-   What is said below is that THIS FILE HAS NO RULE THAT GIVES THEM
-   in the cases named, not that they fail there.
-
-   The way down. [results_start] may hold of an environment whose
-   types say more than the kinds. Two rules here give it: for the
-   environment that defines the variables at their kinds and knows
-   nothing more of them ([results_start_declared_statement]); and,
-   through [params_start], for such an environment in which
-   variables are then given types, each a type that every value of
-   the kind has which is of what the HANDLER states of its parameter
-   at that position ([params_start_equation_statement],
-   [results_start_bound_statement]). The type is a parameter of that
-   rule: the model has no type of a subkind that says something
-   (FlambdaTypeGrammar.unknown_with_subkind takes a kind). FOR A USE
-   WHOSE TYPES SAY MORE THAN THE HANDLER STATES OF ITS PARAMETERS NO
-   RULE HERE GIVES [results_start]. By the first account that is a
-   call of code whose result types Simplify knows, and a call at an
-   arity that states more than the handler does: the machine does
-   not test, where code returns, what an arity states beyond kinds
-   (decision D81, and the CR at FlambdaCallSpec.call_code).
-   FOR SUCH A USE ONE RULE SHOWS THE EXITS OF THE CALL UNDER A
-   PREMISE ABOUT ITS RUNS ([exits_shown_accepted_statement]): the use
-   is taken at the metadata that states what its types say, where
-   [results_start] has its rules, and every exit of the call by the
-   continuation that the handler accepts is of what that metadata
-   states. No rule of this file gives that premise: the machine
-   tests neither what a return arity states beyond kinds nor what
-   is raised. The rule decides nothing about what code returns or
-   raises: where the premise fails of some run, it says nothing.
-
-   The way up. [call_as] says that the second call has the first
-   step of the first where the first has a step: it is an equality
-   of steps of the machine, not of the two calls as they are written,
-   and it asks nothing where the first call has no step (the call
-   then goes wrong, and nothing is asked of a rebuilding of a term
-   where the term goes wrong). The rules here that give it are for a
-   call and itself, for two in a row, for the callee and the
-   arguments replaced ([call_as_simples_statement]), and for the kind
-   made direct at the code of the closure that the callee is
-   ([call_as_direct_statement]). A call that does as the call does is
-   a rebuilding of it ([apply_rebuilt_as_statement]); one that does
-   as the call with two other continuations does is a rebuilding of
-   it where the answers permit the same values by those two
-   ([apply_renamed_rebuilt_statement]); and a rebuilding of the call
-   under a new continuation is a rebuilding of the call
-   ([apply_under_new_rebuilt_statement]).
-
-   NOT COVERED, each of these by no rule here:
-   - A WRAPPER THAT STATES MORE THAN KINDS, but in one case.
-     [apply_under_new_rebuilt_statement] has the premise
-     [returns_accepted]: what the call returns is accepted by the
-     handler of the new continuation, or the answers permit every
-     ending there. The machine does not test what a return arity
-     states beyond kinds, so nothing gives that what a call returns
-     is of what the wrapper states. The premise is given for a
-     wrapper that states kinds only
-     ([returns_accepted_kinds_statement]), and under the answers of a
-     continuation that stays whose handler accepts no value that the
-     wrapper does not ([returns_accepted_kept_at_statement]). No rule
-     here gives it otherwise.
-   - A CALL OF A CLOSURE WHOSE CODE SIMPLIFY REBUILDS UNDER A NEW
-     CODE ID. [call_as_direct_statement] asks that the callee is,
-     from every start under the environment, a closure of the code
-     that the direct call names: it is for the code of the closure,
-     and for no newer version of it. On this machine a direct call
-     of a closure of other code than the code named has no step
-     (FlambdaCallSpec.shape_of_closure_call). So [call_as]
-     fails of a call and the direct call of a newer version of the
-     code of its callee WHERE THERE IS A START under the environment
-     at which the call has a step and its callee is a closure of
-     the older code: there the second call does not have that step. Of
-     the starts at which the call has no step [call_as] asks
-     nothing. The model states that replacement of another machine
-     (FlambdaCodeAgeCallsSpec.v), which no rule here is about.
-   - A kind changed in another way. By the first account Simplify
-     changes the kind in three cases on the path where it knows
-     nothing of the callee (a direct call of code that was never
-     simplified; a list of code ids of which one was never
-     simplified; a call of unknown arity whose callee has a type
-     that gives code ids); by a reading of the model, not checked here,
-     two of the three changes are no refinement in the model without a
-     premise.
-   - A call whose exception continuation has gained extra arguments.
-   - A call that is inlined: it is not a call that is kept.
-   HOW MANY CALLS OF A PROGRAM THE RULES OF THE WAY UP OF THIS FILE
-   REACH IS NOT COUNTED HERE.
-
-   The proofs are in FlambdaModelCallsProofs.v. *)
+   README.md explains the terms model and Rocq text of Simplify. The proofs
+   are in FlambdaModelCallsProofs.v. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
@@ -251,11 +69,10 @@ Import ListNotations.
 (* What the machine does at a call                                          *)
 (* ======================================================================== *)
 
-(* A term that binds nothing static
-   (FlambdaEvalSpec.binds_statics) leaves the static environment
-   that it started with. A call is such a term, whatever code it
-   runs: the machine does not run code whose body binds something
-   static. No premise on code. *)
+(* A term that binds nothing static ([binds_statics]) leaves with the static
+   environment that it started with. A call is such a term whatever code it
+   runs, since the machine does not run code whose body binds something
+   static. *)
 Definition quiet_keeps_statics_statement : Prop :=
   ∀ (e : expr) (vars : env) (statics : static_env) (hp : heap)
     (rd : read_record) (w : exit_world),
@@ -263,9 +80,8 @@ Definition quiet_keeps_statics_statement : Prop :=
     exits_world (alone e vars statics hp rd) w ->
     exit_statics w = statics.
 
-(* A call leaves by its two continuations only, where the static code
-   is closed. (It is [leaves_by_free_statement] of
-   FlambdaModelExitsSpec.v at a call.) *)
+(* With closed static code, a call leaves by one of its two continuations.
+   It is [leaves_by_free_statement] of FlambdaModelExitsSpec.v at a call. *)
 Definition apply_leaves_by_statement : Prop :=
   ∀ (ap : apply_expr) (vars : env) (statics : static_env) (hp : heap)
     (rd : read_record) (w : exit_world),
@@ -273,19 +89,12 @@ Definition apply_leaves_by_statement : Prop :=
     exits_world (alone (Apply ap) vars statics hp rd) w ->
     exit_cont w = ap_continuation ap ∨ exit_cont w = ap_exn_continuation ap.
 
-(* What a call returns is of the kinds of its return arity, where the
-   static code is closed and the two continuations of the call
-   differ: the code that runs returns through what its return
-   continuation stands for (FlambdaStateSpec.Return_at), which
-   tests the kinds, and a partial application is one value of kind
-   [Value] given by a call that expects one.
-   FlambdaWellKindedSpec.call_returns_at_kinds_statement says, of the
-   one step of a full call, that the return continuation of the code
-   stands for that test; this is of every exit of the whole run of
-   the call, through the calls that an over-application makes. WHERE
-   THE TWO CONTINUATIONS ARE THE SAME
-   the statement says nothing: an exception leaves by the same
-   continuation with values that nothing tests. *)
+(* With closed static code, what a call gives its return continuation is of
+   the kinds of its return arity, at every exit of its whole run: code
+   returns through a [Return_at], which tests the kinds, and a partial
+   application gives one value of kind [Value]. The two continuations must
+   differ: where they are the same, an exception leaves by it with values
+   that nothing tests. *)
 Definition apply_returns_kinds_statement : Prop :=
   ∀ (ap : apply_expr) (vars : env) (statics : static_env) (hp : heap)
     (rd : read_record) (w : exit_world),
@@ -299,13 +108,12 @@ Definition apply_returns_kinds_statement : Prop :=
 (* The way down                                                             *)
 (* ======================================================================== *)
 
-(* The environment [tenv'] and the [Simple]s [results] follow a call
-   under [tenv], for a handler with this metadata: from a start under
-   [tenv] whose variables are in range, and for any values in range
-   of the kinds that the handler gives its parameters and of what it
-   states of them, a run starts under [tenv'], with the same static
-   environment and variables in range, in which [results] hold those
-   values. *)
+(* [tenv'] and [results] follow a call under [tenv], for a handler with this
+   metadata: from a start under [tenv] with its variables in range, for any
+   values in range that the handler accepts (of the kinds of its parameters
+   and of the subkinds that it states of them), a run starts under [tenv'],
+   with the same static environment and variables in range, in which
+   [results] hold those values. *)
 Definition results_start (good : Typing_env.t -> static_env -> env -> Prop)
     (tenv : Typing_env.t) (metadata : handler_metadata)
     (tenv' : Typing_env.t) (results : list simple) : Prop :=
@@ -320,10 +128,11 @@ Definition results_start (good : Typing_env.t -> static_env -> env -> Prop)
       ∧ eval_simples vars' results = Some vs
       ∧ env_in_range vars'.
 
-(* THE USE OF A CALL. Every exit of a call, by any continuation, with
-   values that the handler accepts, is the use at an environment that
-   follows the call. It is so of the return continuation and of the
-   exception continuation alike, and of a call of any kind. *)
+(* The use of a call: every exit whose values the handler accepts, from a
+   start in range under [tenv] with closed static code, is shown by one use
+   at an environment that follows the call. This holds for
+   any continuation, including both of the call's, and for a call of any
+   kind. *)
 Definition apply_exits_shown_statement : Prop :=
   ∀ (good : Typing_env.t -> static_env -> env -> Prop) (tenv : Typing_env.t)
     (ap : apply_expr) (k : continuation) (metadata : handler_metadata)
@@ -339,9 +148,9 @@ Definition apply_exits_shown_other_statement : Prop :=
     k <> ap_exn_continuation ap ->
     exits_shown good tenv (Apply ap) k metadata [].
 
-(* The property of valuations follows the definition of some
-   variables, bound to values in range of their kinds: it holds of
-   the valuation that binds them as the machine binds parameters. *)
+(* [good] follows the definition of the variables [params], bound to values
+   in range of their kinds: it holds, under [tenv] with them defined, of the
+   valuation that binds them as the machine binds parameters. *)
 Definition good_declares (good : Typing_env.t -> static_env -> env -> Prop)
     (tenv : Typing_env.t) (params : list (variable * flambda_kind)) : Prop :=
   ∀ (statics : static_env) (vars valuation valuation' : env)
@@ -353,13 +162,11 @@ Definition good_declares (good : Typing_env.t -> static_env -> env -> Prop)
     good (Typing_env.add_definitions_of_params tenv params) statics
       valuation'.
 
-(* THE ENVIRONMENT THAT KNOWS ONLY THE KINDS. Variables that the
-   environment does not know, one for each parameter of the handler
-   and all different, are defined at the kinds that the handler gives
-   its parameters: that environment and those variables follow the
-   call. The environment has the invariant of the model
-   (FlambdaTypingEnvInvariantSpec.typing_env_invariant), as where the
-   model defines the parameters of a handler. *)
+(* The environment that knows only the kinds: variables that [tenv] does not
+   bind, all different, defined at the kinds of the handler's parameters,
+   follow the call. [tenv] has the model's invariant
+   ([typing_env_invariant]), as where the model defines a handler's
+   parameters. *)
 Definition results_start_declared_statement : Prop :=
   ∀ (good : Typing_env.t -> static_env -> env -> Prop) (tenv : Typing_env.t)
     (metadata : handler_metadata) (params : list (variable * flambda_kind)),
@@ -373,11 +180,10 @@ Definition results_start_declared_statement : Prop :=
       (Typing_env.add_definitions_of_params tenv params)
       (map Var (map fst params)).
 
-(* The environment with parameters defined knows every name that the
-   environment knows, at any name mode. So a list of outer places
-   that is known to the environment of a call is known to the
-   environment of its use ([outers_known_more_statement] of
-   FlambdaModelExitsSpec.v). No premise on the parameters. *)
+(* The environment with parameters defined binds every name that [tenv]
+   binds, without a minimum name mode. So outer places known to the
+   environment of a call are known to that of its use
+   ([outers_known_more_statement] of FlambdaModelExitsSpec.v). *)
 Definition declared_knows_statement : Prop :=
   ∀ (tenv : Typing_env.t) (params : list (variable * flambda_kind))
     (n : name),
@@ -385,11 +191,9 @@ Definition declared_knows_statement : Prop :=
     Typing_env.mem None (Typing_env.add_definitions_of_params tenv params) n
     = true.
 
-(* THE PROPERTIES OF FlambdaModelExitsSpec.v FOLLOW SUCH A
-   DEFINITION: the property that every valuation has; a property with
-   a list of outer places kept, none of which knows a variable that
-   is defined; a property with the tags of blocks; a property with
-   the values in range. *)
+(* The properties of FlambdaModelExitsSpec.v follow such a definition: the
+   property that every valuation has, [within_all] with a list of outer
+   places, [with_tags] and [with_range]. *)
 Definition good_declares_always_statement : Prop :=
   ∀ (tenv : Typing_env.t) (params : list (variable * flambda_kind)),
     good_declares good_always tenv params.
@@ -424,9 +228,9 @@ Definition good_declares_range_statement : Prop :=
 (* The way up, the two continuations left as they are                       *)
 (* ======================================================================== *)
 
-(* The call [ap'] does as the call [ap] does: from a start under
-   [tenv] where [ap] has a step, [ap'] has the same step. (It is the
-   form of FlambdaStubCallsSpec.demote_call_step_statement.) *)
+(* The call [ap'] does as [ap] does: from a start under [tenv] where [ap] has
+   a step, [ap'] has the same step. It is an equality of steps of the machine,
+   in the form of FlambdaStubCallsSpec.demote_call_step_statement. *)
 Definition call_as (good : Typing_env.t -> static_env -> env -> Prop)
     (tenv : Typing_env.t) (ap ap' : apply_expr) : Prop :=
   ∀ (statics : static_env) (vars valuation : env) (hp : heap)
@@ -448,12 +252,11 @@ Definition call_as_trans_statement : Prop :=
     call_as good tenv ap' ap'' ->
     call_as good tenv ap ap''.
 
-(* The callee and the arguments replaced by [Simple]s that have their
-   values from every start ([simple_as]). The call has a callee. (The
-   statement has the form of the model's
-   FlambdaSimplifyApplySpec.apply_canonical_statement, with
-   [simple_as] where that one has the canonical elements of an
-   environment, and [call_as] for its equivalence of terms.) *)
+(* The call with its callee and arguments replaced by [Simple]s that have
+   their values from every start ([simple_as]) matches every defined first
+   step of the call. It has the form of
+   FlambdaSimplifyApplySpec.apply_canonical_statement, with [simple_as] for
+   the canonical elements and [call_as] for its equivalence of terms. *)
 Definition call_as_simples_statement : Prop :=
   ∀ (good : Typing_env.t -> static_env -> env -> Prop) (tenv : Typing_env.t)
     (ap : apply_expr) (callee callee' : simple) (args : list simple),
@@ -462,14 +265,12 @@ Definition call_as_simples_statement : Prop :=
     Forall2 (simple_as good tenv) (ap_args ap) args ->
     call_as good tenv ap (with_callee_and_args ap callee' args).
 
-(* THE CALL KEPT. A call that does as the call does is a rebuilding
-   of it, where the answers permit, at every exit of the call from a
-   start that the judgement counts, that the rebuilt term leaves as
-   the term does. The premise on the answers is one direction, and it
-   is asked only of the exits that the call has from such a start:
-   they are by its two continuations ([apply_leaves_by_statement]),
-   and those by its return continuation have values of the kinds of
-   its return arity where the two differ
+(* The call kept: a call that does as the call does is a rebuilding of it,
+   where the answers permit that the rebuilt term leaves as the term does at
+   every exit of the call from a start in range under [tenv] with closed
+   static code. Those exits are by the two continuations
+   ([apply_leaves_by_statement]); by the return continuation, where the two
+   differ, their values have the kinds of the return arity
    ([apply_returns_kinds_statement]). *)
 Definition apply_rebuilt_as_statement : Prop :=
   ∀ (good : Typing_env.t -> static_env -> env -> Prop) (tenv : Typing_env.t)
@@ -489,6 +290,9 @@ Definition apply_rebuilt_as_statement : Prop :=
 (* ======================================================================== *)
 
 (* The call with two other continuations. *)
+(* CR-someday mshinwell: No rule of this file is for a call whose exception
+   continuation has gained extra arguments, as Simplify may give it on the
+   way up ([rebuild_apply]): [with_continuations] keeps [ap_exn_extra_args]. *)
 Definition with_continuations (ap : apply_expr) (k exn : continuation)
     : apply_expr :=
   Apply_expr (ap_callee ap) (ap_call_kind ap) (ap_args ap) k exn
@@ -502,10 +306,8 @@ Definition with_continuations_same_statement : Prop :=
 Definition world_by (k : continuation) (w : exit_world) : exit_world :=
   Exit_world k (exit_values w) (exit_statics w) (exit_heap w) (exit_reads w).
 
-(* The world of an exit of a call, as the call with the continuations
-   [k'] and [exn'] leaves it: by [k'] where the call leaves by its
-   return continuation, by [exn'] where it leaves by its exception
-   continuation. *)
+(* An exit by the return continuation goes by [k']; otherwise an exit by the
+   exception continuation goes by [exn']. Any other exit is unchanged. *)
 Definition world_renamed (ap : apply_expr) (k' exn' : continuation)
     (w : exit_world) : exit_world :=
   if Pos.eqb (exit_cont w) (ap_continuation ap)
@@ -526,12 +328,10 @@ Definition world_renamed_parts_statement : Prop :=
        exit_cont w <> ap_exn_continuation ap ->
        world_renamed ap k' exn' w = w).
 
-(* THE CALL WITH OTHER CONTINUATIONS. A call that does as the call
-   with the continuations [k'] and [exn'] does is a rebuilding of the
-   call, where the answers permit, at every exit of the call from a
-   start that the judgement counts, that the rebuilt term leaves with
-   the same values by [k'] or by [exn']. The two continuations of the
-   call differ. *)
+(* The original continuations differ. If [ap'] matches each defined first
+   step of the call with continuations [k'] and [exn'], and the answers
+   permit the renamed world at each exit from an in-range start under [tenv]
+   with closed static code, [ap'] is a rebuilding of [ap]. *)
 Definition apply_renamed_rebuilt_statement : Prop :=
   ∀ (good : Typing_env.t -> static_env -> env -> Prop) (tenv : Typing_env.t)
     (after : answers) (ap ap' : apply_expr) (k' exn' : continuation),
@@ -550,27 +350,27 @@ Definition apply_renamed_rebuilt_statement : Prop :=
 (* A call under a new continuation                                          *)
 (* ======================================================================== *)
 
-(* The handler that gives its parameters to [k]. (The model's
-   FlambdaWrapReturnsSpec.wrapper is this handler with one parameter
-   left out of the arguments; there a call returns to [k] itself,
-   bound again under a [Let_cont], and here to a new continuation.) *)
+(* The handler that gives its parameters, as they are, to [k]. *)
 Definition forwarding_handler (k : continuation) (ys : list variable)
     (metadata : handler_metadata) : continuation_handler :=
   Handler ys metadata (Apply_cont (Apply_cont_expr k (map Var ys) None)).
 
-(* The call under a new continuation [k'], to which it returns, and
-   whose handler gives what the call returns to the return
-   continuation of the call. *)
+(* The call under a new continuation [k'], to which it returns, and whose
+   handler gives what the call returns to the call's return continuation. *)
 Definition call_under_new (ap : apply_expr) (k' : continuation)
     (ys : list variable) (metadata : handler_metadata) : expr :=
   Let_cont_non_recursive k'
     (forwarding_handler (ap_continuation ap) ys metadata)
     (Apply (with_continuations ap k' (ap_exn_continuation ap))).
 
-(* WHAT THE CALL RETURNS IS ACCEPTED: at every exit of the call by its
-   return continuation, from a start that the judgement counts, a
-   handler with this metadata accepts the values, or the answers
-   permit every ending. *)
+(* What the call returns is accepted: at every exit of the call by its return
+   continuation, from a start in range under [tenv] with closed static code,
+   a handler with this metadata accepts the values, or the answers permit
+   every ending. *)
+(* CR-someday mshinwell: No rule of this file gives [returns_accepted] for a
+   new handler that states more than kinds, as Simplify's wrapper may, except
+   under [answers_kept_at]: the machine does not test what a return arity
+   states beyond kinds (the CR at FlambdaCallSpec.call_code). *)
 Definition returns_accepted
     (good : Typing_env.t -> static_env -> env -> Prop) (tenv : Typing_env.t)
     (after : answers) (ap : apply_expr) (metadata : handler_metadata)
@@ -584,8 +384,9 @@ Definition returns_accepted
     exit_cont w = ap_continuation ap ->
     accepts metadata w ∨ ∀ o : ending, after vars w o.
 
-(* A handler that states the kinds of the return arity, and nothing
-   more of its parameters, accepts what the call returns. *)
+(* When the call's two continuations differ, a handler that states the kinds
+   of the return arity, and nothing more of its parameters, accepts what the
+   call returns. *)
 Definition returns_accepted_kinds_statement : Prop :=
   ∀ (good : Typing_env.t -> static_env -> env -> Prop) (tenv : Typing_env.t)
     (after : answers) (ap : apply_expr) (metadata : handler_metadata),
@@ -594,9 +395,10 @@ Definition returns_accepted_kinds_statement : Prop :=
     hm_params_subkinds metadata = [] ->
     returns_accepted good tenv after ap metadata.
 
-(* Under the answers of a continuation that stays, whose handler
-   accepts no value that this one does not: every ending is permitted
-   where that handler does not accept the values. *)
+(* Under [answers_kept_at] at the return continuation, with a handler that
+   accepts no value that this one does not, what the call returns is
+   accepted: every ending is permitted where that handler rejects the
+   values. *)
 Definition returns_accepted_kept_at_statement : Prop :=
   ∀ (good : Typing_env.t -> static_env -> env -> Prop) (tenv : Typing_env.t)
     (after : answers) (ap : apply_expr) (metadata metadata0 : handler_metadata)
@@ -605,12 +407,8 @@ Definition returns_accepted_kept_at_statement : Prop :=
     returns_accepted good tenv
       (answers_kept_at (ap_continuation ap) metadata0 mask after) ap metadata.
 
-(* THE CALL UNDER A NEW CONTINUATION. A rebuilding of the call under
-   a new continuation is a rebuilding of the call. The parameters of
-   the new handler are distinct, and as many as the kinds that it
-   gives; the new continuation is not the exception continuation of
-   the call; the two continuations of the call differ; and what the
-   call returns is accepted. *)
+(* The call under a new continuation: a rebuilding of [call_under_new] is a
+   rebuilding of the call. *)
 Definition apply_under_new_rebuilt_statement : Prop :=
   ∀ (good : Typing_env.t -> static_env -> env -> Prop) (tenv : Typing_env.t)
     (after : answers) (ap : apply_expr) (k' : continuation)
@@ -627,15 +425,10 @@ Definition apply_under_new_rebuilt_statement : Prop :=
 (* The environment of parameters bound to what a call gives                 *)
 (* ======================================================================== *)
 
-(* The environment [target] follows the binding of the parameters,
-   for a handler with this metadata: from a start under [tenv], with
-   the parameters bound to ANY values in range of the kinds that the
-   handler gives them and of what it states of them, a run starts
-   under [target], with the same static environment and a valuation
-   that is [good']. (FlambdaModelJoinExitsSpec.target_shown, of this
-   folder, is a property of the same kind, for the environment of a
-   handler that is made with meets; it says with what the valuation
-   of the handler agrees, which this one does not.) *)
+(* [target] follows the binding of the parameters, for a handler with this
+   metadata: from a start under [tenv], with [params] bound to any values in
+   range that the handler accepts, a run starts under [target] with the same
+   static environment and a valuation that is [good']. *)
 Definition params_start (good good' : Typing_env.t -> static_env -> env -> Prop)
     (tenv : Typing_env.t) (metadata : handler_metadata)
     (params : list variable) (target : Typing_env.t) : Prop :=
@@ -648,7 +441,8 @@ Definition params_start (good good' : Typing_env.t -> static_env -> env -> Prop)
     bind_params params vs vars = Some handler_vars ->
     ∃ valuation' : env, starts good' target statics handler_vars valuation'.
 
-(* The environment that knows only the kinds follows it. *)
+(* The environment with the parameters defined at their kinds, and nothing
+   more of them, follows the binding. *)
 Definition params_start_declared_statement : Prop :=
   ∀ (good : Typing_env.t -> static_env -> env -> Prop) (tenv : Typing_env.t)
     (metadata : handler_metadata) (params : list (variable * flambda_kind)),
@@ -661,8 +455,7 @@ Definition params_start_declared_statement : Prop :=
     params_start good good tenv metadata (map fst params)
       (Typing_env.add_definitions_of_params tenv params).
 
-(* The parameters that are defined may occur in terms under that
-   environment. *)
+(* The parameters so defined may occur in terms under that environment. *)
 Definition declared_in_scope_statement : Prop :=
   ∀ (tenv : Typing_env.t) (params : list (variable * flambda_kind))
     (x : variable),
@@ -673,11 +466,9 @@ Definition declared_in_scope_statement : Prop :=
     x ∈ map fst params ->
     in_scope_in_terms (Typing_env.add_definitions_of_params tenv params) x.
 
-(* The property of valuations follows a variable given a type that
-   its value has: where the first holds of a valuation under the
-   environment, and the value that the valuation has for the variable
-   has the type, the second holds of that valuation under the
-   environment with the equation. *)
+(* [good'] follows the equation of [x] to [ty]: where [good] holds of a
+   valuation under [tenv] and its value for [x] has the type [ty], [good']
+   holds of it under [tenv] with the equation. *)
 Definition good_typed (good good' : Typing_env.t -> static_env -> env -> Prop)
     (tenv : Typing_env.t) (x : variable) (ty : flambda_type) : Prop :=
   ∀ (statics : static_env) (valuation : env) (v : value),
@@ -686,11 +477,10 @@ Definition good_typed (good good' : Typing_env.t -> static_env -> env -> Prop)
     type_satisfied statics valuation v ty ->
     good' (Typing_env.replace_equation tenv (Name_var x) ty) statics valuation.
 
-(* THE PROPERTIES OF FlambdaModelExitsSpec.v FOLLOW SUCH AN EQUATION:
-   the property that every valuation has; a property with a list of
-   outer places kept; a property with the tags of blocks, where no
-   name under a [Get_tag] relation in the type holds an immediate; a
-   property with the values in range. *)
+(* The properties of FlambdaModelExitsSpec.v follow such an equation: the
+   property that every valuation has, [within_all] with a list of outer
+   places, [with_tags] where no name under a [Get_tag] relation in the type
+   holds an immediate ([type_tags_of_blocks]), and [with_range]. *)
 Definition good_typed_always_statement : Prop :=
   ∀ (good : Typing_env.t -> static_env -> env -> Prop) (tenv : Typing_env.t)
     (x : variable) (ty : flambda_type),
@@ -716,12 +506,9 @@ Definition good_typed_range_statement : Prop :=
     good_typed good good' tenv x ty ->
     good_typed (with_range good) (with_range good') tenv x ty.
 
-(* ONE PARAMETER GIVEN A TYPE. An environment that follows the
-   binding still follows it after the parameter at one position is
-   given a type that every value of its kind has which is of what the
-   handler states at that position. The type names variables that may
-   occur in terms under the environment, and the property of
-   valuations follows the equation. *)
+(* One parameter given a type: an environment that follows the binding still
+   does after the parameter at one position is given a type that every value
+   of its kind and subkind has. The type is a parameter of the lemma. *)
 Definition params_start_equation_statement : Prop :=
   ∀ (good good' good'' : Typing_env.t -> static_env -> env -> Prop)
     (tenv target : Typing_env.t) (metadata : handler_metadata)
@@ -734,6 +521,9 @@ Definition params_start_equation_statement : Prop :=
     nth_error (hm_params_subkinds metadata) i = Some sk ->
     in_scope_in_terms target x ->
     (∀ y : variable, y ∈ free_variables ty -> in_scope_in_terms target y) ->
+    (* CR-someday mshinwell: This rule cannot give a parameter a type stronger
+       than its handler's kind and subkind imply, even when Simplify knows the
+       result type of the code. *)
     (∀ (statics : static_env) (vars : env) (v : value),
       kind_of_value v = k ->
       value_at statics sk v = true ->
@@ -742,8 +532,8 @@ Definition params_start_equation_statement : Prop :=
     params_start good good'' tenv metadata params
       (Typing_env.replace_equation target (Name_var x) ty).
 
-(* THE WAY DOWN. Such an environment, with the parameters as the
-   results, follows a call. *)
+(* The way down: such an environment, with the parameters as the results,
+   follows a call. *)
 Definition results_start_bound_statement : Prop :=
   ∀ (good : Typing_env.t -> static_env -> env -> Prop)
     (tenv target : Typing_env.t) (metadata : handler_metadata)
@@ -753,8 +543,8 @@ Definition results_start_bound_statement : Prop :=
     params_start good good tenv metadata params target ->
     results_start good tenv metadata target (map Var params).
 
-(* THE EXITS OF A CALL ADMIT IT, by any continuation, for a handler
-   with those parameters. *)
+(* The exits of a call by any continuation admit [target] for a handler with
+   these parameters ([exits_admit]). *)
 Definition apply_exits_admit_statement : Prop :=
   ∀ (good good' : Typing_env.t -> static_env -> env -> Prop)
     (tenv target : Typing_env.t) (ap : apply_expr) (k : continuation)
@@ -762,8 +552,8 @@ Definition apply_exits_admit_statement : Prop :=
     params_start good good' tenv metadata params target ->
     exits_admit good good' tenv (Apply ap) k params metadata target.
 
-(* There are variables that an environment does not know, as many as
-   wanted, all different. *)
+(* For any environment and kinds there are variables of those kinds, all
+   different, that the environment does not bind. *)
 Definition fresh_params_exist_statement : Prop :=
   ∀ (tenv : Typing_env.t) (kinds : list flambda_kind),
     ∃ params : list (variable * flambda_kind),
@@ -777,22 +567,27 @@ Definition fresh_params_exist_statement : Prop :=
 (* A call made direct                                                       *)
 (* ======================================================================== *)
 
-(* A call whose callee is, from every start, a closure of the code
-   [c] does as the direct call of [c] does. The call has a callee.
-   (The model has this of a call of unknown arity, as an equivalence:
-   of two states, FlambdaApplySpec.apply_indirect_known_statement;
-   and of two terms under an environment of whose callee's type the
-   prover proves an entry,
-   FlambdaSimplifyApplySpec.apply_direct_proved_statement, after
-   which this statement is written. [callee_code_proved_statement]
-   of that file gives the premise here from such an answer of the
-   prover, with [starts_satisfies_statement] of
-   FlambdaModelExitsSpec.v. This statement is for a call of every
-   kind, and it is one way: where the call has a step.) *)
+(* If every value of the callee from a start under [tenv] is a closure of
+   [c], the direct call of [c] matches every defined first step of the
+   original call. It follows
+   FlambdaSimplifyApplySpec.apply_direct_proved_statement; that file's
+   [callee_code_proved_statement] gives the premise from an answer of the
+   prover, with [starts_satisfies_statement] (FlambdaModelExitsSpec.v). *)
+(* CR-someday mshinwell: No rule of this file is for a call whose kind is
+   changed otherwise than to [Direct] at the code of its callee. Simplify may
+   demote a direct call, forget a set of code ids, or promote an
+   unknown-arity call to known arity. In the model a known-arity call must be
+   full and its code id allowed. *)
 Definition call_as_direct_statement : Prop :=
   ∀ (good : Typing_env.t -> static_env -> env -> Prop) (tenv : Typing_env.t)
     (ap : apply_expr) (callee : simple) (c : code_id),
     ap_callee ap = Some callee ->
+    (* CR-someday mshinwell: This premise leaves out a direct call that names
+       a newer version of the callee's code, as where Simplify rebuilds the
+       code under a new code id: on this machine a direct call of a closure
+       of other code than the code named has no step
+       (FlambdaCallSpec.shape_of_closure_call). FlambdaCodeAgeCallsSpec.v
+       describes that replacement on another machine. *)
     (∀ (statics : static_env) (vars valuation : env) (v : value),
       starts good tenv statics vars valuation ->
       eval_simple vars callee = Some v ->
@@ -804,21 +599,19 @@ Definition call_as_direct_statement : Prop :=
 (* A use whose types say more than the handler states                       *)
 (* ======================================================================== *)
 
-(* THE EXITS SHOWN FOR A HANDLER THAT STATES LESS. Uses that show the
-   exits of a term by [k] that a handler with the metadata
-   [metadata'] accepts show those that a handler with [metadata]
-   accepts, where every exit of the term by [k], from a start that
-   the judgement counts, that the second accepts is accepted by the
-   first. THE PREMISE IS ABOUT THE RUNS OF THE TERM. For a call it
-   says that what the call gives [k] is of what [metadata'] states,
-   and NO RULE OF THIS FILE GIVES IT: the machine tests neither what
-   a return arity states beyond kinds nor what is raised. The rule
-   decides nothing about what code returns or raises: where the
-   premise fails of some run, the rule says nothing. *)
+(* Uses that show the exits of a term by [k] for a handler with [metadata']
+   show those for a handler with [metadata], where every exit by [k] that
+   [metadata] accepts, from a start in range under [tenv] with closed static
+   code, is accepted by [metadata']. For a call one can choose [metadata'] to
+   express the types of its use. *)
 Definition exits_shown_accepted_statement : Prop :=
   ∀ (good : Typing_env.t -> static_env -> env -> Prop) (tenv : Typing_env.t)
     (e : expr) (k : continuation) (metadata metadata' : handler_metadata)
     (uses : list (Typing_env.t * list simple)),
+    (* CR-someday mshinwell: For a call, this premise says that each exit by
+       [k] that [metadata] accepts from such a start must satisfy
+       [metadata'], and no rule of this file gives it: the machine tests
+       neither what a return arity states beyond kinds nor what is raised. *)
     (∀ (vars : env) (statics : static_env) (hp : heap) (rd : read_record)
        (valuation : env) (w : exit_world),
       starts good tenv statics vars valuation ->

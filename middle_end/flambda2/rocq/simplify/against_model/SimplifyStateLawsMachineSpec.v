@@ -26,29 +26,29 @@
  ******************************************************************************)
 
 
-(* THE GROUP OF LAWS OVER A MACHINE, OVER CODES: [state_laws]
-   (SimplifyStateLawsSpec.v) stated over a machine and any names of its
-   opaque types, with its readings, its views and its calls as
-   parameters, and the types of its values as the types of CODES that it
-   takes ([gstate_laws]), so that an Example can give a toy state that
-   changes, its own codes and calls that return
-   (SimplifyStatesJointExample.v); the readings of numbers over a
-   machine ([gnum_readings]); two forms of a reading of a group, asked
-   at codes ([creading_held]: a reading gives a value held;
-   [creading_follows]: a reading of a value held is the same at a later
-   state); the first five fields of the group as a group of their own
-   ([greadings_follow]: [readings_follow] over a machine), and two of
-   them apart ([gtype_env_follow]: the reading of a type and of an
-   environment), with [gstate_laws] giving the first and the first the
-   second ([gstate_laws_readings_follow], [greadings_follow_type_env],
-   proved); its instance of Simplify's Rocq text, the declared types by
-   their codes and the declared calls by definition ([port_state_laws]:
-   [T.alias_type_of], [Num.Set_.elements], [Num.Pair.Set_.elements]);
-   and that the instance is [state_laws] ([state_laws_iff], proved), and
-   the same of the two groups of readings ([port_readings_follow],
-   [port_type_env_follow]; [readings_follow_iff], [type_env_follow_iff],
-   proved). Each law is a field, in the order of [state_laws]; its text
-   is that of [state_laws], a type of the group being [El] of its code.
+(* This file states [state_laws] (SimplifyStateLawsSpec.v) over a machine.
+   [gstate_laws] takes as parameters the machine, the readings, the two views
+   of tables and the calls that the laws speak of, and gives nine of its
+   types by codes, so that an Example can give a toy state that changes and
+   calls that return (SimplifyStatesJointExample.v). It has the laws of
+   [state_laws] in the same order, each in a field of its own, where
+   [state_laws] groups five laws of readings in its field [follows] and two
+   laws of the table of constants in [consts]. README.md explains the terms
+   reading, over a machine, codes, held and state laws.
+
+   [gnum_readings] gives the readings of numbers and of their sets.
+   [creading_held] and [creading_follows] are two properties of a reading of
+   values at a code. [greadings_follow] groups the first five fields of
+   [gstate_laws], and [gtype_env_follow] two of those fields. Two statements
+   say that [gstate_laws] gives [greadings_follow] and that
+   [greadings_follow] gives [gtype_env_follow].
+
+   [port_state_laws], [port_readings_follow] and [port_type_env_follow] are
+   the instances of these groups at the machine of the text, with the
+   declared types given by their codes. The statements [state_laws_iff],
+   [readings_follow_iff] and [type_env_follow_iff] say that they are
+   equivalent to [state_laws], [readings_follow] and [type_env_follow]. The
+   proofs are in SimplifyStateLawsMachineProofs.v.
 
    This file follows no file of the compiler. *)
 
@@ -62,7 +62,7 @@ From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   SimplifyCodesDecl SimplifyStatesSpec SimplifyMachineReadingsSpec
   SimplifyNameReadingsSpec SimplifyStateLawsSpec.
 
-(* The readings of numbers and of their sets, over a machine. *)
+(* A record of the readings of numbers and of sets of numbers. *)
 Record gnum_readings (Num NSet PSet : Type) : Type := {
   n_value : Num -> Z;
   n_fits : Num -> Prop;
@@ -88,21 +88,21 @@ Section Laws.
   #[local] Abbreviation code := (SimplifyCodesSpec.code O O1).
   #[local] Abbreviation El := (SimplifyCodesSpec.El El_o El_o1).
 
-  (* A READING GIVES A VALUE HELD: of a value held at a state with [ok],
-     the reading at that state is held there. *)
+  (* A reading of values at a code gives a value held: at a state with [ok],
+     the reading of a value held is held. *)
   Definition creading_held (St : gstates) (a b : code)
       (R : m_state MC -> El a -> El b) : Prop :=
     forall (s : m_state MC) (x : El a),
       gok St s -> gheld St s x -> gheld St s (R s x).
 
-  (* A READING FOLLOWS THE STATES: of a value held, the reading at a
-     later state is the reading at the earlier one. *)
+  (* A reading of values at a code follows the states: the reading of a
+     value held at [s] is the same at a later state [s']. *)
   Definition creading_follows (St : gstates) (a : code) {B : Type}
       (R : m_state MC -> El a -> B) : Prop :=
     forall (s s' : m_state MC) (x : El a),
       gstays St s s' -> gheld St s x -> R s' x = R s x.
 
-  (* The codes of the types of the group. *)
+  (* These are the codes of the types that the laws speak of. *)
   Variables dacc_c te_c ty_c smp_c bvar_c num_c nset_c pset_c k_c : code.
 
   #[local] Abbreviation Dacc := (El dacc_c).
@@ -115,9 +115,8 @@ Section Laws.
   #[local] Abbreviation PSet := (El pset_c).
   #[local] Abbreviation K := (El k_c).
 
-  (* THE READINGS FOLLOW THE STATES, over a machine: the first five
-     fields of [gstate_laws], as a group of their own ([readings_follow]
-     of SimplifyStatesSpec.v, over a machine). *)
+  (* [readings_follow] (SimplifyStatesSpec.v) over a machine: the first five
+     fields of [gstate_laws] as a group of their own. *)
   Record greadings_follow (St : gstates)
       (Rs : m_state MC -> greadings Dacc Te Ty Smp BVar) : Prop := {
     gr_simple_follows :
@@ -142,8 +141,8 @@ Section Laws.
         r_type_of_variable (Rs s) dacc x = Some ty -> gheld St s ty
   }.
 
-  (* Its two fields of a type and of an environment, named apart
-     ([type_env_follow] of SimplifyStatesSpec.v, over a machine). *)
+  (* [type_env_follow] (SimplifyStatesSpec.v) over a machine: the two fields
+     of [greadings_follow] about types and typing environments. *)
   Record gtype_env_follow (St : gstates)
       (Rs : m_state MC -> greadings Dacc Te Ty Smp BVar) : Prop := {
     gte_type_follows :
@@ -283,9 +282,10 @@ Definition greadings_follow_type_env_statement : Prop :=
     greadings_follow O El_o O1 El_o1 MC dacc_c te_c ty_c smp_c bvar_c St Rs ->
     gtype_env_follow O El_o O1 El_o1 MC dacc_c te_c ty_c smp_c bvar_c St Rs.
 
-(* THE INSTANCES OF SIMPLIFY'S ROCQ TEXT of the two groups, at the codes
-   of the declared types, and that each is its group over [M]
-   ([readings_follow_iff], [type_env_follow_iff], proved). *)
+(* The instances of [greadings_follow] and [gtype_env_follow] at the
+   machine of the text, with the declared types given by their codes. The
+   two statements after them say that they are equivalent to
+   [readings_follow] and [type_env_follow] (SimplifyStatesSpec.v). *)
 Definition port_readings_follow (St : states) (Rs : ocaml_state -> readings)
     : Prop :=
   greadings_follow opaque0 El_o0 opaque1 El_o1 port_machine
@@ -314,7 +314,7 @@ Definition type_env_follow_iff_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings),
     type_env_follow St Rs <-> port_type_env_follow St Rs.
 
-(* The readings of numbers of Simplify's Rocq text. *)
+(* These are the readings of numbers at the machine of the text. *)
 Definition port_num_readings (R : readings)
     : gnum_readings Num.t Num.Set_.t Num.Pair.Set_.t :=
   {| n_value := value_of R;
@@ -322,8 +322,9 @@ Definition port_num_readings (R : readings)
      n_contents := contents_of R;
      n_pair_contents := pair_contents_of R |}.
 
-(* THE INSTANCE OF SIMPLIFY'S ROCQ TEXT, at the codes of the declared
-   types. *)
+(* The instance of [gstate_laws] at the machine of the text, with the
+   declared types given by their codes and the declared calls
+   [T.alias_type_of], [Num.Set_.elements] and [Num.Pair.Set_.elements]. *)
 Definition port_state_laws (St : states) (Rs : ocaml_state -> readings)
     (tc : table_view Simplify.decl.Simple.t
             Simplify.decl.Int_ids.Const.Descr.t)
@@ -343,7 +344,7 @@ Definition port_state_laws (St : states) (Rs : ocaml_state -> readings)
     (fun s => port_num_readings (Rs s)) tc cr tn nr
     T.alias_type_of Num.Set_.elements Num.Pair.Set_.elements.
 
-(* The instance is [state_laws]. *)
+(* The instance is equivalent to [state_laws]. *)
 Definition state_laws_iff_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
     (tc : table_view Simplify.decl.Simple.t

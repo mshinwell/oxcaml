@@ -26,22 +26,20 @@
  ******************************************************************************)
 
 
-(* THE ANSWERS OF A [Let_cont] WITH EXTRA PARAMETERS, WHERE NONE STAYS,
-   ARE THOSE OF THE [Let_cont] KEPT. [answers_masked_at] of the model's
-   way up (FlambdaModelLetContExtraMaskedSpec.v) with
-   the mask of the extra parameters keeping none of none
-   ([Some []]), places that are all those of kept parameters and at
-   least as many as the values kept, and a [passes] that permits some
-   values at each exit by [k] that the handler accepts, says at every
-   variables, exit and ending what [answers_kept_at]
-   (FlambdaModelExitsSpec.v) says. Where [passes] permits none at an
-   exit, [answers_masked_at] permits no ending there and
-   [answers_kept_at] permits one: the third premise is needed.
+(* [masked_at_no_extra_kept_at_statement] is about the model only, for the
+   way up of a [Let_cont] whose rewrite adds no extra argument; the proof
+   is in FlambdaModelMaskedKeptProofs.v. It relates [answers_masked_at]
+   (FlambdaModelLetContExtraMaskedSpec.v) to [answers_kept_at]
+   (FlambdaModelExitsSpec.v), which say which endings are permitted at an
+   exit by [k] and use [after] at the other exits. README.md explains the
+   terms model and way up.
 
-   A statement of the model's definitions only, for the way up of a
-   [Let_cont] whose rewrite adds no extra argument. The proof is in
-   FlambdaModelMaskedKeptProofs.v. No file of the compiler was read
-   for this file; it names no function of Simplify. *)
+   With the extra mask [Some []], which keeps no extra parameter, the two
+   permit the same endings at every valuation and exit. The theorem
+   assumes that every place is that of a kept parameter, that there are
+   at least as many places as values kept, and that, if the exit is by [k]
+   and the handler accepts it, [passes] permits a list of extra values,
+   which may be empty. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaValueSpec

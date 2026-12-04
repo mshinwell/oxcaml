@@ -26,70 +26,31 @@
  ******************************************************************************)
 
 
-(* THE WAY DOWN OF A [Switch] OF THE INDUCTION OVER A TERM, AT THE ONE
-   CHOICE (SimplifyExprCorrectSpec.v): the premise [correct_down_case] at
-   [is_switch]. Below, the same at every choice of the clauses at a direct
-   call. Statements only; the proofs are in SimplifySwitchCorrectProofs.v.
+(* This file states the way down of a [Switch] in the induction over a term of
+   SimplifyExprCorrectSpec.v, [correct_down_case] at [is_switch], at the choice
+   that file names and at every choice of the clauses at a direct call. The
+   proofs are in SimplifySwitchCorrectProofs.v. README.md explains reading,
+   contract, declared function, states of record, claim of text and walk owed.
 
-   THE READINGS. The statement gives [correct_down_case] the readings
-   [R], [X] and [S] at every state ([fun _ => R], [fun _ => X],
-   [fun _ => S]); [Gs], [Us], [Ws], [Is], [Iu], [Ps], [PRp] and [PRt]
-   are families of the state, given as they are.
+   At a [Switch], [simplify_expr] calls [Expr.descr] and then the declared
+   [Simplify_switch_expr.simplify_switch], which by [text_simplify_switch] runs
+   as its text. If exactly one arm survives the meets, the text gives the
+   declared [simplify_apply_cont] a callback that calls [down_to_up]; otherwise
+   it calls [down_to_up] directly. Given the way down at smaller fuels and the
+   way up at every fuel, [correct_down_case] concludes [down_at]
+   (SimplifyExprInductionSpec.v). Suppose [simplify_expr] returns from a state
+   [s] that is [ok] in [record_states] and satisfies [down_pre], including
+   [asks_switch]. Then at a state [s1] at or after [s], also [ok], [down_post]
+   holds of an accumulator and a simplified expression: for each continuation
+   held at [s], [uses_read_wide] at [s1] gives its new uses followed by its old
+   ones. From [s1], [down_to_up] applied to them returns the same result and
+   state at the same fuel of the run.
 
-   At a term read as a [Switch], the text of [simplify_expr] asks
-   [Expr.descr], which answers [Switch sw], then the declared
-   [Simplify_switch_expr.simplify_switch], which runs as its text (the
-   claim [text_simplify_switch]). That text calls [down_to_up] at
-   its end, in each branch: in the branch of one arm, through the
-   declared [simplify_apply_cont] (the claim [text_simplify_apply_cont]
-   of [switches]) and [SE.notify_removed]; in the branch of several arms or
-   none, on the accumulator after the arms and the simplified [Switch]. What it
-   is given is what the [simplify_switch_down_within] says, with the old
-   uses of the choice ([the_uses_of], which is [uses_read_wide] of
-   SimplifyApplyClausesSpec.v: the proof of [simplify_switch_down_correct_gen],
-   whose instance at the choice that picks no call is the theorem in the tree,
-   copies the proof of the walk with that reading of the old uses,
-   SimplifySwitchCorrectProofs.v), at the relation [kept] that
-   holds of every two accumulators (the choice's [the_kept]).
-   THE PREMISES: the groups that [simplify_switch_down_within]
-   takes ([texts], [cmaps], [apply_conts], [simplified],
-   [accumulator], [simples], [library], [switches], [environments]),
-   and the two laws of [good] that it takes:
-   - [good_meet_valued] (SimplifyApplyContSpec.v): [good] holds only
-     where the static environment is valid and no name under a
-     [Get_tag] relation of the environment holds an immediate, which
-     is where the claims of [T.meet] speak of the valuation;
-   - [good_kept_by_meets] (the same file): a meet keeps [good]: from
-     an environment to one that keeps it, in which the same simples
-     may occur in terms, and from a valuation to one that agrees with
-     it on what the first environment knew, satisfies the second
-     strictly, and in which no name under a [Get_tag] relation of the
-     second holds an immediate, [good] of the first gives [good] of
-     the second;
-   what the start asks is the choice's [asks_switch]; and two more:
-   - [text_simplify_switch], A CLAIM ABOUT THE COMPILER, in the form of
-     [text_simplify_apply_cont]: the declared [simplify_switch] runs as
-     its text, with every [down_to_up];
-   - [switch_text_keeps], A WALK OWED: the text, with the [down_to_up]
-     that answers what it is given ([answer_pair]), from a state of
-     record that holds the accumulator and the [Switch], where it
-     returns, ends at a state of record that holds what it answers,
-     after the state of the call. It is to be proved as
-     [apply_cont_text_keeps] (SimplifyApplyContCorrectProofs.v), call by
-     call, WHEN THE LIST OF RECORD HAS THE CALLS OF THE TEXT THAT TAKE
-     A FUNCTION: [TI.Map.filter_map] at the meet of each arm
-     (Simplify_switch_expr.v 1677 to 1687), [TI.Map.fold] at
-     [simplify_arm] (1706 to 1707), [DA.map_flow_acc] at
-     [Flow.Acc.add_used_in_current_handler] (1715 to 1717) and the
-     text's [decide_continuation_specialization] (1726; its
-     [Profile.record_with_counters] takes two functions, 1641 to
-     1664). The declared [simplify_apply_cont] of the branch of one arm
-     needs no entry: its text is walked ([apply_cont_text_keeps]).
-   THE RESTRICTION: [R], [X] AND [S] ARE OF NO STATE. The groups
-   and lemmas are of one reading; the case is stated at those three
-   readings fixed, and at the eight others as families of the state.
-
-   This file follows no file of the compiler. *)
+   The theorem assumes nine groups of contracts, the laws [good_meet_valued]
+   and [good_kept_by_meets] of [good] (SimplifyApplyContSpec.v), the claim
+   [text_simplify_switch] and the walk owed [switch_text_keeps]. [R], [X] and
+   [S] are the same at every state, as the contracts and lemmas are about one
+   reading of each. This file follows no file of the compiler. *)
 
 From Simplify Require Import Port_monad Kit_laws.
 Require Simplify.Simplify_switch_expr.
@@ -101,16 +62,16 @@ From SimplifyAgainstModel Require SimplifyApplyContSpec
 From SimplifyAgainstModel Require Export SimplifyExprCorrectSpec.
 From SimplifyAgainstModel Require SimplifyExprGeneralChoiceSpec.
 
-(* The [down_to_up] that answers what it is given. *)
+(* [answer_pair] returns the simplified expression and the accumulator that
+   it is given, in that order. *)
 Definition answer_pair : Simplify.decl.Simplify_common.down_to_up
     Simplify.decl.Simplified_expr.t :=
   fun dacc se => ret (se, dacc).
 
-(* THE CLAIM: the declared [Simplify_switch_expr.simplify_switch] runs as
-   its text, with every [down_to_up]. *)
-(* ASSUMED. Text: Simplify_switch_expr.v 1667 to 1754; the original:
-   simplify/simplify_switch_expr.ml 1040 to 1096 (simplify_switch).
-   Not tested. *)
+(* An assumed claim of text: the declared
+   [Simplify_switch_expr.simplify_switch] runs as its text, with every
+   [down_to_up]. The text is Simplify_switch_expr.v 1667 to 1754, following
+   simplify/simplify_switch_expr.ml 1040 to 1096 ([simplify_switch]). *)
 Definition text_simplify_switch : Prop :=
   forall (dacc : DA.t) (sw : Simplify.decl.Flambda.Switch.t)
     (down_to_up :
@@ -122,8 +83,12 @@ Definition text_simplify_switch : Prop :=
       (fun p => p)
       (Simplify.Simplify_switch_expr.simplify_switch dacc sw down_to_up).
 
-(* THE WALK OWED: the text with [answer_pair] keeps the states of
-   record. *)
+(* The walk owed: from a state with [ok] in [record_states] that holds the
+   accumulator and the [Switch], wherever the text with [answer_pair] returns,
+   it ends at a state with [ok] that holds the answer and comes after the state
+   of the call. Its proof needs entries in the list of record for the calls of
+   the text that take a function, at Simplify_switch_expr.v 1677 to 1687, 1706
+   to 1707, 1715 to 1717, and 1641 to 1664 through the call at 1726. *)
 Definition switch_text_keeps (starts : run_start -> Prop) : Prop :=
   forall (dacc : DA.t) (sw : Simplify.decl.Flambda.Switch.t) (n : nat)
     (s : ocaml_state),
@@ -161,9 +126,9 @@ Definition simplify_switch_down_correct_statement : Prop :=
     correct_down_case starts (fun _ => R) (fun _ => X) (fun _ => S) Gs Us Ws
       Is Iu Ps PRp PRt good is_switch.
 
-(* The statement above at every choice of the clauses at a direct
-   call (SimplifyExprGeneralChoiceSpec.v), with the same premises; at
-   [D_none], the statement above. *)
+(* This is the statement above at every record [D] of clauses at a direct
+   call (SimplifyExprGeneralChoiceSpec.v), with the same premises. At
+   [D_none], which picks no call, it is the statement above. *)
 Definition simplify_switch_down_correct_gen_statement : Prop :=
   forall (D : SimplifyExprGeneralChoiceSpec.direct_clauses)
     (starts : run_start -> Prop) (R : readings) (X : expr_readings)

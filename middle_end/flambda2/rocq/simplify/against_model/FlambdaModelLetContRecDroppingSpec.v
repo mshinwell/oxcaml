@@ -25,103 +25,31 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* THE ORIGIN OF THIS FILE. Every definition and statement here is
-   one of FlambdaModelExitsSpec.v, a file of this folder, said
-   with a mask for each continuation of a recursive group:
-   [answers_dropping_among] is [answers_same_among] with the values
-   that the mask of the continuation keeps ([world_kept], as in
-   [answers_dropping]); [handlers_rebuilt_dropping],
-   [handler_rebuilt_dropping] and
+(* These lemmas describe how to rebuild a recursive [Let_cont] when its handlers
+   lose parameters. This is the rule of the way up for a recursive [Let_cont]
+   that Simplify rebuilds with fewer parameters at some of its continuations.
+   README.md explains the terms model and the way up. The proofs are in
+   FlambdaModelLetContRecDroppingProofs.v.
+
+   Each definition and statement restates one of FlambdaModelExitsSpec.v with a
+   mask for each continuation of the group. [answers_dropping_among] is
+   [answers_same_among] with the values that [world_kept] keeps.
+   [handlers_rebuilt_dropping], [handler_rebuilt_dropping] and
    [handlers_dropping_in_order_statement] are [handlers_rebuilt],
-   [handler_rebuilt] and [handlers_rebuilt_in_order_statement] with
-   the two conditions that [let_cont_dropping_rebuilt_statement] asks
-   of a handler that loses parameters
-   (FlambdaModelParamsDroppedSpec.mask_fits, [metadata_kept]); and
-   [let_cont_rec_dropping_rebuilt_statement] is
-   [let_cont_rec_rebuilt_statement] with them. The masks are those of
-   the model (rewrites/params/FlambdaUnusedParamsSpec.v, [keep_all_or]
-   and [mask_of], a file of this project that has the same notice).
-   No file of the compiler was read for this file. *)
+   [handler_rebuilt] and [handlers_rebuilt_in_order_statement] with the two
+   conditions that [let_cont_dropping_rebuilt_statement] asks of a handler that
+   loses parameters, [mask_fits] and [metadata_kept]
+   (FlambdaModelParamsDroppedSpec.v). [let_cont_rec_dropping_rebuilt_statement]
+   is [let_cont_rec_rebuilt_statement] with them.
 
-(* A recursive [Let_cont] whose handlers lose parameters, with their
-   arguments where the continuations are applied: the rule of the way
-   up. Lemmas of the model, stated with the conditions of
-   FlambdaModelExitsSpec.v, which this file requires; nothing of that
-   file changes.
-
-   This file names the model only. It is to be reviewed: the
-   definitions and the statements.
-
-   WHAT OF SIMPLIFY THE RULE IS FOR: a recursive [Let_cont] that
-   Simplify makes again with fewer parameters at some of its
-   continuations, each application of such a continuation, in the
-   body and in the handlers, having lost the arguments of the
-   parameters that went. That Simplify does so, and that it does at
-   every recursive [Let_cont] around whose handler it puts a [Let]
-   (FlambdaModelLetAddedSpec.v), is from a count outside this tree and a
-   reading of Simplify's text; neither the count, nor a file of the
-   compiler, nor Simplify's Rocq text was read for the rule. The
-   rule is about the model only: that a term which Simplify makes
-   reads as the rebuilt term of the rule, with one mask for each
-   continuation, is not proved here.
-
-   THE MASKS. [mask_at] gives each continuation its mask, or none: a
-   continuation that has none keeps all its parameters
-   (FlambdaUnusedParamsSpec.keep_all_or). The model's list of masks
-   read by [mask_of] is such a function. ONE MASK FOR A CONTINUATION,
-   AT EVERY APPLICATION OF IT: the body and every handler that has an
-   environment are rebuilt under answers which say, of each exit by a
-   continuation of the group, that the rebuilt term leaves by the
-   same continuation with the values that its mask keeps
-   ([answers_dropping_among]). With no mask at all,
-   [let_cont_rec_rebuilt_statement] is a case of the rule
-   ([dropping_among_none_statement] and
-   [handlers_dropping_none_statement], which is one way only: see
-   the metadata, below).
-
-   THE METADATA OF A REBUILT HANDLER. [metadata_kept] asks of it the
-   kinds of the parameters that the mask keeps and what the handler
-   of the term states of them. It asks nothing of the third field of
-   a metadata, whether the handler is one of an exception
-   (FlambdaModel.hm_is_exn_handler): the machine of
-   FlambdaSemanticsSpec.v does not name that field (the machine with
-   regions, regions/machine/FlambdaRegionsSpec.v, does; nothing here
-   is of that machine). It is the condition of
-   [let_cont_dropping_rebuilt_statement], as it is there. So here,
-   other than in [handlers_rebuilt], a rebuilt handler need not have
-   the metadata of the handler of the term, even with no mask.
-
-   WHAT THE USER OWES, MORE THAN FOR THAT RULE. Of each handler that
-   has an environment: the rebuilt group has, at the same
-   continuation, a handler with the parameters that the mask keeps,
-   in their order; its metadata gives their kinds and what the
-   handler of the term states of them ([metadata_kept]); the mask
-   has an entry for each parameter, and the rebuilt handler uses no
-   parameter that goes ([mask_fits]: where a [Let] around it binds
-   such a parameter again, the parameter is not free in it). Of the
-   body and of each such handler: the rebuilding under the answers
-   above; at an application of a continuation of the group it is had
-   from the application with the arguments kept
-   ([apply_cont_dropping_among_statement]). WHAT IS OWED AS BEFORE,
-   and is of the term only: every entry into a handler starts a run
-   under the environment of that handler, with ALL its parameters
-   bound ([entries_admit]); the environment of a handler may say
-   something of a parameter that goes.
-
-   NOT COVERED. A call that returns, or raises, to a continuation of
-   the group that loses a parameter: kept, it leaves with all the
-   values (FlambdaModelParamsDroppedSpec.v says the same of its
-   relation, and that Simplify makes such a call return to a
-   wrapper). A handler that gains a parameter (its rules are in
-   FlambdaModelLetContExtraSpec.v), or whose parameters are put in
-   another order: a rebuilt handler here has some of the parameters
-   of the handler of the term, in their order, and no other. A group
-   whose continuations are renamed. A handler of an exception. Where
-   a handler has no environment, what FlambdaModelExitsSpec.v says
-   of the rule of a recursive [Let_cont] stands.
-
-   The proofs are in FlambdaModelLetContRecDroppingProofs.v, which
-   needs no review. *)
+   A mask is a list of booleans that selects the positions of a parameter list
+   that are kept. [mask_at] gives each continuation its mask, or none; a
+   continuation with no mask keeps all its parameters ([keep_all_or],
+   FlambdaUnusedParamsSpec.v). At every exit by a continuation of the group,
+   [world_kept] keeps the values selected by that continuation's mask.
+   [metadata_kept] asks nothing of [hm_is_exn_handler], which the machine of
+   FlambdaSemanticsSpec.v does not name, so a rebuilt handler need not have the
+   metadata of the handler of the term, even with no mask. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
@@ -140,8 +68,8 @@ Import ListNotations.
 (* The answers at the exits by the continuations of a group                 *)
 (* ======================================================================== *)
 
-(* [after], but for the exits by the continuations [ks], where the
-   rebuilt term leaves by the same continuation with the values that
+(* These answers are [after], except at the exits by the continuations [ks],
+   where the rebuilt term leaves by the same continuation with the values that
    the mask of that continuation keeps. *)
 Definition answers_dropping_among (mask_at : continuation -> option (list bool))
     (ks : list continuation) (after : answers) : answers :=
@@ -150,7 +78,8 @@ Definition answers_dropping_among (mask_at : continuation -> option (list bool))
     then o = Leaves (world_kept (mask_at (exit_cont w)) w)
     else after vars w o.
 
-(* Stated, so that no proof need unfold it. *)
+(* This states the two cases of [answers_dropping_among], so that no proof needs
+   to unfold it. *)
 Definition dropping_among_parts_statement : Prop :=
   ∀ (mask_at : continuation -> option (list bool)) (ks : list continuation)
     (after : answers) (vars : env) (w : exit_world) (o : ending),
@@ -160,14 +89,15 @@ Definition dropping_among_parts_statement : Prop :=
     ∧ (among (exit_cont w) ks = false ->
        answers_dropping_among mask_at ks after vars w o <-> after vars w o).
 
-(* With no mask it is [answers_same_among]. *)
+(* With no mask, it is [answers_same_among]. *)
 Definition dropping_among_none_statement : Prop :=
   ∀ (ks : list continuation) (after : answers) (vars : env) (w : exit_world)
     (o : ending),
     answers_dropping_among (fun _ => None) ks after vars w o
     <-> answers_same_among ks after vars w o.
 
-(* It keeps the three properties of answers. *)
+(* It keeps the three properties of answers: [answers_avoid],
+   [answers_stable] and [answers_fail_any]. *)
 Definition dropping_among_avoid_statement : Prop :=
   ∀ (k : continuation) (mask_at : continuation -> option (list bool))
     (ks : list continuation) (after : answers),
@@ -186,13 +116,10 @@ Definition dropping_among_fail_any_statement : Prop :=
     answers_fail_any after ->
     answers_fail_any (answers_dropping_among mask_at ks after).
 
-(* THE LEAF. An application of a continuation of the group: the
-   application with the arguments that the mask of the continuation
-   keeps is a rebuilding of it. (The application with the arguments
-   kept is FlambdaUnusedParamsSpec.drop_args with a list of masks that
-   [mask_of] reads so.) An application of another continuation is
-   judged by [after] ([apply_cont_answers_at_statement] of
-   FlambdaModelExitsSpec.v, with [dropping_among_parts_statement]). *)
+(* At an application of a continuation of the group, the application with the
+   arguments that its mask keeps is a rebuilding of it ([rebuilt_under]). It is
+   [drop_args] (FlambdaUnusedParamsSpec.v) for masks on which [mask_of] gives
+   the mask of [ac_continuation ac]. *)
 Definition apply_cont_dropping_among_statement : Prop :=
   ∀ (good : Typing_env.t -> static_env -> env -> Prop) (tenv : Typing_env.t)
     (mask_at : continuation -> option (list bool)) (ks : list continuation)
@@ -209,14 +136,12 @@ Definition apply_cont_dropping_among_statement : Prop :=
 (* The handlers rebuilt, with the parameters that the masks keep            *)
 (* ======================================================================== *)
 
-(* THE HANDLERS REBUILT. Each handler of the group that has an
-   environment has, in the rebuilt group, a handler of the same
-   continuation with the parameters that the mask of the continuation
-   keeps and their kinds; the mask fits that handler, which uses no
-   parameter that goes; and that handler is a rebuilding of the
-   handler of the group under its environment, where all the
-   parameters are bound. Of a handler that has no environment THIS
-   asks nothing. *)
+(* For each handler whose continuation has an environment in [target], the
+   rebuilt group has a handler of that continuation with the parameters, kinds
+   and subkinds that its mask keeps, in order ([metadata_kept]). A mask that is
+   present has one entry for each parameter, and no dropped parameter is free in
+   the rebuilt handler ([mask_fits]), which is a rebuilding of the handler under
+   that environment. *)
 Definition handlers_rebuilt_dropping
     (good : Typing_env.t -> static_env -> env -> Prop)
     (target : continuation -> option Typing_env.t)
@@ -233,7 +158,8 @@ Definition handlers_rebuilt_dropping
       ∧ metadata_kept (mask_at k) metadata metadata'
       ∧ rebuilt_under good target_env after handler handler'.
 
-(* [handlers_rebuilt] is the case of no mask and the same metadata. *)
+(* [handlers_rebuilt] implies the case of no mask. The converse needs the
+   same metadata, which [handlers_rebuilt_dropping] does not ask. *)
 Definition handlers_dropping_none_statement : Prop :=
   ∀ (good : Typing_env.t -> static_env -> env -> Prop)
     (target : continuation -> option Typing_env.t) (after : answers)
@@ -242,13 +168,10 @@ Definition handlers_dropping_none_statement : Prop :=
     handlers_rebuilt_dropping good target (fun _ => None) after handlers
       handlers'.
 
-(* Two groups given handler by handler, in the same order: the same
-   continuation at each place, the second handler with the parameters
-   that the mask of the continuation keeps, a metadata that keeps
-   their kinds and a mask that fits, and a rebuilding of the first
-   where the continuation has an environment. Then the handlers are
-   rebuilt, and the second group binds no continuation that the first
-   does not. *)
+(* This relates two handlers at the same place of two groups: they have the same
+   continuation, the second has the parameters that the mask keeps, with
+   [mask_fits] and [metadata_kept], and where the continuation has an
+   environment, the second is a rebuilding of the first under it. *)
 Definition handler_rebuilt_dropping
     (good : Typing_env.t -> static_env -> env -> Prop)
     (target : continuation -> option Typing_env.t)
@@ -266,6 +189,9 @@ Definition handler_rebuilt_dropping
         rebuilt_under good target_env after handler handler'
   end.
 
+(* If the two groups are related handler by handler, in the same order, by
+   [handler_rebuilt_dropping], the handlers are rebuilt, and the second group
+   binds no continuation that the first does not. *)
 Definition handlers_dropping_in_order_statement : Prop :=
   ∀ (good : Typing_env.t -> static_env -> env -> Prop)
     (target : continuation -> option Typing_env.t)
@@ -281,18 +207,14 @@ Definition handlers_dropping_in_order_statement : Prop :=
 (* The way up                                                               *)
 (* ======================================================================== *)
 
-(* THE WAY UP. As [let_cont_rec_rebuilt_statement] of
-   FlambdaModelExitsSpec.v, UNDER ALL ITS PREMISES, but each handler
-   that has an environment has in the rebuilt group the parameters
-   that the mask of its continuation keeps
-   ([handlers_rebuilt_dropping]), and the body and those handlers are
-   rebuilt with the exits by the continuations of the group become
-   exits by the same continuations with the values that the masks
-   keep ([answers_dropping_among]). Every entry into a handler starts
-   a run under the environment of that handler, with all the
-   parameters of the handler of the term bound ([entries_admit]). The
-   way down is of the term alone: [let_cont_rec_exits_shown_statement]
-   of that file serves as it is. *)
+(* The way up. This is [let_cont_rec_rebuilt_statement] of
+   FlambdaModelExitsSpec.v with the same premises, except that the body and the
+   handlers that have an environment are rebuilt under [answers_dropping_among],
+   and each such handler has in the rebuilt group the parameters that its mask
+   keeps, as [handlers_rebuilt_dropping] says. The theorem assumes
+   [entries_admit]: every entry into a handler starts a run under its
+   environment, with all the parameters of the handler of the term bound.
+   [let_cont_rec_exits_shown_statement] serves as it is for the way down. *)
 Definition let_cont_rec_dropping_rebuilt_statement : Prop :=
   ∀ (good : Typing_env.t -> static_env -> env -> Prop) (tenv : Typing_env.t)
     (target : continuation -> option Typing_env.t)

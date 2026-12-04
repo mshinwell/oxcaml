@@ -25,28 +25,22 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* THE PREMISES OF SimplifyUnaryArithBindsStatesSpec.v THAT ARE NOT
-   GROUPS, OVER A MACHINE AND OVER CODES, so that its joint Example
-   (SimplifyUnaryArithBindsJointExample.v) can give them on a toy:
-   - [gunary_arith_start]: THE START CONDITION over a machine: AT EVERY
-     STATE WITH [gok] THAT COMES AFTER [s] AND HOLDS THE ACCUMULATOR,
-     the environment that [acc_te] gives of the accumulator there reads
-     as [tenv] (at the instance of the text, the typing environment of
-     the text of the accumulator: no call); [tenv] is not bottom; the
-     accumulator has no type for the variable at [s]; and THE NEST
-     [gneed_meet_answered] (SimplifyUnaryMachineSpec.v): the call of
-     the typing environment from the states after [s], the prover from
-     the states after the state at the end of that call, which answers
-     [need_meet] where it returns;
-   - [gprover_keeps]: THE PROVER KEEPS THE STATES, on every typing
-     environment and type. At the machine of the text its instance is
-     the unit's premise [prover_keeps] (an equivalence,
-     [port_prover_keeps_iff]); a prover that is a call of the list of
-     record has it ([prover_keeps_of_list]).
-   Their instances at the machine of the text, and what ties them to
-   the unit's premises, are in SimplifyUnaryArithBindsStatesSpec.v.
-
-   This file follows no file of the compiler. *)
+(* This file states two premises over a machine and over codes.
+   SimplifyUnaryArithBindsStatesSpec.v gives their instances at the machine
+   of the text, and SimplifyUnaryArithBindsJointExample.v establishes them on
+   a toy machine. README.md explains the common terms.
+   - [gunary_arith_start], the start condition at [s]: at the states with
+     [gok] after [s] that hold the accumulator, [acc_te] gives it a typing
+     environment with [tenv] as a reading; [tenv] is not bottom; the reading
+     at [s] gives no type for [x] in the accumulator; and
+     [gneed_meet_answered] holds: from any state with [gok] after [s] that
+     holds [dacc], if [typing_env dacc] returns [te], then from every state
+     with [gok] after that return state that holds [te] and [arg_ty],
+     [prover te arg_ty] answers [need_meet] if it returns.
+   - [gprover_keeps]: the prover keeps the states on every typing environment
+     and type. At the machine of the text, [port_prover_keeps_iff] gives the
+     equivalence with [prover_keeps]. A prover in the list of record keeps
+     the states of record ([prover_keeps_of_list]). *)
 
 From OxCamlFlambda2Types Require FlambdaTypingEnv.
 From Simplify Require Import Port_monad.

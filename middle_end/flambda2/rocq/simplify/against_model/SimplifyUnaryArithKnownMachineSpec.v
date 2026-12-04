@@ -32,39 +32,21 @@
    This file has the MIT header of an original file: are more credits
    owed? *)
 
-(* THE PREMISES OF THE BRANCH OF [Known_result] OF THE UNARY ARITHMETIC
-   (of [Unary_int_arith.simplify], at the tagged
-   immediates) OVER A MACHINE AND OVER CODES, so that its joint Example
-   can give them on a toy (SimplifyUnaryArithKnownJointExample.v). The
-   instances at the machine of the text and what ties them to the
-   unit's premises are in SimplifyUnaryArithKnownStatesSpec.v.
-   - [ganswered_with]: THE NEST, for an answer that has a property
-     ([known]): the call of the typing environment from the states
-     after [s0], the prover from the states after the state at the end
-     of that call, and its answer has the property. (The nest of
-     the branch of [Need_meet] is the case of the property of being one
-     given answer.)
-   - [gknown_start]: THE START CONDITION, of the state [s] of the call:
-     the environment [tenv] of the model is not bottom; the accumulator
-     has no type for the variable at [s]; AT EVERY STATE WITH [gok]
-     THAT COMES AFTER [s] AND HOLDS THE ACCUMULATOR, the environment
-     that [acc_te] gives of the accumulator there reads as [tenv]; and
-     the nest. THE THIRD IS ASKED OF EVERY LATER STATE (as the claims
-     of the adding of a variable read it at the state of their call),
-     not carried by a law.
-   - [gmap_keeps]: THE MAP OF A SET KEEPS THE STATES where its function
-     keeps them: the map of the text is a declared call that takes a
-     function, and no such call is in the list of record.
-   - [gknown_laws]: three of the laws of the states ([gstate_laws]):
-     the type of a variable follows the states, the reading of a type
-     follows the states, a type that an accumulator has for a variable
-     held at a state with [gok] is held.
-   - [gknown_claims]: five claims: the result made of a term and its
-     flag ([g_make_result] of [gmakers_claims], [g_flag_of_create] of
-     [gresult_flags_claims]); the type of the numbers of a set
-     ([g_type_these]); the two claims of the adding of a variable
-     ([g_make_variable], [g_make_variable_of_one_constant]). Each keeps
-     the text of the field of which it is a copy.
+(* This file defines, over a machine and over codes, the premises of the
+   branch [Known_result] of [Unary_int_arith.simplify]
+   (Simplify_unary_primitive.v) at the tagged immediates.
+   SimplifyUnaryArithKnownJointExample.v gives them on a toy machine, and
+   SimplifyUnaryArithKnownStatesSpec.v holds their instances at the machine
+   of the text, with statements that relate them to the premises of its
+   theorems. README.md explains the terms reading, Rocq text of Simplify,
+   over a machine, codes, nest of premises on calls, keeps the states and
+   list of record.
+
+   [ganswered_with] and [gknown_start] are the premises on the calls and on
+   the state of the call. [gmap_keeps] is the premise on the map of a set.
+   [gknown_laws] and [gknown_claims] group unproved assumptions that the
+   statements take: three laws of the states and five claims about declared
+   calls, each with the text of the field of which it is a copy.
 
    This file follows no file of the compiler. *)
 
@@ -89,6 +71,9 @@ Section Unary_arith_known_premises.
   #[local] Abbreviation gstates :=
     (@SimplifyCodesSpec.gstates O El_o O1 El_o1 MC).
 
+  (* The nest for an answer with the property [known]: [typing_env] is asked
+     from the states after [s0] with [gok] that hold [dacc], then [prover]
+     from those after the end of that call that hold its inputs. *)
   Definition ganswered_with (St : gstates) (dacc_c te_c ty_c : code)
       {Answer : Type}
       (typing_env : El dacc_c -> m_comp MC (El te_c))
@@ -100,6 +85,9 @@ Section Unary_arith_known_premises.
          glater_ok St s1 (te, arg_ty) (prover te arg_ty)
            (fun _ answer _ => known answer)).
 
+  (* At each state after [s] with [gok] that holds [dacc], [tenv] must be a
+     reading of what [acc_te] gives: the claims about adding a variable take
+     that reading at the state of their call. *)
   Definition gknown_start (St : gstates) (dacc_c te_c ty_c bvar_c : code)
       {Smp Answer : Type}
       (Rs : m_state MC ->
@@ -118,6 +106,9 @@ Section Unary_arith_known_premises.
     /\ ganswered_with St dacc_c te_c ty_c typing_env prover known dacc
          arg_ty s.
 
+  (* If [g] keeps the states for every number, [map g] keeps them for every
+     set. It is a premise because the map of the text is a declared call
+     that takes a function, and the list of record has no such call. *)
   Definition gmap_keeps (St : gstates) (num_c set_c : code)
       (map : (El num_c -> m_comp MC (El num_c)) -> El set_c ->
              m_comp MC (El set_c)) : Prop :=
@@ -125,17 +116,24 @@ Section Unary_arith_known_premises.
       (forall a : El num_c, gcall_keeps St a (g a)) ->
       gcall_keeps St set (map g set).
 
+  (* Three of the laws of the states [gstate_laws]
+     (SimplifyStateLawsMachineSpec.v), for the readings [Rs]. *)
   Record gknown_laws (St : gstates) (dacc_c te_c ty_c smp_c bvar_c : code)
       (Rs : m_state MC ->
             greadings (El dacc_c) (El te_c) (El ty_c) (El smp_c) (El bvar_c))
       : Prop := {
+    (* If a state holds the accumulator and the variable, the lookup of the
+       variable's type gives the same answer at a later state. *)
     gkl_variable_follows :
       forall (s s' : m_state MC) (dacc : El dacc_c) (x : El bvar_c),
         gstays St s s' -> gheld St s (dacc, x) ->
         r_type_of_variable (Rs s') dacc x = r_type_of_variable (Rs s) dacc x;
+    (* A held type has the same reading at a later state. *)
     gkl_type_follows :
       forall (s s' : m_state MC) (t : El ty_c),
         gstays St s s' -> gheld St s t -> r_type (Rs s') t = r_type (Rs s) t;
+    (* If a state with [gok] holds the accumulator and the variable, it holds
+       any type that the accumulator gives the variable. *)
     gkl_variable_type_held :
       forall (s : m_state MC) (dacc : El dacc_c) (x : El bvar_c)
         (ty : El ty_c),
@@ -143,6 +141,9 @@ Section Unary_arith_known_premises.
         r_type_of_variable (Rs s) dacc x = Some ty -> gheld St s ty
   }.
 
+  (* Each claim concerns returns from a state with [gok] that holds the
+     call's inputs. The fields come from [gmakers_claims] and
+     [gresult_flags_claims]. *)
   Record gknown_claims (St : gstates)
       (dacc_c te_c ty_c bvar_c named_c num_c set_c : code)
       {Smp Res : Type}
@@ -157,16 +158,21 @@ Section Unary_arith_known_premises.
       (add_variable :
          El dacc_c -> El bvar_c -> El ty_c -> m_comp MC (El dacc_c))
       : Prop := {
+    (* A result that [spr_create] returns satisfies [result_is] with [term]
+       and [dacc], as [g_make_result]. *)
     gkc_result :
       forall (term : El named_c) (try_reify : bool) (dacc : El dacc_c),
         gif_returns_ok St (term, try_reify, dacc)
           (spr_create term try_reify dacc)
           (fun _ r _ => result_is r term dacc);
+    (* Its flag is [try_reify], as [g_flag_of_create]. *)
     gkc_flag :
       forall (term : El named_c) (try_reify : bool) (dacc : El dacc_c),
         gif_returns_ok St (term, try_reify, dacc)
           (spr_create term try_reify dacc)
           (fun _ r _ => flag_is r try_reify);
+    (* The type that [these] returns has the reading [these_tagged_immediates]
+       of the numbers of the set, as [g_type_these]. *)
     gkc_these :
       forall set : El set_c,
         gif_returns_ok St set (these set)
@@ -175,6 +181,9 @@ Section Unary_arith_known_premises.
              = Some
                  (FlambdaTypeGrammar.these_tagged_immediates
                     (map (n_value (Ns s')) (n_contents (Ns s') set))));
+    (* Both claims assume the readings below, non-bottom [tenv], no type for
+       [x] and no alias in [ty_m]. When [must_be_singleton] gives [Some None],
+       the new type of [x] has reading [ty_m], as in [g_make_variable]. *)
     gkc_variable :
       forall (dacc : El dacc_c) (x : El bvar_c) (ty : El ty_c)
         (tenv : FlambdaTypingEnv.Typing_env.t)
@@ -190,6 +199,8 @@ Section Unary_arith_known_premises.
              exists ty' : El ty_c,
                r_type_of_variable (Rs s') dacc' x = Some ty'
                /\ r_type (Rs s') ty' = Some ty_m);
+    (* Where [ty_m] shows the one constant [c], that reading is instead
+       [this_const c], as [g_make_variable_of_one_constant]. *)
     gkc_variable_one :
       forall (dacc : El dacc_c) (x : El bvar_c) (ty : El ty_c)
         (tenv : FlambdaTypingEnv.Typing_env.t)

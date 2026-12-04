@@ -26,41 +26,20 @@
  ******************************************************************************)
 
 
-(* THE CONTRACTS OF A [Switch]: the claims about the compiler that the
-   theorems about [simplify_switch] and [rebuild_switch] of Simplify
-   take beyond the groups of SimplifyContractsSpec.v,
+(* This file defines [switches], a group of contracts for the theorems
+   about [simplify_switch] and [rebuild_switch]. On the way down, the
+   other premises include groups from SimplifyContractsSpec.v,
    SimplifyExprContractsSpec.v, SimplifySimpleContractsSpec.v and
-   SimplifyAccumulatorContractsSpec.v, which it does not change, under
-   the readings of SimplifySwitchReadingsSpec.v. ONE NEW GROUP,
-   [switches], of claims in the forms of those files: a declared
-   function runs as its Rocq text ([runs_as_text]); a getter answers
-   the part that the reading gives; a map from numbers is read as the
-   list of its bindings. The claims about the meet are not here: they
-   are in the shared file of the typing environment.
+   SimplifyAccumulatorContractsSpec.v. The group uses the readings of
+   SimplifySwitchReadingsSpec.v. README.md explains the terms reading,
+   contract, declared function and Rocq text of Simplify.
 
-   A CONTRACT IS ASSUMED, NOT PROVED. Each field has one line of what
-   it says and one line of evidence that begins ASSUMED. The lines of
-   the OCaml original are under middle_end/flambda2/ of the tree, those
-   of the Rocq text of Simplify under its folder, stdlib/ at the root.
-   A TEST OUTSIDE THIS TREE ran 18 of the fields (the three getters are
-   true by its reading of them), on its inputs, under one OCaml state,
-   the extraction of the Rocq text trusted: none was false. A test is
-   not a proof; the line "Tested" of a field gives its count.
-
-   A FIELD MENDED. In the commit "Flambda 2 Rocq:
-   Simplify: the way down of a Switch: one theorem", the field on
-   DA.decrease_continuation_lifting_budget said that it runs as its
-   text, which subtracts the cost from the budget in Z; the compiler's
-   subtraction wraps, so it was false at a budget of 0 and the cost
-   min_int (the compiler's budget 0, the text's 2^62; a test outside
-   this tree, test 94). It now says only that the answer has the uses
-   of the accumulator given, at every cost, and nothing of the budget's
-   number; the group assumes less.
-
-   The lines of the compiler that it names as read are named, and none
-   is taken.
-
-   This file follows no file of the compiler. *)
+   The fields are unproved claims. Most say that a declared function runs
+   as its Rocq text ([runs_as_text]), that a getter answers the part that
+   the reading gives, or that a map from numbers behaves as the list of
+   bindings that [ti_bindings] gives. In the citations, the OCaml source is
+   under middle_end/flambda2/ or stdlib/ of the tree, and the Rocq text
+   under simplify/. This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith List Sorting.
 From OxCamlFlambda2 Require FlambdaModel.
@@ -82,10 +61,9 @@ Local Open Scope Z_scope.
 (* 1. What is defined                                                       *)
 (* ======================================================================== *)
 
-(* What [filter_map] of a map from numbers answers, as lists of
-   bindings: in order, each binding is kept, with what the function
-   answered, where [P] holds of [Some], or dropped, where [P] holds of
-   [None]. *)
+(* [filtered_as P l l']: [l'] is [l] with each binding [(i, a)], in
+   order, kept with a value [b] where [P i a (Some b)] holds, or dropped
+   where [P i a None] holds. It describes what [filter_map] answers. *)
 Inductive filtered_as {K A B : Type} (P : K -> A -> option B -> Prop)
     : list (K * A) -> list (K * B) -> Prop :=
   | filtered_nil : filtered_as P [] []
@@ -96,8 +74,8 @@ Inductive filtered_as {K A B : Type} (P : K -> A -> option B -> Prop)
   | filtered_drop (i : K) (a : A) (l : list (K * A)) (l' : list (K * B)) :
       P i a None -> filtered_as P l l' -> filtered_as P ((i, a) :: l) l'.
 
-(* The fold of a list of bindings in the monad: the function on each
-   binding in turn, from the first. *)
+(* The fold of a list of bindings in the monad: the function is applied
+   to each binding in turn, from the first. *)
 Fixpoint fold_bindings {K A B : Type} (f : K -> A -> B -> M B)
     (l : list (K * A)) (acc : B) {struct l} : M B :=
   match l with
@@ -111,10 +89,9 @@ Fixpoint fold_bindings {K A B : Type} (f : K -> A -> B -> M B)
 
 Record switches (R : readings) (X : expr_readings) (S : switch_readings)
     : Prop := {
-  (* The declared [Simplify_simple.simplify_simple] runs as its text. *)
-  (* ASSUMED. Text: Simplify_simple.v 74 to 83 (with 48 to 71); the
-     original: simplify/simplify_simple.ml 22 to 45.
-     Tested outside this tree: 297 inputs, none against it. *)
+  (* The declared [Simplify_simple.simplify_simple] runs as its text
+     (Simplify_simple.v 74 to 83, with 48 to 71;
+     simplify/simplify_simple.ml 22 to 45). *)
   text_simplify_simple :
     forall (dacc : DA.t) (s : Simplify.decl.Simple.t)
       (mode : Simplify.decl.Name_mode.t),
@@ -123,10 +100,8 @@ Record switches (R : readings) (X : expr_readings) (S : switch_readings)
         (fun p => p)
         (Simplify.Simplify_simple.simplify_simple dacc s mode);
   (* The declared [Simplify_apply_cont_expr.simplify_apply_cont] runs as
-     its text, with every [down_to_up]. *)
-  (* ASSUMED. Text: Simplify_apply_cont_expr.v 243 to 277; the
-     original: simplify/simplify_apply_cont_expr.ml (simplify_apply_cont).
-     Tested outside this tree: 3696 inputs, none against it. *)
+     its text at every [down_to_up] (Simplify_apply_cont_expr.v 243 to 277;
+     simplify/simplify_apply_cont_expr.ml). *)
   text_simplify_apply_cont :
     forall (dacc : DA.t) (ac : Simplify.decl.Apply_cont_expr.t)
       (down_to_up :
@@ -138,19 +113,15 @@ Record switches (R : readings) (X : expr_readings) (S : switch_readings)
         (fun p => p)
         (Simplify.Simplify_apply_cont_expr.simplify_apply_cont dacc ac
            down_to_up);
-  (* [DA.with_denv] runs as its text. *)
-  (* ASSUMED. Text: env/Downwards_acc.v 240 to 241; the original:
-     simplify/env/downwards_acc.ml 124.
-     Tested outside this tree: 121 inputs, none against it. *)
+  (* [DA.with_denv] runs as its text (env/Downwards_acc.v 240 to 241;
+     simplify/env/downwards_acc.ml 124). *)
   text_da_with_denv :
     forall (dacc : DA.t) (denv : Simplify.decl.Downwards_env.t),
       runs_as_text (Simplify.decl.Downwards_acc.with_denv dacc denv)
         (da_text X)
         (Simplify.env.Downwards_acc.with_denv (da_text X dacc) denv);
-  (* [DA.with_are_lifting_conts] runs as its text. *)
-  (* ASSUMED. Text: env/Downwards_acc.v 768 to 770; the original:
-     simplify/env/downwards_acc.ml 288.
-     Tested outside this tree: 44 inputs, none against it. *)
+  (* [DA.with_are_lifting_conts] runs as its text (env/Downwards_acc.v 768
+     to 770; simplify/env/downwards_acc.ml 288). *)
   text_da_with_are_lifting_conts :
     forall (dacc : DA.t) (a : Simplify.decl.Are_lifting_conts.t),
       runs_as_text
@@ -158,35 +129,18 @@ Record switches (R : readings) (X : expr_readings) (S : switch_readings)
         (da_text X)
         (Simplify.env.Downwards_acc.with_are_lifting_conts
            (da_text X dacc) a);
-  (* [DA.decrease_continuation_lifting_budget] answers an accumulator
-     with the uses of the one given, at every cost. *)
-  (* ASSUMED. Read: simplify/env/downwards_acc.ml 310 to 315, with 303
-     to 304: the answer is the accumulator given or a copy of it with
-     another budget; the uses are not read. MAY FAIL IF the reading
-     [da_text] reads the uses of the copy otherwise than those of the
-     accumulator given. Nothing is claimed of the budget's number: the
-     compiler's subtraction wraps and the text's does not. As first
-     stated the field said that the call runs as its text
-     (env/Downwards_acc.v 854 to 860), which subtracts in Z: false where
-     the compiler's subtraction wraps (a budget of 0 and the cost
-     min_int).
-     Tested outside this tree (test 94): 693 inputs (11 accumulators,
-     budgets from min_int to max_int, nine costs among them min_int and
-     max_int), none against it: the uses answered are physically those
-     given. The same test confirms the field as first stated false: at
-     99 of its inputs (at a budget of 0 and the cost min_int, among
-     others) the compiler's budget is not the text's in exact
-     integers. *)
+  (* At every cost, [DA.decrease_continuation_lifting_budget] preserves
+     the continuation uses given by [cue_of] when it returns
+     (simplify/env/downwards_acc.ml 303 to 304 and 310 to 315). *)
   da_decrease_lifting_budget_uses :
     forall (dacc : DA.t) (cost : int),
       if_returns
         (Simplify.decl.Downwards_acc.decrease_continuation_lifting_budget
            dacc cost)
         (fun d => cue_of X d = cue_of X dacc);
-  (* [DA.add_continuation_to_specialize] runs as its text. *)
-  (* ASSUMED. Text: env/Downwards_acc.v 902 to 905; the original:
-     simplify/env/downwards_acc.ml 330 to 334.
-     Tested outside this tree: 48 inputs, none against it. *)
+  (* [DA.add_continuation_to_specialize] runs as its text
+     (env/Downwards_acc.v 902 to 905; simplify/env/downwards_acc.ml 330 to
+     334). *)
   text_da_add_continuation_to_specialize :
     forall (dacc : DA.t) (k : Simplify.decl.Continuation.t),
       runs_as_text
@@ -195,19 +149,16 @@ Record switches (R : readings) (X : expr_readings) (S : switch_readings)
         (da_text X)
         (Simplify.env.Downwards_acc.add_continuation_to_specialize
            (da_text X dacc) k);
-  (* [DE.mark_as_cold] runs as its text. *)
-  (* ASSUMED. Text: env/Downwards_env.v 2234 to 2238; the original:
-     simplify/env/downwards_env.ml 880.
-     Tested outside this tree: 11 inputs, none against it. *)
+  (* [DE.mark_as_cold] runs as its text (env/Downwards_env.v 2234 to 2238;
+     simplify/env/downwards_env.ml 880). *)
   text_de_mark_as_cold :
     forall denv : Simplify.decl.Downwards_env.t,
       runs_as_text (Simplify.decl.Downwards_env.mark_as_cold denv)
         (de_text X)
         (Simplify.env.Downwards_env.mark_as_cold (de_text X denv));
-  (* [Apply_cont.update_args] answers the [Apply_cont] with the
-     arguments given and its other parts. *)
-  (* ASSUMED. Read: terms/apply_cont_expr.ml 150.
-     Tested outside this tree: 168 inputs, none against it. *)
+  (* [Apply_cont.update_args ac args] answers an [Apply_cont] with the
+     arguments [args] and the other parts of [ac] (terms/apply_cont_expr.ml
+     150). *)
   ac_update_args :
     forall (ac : Simplify.decl.Apply_cont_expr.t)
       (args : list Simplify.decl.Simple.t),
@@ -215,9 +166,9 @@ Record switches (R : readings) (X : expr_readings) (S : switch_readings)
         (fun ac' =>
            ac_parts X ac'
            = (fst (fst (ac_parts X ac)), args, snd (ac_parts X ac)));
-  (* The getters of a [Switch] and of an arm answer the parts. *)
-  (* ASSUMED. Read: terms/switch_expr.ml 113 and 115;
-     terms/switch_arm.ml 39. *)
+  (* The getters of a [Switch] and of an arm answer the parts that
+     [switch_parts] and [arm_action] give (terms/switch_expr.ml 113 and
+     115; terms/switch_arm.ml 39). *)
   sw_get_scrutinee :
     forall sw : Simplify.decl.Flambda.Switch.t,
       if_returns (Simplify.decl.Flambda.Switch.scrutinee sw)
@@ -230,26 +181,19 @@ Record switches (R : readings) (X : expr_readings) (S : switch_readings)
     forall arm : Simplify.decl.Switch_arm.t,
       if_returns (Simplify.decl.Switch_arm.action arm)
         (fun ac => ac = arm_action S arm);
-  (* The bindings of a map from numbers are in the strictly increasing
-     order of what the numbers read as. *)
-  (* ASSUMED. Read: stdlib/map.ml (the bindings and the fold in the
-     order of [compare]); numbers/target_ocaml_int.ml 277 to 286 (the
-     order is that of the integers).
-     Tested outside this tree: 7 maps, none against it. *)
+  (* The bindings of a map from numbers are in strictly increasing order
+     of [ti_value] of their numbers (stdlib/map.ml;
+     numbers/target_ocaml_int.ml 277 to 286). *)
   ti_sorted :
     forall (A : Type) (m : Simplify.decl.Target_ocaml_int.Map.t A),
       StronglySorted (fun b1 b2 => ti_value S (fst b1) < ti_value S (fst b2))
         (ti_bindings S A m);
-  (* [empty] has no binding. *)
-  (* ASSUMED. Read: stdlib/map.ml 125.
-     Tested outside this tree: 1 input, none against it. *)
+  (* [empty] has no binding (stdlib/map.ml 125). *)
   ti_empty :
     forall A : Type,
       ti_bindings S A Simplify.decl.Target_ocaml_int.Map.empty = [];
   (* [add] of a number greater than every number of the map puts its
-     binding last. *)
-  (* ASSUMED. Read: stdlib/map.ml (add).
-     Tested outside this tree: 24 inputs, none against it. *)
+     binding last (stdlib/map.ml, [add]). *)
   ti_add_last :
     forall (A : Type) (i : Simplify.decl.Target_ocaml_int.t) (a : A)
       (m : Simplify.decl.Target_ocaml_int.Map.t A),
@@ -257,11 +201,9 @@ Record switches (R : readings) (X : expr_readings) (S : switch_readings)
          ti_value S (fst b) < ti_value S i) ->
       if_returns (Simplify.decl.Target_ocaml_int.Map.add i a m)
         (fun m' => ti_bindings S A m' = ti_bindings S A m ++ [(i, a)]);
-  (* [filter_map]: what holds of each call of the function holds of
-     the bindings answered, as [filtered_as] says. *)
-  (* ASSUMED. Read: stdlib/map.ml (filter_map: the function on each
-     binding, kept where it answers [Some]).
-     Tested outside this tree: 28 inputs, none against it. *)
+  (* If [P i a] holds of what [f i a] answers at each binding [(i, a)] of
+     [m], then [filtered_as P] relates the bindings of [m] to those of what
+     [filter_map] answers (stdlib/map.ml). *)
   ti_filter_map :
     forall (A B : Type)
       (f : Simplify.decl.Target_ocaml_int.t -> A -> M (option B))
@@ -271,10 +213,8 @@ Record switches (R : readings) (X : expr_readings) (S : switch_readings)
       ->
       if_returns (Simplify.decl.Target_ocaml_int.Map.filter_map f m)
         (fun m' => filtered_as P (ti_bindings S A m) (ti_bindings S B m'));
-  (* [get_singleton] answers the one binding of a map that has one,
-     and nothing of any other. *)
-  (* ASSUMED. Read: algorithms/container_types.ml 228 to 233.
-     Tested outside this tree: 7 maps, none against it. *)
+  (* [get_singleton] answers the binding of a map that has exactly one, and
+     [None] for any other map (algorithms/container_types.ml 228 to 233). *)
   ti_get_singleton :
     forall (A : Type) (m : Simplify.decl.Target_ocaml_int.Map.t A),
       if_returns (Simplify.decl.Target_ocaml_int.Map.get_singleton m)
@@ -283,9 +223,8 @@ Record switches (R : readings) (X : expr_readings) (S : switch_readings)
            | Some b => ti_bindings S A m = [b]
            | None => forall b, ti_bindings S A m <> [b]
            end);
-  (* [fold] runs as the fold of the bindings. *)
-  (* ASSUMED. Read: stdlib/map.ml (fold, in increasing order).
-     Tested outside this tree: 7 maps, none against it. *)
+  (* [fold] runs as [fold_bindings] on the bindings of the map
+     (stdlib/map.ml, [fold], in increasing order). *)
   ti_fold :
     forall (A B : Type)
       (f : Simplify.decl.Target_ocaml_int.t -> A -> B -> M B)
@@ -293,17 +232,15 @@ Record switches (R : readings) (X : expr_readings) (S : switch_readings)
       (n : nat) (st : ocaml_state),
       run (Simplify.decl.Target_ocaml_int.Map.fold f m init) n st
       = run (fold_bindings f (ti_bindings S A m) init) n st;
-  (* [cardinal] answers the number of bindings. *)
-  (* ASSUMED. Read: stdlib/map.ml (cardinal).
-     Tested outside this tree: 7 maps, none against it. *)
+  (* [cardinal] answers the number of bindings (stdlib/map.ml,
+     [cardinal]). *)
   ti_cardinal :
     forall (A : Type) (m : Simplify.decl.Target_ocaml_int.Map.t A),
       if_returns (Simplify.decl.Target_ocaml_int.Map.cardinal m)
         (fun c => c = Z.of_nat (length (ti_bindings S A m)));
-  (* [SE.simplified_switch] makes the simplified expression of a
-     [Switch] with these fields and nothing around it. *)
-  (* ASSUMED. Read: simplify/simplified_expr.ml 171 to 180.
-     Tested outside this tree: 66 inputs, none against it. *)
+  (* [SE.simplified_switch] makes a simplified expression that is a
+     [Switch] with these fields and nothing around it
+     (simplify/simplified_expr.ml 171 to 180). *)
   se_simplified_switch :
     forall arms dbg scrutinee scrutinee_ty shareable te cse,
       if_returns
@@ -321,9 +258,8 @@ Record switches (R : readings) (X : expr_readings) (S : switch_readings)
                 Simplify.decl.Simplified_expr.typing_env_before_switch :=
                   te;
                 Simplify.decl.Simplified_expr.cse_before_switch := cse |});
-  (* [SE.notify_removed] changes the count of removed operations only. *)
-  (* ASSUMED. Read: simplify/simplified_expr.ml 123 to 126.
-     Tested outside this tree: 42 inputs, none against it. *)
+  (* [SE.notify_removed] preserves the surrounding bindings, terminator and
+     cold flag in [se_parts] (simplify/simplified_expr.ml 123 to 126). *)
   se_notify_removed :
     forall (r : Simplify.decl.Removed_operations.t)
       (se : Simplify.decl.Simplified_expr.t),
@@ -332,12 +268,8 @@ Record switches (R : readings) (X : expr_readings) (S : switch_readings)
            let '(lets, terminator, _, is_cold) := se_parts X se in
            exists removed : Simplify.decl.Removed_operations.t,
              se_parts X se' = (lets, terminator, removed, is_cold));
-  (* The type of one naked immediate reads as the model's. *)
-  (* ASSUMED. Tested: the creator is run in the model and in the
-     compiler and the two types are compared
-     (tests/semantics/types/types_difftest.ml 467;
-     types_difftest.expected 134: all agree).
-     Tested outside this tree: 2216 numbers, none against it. *)
+  (* [Flambda2_types.this_naked_immediate] of a number gives a type that
+     has as a reading the model's [this_naked_immediate] of its value. *)
   type_this_naked_immediate :
     forall i : Simplify.decl.Target_ocaml_int.t,
       if_returns (Simplify.decl.Flambda2_types.this_naked_immediate i)

@@ -25,55 +25,30 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* THE DISPATCHER OF THE UNARY PRIMITIVES ([simplify_unary_primitive],
-   Simplify_unary_primitive.v 1632 to 1727; the compiler's 1036 to 1106),
-   IN THE FORM OF THE STATES: the [unary_primitive_correct]
-   (SimplifyUnaryKindsProofs.v 757; its statement
-   SimplifyUnaryKindsSpec.v 1301 to 1323, its table [unary_answer] 1221
-   to 1295). The proof is in SimplifyUnaryDispatcherStatesProofs.v.
+(* The theorem here, proved in SimplifyUnaryDispatcherStatesProofs.v, is
+   about [simplify_unary_primitive] (Simplify_unary_primitive.v lines 1632
+   to 1727; the compiler's lines 1036 to 1106), which calls the function
+   that simplifies a unary primitive. It states
+   [unary_primitive_correct_statement] (SimplifyUnaryKindsSpec.v) in the
+   form of the states, at the states of record. README.md explains the terms
+   reading, contract, model, Rocq text of Simplify, form of the states and
+   states of record.
 
-   THE CONCLUSION IS THE ONE IN THE TREE, WHOLE: [unary_answer] of the
-   primitive, read at the state after ([Rs s']), of the term that the
-   dispatcher makes ([Prim original_prim dbg]): for each primitive that
-   a row covers, that row's conclusion (with its NOT-SHOWN arms); for
-   every other primitive [not_covered], which is [True].
+   Let [original_prim] be [prim] applied to [arg], and let the call start
+   from a state with [ok] that holds its inputs and satisfies
+   [dispatcher_start]. If the call returns a result, [unary_answer] of the
+   primitive holds of it at the readings of the state after, for the term
+   [Prim original_prim dbg]. For a primitive that no row of [unary_answer]
+   covers, this is [not_covered], which is [True].
 
-   ITS CASES, BY WHAT GIVES THE CALLEE AT THE STATES:
-   - A THEOREM, APPLIED in the proof: [Int_arith] at the seven kinds
-     (the seven [int_arith_*_correct_fixed] of
-     SimplifyUnaryArithSplitStatesSpec.v); [String_length]
-     ([string_length_correct_states], SimplifyStringLengthStatesSpec.v)
-     and [Num_conv] from the seven integer kinds to an integer kind
-     ([int_conv_*_correct_states], SimplifyNumConvStatesSpec.v).
-   - A HYPOTHESIS: [Opaque_identity], [Reinterpret_64_bit_word] of a
-     tagged int63, [Tag_immediate], [Box_number], [Is_int] and
-     [Get_tag]. Each is here AN OPEN HYPOTHESIS BY NAME,
-     [others_answer] (below): the callee, from the states that satisfy a
-     start [other_start] OF THE CALLER'S CHOOSING (indexed by the
-     primitive), returns a result of which [unary_answer] of its
-     primitive holds. The dispatcher's start asks [other_start] at the
-     states after its call that hold its inputs, at the term it makes.
-     Their statements at the states are in their own files
-     (SimplifyOpaqueIdentityStatesSpec.v,
-     SimplifyReinterpTaggedInt64StatesSpec.v,
-     SimplifyBoxTagCorrectStatesSpec.v, SimplifyIsIntGetTagStatesSpec.v);
-     NO BRIDGE from them to [others_answer] is in the tree.
-
-   THE PREMISES, AGAINST THE ONE IN THE TREE: the groups narrowed to what the
-   cases proved here take (those of SimplifyUnaryArithSplitStatesSpec.v,
-   SimplifyStringLengthStatesSpec.v and SimplifyNumConvStatesSpec.v),
-   and two more: [prim_maker] (the field [make_prim_ok] of
-   SimplifyMakersStatesSpec.v: [Named.create_prim] returns the term of
-   the primitive, ASSUMED there: read terms/flambda.ml 1402), for the
-   term the dispatcher makes, and [module_kinds], the seven
-   fields in the tree of the modules' kinds, which the seven Int_arith cases take.
-   LEFT OUT: [add_variable_no_singleton_answer] and [prove_is_int_proved]
-   (SimplifyUnaryContractsSpec.v; README.md, the section CLAIMS THAT
-   DO NOT HOLD OF THE COMPILER, records them); [accumulator],
-   [unary_provers]: of the cases proved here none uses them (they are
-   inside [others_answer], for the others).
-
-   This file follows no file of the compiler. *)
+   Three groups of cases follow from theorems stated in other files: those
+   of [Int_arith] at the seven integer kinds
+   (SimplifyUnaryArithSplitStatesSpec.v), of [String_length]
+   (SimplifyStringLengthStatesSpec.v) and of [Num_conv] from an integer kind
+   to an integer kind (SimplifyNumConvStatesSpec.v). The theorem assumes the
+   groups of claims that these take. For six further covered cases it
+   assumes [others_answer]. It assumes the unproved claims [prim_maker] and
+   [module_kinds]. This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith Bool List.
 From Simplify Require Import Port_monad Kit_laws.
@@ -87,21 +62,23 @@ From SimplifyAgainstModel Require SimplifyUnaryKindsSpec.
 Import ListNotations.
 
 (* ======================================================================== *)
-(* 1. The new premises                                                      *)
+(* 1. Premises declared here                                                 *)
 (* ======================================================================== *)
 
-(* [Named.create_prim]: the term of the primitive. *)
+(* From a state with [ok] that holds [prim] and [dbg], if
+   [Named.create_prim prim dbg] returns, its result is [Prim prim dbg]. This
+   is [make_prim_ok] of [makers_claims] (SimplifyMakersStatesSpec.v). *)
 Record prim_maker (St : states) : Prop := {
-  (* ASSUMED. The evidence of [make_prim_ok]. *)
+  (* Read: terms/flambda.ml 1402. *)
   pm_make_prim :
     forall (prim : P.t) (dbg : Simplify.decl.Debuginfo.t),
       if_returns_ok St (prim, dbg) (Named.create_prim prim dbg)
         (fun _ named _ => named = Simplify.decl.Flambda.Prim prim dbg)
 }.
 
-(* THE SEVEN FIELDS IN THE TREE OF THE MODULES' KINDS ([kind_is_tagged] of
-   [makers]; [kind_naked_immediates] ... [kind_nativeints] of
-   [kind_contracts]): equalities of no state, ASSUMED there. *)
+(* The kinds of the seven modules of integers, which the cases of
+   [Int_arith] take. These are the fields [kind_is_tagged] of [makers] and
+   [kind_naked_immediates] to [kind_nativeints] of [kind_contracts]. *)
 Definition module_kinds : Prop :=
   NAI.For_tagged_immediates.standard_int_or_float_kind
   = K.Standard_int_or_float.Tagged_immediate
@@ -118,16 +95,17 @@ Definition module_kinds : Prop :=
   /\ NAI.For_nativeints.standard_int_or_float_kind
      = K.Standard_int_or_float.Naked_nativeint.
 
-(* A START OF THE CALLER'S CHOOSING for the callees of the hypothesis:
-   of the primitive, the inputs of the callee, what the argument reads
-   as, the environment, the state. *)
+(* A premise on the start of the callees of [others_answer], chosen by the
+   caller of the theorem. It takes the primitive, the inputs of the callee,
+   the model simple supplied for the argument, the typing environment and
+   the state. *)
 Definition other_start : Type :=
   P.unary_primitive -> DA.t -> Named.t -> Simple.t -> T.t -> Bound_var.t ->
   simple -> Typing_env.t -> ocaml_state -> Prop.
 
-(* THE CALLEE [f] OF THE PRIMITIVE [prim], from the states of the start:
-   if it returns, [unary_answer] of [prim] holds of its result, read at
-   the state after. *)
+(* From every state with [ok] that holds the inputs and satisfies [start]
+   at [prim], at every fuel, if [f] returns a result, [unary_answer] of
+   [prim] holds of it at the readings of the state after. *)
 Definition callee_answers (St : states) (Rs : ocaml_state -> readings)
     (start : other_start) (prim : P.unary_primitive)
     (f : DA.t -> Named.t -> Simple.t -> T.t -> Bound_var.t -> M SPR.t)
@@ -141,7 +119,7 @@ Definition callee_answers (St : states) (Rs : ocaml_state -> readings)
          SimplifyUnaryKindsSpec.unary_answer (Rs s') prim arg arg_m term x
            tenv r).
 
-(* THE OPEN HYPOTHESIS, BY NAME: the six callees not proved here. *)
+(* [others_answer] assumes [callee_answers] for the six cases below. *)
 Definition others_answer (St : states) (Rs : ocaml_state -> readings)
     (start : other_start) : Prop :=
   callee_answers St Rs start P.Tag_immediate U.simplify_tag_immediate
@@ -161,12 +139,9 @@ Definition others_answer (St : states) (Rs : ocaml_state -> readings)
        (U.simplify_reinterpret_64_bit_word
           P.Reinterpret_64_bit_word.Tagged_int63_as_unboxed_int64).
 
-(* THE START OF THE DISPATCHER, of the state [s] of its call: that of the
-   statements of the cases proved here ([split_start]: the accumulator's
-   text reads as [tenv] at the later states that hold it, [tenv] not
-   bottom, the accumulator has no type for the variable at [s]), and
-   [other_start] at the states after the
-   call that hold the inputs, at the term that the dispatcher makes. *)
+(* At [s], [split_start] must hold. At every later state with [ok] that
+   holds [dacc], [arg], [arg_ty] and [x], [start] must hold for the term
+   [Prim original_prim dbg]. *)
 Definition dispatcher_start (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) (start : other_start)
     (dacc : DA.t) (original_prim : P.t) (prim : P.unary_primitive)
@@ -180,10 +155,10 @@ Definition dispatcher_start (St : states) (Rs : ocaml_state -> readings)
           arg arg_ty x arg_m tenv s').
 
 (* ======================================================================== *)
-(* 2. The statement                                                         *)
+(* 2. The statement                                                          *)
 (* ======================================================================== *)
 
-(* The [unary_primitive_correct], at the states. *)
+(* [unary_primitive_correct_statement] in the form of the states. *)
 Definition unary_primitive_correct_states_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings),

@@ -32,28 +32,25 @@
    This file has the MIT header of an original file: are more credits
    owed? *)
 
-(* THE PREMISES OF THE BRANCH OF [Invalid] OF THE UNARY ARITHMETIC THAT
-   ARE NOT GROUPS,
-   OVER A MACHINE AND OVER CODES, so that its joint Example can give
-   them on a toy (SimplifyUnaryArithInvalidJointExample.v):
-   - THE NEST OF THE BRANCH OF [Invalid], for the function of any
-     prover: it is the nest of the branch of [Need_meet]
-     ([gneed_meet_answered] of SimplifyUnaryMachineSpec.v, whose answer
-     is an argument) at the answer [Invalid]. No new definition.
-   - [gtagged_invalid_start]: THE START CONDITION OF THE TAGGED
-     INSTANCE, of the state [s] of the call of the text: the type of
-     the argument reads as the type [ty_m] of the model there; [tenv]
-     and [ty_m] are a well-formed input of a prover of the model; and
-     THE NEST WITH THE READING OF THE ENVIRONMENT: the call of the
-     typing environment from the states after [s], and AT THE STATE AT
-     ITS END the environment that it answered reads as [tenv]; the
-     prover from the states after that state, which answers [invalid].
-     THE READING OF THE ENVIRONMENT IS A PREMISE, AT THE STATE AT THE
-     END OF THE CALL: no claim of a group says what the environment
-     that the accumulator answers reads as (the reading of an
-     accumulator, [r_accumulator], is a reading of its own).
-   Their instances at the machine of the text, and what ties them to
-   the unit's premises, are in SimplifyUnaryArithInvalidStatesSpec.v.
+(* This file defines, over a machine and over codes, the premises of the
+   branch [Invalid] of [Unary_int_arith.simplify] (Simplify_unary_primitive.v)
+   that are not groups of contracts. That function is the shared function of
+   the Rocq text of Simplify for unary integer arithmetic.
+   SimplifyUnaryArithInvalidJointExample.v gives the premises on a toy
+   machine, and SimplifyUnaryArithInvalidStatesSpec.v takes them at the
+   machine of the text. README.md explains the terms reading, contract, Rocq
+   text of Simplify, codes, over a machine and nest of premises on calls.
+
+   For any prover, the nest of premises on calls of the branch is
+   [gneed_meet_answered] (SimplifyUnaryMachineSpec.v) at the answer
+   [Invalid]. For the prover of tagged immediates, [gtagged_invalid_start] is
+   the condition at the start state [s]: the argument's type has the reading
+   [ty_m] at [s], and [tenv] and [ty_m] are a well-formed input of a prover of
+   the model. From every state with [gok] after [s] that holds the
+   accumulator, if [typing_env] returns an environment, it has the reading
+   [tenv] at the state where it returns. From every state with [gok] after
+   that one that holds the environment and the argument's type, if [prover]
+   returns, it answers [invalid].
 
    This file follows no file of the compiler. *)
 
@@ -76,6 +73,9 @@ Section Unary_arith_invalid_premises.
   #[local] Abbreviation gstates :=
     (@SimplifyCodesSpec.gstates O El_o O1 El_o1 MC).
 
+  (* The start condition for tagged immediates. It requires a reading of the
+     environment that [typing_env] returns, because no contract gives one;
+     [r_accumulator] is a separate reading. *)
   Definition gtagged_invalid_start (St : gstates) (dacc_c te_c ty_c : code)
       {Smp BVar Answer : Type}
       (Rs : m_state MC ->

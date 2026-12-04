@@ -25,17 +25,15 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* THE CONTRACTS OF THE WAY UP OF A [Switch] WITH REWRITES: the claims
-   about the compiler that the theorem (K) of SimplifySwitchKeptSpec.v
-   takes beyond the groups that it names, which it does not change.
-   ONE GROUP, [kepts], of one claim in the form of the field
-   [text_acr_make_rewrite] of SimplifyExprRewriteContractsSpec.v: a
-   declared function runs as its Rocq text.
+(* The theorem in SimplifySwitchKeptSpec.v assumes the contract in [kepts]
+   for the way up of a [Switch] with rewrites. README.md explains the terms
+   contract, Rocq text of Simplify and runs as a text.
 
-   A CONTRACT IS ASSUMED, NOT PROVED. Each field has one line of what
-   it says and one line of evidence that begins ASSUMED. The lines of
-   the OCaml original are under middle_end/flambda2/ of the tree, those
-   of the Rocq text of Simplify under its folder.
+   The group [kepts] has one field, an unproved claim of the same form as
+   [text_acr_make_rewrite] (SimplifyExprRewriteContractsSpec.v): a declared
+   function runs as its Rocq text. Lines of the OCaml source are under
+   middle_end/flambda2/ of the tree, those of the Rocq text under
+   simplify/.
 
    This file follows no file of the compiler. *)
 
@@ -45,13 +43,9 @@ From Simplify.decl Require Apply_cont_rewrite.
 From SimplifyAgainstModel Require Export SimplifyExprRewriteContractsSpec.
 
 Record kepts (W : rewrite_readings) : Prop := {
-  (* [Apply_cont_rewrite.does_nothing] runs as its text. *)
-  (* ASSUMED. Text: Apply_cont_rewrite.v 102 to 119; the original:
-     simplify/apply_cont_rewrite.ml 61 to 67.
-     Tested outside this tree (test 62): 520 rewrites built by hand
-     with the compiler's Apply_cont_rewrite.create, both answers, none
-     against it; the test compares the booleans returned only, not the
-     fuel, the state after or the effects. *)
+  (* [Apply_cont_rewrite.does_nothing] runs as its text on the record
+     [acr_text W rw]. Text: Apply_cont_rewrite.v 102 to 119; the original:
+     simplify/apply_cont_rewrite.ml 61 to 67. *)
   text_acr_does_nothing :
     forall rw : Simplify.decl.Apply_cont_rewrite.t,
       runs_as_text (Simplify.decl.Apply_cont_rewrite.does_nothing rw)

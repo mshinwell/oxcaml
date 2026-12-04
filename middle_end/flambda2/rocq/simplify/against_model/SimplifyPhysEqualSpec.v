@@ -26,69 +26,31 @@
  ******************************************************************************)
 
 
-(* PHYSICAL EQUALITY IS RIGHT: one statement of the whole function
-   [simplify_phys_equal] of Simplify (Simplify_binary_primitive.v).
+(* The theorem here, proved in SimplifyPhysEqualProofs.v, is about
+   [simplify_phys_equal] (Simplify_binary_primitive.v), which simplifies a
+   physical equality [op] of two arguments. README.md explains the terms
+   reading, contract, model, accumulator and Rocq text of Simplify.
 
-   REACH: SAYS NOTHING OF THE COMPILER AS STATED: it assumes
-   [make_constant_of_number] and [make_zero] of [makers];
-   [make_bool_constant] of [physical_equality], which cannot all hold of
-   the compiler, with no condition on the reading (README.md, the
-   section CLAIMS THAT DO NOT HOLD OF THE COMPILER).
+   If the function returns [r], [r] has a reading ([result_reads],
+   SimplifyReadingsSpec.v) that is a correct decision for the model's term
+   [phys_equal op arg1_m arg2_m] ([decision_correct], SimplifyOutcomeSpec.v).
+   A decision records a model outcome, or a replacement primitive and the
+   result variable's type. On [Proved b], equality simplifies to the constant
+   for [b] and inequality to the constant for its negation. On [Unknown] the
+   function keeps the term and gives the result variable the type of the two
+   booleans.
 
-   ON RUNS: reach not shown. On runs of Simplify on the tree's test
-   units (a count outside this tree: a table of reach, version 7, at the
-   default flags, 975 units simplified), the premises
-   that a run decides of the statement of the [Let] around it
-   (SimplifyPhysEqualBindsSpec.v), which the count is of, not of this
-   one, hold together on 153 of the 170 calls of [simplify_phys_equal];
-   [argument_typed], [well_formed_input], that the environment does not
-   know the variable bound, [typing_env_well_formed], [typing_env_fits]
-   and [binding_keeps] are not decided on the calls whose environment
-   does not read, and [binding_keeps] only in part on the others.
-
-   Under the readings, the groups [makers] (SimplifyContractsSpec.v),
-   [accumulator] (SimplifyAccumulatorContractsSpec.v) and
-   [physical_equality] (SimplifyPhysEqualContractsSpec.v): if
-   the inputs read as the model's, and [simplify_phys_equal] returns,
-   its result reads as a decision that is right of the model's term of
-   physical equality (SimplifyOutcomeSpec.v). For both answers of the
-   prover: [Proved b], where the term becomes the constant of the
-   answer; [Unknown], where it stays and its variable has the type of
-   the two booleans.
-
-   NOT COVERED: two arguments that are both the poison constant of one
-   kind (the premise [~ two_poisons_of_one_kind]). The case is recorded
-   in the head of the model's types/provers/FlambdaProvers.v (235 to
-   240) and by the test (tests/semantics/types/provers_difftest.ml 1172
-   to 1179; provers_difftest.expected 803 to 805), beside the recorded
-   discrepancy P1-1 of the compiler against the model, which is of a
-   poison against another constant.
-
-   NOT COVERED: an accumulator whose typing environment is bottom (the
-   premise [is_bottom tenv = false], which [make_variable] takes).
-
-   THE VARIABLE OF THE RESULT IS FRESH: the accumulator has no type for
-   it (the premise [type_of_variable R dacc x = None], which
-   [make_variable] takes).
-
-   WHERE A RUN OF THE MODEL'S TERM HAS NO VALUE, NOTHING IS ASKED OF THE
-   DECISION; the result must still read as one. A run compares tagged
-   immediates, imported exceptions and locations of the heap (objects
-   with an identity), each with the others and with an immutable
-   allocated value. On two immutable allocated values, and on null or
-   poison against anything, it has no value (decision D19, open). So a
-   poison against a constant that is no poison of its kind (the
-   discrepancy P1-1 is of a poison against another constant) is
-   covered, and nothing is asked of it.
-
-   NOT SAID: that [simplify_phys_equal] returns; what the caller does
-   with the result, and [recover_comparison_primitive], which runs
-   before it. The limits of every theorem over the contracts are in the
-   head of SimplifyContractsSpec.v. No premise is on the machine width:
-   the constants and the type of this function are of 0 and 1.
-
-   The proof is in SimplifyPhysEqualProofs.v. This file follows no file
-   of the compiler. *)
+   The theorem assumes the groups of contracts [makers], [accumulator] and
+   [physical_equality] (SimplifyPhysEqualContractsSpec.v). It assumes
+   [phys_equal_inputs_read]: [dacc] has [tenv] as a reading, the arguments
+   and their types have readings, and [term] is the physical equality [op]
+   of two simples with the readings [arg1_m] and [arg2_m]. It assumes
+   [argument_type] of each argument (FlambdaSimplifyPrimitivesSpec.v): [tenv]
+   has the argument and gives it its type at the normal name mode. It assumes
+   that the argument types and the types of [tenv] are well formed
+   ([well_formed_input]), that the argument types are not both the alias type
+   of the poison constant of one kind, that [tenv] is not bottom, and that
+   [type_of_variable] gives no type for [x] in [dacc]. *)
 
 From OxCamlFlambda2 Require FlambdaModel.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
@@ -100,9 +62,7 @@ From Simplify.decl Require Bound_var Debuginfo Downwards_acc Flambda
 From SimplifyAgainstModel Require Export
   SimplifyAccumulatorContractsSpec SimplifyPhysEqualContractsSpec.
 
-(* [term] is the term that Simplify is given, [x] the variable of the
-   result. The model's term is the physical equality [op] of what the
-   two arguments of [term] read as. *)
+(* [term] is the term given to Simplify, and [x] the result variable. *)
 Definition simplify_phys_equal_correct_statement : Prop :=
   forall R : readings,
     makers R -> accumulator R -> physical_equality R ->
@@ -120,7 +80,13 @@ Definition simplify_phys_equal_correct_statement : Prop :=
       FlambdaSimplifyPrimitivesSpec.argument_type tenv arg2_m ty2_m ->
       FlambdaProversSpec.well_formed_input tenv ty1_m ->
       FlambdaProversSpec.well_formed_input tenv ty2_m ->
+      (* CR-someday mshinwell: This premise leaves out two arguments whose types
+         are both the alias type of the poison constant of one kind. The comment
+         on [two_poisons_of_one_kind] (SimplifyPhysEqualContractsSpec.v) says
+         how the compiler and the model differ there. *)
       ~ two_poisons_of_one_kind ty1_m ty2_m ->
+      (* CR-someday mshinwell: This premise leaves out the accumulators whose
+         typing environment is bottom. *)
       FlambdaTypingEnv.Typing_env.is_bottom tenv = false ->
       type_of_variable R dacc x = None ->
       if_returns

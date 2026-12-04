@@ -26,38 +26,25 @@
  ******************************************************************************)
 
 
-(* THE WAY DOWN OF A [Switch] AT THE ONE CHOICE OF THE INDUCTION, WITH
-   PREMISES ON ITS CALLS IN THE PLACE OF THE GROUPS [simples] AND
-   [environments]: THE SECOND LAYER. Statement only; the proof is in
-   SimplifySwitchDownCallsCaseProofs.v, over the first layer
-   (SimplifySwitchDownCallsSpec.v). This file is thin on purpose: if the
-   predicate of a case ([correct_down_case], SimplifyExprCorrectSpec.v)
-   or the property [good] that a case fixes changes, this file is made
-   again and the first layer stands.
+(* The theorem here, proved in SimplifySwitchDownCallsCaseProofs.v from the
+   theorems stated in SimplifySwitchDownCallsSpec.v, is the case of a
+   [Switch] on the way down of the induction over a term, at the choice.
+   README.md explains the terms reading, contract, the choice, states of
+   record, walk owed and anchored.
 
-   WHAT IT IS. [simplify_switch_down_calls_statement] has the conclusion
-   of the [simplify_switch_down_correct_statement]
-   (SimplifySwitchCorrectSpec.v): [correct_down_case] at [is_switch],
-   with the readings [R], [X] and [S] at every state. Its premises are
-   those of the statement in the tree WITHOUT [simples R] and
-   [environments R name_of (subkind_of X)], and WITHOUT the walk owed
-   [switch_text_keeps]; in their place, the claims and the keeps that
-   [switch_down_states_statement] takes (the head of that file lists
-   what is asked less, what more, and what is still of every call), and
-   the calls of every [Switch] that the case meets: AT EACH STATE OF
-   RECORD WITH [ok] THAT HOLDS AN ACCUMULATOR AND A [Switch], for the
-   environment of the model that the accumulator reads as, the calls of
-   that [Switch] are as [switch_down_calls] asks. The case is a statement
-   of every term and every state, so its premise on calls is of every
-   such state; it is of the calls of the text of [simplify_switch] from
-   there, and of no other call. IT IS ASKED OF EVERY ACCUMULATOR AND
-   [Switch] THAT A STATE OF RECORD HOLDS TOGETHER, with the environment
-   that the accumulator reads as, ALSO OF PAIRS THAT NO RUN OF SIMPLIFY
-   BRINGS TOGETHER: nothing in the statement says that such a pair
-   occurs. The case in the tree has the same limit in its own premises.
-
-   THE READINGS. As in the case in the tree: [R], [X] and [S] are of no
-   state.
+   [simplify_switch_down_calls_statement] has the conclusion of
+   [simplify_switch_down_correct_statement] (SimplifySwitchCorrectSpec.v):
+   [correct_down_case] at [is_switch], with the readings [R], [X] and [S]
+   at every state. It assumes the premises of that statement except the
+   groups [simples] and [environments] and the walk owed
+   [switch_text_keeps]. In their place it assumes the claims that
+   [switch_down_states_statement] (SimplifySwitchDownCallsSpec.v) takes,
+   and a premise on calls: at each state of record with [ok] that holds an
+   accumulator [dacc] and a [Switch], and for each [tenv] with
+   [accumulator_reads R dacc tenv], [switch_down_calls] holds with that
+   state as its anchor. This premise is asked of every such pair of an
+   accumulator and a [Switch], including pairs that no run of Simplify
+   brings together.
 
    This file follows no file of the compiler. *)
 

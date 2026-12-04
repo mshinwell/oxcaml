@@ -25,28 +25,21 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* THE PREMISES THAT THE PROOFS OF THE TWO UNITS OF THE UNARY
-   ARITHMETIC USE, AND ONLY THOSE, OVER A MACHINE AND OVER CODES
-   (SimplifyUnaryArithBindsStatesSpec.v, the branch of [Need_meet];
-   SimplifyUnaryArithInvalidStatesSpec.v, the branch of [Invalid]).
-   Each is a field of a larger group stated elsewhere, taken here
-   alone, so that a theorem takes what its proof uses. The larger
-   groups give each (SimplifyUnaryArithPremisesStatesProofs.v).
-   - [gunary_arith_laws]: one of the laws of the states
-     ([gstate_laws]): the type that an accumulator has for a variable
-     follows the states.
-   - [gunary_arith_claims]: the claim of [to_kind] (of
-     [gkind_contracts]) and the claim of [create_unknown] (of
-     [gunary_makers]), THE LATTER WITH THE ACCUMULATOR READ THROUGH
-     [acc_te] (the environment that the group takes for an accumulator
-     at a state; at the instance of the text, the typing environment of
-     the text of the accumulator) in the place of [r_accumulator].
-   - [ginvalid_maker]: the claim of [SPR.create_invalid] (of
-     [gmakers_claims]).
-   - [gtagged_invalid_prover]: the claim of the prover's answer
-     [Invalid] (of [gprovers_claims]).
-   Each field keeps the text of the field of which it is a copy, but
-   the claim of [create_unknown], which reads the accumulator as said.
+(* Selected premises of the proofs about the branches [Need_meet] and
+   [Invalid] of the unary integer arithmetic, stated over a machine and over
+   codes. The statements that take them are in
+   SimplifyUnaryArithBindsStatesSpec.v and
+   SimplifyUnaryArithInvalidStatesSpec.v. README.md explains the terms over a
+   machine, codes, held and stays.
+
+   The fields are unproved claims, each a copy of a field of a larger group
+   stated elsewhere, so that a theorem takes only what its proof uses. Each
+   copy keeps the text of its original, except that the claim of
+   [create_unknown] takes the typing environment of the accumulator from
+   [acc_te] instead of [r_accumulator]. In the form of the states, the larger
+   groups give each record, with [value_text_claims] at every state for the
+   two claims of [gunary_arith_claims]
+   (SimplifyUnaryArithPremisesStatesSpec.v).
 
    This file follows no file of the compiler. *)
 
@@ -71,7 +64,9 @@ Section Unary_arith_premises.
   #[local] Abbreviation gstates :=
     (@SimplifyCodesSpec.gstates O El_o O1 El_o1 MC).
 
-  (* ONE LAW OF THE STATES: [g_variable_follows] of [gstate_laws]. *)
+  (* One law of the states, [g_variable_follows] of [gstate_laws]: the type
+     that the reading gives a variable in an accumulator is the same at a
+     later state, if the earlier state holds both. *)
   Record gunary_arith_laws (St : gstates)
       (dacc_c te_c ty_c smp_c bvar_c : code)
       (Rs : m_state MC ->
@@ -83,9 +78,9 @@ Section Unary_arith_premises.
         r_type_of_variable (Rs s') dacc x = r_type_of_variable (Rs s) dacc x
   }.
 
-  (* TWO CLAIMS: [g_to_kind_int_or_float] of [gkind_contracts] and
-     [g_unknown_ok] of [gunary_makers], the second with the accumulator
-     read through [acc_te]. *)
+  (* Two claims: [g_to_kind_int_or_float] of [gkind_contracts], and
+     [g_unknown_ok] of [gunary_makers] with [acc_te] giving the typing
+     environment of an accumulator at a state. *)
   Record gunary_arith_claims (St : gstates)
       (siof_c ty_c dacc_c bvar_c named_c : code) {Te Smp Kind Res : Type}
       (Rs : m_state MC -> greadings (El dacc_c) Te (El ty_c) Smp (El bvar_c))
@@ -116,7 +111,9 @@ Section Unary_arith_premises.
                   = Some (FlambdaTypeGrammar.unknown (kind_reads k)))
   }.
 
-  (* ONE CLAIM: [g_make_invalid] of [gmakers_claims]. *)
+  (* One claim, [g_make_invalid] of [gmakers_claims]: if [spr_create_invalid]
+     returns from a state with [gok] that holds the accumulator, its result
+     satisfies [result_invalid]. *)
   Record ginvalid_maker (St : gstates) (dacc_c : code) {Res : Type}
       (result_invalid : Res -> Prop)
       (spr_create_invalid : El dacc_c -> m_comp MC Res) : Prop := {
@@ -126,7 +123,9 @@ Section Unary_arith_premises.
           (fun _ r _ => result_invalid r)
   }.
 
-  (* ONE CLAIM: [g_prover_invalid] of [gprovers_claims]. *)
+  (* One claim, [g_prover_invalid] of [gprovers_claims]: if the prover answers
+     [invalid] from a state with [gok] that holds its inputs, no tagged
+     immediate is possible for well formed readings of the inputs there. *)
   Record gtagged_invalid_prover (St : gstates) (te_c ty_c : code)
       {Dacc Smp BVar Answer : Type}
       (Rs : m_state MC -> greadings Dacc (El te_c) (El ty_c) Smp BVar)

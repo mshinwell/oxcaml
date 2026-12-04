@@ -25,38 +25,26 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* THE PREMISES THAT THE PROOFS OF THE TWO UNITS OF THE UNARY
-   ARITHMETIC USE, AND ONLY THOSE, IN THE FORM OF THE STATES, with
-   their instances over a machine
-   (SimplifyUnaryArithPremisesMachineSpec.v) and what ties them (a
-   theorem takes what its proof uses). The two units are those of
-   SimplifyUnaryArithBindsStatesSpec.v and of
-   SimplifyUnaryArithInvalidStatesSpec.v.
-   1. [unary_arith_laws]: one law of [state_laws] ([variable_follows]
-      of [follows]).
-   2. [unary_arith_claims]: two claims, [to_kind_ok] of
-      [kind_contracts_ok] and [unknown_ok] of [unary_makers_ok], THE
-      SECOND RESTATED: its accumulator is
-      read as the typing environment of the text of the accumulator
-      ([accumulator_typing_env], no call), not by the
-      [accumulator_reads]. [unary_makers_ok] gives it under the two
-      shared claims of text of a value ([value_text_claims] of
-      SimplifyValueTextsStatesSpec.v, by the lemma
-      [text_env_gives_accumulator] of SimplifyValueTextsStatesProofs.v).
+(* The statements here, proved in SimplifyUnaryArithPremisesStatesProofs.v,
+   are about four small groups of premises in the form of the states. The
+   unary arithmetic statements in SimplifyUnaryArithBindsStatesSpec.v and
+   SimplifyUnaryArithInvalidStatesSpec.v take the following unproved laws
+   and claims from larger groups:
+   1. [unary_arith_laws]: [variable_follows] of [readings_follow], a part of
+      [state_laws].
+   2. [unary_arith_claims]: [to_kind_ok] of [kind_contracts_ok] and
+      [unknown_ok] of [unary_makers_ok]. Unlike [unknown_ok], the second
+      field asks that [tenv] be a reading of the typing environment that the
+      text of the accumulator holds ([accumulator_typing_env]), which needs
+      no call, instead of [accumulator_reads].
    3. [invalid_maker]: [make_invalid_ok] of [makers_claims].
    4. [tagged_invalid_prover]: [prover_invalid_ok] of [provers_claims].
-   Each field has the text of the field of which it is a copy (but the
-   second claim, restated as above) and a comment that names that
-   field for its evidence. THE STATEMENTS (proved in
-   SimplifyUnaryArithPremisesStatesProofs.v): each instance over a
-   machine at the machine of the text is its form of the states (an
-   equivalence); THE LARGER GROUP GIVES EACH (one way).
-   WHAT IS ASKED AT EVERY STATE: no claim of a call (the
-   [accumulator_reads] is in no group of this file). Each claim of a
-   call is asked from the states with [ok] that hold its inputs; the
-   law that follows ([ual_variable_follows]) is
-   asked of every two states in [stays] of which the first holds the
-   value, WITH NO PREMISE [ok].
+   For each group, the file states that the group is equivalent to its
+   instance over a machine (SimplifyUnaryArithPremisesMachineSpec.v) at the
+   machine of the text, and that the larger group gives it. For the second
+   group, the larger groups are [kind_contracts_ok] and [unary_makers_ok],
+   with [value_text_claims] at every state. README.md explains the terms
+   reading, form of the states and over a machine.
 
    This file follows no file of the compiler. *)
 
@@ -86,13 +74,15 @@ Record unary_arith_laws (St : states) (Rs : ocaml_state -> readings)
 
 Record unary_arith_claims (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) : Prop := {
-  (* ASSUMED. The evidence of [to_kind_ok]. *)
+  (* A copy of [to_kind_ok] (SimplifyUnaryGroupsStatesSpec.v), whose
+     comment gives its evidence. *)
   uac_to_kind :
     forall k : K.Standard_int_or_float.t,
       if_returns_ok St k (K.Standard_int_or_float.to_kind k)
         (fun _ kind _ => kind_of_compiler kind = kind_of_int_or_float k);
-  (* ASSUMED. The evidence of [unknown_ok]; the accumulator is read as
-     the typing environment of its text. *)
+  (* As [unknown_ok] (SimplifyUnaryGroupsStatesSpec.v), whose comment gives
+     its evidence, but this field asks that [tenv] be a reading of the typing
+     environment of the text of [dacc] instead of [accumulator_reads]. *)
   uac_unknown :
     forall (dacc : DA.t) (tenv : FlambdaTypingEnv.Typing_env.t)
       (x : Bound_var.t) (k : K.t) (term : Named.t),
@@ -109,7 +99,8 @@ Record unary_arith_claims (St : states) (Rs : ocaml_state -> readings)
 }.
 
 Record invalid_maker (St : states) : Prop := {
-  (* ASSUMED. The evidence of [make_invalid_ok]. *)
+  (* A copy of [make_invalid_ok] (SimplifyMakersStatesSpec.v), whose
+     comment gives its evidence. *)
   im_make_invalid :
     forall dacc : DA.t,
       if_returns_ok St dacc (SPR.create_invalid dacc)
@@ -118,7 +109,9 @@ Record invalid_maker (St : states) : Prop := {
 
 Record tagged_invalid_prover (St : states) (Rs : ocaml_state -> readings)
     : Prop := {
-  (* ASSUMED. The evidence of [prover_invalid_ok]. *)
+  (* As in [prover_invalid_ok] (SimplifyMakersStatesSpec.v), an Invalid
+     answer on well-formed model inputs rules out every tagged immediate
+     for that environment and type. *)
   tip_prover_invalid :
     forall (te : T.Typing_env.t) (ty : T.t)
       (tenv : FlambdaTypingEnv.Typing_env.t)
@@ -183,7 +176,7 @@ Definition port_tagged_invalid_prover_iff_statement : Prop :=
     port_tagged_invalid_prover St Rs <-> tagged_invalid_prover St Rs.
 
 (* ======================================================================== *)
-(* 3. The larger groups give each                                           *)
+(* 3. The larger groups give the four                                       *)
 (* ======================================================================== *)
 
 Definition state_laws_give_unary_arith_laws_statement : Prop :=

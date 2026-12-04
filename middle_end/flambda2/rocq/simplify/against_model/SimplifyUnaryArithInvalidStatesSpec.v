@@ -32,104 +32,31 @@
    (PROVENANCE.md has the row). This file has the MIT header of an
    original file: are more credits owed? *)
 
-(* THE UNIT OF THIS FILE, ON THE KIT OF CODES: the
-   branch of [Invalid] of the shared function [Unary_int_arith.simplify]
-   of the unary primitives (Simplify_unary_primitive.v 465 to 506), IN
-   THE FORM OF THE STATES, with ITS COMPANION (the text keeps the
-   states) and ITS JOINT EXAMPLE (SimplifyUnaryArithInvalidJointExample.v).
-   Scratch; a draft of a unit.
+(* The theorems stated here, proved in SimplifyUnaryArithInvalidStatesProofs.v,
+   are about the branch of [Unary_int_arith.simplify]
+   (Simplify_unary_primitive.v, lines 465 to 506) in which the prover answers
+   [Invalid]: the text calls [DA.typing_env] on the accumulator, the prover on
+   that environment and the type of the argument, and [SPR.create_invalid].
+   README.md explains the terms reading, contract, form of the states, states
+   of record, nest of premises on calls, keeps the states and over a machine.
 
-   WHAT IS ASKED AT EVERY STATE. The premises are claims in the form of
-   the states (asked from the states with [ok] that hold the inputs),
-   the nest, the start, and two readings that follow the states
-   ([type_env_follow], of every two states in [stays] of which the
-   first holds the value, with no premise [ok]); the
-   [accumulator_reads] is in no premise of the statements (the larger
-   group of the makers, which reads an accumulator by
-   [accumulator_typing_env] in two fields, is not taken; only its field
-   of [SPR.create_invalid] is, alone: [invalid_maker]).
+   - [unary_arith_invalid_states_statement]: for any prover that keeps the
+     states, if the text returns a result, the result is Invalid.
+   - [unary_arith_invalid_instances_statement]: the same for the seven
+     instances of the function, one for each kind of integer.
+   - [unary_arith_invalid_tagged_states_statement]: for tagged immediates, the
+     result is Invalid and no tagged integer is possible for a reading of the
+     type of the argument ([possible_tagged_immediate]).
+   - [unary_arith_invalid_keeps_statement]: for a prover that keeps the
+     states, if the text returns, the state after has [ok], comes after the
+     start, and holds the result and what the start held.
+   - The two premises of section 1 are equivalent to their general forms
+     instantiated at the machine of the text.
 
-   WHAT THE TEXT DOES there: [DA.typing_env] of the accumulator; the
-   prover of the module, of that environment and the type of the
-   argument; at the answer [Invalid], [SPR.create_invalid] of the
-   accumulator.
-
-   TWO STATEMENTS, AND WHY TWO. The group of the provers in the form of
-   the states ([provers_claims], SimplifyMakersStatesSpec.v) is of ONE
-   prover, that of the tagged
-   immediates ([Number_adjuncts.For_tagged_immediates.unboxed_prover]),
-   and says what its answer [Invalid] means in the model only for
-   tagged immediates ([possible_tagged_immediate]). So:
-   1. THE STATEMENT OF THE FUNCTION ([unary_arith_invalid_states_statement]),
-      for the prover of any module: IF THE TEXT RETURNS a result, it is
-      an Invalid result ([is_invalid_result]). NOTHING ELSE: nothing of
-      the accumulator, of a binding or of the flag. Nothing of the model:
-      no group says what the answer [Invalid] of another prover means.
-      Its seven instances ([unary_arith_invalid_instances_statement])
-      are proved from it.
-   2. THE STATEMENT OF THE TAGGED INSTANCE
-      ([unary_arith_invalid_tagged_states_statement]), of
-      [Unary_int_arith_tagged_immediate.simplify]: the result is
-      Invalid AND NO TAGGED INTEGER IS POSSIBLE in the model FOR THE
-      TYPE [ty_m] THAT THE TYPE OF THE ARGUMENT READS AS, in [tenv]
-      ([possible_tagged_immediate tenv ty_m] is false of every
-      integer). It is said of that type, not of every argument that the
-      environment allows: nothing here ties an argument of the model to
-      [ty_m] (FlambdaSimplifyArithSpec.v, [argument_possible_statement],
-      would, with the argument's type in [tenv], the satisfaction of the
-      environment, its value a tagged immediate and its range). A STATEMENT
-      OF THE SAME FORM FOR THE SIX OTHER MODULES NEEDS A CLAIM OF THEIR
-      PROVERS' ANSWER [Invalid], with the model's reading of their
-      numbers; there is none, and none is written here.
-
-   THE PREMISES, NARROWED TO WHAT THE PROOFS USE, with one exception below.
-   - Of both: the claim of [SPR.create_invalid] alone
-     ([invalid_maker], SimplifyUnaryArithPremisesStatesSpec.v; the
-     larger group [makers_claims] of SimplifyMakersStatesSpec.v gives
-     it: [makers_give_invalid_maker]), and the nest.
-   - THE NEST OF THE FUNCTION ([invalid_answered_calls]): [DA.typing_env]
-     asked from the states after [s], the prover from the states after
-     the state at the end of that call, and it answers [Invalid]. Its
-     instance over a machine is the nest [gneed_meet_answered]
-     (SimplifyUnaryMachineSpec.v; its answer is an argument) at
-     [Invalid]. The prover is an ARGUMENT: a premise says that it keeps
-     the states ([prover_keeps], SimplifyUnaryArithBindsStatesSpec.v;
-     equivalent to its form over a machine). Each instance's prover has
-     it, being a call of the list of record ([prover_keeps_of_list]).
-   - THE START CONDITION OF THE TAGGED INSTANCE ([tagged_invalid_start]):
-     the type of the argument reads as [ty_m] at the state of the call;
-     [tenv] and [ty_m] are a well-formed input of a prover of the
-     model; and THE NEST WITH THE READING OF THE ENVIRONMENT: at the
-     state at the end of [DA.typing_env], the environment answered
-     reads as [tenv]. THAT READING IS A PREMISE: no claim of a group
-     says what the environment that [DA.typing_env] answers reads as
-     (the reading of an accumulator, [accumulator_reads], is of
-     [DA.denv] and [DE.typing_env], not of [DA.typing_env]). The
-     tagged statement takes the two readings that follow the states
-     ([type_env_follow], SimplifyStatesSpec.v; not all [state_laws]); ITS
-     PROOF USES ONE OF THEM, [te_type_follows] (the type of the
-     argument carried to the state of the prover); the field of the
-     environment is taken and not used, so that premise is not
-     field-minimal. And the claim of the prover's answer [Invalid]
-     alone ([tagged_invalid_prover]; the group [provers_claims] gives
-     it: [provers_give_tagged_invalid_prover]).
-   - EVERY PREMISE has its form over a machine with the instance at the
-     machine of the text proved equivalent to it ([port_invalid_maker_iff],
-     [port_tagged_invalid_prover_iff], [type_env_follow_iff] of
-     SimplifyStateLawsMachineProofs.v, [port_prover_keeps_iff],
-     [port_invalid_answered_iff], [port_tagged_invalid_start_iff]); the
-     joint Example proves the forms over a machine together on one toy.
-   - The held inputs are the accumulator and the type of the argument:
-     the branch gives no other input to a call.
-
-   THE COMPANION ([unary_arith_invalid_keeps_statement]): at the states
-   of record, for a prover that keeps the states ([prover_keeps]), from
-   a state that holds the inputs and after which the nest holds, if the
-   text returns, the state after is of the record, holds what the start
-   held, comes after it, and holds the result. Beside [prover_keeps] and
-   the nest, no claim, no reading and no law of the states is in it.
-
-   This file follows no file of the compiler. *)
+   The first four take the nest [invalid_answered_calls], except the tagged
+   statement, which takes [tagged_invalid_start]. The first three assume the
+   contract [invalid_maker]; the tagged one also assumes [type_env_follow] and
+   [tagged_invalid_prover]. This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2Types Require Import FlambdaSimplifyArithSpec.
@@ -152,9 +79,10 @@ Module NA := Simplify.decl.Number_adjuncts.
 (* 1. The nest of the function, and the start of the tagged instance      *)
 (* ======================================================================== *)
 
-(* THE NEST OF THE FUNCTION: from the states after [s0], the typing
-   environment of the accumulator; from the states after the state at
-   its end, the prover answers [Invalid]. *)
+(* The nest of the function: [DA.typing_env] is asked from the states after
+   [s0], and the prover is asked, on the environment answered and [arg_ty],
+   from the states after the end of that call: if it returns, it answers
+   [Invalid]. *)
 Definition invalid_answered_calls (St : states) {A : Type}
     (prover : T.Typing_env.t -> T.t -> M (T.meet_shortcut A))
     (dacc : DA.t) (arg_ty : T.t) (s0 : ocaml_state) : Prop :=
@@ -163,8 +91,10 @@ Definition invalid_answered_calls (St : states) {A : Type}
        later_ok St s1 (te, arg_ty) (prover te arg_ty)
          (fun _ answer _ => answer = T.Invalid)).
 
-(* THE START CONDITION OF THE TAGGED INSTANCE, of the state [s] of the
-   call of the text. *)
+(* The premise of the tagged statement at the state [s] of the call: [arg_ty]
+   has the reading [ty_m] at [s], [ty_m] and the types of [tenv] are well
+   formed, and the nest above holds for the prover of tagged immediates, with
+   [tenv] a reading of the environment answered. *)
 Definition tagged_invalid_start (St : states) (Rs : ocaml_state -> readings)
     (dacc : DA.t) (arg_ty : T.t) (tenv : FlambdaTypingEnv.Typing_env.t)
     (ty_m : FlambdaTypeGrammar.flambda_type) (s : ocaml_state) : Prop :=
@@ -181,6 +111,8 @@ Definition tagged_invalid_start (St : states) (Rs : ocaml_state -> readings)
 (* 2. The statement of the function                                        *)
 (* ======================================================================== *)
 
+(* The functions of the module, its prover included, are parameters; the
+   prover must keep the states ([prover_keeps]). *)
 Definition unary_arith_invalid_states_statement : Prop :=
   forall starts : run_start -> Prop,
     invalid_maker (record_states starts) ->
@@ -199,9 +131,8 @@ Definition unary_arith_invalid_states_statement : Prop :=
            kind prover these op dacc term arg arg_ty x)
         (fun _ (r : SPR.t) _ => is_invalid_result r).
 
-(* THE SEVEN INSTANCES, the same conclusion; the premise on the prover
-   is gone (each module's prover is a call of the list, which gives
-   it). *)
+(* The same conclusion for each of the seven instances of the function. Each
+   prover is a call of the list of record, which gives [prover_keeps]. *)
 Definition unary_arith_invalid_instances_statement : Prop :=
   forall starts : run_start -> Prop,
     invalid_maker (record_states starts) ->
@@ -258,6 +189,8 @@ Definition unary_arith_invalid_instances_statement : Prop :=
 (* 3. The statement of the tagged instance                                 *)
 (* ======================================================================== *)
 
+(* [ty_m] is a reading of the type of the argument, and [tenv] a reading of
+   the environment that [DA.typing_env] answers ([tagged_invalid_start]). *)
 Definition unary_arith_invalid_tagged_states_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings),
     type_env_follow (record_states starts) Rs ->
@@ -277,9 +210,11 @@ Definition unary_arith_invalid_tagged_states_statement : Prop :=
            /\ forall i : Z, ~ possible_tagged_immediate tenv ty_m i).
 
 (* ======================================================================== *)
-(* 4. The companion: the text keeps the states                              *)
+(* 4. The state on return                                                   *)
 (* ======================================================================== *)
 
+(* If the text returns, the state after has [ok], holds what the start held
+   and the result, and comes after the start. *)
 Definition unary_arith_invalid_keeps_statement : Prop :=
   forall (starts : run_start -> Prop) (cn cs : dcode)
     (is_empty : dEl cs -> M bool)
@@ -305,8 +240,9 @@ Definition unary_arith_invalid_keeps_statement : Prop :=
 (* 5. The premises over a machine, at the machine of the text              *)
 (* ======================================================================== *)
 
-(* THE NEST OF THE FUNCTION over a machine: [gneed_meet_answered]
-   (SimplifyUnaryMachineSpec.v) at the answer [Invalid]. *)
+(* [invalid_answered_calls] over a machine: [gneed_meet_answered]
+   (SimplifyUnaryMachineSpec.v) at the machine of the text and the answer
+   [Invalid]. *)
 Definition port_invalid_answered_calls (St : states) {A : Type}
     (prover : T.Typing_env.t -> T.t -> M (T.meet_shortcut A))
     (dacc : DA.t) (arg_ty : T.t) (s0 : ocaml_state) : Prop :=
@@ -321,7 +257,8 @@ Definition port_invalid_answered_iff_statement : Prop :=
     port_invalid_answered_calls St prover dacc arg_ty s0
     <-> invalid_answered_calls St prover dacc arg_ty s0.
 
-(* THE START CONDITION OF THE TAGGED INSTANCE over a machine. *)
+(* [tagged_invalid_start] over a machine: [gtagged_invalid_start]
+   (SimplifyUnaryArithInvalidMachineSpec.v) at the machine of the text. *)
 Definition port_tagged_invalid_start (St : states)
     (Rs : ocaml_state -> readings) (dacc : DA.t) (arg_ty : T.t)
     (tenv : FlambdaTypingEnv.Typing_env.t)

@@ -25,90 +25,21 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* THE ENTRIES OF THE HANDLERS OF A RECURSIVE [Let_cont], SHOWN FROM
-   THE EXITS THAT THE WAY DOWN SHOWS: an exit of a term by a
-   continuation, where the term runs with variables bound over the
-   place of a handler's definition, starts that handler under an
-   environment ([exits_admit_outside] at bound variables and an
-   environment); and, from that, the entries of a whole group
-   ([entries_admit]).
+(* The entries of the handlers of a recursive [Let_cont], in the model only.
+   README.md explains the term model. [source_shown] is in
+   FlambdaModelJoinExitsSpec.v and the proofs in FlambdaModelEntriesProofs.v.
+   A use of a continuation pairs a typing environment with its arguments.
 
-   THIS FILE NAMES THE MODEL ONLY, and no file of Simplify in Rocq. It
-   continues FlambdaModelExitsSpec.v, which holds the definitions
-   ([starts], [within], [exits_shown], [exits_admit_outside],
-   [entries_admit]) and the two statements that conclude
-   [exits_admit_outside] there: one at no bound variable
-   ([exits_admit_outside_here_statement]) and one at no environment
-   ([exits_admit_outside_none_statement]). [source_shown] is of
-   FlambdaModelJoinExitsSpec.v. THAT FILE AND FlambdaModelExitsSpec.v
-   ARE NOT EDITED.
-
-   WHY. The rules of a recursive [Let_cont]
-   ([let_cont_rec_rebuilt_statement],
-   [let_cont_rec_exits_shown_statement]) take [entries_admit]: every
-   entry into a handler that has an environment starts a run under
-   that environment. An entry FROM A HANDLER of the group is an exit
-   of that handler's term, which runs with the handler's parameters
-   bound over the variables of the place of the [Let_cont]. The first
-   statement here is of such an exit; the second puts the entries of
-   a group together.
-
-   WHAT IS STATED.
-   1. [exits_admit_outside_shown_statement]. A term is run under an
-      environment [tenv_from] with the variables [bound] bound over
-      the variables of a place whose environment is [tenv]. If
-      - the exits of the term by [k] are shown of a list of uses, at
-        the property that keeps what the place knew ([exits_shown] at
-        [within good tenv], for every variables of the place);
-      - [target] holds where a handler with the parameters [params]
-        is entered from the place ([source_shown]: with the
-        parameters bound to values of the kinds and of what the
-        handler states, over a valuation that satisfies [tenv]
-        strictly through the variables of the place);
-      - [tenv] is well formed and knows no variable of [bound] and no
-        parameter;
-      - every variable that may occur in terms under [tenv] may under
-        [tenv_from];
-      - the property [good] goes from the valuation of a use to that
-        valuation with the parameters bound ([entry_good]),
-      then every exit of the term by [k] starts a handler with those
-      parameters, defined at the place, under [target].
-   2. [entries_admit_shown_statement]. For a group of handlers, a
-      body, and for each continuation of the group a list of uses in
-      the body and a list of uses in each handler: if each handler
-      that has an environment has the premises of the first statement
-      (from the body and from each handler that has an environment),
-      and a handler that has no environment has no use, in the body
-      or in a handler that has an environment, then
-      [entries_admit].
-
-   WHAT IS NOT SAID.
-   - Nothing says how an environment of a handler is made, nor that
-     [source_shown] holds of an environment that Simplify makes. An
-     environment that says of a parameter more than its kind and what
-     the handler states is not given [source_shown] by anything here.
-   - Nothing is said of a handler that has an environment and is
-     entered with other values than those of an exit that
-     [exits_admit_outside] counts.
-   - [entry_good] is a premise. It holds of the property that every
-     valuation has ([entry_good_always_statement]); for another
-     property nothing here shows it.
-   - The valuation with which the handler starts is the valuation of
-     a use with the parameters bound, and no other is tried.
-
-   PROVED: FlambdaModelEntriesProofs.v. The proof of the first
-   statement: at an exit, [exits_shown] gives a use and a valuation
-   that starts under the environment of the use and keeps what the
-   place knew; the variables of the place bind what may occur in
-   terms under [tenv] (they are those of the start but for [bound],
-   which [tenv] does not know, and the start binds what may occur
-   under [tenv_from]); [source_shown] at that valuation, with the
-   parameters bound to the values of the exit, gives the target; what
-   the place knew is kept where the parameters are bound
-   ([within_extended_statement]: the valuation with the parameters
-   bound gives what [tenv] knows the same values); the values of the
-   exit are in range ([exit_in_range_statement]), and [entry_good]
-   gives the property. *)
+   The rules of a recursive [Let_cont] in FlambdaModelExitsSpec.v assume
+   [entries_admit]: each exit that [exits_admit_outside] counts, to a handler
+   of the group from the body or from a handler that has an environment,
+   starts a run under the environment of its destination; a handler without
+   an environment has no such exit.
+   - [exits_admit_outside_shown_statement] uses [exits_shown],
+     [source_shown] and [entry_good] among its premises to establish
+     [exits_admit_outside] for one term;
+   - [entries_admit_shown_statement] gives [entries_admit] for a group;
+   - [entry_good_always_statement]: [entry_good] holds of [good_always]. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
@@ -127,11 +58,10 @@ Import ListNotations.
 (* 1. An exit of a term run with variables bound over a place               *)
 (* ======================================================================== *)
 
-(* THE PROPERTY OF VALUATIONS GOES TO THE ENTRY: where a valuation
-   satisfies the environment of a use of the list strictly and is
-   [good] there, the static environment is in range, and the
-   valuation with the parameters bound to values in range satisfies
-   [target] strictly, that valuation is [good] at [target]. *)
+(* Take a valuation that satisfies the environment of a use of the list
+   strictly and is [good] there, with the static environment in range. If
+   binding the parameters to values in range gives a valuation that
+   satisfies [target] strictly, that valuation is [good] at [target]. *)
 Definition entry_good (good : Typing_env.t -> static_env -> env -> Prop)
     (params : list variable) (uses : list (Typing_env.t * list simple))
     (target : Typing_env.t) : Prop :=
@@ -146,16 +76,17 @@ Definition entry_good (good : Typing_env.t -> static_env -> env -> Prop)
     typing_env_satisfied_strictly statics valuation' target ->
     good target statics valuation'.
 
-(* It holds of the property that every valuation has. *)
+(* [entry_good] holds of [good_always], the property that every valuation
+   has. *)
 Definition entry_good_always_statement : Prop :=
   forall (params : list variable) (uses : list (Typing_env.t * list simple))
     (target : Typing_env.t),
     entry_good good_always params uses target.
 
-(* EVERY EXIT OF THE TERM BY [k] STARTS THE HANDLER UNDER [target],
-   the term run under [tenv_from] with the variables [bound] bound
-   over the variables of the place of the handler's definition, whose
-   environment is [tenv]. *)
+(* Each exit of [e] by [k] that [exits_admit_outside] counts starts the
+   handler under [target]. The term runs under [tenv_from] with the
+   variables [bound] bound over the variables of the place of the handler's
+   definition, whose environment is [tenv]. *)
 Definition exits_admit_outside_shown_statement : Prop :=
   forall (good : Typing_env.t -> static_env -> env -> Prop)
     (tenv tenv_from : Typing_env.t) (bound : list variable) (e : expr)
@@ -179,20 +110,15 @@ Definition exits_admit_outside_shown_statement : Prop :=
 (* 2. The entries of a group                                                *)
 (* ======================================================================== *)
 
-(* THE ENTRIES OF THE HANDLERS OF A GROUP. [uses_of_body k] is a list
-   of uses of [k] in the body; [uses_of_handler k_from k] is a list of
-   uses of [k] in the handler of [k_from]. The premises, in order:
-   the environment of the [Let_cont] is well formed; each handler
-   that has an environment has parameters that the environment of the
-   [Let_cont] does not know, an environment under which every
-   variable may occur in terms that may under the environment of the
-   [Let_cont], [source_shown], and [entry_good] for the uses in the
-   body and in each handler; the exits of the body by each
-   continuation of the group are shown of its uses in the body; the
-   exits of each handler that has an environment, by each
-   continuation of the group, are shown of its uses in that handler;
-   a handler that has no environment has no use in the body and none
-   in a handler that has an environment. *)
+(* The group of [handlers] and its body satisfy [entries_admit].
+   [uses_of_body k] is a list of uses of [k] in the body, and
+   [uses_of_handler k_from k] a list of uses of [k] in the handler of
+   [k_from]. The body and each handler that has an environment satisfy
+   [exits_shown] for each handler of the group. For each destination with a
+   target environment, [entry_good] must hold there for the body's list of
+   uses and for the list from each source continuation. The lists of uses of
+   a handler that has no environment, in the body and in each handler that
+   has an environment, are empty. *)
 Definition entries_admit_shown_statement : Prop :=
   forall (good : Typing_env.t -> static_env -> env -> Prop)
     (tenv : Typing_env.t) (target : continuation -> option Typing_env.t)

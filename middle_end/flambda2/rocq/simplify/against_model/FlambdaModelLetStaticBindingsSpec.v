@@ -25,91 +25,32 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* THE ORIGIN OF THIS FILE. [static_bindings_as],
-   [static_bindings_as_same_statement],
+(* This file states lemmas of the model about a [Let_static] whose group of
+   static bindings binds no code and which the way up keeps, with its group
+   replaced by one that gives the same static environment. They are meant for
+   a [Let] of static constants whose constant Simplify rebuilds with a
+   variable replaced by a symbol, a constant or another variable. README.md
+   explains the terms model and the way up. The proofs are in
+   FlambdaModelLetStaticBindingsProofs.v.
+
+   [let_static_bindings_rebuilt_statement] is the rule of the way up. Its
+   premise [static_bindings_as] holds of the same group, and of a group whose
+   [Simple]s are replaced by [Simple]s of the same value
+   ([static_bindings_as_replaced_statement]) or by their canonical elements
+   ([static_bindings_as_canonical_statement]).
+
+   [static_bindings_as], [static_bindings_as_same_statement],
    [let_static_bindings_rebuilt_statement] and
-   [let_static_starts_as_statement] are [named_as],
-   [named_as_same_statement], [let_rebuilt_statement] and
-   [let_starts_named_as_statement] of FlambdaModelExitsSpec.v, a file of
-   this folder, said of the group of a [Let_static].
-   [static_bindings_as_canonical_statement] is written after a lemma
-   of the model, [canonical_static_bindings_sound] of
-   types/naive/FlambdaAliasesProofs.v (its lines 258 to 293), a file
-   of this project that has the same notice. That lemma is of the
-   environment of types/naive/ (FlambdaTypesSpec.typing_env and its
-   [canonical_simple]) and of a function that replaces every [Simple]
-   of a group ([canonical_static_const] and
-   [canonical_static_binding], lines 154 to 177 of
-   types/naive/FlambdaAliasesSpec.v); the statement here is of the
-   environment of the judgements ([Typing_env.t]) and of a relation
-   of two groups. [static_const_replaced] and
-   [static_binding_replaced] go by the cases of those two functions:
-   one constructor for each case, and the same [Simple]s replaced.
-   That lemma, its proof and those lines were read before this file
-   was written. The premise [Forall2 (canonical_in_terms tenv)] of a
-   list of [Simple]s has the form of the premise of
-   FlambdaTypingEnvRefinementSpec.apply_cont_canonical_statement (its
-   lines 185 to 190), of the model too. No file of the compiler was
-   read for this file. *)
-
-(* A [Let_static] that binds no code, rebuilt with its group rebuilt
-   to a group that gives the same static environment: a field of a
-   block, say, replaced by a [Simple] that has its value. Lemmas of
-   the model, stated with the conditions of FlambdaModelExitsSpec.v
-   and of FlambdaModelLetStaticSpec.v, which this file requires;
-   nothing of those files changes.
-
-   This file names the model only. It is to be reviewed: the
-   definitions and the statements.
-
-   WHAT OF SIMPLIFY THE RULES ARE FOR: a [Let] of static constants
-   whose constant comes out of Simplify with some of its fields
-   changed: a variable replaced by a symbol, by a constant or by
-   another variable, and the rest as it was. That such [Let]s are met
-   is from a count outside this tree. Neither that count, nor a file of
-   the compiler, nor Simplify's Rocq text was read for the rules. The
-   rules are about the model only: that a [Let] of Simplify reads as the
-   [Let_static] of a rule, that the field which Simplify writes is the
-   canonical element which the environment of a rule answers, and that
-   the environment of Simplify is the one of a rule, is not proved here.
-
-   THE TWO TERMS OF THE RULE COME TO THE SAME STATIC ENVIRONMENT by
-   the first step of the [Let_static], from every start that the
-   judgement counts where the first has that step: it is the premise
-   [static_bindings_as]. So here, as in FlambdaModelLetStaticSpec.v,
-   no rule relates different static environments made by the first
-   step of a [Let_static]. What follows that step is judged by
-   [after], as everywhere in FlambdaModelExitsSpec.v. Of the rebuilt
-   group nothing is asked but that premise. Where the group of the
-   term has no static environment the term goes wrong, and the rule
-   asks nothing there.
-
-   WHAT PAYS THE PREMISE. The same group
-   ([static_bindings_as_same_statement]). A group where [Simple]s of
-   the constants are replaced, each by a [Simple] that has its value
-   from every start that the judgement counts ([simple_as] of
-   FlambdaModelExitsSpec.v; [static_bindings_as_replaced_statement]).
-   By the statements of that file a [Simple] has its own value
-   ([simple_as_same_statement]) and the value of the canonical
-   element that the environment answers for it
-   ([simple_as_canonical_statement]): so a group may have some of its
-   [Simple]s replaced by their canonical elements and the others
-   left. The case where every [Simple] of the rebuilt group is the
-   canonical element is stated by itself
-   ([static_bindings_as_canonical_statement]). A variable replaced by
-   ANOTHER VARIABLE is paid so where the two have the same value from
-   every such start. Both terms run under the variables of the start,
-   and no rule here is of a variable that is renamed with its binder.
-
-   WHAT IS NOT HERE. A group that binds code. A rebuilt group that
-   gives another static environment than the group: constants in
-   another order, a constant bound to another symbol, two equal
-   constants made one, a constant taken out or added, a field
-   replaced by a [Simple] that has another value. A [Let_static]
-   that is not kept. The model's [Let_set_of_closures].
-
-   The proofs are in FlambdaModelLetStaticBindingsProofs.v, which
-   needs no review. *)
+   [let_static_starts_as_statement] are [named_as], [named_as_same_statement],
+   [let_rebuilt_statement] and [let_starts_named_as_statement] of
+   FlambdaModelExitsSpec.v, said of the group of a [Let_static].
+   [static_bindings_as_canonical_statement] follows the lemma
+   [canonical_static_bindings_sound] (types/naive/FlambdaAliasesProofs.v,
+   lines 258 to 293). The statement here relates two groups under a typing
+   environment of type [Typing_env.t].
+   [static_const_replaced] and [static_binding_replaced] follow the cases of
+   [canonical_static_const] and [canonical_static_binding]
+   (types/naive/FlambdaAliasesSpec.v, lines 154 to 177). *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
@@ -128,13 +69,9 @@ Import ListNotations.
 (* A group that gives what another gives                                    *)
 (* ======================================================================== *)
 
-(* The group [bindings'] gives what [bindings] gives: from a start
-   under [tenv], where [bindings] has run in range to a static
-   environment ([static_run_in_range] of FlambdaModelLetStaticSpec.v),
-   [bindings'] runs to the same static environment. Nothing is asked
-   where [bindings] has no static environment: the [Let_static] of
-   [bindings] goes wrong there. It is the like of [named_as] of
-   FlambdaModelExitsSpec.v. *)
+(* [bindings'] gives what [bindings] gives: from a start under [tenv] where
+   [bindings] has run in range to a static environment ([static_run_in_range],
+   FlambdaModelLetStaticSpec.v), [bindings'] runs to the same one. *)
 Definition static_bindings_as
     (good : Typing_env.t -> static_env -> env -> Prop) (tenv : Typing_env.t)
     (bindings bindings' : list static_binding) : Prop :=
@@ -153,17 +90,16 @@ Definition static_bindings_as_same_statement : Prop :=
 (* The way up                                                               *)
 (* ======================================================================== *)
 
-(* The way up, the [Let_static] kept. Its group becomes one that
-   gives what it gives, and its body is rebuilt under the environment
-   that follows the group of the term ([let_static_starts] of
-   FlambdaModelLetStaticSpec.v). With the same group it is
-   [let_static_rebuilt_statement] of that file. The way down is of the
-   term alone, so [let_static_exits_shown_statement] of that file
-   serves here as it is. *)
+(* The way up at a [Let_static] that is kept: its group becomes one that
+   gives what it gives, and its body is rebuilt ([rebuilt_under]) under a
+   typing environment that follows the group of the term
+   ([let_static_starts]). *)
 Definition let_static_bindings_rebuilt_statement : Prop :=
   ∀ (good good' : Typing_env.t -> static_env -> env -> Prop)
     (tenv tenv' : Typing_env.t) (after : answers)
     (bindings bindings' : list static_binding) (body body' : expr),
+    (* CR-someday mshinwell: This premise leaves out a [Let_static] whose
+       group binds code. *)
     bindings_bind_no_code bindings = true ->
     static_bindings_as good tenv bindings bindings' ->
     let_static_starts good good' tenv bindings tenv' ->
@@ -171,12 +107,9 @@ Definition let_static_bindings_rebuilt_statement : Prop :=
     rebuilt_under good tenv after (Let_static bindings body)
       (Let_static bindings' body').
 
-(* ANOTHER GROUP. What follows the group [bindings'] follows a group
-   that [bindings'] gives the static environment of: so an
-   environment made from the rebuilt group is one for the rule above.
-   (FlambdaModelLetStaticSpec.let_static_starts_typed_statement has
-   one, with the types of the constants, at the property that every
-   valuation has.) *)
+(* If [bindings'] gives what [bindings] gives, a typing environment that
+   follows [bindings'] follows [bindings]: so an environment made from the
+   rebuilt group serves in the rule above. *)
 Definition let_static_starts_as_statement : Prop :=
   ∀ (good good' : Typing_env.t -> static_env -> env -> Prop)
     (tenv : Typing_env.t) (bindings bindings' : list static_binding)
@@ -189,9 +122,8 @@ Definition let_static_starts_as_statement : Prop :=
 (* A group with [Simple]s replaced                                          *)
 (* ======================================================================== *)
 
-(* The value slots [slots'] are [slots] with the [Simple] of each
-   replaced by one that [replaced] relates to it: the same slots, in
-   the same order. *)
+(* Corresponding entries have the same slot name. [replaced] relates each
+   old simple to the new simple at the same position. *)
 Definition value_slots_replaced (replaced : simple -> simple -> Prop)
     (slots slots' : list (value_slot * simple)) : Prop :=
   Forall2
@@ -199,12 +131,9 @@ Definition value_slots_replaced (replaced : simple -> simple -> Prop)
        fst slot' = fst slot ∧ replaced (snd slot) (snd slot'))
     slots slots'.
 
-(* The constant [const'] is [const] with each [Simple] of its value
-   slots, of its fields, of its contents or of its elements replaced
-   by one that [replaced] relates to it. Nothing else differs: the
-   code, the function slot, the symbols and the declarations of a
-   closure, the tag of a block and the bytes of a string are the
-   same, and the [Simple]s are as many and in the same order. *)
+(* [replaced] relates each old simple to the corresponding new simple in the
+   value slots, fields, boxed contents or array elements. Nothing else
+   differs. *)
 Inductive static_const_replaced (replaced : simple -> simple -> Prop)
     : static_const -> static_const -> Prop :=
   | Static_set_of_closures_replaced (code : code_id)
@@ -237,9 +166,8 @@ Inductive static_const_replaced (replaced : simple -> simple -> Prop)
       (Static_const_immutable_value_array elements)
       (Static_const_immutable_value_array elements').
 
-(* The binding [binding'] is [binding] with the [Simple]s of its
-   constant so replaced: the same symbol. A binding of code, or of
-   deleted code, is the same binding. *)
+(* [binding'] is [binding] with the [Simple]s of its constant so replaced,
+   and the same symbol. A binding of code or of deleted code stays as it is. *)
 Inductive static_binding_replaced (replaced : simple -> simple -> Prop)
     : static_binding -> static_binding -> Prop :=
   | Bind_code_same (id : code_id) (c : code) :
@@ -252,8 +180,7 @@ Inductive static_binding_replaced (replaced : simple -> simple -> Prop)
     static_binding_replaced replaced (Bind_symbol s const)
       (Bind_symbol s const').
 
-(* A relation that holds wherever [replaced] holds may stand in its
-   place. *)
+(* A relation that holds wherever [replaced] holds may stand in its place. *)
 Definition binding_replaced_included_statement : Prop :=
   ∀ (replaced replaced' : simple -> simple -> Prop)
     (binding binding' : static_binding),
@@ -261,12 +188,9 @@ Definition binding_replaced_included_statement : Prop :=
     static_binding_replaced replaced binding binding' ->
     static_binding_replaced replaced' binding binding'.
 
-(* The bindings of [bindings'] are those of [bindings], one for one
-   and in the same order, each [Simple] of each constant replaced by
-   one that has its value from every start under [tenv] ([simple_as]
-   of FlambdaModelExitsSpec.v: the [Simple] itself, or the canonical
-   element that the environment answers for it, for two). Then
-   [bindings'] gives what [bindings] gives. *)
+(* Replacing only the simples of the constants preserves the group's static
+   environment if each replacement gives the same evaluation result as the
+   original at every start under [tenv] ([simple_as]). *)
 Definition static_bindings_as_replaced_statement : Prop :=
   ∀ (good : Typing_env.t -> static_env -> env -> Prop) (tenv : Typing_env.t)
     (bindings bindings' : list static_binding),
@@ -274,9 +198,9 @@ Definition static_bindings_as_replaced_statement : Prop :=
       bindings' ->
     static_bindings_as good tenv bindings bindings'.
 
-(* The same, each [Simple] of each constant replaced by the canonical
-   element that the environment answers for it
-   (FlambdaTypingEnvRefinementSpec.canonical_in_terms). *)
+(* The same holds where each [Simple] of each constant is replaced by its
+   canonical element ([canonical_in_terms], FlambdaTypingEnvRefinementSpec.v).
+   The premise has the form of that of [apply_cont_canonical_statement]. *)
 Definition static_bindings_as_canonical_statement : Prop :=
   ∀ (good : Typing_env.t -> static_env -> env -> Prop) (tenv : Typing_env.t)
     (bindings bindings' : list static_binding),

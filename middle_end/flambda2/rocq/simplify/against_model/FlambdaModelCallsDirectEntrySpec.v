@@ -25,46 +25,21 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* AN INDIRECT CALL WHOSE CALLEE'S TYPE HAS ONE CLOSURES ENTRY DOES AS
-   THE DIRECT CALL OF ITS CODE. Lemmas of the model, beside
-   FlambdaModelCallsSpec.v, which this file requires; nothing of that
-   file changes. This file names the model only. It is to be
-   reviewed: the three statements. The proofs are in
-   FlambdaModelCallsDirectEntryProofs.v.
+(* These lemmas of the model are for a call that Simplify makes direct when
+   [Provers.meet_single_closures_entry] returns [Meet_shortcut.Known_result]
+   for the type of its callee; the direct call names the code of the function
+   type returned for the slot. The main statement,
+   [call_as_direct_of_entry_statement], says that the call does as that
+   direct call. Both statements about the meet assume [well_formed_input]:
+   the types of [tenv] and the callee's type are well formed. The first
+   lemma also assumes that the valuation strictly satisfies [tenv], which
+   holds at a start. The proofs are in FlambdaModelCallsDirectEntryProofs.v.
+   README.md explains the terms model and starts.
 
-   WHAT OF SIMPLIFY IT IS FOR: a call made direct where the meet of the
-   type of its callee with a type of closures answers one entry
-   (Provers.meet_single_closures_entry, [Meet_shortcut.Known_result]),
-   at the code id of the function type of that entry. That a use of
-   Simplify reads as this statement is not proved here.
-
-   WHAT THE MACHINE DOES (FlambdaCallSpec.shape_of_call): at a
-   call of unknown arity, a closure runs its code; a partial
-   application ([Value_partial_application]) is the call of its
-   closure with all the arguments, which can have a step when the
-   argument and code checks pass (a nonempty new argument arity, and
-   the checks of kinds); any other value has no shape, and the call
-   no step. A direct call of a partial
-   application has no step. So a call made direct from a callee that
-   may be a partial application need not do as the call.
-
-   WHY THE STATEMENT HOLDS: the meet answers [Known_result] only on a
-   type whose head is a head of closures, which only a closure
-   satisfies, or on a type that may also be [Null]
-   ([meet_single_closures_entry_values_statement]). No partial
-   application satisfies such a type. [Null] has no shape: the call of
-   it has no step, and [call_as] asks nothing of a call with no step
-   ([call_as_direct_or_null_statement], the premise of
-   FlambdaModelCallsSpec.call_as_direct_statement taken at each start
-   and with [Null] admitted).
-
-   WHAT IS ASSUMED: no additional axioms are assumed; the hypotheses
-   are stated below. The code id is the very code of the closure
-   (the CR at FlambdaProversSpec.single_closures_entry_holds: the
-   meaning of a type has no code age), so this says nothing of a
-   closure made with a newer version of the code than its type names.
-
-   This file follows no file of the compiler. *)
+   [call_as] (FlambdaModelCallsSpec.v) states that one call does as another:
+   from a start under [tenv] where the first call has a step, the second has
+   the same step. A direct call of a partial application has no step, but a
+   value of the callee's type is [Null] or a closure of the code returned. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaValueSpec
@@ -76,8 +51,8 @@ From SimplifyAgainstModel Require Import FlambdaModelExitsSpec
   FlambdaModelCallsSpec.
 Import ListNotations.
 
-(* A value of a type of which the meet answers one closures entry is
-   [Null] or a closure of the code of the function type answered. *)
+(* A value of a type for which the meet returns [Known_result] is [Null]
+   or a closure of the code of the returned function type [fdt]. *)
 Definition meet_single_closures_entry_values_statement : Prop :=
   forall (statics : static_env) (valuation : env) (tenv : Typing_env.t)
     (ty : flambda_type) (slot : function_slot) (mode : Alloc_mode.t)
@@ -92,7 +67,7 @@ Definition meet_single_closures_entry_values_statement : Prop :=
          closure_of statics v = Some (function_type_code_id fdt, slots).
 
 (* A call whose callee is, at each start, [Null] or a closure of the
-   code [c] does as the direct call of [c] does. *)
+   code [c] does as the direct call of [c]; a call of [Null] has no step. *)
 Definition call_as_direct_or_null_statement : Prop :=
   forall (good : Typing_env.t -> static_env -> env -> Prop)
     (tenv : Typing_env.t) (ap : apply_expr) (callee : simple) (c : code_id),
@@ -105,9 +80,9 @@ Definition call_as_direct_or_null_statement : Prop :=
             closure_of statics v = Some (c, slots)) ->
     call_as good tenv ap (with_call_kind ap (Direct c)).
 
-(* THE STATEMENT: a call whose callee's values have, at each start, a
-   type of which the meet answers one closures entry does as the
-   direct call of the code of the function type answered. *)
+(* The main statement: if at each start the callee's value has the type
+   [ty], and the meet returns [Known_result] for [ty], the call does as the
+   direct call of the code of the returned function type. *)
 Definition call_as_direct_of_entry_statement : Prop :=
   forall (good : Typing_env.t -> static_env -> env -> Prop)
     (tenv : Typing_env.t) (ap : apply_expr) (callee : simple)

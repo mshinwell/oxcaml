@@ -26,26 +26,20 @@
  ******************************************************************************)
 
 
-(* THE READINGS OF A [Switch], for the theorems about [simplify_switch]
-   and [rebuild_switch] of Simplify: of the [Switch] that Simplify is
-   given and of the data of a [Switch] that its way down makes. They
-   continue SimplifyReadingsSpec.v and SimplifyExprReadingsSpec.v and
-   change nothing of them; an arm is an [Apply_cont], read by
-   [apply_cont_reads] of SimplifyExprReadingsSpec.v.
+(* The readings of a [Switch], for the theorems about [simplify_switch]
+   and [rebuild_switch]: readings of the [Switch] given to Simplify and of
+   the data of a [Switch] that the way down makes. Each arm has an
+   [Apply_cont], with readings given by [apply_cont_reads]
+   (SimplifyExprReadingsSpec.v). README.md explains the terms reading,
+   contract, model and Rocq text of Simplify.
 
-   1. THE RECORD [switch_readings] holds what Rocq cannot define: the
-      numbers of the compiler ([Target_ocaml_int.t]), its maps from
-      them, a [Switch] and an arm are declared names here, without a
-      text.
-   2. DEFINED from it: the reading of a [Switch] as the model's
-      scrutinee and list of arms, and of the arms of the data of the
-      way down.
-
-   A field that reads nothing. Each field is a FUNCTION, which reads a
-   value as one thing at most. Each field says below what follows if
-   it reads too little.
-
-   This file follows no file of the compiler. *)
+   Section 1 is the record [switch_readings], which gives readings of what
+   Rocq cannot define: the compiler's numbers ([Target_ocaml_int.t]), its
+   maps from them, a [Switch] and an arm, which are declared names without
+   a text. Each field is a function, so it gives a value one reading; the
+   contracts in SimplifySwitchContractsSpec.v constrain these readings.
+   Sections 2 and 3 define, from it, the readings of a [Switch] and of the
+   data of the way down. This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require FlambdaModel.
@@ -62,28 +56,26 @@ Import ListNotations.
 (* ======================================================================== *)
 
 Record switch_readings : Type := {
-  (* A number of the compiler, as an integer. If two numbers read as
-     one, the claim that the map has one arm for each number is
-     false. *)
+  (* The integer of a number of the compiler. The contracts require the
+     integers of successive keys in the list of bindings to increase
+     strictly. *)
   ti_value : Simplify.decl.Target_ocaml_int.t -> Z;
-  (* What a map from numbers holds, as the list of its bindings in the
-     order of its fold, which is the increasing order of the numbers.
-     If it holds nothing, the claims of [fold], [filter_map],
-     [get_singleton] and [cardinal] are false. *)
+  (* The bindings of a map from numbers, in the increasing order of the
+     numbers. The contracts on [fold], [filter_map], [get_singleton] and
+     [cardinal] use this list. *)
   ti_bindings :
     forall A : Type,
       Simplify.decl.Target_ocaml_int.Map.t A ->
       list (Simplify.decl.Target_ocaml_int.t * A);
-  (* The parts of a [Switch] that the model has: the scrutinee and the
-     arms. If they are wrong, the claims of the getters of [Switch] are
-     false. *)
+  (* The scrutinee and the arms of a [Switch], the parts that the model has.
+     Each getter of [Switch] is assumed to return its part if it returns. *)
   switch_parts :
     Simplify.decl.Flambda.Switch.t ->
     (Simplify.decl.Simple.t
      * Simplify.decl.Target_ocaml_int.Map.t
          Simplify.decl.Switch_arm.t)%type;
-  (* The [Apply_cont] of an arm. If it is wrong, the claim of
-     [Switch_arm.action] is false. *)
+  (* The [Apply_cont] of an arm, which [Switch_arm.action] is assumed to
+     return if it returns. *)
   arm_action :
     Simplify.decl.Switch_arm.t -> Simplify.decl.Apply_cont_expr.t
 }.
@@ -92,8 +84,9 @@ Record switch_readings : Type := {
 (* 2. What is defined: a [Switch]                                           *)
 (* ======================================================================== *)
 
-(* The arms of a [Switch] read as the model's list of arms: the same
-   numbers in the same order, each [Apply_cont] read as the model's. *)
+(* The arms of a [Switch] have the model's list of arms [arms_m] as a
+   reading: the same numbers in the same order, and the [Apply_cont] of each
+   arm has the model's corresponding [Apply_cont] as a reading. *)
 Definition arms_read (R : readings) (X : expr_readings)
     (S : switch_readings)
     (arms : list (Simplify.decl.Target_ocaml_int.t
@@ -105,8 +98,8 @@ Definition arms_read (R : readings) (X : expr_readings)
        /\ apply_cont_reads R X (arm_action S (snd arm)) (snd arm_m))
     arms arms_m.
 
-(* A [Switch] reads as the model's [Switch s_m arms_m]. Its debugging
-   information is not read, nor are the annotations of its arms. *)
+(* A [Switch] has the model's [Switch s_m arms_m] as a reading. Its
+   debugging information and the annotations of its arms play no part. *)
 Definition switch_reads (R : readings) (X : expr_readings)
     (S : switch_readings) (sw : Simplify.decl.Flambda.Switch.t)
     (s_m : FlambdaModel.simple)
@@ -119,11 +112,9 @@ Definition switch_reads (R : readings) (X : expr_readings)
 (* 3. What is defined: the data of the way down                             *)
 (* ======================================================================== *)
 
-(* An arm of the data: its [Apply_cont] reads as the model's [ac_m'],
-   which is [ac_m] with each argument put as the canonical element that
-   the environment of the arm, read as [tenv_i], answers for it; and
-   that environment reads as [tenv_i]. The annotations, the rewrite id
-   and the arity are not read here. *)
+(* An arm of the data with the number [i_m]: its environment has [tenv_i] as
+   a reading, and its [Apply_cont] has as a reading [ac_m] with each argument
+   replaced by its canonical element in [tenv_i] ([canonical_in_terms]). *)
 Definition data_arm_reads (R : readings) (X : expr_readings)
     (S : switch_readings)
     (arm : Simplify.decl.Target_ocaml_int.t
@@ -145,12 +136,9 @@ Definition data_arm_reads (R : readings) (X : expr_readings)
                  (FlambdaModel.ac_args ac_m) (FlambdaModel.ac_args ac_m')
      end.
 
-(* The data of a [Switch] read as the model's: its scrutinee reads as
-   [c_m], its typing environment before the [Switch] as [tenv], and
-   its arms, in the order of the map, as [kept]: for each, the number,
-   the model's arm whose [Apply_cont] it is, and the environment of the
-   arm. What the arms of [kept] are among the arms of the [Switch], and
-   what the environment of an arm says, is for the statements. *)
+(* The data of a [Switch]: its scrutinee has the reading [c_m], its typing
+   environment before the [Switch] has [tenv] as a reading, and its arms, in
+   the order of the map, have the readings [kept] of [data_arm_reads]. *)
 Definition switch_data_reads (R : readings) (X : expr_readings)
     (S : switch_readings) (tenv : FlambdaTypingEnv.Typing_env.t)
     (data : Simplify.decl.Simplified_expr.simplified_switch_)
@@ -166,8 +154,8 @@ Definition switch_data_reads (R : readings) (X : expr_readings)
           data_arm_reads R X S arm i_m ac_m tenv_i)
        (ti_bindings S _ (Simplify.decl.Simplified_expr.arms data)) kept.
 
-(* The simplified expression is a [Switch] and nothing around it, with
-   the data [data]. *)
+(* The simplified expression is a [Switch] with the data [data], and
+   nothing around it. *)
 Definition is_simplified_switch (X : expr_readings)
     (se : Simplify.decl.Simplified_expr.t)
     (data : Simplify.decl.Simplified_expr.simplified_switch_) : Prop :=

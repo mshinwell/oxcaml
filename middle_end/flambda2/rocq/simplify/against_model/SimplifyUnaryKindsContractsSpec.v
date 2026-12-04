@@ -26,25 +26,19 @@
  ******************************************************************************)
 
 
-(* THE UNARY PRIMITIVES OF WHICH SIMPLIFY RECORDS ONLY THE KIND: the
-   reading of five unary primitives of the compiler, and one group of
-   contracts that the theorems of SimplifyUnaryKindsSpec.v take, beside
-   the groups of SimplifyContractsSpec.v and SimplifyUnaryContractsSpec.v
-   (which has [make_unknown], the claim on [SPR.create_unknown]). As
-   there, A CONTRACT IS ASSUMED, NOT PROVED, and the lines are under
-   middle_end/flambda2/ of the tree of this commit.
+(* This file defines readings and contracts for five unary primitives.
+   The statements in SimplifyUnaryKindsSpec.v use these readings and
+   assume the contracts where needed. README.md explains the terms reading,
+   contract, model and Rocq text of Simplify.
 
-   1. THE READING of [Opaque_identity], [Int_arith], [Num_conv] between
-      two integer kinds, [String_length] and the reinterpretation of a
-      tagged integer as a naked [int64], as the model's primitive of
-      that name on one argument. Defined from the readings of
-      SimplifyReadingsSpec.v; nothing is added to them.
-   2. [kind_contracts]: the kinds that the compiler's declared
-      constants and [to_kind] give, and the type of any naked [int64].
-
-   This file follows no file of the compiler: the lines that it names
-   as read are named, and none is taken. The reading names the
-   compiler's constructors only. *)
+   Section 1 gives a reading of [Opaque_identity], [Int_arith], [Num_conv]
+   between two integer kinds, [String_length] and the reinterpretation of
+   a tagged integer as a naked int64, each as the model's primitive of
+   that name on one argument, from the readings of SimplifyReadingsSpec.v.
+   Section 2 declares [kind_contracts]: unproved claims about the kinds
+   that [K.Standard_int_or_float.to_kind] and some declared constants
+   give, and about the type of any naked int64. The comments cite the
+   compiler lines read, under middle_end/flambda2/. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel
@@ -60,7 +54,7 @@ Import ListNotations.
 (* 1. The reading                                                           *)
 (* ======================================================================== *)
 
-(* An integer kind of the compiler is the model's of that name. *)
+(* An integer kind of the compiler as the model's kind of that name. *)
 Definition standard_int_of_compiler (k : K.Standard_int.t)
     : FlambdaKindModel.standard_int :=
   match k with
@@ -76,9 +70,9 @@ Definition standard_int_of_compiler (k : K.Standard_int.t)
     FlambdaKindModel.Standard_naked_nativeint
   end.
 
-(* A kind of integer or float of the compiler: the model's integer kind
-   of that name, and none of a float (the model's [Num_conv] is between
-   integers only). *)
+(* A kind of integer or float of the compiler as the model's integer kind
+   of that name. A float kind has none: the model's [Num_conv] is between
+   integers only. *)
 Definition standard_int_of_int_or_float (k : K.Standard_int_or_float.t)
     : option FlambdaKindModel.standard_int :=
   match k with
@@ -101,7 +95,7 @@ Definition standard_int_of_int_or_float (k : K.Standard_int_or_float.t)
     None
   end.
 
-(* The kind of a kind of integer or float, as the model's kind. *)
+(* The model's kind for a kind of integer or float of the compiler. *)
 Definition kind_of_int_or_float (k : K.Standard_int_or_float.t)
     : FlambdaKindModel.flambda_kind :=
   match k with
@@ -131,9 +125,10 @@ Definition unary_int_arith_op_of_compiler (op : P.unary_int_arith_op)
   | P.Not => FlambdaPrimitiveModel.Not
   end.
 
-(* The model's primitive of the same name. THE FLAG [middle_end_only] OF
-   [Opaque_identity] IS NOT READ, nor what [String_length] is of. No
-   other unary primitive reads here. *)
+(* The model's primitive of the same name, for the five primitives of
+   this file; the other unary primitives have none. It ignores the flag
+   [middle_end_only] of [Opaque_identity], and whether [String_length] is
+   of a string or of bytes. *)
 Definition kinds_unary_of_compiler (prim : P.unary_primitive)
     : option FlambdaPrimitiveModel.unary_primitive :=
   match prim with
@@ -159,8 +154,8 @@ Definition kinds_unary_of_compiler (prim : P.unary_primitive)
   | _ => None
   end.
 
-(* A unary primitive of the compiler on a simple reads as the model's
-   primitive on what the simple reads as. *)
+(* [d] is a reading of [prim]: [prim] is one of the five unary primitives
+   on a simple, and [d] is the model's primitive on the simple's reading. *)
 Definition kinds_primitive_reads (R : readings) (prim : P.t)
     (d : FlambdaModel.named) : Prop :=
   match prim with
@@ -173,8 +168,8 @@ Definition kinds_primitive_reads (R : readings) (prim : P.t)
   | _ => False
   end.
 
-(* A term reads so: a primitive that reads, with any debugging
-   information. *)
+(* [d] is a reading of [term]: [term] is such a primitive, with any
+   debugging information. *)
 Definition kinds_term_reads (R : readings) (term : Named.t)
     (d : FlambdaModel.named) : Prop :=
   match term with
@@ -182,9 +177,9 @@ Definition kinds_term_reads (R : readings) (term : Named.t)
   | _ => False
   end.
 
-(* The inputs of such a function read as the model's: the accumulator
-   as [tenv], the argument, and the term as [d]. The type of the
-   argument is not read: no statement here needs it. *)
+(* The inputs of a function of Simplify on such a primitive have readings:
+   [tenv] of the accumulator, [arg_m] of the argument and [d] of the term.
+   This premise does not require a reading of the argument's type. *)
 Definition kinds_inputs_read (R : readings) (dacc : DA.t) (term : Named.t)
     (arg : Simple.t) (tenv : FlambdaTypingEnv.Typing_env.t)
     (d : FlambdaModel.named) (arg_m : FlambdaModel.simple) : Prop :=
@@ -197,23 +192,17 @@ Definition kinds_inputs_read (R : readings) (dacc : DA.t) (term : Named.t)
 (* ======================================================================== *)
 
 Record kind_contracts (R : readings) : Prop := {
-  (* [K.Standard_int_or_float.to_kind] gives the kind of that name. *)
-  (* ASSUMED. Read: kinds/flambda_kind.ml 1327 to 1337. Tested: a test
-     outside this tree ran the compiler's
-     [K.Standard_int_or_float.to_kind] on each of the nine constructors
-     and compared [kind_of_compiler] of its answer with
-     [kind_of_int_or_float]: all nine agree; the control (the kind of
-     the values for every one) fails on eight of nine. *)
+  (* If [K.Standard_int_or_float.to_kind] returns, the model kind of its
+     answer is [kind_of_int_or_float] of its input (kinds/flambda_kind.ml,
+     lines 1327 to 1337). *)
   to_kind_int_or_float :
     forall k : K.Standard_int_or_float.t,
       if_returns (K.Standard_int_or_float.to_kind k)
         (fun kind => kind_of_compiler kind = kind_of_int_or_float k);
-  (* The kinds of the modules of the integers other than the tagged
-     immediates (for those: [kind_is_tagged] of
-     SimplifyContractsSpec.v). *)
-  (* ASSUMED. Read: simplify/number_adjuncts.ml 372, 620, 750, 833, 924
-     and 1015. Tested: a test outside this tree read each of the six
-     constants of the compiler: each is the constructor named. *)
+  (* The kinds of the modules of [Number_adjuncts] for the integers other
+     than the tagged immediates, which [kind_is_tagged] of
+     SimplifyContractsSpec.v covers (simplify/number_adjuncts.ml, lines
+     372, 620, 750, 833, 924 and 1015). *)
   kind_naked_immediates :
     Simplify.decl.Number_adjuncts.For_naked_immediates
       .standard_int_or_float_kind
@@ -234,15 +223,10 @@ Record kind_contracts (R : readings) : Prop := {
     Simplify.decl.Number_adjuncts.For_nativeints
       .standard_int_or_float_kind
     = K.Standard_int_or_float.Naked_nativeint;
-  (* [T.any_naked_int64] reads as the model's unknown type of the naked
-     [int64]s. *)
-  (* ASSUMED. Read: types/grammar/type_grammar.ml 4376;
-     types/grammar/more_type_creators.ml 30 ([unknown] of that kind is
-     this type). Tested: [unknown] (tests/semantics/types/
-     types_difftest.ml 460 and 615; types_difftest.expected 127); and a
-     test outside this tree converted the compiler's [T.any_naked_int64]:
-     it reads as [(Naked_number naked_int64 Unknown)], the model's
-     [unknown (Naked_number Kind_naked_int64)]. *)
+  (* The model's unknown type of the naked int64s is a reading of
+     [T.any_naked_int64] (types/grammar/type_grammar.ml, line 4376;
+     types/grammar/more_type_creators.ml, line 30, where [unknown] of that
+     kind is this type). *)
   type_any_naked_int64 :
     type_reads R T.any_naked_int64
       (FlambdaTypeGrammar.unknown

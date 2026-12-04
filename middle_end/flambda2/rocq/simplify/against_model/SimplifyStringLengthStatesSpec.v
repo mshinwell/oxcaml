@@ -25,64 +25,30 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* [String_length] (Simplify_unary_primitive.v 431 to 461), IN THE FORM
-   OF THE STATES: the four rows in the tree of the function
-   [simplify_string_length], at the defining expression in the tree
-   ([unary_term String_length arg_m]) and the kind in the tree of its result
-   ([unary_kind String_length]). The proofs are in
-   SimplifyStringLengthStatesProofs.v; the facts of the list of record
-   that they use in SimplifyStringLengthListedLemmas.v.
+(* The four theorems here are about [simplify_string_length]
+   (Simplify_unary_primitive.v lines 431 to 461), which simplifies the
+   primitive [String_length]. They are the forms of the states, at the states
+   of record, of [string_length_unknown_statement] and
+   [string_length_correct_statement] of SimplifyUnaryKindsSpec.v, and of
+   [string_length_binds_statement] and [string_length_cases_statement] of
+   SimplifyUnaryBindsSpec.v. The proofs are in
+   SimplifyStringLengthStatesProofs.v, and the lemmas on the list of record
+   that they use are in SimplifyStringLengthListedLemmas.v. README.md explains
+   the terms reading, contract, the form of the states and the states of
+   record.
 
-   WHICH LANDED STATEMENTS (the numbers are those of a list of
-   statements about Simplify which this tree has not; a number with no
-   name beside it names nothing in this tree):
-   - 100 [string_length_binds] (SimplifyUnaryBindsSpec.v 517)
-     -> [string_length_binds_states_statement];
-   - 120 [string_length_cases] (SimplifyUnaryBindsSpec.v 1222)
-     -> [string_length_cases_states_statement];
-   - 140 [string_length_correct] (SimplifyUnaryKindsSpec.v 465)
-     -> [string_length_correct_states_statement];
-   - 157 [string_length_unknown] (SimplifyUnaryKindsSpec.v 935)
-     -> [string_length_unknown_states_statement].
-   Each conclusion has every part of the one in the tree, read at the state
-   after; for 100 and 120, [result_binds] with the accumulator read
-   through its text ([result_binds_states]), as rows 92 to 99.
+   Each conclusion is that of the theorem in the tree, at the readings of the
+   state after the call, with [d] the model's term of [String_length] on
+   [arg_m]. In [result_binds_states] the accumulator's typing environment is
+   taken through its text.
 
-   For 92 to 99 no statement in the tree is given here;
-   SimplifyOpaqueIdentityStatesProofs.v names beside them the theorem
-   [unary_arith_binds_states]
-   (SimplifyUnaryArithBindsFullStatesProofs.v).
-
-   THE PREMISES, as those of the same row kind of Int_arith (rows 92 to
-   99 for 100; SimplifyUnaryArithSplitStatesSpec.v for 120, 140, 157),
-   NARROWED: no group in the tree whole;
-   LEFT OUT of [unary_makers], [add_variable_no_singleton_answer],
-   certified not to hold and not needed (the only type added and read
-   is the unknown type of the naked immediates). WHAT DIFFERS from
-   Int_arith:
-   - the prover is the declared [T.meet_strings], a call of the list:
-     NO [prover_keeps] and NO [known_keeps] premise; every call of the
-     branch of [Known_result] is a call of the list (its string fold, a
-     call site of [Unary_sites]);
-   - no [to_kind]: the kind is the declared constant [K.naked_immediate];
-     ONE MORE PREMISE, THE FIELD [kind_naked_immediate] of
-     [unary_makers] (SimplifyUnaryContractsSpec.v 344:
-     [K.naked_immediate = K.Naked_number K.Naked_number_kind.
-     Naked_immediate], an equality of no state, ASSUMED there: read
-     kinds/flambda_kind.ml 70), which the proofs in the tree use the same way;
-   - the branch of [Known_result] has a second Invalid: where the set of
-     strings is empty, [SPR.create_invalid] (the arm [invalid_not_shown],
-     by [invalid_maker]).
-   The nests of 100 and 157 are those of the ones in the tree (need_meet_answered
-   of [T.meet_strings] under [DA.typing_env]), asked from the states
-   after the call as in rows 92 to 99 and in
-   [unary_arith_unknown_states_statement]
-   (SimplifyUnaryArithBindsStatesSpec.v).
-
-   NOT HERE: the forms over a machine of the starts and their
-   equivalences; a joint Example.
-
-   This file follows no file of the compiler. *)
+   The premises are like those of the theorems about [Unary_int_arith.simplify]
+   (SimplifyUnaryArithSplitStatesSpec.v and
+   SimplifyUnaryArithBindsFullStatesSpec.v). The prover is the declared
+   [T.meet_strings], whose calls, like the other calls of the branch of
+   [Known_result], are in the list of record, so no theorem takes
+   [prover_keeps] or [known_keeps]. The kind of the result is the constant
+   [K.naked_immediate], and each theorem assumes [naked_immediate_kind]. *)
 
 From Stdlib Require Import ZArith Bool List.
 From Simplify Require Import Port_monad Kit_laws.
@@ -97,15 +63,20 @@ From SimplifyAgainstModel Require SimplifyUnaryBindsSpec
   SimplifyUnaryKindsSpec SimplifyUnaryPrimitivesSpec.
 Import ListNotations.
 
-(* The field in the tree of the kind of the naked immediates. *)
+(* [K.naked_immediate] is the kind of the naked immediates: the field
+   [kind_naked_immediate] of [unary_makers] (SimplifyUnaryContractsSpec.v),
+   which depends on no state. Read: kinds/flambda_kind.ml 70. *)
 Definition naked_immediate_kind : Prop :=
   K.naked_immediate = K.Naked_number K.Naked_number_kind.Naked_immediate.
 
-(* The model's primitive, its kind, the defining expression in the tree. *)
+(* The model's primitive [String_length]. *)
 Definition string_u : FlambdaPrimitiveModel.unary_primitive :=
   FlambdaPrimitiveModel.String_length.
 
-(* Row 157: [string_length_unknown]. *)
+(* The form of the states of [string_length_unknown_statement]. In its start
+   [unary_arith_start], a call of [T.meet_strings] on an environment that
+   [DA.typing_env] returns and on [arg_ty], from a later state with [ok] that
+   holds both, answers [Need_meet] if it returns. *)
 Definition string_length_unknown_states_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings),
@@ -124,7 +95,8 @@ Definition string_length_unknown_states_statement : Prop :=
         (fun _ (r : SPR.t) s' =>
            SimplifyUnaryPrimitivesSpec.result_correct (Rs s') term x tenv d r).
 
-(* Row 140: [string_length_correct]. *)
+(* The form of the states of [string_length_correct_statement], from a start
+   that satisfies [split_start]. *)
 Definition string_length_correct_states_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings),
@@ -143,7 +115,9 @@ Definition string_length_correct_states_statement : Prop :=
         (U.simplify_string_length dacc term arg arg_ty x)
         (fun _ (r : SPR.t) s' => correct_answer (Rs s') term x tenv d r).
 
-(* Row 100: [string_length_binds]. *)
+(* The form of the states of [string_length_binds_statement]. Its start
+   [need_meet_binds_start] has the premise on the answer of [T.meet_strings]
+   of the unknown theorem above. *)
 Definition string_length_binds_states_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
@@ -179,7 +153,8 @@ Definition string_length_binds_states_statement : Prop :=
              (SimplifyUnaryBindsSpec.unary_kind string_u) tenv d r
            /\ SimplifyResultBindsSpec.does_not_reify r).
 
-(* Row 120: [string_length_cases]. *)
+(* The form of the states of [string_length_cases_statement]. Its start
+   [cases_start] asks nothing of the answer of [T.meet_strings]. *)
 Definition string_length_cases_states_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
