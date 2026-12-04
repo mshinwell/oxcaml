@@ -76,7 +76,7 @@ fi
 $H/build.sh
 mkdir -p "$OUT"
 bad=0
-# put FROM TO : TO gets the bytes of FROM, if it has not them already
+# put FROM TO : TO gets the bytes of FROM, if it does not have them already
 put() {
   if [ ! -e "$2" ] || ! cmp -s "$1" "$2"; then
     mkdir -p "$(dirname "$2")"
@@ -133,7 +133,7 @@ LC_ALL=C sort "$D/tuples.rows" > "$D/tuples.list"
 LC_ALL=C comm -23 "$D/tuples.made" "$D/tuples.list" > "$D/tuples.new"
 LC_ALL=C comm -13 "$D/tuples.made" "$D/tuples.list" > "$D/tuples.gone"
 if [ -s "$D/tuples.new" ]; then
-  echo "portgen: A MATCHED TUPLE OF WHICH TWO PARTS ARE NOT AT REST, and that tools/portgen/MATCHED-TUPLES.tsv has not (the compilers evaluate its parts in the order of the text: bind them with let in the compiler's file, or read the head of that list):"
+  echo "portgen: A MATCHED TUPLE OF WHICH TWO PARTS ARE NOT AT REST, and that tools/portgen/MATCHED-TUPLES.tsv does not have (the compilers evaluate its parts in the order of the text: bind them with let in the compiler's file, or read the head of that list):"
   cat "$D/tuples.new"
   bad=$((bad + 1))
 fi

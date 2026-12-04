@@ -56,7 +56,7 @@ THE TWO TABLES ARE INPUTS, AND THE TOOL DOES NOT GO ON WITHOUT ONE. Each
 run reads decl/ARITIES.tsv and decl/INDEX.tsv whole, before it judges
 anything and whatever the file has. AN ERROR OF INPUT is: a table that is
 not there or cannot be read; one that is empty, or does not end with a new
-line (a file that was cut); a row that has not five columns, or has an
+line (a file that was cut); a row that does not have five columns, or has an
 empty column, or has no number where decl/README.md says one (INDEX.tsv:
 the fourth column; ARITIES.tsv: the third, and the fourth unless it is
 [-]); a second row for one Rocq name (in INDEX.tsv, for one value). The
@@ -1226,7 +1226,7 @@ def extracted_local(text, modules, outer, name):
     [name] that stand inside the ONE definition of [outer] among the items
     of the module [modules] of an extracted file: on the lines after its
     first that are indented more than it, each line that begins [let name]
-    or [and name]. None if [outer] has not exactly one definition there."""
+    or [and name]. None if [outer] does not have exactly one definition there."""
     lines, found = definition_lines(text, modules, outer)
     if len(found) != 1:
         return None
@@ -1735,7 +1735,7 @@ def of_a_local(path, text, spans, u, f, at):
     found = extracted_local(ml, modules, d, f)
     inside = ".".join(modules) if modules else "the file"
     if found is None:
-        return False, "%s has not one definition among the items of %s in %s" % (d, inside, shown)
+        return False, "%s does not have one definition among the items of %s in %s" % (d, inside, shown)
     if len(found) != 1:
         return False, "%d lines begin a definition of %s inside the definition of %s in %s" % (
             len(found),

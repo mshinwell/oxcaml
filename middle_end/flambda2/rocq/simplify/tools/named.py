@@ -42,7 +42,7 @@ not do, the port has it as a [Definition] (or [Fixpoint]) of the module,
 just before the function that it is local to in the compiler: its first
 parameters are the variables of that function that it uses. THE COMPILER
 HAS NO SUCH NAME IN THAT MODULE, and the extracted file has a function
-there that the compiler's file has not. So each one has a mark, and the
+there that the compiler's file does not have. So each one has a mark, and the
 README has them all in one table.
 
 THE MARK stands between the note of lines and the definition:
@@ -85,7 +85,7 @@ one):
     not written in the file, and the tool does not see it.
  5. the lines of the note are no range (its first line is after its
     last); or
-    the compiler's file has not exactly one value ENCLOSING, in the
+    the compiler's file does not have exactly one value ENCLOSING, in the
     modules of the definition, whose lines hold the lines of the note
     (decl/DONOR-ITEMS.tsv, as tools/lines.py reads it: none, or more than
     one); or a part of the mark other than ENCLOSING is no word of the
@@ -120,7 +120,7 @@ one):
     has a mark. None of these is taken for an empty list.
 DECL/INDEX.TSV IS AN INPUT, AND THE TOOL DOES NOT GO ON WITHOUT IT. It is
 read whole, before anything is judged, by the reader of tools/papp.py
-(a table that is not there, is empty or was cut, a row that has not five
+(a table that is not there, is empty or was cut, a row that does not have five
 columns, an empty column, no number in the fourth, a second row for one
 value: an error of input). This tool adds: a row whose third column is
 no kind that it knows (value, type, constructor, field, inline field,
@@ -218,7 +218,7 @@ def read_mark(words):
     without = NO_PARAMETERS.findall(rest)
     if len(with_p) + len(without) != 1:
         return None, (
-            "after the semicolon it has not, once, [its first parameters are [a] and [b] of [%s]] "
+            "after the semicolon it does not have, exactly once, [its first parameters are [a] and [b] of [%s]] "
             "or [it uses no variable of [%s]]" % (parts[-1], parts[-1])
         )
     if with_p:
@@ -435,7 +435,7 @@ def compare(rows, table, odd):
     said = []
     if table is None:
         return [
-            "README.md has not, once, the line that begins [%s] with a table after it (a first row of six "
+            "README.md does not have, exactly once, the line that begins [%s] with a table after it (a first row of six "
             "fields, then the line of dashes of six fields)" % HEADING
         ]
     for f in odd:
@@ -444,7 +444,7 @@ def compare(rows, table, odd):
         if r in rows[:k]:
             said.append("two marks give the same row | %s |" % " | ".join(r))
         elif r not in table:
-            said.append("README.md: the table has not the row | %s |" % " | ".join(r))
+            said.append("README.md: the table does not have the row | %s |" % " | ".join(r))
         elif table.count(r) > 1:
             said.append("README.md: the table has %d times the row | %s |" % (table.count(r), " | ".join(r)))
     for k, r in enumerate(table):
@@ -634,19 +634,19 @@ def self_test():
         HEADING, " | ".join(row[0]))
     tables = [
         ("the table is right", readme, row, []),
-        ("a row is missing", readme, row + [["`x`", "`Foo.v`", "1", "`f`", "`g`", "none"]], ["has not the row"]),
+        ("a row is missing", readme, row + [["`x`", "`Foo.v`", "1", "`f`", "`g`", "none"]], ["does not have the row"]),
         ("a row stands twice", readme.replace("\n\nmore", "\n| %s |\n\nmore" % " | ".join(row[0])), row, ["2 times the row"]),
         ("a row without a mark stands twice", readme.replace("\n\nmore", "\n| %s |\n\nmore" % " | ".join(row[0])), [],
          ["no mark is read", "once more"]),
         ("two marks give one row", readme, row + row, ["two marks give the same row"]),
-        ("the heading stands twice", readme + "\n" + HEADING + "\n", row, ["has not, once"]),
-        ("the first row has five fields", readme.replace("| a | b | c | d | e | f |", "| a | b | c | d | e |"), row, ["has not, once"]),
-        ("no line of dashes", readme.replace("|---|---|---|---|---|---|\n", ""), row, ["has not, once"]),
-        ("the line of dashes has five fields", readme.replace("|---|---|---|---|---|---|", "|---|---|---|---|---|"), row, ["has not, once"]),
+        ("the heading stands twice", readme + "\n" + HEADING + "\n", row, ["does not have, exactly once"]),
+        ("the first row has five fields", readme.replace("| a | b | c | d | e | f |", "| a | b | c | d | e |"), row, ["does not have, exactly once"]),
+        ("no line of dashes", readme.replace("|---|---|---|---|---|---|\n", ""), row, ["does not have, exactly once"]),
+        ("the line of dashes has five fields", readme.replace("|---|---|---|---|---|---|", "|---|---|---|---|---|"), row, ["does not have, exactly once"]),
         ("a row has no mark", readme, [], ["no mark is read"]),
-        ("a row of five fields", readme.replace("| `a` |\n", "|\n"), row, ["5 fields", "has not the row"]),
-        ("no heading", readme.replace(HEADING, "## Other"), row, ["has not, once"]),
-        ("no table before the next heading", readme.replace("words\n\n| a", "## Next\n\n| a"), row, ["has not, once"]),
+        ("a row of five fields", readme.replace("| `a` |\n", "|\n"), row, ["5 fields", "does not have the row"]),
+        ("no heading", readme.replace(HEADING, "## Other"), row, ["does not have, exactly once"]),
+        ("no table before the next heading", readme.replace("words\n\n| a", "## Next\n\n| a"), row, ["does not have, exactly once"]),
     ]
     for what, text, rows, wanted in tables:
         table, odd = table_of(text)

@@ -315,7 +315,7 @@ def may_bind(raw):
     at the end of a line has no line break there once it is blank)."""
     text = papp.blank_ocaml(raw)
     if len(text) != len(raw):
-        raise ValueError("the blank text has not the length of the text")
+        raise ValueError("the blank text does not have the length of the text")
     tokens = [m for m in OTOKEN.finditer(text)]
     values = collections.defaultdict(list)
     types = collections.defaultdict(list)
