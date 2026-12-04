@@ -42,7 +42,7 @@ H=$(cd $(dirname $0) && pwd)
 D=${PORTGEN_BUILD:-$H/../../_build/portgen}
 mkdir -p $D
 for f in donor.ml reader.ml tables.ml rocq.ml port.ml portgen.ml order.ml \
-  guard_test.ml; do
+  guard_test.ml scope.ml; do
   cp $H/$f $D/
 done
 # what the generator of decl/ shares: how a name of a typed tree is resolved,
@@ -55,6 +55,9 @@ ocamlfind ocamlopt -package compiler-libs.common,str -linkpkg \
   -o portgen
 ocamlfind ocamlopt -package compiler-libs.common -linkpkg \
   common.ml order.ml -o order
+# what each constructor and each field of a typed tree means, for
+# tools/scope.py
+ocamlfind ocamlopt -package compiler-libs.common -linkpkg scope.ml -o scope
 # the small tests of the guard of comments and strings (rocq.ml)
 ocamlfind ocamlopt -package compiler-libs.common -linkpkg \
   donor.ml rocq.ml guard_test.ml -o guard_test

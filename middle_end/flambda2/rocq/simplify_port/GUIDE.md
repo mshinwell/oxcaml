@@ -567,6 +567,18 @@ code is NOT established now (section 8).
   in Rocq, an abstract record of a group) is named, in every type after
   the definition of its made name, BY ITS MADE NAME (`Definition alias :
   Type := First.port__5_First_1_t.`).
+- `tools/scope.py` looks at what was extracted: for each extracted file
+  it compares what every constructor and every field means with what it
+  means in the compiler's file, definition by definition, and asks that
+  each made name is declared once and is that declaration wherever it is
+  written (its head says how, and what it does not see). It reads the
+  texts written by hand and the strings of `decl/` in the same way. NOT
+  YET COMPARED, BY IT OR BY ANYTHING ELSE OF THE GATE: what a TYPE NAME in
+  a type means. A text whose string names a type bare, at a place where
+  the bare name is another type of the file (`type alias = First.t`
+  printed as `type alias = t`), gives that type another meaning; the type
+  check against the compiler's interface sees it only where the interface
+  gives the type with its definition.
 - OCaml text that must be in the extracted file as it is (`open!`, such a
   type, `exception E`, a functor application, a wrapper with an optional
   argument) goes between a line `(*OCAML` and a line `OCAML*)` (copied to
