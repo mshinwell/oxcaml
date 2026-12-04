@@ -210,8 +210,8 @@ Inductive static_const_replaced (replaced : simple -> simple -> Prop)
   | Static_set_of_closures_replaced (code : code_id)
       (slots slots' : list (value_slot * simple)) :
     value_slots_replaced replaced slots slots' ->
-    static_const_replaced replaced (Static_const_closure_of_code code slots)
-      (Static_const_closure_of_code code slots')
+    static_const_replaced replaced (Static_const_set_of_closures code slots)
+      (Static_const_set_of_closures code slots')
   | Static_closure_of_set_replaced (slot : function_slot)
       (symbols : list (function_slot * symbol))
       (decls : list (function_slot * code_id))
