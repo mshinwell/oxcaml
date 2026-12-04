@@ -1120,11 +1120,21 @@ let constructor_form l (c : constructor) : constructor_form =
       in
       match Tables.find_rocq maker with
       | Some row -> Maker (whole_name row)
-      | None ->
-        unported l
-          ("the constructor " ^ c.c_name ^ " of "
-          ^ Tables.ocaml_name type_comps
-          ^ ", which decl/ does not declare")))
+      | None -> (
+        (* a type that an interface gives again WITH its constructors from
+           another unit ([type t = Other.t = A | B]): decl/ has the constructor
+           where the type that it is equal to is defined *)
+        match
+          if c.c_type_origin = ""
+          then None
+          else Tables.constructor_at ~name:c.c_name ~place:c.c_type_origin
+        with
+        | Some row -> Constructor (whole_name row)
+        | None ->
+          unported l
+            ("the constructor " ^ c.c_name ^ " of "
+            ^ Tables.ocaml_name type_comps
+            ^ ", which decl/ does not declare"))))
   | In_file (path, type_name), _ -> (
     match List.assoc_opt (path, type_name) s.in_file_types with
     | Some (key, qualifier) -> (

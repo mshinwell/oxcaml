@@ -463,6 +463,11 @@ code is NOT established now (section 8).
   their full names; a match on a variant that has an inline record is
   printed as the application of one function for each constructor (section
   7), and a case `_` as one function for each constructor that is left.
+  A type that an interface declares EQUAL to a type of another unit and
+  gives again with its constructors (`type t = Lambda.zero_alloc_attribute
+  = Default_zero_alloc | ..` in `zero_alloc_attribute.mli`) has no
+  constructors of its own in `decl/`: they are those of the other type,
+  written by that unit (`Lambda.Default_zero_alloc`).
 - A RECORD of `decl/` has the compiler's fields: `{| Simplify_simple.simples
   := a; Simplify_simple.simple_tys := b |}` in terms and patterns. Write a
   field with the module's OWN name,

@@ -255,6 +255,16 @@ let constructor env (lid : Longident.t)
     c_type = { written = []; resolved = resolve env type_path };
     c_type_place =
       (match decl with Some d -> place_of d.type_loc | None -> "?");
+    c_type_origin =
+      (match decl with
+      | Some { type_kind = Type_variant _; type_manifest = Some t; _ } -> (
+        match Types.get_desc t with
+        | Tconstr (p, _, _) -> (
+          match Env.find_type p env with
+          | d -> place_of d.type_loc
+          | exception _ -> "")
+        | _ -> "")
+      | _ -> "");
     c_arity = cd.cstr_arity;
     c_inline =
       (match cd.cstr_inlined with

@@ -93,6 +93,8 @@ type constructor =
     c_written : string list;
     c_type : name;  (** the type that it is a constructor of *)
     c_type_place : string;  (** where that type is declared: file and line *)
+    c_type_origin : string;
+        (** where the type that it is declared equal to is declared, or [""] *)
     c_arity : int;
     c_inline : string list option;
         (** the fields of its inline record, in the order of the type *)
