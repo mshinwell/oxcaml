@@ -660,10 +660,13 @@ be proved correct, built a fragment at a time. The files follow the same Spec/Pr
   each repeating the set). Read a value
   as a closure through `closure_of` (its code and value slots) or
   `closure_in_set` (its slot and its set). The older forms
-  (`Closure_of_code`, `Project_value_slot_any`,
-  `Static_const_closure_of_code`) are a set of one function whose slot
-  has no name; they are to be deleted, so write new statements with the
-  named forms. The terms can write sets that the compiler cannot make.
+  (`Set_of_closures`, `Project_value_slot`,
+  `Static_const_set_of_closures`) have the compiler's names and are
+  narrower than the compiler's forms: a set of one function whose slot
+  has no name, and a projection that names no function slot. Whether to
+  retire the one-code forms is open; see the CR in
+  `terms/FlambdaModel.v`. The terms can write sets that the compiler
+  cannot make.
   `FlambdaWellFormedSpec.sets_well_formed` checks the function slots of
   a set, that its functions have each their own code, that a
   `Let_set_of_closures` has as many variables as its set has functions

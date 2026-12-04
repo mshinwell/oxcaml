@@ -283,11 +283,14 @@ Inductive simple : Type :=
   | Symbol (s : symbol)
   | Const (c : const).
 
-(* [Flambda.named]. A [Closure_of_code] is the closure of one code, with
-   no set of closures around it and no function slot named; it is not
-   the compiler's [Set_of_closures], which is a whole set. It has the
-   values of its value slots, and [Project_value_slot_any] reads one of
-   them from a closure whatever function slot it is at.
+(* [Flambda.named]. [Set_of_closures] has the compiler's name and is
+   narrower than the compiler's [Set_of_closures], which is a whole set:
+   it is the closure of one code, with no set of closures around it and
+   no function slot named. It has the values of its value slots, and
+   [Project_value_slot] reads one of them from a closure whatever
+   function slot it is at; it has the compiler's name and is narrower
+   than the compiler's [Project_value_slot], which names the function
+   slot that it projects from.
 
    [Closure_of_set] is the closure at [slot] of a new set of closures
    ([Set_of_closures.t]): [function_decls] are its functions, the code of
@@ -300,16 +303,23 @@ Inductive simple : Type :=
 Inductive named : Type :=
   | Simple (s : simple)
   | Prim (p : prim) (args : list simple)
-  | Closure_of_code (code : code_id)
+  | Set_of_closures (code : code_id)
       (value_slots : list (value_slot * simple))
   | Closure_of_set (slot : function_slot)
       (function_decls : list (function_slot * code_id))
       (value_slots : list (value_slot * simple))
-  | Project_value_slot_any (slot : value_slot) (closure : simple)
+  | Project_value_slot (slot : value_slot) (closure : simple)
   | Project_value_slot_from (project_from : function_slot)
       (slot : value_slot) (closure : simple)
   | Project_function_slot (move_from move_to : function_slot)
       (closure : simple).
+
+(* CR mshinwell: the model also has the forms with a whole set
+   ([Closure_of_set], [Static_const_closure_of_set],
+   [Project_value_slot_from]), whose names are not the compiler's
+   either; should the compiler's names go to those, and the one-code
+   forms ([Set_of_closures], [Static_const_set_of_closures],
+   [Project_value_slot]) be retired? *)
 
 (* [Static_const.t]: what a symbol may be bound to. Its fields are
    [Simple]s, where the compiler has, for a boxed number, a constant or a
@@ -317,16 +327,17 @@ Inductive named : Type :=
    is the compiler's [Immutable_value_array], of its elements: the
    constant has no array kind.
 
-   [Static_const_closure_of_code] is the closure of one code with no set,
-   as [Closure_of_code] is; the compiler's [Static_const.Set_of_closures]
-   is a whole set.
+   [Static_const_set_of_closures] has the compiler's name and is narrower
+   than the compiler's [Static_const.Set_of_closures], which is a whole
+   set: it is the closure of one code with no set around it and no
+   function slot named, as [Set_of_closures] is.
 
    [Static_const_closure_of_set] is the closure at [slot] of a static set
    of closures; [closure_symbols] are the symbols that the closures of the
    set are bound to ([Bound_static.Pattern.Set_of_closures]), this one
    included. *)
 Inductive static_const : Type :=
-  | Static_const_closure_of_code (code : code_id)
+  | Static_const_set_of_closures (code : code_id)
       (value_slots : list (value_slot * simple))
   | Static_const_closure_of_set (slot : function_slot)
       (closure_symbols : list (function_slot * symbol))

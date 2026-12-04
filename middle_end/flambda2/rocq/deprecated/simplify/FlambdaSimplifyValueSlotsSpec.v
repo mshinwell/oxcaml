@@ -57,7 +57,7 @@
      decision D3), and the [Let] of the [Simple] then refines a term
      that is undefined. So the statement is a refinement and not an
      equivalence.
-   - [Project_value_slot_any], the projection of the model that names no
+   - [Project_value_slot], the projection of the model that names no
      function slot ([let_project_value_slot_known_statement]).
    [simplify_project_value_slot] is the answer as a function, for the
    function that puts the rewrites together: the [Simple], if the prover
@@ -126,7 +126,7 @@ Definition let_project_value_slot_known_statement : Prop :=
     argument_type tenv closure ty ->
     simplify_project_value_slot tenv value_slot_kind slot ty = Some s ->
     expr_refines_under tenv
-      (Let x declared (Project_value_slot_any slot closure) body)
+      (Let x declared (Project_value_slot slot closure) body)
       (Let x declared (Simple s) body).
 
 (* ======================================================================== *)

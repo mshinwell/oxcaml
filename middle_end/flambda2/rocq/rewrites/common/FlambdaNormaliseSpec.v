@@ -201,9 +201,9 @@ Definition named_in_scope (vs : list variable) (d : named) : bool :=
   match d with
   | Simple s => simple_in_scope vs s
   | Prim _ args => simples_in_scope vs args
-  | Closure_of_code _ slots | Closure_of_set _ _ slots =>
+  | Set_of_closures _ slots | Closure_of_set _ _ slots =>
     forallb (fun slot => simple_in_scope vs (snd slot)) slots
-  | Project_value_slot_any _ closure | Project_value_slot_from _ _ closure
+  | Project_value_slot _ closure | Project_value_slot_from _ _ closure
   | Project_function_slot _ _ closure =>
     simple_in_scope vs closure
   end.
@@ -213,7 +213,7 @@ Definition static_binding_in_scope (vs : list variable)
   match binding with
   | Bind_code _ _ | Bind_deleted_code _ => true
   | Bind_symbol _
-      (Static_const_closure_of_code _ slots
+      (Static_const_set_of_closures _ slots
       | Static_const_closure_of_set _ _ _ slots) =>
     forallb (fun slot => simple_in_scope vs (snd slot)) slots
   | Bind_symbol _ (Static_const_block _ fields) => simples_in_scope vs fields
@@ -499,9 +499,9 @@ Definition var_in_named (x : variable) (d : named) : bool :=
   match d with
   | Simple s => var_in_simple x s
   | Prim _ args => var_in_simples x args
-  | Closure_of_code _ slots | Closure_of_set _ _ slots =>
+  | Set_of_closures _ slots | Closure_of_set _ _ slots =>
     var_in_value_slots x slots
-  | Project_value_slot_any _ closure | Project_value_slot_from _ _ closure
+  | Project_value_slot _ closure | Project_value_slot_from _ _ closure
   | Project_function_slot _ _ closure =>
     var_in_simple x closure
   end.
@@ -511,7 +511,7 @@ Definition var_in_static_binding (x : variable) (binding : static_binding)
   match binding with
   | Bind_code _ _ | Bind_deleted_code _ => false
   | Bind_symbol _
-      (Static_const_closure_of_code _ slots
+      (Static_const_set_of_closures _ slots
       | Static_const_closure_of_set _ _ _ slots) =>
     var_in_value_slots x slots
   | Bind_symbol _ (Static_const_block _ fields) => var_in_simples x fields
@@ -573,8 +573,8 @@ Definition prim_may_fold (p : prim) : bool :=
 Definition named_may_go (d : named) : bool :=
   match d with
   | Prim p _ => prim_may_fold p
-  | Simple _ | Closure_of_code _ _ | Closure_of_set _ _ _
-  | Project_value_slot_any _ _ | Project_value_slot_from _ _ _
+  | Simple _ | Set_of_closures _ _ | Closure_of_set _ _ _
+  | Project_value_slot _ _ | Project_value_slot_from _ _ _
   | Project_function_slot _ _ _ =>
     true
   end.
@@ -780,8 +780,8 @@ Definition fold_named (d : named) : named :=
       end
     | None => d
     end
-  | Simple _ | Closure_of_code _ _ | Closure_of_set _ _ _
-  | Project_value_slot_any _ _ | Project_value_slot_from _ _ _
+  | Simple _ | Set_of_closures _ _ | Closure_of_set _ _ _
+  | Project_value_slot _ _ | Project_value_slot_from _ _ _
   | Project_function_slot _ _ _ =>
     d
   end.
@@ -825,8 +825,8 @@ Definition named_is_total (kind : flambda_kind) (d : named) : bool :=
   match d with
   | Simple (Const c) => kind_eqb (kind_of_const c) kind
   | Simple (Symbol _) => kind_eqb Value kind
-  | Simple (Var _) | Prim _ _ | Closure_of_code _ _ | Closure_of_set _ _ _
-  | Project_value_slot_any _ _ | Project_value_slot_from _ _ _
+  | Simple (Var _) | Prim _ _ | Set_of_closures _ _ | Closure_of_set _ _ _
+  | Project_value_slot _ _ | Project_value_slot_from _ _ _
   | Project_function_slot _ _ _ =>
     false
   end.
@@ -890,14 +890,14 @@ Definition named_defined (kinds : kinds_in_scope) (kind : flambda_kind)
     | Some found => kind_eqb found kind
     | None => false
     end
-  | Closure_of_code _ slots =>
+  | Set_of_closures _ slots =>
     kind_eqb Value kind
     && forallb (fun slot => simple_in_scope (map fst kinds) (snd slot)) slots
   | Closure_of_set slot decls slots =>
     kind_eqb Value kind
     && is_bound slot decls
     && forallb (fun slot => simple_in_scope (map fst kinds) (snd slot)) slots
-  | Prim _ _ | Project_value_slot_any _ _ | Project_value_slot_from _ _ _
+  | Prim _ _ | Project_value_slot _ _ | Project_value_slot_from _ _ _
   | Project_function_slot _ _ _ =>
     false
   end.
@@ -956,7 +956,7 @@ Fixpoint symbols_of (bindings : list static_binding)
     : list (symbol * option code_id) :=
   match bindings with
   | [] => known
-  | Bind_symbol s (Static_const_closure_of_code code _) :: bindings =>
+  | Bind_symbol s (Static_const_set_of_closures code _) :: bindings =>
     symbols_of bindings ((s, Some code) :: known)
   | Bind_symbol s (Static_const_closure_of_set slot _ function_decls _)
     :: bindings =>

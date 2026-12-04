@@ -8443,7 +8443,7 @@ let print_static_const ppf (const : M.static_const) =
       bytes
   | Static_const_immutable_value_array elements ->
     Format.fprintf ppf "@[<hov 2>the immutable array of (%a)@]" simples elements
-  | Static_const_closure_of_code _ | Static_const_closure_of_set _ ->
+  | Static_const_set_of_closures _ | Static_const_closure_of_set _ ->
     Format.pp_print_string ppf "a closure"
 
 let print_static_group ppf { before; bindings } =
@@ -8489,7 +8489,7 @@ let shrink_static_group ({ before; bindings } as group) =
                fields
            | Static_const_boxed_number _ | Static_const_immutable_string _
            | Static_const_immutable_value_array _
-           | Static_const_closure_of_code _ | Static_const_closure_of_set _ ->
+           | Static_const_set_of_closures _ | Static_const_closure_of_set _ ->
              [])
          bindings)
 
@@ -8547,7 +8547,7 @@ let static_const_of_model (names : names) (const : M.static_const) :
             bytes))
   | Static_const_immutable_value_array _ ->
     not_in_the_compiler "an immutable array, which is not generated"
-  | Static_const_closure_of_code _ | Static_const_closure_of_set _ ->
+  | Static_const_set_of_closures _ | Static_const_closure_of_set _ ->
     not_in_the_compiler "a static closure, which is not generated"
 
 (* The environment of the tests with the aliases, made by the functions that the
@@ -8681,7 +8681,7 @@ let why_untyped (names : names) ~(defined : M.symbol list)
           fields
     }
   | Static_const_boxed_number _ | Static_const_immutable_string _
-  | Static_const_immutable_value_array _ | Static_const_closure_of_code _
+  | Static_const_immutable_value_array _ | Static_const_set_of_closures _
   | Static_const_closure_of_set _ ->
     { names_a_symbol_not_defined = false;
       has_a_field_not_of_kind_value = false
@@ -8790,7 +8790,7 @@ let static_group_in_the_model (names : names)
               | Static_const_boxed_number (Var _ | Const _ | Symbol _)
               | Static_const_block _ | Static_const_immutable_string _
               | Static_const_immutable_value_array _
-              | Static_const_closure_of_code _ | Static_const_closure_of_set _
+              | Static_const_set_of_closures _ | Static_const_closure_of_set _
                 ->
                 Some (Model_statics.add_static_bindings env [binding bound])))
         (Some env) (first n bindings)
@@ -8888,7 +8888,7 @@ let boxes_a_naked_number (names : names) (const : M.static_const) =
       names.pool.naked_float_variables
   | Static_const_boxed_number (Const _ | Symbol _)
   | Static_const_block _ | Static_const_immutable_string _
-  | Static_const_immutable_value_array _ | Static_const_closure_of_code _
+  | Static_const_immutable_value_array _ | Static_const_set_of_closures _
   | Static_const_closure_of_set _ ->
     false
 

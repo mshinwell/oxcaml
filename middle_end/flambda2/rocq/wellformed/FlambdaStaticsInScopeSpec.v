@@ -149,12 +149,12 @@ Definition named_statics_in_scope (syms : list symbol) (ids : list code_id)
   match defining_expr with
   | Simple s => simple_statics_in_scope syms s
   | Prim _ args => simples_statics_in_scope syms args
-  | Closure_of_code code value_slots =>
+  | Set_of_closures code value_slots =>
     among code ids && value_slots_statics_in_scope syms value_slots
   | Closure_of_set _ function_decls value_slots =>
     all_among (map snd function_decls) ids
     && value_slots_statics_in_scope syms value_slots
-  | Project_value_slot_any _ closure | Project_value_slot_from _ _ closure
+  | Project_value_slot _ closure | Project_value_slot_from _ _ closure
   | Project_function_slot _ _ closure =>
     simple_statics_in_scope syms closure
   end.
@@ -162,7 +162,7 @@ Definition named_statics_in_scope (syms : list symbol) (ids : list code_id)
 Definition static_const_statics_in_scope (syms : list symbol)
     (ids : list code_id) (const : static_const) : bool :=
   match const with
-  | Static_const_closure_of_code code value_slots =>
+  | Static_const_set_of_closures code value_slots =>
     among code ids && value_slots_statics_in_scope syms value_slots
   | Static_const_closure_of_set _ closure_symbols function_decls value_slots =>
     all_among (map snd closure_symbols) syms
@@ -201,7 +201,7 @@ Definition apply_cont_statics_in_scope (syms : list symbol) (ac : apply_cont)
 (* Whether a static constant is a closure. *)
 Definition is_closure_const (const : static_const) : bool :=
   match const with
-  | Static_const_closure_of_code _ _ | Static_const_closure_of_set _ _ _ _ =>
+  | Static_const_set_of_closures _ _ | Static_const_closure_of_set _ _ _ _ =>
     true
   | Static_const_block _ _ | Static_const_boxed_number _
   | Static_const_immutable_string _
@@ -852,7 +852,7 @@ Definition statics_scope_fault (deleted : list code_id) (s : state) : bool :=
     | Some vs => existsb (unbound_symbol (state_statics s)) vs
     | None => false
     end
-  | Let _ _ (Project_value_slot_any _ closure) _
+  | Let _ _ (Project_value_slot _ closure) _
   | Let _ _ (Project_value_slot_from _ _ closure) _
   | Let _ _ (Project_function_slot _ _ closure) _ =>
     match eval_simple (state_vars s) closure with

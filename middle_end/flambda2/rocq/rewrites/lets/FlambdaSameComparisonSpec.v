@@ -154,8 +154,8 @@ Definition fold_same_comparison (d : named) : named :=
       | Symbol _, Symbol _ => Simple (Const (different_answer op))
       | Symbol _, (Var _ | Const _) | (Var _ | Const _), _ => d
       end
-  | Prim _ _ | Simple _ | Closure_of_code _ _ | Closure_of_set _ _ _
-  | Project_value_slot_any _ _ | Project_value_slot_from _ _ _
+  | Prim _ _ | Simple _ | Set_of_closures _ _ | Closure_of_set _ _ _
+  | Project_value_slot _ _ | Project_value_slot_from _ _ _
   | Project_function_slot _ _ _ =>
     d
   end.

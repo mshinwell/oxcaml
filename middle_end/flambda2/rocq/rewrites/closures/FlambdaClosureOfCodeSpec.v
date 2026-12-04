@@ -213,7 +213,7 @@ Definition closure_code_made (sets : list set_made) (known : closure_codes)
     | None => None
     end
   | Project_function_slot _ _ (Symbol _ | Const _) | Simple _ | Prim _ _
-  | Closure_of_code _ _ | Closure_of_set _ _ _ | Project_value_slot_any _ _
+  | Set_of_closures _ _ | Closure_of_set _ _ _ | Project_value_slot _ _
   | Project_value_slot_from _ _ _ =>
     None
   end.
@@ -241,7 +241,7 @@ Definition read_code_slot (sets : list set_made) (syms : list symbol)
     | None => d
     end
   | Project_value_slot_from _ _ (Symbol _ | Const _) | Simple _ | Prim _ _
-  | Closure_of_code _ _ | Closure_of_set _ _ _ | Project_value_slot_any _ _
+  | Set_of_closures _ _ | Closure_of_set _ _ _ | Project_value_slot _ _
   | Project_function_slot _ _ _ =>
     d
   end.
@@ -405,7 +405,7 @@ Definition closure_code_read (sets : list set_made) (seen : list set_seen)
     | None => None
     end
   | Project_value_slot_from _ _ (Symbol _ | Const _) | Simple _ | Prim _ _
-  | Closure_of_code _ _ | Closure_of_set _ _ _ | Project_value_slot_any _ _
+  | Set_of_closures _ _ | Closure_of_set _ _ _ | Project_value_slot _ _
   | Project_function_slot _ _ _ =>
     closure_code_made sets known d
   end.

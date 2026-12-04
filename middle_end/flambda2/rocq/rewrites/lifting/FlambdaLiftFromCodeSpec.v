@@ -210,10 +210,10 @@ Import ListNotations.
 Definition closed_named (d : named) : bool :=
   match d with
   | Prim _ args => forallb plain_simple args
-  | Closure_of_code _ value_slots
+  | Set_of_closures _ value_slots
   | Closure_of_set _ _ value_slots =>
     forallb (fun slot => plain_simple (snd slot)) value_slots
-  | Simple _ | Project_value_slot_any _ _ | Project_value_slot_from _ _ _
+  | Simple _ | Project_value_slot _ _ | Project_value_slot_from _ _ _
   | Project_function_slot _ _ _ =>
     false
   end.

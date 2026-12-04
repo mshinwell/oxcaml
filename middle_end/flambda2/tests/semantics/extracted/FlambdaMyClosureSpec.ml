@@ -67,7 +67,7 @@ and bind_my_closure known id = function
 (** val named_makes_no_closure_of : code_id -> named -> bool **)
 
 let named_makes_no_closure_of id = function
-  | Closure_of_code (code0, _) -> negb (Pos.eqb code0 id)
+  | Set_of_closures (code0, _) -> negb (Pos.eqb code0 id)
   | Closure_of_set (_, function_decls, _) ->
     negb (among id (map snd function_decls))
   | _ -> true
@@ -76,7 +76,7 @@ let named_makes_no_closure_of id = function
     bool **)
 
 let static_closure_of_is id s sym = function
-  | Static_const_closure_of_code (code0, _) ->
+  | Static_const_set_of_closures (code0, _) ->
     negb (Pos.eqb code0 id) || Pos.eqb sym s
   | Static_const_closure_of_set (slot, _, function_decls, _) -> (
     match lookup slot function_decls with

@@ -155,7 +155,7 @@ Definition closure_sight : Type := finite_map closure_seen.
 Definition sight_made (known : closure_sight) (d : named)
     : option closure_seen :=
   match d with
-  | Closure_of_code code _ =>
+  | Set_of_closures code _ =>
     Some (unnamed_function_slot, [(unnamed_function_slot, code)])
   | Closure_of_set slot function_decls _ => Some (slot, function_decls)
   | Project_function_slot _ move_to (Var closure) =>
@@ -164,7 +164,7 @@ Definition sight_made (known : closure_sight) (d : named)
     | None => None
     end
   | Project_function_slot _ _ (Symbol _ | Const _) | Simple _ | Prim _ _
-  | Project_value_slot_any _ _ | Project_value_slot_from _ _ _ =>
+  | Project_value_slot _ _ | Project_value_slot_from _ _ _ =>
     None
   end.
 
@@ -223,11 +223,11 @@ Definition slots_seen (known : closure_sight)
 Definition named_sets_seen (known : closure_sight) (d : named)
     : list set_seen :=
   match d with
-  | Closure_of_code code value_slots =>
+  | Set_of_closures code value_slots =>
     [([(unnamed_function_slot, code)], slots_seen known value_slots)]
   | Closure_of_set _ function_decls value_slots =>
     [(function_decls, slots_seen known value_slots)]
-  | Simple _ | Prim _ _ | Project_value_slot_any _ _
+  | Simple _ | Prim _ _ | Project_value_slot _ _
   | Project_value_slot_from _ _ _ | Project_function_slot _ _ _ =>
     []
   end.
@@ -235,7 +235,7 @@ Definition named_sets_seen (known : closure_sight) (d : named)
 Definition static_const_sets_seen (known : closure_sight)
     (const : static_const) : list set_seen :=
   match const with
-  | Static_const_closure_of_code code value_slots =>
+  | Static_const_set_of_closures code value_slots =>
     [([(unnamed_function_slot, code)], slots_seen known value_slots)]
   | Static_const_closure_of_set _ _ function_decls value_slots =>
     [(function_decls, slots_seen known value_slots)]

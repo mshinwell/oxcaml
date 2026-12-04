@@ -13,7 +13,7 @@ open ListDef
 
 let closed_named = function
   | Prim (_, args) -> forallb plain_simple args
-  | Closure_of_code (_, value_slots) ->
+  | Set_of_closures (_, value_slots) ->
     forallb (fun slot -> plain_simple (snd slot)) value_slots
   | Closure_of_set (_, _, value_slots) ->
     forallb (fun slot -> plain_simple (snd slot)) value_slots

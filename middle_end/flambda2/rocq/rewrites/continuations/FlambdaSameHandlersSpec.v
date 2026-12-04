@@ -136,9 +136,9 @@ Import ListNotations.
    set of closures, an immutable block or array, a boxed number. *)
 Definition may_be_static (d : named) : bool :=
   match d with
-  | Closure_of_code _ _ | Closure_of_set _ _ _ => true
+  | Set_of_closures _ _ | Closure_of_set _ _ _ => true
   | Prim (Variadic _) _ | Prim (Unary (Box_number _)) _ => true
-  | Simple _ | Prim _ _ | Project_value_slot_any _ _
+  | Simple _ | Prim _ _ | Project_value_slot _ _
   | Project_value_slot_from _ _ _ | Project_function_slot _ _ _ =>
     false
   end.

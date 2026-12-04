@@ -387,7 +387,7 @@ Definition example_call (callee : simple) (kind : call_kind) (arg : simple)
 Definition example_call_of_static_closure_statement : Prop :=
   ∀ (k exn ret exn' : continuation),
     let bindings (kind : call_kind) : list static_binding :=
-      [Bind_symbol example_s (Static_const_closure_of_code example_f []);
+      [Bind_symbol example_s (Static_const_set_of_closures example_f []);
        Bind_code example_f
          (Code [example_x] example_my_closure ret exn'
             (make_code_metadata [Singleton Value] [Singleton Value])

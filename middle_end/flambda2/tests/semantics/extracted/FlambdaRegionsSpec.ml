@@ -129,16 +129,16 @@ let simple_local rs s =
 let simples_of_named = function
   | Simple s -> s :: []
   | Prim (_, args) -> args
-  | Closure_of_code (_, value_slots) -> map snd value_slots
+  | Set_of_closures (_, value_slots) -> map snd value_slots
   | Closure_of_set (_, _, value_slots) -> map snd value_slots
-  | Project_value_slot_any (_, closure) -> closure :: []
+  | Project_value_slot (_, closure) -> closure :: []
   | Project_value_slot_from (_, _, closure) -> closure :: []
   | Project_function_slot (_, _, closure) -> closure :: []
 
 (** val simples_of_static_const : static_const -> simple list **)
 
 let simples_of_static_const = function
-  | Static_const_closure_of_code (_, value_slots) -> map snd value_slots
+  | Static_const_set_of_closures (_, value_slots) -> map snd value_slots
   | Static_const_closure_of_set (_, _, _, value_slots) -> map snd value_slots
   | Static_const_block (_, fields) -> fields
   | Static_const_boxed_number contents -> contents :: []
@@ -176,7 +176,7 @@ let is_allocation = function
     | Unary p0 -> ( match p0 with Box_number _ -> true | _ -> false)
     | Variadic _ -> true
     | _ -> false)
-  | Closure_of_code (_, _) -> true
+  | Set_of_closures (_, _) -> true
   | Closure_of_set (_, _, _) -> true
   | _ -> false
 

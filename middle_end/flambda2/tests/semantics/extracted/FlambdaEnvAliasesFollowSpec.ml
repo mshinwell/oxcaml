@@ -235,7 +235,7 @@ module Known = struct
       else
         with_aliases known0
           (add_equal known0.binding_times known0.aliases (Var x) s)
-    | Closure_of_code (code, value_slots) ->
+    | Set_of_closures (code, value_slots) ->
       if var_in_value_slots x value_slots
       then known0
       else add_closure known0 x (Of_code (code, value_slots))
@@ -266,7 +266,7 @@ module Known = struct
   let static_closure_of_binding = function
     | Bind_symbol (s, const) -> (
       match const with
-      | Static_const_closure_of_code (code, value_slots) ->
+      | Static_const_set_of_closures (code, value_slots) ->
         Some
           (s, { as_closure = Of_code (code, value_slots); closure_symbols = [] })
       | Static_const_closure_of_set
@@ -311,8 +311,8 @@ let canonical_project known slot closure0 =
   | Some c -> (
     match lookup slot (Known.closure_value_slots c) with
     | Some contents -> Simple contents
-    | None -> Project_value_slot_any (slot, closure0))
-  | None -> Project_value_slot_any (slot, closure0)
+    | None -> Project_value_slot (slot, closure0))
+  | None -> Project_value_slot (slot, closure0)
 
 (** val canonical_project_from : Known.t -> function_slot -> value_slot ->
     simple -> named **)
@@ -354,11 +354,11 @@ let canonical_project_function_slot known move_from move_to closure0 =
 let canonical_named known = function
   | Simple s -> Simple (Known.canonical_simple known s)
   | Prim (p, args) -> Prim (p, map (Known.canonical_simple known) args)
-  | Closure_of_code (code, slots) ->
-    Closure_of_code (code, canonical_value_slots known slots)
+  | Set_of_closures (code, slots) ->
+    Set_of_closures (code, canonical_value_slots known slots)
   | Closure_of_set (slot, decls, slots) ->
     Closure_of_set (slot, decls, canonical_value_slots known slots)
-  | Project_value_slot_any (slot, closure0) ->
+  | Project_value_slot (slot, closure0) ->
     canonical_project known slot (Known.canonical_simple known closure0)
   | Project_value_slot_from (project_from, slot, closure0) ->
     canonical_project_from known project_from slot
@@ -370,8 +370,8 @@ let canonical_named known = function
 (** val canonical_static_const : Known.t -> static_const -> static_const **)
 
 let canonical_static_const known = function
-  | Static_const_closure_of_code (code, slots) ->
-    Static_const_closure_of_code (code, canonical_value_slots known slots)
+  | Static_const_set_of_closures (code, slots) ->
+    Static_const_set_of_closures (code, canonical_value_slots known slots)
   | Static_const_closure_of_set (slot, symbols0, decls, slots) ->
     Static_const_closure_of_set
       (slot, symbols0, decls, canonical_value_slots known slots)

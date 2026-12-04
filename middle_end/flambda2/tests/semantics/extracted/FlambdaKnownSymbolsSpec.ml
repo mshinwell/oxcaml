@@ -17,7 +17,7 @@ let closed_simple = function Var _ -> false | _ -> true
 (** val closed_static_const : static_const -> bool **)
 
 let closed_static_const = function
-  | Static_const_closure_of_code (_, value_slots) ->
+  | Static_const_set_of_closures (_, value_slots) ->
     forallb (fun slot -> closed_simple (snd slot)) value_slots
   | Static_const_closure_of_set (_, _, _, value_slots) ->
     forallb (fun slot -> closed_simple (snd slot)) value_slots
@@ -86,8 +86,8 @@ let unknown_field = Naked_immediate Z0
 let set_of_binding = function
   | Bind_symbol (s, const0) -> (
     match const0 with
-    | Static_const_closure_of_code (code0, _) ->
-      (s, Static_const_closure_of_code (code0, [])) :: []
+    | Static_const_set_of_closures (code0, _) ->
+      (s, Static_const_set_of_closures (code0, [])) :: []
     | Static_const_closure_of_set (slot, symbols, decls, _) -> (
       let set = Static_const_closure_of_set (slot, symbols, decls, []) in
       match eval_static_const [] set with
@@ -150,7 +150,7 @@ let named_known statics = function
   | Prim (p, args) ->
     (prim_may_fold p && negb (reads_string p))
     && forallb (simple_known statics) args
-  | Project_value_slot_any (_, closure) -> simple_known statics closure
+  | Project_value_slot (_, closure) -> simple_known statics closure
   | Project_value_slot_from (_, _, closure) -> simple_known statics closure
   | Project_function_slot (_, _, closure) -> simple_known statics closure
   | _ -> false

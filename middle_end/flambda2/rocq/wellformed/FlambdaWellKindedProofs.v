@@ -416,7 +416,7 @@ Proof.
     split; [ exact (proj2 (eval_prim_kinds statics p vs v Hprim)) | ].
     exact (eval_prim_well_kinded statics p vs v Hstatics
       (eval_simples_well_kinded vars args vs Hvars Hvs) Hprim).
-  - (* Closure_of_code *)
+  - (* Set_of_closures *)
     destruct (value_slots_well_kinded slots (kinds_of_env vars) value_slots)
       eqn:Hslots; [ | discriminate ].
     intros [= <-].
@@ -435,7 +435,7 @@ Proof.
     intros [= <-]. split; [ reflexivity | ].
     exact (eval_value_slots_well_kinded vars value_slots code vs Hvars
       Hslots Hvs).
-  - (* Project_value_slot_any *)
+  - (* Project_value_slot *)
     destruct (kind_of_simple (kinds_of_env vars) closure);
       [ | discriminate ].
     simpl. intros Hslot.
@@ -2762,7 +2762,7 @@ Qed.
 Definition example_code : code :=
   Code [1%positive] 2%positive 3%positive 4%positive
     (make_code_metadata [Singleton naked_immediate] [Singleton Value])
-    (Let 3%positive Value (Project_value_slot_any 1%positive (Var 2%positive))
+    (Let 3%positive Value (Project_value_slot 1%positive (Var 2%positive))
        (Switch (Var 1%positive)
           [(0%Z, Apply_cont_expr 3%positive [Var 3%positive] None);
            (1%Z,
@@ -2780,7 +2780,7 @@ Definition example_unit (call : expr) : expr :=
   Let_static
     [Bind_code 1%positive example_code;
      Bind_symbol 1%positive
-       (Static_const_closure_of_code 1%positive
+       (Static_const_set_of_closures 1%positive
           [(1%positive, Const (Tagged_immediate 5))])]
     (Let 4%positive naked_immediate (Simple (Const (Naked_immediate 0)))
        call).
@@ -2945,7 +2945,7 @@ Definition product_code : code :=
 Definition product_unit (args_arity return_arity : arity) : expr :=
   Let_static
     [Bind_code 1%positive product_code;
-     Bind_symbol 1%positive (Static_const_closure_of_code 1%positive [])]
+     Bind_symbol 1%positive (Static_const_set_of_closures 1%positive [])]
     (Let_cont_non_recursive 5%positive
        (Handler [5%positive; 6%positive; 7%positive]
           (make_handler_metadata [Value; Value; Value])

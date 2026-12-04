@@ -15,8 +15,8 @@ let keep_slots dropped slots =
 
 let drop_slots_static_const dropped const =
   match const with
-  | Static_const_closure_of_code (code0, value_slots) ->
-    Static_const_closure_of_code (code0, keep_slots dropped value_slots)
+  | Static_const_set_of_closures (code0, value_slots) ->
+    Static_const_set_of_closures (code0, keep_slots dropped value_slots)
   | Static_const_closure_of_set
       (slot, closure_symbols, function_decls, value_slots) ->
     Static_const_closure_of_set
@@ -72,7 +72,7 @@ and drop_slots_code dropped = function
 (** val named_projects_none : value_slot list -> named -> bool **)
 
 let named_projects_none dropped = function
-  | Project_value_slot_any (slot, _) -> negb (among slot dropped)
+  | Project_value_slot (slot, _) -> negb (among slot dropped)
   | Project_value_slot_from (_, slot, _) -> negb (among slot dropped)
   | _ -> true
 

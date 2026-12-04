@@ -47,18 +47,18 @@ let value_slots_avoid d slots =
 let named_avoids d = function
   | Simple s -> simple_avoids d s
   | Prim (_, args) -> simples_avoid d args
-  | Closure_of_code (code0, slots) ->
+  | Set_of_closures (code0, slots) ->
     code_kept d code0 && value_slots_avoid d slots
   | Closure_of_set (_, decls, slots) ->
     function_decls_avoid d decls && value_slots_avoid d slots
-  | Project_value_slot_any (_, closure) -> simple_avoids d closure
+  | Project_value_slot (_, closure) -> simple_avoids d closure
   | Project_value_slot_from (_, _, closure) -> simple_avoids d closure
   | Project_function_slot (_, _, closure) -> simple_avoids d closure
 
 (** val static_const_avoids : dropped -> static_const -> bool **)
 
 let static_const_avoids d = function
-  | Static_const_closure_of_code (code0, slots) ->
+  | Static_const_set_of_closures (code0, slots) ->
     code_kept d code0 && value_slots_avoid d slots
   | Static_const_closure_of_set (_, symbols, decls, slots) ->
     (closure_symbols_avoid d symbols && function_decls_avoid d decls)

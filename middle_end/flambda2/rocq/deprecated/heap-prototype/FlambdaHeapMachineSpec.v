@@ -1083,11 +1083,11 @@ Definition lift_closure_statement : Prop :=
     heap_free_of (Dropped [s] []) h = true ->
     state_closed (Heap_state body vars conts statics h) ->
     heap_refines
-      (Heap_state (Let x x_kind (Closure_of_code code value_slots) body) vars
+      (Heap_state (Let x x_kind (Set_of_closures code value_slots) body) vars
          conts statics h)
       (Heap_state
          (Let_static
-            [Bind_symbol s (Static_const_closure_of_code code value_slots)]
+            [Bind_symbol s (Static_const_set_of_closures code value_slots)]
             (Let x x_kind (Simple (Symbol s)) body))
          vars conts statics h).
 

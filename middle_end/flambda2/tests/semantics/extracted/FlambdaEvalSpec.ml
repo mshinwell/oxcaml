@@ -50,7 +50,7 @@ let eval_named statics vars = function
     match eval_simples vars args with
     | Some vs -> eval_prim statics p vs
     | None -> None)
-  | Closure_of_code (code, value_slots) -> (
+  | Set_of_closures (code, value_slots) -> (
     match eval_value_slots vars value_slots with
     | Some vs -> Some (Value_closure (code, vs))
     | None -> None)
@@ -61,7 +61,7 @@ let eval_named statics vars = function
       | Some vs -> Some (Value_closure_of_set (slot, function_decls, vs))
       | None -> None)
     | None -> None)
-  | Project_value_slot_any (slot, closure) -> (
+  | Project_value_slot (slot, closure) -> (
     match eval_simple vars closure with
     | Some v -> (
       match closure_of statics v with
@@ -98,7 +98,7 @@ let exec_named statics hp rd vars defining_expr =
     option **)
 
 let eval_static_const vars = function
-  | Static_const_closure_of_code (code, value_slots) -> (
+  | Static_const_set_of_closures (code, value_slots) -> (
     match eval_value_slots vars value_slots with
     | Some vs -> Some (Static_closure (code, vs))
     | None -> None)

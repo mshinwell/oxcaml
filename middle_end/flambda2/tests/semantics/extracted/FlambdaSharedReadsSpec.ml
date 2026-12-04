@@ -31,7 +31,7 @@ let same_place p p' =
 let place_held const = function
   | Place_slot slot -> (
     match const with
-    | Static_const_closure_of_code (_, value_slots) -> lookup slot value_slots
+    | Static_const_set_of_closures (_, value_slots) -> lookup slot value_slots
     | Static_const_closure_of_set (_, _, _, value_slots) ->
       lookup slot value_slots
     | _ -> None)
@@ -44,7 +44,7 @@ let place_held const = function
 (** val const_places : static_const -> static_place list **)
 
 let const_places = function
-  | Static_const_closure_of_code (_, value_slots) ->
+  | Static_const_set_of_closures (_, value_slots) ->
     map (fun slot -> Place_slot (fst slot)) value_slots
   | Static_const_closure_of_set (_, _, _, value_slots) ->
     map (fun slot -> Place_slot (fst slot)) value_slots
@@ -219,7 +219,7 @@ let read_of = function
             | _ -> None)))
       | _ -> None)
     | _ -> None)
-  | Project_value_slot_any (slot, closure) -> (
+  | Project_value_slot (slot, closure) -> (
     match closure with Symbol s -> Some (s, Place_slot slot) | _ -> None)
   | Project_value_slot_from (_, slot, closure) -> (
     match closure with Symbol s -> Some (s, Place_slot slot) | _ -> None)

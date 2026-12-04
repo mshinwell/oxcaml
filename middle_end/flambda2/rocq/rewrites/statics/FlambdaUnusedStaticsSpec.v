@@ -127,17 +127,17 @@ Definition named_avoids (D : dropped) (d : named) : bool :=
   match d with
   | Simple s => simple_avoids D s
   | Prim _ args => simples_avoid D args
-  | Closure_of_code code slots => code_kept D code && value_slots_avoid D slots
+  | Set_of_closures code slots => code_kept D code && value_slots_avoid D slots
   | Closure_of_set _ decls slots =>
     function_decls_avoid D decls && value_slots_avoid D slots
-  | Project_value_slot_any _ closure | Project_value_slot_from _ _ closure
+  | Project_value_slot _ closure | Project_value_slot_from _ _ closure
   | Project_function_slot _ _ closure =>
     simple_avoids D closure
   end.
 
 Definition static_const_avoids (D : dropped) (const : static_const) : bool :=
   match const with
-  | Static_const_closure_of_code code slots =>
+  | Static_const_set_of_closures code slots =>
     code_kept D code && value_slots_avoid D slots
   | Static_const_closure_of_set _ symbols decls slots =>
     closure_symbols_avoid D symbols && function_decls_avoid D decls

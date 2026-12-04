@@ -213,7 +213,7 @@ Definition static_const_simples (const : static_const) : list simple :=
   | Static_const_immutable_value_array elements => elements
   | Static_const_boxed_number contents => [contents]
   | Static_const_immutable_string _ => []
-  | Static_const_closure_of_code _ value_slots
+  | Static_const_set_of_closures _ value_slots
   | Static_const_closure_of_set _ _ _ value_slots =>
     map snd value_slots
   end.
@@ -244,7 +244,7 @@ Definition static_const_type (const : static_const)
     end
   | Static_const_immutable_string bytes => Some (this_immutable_string bytes)
   | Static_const_immutable_value_array _ => None
-  | Static_const_closure_of_code code value_slots =>
+  | Static_const_set_of_closures code value_slots =>
     Some (set_of_closures_type code (map fst value_slots) tys)
   | Static_const_closure_of_set slot _ function_decls value_slots =>
     Some (closure_of_set_type slot function_decls (map fst value_slots) tys)
@@ -308,7 +308,7 @@ Definition symbol_typed_env_satisfies_statement : Prop :=
 
 Definition is_closure_const (const : static_const) : bool :=
   match const with
-  | Static_const_closure_of_code _ _ | Static_const_closure_of_set _ _ _ _ =>
+  | Static_const_set_of_closures _ _ | Static_const_closure_of_set _ _ _ _ =>
     true
   | Static_const_block _ _ | Static_const_boxed_number _
   | Static_const_immutable_string _
@@ -504,7 +504,7 @@ Definition example_group : list static_binding :=
    Bind_symbol 2%positive
      (Static_const_boxed_number (Const (Naked_int64 5)));
    Bind_symbol 3%positive
-     (Static_const_closure_of_code example_f [(example_w, Var example_x)]);
+     (Static_const_set_of_closures example_f [(example_w, Var example_x)]);
    Bind_symbol 4%positive
      (Static_const_block 1
         [Symbol 3%positive; Symbol 1%positive; Const (Tagged_immediate 3)]);

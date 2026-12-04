@@ -385,9 +385,9 @@ Definition kind_of_named (kinds : kind_env) (defining_expr : named)
   | Prim p args =>
     let* _ := kinds_of_simples kinds args in
     Some (prim_result_kind p)
-  | Closure_of_code _ value_slots | Closure_of_set _ _ value_slots =>
+  | Set_of_closures _ value_slots | Closure_of_set _ _ value_slots =>
     if value_slots_well_kinded kinds value_slots then Some Value else None
-  | Project_value_slot_any slot closure
+  | Project_value_slot slot closure
   | Project_value_slot_from _ slot closure =>
     let* _ := kind_of_simple kinds closure in
     lookup slot slots
@@ -399,7 +399,7 @@ Definition kind_of_named (kinds : kind_env) (defining_expr : named)
 Definition static_const_well_kinded (kinds : kind_env)
     (const : static_const) : bool :=
   match const with
-  | Static_const_closure_of_code _ value_slots
+  | Static_const_set_of_closures _ value_slots
   | Static_const_closure_of_set _ _ _ value_slots =>
     value_slots_well_kinded kinds value_slots
   | Static_const_block _ fields =>
@@ -727,7 +727,7 @@ Definition state_well_kinded (outer : arity_env) (s : state) : bool :=
 (* The [Simple]s that a step of the expression evaluates. *)
 Definition simples_of_static_const (const : static_const) : list simple :=
   match const with
-  | Static_const_closure_of_code _ value_slots
+  | Static_const_set_of_closures _ value_slots
   | Static_const_closure_of_set _ _ _ value_slots =>
     map snd value_slots
   | Static_const_block _ fields => fields
@@ -746,10 +746,10 @@ Definition simples_read (e : expr) : list simple :=
   match e with
   | Let _ _ (Simple s) _ => [s]
   | Let _ _ (Prim _ args) _ => args
-  | Let _ _ (Closure_of_code _ value_slots) _
+  | Let _ _ (Set_of_closures _ value_slots) _
   | Let _ _ (Closure_of_set _ _ value_slots) _ =>
     map snd value_slots
-  | Let _ _ (Project_value_slot_any _ closure) _
+  | Let _ _ (Project_value_slot _ closure) _
   | Let _ _ (Project_value_slot_from _ _ closure) _
   | Let _ _ (Project_function_slot _ _ closure) _ =>
     [closure]

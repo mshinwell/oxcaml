@@ -137,9 +137,9 @@ Definition variables_in_named (d : named) : list variable :=
   match d with
   | Simple s => variables_in_simple s
   | Prim _ args => variables_in_simples args
-  | Closure_of_code _ slots | Closure_of_set _ _ slots =>
+  | Set_of_closures _ slots | Closure_of_set _ _ slots =>
     variables_in_slots slots
-  | Project_value_slot_any _ closure | Project_value_slot_from _ _ closure
+  | Project_value_slot _ closure | Project_value_slot_from _ _ closure
   | Project_function_slot _ _ closure =>
     variables_in_simple closure
   end.
@@ -147,7 +147,7 @@ Definition variables_in_named (d : named) : list variable :=
 Definition variables_in_static_const (const : static_const)
     : list variable :=
   match const with
-  | Static_const_closure_of_code _ slots
+  | Static_const_set_of_closures _ slots
   | Static_const_closure_of_set _ _ _ slots =>
     variables_in_slots slots
   | Static_const_block _ fields => variables_in_simples fields

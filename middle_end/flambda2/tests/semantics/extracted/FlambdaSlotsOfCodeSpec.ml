@@ -18,7 +18,7 @@ type closure_sight = closure_seen finite_map
 (** val sight_made : closure_sight -> named -> closure_seen option **)
 
 let sight_made known = function
-  | Closure_of_code (code0, _) ->
+  | Set_of_closures (code0, _) ->
     Some (unnamed_function_slot, (unnamed_function_slot, code0) :: [])
   | Closure_of_set (slot, function_decls, _) -> Some (slot, function_decls)
   | Project_function_slot (_, move_to, closure0) -> (
@@ -67,7 +67,7 @@ let slots_seen known value_slots =
 (** val named_sets_seen : closure_sight -> named -> set_seen list **)
 
 let named_sets_seen known = function
-  | Closure_of_code (code0, value_slots) ->
+  | Set_of_closures (code0, value_slots) ->
     ((unnamed_function_slot, code0) :: [], slots_seen known value_slots) :: []
   | Closure_of_set (_, function_decls, value_slots) ->
     (function_decls, slots_seen known value_slots) :: []
@@ -77,7 +77,7 @@ let named_sets_seen known = function
     **)
 
 let static_const_sets_seen known = function
-  | Static_const_closure_of_code (code0, value_slots) ->
+  | Static_const_set_of_closures (code0, value_slots) ->
     ((unnamed_function_slot, code0) :: [], slots_seen known value_slots) :: []
   | Static_const_closure_of_set (_, _, function_decls, value_slots) ->
     (function_decls, slots_seen known value_slots) :: []

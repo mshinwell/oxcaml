@@ -372,7 +372,7 @@ Definition set_of_closures_typed_statement : Prop :=
     (tys : list flambda_type) (v : value),
     env_satisfies tenv statics vars ->
     Forall2 (argument_type tenv) (map snd value_slots) tys ->
-    eval_named statics vars (Closure_of_code code value_slots) = Some v ->
+    eval_named statics vars (Set_of_closures code value_slots) = Some v ->
     type_satisfied statics vars v
       (set_of_closures_type code (map fst value_slots) tys).
 
@@ -420,7 +420,7 @@ Definition let_set_of_closures_statement : Prop :=
     typing_env_well_formed tenv = true ->
     Typing_env.mem None tenv (Name_var x) = false ->
     Forall2 (argument_type tenv) (map snd value_slots) tys ->
-    let closure := Closure_of_code code value_slots in
+    let closure := Set_of_closures code value_slots in
     expr_refines_under
       (Typing_env.replace_equation
          (Typing_env.add_variable_definition tenv x Value Name_mode.normal)
@@ -457,7 +457,7 @@ Definition call_of (callee : simple) (kind : call_kind)
 
 (* A closure of the code, whose value slot holds [x]. *)
 Definition call_closure : named :=
-  Closure_of_code call_code [(call_slot, Var call_x)].
+  Set_of_closures call_code [(call_slot, Var call_x)].
 
 (* [let f x = let g y = y + x in g x]: a local function called through
    its variable. The variable is given the type of the closure, the

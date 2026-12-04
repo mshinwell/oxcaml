@@ -507,7 +507,7 @@ Proof.
   intros k exn ret exn' bindings. subst bindings. cbv beta.
   set (metadata := make_code_metadata [Singleton Value] [Singleton Value]).
   set (closure :=
-         Bind_symbol example_s (Static_const_closure_of_code example_f [])).
+         Bind_symbol example_s (Static_const_set_of_closures example_f [])).
   eapply expr_refines_under_trans.
   - (* The call in the code. *)
     pose (tenv_code :=

@@ -128,9 +128,9 @@ let named_eqb vm d d' =
     match d' with
     | Prim (p', args') -> prim_eqb p p' && simples_eqb vm args args'
     | _ -> false)
-  | Closure_of_code (code0, slots) -> (
+  | Set_of_closures (code0, slots) -> (
     match d' with
-    | Closure_of_code (code', slots') ->
+    | Set_of_closures (code', slots') ->
       Pos.eqb code0 code' && value_slots_eqb vm slots slots'
     | _ -> false)
   | Closure_of_set (slot, decls, slots) -> (
@@ -139,9 +139,9 @@ let named_eqb vm d d' =
       (Pos.eqb slot slot' && names_eqb decls decls')
       && value_slots_eqb vm slots slots'
     | _ -> false)
-  | Project_value_slot_any (slot, closure) -> (
+  | Project_value_slot (slot, closure) -> (
     match d' with
-    | Project_value_slot_any (slot', closure') ->
+    | Project_value_slot (slot', closure') ->
       Pos.eqb slot slot' && simple_eqb vm closure closure'
     | _ -> false)
   | Project_value_slot_from (project_from, slot, closure) -> (
@@ -161,9 +161,9 @@ let named_eqb vm d d' =
 
 let static_const_eqb vm const0 const' =
   match const0 with
-  | Static_const_closure_of_code (code0, slots) -> (
+  | Static_const_set_of_closures (code0, slots) -> (
     match const' with
-    | Static_const_closure_of_code (code', slots') ->
+    | Static_const_set_of_closures (code', slots') ->
       Pos.eqb code0 code' && value_slots_eqb vm slots slots'
     | _ -> false)
   | Static_const_closure_of_set (slot, symbols, decls, slots) -> (

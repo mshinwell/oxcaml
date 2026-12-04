@@ -34,11 +34,11 @@ let simples_in_scope vs args = forallb (simple_in_scope vs) args
 let named_in_scope vs = function
   | Simple s -> simple_in_scope vs s
   | Prim (_, args) -> simples_in_scope vs args
-  | Closure_of_code (_, slots) ->
+  | Set_of_closures (_, slots) ->
     forallb (fun slot -> simple_in_scope vs (snd slot)) slots
   | Closure_of_set (_, _, slots) ->
     forallb (fun slot -> simple_in_scope vs (snd slot)) slots
-  | Project_value_slot_any (_, closure) -> simple_in_scope vs closure
+  | Project_value_slot (_, closure) -> simple_in_scope vs closure
   | Project_value_slot_from (_, _, closure) -> simple_in_scope vs closure
   | Project_function_slot (_, _, closure) -> simple_in_scope vs closure
 
@@ -47,7 +47,7 @@ let named_in_scope vs = function
 let static_binding_in_scope vs = function
   | Bind_symbol (_, const0) -> (
     match const0 with
-    | Static_const_closure_of_code (_, slots) ->
+    | Static_const_set_of_closures (_, slots) ->
       forallb (fun slot -> simple_in_scope vs (snd slot)) slots
     | Static_const_closure_of_set (_, _, _, slots) ->
       forallb (fun slot -> simple_in_scope vs (snd slot)) slots
@@ -303,9 +303,9 @@ let var_in_value_slots x slots =
 let var_in_named x = function
   | Simple s -> var_in_simple x s
   | Prim (_, args) -> var_in_simples x args
-  | Closure_of_code (_, slots) -> var_in_value_slots x slots
+  | Set_of_closures (_, slots) -> var_in_value_slots x slots
   | Closure_of_set (_, _, slots) -> var_in_value_slots x slots
-  | Project_value_slot_any (_, closure) -> var_in_simple x closure
+  | Project_value_slot (_, closure) -> var_in_simple x closure
   | Project_value_slot_from (_, _, closure) -> var_in_simple x closure
   | Project_function_slot (_, _, closure) -> var_in_simple x closure
 
@@ -314,7 +314,7 @@ let var_in_named x = function
 let var_in_static_binding x = function
   | Bind_symbol (_, const0) -> (
     match const0 with
-    | Static_const_closure_of_code (_, slots) -> var_in_value_slots x slots
+    | Static_const_set_of_closures (_, slots) -> var_in_value_slots x slots
     | Static_const_closure_of_set (_, _, _, slots) -> var_in_value_slots x slots
     | Static_const_block (_, fields) -> var_in_simples x fields
     | Static_const_boxed_number contents -> var_in_simple x contents
@@ -605,7 +605,7 @@ let named_defined kinds kind = function
     match kind_of_simple_in_scope kinds s with
     | Some found -> kind_eqb found kind
     | None -> false)
-  | Closure_of_code (_, slots) ->
+  | Set_of_closures (_, slots) ->
     kind_eqb Value kind
     && forallb (fun slot -> simple_in_scope (map fst kinds) (snd slot)) slots
   | Closure_of_set (slot, decls, slots) ->
@@ -669,7 +669,7 @@ let rec symbols_of bindings known =
     match s0 with
     | Bind_symbol (s, const0) -> (
       match const0 with
-      | Static_const_closure_of_code (code0, _) ->
+      | Static_const_set_of_closures (code0, _) ->
         symbols_of bindings0 ((s, Some code0) :: known)
       | Static_const_closure_of_set (slot, _, function_decls, _) ->
         symbols_of bindings0 ((s, lookup slot function_decls) :: known)

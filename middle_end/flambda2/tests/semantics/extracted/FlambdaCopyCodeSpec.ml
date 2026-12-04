@@ -19,8 +19,8 @@ let copy_decls ids function_decls =
 
 let copy_static_const ids const =
   match const with
-  | Static_const_closure_of_code (code0, value_slots) ->
-    Static_const_closure_of_code (copy_of ids code0, value_slots)
+  | Static_const_set_of_closures (code0, value_slots) ->
+    Static_const_set_of_closures (copy_of ids code0, value_slots)
   | Static_const_closure_of_set
       (slot, closure_symbols, function_decls, value_slots) ->
     Static_const_closure_of_set

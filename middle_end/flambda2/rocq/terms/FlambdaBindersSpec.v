@@ -151,9 +151,9 @@ Definition free_variables_of_named (defining_expr : named)
   match defining_expr with
   | Simple s => free_variables_of_simple s
   | Prim _ args => free_variables_of_simples args
-  | Closure_of_code _ value_slots | Closure_of_set _ _ value_slots =>
+  | Set_of_closures _ value_slots | Closure_of_set _ _ value_slots =>
     free_variables_of_value_slots value_slots
-  | Project_value_slot_any _ closure | Project_value_slot_from _ _ closure
+  | Project_value_slot _ closure | Project_value_slot_from _ _ closure
   | Project_function_slot _ _ closure =>
     free_variables_of_simple closure
   end.
@@ -161,7 +161,7 @@ Definition free_variables_of_named (defining_expr : named)
 Definition free_variables_of_static_const (const : static_const)
     : list variable :=
   match const with
-  | Static_const_closure_of_code _ value_slots
+  | Static_const_set_of_closures _ value_slots
   | Static_const_closure_of_set _ _ _ value_slots =>
     free_variables_of_value_slots value_slots
   | Static_const_block _ fields => free_variables_of_simples fields

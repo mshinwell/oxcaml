@@ -17,7 +17,7 @@ let may_be_static = function
     | Unary p0 -> ( match p0 with Box_number _ -> true | _ -> false)
     | Variadic _ -> true
     | _ -> false)
-  | Closure_of_code (_, _) -> true
+  | Set_of_closures (_, _) -> true
   | Closure_of_set (_, _, _) -> true
   | _ -> false
 

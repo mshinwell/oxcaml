@@ -1738,7 +1738,7 @@ from such a variable that names the function slot it projects from
 unit makes a set of closures with the code at that function slot,
 every such set gives the value slot that symbol or constant and, if it
 is a symbol, it is in scope (`slot_held`, `read_code_slot`); a
-`Project_value_slot_any`, which names no function slot, is left as it is;
+`Project_value_slot`, which names no function slot, is left as it is;
 a second pass over the result (`know_code_slots`) changes calls only:
 where a variable is bound to a `Project_value_slot_from` from a
 variable known to be a closure of a code, the result of the first pass

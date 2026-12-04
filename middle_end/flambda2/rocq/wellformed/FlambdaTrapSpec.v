@@ -457,7 +457,7 @@ Definition raise_in_code_of_one_continuation : expr :=
           (Apply_cont
              (Apply_cont_expr both [Const (Tagged_immediate 0%Z)]
                 (Some (Pop both (Some No_trace))))))]
-    (Let f Value (Closure_of_code id [])
+    (Let f Value (Set_of_closures id [])
        (Let_cont_non_recursive after
           (Handler [x] (make_handler_metadata [Value])
              (Apply_cont

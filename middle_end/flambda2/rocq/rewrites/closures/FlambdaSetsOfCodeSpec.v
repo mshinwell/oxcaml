@@ -109,18 +109,18 @@ Definition set_made : Type :=
    FlambdaValueSpec.closure_in_set reads its closure. *)
 Definition named_sets_made (d : named) : list set_made :=
   match d with
-  | Closure_of_code code value_slots =>
+  | Set_of_closures code value_slots =>
     [([(unnamed_function_slot, code)], value_slots)]
   | Closure_of_set _ function_decls value_slots =>
     [(function_decls, value_slots)]
-  | Simple _ | Prim _ _ | Project_value_slot_any _ _
+  | Simple _ | Prim _ _ | Project_value_slot _ _
   | Project_value_slot_from _ _ _ | Project_function_slot _ _ _ =>
     []
   end.
 
 Definition static_const_sets_made (const : static_const) : list set_made :=
   match const with
-  | Static_const_closure_of_code code value_slots =>
+  | Static_const_set_of_closures code value_slots =>
     [([(unnamed_function_slot, code)], value_slots)]
   | Static_const_closure_of_set _ _ function_decls value_slots =>
     [(function_decls, value_slots)]

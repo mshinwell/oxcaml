@@ -144,7 +144,7 @@ Definition stated_of_static_const (Y : symbols_stated) (const : static_const)
       (false, Subkind_variant [] (Shape_determined tag fields Shapes_nil))
     | None => not_null
     end
-  | Static_const_closure_of_code _ _ | Static_const_closure_of_set _ _ _ _
+  | Static_const_set_of_closures _ _ | Static_const_closure_of_set _ _ _ _
   | Static_const_boxed_number _ | Static_const_immutable_string _
   | Static_const_immutable_value_array _ =>
     not_null

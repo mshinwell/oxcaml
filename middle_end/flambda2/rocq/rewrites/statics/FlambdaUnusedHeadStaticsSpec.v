@@ -155,7 +155,7 @@ Definition value_slots_plain (slots : list (value_slot * simple)) : bool :=
 
 Definition static_const_total (const : static_const) : bool :=
   match const with
-  | Static_const_closure_of_code _ slots => value_slots_plain slots
+  | Static_const_set_of_closures _ slots => value_slots_plain slots
   | Static_const_closure_of_set slot _ decls slots =>
     match lookup slot decls with
     | Some _ => value_slots_plain slots

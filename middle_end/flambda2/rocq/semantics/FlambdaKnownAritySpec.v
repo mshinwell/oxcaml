@@ -379,15 +379,15 @@ Definition known_arity_bindings : list static_binding :=
       Bind_code tupled_none_code_id
         (returns_one (make_tupled_code_metadata [] one_value));
       Bind_symbol constant_symbol
-        (Static_const_closure_of_code constant_code_id []);
+        (Static_const_set_of_closures constant_code_id []);
       Bind_symbol of_void_symbol
-        (Static_const_closure_of_code of_void_code_id []);
+        (Static_const_set_of_closures of_void_code_id []);
       Bind_symbol newer_first_symbol
-        (Static_const_closure_of_code newer_first_code_id []);
+        (Static_const_set_of_closures newer_first_code_id []);
       Bind_symbol tupled_one_symbol
-        (Static_const_closure_of_code tupled_one_code_id []);
+        (Static_const_set_of_closures tupled_one_code_id []);
       Bind_symbol tupled_none_symbol
-        (Static_const_closure_of_code tupled_none_code_id []);
+        (Static_const_set_of_closures tupled_none_code_id []);
       Bind_symbol single_symbol
         (Static_const_block 0 [Const (Tagged_immediate 1)])].
 

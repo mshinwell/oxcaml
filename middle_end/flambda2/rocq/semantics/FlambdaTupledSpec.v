@@ -273,9 +273,9 @@ Definition tupled_bindings : list static_binding :=
   [Bind_code tupled_first_code_id tupled_first_code;
    Bind_code untupled_identity_code_id untupled_identity_code;
    Bind_symbol tupled_first_symbol
-     (Static_const_closure_of_code tupled_first_code_id []);
+     (Static_const_set_of_closures tupled_first_code_id []);
    Bind_symbol untupled_identity_symbol
-     (Static_const_closure_of_code untupled_identity_code_id []);
+     (Static_const_set_of_closures untupled_identity_code_id []);
    Bind_symbol pair_symbol
      (Static_const_block 0
         [Const (Tagged_immediate 1); Const (Tagged_immediate 2)]);

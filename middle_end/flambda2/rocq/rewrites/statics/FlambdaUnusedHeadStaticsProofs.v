@@ -104,7 +104,7 @@ Proof.
   - exact (fun H => H).
   - exact (fun H => H).
   - exact (eval_projection_statics_extend statics' statics vars
-             (Project_value_slot_any slot closure) v Hextend eq_refl).
+             (Project_value_slot slot closure) v Hextend eq_refl).
   - exact (eval_projection_statics_extend statics' statics vars
              (Project_value_slot_from pfrom slot closure) v Hextend eq_refl).
   - simpl. destruct (eval_simple vars closure) as [c | ]; [ | discriminate ].

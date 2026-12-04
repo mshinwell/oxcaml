@@ -74,17 +74,17 @@ type simple =
 type named =
   | Simple of simple
   | Prim of prim * simple list
-  | Closure_of_code of code_id * (value_slot * simple) list
+  | Set_of_closures of code_id * (value_slot * simple) list
   | Closure_of_set of
       function_slot
       * (function_slot * code_id) list
       * (value_slot * simple) list
-  | Project_value_slot_any of value_slot * simple
+  | Project_value_slot of value_slot * simple
   | Project_value_slot_from of function_slot * value_slot * simple
   | Project_function_slot of function_slot * function_slot * simple
 
 type static_const =
-  | Static_const_closure_of_code of code_id * (value_slot * simple) list
+  | Static_const_set_of_closures of code_id * (value_slot * simple) list
   | Static_const_closure_of_set of
       function_slot
       * (function_slot * symbol) list

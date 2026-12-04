@@ -244,7 +244,7 @@ Definition stated_of_named (S : stated_in_scope) (d : named)
   | Prim (Variadic (Make_immutable_array _)) _ => not_null
   | Prim (Heap (Make_block_with_identity _ _)) _ => not_null
   | Prim (Heap (Make_mutable_array _)) _ => not_null
-  | Closure_of_code _ _ => not_null
+  | Set_of_closures _ _ => not_null
   | Closure_of_set _ _ _ => not_null
   | Project_function_slot _ _ _ => not_null
   | _ => any_value

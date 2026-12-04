@@ -698,8 +698,8 @@ Definition run_without_heap (d : named) : bool :=
   | Prim (Heap _) _ => false
   | Prim (Unary _ | Binary _ | Variadic _ | Region_primitive _) args =>
     forallb closed_simple args
-  | Simple _ | Closure_of_code _ _ | Closure_of_set _ _ _
-  | Project_value_slot_any _ _ | Project_value_slot_from _ _ _
+  | Simple _ | Set_of_closures _ _ | Closure_of_set _ _ _
+  | Project_value_slot _ _ | Project_value_slot_from _ _ _
   | Project_function_slot _ _ _ =>
     true
   end.
@@ -891,7 +891,7 @@ Proof.
       try discriminate.
     { cbn -[static_const_eq_dec] in Hsym.
       destruct
-        (static_const_eq_dec (Static_const_closure_of_code code []) expected)
+        (static_const_eq_dec (Static_const_set_of_closures code []) expected)
         as [<- | ];
         [ | discriminate ].
       simpl in Hs. injection Hs as <-. simpl in Hmade.

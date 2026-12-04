@@ -164,7 +164,7 @@ Definition closed_simple (s : simple) : bool :=
 (* A static constant with no variable in it. *)
 Definition closed_static_const (const : static_const) : bool :=
   match const with
-  | Static_const_closure_of_code _ value_slots
+  | Static_const_set_of_closures _ value_slots
   | Static_const_closure_of_set _ _ _ value_slots =>
     forallb (fun slot => closed_simple (snd slot)) value_slots
   | Static_const_block _ fields => forallb closed_simple fields
@@ -237,8 +237,8 @@ Definition unknown_field : const := Naked_immediate 0.
 Definition set_of_binding (binding : static_binding)
     : list (symbol * static_const) :=
   match binding with
-  | Bind_symbol s (Static_const_closure_of_code code _) =>
-    [(s, Static_const_closure_of_code code [])]
+  | Bind_symbol s (Static_const_set_of_closures code _) =>
+    [(s, Static_const_set_of_closures code [])]
   | Bind_symbol s (Static_const_closure_of_set slot symbols decls _) =>
     let set := Static_const_closure_of_set slot symbols decls [] in
     match eval_static_const [] set with
@@ -323,10 +323,10 @@ Definition named_known (statics : static_env) (d : named) : bool :=
   | Prim p args =>
     prim_may_fold p && negb (reads_string p)
     && forallb (simple_known statics) args
-  | Project_value_slot_any _ closure | Project_value_slot_from _ _ closure
+  | Project_value_slot _ closure | Project_value_slot_from _ _ closure
   | Project_function_slot _ _ closure =>
     simple_known statics closure
-  | Simple _ | Closure_of_code _ _ | Closure_of_set _ _ _ => false
+  | Simple _ | Set_of_closures _ _ | Closure_of_set _ _ _ => false
   end.
 
 (* The defining expression, or its value under [statics] if all its

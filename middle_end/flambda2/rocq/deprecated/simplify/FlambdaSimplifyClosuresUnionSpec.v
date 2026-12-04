@@ -605,8 +605,8 @@ Definition example_union_same_case_statement : Prop :=
    code: the two have the same slot and different cases, and the
    parameter is defined at its kind and no more. *)
 Definition example_union_one_slot_two_codes_statement : Prop :=
-  example_union_of_two (Closure_of_code 1%positive [])
-    (Closure_of_code 2%positive [])
+  example_union_of_two (Set_of_closures 1%positive [])
+    (Set_of_closures 2%positive [])
   = Some Proof_of_property.Unknown.
 
 (* A closure and a value of which nothing is known: the parameter is

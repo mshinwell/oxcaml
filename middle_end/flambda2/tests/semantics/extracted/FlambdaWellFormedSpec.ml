@@ -248,7 +248,7 @@ let static_set_whole bindings = function
 let static_set_code_ids = function
   | Bind_symbol (_, const) -> (
     match const with
-    | Static_const_closure_of_code (code0, _) -> code0 :: []
+    | Static_const_set_of_closures (code0, _) -> code0 :: []
     | Static_const_closure_of_set (_, _, function_decls, _) ->
       map snd function_decls
     | _ -> [])
@@ -336,16 +336,16 @@ let value_slots_in_range value_slots =
 let named_in_range = function
   | Simple s -> simple_in_range s
   | Prim (p, args) -> prim_in_range p && forallb simple_in_range args
-  | Closure_of_code (_, value_slots) -> value_slots_in_range value_slots
+  | Set_of_closures (_, value_slots) -> value_slots_in_range value_slots
   | Closure_of_set (_, _, value_slots) -> value_slots_in_range value_slots
-  | Project_value_slot_any (_, closure) -> simple_in_range closure
+  | Project_value_slot (_, closure) -> simple_in_range closure
   | Project_value_slot_from (_, _, closure) -> simple_in_range closure
   | Project_function_slot (_, _, closure) -> simple_in_range closure
 
 (** val static_const_in_range : static_const -> bool **)
 
 let static_const_in_range = function
-  | Static_const_closure_of_code (_, value_slots) ->
+  | Static_const_set_of_closures (_, value_slots) ->
     value_slots_in_range value_slots
   | Static_const_closure_of_set (_, _, _, value_slots) ->
     value_slots_in_range value_slots

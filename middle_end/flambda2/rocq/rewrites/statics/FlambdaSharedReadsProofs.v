@@ -142,7 +142,7 @@ Qed.
 Lemma read_of_cases (d : named) (s : symbol) (p : static_place) :
   read_of d = Some (s, p) ->
   (∃ slot : value_slot,
-    d = Project_value_slot_any slot (Symbol s) ∧ p = Place_slot slot)
+    d = Project_value_slot slot (Symbol s) ∧ p = Place_slot slot)
   ∨ (∃ (from : function_slot) (slot : value_slot),
       d = Project_value_slot_from from slot (Symbol s) ∧ p = Place_slot slot)
   ∨ (∃ (kind : block_access_kind) (mut : mutability) (field : Z),

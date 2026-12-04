@@ -327,12 +327,15 @@ names they bind have the same ones.
 - `Project_value_slot` and `Project_function_slot`, unary primitives in
   the compiler, are forms of `named` of their own, as their meaning is
   fixed by that of closures.
-- A set of closures has two presentations. `Closure_of_code` and
-  `Static_const_closure_of_code` are the closure of one code with no
-  set around it, whose function slot is not named; they are not the
-  compiler's `Set_of_closures` and `Static_const.Set_of_closures`,
-  which are whole sets. `Project_value_slot_any` projects from a
-  closure whatever function slot it is at. `Closure_of_set` and
+- A set of closures has two presentations. `Set_of_closures` and
+  `Static_const_set_of_closures` have the compiler's names and are
+  narrower than the compiler's `Set_of_closures` and
+  `Static_const.Set_of_closures`, which are whole sets: each is the
+  closure of one code with no set around it, whose function slot is
+  not named. `Project_value_slot` projects from a closure whatever
+  function slot it is at; it has the compiler's name and is narrower
+  than the compiler's `Project_value_slot`, which names the function
+  slot that it projects from. `Closure_of_set` and
   `Static_const_closure_of_set` are a set of any number of functions,
   each at a named function slot; `Project_value_slot_from` is the
   compiler's projection of a value slot, which names the function slot

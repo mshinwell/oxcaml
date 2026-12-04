@@ -13,7 +13,7 @@ open ListDef
 (** val static_const_simples : static_const -> simple list **)
 
 let static_const_simples = function
-  | Static_const_closure_of_code (_, value_slots) -> map snd value_slots
+  | Static_const_set_of_closures (_, value_slots) -> map snd value_slots
   | Static_const_closure_of_set (_, _, _, value_slots) -> map snd value_slots
   | Static_const_block (_, fields) -> fields
   | Static_const_boxed_number contents -> contents :: []
@@ -25,7 +25,7 @@ let static_const_simples = function
 
 let static_const_type const tys =
   match const with
-  | Static_const_closure_of_code (code, value_slots) ->
+  | Static_const_set_of_closures (code, value_slots) ->
     Some (set_of_closures_type code (map fst value_slots) tys)
   | Static_const_closure_of_set (slot, _, function_decls, value_slots) ->
     Some (closure_of_set_type slot function_decls (map fst value_slots) tys)
@@ -65,7 +65,7 @@ let define_symbol_with_type tenv s ty =
 (** val is_closure_const : static_const -> bool **)
 
 let is_closure_const = function
-  | Static_const_closure_of_code (_, _) -> true
+  | Static_const_set_of_closures (_, _) -> true
   | Static_const_closure_of_set (_, _, _, _) -> true
   | _ -> false
 

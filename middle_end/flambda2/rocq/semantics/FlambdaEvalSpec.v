@@ -97,7 +97,7 @@ Fixpoint eval_value_slots (vars : env)
 
 (* CR mshinwell: the projection of a value slot from what is not a closure,
    or from a closure that has not got the slot, is undefined (the cases
-   [Project_value_slot_any] and [Project_value_slot_from] of [eval_named]).
+   [Project_value_slot] and [Project_value_slot_from] of [eval_named]).
    Simplify makes such a projection [Invalid] where the type of the
    closure shows it. Not certain: whether a term that the compiler builds
    can project, in code that runs, a slot that the closure has not got.
@@ -110,14 +110,14 @@ Definition eval_named (statics : static_env) (vars : env)
   | Prim p args =>
     let* vs := eval_simples vars args in
     eval_prim statics p vs
-  | Closure_of_code code value_slots =>
+  | Set_of_closures code value_slots =>
     let* vs := eval_value_slots vars value_slots in
     Some (Value_closure code vs)
   | Closure_of_set slot function_decls value_slots =>
     let* _ := lookup slot function_decls in
     let* vs := eval_value_slots vars value_slots in
     Some (Value_closure_of_set slot function_decls vs)
-  | Project_value_slot_any slot closure =>
+  | Project_value_slot slot closure =>
     let* v := eval_simple vars closure in
     let* called := closure_of statics v in
     lookup slot (snd called)
@@ -142,8 +142,8 @@ Definition exec_named (statics : static_env) (hp : heap)
     let* vs := eval_simples vars args in
     let* '(v, hp') := exec_prim statics hp p vs in
     Some (v, hp', rd)
-  | Simple _ | Closure_of_code _ _ | Closure_of_set _ _ _
-  | Project_value_slot_any _ _ | Project_value_slot_from _ _ _
+  | Simple _ | Set_of_closures _ _ | Closure_of_set _ _ _
+  | Project_value_slot _ _ | Project_value_slot_from _ _ _
   | Project_function_slot _ _ _ =>
     let* v := eval_named statics vars defining_expr in
     Some (v, hp, rd)
@@ -156,7 +156,7 @@ Definition exec_named (statics : static_env) (hp : heap)
 Definition eval_static_const (vars : env) (const : static_const)
     : option statically_allocated_value :=
   match const with
-  | Static_const_closure_of_code code value_slots =>
+  | Static_const_set_of_closures code value_slots =>
     let* vs := eval_value_slots vars value_slots in
     Some (Static_closure code vs)
   | Static_const_closure_of_set slot closure_symbols function_decls

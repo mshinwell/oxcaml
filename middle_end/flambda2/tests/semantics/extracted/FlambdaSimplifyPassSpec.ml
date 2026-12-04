@@ -493,7 +493,7 @@ let simplify_named tenv defining_expr =
           | _ -> Not_known
         else Becomes_invalid
       | None -> Not_known)
-    | Closure_of_code (code, value_slots) -> (
+    | Set_of_closures (code, value_slots) -> (
       match simplify_simples tenv (map snd value_slots) with
       | Some answers ->
         Stays_with_type
@@ -580,7 +580,7 @@ let type_in_scope_b tenv ty =
 
 let resolve_value_slot tenv declared defining_expr =
   match defining_expr with
-  | Project_value_slot_any (slot, closure) -> (
+  | Project_value_slot (slot, closure) -> (
     match simplify_simple tenv closure with
     | Some p -> (
       let ty, _ = p in

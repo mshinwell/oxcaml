@@ -68,10 +68,10 @@ Definition project_static_closure_statement : Prop :=
     (x : variable) (kind : flambda_kind) (body : expr),
     expr_equivalent
       (Let_static
-         [Bind_symbol s (Static_const_closure_of_code code [(slot, contents)])]
-         (Let x kind (Project_value_slot_any slot (Symbol s)) body))
+         [Bind_symbol s (Static_const_set_of_closures code [(slot, contents)])]
+         (Let x kind (Project_value_slot slot (Symbol s)) body))
       (Let_static
-         [Bind_symbol s (Static_const_closure_of_code code [(slot, contents)])]
+         [Bind_symbol s (Static_const_set_of_closures code [(slot, contents)])]
          (Let x kind (Simple contents) body)).
 
 Definition let_static_code_refines_statement : Prop :=

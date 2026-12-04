@@ -2091,12 +2091,12 @@ Definition over_application_unit : expr :=
   Let_static
     [Bind_code 1%positive
        (Code [x] my_closure ret exn (make_code_metadata one one)
-          (Let g Value (Closure_of_code 2%positive [])
+          (Let g Value (Set_of_closures 2%positive [])
              (Apply_cont (Apply_cont_expr ret [Var g] None))));
      Bind_code 2%positive
        (Code [x] my_closure ret exn (make_code_metadata one one)
           (Apply_cont (Apply_cont_expr ret [Var x] None)))]
-    (Let f Value (Closure_of_code 1%positive [])
+    (Let f Value (Set_of_closures 1%positive [])
        (Let_cont_non_recursive after
           (Handler [x] (make_handler_metadata [Value])
              (Apply_cont (Apply_cont_expr leave [Var x] None)))
@@ -2134,7 +2134,7 @@ Definition partial_application_unit : expr :=
     [Bind_code 1%positive
        (Code [x; y] my_closure ret exn (make_code_metadata (one ++ one) one)
           (Apply_cont (Apply_cont_expr ret [Var y] None)))]
-    (Let f Value (Closure_of_code 1%positive [])
+    (Let f Value (Set_of_closures 1%positive [])
        (Let_cont_non_recursive last
           (Handler [x] (make_handler_metadata [Value])
              (Apply_cont (Apply_cont_expr leave [Var x] None)))

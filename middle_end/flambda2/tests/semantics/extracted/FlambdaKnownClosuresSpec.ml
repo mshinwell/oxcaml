@@ -13,7 +13,7 @@ type known_closures = (symbol * static_const) list
 let static_closure_made = function
   | Bind_symbol (s, const) -> (
     match const with
-    | Static_const_closure_of_code (_, _) -> (s, const) :: []
+    | Static_const_set_of_closures (_, _) -> (s, const) :: []
     | Static_const_closure_of_set (_, _, _, _) -> (s, const) :: []
     | _ -> [])
   | _ -> []
@@ -43,7 +43,7 @@ let rec forget_slot_vars xs known =
     simple) list) option **)
 
 let static_closure_slots = function
-  | Static_const_closure_of_code (_, slots) ->
+  | Static_const_set_of_closures (_, slots) ->
     Some (unnamed_function_slot, slots)
   | Static_const_closure_of_set (slot, _, _, slots) -> Some (slot, slots)
   | _ -> None
@@ -69,7 +69,7 @@ let slot_read known project_from slot = function
 
 let read_slot_named known d =
   match d with
-  | Project_value_slot_any (slot, closure) -> (
+  | Project_value_slot (slot, closure) -> (
     match slot_read known None slot closure with
     | Some contents -> Simple contents
     | None -> d)
@@ -82,7 +82,7 @@ let read_slot_named known d =
 (** val static_closure_code : static_const -> code_id option **)
 
 let static_closure_code = function
-  | Static_const_closure_of_code (code, _) -> Some code
+  | Static_const_set_of_closures (code, _) -> Some code
   | Static_const_closure_of_set (slot, _, function_decls, _) ->
     lookup slot function_decls
   | _ -> None

@@ -402,9 +402,9 @@ Definition identity_symbol : symbol := 2%positive.
 Definition example_bindings : list static_binding :=
   [Bind_code first_code_id first_code;
    Bind_code identity_code_id identity_code;
-   Bind_symbol first_symbol (Static_const_closure_of_code first_code_id []);
+   Bind_symbol first_symbol (Static_const_set_of_closures first_code_id []);
    Bind_symbol identity_symbol
-     (Static_const_closure_of_code identity_code_id [])].
+     (Static_const_set_of_closures identity_code_id [])].
 
 (* [first 1], and then its result applied to [2]. *)
 Definition partial_example : expr :=
@@ -483,9 +483,9 @@ Definition raiser_code : code :=
 Definition raising_bindings : list static_binding :=
   [Bind_code raise_code_id raise_code;
    Bind_code raiser_code_id raiser_code;
-   Bind_symbol raise_symbol (Static_const_closure_of_code raise_code_id []);
+   Bind_symbol raise_symbol (Static_const_set_of_closures raise_code_id []);
    Bind_symbol raiser_symbol
-     (Static_const_closure_of_code raiser_code_id [])].
+     (Static_const_set_of_closures raiser_code_id [])].
 
 (* The callee given two arguments, of which its code takes one; the
    exception continuation of the call has one extra argument, 9. *)

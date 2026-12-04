@@ -125,17 +125,17 @@ type simple =
 type named =
   | Simple of simple
   | Prim of prim * simple list
-  | Closure_of_code of code_id * (value_slot * simple) list
+  | Set_of_closures of code_id * (value_slot * simple) list
   | Closure_of_set of
       function_slot
       * (function_slot * code_id) list
       * (value_slot * simple) list
-  | Project_value_slot_any of value_slot * simple
+  | Project_value_slot of value_slot * simple
   | Project_value_slot_from of function_slot * value_slot * simple
   | Project_function_slot of function_slot * function_slot * simple
 
 type static_const =
-  | Static_const_closure_of_code of code_id * (value_slot * simple) list
+  | Static_const_set_of_closures of code_id * (value_slot * simple) list
   | Static_const_closure_of_set of
       function_slot
       * (function_slot * symbol) list
@@ -226,9 +226,9 @@ let simple_eq_dec s s' =
 
 let static_const_eq_dec const0 const' =
   match const0 with
-  | Static_const_closure_of_code (code0, value_slots) -> (
+  | Static_const_set_of_closures (code0, value_slots) -> (
     match const' with
-    | Static_const_closure_of_code (code1, value_slots0) ->
+    | Static_const_set_of_closures (code1, value_slots0) ->
       if Pos.eq_dec code0 code1
       then
         list_eq_dec

@@ -697,7 +697,7 @@ Definition simplify_named (tenv : Typing_env.t) (defining_expr : named)
         end
       else Becomes_invalid
     end
-  | Closure_of_code code value_slots =>
+  | Set_of_closures code value_slots =>
     match simplify_simples tenv (map snd value_slots) with
     | Some answers =>
       Stays_with_type
@@ -721,7 +721,7 @@ Definition simplify_named (tenv : Typing_env.t) (defining_expr : named)
         (Stays_with_kind Value)
     | None => Not_known
     end
-  | Project_value_slot_any _ _ | Project_value_slot_from _ _ _ => Not_known
+  | Project_value_slot _ _ | Project_value_slot_from _ _ _ => Not_known
   end.
 
 (* The arguments of a primitive replaced by their canonical elements. *)
@@ -733,8 +733,8 @@ Definition canonical_named (tenv : Typing_env.t) (defining_expr : named)
     | Some answers => Prim p (map snd answers)
     | None => defining_expr
     end
-  | Simple _ | Closure_of_code _ _ | Closure_of_set _ _ _
-  | Project_value_slot_any _ _ | Project_value_slot_from _ _ _
+  | Simple _ | Set_of_closures _ _ | Closure_of_set _ _ _
+  | Project_value_slot _ _ | Project_value_slot_from _ _ _
   | Project_function_slot _ _ _ =>
     defining_expr
   end.
@@ -827,7 +827,7 @@ Definition simplify_let (tenv : Typing_env.t) (x : variable)
 Definition resolve_value_slot (tenv : Typing_env.t) (declared : flambda_kind)
     (defining_expr : named) : named :=
   match defining_expr with
-  | Project_value_slot_any slot closure
+  | Project_value_slot slot closure
   | Project_value_slot_from _ slot closure =>
     match simplify_simple tenv closure with
     | Some (ty, _) =>
@@ -837,7 +837,7 @@ Definition resolve_value_slot (tenv : Typing_env.t) (declared : flambda_kind)
       end
     | None => defining_expr
     end
-  | Simple _ | Prim _ _ | Closure_of_code _ _ | Closure_of_set _ _ _
+  | Simple _ | Prim _ _ | Set_of_closures _ _ | Closure_of_set _ _ _
   | Project_function_slot _ _ _ =>
     defining_expr
   end.
@@ -1643,7 +1643,7 @@ Definition example_pass_call_statement : Prop :=
     let unknown (body : expr) : expr :=
       Let example_x Value (example_opaque Value (Tagged_immediate 5)) body
     in
-    let closure := Closure_of_code example_f [(example_w, Var example_x)] in
+    let closure := Set_of_closures example_f [(example_w, Var example_x)] in
     let call (callee : simple) (kind : call_kind) : expr :=
       Apply
         (Apply_expr (Some callee) kind [Var example_x] k exn []
@@ -1664,7 +1664,7 @@ Definition example_pass_call_from_pair_statement : Prop :=
     let unknown (body : expr) : expr :=
       Let example_x Value (example_opaque Value (Tagged_immediate 5)) body
     in
-    let closure := Closure_of_code example_f [(example_w, Var example_x)] in
+    let closure := Set_of_closures example_f [(example_w, Var example_x)] in
     let pair :=
       Prim (Variadic (Make_block (Block_kind_values 0)))
         [Var example_c; Var example_x]
@@ -1701,12 +1701,11 @@ Definition example_pass_value_slot_statement : Prop :=
     let unknown (body : expr) : expr :=
       Let example_x Value (example_opaque Value (Tagged_immediate 5)) body
     in
-    let closure := Closure_of_code example_f [(example_w, Var example_x)] in
+    let closure := Set_of_closures example_f [(example_w, Var example_x)] in
     simplify_by_types
       (unknown
          (Let example_c Value closure
-            (Let example_y Value
-               (Project_value_slot_any example_w (Var example_c))
+            (Let example_y Value (Project_value_slot example_w (Var example_c))
                (Apply_cont (Apply_cont_expr k [Var example_y] None)))))
     = unknown
         (Let example_c Value closure
@@ -1752,7 +1751,7 @@ Definition example_pass_unknown_let_statement : Prop :=
     let unknown (body : expr) : expr :=
       Let example_c Value (example_opaque Value (Tagged_immediate 5)) body
     in
-    let project := Project_value_slot_any example_w (Var example_c) in
+    let project := Project_value_slot example_w (Var example_c) in
     let pair :=
       Prim (Variadic (Make_block (Block_kind_values 0)))
         [Var example_y; Var example_y]
@@ -1825,7 +1824,7 @@ Definition example_pass_static_closure_statement : Prop :=
            [Singleton Value] [Singleton Value])
     in
     let bindings (kind : call_kind) : list static_binding :=
-      [Bind_symbol example_s (Static_const_closure_of_code example_f []);
+      [Bind_symbol example_s (Static_const_set_of_closures example_f []);
        Bind_code example_f
          (Code [example_x] example_p ret exn'
             (make_code_metadata [Singleton Value] [Singleton Value])

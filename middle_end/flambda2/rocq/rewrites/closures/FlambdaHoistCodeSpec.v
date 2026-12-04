@@ -189,9 +189,9 @@ Definition decls_bound (bound : code_id -> bool)
 Definition named_closures_bound (bound : code_id -> bool) (d : named)
     : bool :=
   match d with
-  | Closure_of_code code _ => bound code
+  | Set_of_closures code _ => bound code
   | Closure_of_set _ decls _ => decls_bound bound decls
-  | Simple _ | Prim _ _ | Project_value_slot_any _ _
+  | Simple _ | Prim _ _ | Project_value_slot _ _
   | Project_value_slot_from _ _ _ | Project_function_slot _ _ _ =>
     true
   end.
@@ -199,7 +199,7 @@ Definition named_closures_bound (bound : code_id -> bool) (d : named)
 Definition const_closures_bound (bound : code_id -> bool)
     (const : static_const) : bool :=
   match const with
-  | Static_const_closure_of_code code _ => bound code
+  | Static_const_set_of_closures code _ => bound code
   | Static_const_closure_of_set _ _ decls _ => decls_bound bound decls
   | Static_const_block _ _ | Static_const_boxed_number _
   | Static_const_immutable_string _

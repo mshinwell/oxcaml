@@ -100,7 +100,7 @@ Import ListNotations.
 (* The projections of a value slot. *)
 Definition is_projection (d : named) : bool :=
   match d with
-  | Project_value_slot_any _ _ | Project_value_slot_from _ _ _ => true
+  | Project_value_slot _ _ | Project_value_slot_from _ _ _ => true
   | _ => false
   end.
 
@@ -108,7 +108,7 @@ Definition is_projection (d : named) : bool :=
    what is not a projection. *)
 Definition projected_from (d : named) : list simple :=
   match d with
-  | Project_value_slot_any _ closure | Project_value_slot_from _ _ closure =>
+  | Project_value_slot _ closure | Project_value_slot_from _ _ closure =>
     [closure]
   | _ => []
   end.
@@ -151,8 +151,7 @@ Definition projected_under_let (known : projected) (x : variable)
    the same function slot where they name one. *)
 Definition same_projection (d d' : named) : bool :=
   match d, d' with
-  | Project_value_slot_any slot closure,
-    Project_value_slot_any slot' closure' =>
+  | Project_value_slot slot closure, Project_value_slot slot' closure' =>
     Pos.eqb slot slot' && same_simples [closure] [closure']
   | Project_value_slot_from project_from slot closure,
     Project_value_slot_from project_from' slot' closure' =>

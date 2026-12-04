@@ -448,7 +448,7 @@ Definition named_sets_well_formed (d : named) : bool :=
   match d with
   | Closure_of_set slot function_decls _ =>
     set_well_formed slot function_decls
-  | Simple _ | Prim _ _ | Closure_of_code _ _ | Project_value_slot_any _ _
+  | Simple _ | Prim _ _ | Set_of_closures _ _ | Project_value_slot _ _
   | Project_value_slot_from _ _ _ | Project_function_slot _ _ _ =>
     true
   end.
@@ -507,7 +507,7 @@ Definition static_set_whole (bindings : list static_binding)
               bindings)
          closure_symbols
   | Bind_symbol _
-      (Static_const_closure_of_code _ _ | Static_const_block _ _
+      (Static_const_set_of_closures _ _ | Static_const_block _ _
       | Static_const_boxed_number _ | Static_const_immutable_string _
       | Static_const_immutable_value_array _)
   | Bind_code _ _ | Bind_deleted_code _ =>
@@ -518,7 +518,7 @@ Definition static_set_whole (bindings : list static_binding)
    binds a closure; none for another binding. *)
 Definition static_set_code_ids (binding : static_binding) : list code_id :=
   match binding with
-  | Bind_symbol _ (Static_const_closure_of_code code _) => [code]
+  | Bind_symbol _ (Static_const_set_of_closures code _) => [code]
   | Bind_symbol _ (Static_const_closure_of_set _ _ function_decls _) =>
     map snd function_decls
   | Bind_symbol _
@@ -644,16 +644,16 @@ Definition named_in_range (d : named) : bool :=
   match d with
   | Simple s => simple_in_range s
   | Prim p args => prim_in_range p && forallb simple_in_range args
-  | Closure_of_code _ value_slots | Closure_of_set _ _ value_slots =>
+  | Set_of_closures _ value_slots | Closure_of_set _ _ value_slots =>
     value_slots_in_range value_slots
-  | Project_value_slot_any _ closure | Project_value_slot_from _ _ closure
+  | Project_value_slot _ closure | Project_value_slot_from _ _ closure
   | Project_function_slot _ _ closure =>
     simple_in_range closure
   end.
 
 Definition static_const_in_range (const : static_const) : bool :=
   match const with
-  | Static_const_closure_of_code _ value_slots
+  | Static_const_set_of_closures _ value_slots
   | Static_const_closure_of_set _ _ _ value_slots =>
     value_slots_in_range value_slots
   | Static_const_block tag fields =>

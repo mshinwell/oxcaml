@@ -204,7 +204,7 @@ Definition projected (statics : static_env) (vars : env)
   match project_from with
   | Some from =>
     eval_named statics vars (Project_value_slot_from from slot closure)
-  | None => eval_named statics vars (Project_value_slot_any slot closure)
+  | None => eval_named statics vars (Project_value_slot slot closure)
   end.
 
 Lemma slot_read_sound (known : known_closures) (vars : env)

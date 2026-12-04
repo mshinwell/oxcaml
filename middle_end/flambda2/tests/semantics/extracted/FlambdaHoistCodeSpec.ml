@@ -56,14 +56,14 @@ let decls_bound bound decls = forallb (fun decl -> bound (snd decl)) decls
 (** val named_closures_bound : (code_id -> bool) -> named -> bool **)
 
 let named_closures_bound bound = function
-  | Closure_of_code (code0, _) -> bound code0
+  | Set_of_closures (code0, _) -> bound code0
   | Closure_of_set (_, decls, _) -> decls_bound bound decls
   | _ -> true
 
 (** val const_closures_bound : (code_id -> bool) -> static_const -> bool **)
 
 let const_closures_bound bound = function
-  | Static_const_closure_of_code (code0, _) -> bound code0
+  | Static_const_set_of_closures (code0, _) -> bound code0
   | Static_const_closure_of_set (_, _, decls, _) -> decls_bound bound decls
   | _ -> true
 

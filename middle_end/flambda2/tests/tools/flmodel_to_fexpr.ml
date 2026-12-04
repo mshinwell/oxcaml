@@ -243,7 +243,7 @@ let number_of_name ~prefix name =
   else None
 
 (* The function slot that a projection of a value slot is given where the model
-   does not name one (FlambdaModel.Project_value_slot_any). *)
+   does not name one (FlambdaModel.Project_value_slot). *)
 let unnamed_function_slot : F.function_slot = located "unnamed"
 
 (* The region and the depth variable that the syntax asks of code. *)
@@ -905,7 +905,7 @@ let rec expr env (e : Model.expr) : F.expr =
   | Let (x, k, Simple s, body) -> let_ env x k (F.Simple (simple s)) body
   | Let (x, k, Prim (p, args), body) ->
     let_ env x k (F.Prim (prim env.region p args)) body
-  | Let (x, k, Project_value_slot_any (slot, closure), body) ->
+  | Let (x, k, Project_value_slot (slot, closure), body) ->
     let_ env x k
       (F.Prim
          (project_value_slot ~project_from:unnamed_function_slot slot closure))
@@ -921,7 +921,7 @@ let rec expr env (e : Model.expr) : F.expr =
     let_ env x k
       (F.Prim (project_function_slot ~move_from ~move_to closure))
       body
-  | Let (x, k, Closure_of_code (code, slots), body) ->
+  | Let (x, k, Set_of_closures (code, slots), body) ->
     closures env
       [ ( x,
           k,
@@ -1148,7 +1148,7 @@ and static_bindings env (bindings : Model.static_binding list) :
     F.Code (code env id c) :: static_bindings env bindings
   | Bind_deleted_code id :: bindings ->
     F.Deleted_code (code_id id) :: static_bindings env bindings
-  | Bind_symbol (s, Static_const_closure_of_code (code, slots)) :: bindings ->
+  | Bind_symbol (s, Static_const_set_of_closures (code, slots)) :: bindings ->
     F.Set_of_closures
       { bindings =
           [ { symbol = symbol s;

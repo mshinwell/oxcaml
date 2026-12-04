@@ -114,7 +114,7 @@ Definition use_partial : expr :=
 Definition program : expr :=
   Let_static
     [Bind_code get_code_id get_code;
-     Bind_symbol get_symbol (Static_const_closure_of_code get_code_id [])]
+     Bind_symbol get_symbol (Static_const_set_of_closures get_code_id [])]
     (Let r Value
        (Prim (Heap (Make_block_with_identity Cell_mutable 0))
           [Const (Tagged_immediate 7)])

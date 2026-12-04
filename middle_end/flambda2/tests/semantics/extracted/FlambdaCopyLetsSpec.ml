@@ -12,8 +12,8 @@ open ListDef
 
 let copy_named ids d =
   match d with
-  | Closure_of_code (code, value_slots) ->
-    Closure_of_code (copy_of ids code, value_slots)
+  | Set_of_closures (code, value_slots) ->
+    Set_of_closures (copy_of ids code, value_slots)
   | Closure_of_set (slot, function_decls, value_slots) ->
     Closure_of_set (slot, copy_decls ids function_decls, value_slots)
   | _ -> d
