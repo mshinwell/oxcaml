@@ -26,9 +26,9 @@
  ******************************************************************************)
 
 (* [String_length] (Simplify_unary_primitive.v 431 to 461), IN THE FORM
-   OF THE STATES: the four landed rows of the function
-   [simplify_string_length], at the landed defining expression
-   ([unary_term String_length arg_m]) and the landed kind of its result
+   OF THE STATES: the four rows in the tree of the function
+   [simplify_string_length], at the defining expression in the tree
+   ([unary_term String_length arg_m]) and the kind in the tree of its result
    ([unary_kind String_length]). The proofs are in
    SimplifyStringLengthStatesProofs.v; the facts of the list of record
    that they use in SimplifyStringLengthListedLemmas.v.
@@ -44,18 +44,18 @@
      -> [string_length_correct_states_statement];
    - 157 [string_length_unknown] (SimplifyUnaryKindsSpec.v 935)
      -> [string_length_unknown_states_statement].
-   Each conclusion has every part of the landed one, read at the state
+   Each conclusion has every part of the one in the tree, read at the state
    after; for 100 and 120, [result_binds] with the accumulator read
    through its text ([result_binds_states]), as rows 92 to 99.
 
-   For 92 to 99 no landed statement is given here;
+   For 92 to 99 no statement in the tree is given here;
    SimplifyOpaqueIdentityStatesProofs.v names beside them the theorem
    [unary_arith_binds_states]
    (SimplifyUnaryArithBindsFullStatesProofs.v).
 
    THE PREMISES, as those of the same row kind of Int_arith (rows 92 to
    99 for 100; SimplifyUnaryArithSplitStatesSpec.v for 120, 140, 157),
-   NARROWED: no landed group whole;
+   NARROWED: no group in the tree whole;
    LEFT OUT of [unary_makers], [add_variable_no_singleton_answer],
    certified not to hold and not needed (the only type added and read
    is the unknown type of the naked immediates). WHAT DIFFERS from
@@ -65,15 +65,15 @@
      branch of [Known_result] is a call of the list (its string fold, a
      call site of [Unary_sites]);
    - no [to_kind]: the kind is the declared constant [K.naked_immediate];
-     ONE MORE PREMISE, THE LANDED FIELD [kind_naked_immediate] of
+     ONE MORE PREMISE, THE FIELD [kind_naked_immediate] of
      [unary_makers] (SimplifyUnaryContractsSpec.v 344:
      [K.naked_immediate = K.Naked_number K.Naked_number_kind.
      Naked_immediate], an equality of no state, ASSUMED there: read
-     kinds/flambda_kind.ml 70), which the landed proofs use the same way;
+     kinds/flambda_kind.ml 70), which the proofs in the tree use the same way;
    - the branch of [Known_result] has a second Invalid: where the set of
      strings is empty, [SPR.create_invalid] (the arm [invalid_not_shown],
      by [invalid_maker]).
-   The nests of 100 and 157 are those of the landed (need_meet_answered
+   The nests of 100 and 157 are those of the ones in the tree (need_meet_answered
    of [T.meet_strings] under [DA.typing_env]), asked from the states
    after the call as in rows 92 to 99 and in
    [unary_arith_unknown_states_statement]
@@ -97,11 +97,11 @@ From SimplifyAgainstModel Require SimplifyUnaryBindsSpec
   SimplifyUnaryKindsSpec SimplifyUnaryPrimitivesSpec.
 Import ListNotations.
 
-(* The landed field of the kind of the naked immediates. *)
+(* The field in the tree of the kind of the naked immediates. *)
 Definition naked_immediate_kind : Prop :=
   K.naked_immediate = K.Naked_number K.Naked_number_kind.Naked_immediate.
 
-(* The model's primitive, its kind, the landed defining expression. *)
+(* The model's primitive, its kind, the defining expression in the tree. *)
 Definition string_u : FlambdaPrimitiveModel.unary_primitive :=
   FlambdaPrimitiveModel.String_length.
 

@@ -62,9 +62,9 @@
    [one_use_asks_symbols_calls] asks that, for each environment of
    the model that the one before the addition read as, the one after
    reads as that one with the symbols added ([symbols_added]). It is
-   the landed nest, at the states, of [one_use_asks_symbols]
+   the nest in the tree, at the states, of [one_use_asks_symbols]
    (SimplifyJoinHandlerOneUseMadeWithSpec.v). The other six parts are
-   the landed ones, by their names and in their order.
+   the ones in the tree, by their names and in their order.
 
    THE HYPOTHESES OF THE MODEL ALONE, which are no part of that
    premise and of no machine: the property [good] of the conclusion
@@ -73,10 +73,10 @@
    SimplifyJoinHandlerOneUseMadeWithSpec.v.
 
    NO NEW STATEMENT OVER A MACHINE. The premise is written in the form
-   of the states only: the six landed parts are those that the landed
-   instance is, part by part; the new nest is written in the form of
+   of the states only: the six parts in the tree are those that the
+   instance in the tree is, part by part; the new nest is written in the form of
    the states, beside [one_use_asks_calls], and has no form over a
-   machine here. (Where one is wanted, it is the landed
+   machine here. (Where one is wanted, it is the
    [gone_use_asks_calls] of SimplifyJoinHandlerOneUseMachineSpec.v
    with the same last line changed, and the proof that the instance is
    this nest is that of [port_one_use_conditions_iff], third part.)

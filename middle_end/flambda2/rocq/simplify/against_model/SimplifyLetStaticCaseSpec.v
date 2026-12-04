@@ -133,7 +133,7 @@
    ([let_static_rebuild_statement]); the model's [let_static_rebuilt]
    then gives the rebuilding from that of the body.
 
-   WHAT THE INDUCTION AND THE LANDED FORMS GAINED FOR THE CASE (not in
+   WHAT THE INDUCTION AND THE FORMS IN THE TREE GAINED FOR THE CASE (not in
    this file; in their files): the induction admits [Let_static]
    ([in_eight], SimplifyExprInductionSpec.v) with two premises
    ([down_case .. is_let_static], [up_case .. is_let_static]);
@@ -145,7 +145,7 @@
    argument. A RISK TO CHECK: the body is simplified with the group
    among the lifted constants of the accumulator; a [Let_cont] in the
    body reads them at its join (simplify_let_expr.ml, lines 415 to 425),
-   and its landed cases may ask that there are none.
+   and its cases in the tree may ask that there are none.
 
    THE CLAIMS OF THE WAY UP ([let_static_up_claims]), each ASSUMED, NOT
    PROVED, one line each in the compiler's terms:
@@ -158,7 +158,7 @@
    - [place_one_group]: claim (1) on the way up (above).
    What [put_bindings_around_body] does with no binding is walked
    through its text, by the claims of the walk of [rebuild_let]
-   (SimplifyLetRebuildSpec.v) and the landed [inline_texts] and
+   (SimplifyLetRebuildSpec.v) and the [inline_texts] and
    [inline_terms].
 
    This file follows no file of the compiler but in what its claims say

@@ -55,7 +55,7 @@
    THE PREMISES: those of [let_cont_both_up_statement]
    (SimplifyLetContBothUpSpec.v), beside the two on the data and on
    [asks_up] that are said above. FOUR CLAIMS, ASSUMED:
-   - the one field of the landed group [simplified_eliminator]
+   - the one field of the group [simplified_eliminator]
      ([match_t_parts], SimplifyExprFormsSpec.v), at the readings of
      every state: the eliminator of a simplified expression runs
      its function on the four parts that the reading gives;

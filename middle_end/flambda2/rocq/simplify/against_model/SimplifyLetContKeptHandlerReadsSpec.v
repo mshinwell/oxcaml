@@ -167,7 +167,7 @@
       not sorted by arm.
 
    WHAT THE STATEMENT TAKES BESIDE THEM: the three laws of the
-   readings and the landed claims of text of [DA.denv] and
+   readings and the claims of text of [DA.denv] and
    [DE.typing_env], as on the other arm; the two assumed keepings of
    the second trace and THE ONE MORE OF THIS ARM
    ([lifting_types_keep], SimplifyLetContToKeptHandlerTraceSpec.v).

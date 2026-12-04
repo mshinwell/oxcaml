@@ -39,7 +39,7 @@
    the five bridges of section 4 in
    the first part of that file.
 
-   THE LANDED STATEMENTS of the numbers of this file that this file does
+   THE STATEMENTS IN THE TREE of the numbers of this file that this file does
    not name: 112 [unary_int_arith_cases], 113 to 119 the seven
    [int_arith_*_cases], 120 [string_length_cases], 121 to 127 the seven
    [int_conv_*_cases], 128 [reinterp_tagged_int64_cases], 129
@@ -75,13 +75,13 @@
    variable; row 167: those but the mode). [d] is the model's term
    of the primitive on [arg_m]. UNDER the three laws and the claims
    of the row, where the term is a primitive and the model's
-   argument has the type [ty_m] in [tenv] (the landed
+   argument has the type [ty_m] in [tenv] (the
    [argument_type]), FROM A STATE WITH [typed_split_start]: IF THE
-   FUNCTION RETURNS a result at a state, the landed [result_correct]
+   FUNCTION RETURNS a result at a state, the [result_correct]
    at the readings of that state.
-   ROW 167 HAS ONE PREMISE MORE, A NARROWING AGAINST THE LANDED ROW:
+   ROW 167 HAS ONE PREMISE MORE, A NARROWING AGAINST THE ROW IN THE TREE:
    that the model's [must_be_singleton] HAS AN ANSWER of the type
-   made, [tag_immediate ty_m] (it is not [None]). The landed proof
+   made, [tag_immediate ty_m] (it is not [None]). The proof in the tree
    closes that case by a claim that is certified not to hold
    ([add_variable_no_singleton_answer], SimplifyUnaryPrimitivesProofs.v
    193). That claim is not taken here, in any form; the case is
@@ -150,8 +150,8 @@
    - Nothing says that the function returns, nor anything of an
      exception or of a run out of fuel.
    - The mode of the model's type of row 168 is some mode: the
-     model's meaning of the type does not read it (the landed
-     comment).
+     model's meaning of the type does not read it (the comment in
+     the tree).
 
    NOT IN THIS FOLDER: the forms over a machine and their
    equivalences; an Example.
@@ -189,7 +189,7 @@ Definition tag_immediate_simplify (dacc : DA.t) (term : Named.t)
   Simplify.Simplify_unary_primitive.simplify_tag_immediate dacc term arg
     arg_ty x.
 
-(* The model's terms: the landed ones. *)
+(* The model's terms: the ones in the tree. *)
 Definition box_number_term (kind : K.Boxable_number.t) (arg_m : simple)
     : named :=
   Prim
@@ -352,7 +352,7 @@ Definition simplify_tag_immediate_correct_states_statement : Prop :=
 (* 4. Bridges (statements)                                                  *)
 (* ======================================================================== *)
 
-(* The two terms are the landed ones. *)
+(* The two terms are the ones in the tree. *)
 Definition box_tag_terms_statement : Prop :=
   (forall (kind : K.Boxable_number.t) (arg_m : simple),
      box_number_term kind arg_m

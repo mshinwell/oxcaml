@@ -29,7 +29,7 @@
    ([Make_simplify_int_conv.simplify]) IS PROVED ONCE, of any arguments
    (section 2), each statement by A WALK OF THE ACTUAL RUN, each call by
    its keeper:
-   - UNKNOWN and BINDS KEEP THEIR NESTS (the landed premises): the test
+   - UNKNOWN and BINDS KEEP THEIR NESTS (the premises in the tree): the test
      of the kinds by [kinds_differ_after] (the answer false), then
      [DA.typing_env] and the answer [Need_meet] of the prover by the
      nest, each level at the state where the call before ended.
@@ -41,7 +41,7 @@
      set held at the prover's POST by [known_set_held] (the registered
      inverse); [cardinal], the assertion, [DA.denv], [DE.machine_width];
      the destination taken apart (the two float kinds excluded by the
-     landed premise on [dst]); at each integer kind the fold of
+     premise in the tree on [dst]); at each integer kind the fold of
      [simplify_For_kind_result], its [these_*], [DA.add_variable],
      [SPR.create] ([rm_make_result]): [computed_type_not_read]; at the
      nativeints a second [DA.denv] and [DE.machine_width] first.
@@ -56,7 +56,7 @@
 
    The numbers of rows are those of a list of statements about Simplify
    which this tree has not; a number with no name beside it names
-   nothing in this tree. For 92 to 99 no landed statement is given here;
+   nothing in this tree. For 92 to 99 no statement in the tree is given here;
    SimplifyOpaqueIdentityStatesProofs.v names beside them the theorem
    [unary_arith_binds_states]
    (SimplifyUnaryArithBindsFullStatesProofs.v).
@@ -102,7 +102,7 @@ Lemma conv_u_kind (src_m dst_m : standard_int) :
 Proof. destruct src_m, dst_m; reflexivity. Qed.
 
 (* A RESULT OF THE TERM, whose accumulator has for [x] a type that reads
-   as the unknown type of the kind of [u]: the landed right decision. *)
+   as the unknown type of the kind of [u]: the right decision. *)
 Lemma readback_correct_u (R : readings) (term : Named.t) (x : Bound_var.t)
     (tenv : Typing_env.t) (u : FlambdaPrimitiveModel.unary_primitive)
     (arg_m : simple) (r : SPR.t) (dacc' : DA.t) (ty : T.t)

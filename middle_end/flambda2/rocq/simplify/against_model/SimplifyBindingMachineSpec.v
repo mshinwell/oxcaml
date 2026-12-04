@@ -83,7 +83,7 @@
       environment of the text of the environment of the text of the
       accumulator. NO CALL IS IN THAT READING OF AN ACCUMULATOR, AND NO
       CONJUNCT NAMES THE FIELD [r_accumulator] OF THE READINGS. At the
-      Rocq text that field is the landed reading of an accumulator,
+      Rocq text that field is the reading in the tree of an accumulator,
       which is two declared calls asked at every fuel and from every
       state; the law that says that it follows the states is one of
       the fifteen and is not among the two that are taken. The record
@@ -128,13 +128,13 @@ Record gbinding_text_claims (MC : machine)
     (de_add_variable_text : DenvT -> BVar -> Ty -> m_comp MC DenvT)
     : Prop := {
   (* The adding of a variable to an accumulator runs as its text. The
-     landed [text_da_add_variable]. *)
+     [text_da_add_variable]. *)
   g_text_da_add_variable :
     forall (sx : m_state MC) (dacc : Dacc) (x : BVar) (ty : Ty),
       gruns_as_text MC (da_add_variable dacc x ty) (da_text sx)
         (da_add_variable_text (da_text sx dacc) x ty);
   (* The adding of a variable to an environment runs as its text. The
-     landed [text_de_add_variable]. *)
+     [text_de_add_variable]. *)
   g_text_de_add_variable :
     forall (sx : m_state MC) (denv : Denv) (x : BVar) (ty : Ty),
       gruns_as_text MC (de_add_variable denv x ty) (de_text sx)

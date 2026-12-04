@@ -237,7 +237,7 @@ Definition let_asks_arm (St : states) (Rs : ocaml_state -> readings)
                               | _ => True
                               end))))).
 
-(* THE FIELD [let_data] OF [the_work] AT A STATE [s]: the landed
+(* THE FIELD [let_data] OF [the_work] AT A STATE [s]: the
    [let_described] (SimplifyLetDownSpec.v) at the readings of the
    state, with the variable read through the simples
    ([var_reads_at]) and the kept term read by [result_term_reads];

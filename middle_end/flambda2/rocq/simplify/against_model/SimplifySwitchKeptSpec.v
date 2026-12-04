@@ -91,8 +91,8 @@
    whose handler is one [Apply_cont]; an arm with a trap action; a
    merge that succeeds; an accumulator that does not rebuild terms.
 
-   A PREMISE MENDED. As first landed (from the commit "Flambda 2 Rocq:
-   Simplify: the way up of a Switch with a mask rewrite"), (K) TOOK the
+   A PREMISE MENDED. In the commit "Flambda 2 Rocq:
+   Simplify: the way up of a Switch with a mask rewrite", (K) TOOK the
    group [merges_up X], whose field
    [ac_import_free_names] took every reading [U] of names and held of
    nothing (SimplifySwitchMergeContractsSpec.v): the statement was true

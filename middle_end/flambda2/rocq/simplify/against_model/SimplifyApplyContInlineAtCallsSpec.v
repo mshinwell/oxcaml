@@ -64,7 +64,7 @@
    CLAIMS THAT DO NOT HOLD OF THE COMPILER, the entry THE EQUALITY OF
    SIMPLES THAT READ AS POISON). Of the proofs of the text of
    Simplify, one lemma applies it: [inline_core]
-   (SimplifyApplyContInlineProofs.v); each landed statement over
+   (SimplifyApplyContInlineProofs.v); each statement over
    that lemma takes it for that lemma. Where the
    handler of a continuation is inlined at a use, the text of
    [inline_linearly_used_continuation] (Simplify_apply_cont_expr.v 77
@@ -148,7 +148,7 @@
    OF A CALL OF THE COMPILER. Of the claim of text: the head of
    SimplifyListMap2TextSpec.v, at the words of this paragraph. Of
    the groups that the two statements of the walk take, as the
-   landed lemmas take them, this file says nothing. No sentence of
+   lemmas take them, this file says nothing. No sentence of
    this file says what the model shows.
 
    TESTED: NOT YET, of the premise as it is stated here. The head of
@@ -162,16 +162,16 @@
       STATE AS ITS DEFINITION SAYS, and not of the uses of a run
       only; and [later_ok] asks each call at EACH state with [ok]
       that stays from its anchor and holds the inputs.
-   3. ONE READING, THE SAME AT EACH STATE, as in the landed lemmas.
+   3. ONE READING, THE SAME AT EACH STATE, as in the lemmas in the tree.
       The other premises of the two statements of the walk are the
-      landed groups, in the form of all states: the statements are
+      groups, in the form of all states: the statements are
       in the form of the states for the premise on the calls only.
    4. THE STATES ARE THE STATES OF RECORD ([record_states starts]),
       and no other record of states: that each call before the test
       keeps the states is shown of the list of record.
    5. WHAT THE FUNCTION GIVEN AT THE END DOES
       ([after_rebuild]) is asked in the form of all states, as the
-      landed lemma asks it.
+      lemma in the tree asks it.
    6. NOTHING HERE CHANGES A STATEMENT THAT TAKES THE CLAIM.
 
    WHERE THE TEXT IS FROM. [inline_at_calls_statement] is the text of

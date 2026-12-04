@@ -28,7 +28,7 @@
 
 (* THE WALK OF [rebuild_let] AT ONE BINDING, WITH THE FLOW RESULT: the
    statement [rebuild_let_one_binding_statement] of
-   SimplifyLetRebuildSpec.v (landed), with one more thing said
+   SimplifyLetRebuildSpec.v, with one more thing said
    of the accumulator handed on: its text has the flow result of the
    text of the accumulator given ([UAt.flow_result]). The way up of the
    induction keeps it (SimplifyExprInductionSpec.v,

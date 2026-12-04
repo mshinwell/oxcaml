@@ -163,8 +163,8 @@
    parameters of what was given. NO TYPE IS NEW.
 
    THE MAKERS OF THE TOY, AND WHAT EACH STANDS FOR IN THE COMPILER (the
-   lines are of the compiler's files at the landed commit of the
-   model's stage 146, 5081ad25a3).
+   lines are of the compiler's files at the commit
+   5081ad25a3).
    - THE MAKER OF A VARIABLE ([j_new_var]) STANDS FOR [Variable.create]
      (identifiers/int_ids.ml 508 to 511, by
      [create_in_compilation_unit], 492 to 506), WHICH MAKES AN ENTRY OF
@@ -339,7 +339,7 @@
      FOR THE THEOREM OF THE COMPOSITION WITH THE DEFINITION. IT IS
      SUPPLIED BY A LEMMA OF THE MODEL ALONE ([create_x0_defined]: the
      model's variable is defined, from the empty environment of the
-     model, in the model's environment of the toy; by the landed
+     model, in the model's environment of the toy; by the
      lemmas of one definition after the others,
      SimplifyJoinDefineProofs.v, and the lemmas of
      the definition of a variable). IT IS NOT THE STATEMENT ABOUT THE
@@ -1969,7 +1969,7 @@ Qed.
 (* THE MODEL'S ENVIRONMENT OF THE TOY IS THE EMPTY ONE WITH THE MODEL'S
    VARIABLE DEFINED, and THE PARAMETER IS DEFINED IN IT, from the
    empty one ([params_defined], SimplifyJoinDefineSpec.v): by the
-   landed lemmas of one definition after the others
+   lemmas of one definition after the others
    ([params_defined_nil], [params_defined_snoc],
    SimplifyJoinDefineProofs.v) and the lemmas above. This is of the
    model alone. *)

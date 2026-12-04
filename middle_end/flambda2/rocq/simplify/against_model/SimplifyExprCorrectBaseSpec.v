@@ -73,7 +73,7 @@ Definition asks_up_type : Type :=
   FlambdaTypingEnv.Typing_env.t -> Simplify.decl.Simplified_expr.t ->
   FlambdaModel.expr -> Prop.
 
-(* The uses of a continuation: the landed [uses_read] widened by the
+(* The uses of a continuation: the [uses_read] widened by the
    use of a call ([uses_read_wide], SimplifyApplyClausesSpec.v), at the
    readings of the state. *)
 Definition the_uses_of (Rs : ocaml_state -> readings)
@@ -168,10 +168,10 @@ Inductive binds_cont : FlambdaModel.expr -> FlambdaModel.continuation ->
     binds_cont b k' -> binds_cont (FlambdaModel.Let_static bs b) k'.
 
 (* WHAT THE RULES OF THE MODEL ASK OF THE ANSWERS AROUND A TERM: they
-   permit every ending where the run fails (the landed
+   permit every ending where the run fails (the
    [answers_fail_any]), are stable at every list of variables that the
-   term binds (the landed [answers_stable]), and avoid every
-   continuation that the term binds (the landed [answers_avoid]). *)
+   term binds (the [answers_stable]), and avoid every
+   continuation that the term binds (the [answers_avoid]). *)
 Definition the_answers_ok (e_m : FlambdaModel.expr)
     (after : FlambdaModelExitsSpec.answers) : Prop :=
   FlambdaModelExitsSpec.answers_fail_any after

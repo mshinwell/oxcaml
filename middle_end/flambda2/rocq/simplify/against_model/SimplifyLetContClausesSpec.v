@@ -81,7 +81,7 @@
    - AT THE CALL ON THE HANDLER ([handler_asks]), of every second
      trace: whatever is recorded for the continuation made is ONE
      use; its environment knows no parameter; THE ACCUMULATOR OF THE
-     HANDLER READS AS AN ENVIRONMENT MADE OF THAT USE (the landed
+     HANDLER READS AS AN ENVIRONMENT MADE OF THAT USE (the
      [use_made], SimplifyJoinUseEnvSpec.v); no use is recorded; and
      the pre-condition of the handler under that environment.
    - AT WHATEVER THE HANDLER'S [down_post] HANDS ITS CALLBACK

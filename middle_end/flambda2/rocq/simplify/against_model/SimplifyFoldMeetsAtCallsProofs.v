@@ -36,7 +36,7 @@
      three premises of the nest, each at the state of its call. The
      lemma of the inner function ([fold_meets_aux_calls]) carries
      the nest beside [fold_meets_calls]. The other steps and the
-     landed lemmas are the same; the small laws of
+     lemmas in the tree are the same; the small laws of
      SimplifyFoldMeetsStatesProofs.v are used by their names.
    - [claims_give_fold_meets_claims_calls]: by induction on the
      list of the types; at each call the groups give the premises

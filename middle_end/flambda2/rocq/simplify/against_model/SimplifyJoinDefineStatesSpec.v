@@ -53,7 +53,7 @@
 
    IT IS [define_parameters_states_statement] OF THE FORM BEFORE
    THE CODES, WHICH THIS TREE HAS NOT, STATED AGAIN ON THE KIT OF
-   CODES. The landed statement
+   CODES. The statement
    [define_parameters_statement] (SimplifyJoinDefineSpec.v), which
    asks each claim at every state, stays as it is.
 
@@ -121,16 +121,16 @@
      holds the environment and the parameters, returns as its text;
    - the declared [List.fold_left], AT THE FUNCTION OF THE TEXT,
      where it returns from a state that holds the record and the
-     list, returns as the fold from the first element (the landed
+     list, returns as the fold from the first element (the
      [fold_of_list]; no fold is written here).
    EACH IS ASSUMED. NO INSTANCE IS ESTABLISHED FOR THESE DECLARED
    FUNCTIONS. THE FORM OF THE TWO ([returns_as_text]) IS LOCAL TO THIS
    UNIT: SimplifyReturnsAsTextSpec.v says how it differs from the
-   guarded form of the kit's draft.
+   guarded form of an earlier version of the kit.
    EACH FOLLOWS FROM A CLAIM OF THE KIT'S FORM, ASKED AT EVERY FUEL AND
    FROM EVERY STATE ([define_text_gives_statement]): that
    [DE.define_parameters] runs as its text, the text of the
-   environment read at any state (the landed
+   environment read at any state (the
    [text_de_define_parameters], SimplifyJoinDefineContractsSpec.v,
    with the reading of a state), with the law that the text of an
    environment held follows the states; and that the fold of the
@@ -209,7 +209,7 @@ Definition define_fold (extra : bool) (t : Simplify.env.Downwards_env.t)
     : M Simplify.env.Downwards_env.t :=
   Simplify.decl.List.fold_left (define_step extra) t l.
 
-(* THE FOLD FROM THE FIRST ELEMENT: the landed fold of a list
+(* THE FOLD FROM THE FIRST ELEMENT: the fold of a list
    ([fold_of_list], SimplifyContractsSpec.v: the function on the first
    element and the start, then the fold of the rest from what it
    returns), of that function with its two arguments in the order of
@@ -504,7 +504,7 @@ Definition define_params_gives_statement : Prop :=
 (* [DE.define_parameters] runs as its text, the text of the environment
    read at any state [sx]. *)
 (* ASSUMED, where a statement takes it. ASKED AT EVERY FUEL AND FROM
-   EVERY STATE. It is the landed [text_de_define_parameters]
+   EVERY STATE. It is the [text_de_define_parameters]
    (SimplifyJoinDefineContractsSpec.v) with the reading of a state;
    the evidence and the limits are those of that claim: EVERY TEST
    WAS OF ONE STATE AND ONE READING. *)
@@ -522,7 +522,7 @@ Definition define_parameters_text (Xs : ocaml_state -> expr_readings)
 (* The fold of the text runs as the fold from the first element. *)
 (* ASSUMED, where a statement takes it. ASKED AT EVERY FUEL AND FROM
    EVERY STATE, of the one family of functions of the text. Read:
-   stdlib/list.ml 126 to 129. The evidence is that of the landed
+   stdlib/list.ml 126 to 129. The evidence is that of the
    [fold_left_inv] (SimplifyJoinDefineContractsSpec.v), with its
    limits; THE WORDS OF ITS TEST DO NOT SAY THAT THIS FUNCTION WAS
    AMONG THE THREE. *)

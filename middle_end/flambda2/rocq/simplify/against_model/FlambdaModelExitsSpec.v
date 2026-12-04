@@ -58,8 +58,8 @@
    test it; the types speak of tags from 0 to 255 only. THE DECISION
    D23 OF THE MODEL is that such tags are ruled out by the
    well-formedness of the unit and not by the machine; the model's
-   index has it as "Decided": a choice made for the proof, which the
-   human may overrule. (That a constant is in the range of its kind
+   index (DECISIONS.md) has it as "Decided": a choice made for the
+   proof. (That a constant is in the range of its kind
    is the decision D13 of the model, which is ruled.) A unit whose
    numbers are in range starts in range and a step keeps it
    (FlambdaRangeSpec.step_in_range_statement), so the refinement of

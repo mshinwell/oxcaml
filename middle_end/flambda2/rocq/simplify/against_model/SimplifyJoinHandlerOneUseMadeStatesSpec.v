@@ -32,14 +32,14 @@
    continuation is not recursive and has one use, which is
    inlinable) AT THE MACHINE OF SIMPLIFY'S ROCQ TEXT: A SECOND
    STATEMENT OF THE CASE. It states again, in the form of the codes,
-   the landed [handler_env_made_of_one_use_statement]
+   the [handler_env_made_of_one_use_statement]
    (SimplifyJoinHandlerOneUseMadeSpec.v), as
    [handler_one_use_statement]
-   (SimplifyJoinHandlerOneUseStatesSpec.v) states again the landed
+   (SimplifyJoinHandlerOneUseStatesSpec.v) states again the
    [compute_handler_env_one_use_statement]: THE CONCLUSION IS THE
-   LANDED ONE, read at the state after; THE PREMISE IS THE CODED
+   ONE IN THE TREE, read at the state after; THE PREMISE IS THE CODED
    PREMISE OF THE FIRST STATEMENT, and no theorem here derives it
-   from the landed premises. NOTHING IS PROVED HERE. The proof:
+   from the premises in the tree. NOTHING IS PROVED HERE. The proof:
    SimplifyJoinHandlerOneUseMadeStatesProofs.v.
 
    ITS PREMISES ARE THOSE OF THE FIRST STATEMENT, BY THEIR NAMES AND IN
@@ -81,7 +81,7 @@
    use; the names that it knows are those of the use and the
    parameters, and no other; so are the simples that may occur in
    terms. WHAT [use_shown] SAYS THAT [application_starts] DOES NOT
-   EXPLICITLY RETAIN is in the head of the landed statement
+   EXPLICITLY RETAIN is in the head of the statement
    (SimplifyJoinHandlerOneUseMadeSpec.v): an agreement with the
    valuation of the use ON EVERY VARIABLE THAT THE ENVIRONMENT OF THE
    USE KNOWS, and on the parameters; [application_starts] gives a
@@ -90,13 +90,13 @@
    THE FIRST STATEMENT FOLLOWS FROM THIS ONE, AND ROCQ CHECKS IT
    ([handler_one_use_of_made], in the file of the proof): [use_made]
    gives [one_use_made] where the parameters are distinct (the
-   landed lemma [application_shown],
+   lemma [application_shown],
    SimplifyJoinHandlerOneUseProofs.v), and the premise says that
    they are. NO CONVERSE IS PROVED, and none is refuted.
 
    REACH IS NOT GAINED BY GOING UP, as for the first statement (its
    head): the premise has parts that are recorded as false of the
-   compiler in the landed form.
+   compiler in the form in the tree.
 
    NOT SAID: that the function returns; anything of an exception;
    anything of the other fields of the environment answered;

@@ -46,7 +46,7 @@
    the model's [eval_int_arith] has no result on every pair of numbers
    that the two arguments may be. [eval_int_arith] has no result in one
    place only: [Div] and [Mod] on a zero divisor. THAT IS A CHOICE OF
-   THE MODEL, which the model marks for the human. The comment at
+   THE MODEL, decision D14 of its DECISIONS.md. The comment at
    [eval_int_arith] (semantics/FlambdaPrimitiveSpec.v) says, in these
    words:
 

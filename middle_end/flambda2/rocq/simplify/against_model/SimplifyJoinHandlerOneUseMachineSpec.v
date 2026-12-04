@@ -64,8 +64,8 @@
      A MACHINE THAT THE ENVIRONMENT OF A USE TAKES: the four groups
      of claims of [gequations_groups] and the two nests relayed by
      the start. REACH IS NOT GAINED BY GOING UP: parts of that
-     premise are recorded as false of the compiler in the landed
-     form (the head of the landed statement of this case,
+     premise are recorded as false of the compiler in the
+     form in the tree (the head of the statement in the tree of this case,
      SimplifyJoinHandlerOneUseSpec.v, names [equation_terms]; the
      second nest asks of a meet what is known false of some meets).
      The second is a premise here as it was there. Of the first,
@@ -298,7 +298,7 @@ Section HandlerOneUse.
   Record gone_use_claims : Prop := {
     (* The call answers the typing environment of the text of the
        environment, read at the state of the call. *)
-    (* ASSUMED. At Simplify's Rocq text it is what the landed claim
+    (* ASSUMED. At Simplify's Rocq text it is what the claim
        [text_de_typing_env] (SimplifyJoinHandlerOneUseContractsSpec.v:
        the call runs as the projection of the field) says of a run
        that returns. The evidence and the limits are those of that
@@ -309,7 +309,7 @@ Section HandlerOneUse.
           (fun s te _ => te = ghandler_de_te s denv);
     (* The call answers an environment whose typing environment of the
        text, read at the state after, is the one given. *)
-    (* ASSUMED. At Simplify's Rocq text it comes from the landed claim
+    (* ASSUMED. At Simplify's Rocq text it comes from the claim
        [text_de_with_typing_env] (the same file: the call runs as its
        text), which is asked at every fuel and from every state, with
        the law that the text of an environment held follows the
@@ -322,7 +322,7 @@ Section HandlerOneUse.
        environment of the text, read at the state after, is that of
        the environment given, read at the state of the call. *)
     (* ASSUMED, each. At Simplify's Rocq text each comes from the
-       landed claim of its setter ([text_de_set_inlining_state],
+       claim of its setter ([text_de_set_inlining_state],
        [text_de_set_inlining_history_tracker],
        [text_de_set_inlined_debuginfo],
        [text_de_set_at_unit_toplevel_state],
@@ -357,7 +357,7 @@ Section HandlerOneUse.
              ghandler_de_te s' denv' = ghandler_de_te s denv);
     (* The definitions of parameters that read as none answer the
        typing environment given. *)
-    (* ASSUMED. The landed [definitions_of_no_param]
+    (* ASSUMED. The [definitions_of_no_param]
        (SimplifyJoinHandlerOneUseContractsSpec.v), asked with a guard.
        The evidence and the limits are those of that claim. *)
     g_definitions_of_no_param :
@@ -369,7 +369,7 @@ Section HandlerOneUse.
        typing environment given, AT THE STATE OF THE CALL. *)
     (* ASSUMED. Read: stdlib/list.ml 136 to 146 (of two empty lists the
        fold answers its start; of an empty list and one that is not,
-       it raises). The landed claim of the fold
+       it raises). The claim of the fold
        ([fold_left2_inv], SimplifyJoinUnknownTypesContractsSpec.v) is
        of every function and says nothing of the state after; THIS ONE
        SAYS THAT THE STATE AFTER IS THE STATE OF THE CALL, which no

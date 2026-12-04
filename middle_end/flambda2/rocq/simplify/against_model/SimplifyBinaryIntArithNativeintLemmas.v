@@ -339,7 +339,7 @@ Section Run.
     all: apply wp_ret; cbv beta; split; [ reflexivity | exact I ].
   Qed.
 
-  (* THE TWO TABLES, whole: the landed soundness and the lemmas above. *)
+  (* THE TWO TABLES, whole: the soundness and the lemmas above. *)
   Lemma lhs_table (op : P.binary_int_arith_op) (rhs : NI.Num.t) (n : nat)
       (s : ocaml_state) :
     ok St s -> held St s mw64 -> held St s rhs -> n_fits Nk rhs ->

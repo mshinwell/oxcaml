@@ -47,7 +47,7 @@
 
 (* THE WAY DOWN OF A [Let_cont] THAT IS NOT RECURSIVE AND WHOSE HANDLER
    IS SIMPLIFIED UNDER THE ENVIRONMENT OF ITS ONE INLINABLE USE: THE
-   LANDED STATEMENT OF [compute_handler_env] APPLIED AT THE CALL OF
+   STATEMENT OF [compute_handler_env] APPLIED AT THE CALL OF
    THE TRACE. Definitions and three statements; the proofs are in
    SimplifyLetContHandlerOneUseProofs.v.
 
@@ -98,16 +98,16 @@
       the call has [ok] and holds what the call is given is had
       from this second premise.
    2. [let_cont_one_use_asks_gives_statement]: a clause of [asks] in
-      which the conditions on the caller of the landed statement are
+      which the conditions on the caller of the statement in the tree are
       asked at that call ([let_cont_one_use_asks_clause]) GIVES
       [let_cont_asks_clause].
    3. [let_cont_one_use_asks_monotone_statement].
 
-   REACH IS NOT GAINED HERE. The landed statement says of its own
+   REACH IS NOT GAINED HERE. The statement in the tree says of its own
    premise (the head of SimplifyJoinHandlerOneUseStatesSpec.v) that
    its first nest asks of each equation and of each meet of the
    loop that it keeps the simples at the normal name mode, of which
-   the landed form is recorded as false of the compiler
+   the form in the tree is recorded as false of the compiler
    ([equation_terms] of [environments]) and which nothing shows of
    those calls in a run (a count on runs was made, and is not the
    premise: the head of SimplifyJoinEquationsMachineSpec.v, at the
@@ -119,7 +119,7 @@
    [handler_one_use_asks]). So the clause of this file is not shown
    of a run of the compiler, and nothing here says that it holds of
    one. WHAT THE LINK IS FOR: the condition on the environment of the
-   handler is derived from the landed statement and asked no longer;
+   handler is derived from the statement in the tree and asked no longer;
    a later form of that statement, with a premise that is shown of
    a run, is to take its place here.
 
@@ -129,11 +129,11 @@
 
    WHAT STAYS ASKED, of the run, at the call on the handler
    ([handler_of_one_use_asks]):
-   - THE CONDITIONS ON THE CALLER OF THE LANDED STATEMENT, at the call
+   - THE CONDITIONS ON THE CALLER OF THE STATEMENT IN THE TREE, at the call
      of the join ([handler_one_use_asks]): the uses are one use; THE
      PACKAGED PREMISE OF THE ENVIRONMENT OF A USE, WHOLE, at the state
      of that call (it has claims and laws of every state beside its
-     start, and the landed files have no statement that takes it
+     start, and the files in the tree have no statement that takes it
      apart); the use is inlinable; there is no extra parameter; the
      nest of the addition of the lifted constants
      ([one_use_asks_calls]: the typing environment after the
@@ -152,7 +152,7 @@
    - as in [let_cont_asks_clause]: the seven conditions that select
      the branch, every other reading, the data at the end.
 
-   NOT COVERED, as the landed statement: extra parameters; constants
+   NOT COVERED, as the statement in the tree: extra parameters; constants
    lifted after the fork where adding them loses a reading. Where a
    constant so added defines a name that the environment of the use
    does not know, [use_made] does not hold of a reading that knows
@@ -172,14 +172,14 @@
    WHAT THE STATEMENTS TAKE AS PREMISES, beside the clause:
    - ONE CONTRACT, ASSUMED ([handler_env_texts]): the declared
      [compute_handler_env] answers as its text;
-   - THE CLAIMS AND THE LAW OF THE LANDED STATEMENT THAT ARE OF NO CALL
+   - THE CLAIMS AND THE LAW OF THE STATEMENT IN THE TREE THAT ARE OF NO CALL
      ([one_use_groups]: the eight claims [one_use_claims], and the
      law that the environment of the text of a use held follows the
-     states; each ASSUMED, as the landed file says);
-   - THE HYPOTHESIS OF THE MODEL ALONE of the landed statement: [good]
+     states; each ASSUMED, as the file in the tree says);
+   - THE HYPOTHESIS OF THE MODEL ALONE of the statement in the tree: [good]
      gives [use_good]. (The theorems of the kept form, in other
      files, take the converse.)
-   The readings of the landed statement that the induction over a
+   The readings of the statement in the tree that the induction over a
    term does not have ([X], [J], the two views of the tables and
    the reading of a variable at a state) are arguments of the clause
    and of the statements.
@@ -238,11 +238,11 @@ Local Abbreviation asks_type :=
    FlambdaModel.expr -> Prop).
 
 (* ======================================================================== *)
-(* 1. The landed statement of the function at one inlinable use, at the     *)
+(* 1. The statement in the tree of the function at one inlinable use, at the     *)
 (*    declared call of a trace                                              *)
 (* ======================================================================== *)
 
-(* THE CLAIMS AND THE LAW OF THE LANDED STATEMENT THAT ARE OF NO CALL
+(* THE CLAIMS AND THE LAW OF THE STATEMENT IN THE TREE THAT ARE OF NO CALL
    (SimplifyJoinHandlerOneUseStatesSpec.v): the eight claims in the
    form of the states, and the law that the environment of the text
    of a use held follows the states. Each is ASSUMED, as that file
@@ -251,7 +251,7 @@ Definition one_use_groups (St : states) (Xs : ocaml_state -> expr_readings)
     (J : join_readings) : Prop :=
   one_use_claims St Xs J /\ port_u_env_follows St Xs.
 
-(* THE CONDITIONS ON THE CALLER OF THE LANDED STATEMENT
+(* THE CONDITIONS ON THE CALLER OF THE STATEMENT IN THE TREE
    ([handler_one_use_made_statement],
    SimplifyJoinHandlerOneUseMadeStatesSpec.v), AT THE CALL OF THE JOIN OF
    A PREPARATION ([join_computation]), from the state [hp_u18] of
@@ -284,7 +284,7 @@ Definition handler_one_use_asks (St : states) (Rs : ocaml_state -> readings)
   /\ one_use_asks_calls St Rs Xs None (th_params (bt_head tr)) use
        (hh_consts (hm_head md)) (hp_u18 pp).
 
-(* THE LANDED STATEMENT AT THE DECLARED CALL OF A SECOND TRACE, at the
+(* THE STATEMENT IN THE TREE AT THE DECLARED CALL OF A SECOND TRACE, at the
    states of record. Under the contract that the declared
    [compute_handler_env] answers as its text ([handler_env_texts],
    SimplifyJoinHandlerTextSpec.v), the claims and the law of
@@ -328,13 +328,13 @@ Definition one_use_at_trace_statement : Prop :=
       /\ use_made good tenv_use (lo_params o) (lo_kinds o) args target.
 
 (* ======================================================================== *)
-(* 2. The nest of the clause of [asks], with the conditions of the landed   *)
+(* 2. The nest of the clause of [asks], with the conditions of the *)
 (*    statement                                                             *)
 (* ======================================================================== *)
 
 (* AT THE CALL ON THE HANDLER, of a second trace [ht]. For a use, the
    environment and the arguments that it reads as, and a metadata:
-   the conditions on the caller of the landed statement
+   the conditions on the caller of the statement in the tree
    ([handler_one_use_asks]); whatever [uses_of] says is recorded for
    the continuation made is that one use; its environment knows no
    parameter; the metadata has the given one at every continuation
@@ -433,14 +433,14 @@ Definition trace_one_use_asks (St : states) (Rs : ocaml_state -> readings)
             uses_of kept reads A s dacc tenv metadata_of tr o.
 
 (* ======================================================================== *)
-(* 3. The clause of [asks], with the conditions of the landed statement     *)
+(* 3. The clause of [asks], with the conditions of the statement in the tree     *)
 (* ======================================================================== *)
 
 (* THE CLAUSE OF [asks] AT A [Let_cont] THAT IS NOT RECURSIVE AND WHOSE
    HANDLER IS SIMPLIFIED UNDER THE ENVIRONMENT OF ITS ONE INLINABLE
    USE: [let_cont_asks_clause] of SimplifyLetContClausesSpec.v with
    [trace_one_use_asks] in the place of [trace_asks]. The readings of
-   the landed statement that the induction does not have ([X], [J],
+   the statement in the tree that the induction does not have ([X], [J],
    [tv], [vr], [tnm], [nmr], [Vs]) are arguments. *)
 Definition let_cont_one_use_asks_clause (St : states)
     (Rs : ocaml_state -> readings) (X : expr_readings)
@@ -482,7 +482,7 @@ Definition let_cont_one_use_asks_clause (St : states)
 (* 4. The statements of the clause                                          *)
 (* ======================================================================== *)
 
-(* THE CLAUSE WITH THE CONDITIONS OF THE LANDED STATEMENT GIVES THE CLAUSE
+(* THE CLAUSE WITH THE CONDITIONS OF THE STATEMENT IN THE TREE GIVES THE CLAUSE
    OF THE FORM ([let_cont_asks_clause], SimplifyLetContClausesSpec.v),
    at the states of record, under the contract of the text of
    [compute_handler_env], the claims and the law of [one_use_groups]

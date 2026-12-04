@@ -37,7 +37,7 @@
    (section 5). The proofs are in SimplifyUnaryArithBindsFullStatesProofs.v;
    the joint Example is SimplifyUnaryArithBindsFullJointExample.v.
 
-   WHICH LANDED STATEMENTS THIS IS ABOUT (SimplifyUnaryBindsSpec.v; the
+   WHICH STATEMENTS IN THE TREE THIS IS ABOUT (SimplifyUnaryBindsSpec.v; the
    Definitions start at 249, 286, 319, 352, 385, 418, 451 and 484):
    [unary_int_arith_binds_statement] and its seven instances
    [int_arith_tagged_binds_statement],
@@ -45,22 +45,22 @@
    [int_arith_int16_binds_statement], [int_arith_int32_binds_statement],
    [int_arith_int64_binds_statement], [int_arith_nativeint_binds_statement].
    HERE: the statement of the function, and SEVEN DECLARED-MODULE-KIND
-   INSTANCES (section 5), whose conclusion has every part of the landed one
+   INSTANCES (section 5), whose conclusion has every part of the one in the tree
    ([result_binds], with the accumulator read through its text, AND
    [does_not_reify]) AT THE DECLARED KIND [kind_of_int_or_float
    NAI.For_*.standard_int_or_float_kind]: the text declares each module's
-   kind as a parameter, so this is not by definition the landed FIXED model
-   kind. THE LANDED STATEMENTS AT THEIR FIXED KINDS are stated again by the
+   kind as a parameter, so this is not by definition the FIXED model
+   kind in the tree. THE STATEMENTS IN THE TREE AT THEIR FIXED KINDS are stated again by the
    eight bridges of SimplifyUnaryArithBindsFixedKindsStatesSpec.v, each with
-   the landed premise that identifies the kind. WHAT DIFFERS FROM THE
-   LANDED: the premises (the form of the states, the groups narrowed to what
-   the proof uses; no landed group whole; the landed [kinds_inputs_read] is
+   the premise in the tree that identifies the kind. WHAT DIFFERS FROM THE
+   ONES IN THE TREE: the premises (the form of the states, the groups narrowed to what
+   the proof uses; no group in the tree whole; the [kinds_inputs_read] is
    not taken: [d] is any defining expression whose premises hold, not only
-   [unary_term u arg_m]; AND PREMISES THAT THE LANDED DOES NOT TAKE:
+   [unary_term u arg_m]; AND PREMISES THAT THE ONE IN THE TREE DOES NOT TAKE:
    [prover_keeps], and of the nine of the model's values [type_fits], the
    free variables of the type in scope, [runs_typed] and [type_tags_hold],
-   which the landed [binds_premises] has not); the nest asked from the
-   states after the call (the landed asks [DA.typing_env] and the prover
+   which the [binds_premises] has not); the nest asked from the
+   states after the call (the one in the tree asks [DA.typing_env] and the prover
    from every state); and the accumulator read through its text.
 
    IN PLAIN WORDS, AGAINST THE UNIT BEFORE
@@ -104,15 +104,15 @@
    reads as [d'], [d] runs as [d'] in [tenv], the typing environment OF THE
    TEXT of the accumulator of the result reads as [tenv'] at the state
    after, and the [Let] of [x_m], of the kind of the module, of [d], in
-   [tenv], starts in [tenv'] ([let_starts]). It is the landed [result_binds]
+   [tenv], starts in [tenv'] ([let_starts]). It is the [result_binds]
    (SimplifyResultBindsSpec.v) WITH ONE CHANGE: the accumulator is read
    through its text ([env_reads] of [accumulator_typing_env]) and not by the
-   landed [accumulator_reads], as in the theorem of the binding
+   [accumulator_reads], as in the theorem of the binding
    (SimplifyBindingStatesSpec.v). AND THE RESULT DOES NOT ASK FOR
    REIFICATION ([does_not_reify] of SimplifyResultBindsSpec.v: it is false
    of a [Rewritten] result; it is true of an Invalid one without
    constraining its flag; of an [Ok] one it asks that the flag is false), as
-   the landed statement concludes. The proof reaches [Ok], with the flag
+   the statement in the tree concludes. The proof reaches [Ok], with the flag
    false. A [Rewritten] result makes the conclusion [False]; an Invalid one
    makes it [never_runs].
 
@@ -166,13 +166,13 @@ Import ListNotations.
 (* ======================================================================== *)
 
 (* THE TERM READS AS [d]: every simplified term that is the term reads
-   as [d] (the landed [result_term_reads]). *)
+   as [d] (the [result_term_reads]). *)
 Definition term_reads_as (R : readings) (term : Named.t) (d : named)
     : Prop :=
   forall t : Simplify.decl.Simplified_named.simplified_named,
     is_the_term term t -> SimplifyResultBindsSpec.result_term_reads R t d.
 
-(* WHAT A RESULT GIVES THE [Let]: the landed [result_binds] with the
+(* WHAT A RESULT GIVES THE [Let]: the [result_binds] with the
    accumulator read through its text. *)
 Definition result_binds_states
     (good good' : Typing_env.t -> static_env -> env -> Prop) (R : readings)
@@ -470,7 +470,7 @@ Definition need_meet_binds_instance_machine (cs : dcode)
 
 Module NAI := Simplify.decl.Number_adjuncts.
 
-(* THE SEVEN, in the order of the landed SimplifyUnaryBindsSpec.v (286
+(* THE SEVEN, in the order of the SimplifyUnaryBindsSpec.v (286
    to 484), AT THE DECLARED KIND OF EACH MODULE. Each:
    the statement in the form of the states, over a machine, and that the
    two are one. *)

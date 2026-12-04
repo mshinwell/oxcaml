@@ -31,7 +31,7 @@
    test of [Apply_cont_rewrite.does_nothing]
    (middle_end/flambda2/simplify/apply_cont_rewrite.ml, lines 61 to 67),
    as a reading of these proofs, not as a transcription of that
-   function. [stays_unchanged] follows the landed [stays]
+   function. [stays_unchanged] follows the [stays]
    (SimplifyExprUpReadingsSpec.v). PROVENANCE.md has the row. This file
    has the MIT header of an original file: are more credits owed? *)
 
@@ -41,7 +41,7 @@
 
    WHY. At a kept [Apply], the return continuation often has such a
    rewrite (extra parameters, all unused; entries of [extra_args] that
-   are not [Ok []]). The landed reading [rewrite_reads]
+   are not [Ok []]). The reading [rewrite_reads]
    (SimplifyExprRewriteReadingsSpec.v) asks no extra parameter, so
    [stays_dropping] holds at no mask there, and [stays] asks no
    rewrite: [uacc_relates] (SimplifyExprUpRelationSpec.v) says nothing
@@ -63,21 +63,21 @@
       case [k] STAYS gives: where the handler accepts the values of the
       exit, [after] permits only that the rebuilt term leaves as the
       term does; where it does not, every ending. THE LEAST ADDITION: a
-      relation [uacc_relates_unchanged], the landed [uacc_relates] AND
-      that case; the landed relation is not changed.
+      relation [uacc_relates_unchanged], the [uacc_relates] AND
+      that case; the relation in the tree is not changed.
 
-   THE STATEMENTS. (a) Of the reading: under the landed claim that
+   THE STATEMENTS. (a) Of the reading: under the claim that
    [does_nothing] runs as its text ([kepts], SimplifySwitchKept-
    ContractsSpec.v) and a claim on [List.for_all] (that it answers
    [true] where its function answers [true] on each element, the
-   converse of the landed [list_for_all]), [does_nothing] answers
+   converse of the [list_for_all]), [does_nothing] answers
    [true] on a rewrite that reads so. (b) The bridge for the unit of
-   the [Let_cont], as the landed [relates_kept_at_statement]: under
+   the [Let_cont], as the [relates_kept_at_statement]: under
    [uacc_relates_unchanged], at a continuation that stays unchanged,
    [after] says at its exits what the model's [answers_kept_at] with no
    mask says.
 
-   WHAT CHANGES. No landed statement changes: every landed one takes
+   WHAT CHANGES. No statement in the tree changes: every one in the tree takes
    [uacc_relates] as a premise (the bridges of
    SimplifyExprUpRelationSpec.v and SimplifyExprUpRelationRwSpec.v,
    SimplifySwitchKeptSpec.v), and [uacc_relates_unchanged] gives it.
@@ -141,7 +141,7 @@ Definition relates_unchanged (X : expr_readings) (W : rewrite_readings)
             (handler_metadata_of (handler_of k)) w ->
           o = FlambdaModelExitsSpec.Leaves w)).
 
-(* The landed relation and that case. *)
+(* The relation in the tree and that case. *)
 Definition uacc_relates_unchanged (R : readings) (X : expr_readings)
     (U : up_readings) (W : rewrite_readings) (I : inline_readings)
     (handler_of :

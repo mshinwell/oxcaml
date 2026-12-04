@@ -167,7 +167,7 @@ Record state_laws (St : states) (Rs : ocaml_state -> readings)
      (SimplifyHeldLawsSpec.v) every number of the contents of a set
      held is held ([contents_held], proved). ASSUMED. Read:
      stdlib/set.ml [elements], in [Make]; the order of [fold], as the
-     landed [set_fold]. *)
+     [set_fold]. *)
   contents_by_elements :
     forall (s : ocaml_state) (nums : Num.Set_.t),
       ok St s -> held St s nums ->

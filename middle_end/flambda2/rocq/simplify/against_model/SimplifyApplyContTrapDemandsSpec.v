@@ -56,7 +56,7 @@
    not a use). THE LINK IS THE CLAIM [cleared_trap_handler_gone], IN
    WORDS JUST BELOW; IT IS NOT A PREMISE OF THE STATEMENT OF THIS FILE
    AND IT IS NOT PROVED.
-   It is not stated in Rocq: no landed definition reads a whole output,
+   It is not stated in Rocq: no definition in the tree reads a whole output,
    nor the [Let_cont] of [h] in it.
      1. Where [clear_demoted_trap_action] clears a trap action naming
         [h], the output has no exception handler [h]: [h] was demoted
@@ -128,7 +128,7 @@
    (c) Nothing shows that the binders of Simplify's output are distinct
    ([binders_distinct]), which [stack_agrees] asks.
    A [Pop] of the continuation that it applies (a raise) is still shut
-   out, by the premise of the landed statement.
+   out, by the premise of the statement in the tree.
 
    WHAT THE STATEMENT IS. [rebuild_apply_cont_trap_statement]
    (SimplifyApplyContTrapSpec.v) is of the machine of

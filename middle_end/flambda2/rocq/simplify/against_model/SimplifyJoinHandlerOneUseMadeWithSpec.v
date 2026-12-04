@@ -43,7 +43,7 @@
    calls in the standard library and 16 of 2454 in the tests (always
    where the fork is not at the top level of the unit and constants
    are lifted after it; every such symbol is one of those
-   constants). The landed statement is not
+   constants). The statement in the tree is not
    false there: its premise [one_use_asks] (the addition keeps every
    earlier reading) fails at those calls, which are OUTSIDE it.
 
@@ -66,8 +66,8 @@
    is the question of where the type of a symbol may be used, the CR at
    join_admits_use, FlambdaJoinSpec.v, discrepancy T5-4), and its
    conclusion [use_made_with ... [] symbols]. Where no constant is
-   lifted after the fork ([symbols] empty), it is the landed
-   statement.
+   lifted after the fork ([symbols] empty), it is the statement in
+   the tree.
 
    WHY EVERY VALUATION. [use_shown] is of a valuation of the use that
    the environment of the use gives, which agrees with the run on the

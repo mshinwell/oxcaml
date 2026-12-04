@@ -85,8 +85,8 @@ in the place of its own Simplify, in a scratch tree (`GUIDE.md`, section
 A function that the compiler defines inside another function (a local
 `let`, a value of a local functor) is, in a few places, a definition of
 the module here, with a name that the compiler has not: where a statement
-must speak of it, or where Rocq's local `let` will not do. The owner of
-the compiler's files allowed such names (26 November 2026). `GUIDE.md`,
+must speak of it, or where Rocq's local `let` will not do.
+Such names are allowed. `GUIDE.md`,
 section 5, has the rule. In short: the name is the function around it and
 the local name, as the compiler writes them, joined by `_`; it is no word
 of the compiler's file; the definition's first parameters are the

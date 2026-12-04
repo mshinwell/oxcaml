@@ -39,7 +39,7 @@
      runs.
    - [environments_give_fold_meets_calls]: at a reading that is the
      same at each state, the group [environments] and the nest of
-     the landed lemma give the premises at the calls.
+     the lemma in the tree give the premises at the calls.
 
    HOW.
    - THE FOLD IS WALKED BY ITS TEXT. [fold_left_map2_text_claim]
@@ -58,9 +58,9 @@
      [meet_keeps_calls] and [meet_terms_calls] of the nest give what
      the meet keeps. [meet_alias_left_ok] gives that the type
      answered is the type of the argument. The second half is the
-     proof of the landed [meet_step] (SimplifyApplyContProofs.v)
+     proof of the [meet_step] (SimplifyApplyContProofs.v)
      with the witness of [meet_witness_ok] in the place of the
-     fields [meet_answer_reads] and [meet_ok]; it ends in the landed
+     fields [meet_answer_reads] and [meet_ok]; it ends in the
      [met_chain_step], and in [met_chain_bottom] where the meet
      answers [Bottom].
    - AT THE END OF THE TWO LISTS the text calls [List.rev] once:
@@ -70,7 +70,7 @@
      list ends before the other, [Stdlib.invalid_arg] keeps the
      states, by the record of runs ([fm_keeps_invalid_arg]).
    - [environments_give_fold_meets_calls]: by induction on the list
-     of the types. [meet_keeps] of the nest of the landed lemma is
+     of the types. [meet_keeps] of the nest of the lemma in the tree is
      [meet_keeps_calls] at the one reading, and the field
      [meet_terms] of [environments] gives [meet_terms_calls].
 

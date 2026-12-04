@@ -211,7 +211,7 @@
       and its text: [reify_text_add_equation_on_variable] and
       [reify_text_with_denv], two of the group [reification]
       (SimplifyReifyContractsSpec.v). Each of the four is in its
-      landed form. THE TWO GROUPS ARE TAKEN IN THE PLACE OF THOSE TWO
+      form in the tree. THE TWO GROUPS ARE TAKEN IN THE PLACE OF THOSE TWO
       GROUPS WHOLE, which give them ([texts_give_value_text_claims],
       of the shared file; [reification_gives_text_claims]).
       They are CLAIMS OF EVERY FUEL AND EVERY STATE, taken at the
@@ -1160,7 +1160,7 @@ Definition answer_case_ties_statement : Prop :=
 (* TWO CLAIMS OF TEXT THAT THE PROOFS OF THIS UNIT USE, at a reading
    of expressions, each of a declared call and its text: two of the
    group [reification] (SimplifyReifyContractsSpec.v), each in its
-   landed form. THIS GROUP IS TAKEN IN THE PLACE OF THAT GROUP WHOLE.
+   form in the tree. THIS GROUP IS TAKEN IN THE PLACE OF THAT GROUP WHOLE.
    The two claims of text of a value that the proofs use beside these
    are [value_text_claims] of SimplifyValueTextsStatesSpec.v, a file
    that this unit shares with others. *)

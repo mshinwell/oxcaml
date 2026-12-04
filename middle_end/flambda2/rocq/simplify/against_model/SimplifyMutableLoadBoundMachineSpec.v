@@ -103,9 +103,9 @@
 
    ONE READING OF A KIND. The claims 3 and 4 and the claims of the
    binding take the SAME reading of a kind ([kind_of]), which is a
-   variable of the premise. THE LANDED CLAIM THAT 3 STANDS FOR says
+   variable of the premise. THE CLAIM IN THE TREE THAT 3 STANDS FOR says
    that the kind IS [K.Value], and takes no reading of a kind; THE
-   LANDED CLAIM THAT 4 STANDS FOR takes the fixed function
+   CLAIM IN THE TREE THAT 4 STANDS FOR takes the fixed function
    [kind_of_compiler]. At that function the two give these
    (SimplifyMutableLoadBoundStatesSpec.v,
    [landed_give_load_claims_statement]); at another reading of a
@@ -148,7 +148,7 @@ Import ListNotations.
    in the environment; the environment is well formed and fits; the
    two properties of the valuations ([good_valid],
    [good_kept_by_binding] at the kind of the values). They are the
-   landed [binds_premises] (SimplifyResultBindsSpec.v) without the
+   [binds_premises] (SimplifyResultBindsSpec.v) without the
    reading of the bound variable and without [binding_keeps]. (The
    same five as [block_set_model_premises] of the unit before.) *)
 Definition mutable_load_model_premises

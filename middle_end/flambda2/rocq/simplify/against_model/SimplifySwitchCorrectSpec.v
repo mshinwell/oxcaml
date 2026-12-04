@@ -41,17 +41,17 @@
    [Simplify_switch_expr.simplify_switch], which runs as its text (the
    claim [text_simplify_switch]). That text calls [down_to_up] at
    its end, in each branch: in the branch of one arm, through the
-   declared [simplify_apply_cont] (the landed claim [text_simplify_apply_cont]
+   declared [simplify_apply_cont] (the claim [text_simplify_apply_cont]
    of [switches]) and [SE.notify_removed]; in the branch of several arms or
    none, on the accumulator after the arms and the simplified [Switch]. What it
-   is given is what the landed [simplify_switch_down_within] says, with the old
+   is given is what the [simplify_switch_down_within] says, with the old
    uses of the choice ([the_uses_of], which is [uses_read_wide] of
    SimplifyApplyClausesSpec.v: the proof of [simplify_switch_down_correct_gen],
-   whose instance at the choice that picks no call is the landed theorem,
-   copies the landed proof of the walk with that reading of the old uses,
+   whose instance at the choice that picks no call is the theorem in the tree,
+   copies the proof of the walk with that reading of the old uses,
    SimplifySwitchCorrectProofs.v), at the relation [kept] that
    holds of every two accumulators (the choice's [the_kept]).
-   THE PREMISES: the landed groups that [simplify_switch_down_within]
+   THE PREMISES: the groups that [simplify_switch_down_within]
    takes ([texts], [cmaps], [apply_conts], [simplified],
    [accumulator], [simples], [library], [switches], [environments]),
    and the two laws of [good] that it takes:
@@ -85,7 +85,7 @@
      [Profile.record_with_counters] takes two functions, 1641 to
      1664). The declared [simplify_apply_cont] of the branch of one arm
      needs no entry: its text is walked ([apply_cont_text_keeps]).
-   THE RESTRICTION: [R], [X] AND [S] ARE OF NO STATE. The landed groups
+   THE RESTRICTION: [R], [X] AND [S] ARE OF NO STATE. The groups
    and lemmas are of one reading; the case is stated at those three
    readings fixed, and at the eight others as families of the state.
 

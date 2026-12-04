@@ -54,7 +54,7 @@
 
    The numbers of rows are those of a list of statements about Simplify
    which this tree has not; a number with no name beside it names
-   nothing in this tree. THE LANDED STATEMENTS of the numbers of this
+   nothing in this tree. THE STATEMENTS IN THE TREE of the numbers of this
    file that this file does not name: 140 [string_length_correct]
    (SimplifyUnaryKindsProofs.v).
 

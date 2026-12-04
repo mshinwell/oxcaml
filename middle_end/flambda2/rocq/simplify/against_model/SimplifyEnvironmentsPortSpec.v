@@ -66,7 +66,7 @@
    and that the premises of what a meet and an equation keep are
    of every reading and are not given by a witness.
 
-   NOT IN THIS FILE: what the landed group [environments] gives; an
+   NOT IN THIS FILE: what the group [environments] gives; an
    Example (the Example of the unit of the equations,
    SimplifyJoinEquationsJointExample.v, shows the forms over a
    machine of the first and of the third group at a toy, and not
@@ -98,7 +98,7 @@ Import ListNotations.
 (* ======================================================================== *)
 
 (* THE CLAIMS ARE ASSUMED, NOT PROVED. [meet_asked] is the premise of
-   the landed claims of a meet (SimplifyTypingEnvContractsSpec.v), at
+   the claims of a meet (SimplifyTypingEnvContractsSpec.v), at
    the readings of the state of the call. *)
 Record meet_claims (St : states) (Rs : ocaml_state -> readings) : Prop := {
   (* Where the meet answers a type and an environment, ONE reading of
@@ -289,7 +289,7 @@ Definition port_meet_kept_claims_iff_statement : Prop :=
 (* ======================================================================== *)
 
 (* THE CLAIM IS ASSUMED, NOT PROVED. [subkind_of] is the reading of the
-   landed group [environments], with what its head says of it: it is
+   group [environments], with what its head says of it: it is
    MEANT to read none for a subkind that the model has not. That is
    a convention of the reading, and no condition that the claim
    asks; a reading that does otherwise does not by that alone make

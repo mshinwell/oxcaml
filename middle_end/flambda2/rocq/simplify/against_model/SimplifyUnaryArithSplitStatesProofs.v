@@ -31,8 +31,8 @@
    [unary_arith_unknown_states] of SimplifyUnaryArithBindsStatesProofs.v
    (the walk of the branch of [Need_meet], the readback of the
    variable's type by [uac_unknown]), then the
-   reading of the result ([readback_correct], below) at the landed fixed
-   kind. Rows 132 and 112 ([unary_arith_correct_fixed],
+   reading of the result ([readback_correct], below) at the fixed
+   kind in the tree. Rows 132 and 112 ([unary_arith_correct_fixed],
    [unary_arith_cases_fixed]): ONE WALK of the text, [DA.typing_env] and
    the prover by [call_keeps] only (no nest), THEN THE ANSWER TAKEN
    APART: [Known_result] ([is_empty], the assertion, the map by the
@@ -48,13 +48,13 @@
 
    The numbers of rows are those of a list of statements about Simplify
    which this tree has not; a number with no name beside it names
-   nothing in this tree. THE LANDED STATEMENTS of the numbers of this
+   nothing in this tree. THE STATEMENTS IN THE TREE of the numbers of this
    file that this file does not name: 112 [unary_int_arith_cases]
    (SimplifyUnaryBindsProofs.v); 132 [unary_int_arith_correct], 149
    [unary_int_arith_unknown] (SimplifyUnaryKindsProofs.v).
 
    THE SEVEN MODULES: each from the statement of the function, at the
-   module's operations; the landed field of its kind gives the premise
+   module's operations; the field in the tree of its kind gives the premise
    [standard_int_of_int_or_float kind = Some kind_m] by computation; the
    kind is held at every state with [ok] (a declared constant); the
    prover keeps by its place in the list ([prover_keeps_of_list]); and
@@ -97,7 +97,7 @@ Import ListNotations.
 (* ======================================================================== *)
 
 (* A RESULT OF THE TERM, whose accumulator has for [x] a type that reads
-   as the unknown type of the kind: the landed right decision at the
+   as the unknown type of the kind: the right decision at the
    fixed kind. *)
 Lemma readback_correct (R : readings) (term : Named.t) (x : Bound_var.t)
     (tenv : Typing_env.t) (kind : K.Standard_int_or_float.t)
@@ -357,8 +357,8 @@ Qed.
 (* ======================================================================== *)
 
 (* ONE MODULE FROM THE FUNCTION, of each row kind: the prover by its
-   place in the list, the kind held as a declared constant, the landed
-   premise of the kind by [Hk], and (right, cases) [known_keeps] given. *)
+   place in the list, the kind held as a declared constant, the
+   premise in the tree of the kind by [Hk], and (right, cases) [known_keeps] given. *)
 Lemma unknown_instance_of (cn cs : dcode) (is_empty : dEl cs -> M bool)
     (map : (dEl cn -> M (dEl cn)) -> dEl cs -> M (dEl cs))
     (swap not_ : dEl cn -> M (dEl cn)) (kind : K.Standard_int_or_float.t)
@@ -434,7 +434,7 @@ Qed.
 
 (* EACH MODULE, OF EACH ROW KIND: the function's statement at the
    module's operations, by the facts of the list of
-   SimplifyUnaryArithSplitListedLemmas.v; the landed premise of the
+   SimplifyUnaryArithSplitListedLemmas.v; the premise in the tree of the
    kind ([Hk]) gives [standard_int_of_int_or_float] by computation. *)
 
 Theorem int_arith_tagged_cases_fixed : int_arith_tagged_cases_fixed_statement.

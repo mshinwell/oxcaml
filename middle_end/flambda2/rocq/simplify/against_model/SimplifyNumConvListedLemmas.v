@@ -48,7 +48,7 @@
    arguments of the functor's function: [Num.Set_.cardinal] and the six
    folds that [simplify_For_kind_result] makes at the integer kinds
    (to the immediates, int8s, int16s, int32s, int64s, nativeints; the two
-   float kinds are not integer kinds, and the landed premise
+   float kinds are not integer kinds, and the premise
    [standard_int_of_int_or_float dst = Some dst_m] excludes them). At
    each module ([conv_keeps_*]): [cardinal] by a search of
    [calls_Number_adjuncts] for the name ([fast_list] of

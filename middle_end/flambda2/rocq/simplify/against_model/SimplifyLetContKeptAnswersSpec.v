@@ -39,7 +39,7 @@
      and of the body under the answers of the body
      ([answers_kept_inside]). NO CONDITION ON THE TERM (the statement
      of the inlined form, [let_cont_answers_ok_inside_statement],
-     takes three). From the landed [answers_kept_at_fail_any],
+     takes three). From the [answers_kept_at_fail_any],
      [answers_kept_at_stable] and [answers_kept_at_avoid]
      (FlambdaModelExitsSpec.v).
    So two of the things that the clause of the kept form asks

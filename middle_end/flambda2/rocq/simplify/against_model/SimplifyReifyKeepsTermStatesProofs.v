@@ -48,13 +48,13 @@
       Level by level the two nests ask the same call; of the answer,
       the companion's asks what this one asks of [Lift], and nothing
       of another answer.
-   3. [keeps_gives_term_calls]: THE LANDED PREMISE GIVES
+   3. [keeps_gives_term_calls]: THE PREMISE IN THE TREE GIVES
       THE NEST, at every record of states and from every state. Each
-      level of the landed premise is of every fuel and every state,
+      level of the premise in the tree is of every fuel and every state,
       so the three guards of a level of the nest are not used
       ([if_returns_gives_later_ok]). At the level of [T.reify] the
-      landed premise is taken at the two functions of the text; that
-      they have its two predicates is shown as the landed proof
+      premise in the tree is taken at the two functions of the text; that
+      they have its two predicates is shown as the proof
       shows it (SimplifyReifyKeepsProofs.v 58 to 63). NO CONVERSE IS
       PROVED.
    4. [keeps_term_calls_later]: where [stays] has its laws, the nest
@@ -229,10 +229,10 @@ Proof.
 Qed.
 
 (* ======================================================================== *)
-(* 4. The landed premise gives the nest                                     *)
+(* 4. The premise in the tree gives the nest                                     *)
 (* ======================================================================== *)
 
-(* What the landed premise asks of an answer, at every fuel and from
+(* What the premise in the tree asks of an answer, at every fuel and from
    every state, gives what the nest asks of it. *)
 Lemma landed_answer_keeps_gives_term_calls (St : states)
     (mode : Simplify.decl.Name_mode.t)
@@ -258,10 +258,10 @@ Proof.
   - destruct H.
 Qed.
 
-(* Each level of the landed premise is of every fuel and every state.
-   At the level of [T.reify] the landed premise is taken at the two
+(* Each level of the premise in the tree is of every fuel and every state.
+   At the level of [T.reify] the premise in the tree is taken at the two
    functions of the text, which have its two predicates (as in the
-   landed proof, SimplifyReifyKeepsProofs.v). *)
+   proof, SimplifyReifyKeepsProofs.v). *)
 Theorem keeps_gives_term_calls : landed_reify_keeps_gives_term_calls_statement.
 Proof.
   intros St dacc x kind allow_lifting s0 H.

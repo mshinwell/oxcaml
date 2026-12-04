@@ -37,7 +37,7 @@
    SimplifyBindingFullySpec.v ([add_variable_starts_fully]) and of
    SimplifyBindingTermsSpec.v ([add_variable_keeps_terms]) stated
    again, at the states of record, in the form of
-   SimplifyBindingStatesSpec.v. The landed theorems stay as they are.
+   SimplifyBindingStatesSpec.v. The theorems in the tree stay as they are.
 
    THE STATEMENTS OF THIS FILE.
    - [add_variable_keeps_terms_carried_statement]: THE THEOREM. What
@@ -54,10 +54,10 @@
      accumulator answered reads as it at every later state; and it
      follows the [Let] at the two properties with any list of outer
      places kept ([let_starts_all]). These are the five parts that
-     the two landed statements say of the environment, word for
+     the two statements in the tree say of the environment, word for
      word, and the reading at the later states.
    - [add_variable_starts_fully_states_statement]: the statement that
-     concludes what the landed [add_variable_starts_fully] concludes
+     concludes what the [add_variable_starts_fully] concludes
      (without [terms_kept] and the later states). A COROLLARY.
    - [add_variable_keeps_terms_machine_statement]: the theorem with
      ONE PREMISE, the instance at the machine of the text of the
@@ -68,14 +68,14 @@
    WHAT A CALLER MUST GIVE THAT THE THEOREM OF THE BINDING DID NOT ASK.
    - THE NEST [binding_keeps_after], of the state of the call: what
      the equation of the binding answers keeps the environment that
-     the definition answered. It is the landed premise
+     the definition answered. It is the premise
      [binding_keeps] (SimplifyBindingSpec.v) with each of its six
      calls asked FROM THE STATES OF RECORD AFTER THE STATE WHERE THE ONE
      BEFORE ENDED, that hold its inputs, the first from the states
      after the state of the call; the typing environment given to
      the definition is that of the text of the accumulator read at
      the state of the call; what the equation keeps is read with the
-     two states of its call. The landed premise is of every fuel and
+     two states of its call. The premise in the tree is of every fuel and
      every state at each call. NO CLAIM GIVES IT: the like is known
      false of some meets (the head of SimplifyBindingSpec.v), so it
      is a premise of the call and no field of a group. It does not
@@ -93,7 +93,7 @@
    NOTHING ELSE IS ADDED: the other premises are those of
    [add_variable_starts_carried], word for word.
 
-   WHAT THE STATEMENTS DO NOT SAY, as landed: which environment of
+   WHAT THE STATEMENTS DO NOT SAY, as in the tree: which environment of
    the model the accumulator reads as; that [DA.add_variable]
    returns. And: that the type that a later find answers for the
    variable is the type given.
@@ -266,7 +266,7 @@ Definition add_variable_keeps_terms_carried_statement : Prop :=
                 /\ let_starts_all good good' tenv x_m
                      (FlambdaTypeGrammar.kind ty_m) d tenv').
 
-(* THE STATEMENT THAT CONCLUDES WHAT THE LANDED
+(* THE STATEMENT THAT CONCLUDES WHAT THE
    [add_variable_starts_fully] CONCLUDES: the same premises; of the
    environment, the reading at the state after, that it keeps the
    environment given, that the variable is in scope and

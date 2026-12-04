@@ -41,8 +41,8 @@
 
    A FORM OF THIS FILE, NOT THE KIT'S. The kit has one
    form of a claim of text, asked at every fuel and from every state
-   ([gruns_as_text], SimplifyMachineSpec.v). A DRAFT of the kit which
-   this tree has not has a guarded one, [runs_from] with
+   ([gruns_as_text], SimplifyMachineSpec.v). An earlier version of the kit, which
+   this tree has not, has a guarded one, [runs_from] with
    [gruns_from]: from a state with [ok] that holds the input, at
    every fuel, THE RUN OF THE CALL IS THE RUN OF THE TEXT that the
    state gives. THIS FORM HAS THE SAME GUARDS AND DIFFERS IN TWO WAYS.

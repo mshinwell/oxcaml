@@ -43,7 +43,7 @@
    fit (the two premises [answer_fits], one for the type of each
    argument). That the numbers in the types of an environment have the
    width of the machine is an invariant that nothing here checks; the
-   landed statements of this folder have it as a premise too.
+   statements in the tree of this folder have it as a premise too.
    NOT COVERED: an accumulator whose typing environment is bottom
    (the premise [is_bottom tenv = false]). By the model's
    [bottom_not_satisfied_statement] no state satisfies such an

@@ -76,12 +76,12 @@
    not here.
 
    THE READINGS. Of the values of the compiler at each state ([Rs]),
-   of its expressions at each state ([Xs]) as landed; of the numbers of
+   of its expressions at each state ([Xs]) as in the tree; of the numbers of
    the module ONE READING FOR EVERY STATE ([Nk], over the module's
    types of numbers, of sets and of sets of pairs): a number is a value
    of OCaml that holds no identifier. Of a term ([arith_kinds_term_reads]):
    a simple; the arithmetic of two integers of any kind; the complement
-   of one integer of any kind. Defined here; no landed reading has the
+   of one integer of any kind. Defined here; no reading in the tree has the
    arithmetic of the naked integers.
 
    THE PREMISES.
@@ -93,7 +93,7 @@
    - THE NUMBERS AND THEIR SETS, at every state ([arith_kind_numbers],
      [arith_kind_sets]), and the two functions of lists ([lists],
      SimplifyContractsSpec.v): claims of the module's declared functions
-     of numbers, in the form of the landed groups [numbers] and [sets]
+     of numbers, in the form of the groups [numbers] and [sets]
      at the width of the kind of the model. A function of numbers reads
      no table.
    - THE MAKERS ([arith_kind_makers]): claims of the declared calls that
@@ -350,7 +350,7 @@ Section Claims.
              (n_value Nk b)
            = None).
 
-  (* THE NUMBERS, at every state: the landed group [numbers]
+  (* THE NUMBERS, at every state: the group [numbers]
      (SimplifyContractsSpec.v) over the module's functions, at the
      width [w]. ASSUMED. Read: simplify/number_adjuncts.ml, the module
      of the kind (its [Num] at 201 to 229 and the functions of its
@@ -387,7 +387,7 @@ Section Claims.
     kn_umod_none : none_at (ko_umod o) (P.Mod Scalar.Signedness.Unsigned)
   }.
 
-  (* THE SETS, at every state: the landed group [sets] over the
+  (* THE SETS, at every state: the group [sets] over the
      module's sets, with the product said both ways (its pairs are those
      of the two sets, and no other). ASSUMED. Read: stdlib/set.ml 385 to 388;
      algorithms/container_types.ml 268 to 270 and 316 to 319. *)
@@ -564,7 +564,7 @@ Section Claims.
   }.
 
   (* WHAT IS HELD, laws of the states of record: the numbers of a set
-     held and the pairs of a set of pairs held are held (the landed law
+     held and the pairs of a set of pairs held are held (the law
      that the elements of a set are its contents, [g_contents_by_elements]
      of SimplifyStateLawsMachineSpec.v, at the tagged immediates, with
      the elements a call of the list); and the kind of the results of
@@ -1035,7 +1035,7 @@ Definition ops_nativeints :
     (* ko_int_kind *) NAI.For_nativeints.standard_int_kind
     (* ko_any *) T.any_naked_nativeint.
 
-(* THE SIX STATEMENTS. Each takes the two landed equalities that give the
+(* THE SIX STATEMENTS. Each takes the two equalities that give the
    module's two declared kinds (the field of [kind_contracts],
    SimplifyUnaryKindsContractsSpec.v, for the first), then the statement
    of the module at the model's kind of that name. *)

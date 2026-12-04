@@ -52,11 +52,10 @@
    relation has no rule for it ([Dropped_apply]). Arguments added to an
    application, and parameters put in another order.
 
-   WRITTEN AGAINST THE MODEL AS IT IS SINCE ITS STAGE 140. The
-   relation follows the model's [drops] rule for rule as that
-   relation is since that stage, which added one rule to it and
-   changed no other: for a [Let] of a set of closures
-   ([Let_set_of_closures], a constructor that the stage added), kept
+   WRITTEN AGAINST THE MODEL'S [drops] WITH ITS RULE FOR A [Let] OF A SET OF CLOSURES. The
+   relation follows the model's [drops] rule for rule, with its rule
+   for a [Let] of a set of closures
+   ([Let_set_of_closures]), kept
    as it is over two bodies that are related ([Dropped_let_set]).
    Nothing is removed from a set of closures, and a [Let] of one is
    not removed: the rule of a [Let] that goes is for a [Let] of one

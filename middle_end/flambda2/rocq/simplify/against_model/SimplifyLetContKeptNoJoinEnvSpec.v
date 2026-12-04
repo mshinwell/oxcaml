@@ -112,7 +112,7 @@
    - three laws of the readings;
    - FIVE CLAIMS OF TEXT, ASSUMED: two on the environment
      ([handler_denv_texts]) and three on the accumulator
-     ([handler_dacc_texts]); and the landed claims of text of
+     ([handler_dacc_texts]); and the claims of text of
      [DA.denv] and [DE.typing_env] at the reading of every state;
    - the three assumed keepings of the second trace on this arm;
    - THE TWO CLAIMS ON THE TYPING ENVIRONMENT, ASSUMED AT THE TWO
@@ -128,8 +128,8 @@
 
    REACH IS NOT GAINED HERE. What [let_cont_kept_no_join_asks_clause]
    asks beside the condition taken away stays asked, as its head
-   says: above all the conditions on the caller of the landed
-   statement of [compute_handler_env] where no join is made, with
+   says: above all the conditions on the caller of the
+   statement in the tree of [compute_handler_env] where no join is made, with
    the claims of an equation of its premise. WHAT THE LINK IS FOR:
    the reading of the accumulator of the call on the handler is
    derived, under the premises above and the condition on the

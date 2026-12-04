@@ -70,7 +70,7 @@
       the state as a call that does as the model's call does
       ([FlambdaModelCallsSpec.call_as] at [good]), with the same two
       continuations.
-   4. THE USES ([uses_read_wide]): the landed [uses_read], where a use
+   4. THE USES ([uses_read_wide]): the [uses_read], where a use
       reads by [use_reads] OR AS THE USE OF THE MODEL'S RULE OF A CALL
       ([use_reads_declared]): the typing environment recorded with it
       reads as [tenv]; its argument types read as types [ts] of the

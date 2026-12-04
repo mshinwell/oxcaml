@@ -156,14 +156,14 @@ Import ListNotations.
    expression [d]. The variable is not in the environment; the
    environment is well formed and fits; the two properties of the
    valuations ([good_valid], [good_kept_by_binding] at the kind). They
-   are the landed [binds_premises] (SimplifyResultBindsSpec.v) without
+   are the [binds_premises] (SimplifyResultBindsSpec.v) without
    the reading of the bound variable and without [binding_keeps].
    FOUR OF THE NINE OF THE THEOREM OF THE BINDING
    ([binding_model_premises], SimplifyBindingMachineSpec.v) ARE NOT
    HERE: that the type fits, that its free variables are in scope,
    that the defining expression runs typed at it, and
    [type_tags_hold]. At the unknown type of the kind of the result of
-   a primitive they are facts of the model (the landed lemmas
+   a primitive they are facts of the model (the lemmas
    [unknown_fits], [free_variables_unknown], [unknown_tags_hold] of
    SimplifyUnaryBindsProofs.v and [unknown_kind_correct] of
    SimplifyUnaryKindsProofs.v):

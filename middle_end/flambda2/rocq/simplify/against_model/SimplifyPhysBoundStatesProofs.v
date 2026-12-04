@@ -28,7 +28,7 @@
 
 (* THE PROOF OF THE THEOREM OF SimplifyPhysBoundStatesSpec.v
    ([phys_equal_bound]): physical equality with its result bound, at
-   the states of record; of the statement with the landed
+   the states of record; of the statement with the
    [result_binds] ([phys_equal_binds_scoped]), A COROLLARY; and of the
    statement over a machine ([phys_bound_machine]).
 
@@ -40,10 +40,10 @@
    of the claim on [DA.add_variable].
 
    THE START. The inputs are read with the accumulator read through
-   its text; that gives the landed reading of the inputs
+   its text; that gives the reading in the tree of the inputs
    ([phys_inputs_read_of_text]), which the first claim (the
    typing environment of an accumulator) and the model's lemmas of
-   the landed proof take.
+   the proof in the tree take.
 
    THE TWO ENDS. Each begins with [DA.add_variable], from a state [s]
    after the start that holds the accumulator, the variable and the
@@ -61,7 +61,7 @@
     - the premises on the model's type: it fits ([result_types_fit]);
       it has no variable and no tag, and its kind is that of the
       naked immediates (by computation on the list); the physical
-      equality runs to a value of it (the landed lemmas
+      equality runs to a value of it (the lemmas
       [constant_typed] and [bool_runs] of
       SimplifyPhysEqualBindsProofs.v).
    The result is then made with the accumulator answered
@@ -72,7 +72,7 @@
    WHAT THE TERM OF THE RESULT READS AS. Where the prover has an
    answer, the simple of the constant of the boolean reads at the
    state of the end as that constant, and the physical equality runs
-   as it (the landed lemma [proved_runs]). Where it has none, the
+   as it (the lemma [proved_runs]). Where it has none, the
    term given stays: it is the physical equality of two simples that
    read at the start as the two arguments; the two simples are held
    at the start ([held_term_simples]), so they read the same at the
@@ -95,9 +95,9 @@
 (* THE PROOFS OF THE STATEMENTS OF SimplifyPhysBoundStatesSpec.v THAT DO
    NOT NEED THE WALK:
    - the result bound, read through the text of its accumulator, gives
-     the landed [result_binds] ([binds_text_gives_landed]): by
+     the [result_binds] ([binds_text_gives_landed]): by
      the two claims of text of a value at the state;
-   - the landed group [unary_makers] at one reading gives the type of
+   - the group [unary_makers] at one reading gives the type of
      one boolean at that reading taken at every state
      ([type_this_bool_gives]);
    - the instance over a machine of the eight claims is the eight
@@ -106,7 +106,7 @@
      type of one boolean give the eight claims
      ([groups_give_phys_bound_claims]): six are fields of the first,
      one is a field of the second;
-   - the inputs read through the text give the landed reading of the
+   - the inputs read through the text give the reading in the tree of the
      inputs ([phys_inputs_read_of_text]);
    - THE STATEMENT OVER A MACHINE AND THE THEOREM ARE ONE
      ([phys_bound_machine_iff]): premise by premise, by the
@@ -148,7 +148,7 @@ From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
 Import ListNotations.
 
 (* ======================================================================== *)
-(* 1. The result bound, and the landed form                                 *)
+(* 1. The result bound, and the form in the tree                                 *)
 (* ======================================================================== *)
 
 Theorem binds_text_gives_landed : result_binds_text_gives_landed_statement.
@@ -466,7 +466,7 @@ Section The_bound.
     repeat split; assumption.
   Qed.
 
-  (* The inputs read by the landed reading. *)
+  (* The inputs read by the reading in the tree. *)
   Lemma inputs_read :
     phys_equal_inputs_read (Rs s0) dacc term op arg1 arg1_ty arg2 arg2_ty
       tenv arg1_m ty1_m arg2_m ty2_m.
@@ -789,9 +789,9 @@ Proof.
        Hwf2 Hpoison Hfresh Hwf Hfitting Hvalid Hgood n).
 Qed.
 
-(* THE STATEMENT WITH THE LANDED [result_binds]: a corollary. The
-   reading of the accumulator through its text gives the landed
-   reading, under the two claims of text of a value at the state
+(* THE STATEMENT WITH THE [result_binds]: a corollary. The
+   reading of the accumulator through its text gives the reading in
+   the tree, under the two claims of text of a value at the state
    after. *)
 Theorem phys_equal_binds_scoped : phys_equal_binds_scoped_statement.
 Proof.

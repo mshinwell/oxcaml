@@ -274,7 +274,7 @@ Definition let_cont_symbols_asks_clause (St : states)
 (* 3. The statements of the clause                                          *)
 (* ======================================================================== *)
 
-(* THE LANDED CLAUSE GIVES THIS ONE, with no symbol: [use_made] is
+(* THE CLAUSE IN THE TREE GIVES THIS ONE, with no symbol: [use_made] is
    [use_made_with] at no extra parameter and no symbol. *)
 Definition let_cont_asks_gives_symbols_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)

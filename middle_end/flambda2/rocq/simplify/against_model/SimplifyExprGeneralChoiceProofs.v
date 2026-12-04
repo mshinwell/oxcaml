@@ -29,9 +29,9 @@
    three steps: the proofs of SimplifyExprCorrectProofs.v, the names
    changed. At a picked [Apply], the three clauses take the predicate of
    their recursion, and [D] includes their monotonicity laws; at an
-   unpicked [Apply], the landed clauses remain.
+   unpicked [Apply], the clauses in the tree remain.
    The data at a picked call: the step is monotone by [d_data_mono] at
-   the landed work, whose fields are monotone
+   the work in the tree, whose fields are monotone
    (SimplifyDataMonoProofs.the_work_fields_mono); "fold" and "unfold" are
    [gfp_fold] and [gfp_unfold] of SimplifyExprCorrectProofs.v.
 
@@ -52,7 +52,7 @@ From SimplifyAgainstModel Require SimplifyLetClausesSpec
   SimplifyDataMonoProofs.
 
 (* ======================================================================== *)
-(* 1. At [D_none], the landed families, by conversion                       *)
+(* 1. At [D_none], the families in the tree, by conversion                       *)
 (* ======================================================================== *)
 
 Theorem the_reads_gen_none : the_reads_gen_none_statement.

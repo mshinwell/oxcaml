@@ -51,7 +51,7 @@
    monad runs each part at the fuel of the whole).
 
    [pre] AND [post] OF THE WAY DOWN ([down_pre], [down_post]) are those
-   of the landed form [down] (SimplifyExprFormsSpec.v), with every
+   of the form [down] (SimplifyExprFormsSpec.v), with every
    reading at the state where it is read: the accumulator and the term
    are held, the term reads as [e_m] that [covered] admits, the
    accumulator reads as [tenv], which fits, the uses of each
@@ -62,12 +62,12 @@
    each continuation held at the state of the call show the exits of
    [e_m'] at every list of outer places and keep [tenv], [kept]
    relates the two accumulators, and the simplified expression has
-   the data of [e_m'] by the landed [term_data] (its argument
+   the data of [e_m'] by the [term_data] (its argument
    [in_work], the data of a [Let], a [Let_cont] and an [Apply], given
    at each state, as the readings). [pre] AND [post] OF THE WAY UP
-   ([up_pre], [up_post]) are those of the landed form [up], the
+   ([up_pre], [up_post]) are those of the form [up], the
    answers related to the accumulator by the argument [answers_of], as
-   in that form (the one choice sets it to the landed [uacc_relates],
+   in that form (the one choice sets it to the [uacc_relates],
    SimplifyExprUpRelationSpec.v, at some map [handler_of] of the
    handlers, [relates_at], and what more the cases need).
 
@@ -93,7 +93,7 @@
    [rebuild_expr] on a whole simplified expression: the local function
    of its text on the rest of the lets and let-conts, at a fuel, runs
    as [rebuild_expr] one fuel above on an expression with those parts
-   (the landed [simplified_eliminator]), which is below the fuel of
+   (the [simplified_eliminator]), which is below the fuel of
    the call. The same over a machine
    ([gexpr_induction_statement], with the cases indexed by a type, the
    two ways together at the smaller fuels; and
@@ -340,7 +340,7 @@ Definition down_at (St : states) (Rs : ocaml_state -> readings)
            se
       /\ run (down_to_up dacc1 se) n s1 = Returned out s'.
 
-(* The answers are related to the accumulator by the landed
+(* The answers are related to the accumulator by the
    [uacc_relates], at some map of the handlers. *)
 Definition relates_at (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) (Us : ocaml_state -> up_readings)
@@ -353,7 +353,7 @@ Definition relates_at (Rs : ocaml_state -> readings)
     uacc_relates (Rs s) (Xs s) (Us s) (Ws s) (Is s) handler_of uacc after.
 
 (* THE RELATION OF AN UPWARDS ACCUMULATOR AND THE ANSWERS, AN ARGUMENT
-   (as in the landed form [up]): at the state, of the accumulator, the
+   (as in the form [up]): at the state, of the accumulator, the
    environment and the answers. The one choice sets it (to
    [relates_at] and what more the way up of a case needs). *)
 Definition answers_of_type : Type :=

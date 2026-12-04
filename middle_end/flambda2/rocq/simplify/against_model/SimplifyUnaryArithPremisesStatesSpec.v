@@ -38,7 +38,7 @@
       [kind_contracts_ok] and [unknown_ok] of [unary_makers_ok], THE
       SECOND RESTATED: its accumulator is
       read as the typing environment of the text of the accumulator
-      ([accumulator_typing_env], no call), not by the landed
+      ([accumulator_typing_env], no call), not by the
       [accumulator_reads]. [unary_makers_ok] gives it under the two
       shared claims of text of a value ([value_text_claims] of
       SimplifyValueTextsStatesSpec.v, by the lemma
@@ -51,7 +51,7 @@
    SimplifyUnaryArithPremisesStatesProofs.v): each instance over a
    machine at the machine of the text is its form of the states (an
    equivalence); THE LARGER GROUP GIVES EACH (one way).
-   WHAT IS ASKED AT EVERY STATE: no claim of a call (the landed
+   WHAT IS ASKED AT EVERY STATE: no claim of a call (the
    [accumulator_reads] is in no group of this file). Each claim of a
    call is asked from the states with [ok] that hold its inputs; the
    law that follows ([ual_variable_follows]) is

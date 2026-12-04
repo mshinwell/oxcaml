@@ -45,7 +45,7 @@
    - A CONTRACT OF TEXT WITH THE STATES ([text_claim_wp]): where a
      declared computation runs as a text through a reading, what
      the text ends in, of the value and the state, the declared
-     computation ends in through the reading. It is the landed
+     computation ends in through the reading. It is the
      [rat_if_returns] (SimplifyApplyContProofs.v) with the state in
      the condition after.
    - [simplify_simple_declared_states]: that law on the theorem
@@ -53,11 +53,11 @@
    - [simplify_simples_read_states]: that law on the theorem
      [simplify_simples_states] of the same file, which gives the
      readings of the types and of the simples returned at the state
-     after; then the landed lemma [kinds_of_args]
+     after; then the lemma [kinds_of_args]
      (SimplifyApplyContProofs.v) at the reading of the state after,
      for the kinds and for the elements that may occur in terms; and
      [aliases_of_canonicals], the induction at the end of the proof
-     of the landed [simplify_simples_read], for the aliases.
+     of the [simplify_simples_read], for the aliases.
    - The two theorems of the groups: the field of each group is the
      claim.
 

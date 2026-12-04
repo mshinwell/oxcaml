@@ -238,7 +238,7 @@
    THE SIX NEW CLAIMS WERE TESTED OUTSIDE THIS TREE, ON STATES BUILT
    BY HAND (test 66): the comment of each field says the inputs tried
    and the control. The repeated field is not of that test: its
-   comment has the count of the test of the landed field. NOT A RUN
+   comment has the count of the test of the field. NOT A RUN
    OF SIMPLIFY ON A TERM. A test that a function
    runs as its text compares the compiler's function with the OCaml
    extracted from the text, on the inputs tried; the extracted

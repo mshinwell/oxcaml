@@ -40,7 +40,7 @@
    theorem on [asks_up] and the data hold at the choice.
 
    WHAT THE STATEMENT STILL TAKES, the other premises of the theorem:
-   FIVE CLAIMS, ASSUMED: the one field of the landed group
+   FIVE CLAIMS, ASSUMED: the one field of the group
    [simplified_eliminator] ([match_t_parts],
    SimplifyExprFormsSpec.v), at the readings of every state;
    [let_cont_eliminators], which is two, and [rebuild_let_cont_text],

@@ -28,7 +28,7 @@
 (* THE PROOF OF THE STATEMENT OF
    SimplifyMutableLoadBoundStatesSpec.v ([mutable_load_bound]): a load
    marked mutable with its result bound, at the states of record; of
-   the statement with the landed [result_binds_as]
+   the statement with the [result_binds_as]
    ([mutable_load_binds_scoped]), A COROLLARY; and of the statement
    over a machine ([mutable_load_bound_machine]), by the equivalence
    of the first part of this file.
@@ -139,15 +139,15 @@
    WHAT IS PROVED, four theorems, each with the statement of its name:
    - the instance over a machine of the six claims is the six claims
      in the form of the states ([mutable_load_claims_iff]);
-   - the landed groups [makers] and [block_access] at one reading
+   - the groups [makers] and [block_access] at one reading
      give the six claims at that reading taken at every state, at
-     the landed reading of a kind ([landed_give_load_claims]). The
+     the reading in the tree of a kind ([landed_give_load_claims]). The
      claim of text: a run of the declared function that returns is,
-     by the landed claim, a run of the text that returns the
+     by the claim in the tree, a run of the text that returns the
      reading, at the same state. THIS DERIVES GUARDED CLAIMS FROM
-     LANDED ONES THAT ARE ASKED AT EVERY FUEL AND FROM EVERY STATE; it
+     ONES IN THE TREE THAT ARE ASKED AT EVERY FUEL AND FROM EVERY STATE; it
      is no evidence that either holds of the compiler;
-   - the inputs read through the text give the landed reading of the
+   - the inputs read through the text give the reading in the tree of the
      inputs, for some access kind, mark and field of which the
      model's term is the load ([load_inputs_read_of_text]);
    - THE STATEMENT OVER A MACHINE AND THE STATEMENT ARE ONE
@@ -312,7 +312,7 @@ Qed.
 Theorem landed_give_load_claims : landed_give_load_claims_statement.
 Proof.
   intros R HM HK St. constructor.
-  - (* Whether a simple is a constant: the landed claim takes one
+  - (* Whether a simple is a constant: the claim in the tree takes one
        reading of the simple as a premise; here the reading is that
        of THE STATE OF THE CALL, and it is a premise inside what is
        said of the answer. At one reading taken at every state the
@@ -325,7 +325,7 @@ Proof.
     unfold wp in H. rewrite E in H. exact H.
   - intros dacc n s _ _. exact (make_invalid R HM dacc n s).
   - (* The kind of the result: [K.Value] reads as the kind of the
-       values at the landed reading of a kind. *)
+       values at the reading in the tree of a kind. *)
     intros p Hp n s _ _.
     destruct (load_of_values_inv p Hp)
       as (tag & size & field_kind & mut & field & arg & ->).
@@ -335,7 +335,7 @@ Proof.
     intros k s' Hk. cbv beta in Hk. rewrite Hk. reflexivity.
   - intros k n s _ _. exact (type_unknown R HK k n s).
   - (* The claim of text: where the declared function returns, the
-       landed claim gives the run of the text. *)
+       claim in the tree gives the run of the text. *)
     intros dacc x k term n s r s' _ _ Hr.
     pose proof (text_create_unknown R HK dacc x k term n s) as Ht.
     rewrite run_bind, Hr, run_ret in Ht.
@@ -881,9 +881,9 @@ Proof.
        field dbg arg_ty n).
 Qed.
 
-(* THE STATEMENT WITH THE LANDED [result_binds_as]: a corollary. The
-   reading of the accumulator through its text gives the landed
-   reading, under the two claims of text of a value at the state
+(* THE STATEMENT WITH THE [result_binds_as]: a corollary. The
+   reading of the accumulator through its text gives the reading in
+   the tree, under the two claims of text of a value at the state
    after ([as_text_gives_landed] of the unit before). *)
 Theorem mutable_load_binds_scoped : mutable_load_binds_scoped_statement.
 Proof.

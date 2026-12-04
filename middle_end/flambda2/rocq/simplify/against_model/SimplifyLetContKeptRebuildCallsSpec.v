@@ -115,7 +115,7 @@
    parts ([se_b]).
 
    THE PREMISES are those of SimplifyLetContRebuildCallsSpec.v: the
-   landed group [simplified_eliminator] (SimplifyExprFormsSpec.v);
+   group [simplified_eliminator] (SimplifyExprFormsSpec.v);
    the two claims of [let_cont_eliminators], ASSUMED; the claim
    [rebuild_let_cont_text], ASSUMED; and the parts ([se_parts] of
    the expression and of [se_b]).

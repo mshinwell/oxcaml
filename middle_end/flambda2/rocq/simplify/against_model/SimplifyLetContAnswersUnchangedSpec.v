@@ -31,7 +31,7 @@
    SimplifyLetContAnswersUnchangedProofs.v.
 
    WHY. The relation of the choice ([answers_related] of
-   SimplifyLetContUpClausesSpec.v) takes the landed [uacc_relates],
+   SimplifyLetContUpClausesSpec.v) takes the [uacc_relates],
    which says nothing of a continuation that has a rewrite with extra
    parameters, all unused (SimplifyExprRewriteUnchangedSpec.v says why
    the text treats such a continuation as one with no rewrite). The
@@ -40,10 +40,10 @@
 
    THE DEFINITION ([answers_related_unchanged]) is [answers_related]
    with [uacc_relates_unchanged] of SimplifyExprRewriteUnchangedSpec.v
-   (the landed relation AND its case of a continuation that stays
+   (the relation in the tree AND its case of a continuation that stays
    unchanged) in the place of [uacc_relates], FOR THE SAME MAP OF THE
-   HANDLERS; what an inlinable entry owes is as it was. No landed
-   definition changes.
+   HANDLERS; what an inlinable entry owes is as it was. No
+   definition in the tree changes.
 
    THE STATEMENT ([answers_related_unchanged_gives_statement]): the new
    relation gives [answers_related]. So a case of the way up that

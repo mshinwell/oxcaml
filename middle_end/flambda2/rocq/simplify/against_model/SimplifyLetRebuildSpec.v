@@ -81,10 +81,10 @@
    end of a region or a primitive of the heap: a [Simple], or a unary
    or binary primitive of the model).
 
-   THE CLAIMS. The landed groups [inline_texts] and [inline_terms]
+   THE CLAIMS. The groups [inline_texts] and [inline_terms]
    (SimplifyExprInlineContractsSpec.v), and ONE NEW GROUP,
    [let_rebuild_claims], 22 fields, each ASSUMED, NOT PROVED; two of
-   them repeat landed fields word for word ([text_ua_notify_removed] of
+   them repeat fields in the tree word for word ([text_ua_notify_removed] of
    the group [switches_up], SimplifySwitchUpContractsSpec.v, and
    [names_union] of the group [up_terms], SimplifyExprUpContractsSpec.v),
    so that this statement does not take those groups for one field
@@ -404,7 +404,7 @@ Record let_rebuild_claims (R : readings) (X : expr_readings)
   (* ASSUMED. Read: simplify/rebuilt_expr.ml (create_let); terms/
      flambda.ml (Let.create). MAY FAIL IF the reading of a rebuilt [Let]
      does not take the kind of its variable, or opens the binder with a
-     fresh name (as the landed [re_create_let] of the group
+     fresh name (as the [re_create_let] of the group
      [inline_terms], which says it of a [Simple]). Not tested. *)
   re_create_let_named :
     forall (art : Simplify.decl.Are_rebuilding_terms.t)

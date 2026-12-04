@@ -34,14 +34,14 @@
      repeats that of [port_meet_terms_calls_iff]
      (SimplifyTermsCallsPortProofs.v).
    - [meet_keeps_gives_kept_calls]: at a return of the call, the
-     landed premise is used at the readings given; the four
+     premise in the tree is used at the readings given; the four
      conditions of the new premise are not used.
    - [arm_meet_states]: the forms are opened ([later_ok], [wp]) and
      the cases of the run of the call are taken. At a return, the two
      fields of [meet_claims] and the two premises on the call are
      used at the state of the call and at the readings given. What is
-     left repeats the steps of the proof of the landed [arm_meet_w]
-     (SimplifySwitchWithinProofs.v), with the same landed lemmas.
+     left repeats the steps of the proof of the [arm_meet_w]
+     (SimplifySwitchWithinProofs.v), with the same lemmas.
    - [environments_give_arm_meet_calls],
      [environments_give_meet_claims]: the fields of the group
      [environments] are used at the reading of the group, which is

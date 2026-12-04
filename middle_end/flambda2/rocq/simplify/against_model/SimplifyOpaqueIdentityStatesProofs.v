@@ -29,7 +29,7 @@
    ([simplify_opaque_identity] of Simplify, Simplify_unary_primitive.v
    1193 to 1196): THE PROOFS OF ITS TWO STATEMENTS IN THE FORM OF THE
    STATES (SimplifyOpaqueIdentityStatesSpec.v), of the corollary with
-   the landed [result_binds], and of the two statements over a
+   the [result_binds], and of the two statements over a
    machine. FIVE THEOREMS, each of the statement of its name:
    - [opaque_identity_correct_states] (row 131; the numbers are those of
      a list of statements about Simplify which this tree has not; a
@@ -38,7 +38,7 @@
    - [opaque_identity_binds_landed] (the corollary);
    - [opaque_identity_binds_machine], [opaque_identity_correct_machine].
 
-   THE LANDED STATEMENTS of the numbers of this file that this file does
+   THE STATEMENTS IN THE TREE of the numbers of this file that this file does
    not name: 91 [opaque_identity_binds_statement]
    (SimplifyUnaryBindsSpec.v); 131 [opaque_identity_correct_statement]
    (SimplifyUnaryKindsSpec.v).
@@ -51,9 +51,9 @@
    the result is of the term given and of an accumulator that has
    for the variable, at the state after, a type that reads as the
    unknown type of the kind. The term is a primitive: NO READING OF
-   THE TERM OR OF THE ARGUMENT IS USED. The landed [result_reads] of the
+   THE TERM OR OF THE ARGUMENT IS USED. The [result_reads] of the
    result, written out, is the decision [Stays_with_type] of that
-   type; it is right of the model's opaque identity by the landed
+   type; it is right of the model's opaque identity by the
    [unknown_kind_correct] (SimplifyUnaryKindsProofs.v 104: the value of
    a primitive, in a state that satisfies the environment strictly,
    has the unknown type of its result kind). NO PREMISE THAT IS A LAW
@@ -123,7 +123,7 @@
    ([simplify_opaque_identity] of Simplify): THE PROOFS OF THE BRIDGES
    of SimplifyOpaqueIdentityStatesSpec.v, section 6. THE TWO
    STATEMENTS OF THE UNIT ARE NOT PROVED HERE, nor their forms over a
-   machine, nor the corollary with the landed [result_binds]: they
+   machine, nor the corollary with the [result_binds]: they
    are proved in SimplifyOpaqueIdentityStatesProofs.v. No theorem of
    this file says what the function returns.
 
@@ -136,20 +136,20 @@
      of each field; [unary_makers_give_opaque_correct_claims]: by the
      field [unknown_ok], with the accumulator read through its text
      ([text_env_gives_accumulator], SimplifyValueTextsStatesProofs.v);
-   - [landed_give_opaque_correct_claims]: by the landed field
+   - [landed_give_opaque_correct_claims]: by the field
      [make_unknown], whose three premises of the inputs are here
-     premises inside what is said of the result; the landed
+     premises inside what is said of the result; the
      [is_the_term] and the equality of the accumulator are
      [port_result_is];
    - [opaque_identity_kind]: by computation;
-   - [opaque_model_premises_give_nine]: the four more by the landed
+   - [opaque_model_premises_give_nine]: the four more by the
      lemmas [unknown_fits], [free_variables_unknown] and
      [unknown_tags_hold] (SimplifyUnaryBindsProofs.v) and
      [unknown_kind_correct] (SimplifyUnaryKindsProofs.v), and the
      model's [kind_unknown]; [nine_give_opaque_model_premises]: by
      [kind_unknown];
    - [kinds_term_reads_gives_term_reads_as],
-     [kinds_term_reads_gives_named_is_prim] (the landed
+     [kinds_term_reads_gives_named_is_prim] (the
      [kinds_term_is_prim]),
      [kinds_inputs_read_give_binds_start_readings],
      [kinds_premises_give_correct_start]: by cases on the term, and
@@ -294,12 +294,12 @@ Proof.
   exact (text_env_gives_accumulator (Rs s) (Xs s) (VT s) dacc tenv He).
 Qed.
 
-(* The landed field takes the three premises of the inputs before the
+(* The field in the tree takes the three premises of the inputs before the
    call; here they are premises inside what is said of the result.
    At one reading taken at every state, the place of those
    implications agrees on the same run: of a run from a state with
    [ok] that holds the inputs, the two ask the same of the result.
-   IT DOES NOT SAY THAT THE TWO REQUIREMENTS ARE ONE: the landed one is
+   IT DOES NOT SAY THAT THE TWO REQUIREMENTS ARE ONE: the one in the tree is
    asked from every state and with every fuel; no converse is
    proved. *)
 Theorem landed_give_opaque_correct_claims : landed_give_opaque_correct_claims_statement.
@@ -361,7 +361,7 @@ Proof.
 Qed.
 
 (* ======================================================================== *)
-(* 3. The landed premises give the starts, at one reading                   *)
+(* 3. The premises in the tree give the starts, at one reading                   *)
 (* ======================================================================== *)
 
 Theorem kinds_term_reads_gives_term_reads_as : kinds_term_reads_gives_term_reads_as_statement.
@@ -398,7 +398,7 @@ Proof.
 Qed.
 
 (* ======================================================================== *)
-(* 4. The conclusion of the [Let] gives the landed one                      *)
+(* 4. The conclusion of the [Let] gives the one in the tree                      *)
 (* ======================================================================== *)
 
 Theorem result_binds_states_gives_landed : result_binds_states_gives_landed_statement.
@@ -696,7 +696,7 @@ Proof.
   rewrite Hdacc. exact (conj Hr' Hls).
 Qed.
 
-(* The corollary: the landed [result_binds] at the readings of the
+(* The corollary: the [result_binds] at the readings of the
    state after. *)
 Theorem opaque_identity_binds_landed : opaque_identity_binds_landed_statement.
 Proof.

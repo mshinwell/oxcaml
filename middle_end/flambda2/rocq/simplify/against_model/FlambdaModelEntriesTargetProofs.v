@@ -43,7 +43,7 @@
    gives the property. The fourth: a handler that has an environment,
    by the third, from the body (no variable bound) and from each
    handler that has an environment (its parameters bound); a handler
-   that has none, by the landed [exits_admit_outside_none].
+   that has none, by the [exits_admit_outside_none].
 
    THIS FILE NAMES THE MODEL ONLY, and no file of Simplify in
    Rocq. Nothing is assumed. *)

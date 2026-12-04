@@ -37,16 +37,16 @@
    [result_flags] (SimplifyResultBindsSpec.v) stated again, UNDER NEW
    NAMES, each as a group over a machine (SimplifyMachineSpec.v) whose
    held values have codes (SimplifyCodesSpec.v): [gdefinitions_claims]
-   (2 fields) and [gresult_flags_claims] (2). The landed groups stay
+   (2 fields) and [gresult_flags_claims] (2). The groups in the tree stay
    as they are.
 
-   TWO FIELDS OF THE LANDED GROUP ARE NOT HERE: the name of a variable
+   TWO FIELDS OF THE GROUP IN THE TREE ARE NOT HERE: the name of a variable
    ([variable_name]) and the kind of a type ([kind_of_type]). They
    are stated once, for every group that needs them, in
    SimplifyNameKindMachineSpec.v ([gname_kind_claims]). A statement
    that needs them with the definition takes both groups.
 
-   WHAT A CLAIM IS ASKED OF. A landed claim is asked at every state,
+   WHAT A CLAIM IS ASKED OF. A claim in the tree is asked at every state,
    with one reading of variables. Here a claim is asked only from a
    state of the record of states given that holds the inputs of the
    call; THE INPUTS ARE READ AT THE STATE OF THE CALL AND THE ANSWER
@@ -103,7 +103,7 @@
    structure, an argument of the group.
 
    NOTHING HERE IS PROVED OF THE COMPILER. Each field is a claim, as
-   the landed field of which it is the new form. A field that reads
+   the field in the tree of which it is the new form. A field that reads
    at the state after MAY FAIL IF the readings at a state do not read
    a variable or an environment through the tables of that state. THE
    INSTANCES AT SIMPLIFY'S ROCQ TEXT are not here: they are in
@@ -503,7 +503,7 @@ Record gdefinitions_claims (O : Type) (El_o : O -> Type) (O1 : Type)
   (* A bound variable made of a variable at the normal mode reads,
      FROM THE STATES AFTER THE STATE IN WHICH ITS MAKING ENDS that hold
      it, as what the variable read as at the state of the call. The
-     landed [bound_variable_created]. MAY FAIL IF a variable held reads
+     [bound_variable_created]. MAY FAIL IF a variable held reads
      otherwise at a state after. *)
   g_bound_variable_created :
     forall (v : El El_o El_o1 vr_c) (uid : El El_o El_o1 uid_c),
@@ -513,7 +513,7 @@ Record gdefinitions_claims (O : Type) (El_o : O -> Type) (O1 : Type)
              bv_var bv_name_mode s' x (Vs s v));
   (* THE DEFINITION, ONE FIELD WITH ONE WITNESS: there is one reading,
      at the state after, of the environment that the definition
-     answers that has the four properties. In the place of the landed
+     answers that has the four properties. In the place of the
      [definition_answer_reads], [definition_ok], [definition_terms],
      [definition_names] and [definition_kept], which give it and which
      it does not give. A CLAIM, NOT SHOWN. A count on runs of one of
@@ -544,14 +544,14 @@ Record gresult_flags_claims (O : Type) (El_o : O -> Type) (O1 : Type)
        El El_o El_o1 named_c -> m_comp MC Res)
     : Prop := {
   (* The flag of the result made of a term is the flag given. The
-     landed [flag_of_create]. *)
+     [flag_of_create]. *)
   g_flag_of_create :
     forall (term : El El_o El_o1 named_c) (try_reify : bool)
       (dacc : El El_o El_o1 dacc_c),
       gif_returns_ok St (term, try_reify, dacc)
         (spr_create term try_reify dacc)
         (fun _ r _ => flag_is r try_reify);
-  (* The flag of the result made for an unknown is false. The landed
+  (* The flag of the result made for an unknown is false. The
      [flag_of_create_unknown]. *)
   g_flag_of_create_unknown :
     forall (dacc : El El_o El_o1 dacc_c) (x : El El_o El_o1 bvar_c)

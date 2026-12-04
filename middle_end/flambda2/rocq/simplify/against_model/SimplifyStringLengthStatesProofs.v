@@ -29,7 +29,7 @@
    ACTUAL RUN of [simplify_string_length], step by step, each call by
    its keeper (a call of the list: SimplifyStringLengthListedLemmas.v and
    the files that it names).
-   - 157 and 100 KEEP THEIR NEST (the landed premise on the prover): its
+   - 157 and 100 KEEP THEIR NEST (the premise in the tree on the prover): its
      two levels give [DA.typing_env] and the answer [Need_meet] of
      [T.meet_strings], each at the state where the call before ended.
    - 140 and 120 HAVE NO NEST: the answer of the actual run is taken
@@ -45,11 +45,11 @@
    - The type added in the branch of [Need_meet] is read by the claims
      [uac_unknown] (157, 140) or [nb_type_unknown] and the theorem of the
      binding (100, 120), at the unknown type of [K.naked_immediate],
-     which is the landed kind by the field [naked_immediate_kind].
+     which is the kind in the tree by the field [naked_immediate_kind].
 
    The numbers of rows are those of a list of statements about Simplify
    which this tree has not; a number with no name beside it names
-   nothing in this tree. THE LANDED STATEMENTS of the numbers of this
+   nothing in this tree. THE STATEMENTS IN THE TREE of the numbers of this
    file that this file does not name: 100 [string_length_binds], 120
    [string_length_cases] (SimplifyUnaryBindsProofs.v); 140
    [string_length_correct], 157 [string_length_unknown]
@@ -87,7 +87,7 @@ Import ListNotations.
 (* 1. What a result says                                                    *)
 (* ======================================================================== *)
 
-(* The landed kind is the model's kind of [K.naked_immediate]. *)
+(* The kind in the tree is the model's kind of [K.naked_immediate]. *)
 Lemma string_kind :
   naked_immediate_kind ->
   kind_of_compiler K.naked_immediate
@@ -96,7 +96,7 @@ Proof. intros Hk. unfold naked_immediate_kind in Hk. rewrite Hk.
   reflexivity. Qed.
 
 (* A RESULT OF THE TERM, whose accumulator has for [x] a type that reads
-   as the unknown type of [K.naked_immediate]: the landed right
+   as the unknown type of [K.naked_immediate]: the right
    decision. *)
 Lemma readback_correct_string (R : readings) (term : Named.t)
     (x : Bound_var.t) (tenv : Typing_env.t) (arg_m : simple) (r : SPR.t)

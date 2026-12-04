@@ -37,7 +37,7 @@
    Simplify_switch_expr.v 1681; simplify/simplify_switch_expr.ml
    1051). Where the meet answers [Bottom] the arm is left out; where
    it answers an environment, that is the environment of the arm.
-   The landed lemmas [arm_meet] (SimplifySwitchProofs.v) and
+   The lemmas [arm_meet] (SimplifySwitchProofs.v) and
    [arm_meet_w] (SimplifySwitchWithinProofs.v) say what that call
    answers in the form of all states and of one reading, from five
    fields of the group [environments]
@@ -56,7 +56,7 @@
      and the statement that the two are one.
    - [arm_meet_states_statement]: the conclusion of [arm_meet_w] at
      one call of the meet, with the readings of the states.
-   - [meet_keeps_gives_kept_calls_statement]: the stronger landed
+   - [meet_keeps_gives_kept_calls_statement]: the stronger
      premise [meet_keeps_calls] (SimplifyJoinEquationsStatesSpec.v),
      without the additional model-side conditions of
      [meet_kept_calls], gives [meet_kept_calls].
@@ -91,7 +91,7 @@
      given at the normal name mode, and no other ([same_terms]).
    - [good_meet_valued] and [good_kept_by_meets]
      (SimplifyApplyContSpec.v) of the property [good] of the starts,
-     as the landed lemma takes them.
+     as the lemma in the tree takes them.
 
    WHAT [arm_meet_states_statement] SAYS, IN THE WORDS OF ITS
    DEFINITION. Of one call [T.meet te ty sty] and a state [s0]. At
@@ -234,15 +234,15 @@
       [environments] at one reading.
    4. THE STATEMENTS FROM THE GROUP are of a reading that is the same
       at each state ([forall s, Rs s = R]): they say that, there, the
-      form of the states asks no more of the meet than the landed
-      lemma took.
+      form of the states asks no more of the meet than the
+      lemma in the tree took.
    5. [meet_claims] IS TAKEN OF EACH CALL OF THE MEET, as the group
       is, and the two premises on the call are of this call. A form
       of the statement that takes the two fields of [meet_claims] at
       this call alone would ask less of the meet. IT IS NOT MADE.
 
    WHERE THE TEXT IS FROM. [arm_meet_states_statement] repeats the
-   statement of the landed lemma [arm_meet_w]
+   statement of the lemma [arm_meet_w]
    (SimplifySwitchWithinProofs.v), which is written for these proofs:
    its premises on the readings and its conclusion, with the reading
    at the state of the call for what is given and at the state after
@@ -252,7 +252,7 @@
    (SimplifyTypingEnvContractsSpec.v) in the form of
    [meet_terms_calls] (SimplifyTermsCallsPortSpec.v). The statements
    from the group are of a reading that is the same at each state,
-   which is how the landed lemma takes the group. The statement asks
+   which is how the lemma in the tree takes the group. The statement asks
    ONE call of the text, and no order of calls.
    No function of the compiler is transcribed in this file. *)
 
@@ -321,7 +321,7 @@ Definition port_meet_kept_calls_iff_statement : Prop :=
     port_meet_kept_calls St Rs te ty1 ty2 s0
     <-> meet_kept_calls St Rs te ty1 ty2 s0.
 
-(* THE STRONGER LANDED PREMISE, WITHOUT THOSE ADDITIONAL MODEL-SIDE CONDITIONS,
+(* THE STRONGER PREMISE IN THE TREE, WITHOUT THOSE ADDITIONAL MODEL-SIDE CONDITIONS,
    GIVES THE PREMISE; ITS STATE AND READING GUARDS REMAIN. *)
 Definition meet_keeps_gives_kept_calls_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings) (te : T.Typing_env.t)

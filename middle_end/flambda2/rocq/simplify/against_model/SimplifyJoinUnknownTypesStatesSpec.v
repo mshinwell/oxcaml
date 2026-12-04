@@ -48,7 +48,7 @@
    state at which the whole premise holds, IF THE FUNCTION RETURNS,
    the typing environment of the text of the environment that it
    returns reads, AT THE STATE AFTER, as an environment of the model
-   that has [params_typed] (the landed definition,
+   that has [params_typed] (the definition,
    SimplifyJoinUnknownTypesSpec.v, not changed): it keeps the
    environment given; the names that it knows are those of that
    environment and the parameters, and no other; the simples that
@@ -60,10 +60,10 @@
    bound to values of their kinds and subkinds, gives one that
    satisfies it strictly and in which no name under a [Get_tag]
    relation of it holds an immediate. IT STATES AGAIN, in the form
-   of the codes, the landed [add_parameters_unknown_types_statement]
-   of that file: THE CONCLUSION IS THE LANDED ONE, read at the state
+   of the codes, the [add_parameters_unknown_types_statement]
+   of that file: THE CONCLUSION IS THE ONE IN THE TREE, read at the state
    after; THE PREMISE IS THE CODED ONE, and no theorem here derives
-   it from the landed premises.
+   it from the premises in the tree.
 
    WHAT IS HERE.
    - THE TEXTS (section 1). THE THREE FUNCTIONS THAT THE TEXT GIVES TO
@@ -82,7 +82,7 @@
      last; proved by computation). THREE FUNCTIONS OF LISTS GONE
      THROUGH FROM THE FIRST ELEMENT are written here
      ([map_from_first], [map2_from_first],
-     [fold_left2_from_first]): the landed files have the fold of
+     [fold_left2_from_first]): the files in the tree have the fold of
      one list only ([fold_of_list], SimplifyContractsSpec.v).
    - THE FOUR CLAIMS OF TEXT IN THE FORM OF THE STATES
      ([unknown_types_text_claims]), their instance over a machine
@@ -114,8 +114,8 @@
    equation without the simples ([port_equation_sound_claims],
    SimplifyTermsCallsPortSpec.v), the claims of a definition and
    the three properties asked of each equation. A part of it is
-   recorded as false of the compiler in the landed form: the head
-   of the landed statement names [equation_terms] of
+   recorded as false of the compiler in the form in the tree: the head
+   of the statement in the tree names [equation_terms] of
    [environments]. OF THAT PART THE GROUPS HERE SAY NOTHING: that an
    equation keeps the simples at the normal name mode is asked of
    the equations of the nest only, of every reading
@@ -455,7 +455,7 @@ Fixpoint unknown_types_made_calls (St : states) (width : width_t)
   end.
 
 (* WHAT IS ASKED OF THE CALLS FOR THE PARAMETERS, FROM THE TYPES ON,
-   from the states that follow [s0]: the landed [fold_asks]
+   from the states that follow [s0]: the [fold_asks]
    (SimplifyJoinUnknownTypesSpec.v), each call asked from the states
    that follow the state in which the call before it ended and that
    hold its input. The calls for one parameter and its type, from

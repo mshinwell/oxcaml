@@ -50,7 +50,7 @@
      uses after, with [readings_follow_type_env]
      (SimplifyStatesProofs.v);
    - [DA.map_flow_acc] and the five calls after it: kept; of them the
-     proof takes what the landed walk takes ([da_map_flow_acc],
+     proof takes what the walk takes ([da_map_flow_acc],
      [ac_with_debuginfo], [se_simplified_apply_cont]);
    - the end: [uses_after_wide] and the three facts that the rest
      [down_to_up] is given, as in the proof of

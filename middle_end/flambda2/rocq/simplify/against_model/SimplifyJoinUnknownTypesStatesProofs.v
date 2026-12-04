@@ -81,7 +81,7 @@
      is a projection of the record of the text, which is in the
      list ([held_text_width]). Nothing is assumed of a call beside
      the claims of the groups and the nest.
-   - THE MODEL'S PART is the landed one
+   - THE MODEL'S PART is the one in the tree
      (SimplifyJoinUnknownTypesProofs.v: [type_made],
      [params_typed_nil], [params_typed_last]).
 

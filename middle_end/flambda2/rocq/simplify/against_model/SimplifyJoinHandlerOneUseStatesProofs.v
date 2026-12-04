@@ -93,7 +93,7 @@
      environment held is the same at the states after (the same
      law). The reading is carried to the last state by the law of
      the readings of an environment.
-   - THE MODEL'S SIDE: [one_use_made] from [use_made], by the landed
+   - THE MODEL'S SIDE: [one_use_made] from [use_made], by the
      lemma [application_shown] (SimplifyJoinHandlerOneUseProofs.v),
      with the premise that the parameters are distinct.
 

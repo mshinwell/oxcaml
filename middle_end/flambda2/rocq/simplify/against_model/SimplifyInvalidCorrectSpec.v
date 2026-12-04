@@ -56,19 +56,19 @@
    with [ok] that the state at which [simplify_expr] is called stays to (that
    state or one after it), on values at which [down_post] holds. The proof of
    [simplify_invalid_down_correct_gen], whose instance at the choice that picks
-   no call is the landed theorem, finds them as the text has them: the
+   no call is the theorem in the tree, finds them as the text has them: the
    accumulator given, held there; no new use of any continuation (the model's
    [Invalid] has no exit); and a simplified expression that is the terminator
-   Invalid alone (the landed claim [se_simplified_invalid] of [let_results],
+   Invalid alone (the claim [se_simplified_invalid] of [let_results],
    SimplifyLetDownSpec.v, at the readings of the state). The statement does not
    say that [simplify_expr] called the [down_to_up], nor how often.
-   THE PREMISES: the landed [let_results] at the readings of every
+   THE PREMISES: the [let_results] at the readings of every
    state; and that the reading of the uses of a continuation of a held
    accumulator, that of the choice, follows the states from a state
    with [ok] ([uses_follow]),
    A LAW OF THE
    READINGS AT A STATE, ASSUMED, not a claim of a call: owed by the
-   landed laws that the readings follow the states
+   laws that the readings follow the states
    (SimplifyExprStateLawsSpec.v, [expr_state_laws], and the readings of
    types and simples, [readings_follow]), from which it is not derived
    here.
@@ -85,18 +85,18 @@
    the run, from a state with [ok] that the state at which [rebuild_expr] is
    called stays to (that state or one after it), on values at which
    [up_post] holds. The proof of [simplify_invalid_up_correct_gen], whose
-   instance at the choice that picks no call is the landed theorem, finds
+   instance at the choice that picks no call is the theorem in the tree, finds
    them as the text has them: a term that reads as the model's [Invalid] (a
    rebuilding of [Invalid] under every answers: the model's [wrong_rebuilt],
    [invalid_wrong]) and an accumulator whose upwards environment, creation
    accumulator and free names are those of the one given (the text of
    [notify_removed] changes only the cost metrics). The statement does not
    say that [rebuild_expr] called the [after_rebuild], nor how often.
-   THE PREMISES: the landed [simplified_eliminator] and [inline_terms]
+   THE PREMISES: the [simplified_eliminator] and [inline_terms]
    (for [re_mark_as_cold]) at the readings of every state; THE GROUP
    [invalid_up_texts], NEW, at the readings of every state:
    [rebuild_invalid] runs as its text, what [RE.create_invalid] answers
-   reads as [Invalid], and (the landed field [text_ua_notify_removed] of
+   reads as [Invalid], and (the field [text_ua_notify_removed] of
    [switches_up], SimplifySwitchUpContractsSpec.v, word for word)
    [notify_removed] runs as its text; and TWO LAWS OF THE STATES, NEW,
    ASSUMED: [invalid_parts_held] (at a state with [ok], the parts that
@@ -200,7 +200,7 @@ Record invalid_up_texts (X : expr_readings) : Prop := {
     forall reason : Simplify.decl.Flambda.Invalid.t,
       if_returns (Simplify.decl.Rebuilt_expr.create_invalid reason)
         (fun re => rebuilt_reads X re FlambdaModel.Invalid);
-  (* The landed field [text_ua_notify_removed] of [switches_up]
+  (* The field [text_ua_notify_removed] of [switches_up]
      (SimplifySwitchUpContractsSpec.v), word for word. *)
   text_ua_notify_removed :
     forall (op : Simplify.decl.Removed_operations.t)

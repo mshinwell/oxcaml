@@ -30,11 +30,11 @@
    every ending where the run fails, because the answers do and an
    exit by a continuation of the group is no failure; they are
    stable where the answers are and avoid what the answers avoid (the
-   landed [answers_same_among_stable] and [answers_same_among_avoid],
+   [answers_same_among_stable] and [answers_same_among_avoid],
    FlambdaModelExitsProofs.v), and the lists and the continuations
    that a handler's term or the body binds are bound by the
    [Let_cont]; a continuation that the group has a handler for is
-   bound by it (the landed [lookup_in], FlambdaMapProofs.v).
+   bound by it (the [lookup_in], FlambdaMapProofs.v).
 
    This file follows no file of the compiler. *)
 

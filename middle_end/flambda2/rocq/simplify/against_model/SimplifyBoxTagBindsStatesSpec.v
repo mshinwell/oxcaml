@@ -38,12 +38,12 @@
    five bridges of section 4 in
    the first part of that file.
 
-   THE LANDED STATEMENTS of the numbers of this file that this file does
+   THE STATEMENTS IN THE TREE of the numbers of this file that this file does
    not name: 91 [opaque_identity_binds_statement]
    (SimplifyUnaryBindsSpec.v); 108 [reinterp_tagged_int64_binds], 128
    [reinterp_tagged_int64_cases] (SimplifyUnaryBindsProofs.v); 167
    [simplify_tag_immediate_correct], 168 [simplify_box_number_correct]
-   (SimplifyUnaryPrimitivesProofs.v). For 92 to 99 no landed statement
+   (SimplifyUnaryPrimitivesProofs.v). For 92 to 99 no statement in the tree
    is given here; SimplifyOpaqueIdentityStatesProofs.v names beside them
    the theorem [unary_arith_binds_states]
    (SimplifyUnaryArithBindsFullStatesProofs.v).
@@ -64,17 +64,17 @@
    THE TWO STATEMENTS. Each is of a return of the function from a
    state of record with [ok] that holds its inputs (row 109: the
    accumulator, the term, the type of the argument, the variable; row
-   110: those and the mode). [d] is the landed model's term
-   ([unary_term]) and the kind is the landed one ([unary_kind]: the
+   110: those and the mode). [d] is the model's term
+   ([unary_term]) and the kind is the one in the tree ([unary_kind]: the
    kind of the values, [box_tag_binds_kinds_statement]). UNDER the
    eight premises of the theorem of the binding and
    the claims of the row; where the model's argument is typed [ty_m]
-   in [tenv] (the landed [argument_typed]), [ty_m] is of the kind of
-   the number (the landed premise on the kind) and the five
+   in [tenv] (the [argument_typed]), [ty_m] is of the kind of
+   the number (the premise in the tree on the kind) and the five
    conditions of no state on the model's values hold
    ([binds_premises_states]); FROM A STATE WITH [typed_binds_start]: IF
    THE FUNCTION RETURNS a result at a state, [result_binds_states] at
-   the readings of that state. AS THE LANDED ONES, THEY SAY NOTHING OF
+   the readings of that state. AS THE ONES IN THE TREE, THEY SAY NOTHING OF
    THE FLAG (the text sets it true).
 
    WHAT IS ASSUMED OF THE COMPILER'S CALLS. EACH IS ASSUMED. NOTHING OF
@@ -109,8 +109,8 @@
    ([name_kind_claims]); the joined field of the definition
    ([definition_joined]); the claim on the adding of an equation
    ([equation_claims]). EACH IS ASSUMED.
-   THE THEOREM IS USED HERE AT TWO KINDS OF TYPE THAT A NOTE ON IT,
-   WHICH THIS TREE HAS NOT, IS ABOUT: a type of tagged
+   THE THEOREM IS USED HERE AT TWO KINDS OF
+   TYPE: a type of tagged
    immediates, WHICH MAY SHOW ONE CONSTANT, and a type of boxed
    numbers WITH THE TYPE OF THE ARGUMENT INSIDE. The note says, of
    each claim of the theorem, that by its text it is meant at these
@@ -125,9 +125,9 @@
    AS [ty_m].
 
    LIMITS THAT GO WITH THE STATEMENTS.
-   - [result_binds_states] is the landed [result_binds] with the
+   - [result_binds_states] is the [result_binds] with the
      accumulator read through its text, as in rows 91 to 99, 108 and
-     128. NO COROLLARY WITH THE LANDED [result_binds] ITSELF IS STATED
+     128. NO COROLLARY WITH THE [result_binds] ITSELF IS STATED
      HERE.
    - Nothing is asked of the reading of the argument. What ties the
      argument to the model is the reading of its type at the state

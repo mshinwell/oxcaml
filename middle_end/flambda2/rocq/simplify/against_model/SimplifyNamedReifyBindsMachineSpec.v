@@ -64,7 +64,7 @@
       of every argument, with every fuel and from every state, in
       the form [gruns_as_text] with the identity as the reading. At
       the machine of Simplify's Rocq text it is the field
-      [text_try_to_reify] of the landed record [reification_text].
+      [text_try_to_reify] of the record [reification_text].
    3. THE CALL ([greify_called_at]), with its states and what it
       returned NAMED: the state [s1] of the call has [ok], holds the
       six arguments of the call and comes after the state [s9] where

@@ -51,7 +51,7 @@
 
    The numbers of rows are those of a list of statements about Simplify
    which this tree has not; a number with no name beside it names
-   nothing in this tree. THE LANDED STATEMENTS of the numbers of this
+   nothing in this tree. THE STATEMENTS IN THE TREE of the numbers of this
    file that this file does not name: 130 [simplify_get_tag_cases]
    (SimplifyUnaryBindsProofs.v); 167 [simplify_tag_immediate_correct],
    168 [simplify_box_number_correct], 169 [simplify_is_int_correct], 170
@@ -88,7 +88,7 @@
    ROW 170: [P] is that the result is right: [Get_tag] of an
    immediate has no value (the model's [let_get_tag_of_immediate]).
    ROW 130: [P] is [result_binds_states] and [does_not_reify]: the
-   primitive never runs (the landed [get_tag_of_immediate_runs]).
+   primitive never runs (the [get_tag_of_immediate_runs]).
    THE GUARD: its first part from the premise on the type of the
    argument, its second is the narrowing premise.
    ROW 169. With [variant_only]: the relational primitive. Without:
@@ -103,13 +103,13 @@
      false): [DA.add_variable] by [ir_add_alias], [SPR.create] by its
      claim, the type of the variable carried by the three laws. The
      decision is right because every value of [Is_int] is that
-     boolean (the landed [is_int_proved_typed]);
+     boolean (the [is_int_proved_typed]);
    - it does not know: [SPR.create_unknown] at [K.naked_immediate],
      which is held (a declared value of the list), by [ir_unknown]:
      the reading of the accumulator at that state is that of the
      start; the accumulator has no type for the variable there (the
      first law). The decision is right because the unknown type of
-     the naked immediates is right of [Is_int] (the landed
+     the naked immediates is right of [Is_int] (the
      [is_int_unknown_correct]).
 
    WHAT THE PROOFS USE OF THE PREMISES. Rows 170 and 130: the one
@@ -167,7 +167,7 @@
       at the reading of expressions of every state give the six
       claims of row 169: the claim on the prover by 1; [ir_add_alias]
       and [ir_unknown] by the fields of [unary_makers_ok], whose
-      reading of the accumulator is the landed one:
+      reading of the accumulator is the one in the tree:
       [text_env_gives_accumulator] (SimplifyValueTextsStatesProofs.v)
       gives it from the reading of the text; [ir_unknown] AND the field
       [naked_immediate_reads_ok]. One way.
@@ -473,7 +473,7 @@ Proof.
 Qed.
 
 (* The first part of the guard of the claim on the prover, from the
-   landed premise on the type of the argument. *)
+   premise in the tree on the type of the argument. *)
 Lemma argument_type_typed (tenv : Typing_env.t) (arg_m : simple)
     (ty_m : flambda_type) :
   argument_type tenv arg_m ty_m -> argument_typed tenv arg_m ty_m.

@@ -49,7 +49,7 @@
       writing are one claim at the Rocq text; it says nothing of
       whether the claim is true.
 
-   WHAT A FIELD ASKS. A landed field (the group [definitions] of
+   WHAT A FIELD ASKS. A field in the tree (the group [definitions] of
    SimplifyBindingSpec.v) is asked at every state, with one reading of
    names and of variables. Here a field is asked from the states with
    [ok] that hold the input; the input is read AT THE STATE OF THE
@@ -59,17 +59,17 @@
    that [nmr] reads as that name ([reads_at]). A variable is read by
    [Vs], at a state. A kind holds no identifier: [kind_of] is of no
    state. Neither field says that the answer is new at the state
-   after. The landed group stays as it is.
+   after. The group in the tree stays as it is.
 
-   THE EVIDENCE. Each field has the comment of evidence of the landed
-   field of which it is the new form (ASSUMED; what was read; what was
+   THE EVIDENCE. Each field has the comment of evidence of the
+   field in the tree of which it is the new form (ASSUMED; what was read; what was
    tested). THAT EVIDENCE WAS GATHERED FOR A READING THAT IS NOT OF A
    STATE. [variable_name_ok] MAY FAIL IF the readings at a state do
    not read a name or a variable through the tables of that state.
    NOTHING HERE IS PROVED OF THE COMPILER.
 
    WHAT IS NOT HERE: a theorem of a unit; an Example; the laws of the
-   states; a statement that the landed group gives the instance.
+   states; a statement that the group in the tree gives the instance.
 
    This file follows no file of the compiler. *)
 
@@ -94,7 +94,7 @@ Record name_kind_claims (St : states) (Rs : ocaml_state -> readings)
     (kind_of : K.t -> flambda_kind) : Prop := {
   (* The name of a variable reads, at the state after, through the
      view of the names, as the model's name of what the variable read
-     as at the state of the call. The landed [variable_name]. *)
+     as at the state of the call. The [variable_name]. *)
   (* ASSUMED. Read: identifiers/int_ids.ml 645 (the name of a variable
      is the variable). Tested: [Name.var] on 300 variables of 15
      kinds: none fails. NOT OBSERVED: a reading of a name through a
@@ -104,7 +104,7 @@ Record name_kind_claims (St : states) (Rs : ocaml_state -> readings)
       if_returns_ok St v (Simplify.decl.Name.var v)
         (fun s nm s' => reads_at tnm nmr s' nm (Name_var (Vs s v)));
   (* The kind of a type that reads, at the state of the call, reads as
-     the model's kind of the type. The landed [kind_of_type]. *)
+     the model's kind of the type. The [kind_of_type]. *)
   (* ASSUMED. Read: types/grammar/type_grammar.ml 3851 to 3866 (by the
      head of the type). Tested: [T.kind] on 7962 types that read: none
      fails. *)

@@ -36,7 +36,7 @@
    SimplifyApplyContUpCorrectProofs.v had before that theorem became
    the instance at [D_none] of [simplify_apply_cont_up_correct_gen].
    That earlier proof is now generalized over the choice [D]. Here
-   no [D] is introduced, and the landed names are used:
+   no [D] is introduced, and the names in the tree are used:
    [correct_up_case], [the_asks_up], [asks_up_step_monotone],
    [asks_up_step] and [asks_up_clause], in place of their general
    forms. THE CHANGES FROM THAT EARLIER PROOF ARE LISTED BELOW.
@@ -52,7 +52,7 @@
       run, which has [ok] and holds the arguments, the rewrite id,
       the [Apply_cont] and the accumulator; its last four facts are
       given by a term, and not by [auto]. It comes before the four
-      others, which are the landed lines, in the form of all states.
+      others, which are the lines in the tree, in the form of all states.
    5. That fact is not taken at the fuel and the state after it is
       proved: it is stated there.
    The first [Require Import] command names
@@ -75,12 +75,12 @@
    NOTHING IS ASSUMED BY THIS FILE: each premise is a premise of the
    statement. The theorem shows nothing of the compiler beyond its
    statement. The head of SimplifyApplyContUpAtCallsSpec.v says what
-   the statement asks less and more than the landed statement, and
+   the statement asks less and more than the statement in the tree, and
    what may not hold of the compiler, as far as it is known.
 
    WHERE THE TEXT IS FROM. The proof adapts that earlier proof of
    [simplify_apply_cont_up_correct], now generalized as
-   [simplify_apply_cont_up_correct_gen], with the landed names
+   [simplify_apply_cont_up_correct_gen], with the names in the tree
    and the changes listed above. The inlined-handler case is placed
    before the other cases. No function of the compiler is transcribed
    in this file. *)

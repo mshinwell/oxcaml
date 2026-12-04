@@ -280,7 +280,7 @@ statement has only where it takes those laws. At the states of record
 | `no_value_goes_wrong` (the same section) | `no_value_goes_wrong_statement` | NOT OF A RUN OF SIMPLIFY, and under no claim: a `Let` whose defining expression has `named_no_value` goes wrong from every start under the environment whose static code is closed and that is in range (`goes_wrong_from`; nothing is said of another start), whatever its variable and its body. It is the model's `let_wrong`, with its premise under the name |
 | `named_binds_as_itself` (the same section) | `named_binds_as_itself_statement` | NOT OF A RUN OF SIMPLIFY, and under no claim: an answer of `simplify_named` of which `named_binds` holds (the conclusion of `simplify_named_binary_binds`) has `named_binds_as` at the reading of a term of `SimplifyResultBindsSpec.v`: it is not Rewritten; it is Invalid, and the defining expression has, from no start, a value of the kind; or it is a result of which `bindings_to_place`, if it returns, returns ONE binding, which keeps the pattern with a term that reads as some term that does as the defining expression does. WHAT `named_binds` SAYS OF THE ACCUMULATOR OF A RESULT IS NOT IN `named_binds_as`. The converse is not said |
 | `named_binds_fully_gives_as` (the section "What a result gives a `Let`, with more") | `named_binds_fully_gives_as_statement` | NOT OF A RUN OF SIMPLIFY, and under no claim: an answer of `simplify_named` of which `named_binds_fully` holds (the form with more: the free names of the binding kept read as the free variables of the model's term; the accumulator of the result keeps the one given under a relation `kept`, and reads as ONE environment that keeps the environment before, with what may occur in terms, and follows the `Let` with every list of outer places kept) has `named_binds_as`, at every reading of the term kept and every relation `kept`. The converse is not said |
-| `arith_tagged_binds_fully` (the section "The binary primitives, for the `Let`, with more") | `arith_tagged_binds_fully_statement` | THE ARITHMETIC OF TAGGED IMMEDIATES, AS `simplify_arith_tagged_binds` WITH ANOTHER CONCLUSION: under the readings, the groups of claims and the premises of that statement, word for word, with the reading of the sets of names, ONE NEW CLAIM (`result_names`: the free names of the term that `SPR.create` keeps, for the terms that these functions keep) and ONE PREMISE on the relation `kept` (`kept_by_add_variable`), if the function returns, the result has `result_binds_fully` and does not ask for reification. Of a result that is not Invalid: the term kept does as the primitive does from a start (`named_as`); its free names read as the free variables of the model's term; the accumulator of the result keeps the one given under `kept`, and reads as ONE environment that keeps the environment before (`typing_env_kept`), with what may occur in terms (`terms_kept`), and follows the `Let` with a list of outer places kept, for every list that the environment before knows. Of an Invalid result: the primitive has, from no start, a value of the kind (`named_no_value`). The landed statement does not follow from this one, nor this one from it. REACH: SAYS NOTHING OF THE COMPILER AS STATED: it assumes `num_minus_one` of `numbers`; `make_constant_of_number` and `make_zero` of `makers`, which cannot all hold of the compiler, with no condition on the reading (the section "Claims that do not hold of the compiler"). |
+| `arith_tagged_binds_fully` (the section "The binary primitives, for the `Let`, with more") | `arith_tagged_binds_fully_statement` | THE ARITHMETIC OF TAGGED IMMEDIATES, AS `simplify_arith_tagged_binds` WITH ANOTHER CONCLUSION: under the readings, the groups of claims and the premises of that statement, word for word, with the reading of the sets of names, ONE NEW CLAIM (`result_names`: the free names of the term that `SPR.create` keeps, for the terms that these functions keep) and ONE PREMISE on the relation `kept` (`kept_by_add_variable`), if the function returns, the result has `result_binds_fully` and does not ask for reification. Of a result that is not Invalid: the term kept does as the primitive does from a start (`named_as`); its free names read as the free variables of the model's term; the accumulator of the result keeps the one given under `kept`, and reads as ONE environment that keeps the environment before (`typing_env_kept`), with what may occur in terms (`terms_kept`), and follows the `Let` with a list of outer places kept, for every list that the environment before knows. Of an Invalid result: the primitive has, from no start, a value of the kind (`named_no_value`). The statement in the tree does not follow from this one, nor this one from it. REACH: SAYS NOTHING OF THE COMPILER AS STATED: it assumes `num_minus_one` of `numbers`; `make_constant_of_number` and `make_zero` of `makers`, which cannot all hold of the compiler, with no condition on the reading (the section "Claims that do not hold of the compiler"). |
 | `comp_tagged_binds_fully` (the same section) | `comp_tagged_binds_fully_statement` | THE COMPARISON OF TAGGED IMMEDIATES, AS `simplify_comp_tagged_binds` WITH THAT CONCLUSION: the readings, the groups and the premises of that statement, word for word, with the same three things more, and `result_binds_fully` in the place of `result_binds`. REACH: SAYS NOTHING OF THE COMPILER AS STATED: it assumes `make_constant_of_number` and `make_zero` of `makers`; `make_naked_constant` of `result_makers`, which cannot all hold of the compiler, with no condition on the reading (the section "Claims that do not hold of the compiler"). |
 | `phys_equal_binds_fully` (the same section) | `phys_equal_binds_fully_statement` | PHYSICAL EQUALITY, AS `simplify_phys_equal_binds` WITH THAT CONCLUSION: the readings, the groups and the premises of that statement, word for word, with the same three things more, and `result_binds_fully` in the place of `result_binds`. REACH: SAYS NOTHING OF THE COMPILER AS STATED: it assumes `make_constant_of_number` and `make_zero` of `makers`; `make_bool_constant` of `physical_equality`, which cannot all hold of the compiler, with no condition on the reading (the section "Claims that do not hold of the compiler"). |
 | `binary_primitive_binds_fully` (the same section) | `binary_primitive_binds_fully_statement` | THE DISPATCHER OF THE BINARY PRIMITIVES, AS `binary_primitive_binds` WITH THAT CONCLUSION, in the cases of the three families: the readings, the groups and the premises of that statement, word for word, with the same three things more, and `result_binds_fully` in the place of `result_binds` in its table. REACH: SAYS NOTHING OF THE COMPILER AS STATED: it assumes `make_constant_of_number` and `make_zero` of `makers`; `make_naked_constant` of `result_makers`; `make_bool_constant` of `physical_equality`; `num_minus_one` of `numbers`, which cannot all hold of the compiler, with no condition on the reading (the section "Claims that do not hold of the compiler"). |
@@ -328,11 +328,11 @@ statement has only where it takes those laws. At the states of record
 | `rebuilt_answers_at_exits`, `leaves_by_free`, `handler_start_parts`, `answers_through_avoid`, `answers_through_stable`, `apply_cont_through_rebuilt`, `apply_cont_inlined_rebuilt`, `apply_cont_inlined_id_rebuilt`, `let_cont_through_rebuilt`, `let_cont_through_exits_shown` (the same section) | the statement of each name | A HANDLER PUT WHERE ITS ONE APPLICATION IS: a non-recursive `Let_cont` whose continuation is applied, the handler rebuilt under the environment of that application and put there, the `Let_cont` gone. The four rules that take `application_starts` take it WITH ITS HYPOTHESIS THAT THE VALUES OF THE ARGUMENTS ARE IN RANGE: they ask of the environment of the handler a start only where those values are in range. The body rebuilt under `answers_through` (an exit by the continuation is answered as the handler, started by the machine on the values of the exit, leaves; UNDER TWO GUARDS, where one fails the answers permit any ending) is a rebuilding of the `Let_cont` IF THE CODE OF THE BODY IS CLOSED; the application is rebuilt to any term that ends as the rebuilt handler does with the parameters bound, UNDER THE PREMISES of `apply_cont_through_rebuilt`; to a term of the form `let_params` over the parameters that a mask keeps, UNDER THOSE of `apply_cont_inlined_rebuilt` (among them: no parameter is free in any argument); and to that form where a parameter without a `Let` may be its own argument, UNDER THOSE of `apply_cont_inlined_id_rebuilt` (among them: the parameters are distinct, and no parameter that has a `Let` is free in an argument that has one). The new answers keep the two properties of answers UNDER PREMISES (`answers_avoid k` if the answers given have it, the code of the handler is closed and `k` is not free in the handler; `answers_stable` if the answers given have it and no bound variable is free in the handler with its parameters). On the way down every exit of the `Let_cont` is COVERED by the uses of the body with those of the handler, UNDER THE PREMISES of `let_cont_through_exits_shown`. Two general statements: a term whose code is closed, run from closed static code, leaves by no continuation that is not free in it; and the judgement of the way up reads the answers at the exits of the term only. That the term of a rule is the one that Simplify makes is proved by none of them |
 | `answers_same_among_avoid`, `answers_same_among_stable`, `exits_admit_outside_here`, `exits_admit_outside_none`, `handlers_rebuilt_in_order`, `let_cont_rec_rebuilt`, `let_cont_rec_exits_shown` (the same section) | the statement of each name | A RECURSIVE `Let_cont` OF WHICH EACH HANDLER HAS ONE ENVIRONMENT OR NONE (`target k`, one function fixed in a rule), and each handler that has an environment is kept, with its continuation, its parameters and its metadata, and rebuilt under it. `target` MAY GIVE NONE ONLY WHERE NO ENTRY THAT THE RULES COUNT REACHES THE HANDLER; that a handler has an environment says nothing of whether a run enters it. ON THE WAY UP (`let_cont_rec_rebuilt`), UNDER ALL ITS PREMISES: the code of the two terms is closed; the rebuilt handlers bind nothing static if the handlers bind nothing static; the rebuilt group binds no continuation that the group does not; the answers have `answers_avoid k` at each continuation `k` that the REBUILT group binds, and `answers_stable params` at each handler that has an environment; EVERY ENTRY INTO A HANDLER STARTS A RUN UNDER THE ENVIRONMENT OF THAT HANDLER (`entries_admit`: an entry from the body, and one from each handler that has an environment; into a handler that has none there is no such entry); the body is rebuilt with the exits by the group left as they are (`answers_same_among`); and each handler that has an environment has, in the rebuilt group, a handler of the same continuation, parameters and metadata that is a rebuilding of it under that environment (`handlers_rebuilt`). THEN the rebuilt group around the rebuilt body is a rebuilding of the `Let_cont`. Of a handler that has no environment no rebuilding is asked (it may stay, change or go); the premises on the whole rebuilt group stand. ON THE WAY DOWN (`let_cont_rec_exits_shown`) every exit of the `Let_cont` is COVERED by one list of uses that covers the exits of the body and those of each handler that has an environment, UNDER ITS PREMISES (the code closed; `entries_admit`). `entries_admit` IS A PREMISE: nothing here proves it of an environment that Simplify makes. The small statements: `answers_same_among` keeps the two properties of answers; `exits_admit_outside` with nothing bound follows from `exits_admit`, and with no environment from a way down that records no use; two groups given handler by handler in the same order give `handlers_rebuilt` and the premise on the continuations bound. That the term of a rule is the one that Simplify makes is proved by none of them. CLOSED INSTANCES of the seven, with all their premises proved together: `FlambdaModelExitsInstances.v` |
 | `answers_same_fail_any`, `answers_same_at_fail_any`, `answers_same_among_fail_any`, `answers_dropping_fail_any`, `answers_through_fail_any`, `answers_any_at_fail_any`, `answers_any_at_avoid`, `answers_any_at_stable`, `answers_closed_fail_any`, `answers_closed_avoid`, `answers_closed_stable`, `answers_closed_permits`, `answers_closed_same`, `answers_closed_least`, `rebuilt_answers_weaker`, `rebuilt_closed`, `apply_cont_any_rebuilt`, `let_cont_invalid_rebuilt`, `let_cont_forwarded_closed` (the same section) | the statement of each name | AN EXIT AT WHICH EVERY ENDING IS PERMITTED, for a continuation that is unreachable on the way up. `answers_any_at k after` permits every ending at the exits by `k`. A THIRD PROPERTY OF ANSWERS, `answers_fail_any`: where they permit `Fails` at an exit they permit every ending there. IT IS A PREMISE where a rule needs it, and not the reading of answers: the answers of the top have it, the forms keep it but `answers_forwarded`, and `answers_closed after` (`after`, and every ending where `after` permits `Fails`) is the least answers that permit what `after` permits and have it. A rebuilding under some answers is one under weaker answers (`rebuilt_answers_weaker`, UNDER ITS PREMISE on the two answers at the exits of the term), so under their closure (`rebuilt_closed`). THE LEAF `apply_cont_any_rebuilt`: where the answers permit every ending at the exits by the continuation of an `Apply_cont`, any term is a rebuilding of it. `let_cont_invalid_rebuilt`, A `Let_cont` GONE, UNDER ALL ITS PREMISES: the code of the body is closed; `answers_fail_any after`; `answers_stable params after`; every exit of the body by `k` admits the environment of the handler (`exits_admit`); the handler is rebuilt to `Invalid` under that environment; the body is rebuilt under `answers_any_at k after`. THEN the rebuilt body is a rebuilding of the `Let_cont`. No `answers_avoid` is asked. `let_cont_forwarded_closed`, UNDER ALL ITS PREMISES: those of `let_cont_forwarded_rebuilt` with the body rebuilt under the closure of `answers_forwarded`, and `answers_fail_any after`. NO COMMITTED DEFINITION OR RULE CHANGES. That the upwards environment of Simplify is read with `answers_any_at`, and that the term of a rule is the one that Simplify makes, is proved by none of them. CLOSED INSTANCES, with all the premises of each: `FlambdaModelExitsInstances.v` |
-| `answers_kept_at_parts`, `answers_kept_at_avoid`, `answers_kept_at_stable`, `answers_kept_at_fail_any`, `answers_kept_at_permits`, `rebuilt_kept_at`, `let_cont_kept_rebuilt` (the same section) | the statement of each name | A CONTINUATION THAT STAYS, WHERE ITS HANDLER ACCEPTS THE VALUES OF AN EXIT OR NOT. `accepts metadata w`: the values of the exit are of the kinds that the handler gives its parameters and of what it states of them (the test of the machine before it binds them). `answers_kept_at k metadata mask after`: at an exit by `k`, where the handler accepts the values, the rebuilt term leaves by `k` with the values that the mask keeps; WHERE IT DOES NOT, EVERY ENDING IS PERMITTED (the `Let_cont` of `k` goes wrong there); at the other exits, `after`. The committed form of a `Let_cont` that stays (`answers_dropping k mask (answers_same_at k after)`) asks the values kept AT EVERY exit by `k`; it permits no more than this one (`answers_kept_at_permits`), so a rebuilding under it is one under this one (`rebuilt_kept_at`), and the committed rules of an `Apply_cont` serve as they are. The form keeps the three properties of answers. `let_cont_kept_rebuilt`, UNDER ALL ITS PREMISES, which are those of `let_cont_dropping_rebuilt` with the body rebuilt under this form: the code of the body and that of the rebuilt body are closed; `answers_avoid k after`; `answers_stable params after`; the mask fits the rebuilt handler (`mask_fits`) and the metadata are kept by it (`metadata_kept`); every exit of the body by `k` admits the environment of the handler (`exits_admit`); the body is rebuilt under `answers_kept_at k metadata mask after`; the handler is rebuilt under that environment. THEN the `Let_cont` of the rebuilt handler, with the parameters that the mask keeps, around the rebuilt body is a rebuilding of the `Let_cont`. NO COMMITTED DEFINITION OR RULE CHANGES. That a term of Simplify is read with this form is proved by none of them. CLOSED INSTANCES, with all the premises of each: `FlambdaModelExitsInstances.v` |
+| `answers_kept_at_parts`, `answers_kept_at_avoid`, `answers_kept_at_stable`, `answers_kept_at_fail_any`, `answers_kept_at_permits`, `rebuilt_kept_at`, `let_cont_kept_rebuilt` (the same section) | the statement of each name | A CONTINUATION THAT STAYS, WHERE ITS HANDLER ACCEPTS THE VALUES OF AN EXIT OR NOT. `accepts metadata w`: the values of the exit are of the kinds that the handler gives its parameters and of what it states of them (the test of the machine before it binds them). `answers_kept_at k metadata mask after`: at an exit by `k`, where the handler accepts the values, the rebuilt term leaves by `k` with the values that the mask keeps; WHERE IT DOES NOT, EVERY ENDING IS PERMITTED (the `Let_cont` of `k` goes wrong there); at the other exits, `after`. The form in the tree of a `Let_cont` that stays (`answers_dropping k mask (answers_same_at k after)`) asks the values kept AT EVERY exit by `k`; it permits no more than this one (`answers_kept_at_permits`), so a rebuilding under it is one under this one (`rebuilt_kept_at`), and the rules of an `Apply_cont` serve as they are. The form keeps the three properties of answers. `let_cont_kept_rebuilt`, UNDER ALL ITS PREMISES, which are those of `let_cont_dropping_rebuilt` with the body rebuilt under this form: the code of the body and that of the rebuilt body are closed; `answers_avoid k after`; `answers_stable params after`; the mask fits the rebuilt handler (`mask_fits`) and the metadata are kept by it (`metadata_kept`); every exit of the body by `k` admits the environment of the handler (`exits_admit`); the body is rebuilt under `answers_kept_at k metadata mask after`; the handler is rebuilt under that environment. THEN the `Let_cont` of the rebuilt handler, with the parameters that the mask keeps, around the rebuilt body is a rebuilding of the `Let_cont`. NO COMMITTED DEFINITION OR RULE CHANGES. That a term of Simplify is read with this form is proved by none of them. CLOSED INSTANCES, with all the premises of each: `FlambdaModelExitsInstances.v` |
 | `exits_admit_none`, `let_cont_no_use_rebuilt`, `rebuilt_let_cont_jump`, `rebuilt_let_cont_unused` (the same section) | the statement of each name | A NON-RECURSIVE `Let_cont` THAT IS NOT MADE AGAIN, three results. `let_cont_no_use_rebuilt`, NO USE, UNDER ALL ITS PREMISES: the code of the body is closed; the body has no exit by `k` that the handler accepts (`exits_shown` with no use); the body is rebuilt under `answers_any_at k after`. THEN the rebuilt body is a rebuilding of the `Let_cont`; nothing is asked of the handler, and neither `answers_fail_any` nor `answers_stable` of the answers. `exits_admit_none`: a term with no such exit admits any environment for a handler, with any property. `rebuilt_let_cont_jump`: a term that is rebuilt to a `Let_cont` whose handler has no parameter (`hm_params_kinds metadata = []`) around ONE APPLICATION OF ITS CONTINUATION, with no argument and no trap action, is rebuilt to the handler. `rebuilt_let_cont_unused`: a term that is rebuilt to a `Let_cont` around a body whose code is closed and IN WHICH THE CONTINUATION IS NOT FREE is rebuilt to that body. NOT COVERED by that last rule: a rebuilt body in which the continuation is named by a trap action only (it is free there in the model; by the account, Simplify's count leaves such uses out). That the term of a rule is the one that Simplify makes is proved by none of them. CLOSED INSTANCES, with all the premises of each: `FlambdaModelExitsInstances.v` |
 | `refines_from_start_unit`, `imports_statics_valid`, `refines_from_valid_unit`, `refines_from_valid_tags_unit`, `expr_refines_from_stronger`, `rebuilt_under_stronger`, `exits_shown_stronger` (the same section) | the statement of each name | THE TOP FROM ANOTHER ENVIRONMENT, AND A JUDGEMENT AT A STRONGER PROPERTY. `refines_from_start_unit`: `refines_from_unit` at ANY environment, UNDER ALL ITS PREMISES: a run of the source unit from its imports starts under that environment with a valuation that is `good` (THE START IS A PREMISE; the environment may know the symbols that the unit imports); `numbers_in_range source = true`; and the judgement `expr_refines_from good` of the two units under that environment. `imports_statics_valid`: what the imports of a unit bind the symbols to is valid (`FlambdaClosuresSpec.statics_valid`). So, from the environment that knows nothing, two forms of the top more, with the property that the static environment is valid: with the tags (`refines_from_valid_tags_unit`), and with the tags and the range (`refines_from_valid_unit`); each has the one premise `numbers_in_range source = true` beside the judgement. A JUDGEMENT AT A PROPERTY IS ONE AT A STRONGER PROPERTY, UNDER ITS PREMISE that the stronger gives the weaker at the environment of the judgement: `expr_refines_from_stronger`, `rebuilt_under_stronger`. FOR THE WAY DOWN THAT IS NOT ENOUGH, the uses have to show the stronger property: `exits_shown_stronger` has a second premise, that at each use of the list a start with the weaker property, whose variables and static environment are in range, gives SOME start with the stronger from the same variables. Nothing here gives that premise of a property and an environment of Simplify. CLOSED INSTANCES, with all the premises of each: `FlambdaModelExitsInstances.v` |
 | `apply_cont_answers_at`, `answers_mapped_avoid`, `answers_mapped_stable`, `answers_mapped_fail_any`, `apply_cont_mapped_rebuilt`, `apply_cont_reordered_rebuilt`, `answers_first_free_avoid`, `answers_first_free_stable`, `answers_first_free_fail_any`, `apply_cont_first_rebuilt` (the same section) | the statement of each name | AN `Apply_cont`: THE ANSWERS AT ITS OWN EXITS, AND ITS VALUES MAPPED. `apply_cont_answers_at`: an `Apply_cont` is judged by the answers at the exits by its continuation only; answers that say the same there may be put for others. `answers_mapped k g after`: what `after` says, of an exit by `k`, of that exit with its values mapped by `g`. `apply_cont_mapped_rebuilt`, THE LEAF, UNDER ALL ITS PREMISES: from every start of the judgement, new arguments have the values of the arguments of the application mapped by `g`; the numbers of the application with the new arguments are in range where those of the application are; and the application with the new arguments is rebuilt to a term under `after`. THEN that term is a rebuilding of the application under `answers_mapped`. `answers_reordered k inv used after` is that form at the map that puts the values that a first mask keeps before those that a second keeps, and `apply_cont_reordered_rebuilt` is its leaf, with one premise (the application with its arguments so put is rebuilt under `after`). `answers_first_free k after`: what `after` says, of an exit by `k`, of that exit with SOME first value. `apply_cont_first_rebuilt`, UNDER ALL ITS PREMISES: the arguments after the first have the values of those of the application (`simple_as`); and `after` permits, at an exit by `k` whose first value is the constant, that the rebuilt term leaves with that exit. THEN the application with the constant for its first argument is a rebuilding of the application under `answers_first_free k after`. The two forms keep the three properties of answers. WHAT THE TWO FORMS ARE FOR is an account of Simplify, a reading not checked here; of the lines of the compiler that the account names, and of Simplify's Rocq text, none was read for the rules (the paragraph says it); that an entry of Simplify's upwards environment, or its accumulator, reads as one of them is proved by none of these. NOT COVERED: a rewrite with extra parameters. CLOSED INSTANCES, with all the premises of each: `FlambdaModelExitsInstances.v` |
-| `within_all_nil`, `within_all_cons`, `within_all_parts`, `outers_known_parts`, `outers_known_nil`, `outers_known_cons`, `outers_known_here`, `outers_known_more`, `within_all_follows`, `within_all_defined`, `within_all_extended`, `exits_shown_all_here`, `exits_shown_all_within` (the same section) | the statement of each name | WHAT A LIST OF OUTER PLACES KNEW, for a way down that says the exits of each term with every outer place kept. `within_all good outers` is `within` once for each pair (an environment, variables) of the list, that of the first pair outermost: the valuation is `good` and, for each pair, it satisfies the environment strictly and gives its variables of terms the values that the variables of the pair give them (`within_all_parts`). `outers_known tenv outers`, THE LISTS THAT THE PROPERTY IS KEPT FOR: each environment of the list is well formed, and `tenv` knows every variable that it knows. The list of no place is one; one more place may be put in front, UNDER THOSE TWO PREMISES of it (`outers_known_cons`; the environment itself, if it is well formed: `outers_known_here`); and a list known to an environment is known to one that knows every variable that the first knows (`outers_known_more`). THE PROPERTY IS KEPT where the committed rules keep `within`, once for each place, EACH UNDER ITS PREMISES: it follows a `Let` (`within_all_follows`: the list is known to the environment, the environment does not know the variable of the `Let`, and the property given follows the `Let`); it is kept where a variable is bound that the environment does not know (`within_all_defined`); and where the valuation has become one that keeps what the environment knew, as at the answer of an equation or of a meet (`within_all_extended`). `exits_shown_all good tenv e k metadata uses`: `exits_shown` at `within_all good outers`, for every list known to `tenv`. It gives `exits_shown` at `good` (`exits_shown_all_here`) and, where `tenv` is well formed, the exits seen from every start of the term at the property with any known list kept (`exits_shown_all_within`): what the committed rules of a `Let_cont` ask of the body. NOTHING HERE IS A NEW RULE OF A TERM: the committed rules, which hold of every property, are used at `within_all good outers`. That a way down of Simplify has this form is proved by none of them. CLOSED INSTANCES, with all the premises of each: `FlambdaModelExitsInstances.v` |
+| `within_all_nil`, `within_all_cons`, `within_all_parts`, `outers_known_parts`, `outers_known_nil`, `outers_known_cons`, `outers_known_here`, `outers_known_more`, `within_all_follows`, `within_all_defined`, `within_all_extended`, `exits_shown_all_here`, `exits_shown_all_within` (the same section) | the statement of each name | WHAT A LIST OF OUTER PLACES KNEW, for a way down that says the exits of each term with every outer place kept. `within_all good outers` is `within` once for each pair (an environment, variables) of the list, that of the first pair outermost: the valuation is `good` and, for each pair, it satisfies the environment strictly and gives its variables of terms the values that the variables of the pair give them (`within_all_parts`). `outers_known tenv outers`, THE LISTS THAT THE PROPERTY IS KEPT FOR: each environment of the list is well formed, and `tenv` knows every variable that it knows. The list of no place is one; one more place may be put in front, UNDER THOSE TWO PREMISES of it (`outers_known_cons`; the environment itself, if it is well formed: `outers_known_here`); and a list known to an environment is known to one that knows every variable that the first knows (`outers_known_more`). THE PROPERTY IS KEPT where the rules keep `within`, once for each place, EACH UNDER ITS PREMISES: it follows a `Let` (`within_all_follows`: the list is known to the environment, the environment does not know the variable of the `Let`, and the property given follows the `Let`); it is kept where a variable is bound that the environment does not know (`within_all_defined`); and where the valuation has become one that keeps what the environment knew, as at the answer of an equation or of a meet (`within_all_extended`). `exits_shown_all good tenv e k metadata uses`: `exits_shown` at `within_all good outers`, for every list known to `tenv`. It gives `exits_shown` at `good` (`exits_shown_all_here`) and, where `tenv` is well formed, the exits seen from every start of the term at the property with any known list kept (`exits_shown_all_within`): what the rules of a `Let_cont` ask of the body. NOTHING HERE IS A NEW RULE OF A TERM: the rules in the tree, which hold of every property, are used at `within_all good outers`. That a way down of Simplify has this form is proved by none of them. CLOSED INSTANCES, with all the premises of each: `FlambdaModelExitsInstances.v` |
 | `quiet_keeps_statics`, `apply_leaves_by`, `apply_returns_kinds` (the same section; in `FlambdaModelCallsSpec.v`, the proofs in `FlambdaModelCallsProofs.v`) | the statement of each name | WHAT THE MODEL'S MACHINE DOES AT A CALL: THREE FACTS OF THE MODEL ALONE. `quiet_keeps_statics`, UNDER ITS PREMISE (the term binds nothing static, `binds_statics`): at every exit of the term run alone the static environment is that of the start. A call is such a term, whatever code it runs: the machine has no step for a call of code whose body binds something static. `apply_leaves_by`, UNDER ITS PREMISE (the static code is closed): a call run alone leaves by its return continuation or by its exception continuation. `apply_returns_kinds`, UNDER ALL ITS PREMISES (the static code is closed; the two continuations of the call differ): the values of an exit of the call by its return continuation are of the kinds of its return arity, unarized. It is of every exit of the whole run of the call, through the calls that an over-application makes; the model had it of one step. NOT SAID: anything of the values of an exit by the exception continuation (the machine lets code raise any number of values of any kinds), and anything of what a return arity states beyond kinds (the machine does not test it). CLOSED INSTANCES, with all the premises of each: `FlambdaModelCallsInstances.v` |
 | `apply_exits_shown`, `apply_exits_shown_other`, `results_start_declared`, `declared_knows`, `good_declares_always`, `good_declares_within_all`, `good_declares_tags`, `good_declares_range` (the same section and files) | the statement of each name | THE WAY DOWN OF A CALL. The values of an exit of a call are not arguments that the term names: they are what the model's machine makes of the call: what the code that runs returns or raises or, where the call is a partial application, the value of the partial application, with no code run (after what the code raises, the exception continuation is given the values of the extra arguments of the call, which the term does name; no rule here uses that the last values of such an exit are those). `results_start good tenv metadata tenv' results`: THE ENVIRONMENT `tenv'` AND THE `Simple`s `results` FOLLOW A CALL under `tenv`, for a handler with this metadata: from a start under `tenv` whose variables are in range, and for ANY values in range of the kinds that the handler gives its parameters and of what it states of them, a run starts under `tenv'`, with the same static environment and variables in range, in which `results` hold those values. `apply_exits_shown`, UNDER ITS PREMISE (`results_start`): the exits of a call by a continuation, ANY continuation, WHOSE VALUES THE HANDLER ACCEPTS (the exits that `exits_shown` is about: values of the kinds that the handler gives its parameters and of what it states of them), are shown by the one use `(tenv', results)`; it is the same rule for the return continuation and for the exception continuation, and for a call of any kind. `apply_exits_shown_other`, UNDER ITS PREMISES (the continuation is neither of the two of the call): no use. `results_start_declared`, UNDER ALL ITS PREMISES (the environment has the model's invariant; the variables are all different and the environment knows none of them; their kinds are those that the handler gives its parameters; the property of valuations follows their definition, `good_declares`): the environment with those variables defined at those kinds, and the variables, follow the call. `declared_knows`: the environment with parameters defined knows every name that the environment knows, at any name mode (so a list of outer places that is known to the environment of the call is known to the environment of the use). `good_declares good tenv params`: from a start under `tenv`, the property holds, under the environment with the parameters defined, of the valuation with the parameters bound to values in range of their kinds. Four rules give it: for the property that every valuation has; for a property with a list of outer places kept (`within_all`), UNDER ITS PREMISES (the list is known to the environment, `outers_known`; the environment knows none of the variables; the property inside has it); for a property with the tags (`with_tags`), UNDER ITS PREMISES (the invariant; the variables different and not known; the property inside has it); for a property with the range (`with_range`), where the property inside has it. TWO RULES GIVE `results_start`: `results_start_declared`, for the environment that defines the variables at their kinds and knows nothing more of them; and `results_start_bound` (the row of the environment of parameters), for such an environment in which variables are then given types of what the HANDLER states of its parameters. NO RULE HERE GIVES IT FOR A USE WHOSE TYPES SAY MORE THAN THE HANDLER STATES: `results_start` is a condition on runs and may hold of such an environment (the paragraphs say which calls that leaves out, by the accounts). FOR SUCH A USE THE EXITS OF THE CALL ARE SHOWN UNDER A PREMISE ABOUT ITS RUNS (`exits_shown_accepted`, its own row), which no rule here gives. That a use that Simplify records reads as the use of `apply_exits_shown` is proved by none of these. CLOSED INSTANCES, with all the premises of each: `FlambdaModelCallsInstances.v` |
 | `call_as_same`, `call_as_trans`, `call_as_simples`, `apply_rebuilt_as` (the same section and files) | the statement of each name | THE WAY UP OF A CALL THAT IS KEPT, ITS TWO CONTINUATIONS LEFT AS THEY ARE. `call_as good tenv ap ap'`: from a start under `tenv` where the call `ap` has a step, the call `ap'` has the same step. It holds of a call and itself (`call_as_same`) and of two in a row (`call_as_trans`). `call_as_simples`, UNDER ALL ITS PREMISES (the call has a callee; the new callee, and each new argument, has from every start the value of the one that it replaces, `simple_as`): the call with its callee and its arguments so replaced (the model's `with_callee_and_args`) does as the call does. `apply_rebuilt_as`, UNDER ALL ITS PREMISES (`call_as`; and the answers permit, at every exit of the first call from a start that the judgement counts, that the rebuilt term leaves as the term does, with the same world): the second call is a rebuilding of the first under those answers. The premise on the answers is one direction, and is asked of no other exit. `call_as` IS AN EQUALITY OF STEPS OF THE MACHINE, NOT OF THE TWO CALLS AS THEY ARE WRITTEN, and it asks nothing where the first call has no step. The rules that give it are for a call and itself, for two in a row, for the callee and the arguments replaced, and for the kind made direct at the code of the closure that the callee is (`call_as_direct`, its own row); each leaves the two continuations as they are. A CALL WHOSE CONTINUATIONS ARE NOT LEFT AS THEY ARE HAS ITS OWN RULES, in the two rows after this one: two other continuations; a new continuation whose handler gives what the call returns to the return continuation. NO RULE HERE IS FOR a call whose exception continuation has gained extra arguments, nor for a kind changed in another way, nor for a direct call that names other code than the code of the closure that its callee is. A call that is inlined is not a call that is kept. HOW MANY CALLS OF A PROGRAM THE RULES OF THE WAY UP REACH IS NOT COUNTED HERE. That the call that Simplify makes on the way up is the second call of a rule is proved by none of these. CLOSED INSTANCES, with all the premises of each: `FlambdaModelCallsInstances.v` |
@@ -364,17 +364,17 @@ statement has only where it takes those laws. At the states of record
 | `rebuild_apply_cont_trap_demands` (the same section) | `rebuild_apply_cont_trap_demands_statement`, in `SimplifyApplyContTrapDemandsSpec.v` | THE THEOREM `rebuild_apply_cont_trap` WITH ONE FACT MORE given to `after_rebuild` of the rebuilt term `e'`: `trap_demands_kept ac_m e'`, of the model's check of trap actions under a stack of handlers (`apply_cont_demands` and `trap_demands` of wellformed/FlambdaWellFormedSpec.v): under every stack `ts` at which the `Apply_cont` passes with demands `ds`, EITHER `e'` passes under `ts` with demands among `ds`, OR the trap action names a handler `h` and `e'` passes under the stack without `h` (`trap_stack_without` of rewrites/continuations/FlambdaDemoteDemandsSpec.v) with the demands of `ds` with `h` taken out of their stacks (`demands_below`). The same premises, word for word; no premise more. WHERE SIMPLIFY CLEARS A TRAP ACTION, THE REBUILT TERM IS CHECKED ONLY UNDER THE STACK WITHOUT `h`: that is right only if `h` is no exception handler of the same output, and NOTHING PROVED LINKS THE TWO (the claim `cleared_trap_handler_gone`, in words in the head of the Spec file: not a premise, not proved, not stated in Rocq). It does not show the checks of a whole rebuilt unit that `stack_agrees` asks (`traps_well_formed`, `binders_distinct`). It does not say that `after_rebuild` is called, nor that the function returns. COUNTEREXAMPLE AT A STORE OR HISTORY NOT ADMITTED BY THIS COUNT: A claim that it assumes has a witness in which the compiler returns, at a store that is well typed and whose table entry for a handle of an auxiliary simple holds a bare constant. The fixed reading reads that handle as a variable, and gives the readings of structure, of names and of substitution that the witness needs. No history of the compiler's public calls is shown to make that particular store; a reading that refuses flagged simples excludes it. This does not say that no history of public calls can give a witness against the claim. The formal statement has no explicit guard requiring an admitted public-call history. |
 | `rebuild_ac_dropped_forwarded` (the section "Apply_cont: a rewrite, then a shortcut or an inlined handler") | `rebuild_ac_dropped_forwarded_statement` | THE WAY UP `rebuild_apply_cont` WHERE THE CONTINUATION HAS A REWRITE THAT READS AS A MASK AND A SHORTCUT IS RECORDED FOR IT, the case of the continuation of a `Let_cont` whose handler was rebuilt to one application, under ALL the premises that it shows (no trap action, no specialised use, distinct parameters, the continuation of the target stays): an `after_rebuild` that gives `Q` on return for every rebuilt term accepted by `rebuilt_under` under `answers_dropping k (Some mask) (answers_forwarded k params target after)` makes `rebuild_apply_cont` give `Q` on return. REACH: reach not shown. It does not say what the rebuilt term is, that `after_rebuild` is called, nor that the function returns. COUNTEREXAMPLE AT A STORE OR HISTORY NOT ADMITTED BY THIS COUNT: A claim that it assumes has a witness in which the compiler returns, at a store that is well typed and whose table entry for a handle of an auxiliary simple holds a bare constant. The fixed reading reads that handle as a variable, and gives the readings of structure, of names and of substitution that the witness needs. No history of the compiler's public calls is shown to make that particular store; a reading that refuses flagged simples excludes it. This does not say that no history of public calls can give a witness against the claim. The formal statement has no explicit guard requiring an admitted public-call history. |
 | `rebuild_ac_dropped_inlined` (the same section) | `rebuild_ac_dropped_inlined_statement` | THE WAY UP `rebuild_apply_cont` WHERE THE CONTINUATION HAS A REWRITE THAT READS AS A MASK AND IS `Linearly_used_and_inlinable` WITH THE PARAMETERS KEPT, the case of the continuation of a `Let_cont` whose handler is inlined at its one use, under ALL the premises that it shows (those of `rebuild_apply_cont_inlined` with the rewrite in the place of "no rewrite", the arguments read through the mask): an `after_rebuild` that gives `Q` on return for every rebuilt term that is `let_params` over the parameters that `own_mask` keeps of the kept arguments around the rebuilt handler and is accepted by `rebuilt_under` under `answers_dropping k (Some mask) (answers_through k params metadata handler after)` makes `rebuild_apply_cont` give `Q` on return. ON RUNS: reach not shown. It does not say that `after_rebuild` is called, nor that the function returns. REACH: SAYS NOTHING OF THE COMPILER UNDER ANY READING SATISFYING THE STATED COVERAGE AND CONDITIONS: it assumes `simple_equal_is_equality` (`SimplifyExprInlineContractsSpec.v`), a premise of the statement by that name, for every pair of simples. At 64 bits, two poisons of kind Value made with different strings in one ordinary returning public-call history have distinct identifiers. If the fixed reading covers both at the comparison state as `Const (Poison Value)`, the claim fails. The history starts at a valid initialized constant table with fewer than 2^30 entries (an empty table suffices). A reading outside this coverage is not classified by this entry. The conditional theorem remains proved; this is not a demonstrated failing compilation. See the entry "THE EQUALITY OF SIMPLES THAT READ AS POISON" (the section "Claims that do not hold of the compiler"). COUNTEREXAMPLE AT A STORE OR HISTORY NOT ADMITTED BY THIS COUNT: A claim that it assumes has a witness in which the compiler returns, at a store that is well typed and whose table entry for a handle of an auxiliary simple holds a bare constant. The fixed reading reads that handle as a variable, and gives the readings of structure, of names and of substitution that the witness needs. No history of the compiler's public calls is shown to make that particular store; a reading that refuses flagged simples excludes it. This does not say that no history of public calls can give a witness against the claim. The formal statement has no explicit guard requiring an admitted public-call history. This earlier witness is not the one by which the statement is now counted. |
-| `relates_answers`, `relates_dropping`, `relates_forwarded`, `relates_through`, `rebuilt_weaker`, `relates_kept_at`, `relates_kept_at_dropping` (the section "The relation of the way up") | `relates_answers_statement` and the others of `SimplifyExprUpRelationSpec.v` | BRIDGES: where the upwards accumulator is related to `after` by `uacc_relates`, the answers under which each theorem of the way up of an `Apply_cont` with no rewrite or with a rewrite and no shortcut concludes are weaker than `after`, so its `rebuilt_under` gives `rebuilt_under` under `after` (the model's `rebuilt_answers_weaker`; for the units with no rewrite, with the landed laws of the maps of continuations); and where a continuation stays, `after` says at its exits what the model's `answers_kept_at` says |
+| `relates_answers`, `relates_dropping`, `relates_forwarded`, `relates_through`, `rebuilt_weaker`, `relates_kept_at`, `relates_kept_at_dropping` (the section "The relation of the way up") | `relates_answers_statement` and the others of `SimplifyExprUpRelationSpec.v` | BRIDGES: where the upwards accumulator is related to `after` by `uacc_relates`, the answers under which each theorem of the way up of an `Apply_cont` with no rewrite or with a rewrite and no shortcut concludes are weaker than `after`, so its `rebuilt_under` gives `rebuilt_under` under `after` (the model's `rebuilt_answers_weaker`; for the units with no rewrite, with the laws of the maps of continuations); and where a continuation stays, `after` says at its exits what the model's `answers_kept_at` says |
 | `relates_dropped_forwarded` (the same section) | `relates_dropped_forwarded_statement` | A BRIDGE: under `uacc_relates` (whose clauses of a rewrite give that the dropped parameters are not free in the target's arguments), a rewrite that reads as a mask, a shortcut with the kept parameters and the NAMED PREMISE that the lengths match, the judgement of `rebuild_ac_dropped_forwarded` gives `rebuilt_under` under `after` |
 | `relates_dropped_inlined` (the same section) | `relates_dropped_inlined_statement` | A BRIDGE: the same for `rebuild_ac_dropped_inlined`, with `mask_fits` read from the relation and the NAMED PREMISES distinct parameters, `metadata_kept` and the lengths |
 | `simplify_switch_down` (the section "The way down of a Switch") | `simplify_switch_down_statement` | THE WAY DOWN OF A [Switch], `simplify_switch`: under all the premises (the readings, the groups of the way down of an [Apply_cont], the shared group `environments`, the new group `switches`, the readings of the accumulator, the [Switch], the uses and the arities, and the premises shown), a `down_to_up` that gives Q on return for every accumulator whose uses show the exits of the model's [Switch] (of starts with `good`, closed static code, in range, and values of the kinds and subkinds of the parameters) and for data that describe it makes `simplify_switch` give Q on return. The data: a [Switch] on the canonical element with arms of the source, each with an environment that follows the [Switch] into it, the arms left out not taken (an arm kept may still be unreachable); or the [Apply_cont] of one arm, the others not taken (at most one arm may be taken). It is not a theorem that `down_to_up` is called, how often or in which order. The premises allow a [Switch] on the tag of a block that has no identity; no instance of a whole run of the compiler is given. It does not cover a start in which a name under a `Get_tag` relation holds an immediate, a block that has an identity, an environment in which no meet may be made or a type has an extension, a scrutinee that is not a naked immediate. A premise about the run (`arms_run_ok`) is asked of a family of accumulators, more than one run shows. It does not say that `simplify_switch` returns, nor the way up. REACH: SAYS NOTHING OF THE COMPILER UNDER ANY READING SATISFYING THE STATED COVERAGE AND CONDITIONS: it assumes `type_simple_in_term` of `simples` (coverage and conditions: the simple that reads as the tagged 0 and the empty environment, with the outer kind of a type preserved); `equation_terms` of `environments` (coverage and conditions: the input environment, which fits, with its one variable in its own cache, the name and the type of the equation, and a faithful reading of the modes of the environment answered), which fail separately or cannot hold together, as specified in their respective entries (the section "Claims that do not hold of the compiler"). A reading outside an entry's coverage and conditions is not classified by that entry; another entry may still apply. |
 | `simplify_switch_down_within` (the section "The way down of a Switch") | `simplify_switch_down_within_statement` | THE WAY DOWN OF A [Switch], THE EXITS WITH EVERY LIST OF OUTER PLACES KEPT, AND WHAT IS KEPT OF THE ACCUMULATOR: the premises of `simplify_switch_down`, and premises on a relation `kept` between accumulators: reflexive, transitive, kept by every `DA.record_continuation_use` and `DA.map_flow_acc`, by `DA.with_denv` at the environment that the meet of an arm answers (`arm_env_kept`), and, only where `decide_continuation_specialization` answers `Specialized`, by the three calls of that branch (`specialized_kept`); `fun _ _ => True` has them all. `down_to_up` is told more of the new uses of each continuation: they show the exits of the [Switch] at `within_all good outers` for every list `outers` that `tenv` knows (the model's `exits_shown_all`; with no place it is the `exits_shown` of `simplify_switch_down`), the environment of each keeps `tenv` (`uses_know` of the forms file `SimplifyExprFormsSpec.v`: the model's `typing_env_kept`, and every simple that may occur in terms under `tenv` may occur in terms under it), and `kept dacc dacc'` holds. That is what the step of a [Let_cont] asks of its body. Under all its stated premises, Q holds if `simplify_switch` returns; it is not a theorem that `down_to_up` is called. With the relation of the step of a [Let_cont] it does not cover the branch that specializes (that branch sets the answer about lifting to `Lifting_out_of`). REACH: SAYS NOTHING OF THE COMPILER UNDER ANY READING SATISFYING THE STATED COVERAGE AND CONDITIONS: it assumes `type_simple_in_term` of `simples` (coverage and conditions: the simple that reads as the tagged 0 and the empty environment, with the outer kind of a type preserved); `equation_terms` of `environments` (coverage and conditions: the input environment, which fits, with its one variable in its own cache, the name and the type of the equation, and a faithful reading of the modes of the environment answered), which fail separately or cannot hold together, as specified in their respective entries (the section "Claims that do not hold of the compiler"). A reading outside an entry's coverage and conditions is not classified by that entry; another entry may still apply. ON RUNS: reach not shown. On runs of Simplify on the tree's test units (a count outside this tree: a table of reach, version 7, at the default flags, 975 units simplified), the premises of `simplify_switch_down` that a run decides hold together on 1036 of the 1116 calls of `simplify_switch`; `arms_run_ok` is decided by no run there, nor are `good_meet_valued` and `good_kept_by_meets` of the model's `good`, nor the premises on `kept`; on the 36 calls whose environment does not read, the reading of the accumulator fails and `typing_env_fits`, `no_extensions`, the scrutinee and the arguments of the arms are not decided; and `arity_recorded_as` and `uses_read` are decided only in part. Everything that `simplify_switch_down` does not cover or say, this does not cover or say. |
 | `rebuild_switch_up` (the section "The way up of a Switch") | `rebuild_switch_up_statement` | THE WAY UP OF A [Switch], `rebuild_switch`, STATED AGAIN: the premise `arms_not_merged` goes, `arms_not_single` and `merge_fails` come, and `arms_not_merged_covered` shows that the old premise gives the two new ones, so every run the first statement covered the second covers UNDER THE WIDER CONTRACTS (the group `lists` and five more fields of `switches_up`). It is not a theorem that `after_rebuild` is called. Under all the premises (the readings, the groups of the way up of an [Apply_cont], the group `switches`, the new group `switches_up`, the data of the way down read as describing the model's [Switch], the accumulator read as `after` and its free names as `names`, and the premises shown), an `after_rebuild` that gives Q on return for every rebuilt term that reads as a right rebuilding of the [Switch] under `tenv` and `after` (`rebuilt_under`, of starts with `good`, closed static code and in range) and for every accumulator with the upwards environment and the creation accumulator of the one given and the free names `names` and those of the term makes `rebuild_switch` give Q on return. REACH: reach not shown. It does not cover an arm whose continuation has a rewrite, and Simplify records a rewrite for every continuation whose [Let_cont] handler it rebuilds: an arm can be covered only where it goes to the return or exception continuation of a function or of the unit, and then subject to all the other premises. Nor does it cover an arm with a trap action, an arm whose use is specialised or whose continuation has a shortcut, a rewrite or a handler to inline, a goto to a handler that is one [Apply_cont], a merge that succeeds (`merge_fails`, a premise about the data of this run, of the answers of the calls on any run), arms rebuilt to one [Apply_cont] (`arms_not_single`), an accumulator that does not rebuild terms (a premise about this run's accumulator, read through the text of `UA.are_rebuilding_terms`). It does not say that `rebuild_switch` returns. COUNTEREXAMPLE AT A STORE OR HISTORY NOT ADMITTED BY THIS COUNT: A claim that it assumes has a witness in which the compiler returns, at a store that is well typed and whose table entry for a handle of an auxiliary simple holds a bare constant. The fixed reading reads that handle as a variable, and gives the readings of structure, of names and of substitution that the witness needs. No history of the compiler's public calls is shown to make that particular store; a reading that refuses flagged simples excludes it. This does not say that no history of public calls can give a witness against the claim. The formal statement has no explicit guard requiring an admitted public-call history. |
-| `arms_not_merged_covered` (the same section) | `arms_not_merged_covered_statement` | THE OLD PREMISE GIVES THE TWO NEW ONES: for the data of a [Switch] and an accumulator, `arms_not_merged` (the premise of the statement as first committed: no arm stays, or two that stay go to two continuations) gives `arms_not_single` and `merge_fails`. So every run that the first statement of `rebuild_switch_up` covered, the second covers, under the wider contracts. A theorem about premises: it says nothing of a run. REACH: reach not shown. |
+| `arms_not_merged_covered` (the same section) | `arms_not_merged_covered_statement` | THE OLD PREMISE GIVES THE TWO NEW ONES: for the data of a [Switch] and an accumulator, `arms_not_merged` (the premise of the statement in the commit that added it: no arm stays, or two that stay go to two continuations) gives `arms_not_single` and `merge_fails`. So every run that the first statement of `rebuild_switch_up` covered, the second covers, under the wider contracts. A theorem about premises: it says nothing of a run. REACH: reach not shown. |
 | `distinct_vars_merge_fails` (the section "The merge of the arms of a Switch") | `distinct_vars_merge_fails_statement` | A SUFFICIENT CONDITION FOR `merge_fails`, the premise of `rebuild_switch_up`: under the readings, the group `switches` and the new group `merges`, where two arms of the data stay and their arguments at one place read as two distinct variables of the model, `recognize_mergeable_argument` answers `None` at that place wherever it returns. It says nothing of constants or symbols, nor of one variable in two arms. |
-| `rebuild_switch_merged` (the same section) | `rebuild_switch_merged_statement` | THE ARMS MERGED INTO ONE [Apply_cont]: under the premises of `rebuild_switch_up` but `arms_not_single` and `merge_fails`, and with `all_stay` (every arm stays), `one_continuation` (the data has an arm, and all go to one continuation) and `merge_invariant` (a premise about the data of this run, in the nested form of `merge_fails`: every argument of the merge is answered as an invariant simple that has, from every start of each arm's environment, the value of that arm's argument) and the new group `merges_up`, `rebuild_switch` gives Q on return (the proof rebuilds one [Apply_cont] of the continuation with the invariant simples; the statement says only Q). An arm whose continuation has a rewrite is left out, and Simplify records a rewrite for every continuation whose [Let_cont] handler it rebuilds: an arm can be covered only where it goes to the return or exception continuation of a function or of the unit, and then subject to all the other premises. REACH: reach not shown. It is not a theorem that `after_rebuild` is called. As first landed it took `merges_up X`, which no compiler satisfies; it now takes `merges_up R X U`. COUNTEREXAMPLE AT A STORE OR HISTORY NOT ADMITTED BY THIS COUNT: A claim that it assumes has a witness in which the compiler returns, at a store that is well typed and whose table entry for a handle of an auxiliary simple holds a bare constant. The fixed reading reads that handle as a variable, and gives the readings of structure, of names and of substitution that the witness needs. No history of the compiler's public calls is shown to make that particular store; a reading that refuses flagged simples excludes it. This does not say that no history of public calls can give a witness against the claim. The formal statement has no explicit guard requiring an admitted public-call history. |
-| `rebuild_switch_stay` (the same section) | `rebuild_switch_stay_statement` | EVERY ARM STAYS: under the premises of `rebuild_switch_up` with `all_stay` in the place of `arms_not_single`, and the group `merges_up`, `rebuild_switch` gives Q on return (the proof rebuilds [Invalid] where no arm is rebuilt, a [Switch], or one [Apply_cont] where `EB.create_switch` finds one arm or [Apply_cont]s that compare equal in all the arms; the statement says only Q). An arm whose continuation has a rewrite is left out, and Simplify records a rewrite for every continuation whose [Let_cont] handler it rebuilds: an arm can be covered only where it goes to the return or exception continuation of a function or of the unit, and then subject to all the other premises. REACH: reach not shown. It is not a theorem that `after_rebuild` is called. As first landed it took `merges_up X`, which no compiler satisfies; it now takes `merges_up R X U`. COUNTEREXAMPLE AT A STORE OR HISTORY NOT ADMITTED BY THIS COUNT: A claim that it assumes has a witness in which the compiler returns, at a store that is well typed and whose table entry for a handle of an auxiliary simple holds a bare constant. The fixed reading reads that handle as a variable, and gives the readings of structure, of names and of substitution that the witness needs. No history of the compiler's public calls is shown to make that particular store; a reading that refuses flagged simples excludes it. This does not say that no history of public calls can give a witness against the claim. The formal statement has no explicit guard requiring an admitted public-call history. |
-| `rebuild_switch_kept` (the section "The way up of a Switch with a mask rewrite") | `rebuild_switch_kept_statement` | THE WAY UP OF A [Switch] WHOSE ARMS' CONTINUATIONS MAY HAVE A REWRITE THAT READS AS A MASK: each arm's continuation stays or is unreachable, with no rewrite or with one that reads as a mask of the length of the arm's arguments (`arm_up_kept_ok`), and the merge of the arguments that the rewrites keep fails (`merge_fails_kept`). It is not a theorem that `after_rebuild` is called. Under all the premises (the readings, the groups of the way up of an [Apply_cont], of a [Switch] and of the rewrites, the new group `kepts`, the data of the way down read as describing the model's [Switch], the accumulator read through the relation `uacc_relates` as `after` and its free names as `names`), an `after_rebuild` that gives Q on return for every rebuilt term that reads as a right rebuilding of the [Switch] under `tenv` and `after` and for every accumulator with the upwards environment and the creation accumulator of the one given and the free names `names` and those of the term makes `rebuild_switch` give Q on return. As first landed it took `merges_up X`, which no compiler satisfies; it now takes `merges_up R X U`. REACH: reach not shown. On runs of Simplify on the tree's test units (a count outside this tree: a table of reach, version 10, row rebuild_switch_kept, at the default flags, 975 units simplified), the premises that a run decides hold together on 324 of the 925 calls of `rebuild_switch` (5 of them with a mask that drops an argument); `uacc_relates` and the model's premises in `switch_data_described` (`arm_starts`, `arm_not_taken`) are decided by no run there, and `merge_fails_kept`, the readings of the environments of all but three arms and `uacc_names` only in part. Not covered: a rewrite with extra parameters or extra arguments, a shortcut, a specialised use, a handler to inline, a goto to a handler that is one [Apply_cont], a trap action, a merge that succeeds, an accumulator that does not rebuild terms. It does not say that `rebuild_switch` returns. COUNTEREXAMPLE AT A STORE OR HISTORY NOT ADMITTED BY THIS COUNT: A claim that it assumes has a witness in which the compiler returns, at a store that is well typed and whose table entry for a handle of an auxiliary simple holds a bare constant. The fixed reading reads that handle as a variable, and gives the readings of structure, of names and of substitution that the witness needs. No history of the compiler's public calls is shown to make that particular store; a reading that refuses flagged simples excludes it. This does not say that no history of public calls can give a witness against the claim. The formal statement has no explicit guard requiring an admitted public-call history. |
+| `rebuild_switch_merged` (the same section) | `rebuild_switch_merged_statement` | THE ARMS MERGED INTO ONE [Apply_cont]: under the premises of `rebuild_switch_up` but `arms_not_single` and `merge_fails`, and with `all_stay` (every arm stays), `one_continuation` (the data has an arm, and all go to one continuation) and `merge_invariant` (a premise about the data of this run, in the nested form of `merge_fails`: every argument of the merge is answered as an invariant simple that has, from every start of each arm's environment, the value of that arm's argument) and the new group `merges_up`, `rebuild_switch` gives Q on return (the proof rebuilds one [Apply_cont] of the continuation with the invariant simples; the statement says only Q). An arm whose continuation has a rewrite is left out, and Simplify records a rewrite for every continuation whose [Let_cont] handler it rebuilds: an arm can be covered only where it goes to the return or exception continuation of a function or of the unit, and then subject to all the other premises. REACH: reach not shown. It is not a theorem that `after_rebuild` is called. In the commit that added it, it took `merges_up X`, which no compiler satisfies; it now takes `merges_up R X U`. COUNTEREXAMPLE AT A STORE OR HISTORY NOT ADMITTED BY THIS COUNT: A claim that it assumes has a witness in which the compiler returns, at a store that is well typed and whose table entry for a handle of an auxiliary simple holds a bare constant. The fixed reading reads that handle as a variable, and gives the readings of structure, of names and of substitution that the witness needs. No history of the compiler's public calls is shown to make that particular store; a reading that refuses flagged simples excludes it. This does not say that no history of public calls can give a witness against the claim. The formal statement has no explicit guard requiring an admitted public-call history. |
+| `rebuild_switch_stay` (the same section) | `rebuild_switch_stay_statement` | EVERY ARM STAYS: under the premises of `rebuild_switch_up` with `all_stay` in the place of `arms_not_single`, and the group `merges_up`, `rebuild_switch` gives Q on return (the proof rebuilds [Invalid] where no arm is rebuilt, a [Switch], or one [Apply_cont] where `EB.create_switch` finds one arm or [Apply_cont]s that compare equal in all the arms; the statement says only Q). An arm whose continuation has a rewrite is left out, and Simplify records a rewrite for every continuation whose [Let_cont] handler it rebuilds: an arm can be covered only where it goes to the return or exception continuation of a function or of the unit, and then subject to all the other premises. REACH: reach not shown. It is not a theorem that `after_rebuild` is called. In the commit that added it, it took `merges_up X`, which no compiler satisfies; it now takes `merges_up R X U`. COUNTEREXAMPLE AT A STORE OR HISTORY NOT ADMITTED BY THIS COUNT: A claim that it assumes has a witness in which the compiler returns, at a store that is well typed and whose table entry for a handle of an auxiliary simple holds a bare constant. The fixed reading reads that handle as a variable, and gives the readings of structure, of names and of substitution that the witness needs. No history of the compiler's public calls is shown to make that particular store; a reading that refuses flagged simples excludes it. This does not say that no history of public calls can give a witness against the claim. The formal statement has no explicit guard requiring an admitted public-call history. |
+| `rebuild_switch_kept` (the section "The way up of a Switch with a mask rewrite") | `rebuild_switch_kept_statement` | THE WAY UP OF A [Switch] WHOSE ARMS' CONTINUATIONS MAY HAVE A REWRITE THAT READS AS A MASK: each arm's continuation stays or is unreachable, with no rewrite or with one that reads as a mask of the length of the arm's arguments (`arm_up_kept_ok`), and the merge of the arguments that the rewrites keep fails (`merge_fails_kept`). It is not a theorem that `after_rebuild` is called. Under all the premises (the readings, the groups of the way up of an [Apply_cont], of a [Switch] and of the rewrites, the new group `kepts`, the data of the way down read as describing the model's [Switch], the accumulator read through the relation `uacc_relates` as `after` and its free names as `names`), an `after_rebuild` that gives Q on return for every rebuilt term that reads as a right rebuilding of the [Switch] under `tenv` and `after` and for every accumulator with the upwards environment and the creation accumulator of the one given and the free names `names` and those of the term makes `rebuild_switch` give Q on return. In the commit that added it, it took `merges_up X`, which no compiler satisfies; it now takes `merges_up R X U`. REACH: reach not shown. On runs of Simplify on the tree's test units (a count outside this tree: a table of reach, version 10, row rebuild_switch_kept, at the default flags, 975 units simplified), the premises that a run decides hold together on 324 of the 925 calls of `rebuild_switch` (5 of them with a mask that drops an argument); `uacc_relates` and the model's premises in `switch_data_described` (`arm_starts`, `arm_not_taken`) are decided by no run there, and `merge_fails_kept`, the readings of the environments of all but three arms and `uacc_names` only in part. Not covered: a rewrite with extra parameters or extra arguments, a shortcut, a specialised use, a handler to inline, a goto to a handler that is one [Apply_cont], a trap action, a merge that succeeds, an accumulator that does not rebuild terms. It does not say that `rebuild_switch` returns. COUNTEREXAMPLE AT A STORE OR HISTORY NOT ADMITTED BY THIS COUNT: A claim that it assumes has a witness in which the compiler returns, at a store that is well typed and whose table entry for a handle of an auxiliary simple holds a bare constant. The fixed reading reads that handle as a variable, and gives the readings of structure, of names and of substitution that the witness needs. No history of the compiler's public calls is shown to make that particular store; a reading that refuses flagged simples excludes it. This does not say that no history of public calls can give a witness against the claim. The formal statement has no explicit guard requiring an admitted public-call history. |
 | `let_down_step` (the section "The way down of a `Let`") | `let_down_step_statement` | THE WAY DOWN OF A `Let`, `simplify_expr` at a term that is a `Let`, in the form of the statements on expressions (`down_step`), OF EVERY DEFINING EXPRESSION: under the readings, the group `texts`, two new groups of claims, the premises on the reading of a `Let` and of the uses, three premises on the relation `kept` (reflexive, transitive, kept by the calls of a `Let` on the accumulator) and where what the `Let` asks of its run holds (`let_asks`: what `simplify_named` returns keeps a term that does as the defining expression does, or is Invalid and the defining expression has, from no start, a value of the kind; after a result, the uses and `kept` are kept, and the accumulator that goes to the body reads as ONE environment that keeps the environment given, with what may occur in terms, and follows the `Let` with every list of outer places kept), if `simplify_expr` at every fuel below goes down rightly at the covered terms, then at this fuel it goes down rightly at the covered terms that are a `Let`. It does not say that `simplify_expr` returns, nor that `down_to_up` is called. NOT COVERED: an answer Rewritten; a pattern that is not one variable. COUNTEREXAMPLE AT A STORE OR HISTORY NOT ADMITTED BY THIS COUNT: Under a faithful reading of the Let, of its variables as different, and of the free names of the body answered, `let_descr` and `let_opens` cannot hold together for the opening shown. A finite history of public calls makes the counter and the stamp of that opening, and it needs 2^63 - 1 temporary creations with resets between them; such a history is not counted as one that a run can perform. The formal statement has no explicit guard requiring an admitted public-call history. |
 | `let_binary_down_step` (the same section) | `let_binary_down_step_statement` | THE SAME AT THE `Let`s OF A BINARY PRIMITIVE of the model on two simples, at the kind of its results, WITH NO PREMISE ON WHAT `simplify_named` RETURNS: under the groups of `named_binary_binds_fully`, the three groups of this unit and three more premises on `kept`, where what `Let.defining_expr` returns is a primitive that reads on two simples that read and has the two nests `primitive_premises`, and where the body has what it asks under every environment that the accumulator that goes to it reads as and that keeps the environment given, with what may occur in terms, and follows the `Let`. REACH: SAYS NOTHING OF THE COMPILER AS STATED: it assumes `make_constant_of_number` and `make_zero` of `makers`; `make_naked_constant` of `result_makers`; `make_bool_constant` of `physical_equality`; `num_minus_one` of `numbers`, which cannot all hold of the compiler, with no condition on the reading (the section "Claims that do not hold of the compiler"). |
 | `opening_of_a_let` (the section "A witness for premises of the way down of a `Let`") | `opening_of_a_let_statement` | A WITNESS, NOT A RESULT ABOUT SIMPLIFY: a `Let` that stores the variable 1, whose body applies a continuation to it, and the `Let` of the variable 2 with the body on the variable 2, are variants, for every kind, defining expression and continuation |
@@ -451,7 +451,7 @@ statement has only where it takes those laws. At the states of record
 | `stale_level_env_fails` (the same section) | `stale_level_env_fails_statement` | ABOUT THE MODEL ALONE: of `stale_level_env`, a term of the model's functions in which a variable is given a type in one level and the unknown type in the next, `typing_env_well_formed` and `types_fit_b` answer `true`, its aliases are kinded and it is not bottom; `levels_agree_by type_eqb` answers `false`; `levels_agree` fails, and `typing_env_fits` fails |
 | `reached_call_keeps`, `held_of_returns_same` and fifty-eight more (the section "The states that a list of calls reaches") | `reached_call_keeps_statement`, `held_of_returns_same_statement`, .. | the set of states that calls of one fixed list reach from named starting states, the list, and what a state of the set holds: that held follows the build of a type; that where a call of the list, from a state of the set and an input held there, returns or raises, the state after is of the set, holds its answer or its exception and what was held before, and comes after the state before (`reached_call_keeps`; no theorem says that a call returns or raises); that what a call of the list returns at the state where it starts is held there (`held_of_returns_same`), and the like for constructors, constants and the fuel; the forms in which a claim is asked from such states, with their lemmas; that each form over the port's monad is the form over a machine at the port's machine; that one group of laws gives a smaller one; and that three entries of the list are calls that the Rocq text makes. ABOUT THE SET AND THE LIST ALONE; NO CLAIM ABOUT THE COMPILER IS TAKEN AND NONE IS PROVED; NOT CLASSIFIED in the count of the section "Claims that do not hold of the compiler" |
 | `contents_held`, `pair_contents_held` and `name_new_unread` (the section "The states that a list of calls reaches") | `contents_held_statement`, `pair_contents_held_statement`, `name_new_unread_statement` | FROM LAWS OF THE READINGS THAT ARE PREMISES AND ARE NOT PROVED OF THE COMPILER (`state_laws` for the first two; `view_follows` and `names_one` for the third): the numbers of a set of numbers held are held, by what one of those laws says `Set_.elements` answers; the same of a set of pairs; and an identifier new at a state reads, at a later state, as a variable that no identifier read before reads as. NO CLAIM IS PROVED OF THE COMPILER; NOT CLASSIFIED in the count of the section "Claims that do not hold of the compiler" |
-| `try_to_reify_binds_states` (the section "`try_to_reify`, from the states that listed calls reach") | `try_to_reify_binds_states_statement` | THE FUNCTION `try_to_reify` OF THE TEXT OF SIMPLIFY (`lifting/Reification.v`), WITH EACH CLAIM ABOUT WHAT A DECLARED FUNCTION RETURNS TAKEN ONLY FROM A STATE THAT LISTED CALLS REACH AND THAT HOLDS THE ARGUMENTS OF THE CALL: if the text returns, and the premises hold, the pair that it returns has `reified_binds`, the definition that `try_to_reify_binds` (the section "Reification, for the `Let`") concludes with, at the readings of the state in which the call ends. It does not say that the text returns, nor which of the two holds of a term. It says nothing of a call where `T.reify` answers `Lift`, lifting is allowed and the name mode is normal: a premise fails there. THE PREMISES, NONE OF THEM PROVED OF THE COMPILER: thirty-one named ones (nine claims about what a declared function returns, each asked from a reached state that holds the arguments; four claims that a declared function runs as its Rocq text, with every fuel and from every state; eighteen laws about the states and the readings) and the conditions of the call (`reify_binds_start`), which the caller of the theorem has to give. THE STARTING STATES ARE A PARAMETER: no theorem shows that a call of `try_to_reify` in a run of the compiler is from a state that is reached and holds its arguments. REACH: NOT CLASSIFIED in the count of the section "Claims that do not hold of the compiler" (it says: "A statement of these files that was added after that reading is not classified here."). A second reader's words on the premises, of the version that it read: "31 NAMED GROUP FIELDS =18 laws +9 call claims +4 text claims; 3 qualified source-TRUE, 28 NOT DECIDED, PLUS the caller's conditions." |
+| `try_to_reify_binds_states` (the section "`try_to_reify`, from the states that listed calls reach") | `try_to_reify_binds_states_statement` | THE FUNCTION `try_to_reify` OF THE TEXT OF SIMPLIFY (`lifting/Reification.v`), WITH EACH CLAIM ABOUT WHAT A DECLARED FUNCTION RETURNS TAKEN ONLY FROM A STATE THAT LISTED CALLS REACH AND THAT HOLDS THE ARGUMENTS OF THE CALL: if the text returns, and the premises hold, the pair that it returns has `reified_binds`, the definition that `try_to_reify_binds` (the section "Reification, for the `Let`") concludes with, at the readings of the state in which the call ends. It does not say that the text returns, nor which of the two holds of a term. It says nothing of a call where `T.reify` answers `Lift`, lifting is allowed and the name mode is normal: a premise fails there. THE PREMISES, NONE OF THEM PROVED OF THE COMPILER: thirty-one named ones (nine claims about what a declared function returns, each asked from a reached state that holds the arguments; four claims that a declared function runs as its Rocq text, with every fuel and from every state; eighteen laws about the states and the readings) and the conditions of the call (`reify_binds_start`), which the caller of the theorem has to give. THE STARTING STATES ARE A PARAMETER: no theorem shows that a call of `try_to_reify` in a run of the compiler is from a state that is reached and holds its arguments. REACH: NOT CLASSIFIED in the count of the section "Claims that do not hold of the compiler" (it says: "A statement of these files that was added after that reading is not classified here."). The words of an independent reading on the premises, of the version that it read: "31 NAMED GROUP FIELDS =18 laws +9 call claims +4 text claims; 3 qualified source-TRUE, 28 NOT DECIDED, PLUS the caller's conditions." |
 | `try_to_reify_keeps_states` (the same section) | `try_to_reify_keeps_states_statement` | THE SAME FUNCTION OF THE TEXT, WITH NO GROUP OF NAMED CLAIMS AND NO READING. ITS PREMISE ON THE CALLS IS A NEST, `reify_does_not_lift_calls`: a premise on what the declared calls answer after the state of the call, which says that, where `T.reify` answers `Lift`, the declared test of the name mode, where it returns, and the flag are not both true. Where the flag is false the nest holds whatever the calls answer (`no_flag_does_not_lift`); where the flag is true it is not proved of the compiler. From a reached state that holds the accumulator, the term, the bound variable and the kind, where the nest holds (so the text does not lift) and the text returns, the state after is reached, holds what the state of the call held and the pair returned, and comes after the state of the call; each call that the text makes on that way is a call of the list. It says no more than that, and it does not say that the text returns. REACH: NOT CLASSIFIED in the count of the section "Claims that do not hold of the compiler"; it takes no group of named claims, and the nest is its premise on the calls |
 | `reify_machine_statement_iff`, `reification_gives_text_claims` and twenty-one more (the same section) | `reify_machine_statement_iff_statement`, `reification_gives_text_claims_statement`, .. | THE OTHER THEOREMS OF THE FIVE FILES OF PROOFS OF THE SECTION. TWELVE SAY THAT A FORM OVER THE PORT'S MONAD IS THE FORM OVER A MACHINE AT THE PORT'S MACHINE: of each group of premises of the two theorems above (`port_reification_ok_iff`, `port_reify_binds_start_iff`, `port_reify_binds_calls_iff` and eight more whose names begin `port_` and end `_iff`), and of the statement of the first itself (`reify_machine_statement_iff`). THREE SAY THAT A GROUP OF AN EARLIER SECTION GIVES A GROUP TAKEN HERE: the group `reification` gives the two claims that `DE.add_equation_on_variable` and `DA.with_denv` run as their texts (`reification_gives_text_claims`), the group `texts` gives the two that `DA.denv` and `DE.typing_env` do (`texts_give_value_text_claims`), and `text_held_laws` gives `reify_text_held` (`text_held_laws_give`). EIGHT ARE SMALLER: which constructor of an answer of `T.reify` each case of the nest stands for (`answer_case_ties`); what the typing environment of an accumulator is, as the texts have it (`accumulator_typing_env_is`), and, UNDER THE TWO CLAIMS OF TEXT, that an accumulator reads as an environment of the model where that typing environment does (`text_env_gives_accumulator`), and, WHERE THERE IS A STATE OF THE PORT, the converse (`accumulator_gives_text_env`); what a name reads as through a view, for any machine (`gnames_view_reads`); that the nest of the second theorem holds where the flag of lifting is false, and that the nest of the first gives it (`no_flag_does_not_lift`, `reify_calls_do_not_lift`); and, UNDER THE LAWS OF THE STATES AND THE CLAIM ABOUT `Simple.equal` OF A SIMPLE AND ITSELF, that where `Simple.equal` of two simples held answers false, what the first reads as is not the variable that the second reads as (`equal_false_not_the_variable`). WHERE A CLAIM ABOUT THE COMPILER STANDS IN ONE OF THEM IT IS A PREMISE; NONE IS PROVED OF THE COMPILER; NOT CLASSIFIED in the count of the section "Claims that do not hold of the compiler" |
 | `primitive_arm_reaches_reify`, `named_primitive_reaches_reify`, `reify_called_holds_three` (the section "The arm of a primitive of `simplify_named` calls `try_to_reify`") | `primitive_arm_reaches_reify_statement`, `named_primitive_reaches_reify_statement`, `reify_called_holds_three_statement` | THE ARM OF `simplify_named0` AND OF `simplify_named` WHERE THE DEFINING EXPRESSION IS A PRIMITIVE, WITH NO CLAIM ABOUT THE COMPILER, NO LAW AND NO READING: from a reached state that holds the accumulator, the pattern, the primitive and the debugging information, if the arm returns, either a run of the declared test of the name mode returned false, or the declared `simplify_primitive` returned from a reached state that holds its four arguments and, where its result asks for reification, the declared `try_to_reify` returned from a reached state after that one that holds its six arguments (so the accumulator, the bound variable and the kind: the third theorem); of `simplify_named`, the same, or a fatal error of `simplify_named0` was caught. They say where two calls are made and nothing of what is returned; they do not say that the arm returns. THE STARTING STATES ARE A PARAMETER: no theorem shows that the start of the arm is reached in a run of the compiler. REACH: NOT CLASSIFIED in the count of the section "Claims that do not hold of the compiler"; they take no claim about the compiler |
@@ -875,9 +875,8 @@ claims about calls of the compiler, or claims that cannot hold together.
 The source arguments in these entries are from reading the compiler and
 runtime, not from running them. The entry on a variable after the
 current unit changes also records two runs of its equation and meet
-witnesses. Those observations do not validate the other entries. The
-record of what was read for each
-entry is kept outside this tree. Where an entry says "no condition on
+witnesses. Those observations do not validate the other entries.
+Where an entry says "no condition on
 the reading", what it says holds under any reading. Where it says "under
 a coverage", it holds only for the readings that cover the witness of
 that entry and meet the conditions that the entry states; readings
@@ -1089,7 +1088,7 @@ here. The premises are of a reading of each state. The head of
 call of the compiler, and names there the case of this entry: a reading
 at a state that does not follow the tables of that state.
 `switch_groups_give_calls` takes the group at one reading, with the
-other groups of the landed walk of the way down of a `Switch` and one
+other groups of the walk of the way down of a `Switch` and one
 premise more on each call of a meet (`meet_alias_left_calls`). It
 concludes, at every anchor, the calls of that `Switch` in the form of a
 call after another (`switch_down_calls`), where the reading of each
@@ -1417,8 +1416,8 @@ declared `is_empty` of the sets of numbers. Nothing here gives a law of
 that `is_empty`, so no statement here says that the set has a number.
 
 THE MODEL'S CHOICE THAT THIS RESTS ON. `eval_int_arith` has no
-result in one place: `Div` and `Mod` on a zero divisor. The model marks
-that as a choice for the human (the comment at `eval_int_arith` in
+result in one place: `Div` and `Mod` on a zero divisor. The model has
+that as a choice (the comment at `eval_int_arith` in
 `semantics/FlambdaPrimitiveSpec.v`, decision D14; the Spec file quotes
 it): it is right for a division that follows a test of the divisor, and
 nothing checks it for the unsafe divisions. These theorems are the first
@@ -1807,7 +1806,7 @@ to them. WHAT A LIST DOES NOT SHOW: the premises of the statement (the
 contracts, the clauses, the cases, the reading, the model's premises);
 that 1, 2 and 3 are about the model's definitions, which the model's
 files give as to be reviewed against the compiler; and that they stand
-on three choices of the model that are marked for the human: D14 (no
+on three choices of the model, entries of its DECISIONS.md: D14 (no
 result on a zero divisor), D26 (strict satisfaction, and poison), D32
 (what is asked of a well-formed type).
 
@@ -1992,8 +1991,8 @@ full.
   decision D32).
 - NOT THAT THE MODEL IS THE COMPILER. The two statements are about the
   model's definitions, which the model's files give as to be reviewed
-  against the compiler. They stand on choices of the model that are
-  marked for the human: D26 (strict satisfaction, and poison) and D32
+  against the compiler. They stand on choices of the model, entries
+  of its DECISIONS.md: D26 (strict satisfaction, and poison) and D32
   (what is asked of a well-formed type), and D14 in the model's
   operation as it is.
 - The model is of the 64-bit target only; each statement is of the form
@@ -2012,8 +2011,8 @@ WHAT A LIST DOES NOT SHOW: the premises of the statement (the contracts,
 the clause, the case with its premise on the answer of the table, the
 reading, the model's premises); that the two are about the model's
 definitions, which the model's files give as to be reviewed against the
-compiler; and that they stand on choices of the model that are marked
-for the human: D26 (strict satisfaction, and poison) and D32 (what is
+compiler; and that they stand on choices of the model, entries of
+its DECISIONS.md: D26 (strict satisfaction, and poison) and D32 (what is
 asked of a well-formed type), and D14 in the model's operation as it is.
 
 ## What the ported Simplify returns where its table answers The_other_side
@@ -2395,7 +2394,7 @@ statement (the contracts, the rule of the fold, the clause, the case
 with its new premise, the reading, the model's premises); that the two
 are about the model's definitions, which the model's files give as to be
 reviewed against the compiler; and that they stand on choices of the
-model that are marked for the human: D26 (strict satisfaction, and
+model, entries of its DECISIONS.md: D26 (strict satisfaction, and
 poison) and D32 (what is asked of a well-formed type). THE COUNT: with
 these two the target prints 39 theorems, where it printed 37; of each of
 the 37 it prints, line for line, what it printed before; the twelve
@@ -2523,13 +2522,13 @@ THE SEVEN PREMISES, each a premise and none a theorem.
 | premise | what it says | what evidence it has |
 |---|---|---|
 | `length_is_its_text`, `filter_map_is_its_text` | the two CONTRACTS of `../contracts/List.v`: the declared `List.length` and `List.filter_map` run as a text that that file gives. Not the two claims of the section "What the ported Simplify returns where its table answers The_other_side": on this path the function that the filter is given returns a number, and `filter_map_of_none` says nothing of it | `../contracts/README.md`, the section "A contract that says: the function runs as this text": what such a contract is, and what stays trusted |
-| `create_simple_is_simple`, `create_of_simple_is_simple` | the two LANDED CLAIMS on the makers, as they are | the section "What the ported Simplify returns where its table answers The_other_side" |
+| `create_simple_is_simple`, `create_of_simple_is_simple` | the two CLAIMS IN THE TREE on the makers, as they are | the section "What the ported Simplify returns where its table answers The_other_side" |
 | `set_of_one_number` (NEW) | the declared `of_list` of the sets of numbers, of the list of the one number `i`, if it returns, returns a set of which the declared `get_singleton`, FROM EVERY STATE AND FOR EVERY FUEL, if it returns, answers no number or the number `i`. It is in the form that holds across a call: the port calls `these_unboxed` between the two | READ, WITH A BOUND: `middle_end/flambda2/algorithms/container_types.ml` (lines 268 to 270, 278 to 282, 299 to 312), over `Set.Make` of OCaml's standard library, of which THIS TREE's `stdlib/set.ml` was read (`singleton`, `is_empty`, `fold`, `choose_opt`). By those texts the answer is `i`; the claim asks less. THE BOUND: which implementation of `Set.Make` a build of the compiler links was not identified and not read |
 | `term_of_a_number num_simple` (NEW) | the declared `term_unboxed i`, if it returns, returns the named `Simple s` for a simple `s` with `num_simple i s` | for the relation that is meant: READ, `middle_end/flambda2/simplify/number_adjuncts.ml`, lines 288 to 289, with one line each of `terms/flambda.ml` and `identifiers/reg_width_const.ml` and three of `identifiers/int_ids.ml`. The table of constants was not read. The port has the text of the function (the ported `Number_adjuncts.v`), and the path calls the DECLARED one: nothing says that a declared function is its ported text |
 | `constant_of_a_number num_simple` (NEW) | the declared `to_const i`, and then the declared `Simple.const` of the constant THAT THAT CALL RETURNED, if both return, return a simple `s` with `num_simple i s`. The two calls one after the other, as the port's text has them | for the relation that is meant: READ, `number_adjuncts.ml`, line 256, and `int_ids.ml`. The same bound |
 
-EACH LINE THAT THE HEAD NAMES was read by the author of the file AND BY
-A SECOND READER, who found that the lines say what the head says of
+EACH LINE THAT THE HEAD NAMES was read for the file AND READ
+AGAIN, INDEPENDENTLY, and the second reading found that the lines say what the head says of
 them, within the bounds that it says. NO TOOL COMPARES THESE CLAIMS WITH
 THE LINES THAT SUPPORT THEM, and no new check is added for them. A guard
 of a donor's text that the port has still applies where a file is
@@ -2555,7 +2554,7 @@ WHAT IS NOT SAID.
   ported text.
 
 WHAT THE TARGET PRINTS OF THIS THEOREM: the three new claims and the two
-landed ones, unfolded (they are definitions of Spec files of this
+ones in the tree, unfolded (they are definitions of Spec files of this
 folder), and THE TWO CONTRACTS BY THEIR NAMES
 (`Simplify.contracts.List.length_is_its_text`,
 `Simplify.contracts.List.filter_map_is_its_text`): they are
@@ -2667,10 +2666,10 @@ only. CONSTANTS READ AS CONSTANTS.
 |---|---|---|
 | `constants_read_as_constants numbering simple_reads n value num_simple` (NEW) | for every number `e` and every simple `s` of the compiler: if `num_simple e s`, then `simple_reads n s (Const (Tagged_immediate (value e)))`. A simple that `num_simple` relates to a number reads, at `n`, as the model's constant of the tagged immediate that the number reads as | for the three that are meant: READ, WITH A BOUND. The simple that is meant for a number `e` is `Simple.const` of `Reg_width_const.tagged_immediate e` (`middle_end/flambda2/simplify/number_adjuncts.ml`, line 256 and lines 288 to 289). The reading of a simple that is meant is `simple_to_model` of the converter of the model's tests (`middle_end/flambda2/tests/semantics/types/type_converter.ml`): a constant goes to `Const` of `const_to_model` of it (line 451), which sends a constant whose description is `Tagged_immediate i` to `Tagged_immediate (z_of_target_int i)` (line 388), and `z_of_target_int i` is `N.z_of_int64` of `Target_ocaml_int.to_int64 i` (lines 172 to 173). So, for those two, the law asks that `value e` is `z_of_target_int e` FOR EACH NUMBER `e` THAT THE RELATION THAT IS MEANT RELATES TO A SIMPLE, IF what was not read is as it is taken to be; it is not an equality of two functions on every number. THE SAME CONVERTER READS THE NUMBERS OF A TYPE WITH THE SAME FUNCTION (`head_of_kind_naked_immediate_to_model`, lines 546 to 556: a set of numbers that is known goes to the list of `z_of_target_int` of its elements, line 555); how a type of tagged immediates comes to that head was not read. NOT READ: the table of constants; the compiler's `Simple.pattern_match'`; what `N.z_of_int64` calls in `model_numbers.ml` of the tests; `Target_ocaml_int.to_int64`. The converter is OCaml of the model's tests: trusted, and not verified |
 
-EACH LINE THAT IS NAMED was read by the author of the file AND BY TWO
-SECOND READERS, who found that the lines say what the head says of them,
-within the bound that it says; lines 546 to 556 of the converter by the
-same author and by one of the two. NO TOOL COMPARES THE LAW WITH THE
+EACH LINE THAT IS NAMED was read for the file AND READ TWICE AGAIN,
+INDEPENDENTLY, and the two readings found that the lines say what the head says of them,
+within the bound that it says; lines 546 to 556 of the converter for the
+file and in one of the two. NO TOOL COMPARES THE LAW WITH THE
 LINES.
 
 - WHAT KIND OF PREMISE IT IS. It is not a claim about a declared
@@ -2910,8 +2909,8 @@ COMPILER THAT IS NOT PROVED. It is a premise and not a theorem.
 | `cross_product_of_one_number_each` (NEW) | for two sets of numbers of which the declared fold has the rule for the list of one number each, `c1` and `c2`: the declared `cross_product` of the two sets, if it returns, returns a set of pairs of which the declared fold of pairs has, FROM EVERY STATE AND FOR EVERY FUEL, the rule for the list of the one pair `(c1, c2)`. It is in the form that holds across a call: the step of the fold calls the declared `DE.machine_width` and, through `op`, a declared function of the numbers | READ, WITH A BOUND. `middle_end/flambda2/numbers/target_ocaml_int.ml`: lines 628 to 632 (`cross_product` is a fold of the first set, in which a fold of the second set calls the `add` of the set of pairs on the pair of the two elements; the first accumulator is the empty set of pairs), lines 621 to 626 (the pairs are pairs of two numbers, and their sets are `Container_types.Make` of the pairs) and line 613 (the sets of numbers are `Container_types.Make` of the numbers). `middle_end/flambda2/simplify/number_adjuncts.ml`: lines 197 to 199 (the numbers of the tagged immediates include that file); lines 200 to 291 name no `cross_product` and no pair. `middle_end/flambda2/algorithms/container_types.ml`: lines 268 to 270 and 316 to 321 (the set of a `Container_types.Make` is `Set.Make` of OCaml's standard library with functions added, lines 271 to 313, none of which is a `fold`, an `add` or an `empty`). THIS TREE's `stdlib/set.ml`, in `Make` (line 77): `add` of an element to the empty set is the node of that one element, before any comparison (lines 136 to 137); `empty` (line 247); `fold` of the node of one element calls the function once, on that element (lines 385 to 388). By those lines, for two sets that are each the library's set of ONE number, `cross_product` returns the set of the one pair, and a fold of it calls its function once, on that pair. THAT READING DOES NOT DISCHARGE THE CLAIM: the points below |
 
 WHO READ EACH LINE, AND WHAT IS NOT READ. Each line that the table
-names was read by the author of the file AND BY A SECOND READER. READ BY
-THAT AUTHOR ONLY, and not by the second reader: the comparison of pairs
+names was read for the file AND READ AGAIN, INDEPENDENTLY. READ FOR
+THE FILE ONLY, and not read again: the comparison of pairs
 (`container_types.ml`, lines 19 to 24); the lines of `add` on the empty
 set and of `fold` that were read do not call it, and nothing here rests
 on it. NOT READ, by either: which implementation of `Set.Make` a build
@@ -3000,7 +2999,7 @@ full.
   reader's.
 - NOT THE CASE IN WHICH `op` ANSWERS NO NUMBER. One of the four declared
   functions of division and remainder may return none. WHAT WAS READ OF
-  THAT, by the author of the file and by a second reader: in the
+  THAT, for the file and again, independently: in the
   compiler's `number_adjuncts.ml`, lines 216 to 229, each of the four is
   ONE WRAPPER around a function of the numbers. The wrapper asserts that
   the two numbers have the same machine width; it answers none where the
@@ -3014,7 +3013,7 @@ full.
   as it is, and the check of the empty set answers what
   `simplify_result_invalid` returns. A statement that the result is then
   Invalid would need the same claim and rules, the case with the other
-  answer of `op`, and the landed claim `create_invalid_is_invalid` of
+  answer of `op`, and the claim `create_invalid_is_invalid` of
   the section "The model's term where the ported Simplify answers
   Invalid"; it would not need the theorem of the section "What the
   port's check returns on the set of the one number".
@@ -3047,7 +3046,7 @@ that has the property. The theorem gives the lemma the fold and the step
 of the port's `simplify`, which Rocq takes from the goal.
 
 WHAT THE TARGET PRINTS OF THIS THEOREM: the new claim, the three claims
-of `check_of_one_number` and the two landed ones on the makers, and the
+of `check_of_one_number` and the two ones in the tree on the makers, and the
 rule of the fold, unfolded (they are definitions of Spec files of this
 folder), and THE TWO CONTRACTS BY THEIR NAMES
 (`Simplify.contracts.List.length_is_its_text`,
@@ -3262,26 +3261,26 @@ OCaml's `Int64` to be what its name says, and it takes the comparison of
 each shape with the model's sentence (the wrap at 63 bits against the
 sign extension; the unsigned reading against the zero extension; the
 least integer divided by minus one) as an argument of arithmetic that
-nothing here proves. One of the two second readers (below) compared, BY
-A CALCULATION of its own that is not in this tree, a transcription of
+nothing here proves. One of the two other readings (below) compared, BY
+A CALCULATION that is not in this tree, a transcription of
 these lines with the ten sentences of the model, on pairs in the range,
 and found no difference: that is a calculation, not a run of the
 compiler and not a proof.
 
 WHO READ EACH LINE, AND WHAT IS NOT READ. Each line that the table names
-was read by the author of the file, AND BY TWO SECOND READERS, each in
+was read for the file, AND READ TWICE AGAIN, INDEPENDENTLY, each time in
 its own bounds. ONE OF THE TWO, THE ONE OF THE CALCULATION, read every
 line of the table, and line 52 of `utils/target_system.mli`; it says
 that each is as is said here. That is a reading also, and not a proof.
 Of the files of the port that are named here it says nothing. THE OTHER
-SECOND READER opened lines 198 to 291 of `number_adjuncts.ml`; lines 19
+READING took lines 198 to 291 of `number_adjuncts.ml`; lines 19
 to 22, 113, 232 to 256, 264 to 265, 272 to 275 and 452 to 562 of
 `target_ocaml_int.ml`; lines 137 to 139 and 210 to 231 of
 `one_bit_fewer.ml`; and lines 49 to 52 of `utils/target_system.mli`.
 What it gives are OBSERVATIONS OF THE SHAPE OF THE SOURCE, WITH A BOUND:
 not a proof that the wrap is the same, nothing of what a build links,
 and not the claims for an actual `value` and `compatible`. It did not
-read or run the calculation of the other second reader, and it made no
+use the calculation of the first, and made no
 calculation and no test of its own. BOTH READINGS WERE MADE on earlier
 revisions of those files, and Git finds no difference between those
 revisions and the files of this tree. NO TOOL COMPARES A CLAIM WITH THE
@@ -3707,7 +3706,7 @@ files. BY ITSELF IT PROVES NOTHING ABOUT SIMPLIFY.
   says and a line of evidence (read, tested, or none). A theorem takes
   the groups that its proof uses. THE TARGET PRINTS A GROUP BY ITS NAME
   (`numbers R`): what a group holds is read in that file. The claims of
-  the sections before are there again: in the form that landed, in a
+  the sections before are there again: in the form that those sections give, in a
   stronger one where sets of any size need it (a fold runs as the fold
   of the list of the contents), or in a weaker one (the provers, under
   the model's `well_formed_input`). The head of that file has the limits
@@ -4200,8 +4199,8 @@ variables and kinds were read as the model's by
 copy, outside the tree, of the replay of
 `tests/semantics/types/provers_of_compilations.ml`; for
 `definition_ok`, that a value has a type and that a valuation satisfies
-an environment was decided by a program outside the tree, which nobody
-but its author has read; for the two texts, the compiler's function
+an environment was decided by a program outside the tree, which
+has not been read again, independently; for the two texts, the compiler's function
 was compared with the OCaml that the build extracts from the text.
 `definition_kept` WAS TESTED IN PART: its line says which parts a run
 reaches and which it does not. A test is no proof.
@@ -5153,8 +5152,8 @@ of the section before this one (`result_binds_fully`) in the place of
 `binary_primitive_binds_fully`, the dispatcher. THE EARLIER THEOREMS
 STAY.
 
-EACH IS A LANDED STATEMENT WITH ANOTHER CONCLUSION. The new statement,
-and the landed one that it is made from:
+EACH IS A STATEMENT IN THE TREE WITH ANOTHER CONCLUSION. The new statement,
+and the one in the tree that it is made from:
 - `arith_tagged_binds_fully_statement`, from
   `simplify_arith_tagged_binds_statement` of
   `SimplifyIntArithTaggedBindsSpec.v`;
@@ -5168,20 +5167,20 @@ and the landed one that it is made from:
   `binary_primitive_binds_statement` of
   `SimplifyBinaryPrimitiveBindsSpec.v`.
 THE READINGS, THE GROUPS OF CLAIMS AND THE PREMISES ARE THOSE OF THE
-LANDED STATEMENT, WORD FOR WORD, with three things more: the reading of
+STATEMENT IN THE TREE, WORD FOR WORD, with three things more: the reading of
 the sets of names (`U`); ONE CLAIM, the group `result_names` of
 `SimplifyBindsFullySpec.v`; and ONE PREMISE, `kept_by_add_variable`, on
 the relation `kept` that the statement is of. The sections "The
 arithmetic of tagged immediates is right", "Physical equality is right",
 "The comparison of tagged immediates is right" and "The binary
-primitives, for the `Let`" say the premises of the landed statements,
+primitives, for the `Let`" say the premises of the statements in the tree,
 what was observed of them on test calls, and what they do not cover and
 do not say.
 
 WHAT IS CONCLUDED is `result_binds_fully` in the place of
 `result_binds`, at the reading of a term of `SimplifyResultBindsSpec.v`
 (`result_term_reads`), and that the result does not ask for reification,
-as before. So, more than the landed statement, of a result that is not
+as before. So, more than the statement in the tree, of a result that is not
 Invalid: the free names of the term kept; the accumulator of the result
 keeps the accumulator given, under `kept`; and it reads as ONE
 environment that keeps the environment before (`typing_env_kept`), under
@@ -5191,12 +5190,12 @@ places kept, for every list that the environment before knows. THE FREE
 NAMES ARE SAID OF THE TERMS THAT THESE FUNCTIONS KEEP (the claim
 `result_names` is of those, and of no primitive with an allocation
 mode). AND LESS of the term: the two weaker forms of
-`SimplifyNamedBindsAsSpec.v`. THE LANDED STATEMENTS DO NOT FOLLOW FROM
+`SimplifyNamedBindsAsSpec.v`. THE STATEMENTS IN THE TREE DO NOT FOLLOW FROM
 THESE, and these do not follow from them.
 
 WHICH STATEMENT TO TAKE. For what a result gives a `Let`, take the
 statement of this section: it says of the accumulator of the result all
-that the landed one says, and more. Take the landed statement where the
+that the one in the tree says, and more. Take the statement in the tree where the
 stronger form of the term is needed: that the defining expression never
 runs, or runs as the term kept (`never_runs`, `runs_as`,
 `FlambdaModelPrimitiveRunsSpec.v`).
@@ -5231,7 +5230,7 @@ table of reach, rows simplify_arith_tagged_binds,
 simplify_comp_tagged_binds, simplify_phys_equal_binds and
 binary_primitive_binds), on runs of Simplify on the tree's test units
 the cited checker reports no failure among its selected checks of the
-premises of the landed statements on 1861 of the 1931 checked calls of
+premises of the statements in the tree on 1861 of the 1931 checked calls of
 the arithmetic (of 1995), 541 of the 564 of the comparison (of 765; 541
 and 564 as version 21 of the table of reach gives them, with the bound
 33000 on the checker's work in a unit), 153 of the 170 of physical
@@ -5261,7 +5260,7 @@ once, on the arguments of the call. It counts no claim of the groups
 that the statements take, and no call of the dispatcher on a primitive
 of another case.
 
-HOW IT IS SHOWN. Each proof is the landed proof of the same function,
+HOW IT IS SHOWN. Each proof is the proof in the tree of the same function,
 line for line, changed where it concludes more: the binding is said by
 the lemma `add_variable_binds_fully` of `SimplifyBindsFullyProofs.v`
 (the theorem `add_variable_keeps_terms`, with the premise on `kept`); a
@@ -5271,7 +5270,7 @@ primitives are in three files of their own
 (`SimplifyIntArithTaggedBindsFullyLemmas.v`,
 `SimplifyIntCompTaggedBindsFullyLemmas.v`,
 `SimplifyPhysEqualBindsFullyLemmas.v`): the lemmas of the sections of
-the landed Proofs files are said again there with the stronger
+the Proofs in the tree files are said again there with the stronger
 conclusion, and the lemmas of those files that are outside a section are
 used from them.
 
@@ -5286,8 +5285,8 @@ TWO THEOREMS (`SimplifyNamedBinaryBindsFullySpec.v`):
 function that has a theorem already, with the conclusion in the form
 with more. THE EARLIER THEOREMS STAY.
 
-EACH IS A LANDED STATEMENT WITH ANOTHER CONCLUSION. The new statement,
-and the landed one that it is made from:
+EACH IS A STATEMENT IN THE TREE WITH ANOTHER CONCLUSION. The new statement,
+and the one in the tree that it is made from:
 - `prim_binary_binds_fully_statement`, from
   `simplify_prim_binary_binds_statement` of
   `SimplifyPrimitiveBinaryBindsSpec.v`;
@@ -5295,12 +5294,12 @@ and the landed one that it is made from:
   `simplify_named_binary_binds_statement` of
   `SimplifyNamedBinaryBindsSpec.v`.
 THE READINGS, THE GROUPS OF CLAIMS AND THE PREMISES ARE THOSE OF THE
-LANDED STATEMENT, WORD FOR WORD, with these more: the reading of the
+STATEMENT IN THE TREE, WORD FOR WORD, with these more: the reading of the
 sets of names (`U`); ONE CLAIM, the group `result_names` of
 `SimplifyBindsFullySpec.v`; and FOUR PREMISES on the relation `kept`
 that the statement is of. The sections "`simplify_primitive`, at a
 binary primitive" and "`simplify_named`, at a binary primitive" say the
-premises of the landed statements, what was observed of them on test
+premises of the statements in the tree, what was observed of them on test
 calls, and what they do not cover and do not say.
 
 THE FOUR PREMISES ON `kept`. It is transitive. It is kept by the three
@@ -5320,13 +5319,13 @@ Of `simplify_named`: where the primitive reads, `named_binds_fully` of
 `SimplifyResultBindsSpec.v`. So the answer of `simplify_named` gives a
 `Let` what it takes (`named_binds_as`, by the theorem of
 `SimplifyBindsFullyProofs.v`) and what it asks more of the binding. OF A
-PRIMITIVE THAT DOES NOT READ NOTHING IS SAID, as in the landed
-statements.
+PRIMITIVE THAT DOES NOT READ NOTHING IS SAID, as in the statements in
+the tree.
 
 WHICH STATEMENT TO TAKE. For a `Let`, take `named_binary_binds_fully`:
 its conclusion gives what a statement of a `Let` takes of the term that
 is kept, and what it asks of the accumulator of the result
-(`SimplifyBindsFullySpec.v`). Take the landed
+(`SimplifyBindsFullySpec.v`). Take the
 `simplify_named_binary_binds` where the stronger form of the term is
 needed (`never_runs`, `runs_as`).
 
@@ -5342,7 +5341,7 @@ statements on runs of Simplify is recorded (version 10 of the table of
 reach has no row of `simplify_primitive` nor of `simplify_named`); the
 two sections named say what was observed on test calls.
 
-HOW IT IS SHOWN. Each proof is the landed proof of the same function,
+HOW IT IS SHOWN. Each proof is the proof in the tree of the same function,
 line for line, changed where it concludes more. Where the text hands on
 an accumulator that another call returned (the search for a common
 subexpression, which finds none under the premises and may record the
@@ -5664,7 +5663,7 @@ OF ITS OWN TEXT OF REIFICATION (`reify_sound_statement`), so each is
 true of the compiler where the compiler's function answers as the
 model's text does. `alias_type_reads`: `T.alias_type_of` at a kind,
 of a simple that reads, returns a type that reads as the model's
-alias type of the simple at the kind read; it is the landed
+alias type of the simple at the kind read; it is the
 `alias_of_tagged` AT EVERY KIND, tested at each of the 15 kinds on
 inputs built by hand (at one machine width, with no coercion that is
 not the identity: its line of evidence), and not read at another kind
@@ -5904,8 +5903,8 @@ applies; nothing is asked of the model, and the defining expression
 may be a primitive of the heap. `reifies_by_equation`, THE SECOND
 WAY, which this theorem does not take: what the theorem of the
 section "Reification, for the `Let`" takes, at one environment that
-the accumulator of the result reads as. NO LANDED THEOREM ABOUT A
-PRIMITIVE CONCLUDES EITHER WAY: the landed theorems that say
+the accumulator of the result reads as. NO THEOREM IN THE TREE ABOUT A
+PRIMITIVE CONCLUDES EITHER WAY: the theorems that say
 something of the flag of a result conclude that it is false.
 
 THE CLAIMS. `texts`; `library` (a fatal error that is raised again is
@@ -6005,7 +6004,7 @@ nothing else changed; `result_binds_as_itself` says that
 theorems conclude it at `block_result_term_reads`, the reading of a
 load OR of a store: of the term of an Ok result they say no more than
 that it reads so as SOME term of the model that the primitive given
-runs as. No landed file is changed. THE CONCLUSION DOES NOT SAY WHICH
+runs as. THE CONCLUSION DOES NOT SAY WHICH
 TERM AN OK RESULT HAS, nor when the result of the load is Invalid:
 what the text does (the term given is kept, and it runs as itself) is
 a step of the proofs and is not concluded.
@@ -6370,8 +6369,8 @@ head of the file: "The model's machine makes a block with any integer as
 its tag and does not test it; the types speak of tags from 0 to 255
 only. THE DECISION D23 OF THE MODEL is that such tags are ruled out by
 the well-formedness of the unit and not by the machine; the model's
-index has it as "Decided": a choice made for the proof, which the human
-may overrule." What the imports bind the symbols to is proved in range,
+index (DECISIONS.md) has it as "Decided": a choice made for the proof."
+What the imports bind the symbols to is proved in range,
 and a step of the machine keeps a state in range (the model's
 `step_in_range`), so no other premise on numbers is seen.
 
@@ -7336,11 +7335,11 @@ the second) and that the form keeps the three properties
 (`kept_at_keeps`). ALL THE PREMISES of `let_cont_kept_rebuilt` are
 proved together twice. `stays_rebuilt`: of `short`, whose body enters
 the handler with a value that it accepts (`loop_body_kept`, by
-`rebuilt_kept_at` from the committed leaf, `loop_body_dropping`).
+`rebuilt_kept_at` from the leaf, `loop_body_dropping`).
 `refused_rebuilt`: of `refused`, whose body applies the continuation to
 no argument, rebuilt to a `Let_cont` around an application of another
 continuation (`refused_body_kept`, `refused_admits`). AND ONE THING THAT
-NO THEOREM SAYS: UNDER THE COMMITTED FORM THAT APPLICATION IS NOT A
+NO THEOREM SAYS: UNDER THE FORM IN THE TREE THAT APPLICATION IS NOT A
 REBUILDING OF THAT BODY (`refused_body_not_dropping`, at
 `answers_dropping` with no mask); it is a fact of that instance. A run
 of `refused` from the empty start goes wrong, and the rebuilt term
@@ -7388,12 +7387,12 @@ And THE WAY DOWN OF A `Let_cont` WITH EVERY LIST KEPT, of `short`: the
 exits of its body and of its handler (`loop_body_shown_all`,
 `loop_body_shown_all_out`, `pass_shown_all`), that its body admits the
 environment of the handler at the property with any known list kept
-(`loop_body_admits_all`), and all the premises of the committed
+(`loop_body_admits_all`), and all the premises of the
 `let_cont_exits_shown` at that property (`short_shown_all`); what that
 gives of the run of `short` (`short_exit_covered`);
 `exits_shown_all_here` (`loop_body_shown_here`) and
 `exits_shown_all_within` with its premises (`loop_body_shown_within`).
-It shows that the committed rule of a `Let_cont` can be used with every
+It shows that the rule of a `Let_cont` can be used with every
 list kept, of one term; it says nothing of a way down of Simplify.
 
 CLOSED INSTANCES OF THE RULES FOR A CALL
@@ -7429,7 +7428,7 @@ the argument (`arg_as_const`); `call_as_simples`, `call_as_same` and
 `the_call_as_itself`, `the_call_as_const_in_two`); all the premises of
 `apply_rebuilt_as`, at the answers of the top (`the_call_rebuilt`); the
 rebuilt call ends, and leaves as the call does (`the_call_rebuilt_ends`,
-`the_call_const_leaves`). THE SECOND STAGE, OF THE SAME CALL. Two other
+`the_call_const_leaves`). THE SECOND PART, OF THE SAME CALL. Two other
 continuations: `with_continuations_same` and `world_renamed_parts`, of
 the call and of its exit (`the_call_with_its_own`, `returned_renamed`);
 all the premises of `apply_renamed_rebuilt`, under answers that permit
@@ -7450,7 +7449,7 @@ given is the model's type of the kind `Value` with a subkind that says
 nothing, which every value of the kind has (`result_type_of_all`); all
 the premises of `params_start_equation`, with `good_typed_always`
 (`typed_params_start`); `results_start_bound` with its premises, and
-`apply_exits_shown` of the first stage with it (`typed_follows`,
+`apply_exits_shown` of the first part with it (`typed_follows`,
 `the_call_shown_typed`), and what it gives of the run
 (`the_call_exit_covered_typed`); `apply_exits_admit` with its premise,
 and what it gives of the run (`the_call_admits_typed`,
@@ -7486,10 +7485,10 @@ terms: removing a parameter changes the binder and every application in
 its scope together. The relation is the one that the model's own proof
 of its pass uses, written again in a Spec file, rule for rule, to be
 reviewed; the proof maps each rule to the rule of the model, by the
-forms of a term. IT IS WRITTEN AGAINST THE MODEL AS IT IS SINCE ITS
-STAGE 140: that stage added one rule to the model's `drops`, for a `Let`
-of a set of closures (`Let_set_of_closures`, a constructor that the
-stage added), kept as it is over two bodies that are related, and
+forms of a term. IT IS WRITTEN AGAINST THE MODEL'S `drops` WITH ITS
+RULE FOR A `Let`
+of a set of closures (`Let_set_of_closures`),
+kept as it is over two bodies that are related, and
 `params_dropped` has that rule (`Dropped_let_set`), with its case in the
 Proofs file. Nothing is removed from a set of closures, and a `Let` of
 one is not removed. The 179 rules for exits do not use the relation:
@@ -8097,13 +8096,13 @@ non-recursive `Let_cont` its start ask, of the exits of the body,
 `exits_shown` at `within good tenv vars` for every `vars`: the valuation
 of a use is `good`, still satisfies the environment of the `Let_cont`
 strictly, and gives its variables in scope the values of the variables
-where the body started. The landed way down tells the continuation
+where the body started. The way down tells the continuation
 `exits_shown` at `good` only, which does not give it.
 `simplify_apply_cont_within` (`SimplifyApplyContWithinSpec.v`) tells it
 the exits at `within_all good outers` for every list of outer places
 whose environments are well formed and whose variables the environment
-knows (the model's `exits_shown_all`; with no place it is the landed
-form, and with the place of a `Let_cont` put in front it is what its
+knows (the model's `exits_shown_all`; with no place it is the form in
+the tree, and with the place of a `Let_cont` put in front it is what its
 rules ask), and that the environment of each new use keeps the
 environment of the call (the form's `uses_know`). It tells it too that
 `kept dacc dacc'` holds, for any relation `kept` between accumulators
@@ -8115,7 +8114,7 @@ premises are those of `simplify_apply_cont_down` and those on `kept`:
 the meets with the subkinds are run at `good` as before, and the
 valuation they give extends that of the start, so it keeps what each
 outer place knew (the model's `within_all_extended`). It says more than
-the landed theorem, which is not changed.
+the theorem in the tree, which is not changed.
 
 REACH OF `simplify_apply_cont_within`: SAYS NOTHING OF THE COMPILER
 UNDER ANY READING SATISFYING THE STATED COVERAGE AND CONDITIONS: it
@@ -8665,9 +8664,9 @@ THE BRIDGES, each proved: every theorem of the way up of an
 `relates_dropped_inlined`. The theorems of the way up are not stated
 again: "only `Fails`" at an unreachable continuation, and "only as the
 term does" at one that stays, are weaker than what the relation says.
-`relates_answers` takes the landed laws of the maps of continuations
+`relates_answers` takes the laws of the maps of continuations
 (`cmaps`: no two continuations read as one): where one that stays and
-one unreachable read as one, no answers read as the landed
+one unreachable read as one, no answers read as the
 `uacc_answers` says. FOR THE UNIT OF THE `Let_cont`: `relates_kept_at`
 and `relates_kept_at_dropping` give, where the continuation stays, that
 `after` says at its exits what `answers_kept_at` says with no mask or
@@ -8864,7 +8863,7 @@ target prints 559, as before.
 
 ONE THEOREM, `rebuild_switch_up` (`SimplifySwitchUpSpec.v`), about
 `rebuild_switch` of Simplify, in the form of the way up of an
-[Apply_cont]. THE STATEMENT IS STATED AGAIN (it was first committed with
+[Apply_cont]. THE STATEMENT IS STATED AGAIN (in the commit that added it, it had
 the premise `arms_not_merged`): `arms_not_merged` goes, and two premises
 come, `arms_not_single` (no arm stays, or two that stay have two
 [Apply_cont]s) and `merge_fails` (where the arms that stay all go to one
@@ -9463,7 +9462,7 @@ ASSUMED, NOT PROVED. Each has a comment that begins ASSUMED.
 THE SIX NEW CLAIMS WERE TESTED OUTSIDE THIS TREE, ON STATES BUILT BY
 HAND (test 66): the comment of each field says the inputs tried and the
 control. The repeated field is not of that test: its comment has the
-count of the test of the landed field. NOT A RUN OF SIMPLIFY ON A TERM.
+count of the test of the field. NOT A RUN OF SIMPLIFY ON A TERM.
 A test that a function runs as its text compares the compiler's function
 with the OCaml extracted from the text, on the inputs tried; the
 extracted function calls the extracted texts of what it calls, so an
@@ -10983,7 +10982,7 @@ environment given may occur in terms under it); and that a relation
 `kept` under premises on it (`kept_refl`, `kept_trans`, `kept_by` of
 each call on the accumulator), because the way down of a `Let_cont`
 reads that accumulator and not only its uses. The way up (`up`) has
-the form of the landed theorems of the way up, with a property
+the form of the theorems of the way up, with a property
 `acc_ok` of an upwards accumulator more: it is asked of the
 accumulator given, and what comes after the rebuilding is asked only
 of accumulators that have it. Of the accumulator that a rebuilding
@@ -11000,7 +10999,7 @@ before. The file also defines the
 data of a term by its constructor (`term_data`, built from the data of
 the units in work, an argument), the variants of a term (the model's
 alpha-equivalence), and the reading of the uses is an argument (the
-landed `uses_read` reads only uses whose types are aliases of simples).
+`uses_read` reads only uses whose types are aliases of simples).
 ONE NEW CLAIM, ASSUMED: the eliminator of a simplified expression runs
 its function on the parts that `se_parts` reads (tested outside this
 tree, on 8 terms built by hand). NOT COVERED by the forms:
@@ -11926,9 +11925,9 @@ WHAT THE FORM DOES NOT GIVE.
 
 HOW THE TWO SECTIONS WERE CHECKED. Rocq compiles the files, and `make
 against-model` prints each theorem of a file of proofs with its whole
-statement and what it rests on (the section "How it is checked"). A
-second reader read files of both sections; each section
-says what it read and gives its words. NOT CHECKED BY ANYONE: that a
+statement and what it rests on (the section "How it is checked").
+Files of both sections were read again, independently; each section
+says what that reading read and gives its words. NOT CHECKED BY ANYONE: that a
 premise holds of the compiler; that the starting states are states
 from which the driver starts; that the function returns.
 
@@ -12019,8 +12018,8 @@ prints none of the ten among its theorems; the file asks Rocq what
 each of the seven rests on as it compiles, and Rocq answers `Closed
 under the global context` seven times; it does not ask that of the
 three lemmas. By the port's gate: it makes the five
-generated files again and compares their bytes. By a second
-reader:
+generated files again and compares their bytes. Read again,
+independently:
 
 - an earlier version of 23 of the 27 hand-written files, before the
   codes were added, was read whole; its words: "The conditional source
@@ -12030,7 +12029,7 @@ reader:
   generated lists of that version it checked every entry against the
   inputs, "structural/source-byte accounting, NOT a reproduction of the
   producer's pretty-printing algorithm".
-- the version that lands was read as the changes from the version
+- the version in the tree was read as the changes from the version
   before it, in ten files (`SimplifyStatesSpec.v`,
   `SimplifyStatesProofs.v`, `SimplifyCodesSpec.v`,
   `SimplifyCallSites.v`, `SimplifyStateLawsSpec.v`,
@@ -12044,12 +12043,12 @@ reader:
   generated files were byte-compared, not newly certified by a whole
   inventory campaign." The example was read whole in a version before
   that one.
-- NOT READ WHOLE BY THE SECOND READER: the changes that added the codes
+- NOT READ WHOLE IN THE INDEPENDENT READING: the changes that added the codes
   (`SimplifyCodesSpec.v`, `SimplifyRunsAsTextSpec.v`,
   `SimplifyRunsAsTextProofs.v`, and the codes in the other files) were
   read only in selected parts, where the statements that use them were
   read. `SimplifyCodesDecl.v` and the two check files were not read;
-  the two lists, in the form that lands (over codes), were compared by
+  the two lists, in the form that the tree has (over codes), were compared by
   bytes only.
 
 NOT CHECKED BY ANYONE: that the compiler's runs start in and stay in
@@ -12078,7 +12077,7 @@ what that type says of the value. Then, by the answer:
   caller allows lifting, it makes a static constant and lifts it;
   otherwise it returns the term and the accumulator given.
 
-THAT PARAGRAPH IS A READING OF THOSE LINES by the author of this
+THAT PARAGRAPH IS A READING OF THOSE LINES, made for this
 section. Rocq does not check it. What Rocq is given is the Rocq text of
 the function (`../lifting/Reification.v`, lines 281 to 333), which the
 port has from the compiler's file (`../README.md`).
@@ -12148,7 +12147,7 @@ THE STARTING STATES ARE NAMED AND NOT DEFINED. `starts` is a parameter
 of the statement. Nothing shows that a call of `try_to_reify` in a run
 of the compiler is from a state that is reached and holds its
 arguments: the states of the theorem are not the states of one run of
-the compiler. A second reader of these files says of the
+the compiler. An independent reading of these files says of the
 definitions that the statement uses (it calls them "the kit"):
 "restricts claims to values available in the kit's states reached from
 chosen starts and a seed by its specified list of calls, not to the
@@ -12196,7 +12195,7 @@ HOW IT WAS CHECKED.
 - BY ROCQ: `make against-model` compiles the files and prints, for each
   theorem, its whole statement and what it rests on (the section "How
   it is checked"). The premises above stand in the printed statement.
-- BY A SECOND READER. It read the statement and the proof
+- BY AN INDEPENDENT READING. It read the statement and the proof
   whole in an earlier version of these files, and after it the changes
   of each later version. The two sentences below are its words on an
   earlier version, at its date; they are not its word on the files as
@@ -12325,7 +12324,7 @@ type and no body. `../contracts/Printexc.v` states a contract of it
 theorem of `simplify_named` here does not take that contract as a
 premise and retains the case of a fatal error that was caught.
 
-THAT PARAGRAPH IS A READING OF THE TEXT by the author of this
+THAT PARAGRAPH IS A READING OF THE TEXT, made for this
 section. Rocq does not check it. What Rocq is given is the Rocq text
 of the two functions (`../Simplify_named.v`), which the port has from
 the compiler's file (`../README.md`). THE FUNCTIONS THAT THE ARM
@@ -12484,7 +12483,7 @@ HOW IT WAS CHECKED.
   whole statement and what it rests on (the section "How it is
   checked"). The nine theorems of the example are checked when its
   file compiles, and the file prints what each rests on.
-- BY A SECOND READER. It read the statements and the proofs
+- BY AN INDEPENDENT READING. It read the statements and the proofs
   in earlier versions of these files, and the changes of each later
   version that it was given. Its words on the first of those
   versions, which had four of the nine files (the walk and the two
@@ -12620,7 +12619,7 @@ HOW IT WAS CHECKED.
   each of the seven theorems, its whole statement and what it rests on
   (the section "How it is checked"). The nest stands in the printed
   statement.
-- BY A SECOND READER. It read the statement, the bridges, the
+- BY AN INDEPENDENT READING. It read the statement, the bridges, the
   form over the port's machine and the proofs, whole, in an earlier
   version of these files, of 29 November 2026. The two sentences below
   are its words on that version, at its date; they are not its word on
@@ -12632,7 +12631,7 @@ HOW IT WAS CHECKED.
   that were stated on two lines are stated on one; five theorems have a
   shorter name, and each statement keeps its name; the notice before
   each file; and lines of comments, among them the repairs of words that
-  the second reader asked in that reading. Outside comments nothing else
+  the independent reading asked. Outside comments nothing else
   differs. "GUARDED CONDITIONAL TERM-AND-ACCUMULATOR EQUALITY
   RESTATEMENT OF THE TEXT OF try_to_reify, UNDER ITS DISPLAYED
   FUTURE-ANCHORED CALL NEST." And on the premise: "the nest is itself an
@@ -14977,7 +14976,7 @@ every line or format. No test shows that every listed Spec was needed.
 
 THE TIMES, with the port's real build already made, each as it was
 measured. BEFORE THAT COMMIT: 42 minutes 17 seconds, when the commit
-before it was checked before it landed: a run of the whole target in a
+before it was checked: a run of the whole target in a
 new work tree of that commit, after the real build was made there. WITH
 IT: 26 minutes 30 seconds, ONE RUN IN SCRATCH BEFORE THE COMMIT: the
 whole target in a work tree of the commit before, with the script of

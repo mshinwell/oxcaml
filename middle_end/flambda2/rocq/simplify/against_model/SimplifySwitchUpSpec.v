@@ -75,7 +75,7 @@
    accumulator are those of [uacc] and whose free names are [names]
    and those of [e']. Then [rebuild_switch] gives [Q] on return.
 
-   THE STATEMENT IS STATED AGAIN (as first committed it had the premise
+   THE STATEMENT IS STATED AGAIN (in the commit that added it, it had the premise
    [arms_not_merged]): that premise goes, [arms_not_single] and
    [merge_fails] come, and the statement takes the group [lists] and
    five more fields of [switches_up]. [arms_not_merged_covered] shows
@@ -372,7 +372,7 @@ Definition rebuilds_terms (X : expr_readings)
        if_returns (Simplify.decl.Are_rebuilding_terms.do_rebuild_terms art)
          (fun b => b = true)).
 
-(* THE PREMISE OF THE FIRST STATEMENT (as first committed): the arms are not
+(* THE PREMISE OF THE FIRST STATEMENT (in the commit that added it): the arms are not
    merged, as none stays, or two that stay go to two continuations. *)
 Definition arms_not_merged (X : expr_readings) (S : switch_readings)
     (uacc : Simplify.decl.Upwards_acc.t)

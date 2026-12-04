@@ -27,8 +27,8 @@
 
 
 (* The proof of the statement of SimplifyLetRebuildFlowSpec.v: the proof
-   of [rebuild_let_one_binding] (SimplifyLetRebuildProofs.v,
-   landed), word for word, with the lemmas of that file, and at each of
+   of [rebuild_let_one_binding]
+   (SimplifyLetRebuildProofs.v), word for word, with the lemmas of that file, and at each of
    its two ends one more step: the text of the accumulator handed on is
    that of the accumulator given but for the cost metrics and the name
    occurrences, so its flow result is the same. Nothing here needs review

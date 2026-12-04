@@ -317,7 +317,7 @@
    On [ix_map_flow_acc]: it changes no use (it holds):
    [example_map_flow_acc_keeps_uses_statement].
 
-   RUNS of the toplevel, from the environment [call_env] of the landed
+   RUNS of the toplevel, from the environment [call_env] of the
    instances of the model: one that returns for a term of each
    constructor; one of a term that has the eight forms; some that do
    not return.
@@ -1986,7 +1986,7 @@ Definition example_apply_up_keeps_call_statement : Prop :=
 (* 8. Runs                                                                  *)
 (* ======================================================================== *)
 
-(* THE START OF THE RUNS: the environment [call_env] of the landed
+(* THE START OF THE RUNS: the environment [call_env] of the
    instances of the model (the variables [call_f] and [call_a], defined
    at the kind Value), no use, no binding, the counter at zero. *)
 Definition ix_dacc0 : ix_dacc := Ix_da IXI.call_env [] [].

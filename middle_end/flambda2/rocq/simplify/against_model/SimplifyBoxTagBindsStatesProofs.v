@@ -47,7 +47,7 @@
 
    The numbers of rows are those of a list of statements about Simplify
    which this tree has not; a number with no name beside it names
-   nothing in this tree. THE LANDED STATEMENTS of the numbers of this
+   nothing in this tree. THE STATEMENTS IN THE TREE of the numbers of this
    file that this file does not name: 108 [reinterp_tagged_int64_binds],
    109 [simplify_tag_immediate_binds], 110 [simplify_box_number_binds],
    128 [reinterp_tagged_int64_cases] (SimplifyUnaryBindsProofs.v); 167
@@ -84,7 +84,7 @@
    [box_number_binds_facts]): the type made fits the environment;
    its free variables are in scope in terms; every value of the
    primitive on the argument has it; no name of it is under a
-   [Get_tag] relation. Each by the lemmas that the landed proofs
+   [Get_tag] relation. Each by the lemmas that the proofs in the tree
    name, from [argument_typed], the premise on the kind of [ty_m]
    and that the environment fits.
    ROW 109. [T.tag_immediate] of the type of the argument, by its
@@ -134,9 +134,9 @@
    which uses none of the five), and none of the five says what a
    function returns.
    1. [box_tag_binds_terms]: the two model's terms of the statements
-      (the landed [unary_term]) are the terms of rows 167 and 168,
+      (the [unary_term]) are the terms of rows 167 and 168,
       by computation.
-   2. [box_tag_binds_kinds]: the kind of the two [Let]s (the landed
+   2. [box_tag_binds_kinds]: the kind of the two [Let]s (the
       [unary_kind]) is the kind of the values, by computation.
    3. [groups_give_tag_binds_claims]: the two claims of row 109 are
       given by two groups in the form of the states, each by
@@ -253,7 +253,7 @@ Import ListNotations.
    whose number has the type of the argument: it fits; its free
    variables are in scope in terms; every value of the primitive has
    it; no name of it is under a [Get_tag] relation. By the lemmas
-   that the landed proof names (SimplifyUnaryBindsProofs.v 749 to
+   that the proof names (SimplifyUnaryBindsProofs.v 749 to
    763). *)
 Lemma tag_immediate_binds_facts (tenv : Typing_env.t) (arg_m : simple)
     (ty_m : flambda_type) :
@@ -297,7 +297,7 @@ Proof.
 Qed.
 
 (* The same at the type of the boxed numbers of a kind whose contents
-   have the type of the argument, at any mode (the landed proof,
+   have the type of the argument, at any mode (the proof,
    SimplifyUnaryBindsProofs.v 805 to 821). *)
 Lemma box_number_binds_facts (tenv : Typing_env.t)
     (k : FlambdaKindModel.boxable_number) (arg_m : simple)

@@ -36,7 +36,7 @@
    AND THE PREMISE ON THE ANSWER OF A PROVER, OVER A MACHINE AND OVER
    CODES. MACHINE FORMS: NOTHING IS PROVED HERE; other files take them (e.g.
    SimplifyUnaryArithBindsMachineSpec.v). The two groups [gunary_makers] and
-   [gunary_provers] of an earlier draft of these proofs that is not in this
+   [gunary_provers] of an earlier version of these proofs that is not in this
    tree, stated again under the same names, over a machine whose held values
    have codes (SimplifyCodesSpec.v), with the readings of
    SimplifyMachineReadingsSpec.v; and the premise "the prover answers Need_meet
@@ -86,10 +86,10 @@
    of the state that it is anchored at. Each is a claim on what is returned, if
    the call returns: nothing says that a call returns.
 
-   THE FIELDS KEEP THE TEXT OF THE EARLIER DRAFT, but for the types
+   THE FIELDS KEEP THE TEXT OF THAT EARLIER VERSION, but for the types
    ([El] of a code where a type stood) and for the nest of
    [g_this_bool_ok]. Each field is a claim about the compiler, as the
-   field of the earlier draft of which it is the new form; its evidence
+   field of that earlier version of which it is the new form; its evidence
    is that of that field. The two fields certified false in their
    landed form ([g_no_singleton_ok], [g_prove_is_int_ok]) keep their
    reading at the state, as in the earlier draft.
@@ -168,8 +168,8 @@ Section Unary_groups.
          El dacc_c -> El bvar_c -> Kind -> El named_c -> m_comp MC Res)
       : Prop := {
     (* [T.tag_immediate] of a type that reads. *)
-    (* ASSUMED. As the landed [type_tag_immediate]. Tested of the landed
-       form (tests/semantics/types/types_difftest.ml 472, 631 and
+    (* ASSUMED. As the [type_tag_immediate]. Tested of the
+       form in the tree (tests/semantics/types/types_difftest.ml 472, 631 and
        1014; types_difftest.expected 139). MAY FAIL IF the creator reads
        a table in a way that the reading at the state does not follow. *)
     g_tag_immediate_ok :
@@ -180,7 +180,7 @@ Section Unary_groups.
              r_type (Rs s') ty'
              = Some (FlambdaTypeGrammar.tag_immediate ty_m));
     (* The nine creators of the types of boxed numbers. *)
-    (* ASSUMED. As the landed [type_box_...] (the same test file, 632 to
+    (* ASSUMED. As the [type_box_...] (the same test file, 632 to
        644; the expected file, 140). MAY FAIL IF as the field before. *)
     g_box_float32_ok :
       gbox_reads_ok St ty_c mode_c Rs box_float32
@@ -215,7 +215,7 @@ Section Unary_groups.
        constant; its identifier is the table's, whatever slot it took.
        THE SECOND CALL IS ASKED AFTER THE STATE AT THE END OF THE
        FIRST ([glater_ok]). *)
-    (* ASSUMED. As the landed [type_this_bool] (numbers/target_ocaml_int.ml
+    (* ASSUMED. As the [type_this_bool] (numbers/target_ocaml_int.ml
        341 to 342; the test file, 467 and 625; the expected file, 134).
        In this form the tagged and the naked constant of one number no
        longer meet: each is read at its state through the table. MAY
@@ -260,7 +260,7 @@ Section Unary_groups.
        accumulator that reads at the state as an environment that is
        not bottom and has no type for the variable: the variable has, at
        the state after, a type that reads so. *)
-    (* ASSUMED. As the landed [make_alias_variable] (simplify/env/
+    (* ASSUMED. As the [make_alias_variable] (simplify/env/
        downwards_env.ml 428 to 429; types/env/typing_env.ml 472 and 656
        to 658; types/env/meet_env.ml 226 to 301). MAY FAIL IF as
        [g_no_singleton_ok]. *)
@@ -284,7 +284,7 @@ Section Unary_groups.
        has for the variable, at the state after, a type that reads as the
        model's unknown type of the kind. The kind holds no identifier: the state
        is asked to hold the accumulator, the variable and the term. *)
-    (* ASSUMED. As the landed [make_unknown] (simplify/
+    (* ASSUMED. As the [make_unknown] (simplify/
        simplify_primitive_result.ml: [T.unknown] of the kind,
        [DA.add_variable], then [create]; types/env/typing_env.ml 472,
        656 to 658, 669 to 672 and 790 to 805). MAY FAIL IF the reading
@@ -304,7 +304,7 @@ Section Unary_groups.
                /\ r_type (Rs s') ty
                   = Some (FlambdaTypeGrammar.unknown (kind_reads k)));
     (* The kind of the naked immediates reads as the model's. *)
-    (* ASSUMED. As the landed [kind_naked_immediate], of which it is
+    (* ASSUMED. As the [kind_naked_immediate], of which it is
        what the proofs use (kinds/flambda_kind.ml: [naked_immediate]).
        It reads no state. MAY FAIL IF the declared constant is another
        kind. *)
@@ -330,7 +330,7 @@ Section Unary_groups.
        are a well-formed input of the model's prover. *)
     (* ASSUMED. Read: types/provers.ml 79 to 86 and 131 to 157;
        types/expand_head.ml 198 to 222 (a constant is read by its
-       description in the table). Tested in the landed form: on
+       description in the table). Tested in the form in the tree: on
        generated environments and types (tests/semantics/types/
        prover_table.ml 239; provers_difftest.expected 43, 223, 383,
        524). In this form the type is read at the state, so the state

@@ -46,7 +46,7 @@
 
    The numbers of rows are those of a list of statements about Simplify
    which this tree has not; a number with no name beside it names
-   nothing in this tree. THE LANDED STATEMENTS of the numbers of this
+   nothing in this tree. THE STATEMENTS IN THE TREE of the numbers of this
    file that this file does not name: 91
    [opaque_identity_binds_statement] (SimplifyUnaryBindsSpec.v); 109
    [simplify_tag_immediate_binds], 110 [simplify_box_number_binds], 111
@@ -76,8 +76,8 @@
      [DA.add_variable] BY THE THEOREM OF THE BINDING
      ([add_variable_starts_carried]) AT [bool_type b], with the four
      properties of the model at that type ([bool_type_binds_facts]:
-     it fits, by the landed [this_const_fits]; it has no free
-     variable; every value of the primitive has it, by the landed
+     it fits, by the [this_const_fits]; it has no free
+     variable; every value of the primitive has it, by the
      [is_int_proved_typed]; no name of it is under a [Get_tag]
      relation); [SPR.create] with the flag false BY ITS TWO CLAIMS
      ([wp_and]): the result made, and its flag; the witness of
@@ -91,7 +91,7 @@
      accumulator carried to that state; [DA.add_variable] by the
      theorem of the binding at the unknown type of the naked
      immediates (it fits, it has no free variable, every value of the
-     primitive has it, no tag: the landed [unknown_fits],
+     primitive has it, no tag: the [unknown_fits],
      [free_variables_unknown], [unknown_kind_correct] and
      [unknown_tags_hold]).
      [ib_create_unknown_adds] carries that to the accumulator of the
@@ -133,13 +133,13 @@
    and 129). THE TWO STATEMENTS ARE NOT PROVED IN THIS FILE (they are
    proved in SimplifyIsIntBindsStatesProofs.v, which uses none of the
    four), and none of the four says what a function returns.
-   1. [is_int_binds_kinds]: the landed kind of the [Let]
+   1. [is_int_binds_kinds]: the kind of the [Let]
       ([unary_kind] of [Is_int]), the kind of the alias type of a
       boolean and the kind of the unknown type of the naked
       immediates are the kind of the naked immediates. By
       computation.
    2. [is_int_binds_types]: THE TYPES AT WHICH THE PROOFS USE THE THEOREM
-      OF THE BINDING ARE THE LANDED [is_int_types]: the alias type of
+      OF THE BINDING ARE THE [is_int_types]: the alias type of
       1 or of 0, and the unknown type of the naked immediates. By
       computation.
    3. [groups_give_is_int_binds_claims]: five groups in the
@@ -317,7 +317,7 @@ Proof. destruct b; reflexivity. Qed.
    TYPE GIVEN TO THE VARIABLE, at the alias type of the boolean that
    the model's prover proves: it fits; it has no free variable; every
    value of the primitive has it; no name of it is under a [Get_tag]
-   relation. By the lemmas that the landed proof names
+   relation. By the lemmas that the proof names
    (SimplifyUnaryBindsProofs.v 870 to 874). *)
 Lemma bool_type_binds_facts (tenv : Typing_env.t) (arg_m : simple)
     (ty_m : flambda_type) (b : bool) :

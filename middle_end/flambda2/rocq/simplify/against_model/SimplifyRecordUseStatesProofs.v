@@ -53,7 +53,7 @@
      keeps is [fold_meets_keeps]; the readings are carried from state
      to state by [type_env_follow]. The maps of the record of the uses
      are held by [cue_parts_held]; what the update answers is the
-     landed proof of [text_add_continuation_use]
+     proof of [text_add_continuation_use]
      (SimplifyApplyContProofs.v).
    - [environments_give_subkind_claims]: the fields
      [subkind_type_reads] and [subkind_type_ok] at the same call.

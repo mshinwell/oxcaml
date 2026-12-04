@@ -43,20 +43,20 @@
    names nothing in this tree). They are proved in
    SimplifyIsIntBindsStatesProofs.v, and the four bridges of section 3
    in the first part of that file. EACH OF THE TWO IS NARROWED AGAINST
-   THE LANDED ROW BY ONE PREMISE ON THE MODEL'S TYPE OF THE ARGUMENT
+   THE ROW IN THE TREE BY ONE PREMISE ON THE MODEL'S TYPE OF THE ARGUMENT
    ([constant_alias_is_tagged]), as rows 169, 170 and 130 (the right
    decision of [Is_int] and of [Get_tag];
    SimplifyIsIntGetTagStatesSpec.v has [is_int_simplify], the narrowed
    claim on the prover and its guard).
 
-   THE LANDED STATEMENTS of the numbers of this file that this file does
+   THE STATEMENTS IN THE TREE of the numbers of this file that this file does
    not name: 91 [opaque_identity_binds_statement]
    (SimplifyUnaryBindsSpec.v); 108 [reinterp_tagged_int64_binds], 109
    [simplify_tag_immediate_binds], 110 [simplify_box_number_binds], 128
    [reinterp_tagged_int64_cases], 130 [simplify_get_tag_cases]
    (SimplifyUnaryBindsProofs.v); 169 [simplify_is_int_correct], 170
    [simplify_get_tag_correct] (SimplifyUnaryPrimitivesProofs.v). For 92
-   to 99 no landed statement is given here;
+   to 99 no statement in the tree is given here;
    SimplifyOpaqueIdentityStatesProofs.v names beside them the theorem
    [unary_arith_binds_states]
    (SimplifyUnaryArithBindsFullStatesProofs.v).
@@ -71,13 +71,13 @@
    the flag false. It does not know: [SPR.create_unknown] at
    [K.naked_immediate].
 
-   THE TWO STATEMENTS. [d] is the landed model's term ([unary_term])
-   and the kind is the landed one ([unary_kind]: the kind of the
+   THE TWO STATEMENTS. [d] is the model's term ([unary_term])
+   and the kind is the one in the tree ([unary_kind]: the kind of the
    naked immediates, [is_int_binds_kinds_statement]). UNDER the eight
    premises of the theorem of the binding and the
    eight claims of [is_int_binds_claims]; where the model's argument
-   is typed [ty_m] in [tenv] (the landed [argument_typed]), [ty_m] is
-   a well-formed input of the model's prover (the landed premise) and
+   is typed [ty_m] in [tenv] (the [argument_typed]), [ty_m] is
+   a well-formed input of the model's prover (the premise in the tree) and
    has the narrowing premise, and the five conditions of no state on
    the model's values hold ([binds_premises_states]); FROM A STATE WITH
    [typed_binds_start] (the start of rows 109 and 110,
@@ -86,11 +86,11 @@
      that holds the accumulator, the term, the type of the argument
      and the variable: IF THE FUNCTION RETURNS a result at a state,
      [result_binds_states] at the readings of that state AND the
-     landed [does_not_reify].
+     [does_not_reify].
    - ROW 129 (any [variant_only]), where the term is a primitive, from
      a state that holds THE ARGUMENT too (the kit's entry of the site
      of [DA.map_denv] is on it): that, OR [variant_only] is true and
-     the term is kept ([kept_type_not_read]: NOT COVERED, as landed).
+     the term is kept ([kept_type_not_read]: NOT COVERED, as in the tree).
 
    WHAT IS ASSUMED OF THE COMPILER'S CALLS. EACH IS ASSUMED. NOTHING OF
    THEM IS PROVED OF THE COMPILER. What was read and tested of each
@@ -123,9 +123,9 @@
    ASSUMED, as rows 108 to 110 and 128.
    THE THEOREM IS USED HERE AT TWO KINDS OF TYPE:
    - IN THE ARM WHERE THE PROVER PROVES A BOOLEAN: THE ALIAS TYPE OF THE
-     NAKED 1 OR 0, which shows one constant AND IS AN ALIAS: a kind of
-     type that an addendum to a note on the theorem, which this tree has
-     not, is about. The addendum says that by their texts the
+     NAKED 1 OR 0, which shows one constant AND IS AN
+     ALIAS.
+     The addendum says that by their texts the
      claims of the theorem are meant there, and that evidence there
      is not known.
    - IN THE ARM WHERE IT DOES NOT KNOW: the unknown type of the naked
@@ -136,9 +136,9 @@
    - THE NARROWING: the calls whose argument's model type is the alias
      of a constant that is no tagged immediate are outside the
      statements. NOTHING IS PROVED OF THEM.
-   - [result_binds_states] is the landed [result_binds] with the
+   - [result_binds_states] is the [result_binds] with the
      accumulator read through its text, as in rows 91 to 99, 108 to
-     110 and 128. NO COROLLARY WITH THE LANDED [result_binds] ITSELF IS
+     110 and 128. NO COROLLARY WITH THE [result_binds] ITSELF IS
      STATED HERE.
    - No reading or holding of the argument is required in row 111;
      row 129 asks that the state holds it, and no reading of it. The
@@ -146,7 +146,7 @@
      MODEL'S argument; they do not say that the argument reads as
      the model's. The start asks that the term reads as [d] at every
      later state with [ok] that holds it.
-   - THE RELATIONAL CASE OF ROW 129 IS NOT COVERED, as landed: of it the
+   - THE RELATIONAL CASE OF ROW 129 IS NOT COVERED, as in the tree: of it the
      statement says that the term is kept, and NOTHING OF THE TYPE
      THAT THE VARIABLE GETS NOR OF THE ACCUMULATOR.
    - NOTHING IS CONCLUDED OF THE ENVIRONMENT BEING KEPT, so no premise
@@ -326,7 +326,7 @@ Definition is_int_binds_kinds_statement : Prop :=
      = FlambdaKindModel.Naked_number FlambdaKindModel.Kind_naked_immediate.
 
 (* THE TYPES AT WHICH THE PROOFS USE THE THEOREM OF THE BINDING ARE THE
-   LANDED [is_int_types]: the alias type of 1 or of 0, and the unknown
+   [is_int_types]: the alias type of 1 or of 0, and the unknown
    type of the naked immediates. *)
 Definition is_int_binds_types_statement : Prop :=
   (forall b : bool, SimplifyUnaryBindsSpec.is_int_types (bool_type b))

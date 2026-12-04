@@ -74,7 +74,7 @@
    [ok] ([readings_follow], [accumulator_follows], [view_follows])
    still bind, under [stays]. With [ok], [held] and [stays] all True and one
    reading at every state, the groups are the claims of every state
-   again, and the statement gives back the landed one
+   again, and the statement gives back the one in the tree
    ([trivial_states], [okp_trivial_gives]); those are the claims that
    the state may falsify. THE WORTH OF THE FORM RESTS ON A WITNESS
    BETWEEN THE TWO, which this folder does not give: one [St] and one
@@ -792,7 +792,7 @@ Definition empty_okp_statement : Prop :=
 
 (* EVERY STATE HAS [ok], HOLDS EVERY VALUE AND STAYS AFTER EVERY
    OTHER: the laws hold, every call keeps, one reading at every state
-   follows; and a statement of the form there is the landed one. *)
+   follows; and a statement of the form there is the one in the tree. *)
 Definition trivial_states : states :=
   {| cok := fun _ => True; cheld_base := fun _ _ _ => True;
      cstays := fun _ _ => True |}.

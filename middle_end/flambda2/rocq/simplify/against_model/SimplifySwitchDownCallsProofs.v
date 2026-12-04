@@ -27,8 +27,8 @@
 
 
 (* THE PROOFS OF THE STATEMENTS OF SimplifySwitchDownCallsSpec.v: THE WAY
-   DOWN OF A [Switch] IN THE FORM OF THE STATES, AND WHAT THE LANDED
-   PREMISES GIVE.
+   DOWN OF A [Switch] IN THE FORM OF THE STATES, AND WHAT THE
+   PREMISES IN THE TREE GIVE.
 
    WHAT IS PROVED.
    - [switch_down_states_of_apply_cont]: the statement
@@ -45,7 +45,7 @@
    - The walk of the text of [simplify_switch], call by call (sections
      3 to 6): each declared call keeps by the list of record (section
      1); the calls that take a function keep by [switch_keeps] and
-     [cue_update_keeps]. What a call answers is the landed field of a
+     [cue_update_keeps]. What a call answers is the field in the tree of a
      group of one reading, at the state of the call, or, at the calls
      that the groups [simples] and [environments] were used at, the
      theorem of the form of the states at that call:
@@ -57,12 +57,12 @@
      is walked by its claim of text ([filter_map_by_text],
      [filter_walk_states]); the fold of the arms by [ti_fold]
      ([fold_arms_states], each arm by [simplify_arm_step_states]). The
-     landed invariant of the fold ([switch_inv_wide]) and the landed
-     reasoning at the end of the walk are those of
+     invariant of the fold ([switch_inv_wide]) and the
+     reasoning in the tree at the end of the walk are those of
      [simplify_switch_down_within_wide] (SimplifySwitchCorrectProofs.v)
      and of [simplify_arm_step_wide], copied.
    - The bridge (section 7): the call premises supplied by fields of the
-     landed groups at the one reading ([lo_if]) are as the head of
+     groups in the tree at the one reading ([lo_if]) are as the head of
      SimplifySwitchDownCallsSpec.v lists; [meet_alias_left_calls] at
      every call is an additional premise. What each kept arm's
      accumulator keeps of the given one is [arm_shape].
@@ -953,7 +953,7 @@ Qed.
 (* ======================================================================== *)
 
 (* What the function of [filter_map] answers of an arm, with what the
-   landed premises on the arms give. *)
+   premises in the tree on the arms give. *)
 Definition arm_kept_env (R : readings) (X : expr_readings)
     (S : switch_readings) (good : good_type) (tenv : Typing_env.t)
     (s_m : simple) (dacc : DA.t)
@@ -1559,7 +1559,7 @@ Proof.
 Qed.
 
 (* ======================================================================== *)
-(* 7. The bridge: what the landed premises give                             *)
+(* 7. The bridge: what the premises in the tree give                             *)
 (* ======================================================================== *)
 
 (* A call after another, of which what is asked of the answer follows

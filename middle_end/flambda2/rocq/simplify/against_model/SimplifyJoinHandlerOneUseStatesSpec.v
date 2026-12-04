@@ -86,7 +86,7 @@
      one inlinable use, it has the extra parameters and arguments
      that were given, and the typing environment of the text of its
      environment for the handler reads, AT THE STATE AFTER, as an
-     environment of the model that has [one_use_made] (the landed
+     environment of the model that has [one_use_made] (the
      conclusion, SimplifyJoinHandlerOneUseSpec.v, not changed).
 
    REACH IS NOT GAINED BY GOING UP. The premise has the packaged
@@ -95,8 +95,8 @@
    USE TAKES ON THIS KIT (the instances at the machine of the text of
    the four groups of claims and of the two nests,
    SimplifyJoinEquationsStatesSpec.v). Parts of that premise are
-   recorded as false of the compiler in the landed form: the head of
-   the landed statement of this case names [equation_terms]; the
+   recorded as false of the compiler in the form in the tree: the head of
+   the statement in the tree of this case names [equation_terms]; the
    second nest asks of a meet what is known false of some meets.
    The second is a premise here as it was there. Of the first, THE
    GROUPS HERE SAY NOTHING: that an equation and a meet keep the
@@ -207,7 +207,7 @@ Record one_use_claims (St : states) (Xs : ocaml_state -> expr_readings)
      the environment, read at the state of the call. *)
   (* ASSUMED. Text: env/Downwards_env.v 186 to 200 (the projection);
      the original: simplify/env/downwards_env.ml 284. It is what the
-     landed claim [text_de_typing_env]
+     claim [text_de_typing_env]
      (SimplifyJoinHandlerOneUseContractsSpec.v) says of a run that
      returns; the evidence and the limits are those of that claim. *)
   de_typing_env_answers :
@@ -218,7 +218,7 @@ Record one_use_claims (St : states) (Xs : ocaml_state -> expr_readings)
      environment of the text, read at the state after, is the one
      given. *)
   (* ASSUMED. Text: env/Downwards_env.v 1166 to 1169; the original:
-     simplify/env/downwards_env.ml 542. It comes from the landed
+     simplify/env/downwards_env.ml 542. It comes from the
      claim [text_de_with_typing_env] (the same file), asked at every
      fuel and from every state, with the law that the text of an
      environment held follows the states; the evidence and the
@@ -233,7 +233,7 @@ Record one_use_claims (St : states) (Xs : ocaml_state -> expr_readings)
   (* ASSUMED, each. Texts: env/Downwards_env.v 659 to 661, 706 to 709,
      1646 to 1648 and 610 to 612; the originals:
      simplify/env/downwards_env.ml 316, 323 to 324, 670 to 671 and
-     307. Each comes from the landed claim of its setter
+     307. Each comes from the claim of its setter
      ([text_de_set_inlining_state],
      [text_de_set_inlining_history_tracker],
      [text_de_set_inlined_debuginfo],
@@ -267,7 +267,7 @@ Record one_use_claims (St : states) (Xs : ocaml_state -> expr_readings)
         (fun s denv' s' => port_de_te Xs s' denv' = port_de_te Xs s denv);
   (* [TE.add_definitions_of_params] of parameters that read as none
      answers the typing environment given. *)
-  (* ASSUMED. Read: types/env/typing_env.ml 896 to 904. The landed
+  (* ASSUMED. Read: types/env/typing_env.ml 896 to 904. The
      [definitions_of_no_param]
      (SimplifyJoinHandlerOneUseContractsSpec.v), asked with a guard;
      the evidence and the limits are those of that claim. *)
@@ -282,7 +282,7 @@ Record one_use_claims (St : states) (Xs : ocaml_state -> expr_readings)
   (* ASSUMED. Read: stdlib/list.ml 164 to 168 (of two empty lists the
      fold answers its start; of an empty list and one that is not,
      it raises [Invalid_argument]: so it is said only of a run that
-     returns). The landed claim of the fold ([fold_left2_inv],
+     returns). The claim of the fold ([fold_left2_inv],
      SimplifyJoinUnknownTypesContractsSpec.v) is of every function
      and says nothing of the state after. THIS ONE SAYS THAT THE STATE
      AFTER IS THE STATE OF THE CALL, which no test of that claim
@@ -305,7 +305,7 @@ Record one_use_claims (St : states) (Xs : ocaml_state -> expr_readings)
 
 (* THE USE IS INLINABLE: A CONDITION ON THE CALLER, of the use given, NO
    CLAIM. From the states after [s0] that hold the use, the getter of
-   its kind, where it returns, answers [Inlinable]. (The landed
+   its kind, where it returns, answers [Inlinable]. (The
    [use_inlinable] asks it with every fuel and from every state.) *)
 Definition use_inlinable_from (St : states) (use : Ud.t) (s0 : ocaml_state)
     : Prop :=
@@ -314,7 +314,7 @@ Definition use_inlinable_from (St : states) (use : Ud.t) (s0 : ocaml_state)
 (* THERE IS NO EXTRA PARAMETER: A CONDITION ON THE CALLER, of the extra
    parameters and arguments given, NO CLAIM. From the states after
    [s0] that hold them, the getter of their parameters, where it
-   returns, answers parameters that read as none. (The landed
+   returns, answers parameters that read as none. (The
    [no_extra_params] asks it with every fuel and from every state.) *)
 Definition no_extra_params_from (St : states) (J : join_readings)
     (extra : EPA.t) (s0 : ocaml_state) : Prop :=
@@ -334,7 +334,7 @@ Definition no_extra_params_from (St : states) (J : join_readings)
    answers reads, at the state after, as every environment of the
    model that the one before the addition read as, at the state of
    the addition. ONE WAY. It does not say that a call returns. (The
-   landed [one_use_asks] is this nest with every fuel and from every
+   [one_use_asks] is this nest with every fuel and from every
    state, on one reading.) *)
 Definition one_use_asks_calls (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)

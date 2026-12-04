@@ -72,7 +72,7 @@
    - three laws of the readings;
    - FIVE CLAIMS OF TEXT, ASSUMED: two on the environment
      ([handler_denv_texts]) and three on the accumulator
-     ([handler_dacc_texts]); and the landed claims of text of
+     ([handler_dacc_texts]); and the claims of text of
      [DA.denv] and [DE.typing_env] at the reading of every state;
    - the two assumed keepings of the second trace;
    - THE TWO CLAIMS ON THE TYPING ENVIRONMENT, ASSUMED AT THE TWO
@@ -91,7 +91,7 @@
    asks beside the condition taken away stays asked, as its head
    says: above all the packaged premise of the environment of a
    use, whole, of which that head says that parts are recorded as
-   false of the compiler in the landed form. WHAT THE LINK IS FOR:
+   false of the compiler in the form in the tree. WHAT THE LINK IS FOR:
    the reading of the accumulator of the call on the handler is
    derived, under the premises above, and asked no longer.
 

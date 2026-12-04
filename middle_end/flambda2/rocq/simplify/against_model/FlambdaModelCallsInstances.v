@@ -46,7 +46,7 @@
    under a property of valuations that says that the argument holds
    the constant.
 
-   THE SECOND STAGE, of the same call. It is rebuilt to the call with
+   THE SECOND PART, of the same call. It is rebuilt to the call with
    two other continuations, under answers that permit the same values
    by those two; and to the call under a new continuation whose
    handler states the kind only, at the answers of the top. The
@@ -698,7 +698,7 @@ Proof.
 Qed.
 
 (* [results_start_bound]: that environment and the variable follow
-   the call; and [apply_exits_shown] of the first stage, with it. *)
+   the call; and [apply_exits_shown] of the first part, with it. *)
 Lemma typed_follows :
   results_start good_always call_env stated_metadata typed_env [Var call_y].
 Proof.
@@ -859,7 +859,7 @@ Proof.
   injection Hv as <-. exists []. reflexivity.
 Qed.
 
-(* With [apply_rebuilt_as] of the first stage: the direct call is a
+(* With [apply_rebuilt_as] of the first part: the direct call is a
    rebuilding of the call; and it leaves as the call does. *)
 Lemma the_call_direct_rebuilt :
   rebuilt_under callee_pinned call_env answers_same (Apply the_call)

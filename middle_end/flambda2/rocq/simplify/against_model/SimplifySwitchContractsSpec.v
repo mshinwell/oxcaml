@@ -47,8 +47,8 @@
    the extraction of the Rocq text trusted: none was false. A test is
    not a proof; the line "Tested" of a field gives its count.
 
-   A FIELD MENDED. As first landed (from the commit "Flambda 2 Rocq:
-   Simplify: the way down of a Switch: one theorem"), the field on
+   A FIELD MENDED. In the commit "Flambda 2 Rocq:
+   Simplify: the way down of a Switch: one theorem", the field on
    DA.decrease_continuation_lifting_budget said that it runs as its
    text, which subtracts the cost from the budget in Z; the compiler's
    subtraction wraps, so it was false at a budget of 0 and the cost

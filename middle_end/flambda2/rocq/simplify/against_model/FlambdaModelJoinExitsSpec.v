@@ -31,7 +31,7 @@
    the join.
 
    THIS FILE NAMES THE MODEL ONLY, and no file of Simplify in Rocq. It
-   moves to the model after the model's stage 140 has landed, with
+   moves to the model's folder later, with
    FlambdaModelJoinOnRunsSpec.v, which it continues, and with
    FlambdaModelExitsSpec.v, which holds the definitions of the exits
    ([starts], [exits_shown], [within], [exits_admit],

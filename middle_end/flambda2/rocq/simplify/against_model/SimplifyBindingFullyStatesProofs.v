@@ -39,11 +39,11 @@
      calls between leaves. At the end the nest gives that the
      environment that the equation answered keeps the one that the
      definition answered, and the claim of the definition that this
-     one keeps the environment given. Then, as in the landed proofs
+     one keeps the environment given. Then, as in the proofs
      (SimplifyBindingFullyProofs.v, SimplifyBindingTermsProofs.v):
      what the two environments keep, one after the other; the simples
      that may occur in terms; the variable; and the start at every
-     list of outer places, by the landed lemmas of the three premises
+     list of outer places, by the lemmas of the three premises
      with a list kept.
    - THE RECORD OF THE USES ([add_variable_text_keeps_uses],
      [uses_follow]): [DA.add_variable] runs as its text, which leaves
@@ -523,7 +523,7 @@ Proof. unfold wp. intros H E. rewrite E in H. exact H. Qed.
 
 (* [DA.add_variable] KEEPS THE RECORD OF THE USES, at one reading of
    expressions: it runs as its text, which leaves that part of the
-   text of the accumulator. The landed [add_variable_keeps_uses]
+   text of the accumulator. The [add_variable_keeps_uses]
    (SimplifyLetDownProofs.v), from the one claim of text that it
    uses. *)
 Lemma add_variable_text_keeps_uses (X : expr_readings) :

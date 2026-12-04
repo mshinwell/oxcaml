@@ -51,7 +51,7 @@
    with the two claims at the calls of the trace); and to the state
    of the call on the handler. The three calls on the accumulator,
    each as its text read at that state, keep the environment that
-   [DA.with_denv] put there. The landed
+   [DA.with_denv] put there. The
    [text_env_gives_accumulator] (SimplifyValueTextsStatesProofs.v)
    then gives the reading of the accumulator.
 

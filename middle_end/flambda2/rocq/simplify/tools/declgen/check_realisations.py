@@ -103,7 +103,7 @@ for f in sorted(os.listdir("decl")):
     i = 0
     while i < len(lines):
         l = lines[i].strip()
-        # a question for a human at the head of the file (tools/declgen/crs.ml):
+        # a CR-comment question at the head of the file (tools/declgen/crs.ml):
         # its lines are words, not sentences
         if l.startswith("(* CR "):
             while not lines[i].rstrip().endswith("*)"):

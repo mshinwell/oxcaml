@@ -25,7 +25,7 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* The proofs of SimplifyDataMonoSpec.v. Each landed field asks its
+(* The proofs of SimplifyDataMonoSpec.v. Each field in the tree asks its
    inner data as one conjunct under its existentials: the conjunct is
    carried by [inner_le], the others are kept. The data of a term: by
    induction on the term, with an inner induction on the list of the

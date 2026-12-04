@@ -27,14 +27,14 @@
 
 (* THE PROOFS OF THE STATEMENTS OF SimplifyLetContHandlerOneUseSpec.v.
 
-   THE ORDER. 1. The landed statement at the declared call of a trace
+   THE ORDER. 1. The statement in the tree at the declared call of a trace
    ([one_use_at_trace]): the whole premise of [handler_one_use_made]
    is made of its parts ([port_handler_one_use_premise_parts]), the
    state of the call and what it holds being those of the trace; the
    contract of the text says that the text returned, at that fuel
    and from that state, the reading of what the declared call
-   returned. 2. The clause with the conditions of the landed
-   statement gives the clause of the form
+   returned. 2. The clause with the conditions of the
+   statement in the tree gives the clause of the form
    ([let_cont_one_use_asks_gives]), down the nest as the proof of
    the monotony goes. 3. The monotony.
 
@@ -69,7 +69,7 @@ From SimplifyAgainstModel Require Import SimplifyCodesSpec
 Import ListNotations.
 
 (* ======================================================================== *)
-(* 1. The landed statement at the declared call of a trace                  *)
+(* 1. The statement in the tree at the declared call of a trace                  *)
 (* ======================================================================== *)
 
 Theorem one_use_at_trace : one_use_at_trace_statement.
@@ -83,7 +83,7 @@ Proof.
   destruct Hend as (Rjoin & _).
   destruct Hhe as (_ & _ & _ & Hok18 & Hheld18).
   destruct Hasks as (Euse & Hprem & Hinl & Hextra & Hcalls).
-  (* The whole premise of the landed statement, at the state of the
+  (* The whole premise of the statement in the tree, at the state of the
      call of the join. *)
   held_split L.
   assert
@@ -105,7 +105,7 @@ Proof.
              (conj Hfollows
                 (conj Hheld (conj Hinl (conj Hextra Hcalls)))))))
     as Hwhole.
-  (* The landed statement, of the text; and the text returned what
+  (* The statement in the tree, of the text; and the text returned what
      the declared call returned, read as the record of the text. *)
   pose proof
     (handler_one_use_made starts Rs X Xs J Dv Dn tv vr tnm nmr Vs good Hgood
@@ -158,7 +158,7 @@ Proof.
     as (use & tenv_use & args & metadata_h & Hou & Hus & Hfresh & Hmd
         & Hrest).
   (* THE ENVIRONMENT THAT THE JOIN ANSWERED HAS [use_made], by the
-     landed statement. *)
+     statement in the tree. *)
   destruct
     (one_use_at_trace starts Rs X Xs J Dv Dn tv vr tnm nmr Vs good tr o ht
        use tenv_use args Htexts Hgroups Hgood Hht Hhe Hou)

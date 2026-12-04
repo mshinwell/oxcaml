@@ -31,8 +31,8 @@
    statements, of three functions of Simplify and of their dispatcher.
    They are proved (SimplifyBinaryBindsFullyProofs.v).
 
-   EACH IS A LANDED STATEMENT WITH ANOTHER CONCLUSION. The new
-   statement, and the landed one that it is made from:
+   EACH IS A STATEMENT IN THE TREE WITH ANOTHER CONCLUSION. The new
+   statement, and the one in the tree that it is made from:
    - [arith_tagged_binds_fully_statement], from
      [simplify_arith_tagged_binds_statement] of
      SimplifyIntArithTaggedBindsSpec.v;
@@ -46,19 +46,19 @@
      [binary_primitive_binds_statement] of
      SimplifyBinaryPrimitiveBindsSpec.v.
    THE READINGS, THE GROUPS OF CLAIMS AND THE PREMISES ARE THOSE OF
-   THE LANDED STATEMENT, WORD FOR WORD, with three things more: the
+   THE STATEMENT IN THE TREE, WORD FOR WORD, with three things more: the
    reading of the sets of names ([U]); ONE CLAIM, the group
    [result_names] of SimplifyBindsFullySpec.v; and ONE PREMISE,
    [kept_by_add_variable], on the relation [kept] that the statement
-   is of. See the head of each landed file for its premises, for what
+   is of. See the head of each file in the tree for its premises, for what
    was observed of them on test calls, and for what it does not cover
    and does not say.
 
    WHAT IS CONCLUDED is [result_binds_fully] in the place of
    [result_binds], at the reading of a term of
    SimplifyResultBindsSpec.v ([result_term_reads]), and that the result
-   does not ask for reification, as before. So, more than the landed
-   statement, of a result that is not Invalid: the free names of the
+   does not ask for reification, as before. So, more than the statement in
+   the tree, of a result that is not Invalid: the free names of the
    term kept; the accumulator of the result keeps the accumulator
    given, under [kept]; and it reads as ONE environment that keeps
    the environment before ([typing_env_kept]), under which what may
@@ -68,12 +68,12 @@
    FREE NAMES ARE SAID OF THE TERMS THAT THESE FUNCTIONS KEEP (the
    claim [result_names] is of those, and of no primitive with an
    allocation mode). AND LESS of the term: the two weaker forms of
-   SimplifyNamedBindsAsSpec.v. THE LANDED STATEMENTS DO NOT FOLLOW
+   SimplifyNamedBindsAsSpec.v. THE STATEMENTS IN THE TREE DO NOT FOLLOW
    FROM THESE, and these do not follow from them.
 
    WHICH STATEMENT TO TAKE. For what a result gives a [Let], take the
    statement of this file: it says of the accumulator of the result
-   all that the landed one says, and more. Take the landed statement
+   all that the one in the tree says, and more. Take the statement in the tree
    where the stronger form of the term is needed: that the defining
    expression never runs, or runs as the term kept ([never_runs],
    [runs_as], FlambdaModelPrimitiveRunsSpec.v).
@@ -109,7 +109,7 @@
    simplify_comp_tagged_binds, simplify_phys_equal_binds and
    binary_primitive_binds), on runs of Simplify on the tree's test
    units the cited checker reports no failure among its selected checks
-   of the premises of the landed statements on 1861 of the 1931 checked
+   of the premises of the statements in the tree on 1861 of the 1931 checked
    calls of the arithmetic (of 1995), 541 of the 564 of the comparison
    (of 765; 541 and 564 as version 21 of the table of reach gives them,
    with the bound 33000 on the checker's work in a unit), 153 of the

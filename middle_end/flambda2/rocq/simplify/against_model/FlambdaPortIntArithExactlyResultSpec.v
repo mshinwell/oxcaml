@@ -225,9 +225,9 @@
      the numbers that the compiler's prover answers and the numbers
      that are possible for the model type. HOW A TYPE OF TAGGED
      IMMEDIATES COMES TO THAT HEAD WAS NOT READ.
-     THE BOUND. Each line that is named was read for this file AND BY
-     TWO SECOND READERS, who found that the lines say
-     what this head says of them; lines 546 to 556 for this file and by
+     THE BOUND. Each line that is named was read for this file AND READ TWICE
+     AGAIN, INDEPENDENTLY, and the two readings found that the lines say
+     what this head says of them; lines 546 to 556 for this file and in
      one of the two. No tool compares the law with them. NOT READ,
      by any of the three: the table of constants
      (that the description of the constant that

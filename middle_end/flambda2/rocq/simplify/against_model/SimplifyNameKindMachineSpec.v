@@ -31,12 +31,12 @@
    the compiler's calls stated, each under its own name, STATED HERE
    ONCE ([gname_kind_claims], 2 fields). A group that needs one of
    the two takes this group and states neither again. They are the
-   fields [variable_name] and [kind_of_type] of the landed group
+   fields [variable_name] and [kind_of_type] of the group
    [definitions] (SimplifyBindingSpec.v), as a group over a machine
    (SimplifyMachineSpec.v) whose held values have codes
-   (SimplifyCodesSpec.v). The landed group stays as it is.
+   (SimplifyCodesSpec.v). The group in the tree stays as it is.
 
-   WHAT A CLAIM IS ASKED OF. A landed claim is asked at every state,
+   WHAT A CLAIM IS ASKED OF. A claim in the tree is asked at every state,
    with one reading of names and of variables. Here a claim is asked
    only from a state of the record of states given that holds the
    input of the call; THE INPUT IS READ AT THE STATE OF THE CALL AND
@@ -53,7 +53,7 @@
    names for it.
 
    NOTHING HERE IS PROVED OF THE COMPILER. Each field is a claim, as
-   the landed field of which it is the new form. [g_variable_name_ok]
+   the field in the tree of which it is the new form. [g_variable_name_ok]
    MAY FAIL IF the readings at a state do not read a name or a
    variable through the tables of that state. Neither field says that
    the answer is new at the state after: a value that a call returns
@@ -87,14 +87,14 @@ Record gname_kind_claims (O : Type) (El_o : O -> Type) (O1 : Type)
     : Prop := {
   (* The name of a variable reads, AT THE STATE AFTER and through the
      view of the table of names, as the model's name of what the
-     variable read as at the state of the call. The landed
+     variable read as at the state of the call. The
      [variable_name]. *)
   g_variable_name_ok :
     forall v : El El_o El_o1 vr_c,
       gif_returns_ok St v (name_var v)
         (fun s nm s' => greads_at tnm nmr s' nm (Name_var (Vs s v)));
   (* The kind of a type that reads, at the state of the call, reads as
-     the model's kind of the type. The landed [kind_of_type]. *)
+     the model's kind of the type. The [kind_of_type]. *)
   g_kind_of_type_ok :
     forall (ty : El El_o El_o1 ty_c) (ty_m : flambda_type),
       gif_returns_ok St ty (type_kind ty)

@@ -47,7 +47,7 @@
    notices? *)
 
 (* THE WAY DOWN OF A [Let_cont] THAT IS NOT RECURSIVE AND WHOSE HANDLER
-   IS KEPT, WHERE NO JOIN IS MADE: THE LANDED STATEMENT OF
+   IS KEPT, WHERE NO JOIN IS MADE: THE STATEMENT OF
    [compute_handler_env] APPLIED AT THE CALL OF THE TRACE. Definitions
    and four statements; the proofs are in
    SimplifyLetContKeptNoJoinProofs.v.
@@ -56,8 +56,8 @@
    [Join_points.compute_handler_env] reads the flag of the join at
    join points; where it is off, no join is made, and the handler is
    simplified under the environment of the [Let_cont] with the
-   parameters at the unknown types of their subkinds. The landed
-   statement of that case at the states of record is
+   parameters at the unknown types of their subkinds. The
+   statement in the tree of that case at the states of record is
    [handler_no_join_machine_statement]
    (SimplifyJoinHandlerNoJoinStatesSpec.v), of the TEXT of the
    function: if it returns, the typing environment of the text of
@@ -73,8 +73,8 @@
       state of the call has [ok] and holds what the call is given is
       had from the trace.
    2. [let_cont_kept_no_join_asks_gives_statement]: a clause of
-      [asks] in which the conditions on the caller of the landed
-      statement are asked at that call
+      [asks] in which the conditions on the caller of the
+      statement in the tree are asked at that call
       ([let_cont_kept_no_join_asks_clause]) GIVES the clause with
       the environment of the handler said
       ([let_cont_kept_join_asks_clause],
@@ -92,7 +92,7 @@
 
    WHAT STAYS ASKED, of the run, at the call on the handler
    ([kept_handler_no_join_asks]):
-   - THE CONDITIONS ON THE CALLER OF THE LANDED STATEMENT, at the call
+   - THE CONDITIONS ON THE CALLER OF THE STATEMENT IN THE TREE, at the call
      of the join ([handler_no_join_asks]): two uses or more; THE FLAG
      OF THE JOIN AT JOIN POINTS IS OFF, from the states after that
      call; no extra parameter; the nest of the calls inside the
@@ -119,7 +119,7 @@
    WHAT THE STATEMENTS TAKE AS PREMISES, beside the clause: ONE
    CONTRACT, ASSUMED ([handler_env_texts]: the declared
    [compute_handler_env] answers as its text); THE LAWS AND THE
-   CLAIMS OF THE LANDED STATEMENT ([no_join_groups]: its head says
+   CLAIMS OF THE STATEMENT IN THE TREE ([no_join_groups]: its head says
    which are assumed); in 3, [reading_follows] and that [use_good]
    gives [good]. The readings [X], [J] and the two views of the
    tables are arguments. REACH IS NOT GAINED HERE: among those claims
@@ -129,7 +129,7 @@
    function ([no_join_asks_calls], which has the nest of the
    parameters given the unknown types), that each equation of that
    nest keeps the simples at the normal name mode. The head of
-   SimplifyJoinUnknownTypesStatesSpec.v says that the landed form
+   SimplifyJoinUnknownTypesStatesSpec.v says that the form in the tree
    of that premise is recorded as false of the compiler
    ([equation_terms] of [environments]) and that nothing shows it
    of those equations in a run.
@@ -198,11 +198,11 @@ Local Abbreviation asks_type :=
    FlambdaModel.expr -> Prop).
 
 (* ======================================================================== *)
-(* 1. The landed statement of the function where no join is made, at the    *)
+(* 1. The statement in the tree of the function where no join is made, at the    *)
 (*    declared call of a trace                                              *)
 (* ======================================================================== *)
 
-(* THE CONDITIONS ON THE CALLER OF THE LANDED STATEMENT
+(* THE CONDITIONS ON THE CALLER OF THE STATEMENT IN THE TREE
    ([handler_no_join_machine_statement],
    SimplifyJoinHandlerNoJoinStatesSpec.v), AT THE CALL OF THE JOIN OF A
    PREPARATION ([join_computation]: no replay history, no scope to
@@ -234,11 +234,11 @@ Definition handler_no_join_asks (St : states) (Rs : ocaml_state -> readings)
   /\ no_join_start Rs X Xs J tv vr (hp_env_at_fork pp)
        (th_params (bt_head tr)) tenv (lo_params o) (lo_kinds o) (hp_u18 pp).
 
-(* THE LANDED STATEMENT AT THE DECLARED CALL OF A SECOND TRACE ON THE ARM
+(* THE STATEMENT IN THE TREE AT THE DECLARED CALL OF A SECOND TRACE ON THE ARM
    OF A HANDLER THAT IS KEPT, at the states of record. Under the
    contract that the declared [compute_handler_env] answers as its
    text ([handler_env_texts], SimplifyJoinHandlerTextSpec.v) and the
-   laws and the claims of the landed statement ([no_join_groups]):
+   laws and the claims of the statement in the tree ([no_join_groups]):
    where the conditions above hold at the call of the join of the
    trace, the typing environment of the text of the environment that
    the join answered reads, at the state after the call, as an
@@ -271,7 +271,7 @@ Definition kept_no_join_at_trace_statement : Prop :=
 (* AT THE CALL ON THE HANDLER, of a second trace [ht] on the arm of a
    handler that is kept, WHERE NO JOIN IS MADE. For the applications
    of the continuation and a metadata: the conditions on the caller
-   of the landed statement ([handler_no_join_asks]); whatever
+   of the statement in the tree ([handler_no_join_asks]); whatever
    [uses_of] says is recorded for the continuation made is those
    applications; a valuation that is [good] at the environment of an
    application has [use_good] at the environment of the outer call;
@@ -373,8 +373,8 @@ Definition kept_trace_no_join_asks (St : states)
    HANDLER IS KEPT AND SIMPLIFIED UNDER AN ENVIRONMENT MADE WITH NO
    JOIN: [let_cont_kept_asks_clause] of
    SimplifyLetContKeptClausesSpec.v with [kept_trace_no_join_asks]
-   in the place of [kept_trace_asks]. The readings of the landed
-   statement that the induction does not have ([X], [J], [tv],
+   in the place of [kept_trace_asks]. The readings of the
+   statement in the tree that the induction does not have ([X], [J], [tv],
    [vr]) are arguments. *)
 Definition let_cont_kept_no_join_asks_clause (St : states)
     (Rs : ocaml_state -> readings) (X : expr_readings)
@@ -418,8 +418,8 @@ Definition let_cont_kept_no_join_asks_clause (St : states)
    HANDLER SAID ([let_cont_kept_join_asks_clause],
    SimplifyLetContKeptJoinClausesSpec.v, on its side with no join),
    at the states of record, under the contract of the text of
-   [compute_handler_env] and the laws and the claims of the landed
-   statement. *)
+   [compute_handler_env] and the laws and the claims of the statement in
+   the tree. *)
 Definition let_cont_kept_no_join_asks_gives_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (X : expr_readings) (Xs : ocaml_state -> expr_readings)

@@ -32,7 +32,7 @@
    declarations of decl/README.md. Also INDEX.tsv, ARITIES.tsv,
    NOT-DECLARED.tsv, and the three tables of donors.ml about the given files
    themselves, UPDATES.tsv, DONOR-TOKENS.tsv and DONOR-ITEMS.tsv. Under the
-   header of a file that crs.ml names it writes that file's question for a human
+   header of a file that crs.ml names it writes that file's question in a CR
    (none when DECLGEN_SOME_FILES is in the environment: run.sh sets it for a run
    on some of the files).
 
@@ -469,8 +469,8 @@ let () =
       (List.sort_uniq compare !stale);
     prerr_endline "No file is written.";
     exit 2);
-  (* the questions for a human, checked before any file is written: what a row
-     says of its file against what is about to be written *)
+  (* the questions in a CR, checked before any file is written: what a row says
+     of its file against what is about to be written *)
   let without_line place =
     match String.rindex_opt place ':' with
     | Some i

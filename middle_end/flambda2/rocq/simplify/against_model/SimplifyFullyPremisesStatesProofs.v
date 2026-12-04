@@ -28,8 +28,8 @@
 
 (* THE PROOFS OF THE STATEMENTS OF SimplifyFullyPremisesStatesSpec.v:
    - the claim on the free names of the term that a result keeps and
-     the landed group ([result_names_ok_iff]);
-   - the landed premise on what the caller keeps gives the premise
+     the group ([result_names_ok_iff]);
+   - the premise in the tree on what the caller keeps gives the premise
      anchored at the state of the call, for a relation that reads no
      state ([kept_by_add_variable_gives]);
    - the record of the uses of continuations has that premise
@@ -39,7 +39,7 @@
      two laws of texts;
    - each of the three premises at the machine of the text is the
      premise in the form of the states ([port_fully_premises_iff]);
-   - what the result gives, read through the text, gives the landed
+   - what the result gives, read through the text, gives the
      [result_binds_fully] ([fully_gives_landed]).
    NOTHING HERE IS PROVED OF THE COMPILER: each theorem carries a claim
    from one way of writing it to another, or from a wider claim to a
@@ -185,7 +185,7 @@ Proof.
 Qed.
 
 (* ======================================================================== *)
-(* 4. What the result gives, and the landed form                            *)
+(* 4. What the result gives, and the form in the tree                            *)
 (* ======================================================================== *)
 
 Theorem fully_gives_landed : result_binds_fully_text_gives_landed_statement.

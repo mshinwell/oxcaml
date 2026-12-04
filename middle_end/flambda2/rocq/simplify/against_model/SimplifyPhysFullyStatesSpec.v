@@ -30,11 +30,11 @@
    TAKES, AT THE STATES OF RECORD: THE STATEMENTS. NOTHING IS PROVED
    HERE; the proofs are in SimplifyPhysFullyStatesProofs.v.
 
-   WHAT IS STATED AGAIN. The landed theorem [phys_equal_binds_fully]
+   WHAT IS STATED AGAIN. The theorem [phys_equal_binds_fully]
    (SimplifyBinaryBindsFullySpec.v), which is about the function of
    Simplify's Rocq text that simplifies the physical equality of two
    values ([simplify_phys_equal], Simplify_binary_primitive.v). The
-   landed theorem stays as it is. Here it is stated at the states of
+   theorem in the tree stays as it is. Here it is stated at the states of
    record, in the form of SimplifyPhysBoundStatesSpec.v, whose theorem
    ([phys_equal_bound]) concludes less.
 
@@ -63,11 +63,11 @@
         ([let_starts_all]);
       - it does not ask for reification ([does_not_reify]).
    - [phys_equal_binds_fully_states_statement]: the same premises;
-     the conclusion is the landed [result_binds_fully]
+     the conclusion is the [result_binds_fully]
      (SimplifyBindsFullySpec.v), the definition used as it is, read
      at the state after. A COROLLARY: it concludes less
      ([result_binds_fully_text_gives_landed_statement]). IT IS THE
-     LANDED STATEMENT AT THE STATES OF RECORD.
+     STATEMENT IN THE TREE AT THE STATES OF RECORD.
    - [phys_fully_machine_statement]: the theorem with ONE PREMISE, the
      instance at the machine of the text of the conjunction
      [gphys_fully_premise] (SimplifyPhysFullyMachineSpec.v). It is
@@ -106,8 +106,8 @@
 
    WHAT THE PREMISE OF THE RESULT BOUND STILL ASKS. It is the first
    part of this premise, and SimplifyPhysBoundStatesSpec.v says it in
-   full. Against the landed theorems it asks less in five places.
-   THAT IS NOT: EVERY PREMISE OF THE LANDED THEOREMS IS REMOVED.
+   full. Against the theorems in the tree it asks less in five places.
+   THAT IS NOT: EVERY PREMISE OF THE THEOREMS IN THE TREE IS REMOVED.
     - The claim on [DA.add_variable] of the theorem of physical
       equality is not taken: the binding is walked, UNDER ITS
       PREMISES (the claims of text, of the name and the kind, of the
@@ -119,13 +119,13 @@
       two conditions, and the proof does not take one for the other.
     - That the environment is not bottom is not asked. That it is
       well formed and fits is still asked.
-    - The landed [accumulator_reads] is not asked at the start. IT IS
+    - The [accumulator_reads] is not asked at the start. IT IS
       DERIVED there from the reading through the text and the claims
       of text of a value, and it is still the condition of the first
       of the eight claims. Its use is not removed.
     - Of the fifteen laws of the states five are asked; the proof of
       the result bound uses three of the five.
-   THE LANDED NEST [binding_keeps] WAS NOT ASKED THERE AND NOT SHOWN
+   THE NEST [binding_keeps] WAS NOT ASKED THERE AND NOT SHOWN
    THERE. HERE THE NEST IS ASKED: it is the third of the three above.
    It is a premise here too, and no theorem of these files shows it.
 
@@ -133,7 +133,7 @@
     - Each of the eight claims on the calls of the walk, and the
       claim on [SPR.create] for the names: from every state of record
       with [ok] that holds the inputs of its call. The first of the
-      eight has the landed [accumulator_reads] as the condition of
+      eight has the [accumulator_reads] as the condition of
       what it says: a reading of runs of two declared calls from
       every state and at every fuel.
     - The first four of the five laws ([readings_follow]): each is of
@@ -152,7 +152,7 @@
    read; the bound variable reads, from the states after; WHAT THE
    CALLER KEEPS and THE NEST, each asked from the states after it.
 
-   WHAT THE STATEMENTS DO NOT SAY, as landed: which environment of
+   WHAT THE STATEMENTS DO NOT SAY, as in the tree: which environment of
    the model the accumulator of the result reads as; that the
    function returns; of an Invalid result, anything of its
    accumulator or of [kept]. And: that the term of the result or its
@@ -256,10 +256,10 @@ Definition phys_equal_bound_fully_statement : Prop :=
              (phys_equal op arg1_m arg2_m) dacc s r s'
            /\ does_not_reify r).
 
-(* THE STATEMENT WITH THE LANDED [result_binds_fully]: the same
-   premises; the result is read by the landed readings, at the state
+(* THE STATEMENT WITH THE [result_binds_fully]: the same
+   premises; the result is read by the readings in the tree, at the state
    after. A COROLLARY OF THE THEOREM: it concludes less. IT IS THE
-   LANDED STATEMENT [phys_equal_binds_fully_statement]
+   STATEMENT [phys_equal_binds_fully_statement]
    (SimplifyBinaryBindsFullySpec.v) AT THE STATES OF RECORD. *)
 Definition phys_equal_binds_fully_states_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)

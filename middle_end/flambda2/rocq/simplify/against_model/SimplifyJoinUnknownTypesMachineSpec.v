@@ -116,11 +116,11 @@
    THE NEST ([gunknown_types_asks_calls]): WHAT IS ASKED OF THE CALLS,
    FROM THE STATES THAT FOLLOW THE STATE OF THE CALL. IT IS NO RECORD
    OF ONE RUN, and it does not say that a call returns. It is the
-   landed [unknown_types_asks] (SimplifyJoinUnknownTypesSpec.v), each
+   [unknown_types_asks] (SimplifyJoinUnknownTypesSpec.v), each
    call asked from the states with [gok] that follow the state in
    which the call before it ended and that hold its input
-   ([glater_ok]); the landed one asks each with every fuel and from
-   every state. (The landed nest asks the modes of the declared map
+   ([glater_ok]); the one in the tree asks each with every fuel and from
+   every state. (The nest in the tree asks the modes of the declared map
    as one call; this one, as the unit before the codes, of the
    calls that make them, one for each parameter.)
    - Wherever the calls that make one unknown allocation mode for

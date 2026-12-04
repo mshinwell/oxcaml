@@ -41,7 +41,7 @@
 
 (* The proofs of the statements of SimplifyApplyContCorrectSpec.v. The
    lemmas [uses_after_wide], [simplify_apply_cont_core_kept_wide] and
-   [simplify_apply_cont_within_wide] are the landed [uses_after]
+   [simplify_apply_cont_within_wide] are the [uses_after]
    (SimplifyApplyContProofs.v), [simplify_apply_cont_core_kept] and the
    proof of [simplify_apply_cont_within] (SimplifyApplyContWithinProofs.v),
    their statements and proofs copied with the old uses read by

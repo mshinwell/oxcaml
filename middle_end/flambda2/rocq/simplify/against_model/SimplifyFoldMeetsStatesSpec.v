@@ -52,7 +52,7 @@
    of the arguments and the kinds of the parameters. For each pair it
    calls [T.unknown_with_subkind] on the kind and then [T.meet] on
    the environment so far, the type of the argument and the type
-   that the call before answered. The landed lemmas of that fold
+   that the call before answered. The lemmas of that fold
    ([meet_step] and the fold in [text_add_continuation_use],
    SimplifyApplyContProofs.v) take six fields of the group
    [environments] and the rule [fold_left_map2_inv] of [library], in
@@ -77,7 +77,7 @@
      of a record of runs.
    - [environments_give_fold_meets_calls_statement]: at a reading
      that is the same at each state, the group [environments] and
-     the nest of the landed lemma give [fold_meets_calls].
+     the nest of the lemma in the tree give [fold_meets_calls].
    The three statements are proved in SimplifyFoldMeetsStatesProofs.v.
 
    THE PREMISES OF [fold_meets_states_statement], EACH AS ITS
@@ -109,7 +109,7 @@
      gives the value the type answered, AND IN WHICH NO NAME UNDER A
      [Get_tag] RELATION OF THE ENVIRONMENT ANSWERED OR OF THE TYPE
      ANSWERED HOLDS AN IMMEDIATE. THE TREE HAS NO EVIDENCE FOR THAT
-     LAST PART: the comment at the landed field of the same claim at
+     LAST PART: the comment at the field in the tree of the same claim at
      one reading ([meet_ok] of [environments],
      SimplifyTypingEnvContractsSpec.v) says "NONE for the last
      clause, of the tags in the answer". The proof here takes the
@@ -173,13 +173,13 @@
    WHY THESE ARE PREMISES AND NO FIELDS. What a meet with the unknown
    type of a subkind keeps is covered by no field: so says the
    comment at [subkind_meets_keep] (SimplifyApplyContSpec.v), the
-   premise in which the landed lemma takes it, of one reading.
+   premise in which the lemma in the tree takes it, of one reading.
    [meet_kept_witness_ok] is of a meet with the type of one constant
    in an environment without extensions. That a meet keeps the
    simples at the normal name mode is a premise on a call and no
    field by the head of SimplifyEnvironmentsMachineSpec.v.
    AT A READING THAT IS THE SAME AT EACH STATE THEY ASK NO MORE THAN
-   THE LANDED LEMMA TOOK ([environments_give_fold_meets_calls_
+   THE LEMMA IN THE TREE TOOK ([environments_give_fold_meets_calls_
    statement], section 4): from the group [environments] at the
    reading [R] (the proof takes its field [meet_terms]) and the
    nest [subkind_meets_keep R te tys kss], the calls of the fold
@@ -203,8 +203,8 @@
      use; with that width of 64 bits it runs as [meets_fold_step].
      The proof of the lemma [add_use_wp]
      (SimplifyRecordUseStatesProofs.v) shows it, where that call
-     answers 64 bits, as [add_use_calls] of that file asks. The landed
-     lemma takes the same of the width as a premise ([use_width_is_64],
+     answers 64 bits, as [add_use_calls] of that file asks. The
+     lemma in the tree takes the same of the width as a premise ([use_width_is_64],
      SimplifyApplyContSpec.v). For a target of 32 bits nothing is said.
    - The claims of the groups and the two contracts of text: the
      heads of their files say the limits of each.
@@ -457,7 +457,7 @@
    [meets_chain_is_met_chain] of SimplifyFoldMeetsStatesProofs.v say,
    of [meets_chain_kept] and of [meets_chain], that each holds where
    the predicate of SimplifyApplyContProofs.v holds, and only there;
-   the proofs use the landed lemmas of [met_chain] ([met_chain_nil],
+   the proofs use the lemmas of [met_chain] ([met_chain_nil],
    [met_chain_step], [met_chain_bottom]) at them. The premises
    and the conclusion of [fold_meets_states_statement] repeat those
    of the fold in [text_add_continuation_use], with the readings at
@@ -685,9 +685,9 @@ Definition fold_meets_keeps_statement : Prop :=
 (*    state                                                                 *)
 (* ======================================================================== *)
 
-(* THE PREMISES AT THE CALLS ASK NO MORE THAN THE LANDED LEMMA TOOK.
+(* THE PREMISES AT THE CALLS ASK NO MORE THAN THE LEMMA IN THE TREE TOOK.
    Where the reading of each state is the reading [R] of the group
-   [environments], the nest of the landed lemma ([subkind_meets_keep],
+   [environments], the nest of the lemma ([subkind_meets_keep],
    which [fold_meets_keep] gives at the fold) gives the calls of the
    fold at each anchor. *)
 Definition environments_give_fold_meets_calls_statement : Prop :=

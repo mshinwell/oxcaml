@@ -68,7 +68,7 @@
    clause and this one.
 
    THE PREMISES OF THE TWO STATEMENTS beside the data and the clause:
-   those of the kept form (the landed group [simplified_eliminator]
+   those of the kept form (the group [simplified_eliminator]
    at the readings of every state; the two claims
    [let_cont_eliminators] and the claim [rebuild_let_cont_text] of
    SimplifyLetContRebuildCallsSpec.v, each assumed), and

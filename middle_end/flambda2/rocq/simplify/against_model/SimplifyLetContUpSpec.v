@@ -60,7 +60,7 @@
    the rebuilt handler, A CONDITION TO BE DISCHARGED.
 
    THE PREMISES OF THE STATEMENT beside the data and the clause: the
-   landed group [simplified_eliminator] at the readings of every
+   group [simplified_eliminator] at the readings of every
    state; TWO CLAIMS, ASSUMED ([let_cont_eliminators]) and A CLAIM,
    ASSUMED ([rebuild_let_cont_text]), of
    SimplifyLetContRebuildCallsSpec.v.
@@ -115,7 +115,7 @@ Definition let_cont_up_statement : Prop :=
        Prop)
     (acc_ok : ocaml_state -> UAt -> Prop),
     let St := record_states starts in
-    (* The landed group, and the three claims of the calls. *)
+    (* The group in the tree, and the three claims of the calls. *)
     (forall s : ocaml_state, simplified_eliminator (Xs s)) ->
     let_cont_eliminators ->
     rebuild_let_cont_text ->

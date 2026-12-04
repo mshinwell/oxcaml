@@ -90,7 +90,7 @@
        ([unknown_types_machine],
        SimplifyJoinUnknownTypesStatesProofs.v).
    - The two answers of that theorem give [handler_made] by two
-     landed lemmas of the model alone ([params_typed_then_none],
+     lemmas of the model alone ([params_typed_then_none],
      [handler_shown], SimplifyJoinHandlerNoJoinProofs.v).
 
    THE THEOREM OF THE PARAMETERS GIVEN THE UNKNOWN TYPES IS USED TWICE,
@@ -131,7 +131,7 @@
    of the call of the function ([join_flag_off_from]); the walk
    reads the flag at the state after the addition of the lifted
    constants, which comes after the state of the call because the
-   three calls before it keep the states. (The landed
+   three calls before it keep the states. (The
    [join_flag_off] asks it of every state.)
 
    NOT USED: [cut_after] and whether the continuation is recursive,

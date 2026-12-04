@@ -146,8 +146,8 @@
    after which the text keeps the pair (the head of
    SimplifyReifyKeepsSpec.v says which, with the counts at real
    calls). [reifies_by_keeping] IS NEW WITH THIS UNIT
-   (SimplifyReifiesSpec.v): no landed theorem about a primitive
-   concludes it. The landed theorems that say something of the flag
+   (SimplifyReifiesSpec.v): no theorem in the tree about a primitive
+   concludes it. The theorems in the tree that say something of the flag
    of a result conclude that it is false ([does_not_reify]), which
    the premise takes too.
 

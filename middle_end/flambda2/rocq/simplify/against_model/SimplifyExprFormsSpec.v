@@ -34,9 +34,9 @@
 
    1. [term_data]: WHAT A SIMPLIFIED EXPRESSION SAYS OF A TERM OF THE
       MODEL, under an environment, BY THE CONSTRUCTOR OF THE TERM. Of an
-      [Apply_cont] it is the data of the landed theorem
+      [Apply_cont] it is the data of the theorem
       ([apply_cont_data], SimplifyApplyContSpec.v); of a [Switch], that
-      of its landed theorem ([switch_described], SimplifySwitchSpec.v);
+      of its theorem ([switch_described], SimplifySwitchSpec.v);
       of [Invalid], that the expression is the terminator Invalid. Of a
       [Let], a [Let_cont] (non-recursive or recursive) and an [Apply] it
       is an argument, one field of [in_work] for each: each is given the
@@ -63,7 +63,7 @@
       [tenv] fits it, a simple keeps its kind, every name known stays
       known), and every simple that may occur in terms under [tenv]
       may occur in terms under it. AND [kept] RELATES THE
-      ACCUMULATOR GIVEN AND THE ONE HANDED ON (below). The landed theorems of an
+      ACCUMULATOR GIVEN AND THE ONE HANDED ON (below). The theorems in the tree of an
       [Apply_cont] and of a [Switch] show the exits at [good] only: the
       steps at those constructors take stronger statements of them,
       each in a file of its constructor.
@@ -75,7 +75,7 @@
       rule Alpha_context); at the top its soundness and the model's
       refinement of equivalent terms carry the refinement of the
       variant to the term.
-   3. [up]: THE WAY UP, in the form of the landed theorems of the way
+   3. [up]: THE WAY UP, in the form of the theorems in the tree of the way
       up. A function [rebuild] (the shape of [rebuild_expr] at a fuel)
       satisfies [up] if: of a simplified expression that describes
       [e_m] ([data]), under an upwards accumulator that has the
@@ -97,9 +97,9 @@
    accumulator and the answers of the model at the continuations that
    it has an entry for (one case for each kind of entry: it stays, it is
    unreachable, its rewrite drops arguments, a shortcut is recorded,
-   its handler is inlinable). The landed [uacc_relates]
+   its handler is inlinable). The [uacc_relates]
    (SimplifyExprUpRelationSpec.v) is that relation, with a case for
-   each kind of entry; the landed [uacc_answers] is it at its first two
+   each kind of entry; the [uacc_answers] is it at its first two
    cases. A statement that takes these forms names the relation that it
    takes.
    [answers_ok] IS AN ARGUMENT TOO: what the rules of the model ask of
@@ -117,11 +117,11 @@
    says and one line of evidence that begins ASSUMED.
 
    [uses_of] IS AN ARGUMENT TOO, of [down]: the reading of the uses that
-   an accumulator has recorded for a continuation. The landed
+   an accumulator has recorded for a continuation. The
    [uses_read] reads only uses whose argument types are aliases of
    simples; the uses of a call carry unknown types, or aliases of
    variables bound in types only. So the reading is a parameter; the
-   landed theorems take [uses_read].
+   theorems in the tree take [uses_read].
 
    [kept] IS AN ARGUMENT TOO, of [down]: a relation between the
    accumulator that the function is given and the one that it hands to

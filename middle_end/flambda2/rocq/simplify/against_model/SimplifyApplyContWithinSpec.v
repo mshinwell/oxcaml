@@ -27,7 +27,7 @@
 
 
 (* THE WAY DOWN OF AN [Apply_cont], WITH EVERY LIST OF OUTER PLACES
-   KEPT: the landed (D) of SimplifyApplyContSpec.v
+   KEPT: the (D) of SimplifyApplyContSpec.v
    ([simplify_apply_cont_down_statement]), word for word, but the
    continuation is told two things of the new uses of each
    continuation [k], in the place of their exits at [good], and one

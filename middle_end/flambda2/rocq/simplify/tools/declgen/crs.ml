@@ -25,7 +25,7 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* THE QUESTIONS FOR A HUMAN that stand at the head of files of decl/. This file
+(* THE QUESTIONS IN A [CR] that stand at the head of files of decl/. This file
    follows no file of the compiler.
 
    A row is a file of decl/, who is asked, the words, and what the words say of

@@ -37,7 +37,7 @@
    simplify/env/continuation_uses_env.ml 65 to 109): the arity recorded
    for the continuation, the fold of the meets over the types of the
    arguments and the kinds of the parameters, and the use added to the
-   uses of the continuation. The landed lemma of the same call
+   uses of the continuation. The lemma of the same call
    ([da_record_continuation_use], SimplifyApplyContProofs.v) is in the
    form of all states and of one reading, and takes the group
    [environments] whole. HERE THE READING IS OF EACH STATE ([Rs]), and
@@ -76,14 +76,14 @@
    - [environments_give_record_use_calls_statement]: at a reading that
      is the same at each state, the group [environments], the width of
      64 bits and [subkind_meets_keep] of the arities (the premises of
-     the landed lemma), WITH ONE PREMISE MORE, [meet_alias_left_calls]
+     the lemma in the tree), WITH ONE PREMISE MORE, [meet_alias_left_calls]
      at every call (SimplifyAliasSubkindCallsPortSpec.v), give
      [record_use_calls]. It takes that premise explicitly; the comment at
      [environments_give_subkind_claims_statement] distinguishes its
      raw-value conclusion from the reading condition.
    - [environments_give_subkind_claims_statement]: at such a reading,
      the group [environments] gives [subkind_claims]. A NEW STATEMENT:
-     what is landed of the kind is over a machine and from the records
+     what the tree has of the kind is over a machine and from the records
      of the form before (SimplifyEnvironmentsMachineSpec.v), not from
      [environments]. The displayed bridge statements do not conclude
      [meet_kept_claims]: the comment at the statement compares the fields.
@@ -117,7 +117,7 @@
    - Of the width of 64 bits that [record_use_calls] asks where
      [T.Typing_env.machine_width] returns: it is false of a 32-bit
      build (the comment at [use_width_is_64], SimplifyApplyContSpec.v,
-     says so of the landed premise).
+     says so of the premise in the tree).
    - Of the two nests of the fold of the meets that [record_use_calls]
      takes ([fold_meets_calls], [fold_meets_claims_calls]): the head of
      SimplifyFoldMeetsAtCallsSpec.v, at the words WHAT MAY NOT HOLD OF
@@ -303,9 +303,9 @@ Definition record_use_states_statement : Prop :=
 (*    state                                                                 *)
 (* ======================================================================== *)
 
-(* FROM THE LANDED PREMISES WITH ONE ADDITIONAL PREMISE: at the reading
+(* FROM THE PREMISES IN THE TREE WITH ONE ADDITIONAL PREMISE: at the reading
    [R] of the group, the same at each state, where the width is 64 bits
-   and [subkind_meets_keep] holds as the landed lemma takes it, AND
+   and [subkind_meets_keep] holds as the lemma in the tree takes it, AND
    [meet_alias_left_calls] holds for every meet input tuple and every
    anchor, the calls are as [record_use_calls] asks at every anchor. *)
 Definition environments_give_record_use_calls_statement : Prop :=

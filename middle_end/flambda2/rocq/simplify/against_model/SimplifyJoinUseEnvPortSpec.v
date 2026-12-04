@@ -33,9 +33,9 @@
    to 315) AT THE MACHINE OF THE TEXT, WITH ITS WHOLE PREMISE AS ONE
    DEFINITION. Proofs: SimplifyJoinUseEnvPortProofs.v.
 
-   IT IS THE LANDED STATEMENT [compute_use_env_with_ids_statement]
+   IT IS THE STATEMENT [compute_use_env_with_ids_statement]
    (SimplifyJoinUseEnvSpec.v), STATED AGAIN in the form of the states
-   and over codes. The landed one takes, of one reading of no state,
+   and over codes. The one in the tree takes, of one reading of no state,
    the groups [environments], [parameters], [definitions],
    [parameter_variables], [denv_texts], [folds], [use_texts] and
    [use_denv_texts], and the premises [use_reads], [params_read],
@@ -286,7 +286,7 @@ Definition port_use_env_whole_premise (St : states)
 
 (* WHAT THE FUNCTION ANSWERS: the typing environment of the text of
    the environment answered reads, AT THE STATE AFTER, as an
-   environment of the model of which [use_made] holds (the landed
+   environment of the model of which [use_made] holds (the
    conclusion, SimplifyJoinUseEnvSpec.v). *)
 Definition use_env_answer
     (good : Typing_env.t -> static_env -> env -> Prop)

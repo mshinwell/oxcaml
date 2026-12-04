@@ -36,7 +36,7 @@
    IT IS THE PROOF OF [handler_one_use_made]
    (SimplifyJoinHandlerOneUseMadeStatesProofs.v) WRITTEN AGAIN, STEP
    FOR STEP, WITH THREE CHANGES: the premise is given in parts, so the
-   line that takes the landed premise to its parts is not here; after
+   line that takes the premise in the tree to its parts is not here; after
    DE.add_lifted_constant_state, the nest gives an environment that is
    the one of the use with the symbols added; and the last step takes
    [use_made] of the one to [use_made_with] of the other by

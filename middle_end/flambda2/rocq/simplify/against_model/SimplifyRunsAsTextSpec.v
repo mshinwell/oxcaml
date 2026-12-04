@@ -34,7 +34,7 @@
    value as its text. A unit takes its
    claims of text over a machine in that form, and writes none of its
    own; at the machine of the text this statement gives them in the
-   landed form.
+   form in the tree.
 
    This file follows no file of the compiler. *)
 

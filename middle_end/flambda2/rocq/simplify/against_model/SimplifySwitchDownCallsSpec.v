@@ -37,7 +37,7 @@
    WHAT IT IS OF. The text of [simplify_switch] (Simplify_switch_expr.v
    1667 to 1754; simplify/simplify_switch_expr.ml 1040 to 1096) and of
    [simplify_arm] (Simplify_switch_expr.v 1369 to 1427;
-   simplify_switch_expr.ml 848 to 887). The landed walk of that text
+   simplify_switch_expr.ml 848 to 887). The walk of that text
    ([simplify_switch_down_within_wide], SimplifySwitchCorrectProofs.v,
    after [simplify_switch_down_within], SimplifySwitchWithinSpec.v) is in
    the form of all states and of one reading, and takes the groups
@@ -74,12 +74,12 @@
    [type_simple_in_term] of [simples]. What is gained is that each is
    asked of the states of the calls of this text only.
 
-   WHAT [switch_down_states_statement] ASKS LESS than the landed walk:
+   WHAT [switch_down_states_statement] ASKS LESS than the walk in the tree:
    - no group [simples] and no group [environments];
    - so [equation_terms] (and every field [equation_*], [meet_names],
      [meet_alias_right]) is not asked at all;
    - [type_simple_in_term] and [meet_terms] only at the calls above.
-   WHAT IT ASKS MORE, which the landed groups do not give. The bridge
+   WHAT IT ASKS MORE, which the groups in the tree do not give. The bridge
    below ([switch_groups_give_calls_statement]) takes
    [meet_alias_left_calls] at every call as an extra premise. At every
    anchor its conclusion is the nest together with [normal_mode_claim]
@@ -89,21 +89,21 @@
      (SimplifySwitchTextClaimsSpec.v) and [cue_update_keeps]
      (SimplifyRecordUseStatesSpec.v): the walk of the calls that take a
      function, in the place of the walk owed [switch_text_keeps] of the
-     landed case;
+     case in the tree;
    - two laws of [held], owed: [switch_bindings_held]
      (SimplifySwitchTextClaimsSpec.v), the bindings that [ti_bindings]
      gives of a map of arms held are held, and [cue_parts_held]
      (SimplifyRecordUseStatesSpec.v), the maps of the arities and of the
      uses of a held accumulator are held. A premise at a call asks its
      input held, and no proved law gives these values held;
-   - [fold_left_map2_text_claim] and [list_rev_claim], where the landed
-     lemmas took the rule [fold_left_map2_inv] of [library];
+   - [fold_left_map2_text_claim] and [list_rev_claim], where the
+     lemmas in the tree took the rule [fold_left_map2_inv] of [library];
    - [readings_follow] at the reading, which [simplify_simples] in the
      form of the states takes: at a reading that is the same at each
      state four of its fields hold by computation, and
      [variable_type_held] does not.
-   - AT THE MEETS OF THE FOLD OF 4., [meet_alias_left_calls]: the landed
-     walk took that the answer of the meet READS AS the alias type (the
+   - AT THE MEETS OF THE FOLD OF 4., [meet_alias_left_calls]: the
+     walk in the tree took that the answer of the meet READS AS the alias type (the
      field [meet_alias_left] of [environments]); the fold of the meets
      in the form of the states takes that it IS the first type given,
      an equality of values of the machine, and a reading does not give
@@ -118,14 +118,14 @@
    [list_rev_claim], [fold_right_text_claim], [normal_mode_claim]), the
    keeps ([switch_keeps], [cue_update_keeps]), the laws of [held]
    ([switch_bindings_held], [cue_parts_held]), [readings_follow] (a law
-   of the readings and the states), the laws of [good], and the landed
-   groups of one reading that are not of these calls ([texts], [cmaps],
+   of the readings and the states), the laws of [good], and the
+   groups in the tree of one reading that are not of these calls ([texts], [cmaps],
    [apply_conts], [simplified], [accumulator], [library], [switches])
-   with the landed premises on the accumulator, the [Switch] and the
+   with the premises in the tree on the accumulator, the [Switch] and the
    arms. NEITHER IS SAID TO FOLLOW FROM THE OTHER. The bridge states its
    particular conditional result.
 
-   THE READINGS. As in the landed case and in the row of
+   THE READINGS. As in the case in the tree and in the row of
    [simplify_expr_correct] of the README: the readings [R], [X] and [S]
    are of no state. The premises on calls are asked at the reading of
    each state [fun _ => R].
@@ -346,7 +346,7 @@ Definition switch_down_calls (St : states) (Rs : ocaml_state -> readings)
    [ok] of the record, holding the accumulator and the [Switch], the
    calls of this [Switch] as [switch_down_calls] asks. Where the rest
    [down_to_up], from every state with [ok] after [s0] that holds what it
-   is given, ends in [Q s0] where the landed walk gives it what it says,
+   is given, ends in [Q s0] where the walk in the tree gives it what it says,
    the text ends in [Q s0]. *)
 Definition switch_down_states_statement : Prop :=
   forall (starts : run_start -> Prop) (R : readings) (X : expr_readings)
@@ -445,17 +445,17 @@ Definition switch_down_states_statement : Prop :=
             (Q s0) any_exn n s0.
 
 (* ======================================================================== *)
-(* 4. The bridge: what the landed premises give                             *)
+(* 4. The bridge: what the premises in the tree give                             *)
 (* ======================================================================== *)
 
-(* WHAT THE LANDED PREMISES GIVE: at a reading that is the same at each
-   state, the groups of the landed walk, with [simples] and
+(* WHAT THE PREMISES IN THE TREE GIVE: at a reading that is the same at each
+   state, the groups of the walk in the tree, with [simples] and
    [environments], and its premises on the accumulator, the [Switch] and
    the arms, WITH ONE PREMISE MORE, [meet_alias_left_calls] at every call,
    give the calls of this [Switch] as [switch_down_calls] asks, at every
    anchor, and the two claims of [simples] that name no reading. EVERY
    SENTENCE OF THE NEST BUT [meet_alias_left_calls] IS GIVEN BY THE
-   LANDED GROUPS: [type_simple_calls] and [coercion_calls] by [simples]
+   GROUPS IN THE TREE: [type_simple_calls] and [coercion_calls] by [simples]
    (simples_give_type_simple_calls_statement,
    simples_give_coercion_calls_statement, SimplifySimplesCallsPortSpec.v);
    the four premises of each arm's meet by [environments]

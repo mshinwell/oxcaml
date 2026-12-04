@@ -87,11 +87,11 @@
    rebuilds it by the local function of [rebuild_expr] on the rest of
    the lets and let-conts; that function at a fuel runs as
    [rebuild_expr] one unit above on an expression with those parts
-   (the landed [simplified_eliminator]), and the statement takes such
+   (the [simplified_eliminator]), and the statement takes such
    an expression ([se_b]).
 
    THE PREMISES.
-   - The landed group [simplified_eliminator] (SimplifyExprFormsSpec.v).
+   - The group [simplified_eliminator] (SimplifyExprFormsSpec.v).
    - TWO CLAIMS, ASSUMED ([let_cont_eliminators]): the eliminator of
      the handlers of a [Let_cont], on what its maker made of four
      parts, runs its function on those parts; the same of the

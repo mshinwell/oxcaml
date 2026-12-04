@@ -33,9 +33,9 @@
    credits owed? *)
 
 (* PHYSICAL EQUALITY AT THE STATES OF RECORD, ON THE CODES OF THE
-   DECLARED TYPES ([phys_equal_correct_states]): the landed
+   DECLARED TYPES ([phys_equal_correct_states]): the
    [simplify_phys_equal_correct] (SimplifyPhysEqualSpec.v) stated again
-   under a new name; the landed theorem stays as it is.
+   under a new name; the theorem in the tree stays as it is.
 
    THE STATEMENT. From every state of record ([record_states starts]:
    reached from the starts of Simplify by the list of record) with
@@ -65,7 +65,7 @@
    ASSUMED, NOT PROVED: the laws of the states ([state_laws]); the
    seven claims (the calls have no text in this tree). No claim of
    text is taken. WHAT IS ASKED AT EVERY STATE: the start condition and
-   two claims ([typing_env_ok], [make_variable_ok]) use the landed
+   two claims ([typing_env_ok], [make_variable_ok]) use the
    [accumulator_reads], and the laws include [accumulator_follows]:
    that reading is of runs of two declared calls from every state and
    at every fuel.

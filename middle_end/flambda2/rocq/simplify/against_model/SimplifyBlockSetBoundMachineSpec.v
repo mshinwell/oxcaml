@@ -133,8 +133,8 @@ Import ListNotations.
    in the environment; the environment is well formed and fits; the
    two properties of the valuations ([good_valid],
    [good_kept_by_binding] at the kind of the values). Each is a
-   definition of the model or of the landed files, used as it is.
-   They are the landed [binds_premises] (SimplifyResultBindsSpec.v)
+   definition of the model or of other files of this folder, used as it is.
+   They are the [binds_premises] (SimplifyResultBindsSpec.v)
    without the reading of the bound variable and without
    [binding_keeps]. *)
 Definition block_set_model_premises

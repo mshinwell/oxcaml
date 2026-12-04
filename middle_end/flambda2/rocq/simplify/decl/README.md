@@ -23,8 +23,8 @@ says which text of it was read (the section "What a file says that it was
 made from"): no commit is named.
 Two interfaces have no header (`backend/debug/dwarf/dwarf_flags/dwarf_flags.mli`
 and `utils/target_system.mli`): their files say so in its place.
-Four files have, under the header or under those words, a QUESTION FOR A
-HUMAN: one comment that begins with the word `CR` and the name of who is
+Four files have, under the header or under those words, a question in
+one comment that begins with the word `CR` and the name of who is
 asked. They are those two files (which header should they have?) and
 `Numeric_types.v` and `Rebuilt_expr__local.v` (see the next paragraph: who
 is to be credited for what they have of the standard library?). The words

@@ -37,7 +37,7 @@
    the first part of that file.
 
    IT STATES AGAIN, in the form of the codes and of the states of
-   record, the landed [simplify_mutable_load_binds_statement]
+   record, the [simplify_mutable_load_binds_statement]
    (SimplifyMutableBlockLoadSpec.v 201).
 
    THE STATEMENT, IN ONE SENTENCE: at the states of record, under the
@@ -48,7 +48,7 @@
    result [r] at a state [s'], then [r] gives the [Let] what its
    rules take, READ AT [s'] ([result_binds_as_text],
    SimplifyBlockSetBoundStatesSpec.v), and [r] does not ask for
-   reification. THE CONCLUSION OF THE LANDED STATEMENT, read at [s'],
+   reification. THE CONCLUSION OF THE STATEMENT IN THE TREE, read at [s'],
    FOLLOWS ([mutable_load_binds_scoped_statement], a corollary).
 
    THE CONCLUSION IS THAT OF THE UNIT BEFORE (the store to a field of a
@@ -64,21 +64,21 @@
    CONCLUSION DOES NOT SAY WHICH OF THE TWO KINDS OF RESULT IS RETURNED,
    nor which term a result with a term has.
 
-   AGAINST THE LANDED STATEMENT: THE SIX GROUPS AND WHAT IS IN THEIR
-   PLACE. The landed statement takes [makers] (14 fields), [texts]
+   AGAINST THE STATEMENT IN THE TREE: THE SIX GROUPS AND WHAT IS IN THEIR
+   PLACE. The statement in the tree takes [makers] (14 fields), [texts]
    (10), [binding_texts] (2), [definitions] (8), [environments] (14)
    and [block_access] (7): six groups of no state, 55 fields, of
    which some are claims about calls, asked at every fuel and from
    every state, and some are facts of no call (in [makers]). HERE:
     - of [makers]: ONE CLAIM, that what the declared
-      [SPR.create_invalid] returns is Invalid (the landed
+      [SPR.create_invalid] returns is Invalid (the
       [make_invalid]);
     - of [block_access]: FIVE CLAIMS: whether a simple is a constant
-      (the landed [constant_is_constant]); the kind of the result of
-      a load (the landed [result_kind_of_load]); the unknown type of
-      a kind (the landed [type_unknown]); the declared
-      [SPR.create_unknown] returns as its text (the landed
-      [text_create_unknown]); the record of a term (the landed
+      (the [constant_is_constant]); the kind of the result of
+      a load (the [result_kind_of_load]); the unknown type of
+      a kind (the [type_unknown]); the declared
+      [SPR.create_unknown] returns as its text (the
+      [text_create_unknown]); the record of a term (the
       [named_of_term]). The six are one group
       ([mutable_load_bound_claims]), in the form of the states. ITS
       TWO OTHER FIELDS ARE NOT TAKEN (they are of the store);
@@ -89,36 +89,36 @@
       of a variable, at the reading of expressions of every state;
       the name of a variable and the kind of a type; the
       definition; the equation;
-    - AND THE LAWS, which the landed statement has not: the five
+    - AND THE LAWS, which the statement in the tree has not: the five
       laws that the readings follow the states, and the two that
       the text of a value held is held.
-   The landed groups [makers] and [block_access] at one reading give
+   The groups [makers] and [block_access] at one reading give
    the six claims at that reading taken at every state, at the
-   landed reading of a kind ([landed_give_load_claims_statement]).
+   reading in the tree of a kind ([landed_give_load_claims_statement]).
 
-   ONE READING OF A KIND. The landed claim on the kind of the result
+   ONE READING OF A KIND. The claim in the tree on the kind of the result
    says that the kind IS [K.Value]: it takes no reading of a kind.
-   The landed claim on the unknown type takes the fixed function
-   [kind_of_compiler]. (The landed claims of the binding take a
-   reading [kind_of] that the landed statement quantifies.)
+   The claim in the tree on the unknown type takes the fixed function
+   [kind_of_compiler]. (The claims in the tree of the binding take a
+   reading [kind_of] that the statement in the tree quantifies.)
    HERE the two claims and the claims of the binding take ONE reading
    of a kind, [kind_of], a variable of the statement: the kind of
    the result READS AS the kind of the values, and the unknown type
    of a kind reads as the model's unknown type of what the kind reads
    as.
 
-   AGAINST THE LANDED PREMISES ON THE INPUTS. The landed
-   [block_load_inputs_read] reads the accumulator by the landed
-   reading (two declared calls, from every state) and names the
+   AGAINST THE PREMISES IN THE TREE ON THE INPUTS. The
+   [block_load_inputs_read] reads the accumulator by the
+   reading in the tree (two declared calls, from every state) and names the
    model's access kind, the mark and the field. HERE THE TYPING
    ENVIRONMENT OF THE TEXT OF THE ACCUMULATOR reads as the
    environment, at the state of the call, and the statement names
    the model's load [d] that the term reads as
-   ([block_load_inputs_read_text]; it gives the landed one, for some
+   ([block_load_inputs_read_text]; it gives the one in the tree, for some
    access kind, mark and field of which [d] is the load:
    [block_load_inputs_read_of_text_statement]). THE MARK OF THE LOAD
-   IS NOT ASKED TO BE [Mutable], as in the landed statement. Of the
-   seven parts of the landed [binds_premises]: five are of no state
+   IS NOT ASKED TO BE [Mutable], as in the statement in the tree. Of the
+   seven parts of the [binds_premises]: five are of no state
    and are asked as they are ([binds_premises_states]); the reading
    of the bound variable is asked FROM THE STATES AFTER THE STATE OF
    THE CALL ([bound_variable_reads_after]); [binding_keeps] IS NOT
@@ -137,7 +137,7 @@
    and the equation are in the form of the states too, each with the
    guards that its file displays. THE FOUR CLAIMS OF TEXT OF THE
    BINDING (two of a value, two of the adding of a variable) HAVE NO
-   SUCH GUARD: each is in its landed form, asked at every fuel and
+   SUCH GUARD: each is in its form in the tree, asked at every fuel and
    from every state, and it is asked at the reading of expressions
    of every state. Each law has its displayed guards of [ok], [held]
    and [stays]. Only the start ([mutable_load_bound_start]) is of the
@@ -148,7 +148,7 @@
    reads as; that the environment after fits; that the term of the
    result reads at a later state as at [s']; a companion statement
    that the state after is of the record and holds the result; which
-   landed theorems take the landed statement (no census of them is
+   theorems in the tree take the statement in the tree (no census of them is
    made here). NO EXAMPLE: nothing here shows the premise of a run.
 
    REACH: reach not shown. NOTHING HERE IS PROVED OF THE COMPILER: the
@@ -193,9 +193,9 @@ Definition port_load_of_values (p : P.t) : Prop :=
   end.
 
 (* THE CALLS OF THE WALK, IN THE FORM OF THE STATES. THE CLAIMS ARE
-   ASSUMED, NOT PROVED. The second is a field of the landed group
+   ASSUMED, NOT PROVED. The second is a field of the group
    [makers] (SimplifyContractsSpec.v) and the five others are fields
-   of the landed group [block_access]
+   of the group [block_access]
    (SimplifyBlockAccessContractsSpec.v), where the evidence of each
    is said; that evidence was gathered for a reading of no state, and
    of one state of the compiler. Each is asked from the states with
@@ -210,7 +210,7 @@ Record mutable_load_bound_claims (St : states)
      a simple with no reading at that state the claim says nothing
      (the statement asks the reading of the argument at its start).
      Of the answer no the claim says nothing. *)
-  (* ASSUMED. It is the landed field [constant_is_constant]. *)
+  (* ASSUMED. It is the field [constant_is_constant]. *)
   load_constant_is_constant_ok :
     forall v : Simple.t,
       if_returns_ok St v (Simple.is_const v)
@@ -219,14 +219,14 @@ Record mutable_load_bound_claims (St : states)
              simple_reads (Rs s) v v_m ->
              b = true -> exists c : const, v_m = Const c);
   (* What the declared [SPR.create_invalid] returns is Invalid. *)
-  (* ASSUMED. It is the landed field [make_invalid] of [makers]. *)
+  (* ASSUMED. It is the field [make_invalid] of [makers]. *)
   load_create_invalid_ok :
     forall dacc : DA.t,
       if_returns_ok St dacc (SPR.create_invalid dacc)
         (fun _ r _ => is_invalid_result r);
   (* THE KIND OF THE RESULT OF A LOAD with an access kind of values
      reads as the kind of the values. *)
-  (* ASSUMED. The landed field [result_kind_of_load] says that the
+  (* ASSUMED. The field [result_kind_of_load] says that the
      kind IS [K.Value]; at a reading of a kind that reads [K.Value]
      as the kind of the values it gives this. *)
   load_result_kind_ok :
@@ -235,7 +235,7 @@ Record mutable_load_bound_claims (St : states)
       if_returns_ok St p (P.result_kind' p) (fun _ k _ => kind_of k = Value);
   (* THE UNKNOWN TYPE OF A KIND reads, AT THE STATE AFTER, as the model's
      unknown type of what the kind reads as. *)
-  (* ASSUMED. The landed field [type_unknown] is of the fixed reading
+  (* ASSUMED. The field [type_unknown] is of the fixed reading
      [kind_of_compiler]. *)
   load_type_unknown_ok :
     forall k : K.t,
@@ -253,7 +253,7 @@ Record mutable_load_bound_claims (St : states)
      converse; it does not say that the function returns. *)
   (* ASSUMED. IT GIVES MATCHING ENDPOINTS OF A RUN OF THE TEXT; IT DOES NOT
      IDENTIFY WHAT THE DECLARED CALL DOES BETWEEN ITS TWO STATES. The
-     landed field [text_create_unknown] says that, with every fuel
+     field [text_create_unknown] says that, with every fuel
      and from every state, the declared function followed by the
      reading of what it returns ENDS AS the text ends; its tests
      compared what is returned, and NOT THE STATE AFTER (its words).
@@ -270,10 +270,10 @@ Record mutable_load_bound_claims (St : states)
   (* [Simplified_named.create] of a term that is a simple or a
      primitive, IF IT RETURNS, returns a record whose term is that
      simple, or that primitive with its debugging information
-     ([port_is_term], SimplifyBlockSetBoundStatesSpec.v: the landed
+     ([port_is_term], SimplifyBlockSetBoundStatesSpec.v: the
      [is_the_term], which says nothing of a term of another
      form). *)
-  (* ASSUMED. It is the landed field [named_of_term]. *)
+  (* ASSUMED. It is the field [named_of_term]. *)
   load_named_of_term_ok :
     forall (mw : Simplify.decl.Target_system.Machine_width.t)
       (term : Named.t),
@@ -307,9 +307,9 @@ Definition port_mutable_load_bound_claims_iff_statement : Prop :=
     port_mutable_load_bound_claims St Rs kind_of
     <-> mutable_load_bound_claims St Rs kind_of.
 
-(* The two landed groups at one reading give the six claims at that
+(* The two groups in the tree at one reading give the six claims at that
    reading taken at every state, at every record of states, at the
-   landed reading of a kind. *)
+   reading in the tree of a kind. *)
 Definition landed_give_load_claims_statement : Prop :=
   forall R : readings,
     makers R -> block_access R ->
@@ -321,7 +321,7 @@ Definition landed_give_load_claims_statement : Prop :=
 (* ======================================================================== *)
 
 (* THE TERM IS A LOAD, BY THE PRIMITIVE GIVEN, OF THE SIMPLE [a], AND WHERE
-   [a] READS AS [arg_m] IT READS AS [d]: the landed
+   [a] READS AS [arg_m] IT READS AS [d]: the
    [block_load_inputs_read] (SimplifyMutableBlockLoadSpec.v) without
    the readings of the accumulator, of the argument and of [a], with
    the model's load named. *)
@@ -352,7 +352,7 @@ Definition block_load_inputs_read_text (R : readings) (X : expr_readings)
   /\ (exists a : Simple.t,
         port_load_reads B term prim a arg_m d /\ simple_reads R a arg_m).
 
-(* It gives the landed reading of the inputs, for some access kind,
+(* It gives the reading in the tree of the inputs, for some access kind,
    mark and field of which [d] is the load, under the two claims of
    text of a value. *)
 Definition block_load_inputs_read_of_text_statement : Prop :=
@@ -449,8 +449,8 @@ Definition mutable_load_bound_statement : Prop :=
              good' (record_states starts) Rs Xs x_m Value tenv d r s'
            /\ does_not_reify r).
 
-(* THE STATEMENT WITH THE LANDED [result_binds_as]: the same premises;
-   the accumulator of the result is read by the landed reading, at
+(* THE STATEMENT WITH THE [result_binds_as]: the same premises;
+   the accumulator of the result is read by the reading in the tree, at
    the state after. A COROLLARY OF THE STATEMENT ABOVE: it concludes
    less. Proved: [mutable_load_binds_scoped]. *)
 Definition mutable_load_binds_scoped_statement : Prop :=

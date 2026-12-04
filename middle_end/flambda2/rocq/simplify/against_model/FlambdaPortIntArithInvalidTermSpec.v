@@ -483,7 +483,7 @@
    - NOT THAT THE MODEL IS THE COMPILER. 1, 2 and 3 are about the
      model's definitions, which the model's files give as to be
      reviewed against the compiler. And they stand on three choices of
-     the model that are marked for the human: D14 (no result on a zero
+     the model, entries of its DECISIONS.md: D14 (no result on a zero
      divisor), D26 (strict satisfaction, and poison), D32 (what is
      asked of a well-formed type). A list of what a theorem rests on
      does not show those.

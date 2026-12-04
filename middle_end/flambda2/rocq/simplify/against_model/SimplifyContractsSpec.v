@@ -73,7 +73,7 @@
    to the constant).
 
    THE WIDTH IN THE CLAIMS OF THE NUMBERS. The claims of the arithmetic
-   have no premise on the machine width, as the landed ones had. [fits]
+   have no premise on the machine width, as the ones in the tree had. [fits]
    is a reading that is given. IT IS MEANT TO BE: the number has the
    64-bit width. The claims of the constants, of the equality and of
    the arithmetic are ASSUMED of the numbers that fit. NOTHING PROVES

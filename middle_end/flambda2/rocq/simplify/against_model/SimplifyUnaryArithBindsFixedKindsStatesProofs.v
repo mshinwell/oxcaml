@@ -27,10 +27,10 @@
 
 (* THE EIGHT BRIDGES OF SimplifyUnaryArithBindsFixedKindsStatesSpec.v,
    each a corollary: of the function, by [unary_arith_binds_states] and
-   the landed [kind_of_int_or_float_int] (SimplifyUnaryKindsProofs.v);
+   the [kind_of_int_or_float_int] (SimplifyUnaryKindsProofs.v);
    of each module, by its declared-kind instance
    ([int_arith_*_binds_states], SimplifyUnaryArithBindsFullStatesProofs.v)
-   and the landed field of its kind, by [fixed_of_declared]. The kind of
+   and the field in the tree of its kind, by [fixed_of_declared]. The kind of
    the model's unary arithmetic is the model's kind of its integer kind,
    by computation.
 

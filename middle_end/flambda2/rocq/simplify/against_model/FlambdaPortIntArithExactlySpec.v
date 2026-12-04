@@ -380,7 +380,7 @@
    - NOT THAT THE MODEL IS THE COMPILER. The two statements are about
      the model's definitions, which the model's files give as to be
      reviewed against the compiler. And they stand on choices of the
-     model that are marked for the human: D26 (strict satisfaction, and
+     model, entries of its DECISIONS.md: D26 (strict satisfaction, and
      poison) and D32 (what is asked of a well-formed type). D14 is in
      the model's operation as it is; the lines of the table with
      [Exactly] do not meet it. A list of what a theorem rests on does

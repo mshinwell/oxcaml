@@ -48,14 +48,14 @@
    SimplifyReinterpTaggedInt64StatesProofs.v, and the five bridges
    of section 4 in the first part of that file.
 
-   THE LANDED STATEMENTS of the numbers of this file that this file does
+   THE STATEMENTS IN THE TREE of the numbers of this file that this file does
    not name: 112 [unary_int_arith_cases] (SimplifyUnaryBindsProofs.v);
    131 [opaque_identity_correct_statement] (SimplifyUnaryKindsSpec.v);
    132 [unary_int_arith_correct], 133 to 139 the seven
    [int_arith_*_correct], 149 [unary_int_arith_unknown], 150 to 156 the
    seven [int_arith_*_unknown] (SimplifyUnaryKindsProofs.v). The seven
    are in the order tagged, naked_imm, int8, int16, int32, int64,
-   nativeint. For 92 to 99 no landed statement is given here;
+   nativeint. For 92 to 99 no statement in the tree is given here;
    SimplifyOpaqueIdentityStatesProofs.v names beside them the theorem
    [unary_arith_binds_states]
    (SimplifyUnaryArithBindsFullStatesProofs.v).
@@ -95,21 +95,21 @@
      on the model's values ([binds_premises_states]), from a state
      with the start [reinterp_binds_start], WHICH HAS THE NEST: IF THE
      FUNCTION RETURNS a result at a state, then [result_binds_states]
-     at the readings of that state AND the landed [does_not_reify].
+     at the readings of that state AND the [does_not_reify].
    - ROW 128 ([reinterp_tagged_int64_cases_states_statement]): the
      same premises and [invalid_maker], where the term is a
      primitive, from a state with the start WITHOUT THE NEST
      ([reinterp_cases_start]): [cases_answer] at the readings of the
-     state after: the three landed arms, the first with
+     state after: the three arms in the tree, the first with
      [result_binds_states].
    - ROW 148 ([reinterp_tagged_int64_correct_states_statement]): under
      the three laws [reinterp_correct_laws], the two claims
      [reinterp_correct_claims] and [invalid_maker], where the term is
      a primitive, from a state with [split_start]: [correct_answer] at
-     the readings of the state after: the three landed arms.
+     the readings of the state after: the three arms in the tree.
    - ROW 165 ([reinterp_tagged_int64_unknown_states_statement]): as
      148 without [invalid_maker], from a state with [split_start]
-     AND THE NEST ([reinterp_unknown_start]): the landed
+     AND THE NEST ([reinterp_unknown_start]): the
      [result_correct] at the readings of the state after.
 
    WHAT IS ASSUMED OF THE COMPILER'S VALUES AND CALLS. EACH IS ASSUMED.
@@ -163,12 +163,12 @@
    of the variable at the state after their one call. Here it is
    read after a second call ([SPR.create]).
 
-   THE NEST ([reinterp_need_meet_calls]) is the landed premise on the
+   THE NEST ([reinterp_need_meet_calls]) is the premise in the tree on the
    answer of the prover, in the form of a call after another:
    [DA.denv], then [DE.typing_env], then the prover, each asked from
    the states with [ok] that come after the state where the call
    before ended and hold its arguments; of the prover, IF IT RETURNS,
-   that it answers [Need_meet]. As the landed nest, it has no level
+   that it answers [Need_meet]. As the nest in the tree, it has no level
    for [DE.machine_width]. IT IS A PREMISE ON THE CALLER, OF EVERY
    FUTURE OF ITS ANCHORS, AND NO RECORD OF ONE RUN. Rows 128 and 148
    have no nest: their proofs take the answer of the prover apart.
@@ -189,7 +189,7 @@
      NO READING TIES THE ACTUAL TERM OR ARGUMENT TO [d], as in rows
      131 to 139 and 149 to 156.
    - In rows 128 and 148 the arms [computed_type_not_read] and
-     [invalid_not_shown] say what the landed ones say, and no more.
+     [invalid_not_shown] say what the ones in the tree say, and no more.
    - Nothing says that the function returns, nor anything of an
      exception or of a run out of fuel.
 
@@ -232,7 +232,7 @@ Definition naked_int64_unknown : flambda_type :=
   FlambdaTypeGrammar.unknown
     (FlambdaKindModel.Naked_number FlambdaKindModel.Kind_naked_int64).
 
-(* THE NEST OF THE ROWS OF THE BINDS AND OF "UNKNOWN": the landed premise
+(* THE NEST OF THE ROWS OF THE BINDS AND OF "UNKNOWN": the premise in the tree
    on the answer of the prover, in the form of a call after another. *)
 Definition reinterp_need_meet_calls (St : states) (dacc : DA.t)
     (arg_ty : T.t) (s0 : ocaml_state) : Prop :=

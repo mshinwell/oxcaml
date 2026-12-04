@@ -54,7 +54,7 @@
    reification here. Neither that nor the flag is proved here: the
    theorem concludes nothing of the flag.
 
-   WHAT IS ASKED AT EVERY STATE: no claim of a call. THE LANDED
+   WHAT IS ASKED AT EVERY STATE: no claim of a call. THE
    [accumulator_reads] (two declared calls, [DA.denv] and
    [DE.typing_env], asked at every state and fuel) IS NOT TAKEN: the
    start and the claim of [SPR.create_unknown] read the accumulator as

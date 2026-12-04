@@ -63,7 +63,7 @@
    a variable. THREE: only the states with [ok] of the record that
    stay from the anchor and hold the inputs, and not all states.
    MORE. [listlabels_map2_text_claim]: the declared [ListLabels.map2]
-   runs as its text. The landed statement takes of that function the
+   runs as its text. The statement in the tree takes of that function the
    field [listlabels_map2] of the group [inline_terms]; this
    statement takes the group whole too, and its proof does not use
    that field.
@@ -79,7 +79,7 @@
    WHAT MAY NOT HOLD OF THE COMPILER, as far as it is known. Of the
    premise: the head of SimplifyApplyContInlineAtCallsSpec.v. Of the
    claim of text: the head of SimplifyListMap2TextSpec.v. The other
-   premises are those of the landed statement: the head of
+   premises are those of the statement in the tree: the head of
    SimplifyApplyContUpCorrectSpec.v says what each is; of whether
    they hold of the compiler this file says nothing. No sentence of
    this file says what the model shows.
@@ -105,7 +105,7 @@
       the way up of an [Apply_cont] as a premise ([correct_up_case]
       at [is_apply_cont]).
    4. THE WALK OWED IS STILL OWED: [rebuild_apply_cont_text_keeps] is
-      a premise here as it is in the landed statement.
+      a premise here as it is in the statement in the tree.
 
    WHERE THE TEXT IS FROM. The statement is the text of
    [simplify_apply_cont_up_correct_statement]

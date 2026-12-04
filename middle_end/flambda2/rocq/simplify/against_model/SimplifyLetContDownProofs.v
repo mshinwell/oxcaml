@@ -45,7 +45,7 @@
    model.
 
    Section 2 is the text of section 2 of a proof of the step in an
-   earlier form (SimplifyLetContStepStatesProofs.v of 29 November,
+   earlier form (SimplifyLetContStepStatesProofs.v,
    a file that this tree has not), by its bytes.
 
    This file follows no file of the compiler: it steps through the

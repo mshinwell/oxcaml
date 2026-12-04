@@ -37,13 +37,13 @@
    At a term read as an [Apply_cont], the text of [simplify_expr] asks
    [Expr.descr], which answers [Apply_cont ac], then the declared
    [Simplify_apply_cont_expr.simplify_apply_cont], which runs as its
-   text (the landed claim [text_simplify_apply_cont] of [switches]).
+   text (the claim [text_simplify_apply_cont] of [switches]).
    That text calls [down_to_up] at its end, on the accumulator after
-   the use is recorded and the simplified [Apply_cont]: what the landed
+   the use is recorded and the simplified [Apply_cont]: what the
    [simplify_apply_cont_within] says it is given, with the old uses of
    the choice ([uses_read_wide], SimplifyApplyClausesSpec.v: the proof of
    [simplify_apply_cont_down_correct_gen], whose instance at the choice that
-   picks no call is the landed theorem, copies the landed lemmas of the walk
+   picks no call is the theorem in the tree, copies the lemmas of the walk
    with that reading of the old uses, SimplifyApplyContCorrectProofs.v). The
    calls of the text are of the list of record. So, where the run of
    [simplify_expr] RETURNS [out] at [s'], [out] and [s'] are what a run of the
@@ -51,10 +51,10 @@
    record with [ok] that the state at which [simplify_expr] is called stays to
    (that state or one after it), which holds what it is given. The statement
    does not say that [simplify_expr] called the [down_to_up], nor how often.
-   THE PREMISES: the landed groups that [simplify_apply_cont_within]
+   THE PREMISES: the groups that [simplify_apply_cont_within]
    takes ([texts], [cmaps], [apply_conts], [simplified], [accumulator],
    [simples], [library], [environments], and the two laws of [good]),
-   and the landed group [switches] for [text_simplify_apply_cont]; what
+   and the group [switches] for [text_simplify_apply_cont]; what
    the start asks is the choice's [asks_apply_cont]. The two laws of
    [good] (SimplifyApplyContSpec.v): [good_meet_valued], [good] holds
    only where the static environment is valid and no name under a
@@ -64,7 +64,7 @@
    from a valuation to one extended from it that satisfies [tenv']
    strictly with no immediate under a [Get_tag] relation of [tenv'],
    [good] at the first gives [good] at the second.
-   THE RESTRICTION: [R], [X] AND [S] OF NO STATE. The landed groups and
+   THE RESTRICTION: [R], [X] AND [S] OF NO STATE. The groups and
    lemmas are of one reading of each; the case is stated with those
    three constant, and every other reading a family of the state, as
    the choice has it.

@@ -85,8 +85,8 @@
    answered, the answer is [true] (an obligation on every answer, not
    that the calls return).
 
-   IT ASSUMES [re_create_apply_cont] (of the landed group
-   [up_terms]) AND [re_create_switch] (of the landed group
+   IT ASSUMES [re_create_apply_cont] (of the group
+   [up_terms]) AND [re_create_switch] (of the group
    [switches_up]), what [Rebuilt_expr.create_apply_cont] and
    [Rebuilt_expr.create_switch] answer read as, THROUGH THOSE GROUPS.
    [re_create_switch] speaks only where terms are rebuilt, which
@@ -100,14 +100,14 @@
    continuation that notes the removed operations, marks the term cold where
    the expression is, and calls [after_rebuild]. The declared function runs
    as its text (the claim [text_rebuild_switch]). What the text hands that
-   continuation is what the landed [rebuild_switch_kept] says (the proof of
+   continuation is what the [rebuild_switch_kept] says (the proof of
    [simplify_switch_up_correct_gen], whose instance at the choice that picks
-   no call is the landed theorem, copies it to say also that the two fields
+   no call is the theorem in the tree, copies it to say also that the two fields
    that the choice's [the_acc_ok] reads are those of the accumulator given),
    the answers read through the choice's [the_answers_of], which is
    [answers_related_extra] (SimplifyExprCorrectSpec.v); that proof takes
    [answers_related] from it by [answers_related_extra_gives].
-   THE PREMISES: the landed groups that [rebuild_switch_kept] takes
+   THE PREMISES: the groups that [rebuild_switch_kept] takes
    ([cmaps], [apply_conts], [lists], [up_texts], [up_terms],
    [switches], [switches_up], [merges_up], [rewrites], [kepts]),
    [simplified_eliminator] and [inline_terms] (for [re_mark_as_cold]);

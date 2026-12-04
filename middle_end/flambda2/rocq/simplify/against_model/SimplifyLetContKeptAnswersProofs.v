@@ -28,7 +28,7 @@
 (* The proofs of the two statements of
    SimplifyLetContKeptAnswersSpec.v: the first from the constructors
    of [binds_cont] and [binds_list] at the [Let_cont]; the second
-   from those of the terms inside and the three landed theorems of
+   from those of the terms inside and the three theorems of
    [answers_kept_at] (FlambdaModelExitsProofs.v).
 
    This file follows no file of the compiler. *)

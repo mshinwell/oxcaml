@@ -62,7 +62,7 @@
    EACH IS ASSUMED WHERE THE STATEMENT TAKES IT; NONE IS PROVED HERE.
    [good_meet_valued] and [good_kept_by_meets]
    (SimplifyApplyContSpec.v) are of the property [good] of the
-   starts, as the landed lemma [arm_meet_w] takes them.
+   starts, as the lemma [arm_meet_w] takes them.
 
    WHAT MAY NOT HOLD OF THE COMPILER, as far as it is known: of each
    premise, the head of its file.
@@ -97,7 +97,7 @@
    WHERE THE TEXT IS FROM. The premises on the readings and the
    conclusion of [arm_meet_at_call_statement] are those of
    [arm_meet_states_statement] (SimplifyArmMeetCallsPortSpec.v),
-   which repeats the statement of the landed lemma [arm_meet_w]
+   which repeats the statement of the lemma [arm_meet_w]
    (SimplifySwitchWithinProofs.v), written for these proofs. The
    statement asks ONE call of the text, and no order of calls.
    No function of the compiler is transcribed in this file. *)

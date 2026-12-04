@@ -38,15 +38,15 @@
    [exec_named_same_heap], [find_arm_in], [kinds_eqb_eq],
    [resolve_head], [resolve_other], [resolve_rec_closures],
    [run_add], [run_behaves], [run_succ], [step_exit_heap],
-   [step_let_cont_recursive] and [step_undefined_wrong]. Since the
-   model's stage 140 that file has
+   [step_let_cont_recursive] and [step_undefined_wrong].
+   That file has
    the head of the compiler's licence (LGPL-2.1 with the special
    exception on linking, the file LICENSE at the root of this
    repository): its head says that parts of it are written after
    parts of two files of the compiler, and lists them (lemmas of the
    load of a field of a tuple, and the statement of [detuple_cases]).
    None of the nineteen lemmas is among those parts, and the three
-   that are followed are the text that they were before the stage.
+   that are followed are the same text as when that file had an MIT head.
    The head above is the MIT head of this folder. Which notice should
    this file carry? *)
 

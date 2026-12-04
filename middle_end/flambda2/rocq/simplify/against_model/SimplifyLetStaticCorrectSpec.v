@@ -59,7 +59,7 @@
    [down_to_up] given. The exits of the body are those of the
    [Let_static] (the model's [let_static_exits_shown]).
 
-   THE PREMISES: the landed groups [let_texts] and [let_results] at the
+   THE PREMISES: the groups [let_texts] and [let_results] at the
    readings of every state, and the six claims of the calls of a [Let]
    that the list of record does not have, [let_run_claims]
    (SimplifyLetCorrectSpec.v, the way down of a [Let]): the same calls.
@@ -87,7 +87,7 @@
    derived from the model's [let_static_bindings_rebuilt]. THE
    PREMISES: the groups of the walk ([let_rebuild_claims],
    [inline_texts], [inline_terms], and [let_static_up_claims]); the
-   landed [simplified_eliminator]; and, of the two laws of the way up
+   [simplified_eliminator]; and, of the two laws of the way up
    of a [Let] (the record [let_up_claims], SimplifyLetCorrectSpec.v),
    the first alone, as its Definition [let_parts_held_law]: at a state
    of record ([ok]), the simplified [Let] that [se_parts] reads of a
@@ -107,8 +107,8 @@ From SimplifyAgainstModel Require SimplifyLetStaticCaseSpec
 Import ListNotations.
 From SimplifyAgainstModel Require SimplifyExprGeneralChoiceSpec.
 
-(* THE STATEMENT OF THE WAY DOWN: at the one choice, from the landed
-   groups at the readings of every state and the claims of the calls of a
+(* THE STATEMENT OF THE WAY DOWN: at the one choice, from the
+   groups in the tree at the readings of every state and the claims of the calls of a
    [Let], the premise of the way down at a [Let_static]. *)
 Definition simplify_let_static_down_correct_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
@@ -163,8 +163,8 @@ Definition simplify_let_static_down_correct_gen_statement : Prop :=
 
 (* THE STATEMENT OF THE WAY UP: at the one choice, at [R], [X], [S],
    [G], [U], [W] and [I] fixed (the other readings families of the
-   state), from the claims of the walks of [rebuild_let], the landed
-   groups and the law [let_parts_held_law] alone, the premise of the way
+   state), from the claims of the walks of [rebuild_let], the
+   groups in the tree and the law [let_parts_held_law] alone, the premise of the way
    up at a [Let_static]. *)
 Definition simplify_let_static_up_correct_statement : Prop :=
   forall (starts : run_start -> Prop) (R : readings) (X : expr_readings)

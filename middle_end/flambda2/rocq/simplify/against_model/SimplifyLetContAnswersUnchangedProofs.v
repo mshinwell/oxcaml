@@ -27,7 +27,7 @@
 
 (* THE PROOF OF THE STATEMENT OF SimplifyLetContAnswersUnchangedSpec.v
    ([answers_related_unchanged_gives]): the map of the handlers is the
-   same, the landed relation is the first part of
+   same, the relation in the tree is the first part of
    [uacc_relates_unchanged], and what the inlinable entries owe is the
    same sentence.
 

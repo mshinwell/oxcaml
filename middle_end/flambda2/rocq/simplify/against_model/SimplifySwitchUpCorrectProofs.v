@@ -27,10 +27,10 @@
 
 
 (* The proofs of the statements of SimplifySwitchUpCorrectSpec.v. The
-   lemma [rebuild_switch_kept_acc] is the landed [rebuild_switch_kept]
+   lemma [rebuild_switch_kept_acc] is the [rebuild_switch_kept]
    (SimplifySwitchKeptProofs.v), its statement and proof copied with
    [acc_same] given to [after_rebuild]; [notify_removed_keeps_acc],
-   [notify_added_keeps_acc] and [add_free_names_adds_acc] are the landed
+   [notify_added_keeps_acc] and [add_free_names_adds_acc] are the
    [notify_removed_keeps], [notify_added_keeps] and [add_free_names_adds]
    (SimplifySwitchUpProofs.v) with the two fields. As its statement,
    it assumes [re_create_apply_cont] of [up_terms] and

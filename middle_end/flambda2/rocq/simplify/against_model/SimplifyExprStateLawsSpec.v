@@ -27,7 +27,7 @@
 
 
 (* THE READINGS OF EXPRESSIONS AND OF THE WAY UP AT A STATE,
-   and the group of their laws. The landed readings [X]
+   and the group of their laws. The readings [X]
    (expr_readings: continuations, the parts of an Apply_cont, of a
    simplified expression and of its terminator, maps of continuations,
    subkinds, the texts of the accumulators and environments, rebuilt
@@ -59,9 +59,9 @@
    asserted reading or preservation relation fails. [state_laws] keeps
    its parameters; a theorem that reads
    expressions takes both groups. PROVED (SimplifyExprStateLawsProofs.v):
-   readings of no state (one [X], [U], [W] at every state, as the landed
-   theorems take them) give the group ([expr_state_laws_of_no_state]), so the
-   landed form is a case of this one. The Example
+   readings of no state (one [X], [U], [W] at every state, as the
+   theorems in the tree take them) give the group ([expr_state_laws_of_no_state]), so the
+   form in the tree is a case of this one. The Example
    (SimplifyStatesJointExample.v): the nine of [gtext_held_laws] at a
    toy machine whose calls write its table, with the group of
    [gstate_laws]. Said of the states of the list as it is

@@ -252,13 +252,13 @@
      sentence (the wrap at 63 bits against the sign extension; the
      unsigned reading against the zero extension; the least integer
      divided by minus one) as an argument of arithmetic that nothing
-     here proves. One of the two second readers of THE BOUND, below,
-     compared, BY A CALCULATION of its own that is not in this tree, a
+     here proves. One of the two other readings of THE BOUND, below,
+     compared, BY A CALCULATION that is not in this tree, a
      transcription of these lines with the ten sentences of the model,
      on pairs in the range, and found no difference: that is a
      calculation, not a run of the compiler and not a proof.
-     THE BOUND. Each line that is named was read for this file, AND BY
-     TWO SECOND READERS, each in its own bounds.
+     THE BOUND. Each line that is named was read for this file, AND READ
+     TWICE AGAIN, INDEPENDENTLY, each time in its own bounds.
      ONE OF THE TWO, THE ONE OF THE CALCULATION, read every line of
      number_adjuncts.ml, of target_ocaml_int.ml and of
      one_bit_fewer.ml that this evidence names, and line 52 of
@@ -268,15 +268,15 @@
      562 of target_ocaml_int.ml: it opened those after, and it says
      that each is as is said here. THAT IS A READING ALSO, AND NOT A
      PROOF. Of the files of the port that this head names it says
-     nothing. THE OTHER SECOND READER opened lines 198 to 291 of
+     nothing. THE OTHER READING took lines 198 to 291 of
      number_adjuncts.ml; lines 19 to 22, 113, 232 to 256, 264 to 265,
      272 to 275 and 452 to 562 of target_ocaml_int.ml; lines 137 to
      139 and 210 to 231 of one_bit_fewer.ml; and lines 49 to 52 of
      utils/target_system.mli. What it gives are OBSERVATIONS OF THE
      SHAPE OF THE SOURCE, WITH A BOUND: not a proof that the wrap is
      the same, nothing of what a build links, and not the claims for
-     an actual [value] and [compatible]. It did not read or run the
-     calculation of the other second reader, and it made no
+     an actual [value] and [compatible]. It did not use the
+     calculation of the first, and made no
      calculation and no test of its own. BOTH READINGS WERE MADE on
      earlier revisions of those files, and Git finds no difference
      between those revisions and the files of this tree. No tool

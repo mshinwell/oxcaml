@@ -35,7 +35,7 @@
    ([let_cont_kept_asks_gives_extra]); the premise on the data is
    the choice's definition, and the premise on [the_answers_ok] of
    the way up is [the_answers_ok_gives_kept]. The third is from the
-   three landed theorems of the answers through a handler
+   three theorems of the answers through a handler
    ([answers_through_fail_any], [answers_through_stable],
    [answers_through_avoid], FlambdaModelExitsProofs.v).
 

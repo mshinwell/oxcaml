@@ -102,7 +102,7 @@
      taken, by (iv).
    - THE TWO FATAL ERRORS of that test (1749: no record of uses;
      1757: an empty list of uses). THEY ARE NOT ASSUMED AWAY: a fatal
-     error does not return, by the landed rule
+     error does not return, by the rule
      [fatal_errorf_args_never_returns] (Kit_laws.v), so a run that
      returned did not go there. That rule says that a fatal error
      does not return whatever its printing does; it does not say that

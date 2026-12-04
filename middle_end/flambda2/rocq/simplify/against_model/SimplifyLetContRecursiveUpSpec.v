@@ -62,7 +62,7 @@
    of it, and the entries, TWO CONDITIONS TO BE DISCHARGED.
 
    THE PREMISES OF THE STATEMENT beside the data and the clause: the
-   landed group [simplified_eliminator] at the readings of every
+   group [simplified_eliminator] at the readings of every
    state; FOUR CLAIMS, ASSUMED: [let_cont_eliminators] (two) and
    [rebuild_let_cont_text] of SimplifyLetContRebuildCallsSpec.v, and
    [simplified_handler_made] of
@@ -119,7 +119,7 @@ Definition let_cont_rec_up_statement : Prop :=
        Prop)
     (acc_ok : ocaml_state -> UAt -> Prop),
     let St := record_states starts in
-    (* The landed group, and the four claims of the calls. *)
+    (* The group in the tree, and the four claims of the calls. *)
     (forall s : ocaml_state, simplified_eliminator (Xs s)) ->
     let_cont_eliminators ->
     rebuild_let_cont_text ->

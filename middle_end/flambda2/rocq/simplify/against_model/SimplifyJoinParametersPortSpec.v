@@ -52,7 +52,7 @@
    [subkind_of X] does not read; [bottom_reads_ok] has no such guard.
    The head of SimplifyJoinParametersMachineSpec.v says the rest.
 
-   NOT IN THIS FILE: what the landed group [parameters] gives, an
+   NOT IN THIS FILE: what the group [parameters] gives, an
    Example.
 
    This file follows no file of the compiler. *)

@@ -40,7 +40,7 @@
    SimplifyPhysEqualBindsFullyLemmas.v), with the premises on the
    binding taken apart. The theorem of the dispatcher is the proof of
    SimplifyBinaryPrimitiveBindsProofs.v, line for line, with the three
-   theorems of this file in the place of the three landed ones. *)
+   theorems of this file in the place of the three ones in the tree. *)
 
 From Stdlib Require Import ZArith List.
 From Simplify Require Import Port_monad Kit_laws.

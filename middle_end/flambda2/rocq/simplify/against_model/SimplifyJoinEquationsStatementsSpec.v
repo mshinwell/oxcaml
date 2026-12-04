@@ -37,7 +37,7 @@
    statement holds at a toy machine. Nothing there is of the
    compiler, and the statements are not applied there.
 
-   THE LANDED STATEMENTS THAT THIS UNIT STATES AGAIN, under new names;
+   THE STATEMENTS IN THE TREE THAT THIS UNIT STATES AGAIN, under new names;
    they stay as they are:
    - [add_equations_on_params_statement] (SimplifyJoinEquationsSpec.v),
      stated again as [equations_on_params_states_statement] and
@@ -46,11 +46,11 @@
      (SimplifyJoinUseEnvSpec.v), stated again as
      [equations_names_states_statement] and
      [equations_names_machine_statement].
-   What they take is stated again too: of the landed group
+   What they take is stated again too: of the group
    [environments] (SimplifyTypingEnvContractsSpec.v) the claims of a
    meet, of the adding of an equation and of the unknown type of a
-   subkind; the landed group [parameters]
-   (SimplifyJoinContractsSpec.v); the landed premises [loop_asks]
+   subkind; the group [parameters]
+   (SimplifyJoinContractsSpec.v); the premises [loop_asks]
    (SimplifyJoinEquationsSpec.v) and [loop_adds_no_name]
    (SimplifyJoinUseEnvSpec.v), as the two nests. ONE PART OF THOSE
    CLAIMS IS STATED AGAIN AS A PREMISE OF THE FIRST NEST AND AS NO
@@ -145,7 +145,7 @@
      (the list of the parameters; the variable and the kind with a
      subkind of a parameter). They are functions of values: no call
      is asked through them.
-   THE STATEMENTS TAKE NO GROUP IN ITS LANDED FORM, no premise on the
+   THE STATEMENTS TAKE NO GROUP IN ITS FORM IN THE TREE, no premise on the
    width of an accumulator (the width is a level of the nest), no
    reading of an accumulator and no claim of text.
 

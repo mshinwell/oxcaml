@@ -30,8 +30,8 @@
    THE FORM WITH MORE (SimplifyBindsFullySpec.v): two statements. They
    are proved (SimplifyNamedBinaryBindsFullyProofs.v).
 
-   EACH IS A LANDED STATEMENT WITH ANOTHER CONCLUSION. The new
-   statement, and the landed one that it is made from:
+   EACH IS A STATEMENT IN THE TREE WITH ANOTHER CONCLUSION. The new
+   statement, and the one in the tree that it is made from:
    - [prim_binary_binds_fully_statement], from
      [simplify_prim_binary_binds_statement] of
      SimplifyPrimitiveBinaryBindsSpec.v;
@@ -39,10 +39,10 @@
      [simplify_named_binary_binds_statement] of
      SimplifyNamedBinaryBindsSpec.v.
    THE READINGS, THE GROUPS OF CLAIMS AND THE PREMISES ARE THOSE OF
-   THE LANDED STATEMENT, WORD FOR WORD, with these more: the reading
+   THE STATEMENT IN THE TREE, WORD FOR WORD, with these more: the reading
    of the sets of names ([U]); ONE CLAIM, the group [result_names] of
    SimplifyBindsFullySpec.v; and FOUR PREMISES on the relation [kept]
-   that the statement is of. See the head of each landed file for its
+   that the statement is of. See the head of each file in the tree for its
    premises, for what was observed of them on test calls, and for what
    it does not cover and does not say.
 
@@ -65,13 +65,13 @@
    [simplify_named] gives a [Let] what it takes ([named_binds_as], by
    the theorem of SimplifyBindsFullyProofs.v) and what it asks more of
    the binding. OF A PRIMITIVE THAT DOES NOT READ NOTHING IS SAID, as
-   in the landed statements.
+   in the statements in the tree.
 
    WHICH STATEMENT TO TAKE. For a [Let], take
    [named_binary_binds_fully]: its conclusion gives what a statement
    of a [Let] takes of the term that is kept, and what it asks of
    the accumulator of the result (SimplifyBindsFullySpec.v). Take the
-   landed [simplify_named_binary_binds] where the stronger form of
+   [simplify_named_binary_binds] where the stronger form of
    the term is needed ([never_runs], [runs_as]).
 
    REACH: SAYS NOTHING OF THE COMPILER AS STATED: each of them assumes
@@ -84,7 +84,7 @@
    ON RUNS: reach not shown. No count of the premises of these two
    statements on runs of Simplify is recorded (version 10 of the table
    of reach has no row of [simplify_primitive] nor of
-   [simplify_named]); the heads of the two landed files say what was
+   [simplify_named]); the heads of the two files in the tree say what was
    observed on test calls.
 
    This file follows no file of the compiler: it names the functions

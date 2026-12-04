@@ -28,9 +28,9 @@
 (* [Num_conv] FROM EACH OF THE SEVEN INTEGER KINDS TO AN INTEGER KIND
    (the functor's function [Make_simplify_int_conv.simplify],
    Simplify_unary_primitive.v 587 to 730, and its instances 738 to 891),
-   IN THE FORM OF THE STATES: the 28 landed rows, at the landed defining
-   expression ([unary_term (Num_conv src_m dst_m) arg_m]) and the landed
-   kind of its result. The proofs are in SimplifyNumConvStatesProofs.v;
+   IN THE FORM OF THE STATES: the 28 rows in the tree, at the defining
+   expression in the tree ([unary_term (Num_conv src_m dst_m) arg_m]) and the
+   kind in the tree of its result. The proofs are in SimplifyNumConvStatesProofs.v;
    the facts of the list of record that they use in
    SimplifyNumConvListedLemmas.v.
 
@@ -46,29 +46,29 @@
      -> [int_conv_*_correct_states_statement];
    - 158 to 164 [int_conv_*_unknown] (SimplifyUnaryKindsSpec.v 950 to
      1136) -> [int_conv_*_unknown_states_statement].
-   As landed: the kind of the source is that of the module, fixed in the
+   As in the tree: the kind of the source is that of the module, fixed in the
    model's term ([src_m]); the destination [dst] is any integer kind,
-   with the landed premise [standard_int_of_int_or_float dst = Some
-   dst_m]. Each conclusion has every part of the landed one, read at the
+   with the premise [standard_int_of_int_or_float dst = Some
+   dst_m]. Each conclusion has every part of the one in the tree, read at the
    state after; for the binds and the cases, [result_binds] with the
    accumulator read through its text ([result_binds_states]).
 
-   For 92 to 99 no landed statement is given here;
+   For 92 to 99 no statement in the tree is given here;
    SimplifyOpaqueIdentityStatesProofs.v names beside them the theorem
    [unary_arith_binds_states]
    (SimplifyUnaryArithBindsFullStatesProofs.v).
 
    THE PREMISES, as those of the same row kind of Int_arith (rows 92 to
-   99 and SimplifyUnaryArithSplitStatesSpec.v), NARROWED: no landed
-   group whole; LEFT OUT of
+   99 and SimplifyUnaryArithSplitStatesSpec.v), NARROWED: no
+   group in the tree whole; LEFT OUT of
    [unary_makers], [add_variable_no_singleton_answer], certified not to
    hold and not needed (the only type added and read is the unknown type
    of the destination's kind). WHAT DIFFERS from Int_arith:
-   - THE TEST OF THE KINDS. The landed binds and unknown take
+   - THE TEST OF THE KINDS. The binds in the tree and unknown take
      [kinds_differ] (the declared [K.Standard_int_or_float.equal] of the
      module's kind and [dst] answers false wherever it returns); here
      [kinds_differ_after] (below), asked from the states after the call,
-     as the nest is. The landed cases and right take none: where the
+     as the nest is. The cases in the tree and right take none: where the
      kinds are one, the result is the argument ([argument_not_shown]).
    - ONE MORE CLAIM, for that arm only (right, cases): [simple_maker]
      (below), the field [make_simple_ok] of SimplifyMakersStatesSpec.v
@@ -77,7 +77,7 @@
      [argument_not_shown]; nothing else uses it.
    - The prover and every call of the branch of [Known_result] are calls
      of the list at each module: NO [prover_keeps], NO keeping premise.
-   - The landed statements take no field of the module's kind; nor do
+   - The statements in the tree take no field of the module's kind; nor do
      these (the kind of the source enters only the test of the kinds).
    NOT HERE: the forms over a machine of the starts and their
    equivalences; a joint Example.
@@ -103,7 +103,7 @@ Import ListNotations.
 (* ======================================================================== *)
 
 (* THE TEST OF THE KINDS ANSWERS THAT THEY DIFFER, from the states after
-   [s0] (the landed [kinds_differ] in the form of a nest). *)
+   [s0] (the [kinds_differ] in the form of a nest). *)
 Definition kinds_differ_after (St : states)
     (src dst : K.Standard_int_or_float.t) (s0 : ocaml_state) : Prop :=
   later_ok St s0 (src, dst) (K.Standard_int_or_float.equal src dst)
@@ -118,7 +118,7 @@ Record simple_maker (St : states) : Prop := {
         (fun _ named _ => named = Simplify.decl.Flambda.Simple v)
 }.
 
-(* The model's conversion and the landed defining expression. *)
+(* The model's conversion and the defining expression in the tree. *)
 Definition conv_u (src_m dst_m : standard_int)
     : FlambdaPrimitiveModel.unary_primitive :=
   FlambdaPrimitiveModel.Num_conv src_m dst_m.

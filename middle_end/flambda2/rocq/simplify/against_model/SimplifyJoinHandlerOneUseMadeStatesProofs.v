@@ -37,13 +37,13 @@
    [handler_one_use_made] IS THE PROOF OF [handler_one_use]
    (SimplifyJoinHandlerOneUseStatesProofs.v) WRITTEN AGAIN, STEP FOR
    STEP, WITHOUT ITS LAST STEP: there the environment of the use,
-   which has [use_made], is taken to [one_use_made] by the landed
+   which has [use_made], is taken to [one_use_made] by the
    lemma [application_shown], with the premise that the parameters
    are distinct; here [use_made] is the conclusion, and the line
    that takes that part out of the premise is not here. (The
    premise is still given whole to the theorem of the environment
-   of a use.) (The landed proof of this statement,
-   SimplifyJoinHandlerOneUseMadeProofs.v, is the landed proof of the
+   of a use.) (The proof of this statement,
+   SimplifyJoinHandlerOneUseMadeProofs.v, is the proof in the tree of the
    first written again in the same way.) The lemmas of that file
    (the calls of the text that are in the list of record, the extra
    parameters, which are none, what the environment of a use takes

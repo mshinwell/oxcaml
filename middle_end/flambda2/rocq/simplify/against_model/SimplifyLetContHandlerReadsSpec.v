@@ -66,7 +66,7 @@
       each in the form of [with_replay_history_text]
       (SimplifyJoinUseEnvTextsSpec.v): at every fuel and from every
       state, the text of the accumulator read at any state. Two are
-      landed claims, repeated with the reading of a state
+      claims in the tree, repeated with the reading of a state
       ([DA.with_denv], [DA.map_flow_acc] at one family of
       functions). ONE IS NEW: [DA.with_continuation_uses_env] runs
       as its text. IT IS TESTED ON MADE INPUTS, not on the calls of
@@ -108,7 +108,7 @@
      SimplifyJoinUseEnvPremiseSpec.v);
    - the two claims of text of SimplifyLetContHandlerEnvCallsSpec.v
      ([handler_denv_texts]);
-   - the landed claims of text of [DA.denv] and [DE.typing_env], at
+   - the claims of text of [DA.denv] and [DE.typing_env], at
      the reading of every state ([value_text_claims],
      SimplifyValueTextsStatesSpec.v);
    - the two assumed keepings of the second trace.
@@ -188,7 +188,7 @@ Record handler_dacc_texts (Xs : ocaml_state -> expr_readings) : Prop := {
      the text gives it where a handler is entered ([enter_flow_text],
      SimplifyLetContToHandlerTraceSpec.v), the text of the accumulator
      read at any state [sx]. *)
-  (* ASSUMED. ASKED AT EVERY FUEL AND FROM EVERY STATE. The landed
+  (* ASSUMED. ASKED AT EVERY FUEL AND FROM EVERY STATE. The
      [text_da_map_flow_acc] of [texts] (SimplifyExprContractsSpec.v)
      is of every function and of one reading; this one is of that
      family only. Text: env/Downwards_acc.v 205 to 208; the original:

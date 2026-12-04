@@ -32,10 +32,10 @@
    name; THEY ARE STATED HERE ONCE ([gvalue_text_claims], 2 fields). A
    group that needs one of the two takes this group and states
    neither again. They are the fields [text_da_denv] and
-   [text_de_typing_env] of the landed group [texts]
+   [text_de_typing_env] of the group [texts]
    (SimplifyExprContractsSpec.v), in the form [gruns_as_value] of
    SimplifyMachineSpec.v: a call of a machine runs as the return of a
-   value. The landed group stays as it is.
+   value. The group in the tree stays as it is.
 
    WHAT A CLAIM SAYS. With every fuel and from every state of the
    machine, the call ends as the return of the value ends: it returns
@@ -74,12 +74,12 @@ Record gvalue_text_claims (MC : machine) {Dacc DaccT Denv Te : Type}
     (da_denv : Dacc -> m_comp MC Denv)
     (de_typing_env : Denv -> m_comp MC Te) : Prop := {
   (* The environment of an accumulator is the one that its text has.
-     The landed [text_da_denv]. *)
+     The [text_da_denv]. *)
   g_text_da_denv :
     forall (sx : m_state MC) (dacc : Dacc),
       gruns_as_value MC (da_denv dacc) (text_denv (da_text sx dacc));
   (* The typing environment of an environment is the one that its
-     text has. The landed [text_de_typing_env]. *)
+     text has. The [text_de_typing_env]. *)
   g_text_de_typing_env :
     forall (sx : m_state MC) (denv : Denv),
       gruns_as_value MC (de_typing_env denv) (de_te sx denv)

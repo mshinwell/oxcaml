@@ -58,7 +58,7 @@
    has the extra parameters and arguments that were given; and the
    typing environment of the text of its environment for the
    handler reads, AT THE STATE AFTER, as an environment [target] of
-   the model that has [handler_made] (the landed definition,
+   the model that has [handler_made] (the definition,
    SimplifyJoinHandlerNoJoinSpec.v, not changed): it keeps the
    environment of the fork as read; the names that it knows are
    those of that environment and the parameters, and no other; the
@@ -67,12 +67,12 @@
    kinds and subkinds are those read ([target_shown],
    FlambdaModelJoinExitsSpec.v, from the property [use_good] at the
    environment of the fork as read to [use_good] at [target]). IT
-   STATES AGAIN, in the form of the codes, the landed
+   STATES AGAIN, in the form of the codes, the
    [compute_handler_env_no_join_statement] of
-   SimplifyJoinHandlerNoJoinSpec.v: THE CONCLUSION IS THE LANDED ONE,
+   SimplifyJoinHandlerNoJoinSpec.v: THE CONCLUSION IS THE ONE IN THE TREE,
    read at the state after;
    THE PREMISE IS THE CODED ONE, and no theorem here derives it from
-   the landed premises.
+   the premises in the tree.
 
    WHAT IT TAKES OF THE OTHER UNITS OF THE JOIN.
    - OF THE PARAMETERS GIVEN THE UNKNOWN TYPES (the statement
@@ -146,8 +146,8 @@
    SimplifyJoinUnknownTypesStatesSpec.v: what README.md records of
    that premise; nothing shows it of a run of the compiler; a count
    on runs found no call against it where it asked it, and is not
-   the premise). The head of the landed
-   statement says of its own premise on the flag that it holds of
+   the premise). The head of the
+   statement in the tree says of its own premise on the flag that it holds of
    no compiler in which some state has the flag set. This one is
    asked from the states after the state of the call only; it is
    still about the configuration, and nothing here shows it of a
@@ -235,7 +235,7 @@ Record no_join_claims (St : states) (Xs : ocaml_state -> expr_readings)
      whose typing environment of the text, read at the state after,
      is that of the environment given, read at the state of the
      call. *)
-  (* ASSUMED. It comes from the landed claim
+  (* ASSUMED. It comes from the claim
      [text_de_with_join_analysis]
      (SimplifyJoinHandlerContractsSpec.v: the call runs as its text,
      env/Downwards_env.v 1935 to 1938, with the update of the
@@ -254,7 +254,7 @@ Record no_join_claims (St : states) (Xs : ocaml_state -> expr_readings)
       if_returns_ok St denv (DEd.with_join_analysis None denv)
         (fun s denv' s' => port_de_te Xs s' denv' = port_de_te Xs s denv);
   (* [DE.mark_as_cold]: the same. *)
-  (* ASSUMED. It comes from the landed claim [text_de_mark_as_cold]
+  (* ASSUMED. It comes from the claim [text_de_mark_as_cold]
      (the same file: the call runs as its text, env/Downwards_env.v
      2234 to 2238, with the update of the record, 2199 to 2231,
      which does not write the typing environment; the original:
@@ -268,7 +268,7 @@ Record no_join_claims (St : states) (Xs : ocaml_state -> expr_readings)
   (* The declared [List.map], AT THE FUNCTION OF THE TEXT, where it
      returns from a state that holds the parameters and the uses,
      answers as many environments as there are uses. *)
-  (* ASSUMED. Read: stdlib/list.ml 86 to 94. It is what the landed
+  (* ASSUMED. Read: stdlib/list.ml 86 to 94. It is what the
      claim [map_inv] (SimplifyJoinHandlerContractsSpec.v, of every
      function, at every fuel and from every state) says of the
      length, at this one family of functions. Tested, of that claim,
@@ -305,7 +305,7 @@ Definition port_no_join_claims_iff_statement : Prop :=
 (* THE FLAG OF THE JOIN AT JOIN POINTS IS OFF: A CONDITION ON THE CALLER,
    ABOUT THE CONFIGURATION, NO CLAIM. From the states after [s0], the
    function that reads the flag, where it returns, answers [false].
-   (The landed [join_flag_off] asks it with every fuel and from every
+   (The [join_flag_off] asks it with every fuel and from every
    state, and so holds of no compiler in which some state has the
    flag set. This asks less. The flag is mutable: it is false where
    a state after [s0] has the flag set.) *)
@@ -315,7 +315,7 @@ Definition join_flag_off_from (St : states) (s0 : ocaml_state) : Prop :=
 
 (* WHAT IS ASKED OF THE CALLS: A CONDITION ON THE CALLER, A NEST, NO CLAIM.
    IT IS NO RECORD OF ONE RUN, and it does not say that a call
-   returns. The landed [no_join_asks]
+   returns. The [no_join_asks]
    (SimplifyJoinHandlerNoJoinSpec.v), each call asked from the states
    that follow the state in which the call before it ended and that
    hold its input: from the states after [s0], where

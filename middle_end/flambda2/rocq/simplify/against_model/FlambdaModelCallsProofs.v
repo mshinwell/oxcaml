@@ -52,8 +52,8 @@
    the twenty-one is named above, where a proof here goes as its
    proof ([apply_cont_value_statics]); the twenty others are applied
    and not followed. It names two definitions of that file,
-   [shape_arities] and [shape_code_bound]. Since the model's stage
-   140 that file has the head of the compiler's licence (LGPL-2.1
+   [shape_arities] and [shape_code_bound]. That
+   file has the head of the compiler's licence (LGPL-2.1
    with the special exception on linking, the file LICENSE at the
    root of this repository): its head says that parts of it are
    written after parts of two files of the compiler, and lists them
@@ -104,7 +104,7 @@
    ([defined_keeps_known]). The way up: two calls with the same first
    step end alike ([ends_step]).
 
-   THE SECOND STAGE. A call with two other continuations, run alone,
+   THE SECOND PART. A call with two other continuations, run alone,
    has the first step of the call under an environment that sends
    its two continuations to the others ([renamed_step]); so it ends
    as the call does, with the two continuations renamed in the world

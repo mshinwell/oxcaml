@@ -47,10 +47,10 @@
    names nothing in this tree). They are proved in
    SimplifyIsIntGetTagStatesProofs.v, and the six bridges of section 5
    in the first part of that file. EACH OF THE THREE IS NARROWED AGAINST
-   THE LANDED ROW BY ONE PREMISE ON THE MODEL'S TYPE OF THE ARGUMENT
+   THE ROW IN THE TREE BY ONE PREMISE ON THE MODEL'S TYPE OF THE ARGUMENT
    ([constant_alias_is_tagged]).
 
-   THE LANDED STATEMENTS of the numbers of this file that this file does
+   THE STATEMENTS IN THE TREE of the numbers of this file that this file does
    not name: 111 [simplify_is_int_binds], 129 [simplify_is_int_cases]
    (SimplifyUnaryBindsProofs.v); 148 [reinterp_tagged_int64_correct],
    165 [reinterp_tagged_int64_unknown] (SimplifyUnaryKindsProofs.v); 167
@@ -73,7 +73,7 @@
      an immediate: [SPR.create_invalid]. Otherwise: the relational
      primitive with [TE.add_get_tag_relation].
 
-   THE NARROWING. The landed proofs take a claim on the prover that is
+   THE NARROWING. The proofs in the tree take a claim on the prover that is
    certified not to hold ([prove_is_int_proved]: it fails at a state
    whose table of constants gives the identifier of the null constant
    the description of a tagged immediate). THE CLAIM TAKEN HERE
@@ -81,7 +81,7 @@
    ([prover_guard]), in two parts: the type is the type that the
    environment has for an argument; where the type is the alias of a
    constant, the constant is a tagged immediate. The first part is
-   paid by the landed premise on the type of the argument
+   paid by the premise in the tree on the type of the argument
    ([argument_type]; row 130: [argument_typed]). THE SECOND IS A NEW
    PREMISE OF EACH ROW: the calls whose argument is known equal to a
    constant that is no tagged immediate (null, a poison, a naked
@@ -93,20 +93,20 @@
    ARGUMENT because the kit's entry of the site of [DA.map_denv] is
    on the accumulator, the variable and the scrutinee; rows 167 and
    168, whose functions pass the argument to no call, do not ask it.
-   [d] is the landed model's term. UNDER the laws and the claims of
+   [d] is the model's term. UNDER the laws and the claims of
    the row, where the term is a primitive, the model's argument has
-   the type [ty_m] in [tenv] (the landed [argument_type]; row 130:
+   the type [ty_m] in [tenv] (the [argument_type]; row 130:
    [argument_typed]), [ty_m] is a well-formed input of the model's
-   prover (the landed premise) and has the narrowing premise:
+   prover (the premise in the tree) and has the narrowing premise:
    - ROW 169, from a state with [typed_split_start] (that of rows 167
-     and 168): IF THE FUNCTION RETURNS, the landed [result_correct] at the
+     and 168): IF THE FUNCTION RETURNS, the [result_correct] at the
      readings of the state after, OR [variant_only] is true and the
-     term is kept ([kept_type_not_read]: NOT COVERED, as landed).
-   - ROW 170, from a state with [prover_start]: the landed
+     term is kept ([kept_type_not_read]: NOT COVERED, as in the tree).
+   - ROW 170, from a state with [prover_start]: the
      [result_correct], OR the term is kept.
    - ROW 130, from a state with [prover_start]: [result_binds_states]
-     and the landed [does_not_reify], OR the term is kept. As the
-     landed row it has no premise of the binding: in the text, where
+     and the [does_not_reify], OR the term is kept. As the
+     row in the tree it has no premise of the binding: in the text, where
      the first part holds the result is Invalid.
 
    WHAT IS ASSUMED OF THE COMPILER'S CALLS. EACH IS ASSUMED. NOTHING OF
@@ -135,7 +135,7 @@
      made reads as the model's alias type of 1 or of 0 ([bool_type]).
      The text of [this_bool_ok] of [unary_makers_ok]
      (SimplifyUnaryGroupsStatesSpec.v): A NEST IN THE PLACE OF THE
-     LANDED COMPOSITE CLAIM.
+     COMPOSITE CLAIM IN THE TREE.
    - [ir_add_alias]: [DA.add_variable] with a type that reads as that
      alias type: the variable has, at the state after, a type that
      reads so ([add_variable_reads]). The text of [alias_variable_ok]
@@ -157,20 +157,20 @@
 
    LIMITS THAT GO WITH THE STATEMENTS.
    - THE NARROWING, above.
-   - THE RELATIONAL CASES ARE NOT COVERED, as landed: of them the
+   - THE RELATIONAL CASES ARE NOT COVERED, as in the tree: of them the
      statements say that the term is kept, and NOTHING OF THE TYPE
      THAT THE VARIABLE GETS NOR OF THE ACCUMULATOR. No claim is taken
      on [DA.map_denv]: that it keeps the states is derived from the
      kit's list of record.
    - Each asks of the term only that it is a primitive: NO READING TIES
      THE ACTUAL TERM OR ARGUMENT TO [d], as in rows 148, 165, 167 and
-     168. (The landed rows read the term; their proofs use of that
+     168. (The rows in the tree read the term; their proofs use of that
      reading only that the term is a primitive.)
    - Nothing says that the function returns, nor anything of an
      exception or of a run out of fuel.
-   - Row 170 does not take the landed premises that the environment
-     is not bottom and that the variable has no type: the landed
-     proof does not use them.
+   - Row 170 does not take the premises in the tree that the environment
+     is not bottom and that the variable has no type: the
+     proof in the tree does not use them.
 
    NOT IN THIS FILE: rows 111 and 129 ([Is_int] for the [Let]:
    SimplifyIsIntBindsStatesSpec.v). NOT IN THIS FOLDER: the
@@ -451,7 +451,7 @@ Definition prove_is_int_ok_gives_narrow_statement : Prop :=
             = Some (FlambdaProvers.Proof_of_property.Proved b))) ->
     forall b : bool, prove_is_int_narrow St Rs b.
 
-(* WHICH PREMISE OF A ROW PAYS WHICH PART OF THE GUARD: the landed
+(* WHICH PREMISE OF A ROW PAYS WHICH PART OF THE GUARD: the
    [argument_type] (rows 169 and 170) or [argument_typed] (row 130)
    pays the first part; the narrowing premise is the second. *)
 Definition row_premises_give_guard_statement : Prop :=
@@ -489,7 +489,7 @@ Definition groups_give_get_tag_claims_statement : Prop :=
     typing_env_reads_text St Rs Xs -> get_tag_claims St Rs Xs.
 
 (* The groups, the claim on [DA.typing_env] and the two claims
-   of text of a value (which tie the landed reading of an accumulator
+   of text of a value (which tie the reading in the tree of an accumulator
    to the reading of its text) give the claims of row 169. One
    way. *)
 Definition groups_give_is_int_correct_claims_statement : Prop :=

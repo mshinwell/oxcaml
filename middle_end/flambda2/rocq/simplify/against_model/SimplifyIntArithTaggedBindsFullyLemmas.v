@@ -78,7 +78,7 @@ Import ListNotations.
 
 Local Open Scope Z_scope.
 
-(* [type_of] is the definition of that name of the landed file, and
+(* [type_of] is the definition of that name of the file in the tree, and
    not the field of the readings. *)
 Local Abbreviation type_of := SimplifyIntArithTaggedBindsProofs.type_of.
 

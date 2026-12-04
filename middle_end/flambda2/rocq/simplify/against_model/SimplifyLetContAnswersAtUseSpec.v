@@ -36,7 +36,7 @@
    upwards environment has a handler to inline for, that SOME
    environment of a use and SOME arguments start the handler. The way
    up of the application that is that use has its own environment and
-   its own arguments, and the landed rule of an application inlined
+   its own arguments, and the rule of an application inlined
    ([rebuild_apply_cont_inlined], SimplifyApplyContInlineSpec.v) takes
    that the application starts the handler AT THOSE. Nothing ties the
    two. The exits of the application do not: the variables of a use in
@@ -66,8 +66,8 @@
      is of its own identifier, environment and arguments.
    - WHERE NO REWRITE IS RECORDED FOR THE CONTINUATION, THE PARAMETERS
      AND THE KINDS OF THE ENTRY ARE THOSE OF THE MODEL'S HANDLER
-     ([handler_of], which is inside the relation). The landed rule of
-     an application inlined and the landed bridge [relates_through]
+     ([handler_of], which is inside the relation). The rule in the tree of
+     an application inlined and the bridge [relates_through]
      take the entry at the parameters and the kinds of that handler; a
      clause outside the relation has no name for it, and reads the
      entry at some parameters and kinds. This part is asked for that
@@ -75,7 +75,7 @@
    - WHERE THE REWRITE OF THE CONTINUATION READS AS A MASK
      ([rewrite_mask]), the parameters and the kinds of the entry are
      those of the model's handler that the mask keeps. It is for the
-     landed rule of an application inlined under a rewrite that
+     rule in the tree of an application inlined under a rewrite that
      drops arguments ([rebuild_ac_dropped_inlined],
      SimplifyApplyContDropInlineSpec.v); a rewrite that does nothing
      reads as the mask that keeps every parameter. By a reading of
@@ -93,8 +93,8 @@
      the reading names a use of the entry, the application at the
      environment of that use and at the arguments that the mask
      keeps starts the handler at the parameters kept and those
-     metadata, under [target_k]. It is what the landed rule
-     [rebuild_ac_dropped_inlined] and the landed bridge
+     metadata, under [target_k]. It is what the rule
+     [rebuild_ac_dropped_inlined] and the bridge
      [relates_dropped_inlined] (SimplifyExprUpRelationRwSpec.v) take
      beside the third thing. It is asked BESIDE the start at all the
      parameters; nothing here derives one from the other. This part

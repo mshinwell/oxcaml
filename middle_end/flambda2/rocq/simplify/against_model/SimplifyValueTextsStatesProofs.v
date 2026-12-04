@@ -30,9 +30,9 @@
    instance over a machine is the group at the reading of every state
    (by the statement of SimplifyRunsAsTextProofs.v that a call runs as
    a value over the machine of the text exactly where it runs as the
-   return of the value); the landed group gives the two claims; and
+   return of the value); the group in the tree gives the two claims; and
    the two statements on the reading of an accumulator, by the proofs
-   of the landed lemmas [accumulator_text_env] and
+   of the lemmas [accumulator_text_env] and
    [text_env_accumulator] with the two fields that they name. NOTHING
    HERE IS PROVED OF THE COMPILER.
 

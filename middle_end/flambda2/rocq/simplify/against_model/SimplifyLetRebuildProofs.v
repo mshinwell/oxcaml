@@ -40,7 +40,7 @@
    [after_rebuild]) is turned into a condition on the end of
    the run ([wp], [run_by_wp]); at the end, [wp_returns_to] gives back
    the run of [after_rebuild] that the statement names. The text is
-   then walked one call at a time, as the landed walks of the states of
+   then walked one call at a time, as the walks in the tree of the states of
    record walk it (SimplifyNamedReachProofs.v): each call of the list
    of record keeps the states (the lemmas [k_...] of section 1), and
    what is known of its answer is a claim of the statement. A call that

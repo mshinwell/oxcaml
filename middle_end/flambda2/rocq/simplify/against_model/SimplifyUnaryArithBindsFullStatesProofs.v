@@ -454,7 +454,7 @@ Ltac kind_held k :=
        (simplify_seed starts) (dcode_of K.Standard_int_or_float.t) k s
        ltac:(in_values values_Number_adjuncts) Hok).
 
-(* THE TAGGED IMMEDIATES, at the declared kind (landed:
+(* THE TAGGED IMMEDIATES, at the declared kind (in the tree:
    int_arith_tagged_binds_statement). *)
 Theorem int_arith_tagged_binds_states : int_arith_tagged_binds_states_statement.
 Proof.
@@ -483,7 +483,7 @@ Proof.
        ltac:(kind_held NAI.For_tagged_immediates.standard_int_or_float_kind)).
 Qed.
 
-(* At the declared kind; landed: int_arith_naked_imm_binds_statement. *)
+(* At the declared kind; in the tree: int_arith_naked_imm_binds_statement. *)
 Theorem int_arith_naked_imm_binds_states : int_arith_naked_imm_binds_states_statement.
 Proof.
   exact
@@ -511,7 +511,7 @@ Proof.
        ltac:(kind_held NAI.For_naked_immediates.standard_int_or_float_kind)).
 Qed.
 
-(* At the declared kind; landed: int_arith_int8_binds_statement. *)
+(* At the declared kind; in the tree: int_arith_int8_binds_statement. *)
 Theorem int_arith_int8_binds_states : int_arith_int8_binds_states_statement.
 Proof.
   exact
@@ -534,7 +534,7 @@ Proof.
        ltac:(kind_held NAI.For_int8s.standard_int_or_float_kind)).
 Qed.
 
-(* At the declared kind; landed: int_arith_int16_binds_statement. *)
+(* At the declared kind; in the tree: int_arith_int16_binds_statement. *)
 Theorem int_arith_int16_binds_states : int_arith_int16_binds_states_statement.
 Proof.
   exact
@@ -557,7 +557,7 @@ Proof.
        ltac:(kind_held NAI.For_int16s.standard_int_or_float_kind)).
 Qed.
 
-(* At the declared kind; landed: int_arith_int32_binds_statement. *)
+(* At the declared kind; in the tree: int_arith_int32_binds_statement. *)
 Theorem int_arith_int32_binds_states : int_arith_int32_binds_states_statement.
 Proof.
   exact
@@ -580,7 +580,7 @@ Proof.
        ltac:(kind_held NAI.For_int32s.standard_int_or_float_kind)).
 Qed.
 
-(* At the declared kind; landed: int_arith_int64_binds_statement. *)
+(* At the declared kind; in the tree: int_arith_int64_binds_statement. *)
 Theorem int_arith_int64_binds_states : int_arith_int64_binds_states_statement.
 Proof.
   exact
@@ -603,7 +603,7 @@ Proof.
        ltac:(kind_held NAI.For_int64s.standard_int_or_float_kind)).
 Qed.
 
-(* At the declared kind; landed: int_arith_nativeint_binds_statement. *)
+(* At the declared kind; in the tree: int_arith_nativeint_binds_statement. *)
 Theorem int_arith_nativeint_binds_states : int_arith_nativeint_binds_states_statement.
 Proof.
   exact

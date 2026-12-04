@@ -119,7 +119,7 @@
    - the hypothesis of the model alone that [good] gives [use_good];
    - in 2, the premises of [handler_accumulator_reads_statement]:
      three laws of the readings, FIVE CLAIMS OF TEXT, ASSUMED, the
-     landed claims of text of [DA.denv] and [DE.typing_env], the two
+     claims of text of [DA.denv] and [DE.typing_env], the two
      assumed keepings of the second trace, and THE TWO CLAIMS ON THE
      TYPING ENVIRONMENT, ASSUMED AT THE TWO CALLS OF EVERY SECOND
      TRACE ([handler_env_claims_at]); the head of
@@ -132,7 +132,7 @@
    REACH IS NOT GAINED HERE. The packaged premise of the environment
    of a use is asked whole, as in SimplifyLetContHandlerOneUseSpec.v,
    whose head says that parts of it are recorded as false of the
-   compiler in the landed form; and the hypothesis on the symbols is
+   compiler in the form in the tree; and the hypothesis on the symbols is
    shown of no run. WHAT THE LINK IS FOR: the condition on the
    environment of the handler, with the symbols, is derived from the
    statement of the function and asked no longer.

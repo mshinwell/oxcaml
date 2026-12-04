@@ -46,7 +46,7 @@
    classified here."
 
    THE NAMES, AND THE THREE THEOREMS OF THIS TEXT THAT "KEEP".
-   - THE LANDED [try_to_reify_keeps]: under [reify_keeps], a premise
+   - THE [try_to_reify_keeps]: under [reify_keeps], a premise
      asked at every fuel and from every state, the text, IF IT
      RETURNS, from whatever state, returns the pair given.
    - THE COMPANION [try_to_reify_keeps_states] of the theorem
@@ -63,8 +63,8 @@
    - THE STATEMENT OF THIS FILE,
      [try_to_reify_keeps_term_states_statement] (its theorem is
      [reify_keeps_term_states]), CONCLUDES WHICH PAIR IS RETURNED:
-     THE TEXT KEEPS THE TERM AND THE ACCUMULATOR, the landed
-     conclusion, at the states of record, under a nest in the form
+     THE TEXT KEEPS THE TERM AND THE ACCUMULATOR, the conclusion in
+     the tree, at the states of record, under a nest in the form
      of the companion's that asks more of the answer.
    A list of the theorems by name would have had a name twice with
    either of the two names that are taken: so this one has a third.
@@ -97,7 +97,7 @@
    AFTER WHICH THE NEST HOLDS ([reify_keeps_term_calls], a condition
    of that state), IF THE TEXT RETURNS, it returns the pair of the
    term given, as a result that is Ok, and of the accumulator given.
-   The conclusion is an equality of that pair: the landed one. That
+   The conclusion is an equality of that pair: the one in the tree. That
    the state holds the term or the debugging information is not
    asked.
    IT IS ABOUT THE TEXT OF SIMPLIFY ALONE. THE NEST IS ITSELF AN
@@ -124,7 +124,7 @@
    THE CALL OF [T.reify] IS THE ONE THAT THE TEXT MAKES
    ([reify_with_tests], of that file): at the two functions that the
    text gives it. What is asked of its answer
-   ([answer_keeps_term_calls]) is the landed [answer_keeps] in the
+   ([answer_keeps_term_calls]) is the [answer_keeps] in the
    form of a call after another:
    - [Cannot_reify]: nothing is asked;
    - [Lift]: of what [Name_mode.is_normal] returns of the name mode,
@@ -146,26 +146,26 @@
    comes after the state of that call. At the states of record the
    keeping of the calls of the list says it.
 
-   WHAT DIFFERS FROM THE LANDED PREMISE ([reify_keeps],
-   SimplifyReifyKeepsSpec.v 236), AND FROM THE LANDED STATEMENT.
-   1. THE LANDED PREMISE ASKS EACH CALL AT EVERY FUEL AND FROM EVERY
+   WHAT DIFFERS FROM THE PREMISE IN THE TREE ([reify_keeps],
+   SimplifyReifyKeepsSpec.v 236), AND FROM THE STATEMENT IN THE TREE.
+   1. THE PREMISE IN THE TREE ASKS EACH CALL AT EVERY FUEL AND FROM EVERY
       STATE ([if_returns]). The nest asks each call from the states
       with [ok] of the record of states given that come after the
       state where the call before ended and that hold its arguments.
-   2. THE LANDED PREMISE ASKS [T.reify] WITH EVERY TWO FUNCTIONS that
+   2. THE PREMISE IN THE TREE ASKS [T.reify] WITH EVERY TWO FUNCTIONS that
       have its two predicates ([tests_defined_at_toplevel],
       [tests_symbol_projection]). The nest asks it at the two
       functions of the text, and at no other.
-   3. THE LANDED STATEMENT IS OF EVERY STATE. This one is of the
+   3. THE STATEMENT IN THE TREE IS OF EVERY STATE. This one is of the
       states of record with [ok] that hold the accumulator, the
       bound variable and the kind.
-   THE LANDED PREMISE GIVES THE NEST, at every record of states and
+   THE PREMISE IN THE TREE GIVES THE NEST, at every record of states and
    from every state ([landed_reify_keeps_gives_term_calls_statement],
    proved: the two functions of the text have the two predicates, as
-   the landed proof shows). NO CONVERSE IMPLICATION IS PROVED, and
+   the proof in the tree shows). NO CONVERSE IMPLICATION IS PROVED, and
    neither statement is derived here from the other: under the
-   landed premise this statement gives, at the states of record that
-   it is of, what the landed statement gives at every state.
+   premise in the tree this statement gives, at the states of record that
+   it is of, what the statement in the tree gives at every state.
 
    WHAT TIES IT TO THE COMPANION. The nest gives the nest of
    the companion, from the same state
@@ -256,7 +256,7 @@ From SimplifyAgainstModel Require SimplifyReifyKeepsSpec.
 (* WHAT IS ASKED OF THE ANSWER OF [T.reify], from the states that come
    after [s0], the state after [T.reify]. [mode] and [v] are the name
    mode and the variable that the calls before it returned. It is
-   the landed [answer_keeps] in the form of a call after another. *)
+   the [answer_keeps] in the form of a call after another. *)
 Definition answer_keeps_term_calls (St : states)
     (mode : Simplify.decl.Name_mode.t)
     (v : Simplify.decl.Variable_.t) (allow_lifting : bool)
@@ -406,8 +406,8 @@ Definition keeps_term_calls_do_not_lift_statement : Prop :=
     reify_keeps_term_calls St dacc x kind allow_lifting s0 ->
     reify_does_not_lift_calls St dacc x kind allow_lifting s0.
 
-(* THE LANDED PREMISE GIVES THE NEST, at every record of states and
-   from every state. THIS DERIVES A GUARDED PREMISE FROM A LANDED ONE
+(* THE PREMISE IN THE TREE GIVES THE NEST, at every record of states and
+   from every state. THIS DERIVES A GUARDED PREMISE FROM A ONE IN THE TREE
    THAT IS ASKED AT EVERY FUEL AND FROM EVERY STATE; it is no evidence
    that either holds of the compiler. No converse is stated. *)
 Definition landed_reify_keeps_gives_term_calls_statement : Prop :=

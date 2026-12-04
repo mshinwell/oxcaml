@@ -46,7 +46,7 @@
    FORM OF THE STATES; their instances of the forms over a machine and
    the statements that the two are one. On the codes of the declared
    types (SimplifyCodesSpec.v, SimplifyCodesDecl.v); this file was
-   written after an earlier template of these proofs. A DRAFT, NOT A
+   written after an earlier template of these proofs. NOT A
    UNIT: no theorem of a unit is here; SimplifyStateLawsSpec.v is not named.
 
    THE PORT FORMS. Each group is a Record of claims in the forms of
@@ -73,7 +73,7 @@
    result of the simplification is), the text of the definition of that
    name of SimplifyPhysEqualMachineSpec.v of this folder, copied; and
    [port_unknown_then_add] (the composite call of the text of
-   [SPR.create_unknown]), copied from an earlier draft of these proofs
+   [SPR.create_unknown]), copied from an earlier version of these proofs
    that is not in this tree.
 
    This file follows no file of the compiler. *)
@@ -123,8 +123,8 @@ Definition port_unknown_then_add (dacc : DA.t) (x : Bound_var.t) (k : K.t)
 Record kind_contracts_ok (St : states) (Rs : ocaml_state -> readings)
     : Prop := {
   (* [K.Standard_int_or_float.to_kind] gives the kind of that name. *)
-  (* ASSUMED. As the landed [to_int_or_float] (kinds/flambda_kind.ml
-     1327 to 1337; tested of the landed form on each of the nine
+  (* ASSUMED. As the [to_int_or_float] (kinds/flambda_kind.ml
+     1327 to 1337; tested of the form in the tree on each of the nine
      constructors, outside this tree). It reads no table. MAY FAIL IF
      the function reads a state that a run changes. *)
   to_kind_ok :
@@ -133,9 +133,9 @@ Record kind_contracts_ok (St : states) (Rs : ocaml_state -> readings)
         (fun _ kind _ => kind_of_compiler kind = kind_of_int_or_float k);
   (* The kinds of the modules of the integers other than the tagged
      immediates: the model's integer kind of each. *)
-  (* ASSUMED. As the landed [kind_naked_immediates] to [kind_nativeints]
+  (* ASSUMED. As the [kind_naked_immediates] to [kind_nativeints]
      (simplify/number_adjuncts.ml 372, 620, 750, 833, 924 and 1015;
-     tested of the landed form, outside this tree). No call. MAY FAIL IF
+     tested of the form in the tree, outside this tree). No call. MAY FAIL IF
      a declared constant is another constructor. *)
   kind_naked_immediates_ok :
     standard_int_of_int_or_float
@@ -165,9 +165,9 @@ Record kind_contracts_ok (St : states) (Rs : ocaml_state -> readings)
     = Some FlambdaKindModel.Standard_naked_nativeint;
   (* [T.any_naked_int64] reads, at every state with [ok], as the model's
      unknown type of the naked [int64]s. *)
-  (* ASSUMED. As the landed [type_any_naked_int64]
+  (* ASSUMED. As the [type_any_naked_int64]
      (types/grammar/type_grammar.ml 4376; more_type_creators.ml 30;
-     tested of the landed form, outside this tree). It holds no
+     tested of the form in the tree, outside this tree). It holds no
      identifier. MAY FAIL IF the reading at a state reads a constant
      type through a table. *)
   type_any_naked_int64_ok :
@@ -205,9 +205,9 @@ Record unary_binders_ok (St : states) (Rs : ocaml_state -> readings)
     : Prop := {
   (* [T.unknown] of a kind: a type that reads, at the state after, as
      the model's unknown type of that kind. *)
-  (* ASSUMED. As the landed [type_unknown]
+  (* ASSUMED. As the [type_unknown]
      (types/grammar/more_type_creators.ml 21 to 37; tested of the
-     landed form at the 15 kinds, outside this tree). MAY FAIL IF the
+     form in the tree at the 15 kinds, outside this tree). MAY FAIL IF the
      type made is read through a table that the reading at the state
      after does not follow. *)
   type_unknown_ok :
@@ -224,7 +224,7 @@ Record unary_binders_ok (St : states) (Rs : ocaml_state -> readings)
      that type, then [create] of the term with that accumulator and
      the flag false) and 27 to 33 ([create] puts the accumulator and
      [Ok] of the term in the result; it reads the machine width of the
-     environment and writes no table). Tested of the landed form
+     environment and writes no table). Tested of the form in the tree
      ([create_unknown_adds]: 3300 calls, outside this tree). MAY FAIL IF
      [create] writes a table (then the state after the composite is not
      the state after [SPR.create_unknown]), or if the two calls of
@@ -273,8 +273,8 @@ Definition box_reads_ok (St : states) (Rs : ocaml_state -> readings)
 Record unary_makers_ok (St : states) (Rs : ocaml_state -> readings)
     : Prop := {
   (* [T.tag_immediate] of a type that reads. *)
-  (* ASSUMED. As the landed [type_tag_immediate]. Tested of the landed
-     form (tests/semantics/types/types_difftest.ml 472, 631 and
+  (* ASSUMED. As the [type_tag_immediate]. Tested of the
+     form in the tree (tests/semantics/types/types_difftest.ml 472, 631 and
      1014; types_difftest.expected 139). MAY FAIL IF the creator reads
      a table in a way that the reading at the state does not follow. *)
   tag_immediate_ok :
@@ -284,7 +284,7 @@ Record unary_makers_ok (St : states) (Rs : ocaml_state -> readings)
            type_reads (Rs s) ty ty_m ->
            type_reads (Rs s') ty' (FlambdaTypeGrammar.tag_immediate ty_m));
   (* The nine creators of the types of boxed numbers. *)
-  (* ASSUMED. As the landed [type_box_...] (the same test file, 632 to
+  (* ASSUMED. As the [type_box_...] (the same test file, 632 to
      644; the expected file, 140). MAY FAIL IF as the field before. *)
   box_float32_ok :
     box_reads_ok St Rs T.box_float32 FlambdaKindModel.Boxable_naked_float32;
@@ -311,7 +311,7 @@ Record unary_makers_ok (St : states) (Rs : ocaml_state -> readings)
      constant; its identifier is the table's, whatever slot it took.
      THE SECOND CALL IS ASKED AFTER THE STATE AT THE END OF THE FIRST
      ([later_ok]). *)
-  (* ASSUMED. As the landed [type_this_bool] (numbers/target_ocaml_int.ml
+  (* ASSUMED. As the [type_this_bool] (numbers/target_ocaml_int.ml
      341 to 342; the test file, 467 and 625; the expected file, 134). In
      this form the tagged and the naked constant of one number no longer
      meet: each is read at its state through the table. MAY FAIL IF the
@@ -350,7 +350,7 @@ Record unary_makers_ok (St : states) (Rs : ocaml_state -> readings)
            False);
   (* [DA.add_variable] at an alias of the naked immediate [i]: the
      variable has, at the state after, a type that reads so. *)
-  (* ASSUMED. As the landed [make_alias_variable] (simplify/env/
+  (* ASSUMED. As the [make_alias_variable] (simplify/env/
      downwards_env.ml 428 to 429; types/env/typing_env.ml 472 and 656 to
      658; types/env/meet_env.ml 226 to 301). MAY FAIL IF as
      [no_singleton_ok]. *)
@@ -372,7 +372,7 @@ Record unary_makers_ok (St : states) (Rs : ocaml_state -> readings)
      after, a type that reads as the model's unknown type of the kind.
      The kind holds no identifier: the state is asked to hold the
      accumulator, the variable and the term. *)
-  (* ASSUMED. As the landed [make_unknown] (simplify/
+  (* ASSUMED. As the [make_unknown] (simplify/
      simplify_primitive_result.ml: [T.unknown] of the kind,
      [DA.add_variable], then [create]; types/env/typing_env.ml 472, 656
      to 658, 669 to 672 and 790 to 805). MAY FAIL IF the reading at the
@@ -392,7 +392,7 @@ Record unary_makers_ok (St : states) (Rs : ocaml_state -> readings)
              /\ type_reads (Rs s') ty
                   (FlambdaTypeGrammar.unknown (kind_of_compiler k)));
   (* The kind of the naked immediates reads as the model's. *)
-  (* ASSUMED. As the landed [kind_naked_immediate], of which it is what
+  (* ASSUMED. As the [kind_naked_immediate], of which it is what
      the proofs use (kinds/flambda_kind.ml: [naked_immediate]). It reads
      no state. MAY FAIL IF the declared constant is another kind. *)
   naked_immediate_reads_ok :
@@ -429,7 +429,7 @@ Record unary_provers_ok (St : states) (Rs : ocaml_state -> readings)
      asked. *)
   (* ASSUMED. Read: types/provers.ml 79 to 86 and 131 to 157;
      types/expand_head.ml 198 to 222 (a constant is read by its
-     description in the table). Tested in the landed form: on generated
+     description in the table). Tested in the form in the tree: on generated
      environments and types (tests/semantics/types/prover_table.ml 239;
      provers_difftest.expected 43, 223, 383, 524). In this form the type
      is read at the state, so the state whose table disagrees with a
@@ -469,7 +469,7 @@ Definition port_unary_provers_iff_statement : Prop :=
    hold the accumulator, [DA.typing_env] of it, if it returns the
    environment [te] at a state [s1], is such that, from the states that
    follow [s1] and hold [te] and the type of the argument, the prover,
-   if it returns, answers [Need_meet]. In the landed form of this
+   if it returns, answers [Need_meet]. In the form of this
    premise (SimplifyUnaryBindsSpec.v 276-277, with [need_meet_answered]
    of SimplifyUnaryKindsSpec.v 720) both calls are asked by [if_returns],
    at every state. *)

@@ -47,7 +47,7 @@
    AT THE STATE AT WHICH THE EQUATIONS ARE CALLED. NOTHING IS PROVED
    HERE (SimplifyJoinUseEnvPremiseLemmas.v).
 
-   A DRAFT, FOR THESE REASONS.
+   NOT A WHOLE UNIT, FOR THESE REASONS.
    - THE STATEMENT OF THE CALLER ITSELF IS NOT IN THIS FILE: what it
      concludes of the environment that it answers, and its proof at
      the machine of the text, are in SimplifyJoinUseEnvPortSpec.v and
@@ -169,7 +169,7 @@
      text of the environment of the text of the use reads; the types
      of the text of the use read as aliases of the arguments; the
      parameters read; the inputs fit ([guse_inputs_fit]: the text of
-     the landed [use_inputs_fit], SimplifyJoinUseEnvSpec.v, with the
+     the [use_inputs_fit], SimplifyJoinUseEnvSpec.v, with the
      readings over a machine); and THE NEST ([guse_asks_calls]).
    THE NEST: each of the four calls asked by [glater_ok] from the
    states that follow the state after the call before, the first
@@ -283,7 +283,7 @@ Section UsePremise.
      state with [gok] that holds the use, answers the part of the
      text of the use, READ AT THE STATE OF THE CALL. *)
   (* ASSUMED, each. The evidence is that of the fields [use_env_at_use]
-     and [use_arg_types] of the landed group [use_texts]
+     and [use_arg_types] of the group [use_texts]
      (SimplifyJoinUseEnvContractsSpec.v), with their limits, and is
      not repeated here. *)
   Record guse_parts_claims : Prop := {
@@ -339,7 +339,7 @@ Section UsePremise.
      READS, AT THE STATE AFTER, as an environment of the model in
      which the parameters are defined ([params_defined],
      SimplifyJoinDefineSpec.v). The premises on the model's side are
-     those of the landed statement [define_parameters_statement]. *)
+     those of the statement [define_parameters_statement]. *)
   (* A PREMISE THAT STANDS FOR A UNIT: NOT A CLAIM ABOUT ONE CALL OF THE
      COMPILER. (The theorem of the definition of the parameters is
      on this kit: [define_params_gives],
@@ -367,7 +367,7 @@ Section UsePremise.
   (* 2. The start of the caller                                             *)
   (* ====================================================================== *)
 
-  (* THE PREMISES ON THE INPUTS: the text of the landed [use_inputs_fit]
+  (* THE PREMISES ON THE INPUTS: the text of the [use_inputs_fit]
      (SimplifyJoinUseEnvSpec.v), with the readings over a machine. The
      environment of the use fits; the parameters are distinct, and it
      knows none of them; each argument may occur in terms under it;

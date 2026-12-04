@@ -58,13 +58,13 @@
       two ways of writing are one claim at the Rocq text; they say
       nothing of whether the claim is true.
 
-   WHAT A FIELD ASKS. A landed field (the groups [makers], [provers]
+   WHAT A FIELD ASKS. A field in the tree (the groups [makers], [provers]
    of SimplifyContractsSpec.v and [result_makers] of
    SimplifyIntCompContractsSpec.v) is asked at every state, with one
    reading of identifiers. Here a field is asked from the states with
    [ok] that hold the inputs; the inputs are read BY THE READINGS OF
    THE STATE OF THE CALL, and a value that the call returns BY THE
-   READINGS OF THE STATE AFTER. The landed groups stay as they are.
+   READINGS OF THE STATE AFTER. The groups in the tree stay as they are.
 
    THE NAMES. The form of the states has the names [makers_claims],
    [result_makers_claims] and [provers_claims]. The instances over a
@@ -81,7 +81,7 @@
    ([accumulator_typing_env], SimplifyBindingSpec.v), the text read at
    the state of the call by the reading of expressions of that state
    ([Xs]), and that typing environment read as an environment of the
-   model ([env_reads]) at that state. The landed predicate
+   model ([env_reads]) at that state. The predicate
    [accumulator_reads] (SimplifyReadingsSpec.v), which is two declared
    calls asked at every state and fuel, is not taken. Under the two
    claims of text of a value (SimplifyValueTextsStatesSpec.v) the two
@@ -112,8 +112,8 @@
      only what the relation [stays] of the states takes away.
    - Each is a claim on what is returned, if the call returns.
 
-   THE EVIDENCE. Each field has the comment of evidence of the landed
-   field of which it is the new form (ASSUMED; what was read; what was
+   THE EVIDENCE. Each field has the comment of evidence of the
+   field in the tree of which it is the new form (ASSUMED; what was read; what was
    tested). THAT EVIDENCE WAS GATHERED FOR A READING THAT IS NOT OF A
    STATE. A field that reads at the state after MAY FAIL IF the
    readings at a state do not read a constant through the table of
@@ -181,7 +181,7 @@ Definition result_made_of (r : SPR.t) (term : Named.t) (dacc : DA.t)
    ASSUMED, NOT PROVED. *)
 Record makers_claims (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) : Prop := {
-  (* [Named.create_simple] returns the term of the simple. The landed
+  (* [Named.create_simple] returns the term of the simple. The
      [make_simple]. *)
   (* ASSUMED. Read: terms/flambda.ml 1398. *)
   make_simple_ok :
@@ -189,7 +189,7 @@ Record makers_claims (St : states) (Rs : ocaml_state -> readings)
       if_returns_ok St v (Named.create_simple v)
         (fun _ named _ => named = Simplify.decl.Flambda.Simple v);
   (* [Named.create_prim] returns the term of the primitive, with the
-     debugging information. The landed [make_prim]. *)
+     debugging information. The [make_prim]. *)
   (* ASSUMED. Read: terms/flambda.ml 1402. *)
   make_prim_ok :
     forall (prim : P.t) (dbg : Debuginfo.t),
@@ -197,7 +197,7 @@ Record makers_claims (St : states) (Rs : ocaml_state -> readings)
         (fun _ named _ => named = Simplify.decl.Flambda.Prim prim dbg);
   (* [P.compare] returns 0 only on two primitives of which the second
      reads as every term that the first reads as, BY THE READINGS OF
-     THE STATE OF THE CALL. The landed [prim_compare]. *)
+     THE STATE OF THE CALL. The [prim_compare]. *)
   (* ASSUMED. Read: terms/flambda_primitive.ml 2698 to 2760 (the
      constructors, then the primitives, then the simples). *)
   prim_compare_ok :
@@ -209,7 +209,7 @@ Record makers_claims (St : states) (Rs : ocaml_state -> readings)
              primitive_reads (Rs s) p1 d -> primitive_reads (Rs s) p2 d);
   (* The term of a number is the term of a simple that reads, AT THE
      STATE AFTER, as the model's constant of the integer that the
-     number reads as. The landed [make_term_of_number]. *)
+     number reads as. The [make_term_of_number]. *)
   (* ASSUMED. Read: simplify/number_adjuncts.ml 288 to 289. The reading
      of the constant: tests/semantics/types/type_converter.ml 172 to
      173, 388 and 451, which Rocq does not have. *)
@@ -225,7 +225,7 @@ Record makers_claims (St : states) (Rs : ocaml_state -> readings)
                   (FlambdaModel.Const
                      (FlambdaModel.Tagged_immediate (value_of (Rs s') i))));
   (* The simple of the constant of a number reads so too, at the state
-     after the second call. The landed [make_constant_of_number], which
+     after the second call. The [make_constant_of_number], which
      is of the two calls one after the other. A CALL AFTER ANOTHER: the
      second is asked from the states that come after the state [s1]
      after the first and hold what the first answered. *)
@@ -241,7 +241,7 @@ Record makers_claims (St : states) (Rs : ocaml_state -> readings)
                   (FlambdaModel.Const
                      (FlambdaModel.Tagged_immediate (value_of (Rs s2) i)))));
   (* The simple of the integer 0 at the kind of the tagged immediates
-     reads, at the state after, as the model's constant 0. The landed
+     reads, at the state after, as the model's constant 0. The
      [make_zero]. A CALL AFTER ANOTHER, as the field before. *)
   (* ASSUMED. Read: term_basics/simple.ml 52 to 53;
      identifiers/reg_width_const.ml 182 to 184. The reading: as in the
@@ -257,7 +257,7 @@ Record makers_claims (St : states) (Rs : ocaml_state -> readings)
                   (FlambdaModel.Const (FlambdaModel.Tagged_immediate 0))));
   (* [SPR.create] returns a result that is not Invalid, whose term is
      the term given (a simple or a primitive) and whose accumulator is
-     the accumulator given. The landed [make_result]. *)
+     the accumulator given. The [make_result]. *)
   (* ASSUMED. Read: simplify/simplify_primitive_result.ml 27 to 33;
      simplify/simplified_named.ml 38 to 61. *)
   make_result_ok :
@@ -266,7 +266,7 @@ Record makers_claims (St : states) (Rs : ocaml_state -> readings)
         (SPR.create term try_reify dacc)
         (fun _ r _ => result_made_of r term dacc);
   (* [SPR.create_invalid] returns a result whose field is Invalid. The
-     landed [make_invalid]. *)
+     [make_invalid]. *)
   (* ASSUMED. Read: simplify/simplify_primitive_result.ml 38 to 39. *)
   make_invalid_ok :
     forall dacc : DA.t,
@@ -278,7 +278,7 @@ Record makers_claims (St : states) (Rs : ocaml_state -> readings)
      variable: the accumulator returned has, for the variable, a type
      that reads as that type of the model. The premises are read at
      the state of the call, the type that the accumulator answered has
-     for the variable at the state after. The landed [make_variable].
+     for the variable at the state after. The [make_variable].
      NOT WHERE THE ENVIRONMENT IS BOTTOM. A typing environment of the
      compiler that is bottom answers the bottom type for every name
      (types/env/typing_env.ml 472), so the claim would be false there
@@ -333,7 +333,7 @@ Record makers_claims (St : states) (Rs : ocaml_state -> readings)
      CONSTANT (the model's [must_be_singleton] answers it), under the
      other premises of the field before: the accumulator returned has,
      for the variable, a type that reads, at the state after, as the
-     model's alias type of that constant. The landed
+     model's alias type of that constant. The
      [make_variable_of_one_constant]. *)
   (* ASSUMED. Read: types/env/meet_env.ml 78 to 100 (an alias between
      the variable and the constant is added, in the place of the
@@ -362,7 +362,7 @@ Record makers_claims (St : states) (Rs : ocaml_state -> readings)
              type_of_variable (Rs s') dacc' x = Some ty'
              /\ type_reads (Rs s') ty' (FlambdaTypeGrammar.this_const c));
   (* The two kinds of the module of the tagged immediates are those of
-     the tagged immediates. The landed [kind_is_tagged] and
+     the tagged immediates. The [kind_is_tagged] and
      [int_kind_is_tagged]: no call. *)
   (* ASSUMED. Read: simplify/number_adjuncts.ml 278 and 280. *)
   kind_is_tagged_ok :
@@ -374,7 +374,7 @@ Record makers_claims (St : states) (Rs : ocaml_state -> readings)
       .standard_int_kind
     = K.Standard_int.Tagged_immediate;
   (* The compiler's type of any tagged immediate reads as the model's,
-     at every state with [ok]. The landed [type_any_tagged]. *)
+     at every state with [ok]. The [type_any_tagged]. *)
   (* ASSUMED. Tested: the creator is run in the model and in the
      compiler and the two types are compared
      (tests/semantics/types/types_difftest.ml 255 to 260, 470, 629 and
@@ -386,7 +386,7 @@ Record makers_claims (St : states) (Rs : ocaml_state -> readings)
         FlambdaTypeGrammar.any_tagged_immediate;
   (* The type of the numbers of a set reads, at the state after, as
      the model's type of the tagged immediates of the integers that its
-     contents read as. The landed [type_these]. *)
+     contents read as. The [type_these]. *)
   (* ASSUMED. Tested: as the field before (the same file, 469 and 627
      to 628; the expected file, 136). ITS LIMIT: the tests compare
      types in a normal form of their own; whether that form keeps the
@@ -451,7 +451,7 @@ Record result_makers_claims (St : states) (Rs : ocaml_state -> readings)
      that its contents read as. OF EVERY SET: of one number the model's
      type is the alias type of that constant, and of no number the
      bottom type, as the compiler's (FlambdaTypeGrammar.v,
-     [these_naked_immediates]). The landed [type_these_naked]. *)
+     [these_naked_immediates]). The [type_these_naked]. *)
   (* ASSUMED. Tested: the creator is run in the model and in the
      compiler and the two types are compared
      (tests/semantics/types/types_difftest.ml 468 and 626;
@@ -475,7 +475,7 @@ Record result_makers_claims (St : states) (Rs : ocaml_state -> readings)
                 (map (result_value Q) (result_contents Q set))));
   (* The simple of the constant of a naked immediate reads, at the
      state after, as the model's constant of the naked immediate that
-     the number reads as. The landed [make_naked_constant]. A CALL
+     the number reads as. The [make_naked_constant]. A CALL
      AFTER ANOTHER: the second is asked from the states that come
      after the state [s1] after the first and hold what the first
      answered. *)
@@ -524,7 +524,7 @@ Record provers_claims (St : states) (Rs : ocaml_state -> readings)
     : Prop := {
   (* Where it answers a set of numbers: every integer that is possible
      in the model for the type is read from a number of the set. The
-     landed [prover_known]. *)
+     [prover_known]. *)
   (* ASSUMED. Tested: on environments that Simplify made and on
      generated ones, the answer is compared with the model's prover's,
      a known set by its contents (tests/semantics/types/
@@ -549,7 +549,7 @@ Record provers_claims (St : states) (Rs : ocaml_state -> readings)
                  In c (contents_of (Rs s') nums) /\ value_of (Rs s') c = i);
   (* NO FIELD SAYS THAT THE NUMBERS OF A SET THAT IT ANSWERS FIT. *)
   (* Where it answers Invalid: no integer is possible in the model for
-     the type. The landed [prover_invalid]. *)
+     the type. The [prover_invalid]. *)
   (* ASSUMED. Tested: as the first; Invalid is compared with Invalid. *)
   prover_invalid_ok :
     forall (te : T.Typing_env.t) (ty : T.t)

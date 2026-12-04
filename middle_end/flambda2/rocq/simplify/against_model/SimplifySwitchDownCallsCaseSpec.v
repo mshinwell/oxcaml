@@ -36,10 +36,10 @@
    again and the first layer stands.
 
    WHAT IT IS. [simplify_switch_down_calls_statement] has the conclusion
-   of the landed [simplify_switch_down_correct_statement]
+   of the [simplify_switch_down_correct_statement]
    (SimplifySwitchCorrectSpec.v): [correct_down_case] at [is_switch],
    with the readings [R], [X] and [S] at every state. Its premises are
-   those of the landed statement WITHOUT [simples R] and
+   those of the statement in the tree WITHOUT [simples R] and
    [environments R name_of (subkind_of X)], and WITHOUT the walk owed
    [switch_text_keeps]; in their place, the claims and the keeps that
    [switch_down_states_statement] takes (the head of that file lists
@@ -54,9 +54,9 @@
    [Switch] THAT A STATE OF RECORD HOLDS TOGETHER, with the environment
    that the accumulator reads as, ALSO OF PAIRS THAT NO RUN OF SIMPLIFY
    BRINGS TOGETHER: nothing in the statement says that such a pair
-   occurs. The landed case has the same limit in its own premises.
+   occurs. The case in the tree has the same limit in its own premises.
 
-   THE READINGS. As in the landed case: [R], [X] and [S] are of no
+   THE READINGS. As in the case in the tree: [R], [X] and [S] are of no
    state.
 
    This file follows no file of the compiler. *)

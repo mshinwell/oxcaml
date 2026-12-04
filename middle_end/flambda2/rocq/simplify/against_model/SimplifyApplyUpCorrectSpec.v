@@ -41,7 +41,7 @@
    proved from it); the way up of the calls that a record of clauses at
    a direct call does not pick, at the choice at that record
    (SimplifyExprGeneralChoiceSpec.v), whose data and asking are the
-   landed ones only there, is to be had from it.
+   ones in the tree only there, is to be had from it.
 
    THE READINGS: the readings [R], [X], [S], [U], [W] and [I] are FIXED,
    the same at every state (each statement takes them as [fun _ => ..]).
@@ -108,7 +108,7 @@
      [UA.notify_removed] changes only the cost metrics;
      [RE.mark_as_cold] keeps the reading) and a law of the states (the
      parts of a held simplified call are held);
-   - [simplified_eliminator], the landed group of [SE.match_t];
+   - [simplified_eliminator], the group of [SE.match_t];
    - of the arguments of the induction: the data of an [Apply] is that
      of [apply_kept_data], it asks [asks_up_apply], the answers are
      related to the accumulator by [uacc_relates_unchanged] at some
@@ -279,7 +279,7 @@ Record apply_up_claims (St : states) (R : readings) (X : expr_readings)
              = Simplify.env.Upwards_acc.update_cost_metrics
                  (ua_text X uacc) cm);
   (* [RE.mark_as_cold] keeps the reading of a rebuilt term (the form of
-     the landed [re_mark_as_cold]). *)
+     the [re_mark_as_cold]). *)
   (* ASSUMED. Read: simplify/rebuilt_expr.ml (mark_as_cold). *)
   au_mark_as_cold :
     forall (re : REt) (e : FlambdaModel.expr),

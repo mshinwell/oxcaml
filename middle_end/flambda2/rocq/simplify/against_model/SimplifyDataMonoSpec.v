@@ -34,13 +34,13 @@
    be. Where the data at an [Apply] is to be a fixed point (the data of
    an inlined call is the data of a term that is not a part of the
    call), the step must give more data from more data. These statements
-   say that it does at the landed fields:
-   - each landed field gives its data at larger inner data
+   say that it does at the fields in the tree:
+   - each field in the tree gives its data at larger inner data
      ([let_data_at_mono_statement] and the five after it): each asks its
      inner data only in positive places (as one conjunct, of one
      simplified expression); the field of a recursive [Let_cont] asks no
      data of its handlers at all;
-   - so the landed work has the four fields monotone
+   - so the work in the tree has the four fields monotone
      ([the_work_fields_mono_statement]);
    - and, at a work whose four fields are monotone, the data of every
      term is monotone in the field of an [Apply]
@@ -49,7 +49,7 @@
    "Larger" is one way: every data of the smaller is a data of the
    larger, at every environment and simplified expression ([inner_le]).
 
-   This file names Simplify's Rocq text of record (the landed clauses)
+   This file names Simplify's Rocq text of record (the clauses in the tree)
    and follows no file of the compiler. *)
 
 From Simplify Require Import Port_monad Kit_laws.
@@ -98,7 +98,7 @@ Definition with_apply (W : in_work)
      apply_data := A; let_static_data := let_static_data W |}.
 
 (* ======================================================================== *)
-(* 2. The landed fields                                                     *)
+(* 2. The fields in the tree                                                     *)
 (* ======================================================================== *)
 
 Definition let_data_at_mono_statement : Prop :=
@@ -144,7 +144,7 @@ Definition let_static_data_at_mono_statement : Prop :=
     SimplifyLetStaticCaseSpec.let_static_data_at St s X G good D tenv bs se ->
     SimplifyLetStaticCaseSpec.let_static_data_at St s X G good D' tenv bs se.
 
-(* So the landed work (and every work with its four fields) has them
+(* So the work in the tree (and every work with its four fields) has them
    monotone. *)
 Definition the_work_fields_mono_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)

@@ -39,7 +39,7 @@
    [simplify_expr] called the [down_to_up]) is turned
    into a condition on the end of the run of [simplify_expr] ([wp]):
    where it ends with the answer and the state given, that holds. The
-   text is then walked one call at a time, as the landed walks of the
+   text is then walked one call at a time, as the walks in the tree of the
    states of record walk it (SimplifyNamedReachProofs.v): each call of
    the list of record keeps the states; the three that the list has
    not keep them by the claims; what the reading and what the [Let]
@@ -49,7 +49,7 @@
    form there, and
    the function that it is given makes the simplified [Let] at the
    state at which it is called (the two claims of the same state).
-   The model's rules are used as the landed proof of the way down of a
+   The model's rules are used as the proof in the tree of the way down of a
    [Let] uses them (SimplifyLetDownProofs.v).
 
    THE WAY UP, in the run form of the way up: the run of [rebuild_expr]

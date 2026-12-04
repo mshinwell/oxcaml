@@ -19,7 +19,7 @@ first, binds each call before the record is built, and marks the place
 12 files of the port. The question of each place: can the order of those calls
 change anything?
 
-The human's ruling. No order is assumed, and the compiler is not changed. Each
+The rule. No order is assumed, and the compiler is not changed. Each
 place is judged by a reading of the compiler's code of the functions called. His
 words: "it should become evident that e.g. many Map-manipulating functions are
 sufficiently pure, in some sense."
@@ -78,8 +78,7 @@ THE VERDICT OF A PLACE is one of:
 - COMMUTE, FAILURES ORDERED: every pair commutes, but some can fail. The entry
   lists which, and what the order then chooses.
 - REPORT: a fresh name is made, or the order can change a result or a state, or
-  the code did not decide. The entry says exactly what and where. This goes to
-  the human.
+  the code did not decide. The entry says exactly what and where.
 
 WHAT IS ASSUMED, AND WHAT NOT.
 
@@ -164,7 +163,7 @@ applied to the result of `g`.
 | Place | The port: definition, file | The compiler: file, lines | Calls, field by field, in the order of the type | Verdict | Reason | Detail |
 |---|---|---|---|---|---|---|
 | 1 | `remove` in `env/Continuation_uses_env.v` | `middle_end/flambda2/simplify/env/continuation_uses_env.ml` 145-148 | `continuation_uses`: `Continuation.Map.remove`; `continuation_arities`: `Continuation.Map.remove` | COMMUTE | Both calls are `Continuation.Map.remove`, on two maps: no write, no read of state, no failure. | `part-1.md` |
-| 2 | `create` in `env/Downwards_acc.v` | `middle_end/flambda2/simplify/env/downwards_acc.ml` 94-112 | `flow_acc`: `Flow.Acc.empty`; `are_lifting_conts`: `Are_lifting_conts.no_lifting`; `continuation_lifting_budget`: `Flambda_features.Expert.cont_lifting_budget` | REPORT | `Flow.Acc.empty` makes a fresh continuation: it writes a counter and a table. It is the only call of the three that writes or that can fail; the two others read flags or nothing. Nothing was found that the order can change. Reported to the human, as the rule for a fresh name asks. | `part-1.md` |
+| 2 | `create` in `env/Downwards_acc.v` | `middle_end/flambda2/simplify/env/downwards_acc.ml` 94-112 | `flow_acc`: `Flow.Acc.empty`; `are_lifting_conts`: `Are_lifting_conts.no_lifting`; `continuation_lifting_budget`: `Flambda_features.Expert.cont_lifting_budget` | REPORT | `Flow.Acc.empty` makes a fresh continuation: it writes a counter and a table. It is the only call of the three that writes or that can fail; the two others read flags or nothing. Nothing was found that the order can change. | `part-1.md` |
 | 3 | `create` in `env/Downwards_env.v` | `middle_end/flambda2/simplify/env/downwards_env.ml` 245-276 | `inlining_state`: `Inlining_state.default`; `inlining_history_tracker`: `Inlining_history.Tracker.empty` on `Current_unit.get_cu_exn`; `specialization_cost`: `Specialization_cost.cannot_specialize` | COMMUTE, FAILURES ORDERED | No call writes when it succeeds. One call alone can fail (`Current_unit.get_cu_exn`, when no unit is set; it prints its message before it fails), so the order chooses nothing. | `part-1.md` |
 | 4 | `enter_set_of_closures` in `env/Downwards_env.v` | `middle_end/flambda2/simplify/env/downwards_env.ml` 372-402 | `typing_env`: `Flambda2_types.Typing_env.closure_env`; `specialization_cost`: `Specialization_cost.cannot_specialize` | COMMUTE | `TE.closure_env` and `Specialization_cost.cannot_specialize`: no write, no read of state, no failure. | `part-1.md` |
 | 5 | `apply_prim` in `flow/Mutable_unboxing.v` | `middle_end/flambda2/simplify/flow/mutable_unboxing.ml` 450-452 | `bindings`: `Simple.Map.add`; `rewrites`: `Named_rewrite_id.Map.add` | COMMUTE | Two additions to two immutable maps: no write, no read of state, no failure. | `part-2.md` |
@@ -180,7 +179,7 @@ applied to the result of `g`.
 | 15 | `find_code_characteristics` in `Rebuilt_static_const.v` | `middle_end/flambda2/simplify/rebuilt_static_const.ml` 110-111 | `cost_metrics`: `Code_metadata.cost_metrics`; `function_slot_size`: `Code_metadata.function_slot_size` | COMMUTE | Two readings of fields of one immutable record. | `part-3.md` |
 | 16 | `map_set_of_closures` in `Rebuilt_static_const.v` | `middle_end/flambda2/simplify/rebuilt_static_const.ml` 341-344 | `const`: `Static_const_or_code.create_static_const` on `Static_const.set_of_closures`; `free_names`: `Set_of_closures.free_names` | COMMUTE, FAILURES ORDERED | No call writes. `Set_of_closures.free_names` alone can fail, so the order chooses nothing. | `part-3.md` |
 | 17 | `arg_types_by_use_id_for_lifting` in `Simplify_let_cont_expr.v` | `middle_end/flambda2/simplify/simplify_let_cont_expr.ml` 211-217 | `arg_type`: `Flambda2_types.alias_type_of` on `Flambda_kind.With_subkind.kind` on `Bound_parameter.kind`; `typing_env`: `Downwards_env.typing_env` | COMMUTE | `alias_type_of` and the projections: no write, no read of state, no failure. | `part-1.md` |
-| 18 | `compute_specialized_continuation` in `Simplify_let_cont_expr.v` | `middle_end/flambda2/simplify/simplify_let_cont_expr.ml` 1165-1176 | `cont_uses_env`: `Continuation_uses_env.add_continuation_use` on `One_continuation_use.use_kind`, `id`, `env_at_use` and `arg_types`; `handlers`: `Continuation.Map.add` | REPORT | `CUE.add_continuation_use` calls the meet of types, which can make a fresh variable and was not read to its leaves. Every write and every failure of the place is in that one field; `Continuation.Map.add` is pure. Nothing was found that the order can change. Reported to the human. | `part-1.md` |
+| 18 | `compute_specialized_continuation` in `Simplify_let_cont_expr.v` | `middle_end/flambda2/simplify/simplify_let_cont_expr.ml` 1165-1176 | `cont_uses_env`: `Continuation_uses_env.add_continuation_use` on `One_continuation_use.use_kind`, `id`, `env_at_use` and `arg_types`; `handlers`: `Continuation.Map.add` | REPORT | `CUE.add_continuation_use` calls the meet of types, which can make a fresh variable and was not read to its leaves. Every write and every failure of the place is in that one field; `Continuation.Map.add` is pure. Nothing was found that the order can change. | `part-1.md` |
 | 19 | `create_have_lifted_set_of_closures` in `Simplify_named_result.v` | `middle_end/flambda2/simplify/simplify_named_result.ml` 45-48 | `let_bound`: `Bound_pattern.singleton`; `simplified_defining_expr`: `Simplified_named.create` on `Named.create_simple` on `Simple.symbol` | COMMUTE | For a symbol no call reads or writes a table, a counter or a flag, and none can fail. | `part-4.md` |
 | 20 | `simplify_non_lifted_set_of_closures0` in `Simplify_set_of_closures.v` | `middle_end/flambda2/simplify/simplify_set_of_closures.ml` 935-939 | `function_slot_size`: `Code_metadata.function_slot_size`; `dbg`: `Code_metadata.dbg` | COMMUTE | Two readings of fields of one immutable record. | `part-3.md` |
 | 21 | `simplify_non_lifted_set_of_closures0` in `Simplify_set_of_closures.v` | `middle_end/flambda2/simplify/simplify_set_of_closures.ml` 961-964 | `cost_metrics`: `Code_metadata.cost_metrics`; `function_slot_size`: `Code_metadata.function_slot_size` | COMMUTE | Two readings of fields of one immutable record. | `part-3.md` |
@@ -622,4 +621,4 @@ read in the compiler as section 2 says. The verdict is one of the three. The
 mark `PORT-GAP(record-order)` of the place says the verdict, and a row is added
 to the table of section 4, with the entries of the reading in a part. A place
 whose call makes a fresh name, or where the order can change a result or a
-state, is REPORT and goes to the human.
+state, is REPORT.

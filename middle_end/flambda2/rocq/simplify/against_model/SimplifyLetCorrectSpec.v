@@ -56,18 +56,18 @@
 
    WHAT THE TEXT DOES, AND WHAT GIVES EACH STEP. [Expr.descr] answers a
    [Let] (the reading at a [Let]); the declared [simplify_let] runs as
-   its text ([let_texts], landed); [Let.pattern_match] runs as its
+   its text ([let_texts]); [Let.pattern_match] runs as its
    first-order instance [open_let], then its function ([let_run_claims]
    below); the lifted constants are set aside; [simplify_named] answers
    (what the [Let] asks); an Invalid answer gives the terminator Invalid
-   ([let_results], landed) to the [down_to_up] given, on the
+   ([let_results]) to the [down_to_up] given, on the
    accumulator given; a result: the constants are put back, the data
    flow is recorded, the body goes down at a smaller fuel (the way down
    below, of the hypothesis), and the function that it is given
    makes the simplified [Let] ([let_results]) and calls the
    [down_to_up] given.
 
-   THE PREMISES. The landed groups [let_texts] and [let_results], at
+   THE PREMISES. The groups [let_texts] and [let_results], at
    the readings of every state. AND ONE NEW GROUP, [let_run_claims], 6
    fields, each ASSUMED, NOT PROVED, each at the states of record with
    [ok] (the whole of each is its field below): [Let.pattern_match]
@@ -109,19 +109,19 @@
      every state with [ok] and every argument: the walk meets each call
      at the state that the way down of the body ends at, which the
      statement cannot name.
-   WHICH A LANDED THEOREM COULD REPLACE. None does today. An entry of
+   WHICH A THEOREM IN THE TREE COULD REPLACE. None does today. An entry of
    the list of record would give each of the three that keep, at the
    states of record (as the openers of a [Let_cont] and the call of
    [DA.map_flow_acc] of the way down of an [Apply_cont] are entries
    of it): the opening of a [Let] at its first-order instance; the
    call of [DA.map_flow_acc] of Simplify_let_expr.v; the call of
-   [simplify_named]. FOR THE LAST, AT A PRIMITIVE, the landed
+   [simplify_named]. FOR THE LAST, AT A PRIMITIVE, the
    statements of SimplifyNamedReachSpec.v walk the arm of a
    primitive only up to its call of [try_to_reify]; to derive the
-   claim there needs also the landed group [named_text] and a walk of
+   claim there needs also the group [named_text] and a walk of
    the rest of the arm and of [removed_operations], whose call of
    [List.exists_] with a function of the text is not in the list.
-   The two of the same state: no landed form says it of a declared
+   The two of the same state: no form in the tree says it of a declared
    call ([later_same] is of a nest, not a claim).
 
    SHUT OUT ON THE WAY DOWN, by the parameters of
@@ -159,8 +159,8 @@
    THE WAY UP ([simplify_let_up_correct_statement]). The statement
    fixes [R], [X], [S], [U], [W] and [I] (the same at every state);
    [Gs], [Iu], [Ps], [PRp] and [PRt] are families of the state. The
-   text of [rebuild_expr] opens the simplified [Let] ([simplified_eliminator],
-   landed), and its local function on the rest is [rebuild_expr] one
+   text of [rebuild_expr] opens the simplified [Let]
+   ([simplified_eliminator]), and its local function on the rest is [rebuild_expr] one
    unit of fuel below on the simplified body, with a function that calls
    [rebuild_let]: the way up below gives the body, rebuilt from the same
    state and accumulator under the environment that follows the [Let]
@@ -175,8 +175,8 @@
    rebuilding. A simplified
    Invalid: the way up at [Invalid] (a premise, the case of [Invalid]),
    and the model's [let_wrong] and [wrong_rebuilt]. THE
-   PREMISES: the groups of the walk (the landed [let_rebuild_claims],
-   [inline_texts] and [inline_terms]); the landed
+   PREMISES: the groups of the walk (the [let_rebuild_claims],
+   [inline_texts] and [inline_terms]); the
    [simplified_eliminator]; [correct_up_case .. is_invalid]; and ONE NEW
    GROUP, [let_up_claims], 2 fields, ASSUMED, NOT PROVED:
    - [let_parts_held]: at a state of record ([ok]), the simplified
@@ -306,7 +306,7 @@ Record let_run_claims (St : states) : Prop := {
       s' = s
 }.
 
-(* THE STATEMENT: at the fixed parameters, from the landed groups
+(* THE STATEMENT: at the fixed parameters, from the groups
    [let_texts] and [let_results] at the readings of every state and the
    six claims [let_run_claims], the premise of the way down at a [Let]
    ([correct_down_case] at [is_let]). *)
@@ -450,7 +450,7 @@ Record let_up_claims (St : states) (X : expr_readings) (U : up_readings)
 (* THE STATEMENT OF THE WAY UP: at the fixed parameters, at [R], [X],
    [S], [U], [W] and [I] fixed (the other readings families of the
    state), from the claims of the walk of [rebuild_let]
-   ([let_rebuild_claims]), the landed groups [inline_texts],
+   ([let_rebuild_claims]), the groups [inline_texts],
    [inline_terms] and [simplified_eliminator], the two laws
    [let_up_claims] and the premise of the way up at [Invalid]
    ([correct_up_case] at [is_invalid]), the premise of the way up at a

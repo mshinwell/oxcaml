@@ -189,7 +189,7 @@ class Decl:
         question = False
         for line in open(path).read().split("\n"):
             s = line.strip()
-            # a question for a human at the head of the file
+            # a CR-comment question at the head of the file
             # (tools/declgen/crs.ml): its lines are words, not sentences
             if question or s.startswith("(* CR "):
                 question = not s.endswith("*)")

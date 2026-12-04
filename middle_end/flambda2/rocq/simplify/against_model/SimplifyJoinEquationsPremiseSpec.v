@@ -65,8 +65,8 @@
      for the second), asked from the states that follow [s].
    The three definitions of what is read at the start have the text
    of [params_read_at] (SimplifyJoinEquationsStatesSpec.v), of the
-   landed [arg_types_read] (SimplifyExprReadingsSpec.v) and of the
-   landed [equations_inputs_fit] (SimplifyJoinEquationsSpec.v), with
+   [arg_types_read] (SimplifyExprReadingsSpec.v) and of the
+   [equations_inputs_fit] (SimplifyJoinEquationsSpec.v), with
    the readings over a machine.
 
    This file follows no file of the compiler.

@@ -25,11 +25,11 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* THE EIGHT LANDED STATEMENTS OF THE Need_meet BRANCH AT THEIR FIXED
+(* THE EIGHT STATEMENTS IN THE TREE OF THE Need_meet BRANCH AT THEIR FIXED
    MODEL KINDS, stated again in the form of the states: the bridges from
    the statement of the function and its seven DECLARED-MODULE-KIND
    instances (SimplifyUnaryArithBindsFullStatesSpec.v, sections 2 and 5)
-   to the landed conclusions of SimplifyUnaryBindsSpec.v
+   to the conclusions of SimplifyUnaryBindsSpec.v
    ([unary_int_arith_binds_statement] and its seven instances).
 
    WHY A BRIDGE. The declared-kind instances conclude at
@@ -37,37 +37,37 @@
    DECLARES THE KIND OF EACH MODULE AS A PARAMETER
    (decl/Number_adjuncts.v: [Parameter standard_int_or_float_kind]), so
    that kind is not by definition the model's kind of the module. The
-   landed statements conclude at the FIXED model kind
+   statements in the tree conclude at the FIXED model kind
    ([unary_kind u], [u] the model's unary arithmetic at
    [Standard_tagged_immediate], [Standard_naked_immediate], ... ,
    [Standard_naked_nativeint]).
 
-   EACH BRIDGE TAKES ONE MORE PREMISE, THE LANDED ONE THAT IDENTIFIES
-   THE KIND, in the form the landed statement or its proof takes it:
-   - of the function ([unary_arith_binds_fixed_statement]): the landed
+   EACH BRIDGE TAKES ONE MORE PREMISE, THE ONE IN THE TREE THAT IDENTIFIES
+   THE KIND, in the form the statement in the tree or its proof takes it:
+   - of the function ([unary_arith_binds_fixed_statement]): the
      premise [standard_int_of_int_or_float kind = Some kind_m] of
      [unary_int_arith_binds_statement];
-   - of the tagged immediates: the landed field [kind_is_tagged]
+   - of the tagged immediates: the field [kind_is_tagged]
      (SimplifyContractsSpec.v, of [makers]), the equality
      [For_tagged_immediates.standard_int_or_float_kind =
       Tagged_immediate];
-   - of the six other modules: the landed fields [kind_naked_immediates],
+   - of the six other modules: the fields [kind_naked_immediates],
      [kind_int8s], [kind_int16s], [kind_int32s], [kind_int64s],
      [kind_nativeints] (SimplifyUnaryKindsContractsSpec.v, of
      [kind_contracts]), each the equality of the module's kind with its
      constructor.
    Each is an EQUALITY OF NO STATE, so the form of the states reads it as
-   it is. The landed proofs take the same fields
+   it is. The proofs in the tree take the same fields
    (SimplifyUnaryBindsProofs.v 478 to 567).
-   AND [d] IS THE LANDED DEFINING EXPRESSION, [unary_term u arg_m], as in
-   the landed statements.
+   AND [d] IS THE DEFINING EXPRESSION IN THE TREE, [unary_term u arg_m], as in
+   the statements in the tree.
 
-   WHAT DIFFERS FROM THE LANDED, as for the declared-kind statements: the
-   premises in the form of the states and narrowed (no landed group
+   WHAT DIFFERS FROM THE ONES IN THE TREE, as for the declared-kind statements: the
+   premises in the form of the states and narrowed (no group in the tree
    whole); [kinds_inputs_read] not taken; the nest asked from the states
    after the call; the accumulator read through its text in
-   [result_binds_states]. The conclusion has every part of the landed
-   one: [result_binds] (text reading) AND [does_not_reify], at the fixed
+   [result_binds_states]. The conclusion has every part of the one in
+   the tree: [result_binds] (text reading) AND [does_not_reify], at the fixed
    kind.
 
    This file follows no file of the compiler. *)
@@ -86,7 +86,7 @@ From SimplifyAgainstModel Require SimplifyUnaryBindsSpec
 Import ListNotations.
 
 (* The model's unary arithmetic of an integer kind, at an operation of the
-   compiler; its kind; the landed defining expression. *)
+   compiler; its kind; the defining expression in the tree. *)
 Definition arith_u (kind_m : standard_int) (op : P.unary_int_arith_op)
     : FlambdaPrimitiveModel.unary_primitive :=
   FlambdaPrimitiveModel.Unary_int_arith kind_m
@@ -122,7 +122,7 @@ Definition unary_arith_binds_fixed_statement : Prop :=
       (arg : Simple.t) (arg_ty : T.t) (x : Bound_var.t)
       (good good' : Typing_env.t -> static_env -> env -> Prop)
       (tenv : Typing_env.t) (x_m : variable) (arg_m : simple),
-      (* the landed premise that identifies the kind *)
+      (* the premise in the tree that identifies the kind *)
       standard_int_of_int_or_float kind = Some kind_m ->
       let u := arith_u kind_m op in
       let d := SimplifyUnaryKindsSpec.unary_term u arg_m in
@@ -146,7 +146,7 @@ Definition unary_arith_binds_fixed_statement : Prop :=
 
 (* THE STATEMENT OF ONE MODULE AT ITS FIXED MODEL KIND [kind_m]: that of
    [need_meet_binds_instance_states] with the kind of the model fixed and
-   [d] the landed defining expression. *)
+   [d] the defining expression in the tree. *)
 Definition need_meet_binds_fixed_states (cs : dcode)
     (kind_m : standard_int)
     (prover : T.Typing_env.t -> T.t -> M (T.meet_shortcut (dEl cs)))
@@ -186,7 +186,7 @@ Definition need_meet_binds_fixed_states (cs : dcode)
              (SimplifyUnaryBindsSpec.unary_kind u) tenv d r
            /\ SimplifyResultBindsSpec.does_not_reify r).
 
-(* Each: the landed field that identifies the module's kind (ONE MORE
+(* Each: the field in the tree that identifies the module's kind (ONE MORE
    PREMISE), then the statement at the fixed kind. *)
 Definition int_arith_tagged_binds_fixed_statement : Prop :=
   NAI.For_tagged_immediates.standard_int_or_float_kind

@@ -62,7 +62,7 @@
      the readings of an environment.
    - THE MODEL'S SIDE ([use_made]): from [params_defined] (which the
      owed statement of the definition gives), [equations_added] and
-     [no_new_name], by the landed lemmas [kept_trans]
+     [no_new_name], by the lemmas [kept_trans]
      (SimplifyJoinEquationsProofs.v) and [use_shown_made]
      (SimplifyJoinUseEnvProofs.v). Here the premise that each
      argument may occur in terms under the environment of the use

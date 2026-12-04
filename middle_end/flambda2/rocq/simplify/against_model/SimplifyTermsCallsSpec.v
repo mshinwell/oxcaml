@@ -235,7 +235,7 @@ Definition same_terms (tenv tenv' : Typing_env.t) : Prop :=
    that agrees with it on what that environment knew, satisfies the
    second environment strictly, AND IN WHICH NO NAME UNDER A [Get_tag]
    RELATION OF THE SECOND ENVIRONMENT HOLDS AN IMMEDIATE. THE TREE HAS
-   NO EVIDENCE FOR THAT LAST PART: the comment at the landed field of
+   NO EVIDENCE FOR THAT LAST PART: the comment at the field in the tree of
    the same claim at one reading ([equation_ok] of [environments],
    SimplifyTypingEnvContractsSpec.v), whose last clause it is, says
    "NONE for the last clause". *)

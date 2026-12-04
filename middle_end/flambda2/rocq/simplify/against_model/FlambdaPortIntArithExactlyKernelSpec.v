@@ -139,7 +139,7 @@
    CONTRACT IS STRONGER THAN A CLAIM ON WHAT IS RETURNED; that it is
    true of OCaml's function is proved nowhere.
 
-   THE TWO LANDED CLAIMS ON THE MAKERS, as they are:
+   THE TWO CLAIMS IN THE TREE ON THE MAKERS, as they are:
    [create_simple_is_simple] and [create_of_simple_is_simple] of
    FlambdaPortIntArithOtherSideResultSpec.v. The head of that file says
    what evidence each has.
@@ -147,7 +147,7 @@
    THE THREE NEW CLAIMS, each a named proposition and a premise, and
    none a theorem. WHAT EVIDENCE EACH HAS, AND ITS BOUND. Each line
    that is named is of the file as this tree has it. EACH WAS READ FOR
-   THIS FILE AND BY A SECOND READER, who found that the
+   THIS FILE AND READ AGAIN, INDEPENDENTLY, and the second reading found that the
    lines say what this head says of them, within the bounds that it
    says. NO TOOL COMPARES THESE CLAIMS WITH THE LINES THAT SUPPORT THEM,
    and no new check is added for them. A guard of a donor's text that
@@ -226,7 +226,7 @@
 
    WHAT IS STATED: ONE STATEMENT, THE KERNEL
    ([check_of_one_number_statement]). For every relation [num_simple],
-   under the two contracts, the two landed claims on the makers and the
+   under the two contracts, the two claims in the tree on the makers and the
    three new claims: the port's [simplify_check_possible_results] at
    the tagged immediates, on the set of the one element [Exactly i], if
    it returns [r], THERE IS A SIMPLE [s] WITH [num_simple i s] OF WHICH
@@ -238,7 +238,7 @@
    WHAT IS ASSUMED, each a premise and none a theorem.
    - THE READER CHOOSES: the relation [num_simple].
    - CONTRACTS THAT ARE NOT PROVED OF OCaml: the two of contracts/List.v.
-   - CLAIMS THAT ARE NOT PROVED: the two landed ones on the makers, and
+   - CLAIMS THAT ARE NOT PROVED: the two ones in the tree on the makers, and
      the three new ones above.
    NOT ASSUMED: the four contracts of the port's table, the rule of the
    fold, a contract on a comparison, anything of [these_unboxed] or of
@@ -338,7 +338,7 @@ Definition constant_of_a_number (num_simple : Num.t -> Simple.t -> Prop)
 (* The port's [simplify_check_possible_results] at the tagged
    immediates, on the set of the one element [Exactly i] (the port's set
    is a list). For every relation [num_simple], under the two contracts
-   of [List], the two landed claims on the makers and the three new
+   of [List], the two claims in the tree on the makers and the three new
    claims: if it returns [r], there is a simple that the relation
    relates to [i] and of which [r] is the term. The eight parameters
    before the set are the variables of [simplify] that the port's

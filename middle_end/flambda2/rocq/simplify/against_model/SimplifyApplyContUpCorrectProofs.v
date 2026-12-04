@@ -27,10 +27,10 @@
 
 
 (* The proofs of the statements of SimplifyApplyContUpCorrectSpec.v. The
-   lemma [rebuild_apply_cont_up_acc] is the landed [rebuild_apply_cont_up]
+   lemma [rebuild_apply_cont_up_acc] is the [rebuild_apply_cont_up]
    (SimplifyApplyContUpProofs.v), [rebuild_apply_cont_dropping_acc] the
-   landed [rebuild_apply_cont_dropping] (SimplifyApplyContDropProofs.v),
-   and [rebuild_ac_dropped_inlined_acc] the landed
+   [rebuild_apply_cont_dropping] (SimplifyApplyContDropProofs.v),
+   and [rebuild_ac_dropped_inlined_acc] the
    [rebuild_ac_dropped_inlined] (SimplifyApplyContDropInlineProofs.v),
    each with its statement and
    proof copied with [ac_acc_same] given to [after_rebuild]; the two
@@ -48,7 +48,7 @@ From SimplifyAgainstModel Require Import SimplifyApplyContExtraAccProofs.
 From SimplifyAgainstModel Require Import SimplifyExprGeneralChoiceSpec.
 From SimplifyAgainstModel Require SimplifyExprGeneralChoiceProofs.
 (* ======================================================================== *)
-(* The way up: the names of the landed way up                               *)
+(* The way up: the names of the way in the tree up                               *)
 (* ======================================================================== *)
 
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaValueSpec

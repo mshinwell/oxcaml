@@ -281,7 +281,7 @@ Record switches_up (R : readings) (X : expr_readings) (S : switch_readings)
      the set of the stdlib's Set.Make; get_singleton 299 to 313);
      stdlib/set.ml 136 to 146 (add answers the set given where it holds
      a member that compares 0) and 186 to 189 and 433 (choose_opt).
-     AS FIRST LANDED, [ac_set_add] said that the set answered holds the
+     IN THE COMMIT THAT ADDED IT, [ac_set_add] said that the set answered holds the
      one given: false of the compiler where the set holds a member that
      compares 0 to it and differs in a field of the debugging
      information that [compare] ignores (add then keeps the member

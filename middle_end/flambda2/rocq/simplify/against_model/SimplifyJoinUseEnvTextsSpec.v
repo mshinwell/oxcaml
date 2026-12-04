@@ -33,7 +33,7 @@
    (SimplifyJoinUseEnvPremiseSpec.v). Proofs:
    SimplifyJoinUseEnvTextsProofs.v.
 
-   THE UNIT IS A DRAFT BECAUSE OF THESE TWO. EACH IS ASKED AT EVERY
+   THE UNIT IS NOT WHOLE BECAUSE OF THESE TWO. EACH IS ASKED AT EVERY
    FUEL AND FROM EVERY STATE, by its form ([runs_as_text],
    SimplifyExprContractsSpec.v): with every fuel and from every
    state, the declared call, followed by the reading of its answer,
@@ -41,7 +41,7 @@
    an answer that reads as the text's answer). And each is of the
    text read AT ANY STATE [sx].
    - [with_replay_history_text]: [DE.with_replay_history] runs as its
-     text. It is the landed claim [text_de_with_replay_history]
+     text. It is the claim [text_de_with_replay_history]
      (SimplifyJoinUseEnvContractsSpec.v), with the reading of a
      state.
    - [use_map_typing_env_text]: [DE.map_typing_env] runs as its text
@@ -49,13 +49,13 @@
      [compute_use_env_with_ids]: ONE FAMILY, a function for each
      recursion flag, parameters and use ([Use_env_sites.add_or_meet]
      of the kit's SimplifyCallSites.v: the types of the arguments of
-     the use, then the equations on the parameters). The landed
+     the use, then the equations on the parameters). The
      claim [text_de_map_typing_env] is of EVERY function; this one
      is of that family only, which is all that the composition uses.
    WHAT A CLAIM OF TEXT ASSUMES: that the compiler's function and the
    Rocq text of Simplify for it are one computation as far as a run
    shows, where the declared type is read as the text's record field
-   for field. The evidence is that of the two landed claims, with
+   for field. The evidence is that of the two claims in the tree, with
    their limits, and is not repeated here.
 
    WHAT THE COMPOSITION USES OF EACH IS LESS, AND IS ASKED WITH A
@@ -80,7 +80,7 @@
 
    THE READINGS OF A TEXT AT THE MACHINE OF THE TEXT, each of a state:
    [port_de_te], the typing environment of the text of an
-   environment (the landed [denv_typing_env] at the reading of a
+   environment (the [denv_typing_env] at the reading of a
    state); [port_u_env] and [port_u_tys], the environment and the
    types of the arguments of the text of a use.
 
@@ -128,7 +128,7 @@ Definition port_u_tys (Xs : ocaml_state -> expr_readings) (s : ocaml_state)
 (* ASSUMED. ASKED AT EVERY FUEL AND FROM EVERY STATE. Text:
    env/Downwards_env.v 1941 to 1950; the original:
    simplify/env/downwards_env.ml 773 to 782. The evidence and the
-   limits are those of the landed [text_de_with_replay_history]
+   limits are those of the [text_de_with_replay_history]
    (SimplifyJoinUseEnvContractsSpec.v): EVERY TEST WAS OF ONE STATE
    AND ONE READING. *)
 Definition with_replay_history_text (Xs : ocaml_state -> expr_readings)
@@ -151,7 +151,7 @@ Definition with_replay_history_text (Xs : ocaml_state -> expr_readings)
    env/Downwards_env.v 1172 to 1175, and 1167 to 1169 for
    [with_typing_env], which it calls; the original:
    simplify/env/downwards_env.ml 544 and 542. The evidence and the
-   limits are those of the landed [text_de_map_typing_env]
+   limits are those of the [text_de_map_typing_env]
    (SimplifyJoinUseEnvContractsSpec.v), which is of every function:
    the functions of its tests were five; ITS WORDS DO NOT SAY THAT
    THIS ONE WAS AMONG THEM. *)

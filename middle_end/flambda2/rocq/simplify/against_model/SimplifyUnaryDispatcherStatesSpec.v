@@ -27,12 +27,12 @@
 
 (* THE DISPATCHER OF THE UNARY PRIMITIVES ([simplify_unary_primitive],
    Simplify_unary_primitive.v 1632 to 1727; the compiler's 1036 to 1106),
-   IN THE FORM OF THE STATES: the landed [unary_primitive_correct]
+   IN THE FORM OF THE STATES: the [unary_primitive_correct]
    (SimplifyUnaryKindsProofs.v 757; its statement
    SimplifyUnaryKindsSpec.v 1301 to 1323, its table [unary_answer] 1221
    to 1295). The proof is in SimplifyUnaryDispatcherStatesProofs.v.
 
-   THE CONCLUSION IS THE LANDED ONE, WHOLE: [unary_answer] of the
+   THE CONCLUSION IS THE ONE IN THE TREE, WHOLE: [unary_answer] of the
    primitive, read at the state after ([Rs s']), of the term that the
    dispatcher makes ([Prim original_prim dbg]): for each primitive that
    a row covers, that row's conclusion (with its NOT-SHOWN arms); for
@@ -59,14 +59,14 @@
      SimplifyBoxTagCorrectStatesSpec.v, SimplifyIsIntGetTagStatesSpec.v);
      NO BRIDGE from them to [others_answer] is in the tree.
 
-   THE PREMISES, AGAINST THE LANDED: the groups narrowed to what the
+   THE PREMISES, AGAINST THE ONE IN THE TREE: the groups narrowed to what the
    cases proved here take (those of SimplifyUnaryArithSplitStatesSpec.v,
    SimplifyStringLengthStatesSpec.v and SimplifyNumConvStatesSpec.v),
    and two more: [prim_maker] (the field [make_prim_ok] of
    SimplifyMakersStatesSpec.v: [Named.create_prim] returns the term of
    the primitive, ASSUMED there: read terms/flambda.ml 1402), for the
-   term the dispatcher makes, and [module_kinds], the seven landed
-   fields of the modules' kinds, which the seven Int_arith cases take.
+   term the dispatcher makes, and [module_kinds], the seven
+   fields in the tree of the modules' kinds, which the seven Int_arith cases take.
    LEFT OUT: [add_variable_no_singleton_answer] and [prove_is_int_proved]
    (SimplifyUnaryContractsSpec.v; README.md, the section CLAIMS THAT
    DO NOT HOLD OF THE COMPILER, records them); [accumulator],
@@ -99,7 +99,7 @@ Record prim_maker (St : states) : Prop := {
         (fun _ named _ => named = Simplify.decl.Flambda.Prim prim dbg)
 }.
 
-(* THE SEVEN LANDED FIELDS OF THE MODULES' KINDS ([kind_is_tagged] of
+(* THE SEVEN FIELDS IN THE TREE OF THE MODULES' KINDS ([kind_is_tagged] of
    [makers]; [kind_naked_immediates] ... [kind_nativeints] of
    [kind_contracts]): equalities of no state, ASSUMED there. *)
 Definition module_kinds : Prop :=
@@ -183,7 +183,7 @@ Definition dispatcher_start (St : states) (Rs : ocaml_state -> readings)
 (* 2. The statement                                                         *)
 (* ======================================================================== *)
 
-(* The landed [unary_primitive_correct], at the states. *)
+(* The [unary_primitive_correct], at the states. *)
 Definition unary_primitive_correct_states_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings),

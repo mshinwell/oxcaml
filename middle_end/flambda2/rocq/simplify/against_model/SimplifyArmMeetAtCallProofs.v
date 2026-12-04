@@ -33,7 +33,7 @@
      the call, what that proof takes from the two fields of
      [meet_claims] is taken from the two premises on the call
      ([meet_witness_calls], [meet_bottom_calls]). The steps after
-     that are the same, with the same landed lemmas.
+     that are the same, with the same lemmas.
    - [arm_meet_at_call_gives_states]: the group gives the two
      premises ([meet_claims_give_calls],
      SimplifyMeetClaimsCallsPortProofs.v).

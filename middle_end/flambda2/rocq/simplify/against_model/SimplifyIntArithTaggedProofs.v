@@ -542,7 +542,7 @@ Section Under_the_contracts.
       try destruct s; table_walk; other_end.
   Qed.
 
-  (* The two tables, whole: the landed theorem for the answers of a
+  (* The two tables, whole: the theorem in the tree for the answers of a
      number, of the other side and of no result, and the lemma above. *)
   Lemma lhs_table (op : P.binary_int_arith_op) (rhs : Num.t) :
     fits R rhs ->

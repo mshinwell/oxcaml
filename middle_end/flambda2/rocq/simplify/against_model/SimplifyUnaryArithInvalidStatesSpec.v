@@ -43,7 +43,7 @@
    the states (asked from the states with [ok] that hold the inputs),
    the nest, the start, and two readings that follow the states
    ([type_env_follow], of every two states in [stays] of which the
-   first holds the value, with no premise [ok]); the landed
+   first holds the value, with no premise [ok]); the
    [accumulator_reads] is in no premise of the statements (the larger
    group of the makers, which reads an accumulator by
    [accumulator_typing_env] in two fields, is not taken; only its field

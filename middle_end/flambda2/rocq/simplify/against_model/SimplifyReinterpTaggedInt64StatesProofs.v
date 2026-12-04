@@ -55,7 +55,7 @@
    - [reinterp_tagged_int64_binds_states] (row 108);
    - [reinterp_tagged_int64_cases_states] (row 128).
 
-   THE LANDED STATEMENTS of the numbers of this file that this file does
+   THE STATEMENTS IN THE TREE of the numbers of this file that this file does
    not name: 108 [reinterp_tagged_int64_binds], 128
    [reinterp_tagged_int64_cases] (SimplifyUnaryBindsProofs.v); 148
    [reinterp_tagged_int64_correct], 165 [reinterp_tagged_int64_unknown]
@@ -114,10 +114,10 @@
      ACCUMULATOR. AT THE STATE AFTER [SPR.create] the accumulator has
      the same type for the variable ([rl_variable_follows]) and the
      type reads as it read ([rl_type_follows]);
-   - so the landed [result_correct] at the readings of that state
+   - so the [result_correct] at the readings of that state
      ([reinterp_readback_correct]): the decision is that the term
      stays with the unknown type of the naked [int64]s, which is
-     right for the model's primitive (the landed
+     right for the model's primitive (the
      [unknown_kind_correct]).
    THE BRANCH OF [Need_meet], OF THE [Let] (108, 128;
    [need_meet_binds]), from the state [s] after the prover:
@@ -132,7 +132,7 @@
      SimplifyBindingStatesProofs.v), with its eight premises as the
      statement has them and NINE CONDITIONS OF THE MODEL: the five of
      [binds_premises_states], and four that are facts of the model at
-     the unknown type of the kind of the primitive (the landed
+     the unknown type of the kind of the primitive (the
      [unknown_fits], [free_variables_unknown], [unknown_tags_hold],
      [unknown_kind_correct]). It gives an environment [tenv'] that the
      typing environment of the text of the accumulator answered
@@ -429,7 +429,7 @@ Proof.
 Qed.
 
 (* A RESULT MADE OF THE TERM, whose accumulator has for [x] a type that
-   reads as the unknown type of the naked [int64]s: the landed right
+   reads as the unknown type of the naked [int64]s: the right
    decision. *)
 Lemma reinterp_readback_correct (R : readings) (term : Named.t)
     (x : Bound_var.t) (tenv : Typing_env.t) (arg_m : simple) (r : SPR.t)

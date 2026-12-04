@@ -118,7 +118,7 @@
    ([se_b]).
 
    THE PREMISES.
-   - The landed group [simplified_eliminator] (SimplifyExprFormsSpec.v).
+   - The group [simplified_eliminator] (SimplifyExprFormsSpec.v).
    - TWO CLAIMS, ASSUMED ([let_cont_eliminators]) and A CLAIM, ASSUMED
      ([rebuild_let_cont_text]), of SimplifyLetContRebuildCallsSpec.v.
    - A CLAIM, ASSUMED ([simplified_handler_made]): every simplified

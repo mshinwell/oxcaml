@@ -43,7 +43,7 @@
    so: what is shown of it is [target_shown], where the environment
    holds through SOME valuation that agrees with the first, parameters
    bound, on what the environment of the [Let_cont] knows and on the
-   parameters. The landed [unjoined_exits_admit_statement]
+   parameters. The [unjoined_exits_admit_statement]
    (FlambdaModelJoinExitsSpec.v) uses that form for the exits of a
    body at its own environment. The two statements here use it for a
    term that runs with variables bound over the place of a handler's
@@ -65,7 +65,7 @@
    WHAT IS NOT SAID.
    - Nothing says that [target_shown] holds of an environment that
      Simplify makes for a handler of a recursive group, nor for which
-     [good_start] and [good_target]. The landed statements on
+     [good_start] and [good_target]. The statements on
      [target_shown] are of an environment made for a [Let_cont] that
      is not recursive.
    - [use_good_start] and [target_good] are premises. Both hold where

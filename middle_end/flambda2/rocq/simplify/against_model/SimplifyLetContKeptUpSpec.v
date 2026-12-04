@@ -72,7 +72,7 @@
    the [Let_cont] made, CONDITIONS TO BE DISCHARGED.
 
    THE PREMISES OF THE TWO STATEMENTS beside the data and the clause:
-   the landed group [simplified_eliminator] at the readings of every
+   the group [simplified_eliminator] at the readings of every
    state; TWO CLAIMS, ASSUMED ([let_cont_eliminators]) and A CLAIM,
    ASSUMED ([rebuild_let_cont_text]), of
    SimplifyLetContRebuildCallsSpec.v; and [answers_ok_gives_kept]:

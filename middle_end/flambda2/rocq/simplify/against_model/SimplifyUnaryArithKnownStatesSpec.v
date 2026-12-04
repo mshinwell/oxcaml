@@ -117,8 +117,8 @@
    - EVERY PREMISE has its form over a machine
      (SimplifyUnaryArithKnownMachineSpec.v) with the instance at the
      machine of the text proved equivalent to it.
-   WHAT IS ASKED AT EVERY STATE: no landed [accumulator_reads], no
-   landed group. The laws are of [stays] and held values (and the
+   WHAT IS ASKED AT EVERY STATE: no [accumulator_reads], no
+   group in the tree. The laws are of [stays] and held values (and the
    held type of a variable at a state with [ok]); the claims are of
    the states with [ok] that hold the inputs; the third part of the
    start is of the states with [ok] after [s] that hold the

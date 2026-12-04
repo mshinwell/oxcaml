@@ -34,7 +34,7 @@
    SimplifyExprUpRelationRwSpec.v). It rests on the model's rules for
    exits ("every ending" at a continuation gone).
 
-   WHY. The landed theorems of the way up conclude [rebuilt_under]
+   WHY. The theorems in the tree of the way up conclude [rebuilt_under]
    under answers of their own: under [after] where the continuation
    stays or is unreachable ([uacc_answers]); under
    [answers_dropping k (Some mask) after] where its rewrite drops
@@ -105,7 +105,7 @@
    [answers_stable] of the names not in scope. The relation does not
    give them.
 
-   THE BRIDGES: each landed theorem of the way up gives [rebuilt_under]
+   THE BRIDGES: each theorem in the tree of the way up gives [rebuilt_under]
    under the relation's [after], by the model's
    [rebuilt_answers_weaker] and one statement of each case: answers
    WEAKER than [after] at every exit ([answers_weaker]: each ending
@@ -114,10 +114,10 @@
    are not stated again: they read an unreachable continuation with
    "only [Fails]", and one that stays with "only as the term does",
    which are weaker than "every ending" and than the relation's form.
-   The bridge of unit 1 and of the trap unit takes the landed laws of
+   The bridge of unit 1 and of the trap unit takes the laws of
    the maps of continuations ([cmaps]: no two continuations read as
    one): where two continuations read as one, one staying and one
-   unreachable, no answers read as the landed [uacc_answers] says.
+   unreachable, no answers read as the [uacc_answers] says.
    Two more bridges are for the unit of the [Let_cont]: where [k]
    stays, with no mask or dropping by [mask], [after] says at the
    exits by [k] what the model's [answers_kept_at] says, so that the
@@ -263,7 +263,7 @@ Definition rebuilt_weaker_statement : Prop :=
     FlambdaModelExitsSpec.rebuilt_under good tenv b e e'.
 
 (* Unit 1 and the trap unit: some answers that the accumulator reads
-   with the landed [uacc_answers] are weaker than [after]. *)
+   with the [uacc_answers] are weaker than [after]. *)
 Definition relates_answers_statement : Prop :=
   forall R X U W I handler_of uacc after,
     SimplifyExprContractsSpec.cmaps X ->

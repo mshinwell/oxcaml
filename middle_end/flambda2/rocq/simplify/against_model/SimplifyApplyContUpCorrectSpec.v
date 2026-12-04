@@ -37,32 +37,32 @@
    IT ASSUMES [re_create_apply_cont] (of an [Apply_cont] that reads as
    one of the model, what [Rebuilt_expr.create_apply_cont] answers, at
    either mark of cold, wherever it returns, reads as that
-   [Apply_cont]), A FIELD OF THE LANDED GROUP [up_terms], THROUGH THAT
+   [Apply_cont]), A FIELD OF THE GROUP [up_terms], THROUGH THAT
    GROUP. With a [Pop] read with its raise kind ([trap_reads] of
    SimplifyExprReadingsSpec.v), that claim names one term of the model.
 
    (THIS PARAGRAPH NAMES THE THEOREMS THAT THE PROOF USES AND SOME OF WHAT
    EACH GIVES; the whole is each statement. The proof is that of
    [simplify_apply_cont_up_correct_gen], whose instance at the choice that
-   picks no call is the landed theorem.) At a simplified [Apply_cont] (its
+   picks no call is the theorem in the tree.) At a simplified [Apply_cont] (its
    data, [apply_cont_data]), the text of [rebuild_expr] takes its parts by
    the eliminator of a simplified [Apply_cont] and calls the declared
    [Simplify_apply_cont_expr.rebuild_apply_cont] with the continuation that
    notes the removed operations, marks the term cold where the expression
    is, and calls [after_rebuild]; the declared function runs as its text.
    What the text hands that continuation is, where the continuation stays
-   or is unreachable, what the landed [rebuild_apply_cont_up] says, at the
-   answers [after1] that the landed [relates_answers] gives of the choice's
+   or is unreachable, what the [rebuild_apply_cont_up] says, at the
+   answers [after1] that the [relates_answers] gives of the choice's
    relation, the rebuilding under [after1] being one under the answers
-   given by the landed [rebuilt_weaker]; and, where its handler is inlined
+   given by the [rebuilt_weaker]; and, where its handler is inlined
    at this use under a rewrite that reads as a mask (the choice's
-   [inlined_here]), what the landed [rebuild_ac_dropped_inlined] says, at
+   [inlined_here]), what the [rebuild_ac_dropped_inlined] says, at
    the start of the handler at the kept parameters that the choice's
    relation gives for the use that [inlined_here] links to this
    [Apply_cont], the rebuilding being one under the answers given by the
-   landed [relates_dropped_inlined]; and, where the continuation stays or
-   is unreachable with a rewrite that reads as a mask, what the landed
-   [rebuild_apply_cont_dropping] says, at the answers that the landed
+   [relates_dropped_inlined]; and, where the continuation stays or
+   is unreachable with a rewrite that reads as a mask, what the
+   [rebuild_apply_cont_dropping] says, at the answers that the
    [relates_dropping] gives, through [rebuilt_weaker]; and, where the
    continuation stays or is unreachable with a rewrite that adds extra
    arguments (the choice's [extra_here]), what
@@ -81,7 +81,7 @@
    choice's [the_acc_ok] reads are those of the accumulator given (the last
    two in SimplifyApplyContExtraAccProofs.v, stated in
    SimplifyApplyContExtraAccSpec.v).
-   THE PREMISES: the landed groups ([cmaps], [apply_conts], [up_texts],
+   THE PREMISES: the groups ([cmaps], [apply_conts], [up_texts],
    [up_terms], [switches_up] for [UA.notify_removed]),
    [simplified_eliminator], [inline_terms], [rewrites] (for a rewrite
    that reads as a mask), and, for the inlined handler, [inline_texts],

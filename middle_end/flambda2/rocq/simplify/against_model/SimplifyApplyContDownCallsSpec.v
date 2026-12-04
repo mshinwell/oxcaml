@@ -51,7 +51,7 @@
    case of the induction over a term. A layer of the case, over it,
    is not written.
 
-   WHAT IT ANSWERS. The landed walk of this text,
+   WHAT IT ANSWERS. The walk of this text,
    [simplify_apply_cont_core_kept_wide]
    (SimplifyApplyContCorrectProofs.v), is in the form of all states
    and of one reading, and takes the groups [simples]
@@ -79,20 +79,20 @@
      (SimplifyRecordUseStatesSpec.v), of the types that
      [S.simplify_simples] answered.
    - [apply_cont_down_states_statement]: THE WALK. The premises of
-     the landed walk that are not of the two groups; the claims named
+     the walk that are not of the two groups; the claims named
      below; and, at the state [s0] of the call, with [ok], holding
      the accumulator and the [Apply_cont], the calls as
      [apply_cont_down_calls] asks at the one reading. Where the rest
      [down_to_up], from each state with [ok] that stays from [s0] and
      holds what it is given, ends in [Q s0] where it is given what
-     the landed walk gives it, the text ends in [Q s0]. ENDS IN
+     the walk gives it, the text ends in [Q s0]. ENDS IN
      [Q s0]: [wp] with [any_exn], at each fuel. Where the run
      returns, [Q s0] holds of what is returned and of the state
      after. Nothing is said where it raises or the fuel runs out.
 
    THE PREMISES OF THE STATEMENT. EACH IS ASSUMED WHERE THE STATEMENT
    TAKES IT; NONE IS PROVED HERE.
-   - The landed groups [texts], [cmaps], [apply_conts], [simplified],
+   - The groups [texts], [cmaps], [apply_conts], [simplified],
      [accumulator] and [library], in the form of all states, at the
      one reading.
    - [normal_mode_claim] and [fold_right_text_claim]
@@ -110,17 +110,17 @@
      that adds the use keeps the states; the list of record has no
      site of that call. The other: a law of [held] that no proved
      law gives. Each is a premise; the head of that file says why.
-   - The relation [kept] and what the landed walk takes of it (it is
+   - The relation [kept] and what the walk takes of it (it is
      transitive; the record of a use and [DA.map_flow_acc] keep it,
      in the form of all states).
    - Of the accumulator, the [Apply_cont], the old uses and the
-     arity: what the landed walk takes, BUT TWO. [use_width_is_64]:
+     arity: what the walk takes, BUT TWO. [use_width_is_64]:
      the width is asked at its call, in [record_use_calls].
      [fold_meets_keep]: the nest is in its place.
    - The nest [apply_cont_down_calls], at [s0].
 
-   WHAT THE STATEMENT ASKS LESS AND WHAT IT ASKS MORE than the landed
-   walk. NEITHER IS SAID TO FOLLOW FROM THE OTHER.
+   WHAT THE STATEMENT ASKS LESS AND WHAT IT ASKS MORE than the walk in
+   the tree. NEITHER IS SAID TO FOLLOW FROM THE OTHER.
    LESS: the groups [simples] and [environments] are not taken. In
    their place are the nest, which asks at the calls of this walk, at
    the states with [ok] of the record that stay from the anchor of
@@ -132,7 +132,7 @@
    [cue_update_keeps] and [cue_parts_held]; and that the state of
    the call has [ok] and holds the accumulator and the [Apply_cont].
 
-   ONE READING [R], THE SAME AT EACH STATE: the landed groups are
+   ONE READING [R], THE SAME AT EACH STATE: the groups are
    taken at it, and the nest is asked at [fun _ => R].
 
    WHAT MAY NOT HOLD OF THE COMPILER, as far as it is known.
@@ -146,7 +146,7 @@
    - Of the width of 64 bits, which [record_use_calls] asks where
      [T.Typing_env.machine_width] returns: it is false of a 32-bit
      build. The comment at [use_width_is_64] (SimplifyApplyContSpec.v)
-     says so of the landed premise.
+     says so of the premise.
    - Of [cue_update_keeps] and of [cue_parts_held]: the head of
      SimplifyRecordUseStatesSpec.v, at the words WHAT MAY NOT HOLD OF
      THE COMPILER: NOTHING IS KNOWN OF WHETHER THEY HOLD.
@@ -246,7 +246,7 @@ Definition apply_cont_down_calls (St : states)
    the accumulator and the [Apply_cont], the calls as
    [apply_cont_down_calls] asks. Where the rest [down_to_up], from
    each state with [ok] that stays from [s0] and holds what it is
-   given, ends in [Q s0] where it is given what the landed walk
+   given, ends in [Q s0] where it is given what the walk
    gives it, the text ends in [Q s0]. *)
 Definition apply_cont_down_states_statement : Prop :=
   forall (starts : run_start -> Prop) (R : readings) (X : expr_readings)

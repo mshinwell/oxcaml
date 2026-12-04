@@ -1685,8 +1685,8 @@ Fixpoint compute_specialized_continuation (fuel : fuel)
            [CUE.add_continuation_use] calls the meet of types, which can make a
            fresh variable and was not read to its leaves. Every write and every
            failure of the place is in that one field; [Continuation.Map.add] is
-           pure. Nothing was found that the order can change. Reported to the
-           human. *)
+           pure. Nothing was found that the order can change.
+           *)
         let* data :=
           let* handlers := Continuation.Map.add cont rebuild data.(handlers) in
           let* cont_uses_env :=

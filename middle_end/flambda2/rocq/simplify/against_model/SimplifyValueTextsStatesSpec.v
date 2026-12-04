@@ -34,14 +34,14 @@
 
    WHAT IS HERE.
    1. THE GROUP AT A READING OF EXPRESSIONS ([value_text_claims]): the
-      two claims, each in its landed form ([runs_as_text] of a call
+      two claims, each in its form in the tree ([runs_as_text] of a call
       and the return of a value).
    2. THE INSTANCE OF THE GROUP OVER A MACHINE
       ([port_value_text_claims]): at the machine of the text, with
       the reading of expressions of each state.
    3. THE STATEMENTS, whose proofs are in
       SimplifyValueTextsStatesProofs.v: the instance holds exactly
-      where the group holds at the reading of every state; the landed
+      where the group holds at the reading of every state; the
       group [texts] gives the two claims; and WHAT THE TWO CLAIMS
       GIVE OF THE READING OF AN ACCUMULATOR, in two statements. WHERE
       THERE IS A STATE of the port, an accumulator that reads as an
@@ -59,10 +59,10 @@
    accumulator is over a state ([s : ocaml_state]); the statement to
    the reading of the accumulator is over none. The two statements
    are the lemmas [accumulator_text_env] (SimplifyApplyContProofs.v)
-   and [text_env_accumulator] (SimplifyBindingProofs.v) of the landed
-   text, which take the whole group [texts], from the two claims.
+   and [text_env_accumulator] (SimplifyBindingProofs.v) of the text in
+   the tree, which take the whole group [texts], from the two claims.
 
-   THE EVIDENCE. Each field has the evidence of the landed field. A
+   THE EVIDENCE. Each field has the evidence of the field in the tree. A
    CLAIM OF TEXT IS OF EVERY FUEL AND EVERY STATE. NOTHING HERE IS
    PROVED OF THE COMPILER.
 
@@ -75,8 +75,8 @@ From OxCamlFlambda2Types Require Import FlambdaTypingEnv.
 From SimplifyAgainstModel Require Export SimplifyBindingSpec
   SimplifyMachineSpec SimplifyValueTextsMachineSpec.
 
-(* THE TWO CLAIMS, at a reading of expressions, each in its landed
-   form. THE CLAIMS ARE ASSUMED, NOT PROVED. *)
+(* THE TWO CLAIMS, at a reading of expressions, each in its form in
+   the tree. THE CLAIMS ARE ASSUMED, NOT PROVED. *)
 Record value_text_claims (X : expr_readings) : Prop := {
   (* ASSUMED. The evidence of [text_da_denv] of the group [texts]. *)
   reify_text_da_denv :
@@ -108,7 +108,7 @@ Definition port_value_text_claims_iff_statement : Prop :=
     port_value_text_claims Xs
     <-> forall s : ocaml_state, value_text_claims (Xs s).
 
-(* The landed group of text gives the two claims. *)
+(* The group in the tree of text gives the two claims. *)
 Definition texts_give_value_text_claims_statement : Prop :=
   forall X : expr_readings, texts X -> value_text_claims X.
 

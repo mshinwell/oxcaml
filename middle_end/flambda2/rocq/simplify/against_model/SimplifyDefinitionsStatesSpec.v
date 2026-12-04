@@ -64,23 +64,23 @@
       ways of writing are one claim at the Rocq text; they say nothing
       of whether the claim is true.
 
-   TWO FIELDS OF THE LANDED GROUP [definitions] ARE NOT HERE: the name
+   TWO FIELDS OF THE GROUP [definitions] ARE NOT HERE: the name
    of a variable ([variable_name]) and the kind of a type
    ([kind_of_type]). They are stated once, for every group that needs
    them, in SimplifyNameKindStatesSpec.v ([name_kind_claims], with the
    fields [variable_name_ok] and [kind_of_type_ok]). A statement that
    needs them with the definition takes both groups.
 
-   WHAT A FIELD ASKS. A landed field (the groups [definitions] of
+   WHAT A FIELD ASKS. A field in the tree (the groups [definitions] of
    SimplifyBindingSpec.v and [result_flags] of
    SimplifyResultBindsSpec.v) is asked at every state, with one
    reading of variables. Here a field is asked from the states with
    [ok] that hold the inputs; the inputs are read AT THE STATE OF THE
    CALL and a value that the call returns AT THE STATE AFTER. A
    variable is read by [Vs], at a state. A kind holds no identifier:
-   [kind_of] is of no state. The landed groups stay as they are.
+   [kind_of] is of no state. The groups in the tree stay as they are.
 
-   THE BOUND VARIABLE. The landed [bound_variable_reads] is of no
+   THE BOUND VARIABLE. The [bound_variable_reads] is of no
    state. [bound_variable_reads_after] says what the two projections
    of a bound variable answer FROM THE STATES THAT COME AFTER ONE
    STATE AND HOLD IT. Nothing is said from a state that does not come
@@ -119,11 +119,11 @@
    - Each is a claim on what is returned, if the call returns.
 
    THE NAMES. The fields of [definitions_claims] begin with [def_].
-   The landed names ([bound_variable_reads], [definition_answers], the
+   The names ([bound_variable_reads], [definition_answers], the
    fields of [definitions]) are not used again.
 
-   THE EVIDENCE. Each field has the comment of evidence of the landed
-   field of which it is the new form (ASSUMED; what was read; what was
+   THE EVIDENCE. Each field has the comment of evidence of the
+   field in the tree of which it is the new form (ASSUMED; what was read; what was
    tested); the one field of the definition has those of the five.
    THAT EVIDENCE WAS GATHERED FOR A READING THAT IS NOT OF A STATE. A
    field that reads at the state after MAY FAIL IF the readings at a
@@ -131,7 +131,7 @@
    of that state. NOTHING HERE IS PROVED OF THE COMPILER.
 
    WHAT IS NOT HERE: a theorem of a unit; an Example; the laws of the
-   states; a statement that a landed group gives an instance.
+   states; a statement that a group in the tree gives an instance.
 
    This file follows no file of the compiler. *)
 
@@ -279,7 +279,7 @@ Record definitions_claims (St : states) (Rs : ocaml_state -> readings)
   (* A bound variable made of a variable at the normal mode reads,
      FROM THE STATES AFTER THE STATE IN WHICH ITS MAKING ENDS that hold
      it, as what the variable read as at the state of the call. The
-     landed [bound_variable_created]. MAY FAIL IF a variable held reads
+     [bound_variable_created]. MAY FAIL IF a variable held reads
      otherwise at a state after. *)
   (* ASSUMED. Read: bound_identifiers/bound_var.ml 30 to 35 and 41 (a
      record of the variable and the mode, and its two projections).
@@ -327,13 +327,13 @@ Record definitions_claims (St : states) (Rs : ocaml_state -> readings)
        has, the compiler stops only where its checks of invariants are
        on (types/env/typing_env.ml 656 to 659), and nothing is
        claimed.
-     In the place of the landed [definition_answer_reads],
+     In the place of the [definition_answer_reads],
      [definition_ok], [definition_terms], [definition_names] and
      [definition_kept], which say the four of EVERY reading of the
      environment returned. In the form of the states those five give
      this field ([definition_five_give_joined_statement]); this field
      does not give them. *)
-  (* ASSUMED. The evidence is that of the five landed fields.
+  (* ASSUMED. The evidence is that of the five fields in the tree.
      OF THE READING ([definition_answer_reads]). NONE: that a value of
      the compiler reads is shown nowhere (the head of
      SimplifyReadingsSpec.v). Tested: a fresh variable of each of 15
@@ -410,7 +410,7 @@ Definition port_definitions_claims_iff_statement : Prop :=
 
 (* What the flag of a result is: where the result is [Simplified], its
    field [try_reify]. OF A [Rewritten] RESULT IT SAYS NOTHING (that
-   case is [True]), as the landed fields. *)
+   case is [True]), as the fields in the tree. *)
 Definition result_flag_is (r : SPR.t) (flag : bool) : Prop :=
   match r with
   | Simplify.decl.Simplified_named.Simplified simplified =>
@@ -425,7 +425,7 @@ Definition result_flag_is (r : SPR.t) (flag : bool) : Prop :=
 Record result_flags_claims (St : states) : Prop := {
   (* [SPR.create]: where the result returned is [Simplified], its flag
      is the flag given. OF A [Rewritten] RESULT THE FIELD SAYS NOTHING:
-     it does not exclude one. The landed [flag_of_create]. *)
+     it does not exclude one. The [flag_of_create]. *)
   (* ASSUMED. Read: simplify/simplify_primitive_result.ml 27 to 33.
      Tested, on 27 November 2026, outside this tree: [SPR.create] on
      90 cases (3 accumulators, 15 terms, the two flags): none fails,
@@ -439,7 +439,7 @@ Record result_flags_claims (St : states) : Prop := {
         (fun _ r _ => result_flag_is r try_reify);
   (* [SPR.create_unknown]: where the result returned is [Simplified],
      its flag is false. Of a [Rewritten] result the field says nothing,
-     as the field before this one. The landed
+     as the field before this one. The
      [flag_of_create_unknown]. *)
   (* ASSUMED. Read: simplify/simplify_primitive_result.ml 51 to 54, with
      27 to 33. Tested, on the same day and in the same way:

@@ -44,7 +44,7 @@
      answers but for the exits by the continuations of the group,
      where the rebuilt term leaves as the term does).
    No premise beside [the_answers_ok] of the [Let_cont]. From the
-   landed [answers_same_among_stable_statement] and
+   [answers_same_among_stable_statement] and
    [answers_same_among_avoid_statement] (FlambdaModelExitsSpec.v):
    [the_answers_ok] of this choice says that the answers avoid every
    continuation that the term binds, at its top or inside.

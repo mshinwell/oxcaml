@@ -387,7 +387,7 @@ Definition let_cont_asks_up_monotone_statement : Prop :=
 
 (* THE ACCUMULATOR IS RELATED TO THE ANSWERS, AND EACH INLINABLE ENTRY
    HAS WHAT THE WAY UP OF ITS APPLICATION TAKES: for one map
-   [handler_of] of the handlers, the landed [uacc_relates]; and for
+   [handler_of] of the handlers, the [uacc_relates]; and for
    each continuation that the upwards environment has a handler to
    inline for (with all its parameters, or with those that a rewrite
    keeps), there are an environment of a use, arguments and an

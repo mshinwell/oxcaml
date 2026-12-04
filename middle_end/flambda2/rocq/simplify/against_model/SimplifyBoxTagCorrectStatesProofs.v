@@ -47,7 +47,7 @@
 
    The numbers of rows are those of a list of statements about Simplify
    which this tree has not; a number with no name beside it names
-   nothing in this tree. THE LANDED STATEMENTS of the numbers of this
+   nothing in this tree. THE STATEMENTS IN THE TREE of the numbers of this
    file that this file does not name: 167
    [simplify_tag_immediate_correct], 168 [simplify_box_number_correct]
    (SimplifyUnaryPrimitivesProofs.v).
@@ -77,7 +77,7 @@
      [SPR.create] the accumulator has the same type for the variable
      ([rl_variable_follows]) and the type reads as it read
      ([rl_type_follows]);
-   - so the landed [result_correct] at the readings of that state
+   - so the [result_correct] at the readings of that state
      ([made_correct]): the decision is that the term stays with the
      type [ty_res]. The term is a primitive by a premise, so the
      claim on [SPR.create] gives that the term of the result is that
@@ -92,7 +92,7 @@
    [bx_add_boxed] at that type. Every value of the model's
    [Box_number] has that type at every mode ([box_number_correct]: the
    model's [box_number_typed] and [box_number_satisfied], as in the
-   landed proof).
+   proof in the tree).
    ROW 167. [T.tag_immediate] of the type of the argument, by its
    claim at the reading of the start: the type made reads as
    [tag_immediate ty_m]. BY THE MODEL'S [must_be_singleton] OF THAT
@@ -137,7 +137,7 @@
    STATEMENTS ARE NOT PROVED IN THIS FILE (they are proved in
    SimplifyBoxTagCorrectStatesProofs.v, which uses none of the five),
    and none of the five says what a function returns.
-   1. [box_tag_terms]: the two model's terms are the landed ones, by
+   1. [box_tag_terms]: the two model's terms are the ones in the tree, by
       computation.
    2. [tag_immediate_singleton]: the model's [must_be_singleton] of
       [tag_immediate ty_m], by that of [ty_m], by computation: WHICH
@@ -361,7 +361,7 @@ End The_calls.
 (* ======================================================================== *)
 
 (* A RESULT MADE OF THE TERM, whose accumulator has for [x] a type that
-   reads as a type that every value of [d] has: the landed right
+   reads as a type that every value of [d] has: the right
    decision. *)
 Lemma made_correct (R : readings) (term : Named.t) (x : Bound_var.t)
     (tenv : Typing_env.t) (d : named) (ty_res : flambda_type) (r : SPR.t)

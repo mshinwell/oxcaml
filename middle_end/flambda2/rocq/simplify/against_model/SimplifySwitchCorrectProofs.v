@@ -34,7 +34,7 @@
    with the old uses read by [uses_read_wide] ([uses_read_same_wide] is
    [uses_read_same] of SimplifySwitchProofs.v so read); they apply the
    wide copies of SimplifyApplyContCorrectProofs.v. The other lemmas of
-   the walk are the landed ones, by name. This file follows no file of
+   the walk are the ones in the tree, by name. This file follows no file of
    the compiler. *)
 
 From Stdlib Require Import ZArith List Sorting Lia.

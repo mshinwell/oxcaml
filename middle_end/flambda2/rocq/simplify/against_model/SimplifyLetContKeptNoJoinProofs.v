@@ -27,7 +27,7 @@
 
 (* THE PROOFS OF THE STATEMENTS OF SimplifyLetContKeptNoJoinSpec.v.
 
-   THE ORDER. 1. The landed statement at the declared call of a trace
+   THE ORDER. 1. The statement in the tree at the declared call of a trace
    ([kept_no_join_at_trace]): the whole premise of
    [handler_no_join_machine] is made of its parts
    ([port_handler_no_join_premise_parts]), the state of the call and
@@ -77,7 +77,7 @@ From SimplifyAgainstModel Require Import SimplifyCodesSpec
 Import ListNotations.
 
 (* ======================================================================== *)
-(* 1. The landed statement at the declared call of a trace                  *)
+(* 1. The statement in the tree at the declared call of a trace                  *)
 (* ======================================================================== *)
 
 Theorem kept_no_join_at_trace : kept_no_join_at_trace_statement.
@@ -91,7 +91,7 @@ Proof.
   destruct Hend as (henv1 & lt & tenv_h & ptypes & uc & Rjoin & _).
   destruct Hhe as (_ & _ & _ & Hok18 & Hheld18).
   destruct Hasks as (H2 & Hflag & Hextra & Hcalls & Hstart).
-  (* The whole premise of the landed statement, at the state of the
+  (* The whole premise of the statement in the tree, at the state of the
      call of the join. *)
   held_split L.
   assert
@@ -115,7 +115,7 @@ Proof.
              (conj Hheld
                 (conj H2 (conj Hflag (conj Hextra (conj Hcalls Hstart))))))))
     as Hprem.
-  (* The landed statement, of the text; and the text returned what
+  (* The statement in the tree, of the text; and the text returned what
      the declared call returned, read as the record of the text. *)
   pose proof
     (handler_no_join_machine starts Rs X Xs J Dv Dn tv vr tnm nmr Vs None None
@@ -170,7 +170,7 @@ Proof.
   destruct (Hh ht Hf Hht Hhe)
     as (applications & metadata_h & Hnj & Hus & Hstart & Hmd & Hrest).
   (* THE ENVIRONMENT THAT THE JOIN ANSWERED HAS [handler_made], by the
-     landed statement. *)
+     statement in the tree. *)
   destruct
     (kept_no_join_at_trace starts Rs X Xs J Dv Dn tv vr tnm nmr Vs tenv tr o
        ht Htexts Hgroups Hht Hhe Hnj)

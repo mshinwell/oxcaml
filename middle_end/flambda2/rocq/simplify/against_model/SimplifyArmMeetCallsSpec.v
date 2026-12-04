@@ -104,7 +104,7 @@
    2. THE PREMISE IS OF EACH STATE WITH [ok] THAT [s0] STAYS TO AND
       THAT HOLDS THE INPUTS, AND NOT OF THE STATES OF A RUN ONLY.
    3. NOTHING HERE CHANGES A STATEMENT THAT TAKES THE FIELD. The
-      landed statements take the group [environments] at ONE reading,
+      statements in the tree take the group [environments] at ONE reading,
       the same at all states, as they did.
    4. THIS FILE STATES HELPERS, NOT A CASE OF THE INDUCTION. The
       helper statements that take a definition of this file: that

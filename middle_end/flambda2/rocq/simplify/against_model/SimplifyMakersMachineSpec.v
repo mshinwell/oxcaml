@@ -43,9 +43,9 @@
    (SimplifyIntCompContractsSpec.v) stated again, UNDER NEW NAMES, in
    the form of a group over a machine (SimplifyMachineSpec.v) whose
    held values have codes (SimplifyCodesSpec.v), with the readings of
-   SimplifyMachineReadingsSpec.v. The landed groups stay as they are.
+   SimplifyMachineReadingsSpec.v. The groups in the tree stay as they are.
 
-   WHAT A CLAIM IS ASKED OF. A landed claim is asked at every state,
+   WHAT A CLAIM IS ASKED OF. A claim in the tree is asked at every state,
    with one reading of identifiers. Here a claim is asked from the
    states with [gok] that hold the inputs; the inputs are read BY THE
    READINGS OF THE STATE OF THE CALL, and a value that the call returns
@@ -124,8 +124,8 @@
 
    THE FIELDS KEEP THEIR TEXT, but for the types (the [El] of a code
    where a type stood) and for the three nests. Each field is a claim
-   about the compiler, as the landed field of which it is the new
-   form; the evidence of each is that of the landed field, which was
+   about the compiler, as the field in the tree of which it is the new
+   form; the evidence of each is that of the field in the tree, which was
    gathered for a reading that is not of a state. A field that reads
    at the state after MAY FAIL IF the readings at a state do not read
    a constant through the table of that state.
@@ -230,19 +230,19 @@ Record gmakers_claims (O : Type) (El_o : O -> Type) (O1 : Type)
     (these_unboxed :
        El El_o El_o1 numset_c -> m_comp MC (El El_o El_o1 ty_c))
     : Prop := {
-  (* The term of a simple. The landed [make_simple]. *)
+  (* The term of a simple. The [make_simple]. *)
   g_make_simple :
     forall v : El El_o El_o1 smp_c,
       gif_returns_ok St v (create_simple v)
         (fun _ named _ => named = named_simple v);
-  (* The term of a primitive. The landed [make_prim]. *)
+  (* The term of a primitive. The [make_prim]. *)
   g_make_prim :
     forall (prim : El El_o El_o1 prim_c) (dbg : El El_o El_o1 dbg_c),
       gif_returns_ok St (prim, dbg) (create_prim prim dbg)
         (fun _ named _ => named = named_prim prim dbg);
   (* The comparison of two primitives answers 0 only where the second
      reads as every term that the first reads as, BY THE READINGS OF
-     THE STATE OF THE CALL. The landed [prim_compare]. *)
+     THE STATE OF THE CALL. The [prim_compare]. *)
   g_prim_compare :
     forall p1 p2 : El El_o El_o1 prim_c,
       gif_returns_ok St (p1, p2) (prim_compare p1 p2)
@@ -251,7 +251,7 @@ Record gmakers_claims (O : Type) (El_o : O -> Type) (O1 : Type)
            forall d : FlambdaModel.named, Ps s p1 d -> Ps s p2 d);
   (* The term of a number is the term of a simple that reads, AT THE
      STATE AFTER, as the model's tagged immediate of the integer of the
-     number. The landed [make_term_of_number]. *)
+     number. The [make_term_of_number]. *)
   g_make_term_of_number :
     forall i : El El_o El_o1 num_c,
       gif_returns_ok St i (term_unboxed i)
@@ -263,7 +263,7 @@ Record gmakers_claims (O : Type) (El_o : O -> Type) (O1 : Type)
                     (FlambdaModel.Const
                        (FlambdaModel.Tagged_immediate (n_value (Ns s') i))));
   (* The simple of the constant of a number reads so too, at the state
-     after the second call. The landed [make_constant_of_number], which
+     after the second call. The [make_constant_of_number], which
      is of the two calls one after the other. A CALL AFTER ANOTHER: the
      second is asked from the states that follow the state [s1] after
      the first and hold what the first answered. *)
@@ -279,7 +279,7 @@ Record gmakers_claims (O : Type) (El_o : O -> Type) (O1 : Type)
                        (FlambdaModel.Tagged_immediate (n_value (Ns s2) i)))));
   (* The simple of the integer 0 at the kind of the tagged immediates
      reads, at the state after, as the model's tagged immediate 0. The
-     landed [make_zero]. A CALL AFTER ANOTHER, as the field before. *)
+     [make_zero]. A CALL AFTER ANOTHER, as the field before. *)
   g_make_zero :
     forall mw : El El_o El_o1 mw_c,
       gif_returns_ok St mw (to_kind tagged_int)
@@ -288,21 +288,21 @@ Record gmakers_claims (O : Type) (El_o : O -> Type) (O1 : Type)
              (fun _ v s2 =>
                 r_simple (Rs s2) v
                 = Some (FlambdaModel.Const (FlambdaModel.Tagged_immediate 0))));
-  (* The result made of a term. The landed [make_result]. *)
+  (* The result made of a term. The [make_result]. *)
   g_make_result :
     forall (term : El El_o El_o1 named_c) (try_reify : bool)
       (dacc : El El_o El_o1 dacc_c),
       gif_returns_ok St (term, try_reify, dacc)
         (spr_create term try_reify dacc)
         (fun _ r _ => result_is r term dacc);
-  (* The Invalid result. The landed [make_invalid]. *)
+  (* The Invalid result. The [make_invalid]. *)
   g_make_invalid :
     forall dacc : El El_o El_o1 dacc_c,
       gif_returns_ok St dacc (spr_create_invalid dacc)
         (fun _ r _ => result_invalid r);
   (* The variable of a result gets its type: the premises are read at
      the state of the call, the type that the accumulator answered has
-     for the variable at the state after. The landed [make_variable],
+     for the variable at the state after. The [make_variable],
      with its three exclusions (a bottom environment, a variable that
      has a type, a type that shows one constant). *)
   g_make_variable :
@@ -321,7 +321,7 @@ Record gmakers_claims (O : Type) (El_o : O -> Type) (O1 : Type)
              r_type_of_variable (Rs s') dacc' x = Some ty'
              /\ r_type (Rs s') ty' = Some ty_m);
   (* The same, of a type that shows one constant: the variable gets the
-     alias type of that constant, read at the state after. The landed
+     alias type of that constant, read at the state after. The
      [make_variable_of_one_constant]. *)
   g_make_variable_of_one_constant :
     forall (dacc : El El_o El_o1 dacc_c) (x : El El_o El_o1 bvar_c)
@@ -338,19 +338,19 @@ Record gmakers_claims (O : Type) (El_o : O -> Type) (O1 : Type)
            exists ty' : El El_o El_o1 ty_c,
              r_type_of_variable (Rs s') dacc' x = Some ty'
              /\ r_type (Rs s') ty' = Some (FlambdaTypeGrammar.this_const c));
-  (* The two kinds of the module of the tagged immediates. The landed
+  (* The two kinds of the module of the tagged immediates. The
      [kind_is_tagged] and [int_kind_is_tagged]: no call. *)
   g_kind_is_tagged : sif_kind = sif_tagged;
   g_int_kind_is_tagged : si_kind = si_tagged;
   (* The type of any tagged immediate reads as the model's, at every
-     state with [gok]. The landed [type_any_tagged]. *)
+     state with [gok]. The [type_any_tagged]. *)
   g_type_any_tagged :
     forall s : m_state MC,
       gok St s ->
       r_type (Rs s) any_tagged = Some FlambdaTypeGrammar.any_tagged_immediate;
   (* The type of the numbers of a set reads, at the state after, as the
      model's type of the tagged immediates of the integers of its
-     contents. The landed [type_these]. *)
+     contents. The [type_these]. *)
   g_type_these :
     forall set : El El_o El_o1 numset_c,
       gif_returns_ok St set (these_unboxed set)
@@ -381,7 +381,7 @@ Record gresult_makers_claims (O : Type) (El_o : O -> Type) (O1 : Type)
     (const : El El_o El_o1 cst_c -> m_comp MC Smp) : Prop := {
   (* The type of the naked immediates of a set reads, at the state
      after, as the model's type of the naked immediates of the integers
-     of its contents. The landed [type_these_naked]. *)
+     of its contents. The [type_these_naked]. *)
   g_type_these_naked :
     forall set : El El_o El_o1 immset_c,
       gif_returns_ok St set (these_naked set)
@@ -392,7 +392,7 @@ Record gresult_makers_claims (O : Type) (El_o : O -> Type) (O1 : Type)
                   (map (q_value Q) (q_contents Q set))));
   (* The simple of the constant of a naked immediate reads, at the
      state after, as the model's naked immediate of the integer of the
-     number. The landed [make_naked_constant]. A CALL AFTER ANOTHER:
+     number. The [make_naked_constant]. A CALL AFTER ANOTHER:
      the second is asked from the states that follow the state [s1]
      after the first and hold what the first answered. *)
   g_make_naked_constant :
@@ -431,7 +431,7 @@ Record gprovers_claims (O : Type) (El_o : O -> Type) (O1 : Type)
     : Prop := {
   (* Where it answers a set of numbers: every integer that is possible
      in the model for the type is read from a number of the set. The
-     landed [prover_known]. *)
+     [prover_known]. *)
   g_prover_known :
     forall (te : El El_o El_o1 te_c) (ty : El El_o El_o1 ty_c)
       (tenv : FlambdaTypingEnv.Typing_env.t)
@@ -448,7 +448,7 @@ Record gprovers_claims (O : Type) (El_o : O -> Type) (O1 : Type)
                exists c : Num,
                  In c (n_contents (Ns s') nums) /\ n_value (Ns s') c = i);
   (* Where it answers Invalid: no integer is possible in the model for
-     the type. The landed [prover_invalid]. *)
+     the type. The [prover_invalid]. *)
   g_prover_invalid :
     forall (te : El El_o El_o1 te_c) (ty : El El_o El_o1 ty_c)
       (tenv : FlambdaTypingEnv.Typing_env.t)

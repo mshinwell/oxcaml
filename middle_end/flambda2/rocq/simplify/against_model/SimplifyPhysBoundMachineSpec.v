@@ -64,7 +64,7 @@
       group of the flags, [gresult_flags_claims],
       SimplifyDefinitionsMachineSpec.v); and THE TYPE OF ONE BOOLEAN,
       two calls, the second asked from the states after the state
-      where the first ended (the landed field [type_this_bool] of
+      where the first ended (the field [type_this_bool] of
       [unary_makers], SimplifyUnaryContractsSpec.v);
     - the claims of the binding: the name of a variable and the kind
       of a type ([gname_kind_claims]), the definition
@@ -84,7 +84,7 @@
    the environment is not bottom. The binding does not need them.
    AND TEN OF THE FIFTEEN LAWS OF THE STATES ([gstate_laws]): the five
    above are the first five fields of that record; the law of the
-   landed reading of an accumulator, the laws of the numbers and the
+   reading in the tree of an accumulator, the laws of the numbers and the
    laws of the tables are not asked. Of the five, the two of the
    type of a variable in an accumulator are not used by the proof:
    they come with the group.
@@ -125,7 +125,7 @@ Import ListNotations.
    not in the environment; the environment is well formed and fits;
    the two properties of the valuations ([good_valid],
    [good_kept_by_binding] at the kind of the naked immediates). Each
-   is a definition of the model or of the landed files, used as it
+   is a definition of the model or of other files of this folder, used as it
    is. *)
 Definition phys_bound_model_premises
     (good good' : Typing_env.t -> static_env -> env -> Prop)

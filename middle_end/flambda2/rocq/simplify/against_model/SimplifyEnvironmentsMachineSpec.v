@@ -44,7 +44,7 @@
      valuation that the field gives back, no name under a [Get_tag]
      relation of the environment read or of the type read holds an
      immediate ([tags_of_blocks], [type_tags_of_blocks]: the last
-     clause of the field; the landed [meet_ok] records no evidence
+     clause of the field; the [meet_ok] records no evidence
      for that clause). IT SAYS NOTHING OF WHAT MAY OCCUR IN
      TERMS: that part, which the field had, is a premise on a call
      ([gmeet_terms_calls], SimplifyTermsCallsSpec.v) and no field of

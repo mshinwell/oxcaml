@@ -133,8 +133,8 @@
    of (M2) is over all answers, and no run shows that it holds. The
    premise [all_stay] of (M4) is immediate: every arm of W1 stays.
 
-   A PREMISE MENDED. As first landed (from the commit "Flambda 2 Rocq:
-   Simplify: the merge of the arms of a Switch"), (M2) and (M4) TOOK the
+   A PREMISE MENDED. In the commit "Flambda 2 Rocq:
+   Simplify: the merge of the arms of a Switch", (M2) and (M4) TOOK the
    group [merges_up X], whose field [ac_import_free_names] took every
    reading [U] of names and held of nothing
    (SimplifySwitchMergeContractsSpec.v): the statements were true for

@@ -43,7 +43,7 @@
    to a narrower one, in the first part of that file.
 
    IT STATES AGAIN, in the form of the codes and of the states of
-   record, the landed [simplify_block_set_binds_statement]
+   record, the [simplify_block_set_binds_statement]
    (SimplifyBlockSetSpec.v 183).
 
    THE STATEMENT, IN ONE SENTENCE: at the states of record, under the
@@ -53,7 +53,7 @@
    and at which the inputs read, IF THE FUNCTION RETURNS a result [r]
    at a state [s'], then [r] gives the [Let] what its rules take,
    READ AT [s'] ([result_binds_as_text]), and [r] does not ask for
-   reification. THE CONCLUSION OF THE LANDED STATEMENT, read at [s'],
+   reification. THE CONCLUSION OF THE STATEMENT IN THE TREE, read at [s'],
    FOLLOWS ([block_set_binds_scoped_statement], a corollary).
 
    WHAT [result_binds_as_text] SAYS OF A RESULT, at the state [s']: it
@@ -66,20 +66,20 @@
    state of record that comes after [s'], and the [Let] starts
    ([let_starts]). IT IS THE FORM OF ANOTHER FILE ([result_binds_text],
    SimplifyPhysBoundStatesSpec.v), WITH THE READING OF THE TERM GIVEN,
-   as the landed [result_binds_as] is the landed [result_binds] with the
+   as the [result_binds_as] is the [result_binds] with the
    reading of the term given. THE TERM IS READ BY
    [block_result_term_reads]: a load or a store that reads.
 
-   AGAINST THE LANDED STATEMENT: THE FIVE GROUPS AND WHAT IS IN THEIR
-   PLACE. The landed statement takes [texts] (10 fields),
+   AGAINST THE STATEMENT IN THE TREE: THE FIVE GROUPS AND WHAT IS IN THEIR
+   PLACE. The statement in the tree takes [texts] (10 fields),
    [binding_texts] (2), [definitions] (8), [environments] (14) and
    [block_access] (7): 41 fields, each asked at every fuel and from
    every state. HERE:
     - of [block_access]: THREE CLAIMS ([block_set_bound_claims]), in
       the form of the states: the declared [SPR.create_unit] returns
-      as its text (the landed field [text_create_unit]); the type
-      of the one tagged immediate 0 (the landed
-      [type_this_tagged_zero]); the record of a term (the landed
+      as its text (the field [text_create_unit]); the type
+      of the one tagged immediate 0 (the
+      [type_this_tagged_zero]); the record of a term (the
       [named_of_term]). ITS FOUR OTHER FIELDS ARE NOT TAKEN (they are
       of the load);
     - of [texts], [binding_texts], [definitions], [environments]:
@@ -89,21 +89,21 @@
       of a variable, at the reading of expressions of every state;
       the name of a variable and the kind of a type; the
       definition; the equation;
-    - AND THE LAWS, which the landed statement has not: the five
+    - AND THE LAWS, which the statement in the tree has not: the five
       laws that the readings follow the states, and the two that
       the text of a value held is held.
-   The landed group [block_access] at one reading gives the three
+   The group [block_access] at one reading gives the three
    claims at that reading taken at every state
    ([block_access_gives_claims_statement]).
 
-   AGAINST THE LANDED PREMISES ON THE INPUTS. The landed
-   [block_set_inputs_read] reads the accumulator by the landed
-   reading (two declared calls, from every state); HERE THE TYPING
+   AGAINST THE PREMISES IN THE TREE ON THE INPUTS. The
+   [block_set_inputs_read] reads the accumulator by the
+   reading in the tree (two declared calls, from every state); HERE THE TYPING
    ENVIRONMENT OF THE TEXT OF THE ACCUMULATOR reads as the
    environment, at the state of the call
-   ([block_set_inputs_read_text]; it gives the landed one:
+   ([block_set_inputs_read_text]; it gives the one in the tree:
    [block_set_inputs_read_of_text_statement]). Of the seven parts
-   of the landed [binds_premises]: five are of no state and are
+   of the [binds_premises]: five are of no state and are
    asked as they are ([binds_premises_states]); the reading of the
    bound variable is asked FROM THE STATES AFTER THE STATE OF THE CALL
    ([bound_variable_reads_after]); [binding_keeps] IS NOT ASKED (the
@@ -115,16 +115,16 @@
    definition and the equation are in the form of the states too,
    each with the guards that its file displays. THE FOUR CLAIMS OF
    TEXT OF THE BINDING (two of a value, two of the adding of a
-   variable) HAVE NO SUCH GUARD: each is in its landed form, asked at
+   variable) HAVE NO SUCH GUARD: each is in its form in the tree, asked at
    every fuel and from every state, and it is asked at the reading
    of expressions of every state. Each law has its displayed guards
    of [ok], [held] and [stays]. Only the start
    ([block_set_bound_start]) is of the state of the call.
 
-   THE LANDED DISPATCHER OF THE BINARY PRIMITIVES DOES NOT TAKE THE
-   LANDED STATEMENT: it leaves a store to a block NOT COVERED
+   THE DISPATCHER OF THE BINARY PRIMITIVES DOES NOT TAKE THE
+   STATEMENT IN THE TREE: it leaves a store to a block NOT COVERED
    (SimplifyBinaryPrimitiveBindsSpec.v 191 to 195). No census of the
-   uses of the landed statement in the other landed files is made
+   uses of the statement in the tree in the other files is made
    here. In this unit the statement composes downward: with the
    binding.
 
@@ -169,13 +169,13 @@ Local Open Scope Z_scope.
 (* 1. What the result gives the [Let], read through the text                *)
 (* ======================================================================== *)
 
-(* THE LANDED [result_binds_as] (SimplifyBlockAccessContractsSpec.v), AT
+(* THE [result_binds_as] (SimplifyBlockAccessContractsSpec.v), AT
    A STATE: [reads] is the reading of the term of a result, given a
    reading; [d] is the defining expression of the [Let], [x_m] its
    variable and [kind] its kind; [tenv] is the environment where the
    [Let] is. The result is read at the state [s']. A result that is
    rewritten is rejected. Of a result that is not Invalid, in the
-   place of the landed reading of its accumulator: THE TYPING
+   place of the reading in the tree of its accumulator: THE TYPING
    ENVIRONMENT OF THE TEXT OF ITS ACCUMULATOR, read at [s'], reads as
    [tenv']; the variable is in scope in terms under [tenv']; and at
    every state [s1] of the record that comes after [s'], the typing
@@ -210,7 +210,7 @@ Definition result_binds_as_text
     end
   end.
 
-(* It gives the landed [result_binds_as] at the reading of the state,
+(* It gives the [result_binds_as] at the reading of the state,
    under the two claims of text of a value at the reading of
    expressions of the state. *)
 Definition result_binds_as_text_gives_landed_statement : Prop :=
@@ -237,7 +237,7 @@ Definition port_is_term (term : Named.t)
   is_the_term term (Simplify.decl.Simplified_named.named sn).
 
 (* THE CALLS OF THE WALK, IN THE FORM OF THE STATES. THE CLAIMS ARE
-   ASSUMED, NOT PROVED. Each is a field of the landed group
+   ASSUMED, NOT PROVED. Each is a field of the group
    [block_access] (SimplifyBlockAccessContractsSpec.v), where its
    evidence is said; that evidence was gathered for a reading of no
    state, and of one state of the compiler. Each is asked from the
@@ -255,7 +255,7 @@ Record block_set_bound_claims (St : states) (Rs : ocaml_state -> readings)
      converse; it does not say that the function returns. *)
   (* ASSUMED. IT GIVES MATCHING ENDPOINTS OF A RUN OF THE TEXT; IT DOES NOT
      IDENTIFY WHAT THE DECLARED CALL DOES BETWEEN ITS TWO STATES. The
-     landed field [text_create_unit] says that, with every fuel and
+     field [text_create_unit] says that, with every fuel and
      from every state, the declared function followed by the
      reading of what it returns ENDS AS the text ends; its tests
      compared what is returned, and NOT THE STATE AFTER (its words).
@@ -275,7 +275,7 @@ Record block_set_bound_claims (St : states) (Rs : ocaml_state -> readings)
      number, if the second returns, the type reads, AT THE STATE
      AFTER THE SECOND, as the model's type of the one tagged immediate
      0. *)
-  (* ASSUMED. It is the landed field [type_this_tagged_zero]. MAY FAIL
+  (* ASSUMED. It is the field [type_this_tagged_zero]. MAY FAIL
      IF the readings at a state do not read the type of one number
      through what that state has of the number. *)
   bound_type_tagged_zero_ok :
@@ -288,7 +288,7 @@ Record block_set_bound_claims (St : states) (Rs : ocaml_state -> readings)
   (* [Simplified_named.create] of a term that is a simple or a
      primitive, IF IT RETURNS, returns a record whose term is that
      simple, or that primitive with its debugging information. *)
-  (* ASSUMED. It is the landed field [named_of_term]. *)
+  (* ASSUMED. It is the field [named_of_term]. *)
   bound_named_of_term_ok :
     forall (mw : Simplify.decl.Target_system.Machine_width.t)
       (term : Named.t),
@@ -319,7 +319,7 @@ Definition port_block_set_bound_claims_iff_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings),
     port_block_set_bound_claims St Rs <-> block_set_bound_claims St Rs.
 
-(* The landed group at one reading gives the three claims at that
+(* The group in the tree at one reading gives the three claims at that
    reading taken at every state, at every record of states. *)
 Definition block_access_gives_claims_statement : Prop :=
   forall R : readings,
@@ -331,7 +331,7 @@ Definition block_access_gives_claims_statement : Prop :=
 (* ======================================================================== *)
 
 (* THE TERM IS A STORE ON TWO SIMPLES, AND WHERE THEY READ AS [block_m] AND
-   [new_m] IT READS AS [d]: the landed [block_set_reads]
+   [new_m] IT READS AS [d]: the [block_set_reads]
    (SimplifyBlockAccessContractsSpec.v) without the readings of the
    two simples. *)
 Definition port_store_reads (B : block_readings) (term : Named.t)
@@ -348,7 +348,7 @@ Definition port_store_reads (B : block_readings) (term : Named.t)
     /\ d = block_set kind_m init_m (int_of B field) block_m new_m.
 
 (* THE INPUTS READ, with the accumulator read through its text: the
-   landed [block_set_inputs_read] (SimplifyBlockSetSpec.v) with, in
+   [block_set_inputs_read] (SimplifyBlockSetSpec.v) with, in
    the place of [accumulator_reads], the typing environment of the
    text of the accumulator read as the environment. *)
 Definition block_set_inputs_read_text (R : readings) (X : expr_readings)
@@ -360,7 +360,7 @@ Definition block_set_inputs_read_text (R : readings) (X : expr_readings)
         /\ simple_reads R block block_m
         /\ simple_reads R new new_m).
 
-(* It gives the landed reading of the inputs, under the two claims
+(* It gives the reading in the tree of the inputs, under the two claims
    of text of a value. *)
 Definition block_set_inputs_read_of_text_statement : Prop :=
   forall (R : readings) (X : expr_readings) (B : block_readings)
@@ -448,8 +448,8 @@ Definition block_set_bound_statement : Prop :=
              good' (record_states starts) Rs Xs x_m Value tenv d r s'
            /\ does_not_reify r).
 
-(* THE STATEMENT WITH THE LANDED [result_binds_as]: the same premises;
-   the accumulator of the result is read by the landed reading, at
+(* THE STATEMENT WITH THE [result_binds_as]: the same premises;
+   the accumulator of the result is read by the reading in the tree, at
    the state after. A COROLLARY OF THE STATEMENT ABOVE: it concludes
    less. Proved: [block_set_binds_scoped]. *)
 Definition block_set_binds_scoped_statement : Prop :=

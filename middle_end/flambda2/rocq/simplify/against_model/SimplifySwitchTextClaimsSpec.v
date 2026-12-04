@@ -71,7 +71,7 @@
      expected left-to-right order"), then the right subtree; so the
      bindings in the increasing order of the keys, which is the order of
      [ti_bindings] by the field [ti_sorted] of [switches]. Not tested.
-     The landed field [ti_filter_map] of [switches]
+     The field [ti_filter_map] of [switches]
      (SimplifySwitchContractsSpec.v) says of the same function what holds
      of the bindings answered, in the form of all states; it does not
      say at which state each call of the function is made, which a walk
@@ -105,7 +105,7 @@
      [specialize_text] is the text of those lines, under a name.
    Each keeps premise is [call_keeps] (SimplifyStatesSpec.v) of the
    lines named, from a state with [ok] that holds what the lines take.
-   NOT TESTED; the landed case had the end of the whole text only
+   NOT TESTED; the case in the tree had the end of the whole text only
    ([switch_text_keeps], SimplifySwitchCorrectSpec.v, a walk owed).
 
    [switch_arm_meet] writes out lines of Simplify_switch_expr.v,

@@ -100,7 +100,7 @@
      GIVEN: a machine has no [bind]. At Simplify's Rocq text the
      first is the declared [List.fold_left] AT THE ONE FAMILY OF
      FUNCTIONS THAT THE TEXT GIVES IT (one for each flag), the
-     second the landed fold of a list from its first element
+     second the fold of a list from its first element
      ([fold_of_list], SimplifyContractsSpec.v) of that function.
    WHAT CHANGED AGAINST THE FORM BEFORE THE CODES: the claim of the
    fold was OF EVERY STATE, EVERY TYPE AND EVERY FUNCTION, with no

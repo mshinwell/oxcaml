@@ -36,7 +36,7 @@
    types, which the fold of the meets takes
    (SimplifyFoldMeetsStatesSpec.v). On the way down of a [Switch]
    the text calls the declared [Simplify_simple.simplify_simple] on
-   the scrutinee (Simplify_switch_expr.v). The landed proofs say
+   the scrutinee (Simplify_switch_expr.v). The proofs in the tree say
    what the two calls return in the form of all states and of one
    reading: the lemma [simplify_simples_read]
    (SimplifyApplyContProofs.v), from the groups [texts],

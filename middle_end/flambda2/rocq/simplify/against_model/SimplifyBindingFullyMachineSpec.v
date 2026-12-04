@@ -71,7 +71,7 @@
       FlambdaMeetKeepsSpec.v).
       IT IS A PREMISE OF THE CALL THAT NO CLAIM GIVES, NOT A CLAIM ABOUT
       THE EQUATION: the like is false of some meets, so no group says
-      it of every equation. IT IS THE LANDED PREMISE [binding_keeps]
+      it of every equation. IT IS THE PREMISE [binding_keeps]
       (SimplifyBindingSpec.v), asked from the states of record, AND
       THE DEBT THAT THE THEOREM OF THE BINDING LEFT TO A CALLER: that
       this equation keeps. IT DOES NOT SAY THAT A CALL RETURNS, and it

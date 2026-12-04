@@ -29,7 +29,7 @@
 (* THE PROOF OF THE THEOREM OF SimplifyPhysFullyStatesSpec.v
    ([phys_equal_bound_fully]): physical equality with its result
    bound, in the form that a [Let] takes, at the states of record; of
-   the statement with the landed [result_binds_fully]
+   the statement with the [result_binds_fully]
    ([phys_equal_binds_fully_states]), A COROLLARY; and of the
    statement over a machine ([phys_fully_machine]).
 
@@ -62,7 +62,7 @@
       is carried ([text_env_carried]).
    The premises on the model's type are shown as in the proof of the
    result bound: it fits; it has no variable and no name under a
-   tag; the physical equality runs to a value of it (the landed
+   tag; the physical equality runs to a value of it (the
    lemmas [constant_typed] and [bool_runs] of
    SimplifyPhysEqualBindsProofs.v).
    The result is then made with that accumulator ([SPR.create], after
@@ -407,7 +407,7 @@ Section The_bound_in_full.
     repeat split; assumption.
   Qed.
 
-  (* The inputs read by the landed reading. *)
+  (* The inputs read by the reading in the tree. *)
   Lemma inputs_read :
     phys_equal_inputs_read (Rs s0) dacc term op arg1 arg1_ty arg2 arg2_ty
       tenv arg1_m ty1_m arg2_m ty2_m.
@@ -817,9 +817,9 @@ Proof.
        Hgood n).
 Qed.
 
-(* THE STATEMENT WITH THE LANDED [result_binds_fully]: a corollary.
-   What the result gives, read through the text, gives the landed
-   form, under the two claims of text of a value at the state
+(* THE STATEMENT WITH THE [result_binds_fully]: a corollary.
+   What the result gives, read through the text, gives the form in
+   the tree, under the two claims of text of a value at the state
    after. *)
 Theorem phys_equal_binds_fully_states : phys_equal_binds_fully_states_statement.
 Proof.

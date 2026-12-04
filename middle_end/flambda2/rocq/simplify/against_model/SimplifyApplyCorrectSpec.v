@@ -56,7 +56,7 @@
    (which is proved from it); the way down of the calls that a record
    of clauses at a direct call does not pick, at the choice at that
    record (SimplifyExprGeneralChoiceSpec.v), whose clauses at an
-   [Apply] are the landed ones only there, is to be had from it.
+   [Apply] are the ones in the tree only there, is to be had from it.
 
    THE CLASS (the clauses of SimplifyApplyClausesSpec.v: [reads_apply]
    by [call_reads], [asks_apply] by [kept_class]): a call that
@@ -115,7 +115,7 @@
      getters of what [Apply.create], [Apply.with_call_kind] and
      [Apply.with_inlined_attribute] answer; [Call_kind]'s two indirect
      kinds; [simplify_simple] and [simplify_simples] at the normal mode,
-     the conclusions of the landed SimplifySimpleSpec.v read at the
+     the conclusions of the SimplifySimpleSpec.v read at the
      state after; [DA.denv]; [T.unknown_types_from_arity] and
      [Exn_continuation.arity]; [DA.record_continuation_use];
      [DA.map_flow_acc]; [SE.simplified_apply]); that the declared
@@ -124,7 +124,7 @@
      accumulator held, the reading of a continuation held, of the
      environment of a downwards environment held; no two continuations
      read as one);
-   - [readings_follow], the landed group;
+   - [readings_follow], the group;
    - [good] follows the definition of variables at types
      ([good_declares_typed_fresh]): at an environment that fits,
      variables all different that it does not know, and types fit for
@@ -146,7 +146,7 @@
      exit of [ap] by its exception continuation, from those starts,
      have so the types that it gives, at no mode and every machine
      width, of the arity of the exception continuation of [a]. It is
-     the open point "subkinds at a return", put to the human; no rule
+     the open point "subkinds at a return"; no rule
      of the model gives it;
    - THE RULE OF THE MODEL OF THE USE OF A CALL AT TYPES
      ([typed_call_use_statement], a premise of
@@ -289,7 +289,7 @@ Definition good_declares_typed_fresh (good : good_type) : Prop :=
 
 (* The downwards environment [denv] reads as [tenv]: on every run where
    [Downwards_env.typing_env] of it returns, the typing environment
-   that it answers reads as [tenv] (as the landed [accumulator_reads]
+   that it answers reads as [tenv] (as the [accumulator_reads]
    of an accumulator, SimplifyReadingsSpec.v). *)
 Definition denv_reads (R : readings) (denv : DEt) (tenv : TEm) : Prop :=
   if_returns (Simplify.decl.Downwards_env.typing_env denv)
@@ -418,7 +418,7 @@ Definition same_but_simples (a_m ap : FlambdaModel.apply_expr) : Prop :=
    that it gives at no mode of [Exn_continuation.arity], read as [ts],
    hold one for one of the values of every exit of [ap] by its
    exception continuation from those starts. The open point "subkinds
-   at a return", before the human. *)
+   at a return". *)
 Definition call_results_typed (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) : Prop :=
   forall (s : ocaml_state) (a : APt) (a_m ap : FlambdaModel.apply_expr)
@@ -588,7 +588,7 @@ Record apply_kept_claims (St : states) (Rs : ocaml_state -> readings)
      [tenv] and a simple that reads as one that [tenv] has at the normal
      mode: the simple answered reads, at the state after, as a canonical
      element of it in terms. *)
-  (* ASSUMED. The conclusion of the landed simplify_simple_correct
+  (* ASSUMED. The conclusion of the simplify_simple_correct
      (SimplifySimpleSpec.v), read at the state after. *)
   ak_simplify_simple :
     forall (dacc : DA.t) (smp : Smp)
@@ -612,7 +612,7 @@ Record apply_kept_claims (St : states) (Rs : ocaml_state -> readings)
      that [tenv] has at the normal mode: the simples answered read, at
      the state after, one for one as canonical elements of them in
      terms. *)
-  (* ASSUMED. The conclusion of the landed simplify_simples_correct
+  (* ASSUMED. The conclusion of the simplify_simples_correct
      (SimplifySimpleSpec.v), read at the state after. *)
   ak_simplify_simples :
     forall (dacc : DA.t) (args : list Smp),
@@ -812,7 +812,7 @@ Record apply_kept_claims (St : states) (Rs : ocaml_state -> readings)
     forall (s s' : ocaml_state) (k : Kc),
       ok St s -> held St s k -> SimplifyStatesSpec.stays St s s' ->
       cont_of (Xs s') k = cont_of (Xs s) k;
-  (* No two continuations read as one (the landed [cont_of_injective] of
+  (* No two continuations read as one (the [cont_of_injective] of
      [cmaps], SimplifyExprContractsSpec.v, at each state). *)
   ak_cont_injective :
     forall (s : ocaml_state) (k k' : Kc),

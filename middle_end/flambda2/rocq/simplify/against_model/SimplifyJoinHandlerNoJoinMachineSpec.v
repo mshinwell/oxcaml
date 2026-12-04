@@ -292,7 +292,7 @@ Section HandlerNoJoin.
        answers an environment whose typing environment of the text,
        read at the state after, is that of the environment given,
        read at the state of the call. *)
-    (* ASSUMED. At Simplify's Rocq text it comes from the landed claim
+    (* ASSUMED. At Simplify's Rocq text it comes from the claim
        [text_de_with_join_analysis]
        (SimplifyJoinHandlerContractsSpec.v: the call runs as its
        text, env/Downwards_env.v 1935 to 1938, which writes the
@@ -307,7 +307,7 @@ Section HandlerNoJoin.
         gif_returns_ok St denv (with_no_join_analysis denv)
           (fun s denv' s' => gno_join_de_te s' denv' = gno_join_de_te s denv);
     (* The call that marks an environment cold: the same. *)
-    (* ASSUMED. At Simplify's Rocq text it comes from the landed claim
+    (* ASSUMED. At Simplify's Rocq text it comes from the claim
        [text_de_mark_as_cold] (the same file: the call runs as its
        text, env/Downwards_env.v 2234 to 2238, which does not write
        the typing environment), with the same law. The evidence and
@@ -321,7 +321,7 @@ Section HandlerNoJoin.
        returns from a state that holds the parameters and the uses,
        answers as many as there are uses. *)
     (* ASSUMED. Read: stdlib/list.ml 86 to 94. At Simplify's Rocq text
-       it is what the landed claim [map_inv]
+       it is what the claim [map_inv]
        (SimplifyJoinHandlerContractsSpec.v, of every function, at
        every fuel and from every state) says of the length, at the
        one family of functions that the text gives the map. That

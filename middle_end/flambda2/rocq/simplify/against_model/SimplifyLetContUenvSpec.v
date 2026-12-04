@@ -64,7 +64,7 @@
       the same rewrites and shortcuts. (c) [kept_handler_entry_correct]:
       after the four calls of the text, at a continuation that had no
       shortcut, it STAYS with its rewrite: [stays_unchanged] where the
-      rewrite changes nothing, the landed [stays_dropping] at [mask]
+      rewrite changes nothing, the [stays_dropping] at [mask]
       where it reads as [mask]; and at every other continuation the
       accumulator reads as before (entry, shortcut and rewrite). *)
 

@@ -29,7 +29,7 @@
 (* THE CONTRACTS OF REIFICATION: the claims about the compiler that the
    theorem of SimplifyReifyBindsSpec.v takes, beside three shared
    groups. ONE GROUP, [reification], of twelve fields. SEVEN ARE NEW
-   (one of them, [alias_type_reads], is a landed field said AT EVERY
+   (one of them, [alias_type_reads], is a field in the tree said AT EVERY
    KIND). FIVE REPEAT a claim of another unit (four a field of a
    group; one, [simples_equal], a claim that is stated under its own
    name), word for word or, for [simple_of_variable], with the reading
@@ -45,8 +45,7 @@
    compiler gives the naked immediate 0 and the tagged immediate 0 the
    same identifier. README.md, the section CLAIMS THAT DO NOT HOLD OF
    THE COMPILER, says in its entry on reification which types, and what
-   this does not say. The record of what was read of the compiler's
-   source for it is kept outside this tree.
+   this does not say.
 
    A CONTRACT IS ASSUMED, NOT PROVED, as in SimplifyContractsSpec.v:
    each field has one line of what it says and one line of evidence
@@ -85,7 +84,7 @@
      T6-1).
    - [alias_type_reads]: [T.alias_type_of] at a kind, of a simple
      that reads, returns a type that reads as the model's alias type
-     of the simple at the kind read. It is the landed
+     of the simple at the kind read. It is the
      [alias_of_tagged] (SimplifyIntArithTaggedBindsSpec.v) AT EVERY
      KIND.
    - [text_de_add_equation_on_variable]: the declared
@@ -228,9 +227,9 @@ Record reification (R : readings) (X : expr_readings)
   (* ASSUMED. The model says nothing of it (the head of
      rocq/types/provers/FlambdaReifySpec.v: "that a term may use it is
      not said here"). NOT READ WHEN THIS WAS WRITTEN: the compiler's
-     function. READ SINCE, on 28 November 2026: its paths at two types
-     with no alias of one number (the record of what was read is kept
-     outside this tree). This bounded source inspection does not
+     function. READ AFTER: its paths at two types
+     with no alias of one number.
+     This bounded source inspection does not
      establish the field's universally quantified validity for the
      compiler. Compared, for the two halves: the head of this file
      (known at the normal name mode at 2605 calls, not known at none; of
@@ -249,9 +248,9 @@ Record reification (R : readings) (X : expr_readings)
   (* ASSUMED. The model: rocq/types/provers/FlambdaReifySpec.v,
      [reify_sound_statement] with [reification_holds], OF THE MODEL'S
      TEXT of reification. NOT READ WHEN THIS WAS WRITTEN: the
-     compiler's function (types/reify.ml). READ SINCE, on 28 November
-     2026: its paths at two types with no alias of one number (the
-     record of what was read is kept outside this tree). This bounded
+     compiler's function (types/reify.ml). READ AFTER:
+     its paths at two types with no alias of one
+     number. This bounded
      source inspection does not establish the field's universally
      quantified validity for the compiler. Compared: the head of this
      file (the model's text answers the same simple at 2605 calls,

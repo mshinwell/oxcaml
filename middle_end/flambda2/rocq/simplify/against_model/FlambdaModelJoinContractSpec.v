@@ -31,7 +31,7 @@
    THIS FILE NAMES THE MODEL ONLY, and no file of Simplify in Rocq. It
    continues against_model/FlambdaModelJoinOnRunsSpec.v and moves to
    the model with it. Its definitions and its statement are those of
-   a draft that is not in this tree, whose statement of the join for
+   a file that is not in this tree, whose statement of the join for
    uses that know more than the source is a conjecture and is NOT
    here: that statement is unproved, and nothing here depends on
    it.

@@ -30,7 +30,7 @@
    states of record ([k_...], by [keeps_by]); the walk is by the tactics
    of SimplifyStatesProofs.v, each call a step [walk] with what it keeps
    and, where the proof uses it, its claim; a reading made at a state is
-   carried to the end by [carry]. The model's side is the landed lemmas
+   carried to the end by [carry]. The model's side is the lemmas
    of SimplifyPhysEqualProofs.v.
 
    This file follows no file of the compiler. *)

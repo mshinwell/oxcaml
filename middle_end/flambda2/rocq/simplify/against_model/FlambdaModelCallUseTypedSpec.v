@@ -50,7 +50,7 @@
    environment that has variables defined for the values and gives
    each its type, and that environment keeps the environment of the
    call. A statement of the model alone. It is the typed form of
-   three landed statements: FlambdaModelCallsSpec.v
+   three statements: FlambdaModelCallsSpec.v
    ([results_start_declared_statement], [apply_exits_shown_statement])
    and FlambdaModelParamsKeptSpec.v ([use_env_kept_statement]). This
    file is to be reviewed: the definitions and the two statements.

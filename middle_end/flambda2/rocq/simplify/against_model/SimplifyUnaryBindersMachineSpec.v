@@ -28,7 +28,7 @@
 (* THE GROUPS OF THE KINDS AND OF THE BINDERS OF THE UNARY PRIMITIVES,
    OVER A MACHINE AND OVER CODES. MACHINE FORMS: NOTHING IS PROVED
    HERE. The two groups [gkind_contracts] and [gunary_binders] of an
-   earlier draft of these proofs that is not in this tree, stated again
+   earlier version of these proofs that is not in this tree, stated again
    under the same names, over a machine whose held values have codes
    (SimplifyCodesSpec.v), with the readings of SimplifyMachineReadingsSpec.v.
    Their instances at Simplify's Rocq text are NOT here: they are
@@ -54,9 +54,9 @@
    what another call answered: [g_create_unknown_adds] is of the ONE
    composite call [unknown_then_add] and of [SPR.create_unknown], each
    from the same state. So no field takes [glater_ok], and THE FIELDS
-   KEEP THE TEXT OF THE EARLIER DRAFT, but for the types ([El] of a
+   KEEP THE TEXT OF THAT EARLIER VERSION, but for the types ([El] of a
    code where a type stood). Each field is a claim about the
-   compiler, as the field of the earlier draft of which it is the new
+   compiler, as the field of that earlier version of which it is the new
    form; its evidence is that of that field.
 
    No field says that a call keeps the states.
@@ -100,8 +100,8 @@ Section Unary_binders_groups.
     (* [K.Standard_int_or_float.to_kind] ([to_kind]), from a state with
        [gok] that holds the input kind, answers a kind that reads as
        [kind_of_siof] of its input. *)
-    (* ASSUMED. As the landed [to_kind_int_or_float] (kinds/flambda_kind.ml
-       1327 to 1337; tested of the landed form on each of the nine
+    (* ASSUMED. As the [to_kind_int_or_float] (kinds/flambda_kind.ml
+       1327 to 1337; tested of the form in the tree on each of the nine
        constructors, outside this tree). It reads no table. MAY FAIL IF
        the function reads a state that a run changes. *)
     g_to_kind_int_or_float :
@@ -110,9 +110,9 @@ Section Unary_binders_groups.
           (fun _ kind _ => kind_reads kind = kind_of_siof k);
     (* The kinds of the modules of the integers other than the tagged
        immediates: the model's integer kind of each. *)
-    (* ASSUMED. As the landed [kind_naked_immediates] to
+    (* ASSUMED. As the [kind_naked_immediates] to
        [kind_nativeints] (simplify/number_adjuncts.ml 372, 620, 750,
-       833, 924 and 1015; tested of the landed form, outside this
+       833, 924 and 1015; tested of the form in the tree, outside this
        tree). No call. MAY FAIL IF a declared constant is another
        constructor. *)
     g_kind_naked_immediates :
@@ -130,9 +130,9 @@ Section Unary_binders_groups.
       siof_reads k_nativeints = Some FlambdaKindModel.Standard_naked_nativeint;
     (* [T.any_naked_int64] reads, at every state with [gok], as the
        model's unknown type of the naked [int64]s. *)
-    (* ASSUMED. As the landed [type_any_naked_int64]
+    (* ASSUMED. As the [type_any_naked_int64]
        (types/grammar/type_grammar.ml 4376; more_type_creators.ml 30;
-       tested of the landed form, outside this tree). It holds no
+       tested of the form in the tree, outside this tree). It holds no
        identifier. MAY FAIL IF the reading at a state reads a constant
        type through a table. *)
     g_type_any_naked_int64 :
@@ -166,9 +166,9 @@ Section Unary_binders_groups.
     (* [T.unknown] of a kind, from a state with [gok] that holds the input
        kind: a type that reads, at the state after, as the model's unknown
        type of that kind. *)
-    (* ASSUMED. As the landed [type_unknown]
+    (* ASSUMED. As the [type_unknown]
        (types/grammar/more_type_creators.ml 21 to 37; tested of the
-       landed form at the 15 kinds, outside this tree). MAY FAIL IF the
+       form in the tree at the 15 kinds, outside this tree). MAY FAIL IF the
        type made is read through a table that the reading at the state
        after does not follow. *)
     g_type_unknown :
@@ -185,7 +185,7 @@ Section Unary_binders_groups.
        that type, then [create] of the term with that accumulator and
        the flag false) and 27 to 33 ([create] puts the accumulator and
        [Ok] of the term in the result; it reads the machine width of the
-       environment and writes no table). Tested of the landed form
+       environment and writes no table). Tested of the form in the tree
        ([create_unknown_adds]: 3300 calls, outside this tree). MAY FAIL
        IF [create] writes a table (then the state after the composite is
        not the state after [SPR.create_unknown]), or if the two calls of

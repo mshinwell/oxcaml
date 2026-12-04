@@ -10,7 +10,7 @@ no tool changes Rocq's text. ocamlformat formats it and OCaml checks its types
 against the compiler's interfaces: `extracted/DIR/foo.ml`, which is committed
 and should read like the compiler's file. `Simplify_expr.v` and
 `Simplify_apply_cont_expr.v` are the models: read them and their extracted
-files beside the donors first. Points marked HUMAN are the human's to judge.
+files beside the donors first. Points marked OPEN are not decided here.
 
 ## 1. The file
 
@@ -119,7 +119,7 @@ files beside the donors first. Points marked HUMAN are the human's to judge.
   donor: for it, `make comments` checks the header alone.
 - Arguments are BY PLACE, in the order of the `.mli` (of the definition,
   if the function is not exported): no label says where an argument
-  goes; the check compiles with `-nolabels`. HUMAN: the extracted
+  goes; the check compiles with `-nolabels`. OPEN: the extracted
   definitions have no labels.
 - A LABEL FOR THE READER may stand before an argument of a call:
   `~body:expr`. The kit's notation `~l:x` is `x`: Rocq throws the label
@@ -231,7 +231,7 @@ pipes and of the parts of a matched tuple (below), what each of the two
 compilers prints, and the command that runs them with a compiler
 (`tests/order/README.md`).
 
-THE ORDER IS A FACT, by the human's word: "evaluation order in an oxcaml
+THE ORDER IS A FACT, by a ruling for this port: "evaluation order in an oxcaml
 compiler should always be right-to-left. Any occurrence otherwise in the
 compiler is a bug. Note that record field order is unspecified in oxcaml
 right now." So: right to left for the arguments of an application, of a
@@ -243,7 +243,7 @@ the place is marked `PORT-GAP(record-order)`; a record with a call in at
 most one field needs no mark. A place of the
 compiler whose result depends on another order than right to left, or on
 the order of the fields of a record: report it (it is a suspected bug
-of the compiler, for the human).
+of the compiler).
 
 THE MATCHED TUPLE: FROM THE FIRST PART TO THE LAST. A tuple that is written
 in place as the value that a `match` looks at (`match e1, e2 with`; also in
@@ -267,19 +267,17 @@ compiler runs them; so too the reads of a mutable field, which are calls
 in the port. The compiler's 78 files have 38 such matches, none with an
 exception case or an effect case; in 7 of them two parts are calls, and in
 one two parts read a mutable field.
-THIS FORM, by the later word of the owner of the compiler's files (2
-December 2026): "Hmm maybe I was wrong about "match e1, e2 with...". If
-that is left-to-right we should follow that." So the parts of a matched
-tuple go from the first to the last, and the port follows that. He asks
-too that nothing depend on this
+The parts of a matched
+tuple go from the first to the last, and the port follows that. Nothing of
+the port depends on this
 order: the port binds each part that runs by a `let*` before the match, so
 no text of the port has a matched tuple whose order matters (`make
 letorder` refuses a temporary in a matched tuple but as its first part
 alone); the eight places of the compiler's files where two parts run are
 `number_adjuncts.ml` 191, `simplify_extcall.ml` 100,
 `simplify_apply_expr.ml` 975, `env/downwards_env.ml` 618, `rebuilt_expr.ml`
-576, 600 and 643, and `rebuilt_static_const.ml` 514, and a change of the
-compiler's own files at those places is his to make: no file of the
+576, 600 and 643, and `rebuilt_static_const.ml` 514, and
+no file of the
 compiler is changed in this tree. Of the forms that the files of Simplify
 have with more than one call, the matched tuple is the one found where the
 compiled compiler does not go from the last to the first. (A sequence, `&&`, `||`, `if` and the guards of
@@ -294,7 +292,7 @@ the compiler's code of the functions called, by the one sense of
 `record_order/README.md`: COMMUTE; COMMUTE, FAILURES ORDERED; or REPORT. The
 mark says the verdict. A new place gets its row there and its verdict in its
 mark. A place whose call makes a fresh name, or where the order can change a
-result, is REPORT and goes to the human.
+result, is REPORT.
 
 A function OF THE FILE applied to its first arguments only (`let simplifier
 = simplify_x a b in`) is a value in both builds: `let&`, no mark.
@@ -450,7 +448,7 @@ number that the run is given. `recursive! fuel in BODY` is out of fuel
 where `fuel` is `Out`, and BODY with the smaller fuel otherwise. `let_fuel!
 fuel in k` is `k` with the number of the run as a `fuel`: a function that
 is made there and used later (`papp1 simplify_expr fuel`) HOLDS that fuel.
-`while_` runs its body at most that number of times. HUMAN: there is no
+`while_` runs its body at most that number of times. OPEN: there is no
 axiom in the real build; a statement of Rocq about a function can only be
 about runs for which the fuel was enough, and that it holds of the OCAML
 code is NOT established now (section 8).
@@ -713,7 +711,7 @@ the function that it is local to, in two cases only: a statement (of
 `contracts/`, `proofs/` or `against_model/`) must speak of it by a name;
 or Rocq's local `let` will not do (section 4: it is used at two types;
 or it is a value of a local functor, which is no term of Rocq).
-The owner of the compiler's files allowed such names (26 November 2026).
+Such names are allowed.
 The rule:
 1. THE NAME is the function around it and the local name, as the compiler
    writes them, joined by `_`: `simplify_check_possible_results` for
@@ -1012,7 +1010,7 @@ head of the file (Rocq does not know it: the names stay whole; put it in
 the file's library); one made inside a module of the file; a name inside a
 Rocq functor; a name that a text of `decl/` holds besides its own.
 
-KNOWN PROBLEMS OF THE EXTRACTION (the human has put them off; none is
+KNOWN PROBLEMS OF THE EXTRACTION (they are not mended here; none is
 checked by a tool, but the first and the last in part). In the identity
 build `M A` is
 `A`, and Rocq's extraction takes every term for a pure one:

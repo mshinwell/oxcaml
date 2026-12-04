@@ -95,8 +95,8 @@
    - THE READINGS are those of each state ([Rs]; of a variable [Vs];
      of expressions [Xs]). A NAME IS READ THROUGH A VIEW OF ITS TABLE
      ([tnm] and [nmr]). The type is read at the state of the call.
-   - NO PREMISE NAMES THE LANDED READING OF AN ACCUMULATOR. The
-     landed predicate [accumulator_reads] is two declared calls asked
+   - NO PREMISE NAMES THE READING IN THE TREE OF AN ACCUMULATOR. The
+     predicate [accumulator_reads] is two declared calls asked
      at every state and fuel. The start condition and the conclusion
      do not take it, and no other premise names it (see THE LAWS
      below: the law of the fifteen that speaks through it is not
@@ -125,18 +125,18 @@
      TAKEN; the group gives the field ([definitions_give_joined]).
      The adding of an equation ([equation_claims],
      SimplifyEquationClaimsPortSpec.v), one field in the same form.
-     In the place of the landed [definitions] and [environments]. The
+     In the place of the [definitions] and [environments]. The
      function makes no meet of its own and asks no unknown type of a
      subkind.
-   - THE CLAIMS OF TEXT: FOUR, each in its landed form, at the
+   - THE CLAIMS OF TEXT: FOUR, each in its form in the tree, at the
      reading of expressions of every state. TWO ARE THE CLAIMS OF TEXT
      OF A VALUE ([value_text_claims], SimplifyValueTextsStatesSpec.v:
      the environment of an accumulator, the typing environment of an
      environment), stated there once for every unit that takes them.
      TWO ARE THE UNIT'S OWN ([binding_text_claims], below:
      [DA.add_variable] and [DE.add_variable] run as their texts), the
-     two of the landed group [binding_texts]. THE FOUR ARE TAKEN IN
-     THE PLACE OF THE LANDED GROUPS [texts] AND [binding_texts] WHOLE.
+     two of the group [binding_texts]. THE FOUR ARE TAKEN IN
+     THE PLACE OF THE GROUPS [texts] AND [binding_texts] WHOLE.
    - THE LAWS: TWO LAWS OVER THE STATES, AND NOT THE FIFTEEN: the
      reading of a type and of an environment follows the states
      ([type_env_follow], SimplifyStatesSpec.v), the two that the
@@ -250,8 +250,8 @@ Import ListNotations.
 (* ======================================================================== *)
 
 (* THE UNIT'S OWN TWO CLAIMS OF TEXT, at a reading of expressions: the
-   two of the landed group [binding_texts] (SimplifyBindingSpec.v),
-   each in its landed form. THE CLAIMS ARE ASSUMED, NOT PROVED. The
+   two of the group [binding_texts] (SimplifyBindingSpec.v),
+   each in its form in the tree. THE CLAIMS ARE ASSUMED, NOT PROVED. The
    two claims of text of a value that the proof uses too are the
    group [value_text_claims] (SimplifyValueTextsStatesSpec.v). *)
 Record binding_text_claims (X : expr_readings) : Prop := {
@@ -297,7 +297,7 @@ Definition port_binding_text_claims_iff_statement : Prop :=
     port_binding_text_claims Xs
     <-> forall s : ocaml_state, binding_text_claims (Xs s).
 
-(* The landed group of text gives the two claims. *)
+(* The group in the tree of text gives the two claims. *)
 Definition texts_give_binding_text_claims_statement : Prop :=
   forall X : expr_readings, binding_texts X -> binding_text_claims X.
 

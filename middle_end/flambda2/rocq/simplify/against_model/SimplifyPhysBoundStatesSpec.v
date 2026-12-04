@@ -36,11 +36,11 @@
    STATEMENTS. NOTHING IS PROVED HERE; the proofs are in
    SimplifyPhysBoundStatesProofs.v.
 
-   WHAT IS STATED AGAIN. The landed theorem [simplify_phys_equal_binds]
+   WHAT IS STATED AGAIN. The theorem [simplify_phys_equal_binds]
    (SimplifyPhysEqualBindsSpec.v), which is about the function of
    Simplify's Rocq text that simplifies the physical equality of two
    values ([simplify_phys_equal], Simplify_binary_primitive.v). The
-   landed theorem stays as it is.
+   theorem in the tree stays as it is.
 
    WHAT THE THEOREM IS ABOUT. The function does two things at each of
    its two ends: it gives the variable of the result its type in the
@@ -61,10 +61,10 @@
     - it does not ask for reification ([does_not_reify]).
    An Invalid result is not excluded by the form of the conclusion,
    which says of one that the expression never runs; the function
-   makes none. The statement with the landed [result_binds]
+   makes none. The statement with the [result_binds]
    (SimplifyResultBindsSpec.v) in the place of the first two is a
-   corollary ([phys_equal_binds_scoped_statement]): IT IS THE LANDED
-   STATEMENT AT THE STATES OF RECORD.
+   corollary ([phys_equal_binds_scoped_statement]): IT IS THE
+   STATEMENT IN THE TREE AT THE STATES OF RECORD.
 
    HOW IT IS MADE OF THE TWO THEOREMS BEFORE IT. Physical equality
    ([phys_equal_correct_states], SimplifyPhysEqualStatesSpec.v) is a
@@ -82,7 +82,7 @@
       ([T.this_naked_immediate]), and gives the variable that type.
       The binding asks what that type reads as. Physical equality
       does not: it asks only that the two calls keep the states. The
-      claim is the landed field [type_this_bool] of [unary_makers]
+      claim is the field [type_this_bool] of [unary_makers]
       (SimplifyUnaryContractsSpec.v), with the second call asked
       from the states after the state where the first ended, and the
       type read at the state after the second.
@@ -91,20 +91,20 @@
       SimplifyDefinitionsStatesSpec.v), for [does_not_reify].
     - THE MODEL'S PREMISES OF THE BINDING ([binds_premises_states]) and
       the type of each argument in the wider form
-      ([argument_typed]), as the landed statement has them.
+      ([argument_typed]), as the statement in the tree has them.
    WHAT IS NO LONGER ASKED, against the theorem of physical equality:
     - its claim on [DA.add_variable] ([make_variable_ok]): the claims
       of the binding are in its place;
     - that the variable has no type in the accumulator at the start;
     - that the environment is not bottom;
-    - the reading of the accumulator by the landed
+    - the reading of the accumulator by the
       [accumulator_reads] at the start: the accumulator is read
       through its text, as the binding reads it, and that gives the
-      landed reading ([phys_equal_inputs_read_of_text_statement]);
+      reading in the tree ([phys_equal_inputs_read_of_text_statement]);
     - TEN OF THE FIFTEEN LAWS OF THE STATES ([state_laws]): the theorem
       takes the five that say that the readings follow the states
       ([readings_follow], the first group of that record), and not
-      the law of the landed reading of an accumulator, the laws of
+      the law of the reading in the tree of an accumulator, the laws of
       the numbers or the laws of the tables. OF THE FIVE THE PROOF
       USES THREE (of a simple, of a type, of an environment); the two
       of the type of a variable in an accumulator are not used, and
@@ -128,7 +128,7 @@
    asked at the reading of expressions of every state. Only the
    start ([phys_bound_start]) is of the state of the call alone. ONE
    CLAIM OF THE EIGHT NAMES A READING THAT IS OF EVERY STATE: the
-   first (the typing environment of an accumulator) has the landed
+   first (the typing environment of an accumulator) has the
    [accumulator_reads] as the condition of what it says, and that
    reading is of runs of two declared calls from every state and at
    every fuel. It is so in the theorem of physical equality too. The
@@ -144,7 +144,7 @@
    (SimplifyPhysBoundMachineSpec.v); the two statements are one
    ([phys_bound_machine_statement_iff_statement]).
 
-   WHAT THE STATEMENTS DO NOT SAY, as landed: which environment of
+   WHAT THE STATEMENTS DO NOT SAY, as in the tree: which environment of
    the model the accumulator of the result reads as; that the
    function returns; that the environment after fits.
 
@@ -182,12 +182,12 @@ Import ListNotations.
 (* 1. What the result gives the [Let], read through the text                *)
 (* ======================================================================== *)
 
-(* THE LANDED [result_binds] (SimplifyResultBindsSpec.v), AT A STATE:
+(* THE [result_binds] (SimplifyResultBindsSpec.v), AT A STATE:
    [d] is the defining expression of the [Let], [x_m] its variable and
    [kind] its kind; [tenv] is the environment where the [Let] is. The
    result is read at the state [s']. A result that is rewritten is
    rejected. Of a result that is not Invalid, in the place of the
-   landed reading of its accumulator: THE TYPING ENVIRONMENT OF THE
+   reading in the tree of its accumulator: THE TYPING ENVIRONMENT OF THE
    TEXT OF ITS ACCUMULATOR, read at [s'], reads as [tenv']; the
    variable is in scope in terms under [tenv']; and at every state
    [s1] of the record that comes after [s'], the typing environment
@@ -220,7 +220,7 @@ Definition result_binds_text
     end
   end.
 
-(* It gives the landed [result_binds], under the two claims of text
+(* It gives the [result_binds], under the two claims of text
    of a value at the reading of expressions of the state. *)
 Definition result_binds_text_gives_landed_statement : Prop :=
   forall (good good' : Typing_env.t -> static_env -> env -> Prop)
@@ -243,7 +243,7 @@ Definition result_binds_text_gives_landed_statement : Prop :=
    ended that hold the number, if the second returns, the type reads,
    AT THE STATE AFTER THE SECOND, as the model's type of the one naked
    immediate 1 or 0. *)
-(* ASSUMED, NOT PROVED. It is the landed field [type_this_bool] of
+(* ASSUMED, NOT PROVED. It is the field [type_this_bool] of
    [unary_makers] (SimplifyUnaryContractsSpec.v), whose evidence is
    said there and was gathered for a reading of no state. MAY FAIL IF
    the readings at a state do not read the type of one number
@@ -258,7 +258,7 @@ Definition type_this_bool_states (St : states)
               type_reads (Rs s'') ty
                 (this_naked_immediate (if b then 1%Z else 0%Z)))).
 
-(* The landed group at one reading gives it at that reading taken at
+(* The group in the tree at one reading gives it at that reading taken at
    every state, at every record of states. *)
 Definition type_this_bool_gives_statement : Prop :=
   forall R : readings,
@@ -379,7 +379,7 @@ Definition groups_give_phys_bound_claims_statement : Prop :=
 (* ======================================================================== *)
 
 (* THE INPUTS READ, with the accumulator read through its text: the
-   landed [phys_equal_inputs_read] (SimplifyPhysEqualContractsSpec.v)
+   [phys_equal_inputs_read] (SimplifyPhysEqualContractsSpec.v)
    with, in the place of [accumulator_reads], the typing environment
    of the text of the accumulator read as the environment. *)
 Definition phys_equal_inputs_read_text (R : readings) (X : expr_readings)
@@ -397,7 +397,7 @@ Definition phys_equal_inputs_read_text (R : readings) (X : expr_readings)
         /\ simple_reads R a1 arg1_m
         /\ simple_reads R a2 arg2_m).
 
-(* It gives the landed reading of the inputs, under the two claims
+(* It gives the reading in the tree of the inputs, under the two claims
    of text of a value. *)
 Definition phys_equal_inputs_read_of_text_statement : Prop :=
   forall (R : readings) (X : expr_readings) (dacc : DA.t) (term : Named.t)
@@ -498,8 +498,8 @@ Definition phys_equal_bound_statement : Prop :=
              (phys_equal op arg1_m arg2_m) r s'
            /\ does_not_reify r).
 
-(* THE STATEMENT WITH THE LANDED [result_binds]: the same premises; the
-   accumulator of the result is read by the landed reading, at the
+(* THE STATEMENT WITH THE [result_binds]: the same premises; the
+   accumulator of the result is read by the reading in the tree, at the
    state after. A COROLLARY OF THE THEOREM: it concludes less. *)
 Definition phys_equal_binds_scoped_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)

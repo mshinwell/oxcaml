@@ -28,7 +28,7 @@
 (* THE PROOF OF THE STATEMENT OF
    SimplifyBlockSetBoundStatesSpec.v ([block_set_bound]): a store to a
    field of a block with its result bound, at the states of record;
-   of the statement with the landed [result_binds_as]
+   of the statement with the [result_binds_as]
    ([block_set_binds_scoped]), A COROLLARY; and of the statement over
    a machine ([block_set_bound_machine]), by the equivalence of
    the first part of this file.
@@ -121,7 +121,7 @@
    five are in this part, and the second is in
    SimplifyReturnsAsTextProofs.v with its two lemmas of a run:
    - the result bound, read through the text of its accumulator,
-     gives the landed [result_binds_as] at the reading of the state
+     gives the [result_binds_as] at the reading of the state
      ([as_text_gives_landed]): by the two claims of
      text of a value at the state;
    - a claim that a call returns as its text, over the monad of the
@@ -133,15 +133,15 @@
    - the instance over a machine of the three claims is the three
      claims in the form of the states
      ([port_block_set_claims_iff]);
-   - the landed group [block_access] at one reading gives the three
+   - the group [block_access] at one reading gives the three
      claims at that reading taken at every state
      ([block_access_gives_claims]). The claim of text: a run of the
-     declared function that returns is, by the landed claim, a run
+     declared function that returns is, by the claim in the tree, a run
      of the text that returns the reading, at the same state. THIS
-     DERIVES A GUARDED CLAIM FROM A LANDED ONE THAT IS ASKED AT EVERY
+     DERIVES A GUARDED CLAIM FROM A ONE IN THE TREE THAT IS ASKED AT EVERY
      FUEL AND FROM EVERY STATE; it is no evidence that either holds
      of the compiler;
-   - the inputs read through the text give the landed reading of the
+   - the inputs read through the text give the reading in the tree of the
      inputs ([block_set_inputs_read_of_text]);
    - THE STATEMENT OVER A MACHINE AND THE STATEMENT ARE ONE
      ([block_set_machine_iff]): premise by premise,
@@ -184,7 +184,7 @@ From SimplifyAgainstModel Require Import SimplifyReturnsAsTextProofs.
 Import ListNotations.
 
 (* ======================================================================== *)
-(* 1. The result bound, and the landed form                                 *)
+(* 1. The result bound, and the form in the tree                                 *)
 (* ======================================================================== *)
 
 Theorem as_text_gives_landed : result_binds_as_text_gives_landed_statement.
@@ -261,7 +261,7 @@ Theorem block_access_gives_claims : block_access_gives_claims_statement.
 Proof.
   intros R HK St. constructor.
   - (* The claim of text: where the declared function returns, the
-       landed claim gives the run of the text. *)
+       claim in the tree gives the run of the text. *)
     intros dacc x term n s r s' _ _ Hr.
     pose proof (text_create_unit R HK dacc x term n s) as Ht.
     rewrite run_bind, Hr, run_ret in Ht.
@@ -808,9 +808,9 @@ Proof.
        arg1_ty arg2 arg2_ty n).
 Qed.
 
-(* THE STATEMENT WITH THE LANDED [result_binds_as]: a corollary. The
-   reading of the accumulator through its text gives the landed
-   reading, under the two claims of text of a value at the state
+(* THE STATEMENT WITH THE [result_binds_as]: a corollary. The
+   reading of the accumulator through its text gives the reading in
+   the tree, under the two claims of text of a value at the state
    after. *)
 Theorem block_set_binds_scoped : block_set_binds_scoped_statement.
 Proof.

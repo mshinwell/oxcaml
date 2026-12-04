@@ -37,17 +37,17 @@
    [apply_cont_down_states] (SimplifyApplyContDownCallsProofs.v).
 
    HOW. The proof of [simplify_switch_down_correct_gen]
-   (SimplifySwitchCorrectProofs.v) at the landed choice, with the walk in
+   (SimplifySwitchCorrectProofs.v) at the choice in the tree, with the walk in
    the form of the states ([switch_down_states_of_apply_cont]) in the
    place of the walk of one reading and of the walk owed
    [switch_text_keeps]: the rest given to the walk answers what it is
-   given, with the state after, as [answer_pair] does. AT THE LANDED
-   CHOICE: that theorem is of every choice [D] of the clauses at a direct
+   given, with the state after, as [answer_pair] does. AT THE CHOICE IN
+   THE TREE: that theorem is of every choice [D] of the clauses at a direct
    call; here no [D] is introduced, and where its proof has the names of
    the choice at [D] ([correct_down_case_gen], [the_reads_gen],
    [reads_step_gen_monotone], [reads_step_gen], [reads_clause_gen],
    [the_asks_gen], [asks_step_gen_monotone], [asks_step_gen],
-   [asks_clause_gen]) this one has the landed names
+   [asks_clause_gen]) this one has the names in the tree
    ([correct_down_case], [the_reads], [reads_step_monotone],
    [reads_step], [reads_clause], [the_asks], [asks_step_monotone],
    [asks_step], [asks_clause]). So it is the proof that

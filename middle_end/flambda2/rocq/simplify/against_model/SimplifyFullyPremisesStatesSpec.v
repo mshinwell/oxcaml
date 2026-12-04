@@ -32,11 +32,11 @@
    STATEMENTS. NOTHING IS PROVED HERE; the proofs are in
    SimplifyFullyPremisesStatesProofs.v.
 
-   WHAT THIS FILE IS FOR. The landed statements in the form with more
+   WHAT THIS FILE IS FOR. The statements in the tree in the form with more
    (SimplifyBinaryBindsFullySpec.v) are about functions of Simplify's
    Rocq text that give the variable of a result its type
    ([DA.add_variable]) and then make the result ([SPR.create]). Each
-   concludes the landed [result_binds_fully] (SimplifyBindsFullySpec.v)
+   concludes the [result_binds_fully] (SimplifyBindsFullySpec.v)
    and takes, against the statement with [result_binds], the group
    [result_names] and the premise [kept_by_add_variable]. At the
    states of record each is stated again as the theorem of its result
@@ -55,8 +55,8 @@
       state after the call. IT IS ASKED FROM EVERY STATE OF RECORD
       WITH [ok] THAT HOLDS THE THREE INPUTS OF THE CALL, as each claim
       on a call is: IT IS NOT ANCHORED AT THE STATE OF A CALL OF THE
-      FUNCTION. It is the one field of the landed group
-      [result_names]; the landed group at one reading gives it at
+      FUNCTION. It is the one field of the group
+      [result_names]; the group in the tree at one reading gives it at
       that reading taken at every state, and is given by it
       ([result_names_ok_iff_statement]).
    2. WHAT THE CALLER KEEPS ([kept_by_binding_after]): ANCHORED AT THE
@@ -67,8 +67,8 @@
       if [DA.add_variable] returns, [kept] holds from the accumulator
       given at [s] to the accumulator answered at every state after
       the one where [DA.add_variable] ended. It is in the place of
-      the landed [kept_by_add_variable] (every accumulator, variable,
-      type, fuel and state). The landed premise gives it for a
+      the [kept_by_add_variable] (every accumulator, variable,
+      type, fuel and state). The premise in the tree gives it for a
       relation that reads no state
       ([kept_by_add_variable_gives_statement]). The record of the
       uses of continuations ([uses_kept_states],
@@ -82,8 +82,8 @@
       where the type reads there as a type of the model that
       [may_give] has. The function makes the type before it adds the
       variable, so a caller cannot name the type or the state of
-      that call. It is the fifth part of the landed
-      [binds_premises], which asks the landed nest [binding_keeps]
+      that call. It is the fifth part of the
+      [binds_premises], which asks the nest [binding_keeps]
       of every type that reads so. NO CLAIM GIVES IT (the head of
       SimplifyBindingFullyMachineSpec.v says why). It does not say
       that a call returns.
@@ -98,8 +98,8 @@
    ([port_fully_premises_iff_statement]).
 
    WHAT THE RESULT GIVES ([result_binds_fully_text], section 3): the
-   landed [result_binds_fully] at two states, with the accumulator of
-   the result read through its text. It gives the landed form
+   [result_binds_fully] at two states, with the accumulator of
+   the result read through its text. It gives the form in the tree
    ([result_binds_fully_text_gives_landed_statement]).
 
    EACH OF THE THREE IS A PREMISE: ASSUMED BY A THEOREM THAT TAKES IT,
@@ -132,12 +132,12 @@ Import ListNotations.
 (* ======================================================================== *)
 
 (* WHAT A RESULT SAYS OF ITS NAMES, at one reading and one reading of
-   sets of names: the conclusion of the landed field
+   sets of names: the conclusion of the field
    [names_of_create] of [result_names] (SimplifyBindsFullySpec.v).
    Where the result is [Simplified] with a term, the free names that
    the term kept has read as the free variables of every term of the
    model that it reads as BY [binary_result_reads]. OF A RESULT THAT IS
-   REWRITTEN OR INVALID IT SAYS NOTHING, as landed. *)
+   REWRITTEN OR INVALID IT SAYS NOTHING, as in the tree. *)
 Definition result_names_fit (R : readings) (U : up_readings) (r : SPR.t)
     : Prop :=
   match r with
@@ -158,7 +158,7 @@ Definition result_names_fit (R : readings) (U : up_readings) (r : SPR.t)
    with [ok] that holds the term, the flag and the accumulator, if
    [SPR.create] returns, the result has [result_names_fit] AT THE
    READINGS OF THE STATE AFTER. *)
-(* ASSUMED, NOT PROVED. The evidence is that of the landed field
+(* ASSUMED, NOT PROVED. The evidence is that of the field
    [names_of_create], which is of readings of no state: the tests
    named there read the names of a set after the result is made. NOT
    OBSERVED: a reading of names at each state. *)
@@ -168,7 +168,7 @@ Definition result_names_ok (St : states) (Rs : ocaml_state -> readings)
     if_returns_ok St (term, try_reify, dacc) (SPR.create term try_reify dacc)
       (fun _ r s' => result_names_fit (Rs s') (Us s') r).
 
-(* The landed group holds of one reading exactly where the claim
+(* The group in the tree holds of one reading exactly where the claim
    holds of that reading taken at every state, at every record of
    states. *)
 Definition result_names_ok_iff_statement : Prop :=
@@ -190,7 +190,7 @@ Definition kept_by_binding_after (St : states)
       (fun _ dacc' sb' =>
          forall s1 : ocaml_state, stays St sb' s1 -> kept s dacc s1 dacc').
 
-(* The landed premise gives it, for a relation that reads no state. *)
+(* The premise in the tree gives it, for a relation that reads no state. *)
 Definition kept_by_add_variable_gives_statement : Prop :=
   forall (St : states) (kept : DA.t -> DA.t -> Prop) (dacc : DA.t)
     (x : Bound_var.t) (s : ocaml_state),
@@ -290,22 +290,22 @@ Definition port_fully_premises_iff_statement : Prop :=
 (* 3. What the result gives the [Let], with more, read through the text     *)
 (* ======================================================================== *)
 
-(* THE LANDED [result_binds_fully] (SimplifyBindsFullySpec.v), AT TWO
+(* THE [result_binds_fully] (SimplifyBindsFullySpec.v), AT TWO
    STATES: [s] is the state of the call, [s'] the state after; [dacc]
    is the accumulator given; [d] is the defining expression of the
    [Let], [x_m] its variable and [kind] its kind; [tenv] is the
    environment where the [Let] is. The result is read at [s']. A
-   result that is rewritten is rejected. In the place of the landed
-   parts:
+   result that is rewritten is rejected. In the place of the parts in
+   the tree:
    - an Invalid result: the expression never runs ([never_runs],
-     which gives the landed [named_no_value]);
+     which gives the [named_no_value]);
    - the term reads as an expression that [d] runs as ([runs_as],
-     which gives the landed [named_as]), and the names kept read as
+     which gives the [named_as]), and the names kept read as
      its free variables at [s'];
    - [kept] holds from [dacc] at [s] to the accumulator of the result
      at [s'];
    - THE TYPING ENVIRONMENT OF THE TEXT OF THE ACCUMULATOR of the
-     result, read at [s'], reads as [tenv'], with the three landed
+     result, read at [s'], reads as [tenv'], with the three
      parts of [binding_after] and two more: the variable is in scope
      in terms under [tenv'], and that accumulator reads as [tenv']
      at every state of the record after [s'].
@@ -348,7 +348,7 @@ Definition result_binds_fully_text
     end
   end.
 
-(* It gives the landed [result_binds_fully], with the relation of
+(* It gives the [result_binds_fully], with the relation of
    the two states in the place of [kept], under the two claims of
    text of a value at the reading of expressions of the state
    after. *)

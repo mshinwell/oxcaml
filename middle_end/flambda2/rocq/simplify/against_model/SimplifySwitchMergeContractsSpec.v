@@ -142,8 +142,8 @@ Record merges (R : readings) (AR : alias_readings) : Prop := {
   (* ASSUMED. Read: types/env/aliases.ml 228 to 232, with
      identifiers/int_ids.ml 745 to 752 (of a simple with no coercion,
      the flag bits alone). MAY FAIL IF the reading reads as [Var] a
-     simple with a coercion (as for [simple_pattern_match'_var]). As
-     first landed the field was of every simple: on one with a
+     simple with a coercion (as for [simple_pattern_match'_var]). In the
+     commit that added it, the field was of every simple: on one with a
      coercion the set is made from what the table of simples gives it
      (int_ids.ml 753 to 761), at every state.
      Tested outside this tree: 6 simples (with and without a
@@ -180,7 +180,7 @@ Record merges (R : readings) (AR : alias_readings) : Prop := {
   (* ASSUMED. Read: types/env/aliases.ml 287 to 300, with
      identifiers/int_ids.ml 814 to 816 (with the identity coercion,
      [Simple.with_coercion] answers the simple given). MAY FAIL IF the
-     reading reads as [Var] a simple with a coercion. As first landed
+     reading reads as [Var] a simple with a coercion. In the commit that added it,
      the field was of every set: where a name has a coercion that is
      not the identity, [Simple.with_coercion] makes a simple in the
      table of simples (int_ids.ml 817 to 820), whose identifier hangs
@@ -236,7 +236,7 @@ Record merges_up (R : readings) (X : expr_readings) (U : up_readings)
   (* ASSUMED. Read: terms/flambda.ml 1712 (the module Import gives
      Apply_cont = Apply_cont_expr); terms/apply_cont_expr.ml
      (free_names).
-     AS FIRST LANDED the field took every [R] and every [U], and was
+     IN THE COMMIT THAT ADDED IT, the field took every [R] and every [U], and was
      false (the head).
      Tested outside this tree, as mended (test 91), at the readings of
      the other tests: 168 [Apply_cont]s built by hand (with and without

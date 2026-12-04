@@ -67,7 +67,7 @@
      ([enter_flow_keeps], [lifting_fold_keeps]; and
      [lifting_types_keep], which the kept form with extra parameters
      takes);
-   - of the way up: FOUR CLAIMS, ASSUMED: the one field of the landed
+   - of the way up: FOUR CLAIMS, ASSUMED: the one field of the
      group [simplified_eliminator] ([match_t_parts],
      SimplifyExprFormsSpec.v), at the readings of every state;
      [let_cont_eliminators], which is two; and
@@ -244,7 +244,7 @@
    term. The first is for the second part of [the_answers_ok] (the
    answers are stable at every list of variables that the term
    binds); the last two are for its third part (the answers avoid
-   every continuation that the term binds). From the landed
+   every continuation that the term binds). From the
    [answers_through_fail_any_statement],
    [answers_through_stable_statement] and
    [answers_through_avoid_statement] (FlambdaModelExitsSpec.v).
