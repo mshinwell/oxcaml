@@ -1131,7 +1131,7 @@ Owner: N3, on `flambda2-rocq/N3-equivariance` for the validator and on
 
 Owner: the stream of the Simplify proofs that proves the model's n-way
 join at the uses that the compiler makes. That work is in
-`middle_end/flambda2/rocq/simplify_port/`, which has its own rules;
+`middle_end/flambda2/rocq/simplify/`, which has its own rules;
 the files below are of the model: they name the model only, are
 compiled with it, and are read by the model's reviewer.
 

@@ -26,10 +26,10 @@ model is bound to its library by name (`-Q`, in `rocq/Makefile` and
   what Simplify does" (`FlambdaSimplifyPassSpec.v`). It is in the
   library `OxCamlFlambda2Types`, as before.
 - WHAT TAKES ITS PLACE: the port of the compiler's Simplify to Rocq,
-  with its proofs against the model (`../simplify_port/`).
+  with its proofs against the model (`../simplify/`).
 - STILL REQUIRED BY, at the commit that added `REQUIRED-BY.txt`: 24
   of its 46 modules, from 174 files outside it. 155 are files
-  of the port (`simplify_port/`), 12 are of `validation/` (9 of
+  of the port (`rocq/simplify/`), 12 are of `validation/` (9 of
   `checks/`, 3 of `names/`), and 7 are of `types/` (4 of
   `join/`, 3 of `meet/`). Among those of `validation/` is
   `validation/checks/FlambdaValidateSpec.v`, of the validator: its

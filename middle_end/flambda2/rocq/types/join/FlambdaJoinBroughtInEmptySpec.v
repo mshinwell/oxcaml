@@ -31,7 +31,7 @@
 
    THE CODE OF THIS FILE NAMES THE MODEL ONLY. Its comments name two
    statements of the folder of the Simplify proofs
-   (simplify_port/against_model/), which are not of the model:
+   (simplify/against_model/), which are not of the model:
    [model_join_with_guarantees_on_statement]
    (FlambdaModelJoinOnRunsSpec.v), the contract of the model's join on
    the runs of the compiler's uses, and [join_relations_valued]
