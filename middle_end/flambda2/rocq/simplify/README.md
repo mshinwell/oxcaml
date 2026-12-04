@@ -84,7 +84,7 @@ in the place of its own Simplify, in a scratch tree (`GUIDE.md`, section
 
 A function that the compiler defines inside another function (a local
 `let`, a value of a local functor) is, in a few places, a definition of
-the module here, with a name that the compiler has not: where a statement
+the module here, with a name that the compiler does not have: where a statement
 must speak of it, or where Rocq's local `let` will not do.
 Such names are allowed. `GUIDE.md`,
 section 5, has the rule. In short: the name is the function around it and
@@ -106,29 +106,26 @@ with the marks, both ways.
 | `simplify_check_possible_results` | `Simplify_binary_primitive.v` | 154-189 | `Binary_arith_like.simplify` | `check_possible_results` | `op`, `dacc`, `original_term`, `dbg`, `result_var`, `denv`, `kind`, `result_invalid` |
 | `simplify_only_one_side_known` | `Simplify_binary_primitive.v` | 190-240 | `Binary_arith_like.simplify` | `only_one_side_known` | `denv`, `result_unknown`, `check_possible_results` |
 
-The first three rows are older than the rule: until the commit that
-brought them under it they had the compiler's local name alone
-(`fields_to_or_variables`, `naked_number_array`, and `for_kind` for the
-value `result` of the local functor `For_kind`), under marks `loose`.
 The four of `Binary_arith_like.simplify` are definitions because
 statements of `against_model/` speak of them; the last two take another
 local function of `simplify` as a function, as the compiler's closure
 has it, and `simplify` keeps its local names for them.
 
-WHAT WAS READ TO FIND THEM, ONCE, at that commit: the 99 definitions of
-the 78 ported files that `make lines` does not judge because the
-compiler's file has nothing under that name in those modules, and the 2
-that it does not judge because they are in a module type. Those three
-were the ones found; the others are modules that the compiler makes by
-a functor or by `include` and the port writes out, types that the
+WHAT WAS READ TO FIND THEM, ONCE, BY HAND: the definitions of the 78
+ported files that `make lines` does not judge because the compiler's
+file has nothing under that name in those modules, or because they are
+in a module type. The reading found the first three rows; the other
+definitions that it read are modules that the compiler makes by a
+functor or by `include` and the port writes out, types that the
 compiler does not name, the first of two definitions of one name, and
 the function that stands for a binding operator. IT IS NO PROOF THAT
 THERE IS NO OTHER: a definition whose name and lines are those of an
 item of the compiler is judged as that item, and nothing reads whether
-its body comes from inside another function; the 155 definitions whose
+its body comes from inside another function; the definitions whose
 OCaml text a directive gives were not read for this. Nothing repeats
-the reading: a later definition that is a local function of the
-compiler and has no mark is found by no tool.
+the reading: a definition that is added, is a local function of the
+compiler and has no mark is found by no tool. `HISTORY.md` has the
+record of the reading.
 
 ## The gate
 
@@ -261,12 +258,8 @@ definition, the proofs that unfold the hand port's text must compile
 against the tool's text first: they are repaired, or the tool comes to
 write the hand port's term. A file that no proof reaches needs the
 comparison of the bytecode instructions of its extracted file and its two
-readings.
-(Measured on the port at 93e3a0163d, with the tool of the commit
-"port.ml: ret at the end of each branch": Rocq holds another term for
-510 of the 1224 definitions of the 74 files that the tool writes; a type
-that a definition stands for, a type parameter or fuel that the hand
-port has not, another name of a bound variable.)
+readings. `HISTORY.md` has a count of the definitions for which Rocq
+holds another term.
 
 Its state: of the 78 files it writes 73 and refuses 5. Four need the
 module language: a functor that the file defines
@@ -291,70 +284,22 @@ blank. The tool has no reading of OCaml's text of its own, no reading of
 the standard library and no table of it, and no reading of what it has
 written.
 
-IT HAS BEEN RUN, ROUND AFTER ROUND, ON SMALL FILES WRITTEN TO MAKE IT
-FAIL, AND NO ROUND HAS ENDED WITHOUT A FAULT. Most rounds found functions
-that ran otherwise than their source; the others, texts that Rocq or
-OCaml refused. None of the forms that were found is in the 78 files.
-Every fault that wrote a text that runs otherwise than its source is
-mended. A few forms for which the tool writes a text that Rocq or OCaml
-refuses are not: the build stops there.
+`HISTORY.md` has the record of the rounds in which the tool was run on
+small files written to make it fail, and of the faults that they found.
+No form is known for which the tool writes, with no mark, a text that
+runs otherwise than its source. A few forms are known for which it
+writes a text that Rocq or OCaml refuses: the build stops there.
 
-THREE FAULTS OF THE LAST TWO ROUNDS MADE THE TOOL, AS IT WAS COMMITTED
-UNTIL THEN, WRITE WITH NO MARK A TEXT THAT MEANS OTHERWISE THAN ITS
-SOURCE. Each came from a text that the tool does not make itself:
-
-- the tool found the operator of a pipe (`|>`, `@@`) by reading the text
-  of the source between the two parts with a scanner of its own. A
-  comment there that the scanner read otherwise than OCaml's lexer (a
-  name with an apostrophe before a double quote, an extension quoted
-  string) hid the operator, and the two calls were written in the order
-  of a plain application;
-- lines of the compiler's file between `(*OCAML` and `OCAML*)` are a
-  comment of Rocq, and Rocq reads strings and comments inside a comment
-  by its own rules. A string or a comment in such lines that Rocq reads
-  otherwise than OCaml ended the comment early, and the words after it
-  were sentences of Rocq;
-- the first comment names the path of the compiler's file, and a path
-  with the marks of a comment in it ended that comment in the same way.
-
-A fourth reading could answer wrongly: to know whether a function of the
-standard library that is given its first arguments only runs nothing,
-the tool read the library's source by patterns of its own, and a library
-written for the purpose made it answer yes where the truth is no.
-
-And A COMMENT OF THE COMPILER'S FILE DECIDED A TERM. The tool copied the
-compiler's comments to their places, and a comment that stood before the
-body of a branch made the tool write the whole `match` as a computation
-(`let*`, and `ret` in each branch) where it is a value (`let&`). It did
-so at one place of the files of the list: in `simplify_make_array` of
-`Simplify_variadic_primitive.v`, the `match` that gives `element_kind`.
-The two terms are equal by the monad's law of the left unit, and they are
-not the same term. That file has the value now, as the file written by
-hand had it; it is the one definition of the list that changed outside
-comments when the copies were taken away.
-
-NONE OF THE FIRST FOUR FORMS IS IN THE FILES OF SIMPLIFY OR IN THE
-STANDARD LIBRARY OF THIS TREE. Each of the 1836 comments of the 78 files
-was given to the old scanner, which read each as the compiler's lexer
-does. Rocq itself was asked of each of those comments and of each
-`(*OCAML` block of the 74 texts that the tool then wrote (each text
-followed by a sentence; `rocq compile -time` named exactly those
-sentences). No path of this tree has the marks of a comment or a double
-quote in it, and no file under `middle_end/flambda2/` has a path with a
-character other than letters, digits, `_`, `.`, `/` and `-`. And for each
-of the 232 values of the standard library that `decl/INDEX.tsv` has, the
-reading by patterns answered as the compiler's own parser does. What that
-does not say: nothing about a comment, a file or a library that comes
-later. So all five are mended in the tool, and where it could be done by
-taking away what read or copied such a text:
+Four rules of the tool are about the texts that it does not make itself:
 
 - what the tool must read in the text of the source, it reads through
   the compiler's own lexer (the list below);
-- the copies of the compiler's comments are gone, the first comment is
-  fixed words, and the path is held to the characters above.
+- it copies no comment of the compiler but the notice at the head, the
+  first comment is fixed words, and the path of the compiler's file in
+  that comment is held to letters, digits, `_`, `.`, `/` and `-`.
   `tools/portgen/comments_test.sh` asks of every file that the tool
-  writes whether a comment still decides anything: it writes the text
-  again from a copy of the file with the words of every comment made x,
+  writes whether a comment decides anything: it writes the text again
+  from a copy of the file with the words of every comment made x,
   and from a copy with every comment taken out (the notice at the head
   is left in both), and the texts must be THE SAME BYTES as the text
   from the file itself, the name that Git gives the copy apart. For the
@@ -366,48 +311,21 @@ taking away what read or copied such a text:
 - the standard library is not read, and the tool has no table of it
   (THE STANDARD LIBRARY, below).
 
-Mended in the same rounds, three things that wrote no wrong text: an
-optional parameter with a default that has the name of a constructor of
-Rocq (Rocq refused the text); an or-pattern whose variables take another
-name (the definition was left not ported, with a mark); and the note of
-a record update, which named a record that the compiler's line may not
-have: the note has the lines now, and no record.
+Other forms, and what the tool does with them: `lazy` of a coerced name,
+for which the compiler makes no suspension, is not ported; a definition
+with an or-pattern whose variables take another name is left not
+ported, with a mark; a variable of a pattern that has the name of a
+constructor of Rocq's own library (`left`, `right`) takes `_`
+(`GUIDE.md`, section 4); the note of a record update has the lines, and
+names no record. `order.ml` lists the matched tuples from the typed
+tree, and reads no text. `compare.sh` takes a line of `PROVENANCE.md`
+for the row of a file only if the row begins the line.
 
-Found and mended before that:
-
-- `lazy` of a coerced name, for which the compiler makes no suspension,
-  ran otherwise than its source: it is not ported;
-- the check of the matched tuples left out a part that is an application
-  answering a function: `run.sh` holds every matched tuple of which two
-  parts are not at rest against the list;
-- the first comment of a file said how many comments PORT-GAP the file
-  has, and counted them wrongly: it no longer counts them;
-- the head of `MATCHED-TUPLES.tsv` said "the last part first" without
-  saying that for a call with labels and for a record the last is by the
-  declaration;
-- `compare.sh` took any line that holds the row of a file of
-  `PROVENANCE.md` for that row: the row must begin the line;
-- a rule for an exception that a file writes bare missed an exception of
-  an enclosing module, and the extracted file did not compile: the rule
-  is gone, because `decl/Stdlib_.v` writes its exception with `Stdlib.`;
-- `order.ml` took a pipe for a call where a comment before the operator
-  holds a string or a quoted string with a comment mark in it: it lists
-  matched tuples only now, from the typed tree, and reads no text;
-- a variable of a pattern that has the name of a constructor of Rocq's
-  own library (`left`, `right`) was written bare, so Rocq refused the
-  file: such a variable takes `_` (`GUIDE.md`, section 4).
-
-One limit was found, of an extraction of the real build (`make` extracts
-the identity build only): there `let&` is Rocq's own `let`, so a value
-that is built and bound with it, and used once inside a local function,
-is built again at each call of the function, and `==` tells apart two
-values that are one value in the compiler.
-
-In those rounds the first seven files of the list, and six of the twelve
-that came after them (the four of kind 1, `Non_constructed_code.v` and
-`unboxing/Build_unboxing_denv.v`), were also read whole against the
-compiler's files: no discrepancy. The twelve were made again with the
-tool: the bytes of the files.
+A LIMIT of an extraction of the real build (`make` extracts the identity
+build only): there `let&` is Rocq's own `let`, so a value that is built
+and bound with it, and used once inside a local function, is built again
+at each call of the function, and `==` tells apart two values that are
+one value in the compiler.
 
 WHAT THE TOOL READS BESIDES THE TYPED TREE, AND WHAT IT WRITES THAT IT
 DID NOT MAKE. The tool works from the typed tree of the compiler's file
@@ -476,9 +394,9 @@ in them BY THEIR LINES, WITH PATTERNS OF ITS OWN and no reading of Rocq:
    mirrors, and how many parameters each has (`tables.ml`,
    `load_types`). It decides the name that such a type has in the text.
 
-This is the one reading by patterns that is left. It is of files that a
-generator of this folder writes, not of the compiler's text, and Rocq
-checks what comes of it against `decl/`; a table from the generator
+This is the one reading by patterns that the tool does. It is of files
+that a generator of this folder writes, not of the compiler's text, and
+Rocq checks what comes of it against `decl/`; a table from the generator
 would be the same answer with no pattern.
 
 What the tool writes into a comment or a string of Rocq and did not make
@@ -539,11 +457,11 @@ another thing than its source. The texts inside strings are checked as
 strings of Rocq, not as OCaml: `make given` compares a given text with
 the compiler's tokens, for the files of the list.
 
-What stands for a file of the list is not these rounds on the tool but the
-checks of that file: what the paragraph on the list says of its kind (the
-prints of the terms that Rocq holds; the bytecode instructions of its
-extracted file and its two readings; its two readings alone), `make`, the
-gate, and the proofs that require it.
+What stands for a file of the list is not the rounds of tests on the tool
+(`HISTORY.md`) but the checks of that file: what the paragraph on the
+list says of its kind (the prints of the terms that Rocq holds; the
+bytecode instructions of its extracted file and its two readings; its
+two readings alone), `make`, the gate, and the proofs that require it.
 
 `tools/portgen/build.sh` builds it, in one process, into `_build/portgen/`
 of this folder (`make portgen` and `tools/portgen/run.sh` call it; remove

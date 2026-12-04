@@ -177,29 +177,15 @@ WHAT THE TOOL DOES NOT ESTABLISH.
 - Anything about the definitions that are not judged: those that the
   donor has under no such name, and those in a module type of the file
   or in a module that is not read. The line of numbers says how many
-  they are. Their notes are compared with nothing. THE ONE READING: at
-  first the tool did not judge the definitions inside a functor of the
-  file either, and the notes of all that it did not judge then (202
-  definitions) were read once by hand, after the tool was written (two
-  of them, in a functor, had been found wrong when that work was
-  reviewed, and mended): each note against all the lines of the donor
-  that it names. No number was found wrong. Two notes named a whole
-  functor where the definition follows the signature of the functor's
-  argument; they name those lines now. 24 definitions that the donor
-  has at lines of their own had no note, and have one. 41 remained
-  without a note of their own for these reasons: what the donor makes
-  by [include] or by applying a functor and the file writes out has no
-  lines of its own in the donor (the note or the mark before the first
-  of them, or before their module, names that line); a member of a run
-  of [Module X := ..] has its line in the donor and is under the note
-  of its run; what the file adds of its own, and a type that the donor
-  does not name, have no lines in the donor. Nothing repeats that
-  reading. SINCE THEN the tool judges the definitions inside a
-  functor. Of those 202, 101 are judged: the tool compares their notes
-  now, and found each of them right (the member of a run is one of
-  them). The other 101 are still not judged: 61 of them have a note,
-  which rests on that one reading and on nothing else; 40 have none,
-  for the reasons above.
+  they are. Their notes are compared with nothing: each rests on one
+  reading by hand, against all the lines of the donor that it names,
+  which nothing repeats; a note that is added there needs the same
+  reading. Such a definition has no note of its own where the donor has
+  no lines for it alone: what the donor makes by [include] or by
+  applying a functor and the file writes out (the note or the mark
+  before the first of them, or before their module, names that line);
+  what the file adds of its own, and a type that the donor does not
+  name. HISTORY.md has the record of that reading.
 - WHICH OF TWO ITEMS of one name a definition follows. The donor may
   define a name twice in one module (the later hiding the earlier), and
   it may have a type and a value of one name, either of which a
@@ -215,19 +201,13 @@ WHAT THE TOOL DOES NOT ESTABLISH.
   that the tool judges: these are the notes that the line of numbers
   counts. Whether such a note begins and ends where a part of the item
   does (GUIDE.md, section 1, has the form of such a note) is checked by
-  NO TOOL. When this tool was written, each of the notes that the line
-  counts was read once by hand against the donor: the line of Rocq
-  after the note against the donor's lines at the two ends of its range
-  and just outside them. The notes that scans of the layout of the
-  donor's text doubted (the scans are not kept in the tree) were read
-  in full. A note inside a definition that is NOT judged is compared
-  with nothing and is not counted; there were nine (four in
-  Simplify_binary_primitive.v, five in Simplify_switch_expr.v), and
-  they were read when that work was reviewed, and again with the notes
-  before the definitions that were not judged. Nothing repeats these
-  readings. The four are inside a functor: their definition is judged
-  now, and they are counted and lie inside the lines of its item. The
-  five are still compared with nothing.
+  NO TOOL: each such note rests on one reading by hand against the
+  donor (the line of Rocq after the note against the donor's lines at
+  the two ends of its range and just outside them), which nothing
+  repeats; a note that is added needs the same reading. A note inside a
+  definition that is NOT judged is compared with nothing and is not
+  counted: it rests on a reading by hand alone. HISTORY.md has the
+  record of these readings.
 - Of a CLAUSE [with NAME ..]: that its body is a port of those lines,
   as for a definition. A clause whose line does not begin with [with]
   (one that follows the end of another function on one line) is not
@@ -237,11 +217,11 @@ WHAT THE TOOL DOES NOT ESTABLISH.
   are defined together) is not read: the note of the Inductive is all
   that is judged of them.
 - The lines that a mark names ([PORT-GAP(sort): 12-13, words]), but for
-  the mark that begins a group: they are compared with nothing. What
-  was read once by hand, when this tool was written: the lines that
-  each mark names FIRST (199 marks name lines), and 85 further numbers
-  of lines in the words of marks and notes, which a search of the text
-  found. A number of a line that the search did not find was not read.
+  the mark that begins a group: they are compared with nothing. The
+  lines that each mark names FIRST, and the further numbers of lines in
+  the words of marks and notes that a search of the text found, rest on
+  one reading by hand, which nothing repeats; a number of a line that
+  the search did not find was not read.
 - The notes that stand before no definition (before a block of OCaml or a
   directive: make given), or inside a sentence that is no Definition and
   no Fixpoint.

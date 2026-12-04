@@ -46,7 +46,7 @@
 # AGAINST_MODEL_JOBS in the environment, a number above 1, has step 4
 # compile that many files at a time, and step 5 run Rocq on that many
 # check files at a time (steps 4 and 5, below); without it, or at 1,
-# the script runs Rocq on one file after the other, as it always did.
+# the script runs Rocq on one file after the other.
 #
 # WHAT IT DOES, in this order:
 #  0. It makes MODEL absolute (cd, then pwd -P). It stops if MODEL is not a
@@ -108,12 +108,10 @@
 #     and its modules, a name of this folder, of the port, of the model
 #     and of Rocq's own library alike. Without the flag Rocq writes a
 #     name with the fewest words that tell it from the other names that
-#     are loaded, and every Spec file of the folder was loaded here
-#     then: so the text of a theorem changed when a new file of the
-#     folder loaded a file that the older ones did not. With the flag
-#     the text of a theorem is not to depend on which other files are
-#     loaded (against_model/README.md says what was tried). WHAT IS
-#     LOADED NOW: for each Proofs file, FooTheorems.v requires the
+#     are loaded, so the text of a theorem would depend on which other
+#     files are loaded. With the flag it is not to depend on that
+#     (against_model/README.md says what was tried). WHAT IS LOADED:
+#     for each Proofs file, FooTheorems.v requires the
 #     local Spec files named by [rocq dep -sort], and that Proofs file.
 #     The proposition definitions selected for unfolding are those of
 #     the listed Spec files. FooTheorems.v has Rocq write its loaded

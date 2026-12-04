@@ -246,12 +246,11 @@ WHAT THE TOOL DOES NOT ESTABLISH.
   tokens, brackets and the few forms above; the sentences and the modules
   of Rocq as tools/papp.py reads them (full stops, [Module] .. [End]); the
   definition of a type up to the next item at the same depth of brackets.
-  It was held against the texts that the ported files have today: where
-  one of them could pass falsely, the tool was changed. A file that is
-  written to mislead it may pass (the number of [Definition NAME] is
-  looked for by the name alone, in the whole file; a comment that looks
-  like a note of lines is one): no ported file has such text, and that is
-  a stated limit.
+  It was held against the texts that the ported files have today. A
+  file that is written to mislead it may pass (the number of
+  [Definition NAME] is looked for by the name alone, in the whole file;
+  a comment that looks like a note of lines is one): no ported file has
+  such text, and that is a stated limit.
 """
 
 import collections

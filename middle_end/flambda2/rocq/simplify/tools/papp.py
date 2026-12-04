@@ -244,8 +244,8 @@ holds, as words.
   Rocq reads it, up to a full stop that white space follows, and not line
   by line: a command that follows another on its line is seen.
 The bound holds ONLY under these conditions, and there it is stricter than
-needed by what is erased: when this was written the 15 such uses were all
-[papp1 f fuel], which in OCaml is the bare name f and runs nothing.
+needed by what is erased: [papp1 f fuel], for example, is in OCaml the
+bare name f, which runs nothing.
 
 For a DECLARED function (and so for a function of another ported file,
 which the use reaches by its declared name) the arguments of the OCaml use
@@ -406,9 +406,10 @@ Everything else it refuses, or does not see. In particular:
 - which binding a name reaches, and which words are binders, is decided by
   the words, not by Rocq's resolution of names. For a declared name that
   is written with a module, nothing checks that a nearer module of the
-  same name does not hide it (when the lint's rule was written, Rocq's
-  [Locate], asked at the end of each file and not at the place of the use,
-  gave the same names for its 121 uses; the tool does not repeat that);
+  same name does not hide it (this rests on one check with Rocq's
+  [Locate], asked at the end of each file and not at the place of the
+  use, which gave the same names; the tool does not repeat it, and
+  HISTORY.md has the record of it);
 - the term that Rocq elaborates for the function is not looked at, and
   nothing is proved about it. The conditions above are those under which
   the mechanisms that are KNOWN to add an argument (a section, an implicit

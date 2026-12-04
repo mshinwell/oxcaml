@@ -89,21 +89,17 @@ files beside the donors first. Points marked OPEN are not decided here.
   argument) names the lines where that piece stands. `make lines` checks
   a note inside a definition (the note of a clause is not one) ONLY to
   lie inside the lines of its item. Whether it begins and ends where a
-  part does is checked by NO TOOL. When `tools/lines.py` was written,
-  these were read once by hand against the donor (the Rocq line after
-  the note against the two ends of its range): each note inside a
-  definition that the tool judges (the notes that its line of numbers
-  counts); the nine notes inside definitions that it does not judge;
-  the lines that each mark names first, and the further numbers of
-  lines in the words of marks and notes that a search of the text
-  found. Read once by hand after that: the notes BEFORE the definitions
-  that the tool did not judge then (in a functor or a module type of
-  the file; with no item of that name in the donor), each against all
-  the lines that it names. Nothing repeats these readings. Since then
-  the tool judges the definitions inside a functor and compares their
-  notes (101 definitions; it found each right). The notes of the
-  definitions that are still not judged (61 notes) rest on that one
-  reading.
+  part does is checked by NO TOOL: each such note rests on one reading
+  by hand against the donor (the Rocq line after the note against the
+  two ends of its range), which nothing repeats; a note that is added
+  needs the same reading. A note inside a definition that the tool does
+  not judge, the lines that each mark names first, and the further
+  numbers of lines in the words of marks and notes that a search of the
+  text found rest on such a reading too. The notes BEFORE the
+  definitions that the tool does not judge (in a module type of the
+  file; with no item of that name in the donor) rest on a reading by
+  hand as well, each against all the lines that it names. `HISTORY.md`
+  has the record of these readings.
 - A definition that `make lines` does not judge has a note all the same
   if the donor has it at lines of its own (a member of the module that
   the donor writes as the argument of an application; a value of a
@@ -123,10 +119,8 @@ files beside the donors first. Points marked OPEN are not decided here.
   definitions have no labels.
 - A LABEL FOR THE READER may stand before an argument of a call:
   `~body:expr`. The kit's notation `~l:x` is `x`: Rocq throws the label
-  away, and the extracted text is the same bytes. A PILOT:
-  `inlining/Inlining_transforms.v` had them while it was written by hand;
-  since `tools/portgen` writes that file, no ported file has them (the
-  tool writes none). NOTHING CHECKS A LABEL: a
+  away, and the extracted text is the same bytes. No ported file has
+  such labels (`tools/portgen` writes none). NOTHING CHECKS A LABEL: a
   wrong one, or one before the wrong argument, passes Rocq and every
   tool here. The lint and `make papp` read a call as if its labels were
   not there (`tools/papp.py`, LABELS). The rule:
@@ -718,7 +712,7 @@ The rule:
    `check_possible_results` of `simplify`. A local thing inside a local
    thing has the three parts (`simplify_For_kind_result`: the value
    `result` of the local functor `For_kind` of `simplify`). No number,
-   and no abbreviation that the compiler's text has not.
+   and no abbreviation that the compiler's text does not have.
 2. Where the compiler's local name does not say what the function does
    (`loop`, `aux`, `f`), words of the port stand in its place in the
    name, and the mark has both.
@@ -760,7 +754,7 @@ The rule:
    are the compiler's variables, all of them, and values, and that each
    use passes the right ones: a reader's part, as for every definition).
 The extracted file then has a function of that name in that module, which
-the compiler's file has not. Rocq writes no comment there: the table is
+the compiler's file does not have. Rocq writes no comment there: the table is
 what tells a reader of the extracted file that the name is the port's.
 
 ## 6. The work
@@ -818,10 +812,8 @@ of a module. So a mend that only respells (an abbreviation of a module, a
 constructor without its module, a variable without its number) must give
 `78 with the same instructions`, and the runtime the same; where the
 instructions differ, or a file is on one side only, the script names the
-file. From checkpoint 5 to checkpoint 6 all 78 are the same (and the
-script says that the runtime has one file more, the empty
-`port_abbreviations.ml`). Run it before you send such a mend, and say
-the lines that it prints.
+file. Run it before you send such a mend, and say the lines that it
+prints.
 WHAT THAT LINE SAYS, AND WHAT IT DOES NOT. It says that `ocamlc`, with
 the flags of `tools/check.sh`, makes the same bytecode of the two texts
 of each file; both are compiled now, against the same compiled
@@ -987,19 +979,14 @@ type's eliminator stay as `decl/` has them. List a type when the
 compiler's file never writes its constructors with a module, BY ANY
 NAME OF THAT MODULE: `Apply.Result_continuation.Never_returns` is a
 constructor of `Apply_expr.Result_continuation.t`, because
-`Simplify_import.Apply` is `Flambda.Apply`, which is `Apply_expr`. (The
-lists of checkpoint 7 were made by a script that looked for such places
-through the abbreviations that it knew, and then took off each type with
-which a file did not type-check; one place of this kind escaped it and
-was found by the review.) If OCaml cannot find the type at some place
-(the compiler's file has a type annotation there that the extracted
-text has not), the file does not type-check: take the type off the
-list. A bare constructor must be the SAME constructor. `tools/samecode.sh`
-must say that all 78 files have the same instructions; that shows the
-same bytecode, not the same type, so the places are also to be read (at
-checkpoint 7 the review compared OCaml's typed trees of the files before
-and after: each constructor that lost its module is the same constructor
-of the same type).
+`Simplify_import.Apply` is `Flambda.Apply`, which is `Apply_expr`. If
+OCaml cannot find the type at some place (the compiler's file has a
+type annotation there that the extracted text does not have), the file
+does not type-check: take the type off the list. A bare constructor must
+be the SAME constructor. `tools/samecode.sh` must say that all 78 files
+have the same instructions; that shows the same bytecode, not the same
+type, so the places are also to be read (or OCaml's typed trees of the
+files before and after compared).
 AFTER THE ABBREVIATIONS, NO `open` AND NO `include` AT THE LEFT MARGIN OF
 THE OCAML HEAD (after `open! Simplify_import`, after a line `module A =
 P`): such a line could give `A` another meaning than Rocq's, the tool does
@@ -1208,7 +1195,7 @@ theorem has as a premise (`contracts/README.md`): the name of a declared
 exception; that a call returns or ends in a fatal error; that
 `Printexc.raise_with_backtrace` does not return; that a function of OCaml's
 standard library runs as a text that the contract's file gives
-(`contracts/List.v`, which holds a transcription of two functions of this
+(`contracts/List.v`, which holds a transcription of three functions of this
 tree's `stdlib/list.ml`). A contract is a definition of a proposition and
 not an axiom: Rocq assumes nothing, the theorem is proved whether the
 contract is true or not, and the contract stands in the theorem's
