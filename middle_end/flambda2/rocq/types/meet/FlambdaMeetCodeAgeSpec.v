@@ -25,82 +25,35 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* The meet of two code ids, in terms of the order that the code age
-   relation stands for.
+(* The meet of two code ids, by the code age relation of the environment.
 
    This file is to be reviewed: the statements, which are about
    [meet_code_id] of FlambdaMeet.v. The proofs are in
    FlambdaMeetCodeAgeProofs.v, which needs no review.
 
    [meet_code_id] is the compiler's function of that name
-   (types/meet_and_n_way_join.ml). It reads the code age relation of the
-   typing environment in which the meet works
-   ([Meet_env.code_age_relation]) and asks [Code_age_relation.meet]
-   (FlambdaCodeAgeRelation.v) which of two code ids is the newer. What a
-   relation stands for is the order [same_or_newer] of
-   FlambdaCodeAgeRelationSpec.v: [same_or_newer rel id id'] says that
-   [id] is [id'] or a newer version of it. The statements here say what
-   [meet_code_id] answers in terms of that order.
+   (types/meet_and_n_way_join.ml). The code age relation of the
+   environment, [Meet_env.code_age_relation], links a code id to the one
+   that it is a newer version of. [meet_code_id] asks
+   [Code_age_relation.meet] (FlambdaCodeAgeRelation.v) which of the two
+   code ids is the newer. Here [id] is at or above [id'] when
+   [same_or_newer rel id id'] holds (FlambdaCodeAgeRelationSpec.v): [id] is
+   [id'] or a newer version of it. The model has one compilation unit, and
+   a function type of the model stands only for closures of the very code
+   id that it names (discrepancy T4-4).
 
-   What is said.
-   - Two code ids that are the same: both inputs
-     ([meet_code_id_same_statement]).
-   - What an answer entails, of every relation. An answer that is not
-     bottom has the environment that was given, and it is one of the
-     inputs: no third code id is answered. Both inputs entails that the
-     two code ids are the same. The left input entails that they are
-     different and that the left one is a newer version of the right
-     one; the right input entails the reverse
-     ([meet_code_id_ok_statement]). This is not the converse: on a
-     relation with a cycle the left code id can be a newer version of
-     the right one where the answer is the right input. An answer that
-     is bottom entails that neither code id is the other or a newer
-     version of it ([meet_code_id_bottom_statement]).
-   - Which answer there is, on a relation that is [well_formed]
-     (following the relation from a code id, in one step or more, never
-     comes back to it): the newer of two code ids
-     of which one is a newer version of the other
-     ([meet_code_id_left_statement], [meet_code_id_right_statement]),
-     and bottom for two that are not so related
-     ([meet_code_id_unrelated_statement]). So on such a relation there
-     is always an answer ([meet_code_id_answers_statement]). On a
-     relation that is not well-formed there may be none: the steps
-     that [meet_code_id] gives [Code_age_relation.meet] run out, where
-     the compiler's function need not return.
-   - No code is lost and none is gained, on a well-formed relation. A
-     code id that is at or above both inputs (it is each of them or a
-     newer version of it) is at or above the code id answered, and the
-     answer is then not bottom
-     ([meet_code_id_no_code_lost_statement]). And the code id answered
-     is at or above both inputs, of every relation
-     ([meet_code_id_newer_statement]).
-   - Two code ids to which the relation gives no older version: equal,
-     or bottom ([meet_code_id_no_link_statement]). That is what
-     [meet_code_id] was before it read the relation. It is so in every
-     environment whose relation is empty, and [Typing_env.create]
-     makes one.
-   - An example: a relation with one code, two newer versions of it,
-     and a newer version of one of those
-     ([meet_code_id_example_statement]).
-
-   What is not said. These statements do not change the meaning of a
-   function type (FlambdaTypeMeaningSpec.v): a function type is still
-   true only of a closure of the very code that it names, and for that
-   meaning two function types that name two different codes have no
-   closure in common. So, for two different codes, the clause "no value
-   is lost" of the contract of the meet of function types
-   ([meet_function_type_ok_statement], FlambdaMeetProductsSpec.v;
-   [meet_call_ok], FlambdaMeetStepsSpec.v) is true because no value has
-   both types. What that contract asks of every answer that is not
-   bottom stays: the environment answered extends the one given and
-   fits, the part answered fits it, and [new_names_avoided] holds
-   (FlambdaMeetSpec.v). Here the environment answered is the one
-   given, so no variable is introduced. That a closure of a newer
-   version has the type that names the older code, and so that the
-   answers here lose no closure, is for the meaning to say
-   (discrepancy T4-4). The statements are of one compilation unit, as
-   the model's environment is: nothing is said of a relation that
-   another unit gives. *)
+   The statements say:
+   - of every relation: an answer that is not bottom keeps the environment
+     given, is one of the inputs and is at or above both; an answer that is
+     bottom entails that neither code id is at or above the other;
+   - of a relation that is [well_formed] (following it from a code id never
+     comes back to that code id): two different code ids give the newer
+     input if one is a newer version of the other, and bottom otherwise;
+     there is always an answer, and a code id at or above both
+     inputs is at or above it;
+   - of two code ids to which the relation gives no older version, as in
+     the empty relation of [Typing_env.create]: both inputs if they are
+     equal, bottom otherwise. An example ends the file. *)
 
 From Stdlib Require Import PArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic.
@@ -114,17 +67,15 @@ Import ListNotations.
 (* What an answer says                                                      *)
 (* ======================================================================== *)
 
-(* Two code ids that are the same: both inputs. *)
+(* The meet of a code id with itself answers both inputs. *)
 Definition meet_code_id_same_statement : Prop :=
   ∀ (menv : Meet_env.t) (id : code_id),
     meet_code_id menv id id = Some (Meet_result.Ok Both_inputs menv).
 
-(* What an answer that is not bottom entails, of every relation. Its
-   environment is the one given. Both inputs entails that the two code
-   ids are the same; the left input entails that they are different and
-   that the left one is a newer version of the right one; the right
-   input entails the reverse. No third code id is answered. Which answer
-   there is, is said below of a well-formed relation, and not here. *)
+(* An answer that is not bottom keeps the environment given. The answer
+   [Both_inputs] entails that the code ids are the same; [Left_input] or
+   [Right_input] entails that they differ and that this input is at or
+   above the other. *)
 Definition meet_code_id_ok_statement : Prop :=
   ∀ (menv menv' : Meet_env.t) (id1 id2 : code_id)
     (r : meet_return_value code_id),
@@ -138,16 +89,15 @@ Definition meet_code_id_ok_statement : Prop :=
           ∧ id1 <> id2
           ∧ same_or_newer (Meet_env.code_age_relation menv) id2 id1)).
 
-(* What an answer that is bottom entails, of every relation: neither
-   code id is the other or a newer version of it. *)
+(* An answer that is bottom entails that neither code id is at or above
+   the other. *)
 Definition meet_code_id_bottom_statement : Prop :=
   ∀ (menv : Meet_env.t) (id1 id2 : code_id) (r : meet_return_value unit),
     meet_code_id menv id1 id2 = Some (Meet_result.Bottom r) ->
     ~ same_or_newer (Meet_env.code_age_relation menv) id1 id2
     ∧ ~ same_or_newer (Meet_env.code_age_relation menv) id2 id1.
 
-(* The code id answered is at or above both inputs, of every relation:
-   no code is gained. *)
+(* The code id answered is at or above both inputs: no code is gained. *)
 Definition meet_code_id_newer_statement : Prop :=
   ∀ (menv menv' : Meet_env.t) (id1 id2 : code_id)
     (r : meet_return_value code_id),
@@ -161,17 +111,22 @@ Definition meet_code_id_newer_statement : Prop :=
 (* Which answer there is, on a well-formed relation                         *)
 (* ======================================================================== *)
 
-(* The left code id is a newer version of the right one: the left
-   input. *)
+(* Where the left code id is a newer version of the right one, the answer
+   is the left input. *)
 Definition meet_code_id_left_statement : Prop :=
   ∀ (menv : Meet_env.t) (id1 id2 : code_id),
+    (* CR-someday mshinwell: This premise, and the same premise of the four
+       statements below, leave out relations with a cycle. On such a
+       relation [meet_code_id] may run out of steps and answer [None], where
+       the compiler's function need not return, and it may answer the right
+       input where the left code id is a newer version of the right one. *)
     well_formed (Meet_env.code_age_relation menv) ->
     id1 <> id2 ->
     same_or_newer (Meet_env.code_age_relation menv) id1 id2 ->
     meet_code_id menv id1 id2 = Some (Meet_result.Ok Left_input menv).
 
-(* The right code id is a newer version of the left one: the right
-   input. *)
+(* Where the right code id is a newer version of the left one, the
+   answer is the right input. *)
 Definition meet_code_id_right_statement : Prop :=
   ∀ (menv : Meet_env.t) (id1 id2 : code_id),
     well_formed (Meet_env.code_age_relation menv) ->
@@ -179,7 +134,7 @@ Definition meet_code_id_right_statement : Prop :=
     same_or_newer (Meet_env.code_age_relation menv) id2 id1 ->
     meet_code_id menv id1 id2 = Some (Meet_result.Ok Right_input menv).
 
-(* Neither is the other or a newer version of it: bottom. *)
+(* Where neither code id is at or above the other, the answer is bottom. *)
 Definition meet_code_id_unrelated_statement : Prop :=
   ∀ (menv : Meet_env.t) (id1 id2 : code_id),
     well_formed (Meet_env.code_age_relation menv) ->
@@ -210,8 +165,8 @@ Definition meet_code_id_no_code_lost_statement : Prop :=
 (* Where the relation has no link                                           *)
 (* ======================================================================== *)
 
-(* Two code ids to which the relation gives no older version: equal, or
-   bottom. *)
+(* For two code ids to which the relation gives no older version, the
+   answer is both inputs if they are equal, and bottom otherwise. *)
 Definition meet_code_id_no_link_statement : Prop :=
   ∀ (menv : Meet_env.t) (id1 id2 : code_id),
     Code_age_relation.get_older_version_of (Meet_env.code_age_relation menv)
@@ -230,11 +185,9 @@ Definition meet_code_id_no_link_statement : Prop :=
 (* An example                                                               *)
 (* ======================================================================== *)
 
-(* An environment whose relation says that code 2 and code 3 are newer
-   versions of code 1, and code 4 a newer version of code 2. The three
-   links are added by [Typing_env.add_to_code_age_relation], the
-   function by which Simplify adds a link. They are data of the
-   relation only: no code is defined here. *)
+(* Here code 2 and code 3 are newer versions of code 1, and code 4 of
+   code 2. [Typing_env.add_to_code_age_relation], by which Simplify adds a
+   link, adds the links; they are data of the relation and define no code. *)
 Definition code_age_example_env : Meet_env.t :=
   Meet_env.create
     (Typing_env.add_to_code_age_relation
@@ -244,9 +197,9 @@ Definition code_age_example_env : Meet_env.t :=
           3%positive (Some 1%positive))
        4%positive (Some 2%positive)).
 
-(* The relation is well-formed. Code 4 is met with code 1, two links
-   below it: the newer, on either side. Code 4 and code 3 are both
-   newer versions of code 1 and neither is one of the other: bottom. *)
+(* The relation is well-formed. The meet of code 4 with code 1, two
+   links below it, answers code 4 on either side. The meet of code 4 with
+   code 3, neither at or above the other, is bottom. *)
 Definition meet_code_id_example_statement : Prop :=
   well_formed (Meet_env.code_age_relation code_age_example_env)
   ∧ meet_code_id code_age_example_env 4%positive 1%positive

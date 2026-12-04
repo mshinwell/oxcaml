@@ -27,62 +27,31 @@
 
 
 
-(* Examples of meets: what the transcribed functions answer on a few
-   environments, and what satisfies the answers.
+(* Examples of meet results and the valuations that satisfy them.
 
-   This file is to be reviewed with FlambdaMeetSpec.v: each statement
-   is a claim that its header makes, shown on the functions of
-   FlambdaMeet.v by running them. The proofs are in
-   FlambdaMeetExamplesProofs.v, which needs no review.
+   This file is to be reviewed with FlambdaMeetSpec.v. It gives examples of
+   the functions of FlambdaMeet.v, and states contracts for the meet with
+   the join that forgets. The proofs, in FlambdaMeetExamplesProofs.v, need
+   no review. The README.md of middle_end/flambda2/rocq/ explains the terms
+   valuation, contract, fuel, valid static environment and the join that
+   forgets.
 
-   - The step for [Get_tag] ("The step that is not sound"). The
-     environment is the one that [Typing_env.add_get_tag_relation]
-     makes of two variables ([example_get_tag_env_made_statement]).
-     It is strictly satisfied where the scrutinee is an immediate, and
-     the number 0 has the two types that are met
-     ([example_get_tag_env_satisfied_statement]). The compiler's meet
-     answers an environment that no valuation that keeps the value of
-     the scrutinee satisfies ([compiler_meet_get_tag_statement]); so
-     it has not [meet_sound], whatever the join, if this input is
-     one that a meet may be given
-     ([compiler_meet_not_sound_statement]). The meet that is to
-     be proved answers an environment that the same valuation
-     satisfies ([meet_to_prove_get_tag_statement]). It calls the join,
-     the scrutinee being now an immediate or a block; the join given
-     is the one below.
-   - A join that has the contract of FlambdaMeetSpec.v: the one that
-     forgets the environments joined and answers the environment of
-     the meet ([forgetful_join_sound_statement]). The contract asks
-     for no precision, and this shows that it asks for nothing that
-     cannot be had. It is not the compiler's join. With it the meet
-     that is to be proved has its contract with no premise left,
-     whatever the fuel ([meet_with_forgetful_join_contract_statement],
-     from the theorem of FlambdaMeetClosuresSpec.v), and so have the
-     functions that add to a typing environment
-     ([typing_env_functions_with_forgetful_join_statement]).
-   - Adding an equation can forget ("The join that meet is given"):
-     the environment answered has a valuation that the first has not
-     ([add_equation_forgets_statement]). This is the compiler's
-     behaviour, in both its files.
-   - Poison ("What satisfies an environment"). Where a name holds
-     poison and has a type that poison has not, the environment is
-     satisfied with poison exempt, the value poison has an alias type
-     to the name and the type of the values that are not null, and
-     the meet of the two is bottom ([meet_through_poison_statement]).
-     So the contract of a meet cannot be about
+   - The step for [Get_tag] ([get_tag_reduction_unsound_statement]). If
+     the example input is well formed, the compiler's meet at fuel 3 does
+     not have [meet_sound], whatever the join. With the join that forgets
+     and fuel 4, [meet_to_prove] answers an environment that the example's
+     valuation satisfies strictly.
+   - The join that forgets has the contract of a join, so that contract can
+     be met. With it, [meet_to_prove] has its contract at every fuel, and so
+     do the functions that add to a typing environment.
+   - Adding an equation can forget ([add_equation_sound]): some valuation
+     satisfies the environment answered but not the first.
+   - Poison ([meet_sound]). The meet of two types that poison has can be
+     bottom, so the contract of a meet cannot be about
      [typing_env_satisfied].
-   - The static environment ("What satisfies an environment"). A
-     symbol is bound to a closure of a static set that has two
-     function slots and names a symbol for the first only: the static
-     environment is not valid. The symbol has two closures types, of
-     which one says that the closure at the second slot is the number
-     0 and the other that it is the number 1: the projection of the
-     second slot from the symbol has no value, and a closures type
-     asks nothing of a closure that the projection does not give. The
-     meet of the two types is bottom
-     ([meet_closures_invalid_statics_statement]). So the contracts
-     that say that no value is lost suppose a static environment that
-     is valid. *)
+   - The static environment ([meet_sound]). Where it is not valid, a symbol
+     can have two closures types whose meet is bottom, so the contracts that
+     say that no value is lost assume it valid. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
@@ -104,7 +73,7 @@ Local Open Scope Z_scope.
 Definition example_p : variable := 1%positive.
 Definition example_tag : variable := 2%positive.
 
-(* Two variables, [p] of kind value and [tag], a naked immediate. *)
+(* Two variables: [p], of kind value, and [tag], a naked immediate. *)
 Definition example_two_variables : Typing_env.t :=
   let tenv := Typing_env.create in
   let tenv :=
@@ -130,17 +99,17 @@ Definition example_get_tag_env : Typing_env.t :=
                       Or_unknown.Unknown No_extensions false))
                 Not_null)))).
 
-(* It is what [Typing_env.add_get_tag_relation] answers, whatever the
-   join and the other parameters of the meet: with two variables that
-   have just been defined there is nothing to meet. *)
+(* [Typing_env.add_get_tag_relation] answers that environment, whatever
+   the join and the choices of the meet: the two variables are new, so
+   there is nothing to meet. *)
 Definition example_get_tag_env_made_statement : Prop :=
   ∀ (join : join_scoped_envs) (choices : meet_choices),
     Flambda2_types.add_get_tag_relation join choices 1
       example_two_variables (Name_var example_tag) (Var example_p)
     = Some example_get_tag_env.
 
-(* A run in which [p] is an immediate; unboxing passes 0 for the tag
-   then. *)
+(* A valuation in which [p] is an immediate; unboxing passes 0 for the
+   tag in that case. *)
 Definition example_get_tag_valuation : env :=
   [(example_p, Value_const (Tagged_immediate 7));
    (example_tag, Value_const (Naked_immediate 0))].
@@ -152,7 +121,7 @@ Definition example_tag_type : flambda_type :=
 
 Definition example_zero_type : flambda_type := this_naked_immediate 0.
 
-(* The environment is strictly satisfied in that run, and the value of
+(* The valuation satisfies the environment strictly, and the value of
    [tag] has both types. *)
 Definition example_get_tag_env_satisfied_statement : Prop :=
   typing_env_satisfied_strictly empty_static_env example_get_tag_valuation
@@ -162,9 +131,9 @@ Definition example_get_tag_env_satisfied_statement : Prop :=
   ∧ type_satisfied empty_static_env example_get_tag_valuation
       (Value_const (Naked_immediate 0)) example_zero_type.
 
-(* The compiler's meet answers a type and an environment, and no
-   valuation that keeps the values of [p] and [tag] satisfies that
-   environment: it has [p] a block. The join is not called. *)
+(* The compiler's meet answers a type and an environment that no
+   valuation keeping the values of [p] and [tag] satisfies: the
+   environment says that [p] is a block. The join is not called. *)
 Definition compiler_meet_get_tag_statement : Prop :=
   ∀ join : join_scoped_envs,
     ∃ (t : flambda_type) (tenv' : Typing_env.t),
@@ -176,8 +145,8 @@ Definition compiler_meet_get_tag_statement : Prop :=
             valuation' ->
           ~ typing_env_satisfied_strictly empty_static_env valuation' tenv'.
 
-(* So the compiler's meet has not [meet_sound], whatever the join, if
-   this input is one that a meet may be given. *)
+(* So the compiler's meet does not have [meet_sound], whatever the join,
+   if this input passes [meet_inputs_well_formed]. *)
 Definition compiler_meet_not_sound_statement : Prop :=
   ∀ join : join_scoped_envs,
     meet_inputs_well_formed example_get_tag_env example_tag_type
@@ -197,13 +166,13 @@ Definition forgetful_join : join_scoped_envs :=
 Definition forgetful_join_sound_statement : Prop :=
   join_scoped_envs_sound forgetful_join.
 
-(* So the meet that is to be proved, with that join, has its contract:
-   the premise of [transcription_sound] is one that a join has. *)
+(* With that join, [meet_to_prove] has its contract at every fuel: the
+   join has the contract that [transcription_sound] assumes. *)
 Definition meet_with_forgetful_join_contract_statement : Prop :=
   ∀ fuel : nat, meet_contract (meet_to_prove forgetful_join fuel).
 
-(* The same of the functions that add to a typing environment, made of
-   that meet. *)
+(* The same holds of the functions that add to a typing environment,
+   built on that meet. *)
 Definition typing_env_functions_with_forgetful_join_statement : Prop :=
   ∀ fuel : nat,
     add_equation_sound
@@ -215,8 +184,8 @@ Definition typing_env_functions_with_forgetful_join_statement : Prop :=
         (Flambda2_types.add_equations_on_params forgetful_join
            repaired_choices fuel).
 
-(* With that join, the meet that is to be proved answers, on the input
-   above, an environment that the run satisfies, and a type that the
+(* With that join, [meet_to_prove] answers, on the input above, an
+   environment that the valuation above satisfies, and a type that the
    value of [tag] has. *)
 Definition meet_to_prove_get_tag_statement : Prop :=
   ∃ (t : flambda_type) (tenv' : Typing_env.t),
@@ -256,10 +225,9 @@ Definition example_is_null_valuation : env :=
   [(example_x, Value_const (Tagged_immediate 0));
    (example_z, Value_const (Naked_immediate 1))].
 
-(* Adding that [x] is not null answers an environment that this
-   valuation satisfies, and it does not satisfy the first: the
-   environment answered no longer says what [z] is. The join is not
-   called. *)
+(* With the compiler's choices, adding that [x] is not null forgets what
+   [z] says of [x]. The valuation satisfies the environment answered
+   strictly, but not the first. The join is not called. *)
 Definition add_equation_forgets_statement : Prop :=
   ∀ join : join_scoped_envs,
     ∃ tenv' : Typing_env.t,
@@ -283,9 +251,9 @@ Definition example_null_env : Typing_env.t :=
   in
   Typing_env.replace_equation tenv (Name_var example_x) null.
 
-(* Where [x] holds poison the environment is satisfied with poison
-   exempt; the value poison has the alias type of [x] and the type of
-   the values that are not null; and the meet of the two is bottom. *)
+(* Where [x] holds poison, the valuation satisfies the environment with
+   poison exempt. Poison has both the alias type of [x] and the type of the
+   values that are not null, but the compiler's meet of the two is bottom. *)
 Definition meet_through_poison_statement : Prop :=
   let valuation := [(example_x, Value_const (Poison Value))] in
   let alias := alias_type_of Value (Var example_x) in
@@ -319,17 +287,18 @@ Definition example_invalid_statics : static_env :=
       Static_closure_of_set example_slot_f
         [(example_slot_f, example_set_symbol)] example_set_functions [])].
 
-(* A closure at the first slot of a set that has at least the two
-   slots, in which the closure at the second slot is the number [n]. *)
+(* A closure at the first slot of a set that has at least the two slots.
+   If the projection of the second slot gives a value, that value is the
+   tagged immediate [n]. *)
 Definition example_closures_type (n : Z) : flambda_type :=
   at_least_this_closure example_slot_f
     [(example_slot_f, Or_unknown.Unknown);
      (example_slot_g, Or_unknown.Unknown)]
     [(example_slot_g, this_tagged_immediate n)] [] Alloc_mode.Heap.
 
-(* The static environment is not valid; the two types may be met in
-   the environment that has nothing; the symbol has both; and the meet
-   that is to be proved answers bottom, whatever the join. *)
+(* The static environment is not valid; the two types pass
+   [meet_inputs_well_formed] in the empty environment; the symbol has
+   both; and [meet_to_prove] answers bottom, whatever the join. *)
 Definition meet_closures_invalid_statics_statement : Prop :=
   ~ statics_valid example_invalid_statics
   ∧ meet_inputs_well_formed Typing_env.create (example_closures_type 0)

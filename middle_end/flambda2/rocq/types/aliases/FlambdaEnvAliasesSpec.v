@@ -25,167 +25,41 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* The aliases of the typing environment: what the structure means, the
-   order that chooses the canonical element of a class, and what the
-   queries answer.
+(* What the aliases of the typing environment mean, and what they answer.
 
    This file is to be reviewed, with FlambdaEnvAliases.v, against
    middle_end/flambda2/types/env/aliases.ml and aliases.mli. In
-   FlambdaEnvAliases.v, read against the OCaml: the type [Aliases.t], the
+   FlambdaEnvAliases.v, check against the OCaml the type [Aliases.t], the
    order ([Aliases.name_defined_earlier], [Aliases.defined_earlier]) and
    the three functions that give a name its binding time and name mode
    ([Aliases.binding_time_and_name_mode], [Aliases.compute_name_mode],
    [Aliases.compute_name_mode_unscoped]). The queries and [Aliases.add]
-   are written there as the OCaml is, but need not be read: what they
-   answer is stated here. Binding times and name modes are
-   FlambdaBindingTime.v.
+   follow the OCaml too, but need not be checked: what they answer is
+   stated here. Binding times and name modes are in FlambdaBindingTime.v.
 
-   The structure. The simplifier learns that a name is equal to another
-   name or to a constant (an [Equals] type), and keeps what it has
-   learnt as classes of simples that are known to be equal, each with a
-   canonical element. [Aliases.t] holds, for each name that is not the
-   canonical element of its class (a name that has been demoted), its
-   canonical element ([canonical_elements]), and the same the other way
-   round, for each canonical element the names demoted to it
-   ([aliases_of_canonical_names] and [aliases_of_consts]). A simple that
-   the structure does not speak of is alone in its class.
+   [Aliases.t] keeps classes of simples known to be equal: it maps each
+   demoted name, one that is not the canonical element of its class, to
+   that element, and each canonical element to the names demoted to it.
+   An environment respects the structure ([aliases_respected]) when every
+   name in either map has the value of the element it is mapped to or
+   listed under. Many statements assume [aliases_well_formed] or parts of
+   it; under this invariant, a canonical element is the earliest of its class.
 
-   What it means ([aliases_respected]). The structure is a claim about
-   the values of names when the program runs: an environment of the
-   machine respects it when every name that has been demoted has the
-   value of its canonical element.
-   - The value of a simple is what [eval_simple] gives: a constant is
-     its own value; a symbol is a pointer, a value by itself, whether
-     or not the static environment binds it; a variable has the value
-     the environment binds it to, and none if it binds it to nothing.
-     So the static environment is not needed.
-   - Values are compared as [eval_simple] gives them, a value or none.
-     A variable aliased to a constant or to a symbol is therefore bound
-     to it; two variables that are aliased are bound to the same value,
-     or neither is bound. That every name the typing environment knows
-     has a value is not said here: the names that exist only in types,
-     or are out of scope, have none at run time, and the typing
-     environment says what stands for their values
-     (FlambdaTypeMeaningSpec.v, "The environment").
-   - The values are those of the machine, and equal means the same
-     value: a variable that holds a closure made by a [Let] is not
-     equal to a symbol bound to a closure of the same code and slots.
-   - Respect asks the same of the two inverse maps: a name listed among
-     the aliases of a canonical element has its value. The three maps
-     agree when the structure is consistent ([aliases_consistent]), and
-     then this adds nothing; it is asked so that what a query answers
-     has the value of what it was asked about with no condition on the
-     structure ([respected_canonical_at_mode_statement]).
-
-   The order ([Aliases.defined_earlier]). The canonical element of a
-   class is its earliest element: a constant before any name; a symbol
-   before any variable; of two variables the one bound first, by the
-   binding times of the typing environment. The statements of the
-   section "The order" say this of the function. Two symbols are not
-   ordered, nor are two variables with the same binding times.
-
-   What is stated of the queries:
-   - [Aliases.get_canonical_ignoring_name_mode] answers the canonical
-     element of the class ([canonical_element_of]), which is not itself
-     demoted, is earlier than every other element of the class, is the
-     constant of the class if it has one, and is not a variable if the
-     class has a symbol; so two structures that have the invariant
-     and the same classes have the same canonical elements
-     ([canonical_element_determined_statement]);
-   - [Aliases.get_canonical_element_exn] answers the canonical element
-     if it may be used at the name mode asked for, and failing that an
-     alias that may; what it answers is in the class of what it was
-     asked about, and may be used at that name mode. Which alias: one
-     of the least name mode that will do, and of those one that no other
-     is earlier than ([earliest_alias_statement]); and there is no
-     answer only if no alias may be used ([no_alias_statement]).
-
-   Differences from the OCaml, all deliberate.
-   - Coercions. A [Simple] of the model has no coercion
-     (FlambdaModel.v), so the model's classes are of simples that are
-     equal, where the OCaml's are of simples equal up to a coercion,
-     and keep beside each alias the coercion to its canonical element.
-     A coercion changes only the depth of recursion recorded for a
-     closure ([Coercion.t] is [Id] or [Change_depth]), which the machine
-     does not have: a simple and its coercion have the same value. So
-     respect loses nothing. What is not modelled: that the coercions
-     are composed and inverted correctly; the fatal errors of
-     [Coercion.compose_exn] and of adding an alias of an element to
-     itself with a coercion that is not the identity.
-   - One compilation unit. [Aliases.name_defined_earlier] leaves out
-     the comparison of the compilation units of two variables that have
-     the same binding time, and goes to the last step, the binding
-     times that [binding_time_resolver] gives. That function is total
-     here. In the compiler it may raise ([Binding_time_resolver_failure],
-     which [Typing_env] catches, dropping the alias), and for a name of
-     the current unit it stops with a fatal error.
-   - [Aliases_of_canonical_element.t] is one map from each alias to the
-     name mode it had when it was demoted. The OCaml's record has
-     [aliases], these names grouped by name mode, and [all], the names;
-     its invariant that the two agree has nothing to say here.
-   - The three maps of [Aliases.t] are kept as the OCaml has them, and
-     not replaced by the one that determines the others, so that the
-     functions read as the OCaml's do. That they agree is the condition
-     [aliases_consistent], which is not checked by the OCaml's
-     [invariant].
-   - Maps are association lists of which the first binding of a key
-     counts (FlambdaMapSpec.v): where the OCaml replaces a binding, the
-     model adds one in front.
-   - Fatal errors. Two of the OCaml's are not guarded by a flag: adding
-     to the aliases of a canonical element a name that is there, and
-     demoting a constant. The functions that can meet one answer an
-     option, and [None] is the fatal error. The checks that the OCaml
-     makes only under a flag ([invariant], [invariant_add_result], and
-     assertions) are not made by the model's functions; the first two
-     are functions of their own, [Aliases.invariant] and
-     [Aliases.invariant_add_result], that answer whether the check
-     passes.
-   - [Not_found] is [None].
-   - Where several aliases are equally early, [find_earliest_alias]
-     takes in the OCaml the one that an order on names
-     ([Name.compare]) puts first, and here the first of a list. The
-     model has no such order; there is at most one earliest alias when
-     the variables have different binding times.
-   - [print] is not modelled.
-
-   What is stated of [Aliases.add], which is given two canonical
-   elements found to be equal:
-   - what it answers ([add_result_statement]): the canonical element of
-     the merged class and the name demoted are its two arguments, the
-     later of them demoted; bottom exactly for two different constants
-     ([add_bottom_statement]); neither of the model's two fatal errors
-     for two different canonical elements of a consistent structure
-     ([add_defined_statement]), which says nothing of the compiler's
-     resolver, total here; of a canonical name and a constant, the name
-     is demoted ([add_name_constant_statement]);
-   - the classes afterwards ([add_canonical_element_statement],
-     [add_aliased_statement]): the two classes are merged and the
-     others are as they were; what was canonical is, but for the name
-     demoted ([add_is_canonical_statement]); what was the same on each
-     class and on the two arguments is the same on each class
-     ([add_classes_uniform_statement]);
-   - an environment that respects the structure and gives the two the
-     same value respects the result ([add_respected_statement]), and
-     conversely ([add_respected_equal_statement],
-     [add_respected_before_statement]);
-   - the invariant is kept, part by part: consistency always, the name
-     modes recorded always, the order only if one of the two arguments
-     is earlier than the other ([add_earliest_statement], and the
-     question there).
-   And of [Aliases.get_aliases]: a simple is in the set exactly when it
-   is known to be equal to the element asked about
-   ([get_aliases_statement]). The other functions on sets of aliases
-   and [Aliases.add_alias_set] are stated in
-   FlambdaEnvAliasesSetSpec.v.
-
-   [aliases_well_formed] is the invariant that the statements use. It
-   asks more than the compiler checks, and each of its parts says so
-   where it is defined. FlambdaEnvAliasesInvariantSpec.v has it as a
-   test, and says what [Aliases.invariant] and
-   [Aliases.invariant_add_result], the model's copies of the checks that
-   the OCaml makes under a flag, answer for a structure that has it.
-   FlambdaEnvAliasesRenamingSpec.v has the renaming of the structure,
-   its free variables, and that the functions commute with renaming.
+   Differences from the OCaml:
+   - Simples have no coercions, which only change a closure's recursion depth.
+   - [Aliases.name_defined_earlier] does not compare compilation units, and
+     the resolver is total. The compiler's may raise
+     [Binding_time_resolver_failure], on which [Typing_env] drops the alias,
+     and stops with a fatal error for a name of the unit being compiled (T3-1).
+   - Maps are association lists in which the first binding of a key counts
+     (FlambdaMapSpec.v). [Aliases_of_canonical_element.t] maps each alias
+     to the name mode it had when it was demoted.
+   - [None] stands for [Not_found] and for two fatal errors that no flag
+     guards: adding a name already among the aliases of a canonical element,
+     and demoting a constant. Of the checks under a flag, only
+     [Aliases.invariant] and [Aliases.invariant_add_result] are modelled.
+   - Of equally early aliases, [find_earliest_alias] takes the first of a
+     list, where the OCaml uses [Name.compare]. [print] is not modelled.
 
    The proofs are in FlambdaEnvAliasesProofs.v, which needs no review. *)
 
@@ -203,8 +77,8 @@ Local Open Scope Z_scope.
 (* The classes                                                              *)
 (* ======================================================================== *)
 
-(* [simple_equal] tells whether two simples are the same: the test to use
-   where simples are keys. *)
+(* [simple_equal] decides whether two simples are the same: it is the test
+   to use where simples are keys. *)
 Definition simple_equal_decides_equality_statement : Prop :=
   decides_equality simple_equal.
 
@@ -223,7 +97,7 @@ Definition listed_alias (t : Aliases.t) (canonical_element : simple)
   = true.
 
 (* A simple that the structure has not demoted: a constant, or a name
-   that is alone in its class or is the canonical element of it. *)
+   that is alone in its class or is its canonical element. *)
 Definition is_canonical (t : Aliases.t) (e : simple) : Prop :=
   Aliases.canonical t e = Aliases.Is_canonical.
 
@@ -238,7 +112,7 @@ Definition canonical_element_of (t : Aliases.t) (e : simple) : simple :=
 Definition aliased (t : Aliases.t) (e e' : simple) : Prop :=
   canonical_element_of t e = canonical_element_of t e'.
 
-(* The names that the structure speaks of. *)
+(* The names that the structure mentions, in any of its maps. *)
 Definition aliases_mention (t : Aliases.t) (n : name) : Prop :=
   (∃ canonical_element : simple, demoted_to t n canonical_element)
   ∨ (∃ n' : name, demoted_to t n' (simple_of_name n))
@@ -258,13 +132,16 @@ Definition canonical_elements_respected (t : Aliases.t) (vars : env)
     value_of_name vars n = eval_simple vars canonical_element.
 
 (* Every name listed among the aliases of a canonical element has its
-   value. *)
+   value. This adds nothing when the structure is consistent; it lets
+   [respected_canonical_at_mode_statement] ask nothing of the structure. *)
 Definition listed_aliases_respected (t : Aliases.t) (vars : env) : Prop :=
   ∀ (canonical_element : simple) (n : name),
     listed_alias t canonical_element n ->
     value_of_name vars n = eval_simple vars canonical_element.
 
-(* An environment of the machine respects the structure. *)
+(* An environment of the machine respects the structure. Values are
+   compared as [eval_simple] gives them, so two aliased variables are
+   bound to the same value, or neither is bound. *)
 Definition aliases_respected (t : Aliases.t) (vars : env) : Prop :=
   canonical_elements_respected t vars ∧ listed_aliases_respected t vars.
 
@@ -279,9 +156,9 @@ Definition respected_aliased_statement : Prop :=
     aliased t e e' ->
     eval_simple vars e = eval_simple vars e'.
 
-(* What the two queries answer has the value of what they were asked
-   about. Nothing is asked of the structure, of the binding times or of
-   the name modes. *)
+(* In an environment that respects the structure, what either query
+   answers has the value of what it was asked about, even when the
+   structure is not consistent. *)
 Definition respected_canonical_statement : Prop :=
   ∀ (t : Aliases.t) (vars : env) (n : name),
     aliases_respected t vars ->
@@ -303,8 +180,8 @@ Definition respected_canonical_at_mode_statement : Prop :=
     eval_simple vars answer = eval_simple vars element.
 
 (* Respect depends on the environment only through the values of the
-   names that the structure speaks of. So binding a variable that it does
-   not speak of keeps respect. *)
+   names that the structure mentions. So binding a variable that it does
+   not mention keeps respect. *)
 Definition respected_coincide_statement : Prop :=
   ∀ (t : Aliases.t) (vars vars' : env),
     (∀ n : name,
@@ -312,11 +189,10 @@ Definition respected_coincide_statement : Prop :=
     aliases_respected t vars ->
     aliases_respected t vars'.
 
-(* Alias types. A value has the alias type of a name when it is the
-   value of the name (FlambdaTypeMeaningSpec.alias_satisfied_statement).
-   In an environment that respects the structure, the alias type of a
-   name and that of its canonical element are the same type: the same
-   values have them. *)
+(* A value has the alias type of a name at a kind when it is the value of
+   the name and has that kind (FlambdaTypeMeaningSpec.v). In an
+   environment that respects the structure, the alias types of a name and
+   of its canonical element, at one kind, hold of the same values. *)
 Definition respected_alias_type_statement : Prop :=
   ∀ (t : Aliases.t) (statics : static_env) (vars : env) (v : value)
     (k : flambda_kind) (n : name),
@@ -368,9 +244,9 @@ Definition symbol_earlier_statement : Prop :=
         binding_times_and_modes n (Name_symbol s)
       = false.
 
-(* The binding time that the typing environment gives a variable, which
-   for a variable that it has no entry for is that of the variables of
-   other compilation units; and the one that the resolver gives. *)
+(* The binding time that the typing environment gives a variable, and the
+   one that the resolver gives. A variable that the typing environment has
+   no entry for has the binding time of the variables of other units. *)
 Definition binding_time_in {A : Type}
     (binding_times_and_modes
       : Keyed.finite_map name (A * Binding_time.With_name_mode.t))
@@ -443,15 +319,14 @@ Definition defined_earlier_strict_statement : Prop :=
 (* The canonical element                                                    *)
 (* ======================================================================== *)
 
-(* The three maps describe the same classes. First, what a name has been
-   demoted to has not been demoted itself... *)
+(* Consistency: the three maps describe the same classes. First, what a
+   name has been demoted to has not been demoted itself... *)
 
-(* The model is stricter than the compiler here (decision D32). The
-   compiler's [invariant], which runs only with heavy invariant checks,
-   reads the two inverse maps and never [canonical_elements]: nothing in
-   the compiler checks [canonical_elements_canonical] or
-   [aliases_listed], the two parts of [aliases_consistent]. [add] keeps
-   them ([add_consistent_statement]). Discrepancy T3-3. *)
+(* The model is stricter than the compiler here (decision D32): the
+   compiler's [invariant], run only with heavy invariant checks, never
+   reads [canonical_elements]: nothing in the compiler checks
+   [canonical_elements_canonical] or [aliases_listed]. [add] keeps them
+   ([add_consistent_statement]). Discrepancy T3-3. *)
 Definition canonical_elements_canonical (t : Aliases.t) : Prop :=
   ∀ (n : name) (canonical_element : simple),
     demoted_to t n canonical_element -> is_canonical t canonical_element.
@@ -467,9 +342,8 @@ Definition aliases_consistent (t : Aliases.t) : Prop :=
 
 (* Every canonical element is earlier than the names demoted to it. The
    compiler checks this of the canonical elements that are names, in
-   [invariant] and [invariant_add_result], with heavy invariant checks
-   only; FlambdaEnvAliasesInvariantSpec.v says how those checks and this
-   condition are related. *)
+   [invariant] and [invariant_add_result], only with heavy invariant
+   checks (FlambdaEnvAliasesInvariantSpec.v). *)
 Definition canonical_elements_earliest {A : Type}
     (binding_time_resolver : name -> Binding_time.With_name_mode.t)
     (binding_times_and_modes
@@ -481,15 +355,10 @@ Definition canonical_elements_earliest {A : Type}
       canonical_element (simple_of_name n)
     = true.
 
-(* The name mode recorded for an alias is the one the typing environment
-   gives it. The model is stricter than the compiler here (decision
-   D32): the compiler records the name mode when the name is demoted
-   ([add_alias_between_canonical_elements]), reads it later
-   ([find_earliest_candidates]), and nothing there checks that it is
-   still the name mode of the name. [add] keeps the condition
-   ([add_name_modes_recorded_statement]) while the typing environment
-   does not change the name mode of a name that the structure speaks of
-   ([name_modes_recorded_coincide_statement]). Discrepancy T3-3. *)
+(* The name mode recorded for an alias when it was demoted is the one
+   that the typing environment gives it. Nothing in the compiler checks
+   this (decision D32, discrepancy T3-3). [add] keeps it
+   ([add_name_modes_recorded_statement]). *)
 Definition name_modes_recorded {A : Type}
     (binding_times_and_modes
       : Keyed.finite_map name (A * Binding_time.With_name_mode.t))
@@ -532,14 +401,14 @@ Definition canonical_element_idempotent_statement : Prop :=
     canonical_element_of t (canonical_element_of t e)
     = canonical_element_of t e.
 
-(* If it is a name, it is the name asked about or one that the structure
-   speaks of. *)
+(* If the canonical element of a name is a name, it is the name itself or
+   one that the structure mentions. *)
 Definition canonical_element_mentioned_statement : Prop :=
   ∀ (t : Aliases.t) (n n' : name),
     Aliases.get_canonical_ignoring_name_mode t n = simple_of_name n' ->
     n' = n ∨ aliases_mention t n'.
 
-(* A name that the structure does not speak of is its own canonical
+(* A name that the structure does not mention is its own canonical
    element. *)
 Definition canonical_element_unmentioned_statement : Prop :=
   ∀ (t : Aliases.t) (n : name),
@@ -560,12 +429,11 @@ Definition canonical_element_earliest_statement : Prop :=
       (canonical_element_of t e) e
     = true.
 
-(* So the classes determine the canonical elements: two structures that
-   have the same classes, in each of which the canonical element of a
-   class is earlier than its other elements, have the same canonical
-   elements. Where that holds it does not matter in which order the
-   aliases were added. It holds of what [Aliases.add] builds unless two
-   symbols, or two variables bound at one time, come into one class
+(* So the classes determine the canonical elements: two consistent
+   structures with the same classes, in each of which every canonical
+   element is earlier than the names demoted to it, have the same
+   canonical elements. [add] keeps the condition on the order unless it
+   merges two symbols, or two variables with the same binding times
    ([add_earliest_statement]). *)
 Definition canonical_element_determined_statement : Prop :=
   ∀ (A : Type) (binding_time_resolver : name -> Binding_time.With_name_mode.t)
@@ -581,13 +449,13 @@ Definition canonical_element_determined_statement : Prop :=
     (∀ e e' : simple, aliased t e e' <-> aliased t' e e') ->
     ∀ e : simple, canonical_element_of t e = canonical_element_of t' e.
 
-(* It is the constant of the class, if the class has one. *)
+(* The canonical element of a class is its constant, if it has one. *)
 Definition canonical_element_constant_statement : Prop :=
   ∀ (t : Aliases.t) (e : simple) (c : const),
     aliased t e (Const c) -> canonical_element_of t e = Const c.
 
-(* If the class has a symbol, it is that symbol or a constant: not a
-   variable, and no other symbol. *)
+(* If the class has a symbol, its canonical element is that symbol or a
+   constant. *)
 Definition canonical_element_symbol_statement : Prop :=
   ∀ (A : Type) (binding_time_resolver : name -> Binding_time.With_name_mode.t)
     (binding_times_and_modes
@@ -612,10 +480,10 @@ Definition name_mode_at_least (name_mode min_name_mode : Name_mode.t)
     ∧ 0 <= c.
 
 (* The name mode that [Aliases.get_canonical_element_exn] takes the
-   canonical element of [element] to have: the one its caller gives for
-   [element], if that is the canonical element; otherwise the one of the
-   typing environment where the variables bound at [min_binding_time] or
-   later are in scope. *)
+   canonical element of [element] to have: [elt_name_mode], which its
+   caller gives, if [element] is canonical; otherwise its name mode in
+   the typing environment with the variables bound at [min_binding_time]
+   or later in scope. *)
 Definition canonical_name_mode {A : Type}
     (binding_times_and_modes
       : Keyed.finite_map name (A * Binding_time.With_name_mode.t))
@@ -645,9 +513,9 @@ Definition canonical_at_mode_statement : Prop :=
       min_binding_time
     = Some (canonical_element_of t element).
 
-(* Whatever the answer, it may be used: it is the element asked about,
-   which its caller says may be, or its name mode in the typing
-   environment, in the scope given, is at least the one asked for. *)
+(* Whatever the answer, it may be used: it is [element] and
+   [elt_name_mode] is at least the name mode asked for, or the name mode
+   of the answer in the scope given is at least that. *)
 Definition canonical_at_mode_name_mode_statement : Prop :=
   ∀ (A : Type) (binding_time_resolver : name -> Binding_time.With_name_mode.t)
     (binding_times_and_modes
@@ -665,7 +533,8 @@ Definition canonical_at_mode_name_mode_statement : Prop :=
            min_binding_time)
         min_name_mode.
 
-(* And it is in the class of the element asked about. *)
+(* In a consistent structure, the answer is in the class of the element
+   asked about. *)
 Definition canonical_at_mode_aliased_statement : Prop :=
   ∀ (A : Type) (binding_time_resolver : name -> Binding_time.With_name_mode.t)
     (binding_times_and_modes
@@ -680,7 +549,7 @@ Definition canonical_at_mode_aliased_statement : Prop :=
     = Some answer ->
     aliased t answer element.
 
-(* An alias of [canonical_element] that may be used at the name mode
+(* An alias [n] of [canonical_element] that may be used at the name mode
    [order]: it was recorded with that name mode when it was demoted and,
    unless that is [In_types], it still has it in the scope given. *)
 Definition alias_candidate {A : Type}
@@ -698,10 +567,10 @@ Definition alias_candidate {A : Type}
        = order).
 
 (* Where the canonical element may not be used, the answer is an alias
-   that may: one of the least name mode that will do and has such an
-   alias, and no other alias of that name mode is earlier than it. (So
-   asked for [Phantom], an alias recorded as [Phantom] is preferred to
-   one recorded as [Normal], even an earlier one.) *)
+   that may. Its recorded name mode is the least among those of the
+   aliases that may be used, and no such alias with that name mode is
+   earlier than it. So, asked for [Phantom], an alias recorded as
+   [Phantom] wins over one recorded as [Normal], even an earlier one. *)
 Definition earliest_alias_statement : Prop :=
   ∀ (A : Type) (binding_time_resolver : name -> Binding_time.With_name_mode.t)
     (binding_times_and_modes
@@ -732,7 +601,8 @@ Definition earliest_alias_statement : Prop :=
                binding_times_and_modes n' n
              = false).
 
-(* And there is no answer only where no alias may be used. *)
+(* Where the canonical element may not be used, there is no answer
+   exactly when no alias may be used. *)
 Definition no_alias_statement : Prop :=
   ∀ (A : Type) (binding_time_resolver : name -> Binding_time.With_name_mode.t)
     (binding_times_and_modes
@@ -757,12 +627,10 @@ Definition no_alias_statement : Prop :=
 (* Adding an alias                                                          *)
 (* ======================================================================== *)
 
-(* [Aliases.add] is given two canonical elements that have been found to
-   be equal. Three statements say what it answers, whatever the
-   structure. First, when it succeeds: the canonical element of the
-   merged class and the name that was demoted are the two arguments,
-   the later of the two demoted; if neither is earlier than the other,
-   the first is demoted. *)
+(* [Aliases.add] is given two canonical elements found to be equal. When
+   it succeeds, the canonical element of the merged class and the name
+   demoted are the two arguments, the later of the two demoted; if
+   neither is earlier than the other, the first is demoted. *)
 Definition add_result_statement : Prop :=
   ∀ (A : Type) (binding_time_resolver : name -> Binding_time.With_name_mode.t)
     (binding_times_and_modes
@@ -781,8 +649,8 @@ Definition add_result_statement : Prop :=
       Aliases.canonical_element result = canonical_element2
       ∧ simple_of_name (Aliases.demoted_name result) = canonical_element1.
 
-(* Second: the answer is bottom exactly when the two are different
-   constants, which are never equal. *)
+(* The answer is bottom exactly when the two are different constants,
+   which are never equal. *)
 Definition add_bottom_statement : Prop :=
   ∀ (A : Type) (binding_time_resolver : name -> Binding_time.With_name_mode.t)
     (binding_times_and_modes
@@ -796,13 +664,11 @@ Definition add_bottom_statement : Prop :=
           ∧ canonical_element2 = Const c2
           ∧ c1 <> c2).
 
-(* Third: [add] answers when the structure is consistent and the two are
-   canonical and different, which is what [aliases.mli] asks of the
-   caller: neither of the two fatal errors that the model has ([None])
-   happens. This is about the model, whose resolver is total. It does
-   not say that the compiler's [add] returns: for two variables of the
-   unit being compiled with one binding time, the compiler stops in the
-   resolver (discrepancy T3-1). *)
+(* [add] answers, with neither of the model's two fatal errors, when the
+   structure is consistent and the two are canonical and different. The
+   model's resolver is total; the compiler's stops with a fatal error for
+   two variables of the unit being compiled with one binding time
+   (discrepancy T3-1). *)
 Definition add_defined_statement : Prop :=
   ∀ (A : Type) (binding_time_resolver : name -> Binding_time.With_name_mode.t)
     (binding_times_and_modes
@@ -816,8 +682,8 @@ Definition add_defined_statement : Prop :=
       canonical_element1 canonical_element2
     <> None.
 
-(* A canonical name and a constant: [add] answers, whichever comes
-   first, and it is the name that is demoted. *)
+(* In a consistent structure, given a canonical name and a constant, in
+   either order, [add] answers and demotes the name. *)
 Definition add_name_constant_statement : Prop :=
   ∀ (A : Type) (binding_time_resolver : name -> Binding_time.With_name_mode.t)
     (binding_times_and_modes
@@ -839,10 +705,8 @@ Definition add_name_constant_statement : Prop :=
         ∧ Aliases.canonical_element result = Const c).
 
 (* The classes after [add]: the class of the name demoted is merged into
-   that of the canonical element, and every other class is as it was.
-   As an equation: the canonical element of a simple is the new
-   canonical element if it was the one demoted, and has not changed
-   otherwise. *)
+   that of the new canonical element, and every other class is as it
+   was. *)
 Definition add_canonical_element_statement : Prop :=
   ∀ (A : Type) (binding_time_resolver : name -> Binding_time.With_name_mode.t)
     (binding_times_and_modes
@@ -881,11 +745,10 @@ Definition add_aliased_statement : Prop :=
          ∨ (aliased t e canonical_element1 ∧ aliased t e' canonical_element2)
          ∨ (aliased t e canonical_element2 ∧ aliased t e' canonical_element1)).
 
-(* What is canonical afterwards: what was, but for the name demoted. So
-   [add] of two different canonical elements leaves one canonical name
-   fewer. The two have to be different: [add] of a name and itself
-   answers the structure as it was, with that name as the name demoted
-   and as the canonical element. *)
+(* What is canonical afterwards is what was, except the name demoted.
+   The two arguments must differ: [add] of a name and itself answers the
+   structure as it was, with that name as both [Aliases.demoted_name] and
+   [Aliases.canonical_element] of the result. *)
 Definition add_is_canonical_statement : Prop :=
   ∀ (A : Type) (binding_time_resolver : name -> Binding_time.With_name_mode.t)
     (binding_times_and_modes
@@ -902,11 +765,10 @@ Definition add_is_canonical_statement : Prop :=
     (is_canonical (Aliases.add_result_t result) e
      <-> is_canonical t e ∧ e <> simple_of_name (Aliases.demoted_name result)).
 
-(* Whatever is the same on the simples of each class, and on the two
-   arguments, is the same on the simples of each class afterwards. The
-   structure has no kinds and [add] compares none; with the kind that
-   the typing environment gives a simple as the property, this is how
-   the classes stay of one kind. *)
+(* A property shared by the simples of each class and by the two
+   arguments is shared by the simples of each class afterwards. With the
+   kind of a simple as the property, this keeps each class of one kind,
+   which [add] does not check. *)
 Definition add_classes_uniform_statement : Prop :=
   ∀ (A B : Type)
     (binding_time_resolver : name -> Binding_time.With_name_mode.t)
@@ -926,8 +788,7 @@ Definition add_classes_uniform_statement : Prop :=
       aliased (Aliases.add_result_t result) e e' -> property e = property e'.
 
 (* [add] keeps respect: an environment that respects the structure and
-   gives the two arguments the same value respects the result. Nothing
-   is asked of the structure or of the arguments. *)
+   gives the two arguments the same value respects the result. *)
 Definition add_respected_statement : Prop :=
   ∀ (A : Type) (binding_time_resolver : name -> Binding_time.With_name_mode.t)
     (binding_times_and_modes
@@ -957,8 +818,8 @@ Definition add_respected_equal_statement : Prop :=
     eval_simple vars canonical_element1 = eval_simple vars canonical_element2.
 
 (* And it respects the structure as it was, if that was consistent and
-   the two were canonical. So the result says what the structure said
-   and that the two are equal, and nothing more. *)
+   the two were canonical. So the result says what the structure said and
+   that the two are equal, and nothing more. *)
 Definition add_respected_before_statement : Prop :=
   ∀ (A : Type) (binding_time_resolver : name -> Binding_time.With_name_mode.t)
     (binding_times_and_modes
@@ -974,8 +835,8 @@ Definition add_respected_before_statement : Prop :=
     aliases_respected (Aliases.add_result_t result) vars ->
     aliases_respected t vars.
 
-(* [add] keeps the three parts of the invariant, each under what it
-   needs. Consistency: the two arguments are canonical. *)
+(* [add] keeps each of the three parts of the invariant, under what each
+   needs. Consistency needs the two arguments to be canonical. *)
 Definition add_consistent_statement : Prop :=
   ∀ (A : Type) (binding_time_resolver : name -> Binding_time.With_name_mode.t)
     (binding_times_and_modes
@@ -990,7 +851,7 @@ Definition add_consistent_statement : Prop :=
     = Some (Or_bottom.Ok result) ->
     aliases_consistent (Aliases.add_result_t result).
 
-(* The name modes recorded: nothing more. *)
+(* The name modes recorded need nothing more. *)
 Definition add_name_modes_recorded_statement : Prop :=
   ∀ (A : Type) (binding_time_resolver : name -> Binding_time.With_name_mode.t)
     (binding_times_and_modes
@@ -1003,7 +864,8 @@ Definition add_name_modes_recorded_statement : Prop :=
     = Some (Or_bottom.Ok result) ->
     name_modes_recorded binding_times_and_modes (Aliases.add_result_t result).
 
-(* The order: one of the two arguments is earlier than the other. *)
+(* The order needs one of the two arguments to be earlier than the
+   other. *)
 Definition comparable {A : Type}
     (binding_time_resolver : name -> Binding_time.With_name_mode.t)
     (binding_times_and_modes
@@ -1055,12 +917,10 @@ Definition add_earliest_statement : Prop :=
       binding_times_and_modes (Aliases.add_result_t result).
 
 (* Two different simples are comparable unless they are two constants,
-   two symbols, or two variables with the same binding time in the
-   typing environment. The compiler relies on different variables
-   having different binding times there (see the question at
-   [variable_earlier_statement]); that they have is a part of the
-   invariant of the typing environment, where the model is stricter
-   than the compiler (decision D32). *)
+   two symbols, or two variables with the same binding time in the typing
+   environment. The invariant of the typing environment gives different
+   variables different binding times; there the model is stricter than
+   the compiler (decision D32, and the CR at [variable_earlier_statement]). *)
 Definition simples_comparable_statement : Prop :=
   ∀ (A : Type) (binding_time_resolver : name -> Binding_time.With_name_mode.t)
     (binding_times_and_modes
@@ -1068,16 +928,22 @@ Definition simples_comparable_statement : Prop :=
     (e e' : simple),
     e <> e' ->
     match e, e' with
+    (* CR-someday mshinwell: Two different constants, and two different
+       symbols, are left out: neither of the two is earlier than the other
+       ([constant_earliest_statement], [symbol_earlier_statement]). *)
     | Const _, Const _ | Symbol _, Symbol _ => True
     | Var x, Var y =>
+      (* CR-someday mshinwell: Two variables with the same binding time in
+         the typing environment are left out, even when the resolver gives
+         them different binding times ([variable_earlier_statement]). *)
       binding_time_in binding_times_and_modes x
       <> binding_time_in binding_times_and_modes y ->
       comparable binding_time_resolver binding_times_and_modes e e'
     | _, _ => comparable binding_time_resolver binding_times_and_modes e e'
     end.
 
-(* The three together: [add] keeps the invariant. The structure that
-   knows nothing has it. *)
+(* So a successful [add] of two comparable canonical elements keeps the
+   invariant, and the structure that knows nothing has it. *)
 Definition add_well_formed_statement : Prop :=
   ∀ (A : Type) (binding_time_resolver : name -> Binding_time.With_name_mode.t)
     (binding_times_and_modes
@@ -1102,8 +968,8 @@ Definition empty_well_formed_statement : Prop :=
     aliases_well_formed binding_time_resolver binding_times_and_modes
       Aliases.empty.
 
-(* The names that the structure speaks of afterwards are among those it
-   spoke of and the two arguments. *)
+(* The names that the structure mentions afterwards are among those it
+   mentioned and the two arguments. *)
 Definition add_mentioned_statement : Prop :=
   ∀ (A : Type) (binding_time_resolver : name -> Binding_time.With_name_mode.t)
     (binding_times_and_modes
@@ -1118,10 +984,10 @@ Definition add_mentioned_statement : Prop :=
     ∨ simple_of_name n = canonical_element1
     ∨ simple_of_name n = canonical_element2.
 
-(* The invariant reads the typing environment only through the binding
-   time and the name mode that it gives the names the structure speaks
-   of. So it is kept by a change of the types, and by a new entry for a
-   name that the structure does not speak of. *)
+(* The invariant depends on the typing environment only through the
+   binding times and name modes of the names that the structure mentions.
+   So a change of the types, or a new entry for a name that the structure
+   does not mention, keeps it. *)
 Definition well_formed_coincide_statement : Prop :=
   ∀ (A A' : Type)
     (binding_time_resolver : name -> Binding_time.With_name_mode.t)
@@ -1139,9 +1005,9 @@ Definition well_formed_coincide_statement : Prop :=
     aliases_well_formed binding_time_resolver binding_times_and_modes t ->
     aliases_well_formed binding_time_resolver binding_times_and_modes' t.
 
-(* The same of the name modes recorded alone, for an invariant that does
-   not have the order: they are kept when the typing environment gives the
-   same name mode to every name that the structure speaks of. *)
+(* The same for the name modes recorded alone, for an invariant without
+   the order: a typing environment that gives the same name mode to every
+   name that the structure mentions keeps them. *)
 Definition name_modes_recorded_coincide_statement : Prop :=
   ∀ (A A' : Type)
     (binding_times_and_modes
@@ -1158,13 +1024,12 @@ Definition name_modes_recorded_coincide_statement : Prop :=
     name_modes_recorded binding_times_and_modes t ->
     name_modes_recorded binding_times_and_modes' t.
 
-(* The functions take a resolver and the typing environment's map from
-   names to types and binding times, and of the map they read the
-   binding times and the name modes only. So two resolvers that answer
-   alike, and two maps that give every name the same binding time and
-   name mode, whatever they hold beside, are the same to them. (The
-   renaming of a typing environment renames the types in its map: this
-   is what says that the aliases do not see that.) *)
+(* [binding_times_alike]: two of the typing environment's maps, from
+   names to types and binding times, give every name the same binding
+   time and name mode. The functions depend on the map only through
+   these, so they answer alike on two such maps and two resolvers that
+   answer alike: renaming the types of a typing environment does not
+   change what they answer. *)
 Definition binding_times_alike {A B : Type}
     (binding_times_and_modes
       : Keyed.finite_map name (A * Binding_time.With_name_mode.t))
@@ -1226,7 +1091,8 @@ Definition get_canonical_element_exn_alike_statement : Prop :=
         binding_times_and_modes' t element elt_name_mode min_name_mode
         min_binding_time.
 
-(* The compiler's check, and the invariant. *)
+(* The same of the compiler's check [Aliases.invariant] and of the
+   invariant [aliases_well_formed]. *)
 Definition invariant_alike_statement : Prop :=
   ∀ (A B : Type)
     (binding_time_resolver binding_time_resolver'
@@ -1275,8 +1141,9 @@ Definition get_aliases_statement : Prop :=
     aliases_consistent t ->
     (alias_set_has (Aliases.get_aliases t element) e <-> aliased t e element).
 
-(* Every simple of the set has the value of the element, with nothing
-   asked of the structure. *)
+(* In an environment that respects the structure, every simple of the
+   set has the value of the element, even when the structure is not
+   consistent. *)
 Definition respected_aliases_statement : Prop :=
   ∀ (t : Aliases.t) (vars : env) (element e : simple),
     aliases_respected t vars ->

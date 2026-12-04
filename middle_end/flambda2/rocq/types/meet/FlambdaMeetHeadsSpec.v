@@ -26,75 +26,35 @@
  ******************************************************************************)
 
 
-(* What the meets of the heads of kind value keep: the variables that
-   stand for the result of a primitive on the value, the heads that
-   are not null, variants, and the heads that may be null.
+(* Statements that the meets of the heads of kind value are right.
 
    This file is to be reviewed: the definitions of what it is for each
-   part to fit an environment and to be true, and the statements, which
-   are about functions of FlambdaMeet.v. They are in the form of
-   FlambdaMeetStepsSpec.v ([part_meet_ok]), and are for the proof of
-   the contract of the whole meet (FlambdaMeetSpec.v). The proofs are
+   part to fit an environment and to be true of a value, and the
+   statements, which are about functions of FlambdaMeet.v. The proofs are
    in FlambdaMeetHeadsProofs.v, which needs no review.
 
-   A part of a type, here, fits and is true as the type that it makes
-   does ([fits_as_type], [satisfied_as_type]): a head that is not null
-   as the type of the values that are not null and have it; the row of
-   the closures of a set as the type of those closures. What it is for
-   a type to fit is [type_fits] (FlambdaMeetSpec.v), so what is said of
-   a part follows whatever [type_fits] comes to ask.
+   A meet of parts of a type is right when it has [part_meet_ok]
+   (FlambdaMeetStepsSpec.v); the statements serve the proof of the
+   contract of the whole meet (FlambdaMeetSpec.v). A part that makes a
+   type fits an environment, and is true of a value, when that type does
+   ([fits_as_type], [satisfied_as_type]). Every statement but
+   [meet_disjunction_answer_statement] assumes that the meet of two types
+   that are not aliases, [mh], has [meet_expanded_head_keeps] and
+   [meet_expanded_head_sound]. The README.md of middle_end/flambda2/rocq/
+   explains the term contract.
 
-   What is stated so far.
-   - The meet of two variables that stand for the result of one
-     primitive on the value in hand ([Is_int], [Get_tag], [Is_null])
-     is right ([meet_relation_ok_statement]). Such a variable, if there
-     is one, fits an environment that knows it and has it at the kind
-     of naked immediates; it is true where it holds the number that
-     the primitive answers on the value ([variable_is],
-     FlambdaTypeMeaningSpec.v). The number may depend on the static
-     environment, in which it is read what a block is. The meet makes
-     the two variables aliases ([Meet_env.add_alias]): both hold that
-     number.
-   - What [meet_disjunction] answers for each of its two parts
-     ([meet_disjunction_answer_statement]): the part of an input, the
-     bottom of that side, or what the meet of that side answered for
-     the two inputs. It is about the answer only: no environment and
-     no value is supposed. It is for the head that may be null, where
-     what is true of a value that is not null says something of the
-     other side too (the variable for [Is_null] holds 0): the meet of
-     that side never answers a new thing, so the variable answered is
-     that of an input, which the environment of the meet knew, and it
-     holds what it held ([extended_from] keeps the values of the
-     variables that the environment knew).
-   - The meet of two heads that are not null,
-     [meet_head_of_kind_value_non_null], is right
-     ([meet_head_of_kind_value_non_null_ok_statement]), if the meet of
-     two variants and the meet of the rows of two sets of closures
-     are: those two are premises here, each in the same form, to be
-     discharged by their own statements. Two heads made with different
-     constructors have no value in common, but for a variant and a
-     mutable block; no value has the type of a mutable block, in the
-     meaning of types as it is.
-   - The meet of two variants, [meet_variant], is right
-     ([meet_variant_ok_statement]), if the meet of the rows of two
-     sets of blocks is, which is a premise in the same form: the
-     blocks of a variant fit, and are true, as the type of the
-     variants that are blocks among them ([blocks_type]). It is by
-     the statement of the meet of two things that are each one of two
-     alternatives ([meet_disjunction_ok_statement],
-     FlambdaMeetScopesSpec.v), the alternatives being a tagged
-     immediate and a block. The variable for [Is_int] is met outside
-     the two: it holds 1 on a tagged immediate and 0 on a block, by
-     [meet_relation_ok_statement] at the number that reads which the
-     value is.
-   - The meet of two heads that may be null,
-     [meet_head_of_kind_value], is right
-     ([meet_head_of_kind_value_ok_statement]), if the meet of two
-     heads that are not null is; the alternatives are a value that is
-     not null and null. With the three statements before it, it is
-     right if the meets of the rows of blocks and of the rows of
-     closures are ([meet_value_heads_ok_statement]): those two are
-     what is left to prove of the heads of kind value. *)
+   - [meet_relation_ok_statement]: the variables that stand for the result
+     of [Is_int], [Get_tag] or [Is_null] on the value.
+   - [meet_disjunction_answer_statement]: what [meet_disjunction] answers
+     for each of its two parts.
+   - [meet_head_of_kind_value_non_null_ok_statement]: heads that are not
+     null, if the meets of variants and of rows of closures are right.
+   - [meet_variant_ok_statement]: variants, if the meet of rows of blocks
+     is right.
+   - [meet_head_of_kind_value_ok_statement]: heads that may be null, if
+     the meet of heads that are not null is right.
+   - [meet_value_heads_ok_statement]: heads of kind value, if the meets of
+     rows of blocks and of rows of closures are right. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
@@ -113,8 +73,8 @@ Import ListNotations.
 (* A part of a type                                                         *)
 (* ======================================================================== *)
 
-(* A part of a type fits an environment, and is true of the value in
-   hand, as the type that it makes does. *)
+(* A part of a type fits an environment, and is true of the value [v],
+   when the type that [to_type] makes of it does. *)
 Definition fits_as_type {X : Type} (to_type : X -> flambda_type)
     (tenv : Typing_env.t) (x : X) : Prop :=
   type_fits tenv (to_type x).
@@ -133,12 +93,9 @@ Definition type_part_meet_ok {X : Type} (to_type : X -> flambda_type)
 (* The variables that stand for the result of a primitive                   *)
 (* ======================================================================== *)
 
-(* The variable of a type that stands for the result of a primitive on
-   the value of the type, if the type has one, fits an environment: the
-   environment knows it, and has it at the kind of naked immediates.
-   This is what [type_fits] says of it, where a type has it (it is one
-   of the free variables of the type, and [aliases_with_kinds] lists it
-   at that kind). *)
+(* The variable that stands for the result of a primitive on the value,
+   if there is one, fits an environment that knows it and has it at the
+   kind of naked immediates. This is what [type_fits] asks of it. *)
 Definition relation_variable_fits (tenv : Typing_env.t)
     (x : option variable) : Prop :=
   match x with
@@ -148,8 +105,8 @@ Definition relation_variable_fits (tenv : Typing_env.t)
   | None => True
   end.
 
-(* It is true: there is a number for the value in hand, [number], and
-   the variable holds it. *)
+(* Such a variable is true of the value when [number] gives a number [n]
+   at the static environment and the variable, if there is one, holds [n]. *)
 Definition relation_variable_satisfied (number : static_env -> option Z)
     (statics : static_env) (valuation : env) (x : option variable) : Prop :=
   ∃ n : Z, number statics = Some n ∧ variable_is valuation x n.
@@ -166,10 +123,9 @@ Definition meet_relation_ok_statement : Prop :=
 (* What a disjunction answers for each of its two parts                     *)
 (* ======================================================================== *)
 
-(* What [meet_disjunction] may have answered for one of its two parts,
-   of which the inputs have [c1] and [c2]: one of the two; the bottom
-   of that side; or what a call of the meet of that side on the two
-   answered. *)
+(* What [meet_disjunction] may answer for one of its two parts, where
+   its inputs have [c1] and [c2]: one of the two, the bottom of that side,
+   or what the meet of that side answered on the two. *)
 Definition side_answer {C : Type}
     (meet_c : Meet_env.t -> C -> C -> option (Meet_result.t C))
     (bottom_c : unit -> C) (c1 c2 c : C) : Prop :=
@@ -180,6 +136,8 @@ Definition side_answer {C : Type}
       meet_c menv c1 c2 = Some (Meet_result.Ok r menv')
       ∧ c = extract_value r c1 c2.
 
+(* Each of the two parts that [meet_disjunction] answers is a
+   [side_answer] of its side. *)
 Definition meet_disjunction_answer_statement : Prop :=
   ∀ (A B : Type) (join : join_scoped_envs) (choices : meet_choices)
     (mh : meet_expanded_head)
@@ -221,11 +179,10 @@ Definition meet_variant_parts (join : join_scoped_envs)
   meet_variant join choices mh env is_int1 get_tag1 blocks1 immediates1
     is_int2 get_tag2 blocks2 immediates2 extensions1 extensions2.
 
-(* [meet_head_of_kind_value_non_null] is right, for any value, if the
-   meet of two variants and the meet of the rows of two sets of
-   closures are. (Whether a variant is unique, and the allocation mode
-   of closures, are no part of what it is for a type to fit or to be
-   true: the two premises are stated at one of each.) *)
+(* [meet_head_of_kind_value_non_null] is right if the meets of variants and
+   of rows of closures are. The premises fix uniqueness and allocation
+   mode, which do not affect fitting or truth. No value has the type of a
+   [Mutable_block] in the model's meaning of types. *)
 Definition meet_head_of_kind_value_non_null_ok_statement : Prop :=
   ∀ (join : join_scoped_envs) (choices : meet_choices)
     (mh : meet_expanded_head) (v : value),
@@ -244,21 +201,24 @@ Definition meet_head_of_kind_value_non_null_ok_statement : Prop :=
 (* Variants                                                                 *)
 (* ======================================================================== *)
 
-(* The blocks of a variant, as a type: the variants that are blocks
-   among them. *)
+(* The blocks of a variant as a type: a variant with these blocks, no
+   immediates and no extensions. *)
 Definition blocks_type (blocks : row_like_for_blocks) : flambda_type :=
   create_variant false
     (Or_unknown.Known (bottom (Naked_number Kind_naked_immediate)))
     (Or_unknown.Known blocks) No_extensions.
 
-(* [meet_variant] is right, for any value, if the meet of the rows of
-   two sets of blocks is. The join is to have its contract, and the
-   meet is not to define again a variable that the environment knows,
-   as [meet_disjunction_ok_statement] supposes. *)
+(* [meet_variant] is right if the meet of rows of blocks is. Like
+   [meet_disjunction_ok_statement] (FlambdaMeetScopesSpec.v), it assumes
+   that the join has its contract and that [define_again] is false. *)
 Definition meet_variant_ok_statement : Prop :=
   ∀ (join : join_scoped_envs) (choices : meet_choices)
     (mh : meet_expanded_head) (v : value),
     join_scoped_envs_sound join ->
+    (* CR-someday mshinwell: This premise, which the two statements below
+       share, leaves out the meet with the compiler's choices
+       ([compiler_choices], FlambdaMeet.v), which defines again a variable
+       that the environment knows. *)
     define_again choices = false ->
     meet_expanded_head_keeps mh ->
     meet_expanded_head_sound mh ->

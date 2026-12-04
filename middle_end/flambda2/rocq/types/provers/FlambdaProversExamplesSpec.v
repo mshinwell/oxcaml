@@ -29,25 +29,23 @@
 
 (* Examples of what the provers answer.
 
-   This file is to be reviewed with FlambdaProversSpec.v: it is there
-   to show what the provers of FlambdaProvers.v compute on small types,
-   so that the transcription can be read against
-   middle_end/flambda2/types/provers.ml with answers in hand, and to
-   show by an example why the statements of FlambdaProversSpec.v are
-   for a valuation that satisfies the environment strictly. The proofs
-   are in FlambdaProversExamplesProofs.v, which needs no review.
+   This file is to be reviewed with FlambdaProversSpec.v. It shows what
+   the provers of FlambdaProvers.v compute on small types, so that the
+   transcription can be read against middle_end/flambda2/types/provers.ml
+   with answers in hand, and it shows by an example why the statements of
+   FlambdaProversSpec.v are for a valuation that satisfies the environment
+   strictly. The proofs are in FlambdaProversExamplesProofs.v, which needs
+   no review. The README.md of middle_end/flambda2/rocq/ explains the terms
+   valuation and satisfies.
 
-   The first examples are in the empty environment, of types made with
-   the creation functions of FlambdaTypeGrammar.v. The others are in an
-   environment with two variables, [n] of kind value, whose type is
-   that of null alone, and [x], a naked immediate whose type is the
-   relation [Is_null] to [n]: what
+   Most examples are in the empty environment. One section uses an
+   environment of two variables: [n], of kind value, whose type is that of
+   null alone, and [x], a naked immediate whose type is the relation
+   [Is_null] to [n], the type that
    [Simplify_unary_primitive.simplify_is_null] gives the result of
-   [Is_null] of [n]. Then a closure whose value slot holds a naked
-   float, of which the prover of the projection of that slot, asked
-   at the kind value, answers [Invalid]. The last are the answers of
-   the provers of blocks, of closures and of physical equality, in the
-   empty environment. *)
+   [Is_null] of [n]. Another shows a closure whose value slot holds a
+   naked float, where the prover of the projection of the slot, asked at
+   the kind value, answers [Invalid]. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
@@ -70,9 +68,9 @@ Definition example_boxed_float : flambda_type :=
   box_number Boxable_naked_float (unknown (Naked_number Kind_naked_float))
     Alloc_mode.Heap.
 
-(* [Is_int]: yes of the tagged immediates, no of the blocks and of a
-   boxed float; nothing of a value of which nothing is known. With
-   [variant_only] a boxed float is not in the domain. *)
+(* [Is_int] is proved true of a tagged immediate, false of a block or a
+   boxed float, and unknown of an unknown value. The variant-only meet
+   answers false of a block and [Invalid] of a boxed float. *)
 Definition example_is_int_statement : Prop :=
   Provers.prove_is_int Typing_env.create any_tagged_immediate
   = Some (Proof_of_property.Proved true)
@@ -87,8 +85,8 @@ Definition example_is_int_statement : Prop :=
   ∧ Provers.meet_is_int_variant_only Typing_env.create example_boxed_float
     = Some Meet_shortcut.Invalid.
 
-(* The tags of blocks, the numbers of tagged immediates and of naked
-   floats. *)
+(* The provers of the tags of blocks, and of the numbers of tagged
+   immediates and of naked floats. *)
 Definition example_numbers_statement : Prop :=
   Provers.prove_get_tag Typing_env.create
     (blocks_with_these_tags [0; 1] Alloc_mode.Heap)
@@ -112,8 +110,8 @@ Definition example_numbers_statement : Prop :=
   ∧ Provers.meet_naked_floats Typing_env.create (this_naked_immediate 5)
     = Some Meet_shortcut.Invalid.
 
-(* A prover stops where the compiler does: on an alias to a variable
-   that the environment does not know. *)
+(* A prover stops, answering [None], where the compiler does: at an alias
+   to a variable that the environment does not bind. *)
 Definition example_stop_statement : Prop :=
   Provers.prove_is_int Typing_env.create (alias_type_of Value (Var 1%positive))
   = None.
@@ -141,8 +139,8 @@ Definition example_null_env : Typing_env.t :=
   in
   Typing_env.replace_equation tenv (Name_var example_x) example_x_type.
 
-(* The provers read the type of [n] through the alias and through the
-   relation: [n] is null, so it is not a pointer, and [x] is 1. *)
+(* The provers follow the alias to [n] and the relation of [x] to [n]:
+   [n] is null, so it is not a pointer, and [x] is 1. *)
 Definition example_null_answers_statement : Prop :=
   Provers.meet_is_null example_null_env
     (alias_type_of Value (Var example_n))
@@ -159,23 +157,19 @@ Definition example_null_answers_statement : Prop :=
       (alias_type_of (Naked_number Kind_naked_immediate) (Var example_x))
     = Some (Meet_shortcut.Known_result [1]).
 
-(* Where [n] holds null and [x] holds 1 the environment is satisfied
-   strictly, and the answers are true. *)
+(* A valuation in which [n] holds null and [x] holds 1 satisfies the
+   environment strictly, and the answers above are true of it. *)
 Definition example_null_env_strict_statement : Prop :=
   typing_env_satisfied_strictly empty_static_env
     [(example_x, Value_const (Naked_immediate 1));
      (example_n, Value_const Null)]
     example_null_env.
 
-(* Where [n] holds poison and [x] holds 0 the environment is satisfied
-   with the names that hold poison exempt, and not strictly. The type
-   of [x] is true of 0 there, since [Is_null] relates poison to 0; the
-   type of [x] and the types that the environment has for its names
-   are well formed ([well_formed_input], which is the condition of the
-   prover's statement and not an invariant of the environment); and
-   the prover's answer for that type, that the number is 1, is false
-   of the value 0. So
-   [meet_naked_immediates_sound_statement] does not hold with
+(* With [n] poison and [x] 0, the valuation satisfies the environment with
+   poison exempt, but not strictly. The type of [x] holds of 0, since
+   [Is_null] relates poison to 0, and [well_formed_input] holds of it in
+   this environment; yet the prover answers 1. So the statement
+   [meet_naked_immediates_sound_statement] would not hold with
    [typing_env_satisfied] in place of strict satisfaction. *)
 Definition example_null_env_poison_statement : Prop :=
   let valuation : env :=
@@ -201,7 +195,7 @@ Definition example_closure : value :=
   Value_closure 1%positive
     [(example_value_slot, Value_const (Naked_float 0))].
 
-(* Its type: the closure of a set of that one function and that value
+(* Its type: the closure of a set with that one function and that value
    slot, whose contents are a naked float. *)
 Definition example_closure_type : flambda_type :=
   exactly_this_closure unnamed_function_slot
@@ -209,14 +203,9 @@ Definition example_closure_type : flambda_type :=
     [(example_value_slot, unknown (Naked_number Kind_naked_float))]
     Alloc_mode.Heap.
 
-(* The closure has the type, and the projection of the slot has a
-   value, the naked float. Asked at the kind value,
-   [meet_project_value_slot_simple] answers [Invalid]; asked at the
-   kind of the contents it does not. The closure is not in the domain
-   of [meet_project_value_slot_simple_sound_statement] at the kind
-   value, so that statement stands; and it is why the statement does
-   not, alone, make [Invalid] right of the machine (discrepancy
-   T6-4). *)
+(* The closure has the given type, and projecting its slot gives the
+   naked float. The prover answers [Invalid] at kind [Value] and
+   [Need_meet] at the naked float kind (discrepancy T6-4). *)
 Definition example_value_slot_kind_statement : Prop :=
   type_satisfied empty_static_env [] example_closure example_closure_type
   ∧ project_value_slot empty_static_env unnamed_function_slot
@@ -234,9 +223,8 @@ Definition example_value_slot_kind_statement : Prop :=
 (* Blocks, closures and physical equality                                   *)
 (* ======================================================================== *)
 
-(* A block of tag 0 whose two fields are the constants 1 and 2; and
-   one whose fields are a tagged immediate and a block of which
-   nothing more is known. *)
+(* Two immutable blocks of tag 0: one whose fields are the constants 1
+   and 2, and one whose fields are any tagged immediate and any block. *)
 Definition example_pair : flambda_type :=
   immutable_block false 0 (Scannable Value_only) Alloc_mode.Heap
     [this_tagged_immediate 1; this_tagged_immediate 2].
@@ -245,10 +233,9 @@ Definition example_opaque_pair : flambda_type :=
   immutable_block false 0 (Scannable Value_only) Alloc_mode.Heap
     [any_tagged_immediate; any_block].
 
-(* The constructors of a block type, its tag and size, its fields as
-   [Simple]s where they are known, and one field: the field that the
-   block has not, and a field asked at another kind than its type has,
-   are [Invalid]. *)
+(* Provers of a block type: its shape as a variant, its tag and size, its
+   fields as [Simple]s where they are known, and one field. A field that
+   the block does not have, or one asked at another kind, is [Invalid]. *)
 Definition example_blocks_statement : Prop :=
   Provers.prove_variant_like Typing_env.create example_opaque_pair
   = Some
@@ -291,8 +278,9 @@ Definition example_closure_with_code_type : flambda_type :=
     []
     [(example_value_slot, this_tagged_immediate 7)] Alloc_mode.Heap.
 
-(* The entry and the code of a closure type, and the two projections.
-   A block type has no closure. *)
+(* The entry and code ids of a closure type, and the projections of its
+   value slot and function slot. Asked of a block type, the meet of code
+   ids and the projection of the function slot answer [Invalid]. *)
 Definition example_closures_statement : Prop :=
   Provers.prove_single_closures_entry Typing_env.create
     example_closure_with_code_type
@@ -326,9 +314,9 @@ Definition example_boxed_float_of (bits : Z) : flambda_type :=
     (Type_naked_number Kind_naked_float (Ok (No_alias [bits])))
     Alloc_mode.Heap.
 
-(* Physical equality: one constant and two; a block and a tagged
-   immediate; two blocks of which nothing is known; a block and a
-   boxed float; two boxed floats of two numbers; null and null. *)
+(* Physical equality of 1 and 1, of 1 and 2, of a block and a tagged
+   immediate, of two unknown blocks, of a block and a boxed float, of
+   boxed floats with bit patterns 5 and 6, and of null and null. *)
 Definition example_physical_equality_statement : Prop :=
   Provers.prove_physical_equality Typing_env.create (this_tagged_immediate 1)
     (this_tagged_immediate 1)

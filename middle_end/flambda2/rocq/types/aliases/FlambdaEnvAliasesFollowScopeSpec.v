@@ -25,30 +25,25 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* Following aliases keeps scope.
+(* Following aliases from nothing known keeps scope.
 
    This file is to be reviewed: the statement.
 
-   A rewrite keeps scope (FlambdaValidatorEquivarianceSpec.keeps_scope)
-   if, on a term whose code is closed, the code of its result is closed
-   and every variable or continuation that is free in the result is
-   free in the term. FlambdaKeepsScopeSpec.v says it of the
-   rewrites of the validation, one statement to a rewrite, and among
-   them of the [follow_aliases] of FlambdaAliasesSpec.v, which the
-   validator runs today. This is the same of the [follow_aliases] of
-   FlambdaEnvAliasesFollowSpec.v, which is to take its place, from
-   nothing known ([Known.empty]): the statement that the validator
-   needs of it when it moves.
+   The statement says that the [follow_aliases] of
+   FlambdaEnvAliasesFollowSpec.v, started from nothing known
+   ([Known.empty]), keeps scope; the README.md of
+   middle_end/flambda2/rocq/ explains that term. The validation runs the
+   [follow_aliases] of FlambdaAliasesSpec.v, of which
+   FlambdaKeepsScopeSpec.v states that it keeps scope. The rewrite of
+   FlambdaEnvAliasesFollowSpec.v is written to run in the place of that
+   one, and the validation then needs this statement.
 
-   Why it holds: what is known where a subterm is speaks only of
-   variables that are free in the term or bound around the subterm
-   (the names of the aliases, and the [Simple]s of the value slots of
-   the closures recorded), and a variable that is bound again is
-   forgotten first ([Known.bind]). The code that a [Let_static] binds
-   is left as it is, and no continuation is touched.
-
-   The proof is in FlambdaEnvAliasesFollowScopeProofs.v, which needs
-   no review; it follows the one of
+   It holds because, at each subterm, every variable in what is known is
+   free in the whole term or bound around the subterm. When a variable
+   is bound again, [Known.bind] first forgets what was known of it. The
+   code that a [Let_static] binds is left as it is, and no continuation
+   is touched.
+   The proof, in FlambdaEnvAliasesFollowScopeProofs.v, follows the one of
    FlambdaKeepsScopeProofs.v. *)
 
 From Stdlib Require Import ZArith List.

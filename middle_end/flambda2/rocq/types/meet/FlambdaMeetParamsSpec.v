@@ -26,93 +26,32 @@
  ******************************************************************************)
 
 
-(* The equations on the parameters of a continuation, for parameters
-   that the environment does not know.
+(* Adding equations on parameters that the typing environment does not bind.
 
    This file is to be reviewed: three definitions, an example and
    eight statements. The proofs are in FlambdaMeetParamsProofs.v, which
    needs no review.
 
-   The question. The contract agreed for
-   [Typing_env.add_equations_on_params]
-   ([add_equations_on_params_sound], FlambdaMeetSpec.v) does not
-   suppose that the environment knows the parameters. What is proved
-   of the function of the model supposes it
-   ([add_equations_on_params_sound_where_known],
-   FlambdaMeetFuelSpec.v). Is the contract true without the premise?
+   README.md of middle_end/flambda2/rocq/ explains contract and valuation.
 
-   It is not. The equations are added one parameter after the other.
-   The meet for one parameter may call the join, and a join that has
-   its contract ([join_scoped_envs_sound]) may make a variable: any
-   variable that the environments it is given do not know and that
-   is not among the names that the meet is to avoid. A later
-   parameter that the environment does not know is such a variable.
-   If the join makes it and gives it a type, the equation of that
-   parameter is then met with that type, and the value that the
-   parameter has need not have it. [naming_join] is a join that
-   makes one variable of a given name, a naked immediate that is 5
-   or 6; it has the contract ([naming_join_sound_statement]). With
-   it, on an environment that knows the first of two parameters and
-   not the second, where the second holds 7 and is given the type of
-   7 and 8, the function answers the bottom environment
-   ([example_params_answer_statement]), though every premise of the
-   contract holds ([example_params_premises_statement]); so it does
-   not have the contract ([add_equations_on_params_not_sound_statement]).
+   The contract [add_equations_on_params_sound] (FlambdaMeetSpec.v) does
+   not require the typing environment to bind the parameters, and the
+   model's function does not have it with the join [naming_join]
+   ([add_equations_on_params_not_sound_statement]): the meet for one
+   parameter calls the join, which defines a later parameter that the
+   environment does not bind, with a type that its value does not have.
 
-   This is of the model and not of the compiler. A variable that the
-   compiler's join makes ([Variable.create]) differs from every
-   variable that exists, parameters included, whether or not the
-   environment knows them. The model's join has no such supply: it
-   avoids the names that it is given to avoid and those that the
-   environments know (FlambdaMeetEnv.v, [names_to_avoid]), and the
-   function starts with no name to avoid.
+   This is of the model and not of the compiler, whose join makes
+   variables with [Variable.create] that differ from every variable that
+   exists. The model's join avoids only the variables that the
+   environments bind and the names to avoid ([Meet_env.names_to_avoid]),
+   and the function starts with no name to avoid.
 
-   The premise under which the contract is true. Every parameter
-   that the environment does not know is among the names that the
-   meet is to avoid
-   ([meet_env_add_equations_on_params_avoided_statement], for the
-   function of [Meet_env], which takes those names in its
-   environment). A parameter that is not known and is to be avoided
-   stays unknown, since a variable that a meet defines is not among
-   the names to avoid ([new_names_avoided], FlambdaMeetSpec.v), and
-   an equation on a variable that is not known adds nothing: where
-   the function answers, the environment is as it was
-   ([add_equation_on_unknown_statement]). It need not answer: the
-   compiler stops with a fatal error on a name that is not bound.
-   Two instances:
-   - the function as transcribed starts with no name to avoid, so
-     the premise is that every parameter is known: it is the
-     statement that was proved;
-   - a function that starts with the parameters as the names to
-     avoid ([add_equations_on_params_avoiding]) has the contract as
-     agreed, for a join that has its own
-     ([add_equations_on_params_avoiding_sound_statement]). This
-     function is not the transcription: it is here to show what
-     would make the contract true. On the example it does not
-     answer ([example_params_avoiding_answer_statement]); that is
-     one input, and does not show that it never answers where a
-     parameter is not known. What is shown in general is the
-     statement above: of such a parameter the environment answered
-     says nothing.
-
-   A premise on the join alone ("the join makes no variable that is
-   among the parameters") is not stated: a variable becomes known to
-   the environment of the meet through the meet's own definitions
-   after a join too, and what the contract of the meet says of those
-   is said with the names to avoid.
-
-   The join of the model. The variable that it makes is one greater
-   than every name to avoid and every variable that the environments
-   it is given know ([fresh_name], FlambdaJoinMeet.v). A parameter
-   that the environment does not know can be that one, so the join
-   of the model does not by itself keep off the parameters. With the
-   parameters among the names to avoid it does: that a variable made
-   is not among those names is in the half of the join's contract
-   that is not about values, which the join of the model has
-   ([model_join_scoped_envs_keeps_outright_statement],
-   FlambdaJoinMeetFitsSpec.v). The last statement here supposes the
-   whole contract of the join, as every statement about values
-   does. *)
+   [meet_env_add_equations_on_params_avoided_statement] assumes that every
+   parameter that the environment does not bind is among the names to
+   avoid. [add_equations_on_params_avoiding] starts with every parameter
+   among the names to avoid; with [repaired_choices] it has the contract
+   for every join that has the contract of a join. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
@@ -131,14 +70,14 @@ Local Open Scope Z_scope.
 (* A join that makes a variable of a given name                             *)
 (* ======================================================================== *)
 
-(* The type that the join gives the variable: the naked immediates 5
-   and 6. *)
+(* The type that [naming_join] gives its variable: the naked immediates
+   5 and 6. *)
 Definition naming_join_type : flambda_type := these_naked_immediates [5; 6].
 
-(* The join that forgets the environments joined, as
-   [forgetful_join] (FlambdaMeetExamplesSpec.v) does, and makes the
-   variable [q], with that type, if no environment that it is given
-   knows [q] and [q] is not to be avoided. *)
+(* Like [forgetful_join] (FlambdaMeetExamplesSpec.v), this join answers
+   the environment of the meet. It defines [q] with the type
+   [naming_join_type] unless the typing environment of [initial_env] or
+   one of [scoped_envs] binds [q], or [q] is among the names to avoid. *)
 Definition naming_join (q : variable) : join_scoped_envs :=
   fun _meet_expanded_head _cut_after initial_env _initial_tenv scoped_envs =>
     let tenv := Meet_env.typing_env initial_env in
@@ -161,7 +100,7 @@ Definition naming_join (q : variable) : join_scoped_envs :=
            (Meet_env.with_typing_env initial_env tenv)
            (q :: Meet_env.names_to_avoid initial_env)).
 
-(* It has the contract of the join that the meet is given. *)
+(* [naming_join] has the contract of a join, whatever [q]. *)
 Definition naming_join_sound_statement : Prop :=
   ∀ q : variable, join_scoped_envs_sound (naming_join q).
 
@@ -172,7 +111,7 @@ Definition naming_join_sound_statement : Prop :=
 Definition example_known_param : variable := 1%positive.
 Definition example_unknown_param : variable := 2%positive.
 
-(* A value that is not null: an immediate or a block, of which no
+(* A value that is not null: an immediate or a block, of which nothing
    more is known. *)
 Definition example_any_variant : flambda_type :=
   Type_value
@@ -184,8 +123,8 @@ Definition example_any_variant : flambda_type :=
                    No_extensions false))
              Not_null))).
 
-(* The environment knows the first parameter, with that type. It does
-   not know the second. *)
+(* The environment binds the first parameter, with the type
+   [example_any_variant], and does not bind the second. *)
 Definition example_params_env : Typing_env.t :=
   Typing_env.replace_equation
     (Typing_env.add_variable_definition Typing_env.create example_known_param
@@ -196,22 +135,21 @@ Definition example_params : list (variable * flambda_kind) :=
   [(example_known_param, Value);
    (example_unknown_param, Naked_number Kind_naked_immediate)].
 
-(* The types given for the parameters: an immediate or a block of tag
-   0; the naked immediates 7 and 8. Meeting the first with what the
-   environment has calls the join once, for the two alternatives of
-   the variant (an immediate, a block), in the environment of the
-   meet: what the join adds there is added to the environment
-   answered. *)
+(* The types given for the parameters: an immediate or a block of tag 0,
+   and the naked immediates 7 and 8. The meet of the first with its type
+   in the environment calls the join once, on the two alternatives of the
+   variant, and what the join adds goes into the environment answered. *)
 Definition example_param_types : list flambda_type :=
   [immediate_or_blocks_with_these_tags [0] Alloc_mode.Heap;
    these_naked_immediates [7; 8]].
 
-(* A run: the first parameter is an immediate, the second is 7. *)
+(* A valuation in which the first parameter is the tagged immediate 3
+   and the second the naked immediate 7. *)
 Definition example_params_valuation : env :=
   [(example_known_param, Value_const (Tagged_immediate 3));
    (example_unknown_param, Value_const (Naked_immediate 7))].
 
-(* The function, with the join that makes the second parameter. *)
+(* The model's function, with the join that makes the second parameter. *)
 Definition example_add_equations_on_params
     : add_equations_on_params_function :=
   Flambda2_types.add_equations_on_params (naming_join example_unknown_param)
@@ -242,8 +180,8 @@ Definition example_params_answer_statement : Prop :=
     = Some tenv'
     ∧ Typing_env.is_bottom tenv' = true.
 
-(* So the function does not have the contract as agreed, though the join
-   has its own. *)
+(* So the function does not have the contract, although its join has the
+   contract of a join. *)
 Definition add_equations_on_params_not_sound_statement : Prop :=
   join_scoped_envs_sound (naming_join example_unknown_param)
   ∧ ~ add_equations_on_params_sound example_add_equations_on_params.
@@ -252,23 +190,26 @@ Definition add_equations_on_params_not_sound_statement : Prop :=
 (* The premise under which the contract is true                             *)
 (* ======================================================================== *)
 
-(* An equation on a variable that the environment does not know adds
-   nothing: where the function answers, the environment is as it
-   was. No equation is being added when it is called. *)
+(* An equation on a variable that the environment does not bind adds
+   nothing: where [Meet_env.add_equation] answers, it answers the
+   environment it is given. The statement assumes that no equation is
+   being added. *)
 Definition add_equation_on_unknown_statement : Prop :=
   ∀ (mh : meet_expanded_head) (menv menv' : Meet_env.t) (x : variable)
     (ty : flambda_type),
     meet_expanded_head_other_kinds mh ->
     typing_env_fits (Meet_env.typing_env menv) ->
     type_fits (Meet_env.typing_env menv) ty ->
+    (* CR-someday mshinwell: This statement and the next leave out calls
+       made while an equation is being added. *)
     Meet_env.adding_equations_for_names menv = [] ->
     Typing_env.mem None (Meet_env.typing_env menv) (Name_var x) = false ->
     Meet_env.add_equation menv (Name_var x) ty mh = Some menv' ->
     menv' = menv.
 
-(* [Meet_env.add_equations_on_params]: what is added is true, if
-   every parameter that the environment does not know is among the
-   names to avoid. No equation is being added when it is called. *)
+(* Where [Meet_env.add_equations_on_params] answers, some valuation that
+   agrees with [valuation] on the variables of the environment satisfies
+   the environment answered strictly ([meet_env_added]). *)
 Definition meet_env_add_equations_on_params_avoided_statement : Prop :=
   ∀ (mh : meet_expanded_head) (statics : static_env) (valuation : env)
     (menv menv' : Meet_env.t) (params : list (variable * flambda_kind))
@@ -280,6 +221,10 @@ Definition meet_env_add_equations_on_params_avoided_statement : Prop :=
     Meet_env.adding_equations_for_names menv = [] ->
     (∀ ty : flambda_type,
        ty ∈ param_types -> type_fits (Meet_env.typing_env menv) ty) ->
+    (* CR-someday mshinwell: This premise leaves out calls in which a
+       parameter that the environment does not bind is not among the names
+       to avoid; [add_equations_on_params_not_sound_statement] shows that
+       the conclusion can fail there. *)
     (∀ param : variable * flambda_kind,
        param ∈ params ->
        Typing_env.mem None (Meet_env.typing_env menv) (Name_var (fst param))
@@ -297,9 +242,9 @@ Definition meet_env_add_equations_on_params_avoided_statement : Prop :=
     Meet_env.add_equations_on_params menv params param_types mh = Some menv' ->
     meet_env_added statics valuation menv menv'.
 
-(* [Flambda2_types.add_equations_on_params] (FlambdaMeet.v), but that
-   the meet is given the parameters as names to avoid. Not the
-   transcription. *)
+(* [Flambda2_types.add_equations_on_params] (FlambdaMeet.v), except that
+   the meet is given the parameters as names to avoid. It does not
+   transcribe a function of the compiler. *)
 Definition add_equations_on_params_avoiding (join : join_scoped_envs)
     (choices : meet_choices) (fuel : nat)
     : add_equations_on_params_function :=
@@ -310,17 +255,18 @@ Definition add_equations_on_params_avoiding (join : join_scoped_envs)
             (map fst params))
          params param_types (Meet.meet_expanded_head join choices fuel)).
 
-(* It has the contract as agreed, made of the meet that is to be
-   proved with a join that has its own. *)
+(* With [repaired_choices], at any fuel, it has the contract for every
+   join that has the contract of a join. *)
 Definition add_equations_on_params_avoiding_sound_statement : Prop :=
   ∀ (join : join_scoped_envs) (fuel : nat),
     join_scoped_envs_sound join ->
     add_equations_on_params_sound
       (add_equations_on_params_avoiding join repaired_choices fuel).
 
-(* On the example it does not answer, with the join that makes the
-   second parameter (which now may not make it): the second parameter
-   is not known when its equation is added. This is one input. *)
+(* On the example, with [naming_join] of the second parameter, it does
+   not answer: the join may not define the second parameter, which is
+   among the names to avoid, and that parameter is not bound when its
+   equation is added. *)
 Definition example_params_avoiding_answer_statement : Prop :=
   add_equations_on_params_avoiding (naming_join example_unknown_param)
     repaired_choices 3 example_params_env example_params example_param_types

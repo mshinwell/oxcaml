@@ -29,51 +29,30 @@
 (* Examples of meets: the tag of a block, and null.
 
    This file is to be reviewed: two more matches, in the manner of
-   FlambdaMeetMatchExamplesSpec.v, whose definitions are used. The
-   inputs are made by hand: they are scenarios that the two functions
-   suggest, written from a reading of Simplify, and not the trace of
-   a run of the compiler. The fuel is 6. The answers are those of
-   the model.
-   The corresponding concrete scenarios have since been run with
-   both of the compiler's meets, by the workstream of the differential
-   tests of the types library. The type or bottom that the meet
-   returns and the selected queries of a type or of a canonical
-   element agree with the answers recorded here. That does not compare
-   whole resulting environments, nor test the universally quantified
-   parts of these statements.
+   FlambdaMeetMatchExamplesSpec.v, whose definitions are used. The inputs
+   are made by hand from a reading of Simplify, not taken from a run of
+   the compiler. The README.md of middle_end/flambda2/rocq/ explains
+   [meet_to_prove], [compiler_meet] and the join that forgets.
 
-   - A variant that has two constructors with arguments and none
-     without:
-
+   - A match on a variant whose constructors all have arguments:
        type s = P of int | Q of int * int
        let g x = match x with P a -> a | Q (a, _) -> a
-
-     The match reads the tag of [x] and switches on it; each arm
-     loads a field. [Get_tag] records its relation
-     ([simplify_get_tag], simplify/simplify_unary_primitive.ml): the
-     environment is [example_get_tag_env] of
-     FlambdaMeetExamplesSpec.v. The arm for 0 is the step where the
-     meet that is to be proved is not the compiler's
-     (FlambdaMeetSpec.v, "The step that is not sound"): the
-     compiler's says that [x] is a block of tag 0, and the other that
-     [x] is an immediate or a block of tag 0, which calls the join
-     ([tags_arm_statement]; with the join that forgets). The load of
-     the field in that arm then says that [x] is a block: in this
-     scenario the later load gives the same type for [x] after either
-     meet ([tags_load_statement], which is of that type and not of
-     the whole environments).
-   - A value that may be null:
-
+     Here [x] is [example_p], and [example_get_tag_env] is the environment
+     after [Get_tag] of [x] ([simplify_get_tag] in
+     simplify/simplify_unary_primitive.ml). In the arm for 0 of the switch
+     on the tag, the compiler's meet says that [x] is a block of tag 0, and
+     [meet_to_prove], with the join that forgets, says that [x] is an
+     immediate or a block of tag 0 ([tags_arm_statement]; FlambdaMeetSpec.v,
+     "The step that is not sound"). After a load of a field in that arm,
+     both meets give [x] the same type ([tags_load_statement]).
+   - A match on a value that may be null:
        let get (x : int or_null) = match x with Null -> 0 | This n -> n
-
-     [Is_null] records its relation ([simplify_is_null], the same
-     file): the result is 0 or 1 and is [Is_null] of [x], and [x] may
-     be null and has the result for [Is_null]
-     ([null_relation_statement]). In the arm for 1 of the switch on
-     the result, [x] is null ([null_arm_null_statement]); in the arm
-     for 0 it is not, and its type no longer names the result
-     ([null_arm_value_statement]). Both meets answer the same,
-     whatever the join. *)
+     After [Is_null] ([simplify_is_null], the same .ml file), the type of
+     [x] says that it may be null and names the result
+     ([null_relation_statement]). In the arm for 1 of the switch on the
+     result, [x] is null; in the arm for 0 it is not, and its type no longer
+     names the result. In both arms the two meets answer the same, whatever
+     the join ([null_arm_null_statement], [null_arm_value_statement]). *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
@@ -94,11 +73,12 @@ Local Abbreviation naked_immediate := (Naked_number Kind_naked_immediate).
 (* The tag of a block                                                       *)
 (* ======================================================================== *)
 
-(* The parameter and the result of [Get_tag] are [example_p] and
-   [example_tag]; the result of the load. *)
+(* The result of the load. The parameter and the result of [Get_tag]
+   are [example_p] and [example_tag]. *)
 Definition tags_a : variable := 3%positive.
 
-(* A variant that has [example_tag] for [Get_tag]. *)
+(* A variant type that records [example_tag] as the result of [Get_tag],
+   with the immediates and the blocks given. *)
 Definition tags_variant (immediates : Or_unknown.t flambda_type)
     (blocks : row_like_for_blocks) : flambda_type :=
   Type_value
@@ -115,8 +95,8 @@ Definition tags_blocks_of_tag_0 : row_like_for_blocks :=
   Row_like_for_blocks [(0, Or_unknown.Unknown)] Or_bottom.Bottom
     Alloc_mode.Heap_or_local.
 
-(* The arm for 0 of the switch on the tag, with each of the two
-   meets. *)
+(* The environment of the arm for 0 of the switch on the tag, with
+   each of the two meets. *)
 Definition tags_env_arm : Typing_env.t :=
   env_of_meet
     (meet_to_prove forgetful_join 6 example_get_tag_env example_tag_type
@@ -128,8 +108,8 @@ Definition tags_env_arm_compiler : Typing_env.t :=
        example_zero_type).
 
 (* The compiler's meet says that [x] is a block of tag 0, whatever
-   the join; the meet that is to be proved, that it is an immediate or
-   a block of tag 0. *)
+   the join; [meet_to_prove], with the join that forgets, says that it
+   is an immediate or a block of tag 0. *)
 Definition tags_arm_statement : Prop :=
   meet_to_prove forgetful_join 6 example_get_tag_env example_tag_type
     example_zero_type
@@ -146,8 +126,8 @@ Definition tags_arm_statement : Prop :=
            tags_blocks_of_tag_0).
 
 (* The load of the first field in that arm: the result is defined, and
-   the type of [x] is met with the type of the blocks of tag 0 that
-   have at least one field, which is the result. *)
+   the type of [x] is met with the type of the blocks of tag 0 whose
+   first field is the result. *)
 Definition tags_x_type : flambda_type := alias_type_of Value (Var example_p).
 
 Definition tags_load_shape : flambda_type :=
@@ -173,8 +153,7 @@ Definition tags_env_load_compiler : Typing_env.t :=
           Value Name_mode.normal)
        tags_x_type tags_load_shape).
 
-(* The blocks of tag 0 that have at least one field, which is the
-   result of the load. *)
+(* The blocks of tag 0 whose first field is the result of the load. *)
 Definition tags_blocks_loaded : row_like_for_blocks :=
   Row_like_for_blocks
     [(0,
@@ -186,8 +165,9 @@ Definition tags_blocks_loaded : row_like_for_blocks :=
            case_env_extension := empty_env_extension |})]
     Or_bottom.Bottom Alloc_mode.Heap_or_local.
 
-(* Each meet answers, after the arm that it made, and the two
-   environments have one type for [x]: a block. *)
+(* Each meet answers on the environment of its own arm with the result
+   of the load defined, and the environments that the two meets return
+   give [x] the same type: a block of tag 0. *)
 Definition tags_load_statement : Prop :=
   meet_to_prove forgetful_join 6
     (Typing_env.add_variable_definition tags_env_arm tags_a Value

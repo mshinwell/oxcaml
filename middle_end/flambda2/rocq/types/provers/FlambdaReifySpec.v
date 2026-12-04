@@ -27,71 +27,36 @@
 
 
 
-(* What the answers of reification mean.
+(* What the answers of reification say of a value.
 
    This file is to be reviewed: what an answer is said to say of a
    value ([reification_holds]) and the statement. Reification is
-   FlambdaReify.v, which is to be read against
-   middle_end/flambda2/types/reify.ml; the provers that it asks are
-   FlambdaProvers.v, with their statements in FlambdaProversSpec.v,
-   whose header says what a typing environment, a valuation and a
-   well-formed type are here.
+   FlambdaReify.v, to be checked against
+   middle_end/flambda2/types/reify.ml; the provers that it calls are
+   FlambdaProvers.v, with their statements in FlambdaProversSpec.v. The
+   README.md of middle_end/flambda2/rocq/ explains the terms valuation
+   and satisfies.
 
-   What the compiler does with an answer is
-   [Reification.try_to_reify] (simplify/lifting/reification.ml), which
-   simplify/simplify_named.ml calls on the result of a primitive that
-   asks for it (the flag [try_reify] of [Simplify_primitive_result]),
-   with the type that the environment has for the variable being
-   bound.
-   - [Simple s]: the term becomes [s], and the variable an alias of
-     it; but if [s] is the variable being bound the term is left as it
-     is, so that no binding is of itself.
-   - [Lift]: if the variable is bound at the normal name mode and
-     lifting is allowed there, a static constant is made of the answer
-     ([create_static_const]) and bound to a symbol, a new one or one
-     that an equal constant has already ([lift]), and the term becomes
-     that symbol. Otherwise the term is left as it is.
-   - [Invalid]: the term is invalid.
-   - [Cannot_reify]: the term is left as it is.
+   The compiler uses an answer in [Reification.try_to_reify]
+   (simplify/lifting/reification.ml), which simplify/simplify_named.ml
+   calls on the result of a primitive that sets the flag [try_reify] of
+   [Simplify_primitive_result], with the type that the environment has
+   for the bound variable. [Simple s] replaces the term by [s], unless
+   [s] is the bound variable. [Lift] replaces the term by a symbol bound
+   to a static constant made of the answer, a new symbol or one already
+   bound to an equal constant, if the variable is bound at the normal
+   name mode and lifting is allowed. [Invalid] makes the term invalid,
+   and [Cannot_reify] leaves it as it is.
 
-   What is said, of a type, a typing environment and a valuation that
-   satisfies the environment strictly.
-   - [Simple s]: every value of the type is the value of [s] in the
-     valuation. What FlambdaProversSpec.v says of a [Simple] that a
-     prover answers holds of this one: that a term may use it is not
-     said here.
-   - [Lift (Immutable_block tag _ shape fields)]: every value of the
-     type is a block of that tag and of that shape, whose fields are
-     the values of the [Simple]s answered, all of them and in their
-     order.
-   - [Lift (Boxed_number k n)]: every value of the type is a boxed
-     number of that kind, whose contents are the number [n].
-   - [Invalid]: the type has no value.
-   Nothing is said of [Cannot_reify], nor of [None], which is a stop
-   of the compiler.
-
-   What is not said.
-   - That the value may be replaced by a symbol bound to a block or a
-     boxed number made of what is answered. A block and a symbol bound
-     to an equal block are two values of the model, so that the
-     replacement keeps the meaning of the program is for the
-     statement of the rewrite that lifts (decision D6).
-   - Anything of [is_unique], or of the conditions under which the
-     compiler lets a variable be a field of what is lifted
-     ([Reify.var_allowed]: the environment in which the variable must
-     be defined, the variables defined at toplevel, the symbol
-     projections, the allocation mode and
-     [Provers.never_holds_locally_allocated_values]). They are
-     transcribed; allocation modes and scopes of lifting have no
-     meaning in the denotation of types (FlambdaTypeMeaningSpec.v).
-   - Anything under the notion of satisfaction that exempts the names
-     that hold poison: reification trusts what the environment says
-     of a name, as the provers do (discrepancy T6-1).
-
-   The type is to be well formed ([well_formed_input] of
-   FlambdaProversSpec.v), for the numbers of the immediates of a
-   variant and of a type of naked immediates, which
-   [Provers.meet_naked_immediates] reads.
+   [reify_sound_statement] assumes a valuation that satisfies the typing
+   environment strictly, and that the types of the environment and the
+   type reified are well formed ([well_formed_input]). For [Simple s],
+   every value of the type is then the value of [s]. For [Lift], every
+   value of the type is, or is a symbol bound to, the block or the boxed
+   number described by the answer; the fields of the block are the
+   values of the [Simple]s answered, in order. For [Invalid], the type
+   has no value. The file also states the kind of the contents of a
+   boxed number, and gives examples.
 
    The proofs are in FlambdaReifyProofs.v, which needs no review. *)
 
@@ -126,16 +91,25 @@ Definition reification_holds (statics : static_env) (valuation : env)
   | Reification_result.Lift (To_lift.Boxed_number k n) =>
     boxed_number_of statics v
     = Some (const_of_naked_number (Reify.unboxed_number_kind k) n)
+  (* CR-someday mshinwell: Nothing is said of a value whose type
+     reifies to [Cannot_reify]. *)
   | Reification_result.Cannot_reify => True
   | Reification_result.Invalid => False
   end.
 
-(* [Reify.reify], whatever the conditions for lifting a variable. *)
+(* What [Reify.reify] answers holds of every value of the type
+   ([reification_holds]), whatever the conditions under which a variable
+   may be a field of what is lifted. *)
 Definition reify_sound_statement : Prop :=
   ∀ (allowed_if_free_vars_defined_in : Typing_env.t)
     (var_is_defined_at_toplevel var_is_symbol_projection : variable -> bool)
     (statics : static_env) (valuation : env) (tenv : Typing_env.t)
     (t : flambda_type) (result : Reification_result.t) (v : value),
+    (* CR-someday mshinwell: This premise leaves out calls at which a name
+       that holds poison does not have the type that the environment gives
+       it, as can happen after the unboxing of variants. Reification trusts
+       what the environment says of a name, as the provers do (discrepancy
+       T6-1; see the CR at [prover_sound] in FlambdaProversSpec.v). *)
     typing_env_satisfied_strictly statics valuation tenv ->
     well_formed_input tenv t ->
     type_satisfied statics valuation v t ->
@@ -153,20 +127,17 @@ Definition unboxed_number_kind_statement : Prop :=
 (* Examples                                                                 *)
 (* ======================================================================== *)
 
-(* Reification in the empty environment, of types made with the
-   creation functions of FlambdaTypeGrammar.v. No variable is in the
-   types, so the conditions for lifting one are not asked. *)
+(* Reification in the empty environment. The examples use types without
+   variables, made with the creation functions of FlambdaTypeGrammar.v, so
+   the conditions for lifting a variable do not matter. *)
 Definition reify_in_empty_env (t : flambda_type)
     : option Reification_result.t :=
   Reify.reify Typing_env.create (fun _ => false) (fun _ => false)
     Typing_env.create t.
 
-(* A tagged immediate that is an alias of its constant, and one that
-   is a variant of one immediate, are that constant. A block of two
-   fields that are constants is lifted with those fields, and a boxed
-   float of one number with that number. A block of which a field is
-   not known as a [Simple], and a block of which nothing is known, are
-   not reified. The type with no value is invalid. *)
+(* The answers for two tagged immediates, a block of constants, a boxed
+   float, a block with a field not known as a [Simple], a block of which
+   nothing is known, and the type with no value. *)
 Definition example_reify_statement : Prop :=
   reify_in_empty_env (this_tagged_immediate 3%Z)
   = Some (Reification_result.Simple (Const (Tagged_immediate 3%Z)))

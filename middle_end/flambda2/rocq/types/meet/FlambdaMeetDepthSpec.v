@@ -25,172 +25,37 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* The fuel of the meet of types that have no name inside: their depth
-   is enough. And of the meet of a shape with a type that has no
-   extension: two units are enough, and what that meet makes has no
-   extension.
+(* The fuel that is enough for the meet of types with no name inside.
 
    This file is to be reviewed: the definitions and the statements.
-   They go on from FlambdaMeetTerminationSpec.v, whose header says what
-   the fuel is and what it is for it to be enough ([fuel_enough],
-   [meet_fuel_enough]); the functions are those of FlambdaMeet.v. The
-   proofs are in FlambdaMeetDepthProofs.v, which needs no review.
+   They go on from FlambdaMeetTerminationSpec.v, which defines what it is
+   for the fuel to be enough ([fuel_enough], [meet_fuel_enough]); the
+   functions are those of FlambdaMeet.v. The proofs are in
+   FlambdaMeetDepthProofs.v, which needs no review. The README.md of
+   middle_end/flambda2/rocq/ explains the terms fuel, the transcribed meet
+   and the join that forgets.
 
-   What is stated. A type has no name inside, within a depth
-   ([nameless_within]), if
-   - it is not an alias of a name, and no type inside it is one. An
-     alias of a constant is taken as the type that the constant
-     expands to ([Expanded_type.create_const]): the meet of such an
-     alias with a type that is not an alias is the meet of the head of
-     that type with the head of the expansion, and the meet of two
-     such aliases asks no meet;
-   - no variable stands in it for the result of a relation: a variant
-     has none for [Is_int] nor for [Get_tag], a head of values none
-     for [Is_null], and a head of naked immediates has no inverse
-     relation;
-   - it has no extension: a variant has [No_extensions], and a case of
-     a row-like structure the empty extension;
-   - the types inside it (the fields of a block, the immediates of a
-     variant, the contents of a boxed number, the closures and the
-     value slots of a set of closures) are so within one less. The
-     immediates of a variant are not counted if they have no value:
-     the meet of two variants then answers that the immediates have
-     none without a meet of types ([meet_unknown]).
-   So within depth 1 are the types that have no type inside, the flat
-   ones of FlambdaMeetTerminationSpec.v among them
-   ([flat_nameless_statement]), and no type is so within depth 0. A
-   type that is so within a depth is so within any greater
-   ([nameless_within_more_statement]). The alias of a constant is so
-   within depth 2, and within depth 1 unless the constant is a tagged
-   immediate, which expands to a variant whose immediates are the
-   alias of a naked immediate ([const_nameless_statement]).
+   A type has no name inside within a depth ([nameless_within]) when it is
+   not an alias of a name and has no variable for the result of a relation
+   and no extension, and its types inside are so within one less, except
+   the immediates of a variant when they have no value; an alias of a
+   constant counts as the type that the constant expands to. For two
+   such types, that depth of fuel is enough whatever the environment and
+   the choices of the meet, and the meet keeps the typing environment that
+   it is given ([nameless_fuel_enough_statement] to
+   [model_meet_nameless_statement]).
 
-   For two expanded types that have no name inside within a depth,
-   that many units of fuel are enough ([nameless_fuel_enough_statement]),
-   whatever the environment and the choices of the meet. Enough is as
-   in FlambdaMeetTerminationSpec.v: the answer is the same whatever is
-   answered where the fuel runs out. That the meet answers is not
-   said: the answer that is the same may be none ([None]), as it is
-   for two heads of different kinds. And the meet adds nothing: where
-   it answers an environment, the typing environment of that one is
-   the typing environment of the one it was given
-   ([nameless_meet_adds_nothing_statement]). The same for the meet of
-   two types ([nameless_types_fuel_enough_statement],
-   [nameless_types_meet_adds_nothing_statement]).
+   A shape ([shape]) is a type that is not an alias, has no name inside,
+   and whose types inside are unknown or have no value. For a shape and a
+   type with no extension ([extension_free]), in either order, two units of
+   fuel are enough, the meet keeps the typing environment, and a type that
+   the meet makes has no extension; for a bare shape ([bare_shape]), a
+   shape with no nested type except a variant's bottom immediates, one unit
+   is enough.
 
-   What is supposed, of the join that the meet is given
-   ([join_of_nothing]): the join of environments that are each the
-   environment of the meet one scope further, with nothing added,
-   answers an environment that has the typing environment of the
-   environment of the meet, and answers that one environment whatever
-   meet the join is given. The join comes into it although the types
-   have no name: the meet of two variants, and of two row-like
-   structures with more cases than one, meets each alternative in a
-   scope of its own and joins the environments that result, which here
-   are the ones that were entered. The rest of the environment that
-   the join answers (the names to avoid, which are the model's own,
-   and the names that an equation is being added to) may be other than
-   it was given: so the meet is said to keep the typing environment,
-   and no more.
-
-   The join that forgets has the property
-   ([forgetful_join_of_nothing_statement]). The join of the model
-   (FlambdaJoinMeet.v) has it where its fuel for the join of
-   environments is not zero, whatever its test for recovering
-   relations, its depth and its two other amounts of fuel
-   ([model_join_of_nothing_statement], which is
-   FlambdaJoinNothingSpec.model_join_scoped_envs_of_nothing_statement
-   said with the predicate of this file). With no fuel for the join
-   of environments it has it not: an example is run
-   ([example_model_join_statement]) in which, with fuel, the
-   environment that it answers has the typing environment that it was
-   given and is not the environment that it was given, and with no
-   fuel for the environment it answers nothing
-   (FlambdaJoinNothingSpec.model_join_scoped_envs_no_fuel_statement
-   says that of every environment that is not bottom). So what is
-   stated in this file under the hypothesis holds of the meet of the
-   model with such a fuel; it is said once, of the types with no name
-   inside ([model_meet_nameless_statement]). Nothing is stated of the
-   compiler's join.
-
-   The bound is by the depth of the two types and not by that of the
-   environment: the functions of the meet read no type of the
-   environment, as no name is met. What the join reads is not
-   constrained: the hypothesis is on what it answers. A depth that is
-   less is not enough in general: two examples are run, one with no
-   alias ([example_depth_fuel_statement]) and one with the alias of a
-   constant ([example_const_fuel_statement]).
-
-   The meet with a shape. A relation gives the name that it is a
-   relation of a type that says little: [any_block],
-   [any_tagged_immediate], [null], [any_non_null_value], or the blocks
-   of some tags. Such a type is a shape ([shape]): it has no name
-   inside, and the types inside it each say nothing or have no value;
-   those five are shapes. The type that a shape is met with is one
-   that the environment has for a name, and has names inside in
-   general. What is asked of it is that it
-   has no extension ([extension_free]): it is not an alias; a variant
-   in it has [No_extensions], and a case of a row-like structure the
-   empty extension; and if it is a head of naked immediates it has no
-   inverse relation. It may have variables for relations, and nothing
-   is asked of the types inside it, which may be aliases of names.
-   For a shape and such a type, in either order, two units of fuel
-   are enough ([shape_fuel_enough_statement]), and the meet adds
-   nothing to the typing environment
-   ([shape_meet_adds_nothing_statement]), under the same hypothesis on
-   the join. Here the meet does read the environment: where a type
-   inside the second is an alias, it is met with a type that says
-   nothing or has no value, and the meet looks up what the alias is
-   an alias of and the type that the environment has for it. It adds
-   no equation, since that meet answers the type that the name has,
-   or bottom. Two units are reached: an example is run
-   ([example_shape_fuel_statement]), with a shape that has a type
-   inside which says nothing. The shapes that the relations give have
-   no type inside, but for immediates that have no value: they are
-   bare shapes ([bare_shape], [relation_shapes_statement]; a bare
-   shape is a shape, [bare_shape_shape_statement]). For a bare shape
-   and a type that has no extension, in either order, one unit is
-   enough, and the meet adds nothing to the typing environment
-   ([bare_shape_fuel_enough_statement],
-   [bare_shape_meet_adds_nothing_statement]): no meet of types is
-   asked, so the functions of the meet read no type of the
-   environment.
-
-   What the meet with a shape makes. A meet answers one of its two
-   inputs as it is, or a type that it makes ([New_result]). Where the
-   meet of a shape with a type that has no extension makes a type,
-   that type has no extension ([shape_meet_extension_free_statement],
-   at two units of fuel; [bare_shape_meet_extension_free_statement],
-   at one unit for a bare shape; in either order). That the type made
-   differs from the two inputs is not said: the constructor says only
-   that the meet built it. The extensions of a variant and of the
-   cases of a row-like structure are what was added to the
-   environments of the alternatives, and nothing is added there; a
-   head of naked immediates that is made of two that have no inverse
-   relation has none. Nothing is said of the types inside what is
-   made, as nothing is asked of them in a type that has no extension.
-   So a name whose type has no extension, once the type that a
-   relation gives is added to it, has a type with no extension again:
-   the shape, the type that it had, or the type that the meet makes.
-   FlambdaMeetRelationFuelSpec.v rests on this for a scrutinee with
-   several relations.
-
-   The two classes are one test ([plain_type]) with two parameters:
-   whether a head of values may have variables for relations, and
-   what is asked of the types inside. A type with no name inside
-   allows no variable and asks the same of the types inside, one
-   level less ([nameless_type]); a shape allows no variable and asks
-   that the types inside say nothing or have no value; a bare shape
-   allows no variable and no type inside; a type with no extension
-   allows variables and asks nothing of the types inside. In all of
-   them the immediates of a variant may have no value.
-
-   What is not here: names, but for the meet with a shape. An alias of
-   a name, a variable for a relation on both sides, or an extension
-   makes the meet read the environment and add to it, and then the
-   types that are met are those that the environment has, which the
-   meet itself changes. FlambdaMeetTerminationSpec.v says what a bound
-   would rest on there, and what is in its way. *)
+   The statements for any join assume [join_of_nothing] of the join that
+   the meet is given. The examples at the end show that one unit of fuel
+   less is not enough in general. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
@@ -298,7 +163,7 @@ Definition plain_value (head : head_of_kind_value) : bool :=
   end.
 
 (* A head of naked immediates has no inverse relation, whether or not
-   variables for relations are allowed: an inverse relation makes the
+   variables for relations are allowed: an inverse relation can make the
    meet add an equation. *)
 Definition plain_naked_immediate (head : head_of_kind_naked_immediate)
     : bool :=
@@ -312,7 +177,10 @@ Definition plain_descr {head : Type} (plain_head : head -> bool)
   | Ok (Equals _) => false
   end.
 
-(* Of a type that is not an alias. *)
+(* A type that is not an alias and has no extension, whose types inside
+   pass [inside], except the immediates of a variant when they have no
+   value. Its value head allows relation variables only if [relations] is
+   true. *)
 Definition plain_type (ty : flambda_type) : bool :=
   match ty with
   | Type_value ty => plain_descr plain_value ty
@@ -347,8 +215,9 @@ Definition nameless_or_const (inside : flambda_type -> bool)
   | Some (Var _ | Symbol _) => false
   end.
 
-(* A type has no name inside, and what is inside it is no deeper than
-   [depth]. *)
+(* A type with no name inside whose types inside, but for the immediates
+   of a variant that have no value, are so within one less than [depth].
+   No type is so within depth 0. *)
 Fixpoint nameless_within (depth : nat) (ty : flambda_type) : bool :=
   match depth with
   | O => false
@@ -366,13 +235,15 @@ Definition nameless_within_more_statement : Prop :=
     nameless_within depth ty = true ->
     nameless_within depth' ty = true.
 
-(* The flat expanded types have no name inside, within depth 1. *)
+(* The flat expanded types ([flat], FlambdaMeetTerminationSpec.v) have no
+   name inside within depth 1. *)
 Definition flat_nameless_statement : Prop :=
   ∀ expanded : Expanded_type.t,
     flat expanded = true -> nameless_expanded_within 1 expanded = true.
 
-(* An alias of a constant has no name inside within depth 2, and
-   within depth 1 unless the constant is a tagged immediate. *)
+(* An alias of a constant has no name inside within depth 2, and within
+   depth 1 unless the constant is a tagged immediate, which expands to a
+   variant whose immediates are the alias of a naked immediate. *)
 Definition const_nameless_statement : Prop :=
   ∀ (ty : flambda_type) (c : const),
     get_alias_opt ty = Some (Const c) ->
@@ -387,11 +258,10 @@ Definition const_nameless_statement : Prop :=
 (* The join of environments to which nothing was added                      *)
 (* ======================================================================== *)
 
-(* The join of environments, one at least, that are each the
-   environment of the meet one scope further with nothing added,
-   answers an environment that has the typing environment of the
-   environment of the meet; and it answers that one environment
-   whatever meet it is given. *)
+(* Given one environment or more, each the typing environment of the meet
+   one scope further with nothing added, the join answers one environment,
+   the same whatever meet it is given, with the typing environment of the
+   meet. *)
 Definition join_of_nothing (join : join_scoped_envs) : Prop :=
   ∀ (env : Meet_env.t) (scoped_envs : list Typing_env.t),
     scoped_envs <> [] ->
@@ -408,10 +278,9 @@ Definition join_of_nothing (join : join_scoped_envs) : Prop :=
 Definition forgetful_join_of_nothing_statement : Prop :=
   join_of_nothing FlambdaMeetExamplesSpec.forgetful_join.
 
-(* The join of the model, of one environment: that of one variable,
-   one scope further with nothing added. The meet that the join is
-   given is that of expanded types with the choices of the meet that
-   is to be proved, over the join that forgets. *)
+(* An example for the join of the model: one environment, that of one
+   variable one scope further. The join is given the meet of expanded types
+   with [repaired_choices] over the join that forgets. *)
 Definition example_join_env : Typing_env.t :=
   Typing_env.add_variable_definition Typing_env.create 1%positive Value
     Name_mode.normal.
@@ -431,10 +300,9 @@ Definition example_join_fuel (fuel_of_env : nat) : FlambdaJoinMeet.fuels :=
      FlambdaJoinMeet.fuel_of_types := 8;
      FlambdaJoinMeet.fuel_of_meet := 3 |}.
 
-(* With fuel, the environment that the join of the model answers has
-   the typing environment that the join was given, and is not the
-   environment that it was given; with no fuel for the environment the
-   join answers nothing, and so does not have the property. *)
+(* At fuel 8 for environments, the join of the model answers an environment
+   that has the typing environment of the one it was given but is not that
+   one. At fuel 0 it answers nothing, and does not have [join_of_nothing]. *)
 Definition example_model_join_statement : Prop :=
   option_map Meet_env.typing_env
     (example_model_join_answer (example_join_fuel 8))
@@ -446,8 +314,9 @@ Definition example_model_join_statement : Prop :=
         (FlambdaJoinMeet.model_join_scoped_envs
            FlambdaJoinEnv.Join_env.compiler_choices 5 (example_join_fuel 0)).
 
-(* The join of the model has the property, where its fuel for the join
-   of environments is not zero. *)
+(* The join of the model has [join_of_nothing] where its fuel for the join
+   of environments is not zero, as FlambdaJoinNothingSpec.v states in its
+   own terms ([model_join_scoped_envs_of_nothing_statement]). *)
 Definition model_join_of_nothing_statement : Prop :=
   ∀ (join_choices : FlambdaJoinEnv.Join_env.choices) (join_depth : nat)
     (fuel : FlambdaJoinMeet.fuels),
@@ -459,6 +328,8 @@ Definition model_join_of_nothing_statement : Prop :=
 (* The depth is enough                                                      *)
 (* ======================================================================== *)
 
+(* For two expanded types with no name inside within [depth], [depth] units
+   of fuel are enough. *)
 Definition nameless_fuel_enough_statement : Prop :=
   ∀ (join : join_scoped_envs) (choices : meet_choices) (depth : nat)
     (menv : Meet_env.t) (e1 e2 : Expanded_type.t),
@@ -467,9 +338,8 @@ Definition nameless_fuel_enough_statement : Prop :=
     nameless_expanded_within depth e2 = true ->
     fuel_enough join choices depth menv e1 e2.
 
-(* The meet of two such types adds nothing to the typing environment:
-   where it answers an environment, that has the typing environment
-   that the meet was given. *)
+(* Where the meet of two such types answers an environment, its typing
+   environment is the one that the meet was given. *)
 Definition nameless_meet_adds_nothing_statement : Prop :=
   ∀ (join : join_scoped_envs) (choices : meet_choices) (depth : nat)
     (menv menv' : Meet_env.t) (e1 e2 : Expanded_type.t)
@@ -481,7 +351,7 @@ Definition nameless_meet_adds_nothing_statement : Prop :=
     = Some (Meet_result.Ok r menv') ->
     Meet_env.typing_env menv' = Meet_env.typing_env menv.
 
-(* The same for the meet of two types. *)
+(* The fuel is enough for the meet of two such types ([Meet.meet]) too. *)
 Definition nameless_types_fuel_enough_statement : Prop :=
   ∀ (join : join_scoped_envs) (choices : meet_choices) (depth : nat)
     (tenv : Typing_env.t) (t1 t2 : flambda_type),
@@ -490,8 +360,8 @@ Definition nameless_types_fuel_enough_statement : Prop :=
     nameless_within depth t2 = true ->
     meet_fuel_enough join choices depth tenv t1 t2.
 
-(* And the meet of two such types, as it is exposed, answers the
-   typing environment that it was given, where it answers one. *)
+(* Where the meet of two such types ([Meet.meet]) answers a typing
+   environment, it is the one that the meet was given. *)
 Definition nameless_types_meet_adds_nothing_statement : Prop :=
   ∀ (join : join_scoped_envs) (choices : meet_choices) (depth : nat)
     (tenv tenv' : Typing_env.t) (t1 t2 ty : flambda_type),
@@ -501,11 +371,9 @@ Definition nameless_types_meet_adds_nothing_statement : Prop :=
     Meet.meet join choices depth tenv t1 t2 = Some (Or_bottom.Ok (ty, tenv')) ->
     tenv' = tenv.
 
-(* The meet of the model (FlambdaJoinMeet.model_meet), of two such
-   types, with fuel for the join of environments and a fuel of the
-   meet that is the depth or more: that fuel of the meet is enough,
-   and the meet answers the typing environment that it was given,
-   where it answers one. *)
+(* The same for the meet of the model ([model_meet], FlambdaJoinMeet.v),
+   where its fuel for the join of environments is not zero and its fuel of
+   the meet is at least the depth: that fuel of the meet is enough. *)
 Definition model_meet_nameless_statement : Prop :=
   ∀ (join_choices : FlambdaJoinEnv.Join_env.choices) (choices : meet_choices)
     (join_depth depth : nat) (fuel : FlambdaJoinMeet.fuels)
@@ -526,14 +394,13 @@ Definition model_meet_nameless_statement : Prop :=
 (* The meet with a shape                                                    *)
 (* ======================================================================== *)
 
-(* A type that says nothing or that has no value; it is not an
-   alias. *)
+(* A type that is unknown or has no value; it is not an alias. *)
 Definition says_nothing_or_no_value (ty : flambda_type) : bool :=
   is_obviously_unknown ty || is_obviously_bottom ty.
 
 (* A shape: a type that is not an alias, has no variable for a
-   relation and no extension, and whose types inside each say nothing
-   or have no value. *)
+   relation and no extension, and whose types inside are each unknown or
+   have no value. *)
 Definition shape (ty : flambda_type) : bool :=
   plain_type false says_nothing_or_no_value ty.
 
@@ -543,8 +410,8 @@ Definition shape (ty : flambda_type) : bool :=
 Definition extension_free (ty : flambda_type) : bool :=
   plain_type true (fun _ => true) ty.
 
-(* A bare shape: a shape with no type inside, but for immediates that
-   have no value. *)
+(* A bare shape: a shape with no type inside, except the immediates of a
+   variant when they have no value. *)
 Definition bare_shape (ty : flambda_type) : bool :=
   plain_type false (fun _ => false) ty.
 
@@ -577,10 +444,8 @@ Definition shape_meet_adds_nothing_statement : Prop :=
        = Some (Meet_result.Ok r menv') ->
        Meet_env.typing_env menv' = Meet_env.typing_env menv).
 
-(* What that meet makes has no extension: where its answer is a type
-   that it makes ([New_result]) and not one of the two inputs as it is,
-   that type has none. That it is not equal to an input is not said:
-   the constructor says only that the meet built it. *)
+(* Where that meet answers with [New_result], the constructor of a type
+   that it builds, that type has no extension. *)
 Definition shape_meet_extension_free_statement : Prop :=
   ∀ (join : join_scoped_envs) (choices : meet_choices)
     (menv menv' : Meet_env.t) (e1 e2 e : Expanded_type.t),
@@ -632,10 +497,9 @@ Definition bare_shape_meet_extension_free_statement : Prop :=
        = Some (Meet_result.Ok (New_result e) menv') ->
        extension_free (Expanded_type.to_type e) = true).
 
-(* The types that a relation gives the name it is a relation of
-   ([reduce_inverse_relations], FlambdaMeet.v) are bare shapes; the
-   last two are what the compiler's choice and the repaired choice
-   give for [Get_tag]. *)
+(* The types that a relation gives the name it relates are bare shapes
+   ([reduce_inverse_relations], FlambdaMeet.v); the last two are those that
+   [compiler_choices] and [repaired_choices] give for [Get_tag]. *)
 Definition relation_shapes_statement : Prop :=
   bare_shape any_non_null_value = true
   ∧ bare_shape null = true
@@ -650,11 +514,9 @@ Definition relation_shapes_statement : Prop :=
 (* An example                                                               *)
 (* ======================================================================== *)
 
-(* A block of one field of which nothing is known, met with itself. It
-   has no name inside within depth 2, and not within depth 1. With the
-   meet that is to be proved and the join that forgets, the meet
-   answers with two units of fuel, and with one it does not: the meet
-   of the fields is then asked of a meet that has no fuel. *)
+(* A block with one unknown field, met with itself: it has no name inside
+   within depth 2 but not 1, and [meet_to_prove] over the join that forgets
+   answers at fuel 2 but not at 1, where the fields are met with no fuel. *)
 Definition example_depth_block : flambda_type :=
   immutable_block false 0%Z (Scannable Value_only) Alloc_mode.Heap
     [unknown Value].
@@ -670,13 +532,9 @@ Definition example_depth_fuel_statement : Prop :=
       example_depth_block example_depth_block
     = None.
 
-(* A block of one field that is the tagged immediate 3, an alias of
-   the constant, met with a block of one field that is the tagged
-   immediate 3 or 4, which is not an alias. Both have no name inside
-   within depth 3, and the first not within depth 2: the alias is
-   taken as the variant that the constant expands to, whose
-   immediates are the alias of the naked immediate 3. The meet answers
-   with three units of fuel and not with two. *)
+(* A block whose field is the alias of the tagged immediate 3, met with one
+   whose field is the tagged immediate 3 or 4. Both have no name inside within
+   depth 3, the first not within 2, and the meet answers at fuel 3, not 2. *)
 Definition example_const_block (field : flambda_type) : flambda_type :=
   immutable_block false 0%Z (Scannable Value_only) Alloc_mode.Heap [field].
 
@@ -694,10 +552,9 @@ Definition example_const_fuel_statement : Prop :=
       block1 block2
     = None.
 
-(* A boxed float of which nothing is known, which is a shape, met with
-   the boxed float whose contents are the variable [x]. The meet
-   answers with two units of fuel and not with one: the type that the
-   environment has for [x] is met with the contents of the shape. *)
+(* A boxed float of which nothing is known, a shape, met with the boxed
+   float whose contents are the variable 1. The meet answers at fuel 2 and
+   not at 1: the type of the variable is met with the contents of the shape. *)
 Definition example_shape_env : Typing_env.t :=
   Typing_env.add_variable_definition Typing_env.create 1%positive
     (Naked_number Kind_naked_float) Name_mode.normal.

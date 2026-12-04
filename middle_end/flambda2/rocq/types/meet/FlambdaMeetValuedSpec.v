@@ -25,114 +25,36 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* What a meet adds, said of the equations themselves; and the variables
-   of which nothing is said.
+(* A precise form of what the contract of the meet says of equations.
 
    This file is to be reviewed: the definitions and the statements.
    The proofs are in FlambdaMeetValuedProofs.v, which needs no review;
    the laws that they use are proved in FlambdaMeetValuedLaws.v.
 
-   What it is for. The contract of a meet (FlambdaMeetSpec.v) says of
-   the equations only this: whatever the scope, if every equation
-   after it was on a name that has a value, the same is true
-   afterwards ([keeps_equations_valued]). For a scope after which the
-   environment given has an equation on a name without a value, that
-   says nothing of the equations that the environment answered has
-   after that scope. For another scope it may still say something.
-   A join makes such environments: it gives an equation to a variable
-   that only some of the environments joined define, and that variable
-   has no value on a run through another (discrepancy T5-5). After
-   that equation, and for such a scope, this clause of the contract
-   does not by itself keep a meet from giving an equation to another
-   variable that has no value.
+   Of the equations, the contract of the meet (FlambdaMeetSpec.v) asks
+   only [keeps_equations_valued]: for every scope, if every equation after
+   it was on a name that has a value, the same holds afterwards. If the
+   input has such an equation on a name without a value after the chosen
+   scope, the clause asks nothing at that scope. The n-way join can
+   introduce such an equation (T5-5, T5-10).
+   [keeps_precisely] asks, whatever the environment given, that each
+   equation after a scope be on a name that had one there before or that
+   has a value, and it implies [keeps_equations_valued].
 
-   Here the same is said in a form that does not suppose it of the
-   environment given ([keeps_precisely]). It has two parts.
-   - [equations_added_valued]: an equation that the environment
-     answered has after a scope is on a name that had an equation
-     after that scope in the environment given, or on a name that has
-     a value. In the first case, if the name had a value in the first
-     valuation, it has a value in the second.
-   - [untouched_stay]: a variable that is canonical, has the unknown
-     type ([untouched]) and has no value is so afterwards.
-   It implies [keeps_equations_valued], which stays as it is
-   ([keeps_precisely_gives_statement]).
-
-   The contracts with the relation as a parameter. Three definitions
-   of the signed files speak of the equations:
-   [meet_expanded_head_sound] and [join_scoped_envs_sound]
-   (FlambdaMeetSpec.v) and [meet_env_added] (FlambdaMeetEnvSpec.v).
-   Each is written again here with a relation where it has
-   [keeps_equations_valued] ([meet_expanded_head_sound_with],
-   [join_scoped_envs_sound_with], [meet_env_added_with]); nothing
-   else differs, and the comments of the signed text are not
-   repeated. With [keeps_equations_valued] for the relation each is
-   the signed definition, by computation (three statements,
-   [..._is_sound_statement] and [added_with_valued_is_added_statement]).
-   These equalities check the definitions at the relation of the
-   contract only. How the parameter is used at another relation is to
-   be read in the definitions themselves. With [keeps_precisely]
-   they are the precise contracts ([meet_expanded_head_precise],
-   [join_scoped_envs_precise], [meet_env_added_precisely]).
-
-   What is stated.
-   - The precise contract of a meet of expanded types implies the
-     signed one ([meet_precise_gives_sound_statement]).
-   - With a join that has the precise contract, the meet of expanded
-     types that the meet to be proved is made of has the precise
-     contract at every fuel ([meet_to_prove_precise_statement]).
-   - The join that forgets (FlambdaMeetExamplesSpec.v) has the precise
-     contract ([forgetful_join_precise_statement]); so the meet of
-     expanded types made with it has, with no premise
-     ([meet_with_forgetful_precise_statement]).
-   - [Meet_env.add_equation] and [Meet_env.add_env_extension], with a
-     meet of expanded types that has the precise contract, add in the
-     precise form ([add_equation_precise_statement],
-     [add_env_extension_precise_statement]).
-
-   What is NOT here.
-   - Nothing is said of a meet whose join does not have the precise
-     contract. The precise contract of a join is not the signed one
-     with one clause more: it supposes more of the meet that the join
-     is given (the precise contract) and answers more (the precise
-     relation). So it does not follow from the signed one, and
-     nothing here shows that the signed one follows from it. The only
-     join shown to have it is the join that forgets. The model's own
-     n-way join (FlambdaJoinEnv.v) has not even the signed contract
-     on every run: it gives an equation to a variable that has no
-     value (discrepancies T5-5 and T5-10; the comment of
-     [keeps_equations_valued], FlambdaMeetSpec.v). So nothing here is
-     about the compiler's meet with the compiler's join.
-   - The premises about environments, types, static environments and
-     values are the signed ones. The premise about the meet of
-     expanded types that the join and the two functions of
-     [Meet_env] are given is stronger: it is the precise contract. A
-     meet is still given two types and a value that has both, and an
-     equation is still added only with a value of its type in hand.
-     What a meet does to a name that has no value and is given a type
-     is not said here.
-   - The relation is about names, and only about what its two parts
-     list. It does not say that an equation of the environment given
-     is kept, nor that the type of an equation is the same. So a
-     variable that had an equation, has no value and is not
-     untouched may have its equation replaced by one of another type,
-     at the same scope, and still have no value: the first case of
-     [equations_added_valued] allows it. "Precise" is said of the
-     form of the first part, which supposes nothing of the equations
-     of the environment given. It is not a statement that nothing
-     changes for a name without a value.
-   - [untouched_stay] is not an invariant of environments. It says,
-     of every variable that is untouched and has no value, that it
-     is so afterwards. It is not shown that a meet keeps "every
-     variable that has no equation in any level is untouched": of a
-     variable that has a value and no equation nothing is said.
-   - The functions of [Flambda2_types] (the meet of types,
-     [add_equation], [add_env_extension], [add_equations_on_params])
-     are not stated in the precise form: only the meet of expanded
-     types and the two functions of [Meet_env] are.
-   - As in the signed files: nothing is said of a meet that does not
-     answer, and the meet is the one with the choices that are to be
-     proved ([repaired_choices]), not the compiler's. *)
+   The contracts of the meet of expanded types ([meet_expanded_head]), of
+   the join and of [Meet_env] take the relation as a parameter: at
+   [keeps_equations_valued] they are those of FlambdaMeetSpec.v and
+   FlambdaMeetEnvSpec.v, at [keeps_precisely] the precise contracts. The
+   file states that:
+   - the precise contract of a meet of expanded types implies the contract;
+   - with a join that has the precise contract, so has the meet of expanded
+     types of the transcribed meet with [repaired_choices], at every fuel;
+   - the join that forgets has the precise contract, and so has the meet of
+     expanded types made with it;
+   - [Meet_env.add_equation] and [Meet_env.add_env_extension], given a meet
+     with [meet_expanded_head_keeps] and the precise contract, conclude
+     [meet_env_added_precisely].
+   The README.md of middle_end/flambda2/rocq/ explains the terms used. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
@@ -150,12 +72,8 @@ Import ListNotations.
 (* The relation                                                             *)
 (* ======================================================================== *)
 
-(* The variable is canonical, and its type is the unknown type of the
-   kind. (What is meant is a variable that the environment did not
-   know, just after it is defined in an environment that has its
-   invariant; that such a variable is so is not stated in this file.)
-   Nothing is said of the equations of the levels, of the binding
-   time or of the name mode. *)
+(* The variable is canonical, and its type is the unknown type of kind
+   [k]. *)
 Definition untouched (tenv : Typing_env.t) (x : variable) (k : flambda_kind)
     : Prop :=
   is_canonical (Typing_env.aliases tenv) (Var x)
@@ -172,12 +90,11 @@ Definition equated_after (tenv : Typing_env.t) (cut_after : Scope.t)
     ∧ (n, ty)
       ∈ Typing_env_level.equations (Typing_env.One_level.level one_level).
 
-(* Whatever the scope, an equation that the second environment has
-   after it is on a name that had an equation after it in the first,
-   or on a name that has a value in the second valuation. In the
-   first case, if the name had a value in the first valuation, it has
-   one in the second. The equation that the first environment had may
-   be of another type and in another level. *)
+(* For every scope, an equation that [tenv'] has after it is on a name that
+   had an equation after it in [tenv], or on a name that has a value in
+   [valuation']. In the first case, if the name had a value in [valuation],
+   it has one in [valuation']; the two equations may differ in type and in
+   level. *)
 Definition equations_added_valued (tenv tenv' : Typing_env.t)
     (valuation valuation' : env) : Prop :=
   ∀ (cut_after : Scope.t) (one_level : Typing_env.One_level.t) (n : name)
@@ -192,8 +109,7 @@ Definition equations_added_valued (tenv tenv' : Typing_env.t)
         ∃ v' : value, value_of_name valuation' n = Some v'))
     ∨ ∃ v : value, value_of_name valuation' n = Some v.
 
-(* Every variable that was untouched and had no value is untouched
-   and has no value. *)
+(* A variable that is [untouched] and has no value stays so. *)
 Definition untouched_stay (tenv tenv' : Typing_env.t)
     (valuation valuation' : env) : Prop :=
   ∀ (x : variable) (k : flambda_kind),
@@ -206,7 +122,7 @@ Definition keeps_precisely (tenv tenv' : Typing_env.t)
   equations_added_valued tenv tenv' valuation valuation'
   ∧ untouched_stay tenv tenv' valuation valuation'.
 
-(* It implies what the contract of a meet says of the equations. *)
+(* The relation implies what the contract of a meet says of equations. *)
 Definition keeps_precisely_gives_statement : Prop :=
   ∀ (tenv tenv' : Typing_env.t) (valuation valuation' : env),
     keeps_precisely tenv tenv' valuation valuation' ->
@@ -216,8 +132,8 @@ Definition keeps_precisely_gives_statement : Prop :=
 (* The contracts, with the relation as a parameter                          *)
 (* ======================================================================== *)
 
-(* [meet_expanded_head_sound] (FlambdaMeetSpec.v), with [keeps] where
-   it has [keeps_equations_valued]. *)
+(* [meet_expanded_head_sound] (FlambdaMeetSpec.v), with [keeps] in the
+   place of [keeps_equations_valued]. *)
 Definition meet_expanded_head_sound_with
     (keeps : Typing_env.t -> Typing_env.t -> env -> env -> Prop)
     (meet_head : meet_expanded_head) : Prop :=
@@ -242,9 +158,9 @@ Definition meet_expanded_head_sound_with
           (Expanded_type.to_type (extract_value r expanded1 expanded2))
       ∧ keeps tenv (Meet_env.typing_env menv') valuation valuation'.
 
-(* [join_scoped_envs_sound] (FlambdaMeetSpec.v), with [keeps] where it
-   has [keeps_equations_valued], and with the definition above where
-   it has [meet_expanded_head_sound]. *)
+(* [join_scoped_envs_sound] (FlambdaMeetSpec.v), with [keeps] in the place
+   of [keeps_equations_valued] and the definition above in the place of
+   [meet_expanded_head_sound]. *)
 Definition join_scoped_envs_sound_with
     (keeps : Typing_env.t -> Typing_env.t -> env -> env -> Prop)
     (join : join_scoped_envs) : Prop :=
@@ -297,7 +213,7 @@ Definition join_scoped_envs_sound_with
         simple_of_kind scoped_env s kind ->
         simple_of_kind (Meet_env.typing_env result) s kind.
 
-(* [meet_env_added] (FlambdaMeetEnvSpec.v), with [keeps] where it has
+(* [meet_env_added] (FlambdaMeetEnvSpec.v), with [keeps] in the place of
    [keeps_equations_valued]. *)
 Definition meet_env_added_with
     (keeps : Typing_env.t -> Typing_env.t -> env -> env -> Prop)
@@ -310,8 +226,8 @@ Definition meet_env_added_with
     ∧ typing_env_satisfied_strictly statics valuation' tenv'
     ∧ keeps tenv tenv' valuation valuation'.
 
-(* With the relation of the contract, the three are the signed
-   definitions. *)
+(* At [keeps_equations_valued], the three definitions above are those of
+   FlambdaMeetSpec.v and FlambdaMeetEnvSpec.v. *)
 Definition sound_with_valued_is_sound_statement : Prop :=
   ∀ meet_head : meet_expanded_head,
     meet_expanded_head_sound_with keeps_equations_valued meet_head
@@ -342,19 +258,18 @@ Definition meet_env_added_precisely (statics : static_env) (valuation : env)
     (menv menv' : Meet_env.t) : Prop :=
   meet_env_added_with keeps_precisely statics valuation menv menv'.
 
-(* The precise contract of a meet of expanded types implies the signed
-   one. *)
+(* The precise contract of a meet of expanded types implies the
+   contract. *)
 Definition meet_precise_gives_sound_statement : Prop :=
   ∀ meet_head : meet_expanded_head,
     meet_expanded_head_precise meet_head ->
     meet_expanded_head_sound meet_head.
 
-(* With a join that has the precise contract, the meet of expanded
-   types that the meet to be proved is made of has the precise
-   contract, whatever the fuel. The first part is the "keeps" part of
-   what [meet_to_prove_expanded_heads_statement]
-   (FlambdaMeetClosuresSpec.v) concludes; the premise on the join
-   here is [join_scoped_envs_precise], not the signed contract. *)
+(* With a join that has the precise contract, the meet of expanded types
+   of the transcribed meet with [repaired_choices] has, at every fuel,
+   [meet_expanded_head_keeps] and the precise contract. The first conjunct
+   is also concluded by [meet_to_prove_expanded_heads_statement]
+   (FlambdaMeetClosuresSpec.v), which assumes the contract of the join. *)
 Definition meet_to_prove_precise_statement : Prop :=
   ∀ (join : join_scoped_envs) (fuel : nat),
     join_scoped_envs_precise join ->
@@ -368,17 +283,17 @@ Definition meet_to_prove_precise_statement : Prop :=
 Definition forgetful_join_precise_statement : Prop :=
   join_scoped_envs_precise forgetful_join.
 
-(* So the meet of expanded types made with it has the precise
-   contract, with no premise. *)
+(* The meet of expanded types made with the join that forgets has the
+   precise contract at every fuel. *)
 Definition meet_with_forgetful_precise_statement : Prop :=
   ∀ fuel : nat,
     meet_expanded_head_precise
       (Meet.meet_expanded_head forgetful_join repaired_choices fuel).
 
-(* [Meet_env.add_equation]: [meet_env_add_equation_sound_statement]
-   (FlambdaMeetEnvSpec.v), with the precise contract of the meet of
-   expanded types for a premise and the precise form for what is
-   added. *)
+(* [meet_env_add_equation_sound_statement] (FlambdaMeetEnvSpec.v) for
+   [Meet_env.add_equation], with the precise contract of the meet of
+   expanded types as a premise and the precise form of what is added as
+   the conclusion. *)
 Definition add_equation_precise_statement : Prop :=
   ∀ (mh : meet_expanded_head) (statics : static_env) (valuation : env)
     (menv menv' : Meet_env.t) (n : name) (ty : flambda_type) (v : value),
@@ -390,14 +305,16 @@ Definition add_equation_precise_statement : Prop :=
     statics_valid statics ->
     typing_env_satisfied_strictly statics valuation (Meet_env.typing_env menv)
     ->
+    (* CR-someday mshinwell: This premise leaves out calls that add an
+       equation on a name that has no value in the run, such as a variable
+       that the n-way join brings in from another environment joined. *)
     value_of_name valuation n = Some v ->
     type_satisfied statics valuation v ty ->
     Meet_env.add_equation menv n ty mh = Some menv' ->
     meet_env_added_precisely statics valuation menv menv'.
 
-(* [Meet_env.add_env_extension]:
-   [meet_env_add_env_extension_sound_statement] (FlambdaMeetEnvSpec.v),
-   in the same way. *)
+(* [meet_env_add_env_extension_sound_statement] (FlambdaMeetEnvSpec.v) for
+   [Meet_env.add_env_extension], in the same way. *)
 Definition add_env_extension_precise_statement : Prop :=
   ∀ (mh : meet_expanded_head) (statics : static_env) (valuation : env)
     (menv menv' : Meet_env.t) (extension : env_extension),

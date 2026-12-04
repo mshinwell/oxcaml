@@ -25,60 +25,33 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* The meet of the rows of two sets of closures; and the contract of
-   the meet, from the contract of the join.
+(* The meet of the rows of closures, and the contract of [meet_to_prove].
 
    This file is to be reviewed: the statements. The proofs are in
-   FlambdaMeetClosuresProofs.v, which needs no review.
+   FlambdaMeetClosuresProofs.v, which needs no review. The README.md of
+   middle_end/flambda2/rocq/ explains the terms contract, transcribed meet
+   and fuel.
 
-   - The meet of the rows of the closures of two sets is right
-     ([meet_row_like_for_closures_ok_statement]), in the form of
-     FlambdaMeetHeadsSpec.v ([type_part_meet_ok]): a row fits an
-     environment, and is true of the value in hand, as the type of
-     closures that it makes does. It is the proposition
-     [meet_row_like_for_closures_right] of FlambdaMeetRowLikeSpec.v,
-     and with the rows of blocks, proved there, it is what the meet of
-     two heads of kind value was waiting for
-     (FlambdaMeetHeadsSpec.v, [meet_value_heads_ok_statement]). It
-     supposes what the rows of blocks suppose: the join's contract,
-     the two choices of the meet that is to be proved (a variable
-     that the environment knows is not defined again; the variables
-     of a case that is alone are lifted), and the two contracts of
-     the meet of expanded types.
-
-   - So the meet that is to be proved has its contract
-     ([meet_to_prove_sound_statement]): [transcription_sound
-     meet_to_prove] of FlambdaMeetSpec.v. For every join that has
-     [join_scoped_envs_sound] and every fuel, [meet_to_prove join
-     fuel] has [meet_contract]. This is what FlambdaMeetSpec.v says
-     is to be proved of the transcribed meet.
-
-   - And the functions that add to a typing environment, made of that
-     meet, have their contracts
-     ([typing_env_functions_of_meet_to_prove_statement]):
-     [Typing_env.add_equation] and [Typing_env.add_env_extension] as
-     FlambdaMeetSpec.v states them, and
-     [Typing_env.add_equations_on_params] for parameters that the
-     environment knows (FlambdaMeetFuelSpec.v says why).
-
-   - And the meet of expanded types that it is made of has its two
-     contracts at every fuel
-     ([meet_to_prove_expanded_heads_statement]). They are the
-     premises of the statements of FlambdaMeetFuelSpec.v about the
-     meet of types and the functions that add to a typing
-     environment; the two statements above are those statements with
-     this premise discharged.
-
-   What these do not say. The contracts say nothing of a meet that
-   does not answer: the fuel may run out, and it is not shown that
-   some fuel is enough. The meet is the one with the choices that are
-   to be proved, which is not the compiler's on the three points of
-   [meet_choices] (FlambdaMeet.v), nor on the one state at which the
-   model stops and the compiler does not (FlambdaMeetEnv.v). And the
-   join is any function that has [join_scoped_envs_sound]; that the
-   compiler's join has it is not shown here, and it has it only for
-   the runs that the conditions of the join's own statements
-   describe. *)
+   - [meet_row_like_for_closures_ok_statement]: the meet of the rows of two
+     sets of closures has [type_part_meet_ok] (FlambdaMeetHeadsSpec.v) at
+     the type of closures of a row ([create_closures]). It is
+     [meet_row_like_for_closures_right] (FlambdaMeetRowLikeSpec.v), whose
+     conclusion is the closure-row premise of [meet_value_heads_ok_statement].
+     It assumes the contract of the join, the two contracts of the meet of
+     expanded types, and two choices: a known variable is not defined again,
+     and the result defines the variables of a single case that is kept.
+   - [meet_to_prove_sound_statement]: [transcription_sound meet_to_prove]
+     (FlambdaMeetSpec.v): with a join that has [join_scoped_envs_sound],
+     [meet_to_prove] has [meet_contract] at every fuel.
+   - [typing_env_functions_of_meet_to_prove_statement]: with such a join,
+     [Flambda2_types.add_equation] and [Flambda2_types.add_env_extension]
+     made of that meet have their contracts of FlambdaMeetSpec.v, and
+     [Flambda2_types.add_equations_on_params] has its contract for
+     parameters that the environment knows (FlambdaMeetFuelSpec.v says why).
+   - [meet_to_prove_expanded_heads_statement]: with such a join, the meet of
+     expanded types of [meet_to_prove] has its two contracts at every fuel.
+     They supply the premises of [meet_of_fuel_contract_statement] and
+     [typing_env_functions_sound_statement] (FlambdaMeetFuelSpec.v). *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
@@ -94,12 +67,16 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaMeetImmediateSpec FlambdaMeetFuelSpec.
 Import ListNotations.
 
-(* The meet of the rows of two sets of closures is right, for any
-   value. *)
+(* The meet of the rows of two sets of closures has [type_part_meet_ok] at
+   the type of closures, for every value. *)
 Definition meet_row_like_for_closures_ok_statement : Prop :=
   ∀ (join : join_scoped_envs) (choices : meet_choices)
     (mh : meet_expanded_head) (v : value),
     join_scoped_envs_sound join ->
+    (* CR-someday mshinwell: these two premises leave out the compiler's
+       choices ([compiler_choices], FlambdaMeet.v), which define again a
+       variable that the environment knows and do not lift the variables of
+       a single case. *)
     define_again choices = false ->
     lift_variables_of_single_case choices = true ->
     meet_expanded_head_keeps mh ->
@@ -107,12 +84,14 @@ Definition meet_row_like_for_closures_ok_statement : Prop :=
     type_part_meet_ok (create_closures Alloc_mode.Heap) v
       (meet_row_like_for_closures join choices mh).
 
-(* The meet that is to be proved has its contract, with a join that
-   has its own, whatever the fuel. *)
+(* With [repaired_choices] and a join that has its contract, the
+   transcribed meet has [meet_contract] at every fuel. *)
 Definition meet_to_prove_sound_statement : Prop :=
   transcription_sound meet_to_prove.
 
-(* The functions that add to a typing environment, made of that meet. *)
+(* With a join that has its contract, the functions that add to a typing
+   environment, made of that meet, have their contracts, whatever the
+   fuel. *)
 Definition typing_env_functions_of_meet_to_prove_statement : Prop :=
   ∀ (join : join_scoped_envs) (fuel : nat),
     join_scoped_envs_sound join ->
@@ -122,9 +101,8 @@ Definition typing_env_functions_of_meet_to_prove_statement : Prop :=
     ∧ add_equations_on_params_sound_where_known
         (Flambda2_types.add_equations_on_params join repaired_choices fuel).
 
-(* The meet of expanded types that the meet that is to be proved is
-   made of has its two contracts, with a join that has its own,
-   whatever the fuel. *)
+(* With a join that has its contract, the meet of expanded types of
+   [meet_to_prove] has its two contracts, whatever the fuel. *)
 Definition meet_to_prove_expanded_heads_statement : Prop :=
   ∀ (join : join_scoped_envs) (fuel : nat),
     join_scoped_envs_sound join ->

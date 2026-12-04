@@ -38,51 +38,25 @@
    types is FlambdaTypeRenameSpec.v and that on typing environments
    FlambdaEnvRenameSpec.v.
 
-   A renaming (FlambdaNominalSpec.renaming) permutes variables. A
-   prover is asked about a type in a typing environment, and each
-   statement says: asked about the renamed type in the renamed
-   environment, it answers what it answers about the type in the
-   environment, renamed. Where the one stops ([None]) the other does.
-   - An answer that holds no variable is the same answer
-     ([prover_invariant]): a boolean, a set of numbers, of tags, of
-     strings or of code ids, a tag with a shape and a size, the
-     constructors of a variant, an allocation mode.
-   - An answer that holds a [Simple] or a type is renamed
-     ([prover_equivariant]): the [Simple] of an alias, of a field or
-     of a projection; the contents of a boxed number; the entry of a
-     closure.
-   The other arguments of a prover (a kind, a name mode, an index, a
-   slot) hold no variable and are the same on both sides. The variable
-   that [never_holds_locally_allocated_values] is asked about is
-   renamed.
+   The README.md of middle_end/flambda2/rocq/ explains renaming. Each
+   statement says that renaming the inputs of a prover renames its
+   answer, and that if either call stops ([None]), so does the other. An
+   answer that holds no variable, such as a boolean, a set of tags or
+   an allocation mode, is the same ([prover_invariant]). An answer that
+   holds a [Simple] or a type, such as an alias, the contents of a
+   boxed number or a closures entry, is renamed ([prover_equivariant]).
 
-   Each statement is an equation and holds of every environment and
-   every type: nothing is asked of them, well-formedness included. No
-   prover makes a name, and none goes by the order of names: where a
-   canonical element is chosen, it is by binding times, which names
-   keep (FlambdaEnvRenameSpec.v). A renaming is a permutation, so two
-   variables are equal exactly when their renamings are, which is
-   what [prove_physical_equality] reads of two variables.
+   Each statement is an equation, and the environments and types need
+   not be well formed. No prover makes a name or goes by the order of
+   names: where the canonical element of an alias class is chosen, it
+   is by binding times, which names keep (FlambdaEnvRenameSpec.v).
 
-   The compiler has no such statements; its provers are not given
-   renamed environments. They are here because every function that
-   reads names is to commute with renaming, and because the rewrites
-   that follow a prover's answer are to commute with it too: those
-   take these equations.
-
-   The expansion of a head ([expand_head], FlambdaExpandHead.v) is the
-   meet's; that it commutes with renaming is stated here
-   ([expand_head_rename_statement]), since the provers are its first
-   readers under a renaming and the renaming of environments came
-   after the meet's files. The view of an expanded type that the
-   provers take ([Provers.expand_head], [Provers.is_bottom]) has its
-   statements beside it.
-
-   Reification ([Reify.reify]) takes, beside the environment and the
-   type, an environment in which the variables answered must be
-   defined and two tests of variables. The first is renamed; the
-   tests on the two sides are any two that agree through the renaming
-   (the premises of [reify_rename_statement]).
+   [expand_head_rename_statement] says the same of the meet's expansion
+   of a head ([expand_head], FlambdaExpandHead.v). Reification
+   ([Reify.reify]) also takes an environment for checking the variables
+   in the fields of a block to lift, and two tests of variables. Both
+   environments are renamed, and the tests of the two sides must agree
+   on corresponding variables.
 
    Nothing is trusted here. The proofs are in
    FlambdaProversRenameProofs.v, which needs no review. *)
@@ -117,7 +91,7 @@ Definition rename_expanded_head (r : renaming) (head : Expanded_type.head)
   | Expanded_type.Head_region head => Expanded_type.Head_region head
   end.
 
-(* An expanded type: the kind is kept. *)
+(* An expanded type keeps its kind. *)
 Definition rename_expanded (r : renaming) (expanded : Expanded_type.t)
     : Expanded_type.t :=
   Expanded_type.create (Expanded_type.kind expanded)
@@ -137,8 +111,8 @@ Definition rename_descr_oub (r : renaming) (descr : descr_oub) : descr_oub :=
   | Oub_region head => Oub_region head
   end.
 
-(* [Expand_head.expand_head]: the head of the renamed type in the
-   renamed environment is the renamed head. *)
+(* [Expand_head.expand_head] of the renamed type in the renamed
+   environment answers the renamed head. *)
 Definition expand_head_rename_statement : Prop :=
   ∀ (r : renaming) (tenv : Typing_env.t) (t : flambda_type),
     expand_head (rename_typing_env r tenv) (rename_type r t)
@@ -148,8 +122,8 @@ Definition expand_head_rename_statement : Prop :=
 (* The answers, renamed                                                     *)
 (* ======================================================================== *)
 
-(* An answer of each of the three types of answers, with what it holds
-   renamed by a function. *)
+(* The three types of answers of the provers, with what an answer holds
+   mapped by a function. *)
 Definition generic_proof_map {A B : Type} (f : A -> B)
     (proof : Generic_proof.t A) : Generic_proof.t B :=
   match proof with
@@ -203,8 +177,8 @@ Definition rename_single_closures_entry (r : renaming)
     (slot, alloc_mode, rename_closures_entry r entry, function_type)
   end.
 
-(* What reification answers: the fields of a block that is lifted, and
-   a [Simple]. *)
+(* What reification answers, with the fields of a block to lift and a
+   [Simple] renamed. *)
 Definition rename_to_lift (r : renaming) (to_lift : To_lift.t) : To_lift.t :=
   match to_lift with
   | To_lift.Immutable_block tag is_unique shape fields =>
@@ -235,8 +209,8 @@ Definition prover_invariant {A : Type}
   ∀ (r : renaming) (tenv : Typing_env.t) (t : flambda_type),
     prover (rename_typing_env r tenv) (rename_type r t) = prover tenv t.
 
-(* A prover whose answer holds variables: it answers the renamed
-   answer. *)
+(* A prover whose answer holds variables: it answers the renamed answer
+   of the renamed type in the renamed environment. *)
 Definition prover_equivariant {A : Type} (rename_answer : renaming -> A -> A)
     (prover : Typing_env.t -> flambda_type -> option A) : Prop :=
   ∀ (r : renaming) (tenv : Typing_env.t) (t : flambda_type),
@@ -284,7 +258,7 @@ Definition meet_equals_tagged_immediates_rename_statement : Prop :=
 Definition meet_equals_single_tagged_immediate_rename_statement : Prop :=
   prover_invariant Provers.meet_equals_single_tagged_immediate.
 
-(* The eleven [meet_naked_float32s], ..., [meet_naked_masks]. *)
+(* The eleven provers [meet_naked_float32s], ..., [meet_naked_masks]. *)
 Definition meet_naked_number_rename_statement : Prop :=
   ∀ kind : naked_number_kind,
     prover_invariant (Provers.meet_naked_number kind).
@@ -316,7 +290,7 @@ Definition prove_is_a_boxed_or_tagged_number_rename_statement : Prop :=
 Definition prove_is_a_tagged_immediate_rename_statement : Prop :=
   prover_invariant Provers.prove_is_a_tagged_immediate.
 
-(* The nine [prove_is_a_boxed_float32], ..., [prove_is_a_boxed_mask]. *)
+(* The nine provers [prove_is_a_boxed_float32], ..., [prove_is_a_boxed_mask]. *)
 Definition prove_is_a_boxed_number_rename_statement : Prop :=
   ∀ kind : boxable_number,
     prover_invariant (Provers.prove_is_a_boxed_number kind).
@@ -324,7 +298,7 @@ Definition prove_is_a_boxed_number_rename_statement : Prop :=
 Definition prove_is_or_is_not_a_boxed_float_rename_statement : Prop :=
   prover_invariant Provers.prove_is_or_is_not_a_boxed_float.
 
-(* The nine [meet_boxed_float32_containing_simple], ...,
+(* The nine provers [meet_boxed_float32_containing_simple], ...,
    [meet_boxed_mask_containing_simple]. *)
 Definition meet_boxed_number_containing_simple_rename_statement : Prop :=
   ∀ (kind : boxable_number) (min_name_mode : Name_mode.t),
@@ -407,7 +381,7 @@ Definition meet_project_value_slot_simple_rename_statement : Prop :=
 (* Physical equality and allocation modes                                   *)
 (* ======================================================================== *)
 
-(* Two types, both renamed. *)
+(* A prover of two types: both are renamed. *)
 Definition prove_physical_equality_rename_statement : Prop :=
   ∀ (r : renaming) (tenv : Typing_env.t) (t1 t2 : flambda_type),
     Provers.prove_physical_equality (rename_typing_env r tenv)
@@ -417,8 +391,7 @@ Definition prove_physical_equality_rename_statement : Prop :=
 Definition prove_alloc_mode_of_boxed_number_rename_statement : Prop :=
   prover_invariant Provers.prove_alloc_mode_of_boxed_number.
 
-(* The prover that is asked about a variable: the variable is
-   renamed. *)
+(* A prover asked about a variable: the variable is renamed. *)
 Definition never_holds_locally_allocated_values_rename_statement : Prop :=
   ∀ (r : renaming) (tenv : Typing_env.t) (var : variable),
     Provers.never_holds_locally_allocated_values (rename_typing_env r tenv)
@@ -429,11 +402,9 @@ Definition never_holds_locally_allocated_values_rename_statement : Prop :=
 (* Reification                                                              *)
 (* ======================================================================== *)
 
-(* The environment in which the variables answered must be defined is
-   renamed, as the environment of the type is. The two tests of
-   variables are functions that the caller gives: those of the renamed
-   side answer of a renamed variable what those of the other side
-   answer of the variable. *)
+(* Both environments are renamed. The theorem assumes that each test of
+   the renamed side agrees, on the renamed variable, with the test of the
+   other side on the variable. *)
 Definition reify_rename_statement : Prop :=
   ∀ (r : renaming) (allowed_if_free_vars_defined_in : Typing_env.t)
     (var_is_defined_at_toplevel var_is_symbol_projection

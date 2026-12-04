@@ -25,43 +25,33 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* The invariant of the aliases as a test, and the checks that the
-   compiler makes under a flag.
+(* The invariant of the aliases as tests, and the compiler's checks of it.
 
    This file is to be reviewed: the tests, the statements, and what is
    said of [Aliases.invariant] and [Aliases.invariant_add_result]
    against [invariant] and [invariant_add_result] of
    middle_end/flambda2/types/env/aliases.ml.
 
-   The invariant that the statements about the aliases use is
-   [aliases_well_formed] (FlambdaEnvAliasesSpec.v): the three maps
-   agree ([aliases_consistent]), every canonical element is earlier
-   than the names demoted to it ([canonical_elements_earliest]), and
-   the name mode recorded for an alias is the one the typing
-   environment gives it ([name_modes_recorded]). It is a proposition
-   about every name. Here each part is a function that answers [true]
-   or [false] by going through the three maps, and the statements say
-   that the function answers [true] exactly when the part holds. The
-   functions are what a test can run on a structure taken from the
-   compiler.
+   The invariant is [aliases_well_formed] (FlambdaEnvAliasesSpec.v), a
+   proposition with three parts: the three maps of the structure agree
+   ([aliases_consistent]), every canonical element is earlier than the
+   names demoted to it ([canonical_elements_earliest]), and the name
+   mode recorded for an alias is the one the typing environment gives it
+   ([name_modes_recorded]). Each part has a test here, which can be run
+   on a structure taken from the compiler, and a statement that the test
+   answers [true] exactly when the part holds.
 
-   The compiler has two checks of its own, which it runs only with
-   heavy invariant checks; [Aliases.invariant] and
-   [Aliases.invariant_add_result] are the model's copies
-   (FlambdaEnvAliases.v). They ask less than [aliases_well_formed], and
-   the model is stricter than the compiler there (decision D32):
-   - a structure that is consistent and whose canonical elements are
-     earliest passes [Aliases.invariant]
-     ([well_formed_invariant_statement]);
-   - the converse fails, since [Aliases.invariant] never reads
-     [canonical_elements] ([invariant_not_consistent_statement];
-     discrepancy T3-3);
-   - where [Aliases.add] keeps the invariant, its result passes
-     [Aliases.invariant_add_result] ([add_invariant_statement]);
-   - [Aliases.add] of two different symbols answers, and its result
-     fails both checks ([add_two_symbols_invariant_statement];
-     discrepancy T3-2, and the question at [add_earliest_statement] in
-     FlambdaEnvAliasesSpec.v).
+   [Aliases.invariant] and [Aliases.invariant_add_result] in
+   FlambdaEnvAliases.v model two checks that the compiler runs only
+   with heavy invariant checks. The model requires more of the alias
+   maps than [Aliases.invariant] checks (decision D32):
+   - a consistent structure whose canonical elements are earliest
+     passes [Aliases.invariant], but the converse fails, since
+     [Aliases.invariant] never reads [canonical_elements] (T3-3);
+   - under the premises of [add_earliest_statement], the result of
+     [Aliases.add] passes [Aliases.invariant_add_result];
+   - adding two different symbols to [Aliases.empty] gives a result
+     that fails both checks (T3-2).
 
    The proofs are in FlambdaEnvAliasesInvariantProofs.v, which needs no
    review. *)
@@ -111,18 +101,17 @@ Definition canonical_elements_canonical_b (t : Aliases.t) : bool :=
     (fun _ canonical_element => is_canonical_b t canonical_element)
     (Aliases.canonical_elements t).
 
-(* The names listed among the aliases of [canonical_element], which are
-   [aliases], have been demoted to it. *)
+(* Every name in [aliases], the aliases listed for [canonical_element],
+   has been demoted to it. *)
 Definition listed_aliases_demoted_b (t : Aliases.t)
     (canonical_element : simple)
     (aliases : Aliases.Aliases_of_canonical_element.t) : bool :=
   forallb (fun n => demoted_to_b t n canonical_element)
     (Aliases.Aliases_of_canonical_element.all aliases).
 
-(* [aliases_listed], as a test: every name that has been demoted is
-   listed among the aliases of its canonical element, and every name
-   listed among the aliases of a canonical element, a name or a
-   constant, has been demoted to it. *)
+(* [aliases_listed], as a test: each demoted name is listed among the
+   aliases of its canonical element, and each name listed among the
+   aliases of a name or a constant has been demoted to it. *)
 Definition aliases_listed_b (t : Aliases.t) : bool :=
   Keyed.for_all_bindings_b name_eqb
     (fun n canonical_element =>
@@ -231,8 +220,8 @@ Definition aliases_well_formed_b_iff_statement : Prop :=
 (* ======================================================================== *)
 
 (* A structure whose three maps agree and whose canonical elements are
-   earliest passes the compiler's check. The name modes recorded are
-   not needed: the check does not read them. *)
+   earliest passes [Aliases.invariant]. The statement does not assume
+   [name_modes_recorded]: the check does not read the name modes. *)
 Definition well_formed_invariant_statement : Prop :=
   ∀ (A : Type) (binding_time_resolver : name -> Binding_time.With_name_mode.t)
     (binding_times_and_modes
@@ -243,10 +232,9 @@ Definition well_formed_invariant_statement : Prop :=
       binding_times_and_modes t ->
     Aliases.invariant binding_time_resolver binding_times_and_modes t = true.
 
-(* The compiler's check passes on structures whose maps do not agree:
-   the model is stricter than the compiler (decision D32; discrepancy
-   T3-3). The structure of the proof lists [y] among the aliases of [x]
-   and has not demoted [y]. *)
+(* [Aliases.invariant] passes on some structures whose maps do not agree,
+   for example one that lists a name as an alias without demoting it
+   (decision D32; discrepancy T3-3). *)
 Definition invariant_not_consistent_statement : Prop :=
   ∃ (binding_time_resolver : name -> Binding_time.With_name_mode.t)
     (binding_times_and_modes
@@ -255,9 +243,9 @@ Definition invariant_not_consistent_statement : Prop :=
     Aliases.invariant binding_time_resolver binding_times_and_modes t = true
     ∧ ~ aliases_consistent t.
 
-(* Where [Aliases.add] keeps the invariant (the conditions are those of
-   [add_earliest_statement]), its result passes the check that the
-   compiler makes of it. *)
+(* Where [Aliases.add] keeps the invariant, under the premises of
+   [add_earliest_statement] (FlambdaEnvAliasesSpec.v), its result passes
+   [Aliases.invariant_add_result]. *)
 Definition add_invariant_statement : Prop :=
   ∀ (A : Type) (binding_time_resolver : name -> Binding_time.With_name_mode.t)
     (binding_times_and_modes
@@ -278,9 +266,9 @@ Definition add_invariant_statement : Prop :=
       binding_times_and_modes result
     = true.
 
-(* [Aliases.add] of two different symbols to the structure that knows
-   nothing answers, and its result fails the two checks of the
-   compiler, whatever the typing environment (discrepancy T3-2). *)
+(* [Aliases.add] of two different symbols to [Aliases.empty] answers,
+   and its result fails both of the compiler's checks, whatever the
+   typing environment (discrepancy T3-2). *)
 Definition add_two_symbols_invariant_statement : Prop :=
   ∀ (A : Type) (binding_time_resolver : name -> Binding_time.With_name_mode.t)
     (binding_times_and_modes

@@ -25,102 +25,33 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* The contracts of a meet and of its join, on the runs that have a
-   predicate.
+(* The contracts of a meet and of its join on the runs that have a predicate.
 
    This file is to be reviewed: the definitions and the statements.
    The proofs are in FlambdaMeetRunsProofs.v, which needs no review.
 
-   What it is for. The contract of a meet of expanded types and the
-   contract that the meet has for its join (FlambdaMeetSpec.v) are
-   for every valuation that satisfies the environment strictly. The
-   model's n-way join does not have its contract on every such valuation
-   (discrepancies T5-5 and T5-10; FlambdaJoinRepairSpec.v): what is
-   stated of it is for the runs that have conditions. So a meet can
-   be given a contract on the runs of some predicate only.
-   Here the two contracts are written with a predicate on runs
-   ([good]): each supposes it of the valuation and the environment
-   given, beside strict satisfaction, and says it of the valuation
-   and the environment answered.
+   The contracts of FlambdaMeetSpec.v of a meet of expanded types and of
+   its join are for every valuation that satisfies the environment
+   strictly; the model's n-way join does not have its contract on all of
+   them (discrepancies T5-5 and T5-10, FlambdaJoinRepairSpec.v). Here
+   each contract of FlambdaMeetSpec.v or FlambdaMeetEnvSpec.v takes
+   satisfaction as a parameter, set to strict satisfaction and a
+   predicate [good] on the static environment, the valuation and the
+   typing environment of a run. [handed_on good] says that the five ways
+   in which the meet makes an environment keep [good].
+   FlambdaJoinMeetCheckedSpec.v gives a predicate and a join.
 
-   The contracts with what "satisfied" is as a parameter. Three
-   definitions of the signed files speak of strict satisfaction:
-   [meet_expanded_head_sound] and [join_scoped_envs_sound]
-   (FlambdaMeetSpec.v) and [meet_env_added] (FlambdaMeetEnvSpec.v).
-   Each is written again here with a parameter where it has
-   [typing_env_satisfied_strictly] ([meet_expanded_head_sound_under],
-   [join_scoped_envs_sound_under], [meet_env_added_under]); nothing
-   else differs, and the comments of the signed text are not
-   repeated. With [typing_env_satisfied_strictly] for the parameter
-   each is the signed definition, by computation (three statements,
-   [..._strictly_is_..._statement]). These equalities check the
-   definitions at strict satisfaction only. How the parameter is used
-   at another predicate is to be read in the definitions themselves.
-   With strict satisfaction and [good] together ([satisfied_on]) they
-   are the contracts on the runs that have [good]
-   ([meet_expanded_head_sound_on], [join_scoped_envs_sound_on],
-   [meet_env_added_on]).
+   At strict satisfaction the definitions with a parameter are those of
+   the two files. When [good] holds of every run, the contract on runs
+   of a meet of expanded types holds exactly when
+   [meet_expanded_head_sound] does. If [handed_on good] holds and a join
+   has the contract on its runs, the meet of expanded types with
+   [repaired_choices] has [meet_expanded_head_keeps] and the contract on
+   its runs at every fuel. Given [handed_on good], a meet with both of
+   these, and their other premises, [Meet_env.add_equation] and
+   [Meet_env.add_env_extension] have [meet_env_added_on] when they answer.
 
-   What is asked of the predicate ([handed_on]). The functions of the
-   meet make an environment that a valuation satisfies in five ways:
-   the same environment under a valuation that has the same values
-   for the variables that it knows; a name given a type that its
-   value has, if the name has a value; two [Simple]s made aliases
-   that evaluate alike (both to one value, or neither to a value); a
-   scope entered; and a variable defined for types only.
-   [handed_on good] says that each of the five keeps [good], where
-   the valuation satisfied the environment strictly and had [good]
-   before. In the fifth, if the variable has a value, the value is
-   of the kind of the variable and some environment that the
-   valuation satisfies strictly and with [good] knows the variable;
-   nothing else is known of the value there.
-
-   What is stated.
-   - With the predicate that every run has, the contract on runs of a
-     meet of expanded types is the signed one
-     ([sound_on_every_run_statement]).
-   - For a predicate that is handed on, and a join that has the
-     contract on its runs, the meet of expanded types that the meet
-     to be proved is made of has the contract on its runs, at every
-     fuel ([meet_to_prove_sound_on_statement]).
-   - [Meet_env.add_equation] and [Meet_env.add_env_extension], with a
-     meet of expanded types that has the contract on the runs of a
-     predicate that is handed on, add on those runs
-     ([add_equation_on_statement], [add_env_extension_on_statement]).
-
-   What is NOT here.
-   - No predicate is defined here and no join is shown to have the
-     contract on the runs of a predicate. So this file says nothing
-     of a meet until a predicate and a join are given.
-     FlambdaJoinMeetCheckedSpec.v gives a predicate and a join.
-   - The contract on runs of a join is not the signed one with a
-     premise more. Of the meet that the join is given it supposes
-     the contract on runs, which asks the predicate of the run given
-     and says it of the valuation and the environment answered. Of a
-     valuation it asks the predicate with the environment before the
-     join and with the environment joined, and it says the predicate
-     of the valuation that it answers, with the environment that the
-     join answers. So what is supposed and what is concluded both
-     change. No implication between the two contracts of a join is
-     stated here, in either way.
-   - Every premise of a signed contract that is not strict
-     satisfaction, and not the contract of a meet or of a join, is
-     kept as it is: that the environments and the types fit, that the
-     static environment is valid, that a value has both types. Where
-     a signed contract has strict satisfaction, the contract on runs
-     has strict satisfaction and the predicate. Where it supposes
-     the contract of a meet or of a join, the contract on runs
-     supposes the contract on runs. The last three statements
-     suppose moreover that the predicate is handed on. What is said
-     of the equations is the signed [keeps_equations_valued], not
-     the precise form of FlambdaMeetValuedSpec.v.
-   - The functions of [Flambda2_types] (the meet of types,
-     [add_equation], [add_env_extension], [add_equations_on_params])
-     are not stated on runs: only the meet of expanded types and the
-     two functions of [Meet_env] are.
-   - As in the signed files: nothing is said of a meet that does not
-     answer, and the meet is the one with the choices that are to be
-     proved ([repaired_choices]), not the compiler's. *)
+   middle_end/flambda2/rocq/README.md explains valuation and contract. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
@@ -138,24 +69,24 @@ Import ListNotations.
 (* A predicate on runs                                                      *)
 (* ======================================================================== *)
 
-(* What is said of a static environment, a valuation and a typing
-   environment. *)
+(* A predicate on a run: on its static environment, its valuation and
+   its typing environment. *)
 Definition run_predicate : Type :=
   static_env -> env -> Typing_env.t -> Prop.
 
 (* The valuation satisfies the environment strictly, and the run has
-   the predicate. *)
+   [good]. *)
 Definition satisfied_on (good : run_predicate) : run_predicate :=
   fun statics valuation tenv =>
     typing_env_satisfied_strictly statics valuation tenv
     ∧ good statics valuation tenv.
 
 (* ======================================================================== *)
-(* The contracts, with what "satisfied" is as a parameter                   *)
+(* The contracts, with satisfaction as a parameter                          *)
 (* ======================================================================== *)
 
-(* [meet_expanded_head_sound] (FlambdaMeetSpec.v), with [satisfied]
-   where it has [typing_env_satisfied_strictly]. *)
+(* [meet_expanded_head_sound] (FlambdaMeetSpec.v), with [satisfied] in
+   the place of [typing_env_satisfied_strictly]. *)
 Definition meet_expanded_head_sound_under (satisfied : run_predicate)
     (meet_head : meet_expanded_head) : Prop :=
   ∀ (statics : static_env) (valuation : env) (menv : Meet_env.t)
@@ -179,9 +110,9 @@ Definition meet_expanded_head_sound_under (satisfied : run_predicate)
       ∧ keeps_equations_valued tenv (Meet_env.typing_env menv') valuation
           valuation'.
 
-(* [join_scoped_envs_sound] (FlambdaMeetSpec.v), with [satisfied]
-   where it has [typing_env_satisfied_strictly], and with the
-   definition above where it has [meet_expanded_head_sound]. *)
+(* [join_scoped_envs_sound] (FlambdaMeetSpec.v), with [satisfied] in
+   the place of [typing_env_satisfied_strictly], and the definition
+   above in the place of [meet_expanded_head_sound]. *)
 Definition join_scoped_envs_sound_under (satisfied : run_predicate)
     (join : join_scoped_envs) : Prop :=
   ∀ (meet_head : meet_expanded_head) (initial_env result : Meet_env.t)
@@ -232,8 +163,8 @@ Definition join_scoped_envs_sound_under (satisfied : run_predicate)
         simple_of_kind scoped_env s kind ->
         simple_of_kind (Meet_env.typing_env result) s kind.
 
-(* [meet_env_added] (FlambdaMeetEnvSpec.v), with [satisfied] where it
-   has [typing_env_satisfied_strictly]. *)
+(* [meet_env_added] (FlambdaMeetEnvSpec.v), with [satisfied] in the
+   place of [typing_env_satisfied_strictly]. *)
 Definition meet_env_added_under (satisfied : run_predicate)
     (statics : static_env) (valuation : env) (menv menv' : Meet_env.t)
     : Prop :=
@@ -244,7 +175,8 @@ Definition meet_env_added_under (satisfied : run_predicate)
     ∧ satisfied statics valuation' tenv'
     ∧ keeps_equations_valued tenv tenv' valuation valuation'.
 
-(* With strict satisfaction, the three are the signed definitions. *)
+(* At [typing_env_satisfied_strictly], the three definitions above are
+   those of FlambdaMeetSpec.v and FlambdaMeetEnvSpec.v. *)
 Definition sound_under_strictly_is_sound_statement : Prop :=
   ∀ meet_head : meet_expanded_head,
     meet_expanded_head_sound_under typing_env_satisfied_strictly meet_head
@@ -277,8 +209,8 @@ Definition meet_env_added_on (good : run_predicate) (statics : static_env)
     (valuation : env) (menv menv' : Meet_env.t) : Prop :=
   meet_env_added_under (satisfied_on good) statics valuation menv menv'.
 
-(* With the predicate that every run has, the contract on runs of a
-   meet of expanded types is the signed one. *)
+(* At the predicate that every run has, the contract on runs of a meet
+   of expanded types holds exactly when [meet_expanded_head_sound] does. *)
 Definition sound_on_every_run_statement : Prop :=
   ∀ meet_head : meet_expanded_head,
     meet_expanded_head_sound_on (fun _ _ _ => True) meet_head
@@ -288,17 +220,18 @@ Definition sound_on_every_run_statement : Prop :=
 (* What is asked of the predicate                                           *)
 (* ======================================================================== *)
 
-(* The five ways in which the functions of the meet make a satisfied
-   environment keep the predicate. *)
+(* What is asked of [good]: each of the five ways below in which the
+   functions of the meet make an environment keeps [good] of a run that
+   satisfies its environment strictly. *)
 Definition handed_on (good : run_predicate) : Prop :=
-  (* The same environment, under a valuation extended from the
-     first. *)
+  (* The same environment, under a valuation that agrees with the first
+     on the variables that the environment knows ([extended_from]). *)
   (∀ (statics : static_env) (tenv : Typing_env.t) (valuation valuation' : env),
      typing_env_well_formed tenv = true ->
      extended_from tenv valuation valuation' ->
      satisfied_on good statics valuation tenv ->
      good statics valuation' tenv)
-  (* A name is given a type that its value, if it has one, has. *)
+  (* A name is given a type that its value has, if it has a value. *)
   ∧ (∀ (statics : static_env) (valuation : env) (tenv : Typing_env.t)
        (n : name) (ty : flambda_type),
        satisfied_on good statics valuation tenv ->
@@ -306,8 +239,8 @@ Definition handed_on (good : run_predicate) : Prop :=
           value_of_name valuation n = Some v ->
           type_satisfied statics valuation v ty) ->
        good statics valuation (Typing_env.replace_equation tenv n ty))
-  (* Two [Simple]s that have the same value, or none, are made
-     aliases. *)
+  (* Two simples that evaluate to the same value, or both to none, are
+     made aliases. *)
   ∧ (∀ (statics : static_env) (valuation : env) (tenv : Typing_env.t)
        (canonical_element1 canonical_element2 : simple)
        (result : Typing_env.add_alias_result),
@@ -321,9 +254,9 @@ Definition handed_on (good : run_predicate) : Prop :=
   ∧ (∀ (statics : static_env) (valuation : env) (tenv : Typing_env.t),
        satisfied_on good statics valuation tenv ->
        good statics valuation (Typing_env.increment_scope tenv))
-  (* A variable is defined for types only. Its value, if it has one,
-     is of the kind, and some environment that the valuation
-     satisfies, with the predicate, knows the variable. *)
+  (* A variable is defined for types only. If it has a value, the value
+     is of kind [k], and some environment [tenv0] that the valuation
+     satisfies strictly, with [good], knows the variable. *)
   ∧ ∀ (statics : static_env) (valuation : env) (tenv : Typing_env.t)
       (x : variable) (k : flambda_kind),
       satisfied_on good statics valuation tenv ->
@@ -340,13 +273,9 @@ Definition handed_on (good : run_predicate) : Prop :=
 (* The meet, on the runs of a predicate                                     *)
 (* ======================================================================== *)
 
-(* For a predicate that is handed on, and a join that has the
-   contract on its runs, the meet of expanded types that the meet to
-   be proved is made of has the contract on its runs, whatever the
-   fuel. The first part is the "keeps" part of what
-   [meet_to_prove_expanded_heads_statement] (FlambdaMeetClosuresSpec.v)
-   concludes; the premise on the join here is the contract on runs,
-   not the signed contract. *)
+(* If [handed_on good] holds and the join has the contract on the runs
+   with [good], the meet of expanded types with [repaired_choices] has
+   [meet_expanded_head_keeps] and the contract on those runs, at any fuel. *)
 Definition meet_to_prove_sound_on_statement : Prop :=
   ∀ (good : run_predicate) (join : join_scoped_envs) (fuel : nat),
     handed_on good ->
@@ -356,10 +285,9 @@ Definition meet_to_prove_sound_on_statement : Prop :=
     ∧ meet_expanded_head_sound_on good
         (Meet.meet_expanded_head join repaired_choices fuel).
 
-(* [Meet_env.add_equation]: [meet_env_add_equation_sound_statement]
-   (FlambdaMeetEnvSpec.v), on the runs of a predicate that is handed
-   on, with the contract on those runs of the meet of expanded types
-   for a premise. *)
+(* [meet_env_add_equation_sound_statement] (FlambdaMeetEnvSpec.v), on
+   the runs of a predicate that is handed on, with the contract on those
+   runs of the meet of expanded types as a premise. *)
 Definition add_equation_on_statement : Prop :=
   ∀ (good : run_predicate) (mh : meet_expanded_head) (statics : static_env)
     (valuation : env) (menv menv' : Meet_env.t) (n : name)
@@ -377,8 +305,7 @@ Definition add_equation_on_statement : Prop :=
     Meet_env.add_equation menv n ty mh = Some menv' ->
     meet_env_added_on good statics valuation menv menv'.
 
-(* [Meet_env.add_env_extension]:
-   [meet_env_add_env_extension_sound_statement] (FlambdaMeetEnvSpec.v),
+(* [meet_env_add_env_extension_sound_statement] (FlambdaMeetEnvSpec.v),
    in the same way. *)
 Definition add_env_extension_on_statement : Prop :=
   ∀ (good : run_predicate) (mh : meet_expanded_head) (statics : static_env)

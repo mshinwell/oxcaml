@@ -26,76 +26,35 @@
  ******************************************************************************)
 
 
-(* The meet of two things that are each one of two alternatives, each
-   alternative met in a scope of its own.
+(* The meet of two disjunctions uses a separate scope for each alternative.
 
    This file is to be reviewed: the statements, which are about
    [meet_disjunction] of FlambdaMeet.v and the functions that it is
    made of. The proofs are in FlambdaMeetScopesProofs.v, which needs no
    review.
 
-   [meet_disjunction] is the meet of the two sides of a variant (an
-   immediate or a block) and of a value that may be null (not null, or
-   null). Each input has a part for each side and, for the variant, an
+   [meet_disjunction] meets the two sides of a variant (an immediate or
+   a block) or of a value that may be null (not null, or null). Each
+   input has a part for each side and, for a variant, may have an
    extension for each side: equations that hold where the value is of
-   that side. The function enters a scope ([Meet_env.enter_scope]),
-   and for each side adds the extensions that the two inputs have for
-   it and meets the two parts, in the environment one scope further.
-   If one side is bottom, what the other added goes to the environment
-   of the meet: the level of its scope is cut ([Typing_env.cut]), the
-   variables that the level defines are defined there
-   ([add_defined_vars]) and its equations are added as an extension
-   ([extension_of_level]). If neither is bottom, the two environments
-   are joined, the variables that the two levels define and that the
-   result of the join does not know are defined in it, and the
-   equations of the two levels are the extensions of the answer.
+   that side. The function enters a scope ([Meet_env.enter_scope]) and,
+   for each side, adds the extensions of the two inputs and meets the two
+   parts. If one side is bottom, the level of the scope of the other is
+   cut ([Typing_env.cut]) and added to the environment of the meet. If
+   neither is, the two environments are joined, and the equations of the
+   two levels become the extensions of the answer.
 
-   What is stated ([meet_disjunction_ok_statement], which is the
-   proposition [meet_disjunction_right]): the meet so made is right,
-   in the sense of FlambdaMeetStepsSpec.v ([part_meet_ok]), if the
-   meets of the two sides are, given a join that has its contract
-   ([join_scoped_envs_sound], FlambdaMeetSpec.v) and a meet of
-   expanded types that has its two.
-   - A thing with two sides fits an environment if its two parts do
-     and each of its extensions is well formed, fits the environment
-     and is kinded there ([disjunction_fits]).
-   - It is true of the value in hand if one side is: the part is, and
-     the extension for that side, if there is one
-     ([disjunction_satisfied]). The meaning of a variant
-     (FlambdaTypeMeaningSpec.v) is of that form. That of a value that
-     may be null says more: on the side of a value that is not null it
-     says something of the part for null. The statement does not carry
-     that; a statement of what the parts of the answer are is to be
-     put beside it by the meet of that head.
-   - The two sides exclude each other: no value has a part of one
-     side and a part of the other. Without that the meet would be
-     wrong: a value that is of one side by the first input and of the
-     other by the second may have neither of the two meets.
-   - The parts that stand for a side that is bottom fit every
-     environment.
-   - The join is called as its contract supposes: the two
-     environments joined are made from the environment of the meet
-     ([scoped_env_of]), and no simple is at two kinds in them
-     ([scoped_envs_agree]), the second side being given the names to
-     avoid of the first.
-   - The choice of the meet that is to be proved: a variable that
-     the environment knows is not defined again ([define_again] is
-     false; FlambdaMeet.v says what the compiler does).
-   - What it is for a part to fit an environment is to depend on the
-     environment only through the names that it knows and their kinds
-     ([fits_by_kinds]): the part that the meet of a side answers fits
-     the environment of that side, and the answer is to fit the
-     environment that the join answers, which is not the environment
-     of the side extended.
-
-   Nothing is said of how precise the answer is, nor of a call that
-   does not answer.
-
-   The meet of row-like structures uses the same functions. What they
-   keep is in the proofs file, as lemmas: the environment of an
-   alternative, the level that is cut from it, the extension made of
-   that level, and the variables of a level defined in another
-   environment. *)
+   Each side has its own predicates for fitting an environment and for
+   satisfaction. They must have [part_stable], and each fit predicate
+   must have [fits_by_kinds]. Under these conditions and those below,
+   [meet_disjunction_ok_statement] gives [part_meet_ok] for the whole
+   meet if both side meets have it (FlambdaMeetStepsSpec.v).
+   The sides must exclude each other, and their bottom parts must fit
+   every environment. The join must have its contract and the meet of
+   expanded types must have [meet_expanded_head_keeps] and
+   [meet_expanded_head_sound]. Unlike [compiler_choices], the choices
+   must set [define_again] to false. The README.md of
+   middle_end/flambda2/rocq/ explains the term contract. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
@@ -115,16 +74,16 @@ Import ListNotations.
 (* ======================================================================== *)
 
 (* The second environment knows every name that the first knows, and
-   has every simple at the kinds at which the first has it. *)
+   gives every simple the kinds that the first gives it. *)
 Definition knows_at_kinds (tenv tenv' : Typing_env.t) : Prop :=
   (∀ n : name,
      Typing_env.mem None tenv n = true -> Typing_env.mem None tenv' n = true)
   ∧ (∀ (s : simple) (kind : flambda_kind),
        simple_of_kind tenv s kind -> simple_of_kind tenv' s kind).
 
-(* What it is for a part to fit depends on the environment only
-   through the names that it knows and their kinds. [type_fits] is
-   so. *)
+(* If a part fits [tenv], it fits every [tenv'] such that
+   [knows_at_kinds tenv tenv']. This lets the parts fit the result
+   after the meet adds the variables of both levels to the join. *)
 Definition fits_by_kinds {A : Type} (fits : Typing_env.t -> A -> Prop)
     : Prop :=
   ∀ (tenv tenv' : Typing_env.t) (a : A),
@@ -143,8 +102,8 @@ Definition extension_fits (tenv : Typing_env.t) (extension : env_extension)
   ∧ env_extension_fits tenv extension
   ∧ env_extension_kinded tenv extension.
 
-(* The extensions that a thing with two sides has for the first side
-   and for the second. *)
+(* The extensions that a thing with two sides has for its first side
+   and for its second, if it has extensions. *)
 Definition extension_when_a (extensions : variant_extensions)
     : option env_extension :=
   match extensions with
@@ -192,8 +151,9 @@ Definition disjunction_fits (tenv : Typing_env.t)
   ∧ optional_extension_fits tenv (extension_when_a extensions)
   ∧ optional_extension_fits tenv (extension_when_b extensions).
 
-(* It is true of the value in hand: one side is, with its
-   extension. *)
+(* A thing with two sides is true under a valuation when one of its
+   parts is, with the extension for that side if there is one. The
+   meaning of a variant (FlambdaTypeMeaningSpec.v) has this form. *)
 Definition disjunction_satisfied (statics : static_env) (valuation : env)
     (x : A * B * variant_extensions) : Prop :=
   let '(a, b, extensions) := x in
@@ -206,7 +166,8 @@ Definition disjunction_satisfied (statics : static_env) (valuation : env)
 
 End Disjunction.
 
-(* [meet_disjunction], of two things with two sides. *)
+(* [meet_disjunction] on two things with two sides, each a triple of
+   its two parts and its extensions. *)
 Definition meet_disjunction_of {A B : Type} (join : join_scoped_envs)
     (choices : meet_choices) (mh : meet_expanded_head)
     (meet_a : Meet_env.t -> A -> A -> option (Meet_result.t A))
@@ -219,8 +180,8 @@ Definition meet_disjunction_of {A B : Type} (join : join_scoped_envs)
   meet_disjunction join choices mh meet_a meet_b bottom_a bottom_b menv a1 b1
     extensions1 a2 b2 extensions2.
 
-(* The meet of two things with two sides is right, if the meets of the
-   two sides are. *)
+(* The meet of two things with two sides has [part_meet_ok] if the
+   meets of the two sides have it. *)
 Definition meet_disjunction_right : Prop :=
   ∀ (A B : Type)
     (fits_a : Typing_env.t -> A -> Prop)
@@ -242,6 +203,9 @@ Definition meet_disjunction_right : Prop :=
     fits_by_kinds fits_b ->
     part_meet_ok fits_a satisfied_a meet_a ->
     part_meet_ok fits_b satisfied_b meet_b ->
+    (* The two sides exclude each other. Otherwise a value of one side by
+       the first input and of the other by the second may satisfy neither
+       of the two meets. *)
     (∀ (statics : static_env) (valuation : env) (a : A) (b : B),
        satisfied_a statics valuation a ->
        satisfied_b statics valuation b ->

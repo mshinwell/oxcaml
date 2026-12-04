@@ -25,8 +25,7 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* Following aliases through a term, with the aliases of the typing
-   environment: a normalisation that is an equivalence.
+(* Following aliases through a term: a normalisation that is an equivalence.
 
    This file is to be reviewed: what is known where a subterm is
    ([Known.t]) and the functions that keep it ([Known.add_equal],
@@ -35,141 +34,31 @@
    what it is for a static environment and an environment of the
    machine to agree with what is known ([known_respected]); and the
    statements.
-   [follow_aliases] is written to be extracted and run by the validation
-   of middle_end/flambda2/tests/semantics/, in the place of
-   FlambdaAliasesSpec.follow_aliases, which is written with a list of
-   variables and types. This one is written with the aliases of
-   FlambdaEnvAliases.v (after middle_end/flambda2/types/env/aliases.ml),
-   and knows the closures of a set of several functions, and the
-   closures that a [Let_static] binds symbols to.
 
-   What is known where a subterm is ([Known.t]):
-   - the aliases: classes of simples that are equal, each with its
-     canonical element ([Aliases.t]); with them, when each variable was
-     bound ([Known.binding_times], [Known.next_binding_time]), which is
-     what [Aliases.add] chooses the canonical element by;
-   - the closures: for some variables, the closure that the variable was
-     bound to by a [Let] ([Known.closure]): the code of a closure with
-     no function slot named, or the function slot, the functions and the
-     value slots of a closure of a set;
-   - the closures of symbols: for some symbols, the closure that a
-     [Let_static] bound the symbol to ([Known.static_closure]): the
-     same, and for a closure of a set the symbols that the set names for
-     its function slots.
+   [follow_aliases] replaces each [Simple] that it visits by the canonical
+   element of its class of equal simples, as Simplify does
+   (simplify/simplify_simple.ml), and uses what is known of the closures
+   that variables and symbols are bound to. It works with the aliases of
+   FlambdaEnvAliases.v (after middle_end/flambda2/types/env/aliases.ml).
+   The validation of middle_end/flambda2/tests/semantics/ runs it,
+   extracted, before a round of normalisations ([knowing_round],
+   FlambdaValidateKnowingSpec.v). Simplify learns what a closure is from
+   the type of a variable; here the closures known are two lists of their
+   own.
 
-   [follow_aliases] goes through a term and
-   - replaces every [Simple] by the canonical element of its class
-     ([Known.canonical_simple]), as Simplify does
-     (simplify/simplify_simple.ml);
-   - makes a call of a variable or of a symbol that is known to be a
-     closure a direct call of its code ([canonical_call_kind]);
-   - replaces the projection of a value slot from such a variable or
-     symbol by what the slot holds ([canonical_project], and
-     [canonical_project_from] where the projection names the function
-     slot of the closure: only if it is the slot that the closure is
-     at);
-   - replaces the projection of a function slot from a symbol known to
-     be the closure of a static set at the slot that the projection
-     names by the symbol that the set names for the other slot
-     ([canonical_project_function_slot]).
-   There is no substitution, and a [Let] stays where it is, to be
-   removed if it is then unused (FlambdaNormaliseSpec.v).
+   In the model a binder may bind a variable that is already in scope, as
+   in the terms that the validation's own rewrites, such as inlining, make.
+   So a binder first forgets what was known of its variable
+   ([Known.forget]). The compiler does not bind a variable twice.
 
-   Going under a [Let] ([Known.under_let]) the variable is bound
-   ([Known.bind]), and then:
-   - if it is bound to a [Simple], the two are made aliases
-     ([Known.add_equal], with [Aliases.add] on their canonical
-     elements). The variable has the latest binding time, so it is the
-     one demoted, and its uses become the canonical element of the
-     [Simple];
-   - if it is bound to a closure, that is recorded;
-   - if it is bound to the projection of a function slot from a variable
-     known to be a closure of a set at the slot that the projection
-     names, it is recorded to be the closure of that set at the other
-     slot. This is how the closures of a set of several functions are
-     all known: the compiler's [Let] of a set is a [Let] of the first
-     closure and one of each other closure as its projection from the
-     first (FlambdaClosureTermsSpec.let_closures).
-   Going under a [Let_static] ([Known.under_let_static]) each symbol
-   that the group binds to a closure is recorded with it. What is
-   recorded of a symbol stays true as the term runs on: the machine
-   does not bind a symbol twice (that is undefined:
-   FlambdaEvalSpec.eval_static_bindings), and a static environment
-   only grows ([known_respected_extend_statement]). The value slots of
-   a static closure are [Simple]s, read where the group is.
-   Handlers of non-recursive continuations are gone into, with what is
-   known where they are defined and their parameters bound; those of
-   recursive ones and code are left as they are. A binding of every
-   closure of a set at once ([Let_set_of_closures]) is left as it is,
-   with its body: nothing is followed in it or under it.
-
-   Binders. In the model a binder may bind a variable that is in scope
-   already, and then what was known of the variable is about another
-   one. So binding a variable first forgets it ([Known.forget]):
-   - of the aliases, where the variable is written in them: the
-     structure is made again from the names that it has demoted, each
-     with its canonical element, leaving the variable out. If the
-     variable was the canonical element of a class, the other names of
-     the class are made aliases of one another;
-   - of the closures: the one recorded for the variable, and those, of
-     variables and of symbols, with a value slot that holds it.
-   Where the variable is not written in the aliases they are left as
-   they are, which is the case of every binder of a term whose bound
-   variables are all different. The compiler has no such operation, and
-   needs none: it does not bind a variable twice. The validator applies
-   [follow_aliases] to terms that its own rewrites have made, by
-   inlining for one, in which a variable may be bound twice.
-
-   What is not as in the compiler:
-   - Simplify keeps a typing environment, of which the aliases are a
-     part, and learns what a closure is from the type of the variable.
-     Here the closures known are two lists of their own, a stand-in
-     until the types of closures and the provers are used for it.
-   - A symbol is known to be bound to a closure only in the body of the
-     [Let_static] that binds it, and in the handlers defined there: not
-     in code, and not where the term has not gone through the binding.
-     Simplify has the type of a symbol wherever the symbol is used.
-   - The projection of a function slot from a variable known to be a
-     closure is left as it is: the variable that holds the closure at
-     the other slot, if there is one, is not looked for.
-   - A variable that is not bound in the term (a parameter of the code
-     that the term is the body of, say) has the binding time of the
-     variables of other compilation units, so that it is earlier than
-     every variable that the term binds.
-   - Name modes are not read: every name that the aliases answer is
-     taken to be usable in a term
-     ([Aliases.get_canonical_ignoring_name_mode]). What is known here
-     has no variable that exists only in types.
-   - Where [Aliases.add] has no answer (a fatal error in the compiler),
-     or answers bottom, the aliases are left as they were.
-
-   The statements:
-   - every static environment and environment agree with knowing
-     nothing, and what is known stays true when the static environment
-     binds more;
-   - in an environment that agrees with what is known, the canonical
-     element of a [Simple] has the value of the [Simple];
-   - an environment that agrees with what is known still does when a
-     variable is forgotten and then bound to any value, and when the
-     variable of a [Let] is bound to the value of what it is bound to;
-     and the static environment that a [Let_static] makes agrees with
-     what is known in its body;
-   - two simples that were known to be equal, neither of them the
-     variable forgotten, are still known to be equal, where the aliases
-     are consistent; and they stay consistent under binders;
-   - the result is equivalent to the term in every static environment
-     and environment that agree with what is known
-     ([follow_aliases_respected_statement]), so, starting from nothing
-     known, in every environment
-     ([follow_aliases_equivalent_statement]): it is not only a
-     refinement, and may be applied on both sides of a comparison;
-   - it commutes with renaming ([rename_follow_aliases_statement]):
-     the result for a renamed term, with what is known renamed
-     ([rename_known]), is the result renamed. There is no premise: the
-     names of the term need not be different, as a binder forgets.
-
-   The proofs are in FlambdaEnvAliasesFollowProofs.v, which needs no
-   review. *)
+   The result is equivalent to the term in every static environment and
+   environment that agree with what is known; from nothing known, it is
+   equivalent under all environments ([follow_aliases_equivalent_statement]),
+   so it may be applied to the term before and to the term after. It
+   commutes with renaming, with no premise
+   ([rename_follow_aliases_statement]). The README.md of
+   middle_end/flambda2/rocq/ explains the terms used here. The proofs are
+   in FlambdaEnvAliasesFollowProofs.v. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
@@ -186,10 +75,9 @@ Import ListNotations.
 
 Module Known.
 
-(* The closure that a variable is known to be: one with no function slot
-   named ([Set_of_closures]), with its code; or the closure at [slot] of
-   a set ([Closure_of_set]), with the functions of the set. Either has
-   the [Simple]s that its value slots were given. *)
+(* The closure that a variable is known to be: [Of_code] for one with no
+   function slot named, [Of_set] for the closure at [slot] of a set; each
+   with the [Simple]s of its value slots. *)
 Inductive closure : Type :=
   | Of_code (code : code_id) (value_slots : list (value_slot * simple))
   | Of_set (slot : function_slot)
@@ -224,8 +112,9 @@ Record static_closure : Type := make_static_closure {
   closure_symbols : list (function_slot * symbol)
 }.
 
-(* What is known. [binding_times] has the variables that have been bound
-   on the way to the subterm, each with the time of its last binding. *)
+(* What is known. [binding_times] has the variables bound on the way to
+   the subterm, each with the time of its last binding, by which
+   [Aliases.add] chooses the canonical element. *)
 Record t : Type := make {
   aliases : Aliases.t;
   binding_times : Keyed.finite_map name (unit * Binding_time.With_name_mode.t);
@@ -237,21 +126,24 @@ Record t : Type := make {
 Definition empty : t :=
   make Aliases.empty [] Binding_time.earliest_var [] [].
 
-(* The binding time of a name that [binding_times] has not: a symbol has
-   that of symbols; a variable is not bound in the term, and has that of
-   the variables of other compilation units. *)
+(* The binding time of a name that [binding_times] does not have: that of
+   symbols for a symbol, and for a variable, which the term does not bind,
+   that of other compilation units, earlier than any the term binds. *)
 Definition binding_time_resolver (n : name) : Binding_time.With_name_mode.t :=
   match n with
   | Name_var _ => Binding_time.With_name_mode.imported_variables
   | Name_symbol _ => Binding_time.With_name_mode.symbols
   end.
 
-(* The canonical element of the class of a simple. *)
+(* The canonical element of the class of a simple. Name modes are not
+   read: every name that the aliases answer is taken to be usable in a term
+   ([Aliases.get_canonical_ignoring_name_mode]). *)
 Definition canonical_simple (known : t) (s : simple) : simple :=
   canonical_element_of (aliases known) s.
 
-(* Two simples have been found to be equal: their classes are made one,
-   by [Aliases.add] on their canonical elements. *)
+(* Two simples are found to be equal: [Aliases.add] makes their classes
+   one. Where it has no answer (a fatal error in the compiler) or answers
+   bottom, the aliases stay as they are. *)
 Definition add_equal
     (binding_times
       : Keyed.finite_map name (unit * Binding_time.With_name_mode.t))
@@ -269,10 +161,9 @@ Definition add_equal
     | Some Or_bottom.Bottom | None => aliases
     end.
 
-(* The aliases without the variable [x]: the structure made again from
-   the names that it has demoted, but [x], each with its canonical
-   element; where that is [x], with the first of the names demoted to
-   [x] in its place. The compiler has no such function. *)
+(* The aliases without [x], made again from their names that are not
+   canonical, but [x]; a name whose canonical element is [x] becomes an
+   alias of the first such name. The compiler has no such function. *)
 Definition forget_in_aliases
     (binding_times
       : Keyed.finite_map name (unit * Binding_time.With_name_mode.t))
@@ -304,7 +195,9 @@ Definition forget_in_aliases
              (Aliases.get_canonical_ignoring_name_mode aliases n))
       demoted Aliases.empty.
 
-(* What is known that is not about [x]. *)
+(* What is known that is not about [x]: the aliases without [x], and the
+   closures known, less those recorded for [x] or with a value slot that
+   holds [x]. *)
 Definition forget (known : t) (x : variable) : t :=
   make (forget_in_aliases (binding_times known) (aliases known) x)
     (binding_times known) (next_binding_time known)
@@ -353,15 +246,14 @@ Definition find_closure (known : t) (s : simple) : option closure :=
   | Const _ => None
   end.
 
-(* What is known in the body of a [Let] of [x] to [d]: [x] is bound;
-   then it is an alias of [d] if that is a [Simple], or the closure that
-   [d] makes, or the closure of the same set at another slot if [d] is
-   the projection of a function slot from a variable that is known to
-   be a closure. A [Simple] or a value slot that is [x] is the variable
-   that [x] was before the [Let], of which nothing is known any more.
-   (The projection of a function slot from a symbol is a symbol, which
-   [canonical_project_function_slot] below puts in its place where it
-   is known; nothing is recorded for it here.) *)
+(* What is known in the body of a [Let] of [x] to [d]. [x] is bound, and
+   then is an alias of [d] if [d] is a [Simple], or the closure that [d]
+   makes. If [d] projects a function slot from a variable known to be the
+   closure of a set at the slot that [d] moves from, [x] is the closure of
+   that set at the other slot: [FlambdaClosureTermsSpec.let_closures]
+   binds the first closure of a set and projects the others from it.
+   Nothing is recorded where [d] names [x], which there is the variable
+   bound before. *)
 Definition under_let (known : t) (x : variable) (d : named) : t :=
   let known := bind known x in
   match d with
@@ -418,7 +310,8 @@ Definition static_closure_of_binding (binding : static_binding)
   end.
 
 (* What is known in the body of a [Let_static]: each symbol that the
-   group binds to a closure is bound to that closure. *)
+   group binds to a closure is bound to that closure. Unlike in Simplify, a
+   symbol is known only there and in the handlers defined there. *)
 Definition under_let_static (known : t) (bindings : list static_binding)
     : t :=
   make (aliases known) (binding_times known) (next_binding_time known)
@@ -473,9 +366,9 @@ Definition canonical_project_from (known : Known.t)
   end.
 
 (* The projection of a function slot from a symbol known to be bound to
-   the closure of a static set, at the slot that the projection names:
-   the symbol that the set names for the other slot, if the set has that
-   slot. *)
+   the closure of a static set, at the slot that the projection names: the
+   symbol that the set names for the other slot, if the set has that slot.
+   A projection from a variable is left as it is, unlike in Simplify. *)
 Definition canonical_project_function_slot (known : Known.t)
     (move_from move_to : function_slot) (closure : simple) : named :=
   match closure with
@@ -547,12 +440,12 @@ Definition canonical_apply_cont (known : Known.t) (ac : apply_cont)
   Apply_cont_expr (ac_continuation ac)
     (map (Known.canonical_simple known) (ac_args ac)) (ac_trap_action ac).
 
-(* A call of unknown arity of a known closure is a direct call of its
-   code. A call of known arity is left: it is undefined wherever the
-   code of its callee has not as many parameters as the call has groups
-   of arguments
-   (FlambdaKnownAritySpec.known_arity_other_arity_statement), and
-   nothing here says that it is the direct call. *)
+(* An indirect call of unknown arity becomes direct if the code of its
+   callee is known. A call of known arity keeps its kind: it is undefined
+   where the code of the callee does not have as many parameters as the
+   call has groups of arguments
+   (FlambdaKnownAritySpec.known_arity_other_arity_statement), and nothing
+   known here shows that it behaves as the direct call. *)
 Definition canonical_call_kind (known : Known.t) (callee : simple)
     (kind : call_kind) : call_kind :=
   match kind with
@@ -582,6 +475,10 @@ Definition canonical_apply (known : Known.t) (ap : apply_expr) : apply_expr :=
        (ap_exn_extra_args ap))
     (ap_args_arity ap) (ap_return_arity ap).
 
+(* A [Let] stays where it is, to be removed if it is then unused
+   (FlambdaNormaliseSpec.v). The pass visits the handlers of non-recursive
+   continuations, but not code, the handlers of recursive continuations,
+   or a [Let_set_of_closures] and its body. *)
 Fixpoint follow_aliases (known : Known.t) (e : expr) : expr :=
   match e with
   | Let x kind d body =>
@@ -626,11 +523,9 @@ Definition closure_value (c : Known.closure)
     Value_closure_of_set slot function_decls slot_values
   end.
 
-(* The variable [x] is the closure [c]: its value is that closure, with
-   the values that the [Simple]s of the value slots have; and the
-   closure has code, which is to say, for a closure of a set, that its
-   function slot is one of the set's (a value of that shape at another
-   slot is not a closure: FlambdaValueSpec.closure_in_set). *)
+(* The variable [x] is the closure [c]: [c] has code, so a closure of a
+   set is at a function slot of the set (FlambdaValueSpec.closure_in_set),
+   and [x] is [c] with the values of the [Simple]s of its value slots. *)
 Definition closure_respected (vars : env) (x : variable) (c : Known.closure)
     : Prop :=
   Known.closure_code c <> None
@@ -661,11 +556,9 @@ Definition static_closure_respected (statics : static_env) (vars : env)
       ∧ lookup s (static_values statics)
         = Some (static_closure_value c slot_values).
 
-(* A static environment and an environment of the machine agree with
-   what is known: the environment respects the aliases
-   (FlambdaEnvAliasesSpec.v), every closure recorded for a variable is
-   what the variable is, and every closure recorded for a symbol is what
-   the static environment binds the symbol to. *)
+(* A static environment and an environment agree with what is known: the
+   environment respects the aliases ([aliases_respected]), and each closure
+   recorded is what its variable is, or what its symbol is bound to. *)
 Definition known_respected (known : Known.t) (statics : static_env)
     (vars : env) : Prop :=
   aliases_respected (Known.aliases known) vars
@@ -679,7 +572,9 @@ Definition empty_known_respected_statement : Prop :=
   ∀ (statics : static_env) (vars : env),
     known_respected Known.empty statics vars.
 
-(* What is known stays true when the static environment binds more. *)
+(* What is known stays true when the static environment binds more. The
+   machine leaves an existing symbol binding unchanged
+   (FlambdaEvalSpec.eval_static_bindings). *)
 Definition known_respected_extend_statement : Prop :=
   ∀ (known : Known.t) (statics statics' : static_env) (vars : env),
     known_respected known statics vars ->
@@ -692,8 +587,8 @@ Definition canonical_simple_respected_statement : Prop :=
     known_respected known statics vars ->
     eval_simple vars (Known.canonical_simple known s) = eval_simple vars s.
 
-(* What is left when a variable is forgotten is about the other
-   variables only: it holds whatever the variable is then bound to. *)
+(* What is left after a variable is forgotten holds whatever value the
+   variable is then bound to. *)
 Definition forget_respected_statement : Prop :=
   ∀ (known : Known.t) (statics : static_env) (vars : env) (x : variable)
     (v : value),
@@ -706,11 +601,9 @@ Definition bind_respected_statement : Prop :=
     known_respected known statics vars ->
     known_respected (Known.bind known x) statics ((x, v) :: vars).
 
-(* Forgetting a variable loses nothing of the aliases that is not about
-   it: two simples that were known to be equal, neither of them the
-   variable, still are. The structure has to be consistent
-   (FlambdaEnvAliasesSpec.aliases_consistent), which the one that
-   [follow_aliases] keeps is (the two statements after this one). *)
+(* Forgetting [x] keeps every equality between two simples other than
+   [x], where the aliases are consistent ([aliases_consistent]), as
+   [Known.bind] and [Known.under_let] keep them (the next two statements). *)
 Definition forget_aliased_statement : Prop :=
   ∀ (binding_times
       : Keyed.finite_map name (unit * Binding_time.With_name_mode.t))
@@ -721,7 +614,8 @@ Definition forget_aliased_statement : Prop :=
     e' <> Var x ->
     aliased (Known.forget_in_aliases binding_times aliases x) e e'.
 
-(* The aliases stay consistent, from knowing nothing on. *)
+(* Binding a variable, and going under a [Let], keep the aliases
+   consistent. *)
 Definition bind_consistent_statement : Prop :=
   ∀ (known : Known.t) (x : variable),
     aliases_consistent (Known.aliases known) ->
@@ -742,7 +636,7 @@ Definition under_let_respected_statement : Prop :=
     known_respected (Known.under_let known x d) statics ((x, v) :: vars).
 
 (* Under a [Let_static]: the static environment that the group makes
-   agrees, with the environment, with what is known in the body. *)
+   and the environment agree with what is known in the body. *)
 Definition under_let_static_respected_statement : Prop :=
   ∀ (known : Known.t) (statics extended : static_env) (vars : env)
     (bindings : list static_binding),
@@ -754,6 +648,8 @@ Definition under_let_static_respected_statement : Prop :=
 (* The result is equivalent to the term                                     *)
 (* ======================================================================== *)
 
+(* In every static environment and environment that agree with what is
+   known, the result is equivalent to the term. *)
 Definition follow_aliases_respected_statement : Prop :=
   ∀ (known : Known.t) (e : expr) (vars : env) (conts : cont_env)
     (statics : static_env) (hp : heap) (rd : read_record),
@@ -761,6 +657,8 @@ Definition follow_aliases_respected_statement : Prop :=
     equivalent (State e vars conts statics hp rd)
       (State (follow_aliases known e) vars conts statics hp rd).
 
+(* From nothing known, the result is equivalent to the term under all
+   environments. *)
 Definition follow_aliases_equivalent_statement : Prop :=
   ∀ e : expr, expr_equivalent e (follow_aliases Known.empty e).
 
@@ -768,11 +666,10 @@ Definition follow_aliases_equivalent_statement : Prop :=
 (* Renaming                                                                 *)
 (* ======================================================================== *)
 
-(* What is known, renamed: every variable written in it, in the aliases,
-   in the map of binding times and in the closures, those of symbols
-   too. The binding times themselves are as they were: a variable keeps
-   the time of its binding when it is renamed. Symbols are not
-   renamed. *)
+(* What is known, renamed ([rename_known]): every variable is renamed, in
+   the aliases, the binding times and the closures, those of symbols
+   included.
+   Symbols are not renamed, and a variable keeps its binding time. *)
 Definition rename_closure (r : renaming) (c : Known.closure) : Known.closure :=
   match c with
   | Known.Of_code code value_slots =>
@@ -798,9 +695,8 @@ Definition rename_known (r : renaming) (known : Known.t) : Known.t :=
     (map_values (rename_static_closure r) (Known.static_closures known)).
 
 (* The functions commute with renaming, with no premise: they compare
-   names for equality only, and order them by when they were bound,
-   which a renaming does not change. A variable that is bound again
-   after the renaming was bound again before it. *)
+   names only for equality, and order them by binding time, which a
+   renaming does not change. *)
 Definition rename_bind_statement : Prop :=
   ∀ (r : renaming) (known : Known.t) (x : variable),
     Known.bind (rename_known r known) (rename_variable r x)
@@ -818,12 +714,14 @@ Definition rename_under_let_static_statement : Prop :=
       (map (rename_static_binding r) bindings)
     = rename_known r (Known.under_let_static known bindings).
 
+(* The bound names of the term need not be distinct, since a binder
+   forgets. *)
 Definition rename_follow_aliases_statement : Prop :=
   ∀ (r : renaming) (known : Known.t) (e : expr),
     follow_aliases (rename_known r known) (rename_expr r e)
     = rename_expr r (follow_aliases known e).
 
-(* From nothing known, which is what the validator applies. *)
+(* From nothing known, as the validation applies it. *)
 Definition rename_follow_aliases_empty_statement : Prop :=
   ∀ (r : renaming) (e : expr),
     follow_aliases Known.empty (rename_expr r e)

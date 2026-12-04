@@ -31,46 +31,36 @@
 
    This file is to be reviewed: the statements, which are about
    [expand_head] of FlambdaExpandHead.v
-   ([Expand_head.expand_head], types/expand_head.ml): the type that the
-   environment has for the canonical element of an alias, or the type
-   itself if it is not an alias. Meet and the join work on what it
-   answers. The proofs are in FlambdaExpandHeadProofs.v, which needs
-   no review.
+   ([Expand_head.expand_head], types/expand_head.ml). It converts a
+   non-alias directly to an expanded type. For an alias it looks up the
+   canonical element of the target, the representative of the names and
+   constants known to be equal to it. When expansion succeeds, the result
+   is the type of that constant, or the type that the environment has for
+   that name, or the unknown type if there is no canonical element. The
+   meet and the join work on what it answers. The proofs are in
+   FlambdaExpandHeadProofs.v, which needs no review.
 
-   What is stated, of [expand_head tenv ty = Some expanded]:
-   - values are kept ([expand_head_sound_statement]): a value that has
-     the type, under a valuation that satisfies the environment
-     strictly, has the type expanded. Nothing is asked of the
-     environment or of the type: the canonical element has the value
-     of the alias, and a name has the type that the environment has
-     for it (FlambdaTypingEnvSpec.v). It is false with a name exempt
-     (that file has the example);
-   - names ([expand_head_closed_statement]): if the types of the
-     environment mention only variables that it knows, and the type
-     does, so does the type expanded;
-   - kinds of aliases ([expand_head_kinded_statement]): if the types
-     of the environment and the type are kinded
-     (FlambdaTypingEnvKindedSpec.v), so is the type expanded;
-   - kinds of equations ([expand_head_equations_kinded_statement]):
-     the same of the names that have an equation in an extension
-     inside the types ([type_equations_kinded] of that file);
-   - well-formedness ([expand_head_well_formed_statement]): if the
-     types of the environment and the type are well formed
-     (FlambdaTypeWellFormedSpec.v), so is the type expanded;
-   - the kind ([expand_head_kind_statement]): the type expanded is of
-     the kind of the type, if the type is kinded and the environment
-     has [constants_of_kind]. The compiler does not check this where
-     the canonical element is a constant: it answers the type of the
-     constant, whatever the kind of the alias
-     ([expand_head_of_alias_type]; for a name [Typing_env.find] checks
-     the kind). So an alias of kind value whose canonical element is a
-     naked immediate expands to a type of naked immediates;
-   - the head ([expand_head_head_of_kind_statement]): a head answered
-     is of the kind answered ([head_kind]). A type made with the
-     constructor of the naked numbers at the kind of the immediates
-     expands to a head of naked numbers, at that kind, and not to a
-     head of naked immediates: that such a type is not well formed is
-     for the predicate of well formed types to say. *)
+   The README.md of middle_end/flambda2/rocq/ explains the terms
+   valuation and satisfies. Each statement but the last assumes
+   [expand_head tenv ty = Some expanded]:
+   - [expand_head_sound_statement]: a value that has the type, under a
+     valuation that satisfies the environment strictly, has the
+     expanded type;
+   - [expand_head_closed_statement]: if the types of the environment
+     and the type mention only variables that the environment knows,
+     so does the expanded type;
+   - [expand_head_kinded_statement]: if the types of the environment
+     and the type are kinded ([type_kinded]), so is the expanded type;
+     [expand_head_equations_kinded_statement] says the same of
+     [type_equations_kinded], and [expand_head_well_formed_statement]
+     of [type_well_formed];
+   - [expand_head_kind_statement]: the expanded type is of the kind of
+     the type, if the type is kinded and the environment has
+     [constants_of_kind];
+   - [expand_head_head_of_kind_statement]: a head answered is of the
+     kind answered;
+   - [expand_head_other_kind_statement]: an example in which the
+     expanded type is not of the kind of the type. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
@@ -95,22 +85,25 @@ Definition head_kind (head : Expanded_type.head) : flambda_kind :=
   | Expanded_type.Head_region _ => Region
   end.
 
-(* That a constant which is the canonical element of a [Simple] of
-   some kind is of that kind is [constants_of_kind], of
-   FlambdaTypingEnvKindedSpec.v. It follows from the condition that
-   two [Simple]s known to be equal are of one kind
-   ([aliases_kinded_constants_of_kind_statement] there). *)
+(* [constants_of_kind] (FlambdaTypingEnvKindedSpec.v) asks that a
+   constant that is the canonical element of a [Simple] of some kind be
+   of that kind. It follows from [aliases_kinded] and
+   [aliases_consistent] ([aliases_kinded_constants_of_kind_statement]). *)
 
-(* Values are kept. *)
+(* A value that has the type has the expanded type. *)
 Definition expand_head_sound_statement : Prop :=
   ∀ (statics : static_env) (valuation : env) (tenv : Typing_env.t)
     (ty : flambda_type) (expanded : Expanded_type.t) (v : value),
+    (* CR-someday mshinwell: This premise leaves out valuations in which a
+       name holds poison that does not have the type of the name. The
+       poison can have the alias type of the name without having the
+       expanded type (FlambdaTypingEnvExamplesSpec.v). *)
     typing_env_satisfied_strictly statics valuation tenv ->
     type_satisfied statics valuation v ty ->
     expand_head tenv ty = Some expanded ->
     type_satisfied statics valuation v (Expanded_type.to_type expanded).
 
-(* The variables of the type expanded are known. *)
+(* The variables of the expanded type are known to the environment. *)
 Definition expand_head_closed_statement : Prop :=
   ∀ (tenv : Typing_env.t) (ty : flambda_type) (expanded : Expanded_type.t),
     types_closed tenv ->
@@ -122,7 +115,7 @@ Definition expand_head_closed_statement : Prop :=
       x ∈ free_variables (Expanded_type.to_type expanded) ->
       Typing_env.mem None tenv (Name_var x) = true.
 
-(* The type expanded is kinded. *)
+(* The expanded type is kinded. *)
 Definition expand_head_kinded_statement : Prop :=
   ∀ (tenv : Typing_env.t) (ty : flambda_type) (expanded : Expanded_type.t),
     types_kinded tenv ->
@@ -130,7 +123,7 @@ Definition expand_head_kinded_statement : Prop :=
     expand_head tenv ty = Some expanded ->
     type_kinded tenv (Expanded_type.to_type expanded).
 
-(* The equations inside the type expanded are kinded. *)
+(* The equations inside the expanded type are kinded. *)
 Definition expand_head_equations_kinded_statement : Prop :=
   ∀ (tenv : Typing_env.t) (ty : flambda_type) (expanded : Expanded_type.t),
     types_equations_kinded tenv ->
@@ -138,7 +131,7 @@ Definition expand_head_equations_kinded_statement : Prop :=
     expand_head tenv ty = Some expanded ->
     type_equations_kinded tenv (Expanded_type.to_type expanded).
 
-(* The type expanded is well formed. *)
+(* The expanded type is well formed. *)
 Definition expand_head_well_formed_statement : Prop :=
   ∀ (tenv : Typing_env.t) (ty : flambda_type) (expanded : Expanded_type.t),
     expand_head tenv ty = Some expanded ->
@@ -146,16 +139,22 @@ Definition expand_head_well_formed_statement : Prop :=
     type_well_formed ty = true ->
     type_well_formed (Expanded_type.to_type expanded) = true.
 
-(* The type expanded is of the kind of the type. *)
+(* The expanded type is of the kind of the type. *)
 Definition expand_head_kind_statement : Prop :=
   ∀ (tenv : Typing_env.t) (ty : flambda_type) (expanded : Expanded_type.t),
+    (* CR-someday mshinwell: These two premises leave out a [Simple] whose
+       canonical element is a constant of another kind than the [Simple],
+       and an alias type of another kind than its target. The example
+       [expand_head_other_kind_statement] is of the second case. *)
     constants_of_kind tenv ->
     type_kinded tenv ty ->
     expand_head tenv ty = Some expanded ->
     Expanded_type.kind expanded = kind ty
     ∧ kind (Expanded_type.to_type expanded) = kind ty.
 
-(* A head answered is of the kind answered. *)
+(* A head answered is of the kind answered. A type
+   [Type_naked_number Kind_naked_immediate (Ok (No_alias _))], which
+   [type_well_formed] rejects, expands to a [Head_naked_number] head. *)
 Definition expand_head_head_of_kind_statement : Prop :=
   ∀ (tenv : Typing_env.t) (ty : flambda_type) (expanded : Expanded_type.t)
     (head : Expanded_type.head),
@@ -163,9 +162,11 @@ Definition expand_head_head_of_kind_statement : Prop :=
     Expanded_type.descr expanded = Ok head ->
     head_kind head = Expanded_type.kind expanded.
 
-(* The compiler's answer where the kind is not checked: an alias of
-   kind value to the naked immediate 3 expands, in the empty
-   environment, to a type of naked immediates. *)
+(* Where the canonical element of an alias is a constant,
+   [expand_head_of_alias_type] answers the type of the constant, whatever
+   the kind of the alias; for a name, [Typing_env.find] checks the kind.
+   So in the empty environment an alias of kind value to the naked
+   immediate 3 expands to a type of naked immediates (discrepancy T4-7). *)
 Definition expand_head_other_kind_statement : Prop :=
   ∃ expanded : Expanded_type.t,
     expand_head Typing_env.create

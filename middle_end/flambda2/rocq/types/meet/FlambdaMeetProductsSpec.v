@@ -26,9 +26,8 @@
  ******************************************************************************)
 
 
-(* What the meets of products keep: three meets put together, the meet
-   of two maps, of the fields of two blocks, of two function types and
-   of two entries of closures.
+(* Statements of what the meets of products of FlambdaMeet.v keep.
+   The products are maps, block fields, function types and closure entries.
 
    This file is to be reviewed: the definitions of what it is for each
    of these parts to fit an environment and to be true, and the
@@ -38,86 +37,28 @@
    The proofs are in FlambdaMeetProductsProofs.v, which needs no
    review.
 
-   What is stated.
-   - [combine_results3] keeps what the three meets that it puts
-     together keep ([combine_results3_ok_statement]), as
-     [combine_results2] does for two.
-   - The meet of two maps, [map_meet], is right if the meet of what
-     they bind is ([map_meet_ok_statement]). A map fits if it binds a
-     key once and what it binds fits; it is true if what it binds each
-     key to is true, for that key. The map answered binds the keys
-     that either input binds ([map_meet_keys_statement]).
-   - What a meet answered, where its answer names an input
-     ([meet_answer]): the three statements about keys, lengths and
-     slots are about any such answer, and so about both inputs where
-     the meet answers that both are the answer.
-   - The meet of the fields of two blocks,
-     [meet_int_indexed_product], is right
-     ([meet_int_indexed_product_ok_statement]), and answers as many
-     fields as the longer input has
-     ([meet_int_indexed_product_length_statement]).
-   - The meet of two function types is right
-     ([meet_function_type_ok_statement]).
-   - The meet of two entries of closures is right
-     ([meet_closures_entry_ok_statement]), and the entry answered has
-     types for the slots that either input has types for
-     ([meet_closures_entry_slots_statement]).
+   Five statements say that a meet is right, in the sense of
+   [part_meet_ok], under their assumptions: [combine_results3], which puts
+   three meets together, [map_meet], [meet_int_indexed_product] (the types
+   of the fields of two blocks), [meet_function_type] and
+   [meet_closures_entry]. Three more say, of any answer that [meet_answer]
+   allows, that the map answered binds the keys of either input, the list
+   of types answered is as long as the longer input, and the entry
+   answered has types where either input has them.
 
-   Two things that the statements about types say, and that a reader
-   may not expect.
+   A product is true of a value here only if the value has every
+   position that the product has a type for ([product_satisfied],
+   [closures_entry_holds]), since a meet of products answers bottom if
+   the meet at any position does. The index of a well-formed case gives
+   these positions, but a closure type also needs its slot to be
+   projectable: the half of [meet_call_ok] that says no value is lost
+   assumes a valid static environment for this.
 
-   What a part is true of. The meaning of types
-   (FlambdaTypeMeaningSpec.v) asks nothing of a type that a product
-   has for something that the value does not have: the type of a field
-   beyond the fields of the block ([fields_satisfied]), the type of a
-   function slot or of a value slot that the set of closures has not
-   ([closures_entry_satisfied]). It is the index of the case that says
-   what the value has, and the well-formedness of the case that keeps
-   the product within the index (FlambdaTypeWellFormedSpec.v,
-   conditions 6 and 8). The meet of two products meets the two types
-   of a position whether or not the value has that position, and
-   answers bottom if their meet is. So a meet of products loses no
-   value only of the values that have every position of both
-   products, and that is what "true" is here: [product_satisfied] and
-   [closures_entry_holds] are the meaning of the product together with
-   that. Where a product is met inside a case, the index and the
-   well-formedness of the case give it for the fields of a block, and
-   for the function types and the value slots of an entry of closures.
-   For the closure types of an entry they do not give it alone. A
-   closure that is bound to a symbol is projected to another function
-   slot of its set only if the static set names a symbol for that slot
-   ([project_function_slot], FlambdaValueSpec.v), though the slot is
-   among the functions of the set ([closure_in_set]). That every
-   static set names a symbol for each of its function slots is part of
-   what it is for a static environment to be valid ([statics_valid]
-   and [project_function_slot_valid_statement],
-   FlambdaClosuresSpec.v). On a static environment that is not valid
-   the meet of two entries loses a value: one that has both entries
-   because the meaning asks nothing of their closure types at such a
-   slot, where those two types have no value in common. So the half
-   of what a call of a meet is to keep that says that no value is lost
-   supposes a valid static environment ([meet_call_ok],
-   FlambdaMeetStepsSpec.v), and whoever uses
-   [meet_closures_entry_ok_statement] for the rows of closures has
-   that as well as the index and the well-formedness of the case.
-
-   What it is for an entry of closures to fit. The well-formedness of
-   an entry is relative to the index of its case
-   ([closures_entry_well_formed]), and the two entries that are met
-   are under two indices, the entry answered under a third. What is
-   kept by the meet of entries is what does not depend on the index:
-   an entry fits if it is well formed under some index. That the entry
-   answered is within the index answered is for the meet of the cases
-   to show, from [meet_closures_entry_slots_statement].
-
-   What the statements suppose of [Meet_env.meet_type], the meet of
-   two types, through the meet of expanded types that it is given:
-   [meet_expanded_head_keeps] and [meet_expanded_head_sound]
-   (FlambdaMeetSpec.v), as [meet_type_ok_statement]
-   (FlambdaMeetEnvSpec.v) does. The types of the closures of a set
-   are to be of kind value (condition 5 of the well-formedness of
-   types), and stay so: the type that [Meet_env.meet_type] answers is
-   of the kind of its inputs ([meet_type_keeps_statement]). *)
+   The statements that [meet_int_indexed_product] and [meet_closures_entry]
+   are right assume [meet_expanded_head_keeps] and
+   [meet_expanded_head_sound] (FlambdaMeetSpec.v) of their argument [mh].
+   The README.md of middle_end/flambda2/rocq/ explains the term valid
+   static environment. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
@@ -135,10 +76,9 @@ Import ListNotations.
 (* Three meets, one after the other                                         *)
 (* ======================================================================== *)
 
-(* [combine_results3]: the meet of two things that are each made of
-   three parts, by the meets of the parts, one after the other. The
-   thing made of three parts that fit must fit, and it must be true
-   exactly when its parts are. *)
+(* [combine_results3] meets two things of three parts each by the meets
+   of the parts, one after the other. The statement assumes that what
+   [rebuild] makes fits if its parts do, and is true exactly when they are. *)
 Definition combine_results3_ok_statement : Prop :=
   ∀ (A B C D : Type)
     (fits_a : Typing_env.t -> A -> Prop)
@@ -187,10 +127,8 @@ Definition combine_results3_ok_statement : Prop :=
 (* ======================================================================== *)
 
 (* What a meet that answers [r] may be taken to have answered: the input
-   that [r] names, either input if it names both, or the new thing.
-   [extract_value] takes the first input where both are named. A meet
-   of several parts that names its second input as the answer names it
-   whole, though a part of it may have named both. *)
+   that [r] names, either input if it names both, or the new thing. A
+   meet of parts may answer its second input where a part answered both. *)
 Definition meet_answer {A : Type} (r : meet_return_value A)
     (left right answer : A) : Prop :=
   match r with
@@ -208,8 +146,8 @@ Definition extract_value_answer_statement : Prop :=
 (* Maps                                                                     *)
 (* ======================================================================== *)
 
-(* A map fits an environment: it binds a key once, and what it binds
-   fits. *)
+(* A map fits an environment when it binds each key at most once and
+   what it binds fits. *)
 Definition map_fits {K A : Type} (eqb : K -> K -> bool)
     (fits : Typing_env.t -> A -> Prop) (tenv : Typing_env.t)
     (bindings : Keyed.finite_map K A) : Prop :=
@@ -217,7 +155,7 @@ Definition map_fits {K A : Type} (eqb : K -> K -> bool)
   ∧ ∀ (key : K) (a : A),
       Keyed.lookup eqb key bindings = Some a -> fits tenv a.
 
-(* A map is true: what it binds each key to is true, for that key. *)
+(* A map is true when what it binds each key to is true for that key. *)
 Definition map_satisfied {K A : Type} (eqb : K -> K -> bool)
     (satisfied : K -> static_env -> env -> A -> Prop) (statics : static_env)
     (valuation : env) (bindings : Keyed.finite_map K A) : Prop :=
@@ -225,8 +163,9 @@ Definition map_satisfied {K A : Type} (eqb : K -> K -> bool)
     Keyed.lookup eqb key bindings = Some a ->
     satisfied key statics valuation a.
 
-(* [Map_meet.meet]: the meet of two maps is right, if the meet of what
-   they bind is, for every key. *)
+(* The meet of two maps, [map_meet], is right, assuming that [eqb]
+   decides equality and that, for every key, the meet of what the maps
+   bind is right and [part_stable] holds. *)
 Definition map_meet_ok_statement : Prop :=
   ∀ (K A : Type) (eqb : K -> K -> bool)
     (fits : Typing_env.t -> A -> Prop)
@@ -254,15 +193,14 @@ Definition map_meet_keys_statement : Prop :=
 (* The fields of a block                                                    *)
 (* ======================================================================== *)
 
-(* The types of the fields of a block fit an environment: each does. *)
+(* The types of the fields of a block fit an environment when each does. *)
 Definition product_fits (tenv : Typing_env.t) (tys : list flambda_type)
     : Prop :=
   ∀ ty : flambda_type, ty ∈ tys -> type_fits tenv ty.
 
-(* They are true of the fields of a block: the block has a field for
-   each, which has the type. This is [fields_satisfied], and that the
-   types are no more than the fields
-   ([product_satisfied_fields_statement]). *)
+(* They are true of the fields of a block when the block has a field of
+   each type at its position: [fields_satisfied], with no more types than
+   fields ([product_satisfied_fields_statement]). *)
 Definition product_satisfied (fields : list value) (statics : static_env)
     (valuation : env) (tys : list flambda_type) : Prop :=
   ∀ (i : nat) (ty : flambda_type),
@@ -278,8 +216,8 @@ Definition product_satisfied_fields_statement : Prop :=
     <-> length tys <= length fields
         ∧ fields_satisfied (type_satisfied statics valuation) tys fields.
 
-(* [meet_int_indexed_product]: the meet of the types of the fields of
-   two blocks is right, for the fields of any block. *)
+(* [meet_int_indexed_product], the meet of the types of the fields of
+   two blocks, is right for the fields of any block. *)
 Definition meet_int_indexed_product_ok_statement : Prop :=
   ∀ (mh : meet_expanded_head) (fields : list value),
     meet_expanded_head_keeps mh ->
@@ -301,8 +239,8 @@ Definition meet_int_indexed_product_length_statement : Prop :=
 (* Function types                                                           *)
 (* ======================================================================== *)
 
-(* The type of the function at a slot is true of a set of closures: the
-   set has a function at the slot, whose code is the one that the type
+(* The type of the function at [slot] is true of a set of closures when
+   the set has a function at the slot whose code is the one that the type
    names, if it names one. *)
 (* CR mshinwell: the meaning of a function type here is the very code
    of the closure, with no newer version. [meet_code_id] is the
@@ -338,9 +276,9 @@ Definition meet_function_type_ok_statement : Prop :=
 (* Entries of closures                                                      *)
 (* ======================================================================== *)
 
-(* An entry of closures fits an environment: it is well formed under
-   some index, the environment knows its variables, and it is kinded
-   there, the names of the equations of its extensions included. *)
+(* An entry of closures fits an environment when it is well formed under
+   some index, the environment knows its variables, and its aliases and
+   the names of the equations of its extensions have their kinds there. *)
 Definition closures_entry_fits (tenv : Typing_env.t) (entry : closures_entry)
     : Prop :=
   (∃ index : row_like_index set_of_closures_contents unit,
@@ -373,8 +311,8 @@ Definition closures_entry_slots_present (statics : static_env) (v : value)
         is_bound w value_slot_types = true -> is_bound w value_slots = true
   end.
 
-(* An entry is true of the closure: [closures_entry_satisfied], and the
-   closure has the slots of the entry. *)
+(* An entry is true of the closure when [closures_entry_satisfied] holds
+   and the closure has the slots of the entry. *)
 Definition closures_entry_holds (v : value) (slot : function_slot)
     (functions : list (function_slot * code_id))
     (value_slots : list (value_slot * value)) (statics : static_env)
@@ -394,8 +332,8 @@ Definition meet_closures_entry_ok_statement : Prop :=
       (closures_entry_holds v slot functions value_slots)
       (meet_closures_entry mh).
 
-(* The entry answered has a type for a slot if one of the inputs
-   has. *)
+(* The entry answered has a type for a slot exactly when one of the
+   inputs has. *)
 Definition meet_closures_entry_slots_statement : Prop :=
   ∀ (mh : meet_expanded_head) (menv menv' : Meet_env.t)
     (entry1 entry2 answer : closures_entry)

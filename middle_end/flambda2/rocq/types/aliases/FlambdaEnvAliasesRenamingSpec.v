@@ -25,68 +25,39 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* Renaming the aliases of the typing environment, and their free
-   variables.
+(* Renaming the aliases of the typing environment, and their free variables.
 
    This file is to be reviewed: the renamings ([rename_aliases],
    [rename_binding_times], [rename_resolver], [rename_alias_set],
    [rename_add_result]), [aliases_free_variables], and the statements.
-   The compiler has nothing to compare them with: [Aliases.t] has
-   neither [apply_renaming] nor [free_names] there. They are here
-   because everything that holds names is to have its renaming and its
-   free names, and the functions on it are to commute with renaming
-   (FlambdaNominalSpec.v; the compiler's directory nominal/). A name is
-   renamed by FlambdaTypeRenameSpec.rename_name, and a map has its keys
-   renamed by FlambdaMapSpec.Keyed.map_bindings.
+   The compiler has nothing to check them against: its [Aliases.t] has
+   neither [apply_renaming] nor [free_names]. Everything that holds names
+   is to have a renaming and free names, and its functions are to commute
+   with renaming (FlambdaNominalSpec.v; the compiler's directory nominal/).
 
-   A renaming (FlambdaNominalSpec.renaming) permutes variables. It does
-   not touch symbols or constants. The structure is renamed in all three
-   of its maps, keys and values. What the functions of the aliases take
-   of the typing environment is renamed with it: the map of binding
-   times and name modes in its keys, and the resolver by the inverse
-   renaming of its argument, so that a name keeps its binding time and
-   its name mode when it is renamed.
+   A renaming permutes variables and leaves symbols and constants alone.
+   It renames the keys and the values of the three maps of the structure
+   [Aliases.t], and the keys of the typing environment's map of binding
+   times and name modes. The resolver is renamed by applying the inverse
+   renaming to its argument, so a renamed name keeps its binding time and
+   name mode. The free variables are all the variables written in the
+   structure. The names that it speaks of ([aliases_mention],
+   FlambdaEnvAliasesSpec.v) are those at either end of an alias found by
+   lookup. Every variable it mentions is free, but it need not mention every
+   free variable.
 
-   The free variables of the structure are every variable written in it:
-   in the keys and in the values of the three maps, in a binding that is
-   shadowed and in the key of an empty set of aliases too. Nothing in
-   the structure binds a name. They are more than the variables the
-   structure speaks of ([aliases_mention], FlambdaEnvAliasesSpec.v),
-   which are those that a query can show: a renaming that fixes the
-   variables the structure speaks of may still change it, as written,
-   where it renames a key that no query reads. The laws of the renaming
-   are stated with the first; what the structure means depends on the
-   second only (FlambdaEnvAliasesSpec.v, [respected_coincide]).
+   The statements say that the renaming composes as renamings do, renames
+   the free variables and the names spoken of, commutes with the functions
+   on the structure, and keeps respect ([aliases_respected]), the invariant
+   ([aliases_well_formed]) and the answers of the compiler's two checks.
+   The statements about the functions have no premise. Where two aliases
+   are equally early, the model takes the first of a list, which renaming
+   keeps, and the compiler takes the first by an order on names, which
+   renaming need not keep (FlambdaEnvAliasesSpec.v, "Differences").
 
-   The statements:
-   - the renamings of the structure act as the renamings do: identity,
-     composition, and two renamings that rename every variable alike
-     rename a structure alike;
-   - the free variables of the renamed structure are the renamed free
-     variables, and a renaming that fixes the free variables of a
-     structure leaves it as it is, with [=];
-   - the variables the structure speaks of are among its free
-     variables, and the names the renamed structure speaks of are the
-     renamed names;
-   - the equality test of simples, the order, the queries and
-     [Aliases.add] commute with renaming; respect and the invariant are
-     kept by it, and the compiler's two checks ([Aliases.invariant],
-     [Aliases.invariant_add_result]) answer the same.
-   No statement about a function has a premise: the functions compare
-   names for equality only and read binding times through the map and
-   the resolver. In particular where two aliases are equally early the
-   model takes the first of a list, which renaming keeps; the compiler
-   takes the one that an order on names puts first, which renaming need
-   not keep (FlambdaEnvAliasesSpec.v, "Differences").
-
-   The structure is an instance, for variables and with [=] as its
-   equality, of the interface for things that contain names
-   (FlambdaNameAbstractionSpec.v, after the compiler's
-   [Contains_names.S]): [aliases_contains_names], which has the laws of
-   that interface ([aliases_nominal_statement]).
-
-   The proofs are in FlambdaEnvAliasesRenamingProofs.v, which needs no
-   review. *)
+   The last statement says that the structure, as an instance of the
+   interface for things that contain names (FlambdaNameAbstractionSpec.v,
+   after the compiler's [Contains_names.S]), has the laws of the interface. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -107,7 +78,7 @@ Definition rename_aliases_of_canonical_element (r : renaming)
     : Aliases.Aliases_of_canonical_element.t :=
   Keyed.map_bindings (rename_name r) (fun name_mode => name_mode) aliases.
 
-(* The structure renamed: every name in it, in the three maps. *)
+(* The structure with every name in its three maps renamed. *)
 Definition rename_aliases (r : renaming) (t : Aliases.t) : Aliases.t :=
   Aliases.make
     (Keyed.map_bindings (rename_name r) (rename_simple r)
@@ -117,8 +88,8 @@ Definition rename_aliases (r : renaming) (t : Aliases.t) : Aliases.t :=
     (Keyed.map_values (rename_aliases_of_canonical_element r)
        (Aliases.aliases_of_consts t)).
 
-(* The binding times and name modes of the typing environment, each now
-   that of the renamed name. *)
+(* The map of binding times and name modes of the typing environment, with
+   its keys renamed. *)
 Definition rename_binding_times {A : Type} (r : renaming)
     (binding_times_and_modes
       : Keyed.finite_map name (A * Binding_time.With_name_mode.t))
@@ -153,9 +124,9 @@ Definition free_variables_of_aliases_of_canonical_element
     (aliases : Aliases.Aliases_of_canonical_element.t) : list variable :=
   flat_map (fun binding => free_variables_of_name (fst binding)) aliases.
 
-(* The variables written in the structure. A variable may be listed more
-   than once, and the variables of a binding that is shadowed are listed
-   too, as for a type (FlambdaTypeGrammar.v, [free_variables]). *)
+(* The variables written in the structure. As for a type
+   (FlambdaTypeGrammar.v, [free_variables]), a variable may be listed more
+   than once, and the list includes the variables of a shadowed binding. *)
 Definition aliases_free_variables (t : Aliases.t) : list variable :=
   flat_map
     (fun binding =>
@@ -205,9 +176,8 @@ Definition rename_aliases_fixes_statement : Prop :=
     rename_aliases r t = t.
 
 (* The variables that the structure speaks of are among its free
-   variables. The converse fails: [x] is free in the structure whose
-   only binding gives [x] no alias,
-   [Aliases.make [] [(Name_var x, [])] []], which speaks of no name. *)
+   variables. In [Aliases.make [] [(Name_var x, [])] []], whose only binding
+   gives [x] no alias, [x] is free but no name is spoken of. *)
 Definition mentioned_free_statement : Prop :=
   ∀ (t : Aliases.t) (x : variable),
     aliases_mention t (Name_var x) ->
@@ -293,14 +263,15 @@ Definition rename_add_statement : Prop :=
         Some (Or_bottom.Ok (rename_add_result r result))
       end.
 
-(* Respect: the renamed environment respects the renamed structure. *)
+(* The renamed environment respects the renamed structure exactly when the
+   environment respects the structure. *)
 Definition rename_respected_statement : Prop :=
   ∀ (r : renaming) (t : Aliases.t) (vars : env),
     aliases_respected (rename_aliases r t) (rename_env r vars)
     <-> aliases_respected t vars.
 
-(* The invariant: the renamed structure has it for the renamed typing
-   environment. *)
+(* The renamed structure has the invariant for the renamed typing
+   environment exactly when the structure has it. *)
 Definition rename_well_formed_statement : Prop :=
   ∀ (A : Type) (r : renaming)
     (binding_time_resolver : name -> Binding_time.With_name_mode.t)
@@ -311,11 +282,10 @@ Definition rename_well_formed_statement : Prop :=
       (rename_binding_times r binding_times_and_modes) (rename_aliases r t)
     <-> aliases_well_formed binding_time_resolver binding_times_and_modes t.
 
-(* What the compiler's two checks answer, which it makes with its
-   invariant checks on: [Aliases.invariant] answers of the renamed
-   structure what it answers of the structure, and
-   [Aliases.invariant_add_result] of the renamed result of
-   [Aliases.add] what it answers of the result. *)
+(* The compiler makes its two checks when its invariant checks are on.
+   [Aliases.invariant] gives the same answer after renaming the structure
+   and the typing environment as before, and [Aliases.invariant_add_result]
+   after renaming a result of [Aliases.add] and the typing environment. *)
 Definition rename_invariant_statement : Prop :=
   ∀ (A : Type) (r : renaming)
     (binding_time_resolver : name -> Binding_time.With_name_mode.t)
@@ -342,9 +312,9 @@ Definition rename_invariant_add_result_statement : Prop :=
 (* The structure as a thing that contains names                             *)
 (* ======================================================================== *)
 
-(* [Contains_names.S] for the aliases, the names being the variables: a
-   permutation of variables acts by [rename_aliases], the free names
-   are the free variables, and equality is [=]. *)
+(* [Contains_names.S] for the aliases, with variables as the names: a
+   permutation of variables acts by [rename_aliases], the free names are
+   the free variables, and equality is [=]. *)
 Definition aliases_contains_names : Nominal.contains_names Aliases.t :=
   Nominal.Contains_names (fun p t => rename_aliases (Renaming p []) t)
     aliases_free_variables eq.

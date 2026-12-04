@@ -27,8 +27,7 @@
 
 
 
-(* What the functions that the meet is made of keep, one function at a
-   time.
+(* What the functions that make up the meet keep, one function at a time.
 
    This file is to be reviewed: the statements, which are about the
    functions of FlambdaMeet.v. The contract of the whole meet is in
@@ -36,35 +35,25 @@
    and the join of types uses some of these functions too. The proofs
    are in FlambdaMeetStepsProofs.v, which needs no review.
 
-   What is stated so far.
-   - [reduce_head_of_kind_naked_immediate] loses no value
-     ([reduce_head_of_kind_naked_immediate_sound_statement]): under a
-     valuation that satisfies the environment strictly, a value that
-     has a head of naked immediates has the head that the function
-     answers, and the function does not answer bottom. Nothing else is
-     asked of the environment or of the head. The function reads, for
-     each relation of the head, the canonical element of the name that
-     the relation is on: a constant gives the number, by the
-     compiler's reading of a relation on a constant
-     ([Relation.of_const]), and the relation goes; a name replaces the
-     name. That the number so read is the number that the relation
-     relates the constant to is a statement of
-     FlambdaTypeMeaningSpec.v ([relation_of_const_sound_statement]).
-   - What it is for the meet of a part of a type to be right
-     ([meet_call_ok], [part_meet_ok]): the two halves of the contract
-     of the whole meet, for a part of any type, given what it is for
-     such a part to fit an environment and to be true of the value in
-     hand. The meets of parts are put together from one another, and
-     each statement below says that one way of putting them together
-     keeps this: [map_result] ([map_result_ok_statement]),
-     [meet_unknown] ([meet_unknown_ok_statement]), [combine_results2]
-     ([combine_results2_ok_statement]). An answer that is one of the
-     inputs is right because the inputs stay fitting and true as the
-     environment and the valuation are extended ([part_stable]);
-     nothing is said of how precise an answer is.
-   - Sets: [set_meet] answers what both sets have
-     ([set_meet_cases_statement]); the meet of two heads of naked
-     numbers is right ([naked_number_meet_ok_statement]). *)
+   The meet of two types is made of the meets of their parts.
+   [meet_call_ok] says what one call of the meet of a part must keep: the
+   environment and the part answered fit, and a value of which both inputs
+   are true is not lost. [part_meet_ok] asks this of every call that
+   answers, on an environment and inputs that fit. The statements:
+   - [reduce_head_of_kind_naked_immediate_sound_statement]: reducing the
+     relations of a head of naked immediates loses no value;
+   - [map_result_ok_statement], [meet_unknown_ok_statement],
+     [combine_results2_ok_statement] and
+     [meet_or_unknown_or_bottom_ok_statement]: each of these ways of
+     building the meet of a part from other meets keeps [meet_call_ok]
+     or [part_meet_ok];
+   - [meet_mapping_ok_statement]: what the meet of two products,
+     component by component, answers;
+   - [set_meet_cases_statement]: [set_meet] answers what both sets have;
+   - [naked_number_meet_ok_statement]: the meet of two heads of naked
+     numbers is right.
+   The README.md of middle_end/flambda2/rocq/ explains the terms
+   satisfies, contract and valid static environment. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
@@ -81,7 +70,9 @@ Import ListNotations.
 (* The relations of a naked immediate, reduced                              *)
 (* ======================================================================== *)
 
-(* [reduce_head_of_kind_naked_immediate] loses no value. *)
+(* [reduce_head_of_kind_naked_immediate] loses no value: under a valuation
+   that strictly satisfies the environment, a value that satisfies the head
+   satisfies the head answered, which is not bottom. *)
 Definition reduce_head_of_kind_naked_immediate_sound_statement : Prop :=
   ∀ (statics : static_env) (valuation : env) (tenv : Typing_env.t)
     (head : head_of_kind_naked_immediate) (v : value),
@@ -96,16 +87,14 @@ Definition reduce_head_of_kind_naked_immediate_sound_statement : Prop :=
 (* ======================================================================== *)
 
 (* The meet of two types is made of the meets of their parts: sets of
-   numbers, products of types, the cases of a row-like structure, and
-   so on. Each such meet is given the environment of the meet and
-   answers one of its inputs or a new thing, with the environment that
-   it has added to. What follows says what it is for one of them to
-   keep what [meet_expanded_head_keeps] and [meet_expanded_head_sound]
-   (FlambdaMeetSpec.v) ask of the whole, for a part of any type [A],
-   given what it is for a part to fit an environment ([fits]: it is
-   well formed and the environment knows its names, at their kinds)
-   and to be true of the value in hand under a valuation
-   ([satisfied]). *)
+   numbers, products of types, the cases of a row-like structure, and so
+   on. A call that answers [Meet_result.Ok] gives one of its inputs or a
+   new part, with the environment extended. This section says what it is
+   for such a meet, on parts of any type [A], to be right, on the model of
+   [meet_expanded_head_keeps] and [meet_expanded_head_sound]
+   (FlambdaMeetSpec.v). The predicates [fits] and [satisfied] say what it
+   is for a part to fit an environment and to be true of the value in hand
+   under a valuation. *)
 
 Section Part.
 
@@ -114,10 +103,9 @@ Context {A : Type}.
 Variable fits : Typing_env.t -> A -> Prop.
 Variable satisfied : static_env -> env -> A -> Prop.
 
-(* What is asked of [fits] and [satisfied]: a part that fits an
-   environment fits one that extends it, and is true under a valuation
-   that agrees, on what the environment knows, with one under which it
-   is true. *)
+(* If a part fits an environment, it fits every extension of that
+   environment. If it fits [tenv] and is true under a valuation, it is true
+   under any valuation that agrees with that one on the variables of [tenv]. *)
 Definition part_stable : Prop :=
   (∀ (menv menv' : Meet_env.t) (a : A),
      meet_env_extends menv menv' ->
@@ -130,18 +118,10 @@ Definition part_stable : Prop :=
        satisfied statics valuation a ->
        satisfied statics valuation' a).
 
-(* What one call of a meet answered is right. If it is not bottom, the
-   environment answered is the first extended, it fits, the part
-   answered fits it, and the variables that it knows and the first
-   did not are new ([new_names_avoided]). And no value is lost: with
-   a static environment that is valid ([statics_valid],
-   FlambdaClosuresSpec.v; FlambdaMeetSpec.v says why), under a
-   valuation that satisfies the environment and under which both
-   inputs are true, the answer is not bottom, and a valuation that
-   agrees with the first on what the environment knew satisfies the
-   environment answered and makes the part answered true; and no
-   equation has been added on a name that has no value
-   ([keeps_equations_valued]). *)
+(* One call of the meet of a part keeps the environment and the part
+   answered fitting, and, under a valid static environment and a valuation
+   that strictly satisfies the environment and satisfies both inputs, loses
+   no value. *)
 Definition meet_call_ok (menv : Meet_env.t) (a1 a2 : A)
     (result : Meet_result.t A) : Prop :=
   let tenv := Meet_env.typing_env menv in
@@ -165,11 +145,9 @@ Definition meet_call_ok (menv : Meet_env.t) (a1 a2 : A)
         ∧ keeps_equations_valued tenv (Meet_env.typing_env menv') valuation
             valuation'.
 
-(* A meet of parts is right: every call of it is, on inputs that fit
-   an environment that fits. Nothing is said of a call that does not
-   answer ([None]: a fatal error of the compiler, not enough fuel, or
-   the state at which the model stops and the compiler does not,
-   FlambdaMeetEnv.v). *)
+(* [meet_call_ok] holds of every call that answers, on an environment and
+   inputs that fit. [None] is a fatal error of the compiler, a lack of
+   fuel, or the state of discrepancy T4-10 (FlambdaMeetEnv.v). *)
 Definition part_meet_ok
     (meet : Meet_env.t -> A -> A -> option (Meet_result.t A)) : Prop :=
   ∀ (menv : Meet_env.t) (a1 a2 : A) (result : Meet_result.t A),
@@ -181,8 +159,8 @@ Definition part_meet_ok
 
 End Part.
 
-(* A thing that may be unknown: it fits, and is true, if it is unknown
-   or what is known does and is. *)
+(* A part that may be unknown fits, and is true, when it is unknown or when
+   what is known fits and is true. *)
 Definition or_unknown_fits {A : Type} (fits : Typing_env.t -> A -> Prop)
     (tenv : Typing_env.t) (x : Or_unknown.t A) : Prop :=
   match x with
@@ -198,8 +176,9 @@ Definition or_unknown_satisfied {A : Type}
   | Or_unknown.Known a => satisfied statics valuation a
   end.
 
-(* [map_result]: the answer of a meet of parts, as the answer of the
-   meet of what the parts are made into by [f]. *)
+(* [map_result f] makes an answer of a meet of parts into an answer of the
+   meet of their images by [f]. The theorem assumes that [f] maps parts that
+   fit to parts that fit, and that an image is true exactly when its part is. *)
 Definition map_result_ok_statement : Prop :=
   ∀ (A B : Type)
     (fits_a : Typing_env.t -> A -> Prop)
@@ -215,8 +194,8 @@ Definition map_result_ok_statement : Prop :=
     meet_call_ok fits_b satisfied_b menv (f a1) (f a2)
       (map_result f result).
 
-(* [meet_unknown]. What it is given to say that a thing known is
-   bottom must be right: such a thing is true of nothing. *)
+(* [meet_unknown] keeps [part_meet_ok], given that a part that
+   [contents_is_bottom] says is bottom is true of nothing. *)
 Definition meet_unknown_ok_statement : Prop :=
   ∀ (A : Type)
     (fits : Typing_env.t -> A -> Prop)
@@ -230,10 +209,9 @@ Definition meet_unknown_ok_statement : Prop :=
       (or_unknown_satisfied satisfied)
       (meet_unknown meet_contents contents_is_bottom).
 
-(* [combine_results2]: the meet of two things that are each made of two
-   parts, by the meets of the parts, one after the other. The thing
-   made of two parts that fit must fit, and it must be true exactly
-   when its parts are. *)
+(* [combine_results2] meets two pairs of parts, part by part, one after
+   the other. The theorem assumes that [rebuild] makes of two parts that
+   fit a thing that fits, true exactly when both parts are. *)
 Definition combine_results2_ok_statement : Prop :=
   ∀ (A B C : Type)
     (fits_a : Typing_env.t -> A -> Prop)
@@ -267,11 +245,9 @@ Definition combine_results2_ok_statement : Prop :=
     meet_call_ok fits_c satisfied_c menv
       (rebuild left_a left_b) (rebuild right_a right_b) result.
 
-(* [meet_or_unknown_or_bottom]: the meet of two things of which either
-   may be unknown or bottom, by a meet of the two where both are known.
-   The answer is of a type [B] that such a thing is made into by [inj]
-   (itself, or an expanded type); what is made of bottom is true of
-   nothing. *)
+(* [meet_or_unknown_or_bottom] meets two inputs that may be unknown or
+   bottom, by [meet_elt] where both are known; [inj] maps an input to the
+   type [B] of the answer. The theorem assumes [inj Bottom] true of nothing. *)
 Definition meet_or_unknown_or_bottom_ok_statement : Prop :=
   ∀ (A B : Type)
     (fits : Typing_env.t -> B -> Prop)
@@ -300,16 +276,9 @@ Definition meet_or_unknown_or_bottom_ok_statement : Prop :=
 (* Products                                                                 *)
 (* ======================================================================== *)
 
-(* [meet_mapping]: the meet of two products, component by component.
-   The components of the two are read by [get_left] and [get_right] at
-   the keys that the fold of the caller goes through, in order. What
-   it is for a component to be true may depend on its key
-   ([satisfied]). The statement says what the call answers where it
-   answers a new product: [rebuild] of a list that has one component
-   for each key, in the reverse of that order, each fitting the
-   environment answered and, in the second half, true under the
-   valuation answered. Of an answer that is an input nothing is said
-   here: an input stays as it was. *)
+(* [meet_mapping] meets two products component by component. The theorem
+   assumes that [fold2] goes through [keys] in order. A new product answered
+   is [rebuild] of one component per key, in reverse order. *)
 Definition meet_mapping_ok_statement : Prop :=
   ∀ (K A M : Type)
     (fits : Typing_env.t -> A -> Prop)
@@ -377,11 +346,9 @@ Definition meet_mapping_ok_statement : Prop :=
 (* Sets                                                                     *)
 (* ======================================================================== *)
 
-(* [set_meet] answers bottom if the two sets have nothing in common,
-   and otherwise a set that has exactly what both have; the
-   environment is the one given. The set answered is not empty if
-   neither input is. (An input that is empty is answered as it is, and
-   not as bottom: a head that is a set is to be not empty.) *)
+(* If [eqb] decides equality, [set_meet] answers bottom only for disjoint
+   sets, and otherwise, in the environment given, their intersection, not
+   empty if neither input is. An empty input is answered as it is. *)
 Definition set_meet_cases_statement : Prop :=
   ∀ (K B : Type) (eqb : K -> K -> bool) (of_set : list K -> B)
     (env : Meet_env.t) (s1 s2 : list K),
@@ -397,7 +364,8 @@ Definition set_meet_cases_statement : Prop :=
     end.
 
 (* The meet of two heads of naked numbers of a kind other than the
-   immediates: the sets of numbers. A head fits if it is not empty. *)
+   immediates has [part_meet_ok]. Such a head is a set of numbers, and it
+   fits if it is not empty. *)
 Definition naked_number_meet_ok_statement : Prop :=
   ∀ (k : naked_number_kind) (v : value),
     part_meet_ok

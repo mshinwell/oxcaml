@@ -36,181 +36,37 @@
    FlambdaProvers.v, which is to be read against
    middle_end/flambda2/types/provers.ml; what a type means is
    FlambdaTypeMeaningSpec.v, and what satisfies a typing environment
-   FlambdaTypingEnvSpec.v. The plan of the workstream is
-   middle_end/flambda2/rocq/requests/T6-provers.md.
+   FlambdaTypingEnvSpec.v.
 
-   The compiler has no such statements to compare with. What an answer
-   means there is what Simplify does with it: these are to be read
-   against the callers in simplify/simplify_unary_primitive.ml,
-   simplify_binary_primitive.ml and the files that they call. A rewrite
-   of Simplify that follows an answer is justified by the statement of
-   the prover here, and by nothing else that the types say.
+   The compiler has no such statements: an answer means what Simplify does
+   with it. So the statements are to be read against the callers in
+   simplify/simplify_unary_primitive.ml, simplify_binary_primitive.ml and
+   the files that they call.
 
-   The two forms.
-   - A proof ([Provers.proof_of_property], the functions [prove_*]):
-     [Proved x] says [x] of every value of the type
-     ([prover_sound]).
-   - A meet shortcut ([Provers.meet_shortcut], the functions [meet_*]):
-     the answer stands for the meet of the type with the type of the
-     values on which the operation that asks is defined, its domain.
-     [Known_result x] says [x] of every value of the type that is in
-     the domain, and [Invalid] says that no value of the type is in it
-     ([meet_shortcut_sound]). The domain is part of the statement of
-     each: it is what the caller must know of the value, from the
-     operation being defined on it, to use the answer. A domain here is
-     never narrower than where the primitive that asks has a value;
-     that is for the statement that ties each to its primitive, which
-     is to say that the primitive has a value only on the domain, and
-     not the converse. There is one exception:
-     [meet_project_value_slot_simple], whose domain asks more than
-     that the projection has a value. Its statement is conditional on
-     a premise that the machine does not give, and its [Invalid] is
-     not, by that statement alone, a reason to take a projection to
-     have no value (the section "Closures"). Its [Known_result] is
-     right without the premise, and has a statement of its own.
-   Nothing is said of [Unknown], of [Need_meet], or of [None], which is
-   a stop of the compiler (FlambdaProvers.v): a prover may answer any
-   of them on any type. That a prover answers when the type decides
-   the question is not stated, nor that it does not stop.
+   [Proved x] of a proof (the functions prove_...) says [x] of every value
+   of the type ([prover_sound]). For a meet shortcut (meet_...),
+   [Known_result x] says [x] of every value of the type in its domain, and
+   [Invalid] that there is none ([meet_shortcut_sound]). Applying this
+   statement to a primitive requires its argument to be in the domain. For
+   a value-slot projection, [Invalid] needs a premise on the kind of the
+   contents; [Known_result] has a separate statement without it.
 
-   Both forms are about a type, a typing environment and a valuation
-   that satisfies the environment strictly
-   ([typing_env_satisfied_strictly]): every name that has a value has
-   the type that the environment has for it. The provers expand names
-   (the alias that the type is, the immediates of a variant, the names
-   of the relations of a naked immediate), so a statement about a
-   prover needs that of every name that the prover may reach. Both
-   forms also take a condition on the environment and the type asked
-   about, [input], for the provers that rely on more than the meaning
-   of a type gives. There are two here: none ([any_input]), and that
-   the type and the types of the environment are well formed
-   ([well_formed_input], with [type_well_formed] of
-   FlambdaTypeWellFormedSpec.v and [types_well_formed] of
-   FlambdaTypingEnvInvariantSpec.v).
+   Both forms assume a valuation that strictly satisfies the typing
+   environment, and a condition on the type and the environment: none
+   ([any_input]) or [well_formed_input]. The provers of naked immediates
+   use conditions 2, 3 and 10 of FlambdaTypeWellFormedSpec.v; the
+   statements on the fields of a block, on [meet_single_closures_entry]
+   and on [prove_physical_equality] use 6, 8 and 7 respectively as well.
 
-   Where well-formedness is needed, and why. The provers that read the
-   numbers of a type of naked immediates
-   ([prove_naked_immediates_generic]: [meet_naked_immediates] and the
-   three provers of tagged immediates) answer that the type has no
-   value when its head is of another kind. The model's grammar has a
-   type that the compiler's has not, a type of naked numbers at the
-   kind of the immediates ([Type_naked_number Kind_naked_immediate]),
-   whose head is of naked numbers and whose values are naked
-   immediates: of it the answer would be wrong. A well-formed type is
-   not that type and has none as the immediates of a variant
-   (conditions 2, 3 and 10 of FlambdaTypeWellFormedSpec.v); nothing
-   else of well-formedness is used by these. The condition is on the
-   types of the environment too, since a prover expands names. That
-   expanding the head of a well-formed type in such an environment
-   gives a well-formed type is proved here, from the definitions of
-   [expand_head] and [Typing_env.find].
+   What the types say of poison follows decision D26. Under
+   [typing_env_satisfied], which exempts the names that hold poison,
+   [meet_naked_immediates] can answer 1 for a naked immediate that is 0 by
+   a relation [Is_null] to a name that holds poison (discrepancies T6-1
+   and T1-9); the last section gives both forms where no name holds poison.
 
-   Three other statements take well-formed types, each for a reason
-   of its own.
-   - [meet_single_closures_entry] answers that a type has no closure
-     where the one case of its closures is exact and has no function
-     type for its own slot, which the meaning of types does not say
-     (FlambdaTypeAccessSpec.v, discrepancy T1-7). A well-formed type
-     has no such case (condition 8).
-   - That [prove_unique_fully_constructed_immutable_heap_block]
-     answers a [Simple] for every field of the block needs a product
-     as wide as an exact size (condition 6).
-   - [prove_physical_equality] takes two blocks of shapes that are
-     not equal to be two blocks, which is so of shapes written in one
-     way (condition 7).
-
-   Poison (decision D26).
-   - Under strict satisfaction a value that is poison has only types
-     that say no more of it than its kind, that it is the value of a
-     name, or that it is not null (FlambdaTypeMeaningSpec.v). So on a
-     type that has a value that is poison the provers that the
-     statements of silence list do not answer [Proved], nor the meet
-     shortcuts that they list [Known_result]
-     ([prover_silent_on_poison], [meet_shortcut_silent_on_poison]; the
-     statements are those whose names end in
-     [silent_on_poison_statement]). Only those two answers are ruled
-     out. A meet shortcut may answer [Invalid] on such a type, and
-     rightly, where the poison is outside its domain:
-     [meet_is_int_variant_only] answers [Invalid] on the unknown type
-     of naked immediates, which a poison of that kind has. And a
-     prover may stop.
-   - Two provers are in no such list. [meet_is_null] answers
-     [Known_result false] on a type of values that are not null:
-     poison is not null. The primitive [Is_null] has no value on
-     poison (FlambdaPrimitiveSpec.v), so nothing follows from that
-     answer where the value is poison. And
-     [prove_equals_to_simple_of_kind] answers the canonical element of
-     the alias that a type is, which has the value of the alias,
-     poison or not: of the alias of a poison constant it answers
-     [Proved] of that constant, and rightly.
-   - A name that a prover reaches inside a type has its type, so what
-     the prover finds of it is true of its value. In particular the
-     three relations of a naked immediate are read soundly by
-     [meet_naked_immediates]: [Is_int] and [Get_tag] hold of no poison,
-     [Is_null] relates a poison of kind value to 0, and a name that
-     holds poison has no type from which a prover answers 1. For
-     [Get_tag] the prover answers only when the type of the name has
-     no immediate, so it concludes nothing of a name that may be one,
-     where the relation says nothing: it does not do what
-     [reduce_inverse_relations] of the meet does (discrepancy T1-1).
-   - The statements do not hold with [typing_env_satisfied], under
-     which a name that holds poison is exempt from its type. There a
-     prover that expands such a name answers what the environment says
-     of the name, which is not true of its value. One case is known:
-     a name that holds poison and that the environment gives the type
-     of null, and a naked immediate with the relation [Is_null] to
-     that name: the number is 0 by the relation, and
-     [meet_naked_immediates] answers that it is 1 (discrepancy T6-1;
-     T1-9 is the same). Where no name holds poison the two notions
-     are one (FlambdaTypingEnvSpec.v), and a statement here holds
-     with [typing_env_satisfied]: the last section says so of the two
-     forms. FlambdaProversPoisonSpec.v has what holds there with names
-     that hold poison: the statements of the provers that read no
-     relation of a naked immediate, of a value that is not poison.
-
-   A [Simple] that a prover answers. Where an answer is a [Simple],
-   the statement is that the [Simple] has a value in the valuation
-   ([eval_simple valuation s]). That is not yet that a term may use
-   it in place of what was asked about. A valuation gives values to
-   names that no term can mention (those of name mode [In_types],
-   those out of scope), and the environment of the machine agrees
-   with it only on the names in scope at the normal name mode
-   ([agrees_in_terms] of FlambdaTypingEnvSpec.v). A rewrite that puts
-   the [Simple] in a term needs that it is such a name, a symbol or a
-   constant, which is for its own statement to get from the name mode
-   that it asked the prover for, with the premises on the environment
-   that FlambdaTypingEnvSpec.v has for that; nothing here says it.
-
-   What rests on other files. A prover expands the head of a type
-   with [expand_head] of FlambdaExpandHead.v, and every statement
-   here rests on what FlambdaExpandHeadSpec.v says of it: expanding
-   the head of a type keeps its values
-   ([expand_head_sound_statement]). Where a prover reads a row-like
-   structure it is through the functions of FlambdaTypeAccessSpec.v,
-   with the statements there.
-
-   What is not said.
-   - Code age, allocation modes and uniqueness: nothing in these
-     statements is about them (FlambdaTypeMeaningSpec.v).
-   - A tagged immediate is any constant [Tagged_immediate], whatever
-     its number, as in the meaning of types; the primitives have a
-     value only on one in the range of the machine.
-   - A set that a prover answers is a list, and the statements read it
-     by membership.
-
-   The primitives. The last section ties the scrutinee questions to
-   the primitives of the machine: each of [Is_int], [Is_null],
-   [Get_tag] and [Untag_immediate] has a value only on a value of the
-   domain used here, and its value is what the answer says
-   ([is_int_defined_statement] and the three beside it); and the two
-   things that Simplify does with [prove_is_int] are right
-   ([prove_is_int_is_int_statement], [prove_is_int_get_tag_statement]).
-   The other primitives that ask a prover of this file (arithmetic and
-   comparison on tagged and naked immediates, [Boolean_not], the
-   conversions) are for the workstream of those rewrites to tie to
-   the domains in the same way.
-
-   The proofs are in FlambdaProversProofs.v, which needs no review. *)
+   The README.md of middle_end/flambda2/rocq/ explains the terms valuation
+   and satisfies. The proofs, in FlambdaProversProofs.v, need no
+   review. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -231,10 +87,9 @@ Import ListNotations.
 (* No condition on what a prover is asked. *)
 Definition any_input (tenv : Typing_env.t) (t : flambda_type) : Prop := True.
 
-(* The type that a prover is asked about is well formed, and so are the
-   types of the environment ([types_well_formed] of
-   FlambdaTypingEnvInvariantSpec.v: every type that the environment
-   has for a name is well formed). *)
+(* The type asked about is well formed, and so is every type that the
+   environment has for a name ([types_well_formed],
+   FlambdaTypingEnvInvariantSpec.v). *)
 (* CR mshinwell: this asks more of a type than the compiler checks:
    [type_well_formed] has conditions that only some of the creation
    functions establish (FlambdaTypeWellFormedSpec.v says which). The
@@ -289,13 +144,15 @@ Definition meet_shortcut_sound {A : Type}
     match prover tenv t with
     | Some (Meet_shortcut.Known_result x) => holds statics valuation x v
     | Some Meet_shortcut.Invalid => False
+    (* CR-someday mshinwell: nothing is stated where a meet shortcut answers
+       [Need_meet] or stops ([None]). That the provers of either form do
+       not stop, and that they answer where the type decides the question,
+       is not stated. *)
     | Some Meet_shortcut.Need_meet | None => True
     end.
 
-(* On a type that has a value that is poison a proof does not answer
-   [Proved], and a meet shortcut does not answer [Known_result]. Nothing
-   else is ruled out: [Unknown], [Need_meet], [Invalid] and a stop are
-   all possible there. *)
+(* On a type that has a value that is poison, a proof does not answer
+   [Proved], and a meet shortcut does not answer [Known_result]. *)
 Definition prover_silent_on_poison {A : Type}
     (prover : Typing_env.t -> flambda_type -> option (Proof_of_property.t A))
     : Prop :=
@@ -320,7 +177,9 @@ Definition meet_shortcut_silent_on_poison {A : Type}
 (* What the answers say                                                     *)
 (* ======================================================================== *)
 
-(* Each is what an answer [x] says of a value [v]. *)
+(* Each is what an answer [x] says of a value [v]. A tagged immediate is
+   any constant [Tagged_immediate], whatever its number, as in the meaning
+   of types. *)
 
 (* Whether the value is a tagged immediate. *)
 Definition is_int_is (x : bool) (v : value) : Prop :=
@@ -374,8 +233,9 @@ Definition tagged_immediates (statics : static_env) (v : value) : Prop :=
 (* ======================================================================== *)
 
 (* [Provers.prove_is_int]. It is asked for [Is_int] without
-   [variant_only] ([Obj.is_int]), so it answers of every value: a boxed
-   number, a closure or a string is not a tagged immediate. *)
+   [variant_only] ([Obj.is_int]), so its answer is about every value of
+   the type: a boxed number, a closure or a string is not a tagged
+   immediate. *)
 Definition prove_is_int_sound_statement : Prop :=
   prover_sound Provers.prove_is_int any_input (fun _ _ => is_int_is).
 
@@ -406,9 +266,11 @@ Definition meet_is_null_sound_statement : Prop :=
 (* Numbers                                                                  *)
 (* ======================================================================== *)
 
-(* [Provers.meet_naked_immediates]: of the naked immediates. The answer
-   takes in what the relations of the type say of its number: each is
-   read from the type that the environment has for the name. *)
+(* [Provers.meet_naked_immediates]: of the naked immediates. It uses each
+   relation of the type through the type that the environment has for its
+   name; unlike [reduce_inverse_relations] of the meet, it restricts the
+   numbers by [Get_tag] only where that type excludes immediates
+   (discrepancy T1-1). *)
 Definition meet_naked_immediates_sound_statement : Prop :=
   meet_shortcut_sound Provers.meet_naked_immediates well_formed_input
     (values_of_kind (Naked_number Kind_naked_immediate))
@@ -433,11 +295,10 @@ Definition meet_equals_single_tagged_immediate_sound_statement : Prop :=
     well_formed_input tagged_immediates
     (fun _ _ imm v => v = Value_const (Tagged_immediate imm)).
 
-(* [Provers.meet_naked_number], which is [meet_naked_float32s], ...,
-   [meet_naked_masks] at the eleven kinds that are not that of the
-   immediates: of the values of the kind, which are then numbers of the
-   kind, one of those answered ([naked_numbers_satisfied],
-   FlambdaTypeMeaningSpec.v). *)
+(* [Provers.meet_naked_number] at each kind other than that of the
+   immediates ([meet_naked_float32s], ..., [meet_naked_masks]): its answer
+   holds of the values of the type of that kind, by [naked_numbers_satisfied]
+   (FlambdaTypeMeaningSpec.v). *)
 Definition meet_naked_number_sound_statement : Prop :=
   ∀ kind : naked_number_kind,
     kind <> Kind_naked_immediate ->
@@ -449,7 +310,7 @@ Definition meet_naked_number_sound_statement : Prop :=
 (* Poison                                                                   *)
 (* ======================================================================== *)
 
-(* On a type that has a value that is poison none of these answers
+(* On a type that has a value that is poison, none of these answers
    [Proved] or [Known_result]. [meet_is_null] is not among them. *)
 Definition provers_silent_on_poison_statement : Prop :=
   prover_silent_on_poison Provers.prove_is_int
@@ -464,8 +325,9 @@ Definition provers_silent_on_poison_statement : Prop :=
   ∧ ∀ kind : naked_number_kind,
       meet_shortcut_silent_on_poison (Provers.meet_naked_number kind).
 
-(* [meet_is_null] says of a poison of kind value that it is not null,
-   where the type says so, and never that it is. *)
+(* [meet_is_null] answers that a poison of kind value is not null where
+   its type says so, and never that it is null. [Is_null] has no value on
+   poison (FlambdaPrimitiveSpec.v). *)
 Definition meet_is_null_poison_statement : Prop :=
   ∀ (statics : static_env) (valuation : env) (tenv : Typing_env.t)
     (t : flambda_type) (v : value),
@@ -479,30 +341,27 @@ Definition meet_is_null_poison_statement : Prop :=
 (* The answers against the primitives                                       *)
 (* ======================================================================== *)
 
-(* The primitives of the scrutinee questions, against the domains and
-   the answers above. The first four are of the machine alone
-   (FlambdaPrimitiveSpec.v): a primitive that has a value has it on a
-   value of the domain, and its value is what the answer says. Not the
-   converse: on a value of the domain a primitive need not have a value
-   (a tagged immediate out of the range of the machine, for each of
-   them; a symbol that is bound to nothing; poison for [Is_null]). *)
+(* The first four statements are about the machine alone
+   (FlambdaPrimitiveSpec.v): where a primitive of the scrutinee questions
+   has a value, its argument is in the domain above, and its value is what
+   the answer says. *)
 
-(* [Is_int]: with [variant_only], of a tagged immediate or a block
-   only. *)
+(* [Is_int]: with [variant_only], only on a tagged immediate or a
+   block. *)
 Definition is_int_defined_statement : Prop :=
   ∀ (statics : static_env) (variant_only : bool) (v r : value),
     eval_prim statics (Unary (Is_int variant_only)) [v] = Some r ->
     (variant_only = true -> variants statics v)
     ∧ ∃ b : bool, r = naked_bool b ∧ is_int_is b v.
 
-(* [Is_null]: of a value of kind value. *)
+(* [Is_null]: only on a value of kind value. *)
 Definition is_null_defined_statement : Prop :=
   ∀ (statics : static_env) (v r : value),
     eval_prim statics (Unary Is_null) [v] = Some r ->
     values_of_kind Value statics v
     ∧ ∃ b : bool, r = naked_bool b ∧ is_null_is b v.
 
-(* [Get_tag]: of a block, and it is its tag. *)
+(* [Get_tag]: only on a block, and it is its tag. *)
 Definition get_tag_defined_statement : Prop :=
   ∀ (statics : static_env) (v r : value),
     eval_prim statics (Unary Get_tag) [v] = Some r ->
@@ -510,7 +369,7 @@ Definition get_tag_defined_statement : Prop :=
       block_of statics v = Some (tag, fields)
       ∧ r = Value_const (Naked_immediate tag).
 
-(* [Untag_immediate]: of a tagged immediate, and it is its number. *)
+(* [Untag_immediate]: only on a tagged immediate, and it is its number. *)
 Definition untag_immediate_defined_statement : Prop :=
   ∀ (statics : static_env) (v r : value),
     eval_prim statics (Unary Untag_immediate) [v] = Some r ->
@@ -518,11 +377,11 @@ Definition untag_immediate_defined_statement : Prop :=
       v = Value_const (Tagged_immediate i)
       ∧ r = Value_const (Naked_immediate i).
 
-(* What Simplify does with [Provers.prove_is_int]
+(* The two uses that Simplify makes of [Provers.prove_is_int]
    ([Simplify_unary_primitive.simplify_is_int] and [simplify_get_tag]).
-   Where it proves [b], [Is_int] without [variant_only] is [b] on every
-   value of the type on which it has a value: the primitive may be
-   replaced by the constant. *)
+   Where it proves [b], [Is_int] without [variant_only] gives [b] wherever
+   it has a value on a value of the type, so the primitive may be replaced
+   by the constant. *)
 Definition prove_is_int_is_int_statement : Prop :=
   ∀ (statics : static_env) (valuation : env) (tenv : Typing_env.t)
     (t : flambda_type) (b : bool) (v r : value),
@@ -547,11 +406,9 @@ Definition prove_is_int_get_tag_statement : Prop :=
 (* Aliases                                                                  *)
 (* ======================================================================== *)
 
-(* [Provers.prove_equals_to_simple_of_kind], at any kind: every value
-   of the type is the value of the [Simple] answered. It is not silent
-   on poison: the canonical element of an alias has the value of the
-   alias, poison or not (the aliases are exact,
-   FlambdaEnvAliasesSpec.v). *)
+(* [Provers.prove_equals_to_simple_of_kind], at any kind: every value of
+   the type is the value of the [Simple] answered. This holds of poison
+   too, as the aliases are exact (FlambdaEnvAliasesSpec.v). *)
 Definition prove_equals_to_simple_of_kind_sound_statement : Prop :=
   ∀ kind : flambda_kind,
     prover_sound
@@ -566,9 +423,9 @@ Definition tagging_of (valuation : env) (s : simple) (v : value) : Prop :=
     v = Value_const (Tagged_immediate i)
     ∧ eval_simple valuation s = Some (Value_const (Naked_immediate i)).
 
-(* [Provers.prove_tagging_of_simple], at any name mode. It reads the
-   numbers of the immediates of a variant, so the type is to be well
-   formed. *)
+(* [Provers.prove_tagging_of_simple], at any name mode. It looks at the
+   numbers of the immediates of a variant, so the statement assumes that
+   the type is well formed. *)
 Definition prove_tagging_of_simple_sound_statement : Prop :=
   ∀ min_name_mode : Name_mode.t,
     prover_sound
@@ -588,20 +445,17 @@ Definition meet_tagging_of_simple_sound_statement : Prop :=
 (* ======================================================================== *)
 
 (* The boxed numbers of a kind. [Unbox_number] of the kind has a value
-   only on one of them ([unbox_number_defined_statement]), and not on
-   every one: a boxed number whose contents are poison is one of
-   them, and the primitive has no value on it
-   (FlambdaPrimitiveSpec.v). *)
+   only on one of them ([unbox_number_defined_statement]), and has none on
+   one whose contents are poison (FlambdaPrimitiveSpec.v). *)
 Definition boxed_numbers (kind : boxable_number) (statics : static_env)
     (v : value) : Prop :=
   ∃ c : const,
     boxed_number_of statics v = Some c
     ∧ kind_of_const c = unboxed_kind kind.
 
-(* What [Provers.prove_is_a_boxed_or_tagged_number] answers: the value
-   is a tagged immediate; or it is a boxed number of the kind answered
-   whose contents have the type answered. The allocation mode answered
-   means nothing here. *)
+(* What [Provers.prove_is_a_boxed_or_tagged_number] answers: the value is
+   a tagged immediate, or a boxed number of the kind answered whose
+   contents have the type answered. The allocation mode is not used. *)
 Definition boxed_or_tagged_number_is (statics : static_env)
     (valuation : env) (x : Boxed_or_tagged_number.t) (v : value) : Prop :=
   match x with
@@ -621,18 +475,18 @@ Definition prove_is_a_tagged_immediate_sound_statement : Prop :=
   prover_sound Provers.prove_is_a_tagged_immediate any_input
     (fun _ _ _ v => is_immediate v).
 
-(* [Provers.prove_is_a_boxed_float32], ..., [prove_is_a_boxed_mask],
-   which are [Provers.prove_is_a_boxed_number] at the nine numbers. *)
+(* [Provers.prove_is_a_boxed_number] at each of the nine boxable numbers,
+   which gives [Provers.prove_is_a_boxed_float32], ...,
+   [prove_is_a_boxed_mask]. *)
 Definition prove_is_a_boxed_number_sound_statement : Prop :=
   ∀ kind : boxable_number,
     prover_sound (Provers.prove_is_a_boxed_number kind) any_input
       (fun statics _ _ v => boxed_numbers kind statics v).
 
-(* [Provers.prove_is_or_is_not_a_boxed_float]. It answers that a value
-   is not a boxed float from the head of its type being of another
-   form: a block, a closure, a string and a boxed number of another
-   kind are not boxed floats for the machine, whose observations are
-   disjoint (FlambdaValueSpec.v). *)
+(* [Provers.prove_is_or_is_not_a_boxed_float]. It answers that a value is
+   not a boxed float where the head of its type is a block, a closure, a
+   string or a boxed number of another kind: the observations of the
+   machine are disjoint (FlambdaValueSpec.v). *)
 Definition prove_is_or_is_not_a_boxed_float_sound_statement : Prop :=
   prover_sound Provers.prove_is_or_is_not_a_boxed_float any_input
     (fun statics _ x v =>
@@ -640,11 +494,10 @@ Definition prove_is_or_is_not_a_boxed_float_sound_statement : Prop :=
        then boxed_numbers Boxable_naked_float statics v
        else ~ boxed_numbers Boxable_naked_float statics v).
 
-(* [Provers.meet_boxed_float32_containing_simple], ...,
-   [meet_boxed_mask_containing_simple], which are
-   [Provers.meet_boxed_number_containing_simple] at the nine numbers:
-   of the values of the type that are boxed numbers of the kind, the
-   contents are the value of the [Simple] answered. *)
+(* [Provers.meet_boxed_number_containing_simple] at each boxable number
+   ([meet_boxed_float32_containing_simple], ...): of the values of the type
+   that are boxed numbers of the kind, the contents are the value of the
+   [Simple] answered. *)
 Definition meet_boxed_number_containing_simple_sound_statement : Prop :=
   ∀ (kind : boxable_number) (min_name_mode : Name_mode.t),
     meet_shortcut_sound
@@ -669,7 +522,7 @@ Definition unbox_number_defined_statement : Prop :=
 (* Strings                                                                  *)
 (* ======================================================================== *)
 
-(* The strings, and the value is one of the strings. *)
+(* The strings, and the strings that are one of a list. *)
 Definition strings (statics : static_env) (v : value) : Prop :=
   ∃ bytes : list Z, string_of statics v = Some bytes.
 
@@ -685,9 +538,9 @@ Definition meet_strings_sound_statement : Prop :=
   meet_shortcut_sound Provers.meet_strings any_input strings
     (fun statics _ => string_among statics).
 
-(* On a type that has a value that is poison none of these answers
-   [Proved] or [Known_result] either. [prove_equals_to_simple_of_kind]
-   is not among them. *)
+(* On a type that has a value that is poison, none of these answers
+   [Proved] or [Known_result] either. [prove_equals_to_simple_of_kind] is
+   not among them. *)
 Definition more_provers_silent_on_poison_statement : Prop :=
   (∀ min_name_mode : Name_mode.t,
     prover_silent_on_poison
@@ -713,9 +566,9 @@ Definition more_provers_silent_on_poison_statement : Prop :=
 (* ======================================================================== *)
 
 (* What [Provers.prove_variant_like] answers: the value is a tagged
-   immediate, one of the constant constructors if they are known; or
-   it is a block whose tag is one of those answered, of the size and
-   of the shape answered for the tag. *)
+   immediate, one of the constant constructors if they are known, or a
+   block whose tag is one of those answered, with the size and the shape
+   answered for that tag. *)
 Definition variant_like (statics : static_env) (proof : variant_like_proof)
     (v : value) : Prop :=
   (∃ i : Z,
@@ -731,8 +584,9 @@ Definition variant_like (statics : static_env) (proof : variant_like_proof)
       ∧ length fields = size
       ∧ block_has_shape shape tag fields).
 
-(* [Provers.prove_variant_like]. It reads the numbers of the immediates
-   of the variant, so the type is to be well formed. *)
+(* [Provers.prove_variant_like]. It looks at the numbers of the
+   immediates of the variant, so the statement assumes that the type is
+   well formed. *)
 Definition prove_variant_like_sound_statement : Prop :=
   prover_sound Provers.prove_variant_like well_formed_input
     (fun statics _ => variant_like statics).
@@ -758,14 +612,10 @@ Definition prove_unique_tag_and_size_sound_statement : Prop :=
     (fun statics _ => block_of_tag_shape_and_size statics).
 
 (* [Provers.prove_unique_fully_constructed_immutable_heap_block]: the
-   value is a block of the tag, the shape and the size answered, and
-   each [Simple] answered has the value of the field at its position.
-   The [Simple]s are the aliases that the types of the fields are, as
-   they stand in the type and not their canonical elements. There are
-   as many as the type has types of fields, which may be fewer than
-   the size: that there are as many is the statement that follows,
-   for a well-formed type. The allocation mode that the prover asks
-   for means nothing here. *)
+   value is a block of the tag, shape and size answered, and at each index
+   that has both a [Simple] answered and a field, the [Simple] has the
+   value of the field. For a well-formed type, the next statement says that
+   there are as many [Simple]s as fields. *)
 Definition prove_unique_immutable_heap_block_sound_statement : Prop :=
   prover_sound Provers.prove_unique_fully_constructed_immutable_heap_block
     any_input
@@ -780,18 +630,10 @@ Definition prove_unique_immutable_heap_block_sound_statement : Prop :=
              nth_error fields i = Some field ->
              eval_simple valuation s = Some field).
 
-(* The same of a well-formed type, with what the caller needs
-   ([Simplify_unary_primitive], which records that a [Make_block] of
-   the [Simple]s answered is the block): there are as many [Simple]s
-   as the size, and their values are the fields of the block, all of
-   them and in their order ([eval_simples] of FlambdaEvalSpec.v).
-   Without well-formedness there may be fewer [Simple]s than fields. A
-   type whose one case of blocks has an exact size and a product of
-   fewer types has the blocks of that size, whatever their other
-   fields, and the prover answers the size with the [Simple]s of the
-   product; condition 6 of FlambdaTypeWellFormedSpec.v excludes such a
-   case. Nothing is said of where the block is allocated, nor that a
-   block made of the same fields is the same block. *)
+(* For a well-formed type, there are as many [Simple]s as the size, and
+   their values are all the fields in order ([eval_simples],
+   FlambdaEvalSpec.v). This uses condition 6 of
+   FlambdaTypeWellFormedSpec.v. *)
 Definition prove_unique_immutable_heap_block_fields_statement : Prop :=
   prover_sound Provers.prove_unique_fully_constructed_immutable_heap_block
     well_formed_input
@@ -804,8 +646,8 @@ Definition prove_unique_immutable_heap_block_fields_statement : Prop :=
          ∧ length simples = size
          ∧ eval_simples valuation simples = Some fields).
 
-(* The values on which the load of a field of a kind has a value: a
-   block that has the field, of that kind. *)
+(* A block that has a field at the index, and that field is of the
+   kind. *)
 Definition block_field_loads (field_kind : flambda_kind) (field_index : nat)
     (statics : static_env) (v : value) : Prop :=
   ∃ (tag : Z) (fields : list value) (field : value),
@@ -814,10 +656,9 @@ Definition block_field_loads (field_kind : flambda_kind) (field_index : nat)
     ∧ kind_of_value field = field_kind.
 
 (* [Provers.meet_block_field_simple], at any name mode, kind and index:
-   of the values of the type on which the load has a value, the field
-   is the value of the [Simple] answered. The prover answers that there
-   is no such value where the type of the field is of another kind
-   than the one asked: a field of another kind is not in the domain. *)
+   of the values of the type on which the load has a value, the field is
+   the value of the [Simple] answered. The prover answers [Invalid] where
+   the type of the field is of another kind than the one asked. *)
 Definition meet_block_field_simple_sound_statement : Prop :=
   ∀ (min_name_mode : Name_mode.t) (field_kind : flambda_kind)
     (field_index : nat),
@@ -832,7 +673,7 @@ Definition meet_block_field_simple_sound_statement : Prop :=
            ∧ nth_error fields field_index = Some field
            ∧ eval_simple valuation s = Some field).
 
-(* [Block_load] has a value only on a value of that domain, at the
+(* Where [Block_load] has a value, its argument is in that domain at the
    kind value, and its value is the field, whatever the load says of
    mutability. *)
 Definition block_load_defined_statement : Prop :=
@@ -845,7 +686,7 @@ Definition block_load_defined_statement : Prop :=
         block_of statics v = Some (tag, fields)
         ∧ nth_error fields (Z.to_nat field) = Some r.
 
-(* On a type that has a value that is poison none of these answers
+(* On a type that has a value that is poison, none of these answers
    [Proved] or [Known_result] either. *)
 Definition block_provers_silent_on_poison_statement : Prop :=
   prover_silent_on_poison Provers.prove_variant_like
@@ -872,10 +713,9 @@ Definition closures (statics : static_env) (v : value) : Prop :=
     closure_in_set statics v = Some (slot, functions, value_slots).
 
 (* What [Provers.prove_single_closures_entry] answers: the value is the
-   closure at the function slot answered of a set of closures; the
-   entry answered holds of it; and the code of the function at that
-   slot is the code of the function type answered. The allocation mode
-   answered means nothing here. *)
+   closure at the function slot answered of a set of closures, the entry
+   answered holds of it, and the code of the function at that slot is the
+   code of the function type answered. The allocation mode is not used. *)
 (* CR mshinwell: the code is the very code of the closure, as in the
    meaning of a function type (FlambdaTypeMeaningSpec.v), which leaves
    the age of code out. In the compiler the code id of a function type
@@ -902,18 +742,16 @@ Definition prove_single_closures_entry_sound_statement : Prop :=
     single_closures_entry_holds.
 
 (* [Provers.meet_single_closures_entry]: of the values of the type that
-   are closures. The type is to be well formed: where the closures of
-   the type are all at one slot of a set whose functions are known
-   exactly, and the entry has no function type for that slot, the
-   prover answers that the type has no closure, and the meaning of
-   types does not say so (FlambdaTypeAccessSpec.v, discrepancy T1-7).
-   A well-formed type has no such case (condition 8 of
-   FlambdaTypeWellFormedSpec.v). *)
+   are closures. Where the one case of the closures of a type is exact and
+   has no function type for its own slot, the prover answers that the type
+   has no closure, which the meaning of types does not say
+   (FlambdaTypeAccessSpec.v, discrepancy T1-7). The statement assumes a
+   well-formed type, which has no such case (condition 8). *)
 Definition meet_single_closures_entry_sound_statement : Prop :=
   meet_shortcut_sound Provers.meet_single_closures_entry well_formed_input
     closures single_closures_entry_holds.
 
-(* What a call reads of its callee, [closure_of], is then the code of
+(* Then [closure_of], what a call takes from its callee, gives the code of
    the function type answered. *)
 Definition single_closures_entry_code_statement : Prop :=
   ∀ (statics : static_env) (valuation : env) (slot : function_slot)
@@ -925,9 +763,8 @@ Definition single_closures_entry_code_statement : Prop :=
       closure_of statics v
       = Some (function_type_code_id function_type, value_slots).
 
-(* The value is a closure whose code is one of the code ids. The code
-   is the very code of the closure, as for
-   [single_closures_entry_holds]. *)
+(* The value is a closure whose code is one of the code ids: the code of
+   the closure itself, as in [single_closures_entry_holds]. *)
 Definition closure_code_among (statics : static_env)
     (code_ids : list code_id) (v : value) : Prop :=
   ∃ (code : code_id) (value_slots : list (value_slot * value)),
@@ -944,10 +781,10 @@ Definition meet_code_ids_sound_statement : Prop :=
   meet_shortcut_sound Provers.meet_code_ids any_input closures
     (fun statics _ => closure_code_among statics).
 
-(* The values from which a function slot is projected: the closures of
-   a set that has the slot, at whichever slot of it the projection
-   names ([project_function_slot] of FlambdaValueSpec.v, which is what
-   [Project_function_slot] is). *)
+(* The values from which a function slot is projected
+   ([project_function_slot], FlambdaValueSpec.v, the meaning of
+   [Project_function_slot]): the closures of a set that has the slot, at
+   whichever slot of it the projection names. *)
 Definition function_slot_projects (move_to : function_slot)
     (statics : static_env) (v : value) : Prop :=
   ∃ (move_from : function_slot) (closure : value),
@@ -955,10 +792,9 @@ Definition function_slot_projects (move_to : function_slot)
 
 (* [Provers.meet_project_function_slot_simple], at any name mode and
    function slot: of the values of the type from which the slot is
-   projected, the closure projected is the value of the [Simple]
-   answered. The prover is not told the slot that the projection is
-   from, and the answer is right for any: the projection has a value
-   only from the slot that the closure is at. *)
+   projected, the closure projected is the value of the [Simple] answered.
+   The prover is not told the slot that the projection starts from, and
+   the answer holds for any. *)
 Definition meet_project_function_slot_simple_sound_statement : Prop :=
   ∀ (min_name_mode : Name_mode.t) (move_to : function_slot),
     meet_shortcut_sound
@@ -971,19 +807,18 @@ Definition meet_project_function_slot_simple_sound_statement : Prop :=
            project_function_slot statics move_from move_to v = Some closure ->
            eval_simple valuation s = Some closure).
 
-(* The projection of a function slot has a value only on a value of
-   that domain. *)
+(* The projection of a function slot has a value only on a value of that
+   domain. *)
 Definition project_function_slot_in_domain_statement : Prop :=
   ∀ (statics : static_env) (move_from move_to : function_slot)
     (v closure : value),
     project_function_slot statics move_from move_to v = Some closure ->
     function_slot_projects move_to statics v.
 
-(* The closures of a set that has a value slot, with contents of a
+(* The closures of a set that has a value slot whose contents are of a
    kind. This is narrower than where the projection of the slot has a
-   value ([project_value_slot] of FlambdaValueSpec.v, which is what
-   [Project_value_slot_from] is): the projection does not look at the
-   kind of the contents. *)
+   value ([project_value_slot], FlambdaValueSpec.v, the meaning of
+   [Project_value_slot_from]), which does not look at that kind. *)
 (* CR mshinwell: a value slot of the model has no kind, and a set of
    closures may have contents of any kind in a value slot. The
    compiler's value slot has a kind ([Value_slot.kind]), and the
@@ -1007,9 +842,9 @@ Definition value_slot_projects (value_slot_kind : flambda_kind)
     project_value_slot statics project_from slot v = Some contents
     ∧ kind_of_value contents = value_slot_kind.
 
-(* The projection of a value slot has a value in that domain if the
-   contents are of the kind: the second premise is the one that the
-   machine does not give. *)
+(* Where the projection of a value slot has a value, the closure is in
+   that domain if the contents are of the kind. The statement assumes the
+   kind, which the machine does not ensure. *)
 Definition project_value_slot_in_domain_statement : Prop :=
   ∀ (statics : static_env) (project_from : function_slot)
     (slot : value_slot) (value_slot_kind : flambda_kind)
@@ -1018,12 +853,10 @@ Definition project_value_slot_in_domain_statement : Prop :=
     kind_of_value contents = value_slot_kind ->
     value_slot_projects value_slot_kind slot statics v.
 
-(* [Provers.meet_project_value_slot_simple], at any name mode, value
-   slot and kind, of the values of the type from which the slot is
-   projected with contents of that kind: the contents of the slot are
-   the value of the [Simple] answered, and if the prover answers
-   [Invalid] there is no such value. It says nothing of a closure
-   whose slot has contents of another kind. *)
+(* [Provers.meet_project_value_slot_simple], at any name mode, value slot
+   and kind: of the values of the type from which the slot projects
+   contents of that kind, the contents are the value of the [Simple]
+   answered, and if the prover answers [Invalid] there is no such value. *)
 Definition meet_project_value_slot_simple_sound_statement : Prop :=
   ∀ (min_name_mode : Name_mode.t) (slot : value_slot)
     (value_slot_kind : flambda_kind),
@@ -1037,14 +870,10 @@ Definition meet_project_value_slot_simple_sound_statement : Prop :=
            project_value_slot statics project_from slot v = Some contents ->
            eval_simple valuation s = Some contents).
 
-(* The answer [Known_result] of [Provers.meet_project_value_slot_simple]
-   needs no premise on the kind of the contents: of every value of the
-   type from which the slot is projected, whatever the kind of what is
-   projected, the contents are the value of the [Simple] answered.
-   The prover answers [Known_result] only where the type that the
-   closures have for the slot is of the kind asked, and the contents
-   of the slot of a closure of the type have that type. So the premise
-   on the kind is needed for the answer [Invalid] alone. *)
+(* Where [Provers.meet_project_value_slot_simple] answers [Known_result],
+   every projection of the slot that has a value, from a value of the type,
+   gives the value of the [Simple] answered, whatever the kind of the
+   contents. Only the answer [Invalid] needs the premise on the kind. *)
 Definition meet_project_value_slot_simple_known_statement : Prop :=
   ∀ (statics : static_env) (valuation : env) (tenv : Typing_env.t)
     (min_name_mode : Name_mode.t) (t : flambda_type) (slot : value_slot)
@@ -1058,7 +887,7 @@ Definition meet_project_value_slot_simple_known_statement : Prop :=
       project_value_slot statics project_from slot v = Some contents ->
       eval_simple valuation s = Some contents.
 
-(* On a type that has a value that is poison none of these answers
+(* On a type that has a value that is poison, none of these answers
    [Proved] or [Known_result] either. *)
 Definition closure_provers_silent_on_poison_statement : Prop :=
   prover_silent_on_poison Provers.prove_single_closures_entry
@@ -1083,10 +912,10 @@ Definition closure_provers_silent_on_poison_statement : Prop :=
 
 (* [Provers.prove_physical_equality], of a value of each of two types:
    [Proved true] says that they are the same value, and [Proved false]
-   that they are not. The types are to be well formed: the prover
-   reads the numbers of the immediates of two variants, and takes two
-   blocks of shapes that are not equal to be two blocks (conditions 2,
-   3, 7 and 10 of FlambdaTypeWellFormedSpec.v). *)
+   that they are not. The statement assumes well-formed types: the prover
+   looks at the numbers of the immediates of two variants, and takes blocks
+   whose shapes differ to be different blocks (conditions 2, 3, 7 and 10 of
+   FlambdaTypeWellFormedSpec.v). *)
 (* CR mshinwell: this is about values of the model, which are not
    addresses: two blocks, two boxed numbers or two closures with the
    same contents are one value here, and may be two allocations when
@@ -1115,17 +944,12 @@ Definition prove_physical_equality_sound_statement : Prop :=
     = Some (Proof_of_property.Proved b) ->
     if b then v1 = v2 else v1 <> v2.
 
-(* The primitive [Phys_equal] against that answer: where it has a
-   value on a value of each of the two types, its value is the answer
-   of the prover, 1 or 0 for [Phys_eq] as the answer is [true] or
-   [false], and the other way round for [Phys_neq]. That is the
-   constant that Simplify puts for the primitive
-   ([Simplify_binary_primitive.simplify_phys_equal]). The primitive
-   has a value on two tagged immediates, and on a tagged immediate
-   against an allocated value (FlambdaPrimitiveSpec.v); of two such
-   values, being the same value is being physically equal. Where the
-   primitive has no value (two allocated values, null, poison) this
-   says nothing of the answer of the prover. *)
+(* Where [Phys_equal] has a value on a value of each of the two types,
+   that value is the constant that Simplify puts for the primitive
+   ([Simplify_binary_primitive.simplify_phys_equal]): the answer of the
+   prover for [Phys_eq], its negation for [Phys_neq]. The primitive has a
+   value on two tagged immediates in range, and on one in range against an
+   allocated value (FlambdaPrimitiveSpec.v). *)
 Definition prove_physical_equality_phys_equal_statement : Prop :=
   ∀ (statics : static_env) (valuation : env) (tenv : Typing_env.t)
     (t1 t2 : flambda_type) (b : bool) (op : equality_comparison)
@@ -1144,10 +968,9 @@ Definition prove_physical_equality_phys_equal_statement : Prop :=
 (* Where no name holds poison                                               *)
 (* ======================================================================== *)
 
-(* The two forms of statement for the notion of satisfaction that
-   exempts the names that hold poison ([typing_env_satisfied] of
-   FlambdaTypingEnvSpec.v), of a valuation in which no name holds
-   poison. *)
+(* The two forms of statement for [typing_env_satisfied]
+   (FlambdaTypingEnvSpec.v), which exempts the names that hold poison, at
+   a valuation in which no name holds poison. *)
 Definition prover_sound_where_no_poison {A : Type}
     (prover : Typing_env.t -> flambda_type -> option (Proof_of_property.t A))
     (input : Typing_env.t -> flambda_type -> Prop)
@@ -1155,6 +978,12 @@ Definition prover_sound_where_no_poison {A : Type}
   ∀ (statics : static_env) (valuation : env) (tenv : Typing_env.t)
     (t : flambda_type) (x : A) (v : value),
     typing_env_satisfied statics valuation tenv ->
+    (* CR-someday mshinwell: this premise leaves out every valuation in
+       which some name holds poison. For a value that is not poison,
+       FlambdaProversPoisonSpec.v states the provers that look at no
+       relation of a naked immediate without it; for the others it would be
+       enough that the names of those relations hold no poison, and that is
+       not stated. *)
     (∀ n : name, ~ holds_poison valuation n) ->
     input tenv t ->
     type_satisfied statics valuation v t ->
@@ -1179,16 +1008,10 @@ Definition meet_shortcut_sound_where_no_poison {A : Type}
     | Some Meet_shortcut.Need_meet | None => True
     end.
 
-(* A prover that is sound is sound in that sense: the two notions of
-   satisfaction are one there. So each statement of this file that is
-   of one of the two forms gives one for [typing_env_satisfied]; that
-   of [prove_physical_equality] goes the same way. The premise is of
-   every name of the valuation. It is more than is needed. For the
-   provers that read no relation of a naked immediate,
-   FlambdaProversPoisonSpec.v has the statements with no premise on
-   the names, of a value that is not poison. For the others what is
-   needed is that the names that those relations are on hold no
-   poison; that statement is not made. *)
+(* A prover that is sound is sound in that sense, as the two notions of
+   satisfaction agree where no name holds poison. So each statement of
+   this file of one of the two forms gives one for
+   [typing_env_satisfied]. *)
 Definition sound_where_no_poison_statement : Prop :=
   (∀ (A : Type)
      (prover :
