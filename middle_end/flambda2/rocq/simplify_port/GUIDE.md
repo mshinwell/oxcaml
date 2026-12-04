@@ -423,6 +423,7 @@ declared function.
 | `raise E`; `raise (E v)` | `raise_ M.E tt`; `raise_ M.E v` |
 | `try e with E -> h` | `try_with (fun _ => e) M.E (fun _ => h)` |
 | `match e with exception E -> h \| x -> k` | `match_exn (fun _ => e) M.E (fun _ => h) (fun x => k)` |
+| `match e with exception E p -> h \| exception x -> g \| y -> k`: several exception cases, or a case for every exception | `let* next := try_with_any (fun _ => try_with (fun _ => let* result := e in ret (fun _ => match result with \| y => k end)) M.E (fun p => ret (fun _ => h))) (fun x => ret (fun _ => g)) in next tt`: one handler for each case, that of the first case innermost (`try_with` for a named exception, `try_with_any` for every exception); neither a handler nor the last case runs its body there: each answers a function that runs it, and `next tt` calls that function after, outside every handler, as OCaml runs the bodies |
 | `ref v`, `!r`, `r := v`; `lazy e`, `Lazy.force l` | `mk_ref v`, `get r`, `set r v`; `lazy_ (fun _ => e)`, `force l` |
 | `lazy v`, where `v` is a value (a constant, a constructor without arguments, a name, a function) | NO FORM: say it and stop. OCaml makes no suspension for it (the lazy value is made already forced: `classify_lazy_argument` in `typing/typeopt.ml`); the kit's `lazy_` makes one. The three `lazy` of the files of Simplify are of calls |
 | `while c do b done` | `while_ (fun _ => c) (fun _ => b)` |

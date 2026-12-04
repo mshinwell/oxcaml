@@ -4934,8 +4934,61 @@ and match_ (ctx : context) l (s : expression) (cases : case list) : result =
       computation
         (call "match_exn"
            [fun_unit (finish (expression ctx s)); R.Name exn; handler; continue_])
-    | _ -> unported l "an exception case that names no one exception")
-  | _ :: _ :: _, _ -> unported l "a match with several exception cases"
+    | _ -> exception_cases ctx l s exceptions others)
+  | _ :: _ :: _, _ -> exception_cases ctx l s exceptions others
+
+(* SEVERAL EXCEPTION CASES, OR ONE THAT CATCHES EVERY EXCEPTION: [match e with
+   exception E p -> h1 | exception x -> h2 | y -> k]. [e] runs under the
+   handlers, that of the first case innermost. Neither a handler nor the last
+   case runs its body there: each answers a function that runs it, and that
+   function is called after, outside every handler, as OCaml runs the bodies.
+   The exception cases are read first, as the arm above reads its one: a case
+   that has no form stops the definition before anything else of it is read. *)
+and exception_cases (ctx : context) l (s : expression) (exceptions : case list)
+    (others : case list) : result =
+  let later body = R.Ret (fun_unit body) in
+  let handlers =
+    List.map
+      (fun (ec : case) ->
+        if ec.c_guard <> None
+        then unported l "a guard (when) on an exception case";
+        let handler (hctx, p) =
+          R.Fun
+            ( [{ R.b_pattern = p; b_type = None; b_label = Nolabel }],
+              later (finish (expression hctx ec.c_body)) )
+        in
+        match ec.c_pattern.p_desc with
+        | Pexception { p_desc = Pconstruct (c, args); _ }
+          when c.c_exception <> None ->
+          let exn = R.Name (exception_rocq l (Option.get c.c_exception)) in
+          let h =
+            handler
+              (match args with
+              | [] -> ctx, R.Pany
+              | [p] -> pattern ctx p
+              | _ ->
+                unported l "an exception with several arguments in a handler")
+          in
+          fun body -> call "try_with" [fun_unit body; exn; h]
+        | Pexception ({ p_desc = Pvar _ | Pany; _ } as p) ->
+          let h = handler (pattern ctx p) in
+          fun body -> call "try_with_any" [fun_unit body; h]
+        | _ -> unported l "an exception case that names no one exception")
+      exceptions
+  in
+  let x = free_name ctx "result" in
+  let kctx = { ctx with names = SS.add x ctx.names } in
+  let returns =
+    R.Let_star
+      ( R.Pvar x,
+        finish (expression ctx s),
+        later (finish (cases_ kctx l (value (R.Name x)) None others)) )
+  in
+  let next = free_name ctx "next" in
+  { before =
+      [Star (next, List.fold_left (fun body h -> h body) returns handlers)];
+    body = Computation (call next [R.Literal "tt"])
+  }
 
 and try_ (ctx : context) l (b : expression) (cases : case list) : result =
   match cases with
