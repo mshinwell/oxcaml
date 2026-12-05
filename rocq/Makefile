@@ -844,6 +844,8 @@ FLAMBDA2_TYPES := $(addprefix $(FLAMBDA2_DIR)/, \
   types/meet/FlambdaMeetEnvAliasStepSpec.v \
   types/meet/FlambdaMeetEnvAliasToSymbolProofs.v \
   types/meet/FlambdaMeetEnvAliasToSymbolSpec.v \
+  types/meet/FlambdaMeetEnvEquationOfNewSymbolProofs.v \
+  types/meet/FlambdaMeetEnvEquationOfNewSymbolSpec.v \
   types/meet/FlambdaMeetEnvEquationOfNewVariableProofs.v \
   types/meet/FlambdaMeetEnvEquationOfNewVariableSpec.v \
   types/meet/FlambdaMeetEnvProofs.v \
