@@ -969,6 +969,8 @@ FLAMBDA2_TYPES := $(addprefix $(FLAMBDA2_DIR)/, \
   deprecated/simplify/FlambdaSimplifyUsesSpec.v \
   deprecated/simplify/FlambdaSimplifyValueSlotsProofs.v \
   deprecated/simplify/FlambdaSimplifyValueSlotsSpec.v \
+  types/meet/FlambdaStaticClosureSymbolProofs.v \
+  types/meet/FlambdaStaticClosureSymbolSpec.v \
   types/meet/FlambdaStaticClosureTypeProofs.v \
   types/meet/FlambdaStaticClosureTypeSpec.v \
   types/grammar/FlambdaTypeAccessProofs.v \
