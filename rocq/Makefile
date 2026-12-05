@@ -854,6 +854,8 @@ FLAMBDA2_TYPES := $(addprefix $(FLAMBDA2_DIR)/, \
   types/meet/FlambdaMeetEnvEquationOfNewSymbolSpec.v \
   types/meet/FlambdaMeetEnvEquationOfNewVariableProofs.v \
   types/meet/FlambdaMeetEnvEquationOfNewVariableSpec.v \
+  types/meet/FlambdaMeetEnvObservationsProofs.v \
+  types/meet/FlambdaMeetEnvObservationsSpec.v \
   types/meet/FlambdaMeetEnvProofs.v \
   types/meet/FlambdaMeetEnvSpec.v \
   types/meet/FlambdaMeetEnvUnknownOfNewVariableProofs.v \
@@ -1040,6 +1042,12 @@ FLAMBDA2_TYPES := $(addprefix $(FLAMBDA2_DIR)/, \
   types/meet/FlambdaTypingEnvKeptSpec.v \
   types/env/FlambdaTypingEnvKindedProofs.v \
   types/env/FlambdaTypingEnvKindedSpec.v \
+  types/env/FlambdaTypingEnvObservationsBoundProofs.v \
+  types/env/FlambdaTypingEnvObservationsBoundSpec.v \
+  types/env/FlambdaTypingEnvObservationsKeptProofs.v \
+  types/env/FlambdaTypingEnvObservationsKeptSpec.v \
+  types/env/FlambdaTypingEnvObservationsProofs.v \
+  types/env/FlambdaTypingEnvObservationsSpec.v \
   types/env/FlambdaTypingEnvOperationsProofs.v \
   types/env/FlambdaTypingEnvOperationsSpec.v \
   types/env/FlambdaTypingEnvProofs.v \
