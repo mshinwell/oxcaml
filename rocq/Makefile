@@ -69,6 +69,7 @@ FLAMBDA2_FOLDERS := terms semantics wellformed heap regions/machine \
   rewrites/calls rewrites/closures rewrites/statics rewrites/lifting \
   rewrites/continuations rewrites/switches rewrites/params rewrites/loops \
   rewrites/unboxing rewrites/lets validation/checks validation/names \
+  validation/examples \
   deprecated/heap-prototype
 FLAMBDA2_TYPES_FOLDERS := types/grammar types/env types/aliases types/meet \
   types/join types/provers types/naive deprecated/simplify
@@ -216,6 +217,10 @@ FLAMBDA2 := $(addprefix $(FLAMBDA2_DIR)/, \
   nominal/FlambdaEquivarianceSpec.v \
   nominal/FlambdaEquivarianceTactic.v \
   semantics/FlambdaEvalSpec.v \
+  validation/examples/FlambdaExampleExportedFunctionProofs.v \
+  validation/examples/FlambdaExampleExportedFunctionSpec.v \
+  validation/examples/FlambdaExamplePlusOneProofs.v \
+  validation/examples/FlambdaExamplePlusOneSpec.v \
   semantics/FlambdaExitBoundProofs.v \
   semantics/FlambdaExitBoundSpec.v \
   nominal/FlambdaExitWorldActionsProofs.v \
@@ -286,6 +291,8 @@ FLAMBDA2 := $(addprefix $(FLAMBDA2_DIR)/, \
   rewrites/calls/FlambdaInlineFreshSpec.v \
   rewrites/calls/FlambdaInlineCallsAtProofs.v \
   rewrites/calls/FlambdaInlineCallsAtSpec.v \
+  rewrites/calls/FlambdaInlineOtherCodeProofs.v \
+  rewrites/calls/FlambdaInlineOtherCodeSpec.v \
   rewrites/calls/FlambdaInlineSiblingsProofs.v \
   rewrites/calls/FlambdaInlineSiblingsSpec.v \
   rewrites/continuations/FlambdaInlineTailProofs.v \

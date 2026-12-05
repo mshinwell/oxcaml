@@ -361,6 +361,8 @@ rewrites/         the rewrites that the validation applies, a folder a
 validation/       the validation of what Simplify did to a unit
   checks/         the checks, that they are sound, the extraction
   names/          the validation commutes with renaming and keeps scope
+  examples/       units as Simplify receives and returns them, related by
+                  a check
 deprecated/       what has been replaced and is still built, for the files
                   that require it (its README.md says which)
   simplify/       the model of Simplify written before the port: a term
