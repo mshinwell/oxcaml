@@ -87,6 +87,9 @@ Definition use_knows_the_source {A : Type} (inputs : join_inputs A)
    that some use that is not bottom knows. *)
 (* CR-someday mshinwell: The statements that take this premise leave out
    a use that does not know every variable that the join brings in. *)
+(* CR-someday mshinwell: [brought_in_known_at]: no example here has
+   [model_join] (FlambdaJoinMeet.v) bring in the field variable of a block at
+   one use, unknown to another use where the parameter is an immediate. *)
 Definition brought_in_known_at {A : Type} (inputs : join_inputs A)
     (target use : Typing_env.t) : Prop :=
   ∀ x : variable,

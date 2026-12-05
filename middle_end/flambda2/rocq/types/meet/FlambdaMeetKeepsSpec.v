@@ -177,6 +177,9 @@ Definition typing_env_kept (tenv tenv' : Typing_env.t) : Prop :=
    extension or equations on parameters gives [typing_env_kept] if the
    call succeeds, the inputs fit and each equation name has the kind of
    its type. *)
+(* CR-someday mshinwell: [Flambda2_types.add_relation] (FlambdaMeet.v) and
+   the three functions made of it, which add relations, are left out: no
+   statement says that they give [typing_env_kept]. *)
 Definition typing_env_functions_keep_statement : Prop :=
   ∀ (join : join_scoped_envs) (choices : meet_choices) (fuel : nat),
     meet_expanded_head_keeps (Meet.meet_expanded_head join choices fuel) ->

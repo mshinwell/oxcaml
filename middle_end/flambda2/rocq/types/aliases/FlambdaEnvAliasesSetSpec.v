@@ -433,6 +433,9 @@ Definition rename_replay_from_statement : Prop :=
 
 (* The same from the empty structure: the answers of the renamed calls
    are the renamed answers. *)
+(* CR-someday mshinwell: [rename_replay_statement] does not cover a
+   compiler call that chooses among names by their order: renaming need not
+   preserve that order. *)
 Definition rename_replay_statement : Prop :=
   ∀ (A : Type) (r : renaming)
     (binding_time_resolver : name -> Binding_time.With_name_mode.t)

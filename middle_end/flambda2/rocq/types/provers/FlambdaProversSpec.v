@@ -49,7 +49,9 @@
    [Invalid] that there is none ([meet_shortcut_sound]). Applying this
    statement to a primitive requires its argument to be in the domain. For
    a value-slot projection, [Invalid] needs a premise on the kind of the
-   contents; [Known_result] has a separate statement without it.
+   contents; [Known_result] has a separate statement without it. The
+   statements give the value of a [Simple] that a prover answers, not that
+   the typing environment has it at the normal name mode, which terms need.
 
    Both forms assume a valuation that strictly satisfies the typing
    environment, and a condition on the type and the environment: none
@@ -271,6 +273,10 @@ Definition meet_is_null_sound_statement : Prop :=
    name; unlike [reduce_inverse_relations] of the meet, it restricts the
    numbers by [Get_tag] only where that type excludes immediates
    (discrepancy T1-1). *)
+(* CR-someday mshinwell: [Type_naked_number Kind_naked_immediate], which the
+   compiler's grammar does not have, is left out by [well_formed_input]. On
+   such a type [meet_naked_immediates] can answer [Invalid] even when the
+   type contains a naked immediate. *)
 Definition meet_naked_immediates_sound_statement : Prop :=
   meet_shortcut_sound Provers.meet_naked_immediates well_formed_input
     (values_of_kind (Naked_number Kind_naked_immediate))
@@ -634,6 +640,9 @@ Definition prove_unique_immutable_heap_block_sound_statement : Prop :=
    their values are all the fields in order ([eval_simples],
    FlambdaEvalSpec.v). This uses condition 6 of
    FlambdaTypeWellFormedSpec.v. *)
+(* CR-someday mshinwell: [well_formed_input] excludes an exact block case
+   with fewer field types than its size. If those types are aliases, the
+   prover can return fewer [Simple]s than the size. *)
 Definition prove_unique_immutable_heap_block_fields_statement : Prop :=
   prover_sound Provers.prove_unique_fully_constructed_immutable_heap_block
     well_formed_input

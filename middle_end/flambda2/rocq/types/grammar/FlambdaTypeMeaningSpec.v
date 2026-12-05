@@ -323,7 +323,9 @@ Definition closures_case_satisfied
   ∧ closures_entry_satisfied (case_maps_to case)
   ∧ env_extension_satisfied (case_env_extension case).
 
-(* [type_satisfied statics vars v t]: the value [v] has the type [t]. *)
+(* [type_satisfied statics vars v t]: the value [v] has the type [t]. The
+   only values of kind [Region] or [Rec_info] are poison constants, so a
+   type of either kind holds of no other value. *)
 (* CR mshinwell: a poison value has no type here that says what it is:
    no type of a variant, of a boxed number, of a closure or of a
    string. Unboxing records such types of parameters that hold poison

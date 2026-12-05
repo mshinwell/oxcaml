@@ -722,7 +722,8 @@ Record example_nested_answer : Type := Example_nested_answer {
 
 (* The join of that environment with itself, as the meet calls it:
    after the scope of the source, in the environment of a meet that
-   begins there. *)
+   begins there. No statement establishes the premises of
+   [join_scoped_envs_sound] (FlambdaMeetSpec.v) for these inputs. *)
 Definition example_nested_join (variables : list (variable * flambda_kind))
     : option example_nested_answer :=
   let use := example_nested_use variables in

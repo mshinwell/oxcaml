@@ -73,7 +73,9 @@ Import ListNotations.
 (* ======================================================================== *)
 
 (* The variable is canonical, and its type is the unknown type of kind
-   [k]. *)
+   [k]. No statement here shows that a variable newly defined in an
+   environment with [typing_env_invariant] (FlambdaTypingEnvInvariantSpec.v)
+   is [untouched]. *)
 Definition untouched (tenv : Typing_env.t) (x : variable) (k : flambda_kind)
     : Prop :=
   is_canonical (Typing_env.aliases tenv) (Var x)
@@ -251,6 +253,8 @@ Definition meet_expanded_head_precise (meet_head : meet_expanded_head)
     : Prop :=
   meet_expanded_head_sound_with keeps_precisely meet_head.
 
+(* Only the join that forgets is shown to have this contract
+   ([forgetful_join_precise_statement]). *)
 Definition join_scoped_envs_precise (join : join_scoped_envs) : Prop :=
   join_scoped_envs_sound_with keeps_precisely join.
 
@@ -270,6 +274,10 @@ Definition meet_precise_gives_sound_statement : Prop :=
    [meet_expanded_head_keeps] and the precise contract. The first conjunct
    is also concluded by [meet_to_prove_expanded_heads_statement]
    (FlambdaMeetClosuresSpec.v), which assumes the contract of the join. *)
+(* CR-someday mshinwell: [Meet.meet], [Flambda2_types.add_equation],
+   [Flambda2_types.add_env_extension] and
+   [Flambda2_types.add_equations_on_params] (FlambdaMeet.v) have no precise
+   contract here. *)
 Definition meet_to_prove_precise_statement : Prop :=
   ∀ (join : join_scoped_envs) (fuel : nat),
     join_scoped_envs_precise join ->

@@ -104,7 +104,9 @@ Definition aliases_kinded (tenv : Typing_env.t) : Prop :=
 
 (* Where the canonical element of a [Simple] of some kind is a constant,
    the constant is of that kind. [Expand_head.expand_head] asks for this
-   element and answers the type of the constant, whatever the kind. *)
+   element and answers the type of the constant, whatever the kind. Alone,
+   this condition is not kept by [Typing_env.add_alias], which does not
+   look at kinds. *)
 Definition constants_of_kind (tenv : Typing_env.t) : Prop :=
   ∀ (s : simple) (kind : flambda_kind) (c : const),
     simple_of_kind tenv s kind ->

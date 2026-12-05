@@ -38,9 +38,10 @@
 
    [Meet.meet_expanded_head] (FlambdaMeet.v) recurses on its fuel: at zero
    it answers [None], and at one more it is [meet_expanded_head_step] of
-   the meet at one less. The compiler's meet has no fuel. A [None] of the
-   model is a fatal error of the compiler, a [None] of the join, the one
-   state at which the model stops and the compiler does not
+   the meet at one less. The compiler's meet has no fuel. No statement
+   here shows that it ends on every input. A [None] of the model is a
+   fatal error of the compiler, a [None] of the join, the one state at
+   which the model stops and the compiler does not
    (FlambdaMeetEnv.v, "A name that is no longer canonical"), or fuel that
    has run out.
 

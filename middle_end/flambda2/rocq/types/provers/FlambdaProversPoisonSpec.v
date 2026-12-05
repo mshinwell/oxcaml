@@ -139,6 +139,9 @@ Definition meet_is_null_sound_exempt_statement : Prop :=
 
 (* At the eleven kinds other than that of the immediates, as in
    FlambdaProversSpec.v. *)
+(* CR-someday mshinwell: Tagged-immediate equality, variant classification,
+   physical equality and reification have no statement here for answers that
+   depend on inverse relations. *)
 Definition meet_naked_number_sound_exempt_statement : Prop :=
   ∀ kind : naked_number_kind,
     (* CR-someday mshinwell: this leaves out the kind of the immediates,

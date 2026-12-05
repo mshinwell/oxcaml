@@ -81,6 +81,10 @@ Definition written_passes (joined : Joined_envs.t) (written : recorded)
     : bool :=
   match recorded_variables written with
   | [] => forallb (extension_everywhere joined) (recorded_extensions written)
+  (* CR-someday mshinwell: This arm refuses every run whose last phase
+     defines a variable. The inner join of
+     [example_nested_join_names_statement] (FlambdaJoinMeetExamplesSpec.v)
+     is one: it makes one variable for both fields of a pair. *)
   | _ :: _ => false
   end.
 

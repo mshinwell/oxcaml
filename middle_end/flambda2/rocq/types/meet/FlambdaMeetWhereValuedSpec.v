@@ -76,7 +76,9 @@ Import ListNotations.
 (* The contract at the meet [mh]; [equations_true_at] is in
    FlambdaJoinDefineSpec.v. Some valuation strictly satisfies the resulting
    environment and keeps each value that [valuation] gives a variable that
-   [tenv] knows. *)
+   [tenv] knows. No meet is shown here to have this contract together with
+   [meet_expanded_head_keeps] and [meet_expanded_head_sound]
+   (FlambdaMeetSpec.v). *)
 Definition meet_env_where_valued_sound (mh : meet_expanded_head) : Prop :=
   ∀ (statics : static_env) (valuation : env) (menv menv' : Meet_env.t)
     (equations : list (name * flambda_type)),

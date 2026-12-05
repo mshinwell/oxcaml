@@ -287,6 +287,9 @@ Definition env_extension_fits (tenv : Typing_env.t)
    exist, and what exists is for the index to say in a static
    environment that is valid; the index alone does not give the
    symbol. *)
+(* CR-someday mshinwell: [Meet.meet] can return a type with values that one
+   input excludes. In [meet_row_like] (FlambdaMeet.v), a tag case whose meet
+   is bottom can fall under the surviving case for other tags. *)
 Definition meet_sound (meet : meet_function) : Prop :=
   ∀ (statics : static_env) (valuation : env) (tenv : Typing_env.t)
     (t1 t2 : flambda_type) (v : value)

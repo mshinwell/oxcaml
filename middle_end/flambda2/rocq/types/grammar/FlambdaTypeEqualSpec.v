@@ -367,6 +367,8 @@ with env_extension_eqb (extension extension' : env_extension)
 (* The relation that [type_eqb] decides, and the same for environment
    extensions. Both ignore the order of bindings and shadowed bindings,
    which [free_variables_of_env_extension] visits in list order. *)
+(* CR-someday mshinwell: [type_equal] has no statement here saying that
+   related well-formed types have the same set of free variables. *)
 Definition type_equal (t t' : flambda_type) : Prop := type_eqb t t' = true.
 
 Definition env_extension_equal (extension extension' : env_extension)

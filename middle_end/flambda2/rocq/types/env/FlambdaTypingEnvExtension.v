@@ -120,6 +120,8 @@ Definition one_equation (name : name) (ty : flambda_type) : t :=
   Env_extension [(name, ty)].
 
 (* The equation of the name, if it had one, is replaced. *)
+(* CR-someday mshinwell: [add_or_replace_equation] omits the compiler
+   warning on replacement when invariant checks are enabled. *)
 Definition add_or_replace_equation (t : t) (name : name)
     (ty : flambda_type) : Typing_env_extension.t :=
   Env_extension ((name, ty) :: Keyed.unbind name_eqb name (to_map t)).

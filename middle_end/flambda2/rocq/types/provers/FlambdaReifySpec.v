@@ -82,7 +82,14 @@ Import ListNotations.
 Definition reification_holds (statics : static_env) (valuation : env)
     (result : Reification_result.t) (v : value) : Prop :=
   match result with
+  (* CR-someday mshinwell: [Simple s] gives the value of [s], not that the
+     typing environment has [s] at the normal name mode, which a term that
+     uses [s] needs. [reify_simple_in_terms] (SimplifyReifyContractsSpec.v)
+     assumes it of the compiler's reification. *)
   | Reification_result.Simple s => eval_simple valuation s = Some v
+  (* CR-someday mshinwell: [Immutable_block] gives the values of the fields,
+     not that a variable among them is in scope where the static block is
+     bound. *)
   | Reification_result.Lift (To_lift.Immutable_block tag _ shape fields) =>
     ∃ field_values : list value,
       block_of statics v = Some (tag, field_values)

@@ -276,6 +276,10 @@ Definition handed_on (good : run_predicate) : Prop :=
 (* If [handed_on good] holds and the join has the contract on the runs
    with [good], the meet of expanded types with [repaired_choices] has
    [meet_expanded_head_keeps] and the contract on those runs, at any fuel. *)
+(* CR-someday mshinwell: [Meet.meet], [Flambda2_types.add_equation],
+   [Flambda2_types.add_env_extension] and
+   [Flambda2_types.add_equations_on_params] (FlambdaMeet.v) have no contract
+   here that preserves a predicate on runs. *)
 Definition meet_to_prove_sound_on_statement : Prop :=
   ∀ (good : run_predicate) (join : join_scoped_envs) (fuel : nat),
     handed_on good ->

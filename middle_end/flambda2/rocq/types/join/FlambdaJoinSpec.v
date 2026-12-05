@@ -284,7 +284,7 @@ Definition cuts_defined {A : Type} (inputs : join_inputs A) : Prop :=
 (* A symbol that a use defines is defined in the source: the second
    hypothesis of the header of join_env.ml. The compiler checks it of the
    set of symbols that Simplify passes beside the environments, not of
-   the environments (T5-2). *)
+   the environments (T5-2). The meet calls the join without that check. *)
 Definition symbols_of_uses_in_source {A : Type} (inputs : join_inputs A)
     : Prop :=
   ∀ (index : Index.t) (use : Typing_env.t) (s : symbol),
@@ -453,7 +453,9 @@ Definition join_guarantees {A : Type} (avoid : list variable)
          (Analysis.definitions_in_joined_envs analysis)
          (Analysis.canonical_definitions_at_normal_mode analysis) index).
 
-(* The contract of a join of environments. *)
+(* The contract of a join of environments. In this folder only the join
+   that answers the source, with the empty analysis, is shown to meet
+   it. *)
 Definition sound_join_of_environments {A : Type}
     (join : join_of_environments A) : Prop :=
   ∀ (avoid : list variable) (inputs : join_inputs A) (target : Typing_env.t)
@@ -797,7 +799,9 @@ Definition uses_agree_with_source_on_kinds {A : Type}
    of names they both know, the target is kinded, so that a meet
    or another join may follow. In the meet both premises hold of the
    environments of the branches of a disjunction, which are made from the
-   source by adding equations. *)
+   source by adding equations. No statement gives it of the model's join:
+   [model_join_guarantees_on_inputs_statement] (FlambdaJoinMeetFitsSpec.v)
+   gives a kinded target only under more premises. *)
 Definition join_keeps_kinded {A : Type} (join : join_of_environments A)
     : Prop :=
   ∀ (avoid : list variable) (inputs : join_inputs A) (target : Typing_env.t)

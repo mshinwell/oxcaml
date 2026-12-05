@@ -88,7 +88,8 @@ Definition valuation_completed (s : Join_env.t) (use : Typing_env.t)
 (* ======================================================================== *)
 
 (* The theorem assumes a completion [tv'] of [tv] at which both
-   extensions hold. *)
+   extensions hold. No statement gives such a completion for the uses of a
+   join in the compiler. *)
 Definition last_phase_satisfied_completed_statement : Prop :=
   ∀ (tenv : Typing_env.t) (fuel : nat) (source : Typing_env.t)
     (s : Join_env.t) (relations : Join_env.inverse_relations)
@@ -139,6 +140,10 @@ Definition last_phase_satisfied_completed_statement : Prop :=
     let tv := target_valuation s index use valuation in
     (* CR-someday mshinwell: This premise leaves out the runs at which no
        completion of [tv] makes both extensions hold. *)
+    (* CR-someday mshinwell: The last phase has no statement here under
+       [meet_env_where_valued_sound] (FlambdaMeetWhereValuedSpec.v) with
+       values for variables known to the use or source and for names in the
+       relation equations. *)
     (∃ tv' : env,
        valuation_completed s use defined tv tv'
        ∧ env_extension_satisfied statics tv' (Env_extension equations)

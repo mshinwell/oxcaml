@@ -160,7 +160,10 @@ Definition block_product_fits (index : row_like_index nat block_shape)
 
 (* Conditions 6 and 7 for a case of blocks, with the tests of its types
    and of its extension, for which the two function arguments stand: they
-   are defined below. *)
+   are defined below. In a branch that never runs, an immutable block can
+   have field types whose kinds disagree with its shape:
+   [simplify_make_block] (Simplify_variadic_primitive.v) uses the argument
+   types. *)
 Definition block_case_well_formed (type_well_formed : flambda_type -> bool)
     (env_extension_well_formed : env_extension -> bool)
     (case : row_like_block_case) : bool :=

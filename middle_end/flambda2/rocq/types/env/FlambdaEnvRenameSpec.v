@@ -236,6 +236,9 @@ Definition free_variables_rename_typing_env_statement : Prop :=
    permutation acts as the renaming [variables_renaming], which permutes no
    continuation; the free names are the free variables, and the equality
    is that of Rocq. *)
+(* CR-someday mshinwell: A level cut out of an environment has no name
+   abstraction here that binds its defined variables over the level and its
+   scope. *)
 Definition level_names : contains_names Typing_env_level.t :=
   Contains_names (fun p level => rename_level (variables_renaming p) level)
     level_free_variables eq.

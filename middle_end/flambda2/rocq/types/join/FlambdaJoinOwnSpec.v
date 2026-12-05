@@ -212,7 +212,9 @@ Definition guarded_join_is_checked_join_statement : Prop :=
 (* ======================================================================== *)
 
 (* Where the join of the uses answers with the guarded meet, the model's
-   own join answers the same. *)
+   own join answers the same. No statement lists the joins made inside a
+   meet and derives the premise from their checks, or gives an input at
+   which it holds. *)
 Definition own_join_answers_statement : Prop :=
   ∀ (A : Type) (join_depth : nat) (fuel : fuels) (avoid : list variable)
     (inputs : join_inputs A) (target : Typing_env.t)

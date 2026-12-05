@@ -261,7 +261,7 @@ Definition const_nameless_statement : Prop :=
 (* Given one environment or more, each the typing environment of the meet
    one scope further with nothing added, the join answers one environment,
    the same whatever meet it is given, with the typing environment of the
-   meet. *)
+   meet. No statement here gives it of a call of the compiler's join. *)
 Definition join_of_nothing (join : join_scoped_envs) : Prop :=
   ∀ (env : Meet_env.t) (scoped_envs : list Typing_env.t),
     scoped_envs <> [] ->

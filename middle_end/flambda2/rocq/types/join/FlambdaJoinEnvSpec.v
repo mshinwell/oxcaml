@@ -290,6 +290,9 @@ Definition witness_run_satisfies_statement : Prop :=
    value and [x], the scrutinee of a relation of the target whose result
    is [r], has none; and [x] is a variable of the source that every use
    has an equation on. *)
+(* CR-someday mshinwell: [Witness] lacks a counterpart using the model's
+   join of types where joined source variables have values but a scrutinee
+   made by the join does not. *)
 Definition witness_use_not_admitted_statement : Prop :=
   ∃ (target : Typing_env.t) (analysis : Analysis.t unit),
     Witness.join [Witness.r; Witness.x] Witness.inputs

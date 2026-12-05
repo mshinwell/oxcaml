@@ -521,6 +521,9 @@ Definition add_alias (t : t) (canonical_element1 canonical_element2 : simple)
 
 (* In the OCaml [add0] takes the coercions off its arguments and gives
    them to [add_alias]. *)
+(* CR-someday mshinwell: [add0] models neither failure to compose
+   coercions nor the compiler error for a self-alias with a non-identity
+   coercion. *)
 Definition add0 (t : t) (canonical_element1 canonical_element2 : simple)
     : option (Or_bottom.t (Aliases.t * to_be_demoted)) :=
   add_alias t canonical_element1 canonical_element2.

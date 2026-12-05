@@ -353,6 +353,11 @@ Definition let_cont_handler_refines_under_statement : Prop :=
     distinct params = true ->
     (∀ x : variable,
       x ∈ params -> Typing_env.mem None tenv (Name_var x) = false) ->
+    (* CR-someday mshinwell: This premise, like that of
+       [let_cont_recursive_handler_refines_under_statement], leaves out a
+       handler that refines only at the kinds of its parameters in
+       [metadata]. [let_declared_refines_under_statement] has that case for
+       a [Let]. *)
     (∀ kinds : list flambda_kind,
       length kinds = length params ->
       expr_refines_under

@@ -47,7 +47,9 @@
    compared as written. To compare with the compiler an example that
    mentions a variable, give the compiler environments in which the
    variable is bound and canonical. The join compares types and block
-   shapes with the tests of FlambdaTypeEqualSpec.v.
+   shapes with the tests of FlambdaTypeEqualSpec.v. No statement shows
+   that the stub meets the contracts that [n_way_join_sound_statement]
+   (FlambdaJoinTypesSpec.v) assumes of the environment side.
 
    The sets of numbers of the model are lists; the order of the numbers
    in an answer has no meaning. The proofs are by computation. *)
