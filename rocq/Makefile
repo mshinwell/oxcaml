@@ -840,6 +840,8 @@ FLAMBDA2_TYPES := $(addprefix $(FLAMBDA2_DIR)/, \
   types/meet/FlambdaMeetDepthProofs.v \
   types/meet/FlambdaMeetDepthSpec.v \
   types/meet/FlambdaMeetEnv.v \
+  types/meet/FlambdaMeetEnvAliasOfBlockProofs.v \
+  types/meet/FlambdaMeetEnvAliasOfBlockSpec.v \
   types/meet/FlambdaMeetEnvAliasStepProofs.v \
   types/meet/FlambdaMeetEnvAliasStepSpec.v \
   types/meet/FlambdaMeetEnvAliasToSymbolProofs.v \
@@ -1012,6 +1014,8 @@ FLAMBDA2_TYPES := $(addprefix $(FLAMBDA2_DIR)/, \
   types/env/FlambdaTypingEnvExtension.v \
   types/env/FlambdaTypingEnvExtensionProofs.v \
   types/env/FlambdaTypingEnvExtensionSpec.v \
+  types/env/FlambdaTypingEnvFindReplacedProofs.v \
+  types/env/FlambdaTypingEnvFindReplacedSpec.v \
   types/meet/FlambdaTypingEnvFitsProofs.v \
   types/meet/FlambdaTypingEnvFitsRelabelProofs.v \
   types/meet/FlambdaTypingEnvFitsRelabelSpec.v \
