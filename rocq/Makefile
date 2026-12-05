@@ -232,6 +232,8 @@ FLAMBDA2 := $(addprefix $(FLAMBDA2_DIR)/, \
   rewrites/closures/FlambdaExpandSetsNamesSpec.v \
   rewrites/closures/FlambdaExpandSetsProofs.v \
   rewrites/closures/FlambdaExpandSetsSpec.v \
+  nominal/FlambdaExprStaticNamesProofs.v \
+  nominal/FlambdaExprStaticNamesSpec.v \
   semantics/FlambdaExtcallProofs.v \
   semantics/FlambdaExtcallSpec.v \
   rewrites/closures/FlambdaFloatCodeProofs.v \
