@@ -53,35 +53,33 @@ known number"). It is about the port alone.
 
 A DIRECT PROOF THAT SIMPLIFY IS RIGHT, FUNCTION BY FUNCTION. The files
 whose names begin `Simplify` are for theorems that say of a function of
-Simplify, ONE theorem for the whole function, that a reading of what it returns (its counterpart in the model)
-is a rewrite that is right in the model's sense (the section "A
-direct proof: the interface"). The first is of the arithmetic of tagged
-immediates (the section "The arithmetic of tagged immediates is
-right"); the second of physical equality (the section "Physical
-equality is right"); then four of unary primitives (the section "Four
-unary primitives are right outside relations"); and two of the function
-that reads the simples of a term (the section "The simples of a term
-are read right"), which give the premises `argument_type` of the
-others; one of the comparison of tagged immediates (the section
-"The comparison of tagged immediates is right"); and thirty-six of the
-unary primitives of which Simplify records the kind only, one of them
-of the dispatcher of the unary primitives (the section "The unary
-primitives that record a kind, and the dispatcher"); and one of the
-dispatcher of the binary primitives (the section "The dispatcher of
-the binary primitives").
-One theorem is of `DA.add_variable`, where Simplify gives the variable
-of a `Let` its type (the section "The binding of the variable of a
-result").
-Four say of the binary primitives what the model's rules for a `Let`
-take, on runs of the defining expression (the section "The binary
-primitives, for the `Let`").
-ONE HUNDRED AND THIRTY-TWO FILES HAVE A NAME THAT BEGINS
-`FlambdaModel`. ONE HUNDRED AND THIRTY OF THEM NAME THE MODEL ONLY,
-by the files that they load and the files of this folder that those load
-in turn: they are lemmas of the model that such a theorem needs, and
-they are here until the model's own folder takes them. The two others
-name the model and, of the other files of this folder, what is said
-after each: `FlambdaModelMeetCarriedValuedProofs.v` (`meet_valued` of
+Simplify, ONE theorem for the whole function, that a reading of what it
+returns (its counterpart in the model) is a rewrite that is right in the
+model's sense (the section "A direct proof: the interface"). The first
+is of the arithmetic of tagged immediates (the section "The arithmetic
+of tagged immediates is right"); the second of physical equality (the
+section "Physical equality is right"); then four of unary primitives
+(the section "Four unary primitives are right outside relations"); and
+two of the function that reads the simples of a term (the section "The
+simples of a term are read right"), which give the premises
+`argument_type` of the others; one of the comparison of tagged
+immediates (the section "The comparison of tagged immediates is right");
+and thirty-six of the unary primitives of which Simplify records the
+kind only, one of them of the dispatcher of the unary primitives (the
+section "The unary primitives that record a kind, and the dispatcher");
+and one of the dispatcher of the binary primitives (the section "The
+dispatcher of the binary primitives"). One theorem is of
+`DA.add_variable`, where Simplify gives the variable of a `Let` its type
+(the section "The binding of the variable of a result"). Four say of the
+binary primitives what the model's rules for a `Let` take, on runs of
+the defining expression (the section "The binary primitives, for the
+`Let`"). ONE HUNDRED AND THIRTY-TWO FILES HAVE A NAME THAT BEGINS
+`FlambdaModel`. ONE HUNDRED AND THIRTY OF THEM NAME THE MODEL ONLY, by
+the files that they load and the files of this folder that those load in
+turn: they are lemmas of the model that such a theorem needs, and they
+are here until the model's own folder takes them. The two others name
+the model and, of the other files of this folder, what is said after
+each: `FlambdaModelMeetCarriedValuedProofs.v` (`meet_valued` of
 `SimplifyTypingEnvContractsSpec.v`) and
 `FlambdaModelMeetCarriedValuedSpec.v` (`meet_valued` of
 `SimplifyTypingEnvContractsSpec.v`). Eleven of the files that name the
@@ -1011,8 +1009,8 @@ number that fits that machine width: the ported function never raises;
 and if it returns an answer, the state is as it was and, for every number
 `j` in the range of the model's tagged immediates as the other argument:
 `Exactly r` means that the model's operation has the result that `r`
-has as its reading; `The_other_side`, that it has the result `j`; `Invalid`, that it
-has no result.
+has as its reading; `The_other_side`, that it has the result `j`;
+`Invalid`, that it has no result.
 
 WHAT THEY DO NOT SAY.
 
@@ -1283,19 +1281,19 @@ ADDING A VARIABLE WHEN THE MODEL FINDS NO SINGLETON (under a coverage;
 `unary_makers` says that adding a variable does not return, under its
 guards: the accumulator is read, its environment is not bottom, the
 reading gives the chosen variable no type in that accumulator, the type
-is read, and the model's singleton test returns None. In the witness a reading of the
-whole type is a tagged type whose inner alias of naked immediates
-holds the tagged 0 in the model. At the state of the call that
-identifier describes the naked 0, and the compiler adds the new variable
-(of kind value, in the normal mode) and returns. The reading must cover
-that whole type, read the accumulator as the model's empty environment
-that is not bottom, and give the chosen variable no type. Reading the
-identifier alone is not that reading. TWO STATEMENTS MORE TAKE THE
-GROUP `unary_makers` WHOLE, and so the field:
+is read, and the model's singleton test returns None. In the witness a
+reading of the whole type is a tagged type whose inner alias of naked
+immediates holds the tagged 0 in the model. At the state of the call
+that identifier describes the naked 0, and the compiler adds the new
+variable (of kind value, in the normal mode) and returns. The reading
+must cover that whole type, read the accumulator as the model's empty
+environment that is not bottom, and give the chosen variable no type.
+Reading the identifier alone is not that reading. TWO STATEMENTS MORE
+TAKE THE GROUP `unary_makers` WHOLE, and so the field:
 `landed_give_opaque_correct_claims` and `type_this_bool_gives`. They
-were added after the reading of the count, so they are not among the
-222 and are in none of its numbers. Each concludes, from the group, a
-claim in the form of the states (`opaque_correct_claims`,
+were added after the reading of the count, so they are not among the 222
+and are in none of its numbers. Each concludes, from the group, a claim
+in the form of the states (`opaque_correct_claims`,
 `type_this_bool_states`). Those two forms are given by two other fields
 of the group (`make_unknown`, `type_this_bool`), not by the field of
 this entry; the statements that take those forms are not listed here.
@@ -1345,10 +1343,10 @@ concludes two other fields of the group, each under a name
 four statements, which take the group, and not of those premises; the
 statements that take the premises and not the group are not listed
 here. The premises are of a reading of each state. At a
-call of the compiler these premises may not hold in the case of this entry: a reading
-at a state that does not follow the tables of that state.
-`switch_groups_give_calls` takes the group at one reading, with the
-other groups of the walk of the way down of a `Switch` and one
+call of the compiler these premises may not hold in the case of this
+entry: a reading at a state that does not follow the tables of that
+state. `switch_groups_give_calls` takes the group at one reading, with
+the other groups of the walk of the way down of a `Switch` and one
 premise more on each call of a meet (`meet_alias_left_calls`). It
 concludes, at every anchor, the calls of that `Switch` in the form of a
 call after another (`switch_down_calls`), where the reading of each
@@ -1676,11 +1674,11 @@ that `is_empty`, so no statement here says that the set has a number.
 THE MODEL'S CHOICE THAT THIS RESTS ON. `eval_int_arith` has no
 result in one place: `Div` and `Mod` on a zero divisor. The model has
 that as a choice (the comment at `eval_int_arith` in
-`semantics/FlambdaPrimitiveSpec.v`, decision D14; the head of the Spec file names
-it): it is right for a division that follows a test of the divisor, and
-nothing checks it for the unsafe divisions. These theorems are the first
-that are proved from the port to that choice. They agree with the model
-because of it, and only under it.
+`semantics/FlambdaPrimitiveSpec.v`, decision D14; the head of the Spec
+file names it): it is right for a division that follows a test of the
+divisor, and nothing checks it for the unsafe divisions. These theorems
+are the first that are proved from the port to that choice. They agree
+with the model because of it, and only under it.
 
 THE FOUR DEFINITIONS OF THE PORT. The four functions of the step
 (`result_unknown`, `result_invalid`, `check_possible_results`,
@@ -1925,17 +1923,17 @@ WHAT KIND OF EVIDENCE EACH CLAIM HAS.
 | `argument_type` (a premise of the model) | none here |
 
 WHO HAS CONFIRMED WHAT of the evidence of the prover's contract. What is said
-below of the tests is from A READER OF THE MODEL'S TESTS. A READER OF THE MODEL'S TYPING ENVIRONMENT read, in the
-compiler, that the declared entry is the types library's
-`meet_equals_tagged_immediates` (`number_adjuncts.ml`), and read the
-functions of that prover in `provers.ml` beside the model's
-(`types/provers/FlambdaProvers.v`): the same cases, in the same order,
-with the same answers, but for the differences that the head of the
-model's file lists and for one fold that runs in another order on the
-two sides (that the answer does not depend on that order is its
-reasoning, and not a theorem). It did not read what those functions call
-outside `provers.ml`, the expansion of a head among them. NO SEPARATE
-CONFIRMATION OF WHAT IS SAID HERE OF THE MODEL'S PROVERS IS GIVEN HERE.
+below of the tests is from A READER OF THE MODEL'S TESTS. A READER OF THE
+MODEL'S TYPING ENVIRONMENT read, in the compiler, that the declared entry is
+the types library's `meet_equals_tagged_immediates` (`number_adjuncts.ml`),
+and read the functions of that prover in `provers.ml` beside the model's
+(`types/provers/FlambdaProvers.v`): the same cases, in the same order, with
+the same answers, but for the differences that the head of the model's file
+lists and for one fold that runs in another order on the two sides (that the
+answer does not depend on that order is its reasoning, and not a theorem). It
+did not read what those functions call outside `provers.ml`, the expansion of
+a head among them. NO SEPARATE CONFIRMATION OF WHAT IS SAID HERE OF THE
+MODEL'S PROVERS IS GIVEN HERE.
 
 THE TESTS (`middle_end/flambda2/tests/semantics/types/`). WHAT THEY USE,
 each trusted and not verified (`rocq/TRUST-LEDGER.md`, at the root of
@@ -2120,16 +2118,16 @@ argument known, `Add` and 0, `Sub` and 0, `Mul` and 1, `Div` and 1,
 theorem here says which inputs of `simplify` are in the case, nor gives
 inputs for which the premises hold together with a run that returns.
 
-WHY THE CASE IS GIVEN BY PREMISES AND NOT BY WHAT `simplify` RETURNS. From the shape of
-the result alone, under the contracts that this folder has, the model's
-premise does not follow. `simplify` returns a term that is a `Simple` on
-two paths: where the possible results are the one element that is the
-other argument, and where every known number gives one and the same
-number. On the second path no contract here says that the `Simple` is
-not the other argument, and what that path gives is the premise of the
-model's FIRST conclusion. This is not said to be impossible with
-stronger claims about the makers of a term and about the constants: none
-is made here.
+WHY THE CASE IS GIVEN BY PREMISES AND NOT BY WHAT `simplify` RETURNS.
+From the shape of the result alone, under the contracts that this folder
+has, the model's premise does not follow. `simplify` returns a term that
+is a `Simple` on two paths: where the possible results are the one
+element that is the other argument, and where every known number gives
+one and the same number. On the second path no contract here says that
+the `Simple` is not the other argument, and what that path gives is the
+premise of the model's FIRST conclusion. This is not said to be
+impossible with stronger claims about the makers of a term and about the
+constants: none is made here.
 
 HOW IT IS PROVED, and why it is not a circle. THE PROPERTY OF A KNOWN
 NUMBER `c`: for every `j` in range, the model's operation on `j` and
@@ -2274,13 +2272,13 @@ asked of a well-formed type), and D14 in the model's operation as it is.
 `FlambdaPortIntArithOtherSideResultSpec.v` and
 `FlambdaPortIntArithOtherSideResultProofs.v`. The section before this
 one is about the port's table and the prover's clause. These seven theorems say
-what `simplify` returns, in a narrower case and under four new claims: where one argument has
-ONE known number, the other is not known, and the call of the port's
-table on that number, if it returns, returns `The_other_side`,
-`simplify`, if it returns, returns a result that is THE TERM OF THE
-OTHER ARGUMENT. The first five are about the port alone: nothing of the
-model and no reading is in them. The last two have that answer TOGETHER
-WITH the model's refinement of the section before, on one run.
+what `simplify` returns, in a narrower case and under four new claims: where
+one argument has ONE known number, the other is not known, and the call of the
+port's table on that number, if it returns, returns `The_other_side`,
+`simplify`, if it returns, returns a result that is THE TERM OF THE OTHER
+ARGUMENT. The first five are about the port alone: nothing of the model and no
+reading is in them. The last two have that answer TOGETHER WITH the model's
+refinement of the section before, on one run.
 
 | theorem | statement | says |
 |---|---|---|
@@ -2778,14 +2776,15 @@ THE SEVEN PREMISES, each a premise and none a theorem.
 | `term_of_a_number num_simple` (NEW) | the declared `term_unboxed i`, if it returns, returns the named `Simple s` for a simple `s` with `num_simple i s` | for the relation that is meant: READ, `middle_end/flambda2/simplify/number_adjuncts.ml`, lines 288 to 289, with one line each of `terms/flambda.ml` and `identifiers/reg_width_const.ml` and three of `identifiers/int_ids.ml`. The table of constants was not read. The port has the text of the function (the ported `Number_adjuncts.v`), and the path calls the DECLARED one: nothing says that a declared function is its ported text |
 | `constant_of_a_number num_simple` (NEW) | the declared `to_const i`, and then the declared `Simple.const` of the constant THAT THAT CALL RETURNED, if both return, return a simple `s` with `num_simple i s`. The two calls one after the other, as the port's text has them | for the relation that is meant: READ, `number_adjuncts.ml`, line 256, and `int_ids.ml`. The same bound |
 
-EACH LINE THAT THE COMMENT BEFORE THE THREE CLAIMS NAMES was read for the file AND READ
-AGAIN, INDEPENDENTLY, and the second reading found that the lines say what that comment says of
-them, within the bounds that the table above gives. NO TOOL COMPARES THESE CLAIMS WITH
-THE LINES THAT SUPPORT THEM, and no new check is added for them. A guard
-of a donor's text that the port has still applies where a file is
-registered: `make follows` stops if `simplify/number_adjuncts.ml`
-changes, since it is the donor of the ported `Number_adjuncts.v`. That
-guard is of the bytes of a file, and not of a claim.
+EACH LINE THAT THE COMMENT BEFORE THE THREE CLAIMS NAMES was read for
+the file AND READ AGAIN, INDEPENDENTLY, and the second reading found
+that the lines say what that comment says of them, within the bounds
+that the table above gives. NO TOOL COMPARES THESE CLAIMS WITH THE LINES
+THAT SUPPORT THEM, and no new check is added for them. A guard of a
+donor's text that the port has still applies where a file is registered:
+`make follows` stops if `simplify/number_adjuncts.ml` changes, since it
+is the donor of the ported `Number_adjuncts.v`. That guard is of the
+bytes of a file, and not of a claim.
 
 SCOPE OF THE THEOREM FOR `[Exactly i]`.
 
@@ -2916,10 +2915,10 @@ only. CONSTANTS READ AS CONSTANTS.
 | `constants_read_as_constants numbering simple_reads n value num_simple` (NEW) | for every number `e` and every simple `s` of the compiler: if `num_simple e s`, then `simple_reads n s (Const (Tagged_immediate (value e)))`. If `num_simple e s`, one reading of `s` at `n` is the model's constant of the tagged immediate `value e` | for the three that are meant: READ, WITH A BOUND. The simple that is meant for a number `e` is `Simple.const` of `Reg_width_const.tagged_immediate e` (`middle_end/flambda2/simplify/number_adjuncts.ml`, line 256 and lines 288 to 289). The reading of a simple that is meant is `simple_to_model` of the converter of the model's tests (`middle_end/flambda2/tests/semantics/types/type_converter.ml`): a constant goes to `Const` of `const_to_model` of it (line 451), which sends a constant whose description is `Tagged_immediate i` to `Tagged_immediate (z_of_target_int i)` (line 388), and `z_of_target_int i` is `N.z_of_int64` of `Target_ocaml_int.to_int64 i` (lines 172 to 173). So, for those two, the law asks that `value e` is `z_of_target_int e` FOR EACH NUMBER `e` THAT THE RELATION THAT IS MEANT RELATES TO A SIMPLE, IF what was not read is as it is taken to be; it is not an equality of two functions on every number. THE SAME CONVERTER READS THE NUMBERS OF A TYPE WITH THE SAME FUNCTION (`head_of_kind_naked_immediate_to_model`, lines 546 to 556: a set of numbers that is known goes to the list of `z_of_target_int` of its elements, line 555); how a type of tagged immediates comes to that head was not read. NOT READ: the table of constants; the compiler's `Simple.pattern_match'`; what `N.z_of_int64` calls in `model_numbers.ml` of the tests; `Target_ocaml_int.to_int64`. The converter is OCaml of the model's tests: trusted, and not verified |
 
 EACH LINE THAT IS NAMED was read for the file AND READ TWICE AGAIN,
-INDEPENDENTLY, and the two readings found that the lines say what the comment on `constants_read_as_constants` says of them,
-within the bound that the table above gives; lines 546 to 556 of the converter for the
-file and in one of the two. NO TOOL COMPARES THE LAW WITH THE
-LINES.
+INDEPENDENTLY, and the two readings found that the lines say what the
+comment on `constants_read_as_constants` says of them, within the bound
+that the table above gives; lines 546 to 556 of the converter for the
+file and in one of the two. NO TOOL COMPARES THE LAW WITH THE LINES.
 
 - WHAT KIND OF PREMISE IT IS. It is not a claim about a declared
   function of the compiler, and it is not a premise of the model: it
@@ -3364,13 +3363,14 @@ ON THE RANGE: where `op` answers a number, the model's `Let` of the
 operation on two arguments refines the `Let` of the constant of the
 reading of the number, for every typing environment of the model, every two
 types of which the two numbers are the covers there (for the type of
-each argument, no number is possible in the model but the reading of its number), and every two arguments of the model that have those types,
-if the types of the environment are well formed. THE SECOND has no
-equation and no claim: for the six operations that are no division and
-no remainder, `op`, if it returns, answers a number. A theorem that has
-`simplify` with these is not here. (It is in the section "What the
-ported Simplify returns where both arguments have one known number,
-together with the model's refinement", after this one.)
+each argument, no number is possible in the model but the reading of its
+number), and every two arguments of the model that have those types, if the
+types of the environment are well formed. THE SECOND has no equation and no
+claim: for the six operations that are no division and no remainder, `op`, if
+it returns, answers a number. A theorem that has `simplify` with these is not
+here. (It is in the section "What the ported Simplify returns where both
+arguments have one known number, together with the model's refinement", after
+this one.)
 
 | theorem | statement | says |
 |---|---|---|
@@ -3421,12 +3421,12 @@ THE EQUATION OF THE MACHINE WIDTH: WHAT IT DOES, AND WHAT IT DOES NOT.
   machine widths of the compiler, which `../decl/` does not name. No
   file of the ported Simplify uses the maker.
 - WHAT IT DOES. A claim begins `machine_width =
-  Target_system.Machine_width.mk_Sixty_four -> ..`. A theorem that has a claim as
-  a premise has the equation as a premise also, and the target prints
-  it: the reader of the statement sees the limit in the statement. IN
-  THE FIRST AND THE THIRD THEOREM THE EQUATION DOES ONE THING ONLY: it
-  lets the proof use the ten claims. The port's `op` ignores the machine
-  width that it is given.
+  Target_system.Machine_width.mk_Sixty_four -> ..`. A theorem that has a
+  claim as a premise has the equation as a premise also, and the target
+  prints it: the reader of the statement sees the limit in the
+  statement. IN THE FIRST AND THE THIRD THEOREM THE EQUATION DOES ONE
+  THING ONLY: it lets the proof use the ten claims. The port's `op`
+  ignores the machine width that it is given.
 - WHAT IT DOES NOT. IT FIXES THE CASE OF THIS INTERFACE, NOT THE WIDTH
   OF THE TWO NUMBERS. The ten declared functions take no machine width.
   `value` and `compatible` stay the reader's, and nothing ties them to
@@ -3441,11 +3441,11 @@ THE EQUATION OF THE MACHINE WIDTH: WHAT IT DOES, AND WHAT IT DOES NOT.
   113, 264 and 454 of `target_ocaml_int.ml` and lines 137 and 210 of
   `one_bit_fewer.ml`, if OCaml's functions of 32-bit integers are what
   their names say, the sum of the two numbers of the 31-bit form that
-  have the readings 2^30 - 1 and 1 has the reading -2^30; and the model's sum at 63
-  bits is 2^30. The four claims of the section "What is assumed"
-  (`zero_is_0`, `one_is_1`, `minus_one_is_m1`, `equal_is_equality`) are
-  made at every machine width: these ten are the first claims on the
-  numbers that are made at one only.
+  have the readings 2^30 - 1 and 1 has the reading -2^30; and the
+  model's sum at 63 bits is 2^30. The four claims of the section "What
+  is assumed" (`zero_is_0`, `one_is_1`, `minus_one_is_m1`,
+  `equal_is_equality`) are made at every machine width: these ten are
+  the first claims on the numbers that are made at one only.
 
 THE TEN CLAIMS: EACH IS A CLAIM ABOUT THE COMPILER THAT IS NOT PROVED.
 Each is a named proposition of the Spec file and a premise of the first
@@ -3787,11 +3787,11 @@ EQUATION. THE LAW, a condition on three things that the reader gives:
 the proof uses it at the number of the port's half, of which no premise
 says that it is compatible. A CONDITION ON WHAT THE READER GIVES: `c1`
 and `c2` are compatible; the typing environment and the two types have,
-at `n`, the readings `tenv` and the two model types. THE PREMISES THAT SELECT THE
-CASE: in the first theorem eight; in the second seven, and that the
-operation is one of the six. Each says what one call returns IF IT
-RETURNS, for every state and every fuel, and holds of a call that never
-returns. THE PREMISES OF THE MODEL: `argument_type` twice and
+at `n`, the readings `tenv` and the two model types. THE PREMISES THAT
+SELECT THE CASE: in the first theorem eight; in the second seven, and
+that the operation is one of the six. Each says what one call returns IF
+IT RETURNS, for every state and every fuel, and holds of a call that
+never returns. THE PREMISES OF THE MODEL: `argument_type` twice and
 `types_well_formed tenv`. NOT ASSUMED: the four contracts of the port's
 table (this path has no call of the table); anything of a comparison;
 that the two readings are in the range.
@@ -3910,11 +3910,11 @@ block of `FlambdaPortListClaimsProofs.v`.
 ## A direct proof: the interface
 
 THE FORM OF A THEOREM, ONE FOR EACH FUNCTION OF SIMPLIFY: on inputs that
-have the model's inputs as readings, if the function returns, a reading of its result
-is a decision that is right in the model's sense. The sections before
-this one have statements case by case; they stay, and their theorems
-are lemmas where they help. THE INTERFACE IS FIXED ONCE, in three Spec
-files. BY ITSELF IT PROVES NOTHING ABOUT SIMPLIFY.
+have the model's inputs as readings, if the function returns, a reading
+of its result is a decision that is right in the model's sense. The
+sections before this one have statements case by case; they stay, and
+their theorems are lemmas where they help. THE INTERFACE IS FIXED ONCE,
+in three Spec files. BY ITSELF IT PROVES NOTHING ABOUT SIMPLIFY.
 
 - THE READINGS (`SimplifyReadingsSpec.v`). A record `readings` of what
   Rocq cannot define, because it has the compiler's types as declared
@@ -3976,7 +3976,9 @@ THE FOUR FILES OF THE MODEL: `FlambdaModelIntArithOtherPrimitiveSpec.v`
 and `FlambdaModelIntArithTheseTypedSpec.v`, each with its Proofs file.
 They name the model only, and continue the model's
 `deprecated/simplify/FlambdaSimplifyArithSpec.v`. Each head
-says what its statements are, and the head of `FlambdaModelIntArithTheseTypedSpec.v` says that the file is to move to the model's folders.
+says what its statements are, and the head of
+`FlambdaModelIntArithTheseTypedSpec.v` says that the file is to move to
+the model's folders.
 
 THE COUNT. With this section the target prints 56 theorems, where it
 printed 52: one of `SimplifyOutcomeProofs.v` and three of the model's
@@ -4025,11 +4027,11 @@ bottom nothing has to be kept (the model's
 
 WHAT IT DOES NOT SAY: that `simplify` returns. At three places the text
 of Simplify asserts that a set of known numbers is not empty; a run in
-which such an assertion fails does not return. Not that Simplify's answer is the answer of the model's
-own function: where Simplify answers the negation or the bitwise
-complement of the other argument, the model's function answers that it
-cannot simplify. Not what the caller does with the result. Nothing of a
-run of another machine width.
+which such an assertion fails does not return. Not that Simplify's
+answer is the answer of the model's own function: where Simplify answers
+the negation or the bitwise complement of the other argument, the
+model's function answers that it cannot simplify. Not what the caller
+does with the result. Nothing of a run of another machine width.
 
 THE COUNT. With this section the target prints 57 theorems.
 
@@ -4044,12 +4046,12 @@ SimplifyPhysEqualContractsSpec.v: three fields, of
 T.prove_physical_equality, Simple.untagged_const_bool and the type of
 Target_ocaml_int.all_bools), if the inputs read, the prover's premises
 hold, the environment is not bottom and the variable of the result is
-fresh, a result that is returned has a reading that is a decision that is right of
-the model's physical equality: Proved b gives the constant (the model's
-let_phys_equal_statement), Unknown keeps the term with the type of the
-two booleans (the model's yields_bool_sound). Not covered: two
-arguments whose types are both the alias type of the poison constant of
-one kind; an accumulator whose typing environment is bottom.
+fresh, a result that is returned has a reading that is a decision that
+is right of the model's physical equality: Proved b gives the constant
+(the model's let_phys_equal_statement), Unknown keeps the term with the
+type of the two booleans (the model's yields_bool_sound). Not covered:
+two arguments whose types are both the alias type of the poison constant
+of one kind; an accumulator whose typing environment is bottom.
 
 THE TWO NEW FILES OF CONTRACTS. `SimplifyAccumulatorContractsSpec.v`
 has the group `accumulator`, one field, which other theorems share: the
@@ -4077,16 +4079,17 @@ THE COUNT. With this section the target prints 58 theorems.
 
 SimplifyUnaryPrimitivesSpec.v states, of four whole functions of
 Simplify_unary_primitive (simplify_tag_immediate, simplify_box_number,
-simplify_is_int, simplify_get_tag), that if the model's inputs are readings of the
-inputs and the function returns, its result has a reading that is a decision that is
-right of the model's term of the primitive, OR, in the relational cases
-(Is_int with variant_only, Get_tag where the prover does not prove an
-immediate), the result holds the primitive that was given, and nothing
-is said of the type that its variable gets nor of what the accumulator
-has become (kept_type_not_read: the relation goes through
-the meet). SimplifyUnaryPrimitivesProofs.v proves the four. The reading
-of the four primitives and two new groups of contracts (unary_makers,
-unary_provers) are in SimplifyUnaryContractsSpec.v; among them
+simplify_is_int, simplify_get_tag), that if the model's inputs are
+readings of the inputs and the function returns, its result has a
+reading that is a decision that is right of the model's term of the
+primitive, OR, in the relational cases (Is_int with variant_only,
+Get_tag where the prover does not prove an immediate), the result holds
+the primitive that was given, and nothing is said of the type that its
+variable gets nor of what the accumulator has become
+(kept_type_not_read: the relation goes through the meet).
+SimplifyUnaryPrimitivesProofs.v proves the four. The reading of the four
+primitives and two new groups of contracts (unary_makers, unary_provers)
+are in SimplifyUnaryContractsSpec.v; among them
 add_variable_no_singleton_answer: DA.add_variable with a type of which
 the model's must_be_singleton has no answer (the compiler's fatal error
 "Immediates case returned wrong kind of constant") does not return. The
@@ -4266,39 +4269,37 @@ SimplifyUnaryKindsSpec.v states, of the unary primitives of which
 Simplify records only the kind (Opaque_identity; the shared function of
 the unary Int_arith and its seven instances; String_length; the seven
 Num_conv from an integer kind, to an integer kind; the reinterpretation
-of a tagged integer as a naked int64), that if the model's inputs are readings of the
-inputs and the function returns, its result has a reading that is a decision that is
-right of the model's term (the term stays with the unknown type of its
-kind), OR one of three parts holds, shown in the conclusion:
-the term is kept and its type is not read (computed_type_not_read), the
-result is Invalid (invalid_not_shown), or the term became the argument
-(argument_not_shown). THESE DISJUNCTIONS DO NOT SAY WHEN THE RIGHT
-DECISION HOLDS; a second statement of each function but Opaque_identity
-does, with no disjunction, under the premise need_meet_answered on the
-call of the prover that the function makes: from any state, wherever
-that call returns, it answers Need_meet. It is asked of the prover on
-each typing environment that DA.typing_env of the run's own
-accumulator answers, from any state of that call (nested if_returns,
-a little more than a premise on the two calls in turn); for the
+of a tagged integer as a naked int64), that if the model's inputs are
+readings of the inputs and the function returns, its result has a reading
+that is a decision that is right of the model's term (the term stays with
+the unknown type of its kind), OR one of three parts holds, shown in the
+conclusion: the term is kept and its type is not read
+(computed_type_not_read), the result is Invalid (invalid_not_shown), or the
+term became the argument (argument_not_shown). THESE DISJUNCTIONS DO NOT
+SAY WHEN THE RIGHT DECISION HOLDS; a second statement of each function but
+Opaque_identity does, with no disjunction, under the premise
+need_meet_answered on the call of the prover that the function makes: from
+any state, wherever that call returns, it answers Need_meet. It is asked of
+the prover on each typing environment that DA.typing_env of the run's own
+accumulator answers, from any state of that call (nested if_returns, a
+little more than a premise on the two calls in turn); for the
 reinterpretation, on the nested calls of the getters and the prover,
-DA.denv, DE.typing_env and the prover, as Simplify makes
-DE.machine_width between them. No premise writes two calls as one
-program. For Num_conv kinds_differ is the same of the test of the two
-kinds. These are not facts seen in one run, and neither says that the
-call returns. It
-states the dispatcher simplify_unary_primitive case by case
-(unary_answer), KEEPING THE DISJUNCTIONS: for the four primitives of
-SimplifyUnaryPrimitivesSpec.v and the functions of this file, the
-conclusion of their statements; for every other primitive, not_covered
-with the reason (through the meet; the model does not have the primitive; a
-lemma of the model is missing; no value in the model's machine; a
-reading not given). No statement without
-disjunction is given of the dispatcher: the seventeen are of the
-functions only. SimplifyUnaryKindsProofs.v proves the 36 statements.
-The reading of the five primitives and the group kind_contracts are in
-SimplifyUnaryKindsContractsSpec.v. Each statement has the premises that
-the accumulator's environment is not bottom and that the variable of
-the result is fresh.
+DA.denv, DE.typing_env and the prover, as Simplify makes DE.machine_width
+between them. No premise writes two calls as one program. For Num_conv
+kinds_differ is the same of the test of the two kinds. These are not facts
+seen in one run, and neither says that the call returns. It states the
+dispatcher simplify_unary_primitive case by case (unary_answer), KEEPING
+THE DISJUNCTIONS: for the four primitives of SimplifyUnaryPrimitivesSpec.v
+and the functions of this file, the conclusion of their statements; for
+every other primitive, not_covered with the reason (through the meet; the
+model does not have the primitive; a lemma of the model is missing; no
+value in the model's machine; a reading not given). No statement without
+disjunction is given of the dispatcher: the seventeen are of the functions
+only. SimplifyUnaryKindsProofs.v proves the 36 statements. The reading of
+the five primitives and the group kind_contracts are in
+SimplifyUnaryKindsContractsSpec.v. Each statement has the premises that the
+accumulator's environment is not bottom and that the variable of the result
+is fresh.
 
 WHAT THE DISPATCHER'S THEOREM IS FOR. It is the list, which Rocq
 checks, of what is covered of `simplify_unary_primitive` and of what is
@@ -4328,20 +4329,20 @@ THE PREMISES. THE TEN GROUPS OF CONTRACTS ARE PREMISES OF EVERY CASE,
 including physical equality, whose theorem takes three of them, and
 the cases whose conclusion is `True`. Then, of every case: the
 accumulator, the two arguments and their types have readings; the primitive that
-Simplify is given is the binary primitive on two simples that have the same readings as
-the two arguments; the four premises of the model on the types of
-the arguments; the environment is not bottom; the variable of the
-result is fresh. Then those of one case (`binary_premises`): of the
-premises that are not groups, each covered case has the others of its
-own theorem, and not those of another case.
+Simplify is given is the binary primitive on two simples that have the same
+readings as the two arguments; the four premises of the model on the types of
+the arguments; the environment is not bottom; the variable of the result is
+fresh. Then those of one case (`binary_premises`): of the premises that are not
+groups, each covered case has the others of its own theorem, and not those of
+another case.
 
-Before it dispatches, Simplify asks `recover_comparison_primitive` whether the primitive
-tests the result of a three-way comparison that it has recorded; if it
-answers a primitive, Simplify goes on with that one. The premise
-`recovers_nothing` says that it answers none. It is a premise only for
-physical equality and for the comparison of tagged immediates that
-yields a boolean. For every other primitive the text answers none, and
-that is proved.
+Before it dispatches, Simplify asks `recover_comparison_primitive`
+whether the primitive tests the result of a three-way comparison that it
+has recorded; if it answers a primitive, Simplify goes on with that one.
+The premise `recovers_nothing` says that it answers none. It is a
+premise only for physical equality and for the comparison of tagged
+immediates that yields a boolean. For every other primitive the text
+answers none, and that is proved.
 
 WHY A CASE HAS THE CONCLUSION `True` (`binary_gap`): the model has the primitive
 and no theorem of this folder is about the function that Simplify
@@ -4384,10 +4385,11 @@ premises: from a start under the environment of the `Let`, where the
 defining expression has run in range to a value, and the value is of
 the kind of the `Let`, SOME valuation starts a run under the
 environment that follows, with the variable bound to the value. THE
-THEOREM GIVES THAT of an environment that is a reading of the accumulator returned. IT DOES NOT SAY WHICH ENVIRONMENT OF THE MODEL THAT IS. No
-claim here says that what the compiler records equals an environment
-that the model makes: the compiler records what it has normalised, and
-a claim of equality was found false twice.
+THEOREM GIVES THAT of an environment that is a reading of the
+accumulator returned. IT DOES NOT SAY WHICH ENVIRONMENT OF THE MODEL
+THAT IS. No claim here says that what the compiler records equals an
+environment that the model makes: the compiler records what it has
+normalised, and a claim of equality was found false twice.
 
 HOW IT IS SHOWN: by what the two calls of the text of `DA.add_variable`
 mean. The text defines the variable in the typing environment
@@ -4413,15 +4415,15 @@ a handler take it too. `definition_kept` IS A LOCAL ASSUMPTION THAT THE
 DEFINITION KEEPS THE ENVIRONMENT; it is not that the `Let` is right.
 
 WHAT WAS TESTED outside the tree: each of the
-eight fields and each of the two claims of text; none fails. Types, simples, names,
-variables and kinds were read as the model's by
+eight fields and each of the two claims of text; none fails. Types,
+simples, names, variables and kinds were read as the model's by
 `tests/semantics/types/type_converter.ml`; the typing environments by a
 copy, outside the tree, of the replay of
-`tests/semantics/types/provers_of_compilations.ml`; for
-`definition_ok`, that a value has a type and that a valuation satisfies
-an environment was decided by a program outside the tree, which
-has not been read again, independently; for the two texts, the compiler's function
-was compared with the OCaml that the build extracts from the text.
+`tests/semantics/types/provers_of_compilations.ml`; for `definition_ok`,
+that a value has a type and that a valuation satisfies an environment
+was decided by a program outside the tree, which has not been read
+again, independently; for the two texts, the compiler's function was
+compared with the OCaml that the build extracts from the text.
 `definition_kept` WAS TESTED IN PART. A test is no proof.
 
 THE PREMISES THAT NO CLAIM GIVES, each shown in the statement. The
@@ -4542,9 +4544,9 @@ that do not hold of the compiler"). A reading outside an entry's
 coverage and conditions is not classified by that entry; another entry
 may still apply.
 
-IN RUNS OF SIMPLIFY: reach not shown. On the tree's test units, a check outside this tree found that the
-premises that it checks hold together on some but not all of
-the calls of `DA.add_variable` that it checked
+IN RUNS OF SIMPLIFY: reach not shown. On the tree's test units, a check
+outside this tree found that the premises that it checks hold together
+on some but not all of the calls of `DA.add_variable` that it checked
 (`type_fits` and `binding_keeps` in part). On the others the environment
 or the type does not read as one of the model's. It does not check
 `runs_typed` nor the three premises on the two properties.
@@ -4561,13 +4563,14 @@ WITH ONE THING MORE IN ITS CONCLUSION, and that statement follows from
 it. It has the premises and the groups of claims of that statement, word
 for word, AND NO NEW CLAIM.
 
-WHAT IS MORE. Of the ONE environment that is a reading of the accumulator returned: every simple that may occur in terms under the environment given may
-occur in terms under it (`terms_kept`: the environment has it at the
-normal name mode). The statement of `add_variable_starts_fully` says
-that the environment keeps the one given (`typing_env_kept`, which
-speaks of names at any mode) and that the variable of the binding may
-occur in terms; it does not say this of the simples that the environment
-given has.
+WHAT IS MORE. Of the ONE environment that is a reading of the
+accumulator returned: every simple that may occur in terms under the
+environment given may occur in terms under it (`terms_kept`: the
+environment has it at the normal name mode). The statement of
+`add_variable_starts_fully` says that the environment keeps the one
+given (`typing_env_kept`, which speaks of names at any mode) and that
+the variable of the binding may occur in terms; it does not say this of
+the simples that the environment given has.
 
 WHY. A statement of the way down of a term tells, of the environment of
 each new use of a continuation, that it keeps the environment at the
@@ -4582,7 +4585,8 @@ WHICH STATEMENT TO TAKE. This one, where what may occur in terms is
 needed after the binding. It concludes all that
 `add_variable_starts_fully_statement` concludes.
 
-WHAT IT DOES NOT SAY: which environment of the model is a reading of the accumulator; that `DA.add_variable` returns.
+WHAT IT DOES NOT SAY: which environment of the model is a reading of the
+accumulator; that `DA.add_variable` returns.
 
 THE PREMISES are those of `add_variable_starts_fully_statement`, which
 are those of `add_variable_starts_statement`, word for word: the section
@@ -4598,9 +4602,9 @@ that do not hold of the compiler"). A reading outside an entry's
 coverage and conditions is not classified by that entry; another entry
 may still apply.
 
-IN RUNS OF SIMPLIFY: reach not shown. On the tree's test units, a check outside this tree found that the
-premises that it checks hold together on some but not all of
-the calls of `DA.add_variable` that it checked
+IN RUNS OF SIMPLIFY: reach not shown. On the tree's test units, a check
+outside this tree found that the premises that it checks hold together
+on some but not all of the calls of `DA.add_variable` that it checked
 (`type_fits` and `binding_keeps` in part). On the others the environment
 or the type does not read as one of the model's. It does not check
 `runs_typed` nor the three premises on the two properties.
@@ -4782,10 +4786,10 @@ bound to the value). And `does_not_reify`: the result is not rewritten,
 and it is Invalid or its flag is false. Where the primitive has no
 value, the two obligations on the run and on the start are empty, AND
 NO OTHER, FOR AN OK RESULT (a result with a term): its term still
-has a reading, its accumulator still has an environment as a reading, and its flag is
-false. FOR AN INVALID RESULT `result_binds` asks only that the
-primitive has no value (`never_runs`): no reading of data, and the
-flag is not constrained.
+has a reading, its accumulator still has an environment as a reading, and its
+flag is false. FOR AN INVALID RESULT `result_binds` asks only that the
+primitive has no value (`never_runs`): no reading of data, and the flag is not
+constrained.
 
 WHAT CHANGES IN THE PREMISES, in all four. The type of each argument is
 asked by `argument_typed` (`FlambdaModelPrimitiveRunsSpec.v`), which
@@ -4968,7 +4972,8 @@ that do not hold of the compiler").
 
 IN RUNS OF SIMPLIFY: reach not shown (the parts of the premises that a run can
 decide hold together on states built by hand, in calls of
-`simplify_primitive` and not in a run of Simplify on a term, as a test outside the tree showed).
+`simplify_primitive` and not in a run of Simplify on a term, as a test outside
+the tree showed).
 
 WITNESSES THAT PREMISES CAN HOLD, OF THE MODEL'S SIDE. A WITNESS OF
 THE SIDE ON CALLS, AND ONE OF ALL THE PREMISES TOGETHER, IS NOT YET
@@ -5058,13 +5063,13 @@ its text, and `simplify_prim_binary_binds` says what its result is). A
 result that is Invalid gives the answer Invalid. For a result with a
 term: where the checks of invariants are on and the variable is not in
 the environment of the result, THE COMPILER STOPS WITH A FATAL ERROR;
-the statement is of a call that returns. The flag `try_reify` of the result is false
-(`does_not_reify`), so the binding is kept as the result has it. UNDER
-THE PREMISES, AND WHERE THE PRIMITIVE READS, THE BRANCH THAT REIFIES IS
-NOT REACHED. `simplify_named`
-runs that under a handler of the fatal error, which raises the error
-again (the group `library`), then counts the operations removed (a
-function of the text, of which nothing is needed).
+the statement is of a call that returns. The flag `try_reify` of the
+result is false (`does_not_reify`), so the binding is kept as the result
+has it. UNDER THE PREMISES, AND WHERE THE PRIMITIVE READS, THE BRANCH
+THAT REIFIES IS NOT REACHED. `simplify_named` runs that under a handler
+of the fatal error, which raises the error again (the group `library`),
+then counts the operations removed (a function of the text, of which
+nothing is needed).
 
 TWO NEW GROUPS OF CLAIMS, 4 CLAIMS, EACH ASSUMED, each with a line of
 evidence. `named_texts`, 2: `simplify_primitive` and
@@ -5074,16 +5079,16 @@ OF `Simplify_primitive.v`, for a primitive of every arity.
 `bindings_to_place` returns the list of the one binding given, and
 `dacc` the accumulator given.
 WHAT WAS TESTED, outside the tree: each of the
-four claims; none fails. `simplify_primitive` was compared with the OCaml that the
-build extracts from its text on 199 inputs, primitives of every arity.
-The two getters were tried on bindings that are kept only: no deleted
-binding. A test is no proof.
+four claims; none fails. `simplify_primitive` was compared with the
+OCaml that the build extracts from its text on 199 inputs, primitives of
+every arity. The two getters were tried on bindings that are kept only:
+no deleted binding. A test is no proof.
 
 THE PREMISES. Those of `simplify_prim_binary_binds` that are not
-nests: the accumulator has a reading; the two arguments have readings, and the model's
-environment has each at the normal mode; the types of the environment
-are well formed; the variable has a reading at the normal mode.
-`pattern_binds`: the name mode of the pattern is one that
+nests: the accumulator has a reading; the two arguments have readings,
+and the model's environment has each at the normal mode; the types of
+the environment are well formed; the variable has a reading at the
+normal mode. `pattern_binds`: the name mode of the pattern is one that
 `Name_mode.is_normal` answers true of, and
 `Bound_pattern.must_be_singleton` returns the variable: nests on
 declared calls. `primitive_premises`: the two nests of
@@ -5249,8 +5254,8 @@ give these. The forms of this section say them, so that a theorem that
 concludes one of them gives a `Let` all that it asks of the binding.
 
 WHAT IS SAID MORE, of a result that is not Invalid.
-- THE FREE NAMES of the term that is kept have as a reading the free variables of
-  the term of the model that is its reading (`names_read`,
+- THE FREE NAMES of the term that is kept have as a reading the free
+  variables of the term of the model that is its reading (`names_read`,
   `SimplifyExprUpReadingsSpec.v`).
 - THE ACCUMULATOR OF THE RESULT KEEPS THE ACCUMULATOR GIVEN, under a
   relation `kept` that is an argument of the form. The form does not say
@@ -5294,18 +5299,19 @@ THE DEFINITIONS.
   more.
 
 THE CLAIM (the group `result_names`): the free names of the term that
-`SPR.create` keeps have as a reading the free variables of every term of the model
-that is a reading of the term kept, UNDER A READING OF ITS OWN
+`SPR.create` keeps have as a reading the free variables of every term of
+the model that is a reading of the term kept, UNDER A READING OF ITS OWN
 (`binary_result_reads`): a simple; a binary primitive of the three
 families on two simples; the arithmetic of tagged immediates and its
 complement. THAT IS WHAT THE THEOREMS ABOUT THE BINARY PRIMITIVES KEEP.
 THE CLAIM IS ASSUMED ONLY FOR TERMS THAT `binary_result_reads` RELATES. IF
-THE READING OF THE FREE NAMES INCLUDES ALL THE VARIABLES THAT THE COMPILER RECORDS, THE CLAIM FAILS FOR SOME TERMS THAT `result_term_reads` RELATES: a
-primitive with an allocation mode (`Box_number`) has the variables of
+THE READING OF THE FREE NAMES INCLUDES ALL THE VARIABLES THAT THE COMPILER
+RECORDS, THE CLAIM FAILS FOR SOME TERMS THAT `result_term_reads` RELATES:
+a primitive with an allocation mode (`Box_number`) has the variables of
 the regions of the mode among its free names, and they are not free
-variables of the model's term (a test outside this tree, test 72, found
-it on 4 inputs of 4). A theorem about such a primitive needs a claim of
-its own. It is ASSUMED, NOT PROVED, as the claims of
+variables of the model's term (a test outside this tree, test 72, found it
+on 4 inputs of 4). A theorem about such a primitive needs a claim of its
+own. It is ASSUMED, NOT PROVED, as the claims of
 `SimplifyContractsSpec.v`.
 
 THE STATEMENT (`named_binds_fully_gives_as_statement`): the form with
@@ -5411,11 +5417,11 @@ hold of the compiler, with no condition on the reading (the section
 hold of the compiler, with no condition on the reading (the section
 "Claims that do not hold of the compiler").
 
-`binary_primitive_binds_fully` ASSUMES `make_constant_of_number` and `make_zero` of
-`makers`; `make_naked_constant` of `result_makers`; `make_bool_constant`
-of `physical_equality`; `num_minus_one` of `numbers`, which cannot all
-hold of the compiler, with no condition on the reading (the section
-"Claims that do not hold of the compiler").
+`binary_primitive_binds_fully` ASSUMES `make_constant_of_number` and
+`make_zero` of `makers`; `make_naked_constant` of `result_makers`;
+`make_bool_constant` of `physical_equality`; `num_minus_one` of
+`numbers`, which cannot all hold of the compiler, with no condition on
+the reading (the section "Claims that do not hold of the compiler").
 
 `arith_tagged_binds_fully` ASSUMES `num_minus_one` of `numbers`;
 `make_constant_of_number` and `make_zero` of `makers`, which cannot all
@@ -5748,8 +5754,9 @@ text once, for all the answers, and does not use the theorem of the
 section before.
 
 IT ASSUMES the two fields of `reification` that the reification entry of the
-section "Claims that do not hold of the compiler" names, which cannot hold together under a reading
-satisfying the coverage and conditions of that entry.
+section "Claims that do not hold of the compiler" names, which cannot hold
+together under a reading satisfying the coverage and conditions of that
+entry.
 
 WHAT THE CONCLUSION IS, under the premises and if the text returns
 (`reified_binds`). `tenv1` is a reading of the accumulator
@@ -5781,8 +5788,8 @@ THE ENVIRONMENT IS SAID BEFORE THE PROPERTIES: it is one for every
 two of them, so a caller may take the conclusion at as many pairs of
 properties as it needs, with the one environment. IT DOES NOT SAY
 WHICH OF THE TWO HOLDS OF A TERM, nor that the second is another pair
-than the pair given. Where the pair is the pair given, what a theorem says of the term and the accumulator
-before this step, it says of them after it.
+than the pair given. Where the pair is the pair given, what a theorem says of
+the term and the accumulator before this step, it says of them after it.
 
 THE CONDITION ON `d`. A rule of the model that takes `named_as` takes
 it as it is, with no condition. THE THEOREM GIVES IT ONLY OF A `d`
@@ -5841,82 +5848,76 @@ THE GROUP `reification R X name_of var_of kind_of`
 (`SimplifyReifyContractsSpec.v`), twelve claims, each ASSUMED. NONE
 SAYS THAT A CALL RETURNS. The other three groups are shared: `texts`,
 `definitions` and `environments`. SEVEN CLAIMS ARE NEW. `find_reads`:
-if a reading of the environment binds the reading `n` of a name, the type that `TE.find` returns
-for that name has as its reading the type that the model's `Typing_env.find` answers
-for `n`, at the reading of the kind. FOUR ARE ABOUT `T.reify`, on an environment
-and a type that have readings (the type well formed), with any two functions,
-asked as the text asks it: `reify_simple_reads`, an answer `Simple`
-has a reading; `reify_simple_in_terms`, its reading may occur in terms
-under the environment and is there of the kind of the type;
-`reify_simple_only_value`, every value of the type, in a valuation
+if a reading of the environment binds the reading `n` of a name, the type that
+`TE.find` returns for that name has as its reading the type that the model's
+`Typing_env.find` answers for `n`, at the reading of the kind. FOUR ARE ABOUT
+`T.reify`, on an environment and a type that have readings (the type well
+formed), with any two functions, asked as the text asks it:
+`reify_simple_reads`, an answer `Simple` has a reading; `reify_simple_in_terms`,
+its reading may occur in terms under the environment and is there of the kind of
+the type; `reify_simple_only_value`, every value of the type, in a valuation
 that satisfies the environment strictly, is the value of the reading of the
-simple; `reify_invalid`, where the answer is Invalid the type has
-no value in such a valuation. THE LAST TWO ARE WHAT THE MODEL PROVES
-OF ITS OWN TEXT OF REIFICATION (`reify_sound_statement`), so each is
-true of the compiler where the compiler's function answers as the
-model's text does. `alias_type_reads`: `T.alias_type_of` at a kind,
-of a simple that has a reading, returns a type whose reading is the model's
-alias type of the simple at the reading of the kind; it is the
-`alias_of_tagged` AT EVERY KIND; that field is stated at the kind of
-the tagged immediates.
-`text_de_add_equation_on_variable`: the declared
-`DE.add_equation_on_variable` runs as its text, in the form of the
-group `texts`; it refers to the function of the text by its name;
-the compiler's function and the OCaml extracted from the text agree
-on 180 inputs built by hand (on 53 both return; on 127 both raise an
-exception, which the test catches and finds the same; the state after
-a call is not compared). FIVE REPEAT a claim of another unit (four a
-field of a group; one, `simples_equal`, a claim that is stated under
-its own name), word for word or, for `simple_of_variable`, with the
-reading of a variable changed, so that this unit imports no large
-group of another, and each says which:
-`simple_of_variable` (`simple_var` of
+simple; `reify_invalid`, where the answer is Invalid the type has no value in
+such a valuation. THE LAST TWO ARE WHAT THE MODEL PROVES OF ITS OWN TEXT OF
+REIFICATION (`reify_sound_statement`), so each is true of the compiler where the
+compiler's function answers as the model's text does. `alias_type_reads`:
+`T.alias_type_of` at a kind, of a simple that has a reading, returns a type
+whose reading is the model's alias type of the simple at the reading of the
+kind; it is the `alias_of_tagged` AT EVERY KIND; that field is stated at the
+kind of the tagged immediates. `text_de_add_equation_on_variable`: the declared
+`DE.add_equation_on_variable` runs as its text, in the form of the group
+`texts`; it refers to the function of the text by its name; the compiler's
+function and the OCaml extracted from the text agree on 180 inputs built by hand
+(on 53 both return; on 127 both raise an exception, which the test catches and
+finds the same; the state after a call is not compared). FIVE REPEAT a claim of
+another unit (four a field of a group; one, `simples_equal`, a claim that is
+stated under its own name), word for word or, for `simple_of_variable`, with the
+reading of a variable changed, so that this unit imports no large group of
+another, and each says which: `simple_of_variable` (`simple_var` of
 `SimplifyExprInlineContractsSpec.v`), `simples_equal` (the claim
-`simple_equal_is_equality` of that file), `simple_created`
-(`make_simple` of the group
-`makers`), `term_of_created` (`named_of_term` of the group
-`block_access`) and `text_da_with_denv` (the field of that name of
+`simple_equal_is_equality` of that file), `simple_created` (`make_simple` of the
+group `makers`), `term_of_created` (`named_of_term` of the group `block_access`)
+and `text_da_with_denv` (the field of that name of
 `SimplifySwitchContractsSpec.v`).
 
 WHAT WAS COMPARED FOR THE CLAIMS ABOUT `T.reify` AND `TE.find`,
 outside this tree, at calls of `try_to_reify` in Simplify on the 1021
-.fl test units. The following run counts are reported for the reification measures of checker version 21:
-notes M1 to M5 and their call totals, not premise-check rows of the
-table of reach. The same values are reported by the corresponding
-recorded version 20 run in each configuration. With a work limit of
-33000 per unit, at default flags 6295 calls were seen and 5821 were
-measured; at `-O3`, 6597 were seen and 6123 measured. In each
-configuration the unmeasured calls were in seven units whose checker
-work reached that bound. The measures are not capped at 60 calls per
-row. The typing environment and the type were read into the model by
-the tests' replay and converter. `T.reify` against the model's
-extracted `Reify.reify`, with the compiler's two functions carried
-over: where the compiler answers `Simple` the model answers the same
-simple at 2605 calls (the environment does not convert at 53); where
-it answers `Cannot_reify` the model does at 2145 (93 do not convert);
-where it answers `Lift` the model does at 868 (57 do not convert;
-what is lifted was not compared). No difference was reported in the
-comparisons performed. No Invalid answer was reported among these
-measured calls, so these observations provide no Invalid-case
-witness. The earlier test on inputs built by hand was not run again
-as part of this count update. In that earlier test, with `T.reify`
-called by the test, it answers Invalid on 19 of 23 types made to have
-no value, as the model's text does; of 7 of the 19 the test tried the
-values that it has, in 280 valuations, and none has the type: a
-finite sample, not the claim. The simple answered is known at the
-normal name mode by the environment read at 2605 calls and not known
-at none, and is of the kind of the type at 2605 and of another at
-none (a constant at 1148, a symbol at 406, a variable at 1051). The
-model's `find` of the bound variable, at the kind, gives the type
-that `T.reify` was given at 5618 calls and another at none (203 do
-not convert). `Simple.equal` of the simple answered and of the
-variable is the equality of the two after conversion at 2653 calls,
-and differs at none. At `-O3`, no difference was reported in the
-comparisons performed. LIMITS: those test units only; one state at
-each call. Where a required conversion fails, that comparison
+.fl test units. The following run counts are reported for the
+reification measures of checker version 21: notes M1 to M5 and their
+call totals, not premise-check rows of the table of reach. The same
+values are reported by the corresponding recorded version 20 run in each
+configuration. With a work limit of 33000 per unit, at default flags
+6295 calls were seen and 5821 were measured; at `-O3`, 6597 were seen
+and 6123 measured. In each configuration the unmeasured calls were in
+seven units whose checker work reached that bound. The measures are not
+capped at 60 calls per row. The typing environment and the type were
+read into the model by the tests' replay and converter. `T.reify`
+against the model's extracted `Reify.reify`, with the compiler's two
+functions carried over: where the compiler answers `Simple` the model
+answers the same simple at 2605 calls (the environment does not convert
+at 53); where it answers `Cannot_reify` the model does at 2145 (93 do
+not convert); where it answers `Lift` the model does at 868 (57 do not
+convert; what is lifted was not compared). No difference was reported in
+the comparisons performed. No Invalid answer was reported among these
+measured calls, so these observations provide no Invalid-case witness.
+The earlier test on inputs built by hand was not run again as part of
+this count update. In that earlier test, with `T.reify` called by the
+test, it answers Invalid on 19 of 23 types made to have no value, as the
+model's text does; of 7 of the 19 the test tried the values that it has,
+in 280 valuations, and none has the type: a finite sample, not the
+claim. The simple answered is known at the normal name mode by the
+environment read at 2605 calls and not known at none, and is of the kind
+of the type at 2605 and of another at none (a constant at 1148, a symbol
+at 406, a variable at 1051). The model's `find` of the bound variable,
+at the kind, gives the type that `T.reify` was given at 5618 calls and
+another at none (203 do not convert). `Simple.equal` of the simple
+answered and of the variable is the equality of the two after conversion
+at 2653 calls, and differs at none. At `-O3`, no difference was reported
+in the comparisons performed. LIMITS: those test units only; one state
+at each call. Where a required conversion fails, that comparison
 supplies no result. The model's two functions were the compiler's
-answers carried over, not a model of them. The lifted contents were
-not compared. A comparison is no proof.
+answers carried over, not a model of them. The lifted contents were not
+compared. A comparison is no proof.
 
 STRICT SATISFACTION, AND POISON. A start has a valuation that
 satisfies the environment strictly, and the two claims that carry the
@@ -6489,8 +6490,8 @@ expression that has run, and ask that it has run in range
 
 THE RANGE OF A VALUATION. The range of `start_in_range` is of the
 machine. A valuation also gives values to the variables that exist only
-in types, whose values in the valuation need not agree with the machine. The model's join of
-environments asks THREE things of the run at a use
+in types, whose values in the valuation need not agree with the machine.
+The model's join of environments asks THREE things of the run at a use
 (`FlambdaJoinInTermsSpec.run_with_values`): `statics_valid` (the static
 environment is valid), `known_have_values` (every variable that the use
 knows has a value in the valuation) and `blocks_have_tags` (the blocks
@@ -6811,7 +6812,8 @@ SIMPLIFY MAKES.
   there is no such exit. It is said with `exits_admit_outside`, which
   is `exits_admit` for a handler defined outside the term, under
   variables over which the term runs with others bound. TO USE THESE
-  RULES, one must establish `entries_admit` for the environments that Simplify makes.
+  RULES, one must establish `entries_admit` for the environments that
+  Simplify makes.
 - THE MODEL HAS NO NOTION OF AN INVARIANT PARAMETER of a group: each
   handler lists all its parameters, and nothing constrains what a
   handler passes to a continuation of the group. The rules need none.
@@ -6936,10 +6938,12 @@ continuation is theirs to change.
   target after)`, and `answers_fail_any after`. The leaf
   `apply_cont_forwarded_rebuilt` serves as it is, with
   `rebuilt_closed`.
-THE RULES ARE FOR A NON-RECURSIVE `Let_cont` THAT IS GONE: where the handler is rebuilt to
-`Invalid` and the body under `answers_any_at`, the rule replaces the `Let_cont` with the rebuilt body. (A handler of a group that is
-rebuilt to `Invalid` and stays may be under the rule of a recursive
-`Let_cont`, as any rebuilt handler: nothing is said of it here.)
+THE RULES ARE FOR A NON-RECURSIVE `Let_cont` THAT IS GONE: where the
+handler is rebuilt to `Invalid` and the body under `answers_any_at`, the
+rule replaces the `Let_cont` with the rebuilt body. (A handler of a
+group that is rebuilt to `Invalid` and stays may be under the rule of a
+recursive `Let_cont`, as any rebuilt handler: nothing is said of it
+here.)
 
 A CONTINUATION THAT STAYS, WHERE ITS HANDLER ACCEPTS THE VALUES OF AN
 EXIT OR NOT. WHY ANOTHER FORM OF ANSWERS: the form above for a
@@ -7087,8 +7091,9 @@ PROPERTY. Seven theorems of the model only.
   they are shown at the stronger. The plain implication does not
   hold: the uses have to show the stronger property.
 TO USE `exits_shown_stronger` with a property and an environment that
-Simplify makes, one must establish its second premise of them; for the range of a valuation at the answer of a
-meet, the paragraph "THE RANGE OF A VALUATION" says what is owed.
+Simplify makes, one must establish its second premise of them; for the
+range of a valuation at the answer of a meet, the paragraph "THE RANGE
+OF A VALUATION" says what is owed.
 
 AN `Apply_cont`: THE ANSWERS AT ITS OWN EXITS, AND ITS VALUES MAPPED.
 WHAT OF SIMPLIFY THE TWO FORMS `answers_reordered` AND
@@ -7335,9 +7340,9 @@ unknown type of what is recorded does not read as that unknown type (by
 a reading not checked here: the handler's parameter may be null, the
 type of the use is of a value that is not null). For the return
 continuation, of the 954 calls: that meet does not have that unknown
-type as its reading at 59, has it as its reading at 865 and is not decided at 30; of the 859
-calls at `-O3`: at 49, at 778 and at 32. The eighteen theorems are of
-the model only.
+type as its reading at 59, has it as its reading at 865 and is not
+decided at 30; of the 859 calls at `-O3`: at 49, at 778 and at 32. The
+eighteen theorems are of the model only.
 - TWO OTHER CONTINUATIONS. `apply_renamed_rebuilt`: a call that does
   as the call with two other continuations does is a rebuilding of
   the call, where the two continuations of the call differ and the
@@ -8213,19 +8218,18 @@ and ALL the premises that the statement shows (no trap action, no
 specialised use, no shortcut, no rewrite, no handler inlined in place;
 the continuation stays or is unreachable), where Simplify's data
 describe `ac_m`, the accumulator has the answers `after` as a reading and its
-free names have `names` as a reading: an `after_rebuild` that gives `Q` on return for
-every rebuilt term that has a reading `e'` with
-`rebuilt_under good tenv after (Apply_cont ac_m) e'`, and for an
-accumulator with the same upwards environment and the free names of
-`e'` added, makes `rebuild_apply_cont` give `Q` on return.
-`rebuilt_under` is relative to `after` and to starts with `good`, with
-closed static code and in range (`start_in_range`); it is not
-refinement by itself: with `answers_same` and closed code of both terms
-it gives a refinement restricted to starts in range, and the rules that
-carry it to a unit ask in addition that the numbers of the source are
-in range. Where the continuation is unreachable, the branch of
-Simplify's text builds `Invalid`, and `after` permits only `Fails`;
-that does not prove that it is unreachable.
+free names have `names` as a reading: an `after_rebuild` that gives `Q` on
+return for every rebuilt term that has a reading `e'` with `rebuilt_under
+good tenv after (Apply_cont ac_m) e'`, and for an accumulator with the same
+upwards environment and the free names of `e'` added, makes
+`rebuild_apply_cont` give `Q` on return. `rebuilt_under` is relative to
+`after` and to starts with `good`, with closed static code and in range
+(`start_in_range`); it is not refinement by itself: with `answers_same` and
+closed code of both terms it gives a refinement restricted to starts in
+range, and the rules that carry it to a unit ask in addition that the numbers
+of the source are in range. Where the continuation is unreachable, the branch
+of Simplify's text builds `Invalid`, and `after` permits only `Fails`; that
+does not prove that it is unreachable.
 
 THE NEW GROUPS OF CONTRACTS, each field ASSUMED:
 `texts` (10 fields), `cmaps` (4), `apply_conts` (3), `simplified` (1)
@@ -8367,22 +8371,22 @@ three functions of lists on empty lists; three functions of
 (`cs_apply`, false if the reading admits a simple with a coercion that
 is not the identity: the intended reading refuses such a simple, an
 arbitrary reading need not). TESTED: ten of the eleven fields were run
-by a test outside this tree, on a 64-bit target, and none fails. The compiler's `EB.rewrite_apply_cont` and
-`make_rewrite` agree with the OCaml extracted from their texts on 80640
-and 1260 inputs (controls differ in 2752 of 4024 and 336 of 432);
-`cs_apply` holds in 288 cases. `ac_import_args` was not run: it holds by
-the reading that the test uses. The test did not use the model's reading
-of a simple; the flow result in its upwards accumulators is a
-placeholder, and it made 4 upwards environments only. Of `cs_apply` a
-second test made a suite of 9 cases, eight with a coercion that is not
-the identity and one control without: the compiler puts the argument
-given with the target's coercion applied; the reading of the tests
-refuses such a simple, so the field claims nothing in the 8 with a
-coercion (the control holds); under a reading that read such a simple as
-itself the conclusion would fail in 6 of the 9. The field is safe only
-as long as the reading refuses such a simple. Under an arbitrary reading
-nothing is shown, and every field stays assumed. New readings in
-`SimplifyExprRewriteReadingsSpec.v`.
+by a test outside this tree, on a 64-bit target, and none fails. The
+compiler's `EB.rewrite_apply_cont` and `make_rewrite` agree with the
+OCaml extracted from their texts on 80640 and 1260 inputs (controls
+differ in 2752 of 4024 and 336 of 432); `cs_apply` holds in 288 cases.
+`ac_import_args` was not run: it holds by the reading that the test
+uses. The test did not use the model's reading of a simple; the flow
+result in its upwards accumulators is a placeholder, and it made 4
+upwards environments only. Of `cs_apply` a second test made a suite of 9
+cases, eight with a coercion that is not the identity and one control
+without: the compiler puts the argument given with the target's coercion
+applied; the reading of the tests refuses such a simple, so the field
+claims nothing in the 8 with a coercion (the control holds); under a
+reading that read such a simple as itself the conclusion would fail in 6
+of the 9. The field is safe only as long as the reading refuses such a
+simple. Under an arbitrary reading nothing is shown, and every field
+stays assumed. New readings in `SimplifyExprRewriteReadingsSpec.v`.
 
 THE COUNT. This unit adds five theorems to what the target prints. The
 target printed 219 before them and prints 224 with them.
@@ -8577,35 +8581,32 @@ trap action by `trap_reads`. That definition read a `Pop` by its handler
 only, so that one `Apply_cont` with a `Pop` read as several terms of the
 model, one for each raise kind. The reading of a `Pop` uses the corresponding
 handler. `raise_kind_of` maps `Regular`, `Reraise` and `No_trace` to the model's
-constructors of the same names; if the `Pop` has no raise kind, neither does its reading. Thus
-the trap action determines at most one reading. One definition is changed and one is
-new, in that file; no other `.v` file is changed, and each proof
-compiles as it was. THE PRINTED STATEMENT CHANGES, by that conjunct
-wherever the reading of a trap action is unfolded, FOR TWENTY-TWO
-THEOREMS: `simplify_apply_cont_down_correct`
-(`SimplifyApplyContCorrectProofs.v`); `rebuild_ac_dropped_forwarded`
-(`SimplifyApplyContDropForwardProofs.v`); `rebuild_ac_dropped_inlined`
-(`SimplifyApplyContDropInlineProofs.v`); `rebuild_apply_cont_dropping`
-(`SimplifyApplyContDropProofs.v`); `rebuild_apply_cont_forwarded`
-(`SimplifyApplyContForwardProofs.v`); `rebuild_apply_cont_inlined`
-(`SimplifyApplyContInlineProofs.v`); `simplify_apply_cont_down`
-(`SimplifyApplyContProofs.v`); `rebuild_apply_cont_trap`
-(`SimplifyApplyContTrapProofs.v`); `rebuild_apply_cont_up`
-(`SimplifyApplyContUpProofs.v`); `simplify_apply_cont_within`
-(`SimplifyApplyContWithinProofs.v`); `simplify_expr_correct`,
-`reads_step_monotone`, `asks_step_monotone`
+constructors of the same names; if the `Pop` has no raise kind, neither does its
+reading. Thus the trap action determines at most one reading. One definition is
+changed and one is new, in that file; no other `.v` file is changed, and each
+proof compiles as it was. THE PRINTED STATEMENT CHANGES, by that conjunct
+wherever the reading of a trap action is unfolded, FOR TWENTY-TWO THEOREMS:
+`simplify_apply_cont_down_correct` (`SimplifyApplyContCorrectProofs.v`);
+`rebuild_ac_dropped_forwarded` (`SimplifyApplyContDropForwardProofs.v`);
+`rebuild_ac_dropped_inlined` (`SimplifyApplyContDropInlineProofs.v`);
+`rebuild_apply_cont_dropping` (`SimplifyApplyContDropProofs.v`);
+`rebuild_apply_cont_forwarded` (`SimplifyApplyContForwardProofs.v`);
+`rebuild_apply_cont_inlined` (`SimplifyApplyContInlineProofs.v`);
+`simplify_apply_cont_down` (`SimplifyApplyContProofs.v`);
+`rebuild_apply_cont_trap` (`SimplifyApplyContTrapProofs.v`);
+`rebuild_apply_cont_up` (`SimplifyApplyContUpProofs.v`);
+`simplify_apply_cont_within` (`SimplifyApplyContWithinProofs.v`);
+`simplify_expr_correct`, `reads_step_monotone`, `asks_step_monotone`
 (`SimplifyExprCorrectProofs.v`); `simplify_invalid_up_correct`,
 `simplify_invalid_down_correct` (`SimplifyInvalidCorrectProofs.v`);
 `simplify_switch_down_correct` (`SimplifySwitchCorrectProofs.v`);
-`rebuild_switch_kept` (`SimplifySwitchKeptProofs.v`);
-`rebuild_switch_merged`, `rebuild_switch_stay`
-(`SimplifySwitchMergeProofs.v`); `simplify_switch_down`
-(`SimplifySwitchProofs.v`); `rebuild_switch_up`
-(`SimplifySwitchUpProofs.v`); `simplify_switch_down_within`
-(`SimplifySwitchWithinProofs.v`). What each of them rests on is printed
-as before, and the count of theorems is not changed. The machine follows
-continuation names without executing trap actions. The reading takes the optional raise kind
-from the `Pop` itself.
+`rebuild_switch_kept` (`SimplifySwitchKeptProofs.v`); `rebuild_switch_merged`,
+`rebuild_switch_stay` (`SimplifySwitchMergeProofs.v`); `simplify_switch_down`
+(`SimplifySwitchProofs.v`); `rebuild_switch_up` (`SimplifySwitchUpProofs.v`);
+`simplify_switch_down_within` (`SimplifySwitchWithinProofs.v`). What each of
+them rests on is printed as before, and the count of theorems is not changed.
+The machine follows continuation names without executing trap actions. The
+reading takes the optional raise kind from the `Pop` itself.
 
 WHAT THE REBUILT TERM DEMANDS OF THE TRAP HANDLERS. ONE THEOREM more,
 `rebuild_apply_cont_trap_demands` (`SimplifyApplyContTrapDemandsSpec.v`
@@ -8634,18 +8635,19 @@ exception handler of the output where it is demoted, where its
 `Let_cont` is removed, or where its continuation has no use at all. THE
 LINK IS THE CLAIM `cleared_trap_handler_gone`, in words in the head of
 the Spec file; it is not a premise of the statement, and it is not
-proved or stated in Rocq. Of the model's side, a CR-someday at the second case of `trap_demands_kept` names the step
-of each way: `trap_demands_demoted` (rewrites/continuations/
-FlambdaDemoteProofs.v), and where no `Let_cont` of `h` is in the output,
-a lemma of the model that is not in this tree; and the bridge from the
-compiler's "no use of `h`" to "`h` is not free in the stripped body",
-which is NOT PROVED, nor are the three premises of
-`trap_demands_demoted` of Simplify's output. (b) The other ways up that
-make or keep a trap action (the arms of a `Switch`, the exception
-continuation of an `Apply`, the way up of a `Let_cont`), and their
-composition into the check of a whole unit (`traps_well_formed`), which
-`stack_agrees` asks. (c) That the binders of the output are distinct
-(`binders_distinct`), which `stack_agrees` asks.
+proved or stated in Rocq. Of the model's side, a CR-someday at the
+second case of `trap_demands_kept` names the step of each way:
+`trap_demands_demoted` (rewrites/continuations/ FlambdaDemoteProofs.v),
+and where no `Let_cont` of `h` is in the output, a lemma of the model
+that is not in this tree; and the bridge from the compiler's "no use of
+`h`" to "`h` is not free in the stripped body", which is NOT PROVED, nor
+are the three premises of `trap_demands_demoted` of Simplify's output.
+(b) The other ways up that make or keep a trap action (the arms of a
+`Switch`, the exception continuation of an `Apply`, the way up of a
+`Let_cont`), and their composition into the check of a whole unit
+(`traps_well_formed`), which `stack_agrees` asks. (c) That the binders
+of the output are distinct (`binders_distinct`), which `stack_agrees`
+asks.
 
 THE PROOF is that of `rebuild_apply_cont_trap` walked again, with the
 fact carried in the postcondition of the rebuilding, and two lemmas of
@@ -9007,15 +9009,15 @@ the calls, copied into the test); on the controls where the merge
 succeeds the premise is false. This shows the patterns; it does not
 show that the premise, which is over all answers, holds.
 Two arms that stay and apply different continuations witness `arms_not_single`.
-`rebuilds_terms` is a premise about this run's accumulator, read through the TEXT of
-`UA.are_rebuilding_terms`: the run asks it of a later accumulator, the
-text reads only the creation accumulator, which the steps between keep, and
-the declared function is not known to answer the same for both.
-`rebuilds_terms`, `merge_fails` and the clause of `arm_up_ok` on a goto
-are obligations on what each call returns, wherever it returns (nested,
-for `rebuilds_terms` and `merge_fails`): not answers observed (`true`, `None`), and not that
-the calls return. In `switch_data_described`, `arm_starts` is a
-conditional: it does not say that a run of an arm kept exists.
+`rebuilds_terms` is a premise about this run's accumulator, read through the
+TEXT of `UA.are_rebuilding_terms`: the run asks it of a later accumulator, the
+text reads only the creation accumulator, which the steps between keep, and the
+declared function is not known to answer the same for both. `rebuilds_terms`,
+`merge_fails` and the clause of `arm_up_ok` on a goto are obligations on what
+each call returns, wherever it returns (nested, for `rebuilds_terms` and
+`merge_fails`): not answers observed (`true`, `None`), and not that the calls
+return. In `switch_data_described`, `arm_starts` is a conditional: it does not
+say that a run of an arm kept exists.
 
 WHAT IT RESTS ON. The readings of the way down of a [Switch] and of the
 way up of an [Apply_cont], and ONE READING more, of a set of
@@ -9166,10 +9168,11 @@ say that no history of public calls can give a witness against the
 claim. The formal statement has no explicit guard requiring an admitted
 public-call history.
 
-For `rebuild_switch_merged`, whenever `recognize_mergeable_argument` returns at an
-argument position, `merge_invariant` requires an invariant argument in its answer. For
-each reading of an arm that stays, the invariant argument's reading must have the same
-evaluation as the reading of the arm's argument at that position (`simple_as`). This
+For `rebuild_switch_merged`, whenever `recognize_mergeable_argument`
+returns at an argument position, `merge_invariant` requires an invariant
+argument in its answer. For each reading of an arm that stays, the
+invariant argument's reading must have the same evaluation as the
+reading of the arm's argument at that position (`simple_as`). This
 includes a poison argument.
 
 THE WITNESSES, on states built by hand by a test outside this tree:
@@ -9231,18 +9234,18 @@ is not the identity the compiler reads the table of simples
 (`find_best`, through `Simple.with_coercion`), and what it answers then
 hangs on what the table of the state holds, which a reading of
 identifiers alone does not follow. `alias_set_singleton` requires the
-simple to have a model variable as its reading. `alias_set_find_best` requires this of every
-simple listed in the reading of the set. The guard is of the reading, not a law that the
-simple has no coercion. That no table is read holds for the reading
-intended: it gives no simple with a non-identity coercion a variable as its reading, and
-its reading of a set lists exactly the simples of the set; there the flag bits of the identifier decide
-(`identifiers/int_ids.ml` 745 to 752 and 814 to 816). That is all
-that `distinct_vars_merge_fails` takes of them, and no other theorem
-takes the group. The group assumes less; the theorem prints as
-before.
-`simple_pattern_match'_var` has a CR that
-says that it MAY FAIL IF a simple with a coercion other than the identity has a variable as its reading
-(the converter gives such a simple no reading).
+simple to have a model variable as its reading. `alias_set_find_best`
+requires this of every simple listed in the reading of the set. The
+guard is of the reading, not a law that the simple has no coercion. That
+no table is read holds for the reading intended: it gives no simple with
+a non-identity coercion a variable as its reading, and its reading of a
+set lists exactly the simples of the set; there the flag bits of the
+identifier decide (`identifiers/int_ids.ml` 745 to 752 and 814 to 816).
+That is all that `distinct_vars_merge_fails` takes of them, and no other
+theorem takes the group. The group assumes less; the theorem prints as
+before. `simple_pattern_match'_var` has a CR that says that it MAY FAIL
+IF a simple with a coercion other than the identity has a variable as
+its reading (the converter gives such a simple no reading).
 
 THE COUNT. This unit adds 0 theorems to what the target prints. The
 target prints 559, as before.
@@ -9528,29 +9531,29 @@ ASSUMED, NOT PROVED.
 - `named_text`, 1 field: the declared `simplify_named` runs as its text.
   The second statement alone takes it.
 THE SIX NEW CLAIMS WERE TESTED OUTSIDE THIS TREE, ON STATES BUILT BY
-HAND (test 66). The repeated field is not of that test. NOT A RUN OF SIMPLIFY ON A TERM.
-A test that a function runs as its text compares the compiler's function
-with the OCaml extracted from the text, on the inputs tried; the
-extracted function calls the extracted texts of what it calls, so an
-agreement is of all of them together. THE COMPARISON. AN AGREEMENT IS
-ONE OF TWO THINGS: both return the same value, or BOTH RAISE THE SAME
-EXCEPTION. For `simplify_let` and `simplify_named` each of the two runs
-in a process of its own, for 30 seconds at most, and the same value is:
-the two values, written out with their closures, are the same bytes, or
-are not the same bytes and, read back, are the same word for word. THE
-SECOND CASE DID NOT OCCUR: every pair of values that the two returned in
-those processes was the same bytes. For
-the two functions of the accumulator the two run in one process, and the
-same value is: the same word for word. The same exception is: the two
-print as the same string (every fatal error of the compiler prints as
-one). ONLY WHAT A CALL RETURNS OR RAISES IS COMPARED, not the state that
-it leaves. A call that does not end is no agreement; in a process of its
+HAND (test 66). The repeated field is not of that test. NOT A RUN OF
+SIMPLIFY ON A TERM. A test that a function runs as its text compares the
+compiler's function with the OCaml extracted from the text, on the
+inputs tried; the extracted function calls the extracted texts of what
+it calls, so an agreement is of all of them together. THE COMPARISON. AN
+AGREEMENT IS ONE OF TWO THINGS: both return the same value, or BOTH
+RAISE THE SAME EXCEPTION. For `simplify_let` and `simplify_named` each
+of the two runs in a process of its own, for 30 seconds at most, and the
+same value is: the two values, written out with their closures, are the
+same bytes, or are not the same bytes and, read back, are the same word
+for word. THE SECOND CASE DID NOT OCCUR: every pair of values that the
+two returned in those processes was the same bytes. For the two
+functions of the accumulator the two run in one process, and the same
+value is: the same word for word. The same exception is: the two print
+as the same string (every fatal error of the compiler prints as one).
+ONLY WHAT A CALL RETURNS OR RAISES IS COMPARED, not the state that it
+leaves. A call that does not end is no agreement; in a process of its
 own it is counted apart, as no answer, and there was none. So only calls
-that return or raise enter the comparison. THE LIMITS OF THAT TEST:
-one accumulator, at the toplevel of a unit, and those that the
-compiler's functions answer from it; patterns of one variable; no set of
-closures, no static constants and no `Rec_info` as a defining
-expression; the function for the bodies of functions is never called.
+that return or raise enter the comparison. THE LIMITS OF THAT TEST: one
+accumulator, at the toplevel of a unit, and those that the compiler's
+functions answer from it; patterns of one variable; no set of closures,
+no static constants and no `Rec_info` as a defining expression; the
+function for the bodies of functions is never called.
 
 WHAT RUNS OF THE COMPILER SHOW, of the premises that a run decides. By a
 count outside this tree (version 10 of the table of reach, row
@@ -9559,14 +9562,15 @@ its tree, default flags: 19795 `Let`s checked (this count, and 14800 and
 19770 below, as version 21 of the table of reach gives them, with the
 bound 33000 on the checker's work in a unit); the checker reports no
 failure among its selected checks on 14800. Where one failed, the
-pattern was not one variable (a static pattern, or a set of closures), or the count could not read the environment (a type that
-the model has not). The environment that goes to the body knows every
-name that the environment given knows on all 19770 that reach the body,
-and the uses of each continuation in the accumulator of the result are
-those of the accumulator given on the same 19770. `simplify_named`
-answered `Rewritten` on none of the answers seen. NOT CHECKED BY THAT
-COUNT: that the levels of the environment after agree and that its
-aliases are kinded (two parts of `typing_env_fits`); the two parts of
+pattern was not one variable (a static pattern, or a set of closures),
+or the count could not read the environment (a type that the model has
+not). The environment that goes to the body knows every name that the
+environment given knows on all 19770 that reach the body, and the uses
+of each continuation in the accumulator of the result are those of the
+accumulator given on the same 19770. `simplify_named` answered
+`Rewritten` on none of the answers seen. NOT CHECKED BY THAT COUNT: that
+the levels of the environment after agree and that its aliases are
+kinded (two parts of `typing_env_fits`); the two parts of
 `typing_env_kept` on types and kinds; `terms_kept`; `let_starts_all`;
 what the term kept does (`named_as`, `named_no_value`); anything of
 `kept`, which is an argument; what the body asks of its own run; the
@@ -9581,16 +9585,17 @@ it assumes `make_constant_of_number` and `make_zero` of `makers`;
 of the compiler, with no condition on the reading (the section "Claims
 that do not hold of the compiler").
 
-Reach is not shown for the other statements. On compiler runs, reach is not shown for any statement in this section. By
-the count above, on runs of Simplify on the tree's test units the cited
-checker reports no failure among its selected checks on 14800 of the
-19795 `Let`s that it checked (of 22501; 14800 and 19795 as version 21
-of the table of reach gives them, with the bound 33000 on the checker's
-work in a unit); it does not check `named_as`, `named_no_value`,
-`let_starts_all`, `kept`, `terms_kept`, two parts of `typing_env_fits`,
-two parts of `typing_env_kept`, nor what the body asks of its own run.
-It counts no claim of the groups. THE COUNT IS OF THE FIRST STATEMENT,
-on every `Let`. Of what the second asks of the defining expression
+Reach is not shown for the other statements. On compiler runs, reach is
+not shown for any statement in this section. By the count above, on runs
+of Simplify on the tree's test units the cited checker reports no
+failure among its selected checks on 14800 of the 19795 `Let`s that it
+checked (of 22501; 14800 and 19795 as version 21 of the table of reach
+gives them, with the bound 33000 on the checker's work in a unit); it
+does not check `named_as`, `named_no_value`, `let_starts_all`, `kept`,
+`terms_kept`, two parts of `typing_env_fits`, two parts of
+`typing_env_kept`, nor what the body asks of its own run. It counts no
+claim of the groups. THE COUNT IS OF THE FIRST STATEMENT, on every
+`Let`. Of what the second asks of the defining expression
 (`binary_named_asks`) it checks that the pattern is one variable, and
 nothing else.
 
@@ -9685,20 +9690,21 @@ no name under a `Get_tag` relation of the environment returned holds an
 immediate.
 
 THE PREMISES that are not groups. `equations_inputs_fit`:
-`typing_env_fits` holds of the environment and it knows the parameters, and the type of each
-argument fits it and is of the kind of its parameter; so ill-kinded
-code is shut out, and there are as many types as parameters.
-`loop_asks`: what is asked of the calls of the loop. IT IS NO RECORD OF
-ONE RUN: of each call that the loop makes, from the environment that
-the call before it answered, it asks a property wherever that call
-returns, with every fuel and from every state; it does not say that a
-call returns, nor that the loop ends. The properties: where the loop
-asks an environment the width of the machine, the answer is the 64-bit
-one; the environment after each meet and after each equation still
-fits (`meet_keeps`, `equation_keeps`), which no contract claims. THE
-WIDTH IS ASKED ONLY WHERE THE LOOP ASKS IT, for a parameter whose
-subkind says something: a loop over no parameter, or over parameters of
-which none has such a subkind, is not shut out on a 32-bit build.
+`typing_env_fits` holds of the environment and it knows the parameters,
+and the type of each argument fits it and is of the kind of its
+parameter; so ill-kinded code is shut out, and there are as many types
+as parameters. `loop_asks`: what is asked of the calls of the loop. IT
+IS NO RECORD OF ONE RUN: of each call that the loop makes, from the
+environment that the call before it answered, it asks a property
+wherever that call returns, with every fuel and from every state; it
+does not say that a call returns, nor that the loop ends. The
+properties: where the loop asks an environment the width of the machine,
+the answer is the 64-bit one; the environment after each meet and after
+each equation still fits (`meet_keeps`, `equation_keeps`), which no
+contract claims. THE WIDTH IS ASKED ONLY WHERE THE LOOP ASKS IT, for a
+parameter whose subkind says something: a loop over no parameter, or
+over parameters of which none has such a subkind, is not shut out on a
+32-bit build.
 
 A MEET THAT ANSWERS BOTTOM. The compiler then gives the parameter the
 bottom type. The statement holds there too: the environment returned
@@ -9720,8 +9726,9 @@ fields, each ASSUMED, each with the lines of the OCaml original that
 were read: `Bound_parameters.to_list` returns the parameters;
 `Bound_parameter.name` returns a name whose reading is the variable of the
 parameter; `Bound_parameter.kind` returns its kind with a subkind;
-if the kind with a subkind has the reading `(k, sk)`, `K.With_subkind.kind` returns a kind whose reading is `k`; `T.bottom` returns a type whose reading is the model's bottom
-type of the kind.
+if the kind with a subkind has the reading `(k, sk)`,
+`K.With_subkind.kind` returns a kind whose reading is `k`; `T.bottom`
+returns a type whose reading is the model's bottom type of the kind.
 
 WHAT IT RESTS ON. The group `environments` of
 `SimplifyTypingEnvContractsSpec.v` (the claims about `T.meet`,
@@ -9773,19 +9780,18 @@ compiler stops on a variable that is bound already only where it checks
 its invariants.
 
 THE THREE NEW GROUPS (`SimplifyJoinDefineContractsSpec.v`), each field
-ASSUMED, each with the lines that were read. `denv_texts`, one field: `DE.define_parameters` runs
-as its Rocq text, through the reading of a downwards environment as
-the text's record; the text and `define_variable0`, which it calls,
-were read beside the OCaml original, line for line; the compiler's
-function and the OCaml that Rocq extracts from the text answered the
-same, word for word, in two runs: 224 inputs on environments that were
-few distinct values, then 132 inputs on 11 environments that are each
-another value; in 5 of the 132 neither returns. `folds`, one field:
-`List.fold_left`,
-as an invariant of the elements gone through and of the value reached;
-tested on 15 folds. `parameter_variables`, one field:
-`Bound_parameter.var_and_uid` returns the variable of the parameter;
-tested on 120 parameters.
+ASSUMED, each with the lines that were read. `denv_texts`, one field:
+`DE.define_parameters` runs as its Rocq text, through the reading of a
+downwards environment as the text's record; the text and
+`define_variable0`, which it calls, were read beside the OCaml original,
+line for line; the compiler's function and the OCaml that Rocq extracts
+from the text answered the same, word for word, in two runs: 224 inputs
+on environments that were few distinct values, then 132 inputs on 11
+environments that are each another value; in 5 of the 132 neither
+returns. `folds`, one field: `List.fold_left`, as an invariant of the
+elements gone through and of the value reached; tested on 15 folds.
+`parameter_variables`, one field: `Bound_parameter.var_and_uid` returns
+the variable of the parameter; tested on 120 parameters.
 
 WHAT IT RESTS ON. The group `definitions` of `SimplifyBindingSpec.v`
 (the claims about `TE.add_definition` and `Bound_var.create`), the
@@ -10410,20 +10416,19 @@ before this one). The two other cases are for other statements: one
 use that is inlinable, where the handler is simplified under the
 environment of that use; and a join.
 
-WHAT THE STATEMENT SUPPOSES, IN PLAIN WORDS. EXTRA PARAMETERS FROM AN EARLIER PASS: the
-statement supposes that the extra parameters given to the function are
-none (`no_extra_params`); a continuation to which an earlier pass (an
-unboxing, a lifting) gave extra parameters is shut out. CONSTANTS
-LIFTED AFTER THE FORK, WHERE ADDING THEM LOSES A READING: the
-statement supposes (in `no_join_asks`) that, on each return of the call
-which adds them, under each return of the calls before it, the typing
-environment returned has as a reading EVERY environment of the model that was a
-reading of the typing environment before the call. ONE WAY: it is not asked
-that the two read as the same environments, nor that nothing changed.
-NOT EVERY LIFTING IS SHUT OUT BY THIS: an addition that keeps every
-earlier reading is not excluded by this condition, subject to all the
-other premises. One run that was observed does not give the premise:
-it is over every fuel and state. A COMPILER IN WHICH SOME STATE HAS
+WHAT THE STATEMENT SUPPOSES, IN PLAIN WORDS. EXTRA PARAMETERS FROM AN EARLIER
+PASS: the statement supposes that the extra parameters given to the function
+are none (`no_extra_params`); a continuation to which an earlier pass (an
+unboxing, a lifting) gave extra parameters is shut out. CONSTANTS LIFTED AFTER
+THE FORK, WHERE ADDING THEM LOSES A READING: the statement supposes (in
+`no_join_asks`) that, on each return of the call which adds them, under each
+return of the calls before it, the typing environment returned has as a reading
+EVERY environment of the model that was a reading of the typing environment
+before the call. ONE WAY: it is not asked that the two read as the same
+environments, nor that nothing changed. NOT EVERY LIFTING IS SHUT OUT BY THIS:
+an addition that keeps every earlier reading is not excluded by this condition,
+subject to all the other premises. One run that was observed does not give the
+premise: it is over every fuel and state. A COMPILER IN WHICH SOME STATE HAS
 THE FLAG SET: below, `join_flag_off`.
 
 WHAT IT SAYS. UNDER ALL THE PREMISES OF THE STATEMENT, IF IT RETURNS,
@@ -10464,19 +10469,19 @@ from a state in which the flag is set it returns `true`. SO THE
 PREMISE IS FALSE WHERE ONE STATE THAT THE STATEMENT RANGES OVER HAS
 THE FLAG SET, and it ranges over every state of the declared type of
 the states: THE PREMISE HOLDS OF NO COMPILER IN WHICH SOME STATE HAS
-THE FLAG SET, whatever the flags of a run are. That the flag is off, or is never set, in
-one run does not give the premise. The statement read over fewer
-states is another statement, which is not made here and would need
-its own argument. THE THEOREM BY CASES ON THE FLAG, with no premise
+THE FLAG SET, whatever the flags of a run are. That the flag is off, or
+is never set, in one run does not give the premise. The statement read
+over fewer states is another statement, which is not made here and would
+need its own argument. THE THEOREM BY CASES ON THE FLAG, with no premise
 that the flag has one value, is `compute_handler_env_at_fork`
-(`SimplifyJoinHandlerJoinSpec.v`).
-`no_extra_params`, above. `no_join_asks`: what is asked
-of the calls. IT IS NO RECORD OF ONE RUN: wherever the call that sets
-the replay history returns, and from what it returns wherever the call
-that adds the lifted constants returns, the typing environment keeps
-every reading that it had before; if there is a parameter, the width of the machine is the
-64-bit one; and the calls for the parameters are asked
-`unknown_types_asks`. It does not say that a call returns.
+(`SimplifyJoinHandlerJoinSpec.v`). `no_extra_params`, above.
+`no_join_asks`: what is asked of the calls. IT IS NO RECORD OF ONE RUN:
+wherever the call that sets the replay history returns, and from what it
+returns wherever the call that adds the lifted constants returns, the
+typing environment keeps every reading that it had before; if there is a
+parameter, the width of the machine is the 64-bit one; and the calls for
+the parameters are asked `unknown_types_asks`. It does not say that a
+call returns.
 
 THE TWO NEW GROUPS (`SimplifyJoinHandlerContractsSpec.v`), each field
 ASSUMED, each with the lines that were read. `handler_texts`, two
@@ -10528,21 +10533,20 @@ fields that are no typing environment (the inlining state, the tracker
 of the inlining history, the inlined debugging information, whether it
 is at the toplevel of the unit).
 
-WHAT THE STATEMENT SUPPOSES, IN PLAIN WORDS. EXTRA PARAMETERS FROM AN EARLIER PASS: the
-statement supposes that the extra parameters given to the function are
-none (`no_extra_params`). (The extra ARGUMENTS given are looked up for
-the use, and the function stops if there is none or if they say that
-the use is invalid: so nothing is supposed of them.) CONSTANTS
-LIFTED AFTER THE FORK, WHERE ADDING THEM LOSES A READING: the
-statement supposes (in `one_use_asks`) that, on each return of the call
-which adds them, under each return of the calls before it, the typing
-environment returned has as a reading EVERY environment of the model that was a
-reading of the typing environment before the call. ONE WAY: it is not asked
-that the two read as the same environments, nor that nothing changed.
-NOT EVERY LIFTING IS SHUT OUT BY THIS: an addition that keeps every
-earlier reading is not excluded by this condition, subject to all the
-other premises. One run that was observed does not give the premise:
-it is over every fuel and state.
+WHAT THE STATEMENT SUPPOSES, IN PLAIN WORDS. EXTRA PARAMETERS FROM AN EARLIER
+PASS: the statement supposes that the extra parameters given to the function
+are none (`no_extra_params`). (The extra ARGUMENTS given are looked up for the
+use, and the function stops if there is none or if they say that the use is
+invalid: so nothing is supposed of them.) CONSTANTS LIFTED AFTER THE FORK,
+WHERE ADDING THEM LOSES A READING: the statement supposes (in `one_use_asks`)
+that, on each return of the call which adds them, under each return of the
+calls before it, the typing environment returned has as a reading EVERY
+environment of the model that was a reading of the typing environment before
+the call. ONE WAY: it is not asked that the two read as the same environments,
+nor that nothing changed. NOT EVERY LIFTING IS SHUT OUT BY THIS: an addition
+that keeps every earlier reading is not excluded by this condition, subject to
+all the other premises. One run that was observed does not give the premise: it
+is over every fuel and state.
 
 WHAT IT SAYS. UNDER ALL THE PREMISES OF THE STATEMENT, IF IT RETURNS,
 the result says that it is the case of one inlinable use, it has the
@@ -10579,8 +10583,8 @@ three calls. IT IS NO RECORD OF ONE RUN: wherever the function that
 makes the environment of the use returns, wherever the setting of the
 typing environment of what it returned to itself then returns, and
 wherever the call that adds the lifted constants then returns, the
-typing environment keeps every reading that it had before. It does not say that a call
-returns.
+typing environment keeps every reading that it had before. It does not
+say that a call returns.
 
 THE THREE NEW GROUPS (`SimplifyJoinHandlerOneUseContractsSpec.v`),
 each field ASSUMED, each with the lines that were read.
@@ -10696,9 +10700,9 @@ environment that has `shown`, where the answer of that join does. IT
 DOES NOT SAY THAT IT IS THE ANSWER ITSELF (the proof keeps the answer;
 the statement shows only its reading, and a reading need not tell two
 environments apart). THE STATEMENT IS TRUE OF EVERY PROPERTY `shown`
-OF THAT ANSWER, INCLUDING ONE THAT NO ENVIRONMENT HAS: it shows something only where a statement
-that uses it gives a `shown` that holds of the answer (a statement of
-`compute_handler_env` where a join is made).
+OF THAT ANSWER, INCLUDING ONE THAT NO ENVIRONMENT HAS: it shows something
+only where a statement that uses it gives a `shown` that holds of the
+answer (a statement of `compute_handler_env` where a join is made).
 
 WHAT THE FUNCTION DOES. It asks the join of the equations of common
 subexpressions; it brings the extra parameters into the environment of
@@ -10798,15 +10802,15 @@ otherwise than by what they do on the uses. It carries a property of
 every return of the join with the first getters to every return with
 the second; it does not pair two runs of the join from one state.
 BOTH FIELDS ARE TESTED ON INPUTS BUILT BY HAND, not on a run of
-Simplify on a term. Of the second: three triples of getters that agree on the uses
-given; the three answers are the same AS PRINTED (a printed
+Simplify on a term. Of the second: three triples of getters that agree
+on the uses given; the three answers are the same AS PRINTED (a printed
 projection: each new variable named by its place, the lines of the
-extension and the allowed names sorted), and ONE COUNTER SHARED BY
-THE THREE GETTERS is at three times the number of the uses (the
-total: not the calls of one getter, nor those on one use). THE TEST
-IS NOT OF THE PREMISE AS STATED (two getters that end with the same
-state, from every state); and a test of some triples does not show
-the claim of every triple.
+extension and the allowed names sorted), and ONE COUNTER SHARED BY THE
+THREE GETTERS is at three times the number of the uses (the total: not
+the calls of one getter, nor those on one use). THE TEST IS NOT OF THE
+PREMISE AS STATED (two getters that end with the same state, from every
+state); and a test of some triples does not show the claim of every
+triple.
 
 WHAT IT RESTS ON. The groups `parameters`
 (`SimplifyJoinContractsSpec.v`), `denv_texts` and `folds`
@@ -10886,51 +10890,49 @@ where none is made, 386 and 377 (that row is of the statement with the
 premise on the flag). The premises about the calls made inside are not
 decided there. No run of Simplify on a term is recorded in which the
 premises hold together. OUTSIDE, by the premises. WHERE A JOIN IS MADE
-OR MAY BE (no use; one use; two uses or more if the call that reads the flag returns `true`
-from some state): a use whose arguments have types that are not aliases,
-AS THE USE THAT A CALL RECORDS FOR ITS EXCEPTION CONTINUATION HAS, AND
-FOR ITS RETURN CONTINUATION WHERE THE RESULT TYPES OF THE CALLEE ARE NOT
-KNOWN (the types are the unknown types of the arity): so a continuation
-that has such a use IS OUTSIDE. Where the result types of the callee are
-known, the use of the return continuation has alias types, of variables
-that the environment of the use has for types only: whether the other
-premises hold of such a use was not looked at. A RECURSIVE CONTINUATION
-IS OUTSIDE, where a join is made or may be, WHERE ONE OF THE USES GIVEN
-IS A USE OF A CONTINUATION WHOSE HANDLER HAS A PARAMETER OF ITS OWN
-(`uses_fit`, which is of each use): the function is given the invariant
-parameters only, and such a use has also the argument types of the
-handler's own parameters (read in the text of the compiler; that there
-is such a use is not read: it is of the term). In test runs outside this
-tree at the default flags a use has another number of argument types
-than there are parameters on 134 calls of the case of a join and on 4 of
-the case without, each of them a call for a recursive continuation. Also
-outside: a use whose environment has, since the fork, an equation of a
-common subexpression that is propagated; a join of typing environments
-that returns an analysis, as the n-way join does. THE MODEL'S JOIN IS
-THE TEXT OF THE N-WAY JOIN, AND THE MODEL HAS NO TEXT OF THE BINARY
-JOIN, the compiler's default: so no theorem of the model about its own
-join is about the binary join. THE RUNS OF THE COUNTS ABOVE MADE THE
-BINARY JOIN: they had no flag for the join. WHERE NO JOIN IS MADE OR MAY
-BE (two uses or more if the call that reads the flag returns `false` from some state): where
-there is a parameter, a machine that is not of 64 bits. IN EVERY CASE: a
-parameter whose kind with a subkind does not read as one of the model
-(`params_read`, a premise of the statement itself, on both sides of the
-flag); an addition of the constants lifted after the fork after which,
-on some return of the call, the typing environment does not read as each
-environment of the model that it read as before; extra parameters.
+OR MAY BE (no use; one use; two uses or more if the call that reads the flag
+returns `true` from some state): a use whose arguments have types that are not
+aliases, AS THE USE THAT A CALL RECORDS FOR ITS EXCEPTION CONTINUATION HAS,
+AND FOR ITS RETURN CONTINUATION WHERE THE RESULT TYPES OF THE CALLEE ARE NOT
+KNOWN (the types are the unknown types of the arity): so a continuation that
+has such a use IS OUTSIDE. Where the result types of the callee are known, the
+use of the return continuation has alias types, of variables that the
+environment of the use has for types only: whether the other premises hold of
+such a use was not looked at. A RECURSIVE CONTINUATION IS OUTSIDE, where a
+join is made or may be, WHERE ONE OF THE USES GIVEN IS A USE OF A CONTINUATION
+WHOSE HANDLER HAS A PARAMETER OF ITS OWN (`uses_fit`, which is of each use):
+the function is given the invariant parameters only, and such a use has also
+the argument types of the handler's own parameters (read in the text of the
+compiler; that there is such a use is not read: it is of the term). In test
+runs outside this tree at the default flags a use has another number of
+argument types than there are parameters on 134 calls of the case of a join
+and on 4 of the case without, each of them a call for a recursive
+continuation. Also outside: a use whose environment has, since the fork, an
+equation of a common subexpression that is propagated; a join of typing
+environments that returns an analysis, as the n-way join does. THE MODEL'S
+JOIN IS THE TEXT OF THE N-WAY JOIN, AND THE MODEL HAS NO TEXT OF THE BINARY
+JOIN, the compiler's default: so no theorem of the model about its own join is
+about the binary join. THE RUNS OF THE COUNTS ABOVE MADE THE BINARY JOIN: they
+had no flag for the join. WHERE NO JOIN IS MADE OR MAY BE (two uses or more if
+the call that reads the flag returns `false` from some state): where there is
+a parameter, a machine that is not of 64 bits. IN EVERY CASE: a parameter
+whose kind with a subkind does not read as one of the model (`params_read`, a
+premise of the statement itself, on both sides of the flag); an addition of
+the constants lifted after the fork after which, on some return of the call,
+the typing environment does not read as each environment of the model that it
+read as before; extra parameters.
 
 THE JOIN, IN ONE SENTENCE: where a join is made, the typing
 environment of the environment of the handler HAS AS A READING an environment
-of the model that a relation `joined` relates to a source, which is a reading of the
-environment of the fork with the parameters defined, and to
+of the model that a relation `joined` relates to a source, which is a reading
+of the environment of the fork with the parameters defined, and to
 environments that are readings of those made for the uses. IT DOES NOT SAY
-THAT THE ENVIRONMENT OF THE HANDLER IS THE ANSWER OF THE JOIN ITSELF:
-the statement shows a reading, and a reading need not tell two
-environments apart. THE STATEMENT IS TRUE OF EVERY RELATION `joined`
-BETWEEN A SOURCE, THE ENVIRONMENTS OF THE USES AND AN ANSWER, INCLUDING
-ONE THAT NOTHING HAS. What a join answers is in the premise `handler_asks`, about
-the calls; `joined` is what a statement that uses this one supposes of
-the answer.
+THAT THE ENVIRONMENT OF THE HANDLER IS THE ANSWER OF THE JOIN ITSELF: the
+statement shows a reading, and a reading need not tell two environments
+apart. THE STATEMENT IS TRUE OF EVERY RELATION `joined` BETWEEN A SOURCE, THE
+ENVIRONMENTS OF THE USES AND AN ANSWER, INCLUDING ONE THAT NOTHING HAS. What
+a join answers is in the premise `handler_asks`, about the calls; `joined` is
+what a statement that uses this one supposes of the answer.
 
 WHAT IT SAYS. UNDER ALL THE PREMISES OF THE STATEMENT, IF IT RETURNS,
 the result says that it is not the case of one inlinable use, it has
@@ -10976,10 +10978,10 @@ source and every environments that those of the calls read as.
 the 64-bit one; and the calls for the parameters are asked
 `unknown_types_asks`. It does not say that a call returns. SO, OF TWO
 USES OR MORE: under an interpretation of the declared names in which
-the call that reads the flag returns `true` from one state and `false` from another, BOTH
-SIDES ARE ASKED, whatever the flag is in a run that is looked at. NO
-PROGRAM OF THE COMPILER IS WRITTEN IN THE STATEMENT: the list function
-through which the text makes the environments of the uses is not
+the call that reads the flag returns `true` from one state and `false` from
+another, BOTH SIDES ARE ASKED, whatever the flag is in a run that is looked
+at. NO PROGRAM OF THE COMPILER IS WRITTEN IN THE STATEMENT: the list
+function through which the text makes the environments of the uses is not
 named.
 
 THE NEW GROUP (`SimplifyJoinHandlerJoinContractsSpec.v`),
@@ -11092,21 +11094,21 @@ follows a run of the machine asks the same facts of the run of the
 defining expression. The proofs of the model have those facts on their
 way, without a name. Here they have names.
 
-THE FORMS (`FlambdaModelPrimitiveRunsSpec.v`: four definitions). Each of the first three is said of every state that
-satisfies the environment strictly, on every heap and with every read
-record. `never_runs`: the defining expression has no value. `runs_as`:
-where it runs, another defining expression runs to the same value, the
-same heap and the same record. `runs_typed`: every value that a run of
-it gives satisfies a type, under the variables of the machine. None
-has a premise on the kind of the value. `argument_typed` is the type
-of an argument as Simplify has it where it simplifies a primitive.
-Simplify simplifies the arguments first, so the primitive that it then
-looks at has the canonical elements for arguments, with the types that
-the environment answered for the arguments of the term. So
-`argument_typed` says of an argument and a type: the type is the one
-that the environment answers for the argument (the model's
-`argument_type`), or for a `Simple` of which the argument is the
-canonical element.
+THE FORMS (`FlambdaModelPrimitiveRunsSpec.v`: four definitions). Each of
+the first three is said of every state that satisfies the environment
+strictly, on every heap and with every read record. `never_runs`: the
+defining expression has no value. `runs_as`: where it runs, another
+defining expression runs to the same value, the same heap and the same
+record. `runs_typed`: every value that a run of it gives satisfies a
+type, under the variables of the machine. None has a premise on the kind
+of the value. `argument_typed` is the type of an argument as Simplify
+has it where it simplifies a primitive. Simplify simplifies the
+arguments first, so the primitive that it then looks at has the
+canonical elements for arguments, with the types that the environment
+answered for the arguments of the term. So `argument_typed` says of an
+argument and a type: the type is the one that the environment answers
+for the argument (the model's `argument_type`), or for a `Simple` of
+which the argument is the canonical element.
 
 THE SEVENTEEN THEOREMS OF THAT FILE. `runs_as_simple`: to run as a
 `Simple` is to have its value and to leave the heap and the record as
@@ -11152,19 +11154,19 @@ immediates of a list and the type of every tagged immediate fit every
 environment. `this_const_fits`: so does the alias type of a constant.
 
 THE ARGUMENT AND THE KIND OF ITS TYPE (`FlambdaModelArgumentFitsSpec.v`,
-three theorems). `argument_typed_fits`: in an environment of which `typing_env_fits` holds
-(what the model's statements about the meet ask of
-an environment), an argument so typed is of the kind of its type, its
+three theorems). `argument_typed_fits`: in an environment of which
+`typing_env_fits` holds (what the model's statements about the meet ask
+of an environment), an argument so typed is of the kind of its type, its
 type fits the environment, and so does the alias type of the argument
 itself at that kind. `argument_typed_kinded` is the same from what is
 needed of that: the environment passes the model's test of
 well-formedness, and its aliases are kinded (`aliases_kinded`: two
 `Simple`s that the aliases make equal are of one kind).
-`typing_env_fits_kinded`: an environment of which `typing_env_fits` holds has both. THE TEST
-OF WELL-FORMEDNESS ALONE DOES NOT GIVE THE THREE FACTS: it asks nothing
-of the kinds of two `Simple`s that the aliases make equal. The model
-does not claim that the environments of the compiler have
-`aliases_kinded`.
+`typing_env_fits_kinded`: an environment of which `typing_env_fits`
+holds has both. THE TEST OF WELL-FORMEDNESS ALONE DOES NOT GIVE THE
+THREE FACTS: it asks nothing of the kinds of two `Simple`s that the
+aliases make equal. The model does not claim that the environments of
+the compiler have `aliases_kinded`.
 
 THE ARGUMENT MAY OCCUR IN TERMS (`FlambdaModelArgumentInTermsSpec.v`,
 five theorems). The model's `argument_type` says that the argument of
@@ -11175,19 +11177,19 @@ element that the environment answers at the normal name mode for a
 `Simple` that may occur in terms may occur in terms.
 `argument_typed_may_occur`: so, in a well-formed environment, an
 argument so typed may occur in terms; `argument_typed_fits_may_occur`
-is the same of an environment of which `typing_env_fits` holds. WITH NO PREMISE ON THE
-ENVIRONMENT: `argument_typed_type_in_scope` (every free variable of
-the type of an argument so typed may occur in terms; it is the model's
-`argument_type_in_scope` for `argument_typed`) and
-`argument_typed_alias_in_scope` (so may every free variable of the
-alias type of the argument at any kind). The model's statements about
-the type of the variable of a `Let` ask that scope. WHAT THE FIVE
-CONCLUDE is that a `Simple` is bound at the normal name mode, or that
-a variable is in scope. None says that a valuation exists, none says
-that two kinds agree, and the scope of the alias type at any kind does
-not say that the alias type fits the environment at that kind (the
-paragraph before says at which kind it fits). The proof uses the
-well-formedness only where the canonical element is a symbol.
+is the same of an environment of which `typing_env_fits` holds. WITH NO
+PREMISE ON THE ENVIRONMENT: `argument_typed_type_in_scope` (every free
+variable of the type of an argument so typed may occur in terms; it is
+the model's `argument_type_in_scope` for `argument_typed`) and
+`argument_typed_alias_in_scope` (so may every free variable of the alias
+type of the argument at any kind). The model's statements about the type
+of the variable of a `Let` ask that scope. WHAT THE FIVE CONCLUDE is
+that a `Simple` is bound at the normal name mode, or that a variable is
+in scope. None says that a valuation exists, none says that two kinds
+agree, and the scope of the alias type at any kind does not say that the
+alias type fits the environment at that kind (the paragraph before says
+at which kind it fits). The proof uses the well-formedness only where
+the canonical element is a symbol.
 
 A MISMATCH OF KINDS (`FlambdaModelKindMismatchRunsSpec.v`, one
 theorem). `kind_mismatch_never_runs`: a primitive that is not one of
@@ -11595,11 +11597,11 @@ kept for them.
 
 WHAT THEY DO NOT SAY. That an environment which the compiler makes is
 one that these steps make. That a type which is given fits, and that
-`typing_env_fits` holds of the first environment. Anything about values. THEY DO NOT GIVE
-the field `definition_kept` or the premise `binding_keeps` of
-`SimplifyBindingSpec.v`: those are of what the text of Simplify in
-Rocq calls, and these four are of the functions of the model, the
-fourth at the model's join and the repaired choices only.
+`typing_env_fits` holds of the first environment. Anything about values.
+THEY DO NOT GIVE the field `definition_kept` or the premise
+`binding_keeps` of `SimplifyBindingSpec.v`: those are of what the text
+of Simplify in Rocq calls, and these four are of the functions of the
+model, the fourth at the model's join and the repaired choices only.
 
 THE COUNT. This commit adds four theorems to what the target prints.
 The target printed 359 before them and prints 363 with them.
@@ -11620,13 +11622,13 @@ uses the three there.
 THE THEOREMS. `declared_kept`: the parameters are defined.
 `equation_kept`: one variable is given a type. `use_env_kept`: the two
 together. Each concludes `typing_env_kept` (the model's
-`types/meet/FlambdaMeetKeepsSpec.v`: `typing_env_fits` holds of the second environment, and
-what fitted the first, was of a kind in it or was bound in it is so in
-the second) and `simples_in_terms_kept`: every `Simple` that may occur
-in terms under the first environment may occur in terms under the
-second, which `typing_env_kept` does not say. EACH HOLDS UNDER ALL THE
-PREMISES OF ITS STATEMENT. The first premise of each is that the
-environment given fits.
+`types/meet/FlambdaMeetKeepsSpec.v`: `typing_env_fits` holds of the
+second environment, and what fitted the first, was of a kind in it or
+was bound in it is so in the second) and `simples_in_terms_kept`: every
+`Simple` that may occur in terms under the first environment may occur
+in terms under the second, which `typing_env_kept` does not say. EACH
+HOLDS UNDER ALL THE PREMISES OF ITS STATEMENT. The first premise of each
+is that the environment given fits.
 
 THE UNKNOWN TYPE. `replaced_equation_fits` of
 `FlambdaModelFitsKeptSpec.v` excludes a type that is obviously
@@ -11691,14 +11693,14 @@ WHAT THE PAIR IS FOR. `env_fits_b` is the test by which
 `typing_env_fits` can be shown of an environment of the model that
 is read from a run of the compiler: where it answers `true`, with a
 comparison of two types that accepts them only where they are equal,
-`typing_env_fits` holds of the environment. Where it answers `false`, that alone does not
-show that the environment does not fit: it goes by which of the four
-tests answered `false`, as below. The reading of an environment from
-a run, and the running of the extracted tests on such an environment,
-are outside this tree: nothing in this commit extracts the tests, and
-nothing in it runs them on an environment read from the compiler.
-The proofs of the three closed environments below do evaluate the
-tests, by computation in Rocq, on terms of the model.
+`typing_env_fits` holds of the environment. Where it answers `false`,
+that alone does not show that the environment does not fit: it goes by
+which of the four tests answered `false`, as below. The reading of an
+environment from a run, and the running of the extracted tests on such
+an environment, are outside this tree: nothing in this commit extracts
+the tests, and nothing in it runs them on an environment read from the
+compiler. The proofs of the three closed environments below do evaluate
+the tests, by computation in Rocq, on terms of the model.
 
 THE TEST OF THE LEVELS TAKES A COMPARISON OF TWO TYPES.
 `levels_agree` asks the same type, by the equality of Rocq, and the
@@ -11856,8 +11858,8 @@ THE FIRST LAW OF COHERENCE THAT A PROOF NEEDS is
 theorems of the section "What the ported Simplify returns where its
 table answers Exactly": a simple that a relation of the reader relates
 to a number has as a reading, at the one `n` of the statement, the model's
-constant of the tagged immediate that is the reading of the number. It is between
-two relations of the reader and the reading of a number. Nothing
+constant of the tagged immediate that is the reading of the number. It is
+between two relations of the reader and the reading of a number. Nothing
 supplies it.
 
 WHAT A THEOREM UNDER THE FOURTH WAY IS: FOUR THINGS THAT ITS SPEC KEEPS
@@ -12206,29 +12208,27 @@ Spec file, with a line that says what was read for it.
 
 AND THE CONDITIONS OF THE CALL, which the caller of the theorem has to
 give (`reify_binds_start`): the typing environment of the accumulator
-has, at the state of the call, a reading that is an environment of the model; the
-bound variable has as a reading a variable of the model at the later states;
-and THE NEST (`reify_binds_calls`): one condition for each declared
-call that the text makes, in the order of the text, each asked from the
-states that come after the call before it. Two of its levels ask more
-than that a call returns: that the reading of the type found for the bound variable
-is the type that the model's `find` gives it, and that the
-equation added keeps the environment. And two conditions on the model's
-values, `in_scope_in_terms` and `typing_env_fits`, as in
-`try_to_reify_binds`.
+has, at the state of the call, a reading that is an environment of the
+model; the bound variable has as a reading a variable of the model at the
+later states; and THE NEST (`reify_binds_calls`): one condition for each
+declared call that the text makes, in the order of the text, each asked from
+the states that come after the call before it. Two of its levels ask more
+than that a call returns: that the reading of the type found for the bound
+variable is the type that the model's `find` gives it, and that the equation
+added keeps the environment. And two conditions on the model's values,
+`in_scope_in_terms` and `typing_env_fits`, as in `try_to_reify_binds`.
 
 HOW IT WAS CHECKED.
 
 - BY ROCQ: `make against-model` compiles the files and prints, for each
   theorem, its whole statement and what it rests on (the section "How
   it is checked"). The premises above stand in the printed statement.
-- BY INSPECTION OF THE COMPILER SOURCE: for `Simple.equal` of a simple and itself,
-  `Named.create_simple` and `Simplified_named.create`, the
+- BY INSPECTION OF THE COMPILER SOURCE: for `Simple.equal` of a simple
+  and itself, `Named.create_simple` and `Simplified_named.create`, the
   implementation was read and the claim holds of it where the call
   returns, under a correspondence that the Spec file states at each.
-  That is a reading, not a proof in Rocq. THE OTHER TWENTY-EIGHT ARE
-  NOT SETTLED for the compiler, and neither are the conditions of the
-  call.
+  That is a reading, not a proof in Rocq. THE OTHER TWENTY-EIGHT ARE NOT
+  SETTLED for the compiler, and neither are the conditions of the call.
 
 WHAT WAS NOT CHECKED. That Simplify calls `try_to_reify` from a state
 that is reached and holds its arguments: the walk of its one caller
@@ -12376,12 +12376,13 @@ accumulator, the bound variable and the kind. The walk gives those two
 at the call that this arm makes, from the same two premises of the
 start of the arm. IT GIVES NOTHING OF THE REST OF WHAT THAT THEOREM
 ASKS OF ITS START: not the reading of the typing environment of the
-accumulator as an environment of the model, not that `typing_env_fits` holds of this environment
-and that it has the variable in scope, not the reading of the bound
-variable, not the nest of conditions on the calls. The accumulator of
-the call is the one that the declared `simplify_primitive` answered,
-and the walk knows of it only that it is held. And the call is of the
-DECLARED `try_to_reify`, where the theorem is of its Rocq text.
+accumulator as an environment of the model, not that `typing_env_fits`
+holds of this environment and that it has the variable in scope, not the
+reading of the bound variable, not the nest of conditions on the calls.
+The accumulator of the call is the one that the declared
+`simplify_primitive` answered, and the walk knows of it only that it is
+held. And the call is of the DECLARED `try_to_reify`, where the theorem
+is of its Rocq text.
 
 THE JOIN, two theorems (`SimplifyNamedReifyBindsSpec.v`; the proofs
 are in `SimplifyNamedReifyBindsProofs.v`): `reify_called_binds`, of
@@ -12397,20 +12398,20 @@ no joined statement is made of `simplify_named`.
 THE NEW PREMISE: THE CALLER'S CONDITION,
 `primitive_answer_gives_start`. It is a condition on the accumulator
 that the declared `simplify_primitive` answered: for an environment
-and a variable of the model, that `typing_env_fits` holds of the environment and that it has the
-variable in scope; and that at EVERY reached state that comes after
-the state of that answer, holds the accumulator, the bound variable
-and a kind, and is the state at which the declared `P.result_kind'`
-answered that kind of the primitive, the start condition of
-`try_to_reify_binds_states` holds (the reading of the typing
-environment of the accumulator, the reading of the bound variable, the
-nest). THIS CONDITION IS NOT PROVED OF ANY ACTUAL CALLER IN
-SIMPLIFY'S TEXT: no statement about `simplify_primitive` that
-concludes it is in this folder. It is a condition that suffices,
-chosen for this join. Nothing shows that it is necessary, or the
-least that a caller could give. Of the kind it knows only that
-`P.result_kind'` answered it: whoever gives the condition owes what
-ties that kind to the kind read at the find.
+and a variable of the model, that `typing_env_fits` holds of the
+environment and that it has the variable in scope; and that at EVERY
+reached state that comes after the state of that answer, holds the
+accumulator, the bound variable and a kind, and is the state at which
+the declared `P.result_kind'` answered that kind of the primitive, the
+start condition of `try_to_reify_binds_states` holds (the reading of the
+typing environment of the accumulator, the reading of the bound
+variable, the nest). THIS CONDITION IS NOT PROVED OF ANY ACTUAL CALLER
+IN SIMPLIFY'S TEXT: no statement about `simplify_primitive` that
+concludes it is in this folder. It is a condition that suffices, chosen
+for this join. Nothing shows that it is necessary, or the least that a
+caller could give. Of the kind it knows only that `P.result_kind'`
+answered it: whoever gives the condition owes what ties that kind to the
+kind read at the find.
 
 WHAT ELSE IS ASSUMED, NONE OF IT PROVED OF THE COMPILER. The
 thirty-one named premises of `try_to_reify_binds_states`, each in its
@@ -14150,8 +14151,9 @@ does not reach is said in the head of its Spec file.
   fuel 20 of each kind) does not have the second
   (`model_meet_not_sound_in_range_statement`,
   FlambdaJoinMeetCarriedSpec.v), so at that meet that premise
-  of `types_join_contract_sound` is false. This does not refute the theorem. It is not shown that a compiler
-  term can give the meet the counterexample's inputs and valuation.
+  of `types_join_contract_sound` is false. This does not refute the
+  theorem. It is not shown that a compiler term can give the meet the
+  counterexample's inputs and valuation.
 - `SimplifyLetContKeptJoinProofs.v`: shared (the exits of a body admit
   the environment of a kept handler, from what compute_handler_env is
   stated to make (no function of Simplify)); theorems
@@ -14454,45 +14456,41 @@ THE FUNCTIONS OF THE FILES OF THE NEXT THREE LISTS, each with its file
 THE WAY DOWN OF A `Let_cont` THAT IS NOT RECURSIVE, BETWEEN THE ANSWER
 OF `Join_points.compute_handler_env` AND THE CALL ON THE HANDLER: THE
 ACCUMULATOR OF THAT CALL HAS AS A READING EVERY ENVIRONMENT OF THE MODEL THAT
-IS A READING OF THE TYPING ENVIRONMENT OF THE ENVIRONMENT THAT THE JOIN ANSWERED,
-AT A SECOND TRACE THAT IS GIVEN; AND TWO CLAUSES OF `asks` WITHOUT
-THAT READING OF THE ACCUMULATOR. THE STATEMENTS OF THE STATES AND OF
-THE ACCUMULATOR ARE OF A TRACE GIVEN, NOT OF A RUN OF THE TEXT. WHAT
-THE STATEMENTS TAKE AND NOTHING SHOWS: two claims of text on the
-environment (`handler_denv_texts`: the declared
-`DE.with_code_age_relation` and `DE.bump_current_level_scope` run as
-their texts), three on the accumulator (`handler_dacc_texts`), and
-`value_text_claims` at the reading of every state; TWO CLAIMS ON THE
-TYPING ENVIRONMENT, EACH STATED AT ONE CALL (`code_age_reads_at`,
-`bump_scope_reads_at`: where the call of the typing environment
-returns, the environment answered reads, at the state after, as every
-environment of the model that the one given read as), which the
+IS A READING OF THE TYPING ENVIRONMENT OF THE ENVIRONMENT THAT THE JOIN
+ANSWERED, AT A SECOND TRACE THAT IS GIVEN; AND TWO CLAUSES OF `asks` WITHOUT
+THAT READING OF THE ACCUMULATOR. THE STATEMENTS OF THE STATES AND OF THE
+ACCUMULATOR ARE OF A TRACE GIVEN, NOT OF A RUN OF THE TEXT. WHAT THE
+STATEMENTS TAKE AND NOTHING SHOWS: two claims of text on the environment
+(`handler_denv_texts`: the declared `DE.with_code_age_relation` and
+`DE.bump_current_level_scope` run as their texts), three on the accumulator
+(`handler_dacc_texts`), and `value_text_claims` at the reading of every
+state; TWO CLAIMS ON THE TYPING ENVIRONMENT, EACH STATED AT ONE CALL
+(`code_age_reads_at`, `bump_scope_reads_at`: where the call of the typing
+environment returns, the environment answered reads, at the state after, as
+every environment of the model that the one given read as), which the
 statements of the accumulator take at the calls of every second trace
 (`handler_env_claims_at`, `kept_handler_env_claims_at`); the keepings
 `enter_flow_keeps` and `lifting_fold_keeps`, and for a kept handler
 `lifting_types_keep`. They take three laws of the readings too
-(`expr_state_laws`, `type_env_follow`, `reading_held`). THE STATEMENT
-OF THE ACCUMULATOR'S READING FOR A KEPT HANDLER
-(`kept_handler_accumulator_reads`) ASKS `decisions_keep_env`: THE
-ENVIRONMENT ANSWERED BY `Unbox_continuation_params.make_decisions` IS
-THE ONE GIVEN. A TRACE WHERE THEY DIFFER IS LEFT OUT (IN PARTICULAR,
-THE CASE WHERE A PART OF A PARAMETER IS UNBOXED). THE CLAUSE BELOW OF A
-KEPT HANDLER WITH NO JOIN (`let_cont_kept_no_join_env_asks_clause`) IS
-FOR A HANDLER THAT IS NOT AN EXCEPTION HANDLER, ON THE ARM WHERE NO
-JOIN IS MADE. THIS DOES NOT ASSERT THAT EVERY TRACE WITH AN EXCEPTION
-HANDLER OR A JOIN FAILS THE STATEMENT OF THE READING AT A GIVEN TRACE.
-EACH OF THE TWO CLAUSES
-(`let_cont_one_use_env_asks_clause`,
-`let_cont_kept_no_join_env_asks_clause`) IS A CLAUSE OF ANOTHER FILE
-(`let_cont_one_use_asks_clause` of `SimplifyLetContHandlerOneUseSpec.v`,
-`let_cont_kept_no_join_asks_clause` of
-`SimplifyLetContKeptNoJoinSpec.v`) WITHOUT ITS CONDITION THAT THE
-ACCUMULATOR OF THE CALL ON THE HANDLER HAS THE ENVIRONMENT AS A READING, the
-second with `decisions_keep_env` asked of each trace; under the
-premises of the statement of the accumulator it gives that clause, and
-what that clause asks beside the condition taken away stays asked.
-REACH IS NOT GAINED BY THESE FILES. What each statement asks and assumes is in its
-Spec file:
+(`expr_state_laws`, `type_env_follow`, `reading_held`). THE STATEMENT OF THE
+ACCUMULATOR'S READING FOR A KEPT HANDLER (`kept_handler_accumulator_reads`)
+ASKS `decisions_keep_env`: THE ENVIRONMENT ANSWERED BY
+`Unbox_continuation_params.make_decisions` IS THE ONE GIVEN. A TRACE WHERE
+THEY DIFFER IS LEFT OUT (IN PARTICULAR, THE CASE WHERE A PART OF A PARAMETER
+IS UNBOXED). THE CLAUSE BELOW OF A KEPT HANDLER WITH NO JOIN
+(`let_cont_kept_no_join_env_asks_clause`) IS FOR A HANDLER THAT IS NOT AN
+EXCEPTION HANDLER, ON THE ARM WHERE NO JOIN IS MADE. THIS DOES NOT ASSERT
+THAT EVERY TRACE WITH AN EXCEPTION HANDLER OR A JOIN FAILS THE STATEMENT OF
+THE READING AT A GIVEN TRACE. EACH OF THE TWO CLAUSES
+(`let_cont_one_use_env_asks_clause`, `let_cont_kept_no_join_env_asks_clause`)
+IS A CLAUSE OF ANOTHER FILE (`let_cont_one_use_asks_clause` of
+`SimplifyLetContHandlerOneUseSpec.v`, `let_cont_kept_no_join_asks_clause` of
+`SimplifyLetContKeptNoJoinSpec.v`) WITHOUT ITS CONDITION THAT THE ACCUMULATOR
+OF THE CALL ON THE HANDLER HAS THE ENVIRONMENT AS A READING, the second with
+`decisions_keep_env` asked of each trace; under the premises of the statement
+of the accumulator it gives that clause, and what that clause asks beside the
+condition taken away stays asked. REACH IS NOT GAINED BY THESE FILES. What
+each statement asks and assumes is in its Spec file:
 
 - `SimplifyLetContHandlerEnvCallsProofs.v`: `DE.with_code_age_relation`
   and `DE.bump_current_level_scope`; theorems `de_with_code_age_reads`,
@@ -15041,8 +15039,9 @@ the global context.
   the head what the run is there for.
 - A NAME OF A PROOFS FILE OF THE MODEL in a proof of this folder
   (`type_simple_in_term_alias`, in
-  `FlambdaPortIntArithOtherSideProofs.v`). No statement names it. If the model changes that name, this target fails,
-  and nothing else here shows it.
+  `FlambdaPortIntArithOtherSideProofs.v`). No statement names it. If the
+  model changes that name, this target fails, and nothing else here
+  shows it.
 - TWO NOTATIONS `let* x := m in k`. The port's kit has one and the model's
   `OxCamlOption` has another, at another level. Rocq refuses to import
   both in one file. Import the kit; of the model, import what does not
