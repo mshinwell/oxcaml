@@ -29,29 +29,29 @@
 
 (* This file compares the lookup of a simple in terms in two environments.
 
-   [Typing_env.type_simple_in_term_exn] (FlambdaTypingEnv.v) can choose
-   a listed alias of the canonical element of the simple, and among the
-   earliest candidates it takes the first in the list.
+   [Typing_env.type_simple_in_term_exn] (FlambdaTypingEnv.v) can choose an
+   alias listed for the canonical element of the simple: the earliest at one
+   name mode, the first in the list on a tie. Every name of a class of equal
+   simples except its canonical element is demoted to that element.
    [same_observations_on] (FlambdaTypingEnvObservationsSpec.v) compares
    two such lists by the name mode, if any, that each gives a name.
 
    The file states one law, and three pairs of environments with the
    same observations in which the lookup answers differently.
-   - [type_simple_in_term_exn_same_observations_statement]: the lookup
-     answers the same in two environments with the same observations
-     at the names, if any, of the simple and its canonical element and
-     at the listed aliases of that element, both in the first. It
-     assumes [typing_env_invariant] and [canonical_elements_earliest]
-     of the first, and [symbols_recorded] of the second.
+   - [type_simple_in_term_exn_same_observations_statement]: the lookup answers
+     the same in two environments with the same observations at the names, if
+     any, of the simple, of its canonical element in the first, and of the
+     aliases listed there for it. It assumes [canonical_elements_earliest] and
+     [typing_env_invariant] of the first, and [symbols_recorded] of the second.
    - [tie_same_observations_statement] and
-     [tie_type_simple_in_term_differs_statement]: two variables with
-     one binding time.
-   - [invariant_tie_refutes_statement]: two symbols, in environments
-     that have [typing_env_invariant].
+     [tie_type_simple_in_term_differs_statement]: two variables have one
+     binding time.
+   - [invariant_tie_refutes_statement]: two symbols are aliases, in
+     environments that have [typing_env_invariant].
    - [symbol_entry_premise_needed_statement]: the entry of a symbol
      has the normal name mode in one environment and not in the other.
 
-   The proofs are in FlambdaTypingEnvObservationsTermLookupProofs.v. *)
+   The README.md of middle_end/flambda2/rocq/ explains the term statement. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -67,9 +67,9 @@ Import ListNotations.
 (* The law                                                                  *)
 (* ======================================================================== *)
 
-(* The lookup answers the same for [s] if [t1] and [t2] have the same
-   observations at the names below and the three conditions hold
-   (FlambdaTypingEnvInvariantSpec.v, FlambdaEnvAliasesSpec.v). *)
+(* Lookup agrees under the stated observations and [canonical_elements_earliest]
+   of [t1] (FlambdaEnvAliasesSpec.v), assuming also [typing_env_invariant] of
+   [t1] and [symbols_recorded] of [t2] (FlambdaTypingEnvInvariantSpec.v). *)
 Definition type_simple_in_term_exn_same_observations_statement : Prop :=
   ∀ (P : name -> Prop) (t1 t2 : Typing_env.t)
     (min_name_mode : option Name_mode.t) (s : simple),
@@ -132,7 +132,8 @@ Definition order_3_2 : Aliases.Aliases_of_canonical_element.t :=
   [(Name_var 3%positive, Name_mode.Normal);
    (Name_var 2%positive, Name_mode.Normal)].
 
-(* The two orders give environments that have the same observations. *)
+(* The two environments differ only in the order of the aliases listed
+   for the variable 1, and have the same observations. *)
 Definition tie_same_observations_statement : Prop :=
   same_observations (tie_env order_2_3) (tie_env order_3_2).
 

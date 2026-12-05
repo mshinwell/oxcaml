@@ -91,9 +91,9 @@ Definition once_non_null_env : Typing_env.t :=
     (Typing_env.add_symbol_definition Typing_env.create 1%positive)
     (Name_symbol 1%positive) any_non_null_value.
 
-(* Both environments have [typing_env_fits] (FlambdaMeetSpec.v) and the
-   same observations. After [Typing_env.increment_scope], and after
-   [Typing_env.closure_env], they have the same observations at no [P]. *)
+(* Both environments have [typing_env_fits] (FlambdaMeetSpec.v) and the same
+   observations. After [Typing_env.increment_scope] or [Typing_env.closure_env],
+   they have the same observations at no property [P] of names. *)
 Definition hidden_equation_and_scope_statement : Prop :=
   typing_env_fits twice_non_null_env
   ∧ typing_env_fits once_non_null_env
@@ -151,9 +151,9 @@ Definition join_of (envs : list Typing_env.t) : option Meet_env.t :=
 (* [exchange_5_6] exchanges the variables 5 and 6. *)
 Definition exchange_5_6 : renaming := Renaming [(5%positive, 6%positive)] [].
 
-(* The joins of [use_pq 1 2] and [use_qp 1 2] with [use_pq 2 1] have the
-   same observations at no [P], before and after [exchange_5_6] of the
-   first. After it, [Typing_env.find] with [None] agrees at every name. *)
+(* The joins of [use_pq 1 2] and [use_qp 1 2] with [use_pq 2 1] have the same
+   observations at no property [P] of names, even after [exchange_5_6] renames
+   the first join. Then [Typing_env.find] with [None] agrees at every name. *)
 Definition join_order_not_determined_statement : Prop :=
   typing_env_fits order_pair_source_env
   ∧ typing_env_fits (use_pq 1%positive 2%positive)
