@@ -1008,7 +1008,7 @@ round which gave back its term would do so again.
 
 A caller may hold names that the term does not mention, and need the
 second renaming to do to them what the first does: `equivariant_up_to`
-says nothing of a name that is not free in the result. Such a rewrite
+requires agreement only on the free names of the result. Such a rewrite
 is given those names to avoid, and owes `equivariant_up_to_avoiding`
 (the same file, for continuations): the names given are renamed with
 the term, the second renaming renames the free names of the result as
