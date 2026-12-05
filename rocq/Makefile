@@ -711,12 +711,18 @@ FLAMBDA2_TYPES := $(addprefix $(FLAMBDA2_DIR)/, \
   types/env/FlambdaCodeAgeRelationProofs.v \
   types/env/FlambdaCodeAgeRelationSpec.v \
   types/aliases/FlambdaEnvAliases.v \
+  types/aliases/FlambdaEnvAliasesEarliestUniqueProofs.v \
+  types/aliases/FlambdaEnvAliasesEarliestUniqueSpec.v \
+  types/aliases/FlambdaEnvAliasesEarliestWellFormedProofs.v \
+  types/aliases/FlambdaEnvAliasesEarliestWellFormedSpec.v \
   types/aliases/FlambdaEnvAliasesFollowProofs.v \
   types/aliases/FlambdaEnvAliasesFollowScopeProofs.v \
   types/aliases/FlambdaEnvAliasesFollowScopeSpec.v \
   types/aliases/FlambdaEnvAliasesFollowSpec.v \
   types/aliases/FlambdaEnvAliasesInvariantProofs.v \
   types/aliases/FlambdaEnvAliasesInvariantSpec.v \
+  types/aliases/FlambdaEnvAliasesOrderExampleProofs.v \
+  types/aliases/FlambdaEnvAliasesOrderExampleSpec.v \
   types/aliases/FlambdaEnvAliasesProofs.v \
   types/aliases/FlambdaEnvAliasesRelabelAddProofs.v \
   types/aliases/FlambdaEnvAliasesRelabelAddSpec.v \
