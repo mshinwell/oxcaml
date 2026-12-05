@@ -208,6 +208,8 @@ FLAMBDA2 := $(addprefix $(FLAMBDA2_DIR)/, \
   rewrites/continuations/FlambdaDemoteScopeProofs.v \
   rewrites/continuations/FlambdaDemoteScopeSpec.v \
   rewrites/continuations/FlambdaDemoteSpec.v \
+  wellformed/FlambdaDistinctBindersProofs.v \
+  wellformed/FlambdaDistinctBindersSpec.v \
   nominal/FlambdaEquivarianceLocationsProofs.v \
   nominal/FlambdaEquivarianceLocationsSpec.v \
   nominal/FlambdaEquivarianceProofs.v \

@@ -128,6 +128,20 @@ variable that has no value and leaves only by a continuation of its
 interface (`well_formed_names_bound_statement`, from
 FlambdaScopeSpec.v).
 
+A run keeps `binders_distinct` as well (FlambdaDistinctBindersSpec.v).
+A state has distinct binders (`state_binders_distinct`) when its
+expression, the handlers that its continuation environment holds, and
+the code that its static environment binds all pass
+`binders_distinct`. A unit that passes `binders_distinct`, run on its
+own from its imports, starts in such a state
+(`unit_starts_binders_distinct_statement`). A step from such a state
+is to such a state (`step_keeps_binders_distinct_statement`), and so a
+run from such a state reaches only such states
+(`run_keeps_binders_distinct_statement`). Four equivalences say what
+`binders_distinct` asks of a `Let_set_of_closures`, of a `Let_cont`,
+of a recursive `Let_cont` and of a `Let_static`, and of the parts of
+each (`binders_distinct_let_set_statement` and the three after it).
+
 The model can express sets of closures that the compiler does not
 make (FlambdaSemanticsSpec.v says what the machine does with them).
 `sets_well_formed` is what the compiler's sets have that the model's
