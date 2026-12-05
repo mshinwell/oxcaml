@@ -118,6 +118,8 @@ EXTRACT := $(LOOP_DIR)/Extract.v
 FLAMBDA2 := $(addprefix $(FLAMBDA2_DIR)/, \
   rewrites/lets/FlambdaAliasLetsProofs.v \
   rewrites/lets/FlambdaAliasLetsSpec.v \
+  nominal/FlambdaAlphaCompareProofs.v \
+  nominal/FlambdaAlphaCompareSpec.v \
   nominal/FlambdaAlphaExitsProofs.v \
   nominal/FlambdaAlphaExitsSpec.v \
   nominal/FlambdaAlphaFreshProofs.v \
@@ -127,6 +129,10 @@ FLAMBDA2 := $(addprefix $(FLAMBDA2_DIR)/, \
   nominal/FlambdaAlphaObserversProofs.v \
   nominal/FlambdaAlphaObserversSpec.v \
   nominal/FlambdaAlphaProofs.v \
+  nominal/FlambdaAlphaRefinesModuloProofs.v \
+  nominal/FlambdaAlphaRefinesModuloSpec.v \
+  nominal/FlambdaAlphaRefinesProofs.v \
+  nominal/FlambdaAlphaRefinesSpec.v \
   nominal/FlambdaAlphaSpec.v \
   semantics/FlambdaApplyProofs.v \
   semantics/FlambdaApplySpec.v \
@@ -344,6 +350,8 @@ FLAMBDA2 := $(addprefix $(FLAMBDA2_DIR)/, \
   rewrites/calls/FlambdaNeverReturnsScopeProofs.v \
   rewrites/calls/FlambdaNeverReturnsScopeSpec.v \
   rewrites/calls/FlambdaNeverReturnsSpec.v \
+  heap/FlambdaNoArrayValueAlphaProofs.v \
+  heap/FlambdaNoArrayValueAlphaSpec.v \
   deprecated/heap-prototype/FlambdaNoArrayValueHeapMachineProofs.v \
   deprecated/heap-prototype/FlambdaNoArrayValueHeapMachineSpec.v \
   heap/FlambdaNoArrayValueObserversProofs.v \
@@ -887,9 +895,13 @@ FLAMBDA2_TYPES := $(addprefix $(FLAMBDA2_DIR)/, \
   types/grammar/FlambdaTypeRenameSpec.v \
   types/grammar/FlambdaTypeWellFormedProofs.v \
   types/grammar/FlambdaTypeWellFormedSpec.v \
+  types/naive/FlambdaTypesAlphaProofs.v \
+  types/naive/FlambdaTypesAlphaSpec.v \
   types/naive/FlambdaTypesProofs.v \
   types/naive/FlambdaTypesSpec.v \
   types/env/FlambdaTypingEnv.v \
+  types/env/FlambdaTypingEnvAlphaProofs.v \
+  types/env/FlambdaTypingEnvAlphaSpec.v \
   types/env/FlambdaTypingEnvCodeAgeProofs.v \
   types/env/FlambdaTypingEnvCodeAgeSpec.v \
   types/env/FlambdaTypingEnvExamplesProofs.v \

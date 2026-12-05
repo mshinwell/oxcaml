@@ -194,7 +194,10 @@ use the marks of the frames (section 9).
 | `FlambdaEquivarianceLocationsSpec.v` | The step with the location of an allocation given as an argument (`FlambdaSemanticsStepAtSpec.step_at`) commutes with every permutation of locations by an equation, from every state; what a step comes to, a behaviour and what a run leaves at an exit obey the laws of the interface, with their locations for their names; two locations that the state does not hold give the same result with the two exchanged; the step as a relation between a state and a result, which is equivariant and determinate up to a permutation |
 | `FlambdaExitWorldActionsSpec.v` | The two actions on what a run leaves at an exit: a state leaves a world exactly when the state renamed leaves the world renamed; refinement with the worlds related, the relation renamed; under a permutation of locations, the world that a state leaves, up to the locations allocated |
 | `FlambdaObserversActionsSpec.v` | The two actions on what may follow a unit: under a renaming, a continuation stands for an observer, no observer tells two worlds apart, and two terms are refined up to what may follow, exactly when the same holds of them renamed; under a renaming also, the two relations of a class of what a continuation may stand for, for every class that a renaming keeps; under one permutation of locations applied to both sides, what the way out compares of two worlds, and nothing of the relations of a class |
-| `FlambdaAlphaObserversSpec.v` | The relation of the observers (`FlambdaObserversSpec.worlds_observed`) between two units is kept when the second is replaced by a term that is the same up to bound names, where the code of the two units and of the static environment is closed |
+| `FlambdaAlphaObserversSpec.v` | The relation of the observers (`FlambdaObserversSpec.worlds_observed`) between two units is kept when the first or the second is replaced by a term that is the same up to bound names, where the code of the two units and of the static environment is closed; the two forms of that relation under every continuation environment (`refines_under_observers`, `refines_observed_by`) are kept so with no premise on code |
+| `FlambdaAlphaRefinesSpec.v` | In `refines` and `equivalent` of two states that differ only in the term, in `expr_refines`, `expr_equivalent`, `unit_refines`, `program_refines` and `expr_refines_up_to_locations`, either term may be replaced by a term that is the same up to bound names; the same of the refinement of two handlers or of two bodies of code from the states that have a predicate, where the predicate holds of the term and of its variant alike |
+| `FlambdaAlphaRefinesModuloSpec.v` | The same of the refinement and the equivalence with the worlds of two exits related by a relation, where the relation does not tell a world from a world that matches it (`FlambdaAlphaExitsSpec.world_match`), with two terms for which it fails at the relation that asks for equal worlds; of the relations modulo a comparison of exits, at every comparison, and of those modulo a renaming of locations, with no premise on the comparison |
+| `FlambdaAlphaCompareSpec.v` | `expr_eqb` and `expr_says_at_least`, asked with no names paired, and `FlambdaGuardScopeSpec.scope_kept` give the same answer when either of their two terms is replaced by a term that is the same up to bound names |
 | `FlambdaCompareAnyVersionProofs.v` | The comparison `expr_says_any`: `expr_says_at_least` but that two paired pieces of code need not state the same older version; asked with no names paired, it is sound for a refinement, the second term refining the first. `FlambdaForgetVersionsProofs.v`, in `rewrites/closures/`, proves with it that a term and the term with the older versions of its code taken out are equivalent |
 | `FlambdaFreshQuantifierSpec.v`, `FlambdaFreshAbstractionSpec.v` | The quantifier "for all but finitely many names"; `fresh_names`; equal abstractions of one name and of a list of distinct names, said with the quantifier |
 | `FlambdaFreshBindersSpec.v`, `FlambdaAlphaFreshSpec.v`, `FlambdaAlphaGroupSpec.v` | For each binder but the variables of a `Let_set_of_closures` (section 9), the rule that compares two binders at fresh names, and that it can be read both ways on terms with distinct binders and closed code; the recursive group as a name abstraction |
@@ -215,6 +218,14 @@ their levels, with the same laws, and says that the functions of a
 typing environment commute with it. `FlambdaMeetRenameSpec.v` has the
 action on the environment of the meet, and says that the meet
 commutes with it when the join that it is given does.
+
+Three files outside this folder say that either term of a relation may
+be replaced by a term that is the same up to bound names:
+`heap/FlambdaNoArrayValueAlphaSpec.v` of
+`expr_refines_free_of_arrays`, `types/env/FlambdaTypingEnvAlphaSpec.v`
+of `expr_refines_under` and `expr_equivalent_under`, and
+`types/naive/FlambdaTypesAlphaSpec.v` of `expr_refines_in` and
+`expr_equivalent_in`.
 
 ## 3. The binders
 
@@ -673,13 +684,68 @@ Two pairs of terms are accepted and proved not alpha-equivalent:
   not closed, so no rule renames the binder.
 
 Every statement that a bound name may be renamed has the premise that
-the code in what is renamed is closed. The comparison, from which
-they are proved, treats code as closed. Where code is not closed the
-comparison and the rules part: `expr_eqb_open_code_statement` is a
-pair that the comparison accepts and that is not alpha-equivalent. No
-more than that is shown: the statements about behaviour are not
-proved of terms whose code is not closed, and no such term is known
-to refute them. Well-formedness admits none.
+the code in what is renamed is closed, and so has each rule of
+`alpha_equivalent` that renames a bound name. The comparison, from
+which they are proved, treats code as closed. Where code is not closed
+the comparison and the rules part: `expr_eqb_open_code_statement` is a
+pair that the comparison accepts and that is not alpha-equivalent.
+Well-formedness admits no term whose code is not closed.
+
+That premise is of the renaming of a binder, and not of two terms that
+`alpha_equivalent` relates. Once two terms are so related, nothing more
+is asked of their code: `alpha_equivalent_sound_statement` has no
+premise that code is closed, and of the statements of the next
+paragraph only those of the relation of the observers between the
+worlds of two exits ask that code is closed.
+
+**A term replaced by a variant.** A variant of a term is a term that
+`alpha_equivalent` relates to it. The statements below are each of one
+relation between two terms, and each relation has two of them: where
+the relation holds of a variant of the first term and of the second
+term, it holds of the two terms (`..._from_variant_statement`); and
+where it holds of the first term and of a variant of the second, it
+holds of the two terms (`..._from_target_variant_statement`). The
+premises differ by relation.
+
+- No premise: `refines` and `equivalent` of two states that differ
+  only in the term, `expr_refines`, `expr_equivalent`, `unit_refines`,
+  `program_refines` and `expr_refines_up_to_locations`
+  (`FlambdaAlphaRefinesSpec.v`); the refinement and the equivalence
+  modulo a comparison of exits, at every comparison, and those modulo
+  a renaming of locations (`FlambdaAlphaRefinesModuloSpec.v`);
+  `refines_under_observers` and `refines_observed_by`
+  (`FlambdaAlphaObserversSpec.v`); `expr_refines_free_of_arrays`
+  (`heap/FlambdaNoArrayValueAlphaSpec.v`); and the refinements and
+  equivalences relative to a typing environment
+  (`types/env/FlambdaTypingEnvAlphaSpec.v`,
+  `types/naive/FlambdaTypesAlphaSpec.v`).
+- The predicate of states holds of the term and of its variant alike
+  (`FlambdaAlphaRefinesSpec.holds_alike`): the refinement of two
+  handlers, and of two bodies of code, from the states that have a
+  predicate (`handler_refines_from`, `code_refines_from`,
+  `code_refines_from_called`, and `handler_refines_modulo_from` and
+  `code_refines_modulo_from`).
+- The relation `R` between the worlds of two exits does not tell a
+  world from a world that matches it, in the place of the term that
+  is replaced (`FlambdaAlphaRefinesModuloSpec.kept_by_match_of_first`
+  and `kept_by_match_of_second`, with
+  `FlambdaAlphaExitsSpec.world_match`): `refines_world R` and
+  `equivalent_world R`, of two states and of two expressions. From one
+  start, two alpha-equivalent terms may leave worlds whose static
+  environments bind different code, so this premise cannot be left
+  out. At the relation that asks for equal worlds there are two
+  alpha-equivalent terms of which the second, run on its own, refines
+  itself and does not refine the first
+  (`refines_world_same_world_not_from_variant_statement`).
+- The code of the two units and the code that the static environment
+  binds is closed: the relation of the observers between the worlds
+  of two exits (`observed_variant_statement`,
+  `observed_from_variant_statement`).
+
+Three tests of two terms give the same answer where either term is
+replaced by a variant, with no premise: `expr_eqb` and
+`expr_says_at_least`, each asked with no names paired, and
+`FlambdaGuardScopeSpec.scope_kept` (`FlambdaAlphaCompareSpec.v`).
 
 ## 6. The interface
 

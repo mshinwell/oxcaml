@@ -4,10 +4,12 @@ The heap of the machine and what each primitive does to it are in
 `../semantics/FlambdaHeapSpec.v`, and its laws in
 `../semantics/FlambdaHeapLawsSpec.v`. The files here are conditions on
 terms that concern the heap: `FlambdaHeapFreeSpec.v`, and the
-`FlambdaNoArrayValue` files, of which the account is below. The
-prototype of the heap, a machine of its own written before `step` ran
-the primitives of the heap, is in `../deprecated/heap-prototype/`, with
-what it has in its README.
+`FlambdaNoArrayValue` files, of which the account is below.
+`FlambdaNoArrayValueAlphaSpec.v`, which the account does not name, says
+that in `expr_refines_free_of_arrays` either term may be replaced by a
+term that is the same up to bound names. The prototype of the heap, a
+machine of its own, is in `../deprecated/heap-prototype/`, with what
+it has in its README.
 
 ## FlambdaNoArrayValueSpec.v
 

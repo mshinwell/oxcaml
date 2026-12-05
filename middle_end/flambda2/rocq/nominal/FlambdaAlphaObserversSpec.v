@@ -51,8 +51,18 @@
    and the code that the static environment binds is closed
    (FlambdaBindersSpec.code_closed,
    FlambdaRunUnderSpec.static_code_closed).
+   [observed_from_variant_statement] is of the first unit: where the
+   relation holds of a term that is the same as the first unit up to
+   bound names and of the second unit, it holds of the first unit and
+   of the second, under the same three premises on code.
+   FlambdaObserversSpec.refines_under_observers runs two units from
+   every continuation environment whose entries are observers of the
+   slots, and FlambdaObserversSpec.refines_observed_by from every
+   continuation environment whose entries are in a class [O]. In each
+   of the two, either unit may be replaced so, with no premise on code
+   and none on [O].
 
-   This file is to be reviewed: the statement.
+   This file is to be reviewed: the statements.
 
    The proofs are in FlambdaAlphaObserversProofs.v, which needs no
    review. *)
@@ -79,3 +89,58 @@ Definition observed_variant_statement : Prop :=
       (State e' [] [] statics hp rd) ->
     refines_world (worlds_observed slots) (State e [] [] statics hp rd)
       (State e'' [] [] statics hp rd).
+
+(* The same of the first unit. Where [e] and [variant] are the same up
+   to bound names and the relation of the observers holds of [variant]
+   and [e'], it holds of [e] and [e']. The code of [e], the code of
+   [e'] and the code that [statics] binds is closed. *)
+Definition observed_from_variant_statement : Prop :=
+  forall (slots : list value_slot) (statics : static_env) (hp : heap)
+    (rd : read_record) (e variant e' : expr),
+    code_closed e = true ->
+    code_closed e' = true ->
+    static_code_closed statics ->
+    alpha_equivalent e variant ->
+    refines_world (worlds_observed slots)
+      (State variant [] [] statics hp rd) (State e' [] [] statics hp rd) ->
+    refines_world (worlds_observed slots) (State e [] [] statics hp rd)
+      (State e' [] [] statics hp rd).
+
+(* FlambdaObserversSpec.refines_under_observers runs the two units from
+   every continuation environment of observers. Where [source] and
+   [variant] are the same up to bound names and that relation holds of
+   [variant] and [target], it holds of [source] and [target]. Nothing
+   is asked of code. *)
+Definition refines_under_observers_from_variant_statement : Prop :=
+  forall (slots : list value_slot) (statics : static_env) (hp : heap)
+    (rd : read_record) (source variant target : expr),
+    alpha_equivalent source variant ->
+    refines_under_observers slots statics hp rd variant target ->
+    refines_under_observers slots statics hp rd source target.
+
+(* Where [target] and [variant] are the same up to bound names and the
+   relation holds of [source] and [variant], it holds of [source] and
+   [target]. *)
+Definition refines_under_observers_from_target_variant_statement : Prop :=
+  forall (slots : list value_slot) (statics : static_env) (hp : heap)
+    (rd : read_record) (source target variant : expr),
+    alpha_equivalent target variant ->
+    refines_under_observers slots statics hp rd source variant ->
+    refines_under_observers slots statics hp rd source target.
+
+(* The same two statements of FlambdaObserversSpec.refines_observed_by,
+   which runs the two units from every continuation environment whose
+   entries are in the class [O]. Nothing is asked of [O]. *)
+Definition refines_observed_by_from_variant_statement : Prop :=
+  forall (O : cont_value -> Prop) (statics : static_env) (hp : heap)
+    (rd : read_record) (source variant target : expr),
+    alpha_equivalent source variant ->
+    refines_observed_by O statics hp rd variant target ->
+    refines_observed_by O statics hp rd source target.
+
+Definition refines_observed_by_from_target_variant_statement : Prop :=
+  forall (O : cont_value -> Prop) (statics : static_env) (hp : heap)
+    (rd : read_record) (source target variant : expr),
+    alpha_equivalent target variant ->
+    refines_observed_by O statics hp rd source variant ->
+    refines_observed_by O statics hp rd source target.
