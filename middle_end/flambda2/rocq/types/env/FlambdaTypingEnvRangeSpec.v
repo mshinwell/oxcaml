@@ -28,69 +28,31 @@
 
 (* Typing environments and runs whose numbers are in range.
 
-   This file is to be reviewed: the definition and the statements. What
-   it is for the machine to satisfy a typing environment is
-   FlambdaTypingEnvSpec.v ([env_satisfies_strictly]); what it is for a
-   state of the machine to be in range is
-   FlambdaRangeSpec.v ([state_in_range]), where every state
-   of the run of a well-formed unit is shown to be.
+   This file is to be reviewed: the definition and the statements.
+   The README.md of middle_end/flambda2/rocq/ explains valuation and in range.
 
-   Some statements about types hold only of values in range: the tag
-   of a block has to be a tag for a [Get_tag] relation to relate the
-   block to it (FlambdaTypeMeaningSpec.v, [relation_holds]), and the
-   join of environments makes such relations. A machine state in range
-   has such values in its variables. But a typing environment is
-   satisfied through a valuation, which also gives values to the
-   variables that exist only in types, and of those the machine says
-   nothing: they were chosen where the environment was built, by a
-   join or a meet, or are the values that variables had that have gone
-   out of scope. So that the machine satisfies an environment
-   ([env_satisfies_strictly]) and is in range does not give a
-   valuation in range.
+   For [Get_tag] to relate a block to its tag, the tag must lie between 0
+   and 255 ([relation_holds], FlambdaTypeMeaningSpec.v), and the join of
+   environments makes such relations. Every state of the run of a
+   well-formed unit is in range (FlambdaRangeSpec.v), but a valuation also
+   gives values to variables that exist only in types, which the machine
+   does not fix. [env_satisfies_strictly_in_range] asks for one in range.
 
-   [env_satisfies_strictly_in_range] is the notion that does: the
-   machine satisfies the environment through a valuation all of whose
-   values are in range. It is kept by the steps by which Simplify's
-   environment follows the term, where the values that the machine
-   binds are in range, which they are in a run in range
-   (FlambdaRangeSpec.step_in_range_statement). What a join or a meet
-   does to it is for their statements to say: the witnesses that they
-   choose have to be in range where the valuations that they are given
-   are.
-
-   The statements:
-   - the notion gives the plain one;
-   - under a valuation and a static environment in range, every block
-     that a [Simple] evaluates to has a tag in range, which is a tag,
-     and fields in range: the condition on runs that the join of
-     environments takes, for any variables;
-   - a valuation that agrees with the machine gives every variable
-     that may occur in a term the value that the machine has for it,
-     so such a variable has a value in the run. (Of a variable that
-     exists only in types no agreement is asked: the valuation need
-     not give it what the machine has, if the machine has anything
-     for it.)
-   - the environment that knows nothing is satisfied so by any
-     machine, and one that the machine's variables satisfy is, if they
-     are in range;
-   - the steps keep it: a new scope, a variable defined, parameters
-     defined, a type given to a variable in scope, two [Simple]s made
-     equal, and the static environment growing;
-   - an environment that a machine in range satisfies strictly, and
-     through no valuation in range: a variable that exists only in
-     types is, by its type, a number that no tagged immediate of the
-     machine is, and a variable of the machine is the result of a
-     relation on it ([example_out_of_range_statement]).
-
-   Not here: a notion of refinement for runs in range. The statements
-   that go under a handler (FlambdaTypingEnvRefinementSpec.v) are of
-   handlers that refine whatever values, continuations and static
-   environment they run under; for handlers that refine only in runs
-   in range, the lemma of the core that they rest on has to be about
-   such runs.
-
-   The proofs are in FlambdaTypingEnvRangeProofs.v, which needs no
-   review. *)
+   The statements say that:
+   - it implies [env_satisfies_strictly] (FlambdaTypingEnvSpec.v);
+   - under a valuation and a static environment in range, every block that
+     a [Simple] evaluates to has a tag and fields in range, which suffices
+     for the join's condition on tags ([blocks_have_tags]);
+   - if the machine binds every variable that may occur in terms, a
+     valuation that agrees with it binds each to the same value;
+   - any machine satisfies [Typing_env.create] through a valuation in range;
+   - the machine's variable environment itself serves as the valuation if it
+     is in range, binds every variable that may occur in terms and strictly
+     satisfies the given typing environment;
+   - [env_satisfies_strictly_in_range] is kept by the functions of the
+     typing environment below and by a growing static environment;
+   - in an example, a machine in range satisfies an environment strictly,
+     but through no valuation in range. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -109,9 +71,9 @@ Local Open Scope Z_scope.
 (* Satisfaction through a valuation in range                                *)
 (* ======================================================================== *)
 
-(* The static environment and the variables of a state of the machine
-   satisfy a typing environment strictly, through a valuation all of
-   whose values are in range. *)
+(* The machine satisfies the typing environment as in
+   [env_satisfies_strictly] (FlambdaTypingEnvSpec.v), through a valuation
+   all of whose values are in range. *)
 Definition env_satisfies_strictly_in_range (tenv : Typing_env.t)
     (statics : static_env) (vars : env) : Prop :=
   bound_in_terms tenv vars
@@ -129,8 +91,9 @@ Definition satisfies_in_range_strictly_statement : Prop :=
 (* What a valuation in range gives                                          *)
 (* ======================================================================== *)
 
-(* Every block that a [Simple] evaluates to, made by a primitive or
-   static, has a tag in range, which is a tag, and fields in range. *)
+(* Under a static environment and a valuation in range, every block that
+   a [Simple] evaluates to, made by a primitive or static, has a tag in
+   range, hence a tag in the sense of [is_tag], and fields in range. *)
 Definition in_range_blocks_have_tags_statement : Prop :=
   ∀ (statics : static_env) (valuation : env) (simple : simple) (v : value)
     (tag : Z) (fields : list value),
@@ -142,8 +105,9 @@ Definition in_range_blocks_have_tags_statement : Prop :=
     ∧ is_tag tag
     ∧ ∀ field : value, field ∈ fields -> value_in_range field = true.
 
-(* A valuation that agrees with the machine gives every variable that
-   may occur in a term the value that the machine has for it. *)
+(* If the machine binds every variable that may occur in terms, a
+   valuation that agrees with it binds each such variable to the same
+   value. *)
 Definition agrees_in_terms_has_value_statement : Prop :=
   ∀ (tenv : Typing_env.t) (valuation vars : env) (x : variable),
     bound_in_terms tenv vars ->
@@ -155,13 +119,15 @@ Definition agrees_in_terms_has_value_statement : Prop :=
 (* Where it holds                                                           *)
 (* ======================================================================== *)
 
-(* Any machine satisfies so the environment that knows nothing. *)
+(* Any machine satisfies [Typing_env.create], the environment that knows
+   nothing, through a valuation in range. *)
 Definition create_satisfies_in_range_statement : Prop :=
   ∀ (statics : static_env) (vars : env),
     env_satisfies_strictly_in_range Typing_env.create statics vars.
 
-(* The variables of the machine that give every name its type satisfy
-   the environment so, if they are in range. *)
+(* A machine whose variables bind every variable that may occur in terms,
+   satisfy the typing environment strictly as a valuation, and are in range
+   satisfies it through a valuation in range. *)
 Definition satisfied_strictly_satisfies_in_range_statement : Prop :=
   ∀ (tenv : Typing_env.t) (statics : static_env) (vars : env),
     bound_in_terms tenv vars ->
@@ -173,8 +139,9 @@ Definition satisfied_strictly_satisfies_in_range_statement : Prop :=
 (* The environment follows the term                                         *)
 (* ======================================================================== *)
 
-(* As in FlambdaTypingEnvRefinementSpec.v, with the values that the
-   machine binds in range. *)
+(* As in FlambdaTypingEnvRefinementSpec.v, each function of the typing
+   environment below keeps [env_satisfies_strictly_in_range]. New values
+   are assumed in range, as in a run in range ([step_in_range_statement]). *)
 
 Definition increment_scope_satisfies_in_range_statement : Prop :=
   ∀ (tenv : Typing_env.t) (statics : static_env) (vars : env),
@@ -234,7 +201,8 @@ Definition add_alias_satisfies_in_range_statement : Prop :=
     env_satisfies_strictly_in_range (Typing_env.add_alias_result_t result)
       statics vars.
 
-(* The static environment grows as a program runs. *)
+(* [env_satisfies_strictly_in_range] is kept when the static environment
+   grows, as it does when a program runs. *)
 Definition satisfies_in_range_statics_extend_statement : Prop :=
   ∀ (tenv : Typing_env.t) (statics statics' : static_env) (vars : env),
     statics_extend statics statics' ->
@@ -245,12 +213,11 @@ Definition satisfies_in_range_statics_extend_statement : Prop :=
 (* An example                                                               *)
 (* ======================================================================== *)
 
-(* The variables are those of FlambdaTypingEnvExamplesSpec.v. [p]
-   exists only in types and is, by its type, the tagged immediate of a
-   number that no immediate of the machine is. [i] may occur in terms
-   and is [Is_int] of [p]. (The type of [p] is written with
-   [tag_immediate], so that it is not an alias: the environment has
-   its invariant.) *)
+(* The type of [example_p], a variable that exists only in types, requires
+   its value to be the out-of-range tagged immediate of
+   [example_big_number]. The type uses [tag_immediate] so that it is not an
+   alias. [example_i] may occur in terms, and its type is [Is_int] of
+   [example_p]. *)
 Definition example_big_number : Z := 2 ^ 70.
 
 Definition example_out_of_range_env : Typing_env.t :=
@@ -273,12 +240,12 @@ Definition example_out_of_range_env : Typing_env.t :=
 Definition example_out_of_range_vars : env :=
   [(example_i, Value_const (Naked_immediate 1))].
 
-(* The environment has its invariant, and its types are well formed.
-   The machine that binds [i] to 1 is in range and satisfies the
-   environment strictly, through the valuation that gives [p] that
-   number. A valuation that satisfies the environment and agrees with
-   the machine gives [p] a value, since [i] is the result of a
-   relation on it, and so that number: none is in range. *)
+(* The environment satisfies its invariant and its types are well formed.
+   The machine that binds [example_i] to 1 is in range and satisfies it
+   strictly, but through no valuation in range: for the type of [example_i]
+   to hold, a valuation that satisfies the environment strictly and agrees
+   with the machine gives [example_p] a value, which its type puts out of
+   range. *)
 Definition example_out_of_range_statement : Prop :=
   typing_env_invariant example_out_of_range_env
   ∧ types_well_formed example_out_of_range_env

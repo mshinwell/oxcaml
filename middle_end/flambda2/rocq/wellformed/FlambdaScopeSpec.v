@@ -25,59 +25,35 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* What a run keeps of scope: a state in which every variable and every
-   continuation that can be used is bound, and all code is closed.
+(* A condition of scope on states, which every step of a run keeps.
 
    This file is to be reviewed: [cont_in_scope] and [state_in_scope]
    against [step] (FlambdaSemanticsSpec.v), [variables_read] against the
    evaluations that [step] makes, and the statements.
 
-   A unit that passes rows 3 and 6 of well-formedness
-   (FlambdaBindersSpec.names_in_scope and [code_closed]) uses no
-   variable and no continuation that is not bound around the use. The
-   machine does not run a unit as a whole: it runs a state, in which
-   part of the unit is the expression, part is in the handlers that the
+   A unit that passes [names_in_scope] and [code_closed]
+   (FlambdaBindersSpec.v) uses no variable and no continuation that is not
+   bound around the use. The machine, though, runs a state, in which part of
+   the unit is the expression, part is in the handlers that the
    continuations keep, and part is the code of the static environment.
-   [state_in_scope] is the condition on a state that a step keeps
-   ([step_in_scope_statement]) and that the first state of such a unit
-   meets ([unit_in_scope_statement]). It says, with [outer] the
-   continuations by which the run may leave:
-   - of the expression: its free variables have values, its free
-     continuations are bound or are among [outer], and its code is
-     closed;
-   - of each handler that a continuation keeps, and of the handlers of
-     its recursive group, the same under the environments kept: the
-     free variables are bound by the environment kept, the free
-     continuations by the group, by the continuation environment kept
-     or by [outer]; and so on through the continuations kept;
-   - of a way out ([Outer k]) that a continuation environment holds: [k]
-     is among [outer];
-   - of the static environment: the code it binds is closed.
+   [state_in_scope] asks, with [outer] the continuations by which the run
+   may leave, that:
+   - the free variables of the expression have values, its free
+     continuations are bound or among [outer], and its code is closed;
+   - each handler that a continuation keeps, and each handler of its
+     recursive group, is scoped in the same way by the environments kept,
+     and so on through the continuations kept;
+   - each way out [Outer k] in a continuation environment has [k] in [outer];
+   - the code that the static environment binds is closed.
 
-   What follows of a state in scope:
-   - its step reads no variable that has no value
-     ([in_scope_reads_bound_statement]). This is where closed code is
-     needed: a call runs the body of code under the variables that it
-     binds (FlambdaModel.code_bound_variables: the parameters, and
-     [my_closure] where the code says that it is used) and nothing of
-     where the code was bound;
-   - if its step is an exit, the exit is by one of [outer]
-     ([step_in_scope_statement]). A continuation that is not bound is a
-     way out in the machine and not a fault, so this is what "no
-     continuation is used unbound" comes to.
-   [unit_run_statement] is the two for the run of a unit.
+   The first state of such a unit is in scope ([unit_in_scope_statement]).
+   A step keeps a state in scope and exits only by one of [outer]
+   ([step_in_scope_statement]), and the step of a state in scope reads no
+   variable that has no value ([in_scope_reads_bound_statement]).
+   [unit_run_statement] says the same of reads and exits for a unit's run.
 
-   What this is not about:
-   - symbols and code ids. A state in scope may mention a symbol that
-     is not bound, and a closure in it may be of code that is not
-     bound; that is row 4 of well-formedness;
-   - values. No value holds a variable or a continuation, so the
-     condition asks nothing of the values that the environments bind,
-     only which names they bind;
-   - that the names of a binder are distinct (row 5). The machine
-     shadows, and nothing here needs it.
-
-   The proofs are in FlambdaScopeProofs.v, which needs no review. *)
+   The README.md of middle_end/flambda2/rocq/ explains the terms way out and
+   closed code. The proofs are in FlambdaScopeProofs.v. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic.
@@ -99,16 +75,11 @@ Definition handler_scoped (vs : list variable) (ks : list continuation)
     (h : continuation_handler) : Prop :=
   handler_names_among vs ks h = true ∧ handler_code_closed h = true.
 
-(* A way out is one of [outer]. A closure runs its handler under the
-   environment it keeps, with the parameters bound, and with the
-   continuations of its recursive group and those it keeps: the handler
-   is scoped by these, and so is every handler of the group, since each
-   becomes such a closure when this one is applied. The continuations
-   kept are in scope in turn. A continuation with extra arguments is in
-   scope when the one inside is: the extra arguments are values. What is
-   left of an over-application names nothing; the two continuations it
-   keeps are in scope. What the return continuation of code stands for
-   is in scope when the continuation that the call returns to is. *)
+(* A way out is in scope when it is one of [outer]. A closure is in scope
+   when its handler and the handlers of its recursive group are scoped by
+   the variables it keeps and by the continuations of the group, those it
+   keeps and [outer], and when the continuations it keeps are in scope.
+   The other values are in scope when the continuations they hold are. *)
 Fixpoint cont_in_scope (outer : list continuation) (c : cont_value) : Prop :=
   match c with
   | Outer k => among k outer = true
@@ -131,9 +102,8 @@ Definition conts_in_scope (outer : list continuation) (conts : cont_env)
   fold_right (fun binding rest => cont_in_scope outer (snd binding) ∧ rest)
     True conts.
 
-(* A continuation that the expression uses and the continuation
-   environment does not bind stands for a way out by that name
-   ([resolve]); so it is to be among [outer]. *)
+(* A continuation free in the expression that the continuation environment
+   does not bind is a way out ([resolve]), so it must be among [outer]. *)
 Definition state_in_scope (outer : list continuation) (s : state) : Prop :=
   expr_scoped (map fst (state_vars s)) (map fst (state_conts s) ++ outer)
     (state_expr s)
@@ -154,7 +124,8 @@ Definition unit_in_scope_statement : Prop :=
     state_in_scope [unit_return; unit_exn]
       (State e [] [] empty_static_env empty_heap no_reads).
 
-(* A step keeps a state in scope, and an exit is by one of [outer]. *)
+(* If the step of a state in scope is defined, it reaches another state in
+   scope or exits through one of [outer]. *)
 Definition step_in_scope_statement : Prop :=
   ∀ (outer : list continuation) (s : state),
     state_in_scope outer s ->
@@ -168,13 +139,10 @@ Definition step_in_scope_statement : Prop :=
 (* A state in scope reads no variable that has no value                     *)
 (* ======================================================================== *)
 
-(* The variables whose values the step of an expression may ask for:
-   those of the simples that it evaluates. They are the free variables
-   of the defining expression of a [Let], of the value slots of a
-   [Let_set_of_closures], of the static constants of a [Let_static]
-   (code is bound, not evaluated), of the callee and the arguments of
-   an [Apply], of the arguments of an [Apply_cont], and of the
-   scrutinee of a [Switch]. A [Let_cont] reads none. *)
+(* The variables whose values the step of an expression may ask for: the
+   free variables of the simples that it evaluates. A [Let_static]
+   evaluates its static constants and not its code; a [Let_cont] reads
+   none. *)
 Definition variables_read (e : expr) : list variable :=
   match e with
   | Let _ _ defining_expr _ => free_variables_of_named defining_expr
@@ -194,9 +162,9 @@ Definition variables_read (e : expr) : list variable :=
   | Let_cont_non_recursive _ _ _ | Let_cont_recursive _ _ | Invalid => []
   end.
 
-(* The step of the state may ask for the value of a variable that has
-   none: it would then be undefined ([eval_simple] has no value on a
-   variable that is not bound, and on nothing else). *)
+(* True when the step of the state may ask for the value of a variable that
+   has none. [eval_simple] has no value for such a variable, and only for
+   such a variable. *)
 Definition reads_unbound_variable (s : state) : bool :=
   existsb (fun x => negb (is_bound x (state_vars s)))
     (variables_read (state_expr s)).
@@ -209,9 +177,9 @@ Definition in_scope_reads_bound_statement : Prop :=
 (* The run of a unit                                                        *)
 (* ======================================================================== *)
 
-(* A unit whose names are in scope and whose code is closed, run on its
-   own: no state of its run reads a variable that has no value, and if
-   it exits, that is by its return or its exception continuation. *)
+(* The unit has its names in scope and its code closed, and is run on its
+   own. If the run is defined, it reaches a state that reads no variable that
+   has no value, or it exits by the unit's return or exception continuation. *)
 Definition unit_run_statement : Prop :=
   ∀ (unit_return unit_exn : continuation) (e : expr) (n : nat),
     names_in_scope unit_return unit_exn e = true ->

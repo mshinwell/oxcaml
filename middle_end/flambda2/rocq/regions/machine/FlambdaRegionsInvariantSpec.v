@@ -25,157 +25,37 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* The invariant of the machine of regions (FlambdaRegionsSpec.v): what
-   holds of every state of a run, and what follows of the values that
-   are in it.
+(* The invariant of the machine of regions of FlambdaRegionsSpec.v.
 
-   This file is to be reviewed: all of it. It adds nothing to the
-   machine: [region_step] and the rules of FlambdaRegionsSpec.v keep
-   their text. FlambdaRegionsInvariantProofs.v proves the statements
-   at the end.
+   This file is to be reviewed: all of it. It adds nothing to the machine.
+   FlambdaRegionsInvariantProofs.v proves the statements.
 
-   The statements of FlambdaRegionsSpec.v are laws of one step. Two
-   things were said there in words and stated of no run: that the
-   symbols which the machine draws are apart from those of the term,
-   and that a value which is still there holds nothing that is gone.
-   Here both are parts of one test of a state, [region_invariant],
-   which the state that a run starts in passes and which a step keeps.
-   A second test, [no_poison], is beside it, with the same two
-   statements: no value of the state is the poison constant of the
-   kind [Region].
+   The machine draws the marks of its frames, one for each region on its
+   stack, and the symbols of local allocations, from [rs_base] up; [rs_next]
+   is the next symbol that it will draw. A symbol is of the heap
+   ([heap_symbol]) if it is below [rs_base] or the static environment of
+   the state binds it. A value holds the symbols in it at any depth
+   ([value_holds]), but a callee or an argument of a partial application
+   that is a symbol is not looked at: the machine makes a partial
+   application with no rule of regions (decision D46 is not asked of it).
 
-   THE SYMBOLS THAT THE MACHINE DRAWS ([symbols_fresh])
+   [region_invariant] has four parts. [symbols_fresh]: what is written in
+   the state (its expression, code and handlers) names no symbol at or
+   above [rs_base], and what it holds names none at or above [rs_next].
+   [values_live]: what the static environment binds holds only symbols of
+   the heap, what the frames bind passes [frames_hold], and a value of a
+   variable or a continuation is any symbol, or holds only symbols of the
+   heap. [cells_live]: the same of locations, and a cell that is not dead
+   holds what lives as long as the cell. [locations_all_bound]: the heap
+   binds every location that the state holds. The first state of a run has
+   the invariant if [region_names_fresh] holds, and a step keeps it.
 
-   - What is written (the expression of the state, the code of its
-     static environment, the handlers that its continuations hold)
-     names no symbol at or above [rs_base]. So a [Let_static] of the
-     term never binds a symbol that the machine drew.
-   - What is held (the values of the variables and of the
-     continuations, the symbols that the static environment and the
-     frames bind and what they are bound to) names no symbol at or
-     above [rs_next]. So the next symbol drawn is bound nowhere and
-     held nowhere.
-   - The marks and the local symbols of the frames were drawn: each is
-     at or above [rs_base].
-   - The mark of a frame is bound to nothing; and no symbol is bound
-     both in a frame and in the static environment of the state.
+   A second test, [no_poison], says that the state has no poison constant
+   of the kind [Region]. A run keeps it, and what follows from it is what
+   the erasure of regions needs ([usable_not_region_statement]).
 
-   This is not FlambdaRegionsSpec.region_names_fresh said of every
-   state. That test asks that the static environment binds no symbol
-   at or above [rs_base], and a run does not keep that: a local
-   allocation made with no frame binds a symbol that the machine drew
-   in the static environment of the state, for ever (decision D44).
-   Here the static environment is asked what the frames are asked:
-   nothing at or above [rs_next]. [region_names_fresh] is what the
-   test tool computes once, before the run, and it gives the invariant
-   of the first state ([region_invariant_initial_statement]).
-
-   WHAT A VALUE HOLDS ([values_live])
-
-   A symbol is of the heap ([heap_symbol]) if the machine did not draw
-   it, or if the static environment of the state binds it: a symbol of
-   the term or of the imports, or a local allocation made with no
-   frame, which nothing ends. Every other symbol that the machine drew
-   is local: in a frame, or gone, or a mark. "Of the heap" is said of
-   this machine, where such a symbol is never gone; it is not that the
-   program allocates it on its heap, nor that the symbol is bound (a
-   symbol of another unit is of the heap and bound to nothing).
-
-   - What the static environment of the state binds a symbol to holds
-     symbols of the heap only.
-   - Of what a frame binds a symbol to, each value that it holds
-     directly (a field, an element, a value slot, the contents of a
-     boxed number) is a symbol of the heap, a symbol that the same
-     frame or a frame below it binds, or a value that is not a symbol
-     and holds symbols of the heap only; and the symbols that a set of
-     closures gives its function slots are of the heap, of that frame
-     or of a frame below. So it holds nothing that is gone before it
-     is. This is what a local allocation is made of: the values of
-     simples, of which the next point asks as much. To ask only that
-     every symbol held, however deep, is of the heap, of that frame or
-     of a frame below would not be kept by a step: a field that is a
-     block which holds a local symbol could be read into a variable,
-     and the next point refuses that.
-   - A value of a variable, or one that a continuation holds (in the
-     environment of a closure, among its extra arguments, among the
-     arguments that remain of an over-application), is any symbol, or
-     a value that is not a symbol and holds symbols of the heap only.
-     A variable may hold a symbol that is gone, or a mark: decision
-     D45 is a rule about evaluating it, not about holding it. A
-     mark that is given to a region parameter is held by it as the
-     variable of a begin holds its own.
-
-   "Holds" is deep ([value_holds]): the fields of a block that is a
-   field are looked at. It stops at a partial application, of which
-   only this is asked: its callee and each of its arguments is any
-   symbol, or holds symbols of the heap only. A partial application is
-   a value that the machine makes with no rule of regions (decision
-   D46 is not asked of it), so it may keep a local value among its
-   arguments, and go on keeping it when it is gone.
-
-   WHAT FOLLOWS
-
-   - A symbol that is bound is bound to something that holds only
-     symbols that are bound, or that the machine did not draw: a live
-     value holds only live values
-     ([live_holds_live_statement]).
-   - What the static environment of the state binds holds no symbol of
-     a frame: a heap value holds nothing local
-     ([heap_holds_no_local_statement]). The values of the model that
-     are not symbols are heap values too, and the same is said of
-     those that a variable holds ([kept_holds_no_local_statement]).
-   - The values that a run exits with: each is a symbol, or holds
-     only what is live ([exit_values_kept_statement]). No more can be
-     said from the invariant. The arguments that the term gives at
-     the exit were evaluated there, and so are live (decision D45).
-     But a continuation may hold extra arguments, which were
-     evaluated where the continuation was made, at a call that gave
-     them to its exception continuation; they go to the exit as they
-     are, and the invariant asks of them what it asks of a variable.
-     That they are still live when the exit is reached is not stated
-     here: of a run from the state that the test tool starts in it is
-     FlambdaRegionsCallsSpec.exit_values_usable_statement.
-   - What is gone stays gone, over a run and not one step
-     ([gone_stays_gone_run_statement]).
-   Each stops at a partial application, as above.
-
-   NO POISON OF THE KIND [Region] ([no_poison])
-
-   A begin binds its variable to a mark, and a mark is no value that
-   may be evaluated. The machine of
-   FlambdaSemanticsSpec.v has one value of the kind [Region], the
-   poison constant of that kind, and it would let a term give that to
-   a region parameter (FlambdaRegionsSpec.v, "a region given to a
-   continuation"). FlambdaRegionsSpec.erase is not meant for such a
-   term. [no_poison] is the test that the state has no such constant
-   anywhere: in what is written (the expression, the handlers that
-   the continuations hold, the code) and, deeply, in what is held (the
-   values of the variables and of the continuations, what the static
-   environment and the frames bind). The state that a run starts in
-   passes it if the term and the static environment have no such
-   constant (FlambdaRegionsSpec.no_region_poison,
-   [statics_no_region_poison]), and a step keeps it: no primitive
-   makes the constant. What follows is what the erasure needs: a value
-   of the state that may be evaluated is not of the kind [Region]
-   ([usable_not_region_statement]).
-
-   It is a test apart from [region_invariant]: neither needs the
-   other.
-
-   WHAT IS NOT HERE
-
-   - Nothing about the plain run of the term with its regions dropped:
-     that is FlambdaRegionsErasureSpec.v, which needs this file.
-   - Of the heap of the state, no more than [cells_live] and
-     [locations_all_bound] say: of a cell whose frame is gone, not
-     how long what it holds lives (what it holds still names no
-     symbol at or above [rs_next]); and nothing of what the heap of a
-     term and that of the term with its regions dropped have in
-     common.
-   - That the symbols bound are bound once. A frame and the static
-     environment bind no symbol in common, and the mark of a frame is
-     bound to nothing; that two frames bind no symbol in common is
-     true, and is not asked, as nothing here needs it. *)
+   The README.md of middle_end/flambda2/rocq/ explains the terms a step and
+   the static environment. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
@@ -188,11 +68,9 @@ Import ListNotations.
 (* What a value holds                                                       *)
 (* ======================================================================== *)
 
-(* Every symbol that the value holds is one of [ok]: the value itself
-   if it is a symbol, and the symbols in its fields, its elements and
-   its value slots, however deep. Of a partial application: its callee
-   and each of its arguments is any symbol, or holds symbols of [ok]
-   only. *)
+(* Every symbol that the value holds, at any depth, satisfies [ok], the
+   value itself if it is a symbol. Of a partial application, its callee and
+   each of its arguments is any symbol, or holds only symbols of [ok]. *)
 Fixpoint value_holds (ok : symbol -> bool) (v : value) : bool :=
   match v with
   | Value_const _ | Value_boxed_number _ | Value_location _ => true
@@ -201,6 +79,9 @@ Fixpoint value_holds (ok : symbol -> bool) (v : value) : bool :=
   | Value_symbol s => ok s
   | Value_block _ fields => forallb (value_holds ok) fields
   | Value_immutable_array elements => forallb (value_holds ok) elements
+  (* CR-someday mshinwell: A symbol that is the callee or an argument of a
+     partial application is not looked at: what the statements conclude
+     does not cover it, and it may be gone (decision D46). *)
   | Value_partial_application callee args _ =>
     match callee with
     | Value_symbol _ => true
@@ -215,17 +96,21 @@ Fixpoint value_holds (ok : symbol -> bool) (v : value) : bool :=
          args
   end.
 
-(* What a variable may hold: any symbol, or a value that is not a
-   symbol and holds symbols of [ok] only. It is what [value_holds] asks
-   of the callee and of the arguments of a partial application. *)
+(* What a variable may hold: any symbol, even one that is gone or a mark
+   (decision D45 is about evaluating a value, not holding it), or a value
+   that is not a symbol and holds only symbols of [ok]. *)
 Definition value_kept (ok : symbol -> bool) (v : value) : bool :=
   match v with
+  (* CR-someday mshinwell: Symbols among the values that a run exits with
+     are not looked at, so [exit_values_kept_statement] does not say that
+     they may be evaluated. From the state that the test tool starts in,
+     [exit_values_usable_statement] (FlambdaRegionsCallsSpec.v) says it. *)
   | Value_symbol _ => true
   | _ => value_holds ok v
   end.
 
-(* The same of what a symbol is bound to. The symbols that a static set
-   of closures gives its function slots are held too. *)
+(* [value_holds] of what a symbol is bound to, including the symbols that
+   a static set of closures gives its function slots. *)
 Definition allocated_holds (ok : symbol -> bool)
     (allocated : statically_allocated_value) : bool :=
   match allocated with
@@ -240,18 +125,18 @@ Definition allocated_holds (ok : symbol -> bool)
   | Static_immutable_array elements => forallb (value_holds ok) elements
   end.
 
-(* What a local allocation holds directly: a symbol of [near], or a
-   value that is not a symbol and holds symbols of [ok] only. With
-   [near] and [ok] the same it is [value_holds]. *)
+(* What a local allocation holds directly: a symbol of [near], or a value
+   that is not a symbol and holds only symbols of [ok]. With [near] and
+   [ok] the same it is [value_holds]. *)
 Definition value_placed (near ok : symbol -> bool) (v : value) : bool :=
   match v with
   | Value_symbol s => near s
   | _ => value_holds ok v
   end.
 
-(* The same of what a symbol is bound to: each value that it holds
-   directly, and the symbols that a static set of closures gives its
-   function slots, which are to be of [near]. *)
+(* [value_placed] of each value held directly by what a symbol is bound
+   to; the symbols that a static set of closures gives its function slots
+   are of [near]. *)
 Definition allocated_placed (near ok : symbol -> bool)
     (allocated : statically_allocated_value) : bool :=
   match allocated with
@@ -267,9 +152,9 @@ Definition allocated_placed (near ok : symbol -> bool)
     forallb (value_placed near ok) elements
   end.
 
-(* What a continuation holds is kept: the environment of a closure and
-   the continuations that it was defined under, the extra arguments,
-   the arguments that remain of an over-application. *)
+(* [value_kept] of what a continuation holds: the environment of a closure
+   and the continuations that it was defined under, the extra arguments,
+   and the arguments that remain of an over-application. *)
 Fixpoint cont_kept (ok : symbol -> bool) (c : cont_value) : bool :=
   match c with
   | Closure _ vars conts _ =>
@@ -288,10 +173,10 @@ Fixpoint cont_kept (ok : symbol -> bool) (c : cont_value) : bool :=
 (* The symbols that the machine draws                                       *)
 (* ======================================================================== *)
 
-(* What a continuation has that is written names no symbol at or above
-   [base]: its handler, the handlers of its recursive group, and the
-   same of the continuations that it holds. What it holds names no
-   symbol at or above [next]. *)
+(* What is written in a continuation (its handler and the handlers of its
+   recursive group) names no symbol at or above [base], what it holds
+   names none at or above [next], and the same holds of the continuations
+   that it holds. *)
 Fixpoint cont_below (base next : symbol) (c : cont_value) : bool :=
   match c with
   | Closure h vars conts recursive =>
@@ -313,8 +198,8 @@ Fixpoint cont_below (base next : symbol) (c : cont_value) : bool :=
 Definition symbol_between (base next s : symbol) : bool :=
   Pos.leb base s && Pos.ltb s next.
 
-(* The symbols of a frame were drawn, and what it binds them to names
-   no symbol at or above [next]. *)
+(* The mark and the local symbols of a frame were drawn, and what the frame
+   binds its local symbols to names no symbol at or above [next]. *)
 Definition frame_fresh (base next : symbol) (f : frame) : bool :=
   symbol_between base next (frame_mark f)
   && forallb
@@ -322,7 +207,9 @@ Definition frame_fresh (base next : symbol) (f : frame) : bool :=
           symbol_between base next s && allocated_below next allocated)
        (frame_locals f).
 
-(* The first part of the invariant. *)
+(* The first part of the invariant. The static environment of the state
+   may bind symbols that the machine drew, those of the local allocations
+   made with no frame (decision D44), but none at or above [rs_next]. *)
 Definition symbols_fresh (rs : region_state) : bool :=
   let s := rs_state rs in
   let base := rs_base rs in
@@ -355,8 +242,8 @@ Definition symbols_fresh (rs : region_state) : bool :=
 (* What is live                                                             *)
 (* ======================================================================== *)
 
-(* A symbol of the heap: one that the machine did not draw, or one that
-   the static environment of the state binds. *)
+(* A symbol of the heap: one below [rs_base], bound or not, or one that the
+   static environment of the state binds. *)
 Definition heap_symbol (rs : region_state) (s : symbol) : bool :=
   negb (drawn rs s)
   || is_some (lookup s (static_values (state_statics (rs_state rs)))).
@@ -365,10 +252,9 @@ Definition heap_symbol (rs : region_state) (s : symbol) : bool :=
 Definition local_in (frames : list frame) (s : symbol) : bool :=
   is_some (lookup s (live_locals frames)).
 
-(* Of what each frame binds, each value held directly is a symbol of the
-   heap, of that frame or of a frame below it, or a value that is not a
-   symbol and holds symbols of the heap only. The newest frame is
-   first. *)
+(* Of what each frame binds, newest first, each value held directly is a
+   symbol of the heap, of that frame or of a frame below it, or a value
+   that is not a symbol and holds only symbols of the heap. *)
 Fixpoint frames_hold (rs : region_state) (frames : list frame) : bool :=
   match frames with
   | [] => true
@@ -399,12 +285,9 @@ Definition values_live (rs : region_state) : bool :=
 (* What a cell holds lives at least as long as the cell: the third
    part of the invariant. *)
 
-(* Every location that the value holds is one of [ok]: the value
-   itself if it is a location, and the locations in its fields, its
-   elements and its value slots, however deep. Of a partial
-   application: its callee and each of its arguments is any location,
-   or holds locations of [ok] only. It is [value_holds], of
-   locations. *)
+(* [value_holds] of locations: every location that the value holds, at any
+   depth, satisfies [ok]. Of a partial application, its callee and each of
+   its arguments is any location, or holds only locations of [ok]. *)
 Fixpoint value_holds_cells (ok : location -> bool) (v : value) : bool :=
   match v with
   | Value_const _ | Value_boxed_number _ | Value_symbol _ => true
@@ -413,6 +296,9 @@ Fixpoint value_holds_cells (ok : location -> bool) (v : value) : bool :=
   | Value_location l => ok l
   | Value_block _ fields => forallb (value_holds_cells ok) fields
   | Value_immutable_array elements => forallb (value_holds_cells ok) elements
+  (* CR-someday mshinwell: A location that is the callee or an argument of a
+     partial application is not looked at: what the statements conclude
+     does not cover it. *)
   | Value_partial_application callee args _ =>
     match callee with
     | Value_location _ => true
@@ -431,6 +317,9 @@ Fixpoint value_holds_cells (ok : location -> bool) (v : value) : bool :=
    location and holds locations of [ok] only. *)
 Definition value_kept_cells (ok : location -> bool) (v : value) : bool :=
   match v with
+  (* CR-someday mshinwell: A location that a variable or a continuation holds
+     directly is not looked at: the invariant does not say that it is not
+     the location of a dead cell. *)
   | Value_location _ => true
   | _ => value_holds_cells ok v
   end.
@@ -473,13 +362,9 @@ Definition cell_in (rs : region_state) (frames : list frame) (l : location)
   | None => false
   end.
 
-(* A value that is held directly by what is in the frames given, the
-   newest first, lives as long: a symbol or a location of the heap, of
-   the first of those frames or of one below it; or a value that is
-   neither and holds symbols and locations of the heap only, but for
-   the callee and the arguments of a partial application in it, each
-   of which may be any symbol or any location ([value_holds],
-   [value_holds_cells]). *)
+(* A value held directly by what is in the frames given, newest first,
+   lives as long: [value_placed] and [value_placed_cells], where a symbol or
+   a location held directly may be of the heap or of these frames. *)
 Definition value_placed_in (rs : region_state) (frames : list frame)
     (v : value) : bool :=
   value_placed (fun s => heap_symbol rs s || local_in frames s)
@@ -487,21 +372,21 @@ Definition value_placed_in (rs : region_state) (frames : list frame)
   && value_placed_cells (fun l => heap_location rs l || cell_in rs frames l)
        (heap_location rs) v.
 
-(* A value that a cell of the heap, or the static environment, holds:
-   it holds symbols and locations of the heap only, but for the
-   callee and the arguments of a partial application in it, each of
-   which may be any symbol or any location. *)
+(* What a cell of the heap, or the static environment, may hold: symbols
+   and locations of the heap only, but for the callee and the arguments of
+   a partial application, which may be any symbol or location. *)
 Definition value_holds_heap (rs : region_state) (v : value) : bool :=
   value_holds (heap_symbol rs) v && value_holds_cells (heap_location rs) v.
 
-(* What a cell holds lives at least as long as the cell. Nothing is
-   asked of a cell whose frame is gone. *)
+(* What a cell holds lives at least as long as the cell. *)
 Definition cell_holds (rs : region_state) (l : location) (c : cell) : bool :=
   match lookup l (rs_cells rs) with
   | None => forallb (value_holds_heap rs) (values_of_cell c)
   | Some m =>
     match frames_from m (rs_frames rs) with
     | Some frames => forallb (value_placed_in rs frames) (values_of_cell c)
+    (* CR-someday mshinwell: Nothing is asked of a cell whose frame is gone:
+       the invariant does not say how long what such a cell holds lives. *)
     | None => true
     end
   end.
@@ -523,18 +408,10 @@ Fixpoint frames_hold_cells (rs : region_state) (frames : list frame) : bool :=
     && frames_hold_cells rs below
   end.
 
-(* The invariant of the cells. Every cell that a local allocation made
-   is bound in the heap, and its mark was drawn. Every entry of the
-   heap, those that a later store hides too, holds what lives as long
-   as its cell, and names no symbol at or above [rs_next], in what a
-   partial application keeps too: a read binds a variable to what
-   the cell holds, and [symbols_fresh] asks it of the variables. The
-   static environment holds locations of the heap only; a frame
-   holds directly locations of the heap, of its own or of a frame
-   below; a variable and a continuation hold any location, and
-   otherwise locations of the heap only. And no two frames have the
-   same mark: the frame that a cell is in is then one frame, and
-   while it is on the stack so are the frames below it. *)
+(* The third part of the invariant: the marks of the frames are distinct,
+   each cell listed is bound in the heap with a drawn mark, every entry of
+   the heap passes [cell_holds] and names no symbol at or above [rs_next],
+   and locations are held as [values_live] asks of symbols. *)
 Definition cells_live (rs : region_state) : bool :=
   let s := rs_state rs in
   distinct (map frame_mark (rs_frames rs))
@@ -558,11 +435,9 @@ Definition cells_live (rs : region_state) : bool :=
   && forallb (fun '(_, c) => cont_kept_cells (heap_location rs) c)
        (state_conts s).
 
-(* The heap of the state binds every location that the state holds,
-   in what its frames bind too: the fourth part of the invariant. It
-   is FlambdaLocationsMachineSpec.state_locations_bound of the state
-   that [step] is given, as a test. A location that nothing binds
-   could be the one that a later allocation draws. *)
+(* The fourth part of the invariant: [state_locations_bound]
+   (FlambdaLocationsMachineSpec.v), as a test, of the state that [step] is
+   given. This includes locations in the allocations that the frames bind. *)
 Definition locations_all_bound (rs : region_state) : bool :=
   let s := with_statics (rs_state rs) (live_statics rs) in
   forallb (fun l => is_bound l (state_heap s)) (locations_of_state s).
@@ -596,9 +471,8 @@ Fixpoint cont_no_region_poison (c : cont_value) : bool :=
   | Return_at _ return_to => cont_no_region_poison return_to
   end.
 
-(* The test: nothing that the state has written, and nothing that it
-   holds, in the cells of its heap too, is the poison constant of the
-   kind [Region]. *)
+(* The test: nothing that the state has written or holds, including the
+   cells of its heap, is the poison constant of the kind [Region]. *)
 Definition no_poison (rs : region_state) : bool :=
   let s := rs_state rs in
   no_region_poison (state_expr s)
@@ -616,17 +490,15 @@ Definition no_poison (rs : region_state) : bool :=
 (* Statements                                                               *)
 (* ======================================================================== *)
 
-(* The state that a run starts in has the invariant, if the symbols
-   that the machine draws are apart from those of the term and of the
-   static environment that it is run in, and that static environment
-   holds no location: the test that the test tool makes
-   ([region_names_fresh]). *)
+(* The state that a run of [e] in [statics] starts in has the invariant if
+   it passes [region_names_fresh], the test that the test tool makes: the
+   symbols drawn from [base] on are fresh, and [statics] holds no location. *)
 Definition region_invariant_initial_statement : Prop :=
   ∀ (e : expr) (statics : static_env) (base : symbol),
     region_names_fresh base e statics = true ->
     region_invariant (initial_region_state e statics base) = true.
 
-(* A step keeps it. *)
+(* A step keeps the invariant. *)
 Definition region_step_keeps_invariant_statement : Prop :=
   ∀ rs rs' : region_state,
     region_invariant rs = true ->
@@ -640,9 +512,8 @@ Definition region_run_keeps_invariant_statement : Prop :=
     region_run fuel rs = Region_step rs' ->
     region_invariant rs' = true.
 
-(* A symbol that may be evaluated: FlambdaRegionsSpec.value_usable of
-   it. One that the machine did not draw, or one that [live_statics]
-   binds. *)
+(* A symbol that may be evaluated ([value_usable]): one below [rs_base], or
+   one that [live_statics] binds. *)
 Definition live_symbol (rs : region_state) (s : symbol) : bool :=
   value_usable rs (Value_symbol s).
 
@@ -651,8 +522,8 @@ Definition not_local_symbol (rs : region_state) (s : symbol) : bool :=
   live_symbol rs s && negb (value_local rs (Value_symbol s)).
 
 (* A live value holds only live values: what a symbol is bound to, in a
-   frame or in the static environment of the state, holds only symbols
-   that may be evaluated. *)
+   frame or in the static environment of the state, holds only symbols that
+   may be evaluated. *)
 Definition live_holds_live_statement : Prop :=
   ∀ (rs : region_state) (s : symbol)
     (allocated : statically_allocated_value),
@@ -677,11 +548,9 @@ Definition kept_holds_no_local_statement : Prop :=
     lookup x (state_vars (rs_state rs)) = Some v ->
     value_kept (not_local_symbol rs) v = true.
 
-(* The values that a run exits with are each a symbol, or a value that
-   is not a symbol and holds only symbols that may be evaluated. The
-   state is the one that the run left by, which has the invariant. A
-   symbol at the exit need not be one that may be evaluated: see the
-   header. *)
+(* The state at which a run exits has the invariant, and each value that it
+   exits with is a symbol, or a value that is not a symbol and holds only
+   symbols that may be evaluated. *)
 Definition exit_values_kept_statement : Prop :=
   ∀ (fuel : nat) (rs rs' : region_state) (k : continuation)
     (vs : list value),
@@ -690,8 +559,8 @@ Definition exit_values_kept_statement : Prop :=
     region_invariant rs' = true
     ∧ forallb (value_kept (live_symbol rs')) vs = true.
 
-(* What is gone stays gone, over a run: FlambdaRegionsSpec.gone of a
-   state that has the invariant holds of every state that a run from it
+(* What is gone stays gone over a run: from a state that has the
+   invariant, a symbol that is [gone] is gone in every state that a run
    comes to. *)
 Definition gone_stays_gone_run_statement : Prop :=
   ∀ (fuel : nat) (rs rs' : region_state) (s : symbol),
@@ -722,9 +591,9 @@ Definition region_run_keeps_no_poison_statement : Prop :=
     region_run fuel rs = Region_step rs' ->
     no_poison rs' = true.
 
-(* In such a state, a simple whose value may be evaluated has a value
-   that is not of the kind [Region]. So a parameter that is a region
-   is given a mark, or nothing that the machine has a step for. *)
+(* In a state that passes [no_poison], a simple that is not the poison
+   constant of the kind [Region] and whose value may be evaluated has a
+   value that is not of that kind. *)
 Definition usable_not_region_statement : Prop :=
   ∀ (rs : region_state) (s : simple) (v : value),
     no_poison rs = true ->
@@ -737,7 +606,8 @@ Definition usable_not_region_statement : Prop :=
 (* What the invariant says of cells                                         *)
 (* ======================================================================== *)
 
-(* A cell that is dead stays dead: its mark does not come back. *)
+(* A cell that is dead stays dead after a step: its mark does not come
+   back. *)
 Definition dead_cell_stays_dead_statement : Prop :=
   ∀ (rs rs' : region_state) (l : location),
     region_invariant rs = true ->
@@ -745,8 +615,8 @@ Definition dead_cell_stays_dead_statement : Prop :=
     cell_dead rs l = true ->
     cell_dead rs' l = true.
 
-(* What a cell that is not dead holds may be evaluated: a read of a
-   live cell gives no dead value. *)
+(* Each field or array element of a cell that is not dead may be
+   evaluated. *)
 Definition live_cell_holds_usable_statement : Prop :=
   ∀ (rs : region_state) (l : location) (c : cell) (v : value),
     region_invariant rs = true ->
@@ -755,8 +625,9 @@ Definition live_cell_holds_usable_statement : Prop :=
     v ∈ values_of_cell c ->
     value_usable rs v = true.
 
-(* A cell of the heap holds nothing local, however deep, but in what
-   a partial application keeps. *)
+(* A cell of the heap, one that no local allocation made in a frame, holds
+   nothing local at any depth, but in what a partial application holds
+   directly. *)
 Definition heap_cell_holds_no_local_statement : Prop :=
   ∀ (rs : region_state) (l : location) (c : cell) (v : value),
     region_invariant rs = true ->

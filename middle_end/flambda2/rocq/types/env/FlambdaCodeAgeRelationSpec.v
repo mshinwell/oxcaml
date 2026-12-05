@@ -25,8 +25,7 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* The order that a code age relation stands for, and what the functions
-   of the compiler answer in terms of it.
+(* The order of code age relations, and what the compiler's functions answer.
 
    This file is to be reviewed: [same_or_newer], the order;
    [well_formed], the condition that [Code_age_relation.add] does not
@@ -37,79 +36,28 @@
    are FlambdaCodeAgeRelation.v, a transcription of
    types/env/code_age_relation.ml.
 
-   The order. A relation maps a code id to the code id of which it is a
-   newer version. [same_or_newer rel id id'] says that [id] is [id'] or a
-   newer version of it: that [id'] is reached from [id] by following the
-   relation, in no step or more. It is the order that the compiler means
-   where a code id stands for "that code or a newer version of it": in a
-   function type, in a direct call, and in the list of a call of known
-   arity (terms/call_kind.mli: "or a simplified version thereof").
-   - It is reflexive and transitive, whatever the relation.
-   - The older versions of one code are a chain: of two codes that one
-     code is a newer version of, one is a newer version of the other
-     ([older_versions_chain_statement]). A relation gives a code id one
-     older version, so the codes reached from one code id are reached one
-     after the other. Two newer versions of one code need not be
-     comparable: they are siblings.
-   - It is antisymmetric where the relation is [well_formed]: where no
-     code id is reached from its own older version, so that following
-     the relation never comes back. The compiler says of its relation
-     that it "forms a partial order", and that is so of a well-formed
-     one. The compiler's [add] does not check it (its own comment asks
-     for the check): adding to a well-formed relation keeps it
-     well-formed exactly when the older code is not the newer one or a
-     newer version of it ([add_well_formed_statement]). [add] gives the
-     newer code id a new older version and so forgets the one it had:
-     what is said here is of well-formedness, and not that the order of
-     the relation before is kept.
-     [add_unchecked_statement] has a relation that two calls of [add]
-     make from the empty one and that is not well-formed, and a question
-     that [has_older_version_in] does not answer on it in any number of
-     steps: there the compiler's function does not return.
+   A relation maps a code id to the code id of which it is a newer
+   version. [same_or_newer rel id id'] says that [id] is [id'] or a newer
+   version of it. This is what the compiler means where a code id stands
+   for "that code or a newer version of it": in a function type, in a
+   direct call, and in the list of a call of known arity
+   (terms/call_kind.mli: "or a simplified version thereof"). The order is
+   reflexive and transitive, and the older versions of one code form a
+   chain. The compiler says that its relation "forms a partial order"; the
+   order is antisymmetric where the relation is [well_formed], which
+   [Code_age_relation.add] does not check. [add_well_formed_statement]
+   says when [add] keeps a relation well-formed, and
+   [add_unchecked_statement] gives one on which a search does not end.
 
-   Deciding the order. [same_or_newer_b] follows the relation from a
-   code id, for one step more than the relation has pairs, and decides
-   the order of every relation, one with a cycle too
-   ([same_or_newer_b_decides_statement]): a code id that is reached is reached
-   before a code id is met twice. It is the model's own function and not
-   one of the compiler's; FlambdaCodeAgeCallsSpec.v uses it.
-
-   What the compiler's functions answer. The statements are of the three
-   functions FOR ONE COMPILATION UNIT ([has_older_version_in_unit] and
-   the two others): every code id is of the current unit, so the
-   resolver is never asked, and the relation given is the only one that
-   is followed. They are not statements of the functions with a resolver
-   that answers: there the compiler leaves the relation that it was given
-   and goes on in that of another unit, which [same_or_newer] of the
-   first relation does not see, and it may answer [Unknown]. Of those
-   only what the last four statements say is claimed here, each of one
-   step or two of the function: a missing relation makes
-   [has_older_version_in] and [meet] answer [Unknown] and makes [meet_set]
-   keep both code ids, which is then more than the codes that both sets
-   allow; and a relation that the resolver gives is followed.
-   For one compilation unit, and with more steps than the relation has
-   pairs:
-   - [has_older_version_in_unit] answers [Known true] exactly where the
-     code id is one of the candidates or a newer version of one
-     ([set_allows]); on a well-formed relation it always answers, and
-     never [Unknown];
-   - [meet_in_unit], on a well-formed relation, answers the newer of two
-     code ids of which one is the other or a newer version of it, and
-     [Bottom] for two that are not so related;
-   - [meet_set_in_unit] answers a set that allows exactly the code ids
-     that both sets allow, and answers [Bottom] only where the two sets
-     allow no code id in common. It does not answer [Bottom] wherever
-     they allow none: two empty sets are equal, and the answer is then
-     the empty set ([meet_set_in_unit_empty_statement]). On a well-formed
-     relation it always answers.
-   The number of steps is that of the model's bounded functions
-   (FlambdaCodeAgeRelation.v): nothing here is a bound on the compiler's
-   own recursion. Of a relation that is not well-formed, what is said
-   is the first of the three and, of [meet_set], what an answer means
-   where there is one.
-
-   The proofs are in FlambdaCodeAgeRelationProofs.v, which needs no
-   review. *)
+   The functions for one compilation unit never ask the resolver, which
+   gives the relation of another unit. All their statements but
+   [meet_set_in_unit_empty_statement] and [add_unchecked_statement] assume
+   more steps than the relation has pairs: steps of the model's bounded
+   functions (FlambdaCodeAgeRelation.v), not a bound on the compiler's
+   recursion. The statements under the last heading are of one step or two
+   of the functions with a resolver. The proofs are in
+   FlambdaCodeAgeRelationProofs.v, which needs no review (README.md of
+   middle_end/flambda2/rocq/). *)
 
 From Stdlib Require Import PArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -163,7 +111,9 @@ Fixpoint same_or_newer_within (steps : nat) (rel : Code_age_relation.t)
        end
   end.
 
-(* Whether [id] is [id'] or a newer version of it. *)
+(* Whether [id] is [id'] or a newer version of it, following the relation
+   for one step more than it has pairs. It is not a function of the
+   compiler. *)
 Definition same_or_newer_b (rel : Code_age_relation.t) (id id' : code_id)
     : bool :=
   same_or_newer_within (S (length rel)) rel id id'.
@@ -187,8 +137,8 @@ Definition older_versions_chain_statement : Prop :=
     same_or_newer rel id older' ->
     same_or_newer rel older older' ∨ same_or_newer rel older' older.
 
-(* On a well-formed relation the order is antisymmetric: a partial
-   order. *)
+(* On a well-formed relation the order is antisymmetric, and so a
+   partial order. *)
 Definition well_formed_antisymmetric_statement : Prop :=
   ∀ (rel : Code_age_relation.t) (id id' : code_id),
     well_formed rel ->
@@ -208,7 +158,8 @@ Definition add_well_formed_statement : Prop :=
     (well_formed (Code_age_relation.add rel newer older)
      <-> ~ same_or_newer rel older newer).
 
-(* [same_or_newer_b] decides the order, of every relation. *)
+(* [same_or_newer_b] decides the order on every relation, including one
+   with a cycle. *)
 Definition same_or_newer_b_decides_statement : Prop :=
   ∀ (rel : Code_age_relation.t) (id id' : code_id),
     same_or_newer_b rel id id' = true <-> same_or_newer rel id id'.
@@ -217,8 +168,12 @@ Definition same_or_newer_b_decides_statement : Prop :=
 (* The functions of the compiler, for one compilation unit                  *)
 (* ======================================================================== *)
 
-(* The three functions where every code id is of the current unit: there
-   is one compilation unit, and no relation of another unit. *)
+(* The three functions for one compilation unit: every code id is of the
+   current unit, so the resolver is never asked. *)
+(* CR-someday mshinwell: The statements of this section are for one
+   compilation unit. With other units, the compiler follows a relation that
+   the resolver gives, which [same_or_newer] of the relation given does not
+   see, or answers [Unknown] where the resolver gives none. *)
 Definition has_older_version_in_unit (steps : nat)
     (rel : Code_age_relation.t) (id : code_id) (candidates : list code_id)
     : option (Or_unknown.t bool) :=
@@ -245,7 +200,8 @@ Definition has_older_version_in_unit_true_statement : Prop :=
      = Some (Or_unknown.Known true)
      <-> set_allows rel candidates id).
 
-(* On a well-formed relation it answers, and not [Unknown]. *)
+(* On a well-formed relation it answers, and its answer is not
+   [Unknown]. *)
 Definition has_older_version_in_unit_answers_statement : Prop :=
   ∀ (steps : nat) (rel : Code_age_relation.t) (id : code_id)
     (candidates : list code_id),
@@ -255,9 +211,8 @@ Definition has_older_version_in_unit_answers_statement : Prop :=
       has_older_version_in_unit steps rel id candidates
       = Some (Or_unknown.Known answer).
 
-(* [meet] answers the newer of two code ids of which one is the other or
-   a newer version of it, [Bottom] for two that are not so related, and
-   nothing else. *)
+(* On a well-formed relation, [meet] answers [Ok] of the newer of two code
+   ids exactly where one is the other or a newer version of it. *)
 Definition meet_in_unit_ok_statement : Prop :=
   ∀ (steps : nat) (rel : Code_age_relation.t) (id1 id2 id : code_id),
     well_formed rel ->
@@ -266,6 +221,8 @@ Definition meet_in_unit_ok_statement : Prop :=
      <-> (same_or_newer rel id2 id1 ∧ id = id2)
          ∨ (same_or_newer rel id1 id2 ∧ id = id1)).
 
+(* It answers [Bottom] exactly where neither code id is the other or a
+   newer version of it. *)
 Definition meet_in_unit_bottom_statement : Prop :=
   ∀ (steps : nat) (rel : Code_age_relation.t) (id1 id2 : code_id),
     well_formed rel ->
@@ -273,6 +230,8 @@ Definition meet_in_unit_bottom_statement : Prop :=
     (meet_in_unit steps rel id1 id2 = Some Bottom
      <-> ~ same_or_newer rel id1 id2 ∧ ~ same_or_newer rel id2 id1).
 
+(* On a well-formed relation it answers, and its answer is not
+   [Unknown]. *)
 Definition meet_in_unit_answers_statement : Prop :=
   ∀ (steps : nat) (rel : Code_age_relation.t) (id1 id2 : code_id),
     well_formed rel ->
@@ -280,8 +239,8 @@ Definition meet_in_unit_answers_statement : Prop :=
     (∃ id : code_id, meet_in_unit steps rel id1 id2 = Some (Ok id))
     ∨ meet_in_unit steps rel id1 id2 = Some Bottom.
 
-(* [meet_set] answers a set that allows exactly the code ids that both
-   sets allow. *)
+(* If [meet_set] answers a set, that set allows exactly the code ids that
+   both sets given allow. *)
 Definition meet_set_in_unit_ok_statement : Prop :=
   ∀ (steps : nat) (rel : Code_age_relation.t) (ids1 ids2 ids : list code_id),
     length rel < steps ->
@@ -298,7 +257,7 @@ Definition meet_set_in_unit_bottom_statement : Prop :=
     meet_set_in_unit steps rel ids1 ids2 = Some Or_bottom.Bottom ->
     ∀ id : code_id, ~ (set_allows rel ids1 id ∧ set_allows rel ids2 id).
 
-(* Two empty sets allow no code id, and the answer is not [Bottom]: the
+(* Two empty sets allow no code id, but the answer is not [Bottom]: the
    two sets are equal, and the answer is the first of them. *)
 Definition meet_set_in_unit_empty_statement : Prop :=
   ∀ (steps : nat) (rel : Code_age_relation.t),
@@ -316,10 +275,9 @@ Definition meet_set_in_unit_answers_statement : Prop :=
 (* What [add] does not check                                                *)
 (* ======================================================================== *)
 
-(* Two calls of [add] from the empty relation make one that is not
-   well-formed: each of two code ids is the older version of the other.
-   Whether the first is a newer version of a third code id is then not
-   answered in any number of steps. *)
+(* Two calls of [add] make a cycle of code ids 1 and 2, which is not
+   well-formed. Whether 1 is a newer version of 3 is then not answered in
+   any number of steps, and the compiler's function does not return. *)
 Definition add_unchecked_statement : Prop :=
   let rel :=
     Code_age_relation.add
@@ -334,8 +292,9 @@ Definition add_unchecked_statement : Prop :=
 (* Several compilation units                                                *)
 (* ======================================================================== *)
 
-(* A code id of another unit, whose relation the resolver has not got:
-   it is not known whether it is a newer version of a candidate. *)
+(* A code id of another unit, not a candidate, that the relation given
+   does not map: if the resolver has no relation for its unit,
+   [has_older_version_in] answers [Unknown]. *)
 Definition has_older_version_in_unknown_statement : Prop :=
   ∀ (compilation_unit : Type)
     (get_compilation_unit : code_id -> compilation_unit)
@@ -353,8 +312,9 @@ Definition has_older_version_in_unknown_statement : Prop :=
       resolver id candidates
     = Some Or_unknown.Unknown.
 
-(* A code id of another unit whose relation the resolver gives: that
-   relation is followed, and not the one given. *)
+(* A code id of another unit that the relation given does not map: if the
+   resolver gives a relation that maps it to a candidate,
+   [has_older_version_in] answers [Known true] in two steps or more. *)
 Definition has_older_version_in_resolved_statement : Prop :=
   ∀ (compilation_unit : Type)
     (get_compilation_unit : code_id -> compilation_unit)
@@ -374,9 +334,9 @@ Definition has_older_version_in_resolved_statement : Prop :=
       rel resolver id candidates
     = Some (Or_unknown.Known true).
 
-(* Two different code ids of other units, of which the relation given
-   says nothing and whose relations the resolver has not got: [meet]
-   answers [Unknown], and [meet_set] keeps both. *)
+(* Two different code ids of other units that the relation given does not
+   map: if the resolver has no relation for their units, [meet] answers
+   [Unknown] and [meet_set] keeps both. *)
 Definition meet_unknown_statement : Prop :=
   ∀ (compilation_unit : Type)
     (get_compilation_unit : code_id -> compilation_unit)

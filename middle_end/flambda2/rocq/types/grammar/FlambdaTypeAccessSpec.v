@@ -26,8 +26,7 @@
  ******************************************************************************)
 
 
-(* What the provers and reification read of a type: the functions of the
-   grammar that look into a row-like structure or an entry of closures.
+(* The functions through which the provers and reification look into types.
 
    This file is to be reviewed: the definitions, against
    [Type_grammar.Row_like_for_blocks.all_tags], [all_tags_and_sizes],
@@ -36,50 +35,28 @@
    and [get_env_var], and [Type_grammar.Closures_entry.find_function_type];
    and the statements.
 
-   These are the functions through which provers.ml and reify.ml read
-   the blocks and the closures of a type, once [Expand_head] has given
-   them a head. Each has here a statement of what its answer says of a
-   value of the type, so that the provers can be stated from these and
-   need not go back to the meaning of types.
+   provers.ml and reify.ml call these functions once [Expand_head] has
+   given the type a head. Each function has a statement of what its answer
+   says of a value of the type, and the last section states that each
+   commutes with the renaming of variables (FlambdaTypeRenameSpec.v). Like
+   the compiler, [get_singleton] and [get_single_tag] drop the environment
+   extension of the case.
 
-   How the definitions differ from the compiler's.
-   - A size and the index of a field are natural numbers; the compiler
-     has target integers.
-   - [all_tags_and_sizes] is written with a test of the cases and not
-     with a flag that a function over the map sets.
-   - [get_single_tag] stops the compiler when the one case has an
-     exact index without the function slot of the case. Here it
-     answers [None] there, and a well-formed type has no such case
-     ([get_single_tag_well_formed_statement]).
-   - A map is read by [lookup], so a binding that is shadowed is not
-     seen: the keys of a map are its domain, and its one binding, if
-     it has one, is that of the one key bound.
+   The definitions differ from the compiler's as follows. Sizes and field
+   indexes are natural numbers, not target integers. [all_tags_and_sizes]
+   tests each case that a lookup sees, where the compiler sets a flag in a
+   function over the map. Where the compiler's [get_single_tag] stops, on an
+   exact index without the function slot of its case, the model answers
+   [None]. A map is read with [lookup], so a shadowed binding is not seen.
 
-   What an answer is not. [get_singleton] and [get_single_tag] drop the
-   environment extension of the case, as the compiler does (it holds
-   that what the extension says is in the environment by then). The
-   statements say what holds of a value of the type, of which the
-   extension holds too; they do not say that a value with what is
-   answered has the type.
+   [find_function_type] with [exact] answers [Bottom] when the entry does not
+   bind the slot, which [Provers.prove_single_closures_entry] takes to mean
+   that the type has no value. Condition 8 of FlambdaTypeWellFormedSpec.v
+   requires the entry to bind each function slot in an exact index to a
+   known or unknown function type. The answer for the slot of a well-formed
+   exact case is not [Bottom] ([find_function_type_exact_statement]).
 
-   One answer rests on well-formedness.
-   [find_function_type] with [exact] answers [Bottom] when the entry
-   has no function type for the slot. A prover reads that as "the type
-   has no value" ([Provers.prove_single_closures_entry]). That is
-   right of a well-formed type only, in which an exact case has a
-   function type for each function of its index, the slot of the case
-   among them (condition 8 of FlambdaTypeWellFormedSpec.v):
-   [find_function_type_exact_statement] says that the answer is then
-   never [Bottom]. Of a type that is not well formed the reading is
-   wrong: the meaning does not ask an entry to have a function type.
-
-   The last section says that each of these functions commutes with
-   the renaming of variables (FlambdaTypeRenameSpec.v), which a
-   function that reads types owes to the interface for things that
-   contain names.
-
-   The proofs are in FlambdaTypeAccessProofs.v, which needs no
-   review. *)
+   The proofs are in FlambdaTypeAccessProofs.v, which needs no review. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -119,10 +96,9 @@ Definition block_case_size_and_shape
   | Or_unknown.Unknown => None
   end.
 
-(* [Row_like_for_blocks.all_tags_and_sizes]: the size and the shape of
-   the blocks of each tag, if the tags are known and each has a case
-   of an exact size. The size and the shape given for a case that has
-   none are never read. *)
+(* [Row_like_for_blocks.all_tags_and_sizes]: the size and the shape of the
+   blocks of each tag, if the tags are known and each case that a lookup
+   sees has an exact size. Lookup never returns the default pair. *)
 Definition row_like_for_blocks_all_tags_and_sizes
     (blocks : row_like_for_blocks)
     : Or_unknown.t (Keyed.finite_map Z (nat * block_shape)) :=
@@ -176,9 +152,9 @@ Definition row_like_for_blocks_get_singleton (blocks : row_like_for_blocks)
     end
   end.
 
-(* [Row_like_for_blocks.get_field]: the type of the field at [index] of
-   the blocks of the structure, if [get_singleton] has them; bottom if
-   they have no such field. *)
+(* [Row_like_for_blocks.get_field]: the type of the field at [index] of the
+   blocks of the structure. It is [Bottom] if [get_singleton] answers and
+   [index] is not below the size, and [Unknown] where no type is known. *)
 Definition row_like_for_blocks_get_field (blocks : row_like_for_blocks)
     (index : nat) : or_unknown_or_bottom flambda_type :=
   match row_like_for_blocks_get_singleton blocks with
@@ -197,9 +173,9 @@ Definition row_like_for_blocks_get_field (blocks : row_like_for_blocks)
 (* Closures                                                                 *)
 (* ======================================================================== *)
 
-(* [Closures_entry.find_function_type]: the function type of a slot.
-   An entry of a case that is exact has one for every function of the
-   set, so the absence of one is bottom there. *)
+(* [Closures_entry.find_function_type]: the function type of a slot. If the
+   entry does not bind the slot, the answer is [Bottom] when [exact] is true
+   and [Unknown] otherwise. *)
 Definition closures_entry_find_function_type (entry : closures_entry)
     (exact : bool) (slot : function_slot)
     : or_unknown_or_bottom function_type :=
@@ -336,6 +312,8 @@ Definition get_field_satisfied_statement : Prop :=
         nth_error fields index = Some field
         ∧ type_satisfied statics vars field ty
     | Bottom => nth_error fields index = None
+    (* CR-someday mshinwell: The arm [Unknown] states nothing of the field at
+       the index asked, when [get_field] does not know its type. *)
     | Unknown => True
     end.
 
@@ -393,9 +371,9 @@ Definition get_single_tag_satisfied_statement : Prop :=
     ∧ closures_entry_satisfied statics vars v slot functions value_slots
         entry.
 
-(* When the answer is exact, the set of the closure has the functions
-   and the value slots of a set of closures contents, and no other,
-   and the case answered is the one case, which is exact. *)
+(* When [get_single_tag] answers [Exact_closure], the structure has one
+   case, at the slot answered, with the entry answered and an exact index
+   whose closures include that slot. *)
 Definition get_single_tag_exact_statement : Prop :=
   ∀ (known_closures : finite_map row_like_closures_case)
     (slot : function_slot) (entry : closures_entry),
@@ -414,7 +392,8 @@ Definition get_single_tag_exact_statement : Prop :=
           else None)
       ∧ among slot (contents_closures contents) = true.
 
-(* The compiler does not stop on a well-formed structure. *)
+(* On a well-formed structure [get_single_tag] does not answer [None], so
+   the compiler does not stop. *)
 Definition get_single_tag_well_formed_statement : Prop :=
   ∀ closures : row_like_for_closures,
     row_like_for_closures_well_formed closures = true ->
@@ -454,11 +433,11 @@ Definition get_env_var_satisfied_statement : Prop :=
 (* The answers on a renamed type                                            *)
 (* ======================================================================== *)
 
-(* What each function answers of a renamed structure is its answer,
-   renamed. A tag, a size, a shape, a slot and a function type hold no
-   variable, so the answers made of those are the same. *)
+(* On a renamed structure, each function gives its answer renamed. Tags,
+   sizes, shapes, slots and function types contain no variable, so the
+   answers made only of these are unchanged. *)
 
-(* The answer of [get_single_tag], renamed: the entry is. *)
+(* Renames the entry in an answer of [get_single_tag]. *)
 Definition rename_get_single_tag_result (r : renaming)
     (result : get_single_tag_result) : get_single_tag_result :=
   match result with
@@ -501,8 +480,8 @@ Definition find_function_type_rename_statement : Prop :=
       slot
     = closures_entry_find_function_type entry exact slot.
 
-(* The answer of [get_single_tag] is renamed, and the entry read from
-   it with it. *)
+(* The answer of [get_single_tag], and the entry that
+   [single_closures_entry] takes from it, are renamed. *)
 Definition get_single_tag_rename_statement : Prop :=
   ∀ (r : renaming) (closures : row_like_for_closures),
     row_like_for_closures_get_single_tag

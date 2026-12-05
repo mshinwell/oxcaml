@@ -31,47 +31,26 @@
    This file is to be reviewed: [type_eqb] and the tests defined with
    it, against the compiler's [Type_grammar.equal], and the statements.
 
-   The joins of the compiler ask in some places whether two types are
-   the same, to keep one of them as it is. They asked whether the two
-   were one value in memory; they are to ask, with
-   [-flambda2-join-sharing structural], whether the two are the same
-   structure, with [Type_grammar.equal] (decision D30 of the project).
-   [type_eqb] is that function. Nothing of the model speaks of sharing
-   in memory.
+   The joins of the compiler ask in places whether two types are the same,
+   to keep one as it is. With -flambda2-join-sharing structural they compare
+   them with [Type_grammar.equal], and [type_eqb] is that function. The model
+   compares types by structure, not by identity in memory (decision D30).
 
-   What is compared, as in the compiler: the kind; whether the type is
-   unknown, bottom, an alias or given by a head (an alias is the same
-   as an alias only, never as what it expands to); the simple of an
-   alias, a name being the same as itself only (no environment is
-   consulted, and nothing is up to renaming); every part of a head,
-   allocation modes and [is_unique] included; an environment extension
-   name by name.
+   As the compiler does, [type_eqb] compares the kind, every part of a
+   head, allocation modes and [is_unique] included, and an environment
+   extension name by name. An alias is the same only as an alias to the
+   same simple, and a name only as itself: nothing is up to renaming.
 
-   A map is compared as a map and a set as a set, and not as the lists
-   that the model writes them with: two maps are the same when each key
-   is bound in both or in neither, to things that are the same
-   ([map_eqb], [map_eqb_iff_statement]); two sets, when they have the
-   same members. So [type_eqb] does not decide the equality of Rocq on
-   types: it decides [type_equal], which is coarser, and is what the
-   statements are about. It is an equivalence, and two types that it
-   identifies have the same kind and the same meaning.
+   Maps and sets are compared as maps and sets, not as the lists that the
+   model writes them with ([map_eqb]), so [type_eqb] decides [type_equal],
+   which is coarser than the equality of Rocq. The statements say that it
+   is an equivalence under which types have the same kind and meaning.
 
-   They need not have the same [free_variables]: that function lists
-   the variables of a binding of a map that is shadowed, which nothing
-   here compares. In two well-formed types (FlambdaTypeWellFormedSpec.v),
-   where a map binds a key once, the two lists would have the same
-   members; they need not be the same list, since the bindings of two
-   maps that are the same may come in another order. It is not
-   stated. A join that finds its inputs the same keeps the first as it
-   is, so that what is known of its variables is known of the result.
-
-   Where the compiler's function sees more than this one, because the
-   grammar here has less: the [rec_info] of a function type, the
-   expression of a [Rec_info] head, the string of a poison constant, a
-   relation of a naked immediate with no name, coercions, arrays. Two
-   types of the compiler that differ only there are the same type here,
-   so the compiler may join where the model keeps a type as it is, and
-   never the other way.
+   The compiler's function also compares parts that this grammar does not
+   have: the [rec_info] of a function type, the expression of a [Rec_info]
+   head, the string of a poison constant, a relation of a naked immediate
+   with no name, coercions and arrays. So the compiler may join where the
+   model keeps a type as it is, and never the other way.
 
    The proofs are in FlambdaTypeEqualProofs.v, which needs no review. *)
 
@@ -87,9 +66,8 @@ Import ListNotations.
 (* What types are made of                                                   *)
 (* ======================================================================== *)
 
-(* Two maps are the same map: each key that one binds, the other binds
-   to the same thing. [eqb] is asked of what the first map binds,
-   so that a recursive definition may go through it. *)
+(* The maps must bind the same keys. For each such key, [eqb] takes the
+   two values found by lookup, the first map's value first. *)
 Definition map_eqb {K A : Type} (key_eqb : K -> K -> bool)
     (eqb : A -> A -> bool) (bindings bindings' : Keyed.finite_map K A)
     : bool :=
@@ -120,8 +98,8 @@ Definition map_eqb_iff_statement : Prop :=
             | Some _, None | None, Some _ => False
             end).
 
-(* Names, simples and the small types. A name is the same as itself
-   only. *)
+(* Simples and the small parts of types. A name is the same only as
+   itself. *)
 Definition simple_eqb (s s' : simple) : bool :=
   match s, s' with
   | Var x, Var x' => Pos.eqb x x'
@@ -179,8 +157,8 @@ Definition function_type_eqb (function_type function_type' : function_type)
   Pos.eqb (function_type_code_id function_type)
     (function_type_code_id function_type').
 
-(* The index of a case of blocks: exact or from below, the size, the
-   shape. *)
+(* The index of a case of blocks: whether the size is exact or a lower
+   bound, the size and the shape. *)
 Definition block_index_eqb (index index' : row_like_index nat block_shape)
     : bool :=
   match index_domain index, index_domain index' with
@@ -191,8 +169,8 @@ Definition block_index_eqb (index index' : row_like_index nat block_shape)
   end
   && block_shape_eqb (index_shape index) (index_shape index').
 
-(* The index of a case of closures: exact or from below, the function
-   slots and the value slots, as sets. *)
+(* The index of a case of closures: whether it is exact or a lower bound,
+   and the function slots and the value slots, as sets. *)
 Definition closures_index_eqb
     (index index' : row_like_index set_of_closures_contents unit) : bool :=
   match index_domain index, index_domain index' with
@@ -246,8 +224,8 @@ Definition descr_eqb {head : Type} (head_eqb : head -> head -> bool)
        end)
     ty ty'.
 
-(* A head of naked immediates: the numbers, as a set, or their absence;
-   the relations with their names, as a set. *)
+(* A head of naked immediates: the numbers as a set, or unknown, and the
+   relations with their names, as a set. *)
 Definition head_of_kind_naked_immediate_eqb
     (head head' : head_of_kind_naked_immediate) : bool :=
   or_unknown_eqb (Keyed.same_keys_b Z.eqb) (naked_immediates head)
@@ -258,9 +236,9 @@ Definition head_of_kind_naked_immediate_eqb
           && name_eqb (snd relation) (snd relation'))
        (inverse_relations head) (inverse_relations head').
 
-(* A case of blocks: the index, the types of the product one by one,
-   the extension. The two arguments stand for the functions being
-   defined below. *)
+(* A case of blocks: the index, the types of the fields one by one, and
+   the extension. The two function arguments stand for functions defined
+   below. *)
 Definition block_case_eqb (type_eqb : flambda_type -> flambda_type -> bool)
     (env_extension_eqb : env_extension -> env_extension -> bool)
     (case case' : row_like_block_case) : bool :=
@@ -268,8 +246,8 @@ Definition block_case_eqb (type_eqb : flambda_type -> flambda_type -> bool)
   && lists_eqb type_eqb (case_maps_to case) (case_maps_to case')
   && env_extension_eqb (case_env_extension case) (case_env_extension case').
 
-(* A case of closures: the index, the entry, the extension. The two
-   arguments stand for the functions being defined below. *)
+(* A case of closures: the index, the entry and the extension. The two
+   function arguments stand for functions defined below. *)
 Definition closures_case_eqb
     (closures_entry_eqb : closures_entry -> closures_entry -> bool)
     (env_extension_eqb : env_extension -> env_extension -> bool)
@@ -278,8 +256,8 @@ Definition closures_case_eqb
   && closures_entry_eqb (case_maps_to case) (case_maps_to case')
   && env_extension_eqb (case_env_extension case) (case_env_extension case').
 
-(* The extensions of a variant: none, or the two. The argument stands
-   for the function being defined below. *)
+(* The extensions of a variant: none, or one for immediates and one for
+   blocks. The function argument stands for a function defined below. *)
 Definition variant_extensions_eqb
     (env_extension_eqb : env_extension -> env_extension -> bool)
     (extensions extensions' : variant_extensions) : bool :=
@@ -295,8 +273,8 @@ Definition variant_extensions_eqb
 (* The same type                                                            *)
 (* ======================================================================== *)
 
-(* [Type_grammar.equal], and the six tests defined with it, one for
-   each structure of the grammar. *)
+(* [Type_grammar.equal], with the six tests defined with it, one for each
+   structure of the grammar. *)
 Fixpoint type_eqb (t t' : flambda_type) {struct t} : bool :=
   match t, t' with
   | Type_value ty, Type_value ty' => descr_eqb head_of_kind_value_eqb ty ty'
@@ -387,7 +365,8 @@ with env_extension_eqb (extension extension' : env_extension)
   end.
 
 (* The relation that [type_eqb] decides, and the same for environment
-   extensions. *)
+   extensions. Both ignore the order of bindings and shadowed bindings,
+   which [free_variables_of_env_extension] visits in list order. *)
 Definition type_equal (t t' : flambda_type) : Prop := type_eqb t t' = true.
 
 Definition env_extension_equal (extension extension' : env_extension)
@@ -398,7 +377,7 @@ Definition env_extension_equal (extension extension' : env_extension)
 (* What it is to be the same type                                           *)
 (* ======================================================================== *)
 
-(* An equivalence. *)
+(* [type_equal] is an equivalence, and so is [env_extension_equal]. *)
 Definition type_equal_equivalence_statement : Prop :=
   (∀ t : flambda_type, type_equal t t)
   ∧ (∀ t t' : flambda_type, type_equal t t' -> type_equal t' t)
@@ -430,11 +409,12 @@ Definition env_extension_equal_lookup_statement : Prop :=
           | Some _, None | None, Some _ => False
           end).
 
-(* The same kind. *)
+(* Types that are the same have the same kind. *)
 Definition type_equal_kind_statement : Prop :=
   ∀ t t' : flambda_type, type_equal t t' -> kind t = kind t'.
 
-(* The same meaning. *)
+(* Types that are the same have the same meaning, and so do environment
+   extensions that are the same. *)
 Definition type_equal_satisfied_statement : Prop :=
   ∀ (statics : static_env) (vars : env) (v : value) (t t' : flambda_type),
     type_equal t t' ->

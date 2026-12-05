@@ -25,94 +25,42 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* The extensions of a typing environment: what the functions on them
-   answer, and what an extension taken from an environment means.
+(* This file specifies operations on typing environment extensions.
 
    This file is to be reviewed, with FlambdaTypingEnvExtension.v,
    against middle_end/flambda2/types/env/typing_env_extension.ml and
-   its interface. The functions there are read against the OCaml; what
-   they answer is stated here.
+   its interface. FlambdaTypingEnvExtension.v defines the functions, to
+   be checked against the OCaml; this file states what they answer.
 
-   An extension is equations on names: types that names are known to
-   have under some condition. Types hold them (the extension of a case
-   of a variant or of a row-like type holds when the value is in that
-   case), the meet adds them to an environment, and a level cut out of
-   an environment is made into one. What an extension means is in the
-   meaning of types ([env_extension_satisfied],
-   FlambdaTypeMeaningSpec.v): every name with an equation has a value,
-   of the type of the equation.
+   An extension is a list of equations: types that names are known to
+   have under some condition. A case of a variant holds one, the meet
+   adds them to an environment, and a level cut out of an environment is
+   made into one. A valuation satisfies an extension when every name
+   with an equation has a value of the type of the equation
+   ([env_extension_satisfied], FlambdaTypeMeaningSpec.v). The README.md
+   of middle_end/flambda2/rocq/ explains the terms valuation, satisfies
+   and renaming.
 
-   What is stated.
-   - The equations: [bindings] has exactly the equations that count,
-     each name once; where no name has two equations it is the list
-     itself, so that [fold] goes through the equations as they are
-     written.
-   - Of each function that makes an extension, the equation that the
-     answer has for a name, and what satisfies the answer: [empty],
-     [one_equation], [add_or_replace_equation] (and [replace_equation],
-     which is the same function), [disjoint_union].
-   - An extension whose equations are types that a typing environment
-     has for the names is satisfied by what satisfies the environment
-     strictly and gives those names values
-     ([environment_extension_satisfied_statement]). This is what makes
-     the extension of a level cut out of an environment true: the
-     statement about [Typing_env.cut] that gives the first premise is
-     with the invariant of the typing environment.
-   - An extension with extra variables is satisfied when some values of
-     the extra variables satisfy its equations
-     ([with_extra_variables_satisfied]); with no extra variable it is a
-     plain extension, and one more extra variable asks less.
-   - Renaming. The renaming and the free names of an extension are
-     those of the grammar of types, and their laws are in
-     FlambdaTypeRenameSpec.v. Here: the functions on extensions commute
-     with renaming, [fold] for a function that commutes with it, and
-     the two checks do not see it; the renamings act on extensions with
-     extra variables as they do on types (identity, composition, the
-     free names of a renamed extension, a renaming that fixes the free
-     names); the functions on them commute with renaming; and the
-     renamed environment satisfies the renamed extension.
+   The statements give the equations and the meaning of the answers of
+   the functions, relate an extension to the typing environment that its
+   types come from, and give the renaming laws for extensions.
 
-   Differences from the OCaml, all deliberate.
-   - The equations are an association list of which the first binding
-     of a name counts (FlambdaMapSpec.v). [add_or_replace_equation]
-     takes out the earlier equations of the name, so that it keeps a
-     list in which no name has two equations as such; the OCaml's map
-     has one equation for a name by construction.
-   - The OCaml's [fold] goes through the equations in the order of
-     names; the model's in the order of the list. What is stated of the
-     equation that a name has, and of what satisfies an extension, does
-     not depend on the order. Some statements are about the list as it
-     is written, and keep the model's order: that [bindings] is the
-     list itself where no name has two equations, and that the
-     functions commute with renaming, the folds among them, which go
-     through the renamed equations in the same order. (The extra
-     variables are a list in the OCaml too, and its fold goes through
-     them in the order of the list.)
-   - [Name.Map.disjoint_union] stops with a fatal error on a name that
-     both have; [disjoint_union] answers [None] there.
-   - The checks that the OCaml makes only under a flag
-     ([More_type_creators.check_equation], [invariant], the warning of
-     [add_or_replace_equation] when it replaces an equation) are not
-     made by the functions; [check_equation] and [invariant] are
-     functions of their own that answer whether the check passes.
-     Of them it is stated only that they do not see a renaming.
-   - [With_extra_variables.add_definition] does not check the kind it
-     is given: a variable of the model has no kind.
-   - Not modelled: [print], [ids_for_export].
-   - The OCaml does not treat the extra variables of an extension as
-     bound by it ("At present [existential_vars] is not treated as a
-     binding site", typing_env_extension.mli): its [free_names] lists
-     them and its [apply_renaming] renames them, and so do the model's.
-     The meaning given here binds them: what satisfies an extension
-     does not depend on the values of its extra variables
-     ([with_extra_variables_bound_statement]). The two agree as far as
-     a renaming goes, since a renaming is a permutation and renames a
-     bound variable with its uses
-     ([with_extra_variables_satisfied_rename_statement]); the free
-     names are more than the names that the meaning depends on.
+   The model differs from the OCaml on purpose:
+   - The equations are an association list in which the first equation
+     of a name counts (FlambdaMapSpec.v), and [fold] follows the list,
+     not the order of the names.
+   - [disjoint_union] answers [None] where [Name.Map.disjoint_union]
+     stops with a fatal error.
+   - The functions do not make the checks that the OCaml makes under a
+     flag; [check_equation] and [invariant] are functions of their own.
+   - [With_extra_variables.add_definition] ignores the kind it is given,
+     since a variable of the model has no kind.
+   - [print] and [ids_for_export] are not modelled.
+   - [with_extra_variables_satisfied] binds the extra variables, which
+     the OCaml does not treat as bound. As in the OCaml, [free_names]
+     lists them and [apply_renaming] renames them.
 
-   The proofs are in FlambdaTypingEnvExtensionProofs.v, which needs no
-   review. *)
+   The proofs, in FlambdaTypingEnvExtensionProofs.v, need no review. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -145,8 +93,8 @@ Definition bindings_distinct_statement : Prop :=
     Keyed.distinct name_eqb (map fst (Typing_env_extension.bindings t))
     = true.
 
-(* Where no name has two equations, they are the equations as they are
-   written, in that order. *)
+(* Where no name has two equations, [bindings] is the list of equations
+   itself, in its order. *)
 Definition bindings_of_distinct_statement : Prop :=
   ∀ t : Typing_env_extension.t,
     Keyed.distinct name_eqb (map fst (Typing_env_extension.to_map t)) = true ->
@@ -168,7 +116,7 @@ Definition has_equation_lookup_statement : Prop :=
 (* Making an extension                                                      *)
 (* ======================================================================== *)
 
-(* A name has a value of a type. *)
+(* The name has a value, and the value has the type [ty]. *)
 Definition name_has_type (statics : static_env) (vars : env) (n : name)
     (ty : flambda_type) : Prop :=
   ∃ v : value, value_of_name vars n = Some v ∧ type_satisfied statics vars v ty.
@@ -184,8 +132,8 @@ Definition one_equation_satisfied_statement : Prop :=
     <-> name_has_type statics vars n ty.
 
 (* The equation that the answer of [add_or_replace_equation] has for a
-   name: the new one for the name given, and for another name the one
-   that there was. *)
+   name: the new one for the name given, and the old one for any other
+   name. *)
 Definition add_or_replace_equation_lookup_statement : Prop :=
   ∀ (t : Typing_env_extension.t) (n : name) (ty : flambda_type) (n' : name),
     Keyed.lookup name_eqb n'
@@ -195,7 +143,8 @@ Definition add_or_replace_equation_lookup_statement : Prop :=
       then Some ty
       else Keyed.lookup name_eqb n' (Typing_env_extension.to_map t).
 
-(* It keeps a list in which no name has two equations as such. *)
+(* [add_or_replace_equation] takes out the earlier equations of the name,
+   so if no name has two equations in [t], none has two in the answer. *)
 Definition add_or_replace_equation_distinct_statement : Prop :=
   ∀ (t : Typing_env_extension.t) (n : name) (ty : flambda_type),
     Keyed.distinct name_eqb (map fst (Typing_env_extension.to_map t)) = true ->
@@ -244,10 +193,9 @@ Definition disjoint_union_satisfied_statement : Prop :=
 (* An extension taken from an environment                                   *)
 (* ======================================================================== *)
 
-(* An extension each of whose equations is the type that a typing
-   environment has for the name is satisfied by a valuation that
-   satisfies the environment strictly, if the names of the equations
-   have values in it. *)
+(* An extension whose equations are the types that a typing environment
+   gives their names is satisfied by a valuation that satisfies the
+   environment strictly, if the valuation gives those names values. *)
 
 (* CR mshinwell: the last premise is needed because an extension is
    satisfied only if every name with an equation has a value
@@ -275,9 +223,9 @@ Definition environment_extension_satisfied_statement : Prop :=
       ∃ v : value, value_of_name valuation n = Some v) ->
     env_extension_satisfied statics valuation t.
 
-(* The same of the extension that a level is made into
-   ([Typing_env_level.as_extension_without_bindings]), in terms of the
-   equations of the level. *)
+(* The same for the extension that
+   [Typing_env_level.as_extension_without_bindings] makes of a level,
+   stated with the equations of the level. *)
 Definition level_extension_satisfied_statement : Prop :=
   ∀ (statics : static_env) (valuation : env) (tenv : Typing_env.t)
     (level : Typing_env_level.t),
@@ -297,10 +245,9 @@ Definition level_extension_satisfied_statement : Prop :=
 (* Extensions with extra variables                                          *)
 (* ======================================================================== *)
 
-(* An extension with extra variables is satisfied by an environment when
-   some values of the extra variables satisfy its equations: an
-   environment that differs only at the extra variables satisfies
-   them. *)
+(* An extension with extra variables is satisfied by a valuation when a
+   valuation that differs from it only at the extra variables satisfies
+   its equations. *)
 
 (* CR mshinwell: this meaning binds the extra variables: what they hold
    in the environment given does not count. The OCaml does not treat
@@ -334,7 +281,7 @@ Definition with_no_extra_variables_statement : Prop :=
       (Typing_env_extension.With_extra_variables.create [] equations)
     <-> env_extension_satisfied statics vars (Env_extension equations).
 
-(* One more extra variable asks less. *)
+(* Adding an extra variable keeps the extension satisfied. *)
 Definition add_definition_satisfied_statement : Prop :=
   ∀ (statics : static_env) (vars : env)
     (t : Typing_env_extension.With_extra_variables.t) (var : variable)
@@ -343,9 +290,9 @@ Definition add_definition_satisfied_statement : Prop :=
     with_extra_variables_satisfied statics vars
       (Typing_env_extension.With_extra_variables.add_definition t var kind).
 
-(* The equation that [With_extra_variables.add_or_replace_equation]
-   answers for a name, as for [add_or_replace_equation]; the extra
-   variables are as they were. *)
+(* [With_extra_variables.add_or_replace_equation] gives the equations
+   that [add_or_replace_equation] gives, and keeps the extra
+   variables. *)
 Definition with_extra_variables_add_or_replace_equation_statement : Prop :=
   ∀ (t : Typing_env_extension.With_extra_variables.t) (n : name)
     (ty : flambda_type) (n' : name),
@@ -367,7 +314,7 @@ Definition with_extra_variables_add_or_replace_equation_statement : Prop :=
 (* Renaming                                                                 *)
 (* ======================================================================== *)
 
-(* The functions on extensions commute with renaming. *)
+(* Renaming an extension renames the names and types in its map. *)
 
 Definition apply_renaming_to_map_statement : Prop :=
   ∀ (r : renaming) (t : Typing_env_extension.t),
@@ -415,10 +362,9 @@ Definition apply_renaming_disjoint_union_statement : Prop :=
     = option_map (fun t => Typing_env_extension.apply_renaming t r)
         (Typing_env_extension.disjoint_union t1 t2).
 
-(* [fold] over the renamed extension, with a function that does to the
-   renamed state, for the renamed name and type, what [equation] does:
-   the answer is the renamed answer. [state] is how the state is
-   renamed. *)
+(* [state] renames the accumulator. If [equation'] on renamed arguments
+   gives the renamed result of [equation], [fold] of [equation'] over the
+   renamed extension gives the renamed result of [fold] of [equation]. *)
 Definition apply_renaming_fold_statement : Prop :=
   ∀ (B B' : Type) (r : renaming) (state : B -> B')
     (equation : name -> flambda_type -> B -> B)
@@ -431,7 +377,7 @@ Definition apply_renaming_fold_statement : Prop :=
       (Typing_env_extension.apply_renaming t r) (state acc)
     = state (Typing_env_extension.fold equation t acc).
 
-(* The two checks do not see a renaming. *)
+(* Each check gives the same answer on renamed arguments. *)
 Definition apply_renaming_checks_statement : Prop :=
   (∀ (r : renaming) (n : name) (ty : flambda_type),
     Typing_env_extension.check_equation (rename_name r n) (rename_type r ty)
@@ -440,8 +386,8 @@ Definition apply_renaming_checks_statement : Prop :=
       Typing_env_extension.invariant (Typing_env_extension.apply_renaming t r)
       = Typing_env_extension.invariant t).
 
-(* Extensions with extra variables: the renamings act on them as they do
-   on types. *)
+(* Renamings act on extensions with extra variables as they do on
+   types. *)
 
 Definition with_extra_variables_rename_identity_statement : Prop :=
   ∀ t : Typing_env_extension.With_extra_variables.t,
@@ -475,7 +421,7 @@ Definition with_extra_variables_rename_fixes_statement : Prop :=
       rename_variable r x = x) ->
     Typing_env_extension.With_extra_variables.apply_renaming t r = t.
 
-(* The functions on them commute with renaming. *)
+(* Adding a definition or an equation commutes with renaming. *)
 Definition with_extra_variables_rename_add_definition_statement : Prop :=
   ∀ (r : renaming) (t : Typing_env_extension.With_extra_variables.t)
     (var : variable) (kind : flambda_kind),
@@ -496,7 +442,8 @@ Definition with_extra_variables_rename_add_equation_statement : Prop :=
         (Typing_env_extension.With_extra_variables.apply_renaming t r)
         (rename_name r n) (rename_type r ty).
 
-(* [map_types] with a function that commutes with the renaming. *)
+(* The same for [map_types], given functions [f] and [f'] such that [f']
+   of a renamed type is the renamed result of [f]. *)
 Definition with_extra_variables_rename_map_types_statement : Prop :=
   ∀ (r : renaming) (f f' : flambda_type -> flambda_type)
     (t : Typing_env_extension.With_extra_variables.t),
@@ -506,8 +453,9 @@ Definition with_extra_variables_rename_map_types_statement : Prop :=
     = Typing_env_extension.With_extra_variables.map_types
         (Typing_env_extension.With_extra_variables.apply_renaming t r) f'.
 
-(* [fold], as for a plain extension: the variables in the order of
-   their list, then the equations. *)
+(* This fold commutes with renaming when both callbacks do. It goes
+   through the extra variables in the order of their list, then the
+   equations. *)
 Definition with_extra_variables_rename_fold_statement : Prop :=
   ∀ (B B' : Type) (r : renaming) (state : B -> B')
     (variable : FlambdaModel.variable -> B -> B)
@@ -527,8 +475,8 @@ Definition with_extra_variables_rename_fold_statement : Prop :=
         (Typing_env_extension.With_extra_variables.fold variable equation t
            acc).
 
-(* The renamed environment satisfies the renamed extension exactly when
-   the environment satisfies the extension. *)
+(* The renamed valuation satisfies the renamed extension exactly when the
+   valuation satisfies the extension. *)
 Definition with_extra_variables_satisfied_rename_statement : Prop :=
   ∀ (r : renaming) (statics : static_env) (vars : env)
     (t : Typing_env_extension.With_extra_variables.t),
@@ -536,8 +484,8 @@ Definition with_extra_variables_satisfied_rename_statement : Prop :=
       (Typing_env_extension.With_extra_variables.apply_renaming t r)
     <-> with_extra_variables_satisfied statics vars t.
 
-(* The extra variables are bound by the meaning: what satisfies an
-   extension does not depend on the values that it gives them. *)
+(* The meaning binds the extra variables: whether a valuation satisfies
+   an extension does not depend on the values that it gives them. *)
 Definition with_extra_variables_bound_statement : Prop :=
   ∀ (statics : static_env) (vars vars' : env)
     (t : Typing_env_extension.With_extra_variables.t),

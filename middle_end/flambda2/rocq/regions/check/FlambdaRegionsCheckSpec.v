@@ -25,176 +25,36 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* The check of the regions of one term: a test of the term alone, with
-   a certificate. The run of a term that passes it, on the machine of
-   regions (FlambdaRegionsSpec.v), from the first state of the term
-   in a static environment, where the symbols that the machine draws
-   are none of the term or of that static environment, which holds no
-   location ([region_names_fresh]), stops without a step only where
-   [step] has none.
+(* The check of the regions of one term, with a certificate, and what it gives.
 
-   This file is to be reviewed: all of it. It adds nothing to the
-   machine: [region_step] and the rules of FlambdaRegionsSpec.v keep
-   their text. FlambdaRegionsCheckProofs.v proves the three statements
-   at the end, the first of them by the property of states of
-   FlambdaRegionsCheckedSpec.v.
+   This file is to be reviewed: all of it. It adds nothing to the machine of
+   regions (FlambdaRegionsSpec.v). The README.md of middle_end/flambda2/rocq/
+   explains the terms step, exit, behaviour and refinement.
 
-   WHAT IT IS FOR
+   The validation compares the terms before and after Simplify with their
+   regions dropped (FlambdaRegionsSpec.erase). [region_check] tests the
+   regions of the term after on its own. Its certificate is guessed by an
+   analysis that is not trusted, and need only make the check pass. Of this
+   file, only the types of a certificate and four functions on lists of
+   regions are extracted, for the check of FlambdaRegionsEndsSpec.v.
 
-   The validation of a run of Simplify compares the term before and
-   the term after with their regions dropped
-   (FlambdaRegionsSpec.erase). It says nothing of the regions of the
-   term after. This check is of the term after alone.
+   Where the machine keeps a value longer than the program does, the check
+   follows the machine: at an application with too many arguments of a
+   function that is not known, whose helper in the backend begins and ends a
+   region of its own, and at a partial application of such a function, whose
+   closure the program may allocate locally and the machine never does.
 
-   WHAT IS PROVED OF A TERM THAT PASSES
-
-   All of it is of one run: that of the term on the machine of
-   regions from its first state ([initial_region_state]) in the
-   static environment that the check was given, where the symbols
-   that the machine draws are none of the term or of that static
-   environment, which holds no location ([region_names_fresh]: "this
-   freshness", below). Without this freshness nothing
-   is proved, and the conclusion need not hold: a term that evaluates
-   a symbol at or above the base that nothing binds may pass the
-   check, and its run stops there for decision D45, because the
-   machine takes the symbol for one that it drew and that is gone.
-
-   Proved ([region_check_fault_statement]): that run stops without a
-   step only where [step] has none (the fault [No_plain_step]). So,
-   whatever the term does with its regions dropped, the run never
-   stops because it uses a value whose region is gone (decision D45),
-   because it makes a heap block that holds a local value (decision
-   D46), because it ends or names a region that is not open (decision
-   D47), because it uses a region as a value, or at a primitive of
-   regions that is not as the conversion makes it. The proof goes by
-   a property that every state of the run has: three statements of
-   FlambdaRegionsCheckedSpec.v.
-
-   Proved in another file (FlambdaRegionsCheckSoundSpec.v, with its
-   proofs), of a term that the erasure is meant for ([erasable]):
-   that where the run stops because [step] has no step, the run of
-   the term with its regions dropped goes wrong too. So the regions
-   of such a term that passes add no fault to it
-   ([regions_add_no_fault]): where the run of the term on the machine
-   of regions stops without a step, the run of the term with its
-   regions dropped goes wrong too. [regions_add_no_fault] is an
-   implication and no more: of a term that goes wrong with its
-   regions dropped it says nothing.
-
-   The two statements about a run of Simplify are of
-   [regions_add_no_fault], which they take as a premise, and not of
-   the check. They take as a premise too [refines] of the two terms
-   with their regions dropped, from their first states: a relation of
-   the model, and not a verdict of the validation
-   (FlambdaRegionsCheckSoundSpec.v has statements with a verdict in
-   its place, and says what is between them and the test tool). With
-   it, a term before that does not go wrong, regions dropped, gives a
-   term after that never stops without a step, regions and all, if
-   the regions of the term after add no fault to it
-   ([checked_after_safe_statement]). By the soundness of the check
-   that last premise holds of a term after that passes the check,
-   under the premises of freshness and [erasable].
-
-   Nothing runs the check: the test tool does not ask it, and
-   [region_check] is not extracted. What is extracted of this file is
-   the types of a certificate and four functions on lists of regions
-   ([regions_below], [in_order], [region_at_jump],
-   [region_params_of]), for the check of FlambdaRegionsEndsSpec.v.
-
-   The check is a function. It takes a certificate, which an analysis
-   that is not trusted guesses: nothing is asked of the certificate
-   but that the check passes with it.
-
-   WHAT THE CHECK KNOWS
-
-   Of a variable, how long its value lives ([lifetime]): for ever; as
-   long as the code that was given it runs; as long as a region is
-   open; not at all. Of a point of the term, the regions that are
-   open there and that the term can name, newest first ([cs_open]).
-   The machine may have other frames between them: regions that
-   nothing names any more, and the frames of the callers. A value in
-   such a frame lives as long as the nearest region below it that has
-   a name, because only the end of a region at or below a frame pops
-   the frame.
-
-   A local allocation goes in the newest frame, whatever region it
-   names (decision D44), so it is given the lifetime of the newest
-   region that has a name, or that of the code if none has
-   ([newest_lifetime]). That is the longest that can be said of it.
-
-   THE CERTIFICATE
-
-   - For each continuation that a [Let_cont] binds: the regions that
-     are open when its handler is entered, by the names that the
-     handler has for them (a parameter of the kind [Region], or a
-     region that is open where the handler is bound), and the lifetime
-     of each parameter. A continuation with no entry is one that
-     nothing may jump to.
-   - For each code: which parameters may be given a local value,
-     whether a closure of it may be local, whether it may return a
-     local value.
-   - Whether a callee that is not known may be given a local value,
-     whether it may return one, and whether a partial application may
-     keep one.
-
-   The check verifies each handler and each code against its entry,
-   and each jump and each call against the entry of what it goes to.
-
-   A JUMP
-
-   A handler is entered with regions of its own choice among those
-   that are open at the jump, in their order ([in_order]): a region
-   that is open at the jump and not among them is not ended by name
-   after it, and what is in it lives as long as the nearest region
-   below it that the handler does enter with ([nearest_named]), or as
-   long as the code. An argument must live as long as the handler
-   takes its parameter to ([outlives]).
-
-   A CALL
-
-   The machine has no stack of calls. Code is entered with no region
-   open, its parameters and its closure living for ever or as long as
-   the code (the certificate says which may be local). What it
-   returns lives for ever, or, if the certificate says that the code
-   may return a local value, as long as the newest region of the
-   caller that has a name.
-
-   A callee that is not known is any code, or a partial application.
-   The machine runs an application with too many arguments as a full
-   call whose result is called with the rest ([Over_application]),
-   and a call with too few makes a partial application, a value that
-   keeps the callee and the arguments and that the machine never
-   takes to be local. [unknown_call] says what such a call may
-   return, over every way in which the arguments may be split between
-   the calls; if the certificate says that no partial application
-   keeps a local value, it refuses a call that could make one that
-   does.
-
-   WHAT THE CHECK DOES NOT DO
-
-   - It does not say that a region is ended. Code may leave a frame
-     that it pushed, by a return or by a raise (decision D48); the
-     check passes such a term.
-   - It says nothing of the kinds of values but where the machine of
-     regions has a rule of its own: a [Let] of a primitive of regions,
-     a [Let] that is a local allocation, a region given to a parameter.
-     A term that the check passes may stop without a step where
-     [step] has none.
-   - Of the primitives of the heap it says what [check_expr] asks at
-     a [Let] that makes a cell and at a store, and no more: nothing
-     of the mutability of a cell, of an index or of the kind of what
-     is stored, where [step] has no step for reasons of its own. A
-     store is asked more than the machine asks of it (decision D54),
-     so a term that the machine runs may be refused.
-   - It is of the model's term on the model's machine. Two places
-     where that machine keeps a value longer than the program does
-     are known, and the check follows the machine in both: an
-     application with too many arguments of a function that is not
-     known, where the helper that the backend makes begins and ends a
-     region of its own (FlambdaRegionsSpec.v, "what this stage leaves
-     out"); and a partial application of a function that is not
-     known, whose closure the program may allocate locally and the
-     machine never does. *)
+   The three statements are about runs on the machine of regions from the
+   first state of a term ([initial_region_state]):
+   - [region_check_fault_statement]: under [region_names_fresh], a term that
+     passes the check stops without a step only where [step] has none;
+   - [checked_after_safe_statement], [checked_exits_agree_statement]: under
+     premises that include [regions_add_no_fault] and a refinement with
+     regions dropped, the term after never stops without a step, and each
+     exit of the term before is an exit of the term after.
+   FlambdaRegionsCheckProofs.v proves them. FlambdaRegionsCheckSoundSpec.v
+   states that the check implies [regions_add_no_fault] under
+   [region_names_fresh] and [erasable]. *)
 
 From Stdlib Require Import ZArith List Bool PeanoNat.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
@@ -207,11 +67,9 @@ Import ListNotations.
 (* Lifetimes                                                                *)
 (* ======================================================================== *)
 
-(* How long the value of a variable lives: for ever (it is not local,
-   and nothing that it reaches is); as long as the code that was given
-   it runs; as long as a region is open; not at all (the variable may
-   not be evaluated: the variable of a region, or a value that the
-   check has lost track of). *)
+(* How long the value of a variable lives: for ever (nothing local is
+   reachable from it), while the code that was given it runs, while a region
+   is open, or not at all: the variable may not be evaluated. *)
 Inductive lifetime : Type :=
   | Forever
   | Of_caller
@@ -240,7 +98,8 @@ Fixpoint regions_below (r : variable) (open : list variable)
   | x :: open => if Pos.eqb x r then open else regions_below r open
   end.
 
-(* [xs] in the order of [ys], which may have others between. *)
+(* Whether [xs] appears in [ys] in the same order, perhaps with other
+   elements between. *)
 Fixpoint in_order (xs ys : list variable) : bool :=
   match ys with
   | [] => match xs with [] => true | _ :: _ => false end
@@ -251,8 +110,8 @@ Fixpoint in_order (xs ys : list variable) : bool :=
     end
   end.
 
-(* Of two lifetimes, the one that ends first. Of two regions it is the
-   newer; of two regions one of which is not open, nothing is known. *)
+(* Of two lifetimes, the one that ends first. Of two open regions it is the
+   newer; if one of two regions is not open, it is [Gone]. *)
 Definition shorter (open : list variable) (a b : lifetime) : lifetime :=
   match a, b with
   | Gone, _ | _, Gone => Gone
@@ -268,32 +127,34 @@ Definition shorter (open : list variable) (a b : lifetime) : lifetime :=
 (* The certificate                                                          *)
 (* ======================================================================== *)
 
-(* A handler: the regions that are open when it is entered, by the
-   names that it has for them (a parameter that is a region, or a
-   region that was open where the handler is bound), newest first;
-   and the lifetime of each parameter, in order. *)
+(* The entry of a handler: the regions open when it is entered, newest first,
+   by the names that the handler has for them (a region parameter, or a
+   region open where it is bound), and the lifetime of each parameter. *)
 Record handler_entry : Type := Handler_entry {
   he_open : list variable;
   he_params : list lifetime
 }.
 
-(* Code: for each parameter whether it may be given a local value;
-   whether a closure of it may be local; whether it may return a local
-   value. *)
+(* The entry of code: for each parameter, whether it may be given a local
+   value; whether a closure of the code may be local; and whether the code
+   may return a local value. *)
 Record code_entry : Type := Code_entry {
   ce_params_local : list bool;
   ce_closure_local : bool;
   ce_returns_local : bool
 }.
 
+(* A certificate: the entries of handlers and of code. A handler with no
+   entry is one that nothing may jump to. *)
 Record certificate : Type := Certificate {
   cert_handlers : list (continuation * handler_entry);
   cert_code : list (code_id * code_entry);
-  (* A callee that is not known may be given a local value. *)
+  (* Whether a callee that is not known may be given a local value. *)
   cert_indirect_local : bool;
-  (* A callee that is not known may return one. *)
+  (* Whether a callee that is not known may return a local value. *)
   cert_unknown_returns_local : bool;
-  (* A partial application may keep a local value. If not, none does. *)
+  (* Whether a partial application may keep a local value. If not, the
+     check refuses a call that could make one that does. *)
   cert_partial_local : bool
 }.
 
@@ -301,11 +162,9 @@ Record certificate : Type := Certificate {
 (* The state of the check                                                   *)
 (* ======================================================================== *)
 
-(* What a continuation in scope is: a handler with its entry; a
-   handler that the certificate has no entry for, which nothing may
-   jump to; the return continuation of the code, with whether the code
-   may return a local value; its exception continuation. A
-   continuation that is none of them is a way out of the term. *)
+(* A continuation in scope: a handler with its entry, a handler with no entry,
+   the return continuation of the code, with whether the code may return a
+   local value, or its exception continuation. Others are ways out. *)
 Inductive cont_entry : Type :=
   | To_handler (params : list variable) (kinds : list flambda_kind)
       (entry : handler_entry)
@@ -313,16 +172,14 @@ Inductive cont_entry : Type :=
   | To_return (may_be_local : bool)
   | To_raise.
 
-(* The lifetimes of the variables; the regions that are open and have
-   a name, newest first; every variable of a region in scope, open or
-   not, none of which may be bound again; the continuations; and, for
-   each variable, how long what is read from its value lives
-   ([cs_contents]). That is the lifetime of the variable, but for a
-   variable that the check saw bound to a cell: there it is the
-   shortest lifetime of what the cell was made with, which may be
-   longer than that of the cell. No store shortens it, as the check
-   asks that what is stored lives for ever (decision D54): the
-   stricter rule is what this rests on. *)
+(* The state of the check: the lifetime of each variable; the regions that
+   are open and have a name, newest first; every region variable in scope,
+   open or not, none of which may be bound again; the continuations; and how
+   long what is read from the value of each variable lives ([cs_contents]).
+   That is the lifetime of the variable, except for a cell that the check saw
+   made: there it is the shortest lifetime of what the cell was made with. No
+   store shortens it, as the check asks that what is stored lives for ever
+   (decision D54). *)
 Record check_state : Type := Check_state {
   cs_env : list (variable * lifetime);
   cs_open : list variable;
@@ -331,20 +188,20 @@ Record check_state : Type := Check_state {
   cs_contents : list (variable * lifetime)
 }.
 
-(* A variable is bound: its lifetime, and that of what is read from
-   its value. *)
+(* Binds [x] with the lifetime [l], and [contents] as the lifetime of what
+   is read from its value. *)
 Definition bind_lifetimes (x : variable) (l contents : lifetime)
     (cs : check_state) : check_state :=
   Check_state ((x, l) :: cs_env cs) (cs_open cs) (cs_regions cs) (cs_conts cs)
     ((x, contents) :: cs_contents cs).
 
-(* A variable whose value the check did not see made as a cell: what
-   is read from it lives as long as it. *)
+(* Binds [x] with the lifetime [l], which is also the lifetime of what is
+   read from its value. *)
 Definition bind_lifetime (x : variable) (l : lifetime) (cs : check_state)
     : check_state :=
   bind_lifetimes x l l cs.
 
-(* A variable that may be bound: not the variable of a region. *)
+(* Whether [x] may be bound: it is not the variable of a region. *)
 Definition not_a_region (cs : check_state) (x : variable) : bool :=
   negb (among x (cs_regions cs)).
 
@@ -369,7 +226,7 @@ Definition contents_of (cs : check_state) (s : simple) : lifetime :=
   | Symbol _ | Const _ => Forever
   end.
 
-(* Decision D45: a value that may be evaluated. *)
+(* Whether a value of lifetime [l] may be evaluated (decision D45). *)
 Definition lifetime_usable (cs : check_state) (l : lifetime) : bool :=
   match l with
   | Forever | Of_caller => true
@@ -380,8 +237,9 @@ Definition lifetime_usable (cs : check_state) (l : lifetime) : bool :=
 Definition check_usable (cs : check_state) (s : simple) : bool :=
   lifetime_usable cs (lifetime_of cs s).
 
-(* The lifetime of a local allocation: that of the newest region that
-   is open and has a name; with none, that of the code. *)
+(* The lifetime of a local allocation. It goes in the newest frame, whatever
+   region it names (decision D44), so it lives as long as the newest open
+   region that has a name, or, with none, as long as the code. *)
 Definition newest_lifetime (cs : check_state) : lifetime :=
   match cs_open cs with
   | r :: _ => Of_region r
@@ -391,16 +249,12 @@ Definition newest_lifetime (cs : check_state) : lifetime :=
 Definition shortest (cs : check_state) (ls : list lifetime) : lifetime :=
   fold_right (shorter (cs_open cs)) Forever ls.
 
-(* The lifetime of what a [Let] binds that does not allocate. What is
-   read from a value, a field or an element, lives as long as the
-   check has for what is read from it ([contents_of]): as long as the
-   value, or, of a cell that the check saw made, as long as the
-   shortest-lived of what it was made with. The index of an element
-   is a number, and is not looked at. A field that the access says
-   is an immediate is one, or the load has no value; so is an element
-   that the load takes as an immediate. Every other primitive that
-   has a value on this machine gives a number: a store gives unit (a
-   primitive that makes a cell does not come here). *)
+(* The lifetime of what a [Let] that does not allocate binds. A field or an
+   element loaded as an immediate lives for ever; another field or element
+   lives as long as what is read from its block or array ([contents_of]).
+   [Opaque_identity], and a load with other arguments, take the shortest
+   lifetime of their arguments. Any other primitive gives a value that lives
+   for ever. *)
 Definition named_lifetime (cs : check_state) (defining_expr : named)
     : lifetime :=
   match defining_expr with
@@ -422,9 +276,9 @@ Definition named_lifetime (cs : check_state) (defining_expr : named)
     shortest cs (map (fun '(_, s) => lifetime_of cs s) value_slots)
   end.
 
-(* How long what is read from what such a [Let] binds lives: for a
-   simple, as long as what is read from the simple; for the rest, as
-   long as what is bound. *)
+(* How long what is read from the value that such a [Let] binds lives: for a
+   simple, as long as what is read from the simple; otherwise, as long as
+   the value. *)
 Definition named_contents (cs : check_state) (defining_expr : named)
     : lifetime :=
   match defining_expr with
@@ -436,8 +290,8 @@ Definition named_contents (cs : check_state) (defining_expr : named)
 (* A jump                                                                   *)
 (* ======================================================================== *)
 
-(* The regions given at the parameters that are regions: each must be
-   the variable of a region that is open. *)
+(* The regions given at the region parameters, paired with them; each must
+   be the variable of an open region. *)
 Fixpoint region_args (cs : check_state) (params : list variable)
     (kinds : list flambda_kind) (args : list (option simple * lifetime))
     : option (list (variable * variable)) :=
@@ -463,21 +317,20 @@ Definition region_at_jump (given : list (variable * variable)) (r : variable)
   | None => r
   end.
 
-(* The nearest of the regions [named] at or below [r] among the open
-   ones: what a value of [r] lives as long as, once only [named] can
-   be ended by name. [None]: [r] is not open. [Some None]: no region
-   of [named] is at or below it, and the value lives as long as the
-   code. *)
+(* The nearest region of [named] at or below [r] among the regions [open].
+   Only the end of a region at or below a frame pops the frame, so once only
+   the regions of [named] can be ended by name, a value in [r] lives as long
+   as that region. [None] if [r] is not open; [Some None] if no region of
+   [named] is at or below [r], and the value lives as long as the code. *)
 Definition nearest_named (named open : list variable) (r : variable)
     : option (option variable) :=
   if among r open
   then Some (find (fun x => among x named) (r :: regions_below r open))
   else None.
 
-(* Whether a value of the lifetime [given], at a jump from where
-   [open] are open to a handler that is entered with [named] of them,
-   lives as long as the handler takes its parameter to: [wanted], in
-   the names of the jump. *)
+(* Whether a value of lifetime [given], at a jump from where [open] are open
+   to a handler entered with [named] of them, lives as long as the lifetime
+   [wanted] that the handler gives its parameter, in the names of the jump. *)
 Definition outlives (named open : list variable) (given wanted : lifetime)
     : bool :=
   match given, wanted with
@@ -508,7 +361,8 @@ Definition lifetime_at_jump (given : list (variable * variable))
   | Forever | Of_caller | Gone => l
   end.
 
-(* The arguments at the parameters that are not regions. *)
+(* The arguments at the parameters that are not regions: each may be
+   evaluated, and lives as long as its parameter asks. *)
 Fixpoint value_args (cs : check_state) (given : list (variable * variable))
     (named : list variable) (kinds : list flambda_kind)
     (args : list (option simple * lifetime)) (wanted : list lifetime)
@@ -523,12 +377,14 @@ Fixpoint value_args (cs : check_state) (given : list (variable * variable))
   | _, _, _ => false
   end.
 
-(* A jump to [k] with arguments of the given lifetimes; the simple of
-   an argument is read only at a parameter that is a region. A way out
-   of the term takes any value that may be evaluated; the return
-   continuation of code one that lives for ever, or any if the code
-   may return a local value; its exception continuation only values
-   that live for ever. *)
+(* A jump to [k] with arguments of the given lifetimes; the simple of an
+   argument is looked at only at a region parameter. A handler is entered
+   with open regions, in their order. A way out of the term takes any value
+   that may be evaluated; the return continuation of code, one that lives for
+   ever, or, if the code may return a local value, any that may be evaluated;
+   its exception continuation, only values that live for ever. Code may
+   return or raise with a region that it opened still on the stack (decision
+   D48). *)
 Definition jump (cs : check_state) (k : continuation)
     (args : list (option simple * lifetime)) : bool :=
   match lookup k (cs_conts cs) with
@@ -549,8 +405,8 @@ Definition jump (cs : check_state) (k : continuation)
     end
   end.
 
-(* What a call returns goes to [k]: to each of its parameters if it is
-   a handler. *)
+(* What a call returns goes to [k], to each of its parameters if [k] is a
+   handler. *)
 Definition jump_result (cs : check_state) (k : continuation)
     (result : lifetime) : bool :=
   match lookup k (cs_conts cs) with
@@ -567,17 +423,17 @@ Definition apply_cont_args (cs : check_state) (ac : apply_cont)
 (* A call                                                                   *)
 (* ======================================================================== *)
 
-(* The number of arguments of a full call of code, counted by
-   parameter: one, the tuple, of tupled code. *)
+(* The number of arguments of a full call of code: one, the tuple, for
+   tupled code. *)
 Definition full_arity (c : code) : nat :=
   if code_is_tupled c then 1 else length (code_params_arity c).
 
 Definition max_full_arity (codes : list (code_id * code)) : nat :=
   fold_right (fun '(_, c) n => Nat.max n (full_arity c)) 0 codes.
 
-(* The arguments against the parameters: one that may be local goes to
-   a parameter that may be; one beyond the parameters goes to the
-   callee that the code returns, which is not known. *)
+(* Whether each argument that may be local goes to a parameter that may be
+   given one. An argument beyond the parameters goes to the callee that the
+   code returns, which is not known. *)
 Fixpoint args_fit (indirect_local : bool) (flags : list bool)
     (args : list lifetime) : bool :=
   match args with
@@ -590,8 +446,8 @@ Fixpoint args_fit (indirect_local : bool) (flags : list bool)
     end
   end.
 
-(* The greatest number of arguments of a full call of code a closure
-   of which may be local. *)
+(* The greatest number of arguments of a full call of code whose closures
+   may be local. *)
 Definition max_local_closure_arity (cert : certificate)
     (codes : list (code_id * code)) : nat :=
   fold_right
@@ -603,48 +459,34 @@ Definition max_local_closure_arity (cert : certificate)
        end)
     0 codes.
 
-(* Whether a call with [count] arguments of a callee that is not known
-   may be an application with too many: the full call takes fewer, and
-   what it returns is called with the rest. It may if some code takes
-   fewer; and a callee that is a partial application takes as many as
-   its code still lacks, which may be one whenever some code takes two
-   or more. *)
+(* Whether a call with [count] arguments of a callee that is not known may
+   give some code too many arguments, the rest going to what it returns. It
+   may if some code takes fewer than [count], or if [count] is two or more and
+   some code takes two or more: a partial application of it may lack one. *)
 Definition later_call (codes : list (code_id * code)) (count : nat) : bool :=
   existsb (fun '(_, c) => full_arity c <? count) codes
   || ((1 <? max_full_arity codes) && (1 <? count)).
 
-(* A call, with [count] arguments, of a callee that is not known: the
-   callee of an indirect call, or what the full call inside an
-   application with too many arguments returns. [None] if the
-   certificate does not allow the call.
+(* The lifetime of what a call with [count] arguments of a callee that is not
+   known returns: the callee of an indirect call, or what the full call in
+   an application with too many arguments returns. [None] if the certificate
+   does not allow the call.
 
-   The call is a chain: a full call of some code with the first
-   arguments, then, if arguments remain, a call of what it returned
-   with the rest, and so on. A link with fewer arguments than its
-   callee takes makes a partial application, which keeps its callee
-   and the arguments that it was given, and ends the chain. The first
-   link may make one if some code takes more than [count] arguments; a
-   later link, which has one argument or more, if some code takes two
-   or more. A callee that is a partial application takes as many as
-   its code still lacks, which is one at least: every partial
-   application that a state holds was made by a call
-   ([statics_no_partial]).
+   The call is a chain: a full call of some code with the first arguments,
+   then a call of what it returns with the rest, and so on. A link with fewer
+   arguments than its callee takes makes a partial application, which keeps
+   the callee and the arguments and ends the chain. The first link may do so
+   if some code takes more than [count] arguments, a later link if some code
+   takes two or more. In a run from a static environment that passes
+   [statics_no_partial], every partial application was made by a call, and
+   lacks one argument at least.
 
-   What a full call returns lives for ever, or as long as the newest
-   region if a callee that is not known may return a local value
-   ([unknown]). A partial application lives as long as what it keeps:
-   the first callee and all the arguments at the first link; at a
-   later link what the link before returned and some of the arguments,
-   which is no shorter than [unknown] and what the first would keep.
-
-   If the certificate says that no partial application keeps a local
-   value, the call is refused where a link could make one that does:
-   one that keeps an argument that is not [Forever]; the first, of a
-   callee that is not [Forever], which is then a local closure, if
-   code of such a closure takes more than [count] arguments; a later
-   one, of a local closure that the link before returned, if code of
-   such a closure takes two arguments or more. Then every partial
-   application is [Forever]. *)
+   A full call returns a value that lives for ever, or, if a callee that is
+   not known may return a local value, as long as the newest named region,
+   or as long as the code if none is named. A
+   partial application lives as long as what it keeps. If no partial
+   application may keep a local value, the call is refused where a link
+   could make one that does. *)
 Definition unknown_call (cert : certificate) (codes : list (code_id * code))
     (cs : check_state) (callee : lifetime) (args : list lifetime)
     (count : nat) : option lifetime :=
@@ -671,14 +513,12 @@ Definition unknown_call (cert : certificate) (codes : list (code_id * code))
     else Some unknown
   else None.
 
-(* The lifetime of what a call returns; [None] if the certificate does
-   not allow the call. Tupled code is given one tuple, and its
-   parameters are the fields. A direct call with fewer arguments than
-   a full call makes a partial application; with more, what the full
-   call returns is called with the rest. Where the call has no callee
-   there is no closure whose lifetime counts, and [Forever] is written
-   for it; the machine runs such a call with no closure
-   (FlambdaCallSpec.shape_of_no_callee_call). *)
+(* The lifetime of what a call returns, or [None] if the certificate does not
+   allow the call. Tupled code is given one tuple, whose fields are its
+   parameters. A direct call with fewer arguments than a full call makes a
+   partial application; with more, what the full call returns is called with
+   the rest. A call with no callee has no closure, and [Forever] stands for
+   the lifetime of its callee (FlambdaCallSpec.shape_of_no_callee_call). *)
 Definition call_result (cert : certificate) (codes : list (code_id * code))
     (cs : check_state) (ap : apply_expr) : option lifetime :=
   let callee :=
@@ -737,10 +577,9 @@ Definition closure_may_be_local (cert : certificate) (id : code_id) : bool :=
 (* The check of an expression                                               *)
 (* ======================================================================== *)
 
-(* The lifetimes of the parameters of a handler, over the lifetimes
-   where it is bound. A parameter that is a region may not be
-   evaluated; one whose lifetime is a region that the handler is not
-   entered with may not either. *)
+(* The lifetimes of the parameters of a handler, added to [env]. A region
+   parameter may not be evaluated, nor may a parameter whose lifetime is a
+   region that the handler is not entered with. *)
 Fixpoint bind_entry_params (he_open : list variable) (params : list variable)
     (kinds : list flambda_kind) (wanted : list lifetime)
     (env : list (variable * lifetime)) : list (variable * lifetime) :=
@@ -768,10 +607,11 @@ Fixpoint region_params_of (params : list variable)
   | _, _ => []
   end.
 
-(* Whether an entry is one that a handler bound in the state [cs] may
-   have: its parameters are new, as many as their kinds and their
-   lifetimes; the regions it is entered with are parameters or were
-   open where it is bound, each once. *)
+(* Whether a handler bound in the state [cs] may have the entry: its
+   parameters are distinct, are none of the region variables of [cs], and are
+   as many as their kinds and their lifetimes; the regions it is entered
+   with are distinct, each a region parameter or a region open where it is
+   bound. *)
 Definition entry_fits (cs : check_state) (params : list variable)
     (kinds : list flambda_kind) (entry : handler_entry) : bool :=
   (length kinds =? length params)
@@ -784,8 +624,8 @@ Definition entry_fits (cs : check_state) (params : list variable)
           among r (region_params_of params kinds) || among r (cs_open cs))
        (he_open entry).
 
-(* The state in which a handler is checked: its entry, over the state
-   where it is bound. *)
+(* The state in which a handler is checked: the state where it is bound,
+   with its entry. *)
 Definition handler_state (cs : check_state) (params : list variable)
     (kinds : list flambda_kind) (entry : handler_entry) : check_state :=
   Check_state
@@ -810,10 +650,10 @@ Definition with_conts (cs : check_state)
   Check_state (cs_env cs) (cs_open cs) (cs_regions cs) (conts ++ cs_conts cs)
     (cs_contents cs).
 
-(* The state in which the body of code is checked: no region is open;
-   the closure and the parameters live for ever, or as long as the
-   code where the entry says that they may be local; the two
-   continuations of the code. *)
+(* The state in which the body of code is checked: no region is open; the
+   closure and the parameters live for ever, or, where the entry says that
+   they may be local, as long as the code; and the two continuations of the
+   code are in scope. *)
 Definition code_state (entry : code_entry) (params : list variable)
     (my_closure : variable) (return_continuation exn_continuation
       : continuation) : check_state :=
@@ -838,9 +678,9 @@ Variable codes : list (code_id * code).
 
 Fixpoint check_expr (cs : check_state) (e : expr) {struct e} : bool :=
   match e with
-  (* The machine has no step for a primitive of regions that is not as
-     the conversion makes it: the variable of a region is of the kind
-     [Region], what an end binds of the kind [Value]. *)
+  (* A primitive of regions must have the shape that the conversion from
+     Lambda gives it, or the machine has no step: a begin binds a variable
+     of the kind [Region], an end one of the kind [Value]. *)
   | Let x kind (Prim (Region_primitive p) args) body =>
     match p, args with
     | (Begin_region | Begin_try_region), [] =>
@@ -870,12 +710,12 @@ Fixpoint check_expr (cs : check_state) (e : expr) {struct e} : bool :=
     && forallb (check_usable cs) simples
     && match marker_of x body with
        | Marker y region _ =>
-         (* A local allocation: of what allocates, of the kind
-            [Value], or the machine has no step. Decision D47 of the
-            region it names. A closure that is local is of code whose
-            closures may be. What follows the marker is the body of
-            the second [Let]: it is read from [body] so that the
-            recursion is on a part of the expression. *)
+         (* A local allocation. The machine has no step unless what is
+            bound allocates and is of the kind [Value], and the region named
+            is open (decision D47). A local closure must be of code whose
+            closures may be local. The body of the second [Let], the
+            marker, is taken from [body] so that the recursion is on a
+            subterm. *)
          (is_allocation defining_expr || is_cell_allocation defining_expr)
          && kind_eqb kind Value
          && not_a_region cs y
@@ -905,18 +745,21 @@ Fixpoint check_expr (cs : check_state) (e : expr) {struct e} : bool :=
        | No_marker =>
          if is_allocation defining_expr || is_cell_allocation defining_expr
          then
-           (* Decision D46, of a cell of the heap too. *)
+           (* Decision D46: a heap allocation, a cell included, holds only
+              values that live for ever. *)
            forallb (fun s => is_forever (lifetime_of cs s)) simples
            && check_expr (bind_lifetime x Forever cs) body
          else
-           (* Decision D54: a store puts in a cell a value that lives
+           (* Decision D54: a store puts in a cell only a value that lives
               for ever, whatever the cell. The machine asks less
-              (FlambdaRegionsSpec.store_fault); the check knows of a
-              cell only a region that it lives at least as long as.
-              And it is because no store puts in a cell what lives
-              shorter that what is read from a cell lives as long as
-              what the cell was made with ([cs_contents]). *)
+              (FlambdaRegionsSpec.store_fault), but the check knows of a
+              cell only a region that it outlives. This is why what is read
+              from a cell lives as long as what the cell was made with
+              ([cs_contents]). *)
            match stored defining_expr with
+           (* CR-someday mshinwell: The store guard refuses a value that does
+              not live for ever even where it lives as long as the cell,
+              which the machine allows (FlambdaRegionsSpec.store_fault). *)
            | Some (_, new) => is_forever (lifetime_of cs new)
            | None => true
            end
@@ -992,14 +835,13 @@ with check_binding (binding : static_binding) {struct binding} : bool :=
   | Bind_code id c => check_code id c
   | Bind_deleted_code _ | Bind_symbol _ _ => true
   end
-(* Code against its entry. The code has a parameter for each variable
-   that its arity stands for, and the entry a flag for each: a call
-   with fewer arguments than the code takes keeps them in a partial
-   application without binding the parameters, so the machine does not
-   test this there. If a callee that is not known may be given a
-   local value, every parameter of every code may be; if none may
-   return one, no code does. The parameters of tupled code are the
-   fields of one tuple: all may be local or none. *)
+(* Code is checked against its entry. The code has a parameter, and the entry
+   a flag, for each variable that its arity stands for; the machine does not
+   test this at a call with too few arguments, which binds no parameter. If a
+   callee that is not known may be given a local value, every parameter of
+   every code may be; if such a callee may not return one, no code does. The
+   parameters of tupled code, the fields of one tuple, may all be local or
+   none. *)
 with check_code (id : code_id) (c : code) {struct c} : bool :=
   match c with
   | Code params my_closure return_continuation exn_continuation metadata
@@ -1055,15 +897,12 @@ with code_of_code (c : code) : list (code_id * code) :=
   | Code _ _ _ _ _ body => code_of_expr body
   end.
 
-(* All the code that a run of a term in a static environment can run:
-   that of the static environment and that which the term binds. The
-   code that the body of code of the static environment binds is not
-   there, and need not be: a call of code whose body binds something
-   static has no step (FlambdaCallSpec.call_code, the test of
-   [binds_statics]), and neither has a recursive [Let_cont] one of
-   whose handlers does. For the same reason the code that the body of
-   code of the term binds, which is in the list, is never bound. If
-   that rule of the machine changes, this list must. *)
+(* All the code that a run of a term in a static environment can run: that of
+   the static environment and that which the term binds. Code bound in the
+   body of code is never bound by a run: a call of code whose body binds
+   something static has no step (FlambdaCallSpec.call_code, the test of
+   [binds_statics]), and neither has a recursive [Let_cont] one of whose
+   handlers does. *)
 Definition all_code (statics : static_env) (e : expr)
     : list (code_id * code) :=
   static_code statics ++ code_of_expr e.
@@ -1095,26 +934,26 @@ Definition allocated_no_partial (allocated : statically_allocated_value)
   | Static_immutable_array elements => forallb value_no_partial elements
   end.
 
-(* The static environment that a term is run in holds no partial
-   application. A partial application that a call makes keeps fewer
-   arguments than its code takes, and [unknown_call] counts on that:
-   one that kept as many, called with one argument more, would be an
-   application with too many. A static environment is any list of
-   bindings, so the one that the run starts in is asked to hold none;
-   that of a unit, made of its imports before anything has run, holds
-   none. This is not asked of what a [Let_static] of the term binds
-   later, which may hold a partial application that a call made. *)
+(* The static environment holds no partial application. [unknown_call]
+   relies on every partial application lacking an argument at least, which
+   holds of one that a call makes; so the static environment that a run
+   starts in is asked to hold none. That of a unit, made of its imports,
+   holds none. What a [Let_static] of the term binds may hold one that a
+   call made. *)
 Definition statics_no_partial (statics : static_env) : bool :=
   forallb (fun '(_, allocated) => allocated_no_partial allocated)
     (static_values statics).
 
-(* The check: no code is bound twice; the static environment holds no
-   partial application; every code of the static environment is as its
-   entry says; the term is. *)
+(* The check: no code is bound twice, the static environment holds no partial
+   application, every code of the static environment passes against its
+   entry, and the term passes [check_expr] from the initial check state. *)
 Definition region_check (cert : certificate) (statics : static_env)
     (e : expr) : bool :=
   let codes := all_code statics e in
   distinct (map fst codes)
+  (* CR-someday mshinwell: [statics_no_partial] leaves out runs from a static
+     environment that holds a partial application, even one that lacks an
+     argument. *)
   && statics_no_partial statics
   && forallb (fun '(id, c) => check_code cert codes id c) (static_code statics)
   && check_expr cert codes initial_check_state e.
@@ -1123,16 +962,14 @@ Definition region_check (cert : certificate) (statics : static_env)
 (* Statements                                                               *)
 (* ======================================================================== *)
 
-(* The run of a term that passes the check, with any certificate,
-   from its first state, where the symbols that the machine draws are
-   none of the term or of the static environment, which holds no
-   location, stops without a step only where [step] has none: not
-   for decisions D45, D46 or D47, not for a store of a value that
-   does not live as long as the cell (decision D54), not for a region
-   used as a value, not for a primitive of regions that is not as the
-   conversion makes it. It does not say that the run does not stop
-   where [step] has none, nor what the term does there with its
-   regions dropped. *)
+(* If a term passes the check, with any certificate, then wherever its run
+   from its first state stops without a step the fault is [No_plain_step]:
+   [step] has no step there. So the run does not stop under decisions D45,
+   D46, D47 or D54, for a region used as a value, or at a primitive of
+   regions that is not as the conversion makes it. The theorem assumes
+   [region_names_fresh]: the symbols that the machine draws from [base] on
+   are none of the term or of the static environment, which holds no
+   location. *)
 Definition region_check_fault_statement : Prop :=
   ∀ (cert : certificate) (statics : static_env) (base : symbol) (e : expr)
     (fuel : nat) (fault : region_fault),
@@ -1142,19 +979,16 @@ Definition region_check_fault_statement : Prop :=
     = Region_undefined fault ->
     fault = No_plain_step.
 
-(* A run on the machine of regions that never stops without a step. *)
+(* The run from [rs] on the machine of regions never stops without a step. *)
 Definition region_safe (rs : region_state) : Prop :=
   ∀ (fuel : nat) (fault : region_fault),
     region_run fuel rs <> Region_undefined fault.
 
-(* The regions of a term add no fault to it: where its run on the
-   machine of regions stops without a step, the run of the term with
-   its regions dropped goes wrong too. Nothing is said of what goes
-   wrong without regions. No statement of this file says that a term
-   has this: the two below take it as a premise, and
-   FlambdaRegionsCheckSoundSpec.v has the statement that a term that
-   passes the check has it, under its premises of freshness and
-   [erasable]. *)
+(* The regions of a term add no fault to it: wherever its run on the machine
+   of regions stops without a step, the run of the term with its regions
+   dropped goes wrong. The two statements below take it as a premise;
+   FlambdaRegionsCheckSoundSpec.v states that a term that passes the check
+   has it, under [region_names_fresh] and [erasable]. *)
 Definition regions_add_no_fault (e : expr) (statics : static_env)
     (base : symbol) : Prop :=
   ∀ (fuel : nat) (fault : region_fault),
@@ -1162,27 +996,30 @@ Definition regions_add_no_fault (e : expr) (statics : static_env)
     = Region_undefined fault ->
     behaves (erased_initial_state e statics) Goes_wrong.
 
-(* What [regions_add_no_fault] gives of a run of Simplify. The first
-   premise is [refines] of the two terms with their regions dropped:
-   a relation of the model, and not a verdict of the validation
-   (FlambdaRegionsCheckSoundSpec.v has statements with a verdict in
-   its place). If it holds, the term before, with its regions
-   dropped, does not go wrong, and the regions of the term after add
-   no fault to it, the term after, with its regions, never stops
-   without a step. Nothing is asked of the regions of the term
-   before. *)
+(* The theorem assumes [refines] of the two terms with their regions dropped,
+   from their first states: a relation of the model, not a verdict of the
+   validation (FlambdaRegionsCheckSoundSpec.v has statements with a verdict
+   in its place). It assumes that the term before, with its regions dropped,
+   does not go wrong, and that the regions of the term after add no fault to
+   it. Then the term after, with its regions, never stops without a step.
+   Nothing is asked of the regions of the term before. *)
 Definition checked_after_safe_statement : Prop :=
   ∀ (statics : static_env) (base : symbol) (before after : expr),
     refines (erased_initial_state before statics)
       (erased_initial_state after statics) ->
+    (* CR-someday mshinwell: This premise, here and in
+       [checked_exits_agree_statement], leaves out a term before whose run
+       with its regions dropped goes wrong. *)
     ~ behaves (erased_initial_state before statics) Goes_wrong ->
     regions_add_no_fault after statics base ->
     region_safe (initial_region_state after statics base).
 
-(* And then the two runs compute the same: an exit of the term before
-   with its regions is an exit of the term after with its regions,
-   through the same continuation, with values that are erased to the
-   same values where they may be evaluated or are locations. *)
+(* Under the premises of [checked_after_safe_statement], and the freshness
+   and [erasable] of both terms, an exit of the term before on the machine
+   of regions is an exit of the term after, through the same continuation.
+   The values of both exits are related by [value_erased_if_usable] to one
+   list [us]: each that may be evaluated or is a location is erased to the
+   value at its place in [us]. *)
 Definition checked_exits_agree_statement : Prop :=
   ∀ (statics : static_env) (base : symbol) (before after : expr),
     region_names_fresh base before statics = true ->

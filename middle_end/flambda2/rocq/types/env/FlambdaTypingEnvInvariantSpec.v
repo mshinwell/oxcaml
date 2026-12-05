@@ -26,157 +26,34 @@
  ******************************************************************************)
 
 
-(* The invariant of a typing environment: what the functions that build
-   an environment keep, and what the statements about meet, join and
-   cutting take as a premise.
+(* The invariant of a typing environment.
 
    This file is to be reviewed: the conditions, with what is said of
    where the compiler has each; the test [typing_env_well_formed]; and
    the statements. The environment is FlambdaTypingEnv.v, to be read
    against middle_end/flambda2/types/env/typing_env.ml and
-   typing_env_level.ml. What satisfies an environment is
-   FlambdaTypingEnvSpec.v, which has no premise on the environment;
-   the invariant is about the environment alone, not about values.
+   typing_env_level.ml.
 
-   The compiler has no one statement of this. Some of the conditions
-   are checked by it when invariant checks are on, some hold by the way
-   its functions are written, and some are relied on with nothing that
-   states them. This file is to be the one statement, for the typing
-   environment, of what a well-formed environment is; the aliases have
-   theirs in FlambdaEnvAliasesSpec.v, which is a part of this one.
+   The compiler checks some of the conditions when invariant checks are
+   on, has others by construction, and relies on others unchecked. The
+   comment on each says which, and where the model is stricter than the
+   compiler (decision D32).
 
-   The conditions, and for each where the compiler establishes or
-   checks it. "Stricter" marks those where the model asks for what the
-   compiler does not check, or checks only under a flag (decision D32);
-   each has a comment at its definition.
+   [typing_env_conditions] gathers the conditions on the names and their
+   types, on the levels, and on the aliases, the last including
+   [aliases_consistent] and [name_modes_recorded]
+   (FlambdaEnvAliasesSpec.v). The order of the canonical elements is not
+   a condition: [Aliases.add] does not keep it for two symbols
+   (discrepancy T3-2). [typing_env_well_formed] is the test of the
+   conditions, and [typing_env_invariant] is the test with
+   [levels_agree], which compares types and has no test.
+   [types_well_formed], at the end, is not part of the invariant.
 
-   Of the names and their types ([names_to_types]):
-   - [binding_times_bounded], [binding_times_in_range]: the binding
-     time of a variable is one that a definition gave. Holds by
-     construction: [Typing_env.add_variable_definition] gives the next
-     binding time and moves on; [closure_env] sets [min_binding_time]
-     to the next. Nothing checks it.
-   - [binding_times_distinct]: different variables have different
-     binding times. By construction, for the same reason. Stricter:
-     nothing checks it, and the order of the aliases relies on it
-     (discrepancy T3-1).
-   - [types_closed]: the variables of every type are bound. Checked by
-     [invariant_for_new_equation] when invariant checks are on.
-     Stricter (discrepancy T2-2). The compiler's check is of symbols
-     too; here it is of variables only until the types have their free
-     names.
-   - [symbols_defined]: a symbol that has a type is defined. Stricter:
-     nothing checks it, and [replace_equation] gives a type to any
-     symbol (discrepancy T2-1).
-   - [symbols_recorded]: a symbol that has a type has the binding time
-     and the name mode of symbols. By construction: only
-     [replace_equation] gives a symbol a type, with those. Nothing
-     checks it.
-
-   Of the levels:
-   - [levels_pairwise_disjoint]: no two levels define one variable or
-     have one binding time. [Typing_env_level.concat] stops with a
-     fatal error otherwise, so [Typing_env.cut] checks it of the levels
-     that it cuts; [add_variable_definition] refuses a variable that is
-     bound only when invariant checks are on (discrepancy T2-2). With
-     it [cut] always answers ([cut_defined_statement]).
-   - [defined_variables_bound]: a variable that a level defines has a
-     type, of the kind it was defined with. By construction:
-     [add_variable_definition] gives the unknown type of the kind, and
-     [Meet_env] reads the type of a name with the kind of the type it
-     is about to give it ([Typing_env.find] with a kind, a fatal error
-     whatever the flags if they differ). [replace_equation] itself
-     checks nothing (discrepancy T2-8). This is the one condition that
-     speaks of kinds, and it is of two records of one definition, the
-     level's and the environment's. Nothing here is about the kind of a
-     value, or the kinds of the aliases inside a type (below).
-   - [levels_indexed]: the variables that a level has by binding time
-     are those that it defines. Checked by [Typing_env_level.create]
-     when invariant checks are on; [fold_on_defined_vars] relies on it
-     whatever the flags. Stricter (discrepancy T2-2). With it
-     [fold_on_defined_vars] always answers
-     ([fold_on_defined_vars_defined_statement]).
-   - [level_binding_times_recorded]: a variable that a level has at a
-     binding time has that binding time in the environment. By
-     construction: [add_variable_definition] gives the level and the
-     environment the one binding time, and a new type for a variable
-     leaves its binding time. Nothing checks it.
-   - [level_binding_times_in_range]: the binding times of the levels
-     are before the next. By construction.
-   - [scopes_decreasing]: each level has a greater scope than the one
-     before it. By construction ([increment_scope]).
-   - [variables_defined]: a variable that has a type is defined by one
-     of the levels; the converse of [defined_variables_bound]. By
-     construction: of the variables of the unit being compiled only
-     [add_variable_definition] gives one an entry, and it defines it
-     in the current level. Nothing checks it. (The compiler also gives
-     an entry to a variable of another compilation unit that gets an
-     equation, which no level defines; the model has no such
-     variable.)
-   - [levels_agree]: the equation that the latest level has for a name
-     is the type that the environment has for the name. Stricter: the
-     compiler relies on it ("We rely on the fact that equations in
-     later levels are more precise", [Typing_env_level.concat]) and
-     nothing checks it; two things break it, a level dropping an
-     equation whose type is unknown (discrepancy T2-4) and an equation
-     on a variable that is not bound (discrepancy T2-1). With it the
-     equations of the level that [cut] answers are the types that the
-     environment has ([cut_equations_found_statement]). It is a
-     proposition and not a test: it compares types, and the types have
-     no test of equality yet. So the invariant
-     ([typing_env_invariant]) is the test and this.
-
-   Of the aliases:
-   - [aliases_consistent] and [name_modes_recorded]
-     (FlambdaEnvAliasesSpec.v, where each says how the model is
-     stricter than the compiler). The order of the canonical elements
-     ([canonical_elements_earliest]) is not here: [Aliases.add] does
-     not keep it for two symbols (discrepancy T3-2), and a statement
-     that needs it takes it as a premise.
-   - [aliases_known]: the names that the aliases speak of are bound: a
-     variable has a type, a symbol is defined. Stricter: nothing checks
-     it; [Aliases.add] reads the binding times of its arguments from
-     the environment, and takes a variable with no entry for one of
-     another compilation unit.
-   - [canonical_names_concrete]: a name whose type is an alias is not
-     canonical. Checked by [invariant_for_alias] when light invariant
-     checks are on; [Expand_head] relies on it always. Stricter
-     (discrepancy T2-2).
-
-   Beside the invariant for now: that every type that the environment
-   has for a name is well formed ([types_well_formed], with the test of
-   FlambdaTypeWellFormedSpec.v). Every function keeps it, with the
-   premise for [replace_equation] that the type given is well formed.
-   It is to be a conjunct of the invariant when the meet says that the
-   types that it answers are well formed; until then
-   [replace_equation_invariant_statement] does not ask it.
-
-   What is not here, and is to come: the free names of an environment
-   and its renaming.
-
-   What is not here because it is not so: that a name that is not
-   canonical has the alias type of its canonical element. It has it
-   when it is demoted ([Meet_env.record_demotion]); when the element is
-   demoted in turn the aliases move the name to the new element, and
-   its type still names the old one. Between the two steps of
-   [record_demotion] it has not even an alias type, and the invariant
-   holds there ([add_alias_invariant_statement]).
-
-   What is not here, and is not to be: that an alias inside a type is
-   at the kind that the environment has for its target. The compiler
-   checks that only where it follows an alias ([Typing_env.find] with a
-   kind), and programs that it accepts break agreement of kinds, so it
-   is a premise of the statements that need it, in a file of its own,
-   and no part of the invariant.
-
-   The statements: the test answers [true] exactly when the conditions
-   hold; what the conditions give to the aliases and to [cut]; and that
-   each function that builds an environment keeps the invariant, under
-   what it needs. What the functions do to satisfaction is
-   FlambdaTypingEnvOperationsSpec.v.
-
-   The proofs are in FlambdaTypingEnvInvariantProofs.v, which needs no
-   review. *)
+   The statements say that the tests answer [true] exactly when the
+   conditions hold, what the invariant gives to the aliases and to
+   [Typing_env.cut], and which functions keep the invariant or
+   [types_well_formed]. FlambdaTypingEnvInvariantProofs.v, which proves
+   them, needs no review. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -199,9 +76,9 @@ Definition binding_time_of
     (entry : flambda_type * Binding_time.With_name_mode.t) : Binding_time.t :=
   Binding_time.With_name_mode.binding_time (snd entry).
 
-(* The binding times that definitions give are from the first one of a
-   variable on, and the variables in scope are those bound from
-   [min_binding_time] on, which is not after the next binding time. *)
+(* The first binding time of the variables in scope, [min_binding_time],
+   is between the first binding time of a variable and the next binding
+   time. The compiler has this by construction and checks nothing. *)
 Definition binding_times_bounded (tenv : Typing_env.t) : Prop :=
   Binding_time.earliest_var <= Typing_env.min_binding_time tenv
   ∧ Typing_env.min_binding_time tenv <= Typing_env.next_binding_time tenv.
@@ -210,8 +87,10 @@ Definition binding_times_bounded_b (tenv : Typing_env.t) : bool :=
   (Binding_time.earliest_var <=? Typing_env.min_binding_time tenv)
   && (Typing_env.min_binding_time tenv <=? Typing_env.next_binding_time tenv).
 
-(* The binding time of a variable is one that a definition gave: not
-   before the first, and before the next. *)
+(* The binding time of every variable is at least
+   [Binding_time.earliest_var] and before the next binding time. The
+   compiler gives the variables of the unit being compiled binding times
+   in this range, and checks nothing. *)
 Definition binding_times_in_range (tenv : Typing_env.t) : Prop :=
   ∀ (x : variable) (ty : flambda_type)
     (binding_time_and_mode : Binding_time.With_name_mode.t),
@@ -233,19 +112,11 @@ Definition binding_times_in_range_b (tenv : Typing_env.t) : bool :=
        end)
     (Typing_env.names_to_types tenv).
 
-(* Different variables have different binding times. *)
-(* The model is stricter than the compiler here (decision D32). The
-   compiler checks nothing of the kind. Its environments have the
-   condition by the way they are made: an entry for a variable of the
-   unit being compiled is added only by
-   [Typing_env.add_variable_definition], with the next binding time,
-   which then moves on. (A level that a join makes may give several
-   variables one binding time; such a level is added to an environment
-   by [Meet_env.add_env_extension_from_level], which defines each of
-   its variables anew.) The order of the aliases relies on it:
-   [Aliases.add] asks which of two variables is the earlier, and for
-   two of one binding time the compiler stops with a fatal error.
-   Discrepancy T3-1. *)
+(* Different variables have different binding times. The model is
+   stricter than the compiler (decision D32), which gives the variables of
+   the unit being compiled distinct binding times and checks nothing. For
+   two such variables of one binding time, [Aliases.add] stops with a
+   fatal error (discrepancy T3-1). *)
 Definition binding_times_distinct (tenv : Typing_env.t) : Prop :=
   ∀ (x y : variable) (ty ty' : flambda_type)
     (binding_time_and_mode binding_time_and_mode'
@@ -272,12 +143,11 @@ Definition binding_times_distinct_b (tenv : Typing_env.t) : bool :=
          (Typing_env.names_to_types tenv))
     (Typing_env.names_to_types tenv).
 
-(* The variables that the type of a name mentions are bound. *)
-(* The model is stricter than the compiler here (decision D32). The
-   compiler checks it of the type that [Typing_env.replace_equation]
-   gives a name, in [invariant_for_new_equation], when invariant checks
-   are on, and not otherwise. Its check is of the symbols that the type
-   mentions too. Discrepancy T2-2. *)
+(* The variables that the type of a name mentions are bound. The model is
+   stricter than the compiler (decision D32), which checks this of the
+   variables and the symbols of a type, but only in
+   [invariant_for_new_equation] when invariant checks are on
+   (discrepancy T2-2). *)
 Definition types_closed (tenv : Typing_env.t) : Prop :=
   ∀ (n : name) (ty : flambda_type)
     (binding_time_and_mode : Binding_time.With_name_mode.t) (x : variable),
@@ -297,12 +167,9 @@ Definition types_closed_b (tenv : Typing_env.t) : bool :=
          (free_variables (fst entry)))
     (Typing_env.names_to_types tenv).
 
-(* A symbol that has a type is defined. *)
-(* The model is stricter than the compiler here (decision D32). Nothing
-   in the compiler checks it: [Typing_env.replace_equation] gives a
-   type to any symbol, after which [Typing_env.find] answers for the
-   symbol and [Typing_env.mem] says that it is not bound. Discrepancy
-   T2-1. *)
+(* A symbol that has a type is defined. The model is stricter than the
+   compiler (decision D32), in which [Typing_env.replace_equation] gives
+   a type to any symbol and nothing checks this (discrepancy T2-1). *)
 Definition symbols_defined (tenv : Typing_env.t) : Prop :=
   ∀ (s : symbol) (ty : flambda_type)
     (binding_time_and_mode : Binding_time.With_name_mode.t),
@@ -311,11 +178,9 @@ Definition symbols_defined (tenv : Typing_env.t) : Prop :=
     among s (Typing_env.defined_symbols tenv) = true.
 
 (* A symbol that has a type has the binding time and the name mode of
-   symbols. *)
-(* Nothing in the compiler checks this. Its environments have it by the
-   way they are made: a symbol of the unit being compiled gets a type
-   only from [Typing_env.replace_equation], which gives it
-   [Binding_time.symbols] and the normal name mode, whatever it had. *)
+   symbols. The compiler has this by construction: only
+   [Typing_env.replace_equation] gives a symbol of the unit being
+   compiled a type, and it gives it these. Nothing checks it. *)
 Definition symbols_recorded (tenv : Typing_env.t) : Prop :=
   ∀ (s : symbol) (ty : flambda_type)
     (binding_time_and_mode : Binding_time.With_name_mode.t),
@@ -363,8 +228,8 @@ Definition all_equations (tenv : Typing_env.t)
   flat_map Typing_env_level.equations (all_levels tenv).
 
 (* Two levels define no variable in common and have no binding time in
-   common. This is what [Typing_env_level.concat] asks of its
-   arguments, with a fatal error. *)
+   common. [Typing_env_level.concat] stops with a fatal error on levels
+   that are not disjoint. *)
 Definition levels_disjoint (earlier later : Typing_env_level.t) : Prop :=
   (∀ x : variable,
     is_bound x (Typing_env_level.defined_vars earlier) = true ->
@@ -385,13 +250,11 @@ Definition levels_disjoint_b (earlier later : Typing_env_level.t) : bool :=
           (Keyed.domain Z.eqb (Typing_env_level.binding_times earlier))
           (Keyed.domain Z.eqb (Typing_env_level.binding_times later))).
 
-(* No two of the levels, given the latest first, have a variable or a
-   binding time in common. *)
-(* The model is stricter than the compiler here (decision D32), in
-   that it asks this of every environment: the compiler finds out when
-   it cuts ([Typing_env_level.concat] stops with a fatal error), and
-   [Typing_env.add_variable_definition] refuses a variable that is
-   bound only when invariant checks are on. Discrepancy T2-2. *)
+(* No two of the levels have a variable or a binding time in common. The
+   model is stricter than the compiler (decision D32), which finds out
+   only when it cuts, by the fatal error of [Typing_env_level.concat];
+   [Typing_env.add_variable_definition] refuses a variable that is bound
+   only when invariant checks are on (discrepancy T2-2). *)
 Fixpoint levels_pairwise_disjoint (levels : list Typing_env_level.t)
     : Prop :=
   match levels with
@@ -411,25 +274,11 @@ Fixpoint levels_pairwise_disjoint_b (levels : list Typing_env_level.t)
     && levels_pairwise_disjoint_b levels
   end.
 
-(* A variable that a level defines has a type in the environment, of
-   the kind that the level defined it with. *)
-(* The kind here is of two records of one definition: the kind that the
-   level has for the variable, and the kind of the type that the
-   environment has for it. It is not about the kind of a value, and not
-   about the kinds of the aliases inside a type.
-   [Typing_env.add_variable_definition] makes the two agree: it gives
-   the level the kind and the environment the unknown type of that
-   kind (and stops with a fatal error, whatever the flags, if the kind
-   is not the variable's own). The model is stricter than the compiler
-   in one place (decision D32): [Typing_env.replace_equation] and
-   [Cached_level.replace_variable_binding] take a type of any kind for
-   a variable and check nothing. It is their callers in [Meet_env] that
-   keep the kind: each reads the type of the name with the kind of the
-   type that it is about to give ([Typing_env.find] with a kind, in
-   [add_concrete_equation_on_canonical_name] and [record_demotion]),
-   which is a fatal error, whatever the flags, if the kinds differ.
-   [replace_equation_invariant_statement] has that as a premise.
-   Discrepancy T2-8. *)
+(* A variable that a level defines has a type in the environment, of the
+   kind that the level defined it with. The model is stricter than the
+   compiler (decision D32): [Typing_env.replace_equation] gives a variable
+   a type of any kind, and only its callers in [Meet_env] keep the kind,
+   with a fatal error if the kinds differ (discrepancy T2-8). *)
 Definition defined_variables_bound (tenv : Typing_env.t) : Prop :=
   ∀ (level : Typing_env_level.t) (x : variable) (k : flambda_kind),
     level ∈ all_levels tenv ->
@@ -455,9 +304,9 @@ Definition defined_variables_bound_b (tenv : Typing_env.t) : bool :=
          (Typing_env_level.defined_vars level))
     (all_levels tenv).
 
-(* A level has a variable at a binding time: the variables that it has
-   for the binding time ([Typing_env_level.variables_by_binding_time])
-   include it. *)
+(* A level has [x] at [binding_time] when [x] is among the variables
+   that the level has for that binding time
+   ([Typing_env_level.variables_by_binding_time]). *)
 Definition indexed_at (level : Typing_env_level.t)
     (binding_time : Binding_time.t) (x : variable) : Prop :=
   ∃ vars : list variable,
@@ -475,17 +324,10 @@ Definition indexed_at_b (level : Typing_env_level.t)
   end.
 
 (* The variables that a level has by binding time are those that it
-   defines. *)
-(* The model is stricter than the compiler here (decision D32), in
-   that it asks this whatever the flags. [Typing_env_level.create]
-   checks it (the keys of [defined_vars] are the union of the sets of
-   [binding_times]) when invariant checks are on.
-   [Typing_env_level.fold_on_defined_vars] relies on it always: it goes
-   through the variables by binding time and looks up the kind of each
-   among the defined variables, with [Variable.Map.find], which raises
-   [Not_found] for a variable that is not defined; and it does not
-   reach a defined variable that is at no binding time.
-   Discrepancy T2-2. *)
+   defines. The model is stricter than the compiler (decision D32), which
+   checks this in [Typing_env_level.create] only when invariant checks
+   are on, but relies on it always in
+   [Typing_env_level.fold_on_defined_vars] (discrepancy T2-2). *)
 Definition level_indexed (level : Typing_env_level.t) : Prop :=
   ∀ x : variable,
     is_bound x (Typing_env_level.defined_vars level) = true
@@ -510,16 +352,9 @@ Definition levels_indexed_b (tenv : Typing_env.t) : bool :=
   forallb level_indexed_b (all_levels tenv).
 
 (* A variable that a level has at a binding time has that binding time
-   in the environment. *)
-(* Nothing in the compiler checks this. Its environments have it by
-   the way they are made: [Typing_env.add_variable_definition] gives
-   the level and the environment the one binding time, the next;
-   [Typing_env.replace_equation] leaves the binding time of a variable
-   and the levels' variables by binding time as they are. The levels
-   that a join makes, in which several variables may be at one binding
-   time, are not levels of an environment: an environment takes one by
-   defining each of its variables anew
-   ([Meet_env.add_env_extension_from_level]). *)
+   in the environment. The compiler has this by construction:
+   [Typing_env.add_variable_definition] gives the level and the
+   environment the same binding time. Nothing checks it. *)
 Definition level_binding_times_recorded (tenv : Typing_env.t) : Prop :=
   ∀ (level : Typing_env_level.t) (binding_time : Binding_time.t)
     (x : variable),
@@ -550,7 +385,8 @@ Definition level_binding_times_recorded_b (tenv : Typing_env.t) : bool :=
          (Typing_env_level.binding_times level))
     (all_levels tenv).
 
-(* The binding times of the levels are before the next one. *)
+(* The binding times of the levels are before the next one. The compiler
+   has this by construction. *)
 Definition level_binding_times_in_range (tenv : Typing_env.t) : Prop :=
   ∀ (level : Typing_env_level.t) (binding_time : Binding_time.t),
     level ∈ all_levels tenv ->
@@ -568,7 +404,8 @@ Definition level_binding_times_in_range_b (tenv : Typing_env.t) : bool :=
     (all_levels tenv).
 
 (* Of the scopes of the levels, the latest first, each is greater than
-   the one after it. *)
+   the one after it. The compiler has this by construction
+   ([Typing_env.increment_scope]). *)
 Fixpoint scopes_decreasing (scopes : list Scope.t) : Prop :=
   match scopes with
   | [] => True
@@ -591,16 +428,11 @@ Fixpoint scopes_decreasing_b (scopes : list Scope.t) : bool :=
     && scopes_decreasing_b scopes
   end.
 
-(* A variable that has a type is defined by one of the levels. *)
-(* The compiler's environments have this of the variables of the unit
-   being compiled, by the way they are made: only
-   [Typing_env.add_variable_definition] gives such a variable an
-   entry, and it defines the variable in the current level;
-   [Cached_level.replace_variable_binding] replaces an entry that there
-   is. Nothing checks it. A variable of another compilation unit gets
-   an entry where it gets an equation ([Typing_env.replace_equation],
-   at [Binding_time.imported_variables]), and no level defines it; the
-   model has no such variable. *)
+(* A variable that has a type is defined by one of the levels: the
+   converse of [defined_variables_bound]. The compiler has this by
+   construction for the variables of the unit being compiled, and checks
+   nothing. A variable of another unit that gets an equation also gets an
+   entry, which no level defines; the model has no such variable. *)
 Definition variables_defined (tenv : Typing_env.t) : Prop :=
   ∀ (x : variable) (ty : flambda_type)
     (binding_time_and_mode : Binding_time.With_name_mode.t),
@@ -622,19 +454,11 @@ Definition variables_defined_b (tenv : Typing_env.t) : bool :=
        end)
     (Typing_env.names_to_types tenv).
 
-(* The equation that the latest level has for a name is the type that
-   the environment has for the name. *)
-(* The model is stricter than the compiler here (decision D32). The
-   compiler relies on it where it cuts ("We rely on the fact that
-   equations in later levels are more precise",
-   [Typing_env_level.concat]) and nothing checks it. Two things break
-   it. [Typing_env_level.add_or_replace_equation] drops the equation of
-   a name whose new type is obviously unknown, so that an equation of
-   an earlier level becomes the latest (discrepancy T2-4).
-   [Typing_env.replace_equation] on a variable that is not bound adds
-   an equation and no type (discrepancy T2-1).
-   [replace_equation_invariant_statement] has the premises that exclude
-   the two. *)
+(* The equation that the latest level has for a name is the type that the
+   environment has for it. The model is stricter than the compiler
+   (decision D32), which relies on this when it cuts and checks nothing.
+   See the premises of [replace_equation_invariant_statement]
+   (discrepancies T2-1 and T2-4). *)
 Definition levels_agree (tenv : Typing_env.t) : Prop :=
   ∀ (n : name) (ty : flambda_type),
     Keyed.lookup name_eqb n (all_equations tenv) = Some ty ->
@@ -648,13 +472,9 @@ Definition levels_agree (tenv : Typing_env.t) : Prop :=
 
 (* A name that has been demoted, and the canonical element that it has
    been demoted to, are bound: a variable has a type, a symbol is
-   defined. With [aliases_consistent] this is so of every name that the
-   aliases speak of ([well_formed_mentioned_known_statement]). *)
-(* The model is stricter than the compiler here (decision D32). Nothing
-   in the compiler checks it. [Aliases.add] reads the binding time and
-   the name mode of each of its arguments from the environment, and
-   takes a variable that has no entry there for a variable of another
-   compilation unit. *)
+   defined. The model is stricter than the compiler (decision D32), in
+   which nothing checks this, and [Aliases.add] takes a variable with no
+   entry to be one of another compilation unit. *)
 Definition aliases_known (tenv : Typing_env.t) : Prop :=
   ∀ (n : name) (canonical_element : simple),
     demoted_to (Typing_env.aliases tenv) n canonical_element ->
@@ -668,13 +488,10 @@ Definition aliases_known_b (tenv : Typing_env.t) : bool :=
        && Typing_env.mem_simple None tenv canonical_element)
     (Aliases.canonical_elements (Typing_env.aliases tenv)).
 
-(* A name whose type is an alias is not canonical. *)
-(* The model is stricter than the compiler here (decision D32). The
-   compiler checks it of the type that [Typing_env.replace_equation]
-   gives a name, in [invariant_for_alias], when light invariant checks
-   are on. [Expand_head.expand_head] relies on it whatever the flags:
-   it stops with a fatal error on a canonical name whose type is an
-   alias. Discrepancy T2-2. *)
+(* A name whose type is an alias is not canonical. The model is stricter
+   than the compiler (decision D32), which checks this in
+   [invariant_for_alias] only when light invariant checks are on, but
+   relies on it always in [Expand_head.expand_head] (discrepancy T2-2). *)
 Definition canonical_names_concrete (tenv : Typing_env.t) : Prop :=
   ∀ (n : name) (ty : flambda_type)
     (binding_time_and_mode : Binding_time.With_name_mode.t) (alias : simple),
@@ -760,8 +577,8 @@ Definition level_indexed_b_iff_statement : Prop :=
   ∀ level : Typing_env_level.t,
     level_indexed_b level = true <-> level_indexed level.
 
-(* [Typing_env_level.concat] keeps it, and has a variable at a binding
-   time only where one of the two levels has it. *)
+(* [Typing_env_level.concat] keeps [level_indexed], and its result has a
+   variable at a binding time only where one of the two levels has it. *)
 Definition concat_indexed_statement : Prop :=
   ∀ earlier later result : Typing_env_level.t,
     Typing_env_level.concat earlier later = Some result ->
@@ -810,15 +627,15 @@ Definition find_closed_statement : Prop :=
     x ∈ free_variables ty ->
     Typing_env.mem None tenv (Name_var x) = true.
 
-(* The canonical element that is answered at a name mode is bound at
-   that name mode, if the [Simple] asked about is bound. (A symbol that
-   is not defined, and that the aliases do not speak of, is its own
-   canonical element whatever the name mode asked for, and is not
-   bound: [Typing_env.binding_time_and_mode] answers for any symbol.) *)
+(* If a simple is bound, the canonical element answered for it at a name
+   mode is bound at that name mode. *)
 Definition get_canonical_simple_bound_statement : Prop :=
   ∀ (tenv : Typing_env.t) (min_name_mode : Name_mode.t)
     (s canonical : simple),
     typing_env_well_formed tenv = true ->
+    (* CR-someday mshinwell: This premise leaves out a symbol that is not
+       defined and that the aliases do not mention: it is its own canonical
+       element at every name mode, and is not bound. *)
     Typing_env.mem_simple None tenv s = true ->
     Typing_env.get_canonical_simple_exn tenv (Some min_name_mode) None s
     = Some (Some canonical) ->
@@ -843,8 +660,8 @@ Definition cut_defined_statement : Prop :=
     typing_env_well_formed tenv = true ->
     ∃ level : Typing_env_level.t, Typing_env.cut tenv cut_after = Some level.
 
-(* An equation of the level that [Typing_env.cut] answers is the type
-   that the environment has for the name... *)
+(* An equation that lookup finds in the level that [Typing_env.cut]
+   answers is the type that the environment has for the name. *)
 Definition cut_equations_found_statement : Prop :=
   ∀ (tenv : Typing_env.t) (cut_after : Scope.t) (level : Typing_env_level.t)
     (n : name) (ty : flambda_type),
@@ -855,8 +672,8 @@ Definition cut_equations_found_statement : Prop :=
       Keyed.lookup name_eqb n (Typing_env.names_to_types tenv)
       = Some (ty, binding_time_and_mode).
 
-(* ... as is any equation of that level, counted or not, an equation
-   of one of the levels after the scope... *)
+(* Every equation of the level that [Typing_env.cut] answers is an
+   equation of a level whose scope is after [cut_after]. *)
 Definition cut_equations_member_statement : Prop :=
   ∀ (tenv : Typing_env.t) (cut_after : Scope.t) (level : Typing_env_level.t)
     (n : name) (ty : flambda_type),
@@ -868,8 +685,8 @@ Definition cut_equations_member_statement : Prop :=
       ∧ (n, ty)
         ∈ Typing_env_level.equations (Typing_env.One_level.level one_level).
 
-(* ... and a variable that it defines has a type in the environment, of
-   the kind that the level has for it. *)
+(* Each variable defined by the level that [Typing_env.cut] answers has a
+   type in the environment, of the kind that the level has for it. *)
 Definition cut_defined_variables_found_statement : Prop :=
   ∀ (tenv : Typing_env.t) (cut_after : Scope.t) (level : Typing_env_level.t)
     (x : variable) (k : flambda_kind),
@@ -882,9 +699,9 @@ Definition cut_defined_variables_found_statement : Prop :=
       = Some (ty, binding_time_and_mode)
       ∧ kind ty = k.
 
-(* The variables that the level that [Typing_env.cut] answers defines
-   are those that the levels after the scope define, each with the
-   kind that its level has for it. *)
+(* The variables defined by the level that [Typing_env.cut] answers are
+   those defined by the levels whose scope is after [cut_after], each
+   with the kind that its level has for it. *)
 Definition cut_defined_variables_statement : Prop :=
   ∀ (tenv : Typing_env.t) (cut_after : Scope.t) (level : Typing_env_level.t)
     (x : variable) (k : flambda_kind),
@@ -900,12 +717,11 @@ Definition cut_defined_variables_statement : Prop :=
                   (Typing_env.One_level.level one_level))
              = Some k).
 
-(* The variables that the level that [Typing_env.cut] answers has by
-   binding time are those that it defines, and each is at the binding
-   time that the environment has for it. So
-   [Typing_env_level.fold_on_defined_vars] on that level finds the kind
-   of every variable that it comes to, and comes to every variable that
-   the level defines. *)
+(* The level that [Typing_env.cut] answers passes [level_indexed], and a
+   variable that it has at a binding time has that binding time in the
+   environment. So [Typing_env_level.fold_on_defined_vars] on that level
+   finds the kind of every variable that it comes to, and comes to every
+   variable that the level defines. *)
 Definition cut_indexed_statement : Prop :=
   ∀ (tenv : Typing_env.t) (cut_after : Scope.t) (level : Typing_env_level.t),
     typing_env_well_formed tenv = true ->
@@ -920,15 +736,16 @@ Definition cut_indexed_statement : Prop :=
           ∧ Binding_time.With_name_mode.binding_time binding_time_and_mode
             = binding_time.
 
-(* [Typing_env_level.fold_on_defined_vars] goes through the variables
-   that a level has at a binding time, each once for each binding time
-   that it is at... *)
+(* [Typing_env_level.variables_in_order], the variables that
+   [Typing_env_level.fold_on_defined_vars] goes through, are those that
+   the level has at some binding time. *)
 Definition variables_in_order_indexed_statement : Prop :=
   ∀ (level : Typing_env_level.t) (x : variable),
     x ∈ Typing_env_level.variables_in_order level
     <-> ∃ binding_time : Binding_time.t, indexed_at level binding_time x.
 
-(* ... so once in all, where no variable is at two binding times... *)
+(* Where no variable of a level is at two binding times,
+   [Typing_env_level.variables_in_order] lists each variable once. *)
 Definition variables_in_order_distinct_statement : Prop :=
   ∀ level : Typing_env_level.t,
     (∀ (x : variable) (binding_time binding_time' : Binding_time.t),
@@ -937,8 +754,9 @@ Definition variables_in_order_distinct_statement : Prop :=
       binding_time = binding_time') ->
     NoDup (Typing_env_level.variables_in_order level).
 
-(* ... by binding time: one that it comes to before another is at a
-   binding time that is not later. *)
+(* [Typing_env_level.variables_in_order] is in order of binding time: a
+   variable that comes before another is at a binding time that is not
+   later. *)
 Definition variables_in_order_sorted_statement : Prop :=
   ∀ (level : Typing_env_level.t) (before between after : list variable)
     (x y : variable),
@@ -949,10 +767,11 @@ Definition variables_in_order_sorted_statement : Prop :=
       ∧ indexed_at level binding_time' y
       ∧ binding_time <= binding_time'.
 
-(* On a level that has its index it goes through the variables that
-   the level defines, and it answers: the exception of the compiler
-   does not happen. What it answers is the fold, with the kind of each
-   variable. *)
+(* On a level that passes [level_indexed],
+   [Typing_env_level.variables_in_order] lists the variables that the
+   level defines, and [Typing_env_level.fold_on_defined_vars] answers: the
+   exception [Not_found] of the compiler does not happen. Its answer is
+   the fold over those variables, with the kind of each. *)
 Definition variables_in_order_defined_statement : Prop :=
   ∀ (level : Typing_env_level.t) (x : variable),
     level_indexed level ->
@@ -973,8 +792,8 @@ Definition fold_on_defined_vars_defined_statement : Prop :=
               end)
            (Typing_env_level.variables_in_order level) init).
 
-(* On the level that [Typing_env.cut] answers it comes to each variable
-   once. *)
+(* On the level that [Typing_env.cut] answers,
+   [Typing_env_level.variables_in_order] lists each variable once. *)
 Definition cut_variables_in_order_distinct_statement : Prop :=
   ∀ (tenv : Typing_env.t) (cut_after : Scope.t) (level : Typing_env_level.t),
     typing_env_well_formed tenv = true ->
@@ -1008,36 +827,41 @@ Definition add_symbol_definition_invariant_statement : Prop :=
     typing_env_invariant tenv ->
     typing_env_invariant (Typing_env.add_symbol_definition tenv sym).
 
-(* A variable is defined that is not bound. (The compiler refuses one
-   that is bound when invariant checks are on.) *)
+(* The theorem assumes that the variable defined is not bound. *)
 Definition add_variable_definition_invariant_statement : Prop :=
   ∀ (tenv : Typing_env.t) (var : variable) (kind : flambda_kind)
     (name_mode : Name_mode.t),
     typing_env_invariant tenv ->
+    (* CR-someday mshinwell: This premise leaves out the definition of a
+       variable that is bound already, which the compiler refuses only when
+       invariant checks are on. *)
     Typing_env.mem None tenv (Name_var var) = false ->
     typing_env_invariant
       (Typing_env.add_variable_definition tenv var kind name_mode).
 
-(* Parameters are defined: they are different variables, and none is
-   bound. *)
+(* The theorem assumes that the parameters are distinct variables, none of
+   which is bound. *)
 Definition add_definitions_of_params_invariant_statement : Prop :=
   ∀ (tenv : Typing_env.t) (params : list (variable * flambda_kind)),
     typing_env_invariant tenv ->
+    (* CR-someday mshinwell: These premises leave out a parameter that is
+       repeated and a parameter that is bound already. *)
     distinct (map fst params) = true ->
     (∀ x : variable,
       x ∈ map fst params -> Typing_env.mem None tenv (Name_var x) = false) ->
     typing_env_invariant (Typing_env.add_definitions_of_params tenv params).
 
-(* A name gets a new type. The name is bound; the variables of the type
-   are bound; the type has the kind of the one that the name had; if
-   the type is an alias, the name is not canonical; and either the type
-   is not obviously unknown, or no level before the current one has an
-   equation on the name (discrepancy T2-4: a level drops an equation
-   whose type is obviously unknown, and an equation of an earlier level
-   would become the latest). [Meet_env] is to call it so. *)
+(* A name gets a new type. The theorem assumes that the name and the
+   variables of the type are bound, that the type has the kind of the
+   name's type if the name has one, and that the name is not canonical if
+   the type is an alias. The two CRs below describe the other premises. *)
 Definition replace_equation_invariant_statement : Prop :=
   ∀ (tenv : Typing_env.t) (n : name) (ty : flambda_type),
     typing_env_invariant tenv ->
+    (* CR-someday mshinwell: This premise leaves out a name that is not
+       bound. An equation on such a variable can enter the current level
+       without giving the variable a type, and one on such a symbol gives
+       it a type without defining it (discrepancy T2-1). *)
     Typing_env.mem None tenv n = true ->
     (∀ x : variable,
       x ∈ free_variables ty ->
@@ -1050,6 +874,11 @@ Definition replace_equation_invariant_statement : Prop :=
     (∀ alias : simple,
       get_alias_opt ty = Some alias ->
       ~ is_canonical (Typing_env.aliases tenv) (simple_of_name n)) ->
+    (* CR-someday mshinwell: This premise leaves out an obviously unknown
+       type for a name on which an earlier level has an equation. The
+       current level drops its own equation on the name, and the earlier
+       one, which can differ from the new type, becomes the latest
+       (discrepancy T2-4). *)
     is_obviously_unknown ty = false
     ∨ Keyed.lookup name_eqb n
         (flat_map Typing_env_level.equations
@@ -1070,8 +899,8 @@ Definition add_alias_invariant_statement : Prop :=
     = Some (Ok result) ->
     typing_env_invariant (Typing_env.add_alias_result_t result).
 
-(* And [Typing_env.add_alias] answers for two canonical elements that
-   are different: the fatal errors of [Aliases.add] do not happen. *)
+(* [Typing_env.add_alias] answers for two canonical elements that are
+   different: the fatal errors of [Aliases.add] do not happen. *)
 Definition add_alias_defined_statement : Prop :=
   ∀ (tenv : Typing_env.t) (canonical_element1 canonical_element2 : simple),
     typing_env_invariant tenv ->
@@ -1084,12 +913,10 @@ Definition add_alias_defined_statement : Prop :=
 (* Well-formed types                                                        *)
 (* ======================================================================== *)
 
-(* Every type that the environment has for a name is well formed. *)
-(* This is beside the invariant for now, and is to be a conjunct of it.
-   The test of well-formed types is meant to be true of every type
-   that the compiler builds (FlambdaTypeWellFormedSpec.v says, for each
-   of its conditions, where the compiler establishes it and where
-   nothing does). *)
+(* Every type that the environment has for a name is well formed. This
+   is not part of [typing_env_invariant]. The test [type_well_formed]
+   (FlambdaTypeWellFormedSpec.v) is meant to hold of every type that the
+   compiler builds. *)
 Definition types_well_formed (tenv : Typing_env.t) : Prop :=
   ∀ (n : name) (ty : flambda_type)
     (binding_time_and_mode : Binding_time.With_name_mode.t),
@@ -1142,7 +969,7 @@ Definition add_variable_definition_types_well_formed_statement : Prop :=
     types_well_formed
       (Typing_env.add_variable_definition tenv var kind name_mode).
 
-(* A name gets a type that is well formed. *)
+(* The theorem assumes that the type given is well formed. *)
 Definition replace_equation_types_well_formed_statement : Prop :=
   ∀ (tenv : Typing_env.t) (n : name) (ty : flambda_type),
     type_well_formed ty = true ->

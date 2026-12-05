@@ -26,23 +26,21 @@
  ******************************************************************************)
 
 
-(* The aliases of a type with their kinds: what the creation functions
-   give.
+(* This file lists the aliases of constructed types with their kinds.
 
    This file is to be reviewed: the statements, which say what
-   [aliases_with_kinds] (FlambdaTypeGrammar.v) is of the types that the
-   creation functions make. They are for whoever asks that the aliases
-   of a type stand at the kinds of their targets, which is a premise of
-   what is stated of meet and of join and no part of a type being well
-   formed: a type made by a creation function has the aliases of the
-   types it is made of, and no other but its own.
+   [aliases_with_kinds] (FlambdaTypeGrammar.v) lists for the types that
+   the creation functions make. Meet and join assume [type_kinded]
+   (FlambdaTypingEnvKindedSpec.v): each alias target has the listed kind
+   in the typing environment. Type well-formedness does not require this.
 
-   The last section says the same of [equation_names_with_kinds], the
+   The fourth section says the same of [equation_names_with_kinds], the
    names that have an equation in an extension inside a type, with the
-   kinds of their equations.
+   kinds of their equations. The last section states that the variables
+   of both lists are free variables of the type.
 
-   Each statement holds by computation. The proofs are in
-   FlambdaTypeAliasKindsProofs.v, which needs no review. *)
+   The proofs are in FlambdaTypeAliasKindsProofs.v, which needs no
+   review. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -60,8 +58,7 @@ Definition aliases_with_kinds_unknown_statement : Prop :=
 Definition aliases_with_kinds_bottom_statement : Prop :=
   ∀ k : flambda_kind, aliases_with_kinds (bottom k) = [].
 
-(* An alias type has one alias, at the kind it is made at, which is its
-   kind. *)
+(* An alias type has one alias, its simple, at the kind it is made at. *)
 Definition aliases_with_kinds_alias_statement : Prop :=
   ∀ (k : flambda_kind) (s : simple),
     aliases_with_kinds (alias_type_of k s) = [(s, k)].
@@ -93,8 +90,8 @@ Definition aliases_with_kinds_these_tagged_immediates_statement : Prop :=
 (* The types that have no alias                                             *)
 (* ======================================================================== *)
 
-(* The types of the results of the relations have none: the name of an
-   inverse relation is not listed. *)
+(* These types have no alias, including the types of the results of
+   [Is_int], [Get_tag] and [Is_null] on a name. *)
 Definition aliases_with_kinds_none_statement : Prop :=
   aliases_with_kinds null = []
   ∧ aliases_with_kinds any_non_null_value = []
@@ -155,8 +152,8 @@ Definition aliases_with_kinds_create_closures_statement : Prop :=
     aliases_with_kinds (create_closures alloc_mode by_function_slot)
     = aliases_of_row_like_for_closures by_function_slot.
 
-(* The closure types and the value slot types; the function types have
-   no alias. *)
+(* These closure types have the aliases of their closure types and value
+   slot types, and none from their function types. *)
 Definition aliases_with_kinds_this_closure_statement : Prop :=
   ∀ (slot : function_slot)
     (function_types : finite_map (Or_unknown.t function_type))
@@ -177,7 +174,7 @@ Definition aliases_with_kinds_this_closure_statement : Prop :=
 (* The names of equations, with their kinds                                 *)
 (* ======================================================================== *)
 
-(* The types that hold no extension have none. *)
+(* Types that hold no extension have no names of equations. *)
 Definition equation_names_none_statement : Prop :=
   (∀ k : flambda_kind, equation_names_with_kinds (unknown k) = [])
   ∧ (∀ k : flambda_kind, equation_names_with_kinds (bottom k) = [])
@@ -185,9 +182,9 @@ Definition equation_names_none_statement : Prop :=
       equation_names_with_kinds (alias_type_of k s) = [])
   ∧ (∀ c : const, equation_names_with_kinds (type_for_const c) = []).
 
-(* An extension has the name of each of its equations, at the kind of
-   the type of the equation, and the names of the equations inside
-   that type. *)
+(* An extension lists the name of each of its equations, at the kind of
+   the type of the equation, and the names of the equations inside that
+   type. *)
 Definition equation_names_of_equations_statement : Prop :=
   ∀ (equations : Keyed.finite_map name flambda_type) (n : name)
     (ty : flambda_type),
@@ -197,8 +194,8 @@ Definition equation_names_of_equations_statement : Prop :=
         equation ∈ equation_names_with_kinds ty ->
         equation ∈ equation_names_of_env_extension (Env_extension equations).
 
-(* A variant has those of its immediates, of its blocks and of its two
-   extensions. *)
+(* A variant lists the equation names from its known immediates and blocks
+   and from its two extensions when present. *)
 Definition equation_names_create_variant_statement : Prop :=
   ∀ (is_unique : bool) (immediates : Or_unknown.t flambda_type)
     (blocks : Or_unknown.t row_like_for_blocks)
@@ -225,9 +222,8 @@ Definition equation_names_create_variant_statement : Prop :=
 (* The variables of the aliases and of the names of equations are free      *)
 (* ======================================================================== *)
 
-(* A variable among the simples that [aliases_with_kinds] lists is a
-   free variable of the type: whoever brings the free variables of a
-   type into an environment has brought its aliases. *)
+(* If an alias of a type or an environment extension is a variable,
+   that variable is free in the type or extension. *)
 Definition aliases_free_variables_statement : Prop :=
   (∀ (t : flambda_type) (s : simple) (k : flambda_kind) (x : variable),
     (s, k) ∈ aliases_with_kinds t ->
@@ -238,7 +234,7 @@ Definition aliases_free_variables_statement : Prop :=
       x ∈ free_variables_of_simple s ->
       x ∈ free_variables_of_env_extension extension).
 
-(* The same of the names of equations. *)
+(* The same for the names that [equation_names_with_kinds] lists. *)
 Definition equation_names_free_variables_statement : Prop :=
   (∀ (t : flambda_type) (n : name) (k : flambda_kind) (x : variable),
     (n, k) ∈ equation_names_with_kinds t ->

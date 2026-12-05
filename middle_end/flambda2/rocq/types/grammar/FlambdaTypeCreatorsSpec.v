@@ -26,41 +26,35 @@
  ******************************************************************************)
 
 
-(* What the other creation functions make.
+(* What the other creation functions of types make.
 
    This file is to be reviewed: the statements. The functions are in
    the last section of FlambdaTypeGrammar.v ("More creation
    functions"), to be reviewed there against more_type_creators.ml and
    type_grammar.ml.
 
-   These are the types that Simplify gives to the results of
-   primitives ([these_naked_numbers], [any_naked_bool],
-   [this_boxed_number], ...), to parameters and to the results of
-   calls ([unknown_types_from_arity]), and to what a primitive takes
-   apart: unboxing a number, untagging an immediate, loading a field
-   and projecting a slot each say of their argument that it is the
-   boxed number, the tagged immediate, the block or the closure whose
-   part the result is ([boxed_number_alias_to],
-   [tagged_immediate_alias_to], [immutable_block_with_size_at_least],
-   [closure_with_at_least_these_function_slots],
-   [closure_with_at_least_this_value_slot]).
+   Simplify gives these types to the results of primitives, to
+   parameters and to the results of calls, and to the argument of a
+   primitive that takes a value apart: unboxing, untagging, a load of a
+   field and a projection of a slot each say that their argument is the
+   boxed number, tagged immediate, block or closure of which the result
+   is a part.
 
-   For each function there is what the type that it makes means: an
-   equivalence with a condition on the value in which that type does
-   not appear. The types that the function is given still do (those
-   of the fields given to [row_like_for_blocks_create]), and the
-   statement of [unknown_from_shape] has one direction. Then,
-   for all of them: that the type is well formed
-   (FlambdaTypeWellFormedSpec.v), what it is under a renaming of
-   variables (FlambdaTypeRenameSpec.v), and what its aliases are, with
-   their kinds (FlambdaTypeGrammar.v).
+   Most statements of meaning say exactly which values have the type
+   that a function makes ([type_satisfied statics vars v t]: [v] has the
+   type [t] under the static environment [statics] and the values [vars]
+   of the variables), by a condition in which that type does not appear.
+   The one for [unknown_from_shape] goes one way, and the one for
+   [immutable_block] is an equation of types. Other statements give the
+   conditions under which the types are well formed
+   (FlambdaTypeWellFormedSpec.v), what a renaming makes of them
+   (FlambdaTypeRenameSpec.v), and what their aliases are, with their kinds.
 
-   A variable that such a type is an alias to holds a value under the
-   environment: the meaning of an alias asks it. So a statement here
-   with [lookup x vars = Some w] says that [x] is bound.
-
-   The proofs are in FlambdaTypeCreatorsProofs.v, which needs no
-   review. *)
+   The meaning of an alias asks that its variable has a value, so
+   [lookup x vars = Some w] in a statement here says that [x] is bound.
+   The README.md of middle_end/flambda2/rocq/ explains the terms
+   renaming and valid static environment. The proofs are in
+   FlambdaTypeCreatorsProofs.v, which needs no review. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -74,7 +68,7 @@ Import ListNotations.
 (* Unknown types, kinds and aliases                                         *)
 (* ======================================================================== *)
 
-(* The unknown type of the kind of a type, and the bottom one. *)
+(* The unknown and the bottom types of the kind of a type. *)
 Definition unknown_like_satisfied_statement : Prop :=
   ∀ (statics : static_env) (vars : env) (v : value) (t : flambda_type),
     (type_satisfied statics vars v (unknown_like t)
@@ -91,14 +85,14 @@ Definition unknown_from_shape_satisfied_statement : Prop :=
     unknown_from_shape shape index = Some t ->
     type_satisfied statics vars field t.
 
-(* The type of a kind with a subkind that says nothing has the values
-   of the kind, as the unknown type has. *)
+(* At the subkind that adds nothing to the kind, [unknown_with_subkind k]
+   has exactly the values of the kind [k]. *)
 Definition unknown_with_subkind_satisfied_statement : Prop :=
   ∀ (statics : static_env) (vars : env) (v : value) (k : flambda_kind),
     type_satisfied statics vars v (unknown_with_subkind k)
     <-> kind_of_value v = k.
 
-(* Values have the types that an arity gives when they are of its
+(* Values have the types that an arity gives exactly when they are of its
    kinds, one for one. *)
 Definition unknown_types_from_arity_satisfied_statement : Prop :=
   ∀ (statics : static_env) (vars : env) (vs : list value) (a : arity),
@@ -116,7 +110,7 @@ Definition is_alias_of_name_iff_statement : Prop :=
 (* Numbers                                                                  *)
 (* ======================================================================== *)
 
-(* The numbers of a kind that are in a set. *)
+(* The constants of a kind whose number is in a set. *)
 Definition these_naked_numbers_satisfied_statement : Prop :=
   ∀ (statics : static_env) (vars : env) (v : value) (k : naked_number_kind)
     (numbers : list Z),
@@ -141,8 +135,8 @@ Definition any_tagged_immediate_or_null_satisfied_statement : Prop :=
     type_satisfied statics vars v any_tagged_immediate_or_null
     <-> is_immediate v ∨ v = Value_const Null.
 
-(* The tagged immediate whose number the variable holds: what
-   untagging says of its argument, the variable being its result. *)
+(* The tagged immediate whose number the variable holds. Untagging gives
+   this type to its argument, the variable being its result. *)
 Definition tagged_immediate_alias_to_satisfied_statement : Prop :=
   ∀ (statics : static_env) (vars : env) (v : value) (x : variable),
     type_satisfied statics vars v (tagged_immediate_alias_to x)
@@ -157,8 +151,8 @@ Definition tagged_immediate_alias_to_satisfied_statement : Prop :=
 Definition unboxed_kind_naked_number_statement : Prop :=
   ∀ k : boxable_number, unboxed_kind k = Naked_number (unboxed_number_kind k).
 
-(* The boxed number whose contents the variable holds: what unboxing
-   says of its argument, the variable being its result. *)
+(* The boxed number whose contents the variable holds. Unboxing gives
+   this type to its argument, the variable being its result. *)
 Definition boxed_number_alias_to_satisfied_statement : Prop :=
   ∀ (statics : static_env) (vars : env) (v : value) (k : boxable_number)
     (x : variable) (alloc_mode : Alloc_mode.t),
@@ -185,7 +179,7 @@ Definition these_boxed_numbers_satisfied_statement : Prop :=
           ∧ number_of_const c = Some n
           ∧ n ∈ numbers.
 
-(* Any boxed number of a kind; its contents may be poison. *)
+(* Any boxed number of a kind. Its contents may be poison. *)
 Definition any_boxed_number_satisfied_statement : Prop :=
   ∀ (statics : static_env) (vars : env) (v : value) (k : boxable_number),
     type_satisfied statics vars v (any_boxed_number k)
@@ -197,8 +191,8 @@ Definition any_boxed_number_satisfied_statement : Prop :=
 (* Blocks                                                                   *)
 (* ======================================================================== *)
 
-(* [Row_like_for_blocks.create] answers but for a tag, given or known,
-   that the shape cannot have. *)
+(* [row_like_for_blocks_create] answers [None] exactly when it is given
+   a tag, closed or open, that the shape cannot have. *)
 Definition row_like_for_blocks_create_defined_statement : Prop :=
   ∀ (shape : block_shape) (field_tys : list flambda_type)
     (open_or_closed : Open_or_closed.t) (alloc_mode : Alloc_mode.t),
@@ -212,9 +206,9 @@ Definition row_like_for_blocks_create_defined_statement : Prop :=
             | Float_record => tag <> double_array_tag
             end.
 
-(* The blocks it answers: of the tag, if one is given; of the shape;
-   with as many fields as there are types, or at least as many; whose
-   fields have the types. *)
+(* The blocks that its answer describes: of the tag, if one is given, and
+   of the shape, with as many fields as there are types if it is closed and
+   at least as many if it is open, the first fields having the types. *)
 Definition row_like_for_blocks_create_satisfied_statement : Prop :=
   ∀ (statics : static_env) (vars : env) (tag : Z) (fields : list value)
     (shape : block_shape) (field_tys : list flambda_type)
@@ -234,8 +228,8 @@ Definition row_like_for_blocks_create_satisfied_statement : Prop :=
          ∧ block_has_shape shape tag fields
          ∧ fields_satisfied (type_satisfied statics vars) field_tys fields).
 
-(* [immutable_block] is made of what [create] answers for a closed
-   tag, where it answers. *)
+(* Where [row_like_for_blocks_create] answers for a closed tag,
+   [immutable_block] is the variant made of its answer. *)
 Definition immutable_block_create_statement : Prop :=
   ∀ (is_unique : bool) (tag : Z) (shape : block_shape)
     (alloc_mode : Alloc_mode.t) (fields : list flambda_type)
@@ -248,10 +242,9 @@ Definition immutable_block_create_statement : Prop :=
         (Or_unknown.Known (bottom (Naked_number Kind_naked_immediate)))
         (Or_unknown.Known blocks) No_extensions.
 
-(* The blocks of at least [n] fields, of the tag if it is known and of
-   the shape, of which the variable holds the field before the [n]th:
-   what a load of that field says of its argument, the variable being
-   its result. *)
+(* Blocks of the shape, of the tag if known, with at least [n] fields; if
+   [n] is [S index], the variable holds the field at [index]. A load of
+   that field gives this type to its argument, the variable its result. *)
 Definition immutable_block_with_size_at_least_satisfied_statement : Prop :=
   ∀ (statics : static_env) (vars : env) (v : value) (tag : Or_unknown.t Z)
     (n : nat) (shape : block_shape) (x : variable) (t : flambda_type),
@@ -277,10 +270,9 @@ Definition immutable_block_with_size_at_least_satisfied_statement : Prop :=
 (* Closures                                                                 *)
 (* ======================================================================== *)
 
-(* The closure at a slot of a set that has the function slots given,
-   each of which, projected from the closure, is what its simple
-   evaluates to: what a projection of a function slot says of its
-   argument. *)
+(* The closures at a slot of a set that has the function slots given.
+   Where a given slot projected from the closure has a value, its simple
+   has that value. A projection of a function slot gives this type. *)
 Definition closure_with_these_function_slots_satisfied_statement : Prop :=
   ∀ (statics : static_env) (vars : env) (v : value) (slot : function_slot)
     (bindings : finite_map simple),
@@ -295,15 +287,11 @@ Definition closure_with_these_function_slots_satisfied_statement : Prop :=
               project_function_slot statics slot g v = Some closure ->
               eval_simple vars s = Some closure.
 
-(* A closure at a slot whose function has the code given. If a symbol
-   is given, what is projected from the closure at its own slot,
-   where the projection has a value, is the symbol. The statement
-   holds of every static environment. The projection has a value
-   where what the symbols are bound to is valid
+(* A closure at a slot whose function there has the code given. If a symbol
+   is given, the projection of the slot from the closure, where it has a
+   value, is the symbol; it has a value in a valid static environment
    ([well_formed_closures_case_closure_type_statement], in
-   FlambdaTypeWellFormedSpec.v), and the symbol is the closure itself
-   where the static sets are bound
-   (FlambdaClosuresSpec.static_sets_bound). *)
+   FlambdaTypeWellFormedSpec.v). *)
 Definition static_closure_with_this_code_satisfied_statement : Prop :=
   ∀ (statics : static_env) (vars : env) (v : value) (slot : function_slot)
     (closure_symbol : option symbol) (code : code_id),
@@ -321,9 +309,9 @@ Definition static_closure_with_this_code_satisfied_statement : Prop :=
             | None => True
             end.
 
-(* The closure at a slot of a set that has the value slots given, each
-   of which holds what its variable holds, of the kind given: what a
-   projection of a value slot says of its argument. *)
+(* The closures at a slot of a set that has the value slots given, each
+   holding what its variable holds, at the kind given. A projection of a
+   value slot gives this type to its argument. *)
 Definition closure_with_these_value_slots_satisfied_statement : Prop :=
   ∀ (statics : static_env) (vars : env) (v : value) (slot : function_slot)
     (slots : finite_map (variable * flambda_kind)),
@@ -355,8 +343,8 @@ Definition closure_with_this_value_slot_satisfied_statement : Prop :=
 (* They are well formed                                                     *)
 (* ======================================================================== *)
 
-(* Those that take no map and no shape give a well-formed type,
-   whatever they are given. *)
+(* Every type that these functions return is well formed, whatever their
+   arguments. *)
 Definition more_creators_well_formed_statement : Prop :=
   (∀ t : flambda_type,
     type_well_formed (unknown_like t) = true
@@ -389,8 +377,8 @@ Definition more_creators_well_formed_statement : Prop :=
       type_well_formed (closure_with_at_least_this_value_slot slot w x k)
       = true).
 
-(* Blocks: the caller owes a shape written in the one way, and
-   well-formed types. *)
+(* The blocks are well formed exactly when the shape is canonical (a mixed
+   record has a nonempty flat suffix) and the field types are well formed. *)
 Definition row_like_for_blocks_create_checked_statement : Prop :=
   ∀ (shape : block_shape) (field_tys : list flambda_type)
     (open_or_closed : Open_or_closed.t) (alloc_mode : Alloc_mode.t)
@@ -408,8 +396,8 @@ Definition immutable_block_with_size_at_least_well_formed_statement : Prop :=
     immutable_block_with_size_at_least tag n shape x = Some t ->
     (type_well_formed t = true <-> block_shape_canonical shape).
 
-(* Closures: the caller owes a map that binds a key once, as a map of
-   the compiler does. *)
+(* The closure types made of a map are well formed exactly when the map
+   binds each key once, as a map of the compiler does. *)
 Definition closure_with_at_least_well_formed_statement : Prop :=
   (∀ (slot : function_slot) (bindings : finite_map simple),
     type_well_formed
@@ -426,7 +414,7 @@ Definition closure_with_at_least_well_formed_statement : Prop :=
 (* Under a renaming                                                         *)
 (* ======================================================================== *)
 
-(* What is made of no name is left as it is. *)
+(* A renaming leaves as they are the types made of no name. *)
 Definition more_creators_closed_statement : Prop :=
   ∀ r : renaming,
     (∀ t : flambda_type,
@@ -462,7 +450,8 @@ Definition more_creators_closed_statement : Prop :=
         rename_type r (static_closure_with_this_code slot closure_symbol code)
         = static_closure_with_this_code slot closure_symbol code).
 
-(* What is made of a name, a simple or types is made of them, renamed. *)
+(* Renaming a type made of names, simples or types gives the type made of
+   the renamed names, simples or types. *)
 Definition more_creators_rename_statement : Prop :=
   ∀ r : renaming,
     (∀ (t : flambda_type) (n : name),
@@ -510,9 +499,8 @@ Definition more_creators_rename_statement : Prop :=
 (* Their aliases, with their kinds                                          *)
 (* ======================================================================== *)
 
-(* The types that are made of no name and no simple have no alias but
-   to a constant, which those of numbers have; these have one alias
-   each, to their variable at the kind of what it holds. *)
+(* The aliases of these types are the simples that they are made of, each
+   at the kind that the function or its arguments give. *)
 Definition more_creators_aliases_statement : Prop :=
   (∀ x : variable,
     aliases_with_kinds (tagged_immediate_alias_to x)

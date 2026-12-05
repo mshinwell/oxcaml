@@ -25,74 +25,29 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* What the array value leaves as it was, of what may follow a unit.
+(* Laws of what may follow a unit, for the observers that make no array.
 
-   FlambdaObserversSpec.v says what may follow a unit by the terms that
-   may be run next: an [observer] is a way out, or a handler with no
-   environment of its own that meets three conditions on its text.
-   [Make_immutable_array] (FlambdaPrimitiveSpec.v) is a primitive more
-   that such a handler may be written with, so with it there are
-   observers more. Two relations of that file are about every observer:
-   [worlds_observed], of two worlds that exits leave, and
-   [refines_under_observers], of two units. Of two worlds, and of two
-   units, they ask what they asked and more: what the observers that
-   make an array come to as well.
-
-   Whether they relate fewer pairs than they did is not known. That an
-   observer which makes an array tells apart only what some observer
-   which makes none tells apart is not stated in this tree, and nor is
-   the contrary. So:
-   - a statement that concludes one of the two relations says more
-     than it did, and gives what it gave
-     ([worlds_observed_gives_free_of_arrays_statement],
-     [refines_under_observers_gives_free_of_arrays_statement]);
-   - a statement that has one in a premise, or one on each side of an
-     equivalence, is not given back by the statement about every
-     observer, whose premise asks more. There are six in
-     FlambdaObserversSpec.v and FlambdaObserversActionsSpec.v: the way
-     out, the composition, the two forms, and the three that say that a
-     renaming keeps the relations. And a seventh has
-     FlambdaSemanticsSpec.expr_refines in its premise, which is about
-     every environment, those that hold an array value or keep a
-     handler that makes one included.
-   This file states the seven for the observers that make no array.
-
-   The observers that make no array are a class of what a continuation
-   may stand for, [observer_free_of_arrays slots], and the two
-   relations of that class are those of FlambdaObserversSpec.v
-   ([worlds_observed_by], [refines_observed_by]): the two relations
-   with every observer that makes an array left out, and nothing else
-   changed. An environment every entry of which is in the class is an
-   environment of observers that is free of arrays
-   ([observers_free_of_arrays_statement]), which is what a state free
-   of arrays asks of its continuations
-   (FlambdaNoArrayValueSpec.conts_free_of_arrays).
-   [expr_refines_free_of_arrays] is [expr_refines] of the whole source
-   states that are free of arrays.
-
-   In six of the seven the worlds, the units, the static environment
-   and the heap are any, as in the statement that is restated. The
-   seventh, [expr_refines_free_of_arrays_under_observers_statement], is
-   of a source that makes no array, from a static environment and a
-   heap that are free of arrays: its premise says nothing of another
-   start.
-
-   That, of two worlds and of two units in which there is no array,
-   these are the relations that there were before the array value is no
-   statement of this file. A world with no array in it is more than one
-   whose values hold no array value: what its symbols are bound to and
-   its heap hold none either, and no code of its static environment
-   makes an array (FlambdaNoArrayValueSpec.statics_no_array_value,
-   [heap_no_array_value], [code_makes_no_array]); a world whose values
-   hold none may keep code that makes one, which an observer may call.
-   A unit with no array in it makes none, and starts from a static
-   environment and a heap of that kind. What is said then rests on
-   FlambdaNoArrayValueSpec.v: an observer that makes no array, applied
-   to such a world, starts a state free of arrays
-   ([state_free_of_arrays]), whose run is the run that there was; and
-   the world that such a unit leaves is such a world
-   ([cont_free_of_arrays] is of that file, and says of a handler with no
-   environment that it makes no array, at any depth).
+   An observer may make an immutable array with the primitive
+   [Make_immutable_array] (FlambdaPrimitiveSpec.v), and the relations
+   [worlds_observed] and [refines_under_observers] of
+   FlambdaObserversSpec.v range over every observer. This file defines
+   the observers that make no array, [observer_free_of_arrays], and
+   states the following of the relations [worlds_observed_by] and
+   [refines_observed_by] at that class:
+   - the relations of every observer imply those of the class;
+   - six statements of FlambdaObserversSpec.v and
+     FlambdaObserversActionsSpec.v that the statements about every
+     observer do not give, as they have a relation of observers in a
+     premise or on both sides of an equivalence: the way out, the
+     composition, the form over worlds, and the three about renaming;
+   - refinement under observers of the class, assuming
+     [expr_refines_free_of_arrays], when neither the source nor the static
+     code contains [Make_immutable_array] and neither the static bindings
+     nor the heap holds an array value;
+   - which continuation environments have every entry in the class.
+   [state_free_of_arrays] and [cont_free_of_arrays] are defined in
+   FlambdaNoArrayValueSpec.v. The README.md of middle_end/flambda2/rocq/
+   explains the terms observer, way out and refinement.
 
    This file is to be reviewed: the two definitions and the ten
    statements. The proofs are in FlambdaNoArrayValueObserversProofs.v,
@@ -110,30 +65,24 @@ Import ListNotations.
 (* The observers that make no array                                         *)
 (* ======================================================================== *)
 
-(* An observer that makes no array: a way out, or a handler that is an
-   observer and in which the primitive that makes an array does not
-   occur. For some value slots it is a class of what a continuation may
-   stand for, in the sense of FlambdaObserversSpec.v. *)
+(* [c] is an observer in which the primitive that makes an array does not
+   occur, at any depth. For given value slots this is a class, that is a
+   predicate on what a continuation may stand for. *)
 Definition observer_free_of_arrays (slots : list value_slot)
     (c : cont_value) : Prop :=
   observer slots c ∧ cont_free_of_arrays c.
 
-(* A continuation environment every entry of which is in the class, the
-   ones that an earlier entry hides included, is an environment of
-   observers that is free of arrays. *)
+(* Every entry of a continuation environment is in the class, including
+   those that an earlier entry hides, exactly when every entry is an
+   observer and the environment is free of arrays. *)
 Definition observers_free_of_arrays_statement : Prop :=
   ∀ (slots : list value_slot) (conts : cont_env),
     Forall (fun kc => observer_free_of_arrays slots (snd kc)) conts
     <-> observers slots conts ∧ conts_free_of_arrays conts.
 
-(* [FlambdaSemanticsSpec.expr_refines] restricted to the whole source
-   states that are free of arrays. As in
-   FlambdaNoArrayValueSpec.heap_expr_refines_free_of_arrays, the
-   condition is on the source expression with its environments and its
-   memory, so it has [makes_array source = false] in it: of a source
-   that makes an array it holds of no state, so such a source is
-   refined by every target in this sense, and that tells nothing. The
-   condition says nothing of the target. *)
+(* The target must refine the source from every start whose source state
+   is free of arrays. A source containing [Make_immutable_array] has no
+   such start, so every target refines it in this sense. *)
 Definition expr_refines_free_of_arrays (source target : expr) : Prop :=
   ∀ (vars : env) (conts : cont_env) (statics : static_env) (hp : heap)
     (rd : read_record),
@@ -142,7 +91,7 @@ Definition expr_refines_free_of_arrays (source target : expr) : Prop :=
       (State target vars conts statics hp rd).
 
 (* ======================================================================== *)
-(* A statement that concludes one of the two gives what it gave             *)
+(* The relations of every observer give those of the class                  *)
 (* ======================================================================== *)
 
 Definition worlds_observed_gives_free_of_arrays_statement : Prop :=
@@ -162,8 +111,8 @@ Definition refines_under_observers_gives_free_of_arrays_statement : Prop :=
 (* The statements of FlambdaObserversSpec.v                                 *)
 (* ======================================================================== *)
 
-(* FlambdaObserversSpec.worlds_observed_way_out_statement: the way out
-   makes no array. *)
+(* FlambdaObserversSpec.worlds_observed_way_out_statement for the class:
+   the way out makes no array. *)
 Definition worlds_observed_free_of_arrays_way_out_statement : Prop :=
   ∀ (slots : list value_slot) (w w' : exit_world),
     worlds_observed_by (observer_free_of_arrays slots) w w' ->
@@ -171,13 +120,18 @@ Definition worlds_observed_free_of_arrays_way_out_statement : Prop :=
     ∧ same_scalars (exit_values w) (exit_values w')
     ∧ map fst (exit_heap w) = map fst (exit_heap w').
 
-(* FlambdaObserversSpec.expr_refines_under_observers_statement, from a
-   static environment and a heap that are free of arrays, for a source
-   that makes no array. *)
+(* FlambdaObserversSpec.expr_refines_under_observers_statement for the
+   class, with [expr_refines_free_of_arrays] in the place of
+   [expr_refines]. *)
 Definition expr_refines_free_of_arrays_under_observers_statement : Prop :=
   ∀ (slots : list value_slot) (statics : static_env) (hp : heap)
     (rd : read_record)
     (source target : expr),
+    (* CR-someday mshinwell: The premises on the source and the start leave
+       out a source that makes an array, a static environment that holds an
+       array value or code that makes one, and a heap that holds an array
+       value, as [expr_refines_free_of_arrays] is asked only of starts free
+       of arrays. *)
     makes_array source = false ->
     code_makes_no_array statics ->
     statics_no_array_value statics ->
@@ -186,7 +140,8 @@ Definition expr_refines_free_of_arrays_under_observers_statement : Prop :=
     refines_observed_by (observer_free_of_arrays slots) statics hp rd source
       target.
 
-(* FlambdaObserversSpec.refines_under_observers_trans_statement. *)
+(* FlambdaObserversSpec.refines_under_observers_trans_statement for the
+   class. *)
 Definition refines_under_observers_free_of_arrays_trans_statement : Prop :=
   ∀ (slots : list value_slot) (statics : static_env) (hp : heap)
     (rd : read_record)
@@ -195,8 +150,10 @@ Definition refines_under_observers_free_of_arrays_trans_statement : Prop :=
     refines_observed_by (observer_free_of_arrays slots) statics hp rd e2 e3 ->
     refines_observed_by (observer_free_of_arrays slots) statics hp rd e1 e3.
 
-(* FlambdaObserversSpec.under_observers_worlds_statement: the two forms
-   say the same. *)
+(* FlambdaObserversSpec.under_observers_worlds_statement for the class.
+   With closed code, refinement under these observers is equivalent to
+   [refines_world] for their world relation, from no variable or
+   continuation bound. *)
 Definition under_observers_free_of_arrays_worlds_statement : Prop :=
   ∀ (slots : list value_slot) (statics : static_env) (hp : heap)
     (rd : read_record)
@@ -214,19 +171,20 @@ Definition under_observers_free_of_arrays_worlds_statement : Prop :=
 (* The statements of FlambdaObserversActionsSpec.v                          *)
 (* ======================================================================== *)
 
-(* A renaming brings the primitive neither in nor out
+(* A renaming neither adds nor removes the primitive
    (FlambdaNoArrayValueSpec.makes_array_renamed_statement), so an
-   observer makes no array exactly when it makes none renamed. *)
+   observer makes no array exactly when its renaming makes none. *)
 
-(* FlambdaObserversActionsSpec.worlds_observed_equivariant_statement. *)
+(* FlambdaObserversActionsSpec.worlds_observed_equivariant_statement for
+   the class. *)
 Definition worlds_observed_free_of_arrays_equivariant_statement : Prop :=
   ∀ (r : renaming) (slots : list value_slot) (w w' : exit_world),
     worlds_observed_by (observer_free_of_arrays slots)
       (rename_exit_world r w) (rename_exit_world r w')
     <-> worlds_observed_by (observer_free_of_arrays slots) w w'.
 
-(* FlambdaObserversActionsSpec
-   .refines_world_observed_equivariant_statement. *)
+(* [refines_world_observed_equivariant_statement] of
+   FlambdaObserversActionsSpec.v, for the class. *)
 Definition refines_world_observed_free_of_arrays_equivariant_statement : Prop :=
   ∀ (r : renaming) (slots : list value_slot) (source target : state),
     refines_world (worlds_observed_by (observer_free_of_arrays slots))
@@ -234,8 +192,8 @@ Definition refines_world_observed_free_of_arrays_equivariant_statement : Prop :=
     <-> refines_world (worlds_observed_by (observer_free_of_arrays slots))
           source target.
 
-(* FlambdaObserversActionsSpec
-   .refines_under_observers_equivariant_statement. *)
+(* [refines_under_observers_equivariant_statement] of
+   FlambdaObserversActionsSpec.v, for the class. *)
 Definition refines_observed_free_of_arrays_equivariant_statement : Prop :=
   ∀ (r : renaming) (slots : list value_slot) (statics : static_env)
     (hp : heap) (rd : read_record) (source target : expr),

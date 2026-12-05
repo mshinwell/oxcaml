@@ -26,97 +26,39 @@
  ******************************************************************************)
 
 
-(* Renaming the variables of a typing environment: the action, the free
-   variables, and that the functions of the environment commute with it.
+(* Renaming the variables of typing environments and of their levels.
 
    This file is to be reviewed: the action ([rename_level],
    [rename_cached_level], [rename_one_level], [rename_typing_env]), the
    free variables ([level_free_variables], [typing_env_free_variables]),
    the two instances of the interface for things that contain names, and
    the statements. The compiler has no [apply_renaming] for
-   [Typing_env.t] or for a level. It has one for what a unit exports of
-   its environment ([Typing_env.Serializable.apply_renaming], which
-   renames each name and its type and keeps the binding time and the
-   name mode, as [rename_cached_level] does of the same map), and one
-   for an extension with its existential variables
-   ([Typing_env_extension.With_extra_variables.apply_renaming]). The
-   model has the first structure ([Typing_env.Serializable.t],
-   FlambdaTypingEnv.v) and not its [apply_renaming]; the second, with
-   its action, is in FlambdaTypingEnvExtension.v. The action is here
-   because everything that holds names is to have its renaming and its
-   free names, with the laws of the interface for things that contain
-   names (FlambdaNameAbstractionSpec.v), and the
-   functions on it are to commute with renaming.
+   [Typing_env.t] or for a level; [rename_cached_level] renames the map of
+   names as [Typing_env.Serializable.apply_renaming] does. The model has
+   [Typing_env.Serializable.t] (FlambdaTypingEnv.v) without its
+   [apply_renaming], and has
+   [Typing_env_extension.With_extra_variables.apply_renaming] in
+   FlambdaTypingEnvExtension.v. The README.md of middle_end/flambda2/rocq/
+   explains the terms renaming and commutes with renaming.
 
-   A renaming (FlambdaNominalSpec.renaming) permutes variables; a typing
-   environment holds no continuation. Symbols, constants, kinds, scopes,
-   binding times, name modes and the code ids of the code age relation
-   are not renamed. The action renames
-   every variable that the environment writes:
-   - in a level, the variables that the level defines, in both of the
-     maps that list them, and its equations: the name that each is on
-     ([FlambdaTypeRenameSpec.rename_name]) and its type
-     ([FlambdaTypeRenameSpec.rename_type]);
-   - in what the environment knows of its names
-     ([Cached_level.names_to_types]), each name and its type; the
-     binding time and the name mode of a name stay with it;
-   - the aliases, by the action of FlambdaEnvAliasesRenamingSpec.v
-     ([rename_aliases]).
+   The action renames the variables that each level defines, the
+   equations of each level, the names and types of
+   [Cached_level.names_to_types], and the aliases. It renames no symbol,
+   constant, kind, scope, binding time, name mode or code id. The free
+   variables are all the variables written in the environment, including
+   those of shadowed bindings, of the name modes [In_types] and [Phantom],
+   and those bound before [min_binding_time]. The action binds none of
+   them, so the two instances use the equality of Rocq.
 
-   The free variables of an environment are every variable written in
-   it, also in a binding that is shadowed. A typing environment is the
-   context of a term, and it records the identity of each variable
-   that its levels define: those in scope in the term, and also those
-   that no term may mention, which are the variables of the name modes
-   [In_types] and [Phantom] and the variables bound before
-   [min_binding_time], which are out of scope. All of them are free in
-   the environment: the action renames them and abstracts none. They
-   are not bound by it. (Where a level is taken out of
-   an environment and its variables are to be made anew, as for the
-   levels that a join is given, the level with what it scopes over is
-   a name abstraction; that is not stated here.) So the equality of the
-   two instances is that of Rocq, as for types and for the aliases.
-
-   The statements:
-   - the renamings act on levels and on environments as a group, two
-     renamings that rename the free variables alike rename alike, and
-     one that fixes them changes nothing; the free variables of what is
-     renamed are the renamed free variables. So a level and an
-     environment are things that contain names, with the laws of the
-     interface ([level_names_nominal_statement],
-     [typing_env_names_nominal_statement]);
-   - the functions of a level ([Typing_env_level]) and of what the
-     environment knows of its names ([Cached_level]) commute with
-     renaming;
-   - so does what an environment is asked ([Typing_env]): [find] and
-     the functions beside it, the binding time and the name mode of a
-     name, [mem], and the canonical element of a [Simple] at a name
-     mode;
-   - and so does what is done to an environment: the definition of a
-     variable or of a symbol, [replace_equation], [add_alias], [cut],
-     and the changes of scope;
-   - the renamed valuation satisfies the renamed environment exactly
-     when the valuation satisfies the environment, for each of the
-     senses of FlambdaTypingEnvSpec.v. The values are not renamed: a
-     value holds no variable;
-   - the renamed environment has the invariant of
-     FlambdaTypingEnvInvariantSpec.v exactly when the environment has
-     it, and the test of the invariant answers the same of the two; the
-     same of its types being well formed, with the test of that, and of
-     its being kinded, in the two senses of FlambdaTypingEnvKindedSpec.v.
-
-   Each statement about a function is an equation and holds of every
-   level or environment: nothing is asked of it, its invariant
-   included. One has a premise, on an argument that is a function
-   ([Typing_env_level.fold_on_defined_vars]). No function here makes a
-   name, and none goes by the order of names. Where the order in which
-   names were bound matters (the variables of a level in order, the
-   choice of a canonical element and of the name that is demoted), it
-   is read from binding times, which a name keeps when it is renamed;
-   and a tie is settled by the order of a list of the model, which the
-   action keeps. The compiler settles such a tie by an order on names
-   (FlambdaEnvAliasesSpec.v, "Differences"; FlambdaTypingEnv.v, on
-   [fold_on_defined_vars]).
+   The statements say that levels and environments obey the laws of the
+   interface ([nominal], FlambdaNameAbstractionSpec.v), and that the
+   operations of [Typing_env_level], [Cached_level] and [Typing_env] stated
+   below commute with renaming; for the fold, it assumes that the two
+   functions folded agree on renamed arguments. A renamed valuation
+   satisfies the renamed environment exactly when the valuation satisfies
+   the environment, and the invariant, the well-formedness of types and
+   the conditions on kinds hold of the renamed environment exactly when
+   they hold of the original.
 
    Nothing is trusted here. The proofs are in FlambdaEnvRenameProofs.v,
    which needs no review. *)
@@ -138,8 +80,9 @@ Import Nominal.
 (* The action                                                               *)
 (* ======================================================================== *)
 
-(* A level: the variables it defines, in the map of their kinds and in
-   the lists by binding time, and its equations. *)
+(* Renames the variables that a level defines, in the map of their kinds
+   and in the lists by binding time, and the names and types of its
+   equations. *)
 Definition rename_level (r : renaming) (level : Typing_env_level.t)
     : Typing_env_level.t :=
   Typing_env_level.create
@@ -149,8 +92,8 @@ Definition rename_level (r : renaming) (level : Typing_env_level.t)
     (Keyed.map_bindings (rename_name r) (rename_type r)
        (Typing_env_level.equations level)).
 
-(* What the environment knows of a name: the type is renamed, and the
-   binding time and the name mode are kept. *)
+(* The type of a name is renamed; its binding time and name mode are
+   kept. *)
 Definition rename_binding (r : renaming)
     (binding : flambda_type * Binding_time.With_name_mode.t)
     : flambda_type * Binding_time.With_name_mode.t :=
@@ -237,8 +180,8 @@ Definition rename_level_extensional_statement : Prop :=
       rename_variable r x = rename_variable r' x) ->
     rename_level r level = rename_level r' level.
 
-(* So a renaming that fixes the free variables of a level leaves it as
-   it is. *)
+(* A renaming that fixes the free variables of a level leaves it as it
+   is. *)
 Definition rename_level_fixes_statement : Prop :=
   ∀ (r : renaming) (level : Typing_env_level.t),
     (∀ x : variable, x ∈ level_free_variables level -> rename_variable r x = x)
@@ -289,10 +232,10 @@ Definition free_variables_rename_typing_env_statement : Prop :=
 (* Levels and environments are things that contain names                    *)
 (* ======================================================================== *)
 
-(* [Contains_names.S] at the sort of variables: a permutation of the
-   variables acts by the renaming that permutes no continuation
-   (FlambdaNominalInstancesSpec.variables_renaming), the free names are the
-   free variables, and the equality is that of Rocq. *)
+(* The instance of [Contains_names.S] whose names are variables: a
+   permutation acts as the renaming [variables_renaming], which permutes no
+   continuation; the free names are the free variables, and the equality
+   is that of Rocq. *)
 Definition level_names : contains_names Typing_env_level.t :=
   Contains_names (fun p level => rename_level (variables_renaming p) level)
     level_free_variables eq.
@@ -355,7 +298,8 @@ Definition level_add_or_replace_equation_equivariant_statement : Prop :=
       (rename_name r name) (rename_type r ty)
     = rename_level r (Typing_env_level.add_or_replace_equation level name ty).
 
-(* Where the two levels cannot be made one, the two renamed cannot. *)
+(* Where the two levels cannot be concatenated, the renamed levels cannot
+   either. *)
 Definition level_concat_equivariant_statement : Prop :=
   ∀ (r : renaming) (earlier later : Typing_env_level.t),
     Typing_env_level.concat (rename_level r earlier) (rename_level r later)
@@ -367,17 +311,17 @@ Definition level_as_extension_equivariant_statement : Prop :=
     = rename_env_extension r
         (Typing_env_level.as_extension_without_bindings level).
 
-(* The variables of a level in the order of their binding times, and
-   within one binding time in the order of the model's list: a renaming
-   keeps both. *)
+(* The variables of a level, ordered by binding time and, within one
+   binding time, by the model's list; a renaming keeps both orders. The
+   compiler breaks the tie by an order on names (FlambdaTypingEnv.v). *)
 Definition level_variables_in_order_equivariant_statement : Prop :=
   ∀ (r : renaming) (level : Typing_env_level.t),
     Typing_env_level.variables_in_order (rename_level r level)
     = map (rename_variable r) (Typing_env_level.variables_in_order level).
 
-(* The fold over the variables that a level defines, for a function that
-   commutes with the renaming of the variable it is given and of what it
-   accumulates. *)
+(* The fold over the variables that a level defines, assuming that the
+   second function, given the renamed variable and accumulator, gives the
+   renamed result of the first. *)
 Definition level_fold_on_defined_vars_equivariant_statement : Prop :=
   ∀ (A : Type) (r : renaming) (rename_acc : A -> A)
     (f f' : variable -> flambda_kind -> A -> A) (level : Typing_env_level.t)
@@ -449,10 +393,9 @@ Definition name_domain_equivariant_statement : Prop :=
     Typing_env.name_domain (rename_typing_env r tenv)
     = map (rename_name r) (Typing_env.name_domain tenv).
 
-(* [Typing_env.find_with_binding_time_and_mode'], the one that does not
-   scope the name mode: the type found is the renamed type, with the
-   same binding time and name mode; where the one is a fatal error the
-   other is. *)
+(* [Typing_env.find_with_binding_time_and_mode'] does not scope the name
+   mode. It finds the renamed type with the same binding time and name
+   mode, and is a fatal error on both environments or on neither. *)
 Definition find_unscoped_equivariant_statement : Prop :=
   ∀ (r : renaming) (tenv : Typing_env.t) (name : name)
     (kind : option flambda_kind),
@@ -514,10 +457,8 @@ Definition alias_is_bound_strictly_earlier_equivariant_statement : Prop :=
       (rename_name r bound_name) (rename_simple r alias)
     = Typing_env.alias_is_bound_strictly_earlier tenv bound_name alias.
 
-(* The canonical element of a renamed [Simple] is the renamed canonical
-   element. The order that chooses it is by binding times, which names
-   keep; where two are equally early the model takes the first of a
-   list, which a renaming keeps (FlambdaEnvAliasesRenamingSpec.v). *)
+(* The canonical element of a renamed [Simple], whatever its name mode, is
+   the renamed canonical element. *)
 Definition get_canonical_ignoring_name_mode_equivariant_statement : Prop :=
   ∀ (r : renaming) (tenv : Typing_env.t) (simple : simple),
     Typing_env.get_canonical_simple_ignoring_name_mode
@@ -525,6 +466,9 @@ Definition get_canonical_ignoring_name_mode_equivariant_statement : Prop :=
     = rename_simple r
         (Typing_env.get_canonical_simple_ignoring_name_mode tenv simple).
 
+(* If the canonical element's name mode is insufficient, the lookup seeks
+   an eligible alias. Among equally early candidates the model takes the
+   first in its list; the compiler uses name order (FlambdaEnvAliasesSpec.v). *)
 Definition get_canonical_simple_exn_equivariant_statement : Prop :=
   ∀ (r : renaming) (tenv : Typing_env.t)
     (min_name_mode name_mode_of_existing_simple : option Name_mode.t)
@@ -588,8 +532,8 @@ Definition with_aliases_equivariant_statement : Prop :=
       (rename_aliases r aliases)
     = rename_typing_env r (Typing_env.with_aliases tenv aliases).
 
-(* A variable is defined: the one given, renamed. The environment makes
-   no name of its own. *)
+(* The definition of the renamed variable. The environment makes no name
+   of its own. *)
 Definition add_variable_definition_equivariant_statement : Prop :=
   ∀ (r : renaming) (tenv : Typing_env.t) (var : variable)
     (kind : flambda_kind) (name_mode : Name_mode.t),
@@ -629,8 +573,8 @@ Definition replace_equation_equivariant_statement : Prop :=
       (rename_name r name) (rename_type r ty)
     = rename_typing_env r (Typing_env.replace_equation tenv name ty).
 
-(* Two canonical elements are made aliases. Which of the two is demoted
-   goes by their binding times, which names keep. *)
+(* Two canonical elements are made aliases. Which one is demoted depends
+   on their binding times, which a renaming keeps. *)
 Definition aliases_add_equivariant_statement : Prop :=
   ∀ (r : renaming) (tenv : Typing_env.t)
     (canonical_element1 canonical_element2 : simple),
@@ -657,8 +601,8 @@ Definition add_alias_equivariant_statement : Prop :=
     = option_map (or_unknown_or_bottom_map (rename_add_alias_result r))
         (Typing_env.add_alias tenv canonical_element1 canonical_element2).
 
-(* The levels after a scope, as one level: that of the renamed
-   environment is the renamed level. *)
+(* [Typing_env.cut] of the renamed environment is the renamed cut of the
+   environment, and fails exactly when that cut fails. *)
 Definition cut_equivariant_statement : Prop :=
   ∀ (r : renaming) (tenv : Typing_env.t) (cut_after : Scope.t),
     Typing_env.cut (rename_typing_env r tenv) cut_after
@@ -674,27 +618,27 @@ Definition cut_as_extension_equivariant_statement : Prop :=
 (* What satisfies a renamed environment                                     *)
 (* ======================================================================== *)
 
-(* A valuation is renamed as the variables of the machine are
-   ([FlambdaAlphaSpec.rename_env]): each variable is renamed and keeps
-   its value. *)
+(* A valuation is renamed by [rename_env], as the variables of the machine
+   are: each variable is renamed and keeps its value. Values are not
+   renamed: a value holds no variable. *)
 
-(* The names that are exempt, renamed: a name is exempt when the name
-   that it was before the renaming is. *)
+(* The renamed set of exempt names: a name is in it when its image under
+   the inverse renaming is exempt. *)
 Definition rename_exempt (r : renaming) (exempt : name -> Prop) (n : name)
     : Prop :=
   exempt (rename_name (inverse_renaming r) n).
 
-(* The names that are exempt where poison is, for the renamed valuation
-   and the renamed environment, are those that were, renamed. *)
+(* [exempt_by_poison] of the renamed valuation, environment and name holds
+   exactly when it holds of the valuation, environment and name. *)
 Definition exempt_by_poison_rename_statement : Prop :=
   ∀ (r : renaming) (valuation : env) (tenv : Typing_env.t) (n : name),
     exempt_by_poison (rename_env r valuation) (rename_typing_env r tenv)
       (rename_name r n)
     <-> exempt_by_poison valuation tenv n.
 
-(* The renamed valuation satisfies the renamed environment, but for the
-   renamed exempt names, exactly when the valuation satisfies the
-   environment but for the exempt names. *)
+(* [typing_env_satisfied_but] at the renamed exempt names holds of the
+   renamed valuation and environment exactly when it holds at the exempt
+   names of the valuation and environment. *)
 Definition typing_env_satisfied_but_rename_statement : Prop :=
   ∀ (r : renaming) (exempt : name -> Prop) (statics : static_env)
     (valuation : env) (tenv : Typing_env.t),
@@ -702,8 +646,8 @@ Definition typing_env_satisfied_but_rename_statement : Prop :=
       (rename_env r valuation) (rename_typing_env r tenv)
     <-> typing_env_satisfied_but exempt statics valuation tenv.
 
-(* The same with no name exempt, and with the names exempt that are
-   where poison is. *)
+(* The same for [typing_env_satisfied_strictly] and for
+   [typing_env_satisfied]. *)
 Definition typing_env_satisfied_strictly_rename_statement : Prop :=
   ∀ (r : renaming) (statics : static_env) (valuation : env)
     (tenv : Typing_env.t),
@@ -718,8 +662,8 @@ Definition typing_env_satisfied_rename_statement : Prop :=
       (rename_typing_env r tenv)
     <-> typing_env_satisfied statics valuation tenv.
 
-(* A variable may occur in a term under the renamed environment exactly
-   when the variable that it was may under the environment. *)
+(* The renamed variable may occur in a term under the renamed environment
+   exactly when the variable may under the environment. *)
 Definition in_scope_in_terms_rename_statement : Prop :=
   ∀ (r : renaming) (tenv : Typing_env.t) (x : variable),
     in_scope_in_terms (rename_typing_env r tenv) (rename_variable r x)
@@ -742,11 +686,9 @@ Definition env_satisfies_strictly_rename_statement : Prop :=
 (* The invariant of a renamed environment                                   *)
 (* ======================================================================== *)
 
-(* The test of the invariant of an environment
-   (FlambdaTypingEnvInvariantSpec.v) answers the same of the renamed
-   environment. So does the condition that has no test, that the latest
-   equation on a name is the type that the environment has for it; and
-   the invariant, which is the two together. *)
+(* The test [typing_env_well_formed] answers the same of the renamed
+   environment; [levels_agree], which has no test, and the invariant, the
+   two together, hold of it exactly when they hold of the original. *)
 Definition typing_env_well_formed_rename_statement : Prop :=
   ∀ (r : renaming) (tenv : Typing_env.t),
     typing_env_well_formed (rename_typing_env r tenv)
@@ -776,10 +718,9 @@ Definition types_well_formed_b_rename_statement : Prop :=
 (* The kinds of a renamed environment                                       *)
 (* ======================================================================== *)
 
-(* A renamed [Simple] is of a kind in the renamed environment exactly
-   when the [Simple] is of that kind in the environment
-   (FlambdaTypingEnvKindedSpec.v); and the renamed environment is
-   kinded exactly when the environment is. *)
+(* A renamed [Simple] is of a kind in the renamed environment exactly when
+   the [Simple] is of that kind in the environment; and the renamed
+   environment is kinded exactly when the environment is. *)
 Definition simple_of_kind_rename_statement : Prop :=
   ∀ (r : renaming) (tenv : Typing_env.t) (s : simple) (kind : flambda_kind),
     simple_of_kind (rename_typing_env r tenv) (rename_simple r s) kind
@@ -789,11 +730,9 @@ Definition typing_env_kinded_rename_statement : Prop :=
   ∀ (r : renaming) (tenv : Typing_env.t),
     typing_env_kinded (rename_typing_env r tenv) <-> typing_env_kinded tenv.
 
-(* The second condition on kinds of that file, of the names that have
-   an equation in an extension inside a type: it holds of a renamed
-   type in the renamed environment exactly when it holds of the type
-   in the environment, and of the renamed environment exactly when it
-   holds of the environment. *)
+(* [type_equations_kinded], on the names that have an equation in an
+   extension inside a type, holds of the renamed type in the renamed
+   environment exactly when it holds of the type in the environment. *)
 Definition type_equations_kinded_rename_statement : Prop :=
   ∀ (r : renaming) (tenv : Typing_env.t) (ty : flambda_type),
     type_equations_kinded (rename_typing_env r tenv) (rename_type r ty)

@@ -32,39 +32,25 @@
 
    [type_names] is the instance for types of the interface for things
    that contain names ([Nominal.contains_names], the model's
-   [Contains_names.S]), at the sort of variables. The action of a
-   permutation of the variables is [rename_type]
-   (FlambdaTypeRenameSpec.v); the free names are [free_variables];
-   and the equality is that of Rocq, since a type binds no name: two
-   types denote the same when they are the same type.
-   [env_extension_names] is the same for environment extensions. The
-   names that have an equation in an extension are free names of it
-   like the others: an extension is not a binder. What binds the
-   names of a level is the typing environment, and that instance is
-   for the file that defines one.
+   [Contains_names.S]), at the sort of variables. A permutation [p] acts by
+   [rename_type] (FlambdaTypeRenameSpec.v) applied to [variables_renaming p],
+   which permutes the variables by [p] and no continuation; the free names
+   are [free_variables]; and the equality is that of Rocq, since a type
+   binds no name. [env_extension_names] is the same for environment
+   extensions. An extension does not bind the variables on the left of its
+   equations: they are free in the extension.
 
-   A type holds no continuation, so at the sort of continuations
-   types are [Nominal.no_names]; that instance is not written. The
-   symbols and the code ids of a type are not names here: no renaming
-   of the model moves them.
+   A type holds no continuation, so at the sort of continuations its
+   instance would be [Nominal.no_names], and is not written. The symbols
+   and code ids of a type are not names here: no renaming of the model
+   moves them.
 
-   The statements: the two instances have the laws of the interface
-   ([Nominal.nominal]); [kind], [type_well_formed] and [type_eqb]
-   are equivariant functions into types with no names, in the sense
-   of the interface ([Nominal.equivariant]); and the meaning of types
-   is an equivariant function of the environment and the type into
-   the propositions. There the environment is the instance
-   [env_names] of FlambdaNominalInstancesSpec.v, whose action is
-   [rename_env], and the propositions are the instance [propositions]
-   of FlambdaFreshQuantifierSpec.v, which are the same when they are
-   equivalent. All are the theorems of FlambdaTypeRenameProofs.v, put
-   in the form of the interface.
-
-   [variables_renaming], the renaming that permutes the variables and
-   no continuation, is that of FlambdaNominalInstancesSpec.v.
-
-   The proofs are in FlambdaTypeNominalProofs.v, which needs no
-   review. *)
+   The statements say that the two instances have the laws of the
+   interface ([Nominal.nominal]), that [kind], [type_well_formed] and
+   [type_eqb] commute with renaming ([Nominal.equivariant]), as does the
+   meaning of types ([type_satisfied], FlambdaTypeMeaningSpec.v). They
+   restate theorems of FlambdaTypeRenameProofs.v in the form of the
+   interface, and are proved in FlambdaTypeNominalProofs.v. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -92,7 +78,7 @@ Definition type_names_nominal_statement : Prop := nominal type_names.
 Definition env_extension_names_nominal_statement : Prop :=
   nominal env_extension_names.
 
-(* The functions on types that answer something with no name in it. *)
+(* The results of these functions on types hold no name. *)
 Definition kind_equivariant_statement : Prop :=
   equivariant type_names (no_names flambda_kind) kind.
 
@@ -103,11 +89,9 @@ Definition type_eqb_equivariant_statement : Prop :=
   equivariant (pair_names type_names type_names) (no_names bool)
     (fun types => type_eqb (fst types) (snd types)).
 
-(* The meaning: whether a value has a type under an environment, as a
-   function of the environment and the type. The value holds no
-   variable. The static environment is kept as it is: the meaning
-   reads of it what the symbols are bound to, which is made of values,
-   and not its code. *)
+(* Renaming the environment and the type together preserves [type_satisfied]
+   in both directions. Values contain no variables, and [type_satisfied]
+   uses the symbol bindings of the static environment, not its code. *)
 Definition type_satisfied_equivariant_statement : Prop :=
   ∀ (statics : static_env) (v : value),
     equivariant (pair_names env_names type_names) propositions

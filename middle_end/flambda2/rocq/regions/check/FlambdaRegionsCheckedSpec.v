@@ -25,197 +25,35 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* The property of states by which the run of a term that passes the
-   check of regions (FlambdaRegionsCheckSpec.v), from its first state
-   and with symbols to draw that are none of the term or of the
-   static environment, which holds no location
-   ([region_names_fresh]), is proved to stop
-   without a step only where [step] has none.
+(* A property kept along the run of a term that passes the check of regions.
+   With it, such a run from its first state, under [region_names_fresh]
+   (FlambdaRegionsCheckSpec.v), is proved to stop without a step only
+   where [step] has none.
 
    This file is to be reviewed: all of it. It adds nothing to the
    machine and nothing to the check. FlambdaRegionsCheckedProofs.v
    proves the five statements at the end.
 
-   THE PLAN OF THE PROOF
-
-   [state_checked] is a property of a state of the machine of regions,
-   given a certificate and the code of the term. The state that a run
-   of a checked term starts in has it, if the symbols that the machine
-   draws are none of the term or of the static environment, which
-   holds no location ([checked_initial_statement]), and a step keeps
-   it ([region_step_keeps_checked_statement]). A state that has it
+   [state_checked] is a property of a state of the machine of regions
+   ([region_step], FlambdaRegionsSpec.v), given a certificate and the
+   code of the term; its definition lists what it asks. The first state
+   of a run of a checked term has it, under [region_names_fresh]
+   ([checked_initial_statement]); a step keeps it
+   ([region_step_keeps_checked_statement]); and a state that has it
    stops without a step only where [step] has none
-   ([checked_fault_statement]): not for decisions D45, D46 or D47, not
-   for a store of a value that does not live as long as the cell
-   (decision D54), not for a region used as a value, not for a
-   primitive of regions that is not as the conversion makes it. The
-   three give
-   FlambdaRegionsCheckSpec.region_check_fault_statement.
+   ([checked_fault_statement]). The three give
+   FlambdaRegionsCheckSpec.region_check_fault_statement. The other two,
+   [checked_reads_live_statement] and [checked_regions_given_statement],
+   are what FlambdaRegionsCheckSoundSpec.v needs of the states of a run.
 
-   The fourth and the fifth statement are what the other part of the
-   soundness of the check needs of the states of a run
-   (FlambdaRegionsCheckSoundSpec.v): that where the run of a term
-   that passes the check, and that the erasure is meant for
-   ([erasable]), stops because [step] has no step, the run of the
-   term with its regions dropped goes wrong. In a
-   state that has the property, [reads_live] holds, with its tests of
-   region arguments and symbols read as values
-   ([checked_reads_live_statement]), and a jump to a
-   handler gives every kind [Region] of the handler a parameter and
-   an argument ([regions_given], [checked_regions_given_statement]).
-   Both are needed. Of a run whose states have [reads_live] and no
-   more, that part is false: a handler that has the kind [Region] at
-   a place where it has no parameter, or where the jump has no
-   argument, has no step, because its kinds, its parameters and the
-   arguments are not as many, and the term with its regions dropped,
-   which does not have the kind, may have one.
-
-   SYMBOLS AS TIMES
-
-   The machine draws its symbols upwards, so a symbol says when it was
-   drawn, and the frames are in the order of their marks
-   (FlambdaRegionsCallsSpec.frames_ordered): a frame binds symbols
-   drawn after its mark and before the mark of the frame above it. So
-   "in a frame below the frame of the mark [m]" is "in a frame, and
-   drawn before [m]", and the end of a region whose mark is [m] frees
-   nothing that was drawn before [m].
-
-   A value is within a bound ([value_within]) if every symbol that it
-   reaches without reading the static environment is of the heap, or
-   is in a frame and was drawn before the bound; and every location
-   that it reaches without reading the heap is of the heap, or is of
-   a cell that a local allocation made in a frame that is on the
-   stack and whose MARK was drawn before the bound. A location is
-   placed by the mark of its frame, and not by its own number.
-   "Reaches" goes into a partial application, unlike
-   FlambdaRegionsInvariantSpec.value_holds.
-
-   WHAT A LIFETIME SAYS OF A VALUE ([lifetime_holds])
-
-   Given the open regions of the check, newest first, and the marks
-   that their variables are bound to:
-   - [Forever]: every symbol and every location that the value
-     reaches is of the heap ([value_for_ever]);
-   - [Of_region r]: if the mark of [r] is on the stack, the value is
-     within the mark of the next open region above [r]; within no
-     bound if [r] is the newest;
-   - [Of_caller]: the value is within the mark of the oldest open
-     region; within no bound if no region is open;
-   - [Gone], or a region that is not open: nothing.
-   The bound of the newest region, and of the code where no region is
-   open, is a parameter: none for the state that runs, and the counter
-   of the machine for a state that is kept (below).
-
-   THE STATE THAT RUNS ([running_checked])
-
-   There is a state of the check under which the expression of the
-   state passes; it is in scope ([check_state_scoped]: the regions
-   that it has open, and those that the lifetimes of its variables
-   name, are variables of regions); its open regions are bound to
-   marks that are on the stack and that decrease; each variable holds
-   a value as its lifetime says.
-
-   THE CONTINUATIONS ([cont_ok])
-
-   The machine has no stack of calls: the callers are what the
-   continuations hold. Each continuation that the state of the check
-   has an entry for stands, in the state, for a value that is as the
-   entry says, to a user: the variables, the variables of regions, the
-   marks of the open regions and the counter of whoever may apply it.
-
-   A handler ([Ok_handler]) is a closure. The clause is of the state
-   of the check where it was made, with the marks of its open regions
-   and the counter then ([made_at]):
-   - the handler, and those of its recursive group, pass the check
-     there, and that state of the check is in scope;
-   - the variables that the closure holds are as their lifetimes say,
-     with the marks as they were and the counter then as the bound of
-     the newest region: a value that the closure holds was drawn
-     before it was made;
-   - every mark of the user that was drawn before the closure was made
-     is the mark of a region that was open where it was made. So the
-     end of a region by the user frees nothing that the closure counts
-     on: the region is one that the closure knows, and then it is at
-     or below the region whose values are freed, or above the bound
-     of what is kept; or it was begun after the closure was made, and
-     is above everything that the closure holds;
-   - the variables of regions that were in scope where the closure was
-     made are bound, for the user, to what they were bound to: no
-     variable of a region is bound twice;
-   - the continuations that the closure holds are as their entries
-     say, to the closure as their user.
-
-   The return continuation of code ([Ok_return]) stands for what the
-   caller gave. The clause is of the caller as it was at the call
-   ([caller]): the state of the check, the variables, the marks of the
-   open regions and the counter. The marks of the caller are still on
-   the stack, and every mark of the user was drawn after the call
-   ([called_from]): code is given no region, so it can end none of its
-   caller's. What the caller gave takes one value of a lifetime of the
-   caller ([ret_ok]): it is a continuation of the caller that the
-   check let the result go to ([Ret_to]); or what is left of an
-   application with too many arguments, whose arguments are as their
-   lifetimes say and are the arguments of a call that the check allows
-   ([Ret_over]). The exception continuation ([Ok_raise], [raise_ok])
-   is a continuation of the caller, with the extra arguments that the
-   call gave it.
-
-   A continuation with no entry is unreachable, and nothing is asked
-   of what it stands for; one that the state of the check does not
-   bind is a way out of the term, and the state binds it to nothing.
-
-   THE REST
-
-   - The code of the static environment is the code that the check was
-     given, and each passes the check ([code_checked]).
-   - A closure that a frame binds is of code whose closures may be
-     local ([local_closures_fit]).
-   - What a frame binds reaches symbols of the heap, of that frame or
-     of a frame below it, and what the static environment binds
-     symbols of the heap, a partial application included
-     ([frames_deep], [statics_deep]).
-     FlambdaRegionsInvariantSpec.frames_hold stops at a partial
-     application.
-   - Only a symbol, a location and a partial application carry what
-     is local ([values_plain]): every other value that the state
-     holds, in a variable, in a continuation, directly in what a
-     frame binds, in a cell of the heap, as the callee or an argument
-     of a partial application, reaches symbols and locations of the
-     heap only, through the partial applications that are in it
-     too. It is a property of the runs of a term that
-     passes the check, proved with the rest: the check passes
-     an allocation on the heap, which is what makes a block, a closure
-     or an array that is a value and not a symbol, only with arguments
-     that live for ever. A run of a term that does not pass may make
-     a heap closure that holds a partial application of a local
-     closure: the test of decision D46 on the machine looks at the
-     arguments and not inside them. With the property, a closure that
-     is called and is not a symbol may be given to code whose closure
-     is not local.
-     FlambdaRegionsInvariantSpec.value_holds asks this of such a value
-     but for the partial applications inside it.
-   - Every partial application that the state holds, anywhere, is one
-     that may be called ([paps_fit]): it keeps fewer arguments than its
-     code takes, as one that a call makes does; and it reaches symbols
-     and locations of the heap only, or the certificate says that a
-     partial application may keep a local value, and each argument
-     that it keeps lives for ever or is at a parameter that may be
-     given a local value. The first state holds none
-     (FlambdaRegionsCheckSpec.statics_no_partial).
-
-   WHAT IS NOT HERE
-
-   - Of the heap of the state, what [cells_deep] says and what
-     [state_values] asks of every entry, and no more: nothing of how
-     the heaps of two runs compare.
-   - Nothing of the values at an exit beyond what
-     FlambdaRegionsCallsSpec.v states.
-   - That a region is ended (decision D48).
-   - That where the run of a term that passes the check stops
-     because [step] has no step, the run of the term with its regions
-     dropped goes wrong: it is a statement of
-     FlambdaRegionsCheckSoundSpec.v, of a term that the erasure is
-     meant for. *)
+   The machine draws its symbols upwards from a counter ([rs_next]). Each
+   frame has a mark, the symbol drawn when its region opened, and the
+   frames are in the order of their marks ([frames_ordered]). So a symbol
+   bound in a frame below that of the mark [m] is one bound in a frame
+   and drawn before [m], and the end of a region whose mark is [m] frees
+   nothing drawn before [m]. A bound on what a value reaches is
+   therefore a symbol ([value_within]). The README.md of
+   middle_end/flambda2/rocq/ explains the terms a step and has no step. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
@@ -231,9 +69,9 @@ Import ListNotations.
 (* ======================================================================== *)
 
 (* Every symbol that a value reaches without reading the static
-   environment is one of [ok]: itself, its fields, its elements, its
-   value slots, the callee and the arguments of a partial application,
-   however deep. *)
+   environment passes [ok]: the value itself and the symbols in its
+   fields, elements and value slots, including the callee and the
+   arguments of a partial application, however deep. *)
 Fixpoint value_all (ok : symbol -> bool) (v : value) : bool :=
   match v with
   | Value_const _ | Value_boxed_number _ | Value_location _ => true
@@ -275,7 +113,7 @@ Fixpoint value_all_cells (ok : location -> bool) (v : value) : bool :=
     value_all_cells ok callee && forallb (value_all_cells ok) args
   end.
 
-(* Drawn before the bound; with no bound, any symbol. *)
+(* A symbol drawn before the bound; with no bound, any symbol. *)
 Definition before (stop : option symbol) (s : symbol) : bool :=
   match stop with
   | Some m => Pos.ltb s m
@@ -292,7 +130,8 @@ Definition symbol_within (rs : region_state) (stop : option symbol)
 
 (* A location within a bound: of the heap, or of a cell that a local
    allocation made in a frame that is on the stack and whose mark was
-   drawn before the bound. *)
+   drawn before the bound. A location is placed by the mark of its
+   frame, not by its own number. *)
 Definition cell_within (rs : region_state) (stop : option symbol)
     (l : location) : bool :=
   heap_location rs l
@@ -301,6 +140,8 @@ Definition cell_within (rs : region_state) (stop : option symbol)
      | None => false
      end.
 
+(* A value within a bound: every symbol and every location that it
+   reaches is within the bound. *)
 Definition value_within (rs : region_state) (stop : option symbol)
     (v : value) : bool :=
   value_all (symbol_within rs stop) v
@@ -316,7 +157,7 @@ Definition value_for_ever (rs : region_state) (v : value) : bool :=
 (* ======================================================================== *)
 
 (* The marks of the open regions, newest first: what their variables
-   are bound to. Nothing if one is not bound to a symbol. *)
+   are bound to. [None] if one is not bound to a symbol. *)
 Fixpoint open_marks (vars : env) (opens : list variable)
     : option (list mark) :=
   match opens with
@@ -347,7 +188,7 @@ Definition marks_placed (frames : list frame) (ms : list mark) : bool :=
   forallb (fun m => on_stack m frames) ms && marks_decrease ms.
 
 (* The mark of the open region [r], and its bound: the mark of the open
-   region above it, [above] for the newest. Nothing if [r] is not
+   region above it, or [above] for the newest. [None] if [r] is not
    open. *)
 Fixpoint region_place (opens : list variable) (ms : list mark)
     (above : option symbol) (r : variable) : option (mark * option symbol) :=
@@ -374,10 +215,14 @@ Definition caller_bound (ms : list mark) (above : option symbol)
   | None => above
   end.
 
-(* What a lifetime says of a value, with the open regions [opens] at
-   the marks [ms], and [above] the bound of the newest. A region whose
-   mark is no longer on the stack says nothing: what lived as long as
-   it is gone. *)
+(* What a lifetime says of a value, with the open regions [opens] at the
+   marks [ms], newest first, and [above] the bound of the newest region.
+   [Forever]: the value lives for ever. [Of_region r]: the value is
+   within the bound of [r] if the mark of [r] is on the stack, and
+   otherwise there is no condition on the value. [Of_caller]: it is
+   within the mark of the oldest open region, or [above] if none is
+   open. [Gone], or a region that is not open: no condition on the
+   value. *)
 Definition lifetime_holds (rs : region_state) (opens : list variable)
     (ms : list mark) (above : option symbol) (l : lifetime) (v : value)
     : Prop :=
@@ -393,11 +238,10 @@ Definition lifetime_holds (rs : region_state) (opens : list variable)
   | Gone => True
   end.
 
-(* What a lifetime says of what is read from a value. Of a location:
-   every value that the cell at it holds is as the lifetime says. Of
-   a value that is no location: the value is; what is read from it is
-   a part of it, or is in a frame that lives as long
-   ([frames_deep]). *)
+(* What a lifetime says of what is read from a value: of a location,
+   the lifetime holds of every value in the cell at it; of any other
+   value, of the value itself, as what is read from it is a part of it
+   or is bound in a frame that lives as long ([frames_deep]). *)
 Definition contents_hold (rs : region_state) (opens : list variable)
     (ms : list mark) (above : option symbol) (l : lifetime) (v : value)
     : Prop :=
@@ -410,7 +254,7 @@ Definition contents_hold (rs : region_state) (opens : list variable)
   | _ => lifetime_holds rs opens ms above l v
   end.
 
-(* [l] lasts at least as long as [l']: of the two, [l'] ends first. *)
+(* Equality of lifetimes. *)
 Definition lifetime_eqb (l l' : lifetime) : bool :=
   match l, l' with
   | Forever, Forever | Of_caller, Of_caller | Gone, Gone => true
@@ -418,6 +262,7 @@ Definition lifetime_eqb (l l' : lifetime) : bool :=
   | _, _ => false
   end.
 
+(* [l] lasts at least as long as [l']: [shorter] of the two is [l']. *)
 Definition lasts (open : list variable) (l l' : lifetime) : bool :=
   lifetime_eqb (shorter open l l') l'.
 
@@ -425,16 +270,11 @@ Definition lasts (open : list variable) (l l' : lifetime) : bool :=
 (* The state that runs                                                      *)
 (* ======================================================================== *)
 
-(* A state of the check is in scope: its open regions are variables of
-   regions, and so is every region that the lifetime of a variable
-   names. The check makes no other state: a region that is begun is
-   a variable of a region from then on, and a lifetime that names a
-   region is that of a local allocation in an open region, or is
-   given to a parameter by an entry that is entered with the region
-   (FlambdaRegionsCheckSpec.bind_entry_params). Without it a variable
-   whose lifetime names a variable that is no region yet could come
-   to be usable in a handler that takes a parameter of that name as a
-   region. *)
+(* A state of the check is in scope: its open regions, and every region
+   that the lifetime of a variable names, are variables of regions.
+   Without this, a variable whose lifetime names a variable that is not
+   yet a region could become usable in a handler that takes a parameter
+   of that name as a region. *)
 Definition check_state_scoped (cs : check_state) : bool :=
   all_among (cs_open cs) (cs_regions cs)
   && forallb
@@ -446,9 +286,10 @@ Definition check_state_scoped (cs : check_state) : bool :=
        (cs_env cs ++ cs_contents cs).
 
 (* The state of the check describes the state that runs: it is in
-   scope, its open regions are bound to marks that are on the stack
-   and decrease, and each variable holds a value as its lifetime
-   says. *)
+   scope, its open regions are bound to marks that are on the stack and
+   decrease, and for each bound variable the value satisfies its
+   lifetime if [cs_env] records one. Its contents satisfy
+   [contents_hold] if [cs_contents] records a lifetime for them. *)
 Definition running_checked (rs : region_state) (cs : check_state)
     (ms : list mark) : Prop :=
   open_marks (state_vars (rs_state rs)) (cs_open cs) = Some ms
@@ -467,9 +308,10 @@ Definition running_checked (rs : region_state) (cs : check_state)
 (* Who may apply a continuation, and who called                             *)
 (* ======================================================================== *)
 
-(* What a continuation is as its entry says to: the variables, the
-   variables of regions, the marks of the open regions and the counter
-   of the state that may apply it. *)
+(* The variables, the variables of regions, the marks of the open
+   regions and the counter of the state that may apply a continuation.
+   The machine has no stack of calls: the callers are what the
+   continuations hold. *)
 Record user : Type := User {
   u_vars : env;
   u_regions : list variable;
@@ -495,8 +337,9 @@ Definition caller_user (a : caller) : user :=
     (caller_next a).
 
 (* The caller of the code that the user runs. Its open regions were
-   bound to its marks, which are still on the stack, and were drawn
-   before the call; every mark of the user was drawn after it. *)
+   bound to its marks, which are still on the stack and were drawn
+   before the call, and every mark of the user was drawn after it: code
+   is given no region, so it can end none of its caller's. *)
 Definition called_from (rs : region_state) (u : user) (a : caller) : Prop :=
   open_marks (caller_vars a) (cs_open (caller_check a))
   = Some (caller_marks a)
@@ -506,9 +349,10 @@ Definition called_from (rs : region_state) (u : user) (a : caller) : Prop :=
   ∧ Pos.leb (caller_next a) (u_limit u) = true
   ∧ forallb (fun m => Pos.leb (caller_next a) m) (u_marks u) = true.
 
-(* A value that the caller gave at the call and that a continuation
-   holds since is as its lifetime says, in the caller, and was drawn
-   before the call. *)
+(* A value that the caller gave at the call, and that a continuation
+   has held since: the caller may use a value of its lifetime
+   ([lifetime_usable]), and the value is as the lifetime says there, with
+   the counter at the call as the bound. *)
 Definition caller_holds (rs : region_state) (a : caller) (l : lifetime)
     (v : value) : Prop :=
   lifetime_usable (caller_check a) l = true
@@ -525,11 +369,16 @@ Variable cert : certificate.
 
 Variable codes : list (code_id * code).
 
-(* A closure of handlers was made in the state [cs] of the check,
-   whose open regions were at the marks [ms], when the counter was
-   [next]; [base] are the entries of the continuations that the
-   closure holds, and [recursive] its recursive group, whose entries
-   are in front of them. See the header for each clause. *)
+(* A closure of handlers was made in the state [cs] of the check, whose
+   open regions were at the marks [ms], when the counter was [next];
+   [base] are the entries of the continuations that the closure holds,
+   and [recursive] its recursive group, whose entries come first. Among
+   other things, the handlers of the group pass the check in [cs], which
+   is in scope; the variables of the closure are as their lifetimes say,
+   with [next] as the bound of the newest region; every mark of the user
+   drawn before [next] is one of [ms], so an end of a region by the user
+   frees nothing that the closure counts on; and the variables of
+   regions of [cs] are bound for the user as in the closure. *)
 Definition made_at (rs : region_state) (u : user) (vars : env)
     (recursive : list (continuation * continuation_handler))
     (cs : check_state) (base : list (continuation * cont_entry))
@@ -563,9 +412,10 @@ Definition made_at (rs : region_state) (u : user) (vars : env)
        lookup r (u_vars u) = lookup r vars ∧ among r (u_regions u) = true).
 
 (* A continuation is as its entry says, to a user ([cont_ok]); what a
-   caller gave as the return continuation takes one value of a
-   lifetime of the caller ([ret_ok]); what it gave as the exception
-   continuation takes the exception ([raise_ok]). *)
+   caller gave as the return continuation takes one value of a lifetime
+   of the caller ([ret_ok]); what it gave as the exception continuation
+   takes the exception ([raise_ok]). Nothing is asked of a continuation
+   whose entry is [Unreachable]. *)
 Inductive cont_ok (rs : region_state)
     : user -> cont_entry -> cont_value -> Prop :=
   | Ok_handler (u : user) (params : list variable)
@@ -665,12 +515,10 @@ Definition conts_checked (rs : region_state) (u : user)
 (* The code, the closures and the partial applications                      *)
 (* ======================================================================== *)
 
-(* The code of the static environment of the state is the code that the
-   check was given, in which no code is bound twice, and each passes
-   the check. The code that the expression of a state binds is asked
-   to be in that list too ([state_checked]); of the body of code that
-   a call enters it is so because the body binds none
-   (FlambdaRegionsCheckSpec.all_code). *)
+(* No code id is bound twice in [codes], and every piece of code that
+   the static environment of the state binds is in [codes] and passes
+   the check. [state_checked] asks that the code that the expression of
+   the state binds is in [codes] too. *)
 Definition code_checked (rs : region_state) : Prop :=
   distinct (map fst codes) = true
   ∧ ∀ (id : code_id) (c : code),
@@ -711,13 +559,12 @@ Definition statics_deep (rs : region_state) : bool :=
   forallb (fun '(_, allocated) => allocated_all (heap_symbol rs) allocated)
     (static_values (state_statics (rs_state rs))).
 
-(* The same of locations and of the cells of the heap. What each
-   frame binds reaches locations of the heap, of that frame or of a
-   frame below it; what the static environment binds reaches
-   locations of the heap; and every entry of the heap reaches symbols
-   and locations that live as long as its cell: those of the heap,
-   and, of a cell that a local allocation made in a frame that is
-   still on the stack, those of that frame or of a frame below it. *)
+(* The same of locations and of the cells of the heap. What each frame
+   binds reaches locations of the heap, of that frame or of a frame below
+   it; what the static environment binds reaches locations of the heap;
+   and each entry of the heap whose cell is not dead reaches symbols and
+   locations that live as long as its cell: those of the heap and, of a
+   cell that a local allocation made, those of its frame or below. *)
 Fixpoint frames_deep_cells (rs : region_state) (frames : list frame) : bool :=
   match frames with
   | [] => true
@@ -784,14 +631,12 @@ Definition allocated_values (P : value -> Prop)
   | Static_immutable_array elements => Forall P elements
   end.
 
-(* A property of every value that the state holds: of a variable; of a
-   continuation, in the environment of its closure, among its extra
-   arguments and the arguments that remain of an application with too
-   many, and so on for the continuations that it holds
-   (FlambdaSemanticsLawsSpec.conts_values_all); directly in what the
-   static environment and the frames bind; and in every entry of the
-   heap, those that a later store hides and those of a cell that is
-   dead too: a read binds a variable to what a cell holds. *)
+(* A property of every value that the state holds: in a variable; in a
+   continuation, as FlambdaSemanticsLawsSpec.conts_values_all goes
+   through it; directly in what the static environment and the frames
+   bind; and in every entry of the heap, including those that a later
+   store hides and those of a dead cell, as a read binds a variable to
+   what a cell holds. *)
 Definition state_values (P : value -> Prop) (rs : region_state) : Prop :=
   let s := rs_state rs in
   env_values_all P (state_vars s)
@@ -801,9 +646,10 @@ Definition state_values (P : value -> Prop) (rs : region_state) : Prop :=
   ∧ Forall (fun binding => Forall P (values_of_cell (snd binding)))
       (state_heap s).
 
-(* Every value that the state holds is a symbol, a location, a
-   partial application of such values, or reaches symbols and
-   locations of the heap only. *)
+(* Every value that the state holds is a symbol, a location, a partial
+   application of such values, or reaches symbols and locations of the
+   heap only. It holds because the check allows an allocation on the
+   heap only with arguments that live for ever. *)
 Definition values_plain (rs : region_state) : Prop :=
   state_values
     (fun v => value_plain (heap_symbol rs) (heap_location rs) v = true) rs.
@@ -823,19 +669,14 @@ Fixpoint values_fit (rs : region_state) (flags : list bool)
     end
   end.
 
-(* A partial application that may be called. It keeps fewer arguments
-   than its code takes, and the code is not tupled: that is what a
-   call makes. It lives for ever, reaching symbols and locations of
-   the heap only; or the certificate says that one may keep a local
-   value, and what it keeps fits the code of its callee, an argument
-   that does not live for ever being at a parameter that may be given
-   a local value. One whose callee is a closure of code that the
-   check was not given is never called. Nor is one whose callee is not
-   a closure and cannot come to be one: a value that is no symbol, or
-   a symbol that the machine drew, which is bound to what it was bound
-   to or is gone. A callee that is a symbol of the term, bound to no
-   closure, is refused: a [Let_static] could bind it later, and no
-   call makes such a partial application. *)
+(* The test of a partial application. If its callee is a closure whose
+   code the check was given and the certificate has an entry for, the
+   code is not tupled, the arity of what is kept is shorter than that of
+   its parameters, and it lives for ever or the certificate lets a
+   partial application keep a local value at the parameters that may be
+   given one ([values_fit]). A callee that is a symbol bound to no
+   closure must have been drawn by the machine: a symbol of the term
+   could be bound later by a [Let_static]. Nothing else is asked. *)
 Definition pap_fits (rs : region_state) (callee : value) (args : list value)
     (args_arity : arity) : bool :=
   match closure_of (live_statics rs) callee with
@@ -873,7 +714,9 @@ Fixpoint value_paps (ok : value -> list value -> arity -> bool) (v : value)
     && forallb (value_paps ok) args
   end.
 
-(* Every partial application that the state holds may be called. *)
+(* Every partial application that the state holds passes [pap_fits].
+   The first state holds none
+   (FlambdaRegionsCheckSpec.statics_no_partial). *)
 Definition paps_fit (rs : region_state) : Prop :=
   state_values (fun v => value_paps (pap_fits rs) v = true) rs.
 
@@ -881,6 +724,10 @@ Definition paps_fit (rs : region_state) : Prop :=
 (* The property                                                             *)
 (* ======================================================================== *)
 
+(* The property: the invariant of the machine, the order of its frames,
+   the conditions above, and a state of the check under which the
+   expression passes, whose code is in [codes], and which describes the
+   variables ([running_checked]) and continuations ([conts_checked]). *)
 Definition state_checked (rs : region_state) : Prop :=
   region_invariant rs = true
   ∧ frames_ordered rs = true
@@ -921,9 +768,9 @@ Fixpoint simples_live (rs : region_state) (simples : list simple)
     && simples_live rs simples (tl places)
   end.
 
-(* The continuations that the step of a state may apply: the one that
-   an [Apply_cont] names; the return continuation of an [Apply], which
-   is applied in the step of the call where the call makes a partial
+(* The continuations that the step of a state may apply: the one that an
+   [Apply_cont] names, and the return continuation of an [Apply], which
+   the step of the call applies where the call makes a partial
    application. *)
 Definition head_conts (rs : region_state) : list cont_value :=
   let s := rs_state rs in
@@ -933,13 +780,12 @@ Definition head_conts (rs : region_state) : list cont_value :=
   | _ => []
   end.
 
-(* The values that applying a continuation gives on, or calls with:
-   its extra arguments; the arguments that remain of an application
-   with too many, and then, where the call of the value with them
-   makes a partial application, those of the continuation that this
-   is given to. FlambdaControlFlowSpec.apply_cont_value goes down the
-   same way. What the return continuation of code stands for gives its
-   values on to the continuation that the call returns to. *)
+(* The values that applying a continuation passes on, or calls with:
+   its extra arguments; the arguments that remain of an application with
+   too many, and then the values that the continuation it returns to
+   passes on; and, through [Return_at], those of the continuation that
+   the call returns to. FlambdaControlFlowSpec.apply_cont_value goes down
+   the same way. *)
 Fixpoint cont_spine_values (c : cont_value) : list value :=
   match c with
   | Closure _ _ _ _ | Outer _ => []
@@ -949,22 +795,14 @@ Fixpoint cont_spine_values (c : cont_value) : list value :=
   | Return_at _ return_to => cont_spine_values return_to
   end.
 
-(* What is asked of the region arguments and of symbols read as
-   values. Where [step] reads into a value (the callee inside a
-   partial application, a field, a value slot, the tuple that tupled
-   code is given), a symbol that it finds may be evaluated:
-   - the simples of the head are as [simples_live] says;
-   - what the static environment and the frames bind reaches only
-     symbols that may be evaluated;
-   - so do the values that the step gives on from a continuation that
-     it applies: when a call returns into what is left of an
-     application with too many arguments, the arguments that remain
-     are those of a call, and the first is read where the code called
-     is tupled.
-   Nothing is asked of a location that it finds, which may be that of
-   a dead cell: FlambdaRegionsErasureSpec.value_erased relates a
-   location to itself and to nothing else, wherever it is kept and
-   whether or not its cell is dead. *)
+(* What is asked of the region arguments and of the symbols that a step
+   reads. The simples of the head pass [simples_live]; what the static
+   environment and the frames bind reaches only symbols that may be
+   evaluated; and so do the values that the step passes on from a
+   continuation that it applies ([cont_spine_values]). Nothing is asked
+   of a location, which may be that of a dead cell:
+   FlambdaRegionsErasureSpec.value_erased relates a location to itself
+   only, whether or not its cell is dead. *)
 Definition reads_live (rs : region_state) : Prop :=
   let s := rs_state rs in
   simples_live rs (evaluated_simples (state_expr s)) (region_places rs) = true
@@ -980,21 +818,13 @@ Definition reads_live (rs : region_state) : Prop :=
 (* The regions that a jump gives                                            *)
 (* ======================================================================== *)
 
-(* Where the expression of the state applies a continuation that the
-   machine finds bound to a handler, every kind [Region] among the
-   kinds of the handler is at a place where the handler has a
-   parameter and the [Apply_cont] has an argument. The term with its
-   regions dropped has neither the kind, nor the parameter, nor the
-   argument at such a place (FlambdaRegionsSpec.erase). So a handler
-   that has a kind [Region] and no parameter for it, or that is given
-   no argument for it, has no step on this machine, because its
-   kinds, its parameters and the arguments are not as many, and may
-   have one once the regions are dropped. Nothing is asked of the
-   places that are no region: the term with its regions dropped has
-   there what this one has, and a number that is wrong there is wrong
-   for both. Nothing is asked where the continuation is a way out of
-   the term, has extra arguments or is what is left of an application
-   with too many arguments: none of them is given a region
+(* Where the expression applies a continuation that the machine finds
+   bound to a handler, every [Region] among the kinds of the handler is
+   at a place where the handler has a parameter and the [Apply_cont] has
+   an argument. Otherwise the handler has no step here, as its kinds,
+   parameters and arguments are not as many, but may have one once the
+   regions are dropped (FlambdaRegionsSpec.erase). Nothing is asked of a
+   continuation that is not bound to a handler: none is given a region
    (FlambdaRegionsSpec.region_places). *)
 Definition regions_given (rs : region_state) : bool :=
   let s := rs_state rs in
@@ -1016,10 +846,11 @@ Definition regions_given (rs : region_state) : bool :=
 (* Statements                                                               *)
 (* ======================================================================== *)
 
-(* The state that a run of a checked term starts in has the
-   property, if the symbols that the machine draws are none of the
-   term or of the static environment, which holds no location
-   ([region_names_fresh]). *)
+(* The first state of a run of a term that passes the check has the
+   property, with the code of the static environment and of the term,
+   if the symbols that the machine draws from [base] are none of the
+   term or of the static environment, and the static environment holds
+   no location ([region_names_fresh]). *)
 Definition checked_initial_statement : Prop :=
   ∀ (cert : certificate) (statics : static_env) (base : symbol) (e : expr),
     region_check cert statics e = true ->
@@ -1027,7 +858,7 @@ Definition checked_initial_statement : Prop :=
     state_checked cert (all_code statics e)
       (initial_region_state e statics base).
 
-(* A step keeps it. *)
+(* A step of the machine of regions keeps the property. *)
 Definition region_step_keeps_checked_statement : Prop :=
   ∀ (cert : certificate) (codes : list (code_id * code))
     (rs rs' : region_state),
@@ -1035,8 +866,12 @@ Definition region_step_keeps_checked_statement : Prop :=
     region_step rs = Region_step rs' ->
     state_checked cert codes rs'.
 
-(* A state that has it stops without a step only where [step] has
-   none. *)
+(* A state that has the property stops without a step only where [step]
+   has none: not for decisions D45, D46 or D47, not for a store of a
+   value that does not live as long as the cell (decision D54), not for
+   a region used as a value, and not at a primitive of regions that is
+   not as the conversion makes it. The machine does not stop at a region
+   left open (decision D48). *)
 Definition checked_fault_statement : Prop :=
   ∀ (cert : certificate) (codes : list (code_id * code)) (rs : region_state)
     (fault : region_fault),
@@ -1044,14 +879,14 @@ Definition checked_fault_statement : Prop :=
     region_step rs = Region_undefined fault ->
     fault = No_plain_step.
 
-(* A state that has the property satisfies [reads_live], which asks
-   nothing of location liveness. *)
+(* A state that has the property satisfies [reads_live]. *)
 Definition checked_reads_live_statement : Prop :=
   ∀ (cert : certificate) (codes : list (code_id * code)) (rs : region_state),
     state_checked cert codes rs -> reads_live rs.
 
-(* In a state that has it, a jump to a handler gives every kind
-   [Region] of the handler a parameter and an argument. *)
+(* In a state that has the property, a jump to a handler gives every
+   [Region] among the kinds of the handler a parameter and an argument
+   ([regions_given]). *)
 Definition checked_regions_given_statement : Prop :=
   ∀ (cert : certificate) (codes : list (code_id * code)) (rs : region_state),
     state_checked cert codes rs -> regions_given rs = true.

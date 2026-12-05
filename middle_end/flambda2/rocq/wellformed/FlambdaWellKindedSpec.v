@@ -25,263 +25,38 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* Well-kinded terms: what the machine makes undefined on account of
-   kinds, and a check of the kinds that a term carries.
+(* Well-kinded terms, and the mismatches of kinds that have no step.
 
    This file is to be reviewed: the check ([well_kinded] and what it is
    made of, [well_kinded_unit]) against the places where the compiler
-   checks kinds, listed below; what it is for a state to be well-kinded
-   ([state_well_kinded]); [kind_fault]; and the statements.
+   checks kinds, cited at the definitions; what it is for a state to be
+   well-kinded ([state_well_kinded]); [kind_fault]; and the statements.
 
-   A variable of Flambda 2 has a kind ([Variable.kind]), and the terms of
-   FlambdaModel.v give it where the variable is bound. Two things are
-   said here about kinds, and they are to be kept apart.
+   A variable of Flambda 2 has a kind ([Variable.kind]), given at its
+   binder. Whatever the state, the machine has no step at a call that does
+   not agree with the code it calls, at a [Let] of a value of another kind
+   than its own, where a handler is applied to values of other kinds than
+   its parameters, and where code returns values that do not have the
+   kinds of the return arity of the call (decision D81). So the step that
+   binds a variable binds it to a value of the kind of its binder. A
+   primitive that is not of the heap has no value on arguments of other
+   kinds than it takes (FlambdaHeapLawsSpec.exec_prim_kinds_statement).
+   Simplify can replace a call or a primitive at mismatched kinds by
+   [Invalid], and well-typed programs produce such calls in branches that
+   are never run, for one after inlining a match on a GADT whose index has
+   layout [any].
 
-   What is undefined, with no premise. A call that does not agree with
-   the code it calls has no step
-   ([call_at_wrong_kinds_undefined_statement];
-   FlambdaCallSpec.call_code makes the three tests of a full call,
-   and FlambdaCallSpec.shape_of_closure_call those of a partial
-   application and of an over-application), and a
-   primitive has no value on an argument of another kind than it takes
-   (FlambdaPrimitiveLawsSpec.eval_prim_kinds_statement, of the value that a
-   primitive has with no heap; of a primitive run on a heap, as a
-   [Let] runs it, FlambdaHeapLawsSpec.exec_prim_kinds_statement, where the
-   primitive is not of the heap). These are the
-   mismatches of kinds that Simplify replaces by [Invalid], and the ones
-   that well-typed programs are known to produce: OxCaml accepts
-   programs (for one, a match on a GADT whose index has layout [any])
-   from which Simplify, having inlined, gets a call that does not agree
-   with its code, in a branch that is never run. The machine has to be
-   undefined there, or Simplify would be wrong on such programs. The
-   request (requests/C2-kinds.md) lists the forms found. Of the kinds
-   that a primitive of the heap takes no statement is made:
-   FlambdaPrimitiveLawsSpec.prim_args_well_kinded is false of every one of
-   them, and each makes its own tests
-   (FlambdaHeapSpec.exec_heap_primitive). What a primitive gives, run
-   on a heap, is of the kind of its result, and that is said of every
-   primitive (FlambdaHeapLawsSpec.exec_prim_result_kind_statement).
+   [well_kinded] checks that the kinds that a term carries agree. A unit
+   that passes it starts in a well-kinded state. Such a state has no
+   [kind_fault], and if a step from it comes to a state, that state is
+   well-kinded. Terms that the compiler
+   accepts may fail the check (see the CR before [well_kinded]), so it is
+   not part of FlambdaWellFormedSpec.well_formed_unit, and no statement
+   about the compiler's terms may take it as a premise.
 
-   What a binder gives, with no premise either. The machine also has no
-   step at a [Let] of a value of another kind than its own, nor where a
-   handler is applied to values of other kinds than those of its
-   parameters (FlambdaControlFlowSpec.apply_cont_value; the CR at
-   [step] says how certain that is). With the first test of a call, it
-   follows that the step that binds a variable binds it to a value of
-   the kind of its binder, whatever the term and whatever the state
-   ([let_binds_at_kind_statement], [handler_binds_at_kinds_statement],
-   [call_binds_at_kinds_statement],
-   [called_closure_at_kind_statement]). These are statements about the
-   step that binds. That a variable, where it is read, holds a value of the
-   kind of the binder that the term has in scope there follows from
-   them where no other binder of the same name comes between: that is
-   the scoping of the term, and nothing here says it. What the tests do
-   not reach: a value that the term itself gives to a way out of it
-   (what code returns is tested: the next paragraph); and what is put
-   in a field of a static block or in a value slot, which is not tested
-   where it is stored. (A block that a primitive makes has its fields
-   tested, as arguments of the primitive.) What is read back is tested
-   where it is used: a load asks of the field the kind it is given
-   (FlambdaPrimitiveSpec.v), and the [Let] that binds what was read
-   tests its kind.
-
-   What code returns, with no premise either. Code that a call runs
-   returns only values of the kinds of the return arity of the call,
-   unarized, which are those of the result arity of the code: a return
-   of another number of values, or of a value of another kind, has no
-   step ([return_at_wrong_kinds_undefined_statement],
-   [call_returns_at_kinds_statement]; FlambdaCallSpec.call_code,
-   [Return_at]; decision D81). That test can only make a run
-   undefined ([return_at_refines_statement]). There is also a test of
-   a term, [returns_at_kinds], under which it never fails
-   ([returns_at_kinds_equivalent_statement],
-   [code_returns_at_kinds_equivalent_statement]): it is what the
-   inlining of a call asks of the code where the inlining is to be an
-   equivalence (FlambdaNormaliseSpec.inline_known_apply), as the copy
-   of the body is run by no call and what it returns is not tested.
-   It is not part of the check below, and asks less: of the kinds
-   that a term carries, only those of what is given to one
-   continuation.
-
-   The check. [well_kinded] is a boolean function: under the kinds of
-   the variables in scope and the kinds of the parameters of the
-   continuations in scope, the kinds that the term carries agree with one
-   another. It is a sufficient condition and a diagnostic. A unit that
-   passes it starts in a well-kinded state, a well-kinded state steps to
-   a well-kinded state, and a well-kinded state is never undefined for
-   one of the reasons of [kind_fault], the two tests of the binders
-   among them. It is not a condition that the
-   terms of the compiler are known to meet, and no statement about those
-   terms may take it as a premise:
-   - each of its conditions is one that the compiler checks where it
-     visits the node, and stops on. It does not visit everything: a
-     [Switch] on a constant, whose arm that is not taken applies a
-     continuation to an argument of another kind than its parameter,
-     compiles, since Simplify removes the arm before it looks at it, and
-     fails the check here, which looks at every branch;
-   - that what closure conversion builds passes it is known by
-     experiment only: in the programs tried, a well-typed program gives
-     a mismatch at a call, or in what a load reads, and never where a
-     variable is bound (the request, as above).
-   So it is not proposed as a condition of
-   FlambdaWellFormedSpec.well_formed_unit. The test tool prints what it
-   answers for the unit before Simplify and for the unit after, and goes
-   on whatever the answer.
-
-   What it checks:
-   - every variable and every continuation used is in scope;
-   - the kind a [Let] gives its variable is that of its defining
-     expression ([kind_of_named]; the compiler's
-     [Typing_env.add_variable_definition] fails otherwise). That of a
-     primitive application is the kind of the primitive's result
-     (FlambdaPrimitiveLawsSpec.prim_result_kind), whatever its arguments;
-   - the arguments of an [Apply_cont] have the kinds of the parameters of
-     its continuation, in number and in order (the compiler fails
-     otherwise: [Continuation_uses_env.add_continuation_use],
-     [Continuation_uses.add_use]);
-   - the scrutinee of a [Switch] is a naked immediate;
-   - the return continuation of an [Apply] takes parameters of the kinds
-     of the return arity the call is made at, unarized, and its exception
-     continuation takes one argument of kind [Value] followed by the
-     extra arguments of the call, each of which is of the kind it is
-     given with;
-   - a handler has as many kinds as parameters and its parameters are
-     distinct ([Bound_parameters.create]), as are the parameters of code
-     and its [my_closure] ([Bound_for_function.create]);
-   - the body of code is well-kinded on its own: under its parameters,
-     whose kinds are those of its parameter arity, unarized, and
-     [my_closure], which has kind [Value], with its return continuation
-     at its result arity, unarized, and its exception continuation at one
-     [Value];
-   - a value slot holds, where a closure is made (by a [Let] or
-     statically, of a set of one function or of several), a [Simple] of
-     the kind of the slot, and a variable bound to its projection has
-     that kind. The compiler's value slots have their kinds
-     ([Value_slot.kind]); here the kinds are a table given to the check
-     ([slot_kinds]);
-   - a variable bound to a closure, or to the projection of a function
-     slot, has kind [Value];
-   - the fields of a static block have kind [Value] (the blocks of this
-     fragment are blocks of values; the compiler checks a field against
-     the kind that the shape of the block gives it) and the contents of
-     a static boxed number are a number of a kind that can be boxed.
-
-   What it does not look at, each being undefined where it is executed:
-   - the kinds of the arguments of a primitive
-     ([Simplify_primitive.arg_kind_mismatch] gives [Invalid]; a
-     primitive has no value on such arguments);
-   - the kind of the callee of an [Apply] ([Provers.wrong_kind] answers
-     "invalid", and the call becomes [Invalid]), and of what a value slot
-     or a function slot is projected from (in the compiler a primitive,
-     so as above). What is not a closure can be neither called nor
-     projected from. Nor does it look at the function slot that a
-     projection names (FlambdaValueSpec.project_value_slot,
-     [project_function_slot]);
-   - whether a call is made at the arities of the code called, even where
-     the code is named, and whether its arguments are of the kinds of the
-     arity it is made at: the tests of FlambdaCallSpec.call_code
-     and of FlambdaCallSpec.shape_of_closure_call.
-
-   What else it does not check:
-   - that symbols and code ids are in scope: a symbol is a value whether
-     or not it is bound, and deleted code is in scope and not bound;
-   - that a bound name is not already in scope (Simplify's freshness);
-   - where static bindings are: that is FlambdaWellFormedSpec.v.
-
-   The dynamic counterpart. Every value has a kind
-   (FlambdaValueSpec.kind_of_value). A state is well-kinded
-   ([state_well_kinded], a boolean function too) when its expression is
-   well-kinded under the kinds of the values of its variables
-   ([kinds_of_env]) and the kinds of the parameters of what its
-   continuations stand for ([arities_of_conts]), and everything it holds
-   is well-kinded: the values, down the value slots of closures and the
-   fields of blocks; the handlers of continuation closures, under the
-   environments they keep; the code and the statically allocated values
-   of the static environment; and the values that the cells of the heap
-   hold ([heap_well_kinded]), which a load gives to a variable. A
-   location is well-kinded as a value, whatever its cell holds: what the
-   cell holds is asked of the heap. A continuation that is a way out of the
-   term has the parameters given by [outer], which is the interface of
-   the term: for a unit, its return and exception continuations, each
-   taking one [Value] ([unit_arities]). The kinds are those of the values
-   held now: the predicate does not remember what a binder said. What a
-   binder gives is in the step, and needs no well-kinded state (above).
-
-   The statements:
-   - a call that does not agree with the code called is undefined,
-     whatever the state ([call_at_wrong_kinds_undefined_statement]);
-   - the step that binds a variable binds a value of the kind of the
-     binder, whatever the state ([let_binds_at_kind_statement],
-     [handler_binds_at_kinds_statement],
-     [call_binds_at_kinds_statement],
-     [called_closure_at_kind_statement]);
-   - a unit that passes the check starts in a well-kinded state
-     ([well_kinded_unit_state_statement]);
-   - a well-kinded state steps to a well-kinded state
-     ([step_well_kinded_statement], [run_well_kinded_statement]);
-   - a well-kinded state is not undefined for a reason that the check
-     rules out ([well_kinded_no_kind_fault_statement]): [kind_fault] is
-     those reasons, as a test on a state. It reads no unbound variable;
-     its [Let] is of a value of the kind of the [Let]; it applies no
-     handler to the wrong number of arguments, nor to values of other
-     kinds than those of its parameters; its [Switch] is on a value of
-     kind naked immediate;
-   - a well-kinded state exits only through a continuation of [outer],
-     with values of the kinds of its parameters
-     ([well_kinded_exit_statement]);
-   - the three together for a unit run on its own
-     ([well_kinded_unit_never_faults_statement],
-     [well_kinded_unit_exits_statement]);
-   - what code returns: the test of the machine, and the test of a
-     term under which it never fails (the last section).
-
-   What a well-kinded state may still do that is undefined: reach
-   [Invalid]; apply a primitive that has no value, as it has none on
-   arguments of the wrong kinds; [Switch] on a value with no arm, or on
-   a poison constant (which has the kind it is given); call what is not
-   a closure, a closure whose code is not bound, directly a closure of
-   other code than the one named, a closure of code with which the call
-   does not agree, or code whose body binds something static; project a
-   value slot from what is not a closure with that slot; bind a static
-   name twice, or a recursive handler that binds something static. The
-   last three are what FlambdaWellFormedSpec.v rules out for a unit.
-
-   Partial applications and over-applications. A call with fewer or
-   more arguments than the code has parameters is one, where its
-   arities pass the compiler's test
-   (FlambdaCallSpec.partial_or_over_application) and its arguments are of
-   the kinds of its arity; otherwise it is undefined, as Simplify makes
-   it [Invalid]. A well-kinded state stays well-kinded through both: a
-   partial application is a well-kinded value of kind [Value] when the
-   value it calls and its arguments are well-kinded, and the test makes
-   the call that returns it expect one [Value]; what is left of an
-   over-application ([Over_application]) is a well-kinded continuation
-   of one parameter of kind [Value], which the test makes the result of
-   the code, when the arguments that remain are well-kinded and its two
-   continuations are, the one it returns to at the return arity of the
-   call. The kinds of the arguments that a partial application keeps
-   are not compared with anything until it is called with the rest.
-
-   Tupled functions. In the compiler a call of unknown arity gives a
-   tupled function one argument, the tuple, whatever the arity of its
-   code ([Code_metadata.is_tupled]; [simplify_direct_tuple_application]
-   turns such a call into a direct one of the code, on the fields); a
-   direct call and a call of known arity go by the arity of the code.
-   Here code has the mark (FlambdaModel.code_is_tupled); a call of
-   unknown arity and a direct call give tupled code the tuple, and a
-   call of known arity of tupled code is undefined
-   (FlambdaCallSpec.shape_of_closure_call and the review comments
-   there; FlambdaTupledSpec.v). The test tool refuses a direct call of
-   tupled code, and a call of known arity in a unit that has tupled
-   code.
-
-   The primitives. The check takes the kind of the result of a primitive
-   from FlambdaPrimitiveLawsSpec.prim_result_kind, and the proofs use two of
-   the laws there: a primitive that has a value has one of its result
-   kind ([eval_prim_kinds_statement]), and a primitive makes its value
-   out of its arguments ([eval_prim_preserves_statement]).
-
-   The proofs are in FlambdaWellKindedProofs.v, which needs no review. *)
+   The README.md of middle_end/flambda2/rocq/ explains the terms has no
+   step, way out, run on its own, equivalent and refines. The proofs are
+   in FlambdaWellKindedProofs.v, which needs no review. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
@@ -319,7 +94,7 @@ Definition has_arity (found : option (list flambda_kind))
 (* The check of a term                                                      *)
 (* ======================================================================== *)
 
-(* [Simple.kind], for a variable in scope. *)
+(* [Simple.kind]; [None] for a variable that is not in scope. *)
 Definition kind_of_simple (kinds : kind_env) (s : simple)
     : option flambda_kind :=
   match s with
@@ -372,12 +147,11 @@ Definition value_slots_well_kinded (kinds : kind_env)
     value_slots.
 
 (* [Flambda.Named.kind]: the kind of a defining expression, if what it
-   reads is in scope and, for a closure, its value slots are well-kinded.
-   A closure, of either form, and the projection of a function slot have
-   kind [Value]; the projection of a value slot has the kind of the
-   slot. The kinds of the arguments of a primitive, and of what a slot
-   is projected from, are not looked at, nor is the function slot that a
-   projection names. *)
+   reads is in scope and the value slots of a closure are well-kinded. Of a
+   primitive, the check takes the result kind, and asks only that the
+   arguments are in scope, as it asks of what a slot is projected from (the
+   compiler checks the kinds of the arguments in
+   [Simplify_primitive.arg_kind_mismatch]). *)
 Definition kind_of_named (kinds : kind_env) (defining_expr : named)
     : option flambda_kind :=
   match defining_expr with
@@ -396,6 +170,9 @@ Definition kind_of_named (kinds : kind_env) (defining_expr : named)
     Some Value
   end.
 
+(* The fields of a static block are of kind [Value]: the blocks of the
+   model are blocks of values, and the compiler checks a field against the
+   kind that the shape of the block gives it. *)
 Definition static_const_well_kinded (kinds : kind_env)
     (const : static_const) : bool :=
   match const with
@@ -434,11 +211,12 @@ Definition apply_cont_well_kinded (kinds : kind_env) (conts : arity_env)
      | None => false
      end.
 
-(* The callee, where there is one, and the arguments are in scope,
-   whatever their kinds. The extra arguments of the exception
-   continuation are in scope and of the kinds they are given with. The
-   return continuation takes what the call says it returns, and the
-   exception continuation one [Value] followed by the extra arguments
+(* The arguments and any callee are in scope, whatever their kinds (the
+   compiler calls [Provers.wrong_kind] when the callee has the wrong kind).
+   The extra arguments of the exception continuation are of the kinds they are
+   given with. The return continuation takes the kinds of the return arity,
+   flattened to a list of kinds (unarized), and the exception continuation
+   one [Value] followed by the kinds of the extra arguments
    ([Exn_continuation.arity]). *)
 Definition apply_well_kinded (kinds : kind_env) (conts : arity_env)
     (ap : apply_expr) : bool :=
@@ -473,8 +251,12 @@ Definition apply_well_kinded (kinds : kind_env) (conts : arity_env)
    machine has the first four. Decision D10. *)
 
 (* The check: the expression is well-kinded under the kinds of the
-   variables and the kinds of the parameters of the continuations in
-   scope. *)
+   variables and of the parameters of the continuations in scope. Each
+   condition is one that the compiler checks where it visits the node: the
+   kind of a [Let] in [Typing_env.add_variable_definition], the arguments
+   of an [Apply_cont] in [Continuation_uses_env.add_continuation_use] and
+   [Continuation_uses.add_use], and distinct parameters in
+   [Bound_parameters.create] and [Bound_for_function.create]. *)
 Fixpoint well_kinded (kinds : kind_env) (conts : arity_env) (e : expr)
     : bool :=
   match e with
@@ -562,8 +344,8 @@ Definition unit_arities (unit_return unit_exn : continuation) : arity_env :=
    FlambdaValidateSpec.validate_unit, whose statement has no premise
    about kinds. *)
 
-(* A unit, with its return and exception continuations: it is
-   well-kinded with no variable in scope. *)
+(* A unit is well-kinded when its term is, with no variable in scope and
+   its return and exception continuations each taking one [Value]. *)
 Definition well_kinded_unit (unit_return unit_exn : continuation) (e : expr)
     : bool :=
   well_kinded [] (unit_arities unit_return unit_exn) e.
@@ -573,8 +355,9 @@ Definition well_kinded_unit (unit_return unit_exn : continuation) (e : expr)
 (* ======================================================================== *)
 
 (* Every closure in the value holds, in each value slot, a well-kinded
-   value of the kind of the slot. The fields of a block are looked into:
-   a closure may be among them. *)
+   value of the kind of the slot. The fields of a block and the callee and
+   arguments of a partial application are looked into, as a closure may be
+   among them. *)
 Fixpoint value_well_kinded (v : value) : bool :=
   match v with
   | Value_const _ | Value_symbol _ | Value_boxed_number _
@@ -599,16 +382,13 @@ Definition env_well_kinded (vars : env) : bool :=
 Definition kinds_of_env (vars : env) : kind_env :=
   map_values kind_of_value vars.
 
-(* The kinds of the parameters of what a continuation stands for: those
-   of a handler, or the ones [outer] gives a way out of the term. A way
-   out that [outer] does not bind is not well-kinded
-   ([cont_well_kinded]); the answer for it is only there to make the
-   function total. A continuation that has extra arguments takes what
-   the continuation inside does but for the last ones, which the extra
-   arguments are. The continuation of the full call inside an
-   over-application takes its one result, a value. What the return
-   continuation of code stands for takes values of the kinds that it
-   keeps. *)
+(* The kinds of the parameters of what a continuation stands for: those of
+   a handler, or those that [outer], the interface of the term, gives a way
+   out of it. For a way out that [outer] does not bind, the answer only
+   makes the function total ([cont_well_kinded] rejects it). Extra
+   arguments take the last parameters of the continuation inside; what is
+   left of an over-application takes one [Value]; a [Return_at] takes the
+   kinds that it keeps. *)
 Fixpoint arity_of_cont (outer : arity_env) (c : cont_value)
     : list flambda_kind :=
   match c with
@@ -632,17 +412,14 @@ Definition arities_of_conts (outer : arity_env) (conts : cont_env)
     : arity_env :=
   map_values (arity_of_cont outer) conts ++ outer.
 
-(* A way out of the term is one [outer] has. A handler closure keeps
-   well-kinded environments, under which its handler is well-kinded, and
-   so are the handlers defined with it, which are in scope in it. The
-   extra arguments of a continuation are well-kinded values, of the
-   kinds of the last parameters of the continuation inside. The
-   continuation of the full call inside an over-application keeps
-   well-kinded arguments and two well-kinded continuations: the one it
-   returns to takes the results of the whole call, and the one for
-   exceptions a value. What the return continuation of code stands for
-   keeps a well-kinded continuation, which takes the kinds that it
-   keeps. *)
+(* A way out of the term must be bound by [outer]. A handler closure keeps
+   well-kinded environments under which its handler, and the handlers
+   defined with it, are well-kinded. Extra arguments are well-kinded values
+   of the kinds of the last parameters of the continuation inside. What is
+   left of an over-application keeps well-kinded arguments, a continuation
+   that takes the results of the whole call and one that takes one [Value]
+   for exceptions. A [Return_at] keeps a well-kinded continuation that
+   takes the kinds it keeps. *)
 Fixpoint cont_well_kinded (outer : arity_env) (c : cont_value) : bool :=
   match c with
   | Outer k => is_bound k outer
@@ -701,17 +478,19 @@ Definition statics_well_kinded (statics : static_env) : bool :=
   && forallb (fun '(_, allocated) => allocated_well_kinded allocated)
        (static_values statics).
 
-(* Every value that a cell of the heap holds is well-kinded: of every
-   binding of the list, those that a later write hides too, as
-   FlambdaHeapLawsSpec.heap_values_all reads a heap. Nothing is asked of
-   the shape of a cell, nor of the kinds of what it holds: a load
-   tests the kind of what it reads (FlambdaHeapSpec.load_field), and a
-   [Let] the kind of what it binds. *)
+(* Every value that a cell of the heap holds is well-kinded, including
+   those that a later write hides, as in FlambdaHeapLawsSpec.heap_values_all.
+   Nothing is asked of the kinds of what a cell holds: a load tests the kind
+   of what it reads (FlambdaHeapSpec.load_field). *)
 Definition heap_well_kinded (hp : heap) : bool :=
   forallb
     (fun binding => forallb value_well_kinded (values_of_cell (snd binding)))
     hp.
 
+(* A state is well-kinded when its expression is well-kinded under the
+   kinds of the values of its variables and of the parameters of what its
+   continuations stand for, and its values, continuations, static
+   environment and heap are well-kinded. *)
 Definition state_well_kinded (outer : arity_env) (s : state) : bool :=
   well_kinded (kinds_of_env (state_vars s))
     (arities_of_conts outer (state_conts s)) (state_expr s)
@@ -764,12 +543,10 @@ Definition simples_read (e : expr) : list simple :=
 Definition unbound (vars : env) (s : simple) : bool :=
   negb (is_some (eval_simple vars s)).
 
-(* The continuation stands for a handler that has not as many parameters
-   as the values it is given: [given] of them, and the extra arguments
-   that the continuation has. The continuation of the full call inside
-   an over-application takes one. What the return continuation of code
-   stands for takes as many as the kinds that it keeps, and gives them
-   to the continuation that the call returns to. *)
+(* The continuation stands for a handler that does not have as many
+   parameters as the values it is given: [given], and the extra arguments
+   of the continuation. What is left of an over-application takes one; a
+   [Return_at] takes as many as the kinds it keeps, and passes them on. *)
 Fixpoint wrong_number_given (c : cont_value) (given : nat) : bool :=
   match c with
   | Closure (Handler params _ _) _ _ _ =>
@@ -787,9 +564,8 @@ Definition wrong_number_of_arguments (ac : apply_cont) (conts : cont_env)
     (length (ac_args ac)).
 
 (* The value that the defining expression of a [Let] gives, run as the
-   step runs it, on the heap and with the read record of the state
-   (FlambdaEvalSpec.exec_named), is not of the kind that the [Let]
-   gives its variable. *)
+   step runs it (FlambdaEvalSpec.exec_named), is not of the kind that the
+   [Let] gives its variable. *)
 Definition wrong_kind_bound (statics : static_env) (hp : heap)
     (rd : read_record) (vars : env) (kind : flambda_kind) (d : named)
     : bool :=
@@ -798,13 +574,11 @@ Definition wrong_kind_bound (statics : static_env) (hp : heap)
   | None => false
   end.
 
-(* The continuation stands for a handler that gives its parameters other
-   kinds than those of the values it is given: [given], followed by the
-   kinds of the extra arguments that the continuation has. What is left
-   of an over-application takes one [Value], the function to call with
-   the arguments that remain. What the return continuation of code
-   stands for takes the kinds that it keeps, and gives the values to
-   the continuation that the call returns to. *)
+(* The continuation stands for a handler whose parameters have other kinds
+   than the values it is given: [given], followed by the kinds of the extra
+   arguments of the continuation. What is left of an over-application
+   takes one [Value]; a [Return_at] takes the kinds it keeps, and passes
+   the values on. *)
 Fixpoint wrong_kinds_given (c : cont_value) (given : list flambda_kind)
     : bool :=
   match c with
@@ -829,11 +603,10 @@ Definition wrong_kinds_of_arguments (ac : apply_cont) (vars : env)
 
 (* The state is undefined for a reason that kinds rule out: it reads an
    unbound variable; it is a [Let] of a value of another kind than its
-   own; it binds the closures of a set to another number of variables
-   than the set has functions; it applies a handler to the wrong number
-   of arguments, or to values of other kinds than those of its
-   parameters; or it is a [Switch] on a value that is not of kind naked
-   immediate. *)
+   own; it binds the closures of a set to another number of variables than
+   the set has functions; it applies a handler to the wrong number of
+   arguments, or to values of other kinds than its parameters; or it is a
+   [Switch] on a value that is not of kind naked immediate. *)
 Definition kind_fault (s : state) : bool :=
   existsb (unbound (state_vars s)) (simples_read (state_expr s))
   || match state_expr s with
@@ -863,15 +636,15 @@ End Checker.
 (* The statements                                                           *)
 (* ======================================================================== *)
 
-(* What Simplify replaces by [Invalid] at a call of a closure has no
-   step: a call whose arguments are not of the kinds of the arity it is
-   made at; a call with as many arguments as the code has parameters
-   that is not made at the arities of the code; and a call with fewer or
-   more arguments whose arities fail the test for a partial application
-   or an over-application. The last two are of code that is not tupled,
-   which the call gives its arguments as they are: a call of tupled code
-   is compared with the code once the tuple that it gives has been
-   taken apart (FlambdaTupledSpec.v). Nothing is asked of the state. *)
+(* A call of a closure has no step if the kinds of its arguments differ
+   from its argument arity, unarized. For code that is not tupled, a call
+   with as many arguments as the code has parameters must match the code's
+   argument kinds parameter by parameter and its result arity, and other
+   calls must pass [partial_or_over_application]. For tupled code
+   ([Code_metadata.is_tupled]), the model unpacks the tuple on direct calls
+   and calls of unknown arity, and a call of known arity is undefined; the
+   compiler passes the components on direct calls and calls of known arity
+   ([simplify_direct_tuple_application]; FlambdaTupledSpec.v). *)
 Definition call_at_wrong_kinds_undefined_statement : Prop :=
   ∀ (ap : apply_expr) (vars : env) (conts : cont_env) (statics : static_env)
     (hp : heap) (rd : read_record)
@@ -882,6 +655,9 @@ Definition call_at_wrong_kinds_undefined_statement : Prop :=
     closure_of statics callee = Some (called, value_slots) ->
     lookup called (static_code statics) = Some c ->
     map kind_of_value vs <> unarize (ap_args_arity ap)
+    (* CR-someday mshinwell: The guard [code_is_tupled c = false] leaves
+       calls of tupled code out of the two comparisons with the arities of
+       the code. *)
     ∨ code_is_tupled c = false
       ∧ (length (ap_args_arity ap) = length (code_params_arity c)
          ∧ (unarize_per_parameter (ap_args_arity ap)
@@ -894,25 +670,9 @@ Definition call_at_wrong_kinds_undefined_statement : Prop :=
              = false) ->
     step (State (Apply ap) vars conts statics hp rd) = Undefined.
 
-(* What a binder gives, whatever the state: the step that binds a
-   variable binds it to a value of the kind of its binder. A [Let] that
-   has a step binds a value of its kind. A handler that runs has its
-   parameters bound to values of the kinds it gives them, one for each.
-   The body of code is entered in one place, a full call that has a
-   step (FlambdaCallSpec.call_code, which is what every call that
-   runs code comes to: a call with as many arguments as the code has
-   parameters, the full call inside an over-application, and the call
-   of a partial application): it runs with the parameters of the code
-   bound to values of the kinds of its parameters
-   ([call_binds_at_kinds_statement]), and, where the code says that
-   [my_closure] is used, [my_closure] to the closure called, which is
-   of kind [Value] ([called_closure_at_kind_statement], about the
-   closure that a call gives [call_code]:
-   FlambdaCallSpec.shape_of_call says what a call is, and
-   [call_function] and [apply_cont_value] run nothing else). The third
-   statement is about that place, and not about an
-   [Apply], which may do more than enter a body, or less: a partial
-   application enters none. *)
+(* The step that binds a variable binds it to a value of the kind of its
+   binder, whatever the state. If a [Let] has a step, it binds a value of
+   its kind. *)
 Definition let_binds_at_kind_statement : Prop :=
   ∀ (x : variable) (kind : flambda_kind) (d : named) (body : expr)
     (vars : env) (conts : cont_env) (statics : static_env) (hp : heap)
@@ -924,6 +684,8 @@ Definition let_binds_at_kind_statement : Prop :=
       ∧ kind_of_value v = kind
       ∧ s = State body ((x, v) :: vars) conts statics hp' rd'.
 
+(* If a handler runs, each of its parameters is bound to a value of the
+   kind that the handler gives it. *)
 Definition handler_binds_at_kinds_statement : Prop :=
   ∀ (params : list variable) (metadata : handler_metadata) (handler : expr)
     (def_vars : env) (def_conts : cont_env)
@@ -942,6 +704,9 @@ Definition handler_binds_at_kinds_statement : Prop :=
               (rec_closures recursive def_vars def_conts ++ def_conts)
               statics hp rd.
 
+(* Code is entered only by a full call that has a step
+   (FlambdaCallSpec.call_code, which every call that runs code comes to).
+   It binds the parameters of the code to values of their kinds. *)
 Definition call_binds_at_kinds_statement : Prop :=
   ∀ (closure : value) (c : code) (vs : list value)
     (args_arity return_arity : arity) (return_to exn_to : cont_value)
@@ -956,15 +721,26 @@ Definition call_binds_at_kinds_statement : Prop :=
       = Some (state_vars s)
     ∧ state_expr s = code_body c.
 
+(* If a call has a shape that enters a body, a full call or an
+   over-application, the closure that it gives [call_code], to which
+   [my_closure] is bound where the code uses it, is of kind [Value]. A
+   partial application enters no body. *)
 Definition called_closure_at_kind_statement : Prop :=
   ∀ (statics : static_env) (callee : value) (kind : call_kind)
     (vs : list value) (args_arity return_arity : arity),
     match shape_of_call statics callee kind vs args_arity return_arity with
     | Some (Full_call closure _ _ _) | Some (Over_call closure _ _ _ _ _) =>
       kind_of_value closure = Value
+    (* CR-someday mshinwell: The arm of [Partial_call] gives no kind for the
+       partial application that the call returns, which enters no body. *)
     | Some (Partial_call _) | None => True
     end.
 
+(* A unit that passes the check starts in a well-kinded state. A step or a
+   run of a well-kinded state that comes to a state comes to a well-kinded
+   one, and a well-kinded state has no [kind_fault]. A step of a
+   well-kinded state exits only through a continuation that [outer] binds,
+   with well-kinded values of the kinds of its parameters. *)
 Definition well_kinded_unit_state_statement : Prop :=
   ∀ (slots : slot_kinds) (unit_return unit_exn : continuation) (e : expr),
     well_kinded_unit slots unit_return unit_exn e = true ->
@@ -996,9 +772,9 @@ Definition well_kinded_exit_statement : Prop :=
     lookup k outer = Some (map kind_of_value vs)
     ∧ forallb (value_well_kinded slots) vs = true.
 
-(* A well-kinded unit, run on its own, never meets a kind fault, and
-   exits, if it does, through its return or its exception continuation
-   with one value of kind [Value]. *)
+(* A well-kinded unit, run on its own, comes to no state that has a
+   [kind_fault], and exits, if it does, through its return or its exception
+   continuation with one value of kind [Value]. *)
 Definition well_kinded_unit_never_faults_statement : Prop :=
   ∀ (slots : slot_kinds) (unit_return unit_exn : continuation) (e : expr)
     (n : nat) (s : state),
@@ -1020,20 +796,19 @@ Definition well_kinded_unit_exits_statement : Prop :=
 (* What code returns                                                        *)
 (* ======================================================================== *)
 
-(* The machine tests what code returns, where it returns: the return
+(* The machine tests what code returns where it returns: the return
    continuation of code that a call runs stands for a [Return_at]
-   (FlambdaCallSpec.call_code, [apply_cont_value]; decision D81).
-   A return of another number of values than the kinds kept, or of a
-   value of another kind, has no step, whatever is returned to. *)
+   (FlambdaCallSpec.call_code; decision D81). A return of another number
+   of values than the kinds kept, or of a value of another kind, has no
+   step. *)
 Definition return_at_wrong_kinds_undefined_statement : Prop :=
   ∀ (kinds : list flambda_kind) (return_to : cont_value) (vs : list value)
     (statics : static_env) (hp : heap) (rd : read_record),
     map kind_of_value vs <> kinds ->
     apply_cont_value (Return_at kinds return_to) vs statics hp rd = Undefined.
 
-(* The kinds kept are those of the return arity of the call, unarized,
-   which are those of the result arity of the code, unarized: a full
-   call that has a step is made at the result arity of the code. *)
+(* The kinds kept are those of the result arity of the code, unarized: a
+   full call that has a step is made at that arity. *)
 Definition call_returns_at_kinds_statement : Prop :=
   ∀ (closure : value) (c : code) (vs : list value)
     (args_arity return_arity : arity) (return_to exn_to : cont_value)
@@ -1045,35 +820,15 @@ Definition call_returns_at_kinds_statement : Prop :=
     ∧ resolve (code_return_continuation c) (state_conts s)
       = Return_at (code_result_kinds c) return_to.
 
-(* A test of a term, under which that test of the machine never fails.
-   [ret] is a continuation, [result] the kinds that it is to be given,
-   and [kinds] the kinds of the variables in scope. The test is on
-   every place where the expression gives something to [ret]:
-   - an [Apply_cont] of [ret], also as the arm of a [Switch], has
-     arguments in scope whose kinds, read from their binders, are
-     [result], in number and in order;
-   - a call that returns to [ret] is made at a return arity that is
-     [result], unarized: what its callee returns is tested against
-     that arity by the machine;
-   - no call has [ret] for its exception continuation;
-   - no [Let_cont] binds [ret] again.
-   A [Let] adds its variable at its kind, and a handler its parameters
-   at their kinds, of which there must be one for each: the machine
-   binds them to values of those kinds, and to no others
-   ([let_binds_at_kind_statement],
-   [handler_binds_at_kinds_statement]). A binding of a set of closures
-   adds its variables at [Value], of which there must be one for each
-   function of the set: the machine binds them to closures. The bodies
-   of code that a [Let_static] binds are not looked at: [ret] is not in
-   scope there.
-
-   The test is a sufficient condition. It looks at every branch, also
-   one that is never run; it does not follow a variable to the value
-   that it is bound to, so the kind of an argument is the one its
-   binder gives, which the value has in every run. The last two
-   conditions are there to keep it simple: the compiler's terms have
-   fresh names for their continuations, and do not raise to a return
-   continuation. *)
+(* A test of a term under which the test of the machine never fails: the
+   expression gives [ret] only values of the kinds [result], with [kinds]
+   the kinds of the variables in scope. An [Apply_cont] of [ret], including
+   an arm of a [Switch], has arguments in scope whose kinds, in order, are
+   [result]; a call that returns to [ret] is made at a return arity that is
+   [result] once unarized; no call names [ret] as its exception
+   continuation; and no [Let_cont] binds [ret] again. The bodies of code
+   that a [Let_static] binds are not looked at, as [ret] is not in scope
+   there. *)
 Definition apply_cont_returns_at_kinds (ret : continuation)
     (result : list flambda_kind) (kinds : kind_env) (ac : apply_cont)
     : bool :=
@@ -1082,6 +837,9 @@ Definition apply_cont_returns_at_kinds (ret : continuation)
 
 Definition apply_returns_at_kinds (ret : continuation)
     (result : list flambda_kind) (ap : apply_expr) : bool :=
+  (* CR-someday mshinwell: A call that names [ret] as its exception
+     continuation fails the test, even if it never raises. The compiler's
+     terms do not raise to a return continuation. *)
   negb (Pos.eqb (ap_exn_continuation ap) ret)
   && (negb (Pos.eqb (ap_continuation ap) ret)
       || kinds_eqb (unarize (ap_return_arity ap)) result).
@@ -1099,6 +857,9 @@ Fixpoint returns_at_kinds (ret : continuation) (result : list flambda_kind)
     end
   | Let_static _ body => returns_at_kinds ret result kinds body
   | Let_cont_non_recursive k h body =>
+    (* CR-someday mshinwell: A [Let_cont] that binds [ret] again fails the
+       test, here and in the recursive case below. The compiler's terms have
+       fresh names for their continuations. *)
     negb (Pos.eqb k ret)
     && handler_returns_at_kinds ret result kinds h
     && returns_at_kinds ret result kinds body
@@ -1110,6 +871,8 @@ Fixpoint returns_at_kinds (ret : continuation) (result : list flambda_kind)
     && returns_at_kinds ret result kinds body
   | Apply ap => apply_returns_at_kinds ret result ap
   | Apply_cont ac => apply_cont_returns_at_kinds ret result kinds ac
+  (* CR-someday mshinwell: Every arm of a [Switch] is tested, including an
+     arm that a run never takes. *)
   | Switch _ arms =>
     forallb
       (fun arm => apply_cont_returns_at_kinds ret result kinds (snd arm))
@@ -1127,13 +890,10 @@ with handler_returns_at_kinds (ret : continuation)
     end
   end.
 
-(* The test of code: of its body, for its return continuation and the
-   kinds of its result arity, unarized, under its parameters at the
-   kinds of its parameter arity, unarized, and, where the code says
-   that [my_closure] is used, [my_closure] at [Value]. A call that has
-   a step binds them to values of those kinds
-   ([call_binds_at_kinds_statement],
-   [called_closure_at_kind_statement]). *)
+(* The test of code: of its body, for its return continuation at its
+   result arity, unarized, under its parameters at the kinds of its
+   parameter arity, unarized, and [my_closure], where the code uses it, at
+   [Value]. *)
 Definition code_returns_at_kinds (c : code) : bool :=
   match
     bind_param_kinds (code_params c) (code_params_kinds c)
@@ -1146,18 +906,18 @@ Definition code_returns_at_kinds (c : code) : bool :=
   | None => false
   end.
 
-(* The variables that [kinds] gives a kind hold, where they are bound,
-   values of that kind. *)
+(* Each variable that [kinds] gives a kind and [vars] binds holds a value
+   of that kind. *)
 Definition env_at_kinds (kinds : kind_env) (vars : env) : Prop :=
   ∀ (x : variable) (kind : flambda_kind) (v : value),
     lookup x kinds = Some kind ->
     lookup x vars = Some v ->
     kind_of_value v = kind.
 
-(* An expression that passes the test runs alike whether [ret] stands
-   for a continuation or for the [Return_at] of that continuation at
-   [result]: every return through [ret] passes the test of the
-   machine. *)
+(* If an expression passes the test and its variables hold values of the
+   kinds that the test assumes, the state where [ret] stands for the
+   [Return_at] of a continuation at [result] is equivalent to the state
+   where [ret] stands for that continuation. *)
 Definition returns_at_kinds_equivalent_statement : Prop :=
   ∀ (ret : continuation) (result : list flambda_kind) (kinds : kind_env)
     (e : expr) (vars : env) (return_to : cont_value) (conts : cont_env)
@@ -1168,13 +928,11 @@ Definition returns_at_kinds_equivalent_statement : Prop :=
       (State e vars ((ret, Return_at result return_to) :: conts) statics hp rd)
       (State e vars ((ret, return_to) :: conts) statics hp rd).
 
-(* The same of the body of code as a call enters it
-   (FlambdaCallSpec.call_code): with the test, the body runs as it
-   would with its return continuation standing for the continuation
-   that the call returns to. This is what the inlining of a call needs
-   in order to be an equivalence
-   (FlambdaNormaliseSpec.inline_known_apply): the copy of the body
-   that takes the place of the call is given that continuation. *)
+(* The same holds of the body of code as a call enters it
+   (FlambdaCallSpec.call_code). This is what the inlining of a call needs
+   to be an equivalence (FlambdaNormaliseSpec.inline_known_apply): the copy
+   of the body that replaces the call is given the continuation that the
+   call returns to. *)
 Definition code_returns_at_kinds_equivalent_statement : Prop :=
   ∀ (c : code) (closure : value) (vs : list value) (callee_vars : env)
     (return_to exn_to : cont_value) (statics : static_env) (hp : heap)
@@ -1197,11 +955,11 @@ Definition code_returns_at_kinds_equivalent_statement : Prop :=
           (code_exn_continuation c, exn_to)]
          statics hp rd).
 
-(* With no test of the term: the test of the machine can only make a
-   run undefined. A state in which [ret] stands for a [Return_at] is
-   refined by the same state with [ret] standing for the continuation
-   inside. So the inlining of a call stays a refinement of the call,
-   whatever the code returns (FlambdaApplySpec.inline_statement). *)
+(* With no test of the term: the state where [ret] stands for a
+   [Return_at] is refined by the same state with [ret] standing for the
+   continuation inside, as the test of the machine can only make a run
+   undefined. So the inlining of a call refines the call whatever the code
+   returns (FlambdaApplySpec.inline_statement). *)
 Definition return_at_refines_statement : Prop :=
   ∀ (ret : continuation) (result : list flambda_kind) (e : expr) (vars : env)
     (return_to : cont_value) (conts : cont_env) (statics : static_env)

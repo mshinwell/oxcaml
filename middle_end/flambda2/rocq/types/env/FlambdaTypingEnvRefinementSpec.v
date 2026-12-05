@@ -34,79 +34,29 @@
    the invariant is FlambdaTypingEnvInvariantSpec.v; refinement of
    states is FlambdaSemanticsSpec.v.
 
-   Simplify rewrites a term by what its typing environment says of the
-   names in scope. Such a rewrite is not right under every environment
-   of the machine, only under those that the typing environment
-   describes: [expr_refines_under tenv source target] is refinement
-   under every state of the machine whose variables and static
-   environment satisfy [tenv] strictly. It is to replace
-   [expr_refines_in] of FlambdaTypesSpec.v, which is stated of the
-   first, naive model of types; that file stays until what uses it has
-   moved.
+   [expr_refines_under tenv source target] is refinement under every
+   state whose variables and static environment satisfy [tenv] strictly.
+   The statements about the meet, the join and the provers assume strict
+   satisfaction, so a rewrite that reads a type is justified under it.
+   The README.md of middle_end/flambda2/rocq/ explains the terms
+   refinement and satisfies.
 
-   Strict satisfaction is the notion that the statements about types
-   are made of (meet, join, the provers), so a rewrite that reads a
-   type is justified under it. After variant unboxing the environments
-   that Simplify builds are satisfied only where poison is exempt
-   (decision D26), and the statements here do not apply there; the two
-   about canonical elements do not read a type and hold of that weaker
-   notion too ([type_simple_in_term_canonical_statement] has it as its
-   premise).
+   The statements are about:
+   - how this relates to refinement under all environments, and that it
+     holds of any two terms under an environment that is bottom;
+   - replacing a [Simple] by its canonical element, and a [Switch] on a
+     known naked immediate by its matching arm;
+   - the steps by which Simplify's environment follows the term, such as
+     defining a variable, which keep strict satisfaction;
+   - rewriting under a [Let], in a [Let_cont] and in its handlers;
+   - three small terms rewritten from the environment that knows nothing.
 
-   The statements:
-   - how the notion compares with refinement under all environments,
-     which it is under the environment that knows nothing, and that
-     nothing is asked under an environment that is bottom;
-   - a [Simple] may be replaced by the canonical element that the
-     environment answers for it at the normal name mode, in the
-     arguments of an [Apply_cont] and in a [Let], and a [Switch] on a
-     [Simple] whose canonical element is a constant is its arm;
-   - in the machine, what defining a variable, defining parameters,
-     giving a variable in scope a type and making two [Simple]s equal
-     do to satisfaction: the steps by which Simplify's environment
-     follows the term; and that the value of a [Simple] of the term is
-     of the kind at which the environment has the [Simple];
-   - going under a [Let]: the body is rewritten under the environment
-     with the variable defined, at the kind of the value that the
-     machine binds it to, and with a type if every such value has it,
-     or made equal to the [Simple] that it is bound to;
-   - going into the body of a [Let_cont] changes nothing; going into a
-     handler defines its parameters, and the same of one handler of a
-     recursive [Let_cont];
-   - three small terms rewritten with these, from the environment that
-     knows nothing: a constant propagated through two [Let]s, a
-     [Switch] on a variable bound to a constant, and a loop that is
-     left on its second turn with a constant, propagated into a handler
-     inside the handler of the loop. They are there to show that the
-     premises of the statements can be met and that the statements fit
-     together; what they say of the terms is plain.
+   The statements that extend the environment under a binder assume that
+   the variables they bind are not bound in it, as Simplify's bound names
+   are fresh. Most statements do not read the kinds that binders give: a
+   handler is rewritten at every choice of kinds.
 
-   Kinds. A [Let] gives the kind of its variable and a handler the
-   kinds of its parameters (FlambdaModel.v), and the machine
-   tests them where it binds: a [Let] has no step unless the value of
-   its defining expression is of the kind that the [Let] gives, and a
-   handler none unless the values that it is given are of the kinds of
-   its parameters (FlambdaWellKindedSpec.v,
-   [let_binds_at_kind_statement], [handler_binds_at_kinds_statement]).
-   Most statements here were made before the machine tested, and do
-   not read those kinds; they hold as they are, and ask more than they
-   need to. The body of a [Let] is rewritten under the environment
-   with the variable defined at the kind of the value that the
-   defining expression gives, which is a premise; a handler under the
-   environments at every choice of kinds for its parameters. Simplify
-   defines a variable at the kind that its binder gives
-   ([Typing_env.add_variable_definition] is a fatal error otherwise).
-   For a [Let] that is [let_declared_refines_under_statement], which
-   has no premise on the defining expression: the test of the machine
-   gives the kind. For a handler it is one of the choices; the
-   statement at the kinds of the parameters alone is to come.
-
-   The variable of a [Let] and the parameters of a handler are not to
-   be bound in the environment: a binder that shadowed would invalidate
-   what is known. That is Simplify's rule that bound names are fresh.
-
-   The proofs are in FlambdaTypingEnvRefinementProofs.v, which needs no
-   review. *)
+   The proofs, in FlambdaTypingEnvRefinementProofs.v, need no review. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -125,6 +75,10 @@ Local Open Scope Z_scope.
 (* Refinement relative to a typing environment                              *)
 (* ======================================================================== *)
 
+(* CR-someday mshinwell: After variant unboxing, a state may satisfy the
+   environment only with poison exempt (decision D26). [expr_refines_under]
+   and [expr_equivalent_under] require strict satisfaction, so they do not
+   cover such states. *)
 Definition expr_refines_under (tenv : Typing_env.t) (source target : expr)
     : Prop :=
   ∀ (vars : env) (conts : cont_env) (statics : static_env) (hp : heap)
@@ -146,8 +100,8 @@ Definition expr_refines_under_weaken_statement : Prop :=
   ∀ (tenv : Typing_env.t) (source target : expr),
     expr_refines source target -> expr_refines_under tenv source target.
 
-(* Under the environment that knows nothing it is refinement under all
-   environments: where Simplify starts. *)
+(* Under [Typing_env.create], where Simplify starts, it is refinement
+   under all environments. *)
 Definition expr_refines_under_create_statement : Prop :=
   ∀ source target : expr,
     expr_refines_under Typing_env.create source target
@@ -163,8 +117,7 @@ Definition expr_refines_under_trans_statement : Prop :=
     expr_refines_under tenv e' e'' ->
     expr_refines_under tenv e e''.
 
-(* Nothing has to be preserved under an environment that is bottom:
-   nothing satisfies it. *)
+(* Nothing satisfies an environment that is bottom. *)
 Definition bottom_refines_under_statement : Prop :=
   ∀ (tenv : Typing_env.t) (e e' : expr),
     Typing_env.is_bottom tenv = true -> expr_equivalent_under tenv e e'.
@@ -196,8 +149,9 @@ Definition let_simple_canonical_statement : Prop :=
     expr_equivalent_under tenv (Let x kind (Simple s) body)
       (Let x kind (Simple canonical) body).
 
-(* A [Switch] whose scrutinee is known to be a constant is its arm for
-   that constant. *)
+(* If the canonical element of the scrutinee is the naked immediate [i]
+   and [find_arm] finds an arm for it, the [Switch] is equivalent to that
+   arm. *)
 Definition switch_known_statement : Prop :=
   ∀ (tenv : Typing_env.t) (scrutinee : simple) (i : Z)
     (arms : list (Z * apply_cont)) (ac : apply_cont),
@@ -209,8 +163,8 @@ Definition switch_known_statement : Prop :=
 (* The environment follows the term                                         *)
 (* ======================================================================== *)
 
-(* A variable is defined, and the machine binds it to a value of the
-   kind. *)
+(* Defining a variable keeps strict satisfaction, where the machine binds
+   it to a value of the kind given. *)
 Definition add_variable_definition_env_satisfies_strictly_statement : Prop :=
   ∀ (tenv : Typing_env.t) (statics : static_env) (vars : env) (x : variable)
     (kind : flambda_kind) (v : value),
@@ -222,8 +176,8 @@ Definition add_variable_definition_env_satisfies_strictly_statement : Prop :=
       (Typing_env.add_variable_definition tenv x kind Name_mode.normal)
       statics ((x, v) :: vars).
 
-(* Parameters are defined, and the machine binds them, each to a value
-   of its kind. *)
+(* The same holds for parameters, which the machine binds each to a
+   value of its kind. *)
 Definition add_definitions_of_params_env_satisfies_strictly_statement : Prop :=
   ∀ (tenv : Typing_env.t) (statics : static_env) (vars vars' : env)
     (params : list (variable * flambda_kind)) (vs : list value),
@@ -237,9 +191,10 @@ Definition add_definitions_of_params_env_satisfies_strictly_statement : Prop :=
     env_satisfies_strictly (Typing_env.add_definitions_of_params tenv params)
       statics vars'.
 
-(* A variable in scope is given a type that the value that the machine
-   has for it has. The type speaks only of variables in scope, so that
-   it says the same of the machine's values and of a valuation's. *)
+(* Giving a variable in scope a type that its value in the machine has
+   keeps strict satisfaction. The type speaks only of variables in scope,
+   so it says the same of the machine's values as of the valuation that
+   witnesses satisfaction. *)
 Definition replace_equation_env_satisfies_strictly_statement : Prop :=
   ∀ (tenv : Typing_env.t) (statics : static_env) (vars : env) (x : variable)
     (ty : flambda_type),
@@ -251,12 +206,12 @@ Definition replace_equation_env_satisfies_strictly_statement : Prop :=
     env_satisfies_strictly (Typing_env.replace_equation tenv (Name_var x) ty)
       statics vars.
 
-(* Two [Simple]s that have the same value in the machine are made
-   equal. Their variables are in scope, so that a valuation has the
-   machine's values for them. (The compiler gives
-   [Typing_env.add_alias] two canonical elements. The statement does
-   not ask that they are: it is about the case where [add_alias]
-   answers an environment, and so asks less.) *)
+(* Making equal two [Simple]s that have the same value in the machine
+   keeps strict satisfaction. Their variables are in scope, so the
+   valuation that witnesses satisfaction has the machine's values for
+   them. The compiler gives [Typing_env.add_alias] two canonical
+   elements; the statement asks only that [add_alias] answers an
+   environment. *)
 Definition add_alias_env_satisfies_strictly_statement : Prop :=
   ∀ (tenv : Typing_env.t) (statics : static_env) (vars : env)
     (canonical_element1 canonical_element2 : simple)
@@ -272,9 +227,9 @@ Definition add_alias_env_satisfies_strictly_statement : Prop :=
     env_satisfies_strictly (Typing_env.add_alias_result_t result) statics
       vars.
 
-(* The value that the machine has for a [Simple] of the term is of the
-   kind at which the environment has the [Simple]. This holds where
-   poison is exempt too. *)
+(* The value of a [Simple] of the term is of the kind at which the
+   environment has the [Simple]. The satisfaction premise is
+   [env_satisfies], which allows the poison exemption. *)
 Definition simple_of_kind_value_statement : Prop :=
   ∀ (tenv : Typing_env.t) (statics : static_env) (vars : env) (s : simple)
     (kind : flambda_kind) (v : value),
@@ -288,16 +243,11 @@ Definition simple_of_kind_value_statement : Prop :=
 (* Going under binders                                                      *)
 (* ======================================================================== *)
 
-(* Under a [Let] the body is rewritten with the variable defined, at
-   the kind of the value that the defining expression gives. The
-   machine runs the defining expression on its heap
-   (FlambdaEvalSpec.exec_named), and a primitive may read a cell
-   there: so "the value that it gives" is the value of that run, on
-   whatever heap and with whatever read record, in a state that
-   satisfies the environment. The kind that the [Let] gives its
-   variable, [declared], is not read here. (Simplify defines the
-   variable at that kind: [let_declared_refines_under_statement],
-   below, is that case.) *)
+(* The body of a [Let] is rewritten under the environment with the
+   variable defined at [kind]. The theorem assumes that, on any heap and
+   read record in a state that satisfies the environment strictly, any
+   value that [exec_named] (FlambdaEvalSpec.v) returns for the defining
+   expression has that kind. The kind [declared] is not read. *)
 Definition let_refines_under_statement : Prop :=
   ∀ (tenv : Typing_env.t) (x : variable) (declared : flambda_kind)
     (defining_expr : named) (body body' : expr) (kind : flambda_kind),
@@ -314,10 +264,11 @@ Definition let_refines_under_statement : Prop :=
     expr_refines_under tenv (Let x declared defining_expr body)
       (Let x declared defining_expr body').
 
-(* At the kind that the [Let] declares, with no premise on the defining
-   expression: the machine has no step at a [Let] unless the value is
-   of that kind (FlambdaWellKindedSpec.v). This is what
-   Simplify does where it knows nothing of the defining expression. *)
+(* The same at the kind [declared], with no premise on the defining
+   expression: the machine has no step at a [Let] whose value is not of
+   that kind (FlambdaWellKindedSpec.v). Simplify defines the variable at
+   that kind ([Typing_env.add_variable_definition] is a fatal error
+   otherwise). *)
 Definition let_declared_refines_under_statement : Prop :=
   ∀ (tenv : Typing_env.t) (x : variable) (declared : flambda_kind)
     (defining_expr : named) (body body' : expr),
@@ -329,10 +280,9 @@ Definition let_declared_refines_under_statement : Prop :=
     expr_refines_under tenv (Let x declared defining_expr body)
       (Let x declared defining_expr body').
 
-(* The same with a type, if every value that the defining expression
-   gives has it, on whatever heap it is run; the variable is defined
-   at the kind of the type. The type speaks of variables in scope
-   where the [Let] is. *)
+(* The same with a type [ty] that the theorem assumes every value of the
+   defining expression has, on any heap; the variable is defined at the
+   kind of [ty], which speaks only of variables in scope at the [Let]. *)
 Definition let_typed_refines_under_statement : Prop :=
   ∀ (tenv : Typing_env.t) (x : variable) (declared : flambda_kind)
     (defining_expr : named) (body body' : expr) (ty : flambda_type),
@@ -353,17 +303,13 @@ Definition let_typed_refines_under_statement : Prop :=
     expr_refines_under tenv (Let x declared defining_expr body)
       (Let x declared defining_expr body').
 
-(* Where it is bound to a [Simple], it is made equal to it: the
-   variable is defined at the kind at which the environment has the
-   [Simple], and the aliases record that the two are equal.
-   ([Meet_env.add_equation] then gives the name demoted the alias type
-   of the canonical element: that step is
-   [replace_equation_env_satisfies_strictly].) Simplify gives
-   [Typing_env.add_alias] the canonical element of the [Simple]; the
-   statement does not ask that the [Simple] is canonical, only that
-   [add_alias] answers an environment. The kind that the [Let] gives,
-   [declared], is not read here either: the variable is defined at the
-   kind at which the environment has the [Simple]. *)
+(* A variable bound to a [Simple] is defined at the kind at which the
+   environment has the [Simple], and made equal to it. In
+   [Meet_env.add_equation] the compiler then gives the demoted name the
+   alias type of the canonical element; for a variable, that step is
+   [replace_equation_env_satisfies_strictly]. The statement asks only
+   that [Typing_env.add_alias] answers an environment, not that the
+   [Simple] is canonical. The kind [declared] is not read. *)
 Definition let_simple_refines_under_statement : Prop :=
   ∀ (tenv : Typing_env.t) (x : variable) (declared : flambda_kind)
     (s : simple) (body body' : expr) (kind : flambda_kind)
@@ -396,16 +342,10 @@ Definition let_cont_recursive_body_refines_under_statement : Prop :=
     expr_refines_under tenv (Let_cont_recursive handlers body)
       (Let_cont_recursive handlers body').
 
-(* A handler runs later, any number of times, under the variables of
-   the place of its definition, whose values do not change, with its
-   parameters bound to the arguments of a use, and under a static
-   environment that may have grown. What was known where the [Let_cont]
-   is is known in it, with its parameters defined; nothing is known of
-   a parameter but its kind, which is that of the argument, whatever it
-   is: the kinds that the handler gives its parameters, in [metadata],
-   are not read here, though the machine now applies a handler only to
-   values of those kinds. (The types of the arguments at the uses are
-   joined by the join of environments, which is not here.) *)
+(* A handler runs later, any number of times, with the variables of the
+   place where it is defined unchanged and its parameters bound to the
+   arguments of a use. It is rewritten with its parameters defined at
+   every choice of kinds: the kinds in [metadata] are not read. *)
 Definition let_cont_handler_refines_under_statement : Prop :=
   ∀ (tenv : Typing_env.t) (k : continuation) (params : list variable)
     (metadata : handler_metadata) (handler handler' body : expr),
@@ -422,12 +362,10 @@ Definition let_cont_handler_refines_under_statement : Prop :=
       (Let_cont_non_recursive k (Handler params metadata handler) body)
       (Let_cont_non_recursive k (Handler params metadata handler') body).
 
-(* The same of one handler of a recursive [Let_cont]. What is known
-   where the [Let_cont] is is known in the handler at every run of it:
-   the variables of that place do not change. Nothing is known of a
-   parameter but its kind, at the first run or at a later one. A
-   handler of a recursive [Let_cont] may not bind anything static, so
-   the two handlers are to agree on whether they do. *)
+(* The same for one handler of a recursive [Let_cont], at every run of
+   it. The theorem assumes that the two handlers agree on whether they
+   bind something static ([binds_statics]), since a handler of a
+   recursive [Let_cont] may not bind anything static. *)
 Definition let_cont_recursive_handler_refines_under_statement : Prop :=
   ∀ (tenv : Typing_env.t)
     (before : list (continuation * continuation_handler)) (k : continuation)
@@ -455,16 +393,16 @@ Definition let_cont_recursive_handler_refines_under_statement : Prop :=
 (* ======================================================================== *)
 
 (* The variables are those of FlambdaTypingEnvExamplesSpec.v. Each term
-   is closed but for its continuations, so Simplify starts on it with
-   the environment that knows nothing. *)
+   is closed but for its continuations, so Simplify starts on it with the
+   environment that knows nothing. The examples show that the premises of
+   the statements above can be met together. *)
 
 (* [let p = 7 in let x = p in apply_cont k x]. At the first [Let], [p]
-   is defined and made equal to the constant, which is the canonical
-   element of the two. At the second, [p] is replaced by its canonical
-   element; then [x] is defined and made equal to the constant too. In
-   the body [x] is replaced by its canonical element. (The two [Let]s
-   are then unused: removing them is [unused_let_statement],
-   FlambdaNominalSpec.v.) *)
+   is defined and made equal to the constant, its canonical element. At
+   the second, [p] is replaced by the constant, and [x] is defined and
+   made equal to it; in the body [x] is replaced by the constant. Removing
+   the two [Let]s, then unused, is [unused_let_statement]
+   (FlambdaNominalSpec.v). *)
 Definition example_constant_propagated_statement : Prop :=
   ∀ k : continuation,
     expr_refines
@@ -499,12 +437,12 @@ Definition example_switch_known_statement : Prop :=
      in
      apply_cont k 0
 
-   Where the three continuations are different it goes round once and
-   leaves through [exit] on the second turn, with [result]. With
-   [result] the variable [x], the handler of the loop is rewritten
-   under the environment with [p] defined, at any kind, on every turn;
-   in it [x] is made equal to the constant; and under that the handler
-   of [j] is rewritten, [x] replaced by its canonical element. *)
+   For either [result] in the statement below, if the continuations are
+   distinct, the loop calls [exit] with the value 7 on its second turn.
+   With [result] the variable [x], the handler of the loop is rewritten
+   under the environment with [p] defined at any kind; in it [x] is made
+   equal to the constant, and under that the handler of [j] is rewritten
+   with [x] replaced by the constant. *)
 Definition example_loop_handler (k j exit : continuation) (result : simple)
     : continuation_handler :=
   Handler [example_p]

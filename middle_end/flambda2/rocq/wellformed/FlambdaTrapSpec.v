@@ -25,46 +25,31 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* A machine with a stack of exception handlers and of calls, and what the
-   discipline of trap actions buys: a unit that follows it and whose
-   binders are distinct, run on its own, behaves alike on this machine
-   and on the machine of FlambdaSemanticsSpec.v ([stack_agrees_statement]).
+(* A second machine, which goes by a stack of exception handlers and calls.
 
-   WHICH MACHINE: [stack_step], a second machine beside [step], which
-   reads a term as the code that the backend makes from it does: a
-   [Push] installs a handler on a stack and a [Pop] removes the one on
-   top; a raise goes to the handler on top, whatever continuation it
-   names; a full call puts the caller's return continuation and a
-   handler for the callee's exception continuation on the stack. [step]
-   goes by the names in the term instead, and executes no trap action.
-   Everything else is the step of FlambdaSemanticsSpec.v. THE BRIDGE TO
-   step: [stack_agrees_statement], the same behaviours on the two
-   machines for a unit run on its own (from the empty environments and
-   the empty heap) whose binders are distinct
-   (FlambdaBindersSpec.binders_distinct) and that follows the discipline
-   of trap actions (FlambdaWellFormedSpec.traps_well_formed); both are
-   conditions of a well-formed unit. That the backend's code behaves as
-   this machine does is not stated here.
+   In [stack_step], a [Push] installs a handler on a stack and a [Pop]
+   removes the one on top; a raise goes to the handler on top, whatever
+   continuation it names; a full call puts the caller's return
+   continuation and a handler for the callee's exception continuation on
+   the stack. [step] goes by the names in the term instead and executes
+   no trap action; everything else is as on [step].
 
-   In this order: the stack ([stack_entry], [stack], [stack_result],
-   [leaving]); a call and the unwinding of the stack ([stack_run_call],
-   [unwind], [stack_enter]); the steps ([stack_call], [stack_apply_cont],
-   [stack_step], [stack_run], [stack_behaves], [initial_stack]); the two
-   machines, with the statement that they agree and two examples on
-   which they differ, one without the discipline
-   ([stack_differs_statement]) and one without distinct binders
-   ([stack_needs_distinct_binders_statement]); which [Apply_cont] is a
-   raise ([raises_as_marked], against
-   what to_cmm takes for one); and the action of renamings on a stack.
+   [stack_agrees_statement] ties the two machines: a unit run on its own
+   whose binders are distinct ([binders_distinct], FlambdaBindersSpec.v)
+   and that follows the discipline of trap actions ([traps_well_formed],
+   FlambdaWellFormedSpec.v: for example, a [Pop] names the handler
+   installed last) has the same behaviours on both. Both are conditions
+   of a well-formed unit; two examples show that neither can be dropped.
+   The file also says which [Apply_cont] is a raise, against to_cmm's
+   test, and that this machine commutes with renaming.
 
    To be read against what the backend does with the terms that it is
    given: middle_end/flambda2/to_cmm/to_cmm_expr.ml (translate_raise,
    translate_apply, translate_jump_to_continuation), to_cmm_env.ml,
-   backend/select_utils.ml and backend/ssa/ssa.ml. README.md of this
-   folder, section "FlambdaTrapSpec.v", has the whole account: what the
-   machine does at each construct, its choices where the backend's code
-   would be in no state that a term describes, and what the statements
-   do not say. *)
+   backend/select_utils.ml and backend/ssa/ssa.ml. The section
+   "FlambdaTrapSpec.v" of README.md in this folder says what the machine
+   does at each construct. The README.md of middle_end/flambda2/rocq/
+   explains the terms behaviour and run on its own. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -77,15 +62,14 @@ Import ListNotations.
 (* The stack                                                                *)
 (* ======================================================================== *)
 
-(* What the stack holds, the last put on it first. [Trap] is an
-   exception handler installed. [Call] is a call in progress: the return
-   and exception continuations of the code called, what the return
-   continuation of the call stands for in the caller, and the values of
-   the extra arguments of the call. [Call_then] is the first call of an
-   over-application in progress: the same, with the arguments that
-   remain, the arity that they are given at and the arity of the result
-   of the whole call, as FlambdaStateSpec.Over_application keeps
-   them. *)
+(* An entry of the stack. The head of the stack is the entry put on it
+   last. [Trap] is an installed exception handler. [Call] is a call in
+   progress: the return and exception continuations of the code called,
+   what the return continuation of the call stands for in the caller,
+   and the extra arguments of the call. [Call_then] is the first call of
+   an over-application in progress: the same, with the remaining
+   arguments, their arity and the return arity of the whole call, as
+   [Over_application] (FlambdaStateSpec.v) keeps them. *)
 Inductive stack_entry : Type :=
   | Trap (c : cont_value)
   | Call (ret exn : continuation) (return_to : cont_value)
@@ -96,31 +80,32 @@ Inductive stack_entry : Type :=
 
 Definition stack : Type := list stack_entry.
 
-(* What one step comes to, as FlambdaStateSpec.step_result, with the
-   stack. *)
+(* What one step comes to: a state and a stack, an exit with a
+   continuation, values and a heap, or undefined. Unlike an exit of
+   [step_result] (FlambdaStateSpec.v), an exit here carries no read
+   record. *)
 Inductive stack_result : Type :=
   | Stack_step (s : state) (st : stack)
   | Stack_exit (k : continuation) (vs : list value) (hp : heap)
   | Stack_undefined.
 
-(* How control leaves what is running: by applying the continuation [k],
-   which stands for nothing there, or by a raise. *)
+(* How control leaves what is running: by the way out through [k], or by
+   a raise. *)
 Inductive leaving : Type :=
   | Leaving_by (k : continuation)
   | Raising.
 
 (* A call of the shape given, made under the stack [st]; [return_to] is
    what its return continuation stands for and [extra] the values of its
-   extra arguments. The body of the code runs as
-   FlambdaCallSpec.call_code has it, but with its return and
-   exception continuations standing for nothing, the first under the
-   test of the kinds of the values that [call_code] puts there
-   (FlambdaStateSpec.Return_at); the stack has the call, and the
-   handler that the body starts with. For an
-   over-application the call is that of the first arguments, made at
-   the result arity of the code as FlambdaCallSpec.run_call makes
-   it, and the stack keeps what remains. [return_partial] is what is
-   done with a partial application. *)
+   extra arguments. For a full call, and for the first call of an
+   over-application, [call_code] (FlambdaCallSpec.v) binds the return and
+   exception continuations of the code to ways out, and [Return_at]
+   checks the kinds of the values returned on the way out. The stack gets
+   the call and, above it, the handler that the body starts with. The
+   first call of an over-application is made at the result arity of the
+   code, as [run_call] makes it, and the stack keeps the arguments that
+   remain. [return_partial] says what is done with a partial
+   application. *)
 Definition stack_run_call (return_partial : value -> stack_result)
     (shape : option call_shape) (return_arity : arity)
     (return_to : cont_value) (extra : list value) (statics : static_env)
@@ -157,23 +142,21 @@ Definition stack_run_call (return_partial : value -> stack_result)
   | None => Stack_undefined
   end.
 
-(* Leaving with the values [vs], under the stack [st].
-   - A raise goes to the handler on top. If that stands for nothing, as
-     the handler that the body of code starts with does, the raise
-     leaves by it.
-   - Leaving the unit, which is when no call is in progress, ends
-     execution, if at most the handler that it started with is
-     installed.
+(* Leaving with the values [vs] under the stack [st]:
+   - A raise removes the handler on top and applies it. If that exits
+     through [k], as the handler that the body of code starts with does,
+     unwinding goes on with [Leaving_by k].
+   - Leaving the unit, when no call is in progress, ends execution if at
+     most the handler that the unit started with is installed.
    - Leaving the body of code by its return continuation, with the
-     handler it started with on top, returns to the caller.
-   - Leaving the body of the first call of an over-application by its
-     return continuation, with that handler on top and one value, calls
-     the value with the arguments that remain, under the stack below
-     the call; a partial application that this makes is given to the
-     return continuation of the whole call.
-   - Leaving the body by its exception continuation, that handler
-     removed, raises in the caller, with the extra arguments of the
-     call. *)
+     handler that the body started with on top, returns to the caller.
+   - Leaving the body of the first call of an over-application in that
+     way, with one value, calls the value with the arguments that remain,
+     under the stack below the call; a partial application that this
+     makes goes to the return continuation of the whole call.
+   - Leaving the body by its exception continuation, with that handler
+     removed, raises in the caller, with the extra arguments of the call
+     after the values. *)
 (* CR mshinwell: Where the stack is not what a term that follows the
    discipline would have, this machine is undefined: a [Pop] or a raise
    with no handler on top, a return or the end of the unit with a
@@ -251,11 +234,10 @@ Definition stack_enter (c : cont_value) (vs : list value)
 (* Steps                                                                    *)
 (* ======================================================================== *)
 
-(* A call: what FlambdaCallSpec.shape_of_call says it is, made
-   under the stack. A partial application is given to the return
-   continuation of the call, and nothing is put on the stack. A call
-   with no callee is what FlambdaCallSpec.shape_of_no_callee_call
-   says it is. *)
+(* A call, of the shape that [shape_of_call] (FlambdaCallSpec.v) gives
+   it, made under the stack. A partial application goes to the return
+   continuation of the call, and nothing is put on the stack. A call with
+   no callee has the shape that [shape_of_no_callee_call] gives it. *)
 Definition stack_call (ap : apply_expr) (vars : env) (conts : cont_env)
     (statics : static_env) (hp : heap) (rd : read_record)
       (st : stack) : stack_result :=
@@ -288,9 +270,8 @@ Definition stack_call (ap : apply_expr) (vars : env) (conts : cont_env)
     end
   end.
 
-(* An [Apply_cont]: its trap action is performed, and then it goes to
-   its continuation; or it is a raise, which goes to the handler on top
-   of the stack. *)
+(* An [Apply_cont] performs its trap action and goes to its continuation,
+   or, if it is a raise, goes to the handler on top of the stack. *)
 Definition stack_apply_cont (ac : apply_cont) (vars : env)
     (conts : cont_env) (statics : static_env) (hp : heap) (rd : read_record)
       (st : stack) : stack_result :=
@@ -313,8 +294,8 @@ Definition stack_apply_cont (ac : apply_cont) (vars : env)
   | None => Stack_undefined
   end.
 
-(* One step. The constructs other than [Apply] and [Apply_cont] step as
-   in FlambdaSemanticsSpec.v; none of them ends execution. *)
+(* One step. Every construct other than [Apply] and [Apply_cont] steps
+   as it does on [step], and is undefined where [step] exits. *)
 Definition stack_step (s : state) (st : stack) : stack_result :=
   match state_expr s with
   | Apply ap =>
@@ -343,7 +324,7 @@ Fixpoint stack_run (fuel : nat) (s : state) (st : stack) : stack_result :=
     end
   end.
 
-(* The behaviours, as FlambdaSemanticsSpec.behaves. *)
+(* The behaviours, as [behaves] (FlambdaSemanticsSpec.v) has them. *)
 Definition stack_behaves (s : state) (st : stack) (b : behaviour) : Prop :=
   match b with
   | Exits k vs hp => ∃ fuel : nat, stack_run fuel s st = Stack_exit k vs hp
@@ -363,8 +344,8 @@ Definition initial_stack (unit_exn : continuation) : stack :=
 (* ======================================================================== *)
 
 (* A unit whose binders are distinct and that follows the discipline of
-   trap actions, run on its own, behaves on the machine with the stack
-   as it does on the machine that goes by names. *)
+   trap actions, run on its own, has the same behaviours on the machine
+   with the stack as on [step]. *)
 Definition stack_agrees_statement : Prop :=
   ∀ (unit_exn : continuation) (e : expr) (b : behaviour),
     binders_distinct e = true ->
@@ -374,15 +355,15 @@ Definition stack_agrees_statement : Prop :=
       b
     <-> behaves (State e [] [] empty_static_env empty_heap no_reads) b.
 
-(* The same of a unit run from a static environment that holds no
-   code, whatever it binds symbols to: that of the symbols that a unit
-   imports is one (FlambdaImportsSpec.imports_statics). With the empty
-   static environment it is the statement above. Code that is bound
-   before the unit starts is left out: nothing is asked here of its
-   binders or of its trap actions. *)
+(* The same, for a unit run from a static environment that holds no
+   code, whatever it binds symbols to, such as the static environment of
+   the imports of a unit ([imports_statics], FlambdaImportsSpec.v). *)
 Definition stack_agrees_from_statement : Prop :=
   ∀ (statics : static_env) (unit_exn : continuation) (e : expr)
     (b : behaviour),
+    (* CR-someday mshinwell: The premise [static_code statics = []] leaves
+       out a unit run from a static environment that holds code: nothing
+       is asked of the binders or of the trap actions of that code. *)
     static_code statics = [] ->
     binders_distinct e = true ->
     traps_well_formed unit_exn e = true ->
@@ -392,8 +373,8 @@ Definition stack_agrees_from_statement : Prop :=
     <-> behaves (State e [] [] statics empty_heap no_reads) b.
 
 (* Two handlers are installed, [outer] then [inner], and the body raises
-   to [outer]. By the names the raise goes to [outer], which leaves with
-   2. By the stack it goes to [inner], which removes [outer] and leaves
+   to [outer]. By the names, the raise goes to [outer], which leaves with
+   2. By the stack, it goes to [inner], which removes [outer] and leaves
    with 1. *)
 Definition raise_over_handler : expr :=
   let outer : continuation := 3%positive in
@@ -424,8 +405,8 @@ Definition raise_over_handler : expr :=
                 (enters (Push inner)))))
        (enters (Push outer))).
 
-(* Without the discipline the two machines differ, on a term whose
-   binders are distinct. *)
+(* On [raise_over_handler], whose binders are distinct but which does not
+   follow the discipline, the two machines differ. *)
 Definition stack_differs_statement : Prop :=
   let unit_exn : continuation := 1%positive in
   let leave : continuation := 2%positive in
@@ -438,11 +419,11 @@ Definition stack_differs_statement : Prop :=
       (Exits leave [Value_const (Tagged_immediate 1%Z)] empty_heap).
 
 (* Code whose return and exception continuations are one name, called by
-   a unit. The body of the code raises. By the names the raise goes to
-   what the name stands for in the body, which is the return
-   continuation of the call: the unit leaves with 1. By the stack it
-   goes to the handler installed, which is the caller's: the unit
-   leaves by its exception continuation, with the exception. *)
+   a unit; the body of the code raises. By the names, the raise goes to
+   what that name stands for in the body, the return continuation of the
+   call, and the unit leaves with 1. By the stack, it goes to the
+   installed handler, the caller's, and the unit leaves by its exception
+   continuation with the exception. *)
 Definition raise_in_code_of_one_continuation : expr :=
   let unit_exn : continuation := 1%positive in
   let leave : continuation := 2%positive in
@@ -466,8 +447,9 @@ Definition raise_in_code_of_one_continuation : expr :=
              (Apply_expr (Some (Var f)) (Direct id) [] after unit_exn [] []
                 [Singleton Value])))).
 
-(* The discipline alone is not enough: this unit follows it, its binders
-   are not distinct, and the two machines differ on it. *)
+(* The discipline alone is not enough: the two machines differ on
+   [raise_in_code_of_one_continuation], which follows it but whose
+   binders are not distinct. *)
 Definition stack_needs_distinct_binders_statement : Prop :=
   let unit_exn : continuation := 1%positive in
   let leave : continuation := 2%positive in
@@ -482,24 +464,24 @@ Definition stack_needs_distinct_binders_statement : Prop :=
 (* Which [Apply_cont] is a raise                                            *)
 (* ======================================================================== *)
 
-(* The two machines take an [Apply_cont] for a raise when the term says
-   that it is one: it pops the continuation that it applies
-   (FlambdaModel.is_raise, the compiler's [Apply_cont_expr.is_raise],
-   which is what Simplify goes by). to_cmm goes by the continuation
-   applied: an [Apply_cont], alone or as the arm of a [Switch], is a
-   raise when that continuation is one of the exception handlers in
-   scope (To_cmm_expr.apply_cont, by To_cmm_env.is_exn_handler). Those
-   are the exception continuation of the function, or of the unit, that
-   is being translated (To_cmm_env.create) and the continuations bound
-   since by a non-recursive [Let_cont] whose handler says that it is an
-   exception handler, in the body of that [Let_cont]
-   (To_cmm_expr.let_cont_not_inlined, by To_cmm_env.add_exn_handler).
-   to_cmm stops on a recursive [Let_cont] with such a handler, and never
-   takes a name out of the set: the compiler binds a name once.
+(* The machine with the stack takes an [Apply_cont] for a raise when the
+   term says that it is one: it pops the continuation that it applies
+   ([is_raise], FlambdaModel.v). Simplify goes by the corresponding
+   Apply_cont_expr.is_raise, and [step] goes to the named continuation
+   in either case. to_cmm goes by the continuation applied: an
+   [Apply_cont], alone or as an arm of a [Switch], is a raise when that
+   continuation is one of the exception handlers in scope
+   (To_cmm_expr.apply_cont and To_cmm_env.is_exn_handler). Those are the
+   exception continuation of the function or unit being translated, and
+   each continuation bound by a non-recursive [Let_cont] whose handler is
+   marked as an exception handler, within its body (To_cmm_env.create,
+   To_cmm_expr.let_cont_not_inlined, To_cmm_env.add_exn_handler). to_cmm
+   stops on a recursive [Let_cont] with such a handler, and never removes
+   a name from the set, as the compiler binds a name once.
 
-   [raises_as_marked exn_handlers e]: with [exn_handlers] the exception
-   handlers in scope, the two readings take the same [Apply_cont]s of
-   [e] for raises. *)
+   [raises_as_marked exn_handlers e] says that, with [exn_handlers] the
+   exception handlers in scope, the term and to_cmm agree on which
+   [Apply_cont]s of [e] are raises. *)
 Definition raise_as_marked (exn_handlers : list continuation)
     (ac : apply_cont) : bool :=
   Bool.eqb (is_raise ac) (among (ac_continuation ac) exn_handlers).
@@ -542,9 +524,10 @@ with code_raises_as_marked (c : code) : bool :=
   | Code _ _ _ exn _ body => raises_as_marked [exn] body
   end.
 
-(* In a unit whose exception handlers are apart from its other
-   continuations, an [Apply_cont] is a raise for to_cmm exactly when the
-   term says that it is one. *)
+(* In a unit that passes [unit_exn_handlers_well_formed]
+   (FlambdaWellFormedSpec.v), which keeps its exception handlers apart
+   from its other continuations, an [Apply_cont] is a raise for to_cmm
+   exactly when the term says that it is one. *)
 Definition raises_as_marked_statement : Prop :=
   ∀ (unit_exn : continuation) (e : expr),
     unit_exn_handlers_well_formed unit_exn e = true ->
@@ -562,7 +545,8 @@ Definition handler_applied_as_jump : expr :=
     (Apply_cont
        (Apply_cont_expr handler [Const (Tagged_immediate 0%Z)] None)).
 
-(* Without the check the two readings differ. *)
+(* On [handler_applied_as_jump], which fails that check, the term and
+   to_cmm disagree on which [Apply_cont] is a raise. *)
 Definition raises_not_as_marked_statement : Prop :=
   let unit_exn : continuation := 1%positive in
   unit_exn_handlers_well_formed unit_exn handler_applied_as_jump = false
@@ -572,13 +556,10 @@ Definition raises_not_as_marked_statement : Prop :=
 (* The machine with the stack is equivariant                                *)
 (* ======================================================================== *)
 
-(* The action of renamings on a stack; FlambdaEquivarianceSpec.v has it
-   on states. A handler installed, and the continuation that a call
-   returns to, are continuation values, and are renamed as such. The two
-   continuations of the code of a call in progress are names, and are
-   renamed. The extra arguments of a call, and the arguments that
-   remain of an over-application, are values, which hold no variables
-   or continuations. *)
+(* A renaming applied to an entry of the stack, as FlambdaEquivarianceSpec.v
+   applies it to states. Continuation values and the two continuations of
+   the code of a call are renamed; values hold no variables or
+   continuations and stay as they are. *)
 Definition rename_stack_entry (r : renaming) (entry : stack_entry)
     : stack_entry :=
   match entry with
@@ -604,10 +585,9 @@ Definition rename_stack_result (r : renaming) (result : stack_result)
   | Stack_undefined => Stack_undefined
   end.
 
-(* A step, a run and the behaviours of this machine commute with
-   renaming, as those of the other machine do
-   (FlambdaEquivarianceSpec.step_equivariant_statement and the two after
-   it). As there, nothing is asked of the state. *)
+(* A step, a run and the behaviours of the machine with the stack commute
+   with renaming, as those of [step] do (FlambdaEquivarianceSpec.v).
+   Nothing is asked of the state. *)
 Definition stack_step_equivariant_statement : Prop :=
   ∀ (r : renaming) (s : state) (st : stack),
     stack_step (rename_state r s) (rename_stack r st)

@@ -25,41 +25,28 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* What the array value leaves as it was.
+(* Terms that make no array value, and states that hold none.
 
-   An immutable array of values may be a value that a primitive makes
-   as the term runs: [Value_immutable_array] (FlambdaValueSpec.v),
-   called an array value here. One primitive makes it,
-   [Make_immutable_array] (FlambdaPrimitiveSpec.v), and nothing else
-   does. This file says, under the premises that each of its
-   statements names, that the statements proved before the array value
-   say what they said. In this order:
-   - what has no array: [no_array_value] of a value, and of what a
-     symbol is bound to, a cell, an environment and a heap;
-     [makes_array] of a term; [state_free_of_arrays] of a state;
-   - invariance: the value of a primitive, and the heap after, hold no
-     array value ([eval_prim_no_array_value_statement],
-     [exec_prim_no_array_value_statement]); a step and a run keep a
-     state free of arrays, and what it exits with holds none
-     ([step_free_of_arrays_statement], [run_free_of_arrays_statement]);
-     renaming changes neither whether a term makes an array nor whether
-     a state is free of arrays ([makes_array_renamed_statement],
-     [state_free_of_arrays_renamed_statement]);
-   - the observation: [array_of] answers as it did, for a symbol bound
-     to a static array and for nothing else
-     ([array_of_no_array_value_statement]);
-   - the relation of the lifting (FlambdaLiftSpec.value_lifted): the
-     statements from [value_lifted_array_statement] to
-     [lift_simulates_no_array_statement], with a static environment with
-     its arrays left out ([without_static_arrays]) and the rules with no
-     array ([value_lifted_no_array]); the last is
-     FlambdaLiftSpec.lift_simulates_statement with [value_lifted_no_array]
-     in its conclusion.
+   An array value is a [Value_immutable_array] (FlambdaValueSpec.v), an
+   immutable array of values made as the term runs. Only the primitive
+   [Make_immutable_array] (FlambdaPrimitiveSpec.v) makes one. A static
+   immutable array, which a symbol is bound to, is not an array value.
 
-   The same of the prototype machine with a heap is in
-   deprecated/heap-prototype/FlambdaNoArrayValueHeapMachineSpec.v.
-   README.md of this folder, section "FlambdaNoArrayValueSpec.v", has
-   the whole account of both files. *)
+   The file defines [no_array_value] of a value, and the same of what a
+   symbol is bound to, of a cell, of an environment and of a heap;
+   [makes_array] of a term; and [state_free_of_arrays] of a state. It
+   states:
+   - that the primitives other than [Make_immutable_array] make no array
+     value from arguments, a static environment and a heap that hold none,
+     that a step and a run keep a state free of arrays, and that renaming
+     changes neither [makes_array] nor [state_free_of_arrays];
+   - what [array_of] answers of a value that is not an array value;
+   - how [value_lifted] (FlambdaLiftSpec.v) relates array values, and that,
+     of a unit that makes no array, the first conclusion of
+     [lift_simulates_statement] holds with the rules of [value_lifted]
+     other than its two rules for arrays ([value_lifted_no_array]).
+
+   The README.md of this folder has a longer account. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
@@ -81,7 +68,7 @@ Definition is_array_value (v : value) : bool :=
   | _ => false
   end.
 
-(* No array value in the value, all the way down. *)
+(* The value holds no array value, at any depth. *)
 Fixpoint no_array_value (v : value) : bool :=
   match v with
   | Value_immutable_array _ => false
@@ -94,17 +81,17 @@ Fixpoint no_array_value (v : value) : bool :=
     no_array_value callee && forallb no_array_value args
   end.
 
-(* None in what a symbol is bound to: in the values of its value slots,
-   in its fields, in its contents, in its elements. *)
+(* What a symbol is bound to holds no array value: none of its values
+   ([values_of_static], FlambdaHeapLawsSpec.v) holds one. *)
 Definition static_no_array_value (a : statically_allocated_value) : bool :=
   forallb no_array_value (values_of_static a).
 
-(* None in a cell of the heap. *)
+(* A cell of the heap holds no array value. *)
 Definition cell_no_array_value (c : cell) : bool :=
   forallb no_array_value (values_of_cell c).
 
-(* None in an environment, in a static environment, in a heap; the
-   bindings that are shadowed included. *)
+(* An environment, a static environment and a heap hold no array value,
+   including in the bindings that are shadowed. *)
 Definition env_no_array_value (vars : env) : Prop :=
   ∀ (x : variable) (v : value), (x, v) ∈ vars -> no_array_value v = true.
 
@@ -131,8 +118,9 @@ Definition named_makes_array (d : named) : bool :=
   | _ => false
   end.
 
-(* Whether the primitive is somewhere in the expression: in a body, in
-   a handler, in the code that a [Let_static] binds. *)
+(* [makes_array] says whether [Make_immutable_array] is somewhere in the
+   expression, including its handlers and the code that a [Let_static]
+   binds. *)
 Fixpoint makes_array (e : expr) : bool :=
   match e with
   | Let _ _ d body => named_makes_array d || makes_array body
@@ -164,15 +152,9 @@ with code_makes_array (c : code) : bool :=
 (* A state free of arrays                                                   *)
 (* ======================================================================== *)
 
-(* What a continuation stands for is free of arrays: a way out is; a
-   handler with the environments of its definition is when the handler
-   and the handlers defined with it make none, the values of its
-   variables hold none, and what its continuations stand for is free of
-   them; a continuation with extra arguments, and what is left of an
-   over-application, when the arguments hold none and the
-   continuations inside are free of them; what the return continuation
-   of code stands for, when the continuation that the call returns to
-   is free of them. *)
+(* What a continuation stands for is free of arrays: the values that it
+   keeps hold no array value, the handlers that it keeps make no array,
+   and the continuations that it keeps are free of arrays. *)
 Inductive cont_free_of_arrays : cont_value -> Prop :=
   | Outer_free_of_arrays (k : continuation) :
     cont_free_of_arrays (Outer k)
@@ -208,7 +190,7 @@ Definition conts_free_of_arrays (conts : cont_env) : Prop :=
   ∀ (k : continuation) (c : cont_value),
     (k, c) ∈ conts -> cont_free_of_arrays c.
 
-(* No code that is bound makes an array. *)
+(* No code that the static environment binds makes an array. *)
 Definition code_makes_no_array (statics : static_env) : Prop :=
   ∀ (id : code_id) (c : code),
     (id, c) ∈ static_code statics -> code_makes_array c = false.
@@ -225,8 +207,8 @@ Definition state_free_of_arrays (s : state) : Prop :=
 (* Invariance                                                               *)
 (* ======================================================================== *)
 
-(* A primitive that is not the one that makes an array makes no array
-   value out of none. *)
+(* A primitive other than [Make_immutable_array] makes no array value
+   from arguments and a static environment that hold none. *)
 Definition eval_prim_no_array_value_statement : Prop :=
   ∀ (statics : static_env) (p : prim) (vs : list value) (v : value),
     prim_makes_array p = false ->
@@ -235,8 +217,8 @@ Definition eval_prim_no_array_value_statement : Prop :=
     eval_prim statics p vs = Some v ->
     no_array_value v = true.
 
-(* And with a heap: its value holds none, and nor does the heap that it
-   leaves. *)
+(* The same with a heap that holds no array value: neither the value nor
+   the heap after holds one. *)
 Definition exec_prim_no_array_value_statement : Prop :=
   ∀ (statics : static_env) (h h' : heap) (p : prim) (vs : list value)
     (v : value),
@@ -247,8 +229,9 @@ Definition exec_prim_no_array_value_statement : Prop :=
     exec_prim statics h p vs = Some (v, h') ->
     no_array_value v = true ∧ heap_no_array_value h'.
 
-(* A step keeps a state free of arrays, and a state that is leaves
-   with values and a heap that hold no array value. *)
+(* If the step of a state free of arrays is defined, it comes to a state
+   free of arrays, or to an exit whose values and heap hold no array
+   value. *)
 Definition step_free_of_arrays_statement : Prop :=
   ∀ s : state,
     state_free_of_arrays s ->
@@ -260,9 +243,9 @@ Definition step_free_of_arrays_statement : Prop :=
     | Undefined => True
     end.
 
-(* So does a run. A unit that makes no array, run on its own, starts
-   in such a state: [State e [] [] empty_static_env empty_heap] is free
-   of arrays when [makes_array e = false]. *)
+(* The same of a run: if it does not reach [Undefined], it comes to a
+   state free of arrays or to such an exit. A unit that makes no array,
+   run on its own, starts in a state free of arrays. *)
 Definition run_free_of_arrays_statement : Prop :=
   ∀ (n : nat) (s : state),
     state_free_of_arrays s ->
@@ -274,10 +257,8 @@ Definition run_free_of_arrays_statement : Prop :=
     | Undefined => True
     end.
 
-(* Renaming the variables and the continuations of a term brings the
-   primitive neither in nor out, and a value holds no variable and no
-   continuation: a state renamed is free of arrays exactly when the
-   state is. *)
+(* Renaming the variables and the continuations changes neither
+   whether a term makes an array nor whether a state is free of arrays. *)
 Definition makes_array_renamed_statement : Prop :=
   ∀ (r : renaming) (e : expr),
     makes_array (rename_expr r e) = makes_array e.
@@ -290,9 +271,9 @@ Definition state_free_of_arrays_renamed_statement : Prop :=
 (* The observation                                                          *)
 (* ======================================================================== *)
 
-(* Of a value that is not an array value, [array_of] answers exactly
-   as it did: it has an answer when the value is a symbol bound to a
-   static array, and the answer is the elements of that array. *)
+(* Of a value that is not an array value, [array_of] has an answer
+   exactly when the value is a symbol bound to a static immutable array,
+   and the answer is the elements of that array. *)
 Definition array_of_no_array_value_statement : Prop :=
   ∀ (statics : static_env) (v : value) (elements : list value),
     is_array_value v = false ->
@@ -306,9 +287,9 @@ Definition array_of_no_array_value_statement : Prop :=
 (* The relation of the lifting                                              *)
 (* ======================================================================== *)
 
-(* An array value is lifted to an array value of its elements lifted,
-   or to a symbol bound to an immutable array of its elements lifted,
-   and to nothing else. *)
+(* An array value is lifted only to an array value of its elements
+   lifted, or to a symbol bound to a static immutable array of its
+   elements lifted. *)
 Definition value_lifted_array_statement : Prop :=
   ∀ (statics' : static_env) (elements : list value) (v' : value),
     value_lifted statics' (Value_immutable_array elements) v' ->
@@ -320,7 +301,8 @@ Definition value_lifted_array_statement : Prop :=
              ∧ lookup s (static_values statics')
                = Some (Static_immutable_array elements')).
 
-(* Nothing else is lifted to an array value. *)
+(* Only an array value is lifted to an array value, element by
+   element. *)
 Definition value_lifted_to_array_statement : Prop :=
   ∀ (statics' : static_env) (v : value) (elements' : list value),
     value_lifted statics' v (Value_immutable_array elements') ->
@@ -328,7 +310,7 @@ Definition value_lifted_to_array_statement : Prop :=
       v = Value_immutable_array elements
       ∧ Forall2 (value_lifted statics') elements elements'.
 
-(* A value that holds no array value is lifted to values that hold
+(* A value that holds no array value is lifted only to values that hold
    none. *)
 Definition value_lifted_no_array_value_statement : Prop :=
   ∀ (statics' : static_env) (v v' : value),
@@ -336,45 +318,41 @@ Definition value_lifted_no_array_value_statement : Prop :=
     no_array_value v = true ->
     no_array_value v' = true.
 
-(* What a symbol is bound to is an immutable array. *)
+(* What a symbol is bound to is a static immutable array. *)
 Definition is_static_array (a : statically_allocated_value) : bool :=
   match a with
   | Static_immutable_array _ => true
   | _ => false
   end.
 
-(* A static environment with the symbols that are bound to an immutable
-   array left out. *)
+(* A static environment without its bindings of symbols to static
+   immutable arrays. *)
 Definition without_static_arrays (statics : static_env) : static_env :=
   Static_env (static_code statics)
     (filter (fun binding => negb (is_static_array (snd binding)))
        (static_values statics)).
 
-(* Under it no array value is lifted to a symbol: the rule
-   [Lifted_to_array] relates nothing there. *)
+(* Under that environment no array value is lifted to a symbol: the
+   rule [Lifted_to_array] relates nothing there. *)
 Definition no_array_lifted_to_symbol_statement : Prop :=
   ∀ (statics' : static_env) (elements : list value) (s : symbol),
     ~ value_lifted (without_static_arrays statics')
         (Value_immutable_array elements) (Value_symbol s).
 
-(* Two values that are related, the first of which holds no array
-   value, are related under it: the derivation reads no static array.
-   The converse is not claimed: leaving a binding out may uncover
-   another binding of the same symbol. *)
+(* Two related values, the first of which holds no array value, are
+   related under that environment too: the derivation needs no binding
+   of a symbol to a static immutable array. *)
 Definition value_lifted_reads_no_static_array_statement : Prop :=
   ∀ (statics' : static_env) (v v' : value),
     value_lifted statics' v v' ->
     no_array_value v = true ->
     value_lifted (without_static_arrays statics') v v'.
 
-(* So of a unit that makes no array: the values at the exit of the
-   unit hold no array value, and nor do the cells of its heap, and
-   those at the exit of the unit lifted are related to them under the
-   static environment of the last state with its static arrays left
-   out. The heaps of the two exits are alike under that environment
-   (FlambdaHeapLawsSpec.heap_alike), as
-   FlambdaLiftSpec.lift_simulates_statement has them alike under the
-   whole of it. *)
+(* Of a unit that makes no array, under the premises of
+   [lift_simulates_statement] (FlambdaLiftSpec.v): the values and the heap
+   of an exit of the unit hold no array value, and the first conclusion of
+   [lift_simulates_statement] holds with [value_lifted] taken under the
+   static environment of the last state without its static arrays. *)
 Definition lift_simulates_free_of_arrays_statement : Prop :=
   ∀ (u : unit_interface) (lets : list (path * lift_to))
     (known : list (code_id * symbol)) (e : expr),
@@ -399,13 +377,10 @@ Definition lift_simulates_free_of_arrays_statement : Prop :=
               (value_lifted (without_static_arrays (state_statics last)))
               hp hp'.
 
-(* The rules of FlambdaLiftSpec.value_lifted that have no array: its
-   rules but [Lifted_array] and [Lifted_to_array], each as it is
-   there, under the same static environment. It is not said that the
-   relation was ever these rules (it had [Lifted_array] before it had
-   [Lifted_to_array]): the statement that follows says what they are,
-   which is the relation at the values that hold no array value. *)
-(* (The warning silenced is about induction schemes through the lists.) *)
+(* [value_lifted_no_array] has the rules of [value_lifted] other than
+   [Lifted_array] and [Lifted_to_array], each as it is there, under the
+   same static environment. *)
+(* The warning silenced is about induction schemes through the lists. *)
 #[local] Set Warnings "-register-all".
 Inductive value_lifted_no_array (statics' : static_env)
     : value -> value -> Prop :=
@@ -472,19 +447,17 @@ Inductive value_lifted_no_array (statics' : static_env)
   | No_array_location (l : location) :
     value_lifted_no_array statics' (Value_location l) (Value_location l).
 
-(* Those rules relate exactly what the relation of the lifting relates
-   of a first value that holds no array value, under one static
-   environment: nothing is asked of that environment. *)
+(* These rules relate exactly the pairs that [value_lifted] relates
+   whose first value holds no array value, under the same static
+   environment, whatever it is. *)
 Definition value_lifted_no_array_exact_statement : Prop :=
   ∀ (statics' : static_env) (v v' : value),
     value_lifted_no_array statics' v v'
     <-> value_lifted statics' v v' ∧ no_array_value v = true.
 
-(* So of a unit that makes no array, the values at the exit of the unit
-   lifted are those of the unit lifted by the rules that have no array,
-   under the static environment of the last state, and the heaps of the
-   two exits are alike by those rules: the first conclusion of
-   FlambdaLiftSpec.lift_simulates_statement, with those rules. *)
+(* Of a unit that makes no array, the first conclusion of
+   [lift_simulates_statement] holds with [value_lifted_no_array] in the
+   place of [value_lifted]. *)
 Definition lift_simulates_no_array_statement : Prop :=
   ∀ (u : unit_interface) (lets : list (path * lift_to))
     (known : list (code_id * symbol)) (e : expr),

@@ -32,57 +32,28 @@
    with it, against [Type_grammar.apply_renaming]; [free_names], against
    [Type_grammar.free_names]; and the statements.
 
-   A renaming is a permutation of the variables (FlambdaNominalSpec.v;
-   its permutation of continuations has nothing to act on in a type).
-   [rename_type r t] renames every variable that [t] mentions: the
-   simple of an alias, the variables that hold the results of [Is_int],
-   [Get_tag] and [Is_null], the names of which a naked immediate is the
-   result of a relation, and, in an environment extension, the names
-   that have an equation as well as the types of the equations. It is
-   the action that an interface for things that contain names asks
-   for, as the compiler's [Contains_names] does: the statements are
-   the laws of such an interface for variables, with the equality of
-   Rocq, and what the functions on types owe it. The free names of
-   the interface are [free_variables] (FlambdaTypeGrammar.v).
+   The README.md of middle_end/flambda2/rocq/ explains the term renaming.
+   [rename_type r t] renames the variables of aliases, of the results of
+   [Is_int], [Get_tag] and [Is_null], of the inputs of the relations of a
+   naked immediate, and of both sides of the equations of extensions.
 
-   What the compiler's function does that this one does not, the
-   renamings of the model having less: a [Renaming.t] also renames
-   symbols and code ids, when a unit is imported, so the compiler
-   renames the symbols of a type and the code ids of its function
-   types; and it drops, from the index of a case of closures and from
-   the value slot types of its entry, the value slots that the
-   renaming says are not used
-   ([Set_of_closures_contents.apply_renaming],
-   [apply_renaming_value_slot_indexed_product]). Here a symbol and a
-   code id are fixed and nothing is dropped. The compiler also renames
-   the variables of a [Rec_info_expr.t], in the head of a type of kind
-   [Rec_info] and in the [rec_info] of a function type. The grammar
-   has neither (FlambdaTypeGrammar.v), so there is nothing of them to
-   rename here, nor to list in [free_names]. The compiler keeps the
-   parts that do not change as they are in memory, which the model
-   does not see.
+   The compiler's [Renaming.t] also renames symbols and code ids, when a
+   unit is imported, and drops from closure types the value slots that it
+   marks as unused ([Set_of_closures_contents.apply_renaming],
+   [apply_renaming_value_slot_indexed_product]); the model does neither and
+   has no [Rec_info_expr.t] to rename. The compiler's [free_names] also
+   counts code ids, function slots and value slots, and records name modes.
 
-   [free_names] is the names that a type mentions, the symbols with
-   the variables; [free_variables] is its variables
-   ([free_names_variables_statement]). The compiler's function also
-   counts the code ids, the function slots and the value slots of a
-   type, and records at which name mode each name occurs (in types);
-   the model has neither.
-
-   The statements, in order: the renamings act as a group on types
-   (identity, composition, inverse), and two renamings that agree on
-   the free variables of a type rename it alike, so that one that
-   fixes them leaves it as it is; the free variables, the free names
-   and the aliases of a renamed type are those of the type, renamed;
-   its kind is the same, and so is the constant that
-   [must_be_singleton] reads of it; a value has the renamed type under
-   the renamed environment exactly when it has the type under the
-   environment; the tests of types do not see a renaming; the names
-   of the equations of a renamed type are those of the type, renamed;
-   and a creation function given renamed parts makes the renamed
-   type.
-
-   The proofs are in FlambdaTypeRenameProofs.v, which needs no
+   The model's laws for variables are like those of the compiler's
+   [Contains_names], with [free_variables] (FlambdaTypeGrammar.v) as the
+   free names and Rocq's equality; the compiler also reuses unchanged parts
+   in memory. Renamings act on types as a group, and two that agree on the
+   free variables of a type rename it alike. A renamed type has the renamed
+   free variables, free names, aliases and names of equations, and the same
+   kind, [must_be_singleton] and well-formedness. Renaming keeps satisfaction
+   when the valuation is renamed too, and the answer of [type_eqb] when both
+   types are renamed alike. A creation function given renamed parts makes
+   the renamed type. FlambdaTypeRenameProofs.v has the proofs and needs no
    review. *)
 
 From Stdlib Require Import ZArith List Bool.
@@ -158,7 +129,7 @@ Definition rename_block_case (rename_type : flambda_type -> flambda_type)
   Row_like_case (map rename_type (case_maps_to case)) (case_index case)
     (rename_env_extension (case_env_extension case)).
 
-(* A case of closures: the index has slots only. *)
+(* A case of closures: its index holds only slots, which are not renamed. *)
 Definition rename_closures_case
     (rename_closures_entry : closures_entry -> closures_entry)
     (rename_env_extension : env_extension -> env_extension)
@@ -166,10 +137,9 @@ Definition rename_closures_case
   Row_like_case (rename_closures_entry (case_maps_to case)) (case_index case)
     (rename_env_extension (case_env_extension case)).
 
-(* [Type_grammar.apply_renaming], and one function for each structure
-   of the grammar. A map keyed by tags or by slots keeps its keys
-   ([map_values]); the equations of an environment extension are
-   renamed on both sides. *)
+(* [Type_grammar.apply_renaming], with one function for each structure of
+   the grammar. A map keyed by tags or by slots keeps its keys
+   ([map_values]). *)
 Fixpoint rename_type (r : renaming) (t : flambda_type) {struct t}
     : flambda_type :=
   match t with
@@ -269,9 +239,9 @@ with rename_env_extension (r : renaming) (extension : env_extension)
 (* Free names                                                               *)
 (* ======================================================================== *)
 
-(* [Type_grammar.free_names], of which the variables and the symbols
-   are kept. A name may be listed more than once, and the names of a
-   binding of a map that is shadowed are listed too. *)
+(* [Type_grammar.free_names], keeping only the variables and the symbols.
+   A name may be listed more than once, and the names of a shadowed
+   binding of a map are listed too. *)
 
 Definition free_names_of_simple (s : simple) : list name :=
   match s with
@@ -443,8 +413,8 @@ Definition rename_type_extensional_statement : Prop :=
         rename_variable r x = rename_variable r' x) ->
       rename_env_extension r extension = rename_env_extension r' extension).
 
-(* So a renaming that fixes the free variables of a type leaves the
-   type as it is: the free variables are a support. *)
+(* A renaming that fixes the free variables of a type leaves the type as
+   it is. *)
 Definition rename_type_fixes_statement : Prop :=
   (∀ (r : renaming) (t : flambda_type),
     (∀ x : variable, x ∈ free_variables t -> rename_variable r x = x) ->
@@ -498,19 +468,16 @@ Definition aliases_with_kinds_rename_type_statement : Prop :=
 Definition kind_rename_type_statement : Prop :=
   ∀ (r : renaming) (t : flambda_type), kind (rename_type r t) = kind t.
 
-(* The constant that it shows for its only value, if it shows one, is
-   that of the type: a constant holds no variable. *)
+(* [must_be_singleton] answers the same of the renamed type as of the
+   type: a constant holds no variable. *)
 Definition must_be_singleton_rename_type_statement : Prop :=
   ∀ (r : renaming) (t : flambda_type),
     must_be_singleton (rename_type r t) = must_be_singleton t.
 
-(* The meaning of types is equivariant: a value has the renamed type
-   under the renamed environment exactly when it has the type under
-   the environment. The value is not renamed: it holds no variable.
-   FlambdaTypeNominalSpec.v has the two statements in the form of the
-   interface for things that contain names, with [env_names] for the
-   environment ([type_satisfied_equivariant_statement],
-   [env_extension_satisfied_equivariant_statement]). *)
+(* A value has the renamed type under the renamed valuation exactly when
+   it has the type under the valuation; a value holds no variable.
+   FlambdaTypeNominalSpec.v restates this and the next statement in the
+   form of the interface for things that contain names. *)
 Definition type_satisfied_rename_statement : Prop :=
   ∀ (r : renaming) (statics : static_env) (vars : env) (v : value)
     (t : flambda_type),
@@ -564,10 +531,8 @@ Definition equation_names_rename_type_statement : Prop :=
 (* The creation functions and the renaming                                  *)
 (* ======================================================================== *)
 
-(* A creation function given renamed parts makes the renamed type, and
-   what tells how a type is written does not see a renaming. With the
-   statements above, and those of FlambdaTypeAccessSpec.v, every
-   function of the grammar commutes with the renaming. *)
+(* A creation function given renamed parts makes the renamed type, and the
+   tests of how a type is written answer the same of a renamed type. *)
 
 (* What is made of no name and no type is left as it is. *)
 Definition rename_type_closed_statement : Prop :=
@@ -612,8 +577,8 @@ Definition rename_type_alias_statement : Prop :=
         get_alias_opt (rename_type r t)
         = option_map (rename_simple r) (get_alias_opt t)).
 
-(* Whether a type, or a structure of blocks, is written as bottom or
-   as unknown. *)
+(* Renaming keeps the answers of the tests for bottom and for unknown on
+   types, and of the test for bottom on structures of blocks. *)
 Definition is_obviously_rename_type_statement : Prop :=
   ∀ r : renaming,
     (∀ t : flambda_type,

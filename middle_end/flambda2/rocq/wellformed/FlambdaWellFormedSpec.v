@@ -25,44 +25,36 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* What a compilation unit must be: the checks of a term that put
-   together are [well_formed_unit]. Each is a test of the term, written
-   for the model, and each is to be read against what the compiler
-   checks or assumes of the terms it makes; the comment at each
-   definition names the compiler's functions. In this order:
-   - where control may go, and where static bindings may be: at the
-     toplevel of the unit, as Simplify puts them
-     ([statics_at_unit_toplevel]), or at least outside loops and code
-     ([statics_outside_loops_and_code]), which the unit is asked;
-   - static names are bound once;
-   - sets of closures are whole ([sets_well_formed]);
-   - numbers are in range ([numbers_in_range]);
-   - exception handlers are apart from the other continuations
-     ([unit_exn_handlers_well_formed]), and trap actions follow their
-     discipline ([traps_well_formed]);
-   - one value is given to each continuation of a unit at each use
-     ([unit_exits_one_value]), and a call with no callee is direct
-     ([no_callee_calls_direct]);
-   - [well_formed_unit]: these, with three checks of the names of the
-     unit that FlambdaBindersSpec.v defines ([names_in_scope],
-     [binders_distinct], [code_closed]);
-   - examples, and the statements: what the static environment binds
-     stays bound along a run ([step_extends_statics_statement],
-     [run_extends_statics_statement]); and a well-formed unit run on its
-     own never comes to a state that the machine makes undefined to keep
-     static bindings from being run twice ([static_fault];
-     [well_formed_never_faults_statement]), reads no variable that has
-     no value, and ends, if it ends, by its return or its exception
-     continuation ([well_formed_names_bound_statement]).
+(* What a compilation unit must be: the checks of [well_formed_unit]. The
+   file also states what the run of a well-formed unit does. Each check is
+   to be read against what the compiler checks or assumes of the terms it
+   makes: the comments at the definitions name the compiler's functions.
+   The README.md of middle_end/flambda2/rocq/ explains the terms
+   well-formed unit, run on its own and step.
 
-   The machine enforces part of this itself: it has no step where code
-   or a recursive handler would bind something static, or where a name
-   is bound twice (FlambdaEvalSpec.binds_statics, eval_static_bindings).
-   Whether a static name is bound where it is mentioned is the check of
-   FlambdaStaticsInScopeSpec.v; the kinds are FlambdaWellKindedSpec.v's;
-   FlambdaTrapSpec.v has the machine that goes by a stack of
-   handlers. README.md of this folder, section "FlambdaWellFormedSpec.v",
-   has the whole account, with the compiler's files of each check. *)
+   In a well-formed unit, the static bindings are outside loops and code
+   and bind each name once; the variables and continuations are in scope,
+   the names of each binder distinct and the code closed
+   (FlambdaBindersSpec.v); the sets of closures are whole; the numbers are
+   in range; the exception handlers are kept apart from the other
+   continuations; the trap actions follow a discipline; each continuation
+   of the unit is given one value at each use; and each call with no
+   callee is direct.
+
+   The statements:
+   - [continuations_used_free_statement]: a continuation used is free;
+   - [try_body_at_unit_toplevel_statement]: an example of a [try];
+   - [at_unit_toplevel_outside_loops_and_code_statement]: the model's
+     reading of Simplify's rule of where a static binding may be implies
+     the rule of a well-formed unit;
+   - [unit_exits_one_value_examples_statement]: examples;
+   - [step_extends_statics_statement], [run_extends_statics_statement]: a
+     step, or a run, keeps what the static environment binds;
+   - [well_formed_never_faults_statement]: no state that the run of a
+     well-formed unit on its own reaches is a [static_fault];
+   - [well_formed_names_bound_statement]: that run reads no variable that
+     has no value and, if it exits, does so by a continuation of the
+     unit. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
@@ -75,8 +67,9 @@ Import ListNotations.
 (* Where control may go                                                     *)
 (* ======================================================================== *)
 
-(* The continuations an expression may apply, or give to a call, that it
-   does not bind itself. Code is closed, so bindings of code have none. *)
+(* The continuations that an expression names and does not bind: those it
+   applies, gives to a call or names in a trap action. Code is not looked
+   into: closed code has no free continuation. *)
 Fixpoint free_continuations (e : expr) : list continuation :=
   match e with
   | Let _ _ _ body | Let_set_of_closures _ _ _ body | Let_static _ body =>
@@ -99,15 +92,13 @@ with handler_free_continuations (h : continuation_handler)
   | Handler _ _ handler => free_continuations handler
   end.
 
-(* The continuations that an expression uses and does not bind itself,
-   as Simplify counts a use where it decides whether a handler is at
-   toplevel: the continuation that an [Apply_cont] applies
-   (simplify/simplify_apply_cont_expr.ml, [record_continuation_use]),
-   the one that an arm of a [Switch] goes to
-   (simplify/simplify_switch_expr.ml), and the two continuations of a
-   call (simplify/simplify_apply_expr.ml). The handler that a trap
-   action names is not one: pushing or popping a handler does not go
-   to it. So this is [free_continuations] without those handlers. *)
+(* The continuations that an expression uses and does not bind, as
+   Simplify counts a use when it decides whether a handler is at toplevel:
+   the continuation that an [Apply_cont] applies
+   (simplify/simplify_apply_cont_expr.ml, [record_continuation_use]), the
+   one that an arm of a [Switch] goes to (simplify/simplify_switch_expr.ml),
+   and the two continuations of a call (simplify/simplify_apply_expr.ml).
+   Naming a handler in a trap action does not itself count as a use. *)
 Fixpoint continuations_used (e : expr) : list continuation :=
   match e with
   | Let _ _ _ body | Let_set_of_closures _ _ _ body | Let_static _ body =>
@@ -156,14 +147,14 @@ Definition continuations_used_free_statement : Prop :=
   ∀ (e : expr) (k : continuation),
     k ∈ continuations_used e -> k ∈ free_continuations e.
 
-(* Whether the expression uses [k] as an exception handler: some call
-   has it as its exception continuation, or some trap action names it. *)
+(* Whether a trap action of the [Apply_cont] names [k]. *)
 Definition traps (k : continuation) (ac : apply_cont) : bool :=
   match ac_trap_action ac with
   | Some action => Pos.eqb k (trap_action_handler action)
   | None => false
   end.
-
+(* Whether the expression uses [k] as an exception handler: some call has
+   it as its exception continuation, or some trap action names it. *)
 Fixpoint raises_to (k : continuation) (e : expr) : bool :=
   match e with
   | Let _ _ _ body | Let_set_of_closures _ _ _ body | Let_static _ body =>
@@ -187,13 +178,13 @@ with handler_raises_to (k : continuation) (h : continuation_handler) : bool :=
 (* Static bindings are at toplevel                                          *)
 (* ======================================================================== *)
 
-(* Whether the handler [h] of the non-recursive continuation [k], bound
-   at toplevel around [body], is at toplevel too: it is not an exception
-   handler, and the only continuations that [body] uses are [k] and the
-   exception continuation of the unit ([continuations_used]). So the
-   body of a [try], whose handler is pushed by a trap action where the
-   body is entered, is at toplevel where the [try] is. In a well-formed
-   unit a handler that is not an exception handler is not used as one
+(* Whether the handler [h] of the non-recursive continuation [k], bound at
+   toplevel around [body], is at toplevel too: it is not an exception
+   handler, and [body] uses no continuation but [k] and the exception
+   continuation of the unit ([continuations_used]). So the body of a
+   [try], whose handler is pushed by a trap action where the body is
+   entered, is at toplevel where the [try] is. In a well-formed unit, a
+   handler that is not an exception handler is not used as one
    ([exn_handlers_well_formed]). *)
 Definition handler_at_unit_toplevel (unit_exn k : continuation)
     (h : continuation_handler) (body : expr) : bool :=
@@ -207,9 +198,10 @@ Definition handler_at_unit_toplevel (unit_exn k : continuation)
    unit that the compiler builds could fail it; none of the examples does.
    Discrepancy C0-3; no decision yet. *)
 
-(* Every [Let_static] of the expression is at toplevel, given whether the
-   expression itself is ([toplevel]) and the exception continuation of the
-   unit. *)
+(* The model's reading of Simplify's rule of where a static binding may
+   be: every [Let_static] of the expression is at toplevel, given whether
+   the expression itself is ([toplevel]) and the exception continuation of
+   the unit. *)
 Fixpoint statics_at_unit_toplevel (unit_exn : continuation) (toplevel : bool)
     (e : expr) : bool :=
   match e with
@@ -246,11 +238,11 @@ with code_statics_at_unit_toplevel (unit_exn : continuation) (c : code)
   | Code _ _ _ _ _ body => statics_at_unit_toplevel unit_exn false body
   end.
 
-(* The body of a [try] as the front end makes it. The return
-   continuation of the unit is [1] and its exception continuation [2];
-   [3] is the continuation after the [try], [4] its handler and [5] its
-   body, which is entered with the handler pushed, binds a symbol, and
-   leaves with the handler popped:
+(* The body of a [try] as the front end makes it. The return continuation
+   of the unit is [1] and its exception continuation [2]; [3] is the
+   continuation after the [try], [4] its handler and [5] its body, which is
+   entered with the handler pushed, binds a symbol, and leaves with the
+   handler popped:
 
      let_cont k3 (p) = return p in
      let_cont k4 exn (e) = apply k3 (0) in
@@ -277,10 +269,10 @@ Definition try_body_example : expr :=
                       (Some (Pop 4%positive None))))))
           try_body_example_entry)).
 
-(* The symbol is bound at toplevel by the model's reading of Simplify's
-   rule: the entry of the
-   [try] uses the continuation of the body alone. The handler that its
-   trap action names is free in it and is not used. *)
+(* By the model's reading of Simplify's rule, the symbol is bound at
+   toplevel: the entry of the [try] uses the continuation of the body
+   alone. The handler that its trap action names is free in it and is not
+   used. *)
 Definition try_body_at_unit_toplevel_statement : Prop :=
   statics_at_unit_toplevel 2%positive true try_body_example = true
   ∧ continuations_used try_body_example_entry = [5%positive]
@@ -333,25 +325,18 @@ Definition try_body_at_unit_toplevel_statement : Prop :=
    is taken provisionally. Decision D60. *)
 
 (* Every [Let_static] of the expression is outside the handlers of
-   recursive continuations and outside the body of code, given whether
-   the expression itself is ([outside]). The handler of a non-recursive
+   recursive continuations and outside the body of code, given whether the
+   expression itself is ([outside]). The handler of a non-recursive
    continuation is where its [Let_cont] is; the handlers of a recursive
-   one are in a loop, and so is all that is in them, the handler of a
-   non-recursive continuation too; the body of code is in code, and so
-   is all that is in it.
+   one, and all that is in them, are in a loop; the body of code, and all
+   that is in it, is in code. A group that binds only code is refused
+   there, as a group that binds a symbol is.
 
-   This is a test of the text. It does not say that a handler runs once
-   at most: a handler in a loop that the run enters once is refused.
-   What it gives, with the other conditions of a well-formed unit, is
-   that the run of such a unit from the empty static environment
-   reaches none of the states that the machine makes undefined to keep
-   static bindings from being executed twice
-   ([well_formed_never_faults_statement]). It says nothing of whether a
-   static name is bound where it is mentioned: that is the check of
-   FlambdaStaticsInScopeSpec.v.
-
-   A group that binds only code is refused in a loop and in code as a
-   group that binds a symbol is. *)
+   This is a test of the text: a static binding in the handler of a loop
+   is refused even if the run enters that handler once. With the other
+   conditions of a well-formed unit it is enough for
+   [well_formed_never_faults_statement]. Whether a static name is bound
+   where it is mentioned is the check of FlambdaStaticsInScopeSpec.v. *)
 Fixpoint statics_outside_loops_and_code (outside : bool) (e : expr) : bool :=
   match e with
   | Let _ _ _ body | Let_set_of_closures _ _ _ body =>
@@ -435,9 +420,9 @@ with handler_static_names (names_of : static_binding -> list positive)
 (* Sets of closures are whole                                               *)
 (* ======================================================================== *)
 
-(* A closure of a set: the function slots of the set are distinct, the
-   closure is at one of them, and the functions of the set have each
-   their own code. *)
+(* A closure at [slot] of a set: the function slots of the set are
+   distinct, [slot] is one of them, and no two functions of the set have
+   the same code. *)
 Definition set_well_formed (slot : function_slot)
     (function_decls : list (function_slot * code_id)) : bool :=
   is_bound slot function_decls
@@ -454,10 +439,9 @@ Definition named_sets_well_formed (d : named) : bool :=
   end.
 
 (* The set of a [Let_set_of_closures]: it has as many functions as the
-   binding has variables, and at least one; its function slots are
-   distinct, and its functions have each their own code. So each of the
-   closures that the binding makes is at a function slot of the set, as
-   [set_well_formed] asks of a closure. *)
+   binding has variables, and at least one, and [set_well_formed] holds at
+   each of its function slots. So each closure that the binding makes is
+   at a function slot of the set. *)
 Definition bound_set_well_formed (bound_vars : list variable)
     (function_decls : list (function_slot * code_id)) : bool :=
   Nat.eqb (length bound_vars) (length function_decls)
@@ -474,11 +458,11 @@ Definition binds_symbol_to (s : symbol) (const : static_const)
   | Bind_code _ _ | Bind_deleted_code _ => false
   end.
 
-(* A binding of a group which binds a symbol to a closure of a static
-   set: the set has a symbol for each of its functions, in their order;
-   the symbol bound is the one the set has for the slot; and the group
-   binds every symbol of the set to the closure of the same set at that
-   symbol's slot. This is what the one pattern of the compiler binds
+(* A binding of a symbol to a closure of a static set: [set_well_formed]
+   holds at the slot; the set has a symbol for each of its functions, in
+   their order; the symbol bound is the one the set has for the slot; and
+   the group binds every symbol of the set to the closure of the set at
+   that symbol's slot. This is what the one pattern of the compiler binds
    ([Bound_static.Pattern.Set_of_closures], against which
    [Static_const.match_against_bound_static_pattern] checks the function
    slots of the set, in order). *)
@@ -514,7 +498,7 @@ Definition static_set_whole (bindings : list static_binding)
     true
   end.
 
-(* The code ids of the functions of the static set of which a binding
+(* The code ids of the static set that a binding binds, or of which it
    binds a closure; none for another binding. *)
 Definition static_set_code_ids (binding : static_binding) : list code_id :=
   match binding with
@@ -544,8 +528,8 @@ Definition binds_symbol_of_set (binding binding' : static_binding) : bool :=
    counted once, though each of its symbols has a binding of its own.
    Simplify gives each code id of the sets of one group one new code id
    (Simplify_set_of_closures_context, the old-to-new code ids of all the
-   sets), and fails on a group two of whose sets have the same code.
-   Two sets bound by two groups may have the same. *)
+   sets), and fails on a group two of whose sets have the same code. Sets
+   bound by two groups may have the same code. *)
 Fixpoint static_sets_code_disjoint (bindings : list static_binding) : bool :=
   match bindings with
   | [] => true
@@ -565,12 +549,11 @@ Fixpoint static_sets_code_disjoint (bindings : list static_binding) : bool :=
   end.
 
 (* Every closure of a set that the expression makes is at a function slot
-   of its set, whose function slots are distinct and whose functions
-   have each their own code; a [Let_set_of_closures] binds as many
-   variables as its set has functions, of which there is one at least;
-   every static set is bound whole by the group that binds one of its
-   symbols; and the static sets of one group have no code in common.
-   Code and handlers are looked into. *)
+   of its set, where [set_well_formed] holds; a [Let_set_of_closures] binds
+   as many variables as its set has functions, and at least one; every
+   static set is bound whole by the group that binds one of its symbols
+   ([static_set_whole]); and the static sets of one group have no code in
+   common. Code and handlers are looked into. *)
 Fixpoint sets_well_formed (e : expr) : bool :=
   match e with
   | Let _ _ d body => named_sets_well_formed d && sets_well_formed body
@@ -606,29 +589,30 @@ with code_sets_well_formed (c : code) : bool :=
 (* Numbers are in range                                                     *)
 (* ======================================================================== *)
 
-(* The numbers of a term are among those that the compiler's can be.
-   - The tag of every block made, by a [Make_block] or statically, and
-     the tag that a [Block_load] names, is at least 0 and below 251.
-   - Every constant is in the range of its kind, wherever it is: an
-     argument, a value slot, a field of a static block, the contents of
-     a static boxed number, the scrutinee of a [Switch].
-   - The field and the size of a [Block_load] and the discriminants of
-     a [Switch] are integers of the target's OCaml, and the bytes of a
+(* The numbers of a term are among those that the compiler's can be:
+   - the tag of every block made, by a [Make_block] or statically, and the
+     tag that a [Block_load] names, is at least 0 and below 251;
+   - every constant is in the range of its kind, wherever it is: an
+     argument, a value slot, a field of a static block, the contents of a
+     static boxed number, the scrutinee of a [Switch];
+   - the field and the size of a [Block_load] and the discriminants of a
+     [Switch] are integers of the target's OCaml, and the bytes of a
      string are bytes.
-   FlambdaPrimitiveSpec.v says what the ranges are (the section "Numbers
-   in range").
+   The section "Numbers in range" of FlambdaPrimitiveLawsSpec.v gives the
+   ranges.
 
-   This is not stricter than the compiler: there each of these numbers
-   is of a type whose values are in range ([Tag.Scannable.t],
+   The check is not stricter than the compiler, where each of these
+   numbers is of a type whose values are in range ([Tag.Scannable.t],
    [Reg_width_const.t], [Target_ocaml_int.t], [string]), so every term
-   it builds passes. The model's numbers are integers, and without the
-   check it has terms that the compiler has not: a block with tag 300,
-   an int8 that is 200. The machine does not test the tag of a block,
-   and the arithmetic has no value on a constant out of range.
+   that it builds passes. The model's numbers are integers: without the
+   check it would have terms that the compiler does not have, such as a
+   block with tag 300 or an int8 that is 200. The machine does not test
+   the tag of a block, and the arithmetic has no value on a constant out
+   of range.
 
-   FlambdaRangeSpec.v says what the check gives: in the run of a unit
-   that passes, and so of a well-formed unit, every number that a state
-   holds is in range. *)
+   FlambdaRangeSpec.v says what the check gives: in the run of a unit that
+   passes it, as a well-formed unit does, every number that a state holds
+   is in range. *)
 
 Definition simple_in_range (s : simple) : bool :=
   match s with
@@ -766,12 +750,12 @@ with handler_gives_extra_args (k : continuation) (h : continuation_handler)
   | Handler _ _ handler => gives_extra_args k handler
   end.
 
-(* Whether some [Apply_cont] of the expression that is not a raise has a
-   trap action that names [k]: it installs [k], or removes it on the way
-   to another continuation. *)
+(* Whether the [Apply_cont] is not a raise and has a trap action that
+   names [k]: it installs [k], or removes it on the way to another
+   continuation. *)
 Definition traps_apart (k : continuation) (ac : apply_cont) : bool :=
   traps k ac && negb (is_raise ac).
-
+(* Whether some [Apply_cont] of the expression passes [traps_apart]. *)
 Fixpoint installs_or_removes (k : continuation) (e : expr) : bool :=
   match e with
   | Let _ _ _ body | Let_set_of_closures _ _ _ body | Let_static _ body =>
@@ -791,42 +775,34 @@ with handler_installs_or_removes (k : continuation)
   | Handler _ _ handler => installs_or_removes k handler
   end.
 
-(* The continuations that the expression does not bind, where it is the
-   body of code or a unit and [exn] its exception continuation: none but
-   [exn] is used as an exception handler; [exn] is named by calls, as
-   their exception continuation, and by the trap actions of raises, and
-   is not installed or removed by another trap action; and no call gives
-   one of them extra arguments. For code that is closed the others are
-   its return continuation alone.
+(* The continuations that [e] does not bind, where [e] is the body of code
+   or a unit and [exn] its exception continuation: none but [exn] is used
+   as an exception handler; no trap action but that of a raise installs or
+   removes [exn]; and no call gives one of them extra arguments. For closed
+   code, the others are its return continuation alone.
 
    The model is stricter than the compiler here.
-   - That the return continuation is not used as an exception handler:
-     for code, to_cmm fails on a trap action that names the return
-     continuation of a function
-     (To_cmm_expr.translate_jump_to_continuation, by
-     To_cmm_env.get_cmm_continuation). For a unit nothing checks it:
-     to_cmm gives the return continuation of the unit a handler of its
-     own, as for an ordinary continuation (To_cmm.unit0), and lets
-     through a trap action that names it. Discrepancy R1-22.
-   - That no call gives extra arguments to one of them: Simplify stops
-     on such a call when it visits it, and only by accident (an
-     [Invalid_argument] in Continuation_uses_env.add_continuation_use).
-     Without this the machine would leave the term with the exception
-     followed by the extra arguments, where the exception continuation
-     of code and of a unit takes the exception alone. It is an invariant
-     of what the front end and the transformations build, which give
-     extra arguments only to the handlers of a [try]. It is not an
-     agreement of kinds. Of a way out that is applied to the wrong
-     number of values in another way it says nothing:
-     [unit_exits_one_value], below, refuses that of the two
-     continuations of a unit and of the exception continuation of
-     code, and of any other way out it stays defined. Discrepancy
-     C5-5.
-   For the second thing asked, that [exn] is not installed or removed
-   apart from a raise, the compiler has a check when it visits the term:
-   to_cmm stops on a trap action that names the exception continuation
-   of a function, or of a unit, unless it is that of a raise
-   (To_cmm_expr.translate_jump_to_continuation, by
+   - The return continuation is not used as an exception handler. For
+     code, to_cmm fails on a trap action that names the return
+     continuation of a function (To_cmm_expr.translate_jump_to_continuation,
+     by To_cmm_env.get_cmm_continuation). For a unit nothing checks it:
+     to_cmm gives the return continuation of the unit a handler of its own,
+     as for an ordinary continuation (To_cmm.unit0), and lets through a
+     trap action that names it. Discrepancy R1-22.
+   - No call gives one of them extra arguments. Simplify stops on such a
+     call only where it visits it, and by accident (an [Invalid_argument]
+     in Continuation_uses_env.add_continuation_use). Without this, the
+     machine would leave the term with the exception followed by the extra
+     arguments, where the exception continuation of code and of a unit
+     takes the exception alone. The front end and the transformations give
+     extra arguments only to the handlers of a [try]. [unit_exits_one_value]
+     checks the other ways in which the continuations of a unit and the
+     exception continuation of code can be given a wrong number of values.
+     Discrepancy C5-5.
+   That [exn] is installed or removed only by a raise, the compiler checks
+   where it visits the term: to_cmm stops on a trap action that names the
+   exception continuation of a function, or of a unit, unless it is that
+   of a raise (To_cmm_expr.translate_jump_to_continuation, by
    To_cmm_env.get_cmm_continuation, which does not find it). Discrepancy
    C5-9. *)
 Definition ways_out_well_formed (exn : continuation) (e : expr) : bool :=
@@ -844,38 +820,38 @@ Definition takes_exception (h : continuation_handler) : bool :=
   | Handler (_ :: _) _ _ => true
   end.
 
-(* Exception handlers are kept apart from the other continuations.
-   - A handler that says it is an exception handler
-     ([handler_is_exn_handler]) is not applied as an ordinary
-     continuation in the body of its [Let_cont], and has a parameter for
-     the exception. ([Trap_action]: "continuations cannot be used both
-     as an exception handler and as a normal continuation". When it
-     visits them, to_cmm fails on an [Apply_cont] of an exception handler
-     that has no [Pop] (To_cmm_expr.translate_raise) and on an exception
-     handler with no parameter (To_cmm_env.add_exn_handler).)
-   - A handler that does not say so is not used as an exception handler
-     there: no trap action names its continuation and no call has it as
-     its exception continuation.
-   - No handler of a recursive [Let_cont] is an exception handler
-     ([Let_cont_expr.create_recursive] fails on one), and none is used
-     as one.
-   - In code, [ways_out_well_formed], and the exception continuation is
-     not applied as an ordinary continuation.
+(* Exception handlers are kept apart from the other continuations:
+   - a handler marked as an exception handler ([handler_is_exn_handler])
+     has a parameter for the exception, and is not applied as an ordinary
+     continuation in the body of its [Let_cont]. [Trap_action] says that
+     "continuations cannot be used both as an exception handler and as a
+     normal continuation". Where it visits them, to_cmm fails on an
+     [Apply_cont] of an exception handler that has no [Pop]
+     (To_cmm_expr.translate_raise) and on an exception handler with no
+     parameter (To_cmm_env.add_exn_handler);
+   - a handler not so marked is not used as an exception handler there: no
+     trap action names its continuation and no call has it as its
+     exception continuation;
+   - no handler of a recursive [Let_cont] is an exception handler
+     ([Let_cont_expr.create_recursive] fails on one), and none is used as
+     one;
+   - in code, [ways_out_well_formed] holds, and the exception continuation
+     is not applied as an ordinary continuation.
 
    The model is stricter than the compiler here. Nothing in Flambda 2
-   checks that a continuation used as an exception handler says that it
-   is one, nor that an exception handler is not the return continuation
-   of a call: to_cmm treats an [Apply_cont] by whether the continuation
-   applied is an exception handler (To_cmm_expr.apply_cont, by
-   To_cmm_env.is_exn_handler) and does not look at the handler that a
-   trap action or a call names. The front end marks the handlers it
+   checks that a continuation used as an exception handler is marked as
+   one, nor that an exception handler is not the return continuation of a
+   call: to_cmm treats an [Apply_cont] by whether the continuation applied
+   is an exception handler (To_cmm_expr.apply_cont, by
+   To_cmm_env.is_exn_handler) and does not look at the handler that a trap
+   action or a call names. The front end marks the handlers that it
    installs, and Simplify removes the trap actions that name a handler
    when it clears the mark (Simplify_common.clear_demoted_trap_action).
-   Discrepancy C5-8.
+   Discrepancy C5-8. *)
 
-   The check goes by names and does not follow rebinding, so it may
-   refuse a term that binds one name twice, once as an exception
-   handler. *)
+(* CR-someday mshinwell: [exn_handlers_well_formed] goes by names and does
+   not follow rebinding, so it may refuse a term that binds one name twice,
+   once as an exception handler. *)
 Fixpoint exn_handlers_well_formed (e : expr) : bool :=
   match e with
   | Let _ _ _ body | Let_set_of_closures _ _ _ body =>
@@ -917,11 +893,11 @@ with code_exn_handlers_well_formed (c : code) : bool :=
     && exn_handlers_well_formed body
   end.
 
-(* A unit, as code: of the continuations it does not bind, only its
-   exception continuation is used as an exception handler, so its return
-   continuation is not; no call gives one of them extra arguments; and
-   its exception continuation is not applied as an ordinary
-   continuation. *)
+(* A unit is checked as code is: of the continuations that it does not
+   bind, only its exception continuation is used as an exception handler;
+   no call gives one of them extra arguments; its exception continuation
+   is not applied as an ordinary continuation; and its handlers pass
+   [exn_handlers_well_formed]. *)
 Definition unit_exn_handlers_well_formed (unit_exn : continuation)
     (e : expr) : bool :=
   ways_out_well_formed unit_exn e
@@ -960,8 +936,8 @@ Definition entry_of (k : continuation) (ds : demands) : entry :=
     else Entered_with_two_stacks
   end.
 
-(* The demands that are not on the continuations [ks], which go out of
-   scope. None may be for a stack that holds one of [ks]. *)
+(* The demands on continuations other than [ks], which go out of scope, or
+   [None] if one of those demands is for a stack that holds one of [ks]. *)
 Definition leave_scope (ks : list continuation) (ds : demands)
     : option demands :=
   let outer := filter (fun d => negb (among (fst d) ks)) ds in
@@ -969,9 +945,9 @@ Definition leave_scope (ks : list continuation) (ds : demands)
   then Some outer
   else None.
 
-(* An [Apply_cont] under the stack [ts]. A [Push] of [k] asks that the
-   handler [k] run under [ts], and goes on with [k] installed. A [Pop]
-   must be of the handler installed last. *)
+(* The demands of an [Apply_cont] under the stack [ts]. A [Push] of [k]
+   asks that the handler [k] run under [ts], and goes on with [k]
+   installed. A [Pop] must be of the handler installed last. *)
 Definition apply_cont_demands (ts : trap_stack) (ac : apply_cont)
     : option demands :=
   match ac_trap_action ac with
@@ -985,9 +961,9 @@ Definition apply_cont_demands (ts : trap_stack) (ac : apply_cont)
     end
   end.
 
-(* A call under the stack [ts]: its exception continuation is the
-   handler installed last, and runs under what is below it; the call
-   returns under [ts]. *)
+(* The demands of a call under the stack [ts]: its exception continuation
+   must be the handler installed last, and runs under what is below it;
+   the call returns under [ts]. *)
 Definition apply_demands (ts : trap_stack) (ap : apply_expr)
     : option demands :=
   match ts with
@@ -1009,10 +985,10 @@ Fixpoint arms_demands (ts : trap_stack) (arms : list (Z * apply_cont))
   end.
 
 (* The body of code starts with its exception continuation as the one
-   handler installed, returns so, and raises to it so. (Its return and
-   exception continuations are two names, by
-   FlambdaBindersSpec.binders_distinct: were they one, it would stand
-   for the return continuation, and a raise would return.) *)
+   handler installed, returns with that handler installed, and raises to
+   it with none. Its return and exception continuations are two names, by
+   FlambdaBindersSpec.binders_distinct; were they one, it would stand for
+   the return continuation, and a raise would return. *)
 Definition code_demands_met (ret exn : continuation) (ds : demands) : bool :=
   forallb
     (fun d =>
@@ -1020,8 +996,8 @@ Definition code_demands_met (ret exn : continuation) (ds : demands) : bool :=
        else (Pos.eqb (fst d) ret && trap_stack_eqb (snd d) [exn])%bool)
     ds.
 
-(* What has been found of the handlers of a recursive group: those
-   checked so far, and the demands of the body and of those. *)
+(* What is known of the handlers of a recursive group: those checked so
+   far, and the demands of the body and of those handlers. *)
 Definition group_state : Type := list continuation * demands.
 
 Fixpoint iterate {A : Type} (n : nat) (f : A -> option A) (x : A)
@@ -1035,51 +1011,48 @@ Fixpoint iterate {A : Type} (n : nat) (f : A -> option A) (x : A)
 
 (* The demands of an expression under the stack [ts], if it follows the
    discipline of trap actions:
-   - a [Pop] names the handler installed last. A raise is a [Pop] of the
+   - a [Pop] names the handler installed last; a raise is a [Pop] of the
      handler that it then applies;
    - the exception continuation of a call is the handler installed last;
-   - a continuation is entered with one stack, however it is reached:
-     all that apply it do so, after their trap actions, with the same
-     handlers installed, and its handler is checked under those. For an
-     exception handler, that stack is the one under it where it is
-     installed, which is the same at each [Push], and is what is left
-     when a raise or a call comes to it;
-   - a name that is on the stack is not bound again, and is not on the
-     stack of a continuation that is entered from outside its scope. So
-     a name on the stack means one handler.
-   The check is for a term whose binders are distinct
-   (FlambdaBindersSpec.binders_distinct, which a well-formed unit is
-   asked before this): it does not ask again that the continuations of
-   a recursive [Let_cont] have distinct names, nor that the return and
+   - a continuation is entered with one stack, however it is reached: all
+     that apply it do so, after their trap actions, with the same handlers
+     installed, and its handler is checked under those. For an exception
+     handler, that is the stack under it where it is installed, the same at
+     each [Push], and what is left when a raise or a call comes to it;
+   - a name on the stack is not bound again, and is not on the stack of a
+     continuation entered from outside its scope, so a name on the stack
+     means one handler.
+   The stack with which a continuation is entered is found from the
+   demands of the body of its [Let_cont] and, for a recursive one, of the
+   handlers of its group that are entered. A [Push] asks for an entry of
+   its handler even if nothing applies the handler. The stack of entry can
+   differ from the stack where the [Let_cont] stands: the front end enters
+   the body of a [try] with a [Push], and Simplify lifts continuations out
+   of handlers. A handler of which nothing asks an entry is not checked.
+   The check is for a term whose binders are
+   distinct (FlambdaBindersSpec.binders_distinct, which [well_formed_unit]
+   asks before this), so it does not ask again that the continuations of a
+   recursive [Let_cont] have distinct names, nor that the return and
    exception continuations of code are two names.
-   The stack with which a continuation is entered is not written in the
-   term: it is found from the applications of the continuation, in the
-   body of its [Let_cont] and, for a recursive one, in the handlers of
-   its group. It cannot be the stack where the [Let_cont] stands: the
-   front end defines the continuation of the body of a [try] outside
-   the [try] and enters it with a [Push], and Simplify lifts
-   continuations out of handlers. A handler that nothing applies is not
-   checked: it never runs.
 
-   The model is stricter than the compiler here, in part. Flambda 2
-   does not check handler names against the installed trap stack (a
-   review comment in terms/flambda.ml asks for a check of an
-   [Apply_cont] that has a trap action). The selection of
-   instructions asks that a continuation be reached with one stack
-   and that no [Pop] find the stack empty (backend/select_utils.ml,
-   [set_traps] and [combine_traps], which do not look at the handler
-   that a [Pop] names). A later pass stops the compiler where a [Pop]
-   of a jump or of a return names another handler than the one on top
-   ([Stack_offset_and_exn.process_basic] of the same file, run by
-   [update_cfg] from backend/cfg_selectgen.ml; on the other path of
-   the backend, [compute_block_end_trap_stack] of
-   backend/ssa/ssa.ml). So of the name of such a [Pop] the model asks
-   what the backend asks. Of a raise and of the exception continuation
-   of a call it asks more: to_cmm does not keep the handler that a
-   raise names (to_cmm/to_cmm_expr.ml, [translate_raise]) and does not
-   look at the one that a call names ([translate_apply]), and the
-   backend goes by the handler on top. The front end builds terms
-   that pass (from_lambda/lambda_to_flambda.ml, the case [Ltrywith];
+   The model is in part stricter than the compiler here. Flambda 2 does
+   not check handler names against the installed trap stack (a review
+   comment in terms/flambda.ml asks for a check of an [Apply_cont] that
+   has a trap action). The selection of instructions asks that a
+   continuation be reached with one stack and that no [Pop] find the stack
+   empty (backend/select_utils.ml, [set_traps] and [combine_traps], which
+   do not look at the handler that a [Pop] names). A later pass stops the
+   compiler where a [Pop] of a jump or of a return names another handler
+   than the one on top ([Stack_offset_and_exn.process_basic] of the same
+   file, run by [update_cfg] from backend/cfg_selectgen.ml; on the other
+   path of the backend, [compute_block_end_trap_stack] of
+   backend/ssa/ssa.ml). So the model asks of the name of such a [Pop] what
+   the backend asks. Of a raise and of the exception continuation of a
+   call it asks more: to_cmm does not keep the handler that a raise names
+   (to_cmm/to_cmm_expr.ml, [translate_raise]) and does not look at the one
+   that a call names ([translate_apply]), and the backend goes by the
+   handler on top. The front end builds terms that pass
+   (from_lambda/lambda_to_flambda.ml, the case [Ltrywith];
    closure_conversion.ml, [close_raise0]). Discrepancy C5-1. *)
 Fixpoint trap_demands (ts : trap_stack) (e : expr) : option demands :=
   match e with
@@ -1110,8 +1083,8 @@ Fixpoint trap_demands (ts : trap_stack) (e : expr) : option demands :=
     else
       let* ds := trap_demands ts body in
       (* Each pass checks the handlers that are known to be entered and
-         have not been checked; as many passes as handlers reach them
-         all, which the test after the passes confirms. *)
+         are not checked yet. As many passes as there are handlers reach
+         them all; the test after the passes confirms it. *)
       let pass (state : group_state) : option group_state :=
         fold_left
           (fun state '(k, h) =>
@@ -1181,24 +1154,21 @@ Definition traps_well_formed (unit_exn : continuation) (e : expr) : bool :=
 (* One value for each continuation of a unit                                *)
 (* ======================================================================== *)
 
-(* Whether the [Apply_cont] gives [k] one argument, if it is [k] that it
-   applies. A raise is counted as any other: its one argument is the
-   exception. *)
+(* Whether the [Apply_cont] gives [k] one argument, if it applies [k]. A
+   raise counts as any other: its one argument is the exception. *)
 Definition gives_one (k : continuation) (ac : apply_cont) : bool :=
   negb (Pos.eqb k (ac_continuation ac)) || Nat.eqb (length (ac_args ac)) 1.
 
 (* Whether every use of [k] in the expression gives it one value: an
-   [Apply_cont], or an arm of a [Switch], that applies [k] has one
-   argument; a call that returns to [k] has a return arity of one
-   variable, unarized; and a call whose exception continuation is [k]
-   gives it no extra argument, so the exception alone. The last is
-   what [gives_extra_args] tests, and [ways_out_well_formed] asks it
-   of each continuation that is free in a unit or in the body of code;
-   it is asked here again, of [k] by its name, so that this one test
-   says all that [k] is given, whether or not [k] is free in the
-   expression. Code is not looked into, as [k] is not in scope there.
-   As [applies_cont], this goes by the name and does not follow
-   rebinding. *)
+   [Apply_cont] or an arm of a [Switch] that applies [k] has one argument;
+   a call that returns to [k] has a return arity of one variable,
+   unarized; and a call whose exception continuation is [k] gives it no
+   extra argument, so the exception alone. [ways_out_well_formed] asks the
+   last of each continuation free in a unit or in the body of code; it is
+   asked here again of [k] by its name, so that this one test says all
+   that [k] is given. Code is not looked into, as [k] is not in scope
+   there. As [applies_cont] does, this goes by the name and does not
+   follow rebinding. *)
 Fixpoint gives_one_value (k : continuation) (e : expr) : bool :=
   match e with
   | Let _ _ _ body | Let_set_of_closures _ _ _ body | Let_static _ body =>
@@ -1224,11 +1194,10 @@ with handler_gives_one_value (k : continuation) (h : continuation_handler)
 
 (* The exception continuation of each piece of code that the expression
    binds, at any depth, is given one value in the body of that code
-   ([gives_one_value]). No call returns to the exception continuation
-   of code and nothing but a raise applies it
-   ([code_exn_handlers_well_formed]), so this is of the raises to it
-   and of the calls that have it as their exception continuation: each
-   gives the exception and nothing else. *)
+   ([gives_one_value]). Since no call returns to it and nothing but a
+   raise applies it ([code_exn_handlers_well_formed]), this is about the
+   raises to it and the calls that have it as their exception
+   continuation: each gives the exception and nothing else. *)
 Fixpoint code_raises_one_value (e : expr) : bool :=
   match e with
   | Let _ _ _ body | Let_set_of_closures _ _ _ body =>
@@ -1258,52 +1227,37 @@ with raises_of_code_one_value (c : code) : bool :=
   end.
 
 (* The two continuations of a unit, and the exception continuation of
-   each piece of code that it binds, are given one value wherever they
-   are used: the return continuation of the unit the module block, and
-   an exception continuation the exception.
-   - An [Apply_cont], or an arm of a [Switch], that applies the return
-     continuation of the unit has one argument, and a call that
-     returns to it has a return arity of one variable, unarized.
-   - A raise to the exception continuation of the unit, or of code,
-     has one argument. Nothing but a raise applies such a continuation
-     and no call returns to it ([unit_exn_handlers_well_formed],
-     [code_exn_handlers_well_formed]).
-   - A call that has one of them as its exception continuation gives
-     it no extra argument. [ways_out_well_formed] asks this already of
-     each of them that is free in the unit, or in the body of the
-     code; it is asked here again by the name.
-   Nothing is asked here of the return continuation of code.
-
-   Without this a unit could leave with any number of values: a way
-   out of the term ends the run whatever the values that it is applied
-   to (FlambdaControlFlowSpec.apply_cont_value), having no arity to test
-   them against. It is a count and no agreement of kinds: nothing is
-   asked of the kind of the value, nor of the kind that the return
-   arity of the call gives.
+   each piece of code that it binds, are given one value at each use
+   ([gives_one_value]). Nothing but a raise
+   applies an exception continuation of the unit or of code
+   ([unit_exn_handlers_well_formed], [code_exn_handlers_well_formed]).
+   Without this check a unit could exit with any number of values: a way
+   out of the term ends the run whatever the values that it is applied to
+   (FlambdaControlFlowSpec.apply_cont_value), as it has no arity to test
+   them against.
 
    The model is stricter than the compiler here. Simplify declares the
    return continuation of a unit with one parameter, of kind value
-   (Simplify.run), and the exception continuation of a unit and of
-   code with one (Simplify_expr.simplify_toplevel_common). It stops on
-   a use that gives another number of values where it visits the use
-   and nowhere else, and only by accident (an [Invalid_argument] in
-   Continuation_uses_env.add_continuation_use, which pairs the values
-   with the arity before Continuation_uses.add_use compares the two).
-   to_cmm gives the return continuation of a unit a handler of one
-   parameter (To_cmm.unit0). Nothing is checked where a unit is made
-   (Flambda_unit.create). It is an invariant of what the front end
-   builds. The one use of the return continuation of a unit gives it
-   the symbol of the module
-   (Closure_conversion.wrap_final_module_block; close_program makes
-   the continuation, so the program that it is given cannot name it).
-   A raise gives the exception followed by the extra arguments of its
-   exception continuation (Closure_conversion.close_raise0), and the
-   front end gives extra arguments to the handlers of a [try] alone,
-   as is said at [ways_out_well_formed]. Discrepancy C0-6.
+   (Simplify.run), and the exception continuation of a unit and of code
+   with one (Simplify_expr.simplify_toplevel_common). It stops on a use
+   that gives another number of values only where it visits the use, and
+   by accident (an [Invalid_argument] in
+   Continuation_uses_env.add_continuation_use, which pairs the values with
+   the arity before Continuation_uses.add_use compares the two). to_cmm
+   gives the return continuation of a unit a handler of one parameter
+   (To_cmm.unit0). Nothing is checked where a unit is made
+   (Flambda_unit.create): it is an invariant of what the front end builds.
+   The one use of the return continuation of a unit gives it the symbol of
+   the module (Closure_conversion.wrap_final_module_block; close_program
+   makes the continuation, so the program that it is given cannot name
+   it). A raise gives the exception followed by the extra arguments of its
+   exception continuation (Closure_conversion.close_raise0), and the front
+   end gives extra arguments only to the handlers of a [try], as the
+   comment at [ways_out_well_formed] says. Discrepancy C0-6. *)
 
-   The check goes by names and does not follow rebinding, so it may
-   refuse a term that binds the name of one of these continuations
-   again. *)
+(* CR-someday mshinwell: [unit_exits_one_value] goes by names and does not
+   follow rebinding, so it may refuse a term that binds again the name of
+   a continuation of the unit or of the exception continuation of code. *)
 Definition unit_exits_one_value (unit_return unit_exn : continuation)
     (e : expr) : bool :=
   gives_one_value unit_return e
@@ -1320,17 +1274,15 @@ Definition unit_exits_one_value (unit_return unit_exn : continuation)
    that has none ("Missing callee"). [Apply_expr.create] and
    [Apply_expr.with_call_kind] run the invariant, so a call that one of
    them has made has passed it. The model has no effect operation
-   (FlambdaModel.call_kind), so the condition here is that a call with
-   no callee is direct. It is row 14 of the table of
-   requests/C0-well-formed.md.
+   (FlambdaModel.call_kind), so the condition here is that a call with no
+   callee is direct.
 
-   The machine gives a meaning to a direct call with no callee only:
-   any other call with no callee is undefined
-   (FlambdaCallSpec.shape_of_no_callee_call). So the condition
-   changes the meaning of no unit; it says of a unit what the compiler
-   says of every call that it builds.
+   In the machine, a call with no callee is undefined unless it is direct
+   (FlambdaCallSpec.shape_of_no_callee_call). So the condition changes the
+   meaning of no unit; it says of a unit what the compiler says of every
+   call that it builds. *)
 
-   CR mshinwell: [Apply_expr.erase_callee] sets the callee to none
+(* CR mshinwell: [Apply_expr.erase_callee] sets the callee to none
    without running the invariant, so it could make a call with no
    callee of a call that is not direct. It is used in one place, in
    Simplify (simplify/simplify_apply_expr.ml, rebuild_apply), where the
@@ -1343,7 +1295,8 @@ Definition call_callee_well_formed (ap : apply_expr) : bool :=
   | None, (Indirect_unknown_arity | Indirect_known_arity _) => false
   end.
 
-(* Every call of the expression, in handlers and in code too. *)
+(* Every call of the expression, including those in handlers and in code,
+   passes [call_callee_well_formed]. *)
 Fixpoint no_callee_calls_direct (e : expr) : bool :=
   match e with
   | Let _ _ _ body | Let_set_of_closures _ _ _ body =>
@@ -1378,30 +1331,23 @@ with code_no_callee_calls_direct (c : code) : bool :=
 (* ======================================================================== *)
 
 (* What a unit is given by where it is run: the continuation that it
-   returns to and its exception continuation. These are the parts of
-   the compiler's [Flambda_unit.t] that the conditions need
-   (return_continuation and exn_continuation there). It has more: the
-   module symbol and the region of the unit, for two. What else of it a
-   condition comes to need is to be a field here, so that no use of
-   [well_formed_unit] changes. *)
+   returns to and its exception continuation. These are the parts of the
+   compiler's [Flambda_unit.t] that the conditions need (return_continuation
+   and exn_continuation there); it has more, such as the module symbol and
+   the region of the unit. *)
 Record unit_interface : Type := Unit_interface {
   unit_return : continuation;
   unit_exn : continuation
 }.
 
-(* A unit, with its interface: its static bindings are outside loops
-   and code, and bind each code id and each symbol once; its variables
-   and its continuations are in scope, the names of each binder are
-   distinct and its code has no free name but its own binders; its sets
-   of closures are whole; its numbers are in range; its exception
-   handlers are apart from its other continuations; it follows the
-   discipline of trap actions; its two continuations, and the
-   exception continuation of its code, are each given one value; and
-   each of its calls that has no callee is direct. The conditions are
-   in the order of the rows of the table of
-   requests/C0-well-formed.md (1, 2, 3, 5, 6, 7 and 8), then rows 11
-   and 12 of requests/C5-exceptions.md, then rows 13 and 14 of
-   requests/C0-well-formed.md. *)
+(* A unit with its interface is well formed when its static bindings are
+   outside loops and code and bind each code id and each symbol once; its
+   variables and continuations are in scope, the names of each binder are
+   distinct and its code is closed; its sets of closures are whole; its
+   numbers are in range; its exception handlers are kept apart from its
+   other continuations; it follows the discipline of trap actions; its two
+   continuations, and the exception continuation of its code, are each
+   given one value; and each of its calls that has no callee is direct. *)
 Definition well_formed_unit (u : unit_interface) (e : expr) : bool :=
   statics_outside_loops_and_code true e
   && distinct (static_names code_ids_of_binding e)
@@ -1420,14 +1366,14 @@ Definition well_formed_unit (u : unit_interface) (e : expr) : bool :=
 (* One value for each continuation of a unit: examples                      *)
 (* ======================================================================== *)
 
-(* Examples. The return continuation of the unit is [1] and its
-   exception continuation [2]. The first unit binds a symbol and gives
-   it, alone, to its return continuation, as the front end makes a unit
-   end. Each of the four others gives one continuation two values: the
-   return continuation of the unit, by an [Apply_cont]; the same, by a
-   call that returns to it at a return arity of two values; the
-   exception continuation of the unit, by a raise; and the exception
-   continuation of code that the unit binds, by a raise in that code. *)
+(* Examples. The return continuation of the unit is [1] and its exception
+   continuation [2]. The first unit binds a symbol and gives it alone to
+   its return continuation, as the front end makes a unit end. Each of the
+   four others gives one continuation two values: the return continuation
+   of the unit, by an [Apply_cont]; the same, by a call that returns to it
+   with a return arity of two values; the exception continuation of the
+   unit, by a raise; and the exception continuation of code that the unit
+   binds, by a raise in that code. *)
 Definition exits_example_interface : unit_interface :=
   Unit_interface 1%positive 2%positive.
 
@@ -1478,9 +1424,9 @@ Definition fails_exits_alone (u : unit_interface) (e : expr) : Prop :=
   ∧ unit_exits_one_value (unit_return u) (unit_exn u) e = false
   ∧ no_callee_calls_direct e = true.
 
-(* The first unit is well-formed. Each of the others fails
-   [unit_exits_one_value] and no other condition: the condition is not
-   implied by the others. *)
+(* The first unit is well formed. Each of the others fails
+   [unit_exits_one_value] and no other condition, so that condition does
+   not follow from the others. *)
 Definition unit_exits_one_value_examples_statement : Prop :=
   well_formed_unit exits_example_interface exits_example_one = true
   ∧ fails_exits_alone exits_example_interface exits_example_return_two
@@ -1528,19 +1474,19 @@ Definition symbol_bound (statics : static_env) (s : symbol) : bool :=
   | None => false
   end.
 
-(* A group binds a name twice, or a name that is bound already. *)
+(* Whether a group binds a name twice, or a name that is bound already. *)
 Definition rebinds (names_of : static_binding -> list positive)
     (is_bound : positive -> bool) (bindings : list static_binding) : bool :=
   negb (distinct (flat_map names_of bindings))
   || existsb is_bound (flat_map names_of bindings).
 
-(* The callee is a closure of code whose body binds something static,
-   or a partial application of one; or the call has no callee, and the
-   body of the code that it names binds something static. (The call is
-   undefined where it runs that code; with fewer arguments than the code
-   has parameters it runs none. A call made where a continuation is
-   applied, of the result of the full call inside an over-application,
-   is not looked at here.) *)
+(* Whether the callee of the call is a closure of code whose body binds
+   something static, or a partial application of one, or, for a direct
+   call with no callee, whether the code that it names binds something
+   static. This holds even where the call only builds a partial
+   application. The call that an over-application makes of
+   the result of the full call, where a continuation is applied, is not
+   looked at here. *)
 Definition calls_code_binding_statics (ap : apply_expr) (vars : env)
     (statics : static_env) : bool :=
   match ap_callee ap with
@@ -1574,9 +1520,9 @@ Definition calls_code_binding_statics (ap : apply_expr) (vars : env)
     end
   end.
 
-(* The state is one the machine makes undefined to keep static bindings
-   from being executed twice, or, at an [Apply], would if the call ran
-   the code of its callee. *)
+(* Whether the state is one that the machine makes undefined to keep
+   static bindings from being executed twice or, at an [Apply], one that
+   it would make undefined if the call ran the code of its callee. *)
 Definition static_fault (s : state) : bool :=
   match state_expr s with
   | Let_static bindings _ =>
@@ -1600,12 +1546,11 @@ Definition well_formed_never_faults_statement : Prop :=
 (* A well-formed unit reads no name that is not bound                       *)
 (* ======================================================================== *)
 
-(* No state of the run of a well-formed unit reads a variable that has no
-   value, and if the run ends, it is by the continuation that the unit
-   returns to or by its exception continuation. This is
-   FlambdaScopeSpec.unit_run_statement of a well-formed unit; the test
-   [reads_unbound_variable] is defined there. It says nothing yet of
-   symbols and code ids: that is row 4 of the table. *)
+(* If the run of a well-formed unit on its own is defined, no state that it
+   reaches reads a variable that has no value, and if it exits, it does so
+   by the return or the exception continuation of the unit. This is
+   FlambdaScopeSpec.unit_run_statement for a well-formed unit;
+   [reads_unbound_variable] is defined there. *)
 Definition well_formed_names_bound_statement : Prop :=
   ∀ (u : unit_interface) (e : expr) (n : nat),
     well_formed_unit u e = true ->

@@ -26,17 +26,15 @@
  ******************************************************************************)
 
 
-(* Examples of typing environments, with the environments of the machine
-   that satisfy them and some that do not.
+(* Examples of when a machine environment satisfies a typing environment.
 
-   This file is to be reviewed with FlambdaTypingEnvSpec.v: it is there
-   to show that what that file states does not hold vacuously, and what
-   it says in the cases that its header singles out (a name that has no
-   value at run time, a variable that stands for nothing in a run, a
-   symbol, code, poison). An environment that is satisfied is shown to
-   be so strictly where it is; one that is not is shown not to be even
-   with the names that hold poison exempt. The proofs are in
-   FlambdaTypingEnvExamplesProofs.v, which needs no review.
+   This file is to be reviewed with FlambdaTypingEnvSpec.v. The examples
+   show that what that file states does not hold vacuously, and what it
+   says of a name that has no value at run time, a variable that stands
+   for nothing in a run, a symbol, code and poison. The examples
+   distinguish strict satisfaction from satisfaction with the poison
+   exemption. Some fail even with that exemption. The README.md of
+   middle_end/flambda2/rocq/ explains the terms valuation and satisfies.
 
    The first example is the environment that Simplify has built when it
    reaches the last line of
@@ -48,16 +46,9 @@
 
    where [p] is a parameter known to be the tagged immediate 7 or 8. It
    is built with the functions of FlambdaTypingEnv.v, called as the
-   compiler calls them:
-   - [p] is defined and given its type;
-   - [x] is defined with the alias type [= p]: the aliases make [p] the
-     canonical element of the two, [p] being bound earlier, and the type
-     of [x], the name demoted, becomes [= p];
-   - [c] is defined with the type of the closures of exactly that set,
-     in which [x] has been replaced by its canonical element [p];
-   - [y] is defined with the type of the value slot, [= p], as [x] was.
-   Then [Typing_env.type_simple_in_term_exn] answers [p] for [y], so the
-   last line is [apply_cont k p]. *)
+   compiler calls them: [x] and [y] get the alias type [= p], and the
+   type of [c] has [p] in place of [x]. So the last line becomes
+   [apply_cont k p]. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
@@ -81,12 +72,10 @@ Definition example_y : variable := 4%positive.
 Definition example_f : code_id := 1%positive.
 Definition example_w : value_slot := 1%positive.
 
-(* What [Meet_env.add_equation] comes to when it gives the alias type
-   [= s] to a variable that has just been defined, whose type is still
-   unknown: the aliases record that the two are equal
-   ([Typing_env.add_alias]), and the name demoted gets the alias type of
-   the canonical element ([Meet_env.record_demotion]; there is no type
-   to meet). The two simples given are to be canonical. *)
+(* What [Meet_env.add_equation] does when it gives the alias type [= s]
+   to a variable just defined: [Typing_env.add_alias] records the two as
+   equal, and the one that is no longer canonical gets the alias type of
+   the other ([Meet_env.record_demotion]). Both must be canonical. *)
 Definition add_alias_of_new_variable (tenv : Typing_env.t) (x : variable)
     (kind : flambda_kind) (s : simple) : option Typing_env.t :=
   match Typing_env.add_alias tenv (Var x) s with
@@ -98,10 +87,9 @@ Definition add_alias_of_new_variable (tenv : Typing_env.t) (x : variable)
   | Some Unknown | Some Bottom | None => None
   end.
 
-(* The type that Simplify gives [c]
-   ([Simplify_set_of_closures]): the closure at the one function slot of
-   a set with exactly that function, of code [f], and the value slot
-   [w], which holds [p]. *)
+(* The type that Simplify gives [c] ([Simplify_set_of_closures]): the
+   closure at the one function slot of a set with only that function, of
+   code [f], whose value slot [w] holds [p]. *)
 Definition example_closure_type : flambda_type :=
   exactly_this_closure unnamed_function_slot
     [(unnamed_function_slot, Or_unknown.Known (Function_type example_f))]
@@ -146,44 +134,45 @@ Definition example_vars (vp vy : value) : env :=
 
 Definition tagged (i : Z) : value := Value_const (Tagged_immediate i).
 
-(* The environment is built. *)
+(* The construction of [example_env] succeeds. *)
 Definition example_env_built_statement : Prop :=
   ∃ tenv : Typing_env.t, example_env = Some tenv.
 
-(* It is satisfied, strictly, by the machine where [p] holds 7 and the
-   term has run to its last line, with nothing in the static
-   environment: the code [f] of the closure is not bound there, and
-   nothing is asked of it. *)
+(* The environment is satisfied strictly by the machine at the last
+   line where [p] holds 7, with an empty static environment: the code
+   [f] of the closure is not bound there, and nothing is asked of it. *)
 Definition example_env_satisfied_statement : Prop :=
   ∀ tenv : Typing_env.t,
     example_env = Some tenv ->
     env_satisfies_strictly tenv empty_static_env
       (example_vars (tagged 7) (tagged 7)).
 
-(* It is not where [p] holds 9, which is not of its type... *)
+(* It is not satisfied where [p] holds 9, which does not have its
+   type. *)
 Definition example_env_wrong_type_statement : Prop :=
   ∀ tenv : Typing_env.t,
     example_env = Some tenv ->
     ~ env_satisfies tenv empty_static_env
         (example_vars (tagged 9) (tagged 9)).
 
-(* ... nor where [y] and [p] hold different values, though each is 7
-   or 8: the type of [y] is the alias of [p], and the aliases say that
-   the two are equal... *)
+(* Nor is it satisfied where [p] holds 7 and [y] holds 8: the type of
+   [y] is the alias type of [p], and the aliases say that the two are
+   equal. *)
 Definition example_env_wrong_alias_statement : Prop :=
   ∀ tenv : Typing_env.t,
     example_env = Some tenv ->
     ~ env_satisfies tenv empty_static_env
         (example_vars (tagged 7) (tagged 8)).
 
-(* ... nor where a variable in scope has no value. *)
+(* Nor is it satisfied where only [p] has a value: the machine must bind
+   every variable that may occur in terms. *)
 Definition example_env_unbound_statement : Prop :=
   ∀ tenv : Typing_env.t,
     example_env = Some tenv ->
     ~ env_satisfies tenv empty_static_env [(example_p, tagged 7)].
 
-(* The canonical element of [y] is [p], and its type the alias to it:
-   Simplify writes [p] for [y]. *)
+(* The canonical element of [y] is [p], and the type of [y] is the alias
+   type of [p], so Simplify writes [p] for [y]. *)
 Definition example_env_canonical_statement : Prop :=
   ∀ tenv : Typing_env.t,
     example_env = Some tenv ->
@@ -191,11 +180,10 @@ Definition example_env_canonical_statement : Prop :=
       (Var example_y)
     = Some (Some (alias_type_of Value (Var example_p), Var example_p)).
 
-(* Poison. Where [p] holds poison, as a parameter that stands for a
-   field of an inactive case of a variant does, nothing is asked of its
-   type if the names that hold poison are exempt: the environment is
-   satisfied where the other names hold what they must, the same
-   poison... *)
+(* Poison, which a parameter for a field of an inactive variant case can
+   hold. Where [p], [x] and [y] hold poison of kind [Value], and [c] holds
+   it in slot [w], the environment is satisfied with the names that hold
+   poison exempt: of their types only the kind is asked. *)
 Definition poison (k : flambda_kind) : value := Value_const (Poison k).
 
 Definition example_env_poison_statement : Prop :=
@@ -204,17 +192,16 @@ Definition example_env_poison_statement : Prop :=
     env_satisfies tenv empty_static_env
       (example_vars (poison Value) (poison Value)).
 
-(* ... but not strictly... *)
+(* It is not satisfied strictly there. *)
 Definition example_env_poison_not_strictly_statement : Prop :=
   ∀ tenv : Typing_env.t,
     example_env = Some tenv ->
     ~ env_satisfies_strictly tenv empty_static_env
         (example_vars (poison Value) (poison Value)).
 
-(* ... and there the statements about types are not to be had: poison
-   has the alias type of [p], and does not have the type that the environment
-   finds for [p]. So an alias to an exempt name may not be replaced by
-   the type of the name. *)
+(* There poison has the alias type of [p] but not the type that the
+   environment finds for [p]. So an alias type of a name that is exempt
+   may not be replaced by the type of the name. *)
 Definition example_env_poison_alias_type_statement : Prop :=
   ∀ tenv : Typing_env.t,
     example_env = Some tenv ->
@@ -227,12 +214,10 @@ Definition example_env_poison_alias_type_statement : Prop :=
           (example_vars (poison Value) (poison Value)) (poison Value)
           (these_tagged_immediates [7; 8]).
 
-(* A relation on a name that holds poison. Where a field of an inactive
-   case of a variant is unboxed in turn, unboxing passes poison for the
-   field and 0 for the parameter that stands for [Is_int] of it, whose
-   type is that relation. Here [p] is the field and [i] the parameter.
-   Where [p] holds an immediate and [i] holds 1 the environment is
-   satisfied strictly... *)
+(* A relation on a name that holds poison. When a field [p] of an inactive
+   variant case is itself unboxed, unboxing passes poison for [p] and 0
+   for [i], the parameter for [Is_int] of [p], whose type is that
+   relation. *)
 Definition example_i : variable := 8%positive.
 
 Definition example_relation_env : Typing_env.t :=
@@ -247,27 +232,29 @@ Definition example_relation_env : Typing_env.t :=
   Typing_env.replace_equation tenv (Name_var example_i)
     (is_int_for_scrutinee (Name_var example_p)).
 
+(* The environment is satisfied strictly where [p] holds an immediate
+   and [i] holds 1. *)
 Definition example_relation_env_immediate_statement : Prop :=
   env_satisfies_strictly example_relation_env empty_static_env
     [(example_i, Value_const (Naked_immediate 1)); (example_p, tagged 5)].
 
-(* ... and where [p] holds poison and [i] holds 0 it is satisfied with
-   poison exempt: no relation is true of a scrutinee that holds poison,
-   and [i], whose type is a relation on [p], is exempt with [p]. *)
+(* Where [p] holds poison and [i] holds 0, it is satisfied with poison
+   exempt: [p] holds poison, and [i] is exempt because its type is an
+   [Is_int] relation on [p]. *)
 Definition example_relation_env_poison_statement : Prop :=
   env_satisfies example_relation_env empty_static_env
     [(example_i, Value_const (Naked_immediate 0)); (example_p, poison Value)].
 
-(* Back to the first environment: it is not satisfied where [y], an
-   alias of [p], holds something else than [p]: the aliases are exact,
-   poison or not... *)
+(* [example_env] is not satisfied where [p] holds poison and [y], an
+   alias of [p], holds 7: the aliases must hold, poison or not. *)
 Definition example_env_poison_alias_statement : Prop :=
   ∀ tenv : Typing_env.t,
     example_env = Some tenv ->
     ~ env_satisfies tenv empty_static_env
         (example_vars (poison Value) (tagged 7)).
 
-(* ... nor where [p] holds the poison of another kind than its own. *)
+(* Nor is it satisfied where [p] holds poison of a kind other than its
+   own. *)
 Definition example_env_poison_kind_statement : Prop :=
   ∀ (tenv : Typing_env.t) (v : value),
     example_env = Some tenv ->
@@ -278,10 +265,9 @@ Definition example_env_poison_kind_statement : Prop :=
 (* A name that has no value at run time                                     *)
 (* ======================================================================== *)
 
-(* The environment in which the body of the code [f] is simplified: the
-   one above, where the closure is made, with the variables bound so far
-   out of scope ([Typing_env.closure_env]) and the closure being called
-   defined, with the type of [c]. *)
+(* The environment in which the body of [f] is simplified:
+   [Typing_env.closure_env] of [example_env], which puts its variables out
+   of scope in terms, with the closure called defined as an alias of [c]. *)
 Definition example_my_closure : variable := 5%positive.
 
 Definition example_body_env : option Typing_env.t :=
@@ -293,7 +279,7 @@ Definition example_body_env : option Typing_env.t :=
   in
   add_alias_of_new_variable tenv example_my_closure Value (Var example_c).
 
-(* In the body the machine has the closure called and no other
+(* In the body the machine binds the closure called and no other
    variable: [p], [x], [c] and [y] have no value there. *)
 Definition example_body_vars (v : value) : env :=
   [(example_my_closure, Value_closure example_f [(example_w, v)])].
@@ -301,7 +287,8 @@ Definition example_body_vars (v : value) : env :=
 Definition example_body_env_built_statement : Prop :=
   ∃ tenv : Typing_env.t, example_body_env = Some tenv.
 
-(* [p] is bound in the environment and may not occur in a term. *)
+(* [p] is bound in the environment but may not occur in a term; the
+   closure called may. *)
 Definition example_body_env_scope_statement : Prop :=
   ∀ tenv : Typing_env.t,
     example_body_env = Some tenv ->
@@ -309,17 +296,17 @@ Definition example_body_env_scope_statement : Prop :=
     ∧ ~ in_scope_in_terms tenv example_p
     ∧ in_scope_in_terms tenv example_my_closure.
 
-(* The environment is satisfied, strictly, where the value slot of the
-   closure called holds 7: the valuation gives [p] that value... *)
+(* The environment is satisfied strictly where the value slot of the
+   closure called holds 7: the valuation gives [p] that value. *)
 Definition example_body_env_satisfied_statement : Prop :=
   ∀ tenv : Typing_env.t,
     example_body_env = Some tenv ->
     env_satisfies_strictly tenv empty_static_env
       (example_body_vars (tagged 7)).
 
-(* ... and is not where it holds 9: [p] would have to be 9, as the slot
-   is, and its type says 7 or 8. So what is known of a variable that is
-   out of scope constrains the values that are in scope. *)
+(* It is not satisfied where the slot holds 9: [p] would have to be 9,
+   as the slot is, and its type says 7 or 8. So what is known of a
+   variable out of scope constrains the values in scope. *)
 Definition example_body_env_wrong_slot_statement : Prop :=
   ∀ tenv : Typing_env.t,
     example_body_env = Some tenv ->
@@ -329,15 +316,11 @@ Definition example_body_env_wrong_slot_statement : Prop :=
 (* A variable that stands for nothing in a run                              *)
 (* ======================================================================== *)
 
-(* The environment of the handler of a continuation with one parameter
-   [q], which one use calls with the immediate 0 and another with a
-   block of tag 0 whose one field is a variable bound at that use,
-   known there to be the tagged immediate 4 or 5. The join brings that
-   variable in, [e], in types only and with its type, and gives [q] the
-   type "the immediate 0, or a block of tag 0 whose field is [e]". (The
-   differential tests of the types run the compiler's two joins on
-   this: both answer so; the n-way join also gives the variant a
-   variable for [Is_int] of [q].) *)
+(* The handler of a continuation with parameter [q]: one use passes the
+   immediate 0, the other a block of tag 0 whose field is a variable known
+   there to be the tagged immediate 4 or 5. The join brings that variable
+   in as [e], in types only, and gives [q] the type "the immediate 0, or a
+   block of tag 0 whose field is [e]". *)
 Definition example_q : variable := 6%positive.
 Definition example_e : variable := 7%positive.
 
@@ -365,41 +348,38 @@ Definition example_join_env : Typing_env.t :=
   Typing_env.replace_equation tenv (Name_var example_q) example_join_type.
 
 (* In a run that comes through the first use, [q] holds 0 and [e]
-   stands for nothing: the environment is satisfied, strictly, by the
-   valuation that gives [e] no value. (Here a value of the type of [e]
-   exists and would do as well; in general none need exist in such a
-   run.) *)
+   stands for nothing: the environment is satisfied strictly by the
+   valuation that gives [e] no value. *)
 Definition example_join_env_immediate_statement : Prop :=
   env_satisfies_strictly example_join_env empty_static_env
     [(example_q, tagged 0)].
 
 (* In a run that comes through the second, [q] holds a block whose
-   field is 4, and the valuation gives [e] that value... *)
+   field is 4, and the valuation gives [e] that value. *)
 Definition example_join_env_block_statement : Prop :=
   env_satisfies_strictly example_join_env empty_static_env
     [(example_q, Value_block 0 [tagged 4])].
 
-(* ... and the environment is not satisfied where the field is 6: [e]
-   would have to be 6, as the field is, and its type says 4 or 5. *)
+(* The environment is not satisfied where the field is 6: [e] would
+   have to be 6, as the field is, and its type says 4 or 5. *)
 Definition example_join_env_wrong_block_statement : Prop :=
   ~ env_satisfies example_join_env empty_static_env
       [(example_q, Value_block 0 [tagged 6])].
 
 (* An environment that is not bottom, in which a variable that exists
-   only in types has the type bottom. [Meet_env] makes such
-   environments when it is told not to raise on bottom
-   ([add_concrete_equation_on_canonical_name], which then gives the name
-   the type bottom with [Typing_env.replace_equation]); the binary join
-   works in one. It is satisfied, strictly, by the valuations that give
-   the variable no value, and by no other. So that the type of a name
-   is bottom says that a program point is not reached only of a name
-   that has a value there. *)
+   only in types has the type bottom. [Meet_env] makes such environments
+   when told not to raise on bottom ([add_concrete_equation_on_canonical_name]);
+   the binary join works in one. *)
 Definition example_absent_env : Typing_env.t :=
   Typing_env.replace_equation
     (Typing_env.add_variable_definition Typing_env.create example_e Value
        Name_mode.in_types)
     (Name_var example_e) (bottom Value).
 
+(* It is satisfied strictly by exactly the valuations that give the
+   variable no value. So a name whose type is bottom may just have no
+   value; only for a name that has a value does the type bottom show that
+   the program point is not reached. *)
 Definition example_absent_env_satisfied_statement : Prop :=
   ∀ (statics : static_env) (valuation : env),
     typing_env_satisfied_strictly statics valuation example_absent_env
@@ -411,9 +391,9 @@ Definition example_absent_env_satisfied_statement : Prop :=
 
 Definition example_s : symbol := 1%positive.
 
-(* A symbol that is defined and has no equation: its type is that of the
-   values that are not null, which a symbol is whatever the static
-   environment binds it to, or does not. *)
+(* A symbol that is defined and has no equation has the type of the
+   values that are not null. A symbol is such a value whatever the
+   static environment binds it to, or if it binds it to nothing. *)
 Definition example_defined_symbol_statement : Prop :=
   ∀ (statics : static_env) (vars : env),
     env_satisfies_strictly
@@ -429,8 +409,9 @@ Definition example_symbol_env : Typing_env.t :=
     (immutable_block false 0 (Scannable Value_only) Alloc_mode.Heap
        [these_tagged_immediates [1]]).
 
-(* It is satisfied where the static environment binds the symbol to such
-   a block, and not where it does not bind it. *)
+(* It is satisfied strictly where the static environment binds the
+   symbol to such a block, and not satisfied where it does not bind
+   it. *)
 Definition example_symbol_env_satisfied_statement : Prop :=
   env_satisfies_strictly example_symbol_env
     (Static_env [] [(example_s, Static_block 0 [tagged 1])]) [].

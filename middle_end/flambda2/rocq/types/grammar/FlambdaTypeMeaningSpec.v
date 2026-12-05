@@ -34,313 +34,26 @@
    such definition to compare with: what a type means there is what
    [Meet], [Join] and the provers ([Provers], [Expand_head]) take it to
    mean, and those are the files to read this against, with the creation
-   functions of [Type_grammar] and [More_type_creators]. Every later
-   statement about types (the environment, meet, join, the provers) is
-   made with [type_satisfied], so a mistake here is a mistake in all of
-   them.
+   functions of [Type_grammar] and [More_type_creators].
 
    The compiler has two implementations of meet and join: [Meet_and_join]
-   (meet_and_join.ml, with join_levels_old.ml), which is the one it runs
-   unless told otherwise, at every optimisation level, and
-   [Meet_and_n_way_join], which it runs for the n-way join algorithm
-   and for match-in-match ([Meet.meet] chooses, by
-   [Flambda_features.use_n_way_join]). A function named below is in
-   both under that name unless one is said; where the two differ it is
-   said.
+   (meet_and_join.ml, with join_levels_old.ml), its default, and
+   [Meet_and_n_way_join], for the n-way join and match-in-match;
+   [Meet.meet] chooses by [Flambda_features.use_n_way_join]. A function
+   named below is in both, unless the comment names one.
 
-   The environment. A type mentions names: the [Simple] of an alias, the
-   variables that hold the results of [Is_int], [Get_tag] and [Is_null],
-   the names an environment extension has equations on. So a value has a
-   type relative to an environment, of which the meaning needs two
-   things and no more:
-   - the values of variables, [vars], an environment of the machine. It
-     is used through [eval_simple] and [lookup] only;
-   - the static environment, [statics]: what symbols are bound to. A
-     symbol is a value by itself, a pointer, and a type says what it
-     points to. It is used only through the observations of the first
-     section.
-   Nothing of the typing environment is needed (levels, binding times,
-   canonical aliases): that is what is known, and this is what is true.
-   What satisfies a typing environment is for the file that defines one
-   to say, with [type_satisfied] for each name it has a type for. A
-   variable that exists only in types has to have a value in [vars] all
-   the same; to say that there is one is the typing environment's
-   business.
+   [type_satisfied statics vars v t] says that the value [v] has the type
+   [t], where [vars] gives the values of variables and [statics] what
+   symbols are bound to. It uses nothing of the typing environment.
+   Blocks, boxed numbers, closures and strings are distinct forms of
+   values that are not [Null]. A known function type names the exact code
+   id of the closure (see the CR at [closures_entry_satisfied]). The
+   meaning ignores allocation modes and [is_unique].
 
-   What the meaning is, in short ([type_satisfied]):
-   - [Unknown] at a kind: every value of that kind. [Bottom]: none.
-   - An alias [Equals s] at a kind: the value of [s], if of that kind.
-     So a value has a type only if it has the kind of the type
-     ([type_satisfied_kind_statement]).
-   - A head of kind value: [Null], if [is_null] allows it; or a value
-     that is not [Null] and has the [non_null] part.
-   - [Variant]: a tagged immediate whose number has the type
-     [immediates], or a block that the row-like structure [blocks]
-     admits: the case of its tag, or failing one the case [other_tags],
-     fixes its size, its shape and the types of its fields.
-   - [Boxed_number]: a box of that number whose contents have the
-     type given. [Closures]: a closure at a function slot whose case
-     admits its set of closures. [String]: one of the strings.
-     [Mutable_block]: nothing, see below.
-   - A set of numbers: a number of the kind that is in the set. For a
-     naked immediate, also the result of each relation listed, on the
-     value of the name it is listed with ([relation_holds]).
-   - An environment extension, where it is attached (a case of a
-     row-like structure, the two extensions of a variant): each name has
-     the type of its equation.
-
-   Choices to check, each taken from what [Meet] does:
-   - The heads of kind value are disjoint: a block, a boxed number, a
-     closure and a string are four different things
-     ([meet_head_of_kind_value_non_null]: "This assumes that all the
-     different constructors are incompatible"). The observations of the
-     machine are disjoint to match ([observations_disjoint_statement],
-     in FlambdaValueSpec.v).
-   - The variables [is_int], [get_tag] and [is_null] of a type and the
-     relations of a naked immediate say the same thing from two sides,
-     and the compiler records the two together
-     ([Typing_env.add_is_null_relation] and the two beside it, in
-     flambda2_types.ml). So they agree here: the variable of a type
-     holds a number that the relation relates to each value of the type
-     ([is_null_coherent_statement], [is_int_coherent_statement],
-     [get_tag_coherent_statement]). The variables [is_int] and [is_null]
-     say so of every value of the type, [get_tag] of its blocks only
-     ([meet_variant] says why).
-   - A product (the fields of a block, the closures and the value slots
-     of a set of closures) says something of the components that exist
-     and nothing of the others: an absent component is unknown, and what
-     exists is for the index of the case to say ([Type_grammar]:
-     "{ 1 => Unknown; 2 => V } is equal to { 2 => V }"). The function
-     types of a set of closures are read in the same way: the code of a
-     function is said if the set has the function. Both joins keep a
-     function type only if every type joined has one
-     ([join_closures_entry], and [n_way_join_closures_entry] since
-     f489f9445e). Before that the n-way join kept a function type
-     that only some of the types joined had, under an index that no
-     longer said that the set had the function (discrepancy T1-4);
-     the closure of a set without the function has the type it made
-     then ([closure_absent_function_has] in the Proofs). The
-     code of a function is known where the index says that the set has
-     it ([closures_case_function_code_statement]), and always for the
-     function at the slot of the closure itself
-     ([closures_case_own_code_statement]): those are the two cases in
-     which a prover reads a function type
-     ([Row_like_for_closures.get_single_tag], [Provers.prove_code_ids]).
-     Even read so, the n-way join was no upper bound then: where one
-     type said nothing of the code of the function at the slot of the
-     closure and another named it, the joined type named it
-     ([nway_join_has_not] in the Proofs).
-   - A relation is not the execution of its primitive
-     ([relation_holds]). It relates a value and a number wherever the
-     compiler records it of them, which is not where the primitive has
-     a result:
-     - [Is_null] relates every value of kind value: to 1 if it is
-       [Null], to 0 if not, poison and a symbol that is not bound
-       included. That is the compiler's reading of a constant
-       ([Relation.of_const], by [Reg_width_const.is_null];
-       [is_null_of_const_statement]), and the type of a scrutinee with
-       a variable [is_null] admits all these. The primitive has no
-       value on a symbol that is not bound, which no well-formed term
-       uses, nor on poison.
-     - [Is_int] relates a tagged immediate to 1 and a block to 0, and
-       no other value: none that is poison (see below, on poison). The
-       compiler records it for
-       [Is_int { variant_only = true }]
-       ([Simplify_unary_primitive.simplify_is_int]) and for a parameter
-       that is unboxed as a variant, of a scrutinee that it takes to be
-       a variant and not null ([add_is_int_relation]). Its reading of a
-       constant is wider, 0 for [Null] and 1 for every other constant
-       ([Relation.of_const]); the two agree where this one says
-       something of a constant ([relation_of_const_sound_statement]).
-     - [Get_tag] relates a block to its tag, if that is a tag (a number
-       from 0 to 255, [is_tag]), and a tagged immediate to any number;
-       it relates no value that is poison. The machine does not test
-       the tag of a block that it makes; a well-formed term makes none
-       out of range (decision D23 of the project), and [Meet] takes a
-       number that is no tag to be the tag of no block
-       ([Tag.create_from_targetint], in [reduce_inverse_relations]).
-       Unboxing records the relation of a
-       parameter that may be an immediate
-       (simplify/unboxing/build_unboxing_denv.ml), and passes the tag 0
-       on the paths where it is one (unboxing_epa.ml,
-       [compute_extra_args_for_variant]); [add_get_tag_relation] keeps
-       the immediates for that reason, and on a constant
-       [reduce_head_of_kind_naked_immediate] drops the relation. The
-       primitive has no value on an immediate, and nothing here gives
-       it one.
-     The result of a primitive, where it has one, is related, that of
-     [Get_tag] if it is a tag ([primitive_related_statement]), and
-     that is all that ties the two. Where a primitive has a result is
-     not said here.
-   - One reduction of [Meet] is not sound for this meaning, nor for any
-     under which the environments that unboxing makes are true: from a
-     relation [Get_tag] whose number is among some tags,
-     [reduce_inverse_relations] makes the name a block with one of
-     those tags, where it may be an immediate.
-     [relation_get_tag_statement] has what does follow. Its other
-     reductions are sound ([relation_is_null_statement],
-     [relation_is_int_statement]).
-   - Poison. A fact of the types is about a value that is not poison
-     (decision D26 of the project). The compiler gives a poison
-     constant the unknown type of its kind
-     ([More_type_creators.type_for_const]), but unboxing says more of
-     names that hold poison. For a field of a variant that is unboxed
-     in turn, it passes poison on the paths where the argument has no
-     such field, with 0 for the tag and for [Is_int] of it
-     (unboxing_epa.ml); and the environment of the handler has the
-     shape and the relations of that field on every path
-     (build_unboxing_denv.ml, [denv_of_decision]). Such an environment
-     is not true on those paths: not of the name that holds poison,
-     nor of the names that hold the 0s. Here:
-     - [Is_int] and [Get_tag] hold of no value that is poison
-       ([relation_holds]): what [Meet] concludes from them, an
-       immediate or a block, poison is not. So a variant, which is the
-       type that has variables for the two, is no type of poison;
-     - [Is_null] relates a poison of kind value to 0, as it does every
-       value of that kind that is not [Null]: what [Meet] concludes
-       from it, a value that is not [Null], poison is. So a type whose
-       part that is not null admits poison (the unknown one) admits it
-       still when it may be null, with a variable [is_null] that holds
-       0 or with none; one whose part that is not null says what the
-       value is admits no poison either way. The join relies on it: of
-       a type of values that are not [Null] and one with such a
-       variable it makes a type with a variable, which holds 0 where
-       the first held;
-     - what satisfies a typing environment is to set aside the names
-       that hold poison and those whose type is a relation [Is_int] or
-       [Get_tag] on one of them. That is for the file that defines one
-       to say;
-     - the types of a poison value are otherwise as they were. It has
-       the types that say no more of a value than its kind, that it is
-       this value, or that it is not [Null] (the unknown type, an alias
-       to it, [any_non_null_value]), and none that says what it is: it
-       is no immediate, no block, nothing allocated. The equations of
-       an environment extension inside a type are of every value,
-       poison included.
-     The compiler relies on something that nothing in it checks: where
-     a parameter holds poison, no use that reads it and no meet of its
-     type to bottom is reachable. A statement that uses a fact about a
-     name is to treat apart the case in which the name holds poison.
-   - The code of a function type is the code of the closure, the very
-     code id. The compiler means "that code or a newer version of it"
-     ([Code_age_relation]); that is for the workstream on calls (S4) to
-     put here, with a relation between code ids. Until then this is a
-     restriction and not only something left out: a closure made with
-     a newer version of the code has not, here, the type that names
-     the older one, and the compiler takes it to have it
-     ([meet_code_id] and the join of function types go by the
-     relation; [Simplify_apply_expr] compares the code of the type
-     with that of the call by it, and may make the call [Invalid]). So
-     what is stated of meet, join and reification with this meaning is
-     to leave out the types that name code, or to bring the relation
-     in; and the code id that a prover answers is not to be read as
-     the code of the closure at run time.
-   - Allocation modes and [is_unique] mean nothing here: the machine has
-     no regions, and uniqueness is about what may be duplicated. They
-     matter to the compiler: a prover answers with the allocation mode
-     of a type, or that a value holds nothing allocated locally
-     ([Provers.never_holds_locally_allocated_values]); [Reify] lifts
-     on the strength of that; and uniqueness is kept by meet and join
-     and goes from a type to the block that reification makes
-     ([Immutable_unique]). So what is stated with this meaning is
-     about which values a type has. It says nothing of locality, of
-     lifetime, of what may be duplicated or of whether lifting is
-     safe: those need an invariant or a richer machine. In particular
-     two values with equal contents are not thereby one symbol.
-
-   What the meaning does not need and the operations will. [Meet] makes
-   the meet of two products empty as soon as one component has no value
-   ([meet_mapping]), and takes two shapes that differ to have no block
-   in common ([meet_row_like_for_blocks]). Neither is true of the
-   meaning as it stands, for every type of the grammar: an empty block
-   has the type of the blocks of at least no field whose first field
-   has no value, and a block of one field that is a value has both the
-   shape [Value_only] and the shape [Mixed_record 1 []]
-   ([wide_product_has] and [mixed_record_of_values_has] in the Proofs).
-   They are true of the types in which:
-   - the product of a case of blocks is no wider than the size of its
-     index ([block_case_empty_statement]), and as wide if the size is
-     exact ([Reify] asserts that);
-   - the function types, the closure types and the value slot types of
-     a case of closures are of slots among those of its index
-     ([closures_case_function_code_statement],
-     [closures_case_value_slot_statement]), and an exact index has the
-     slot of the case among its closures;
-   - a shape is written in one way: a mixed record has a flat suffix
-     ([block_shapes_disjoint_statement]);
-   - the kinds are right where the creation functions of the compiler
-     check them (FlambdaTypeGrammar.v lists them).
-   The creation functions of the compiler give such types if their
-   callers give them what they expect, which they do not all check (a
-   closure at a slot that its set has, closure types of slots of the
-   set). Its raw constructors ([create_raw], which meet and join use)
-   check nothing, and the n-way join did not keep the second
-   condition before f489f9445e (see above, on products). The
-   statements named say what
-   each condition gives, for one case. FlambdaTypeWellFormedSpec.v has
-   the conditions of a whole type as one test, [type_well_formed],
-   with where the compiler establishes each, and the proof that the
-   creation functions here give well-formed types. The meaning does
-   not need it. The kinds of the fields of a block against its shape
-   are not among the conditions: the compiler checks them only with
-   its invariant checks on ([Row_like_for_blocks.check_field_tys]),
-   and code whose kinds do not agree, which real programs have, makes
-   types that break them.
-
-   What an answer of a prover is about. The provers of the compiler come
-   in two forms ([Provers.gen_value_to_proof] and [gen_value_to_meet]).
-   A proof is about every value of the type. A meet shortcut is not: it
-   leaves out the alternatives on which the operation asked about has
-   no value (of a type that may be [Null] it answers for the part that
-   is not), so its answer is about the values of the type on which
-   that operation is defined, and is to be stated so.
-
-   Where the machine is behind the grammar. The meaning is that of the
-   machine of today (FlambdaSemanticsSpec.v), read through observations
-   so that it changes with the machine and not with this file:
-   - Blocks, boxed numbers and strings are read through the machine's
-     [block_of], [boxed_number_of] and [string_of], and the kind of a
-     value is the machine's [kind_of_value] (FlambdaValueSpec.v). A
-     block or a boxed number is a value by itself or what a symbol is
-     bound to, and what is said here of the one is said of the other. The
-     two are different values all the same, and an alias tells them
-     apart: a type [Equals s] is of the value of [s] and no other, so
-     not of a symbol bound to a block with the tag and the fields of
-     the block that [s] is. What is stated of lifting has to allow for
-     that.
-   - Closures are read through the machine's [closure_in_set] and
-     [project_function_slot] (FlambdaValueSpec.v): a closure is the
-     closure at a function slot of a set of closures, of which the
-     machine has the code of each function slot and the values of the
-     value slots. The closure of a set of one function whose slot has
-     no name is read as the closure at [unnamed_function_slot] of a set
-     with that one function. Nothing may rely on which slot the unnamed
-     one is.
-   - There are no mutable blocks, so [Mutable_block] has no value. With
-     a heap (C4) it is to mean a mutable block, and a mutable block is
-     then to be a block of [Variant] too, as [Meet] has it.
-   - There is no value of kind [Region] or [Rec_info] but [Poison].
-   - [Poison] is a value of its kind like another: at kind value it is
-     not [Null], and it is no immediate and nothing allocated (see the
-     choices above for the types it has). The contents of a boxed
-     number may be poison; such a box has a type [Boxed_number] only if
-     poison has the type of the contents.
-   - The primitives are data (FlambdaPrimitiveSpec.v), and the relations
-     are not defined with them. The result of [Is_null], of [Is_int]
-     of a variant and of [Get_tag], where the primitive has one, is
-     related to the value ([primitive_related_statement]). A constant
-     is a tagged immediate here whatever its number; the primitives
-     have a value only on one in the range of the machine. The two
-     part only on a constant out of range, which no well-formed term
-     is to have (decision D32, with D13): the difference goes when
-     that is a condition of FlambdaWellFormedSpec.v.
-
-   The statements say what each form of type means for the types built
-   by the creation functions of the compiler, as an equivalence. The
-   proofs are in FlambdaTypeMeaningProofs.v, which needs no review. It
-   also has, for each constructor but [Mutable_block], a value that has
-   a type built with it and a value that has not but would have one
-   close to it; no value has a [Mutable_block] type. *)
+   The statements say what each form of type built by the creation
+   functions of the compiler means, and what [Meet] and the joins rely
+   on. The proofs are in FlambdaTypeMeaningProofs.v, which needs no
+   review. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -353,10 +66,14 @@ Import ListNotations.
 (* What the meaning reads of a value                                        *)
 (* ======================================================================== *)
 
-(* The meaning reads a value through the observations of the machine
-   (FlambdaValueSpec.v): [kind_of_value], [block_of], [boxed_number_of],
-   [string_of], [closure_in_set] and [project_function_slot]. What is
-   defined here is the number of a constant. *)
+(* The meaning tests constants and aliases directly, and looks at other
+   values through the observations of FlambdaValueSpec.v: [kind_of_value],
+   [block_of], [boxed_number_of], [string_of], [closure_in_set] and
+   [project_function_slot]. A block or a boxed number may be a value
+   itself or what a symbol is bound to, and an alias [Equals s] tells the
+   two apart; a string is a symbol bound to its bytes. The one function
+   of a set whose slot has no name is at [unnamed_function_slot]; nothing
+   may rely on which slot that is. *)
 
 (* The number that a constant is, if it is one. *)
 Definition number_of_const (c : const) : option Z :=
@@ -372,31 +89,30 @@ Definition number_of_const (c : const) : option Z :=
 (* The relations that types speak of                                        *)
 (* ======================================================================== *)
 
+(* A tagged immediate of any integer. On tagged immediates, the
+   primitives [Is_int] and [Is_null] ask for a number in range; a
+   well-formed term has no constant out of range (decisions D13 and
+   D32). *)
 Definition is_immediate (v : value) : Prop :=
   ∃ i : Z, v = Value_const (Tagged_immediate i).
 
 Definition is_block (statics : static_env) (v : value) : Prop :=
   ∃ (tag : Z) (fields : list value), block_of statics v = Some (tag, fields).
 
-(* A value is poison, of whatever kind. *)
+(* A value is poison, of whatever kind. A poison value has the types
+   that say no more of it than its kind, that it is this value, or that
+   it is not [Null], and none that says what it is (decision D26). *)
 Definition is_poison (v : value) : Prop :=
   ∃ k : flambda_kind, v = Value_const (Poison k).
 
 (* A number is a tag: [Tag.create_from_targetint] has a tag for it. *)
 Definition is_tag (n : Z) : Prop := (0 <= n <= 255)%Z.
 
-(* What a type means by "this number is [Is_null], [Is_int] or [Get_tag]
-   of that value". It is a relation of the types, not the execution of
-   the primitive (see the header):
-   - [Is_null]: the value is of kind value, and the number is 1 if it is
-     [Null] and 0 if it is not. So it is 0 of a poison of kind value,
-     and of a symbol that is not bound;
-   - [Is_int]: the value is a tagged immediate and the number is 1, or
-     it is a block and the number is 0;
-   - [Get_tag]: the value is a block and the number is its tag, which
-     is a tag; or the value is a tagged immediate, and then nothing is
-     said of the number.
-   [Is_int] and [Get_tag] hold of no value that is poison. *)
+(* The relation [relation] between the value [v] and the number [n], as a
+   type means it. It is what the compiler records, not the execution of
+   the primitive: [Is_null] relates poison of kind value and a symbol
+   that is not bound to 0, and [Get_tag] relates a tagged immediate to
+   any number. *)
 (* CR mshinwell: that [Is_int] and [Get_tag] hold of no poison is a
    decision of the model. It agrees with the machine, in which the two
    primitives have no value on poison, which is itself open (decision
@@ -433,6 +149,10 @@ Definition relation_holds (statics : static_env) (relation : Relation.t)
     ∨ (kind_of_value v = Value ∧ v <> Value_const Null ∧ n = 0%Z)
   | Relation.Is_int =>
     (is_immediate v ∧ n = 1%Z) ∨ (is_block statics v ∧ n = 0%Z)
+  (* CR-someday mshinwell: [Get_tag] holds of no block at a heap location:
+     [block_of] gives none there, although [Get_tag] on the cell of a block
+     answers its tag ([exec_unary_on_cell], FlambdaHeapSpec.v). No start
+     satisfies an environment that relates such a block by [Get_tag]. *)
   | Relation.Get_tag =>
     is_immediate v
     ∨ ((∃ fields : list value, block_of statics v = Some (n, fields))
@@ -449,10 +169,9 @@ Definition primitive_of_relation (relation : Relation.t) : prim :=
   | Relation.Get_tag => Unary Get_tag
   end.
 
-(* The result of the primitive, where it has one, is related to its
-   argument: that of [Get_tag] if it is a tag, which the machine does
-   not test and the tag of a block of a well-formed term is (decision
-   D23). *)
+(* If [eval_prim] gives a naked immediate for the primitive of a
+   relation, the relation relates the argument to that number, provided
+   that a result of [Get_tag] is a tag (decision D23). *)
 Definition primitive_related_statement : Prop :=
   ∀ (statics : static_env) (relation : Relation.t) (v : value) (n : Z),
     eval_prim statics (primitive_of_relation relation) [v]
@@ -464,19 +183,14 @@ Definition primitive_related_statement : Prop :=
 (* Maps of types                                                            *)
 (* ======================================================================== *)
 
-(* The meaning of a type is defined by recursion on the type, and a type
-   holds maps of types. Rocq accepts a recursive call on what a map
-   binds only if the definition goes through the list that the map is.
-   So the meaning is written with [every], [Keyed.for_all_bindings] and
-   [Keyed.at_binding] of FlambdaMapSpec.v, which go through every pair
-   of the list and ask something only of the pairs that the lookup
-   finds, the bindings that count; its statements say so
+(* The meaning is defined by recursion on the type, and Rocq accepts a
+   recursive call on what a map binds only through the list that the map
+   is. So the meaning uses [every] of FlambdaMapSpec.v, which tests each
+   element of a list, and [Keyed.for_all_bindings] and [Keyed.at_binding],
+   which use it to test the bindings that a lookup finds
    ([every_in_statement], [keyed_for_all_bindings_lookup_statement],
-   [keyed_at_binding_lookup_statement]). On the maps keyed by function
-   slots and value slots they are written [for_all_bindings] and
-   [at_binding]; on those keyed by tags they take [Z.eqb], and on those
-   keyed by the names of the types [name_eqb], which is a test of
-   equality: *)
+   [keyed_at_binding_lookup_statement]). The maps keyed by names compare
+   keys with [name_eqb], which decides equality. *)
 Definition name_eqb_decides_equality_statement : Prop :=
   decides_equality name_eqb.
 
@@ -494,8 +208,8 @@ Definition block_has_shape (shape : block_shape) (tag : Z)
   end
   ∧ map kind_of_value fields = field_kinds shape (length fields).
 
-(* The index of a case of blocks admits a block: its size, exactly or
-   from below, and its shape. *)
+(* The index of a case of blocks admits a block that has the size of the
+   index, exactly or at least, and the shape of the index. *)
 Definition block_index_satisfied (tag : Z) (fields : list value)
     (index : row_like_index nat block_shape) : Prop :=
   match index_domain index with
@@ -504,8 +218,8 @@ Definition block_index_satisfied (tag : Z) (fields : list value)
   end
   ∧ block_has_shape (index_shape index) tag fields.
 
-(* The index of a case of closures admits a set of closures: its
-   function slots and its value slots, exactly or at least. *)
+(* The index of a case of closures admits a set of closures that has the
+   function slots and the value slots of the index, exactly or at least. *)
 Definition closures_index_satisfied
     (functions : list (function_slot * code_id))
     (value_slots : list (value_slot * value))
@@ -524,20 +238,20 @@ Section Type_satisfied.
 Variable statics : static_env.
 Variable vars : env.
 
-(* [Simple.name], evaluated. *)
+(* The value of a name. *)
 Definition value_of_name (n : name) : option value :=
   eval_simple vars (simple_of_name n).
 
-(* The variable of a type that stands for the result of a primitive on
-   the value of the type, if the type has one, holds the number [n]. *)
+(* If there is a variable [x], it holds the number [n]. It is a variable
+   of a type for the result of a relation on the value of the type. *)
 Definition variable_is (x : option variable) (n : Z) : Prop :=
   match x with
   | Some x => lookup x vars = Some (Value_const (Naked_immediate n))
   | None => True
   end.
 
-(* A type of kind [k] that is unknown, bottom, an alias, or given by a
-   head, of which [head_satisfied] is the meaning. *)
+(* A type of kind [k]: unknown, bottom, an alias, or a head whose meaning
+   is [head_satisfied]. *)
 Definition descr_satisfied {head : Type} (k : flambda_kind)
     (head_satisfied : head -> Prop) (v : value) (ty : type_descr head)
     : Prop :=
@@ -548,8 +262,9 @@ Definition descr_satisfied {head : Type} (k : flambda_kind)
   | Ok (Equals s) => eval_simple vars s = Some v ∧ kind_of_value v = k
   end.
 
-(* A naked immediate: one of the numbers, if they are known, which is the
-   result of each relation on the value of its name. *)
+(* A naked immediate among the numbers, if they are known. For each
+   relation listed with a name, the relation holds between the value of
+   the name and the number. *)
 Definition head_of_kind_naked_immediate_satisfied (v : value)
     (head : head_of_kind_naked_immediate) : Prop :=
   ∃ i : Z,
@@ -573,7 +288,8 @@ Definition naked_numbers_satisfied (k : naked_number_kind) (v : value)
     ∧ n ∈ numbers.
 
 (* The fields of a block have the types given, position by position, as
-   far as both go. *)
+   far as both lists go. How many fields there are is for the index of
+   the case to say. *)
 Definition fields_satisfied (type_satisfied : value -> flambda_type -> Prop)
     : list flambda_type -> list value -> Prop :=
   fix fields_satisfied (tys : list flambda_type) (fields : list value)
@@ -594,9 +310,9 @@ Definition block_case_satisfied
   ∧ fields_satisfied type_satisfied (case_maps_to case) fields
   ∧ env_extension_satisfied (case_env_extension case).
 
-(* A case of closures admits the closure [v], which is at [slot] of a
-   set of closures with [functions] and [value_slots]. The two
-   arguments stand for the functions being defined below. *)
+(* A case of closures admits a closure of a set with [functions] and
+   [value_slots]. The two function arguments stand for the functions
+   defined below. *)
 Definition closures_case_satisfied
     (closures_entry_satisfied : closures_entry -> Prop)
     (env_extension_satisfied : env_extension -> Prop)
@@ -607,7 +323,7 @@ Definition closures_case_satisfied
   ∧ closures_entry_satisfied (case_maps_to case)
   ∧ env_extension_satisfied (case_env_extension case).
 
-(* A value has a type. *)
+(* [type_satisfied statics vars v t]: the value [v] has the type [t]. *)
 (* CR mshinwell: a poison value has no type here that says what it is:
    no type of a variant, of a boxed number, of a closure or of a
    string. Unboxing records such types of parameters that hold poison
@@ -630,8 +346,8 @@ Fixpoint type_satisfied (v : value) (t : flambda_type) {struct t} : Prop :=
     descr_satisfied Region (fun _ => kind_of_value v = Region) v ty
   end
 
-(* [Null], if it may be; or else a value that is not [Null] and has the
-   non-null part. *)
+(* [Null], if the head allows it; or else a value that is not [Null] and
+   has the part that is not null. *)
 with head_of_kind_value_satisfied (v : value) (head : head_of_kind_value)
     {struct head} : Prop :=
   match head with
@@ -653,6 +369,11 @@ with head_of_kind_value_satisfied (v : value) (head : head_of_kind_value)
          end)
   end
 
+(* A variant is a tagged immediate whose number has the type
+   [immediates], or a block that [blocks] admits. A boxed number is a box
+   whose contents have the type given, a closure is one whose set its
+   case admits, and a string is one of the strings. [Mutable_block] has
+   no value. *)
 with head_of_kind_value_non_null_satisfied (v : value)
     (head : head_of_kind_value_non_null) {struct head} : Prop :=
   match head with
@@ -682,6 +403,9 @@ with head_of_kind_value_non_null_satisfied (v : value)
           | No_extensions => True
           | Ext _ when_block => env_extension_satisfied when_block
           end)
+  (* CR-someday mshinwell: type satisfaction has no heap argument, so it
+     admits no block of the heap, as a [Mutable_block] or as a block of a
+     [Variant]. *)
   | Mutable_block _ => False
   | Boxed_number k contents _ =>
     ∃ c : const,
@@ -698,8 +422,9 @@ with head_of_kind_value_non_null_satisfied (v : value)
     ∃ bytes : list Z, string_of statics v = Some bytes ∧ bytes ∈ strs
   end
 
-(* The case of the tag of the block admits it; a tag whose case is
-   unknown admits every block; a tag with no case goes by [other_tags]. *)
+(* The case of the tag of the block admits the block. If that case is
+   unknown, it admits every block; if the tag has no case, [other_tags]
+   decides. *)
 with row_like_for_blocks_satisfied (tag : Z) (fields : list value)
     (blocks : row_like_for_blocks) {struct blocks} : Prop :=
   match blocks with
@@ -723,7 +448,7 @@ with row_like_for_blocks_satisfied (tag : Z) (fields : list value)
   end
 
 (* There is a case for the function slot of the closure, and it admits
-   it. *)
+   the closure. *)
 with row_like_for_closures_satisfied (v : value) (slot : function_slot)
     (functions : list (function_slot * code_id))
     (value_slots : list (value_slot * value))
@@ -738,10 +463,10 @@ with row_like_for_closures_satisfied (v : value) (slot : function_slot)
         slot known_closures
   end
 
-(* The functions of the set whose code is known have that code, and the
-   closures of the set and the value slots have the types given: each
-   if the set has it. What the set has is for the index of the case to
-   say, not for the entry. *)
+(* The functions of the set whose code the entry knows have that code.
+   A closure that the projection gives, and the contents of a value slot
+   of the set, have the types given. Both joins keep a function type only
+   if every input has one (T1-4). *)
 (* CR mshinwell: the code of a function type is the very code of the
    closure. The compiler means that code or a newer version of it
    ([Code_age_relation]), so a closure made with a newer version has
@@ -789,8 +514,8 @@ with closures_entry_satisfied (v : value) (slot : function_slot)
         value_slot_types
   end
 
-(* Every name with an equation has a value, of the type of the
-   equation. *)
+(* Every name with an equation has a value, and the value has the type
+   of the equation. *)
 (* CR mshinwell: an equation asks that its name have a value. A typing
    environment asks the type of a name only if the name has a value,
    since a variable that a join made existential stands for nothing on
@@ -816,7 +541,8 @@ with env_extension_satisfied (extension : env_extension) {struct extension}
 
 End Type_satisfied.
 
-(* A case of blocks admits a block, and a case of closures a closure. *)
+(* These are [block_case_satisfied] and [closures_case_satisfied] at the
+   functions defined above. *)
 Definition row_like_block_case_satisfied (statics : static_env) (vars : env)
     (tag : Z) (fields : list value) (case : row_like_block_case) : Prop :=
   block_case_satisfied (type_satisfied statics vars)
@@ -854,7 +580,7 @@ Definition alias_satisfied_statement : Prop :=
     type_satisfied statics vars v (alias_type_of k s)
     <-> eval_simple vars s = Some v ∧ kind_of_value v = k.
 
-(* The same of any type that is an alias. *)
+(* The same of every type of which [get_alias_opt] gives an alias. *)
 Definition get_alias_satisfied_statement : Prop :=
   ∀ (statics : static_env) (vars : env) (v : value) (t : flambda_type)
     (s : simple),
@@ -880,7 +606,7 @@ Definition these_naked_immediates_satisfied_statement : Prop :=
     type_satisfied statics vars v (these_naked_immediates imms)
     <-> ∃ i : Z, v = Value_const (Naked_immediate i) ∧ i ∈ imms.
 
-(* A set of naked numbers of another kind. *)
+(* A set of naked numbers of the kind [k]. *)
 Definition type_naked_number_satisfied_statement : Prop :=
   ∀ (statics : static_env) (vars : env) (v : value) (k : naked_number_kind)
     (numbers : list Z),
@@ -892,8 +618,8 @@ Definition type_naked_number_satisfied_statement : Prop :=
           ∧ number_of_const c = Some n
           ∧ n ∈ numbers.
 
-(* A number that a relation relates to the value of a name. The three
-   statements spell [relation_holds] out. *)
+(* The type of the number that a relation relates to the value of a
+   name. The three statements spell out [relation_holds]. *)
 Definition is_int_for_scrutinee_satisfied_statement : Prop :=
   ∀ (statics : static_env) (vars : env) (v : value) (scrutinee : name),
     type_satisfied statics vars v (is_int_for_scrutinee scrutinee)
@@ -902,8 +628,9 @@ Definition is_int_for_scrutinee_satisfied_statement : Prop :=
           ∧ value_of_name vars scrutinee = Some w
           ∧ ((is_immediate w ∧ i = 1%Z) ∨ (is_block statics w ∧ i = 0%Z)).
 
-(* The scrutinee may be an immediate, as a parameter that is unboxed
-   may be; the number is then any number. *)
+(* The value of [block] may be an immediate, since unboxing records this
+   relation of a parameter that may be one (build_unboxing_denv.ml). The
+   number is then any number. *)
 Definition get_tag_for_block_satisfied_statement : Prop :=
   ∀ (statics : static_env) (vars : env) (v : value) (block : name),
     type_satisfied statics vars v (get_tag_for_block block)
@@ -925,11 +652,11 @@ Definition is_null_for_scrutinee_satisfied_statement : Prop :=
              ∨ (kind_of_value w = Value ∧ w <> Value_const Null
                 ∧ i = 0%Z)).
 
-(* The two sides of a relation agree: the variable of a type holds a
-   number that the relation relates to each value of the type. For
-   [Get_tag] the variable need hold nothing where the value is an
-   immediate, and the number is to be a tag: a variant with a variable
-   [get_tag] is still a type of a block whose tag is out of range. *)
+(* The variable of a type for a relation holds a number that the relation
+   relates to each value of the type; the compiler records the two
+   together ([Typing_env.add_is_null_relation] and the two functions
+   beside it, in flambda2_types.ml). For [Get_tag] the statement assumes
+   that the variable holds a number and that the number is a tag. *)
 Definition is_null_coherent_statement : Prop :=
   ∀ (statics : static_env) (vars : env) (v : value)
     (non_null : or_unknown_or_bottom head_of_kind_value_non_null)
@@ -962,14 +689,11 @@ Definition get_tag_coherent_statement : Prop :=
     is_tag n ->
     relation_holds statics Relation.Get_tag v n.
 
-(* The compiler's reading of a relation on a constant
-   ([Relation.of_const], which [reduce_head_of_kind_naked_immediate]
-   uses) is sound: if a relation relates a constant to a number, and the
-   compiler gives a number for it, it is that one. For [Is_null] it is
-   exact on the constants of kind value, poison included. For [Is_int]
-   it is not: the compiler gives 0 for [Null] and 1 for every other
-   constant, poison and the naked numbers included, and the relation
-   holds of the tagged immediates only. *)
+(* The compiler's reading of a relation on a constant ([Relation.of_const],
+   which [reduce_head_of_kind_naked_immediate] uses) is sound: if the
+   relation relates a constant to a number and the compiler gives a
+   number, the two are equal. For [Is_int] the compiler's reading is
+   wider: 0 for [Null] and 1 for every other constant. *)
 Definition relation_of_const_sound_statement : Prop :=
   ∀ (statics : static_env) (relation : Relation.t) (c : const) (i n : Z),
     relation_holds statics relation (Value_const c) i ->
@@ -1087,8 +811,8 @@ Definition row_like_for_blocks_find_statement : Prop :=
           end
         end.
 
-(* A block of a tag whose fields, as many as there are types, have the
-   types. *)
+(* A block of the tag and the shape given, with one field for each type,
+   of that type. *)
 Definition immutable_block_satisfied_statement : Prop :=
   ∀ (statics : static_env) (vars : env) (v : value) (is_unique : bool)
     (tag : Z) (shape : block_shape) (alloc_mode : Alloc_mode.t)
@@ -1100,7 +824,7 @@ Definition immutable_block_satisfied_statement : Prop :=
           ∧ block_has_shape shape tag fields
           ∧ Forall2 (type_satisfied statics vars) fields field_tys.
 
-(* The machine has no mutable block. *)
+(* No value has a mutable block type. *)
 Definition mutable_block_satisfied_statement : Prop :=
   ∀ (statics : static_env) (vars : env) (v : value)
     (alloc_mode : Alloc_mode.t),
@@ -1137,8 +861,8 @@ Definition row_like_for_closures_lookup_statement : Prop :=
           ∧ row_like_closures_case_satisfied statics vars v slot functions
               value_slots case.
 
-(* What is said of the functions, the closures and the value slots of a
-   set of closures. *)
+(* What the entry of a case says of the functions, the closures and the
+   value slots of a set of closures. *)
 Definition closures_entry_lookup_statement : Prop :=
   ∀ (statics : static_env) (vars : env) (v : value) (slot : function_slot)
     (functions : list (function_slot * code_id))
@@ -1161,7 +885,8 @@ Definition closures_entry_lookup_statement : Prop :=
             lookup w value_slots = Some contents ->
             type_satisfied statics vars contents ty).
 
-(* What a set of closures has for sure, by the index of its case. *)
+(* The slots that the index of a case says a set has, exactly or at
+   least. *)
 Definition closures_index_contents
     (index : row_like_index set_of_closures_contents unit)
     : set_of_closures_contents :=
@@ -1171,9 +896,10 @@ Definition closures_index_contents
   end.
 
 (* A function that the index of a case says the set has, and whose code
-   the entry knows, is there with that code. It is what a prover reads:
-   [Row_like_for_closures.get_single_tag] asks that the slot be among
-   the closures of the index before the function type is looked at. *)
+   the entry knows, is in the set with that code. This is the case that
+   [Row_like_for_closures.get_single_tag] looks at: it asks that the slot
+   be among the closures of the index before it looks at the function
+   type. *)
 Definition closures_case_function_code_statement : Prop :=
   ∀ (statics : static_env) (vars : env) (v : value) (slot : function_slot)
     (functions : list (function_slot * code_id))
@@ -1271,9 +997,8 @@ Definition env_extension_lookup_statement : Prop :=
 
 (* What follows for a value from the number that a relation relates it
    to. For [Is_null] and [Is_int] it is what [Meet] deduces
-   ([reduce_inverse_relations]). For [Get_tag] it is less: [Meet] makes
-   the value a block with one of the numbers that are tags, and it may
-   be an immediate (see the header). *)
+   ([reduce_inverse_relations]); for [Get_tag] it is less, as the CR
+   below says. *)
 Definition relation_is_null_statement : Prop :=
   ∀ (statics : static_env) (vars : env) (w : value) (n : Z),
     relation_holds statics Relation.Is_null w n ->
@@ -1323,12 +1048,10 @@ Definition env_extension_satisfied_statics_extend_statement : Prop :=
     env_extension_satisfied statics vars extension ->
     env_extension_satisfied statics' vars extension.
 
-(* The meaning of a type reads the environment only to find the value
-   of a variable that the type mentions, and never asks that a variable
-   have none. So a type keeps its values when the environment gives a
-   value to more variables and keeps the values of those that had one:
-   what a join adds for a variable that only some of its inputs
-   define takes nothing from what was known. *)
+(* The meaning looks up only the variables that the type mentions, and
+   never asks that one have no value. So a type keeps its values under an
+   environment that keeps the values of those variables, even if it gives
+   values to more variables. *)
 Definition type_satisfied_monotone_statement : Prop :=
   ∀ (statics : static_env) (vars vars' : env) (v : value) (t : flambda_type),
     (∀ (x : variable) (w : value),
@@ -1393,9 +1116,11 @@ Definition row_like_for_blocks_is_bottom_satisfied_statement : Prop :=
     row_like_for_blocks_is_bottom blocks = true ->
     ~ row_like_for_blocks_satisfied statics vars tag fields blocks.
 
-(* The last case of [Meet.meet_head_of_kind_value_non_null]: two heads
-   made with different constructors have no value in common, but for a
-   variant and a mutable block; nor have boxed numbers of two kinds. *)
+(* The last case of [Meet.meet_head_of_kind_value_non_null]: heads made
+   with different constructors have no value in common, except a variant
+   and a mutable block, and boxed numbers of two kinds have none either.
+   The observations of the machine are disjoint to match
+   ([observations_disjoint_statement], FlambdaValueSpec.v). *)
 Definition heads_compatible (head head' : head_of_kind_value_non_null)
     : Prop :=
   match head, head' with
@@ -1418,10 +1143,16 @@ Definition heads_compatible_satisfied_statement : Prop :=
 (* What the operations on types rely on                                     *)
 (* ======================================================================== *)
 
-(* [Meet] makes a product with a component of no value empty, and takes
-   two shapes that differ to have no block in common (see the header).
-   The statements below say on which conditions that is so, case by
-   case. The conditions are not part of the meaning. *)
+(* [Meet] takes the meet of two products to be empty as soon as one
+   component has no value ([meet_mapping]), and two different shapes to
+   have no block in common ([meet_row_like_for_blocks]). Neither holds of
+   every type of the grammar: an empty block has the type of the blocks
+   of at least no field whose first field has no value, and a block of
+   one field that is a value has both the shapes [Value_only] and
+   [Mixed_record 1 []]. The statements below give, case by case,
+   conditions under which they hold. The conditions are not part of the
+   meaning; FlambdaTypeWellFormedSpec.v has those of a whole type as
+   [type_well_formed]. *)
 
 (* The size that the index of a case of blocks gives, exactly or from
    below. *)
@@ -1472,7 +1203,7 @@ Definition block_shape_canonical (shape : block_shape) : Prop :=
   | Scannable Value_only | Float_record => True
   end.
 
-(* Two such shapes that a block both has are one shape. *)
+(* A block has at most one shape that passes [block_shape_canonical]. *)
 Definition block_shapes_disjoint_statement : Prop :=
   ∀ (shape shape' : block_shape) (tag : Z) (fields : list value),
     block_shape_canonical shape ->
@@ -1485,9 +1216,9 @@ Definition block_shapes_disjoint_statement : Prop :=
 (* What meet and the joins read of a type                                   *)
 (* ======================================================================== *)
 
-(* The constant that [must_be_singleton] answers is the only value of
-   the type. The relations of a naked immediate are not looked at, and
-   need not be: they take values away. *)
+(* If [must_be_singleton] answers a constant, every value of the type is
+   that constant. It does not look at the relations of a naked immediate, and
+   need not: they only take values away. *)
 Definition must_be_singleton_satisfied_statement : Prop :=
   ∀ (statics : static_env) (vars : env) (v : value) (t : flambda_type)
     (c : const),

@@ -26,8 +26,9 @@
  ******************************************************************************)
 
 
-(* What a compilation unit exports of its typing environment: the two
-   functions of [Typing_env.Serializable] that the model has.
+(* The two functions of [Typing_env.Serializable] that the model has.
+   [Serializable.t] is what a compilation unit exports of its typing
+   environment.
 
    This file is to be reviewed: [relations_agree], [names_disjoint] and
    the statements. The record and the two functions,
@@ -36,40 +37,27 @@
    compiler calls the first for the unit of the predefined exceptions
    (cmx/flambda_cmx.ml) and the second where it reads a .cmx file that
    has the exports of several units
-   (cmx/flambda_cmx_format.ml, [import_typing_env_and_code]). The model
-   reads no .cmx file, and no function of it makes a typing environment
-   from a [Serializable.t]: nothing here is about what satisfies one.
+   (cmx/flambda_cmx_format.ml, [import_typing_env_and_code]).
 
-   What is stated.
-   - [predefined_exceptions]: the symbols given, no pair of the code
-     age relation and no type.
-   - [merge] answers exactly when the two relations give no code id two
-     different older versions and no name is bound in both
-     ([merge_defined_statement]). Where it answers, the symbols are
-     those of the first followed by those of the second; a code id has
-     an older version in the answer exactly when it has that one in one
-     of the two; a name has a type, with its binding time and name
-     mode, in the answer exactly when it has that one in one of the two
-     ([merge_answer_statement]). So a code that is another one or a newer
-     version of it in one of the two is so in the answer
-     ([merge_order_statement]).
-   - [merge] does not keep relations well formed: there are two
-     relations, each well formed, of which the first makes code 1 a
-     newer version of code 2 and the second makes code 2 a newer
-     version of code 1, and [merge] answers a relation that has both
-     pairs ([merge_not_well_formed_statement]). The compiler's function
-     checks no more than this one does.
-   - What [predefined_exceptions] gives, merged with a
-     [Serializable.t], is that one with the symbols in front.
-   - A [Serializable.t] merged with itself: there is an answer exactly
-     when it binds no name ([merge_with_itself_statement]). Here the
-     model differs from the compiler, whose [Name.Map.disjoint_union]
-     answers its first argument when its two arguments are one map in
-     memory (the head of FlambdaTypingEnv.v, "The differences").
+   The statements:
+   - [predefined_exceptions_statement]: [predefined_exceptions] gives
+     the symbols given, no older version of a code id and no type.
+   - [merge_defined_statement]: when [merge] answers.
+   - [merge_answer_statement]: what it answers.
+   - [merge_order_statement]: it keeps the code age order of each
+     argument.
+   - [merge_not_well_formed_statement]: it does not keep code age
+     relations well formed. Nor does the compiler's function.
+   - [merge_predefined_exceptions_statement]: what it answers when the
+     first argument is what [predefined_exceptions] gives.
+   - [merge_with_itself_statement]: a [Serializable.t] merged with itself
+     has an answer exactly when it binds no name. Here the model differs
+     from the compiler, whose [Name.Map.disjoint_union] answers its first
+     argument when its two arguments are one map in memory (the head of
+     FlambdaTypingEnv.v, "The differences").
 
-   The proofs are in FlambdaTypingEnvSerializableProofs.v, which needs
-   no review. *)
-
+   The README.md of middle_end/flambda2/rocq/ explains the term "to be
+   reviewed". The proofs are in FlambdaTypingEnvSerializableProofs.v. *)
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec.
@@ -120,7 +108,9 @@ Definition merge_defined_statement : Prop :=
         ∧ names_disjoint (Typing_env.Serializable.names_to_types t1)
             (Typing_env.Serializable.names_to_types t2).
 
-(* What it answers. *)
+(* [merge] answers the symbols of the first followed by those of the second.
+   A code id has an older version, or a name a type with its binding time
+   and name mode, in the answer exactly when it has it in one of the two. *)
 Definition merge_answer_statement : Prop :=
   ∀ t1 t2 t : Typing_env.Serializable.t,
     Typing_env.Serializable.merge t1 t2 = Some t ->
@@ -147,8 +137,8 @@ Definition merge_answer_statement : Prop :=
                 (Typing_env.Serializable.names_to_types t2)
               = Some entry).
 
-(* A code that is another one or a newer version of it in one of the
-   two is so in the answer. *)
+(* If [id] is [id'] or a newer version of it in the relation of one of the
+   two, it is so in the relation of the answer. *)
 Definition merge_order_statement : Prop :=
   ∀ (t1 t2 t : Typing_env.Serializable.t) (id id' : code_id),
     Typing_env.Serializable.merge t1 t2 = Some t ->
@@ -156,7 +146,9 @@ Definition merge_order_statement : Prop :=
     ∨ same_or_newer (Typing_env.Serializable.code_age_relation t2) id id' ->
     same_or_newer (Typing_env.Serializable.code_age_relation t) id id'.
 
-(* Two well-formed relations whose merge is not well formed. *)
+(* Two well-formed relations, one making code 1 a newer version of code 2
+   and the other code 2 a newer version of code 1, whose merge is not well
+   formed. *)
 Definition merge_not_well_formed_statement : Prop :=
   let t1 :=
     Typing_env.Serializable.Build_t []

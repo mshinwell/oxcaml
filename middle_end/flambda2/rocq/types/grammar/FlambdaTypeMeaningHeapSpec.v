@@ -26,8 +26,7 @@
  ******************************************************************************)
 
 
-(* What a Flambda type means in a heap: the meaning of
-   FlambdaTypeMeaningSpec.v with a value for the type [Mutable_block].
+(* What a Flambda type means in a heap, where [Mutable_block] has values.
 
    This file is to be reviewed: [mutable_block_at], the one case of
    [type_satisfied_in] that is not that of [type_satisfied], and the
@@ -35,72 +34,29 @@
    [type_satisfied], and [type_satisfied_in_empty_heap_statement] says
    that the two are the same where the heap has no cell.
 
-   The compiler gives the type [Mutable_block] to a block that is made
-   [Mutable] ([Simplify_variadic_primitive], [Simplify_static_const]).
-   The type carries an allocation mode and nothing else: not the tag of
-   the block, not its size, no field. In the machine such a block is a
-   location, which the heap binds to a cell (FlambdaValueSpec.v, [cell]
-   and [cell_of]; FlambdaHeapSpec.exec_heap_primitive, at
-   [Make_block_with_identity]). [type_satisfied] takes no heap and gives
-   [Mutable_block] no value ([mutable_block_satisfied_statement]). So
-   where a name holds a block made [Mutable], no valuation satisfies a
-   typing environment that gives the name that type, and what is stated
-   of types with [type_satisfied] says nothing there.
+   The compiler gives the type [Mutable_block] to a block made [Mutable]
+   ([Simplify_variadic_primitive], [Simplify_static_const]). The type
+   carries an allocation mode and nothing else. In the machine such a
+   block is a location that the heap binds to a cell, made by
+   [exec_heap_primitive] at [Make_block_with_identity] in FlambdaHeapSpec.v.
+   The meaning [type_satisfied] takes no heap and gives the type no value
+   ([mutable_block_satisfied_statement]).
 
-   [type_satisfied_in statics h vars v t] is the meaning with the heap
-   [h] beside the static environment. A value has a type [Mutable_block]
-   if it is a location that [h] binds to a block made [Mutable], of any
-   tag and with any fields ([mutable_block_at]). That case is the only
-   one that looks at the heap itself. Every other case has the text of
-   [type_satisfied]; where that text asks that another value have a
-   type (a field of a block, a value slot of a closure, a name of an
-   environment extension, and the others), it is asked in the heap. So
-   a type that has a type [Mutable_block] inside depends on the heap
-   too, as the last two parts of the example show.
+   [type_satisfied_in statics h vars v t] is the meaning in the heap [h].
+   A value has a type [Mutable_block] if it is a location that [h] binds
+   to a block made [Mutable], of any tag and with any fields. Only this
+   case looks directly at [h]. The recursive checks use the same heap,
+   including the checks on the fields of a block and on the names of an
+   environment extension. The allocation mode means nothing, as in
+   [type_satisfied]. No symbol has the type: the model has no mutable
+   static block ([static_const], FlambdaModel.v), though the compiler gives
+   the type to the symbol of one.
 
-   What the case [Mutable_block] reads of a cell is chosen so that no
-   store makes it false: it reads that the cell is a block made
-   [Mutable], and neither the tag nor a field. A step of a run leaves a
-   heap that the heap before it evolves to
-   (FlambdaHeapLawsSpec.heap_evolves,
-   FlambdaSemanticsLawsSpec.step_evolves_statement): a cell that is bound
-   stays bound and a block keeps its mutability, but a block made
-   [Mutable] does not keep its fields. Two statements say what the
-   meaning is kept by, each with every other argument the same: a
-   value that has a type in a heap has it in every heap that the heap
-   evolves to ([type_satisfied_in_heap_evolves_statement]), and in
-   every static environment that the static environment grows to
-   ([type_satisfied_in_statics_extend_statement]).
-
-   What this meaning does not say:
-   - Nothing of a run. The two statements above are of a heap or of a
-     static environment that changes, with the valuation, the value
-     and the type the same. In a run the valuation changes too, and
-     what a type means may depend on it: a type that is an alias holds
-     of the value that its name has in the valuation.
-   - Nothing of the tag, the size or the fields of a block made
-     [Mutable]: the compiler's type says nothing of them.
-   - The allocation mode means nothing, as in [type_satisfied].
-   - A location bound to a block made [Immutable_unique] does not have the
-     type, nor does one bound to an array ([Cell_array]): the compiler
-     gives neither the type [Mutable_block]. A location that the heap
-     does not bind has it not.
-   - No symbol has the type: the model has no static block that is
-     mutable (FlambdaModel.static_const), though the compiler gives the
-     type to the symbol of one ([Simplify_static_const]).
-   - A [Variant] type, and the relations [Is_int] and [Get_tag], are
-     those of [type_satisfied]: they hold of no location. See the CR at
-     [type_satisfied_in].
-
-   The definition is written again and not changed in place, so that
-   nothing that is stated with [type_satisfied] changes. A value that
-   has a type by [type_satisfied] has it in every heap
-   ([type_satisfied_in_weakens_statement]). This file is a step:
-   [type_satisfied] is to take the heap, and this definition is then to
-   go.
-
-   The proofs are in FlambdaTypeMeaningHeapProofs.v, which needs no
-   review. *)
+   With the valuation fixed, a value keeps its type when the heap evolves
+   ([heap_evolves], FlambdaHeapLawsSpec.v) or the static environment gains
+   bindings without changing old ones. A value that has a type by
+   [type_satisfied] has it in every heap. The proofs are in
+   FlambdaTypeMeaningHeapProofs.v, which needs no review. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -117,7 +73,7 @@ Import ListNotations.
 (* ======================================================================== *)
 
 (* The value is a location that the heap binds to a block made
-   [Mutable]. Nothing is asked of the tag or of the fields. *)
+   [Mutable], of any tag and with any fields. *)
 Definition mutable_block_at (h : heap) (v : value) : Prop :=
   ∃ (tag : Z) (fields : list value),
     cell_of h v = Some (Cell_block Cell_mutable tag fields).
@@ -132,9 +88,9 @@ Variable statics : static_env.
 Variable h : heap.
 Variable vars : env.
 
-(* A value has a type, in the heap [h]. It is [type_satisfied], whose
-   comments and CRs are of this definition too, but for the case
-   [Mutable_block]. *)
+(* A value has a type in the heap [h]. The definition is that of
+   [type_satisfied], whose comments and CRs apply here too, except at the
+   case [Mutable_block]. *)
 (* CR mshinwell: a [Variant] type holds of no location here, as in
    [type_satisfied]: a block is read through [block_of], which reads no
    heap. The compiler gives a block made [Immutable_unique] a [Variant]
@@ -307,21 +263,17 @@ End Type_satisfied_in.
 (* The type [Mutable_block]                                                 *)
 (* ======================================================================== *)
 
-(* A value has the type exactly when it is a block made [Mutable] that
-   the heap holds. *)
+(* A value has a type [Mutable_block] exactly when [mutable_block_at]
+   holds of it, whatever the allocation mode. *)
 Definition mutable_block_satisfied_in_statement : Prop :=
   ∀ (statics : static_env) (h : heap) (vars : env) (v : value)
     (alloc_mode : Alloc_mode.t),
     type_satisfied_in statics h vars v (mutable_block alloc_mode)
     <-> mutable_block_at h v.
 
-(* An example: a heap with a block made [Mutable] at the first location
-   and one made [Immutable_unique] at the second. The first location
-   has the type. The second has it not, nor has a location that the
-   heap does not bind, nor an immutable block. The heap is read under
-   the other types too: an immutable block whose field is the first
-   location has the type of a block with a field of the type, and one
-   whose field is the second location has it not. *)
+(* The heap of the example binds location 1 to a block made [Mutable] and
+   location 2 to one made [Immutable_unique]. The statement says which
+   values have a type [Mutable_block], or a block type with such a field. *)
 Definition example_mutable_block_heap : heap :=
   [(1%positive,
     Cell_block Cell_mutable 0%Z [Value_const (Tagged_immediate 0%Z)]);
@@ -361,9 +313,7 @@ Definition env_extension_satisfied_in_empty_heap_statement : Prop :=
     env_extension_satisfied_in statics empty_heap vars extension
     <-> env_extension_satisfied statics vars extension.
 
-(* A value that has a type by [type_satisfied] has it in every heap. So
-   what is stated to give a value a type by [type_satisfied] gives it
-   the type here. *)
+(* A value that has a type by [type_satisfied] has it in every heap. *)
 Definition type_satisfied_in_weakens_statement : Prop :=
   ∀ (statics : static_env) (h : heap) (vars : env) (v : value)
     (t : flambda_type),
@@ -385,12 +335,9 @@ Definition type_satisfied_in_kind_statement : Prop :=
     (t : flambda_type),
     type_satisfied_in statics h vars v t -> kind_of_value v = kind t.
 
-(* A value that has a type in a heap has it in every heap that the
-   heap evolves to, with the same static environment and the same
-   valuation. A step of a run leaves such a heap
-   (FlambdaSemanticsLawsSpec.step_evolves_statement), so no store makes a
-   type false of a value. Nothing is said of a valuation that
-   changes. *)
+(* With the same static environment and valuation, a value that has a type
+   in a heap has it in every heap that the heap evolves to. A step leaves
+   such a heap ([step_evolves_statement], FlambdaSemanticsLawsSpec.v). *)
 Definition type_satisfied_in_heap_evolves_statement : Prop :=
   ∀ (statics : static_env) (h h' : heap) (vars : env) (v : value)
     (t : flambda_type),
@@ -405,9 +352,9 @@ Definition env_extension_satisfied_in_heap_evolves_statement : Prop :=
     env_extension_satisfied_in statics h vars extension ->
     env_extension_satisfied_in statics h' vars extension.
 
-(* And in every static environment that the static environment grows
-   to, with the same heap and the same valuation. It is
-   [type_satisfied_statics_extend_statement], for this meaning. *)
+(* A value that has a type keeps it in every static environment that
+   extends the first ([statics_extend]), with the same heap and valuation:
+   [type_satisfied_statics_extend_statement] for this meaning. *)
 Definition type_satisfied_in_statics_extend_statement : Prop :=
   ∀ (statics statics' : static_env) (h : heap) (vars : env) (v : value)
     (t : flambda_type),

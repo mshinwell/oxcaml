@@ -26,94 +26,36 @@
  ******************************************************************************)
 
 
-(* Every symbol and every code id that a unit mentions is in scope where
-   it is mentioned: row 4 of the table of requests/C0-well-formed.md.
+(* This file checks the scope of symbols and code ids in a unit.
+   The rule is row 4 of requests/C0-well-formed.md.
 
    This file is to be reviewed: [statics_in_scope] against the rule of
    scope of section 3 of that note and against the order in which
    Simplify processes a group of static bindings
    (simplify/simplify_static_const.ml), and [static_names_apart].
 
-   The scope of a static name is not that of a variable, and it is not
-   read off the text alone. A unit is a sequence of groups of static
-   bindings ([Let_static]), each outside loops and code (row 1), and
-   the rule is:
+   The rule of scope, for a unit whose static bindings ([Let_static])
+   are outside loops and code (row 1):
    - a symbol that the unit imports is in scope everywhere;
-   - in a group, the symbols that the group binds to closures are in
-     scope in every definition of the group. Its other symbols are in
-     scope in the definitions that follow them, and in the closures and
-     the code of the group. The code ids of the group, bound or declared
-     deleted, are in scope in every definition of the group;
-   - after a group, all it binds or declares deleted is in scope in the
-     body;
-   - in a handler of a [Let_cont], recursive or not, names that the
-     body of the [Let_cont] binds on every way to the handler are in
-     scope: those that [exits] finds, which is a lower bound (see
-     below);
+   - in a group, the symbols bound to closures and the code ids, bound
+     or declared deleted, are in scope in every definition; the other
+     symbols are in scope in the definitions that follow them and in
+     the closures and code of the group;
+   - in the body after a group, all that the group binds or declares
+     deleted is in scope;
+   - in a handler of a [Let_cont], so are the names that the body binds
+     on every path to the handler, as far as [exits] finds them;
    - the body of code sees what is in scope where the code is bound;
-   - a code id that is declared deleted is in scope, and is not code:
-     [Bind_deleted_code] binds nothing, and a call of a closure of it
-     stays undefined where it is executed.
-
-   The clause for the handlers of a [Let_cont]. The run enters a
-   handler from the body of its [Let_cont]: the body applies the
-   continuation, or gives it to a call that returns or raises to it.
-   What is in scope in the handler is what the body has bound by then,
-   on every way from its start to such a place: down its spine, and in
-   the handlers of the continuations bound inside it that it goes
-   through on the way. [exits] reads those names off the text, for
-   every continuation at once; what it gives is a lower bound (its
-   comment says where it gives less than a run would have). A handler
-   of a recursive continuation is entered from the handlers of its
-   group too, and those are entered with no less bound.
-
-   The clause does not rest on Simplify's rule for the term it is given,
-   nor on a condition on the names of the continuations of the
-   interface. [statics_bound_in_run_statement] still takes
-   [well_formed_unit] as a premise, and its proof uses of it that no
-   static binding is in a loop or in code, which is row 1 as a unit is
-   asked it (FlambdaWellFormedSpec.statics_outside_loops_and_code). A
-   handler was once given all that the body of its [Let_cont] binds.
-   That is right only of a unit in which every handler that binds
-   something is entered on every way through the body of its [Let_cont],
-   which is what the model's reading of Simplify's rule for the term it
-   is given asks (FlambdaWellFormedSpec.statics_at_unit_toplevel) and is
-   more than row 1: where a branch of the body can go round a handler
-   that binds a symbol, the handlers after it must not mention the
-   symbol ([round_unit_refused_statement]); nor where a raise that looks
-   as if it left the unit goes to a handler of the unit
-   ([rebound_unit_refused_statement]).
-
-   Simplify makes such terms, and this is its own discipline: it
-   simplifies the body of a [Let_cont] first, and gives each handler an
-   environment with the constants that it has lifted meanwhile
-   (simplify/join_points.ml, [compute_handler_env], and
-   simplify/simplify_let_cont_expr.ml,
-   [simplify_single_recursive_handler]: the constants lifted after the
-   fork), whether or not the handler is at toplevel. It places those
-   constants in the body, under the last [Let] before a test or in the
-   handler of a continuation of the body. So a handler may mention a
-   symbol that is bound below it in the text: a closure lifted out of
-   an arm of a test, in the handler of a test inside that one; or a
-   block that the body builds, in the handler of the continuation that
-   the body applies last.
-
-   What the rule is asked of: the terms that are given to Simplify, and
-   those that it returns. It is not a rule of every term that the
-   compiler makes. In classic mode Simplify is not run, and closure
-   conversion may bind a block of symbols at the head of the unit
-   before the symbols that the block mentions; such a unit fails this
-   check, and there is no run of Simplify to validate there.
-
-   What mentions a static name: a simple that is a symbol; the code of a
-   set of closures, made by a [Let] or statically; the symbols that a
-   static set gives its closures; and the code that a direct call names.
-   A primitive names none.
-
-   [statics_in_scope] is this as a check, with the symbols that the
-   unit imports as an argument. [static_names_apart] is what goes with
-   it of row 2: no static binding binds an import, and a code id is not
-   both bound and declared deleted, nor declared deleted twice. *)
+   - a code id declared deleted is in scope, but a call of a closure of
+     it is undefined.
+   The rule is asked of the terms given to Simplify and of those that it
+   returns; in classic mode, closure conversion may make a unit that
+   fails it. In [statics_bound_in_run_statement], given [imports_bound]
+   and initial heap values that mention only imported symbols and no code
+   ids, the run of a well-formed unit that passes the check has
+   [state_statics_bound] at every state and no [statics_scope_fault].
+   The README.md of middle_end/flambda2/rocq/ explains the terms
+   well-formed unit, static environment and step. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
@@ -127,8 +69,12 @@ Import ListNotations.
 (* What mentions a static name                                              *)
 (* ======================================================================== *)
 
-(* In all of these, [syms] are the symbols in scope and [ids] the code
-   ids in scope, bound or declared deleted. *)
+(* Whether what a term mentions is in scope. A static name, a symbol or a
+   code id, is mentioned by a simple that is a symbol, the code of a set
+   of closures, made by a [Let] or statically, the symbols that a static
+   set gives its closures, and the code ids that a call names; a
+   primitive names none. [syms] are the symbols in scope and [ids] the
+   code ids in scope, bound or declared deleted. *)
 
 Definition simple_statics_in_scope (syms : list symbol) (s : simple) : bool :=
   match s with
@@ -226,13 +172,11 @@ Definition declared_code_ids_of_binding (binding : static_binding)
   | Bind_symbol _ _ => []
   end.
 
-(* The constants of a group, in order. [before] are the symbols in scope
-   in a constant that is not a closure: those in scope around the group,
-   the closure symbols of the group, and the other symbols that the
-   group has bound so far. [all] are those in scope in a closure: those
-   in scope around the group and all that the group binds. Simplify
-   processes a group in that order: the closure symbols are declared
-   first, the other constants are taken in order, and the closures last
+(* The constants of a group mention only what is in scope. A constant that
+   is not a closure has [before] in scope: the symbols in scope around the
+   group, the closure symbols of the group, and its other symbols bound
+   so far. A closure has [all]: those around the group and all that the
+   group binds. That is the order in which Simplify processes a group
    (simplify/simplify_static_const.ml). *)
 Fixpoint group_consts_in_scope (before all : list symbol)
     (ids : list code_id) (bindings : list static_binding) : bool :=
@@ -254,19 +198,19 @@ Fixpoint group_consts_in_scope (before all : list symbol)
 (* What is bound where a continuation is applied                            *)
 (* ======================================================================== *)
 
-(* The ways out of an expression: for each continuation that the
-   expression applies or gives to a call, and does not bind, static
-   names that are bound on every way from the start of the expression to
-   a place where it does so. It is read by [lookup]. *)
+(* For each continuation that an expression applies or gives to a call,
+   and does not bind, a lower bound on the static names bound on every
+   path from the start
+   of the expression to such a place ([exits]). *)
 Definition exit_names : Type := finite_map (list positive).
 
-(* [names] are bound first: they are bound on every way out. *)
+(* [l] with [names] bound first, on every path. *)
 Definition with_bound (names : list positive) (l : exit_names)
     : exit_names :=
   map_values (fun entry => names ++ entry) l.
 
-(* One way more, to [k] with [names] bound. If [l] has a way to [k]
-   already, only the names of both ways are bound on every way to it. *)
+(* One path more, to [k] with [names] bound. If [l] has a path to [k]
+   already, only the names bound on both stay. *)
 Fixpoint add_exit (k : continuation) (names : list positive)
     (l : exit_names) : exit_names :=
   match l with
@@ -277,17 +221,17 @@ Fixpoint add_exit (k : continuation) (names : list positive)
     else (k', names') :: add_exit k names l
   end.
 
-(* The ways of both. *)
+(* The paths of both, put together by [add_exit]. *)
 Definition meet_exits (l l' : exit_names) : exit_names :=
   fold_right (fun exit l' => add_exit (fst exit) (snd exit) l') l' l.
 
-(* Without the ways to the continuations [bound]. *)
+(* Without the paths to the continuations [bound]. *)
 Definition remove_keys (bound : list continuation) (l : exit_names)
     : exit_names :=
   filter (fun exit => negb (among (fst exit) bound)) l.
 
-(* What is bound on every way to a continuation of [group]: the names
-   that [l] has for every continuation of the group that it has.
+(* The names bound on every path to a continuation of [group]: those that
+   [l] has for every continuation of the group that it has a path to.
    [None] if it has none of them. *)
 Fixpoint group_entry (group : list continuation) (l : exit_names)
     : option (list positive) :=
@@ -301,33 +245,16 @@ Fixpoint group_entry (group : list continuation) (l : exit_names)
     end
   end.
 
-(* The ways out of an expression, for the static names that [names_of]
-   gives of a binding: the symbols it binds, or the code ids it binds
-   or declares deleted.
-
-   What a way has is a lower bound, read off the text, and not the
-   exact set. Every arm of a [Switch] counts, whatever the scrutinee
-   is. A call counts for its return continuation and for its exception
-   continuation, both with what is bound before the call. A trap action
-   names a continuation and applies none: the machine executes no trap
-   action (FlambdaSemanticsSpec.v).
-
-   A [Let_cont] of a continuation [k] that its body applies: the ways
-   of the body to other continuations stay, and the handler adds its
-   own, each with what is bound on every way of the body to [k] and
-   then what the handler binds on the way. The ways of the body to [k]
-   itself go; those of the handler to that number stay, as in the
-   handler the number is of a continuation bound further out. If the
-   body has no way to [k] the handler is never entered, and has no way
-   out.
-
-   A recursive group: what is bound on every way of the body to a
-   continuation of the group is bound in all its handlers, however
-   they are entered, since a handler is entered from the body or from a
-   handler. That one entry serves the whole group: a name bound on
-   every way of the body to one handler and not to another is not
-   counted for either. The ways of the handlers to the group itself
-   go. *)
+(* The paths out of an expression, for the static names that [names_of]
+   gives of a binding. What a path has is a lower bound read off the
+   text: every arm of a [Switch] counts, a call counts for its return and
+   its exception continuation, and a trap action applies no continuation.
+   At a [Let_cont] of [k], the paths of the body to [k] give way to those
+   of the handler, each with the names bound on every path of the body to
+   [k] first; a handler that the body has no path to adds none. The
+   handlers of a recursive group share one entry, the names bound on
+   every path of the body to one of them, and their paths to the group
+   are dropped. *)
 Fixpoint exits (names_of : static_binding -> list positive) (e : expr)
     {struct e} : exit_names :=
   match e with
@@ -370,10 +297,10 @@ with handler_exits (names_of : static_binding -> list positive)
   end.
 
 (* The static names in scope in the handler of the non-recursive
-   continuation [k] bound around [body], beside those in scope around
-   the [Let_cont]: those bound on every way of [body] to [k]. A handler
-   that [body] has no way to is never entered; it is given all that
-   [body] binds. *)
+   continuation [k] bound around [body], besides those in scope around
+   the [Let_cont]: those that [exits] finds on every path of [body] to
+   [k]. A handler that [body] has no path to is never entered; it is
+   given all that [body] binds. *)
 Definition handler_scope (names_of : static_binding -> list positive)
     (k : continuation) (body : expr) : list positive :=
   match lookup k (exits names_of body) with
@@ -389,16 +316,16 @@ Definition recursive_scope (names_of : static_binding -> list positive)
   | None => static_names names_of body
   end.
 
-(* A way out has only names that the expression binds. *)
+(* A path out of an expression has only names that it binds. *)
 Definition exits_within_static_names_statement : Prop :=
   ∀ (names_of : static_binding -> list positive) (e : expr)
     (k : continuation) (names : list positive),
     lookup k (exits names_of e) = Some names ->
     all_among names (static_names names_of e) = true.
 
-(* Four expressions and their ways out, for the symbols. The symbols
-   are [1] and [2], bound to a block; the continuations are numbers
-   from [1] to [5]. *)
+(* Four expressions and their paths out, for the symbols. The symbols
+   are [1] and [2], bound to a block; the continuations are numbers from
+   [1] to [5]. *)
 Definition exits_example_block : static_const :=
   Static_const_block 0 [Const (Tagged_immediate 0)].
 
@@ -406,9 +333,9 @@ Definition exits_example_jump (k : continuation) : expr :=
   Apply_cont (Apply_cont_expr k [] None).
 
 (* A continuation bound again inside. The body binds the symbol and
-   applies [3]; the handler of [3] applies the number [3], which there
-   is a continuation bound further out. The way to that one has the
-   symbol bound. *)
+   applies [3]. In the handler of [3], the number [3] names a
+   continuation bound further out, and the path to it has the symbol
+   bound. *)
 Definition exits_rebound_term : expr :=
   Let_cont_non_recursive 3%positive
     (Handler [] (make_handler_metadata []) (exits_example_jump 3%positive))
@@ -419,8 +346,8 @@ Definition exits_rebound_statement : Prop :=
   exits symbols_of_binding exits_rebound_term
   = [(3%positive, [1%positive])].
 
-(* A handler that nothing applies. Its way out, to [2], is not one of
-   the expression, and it is given all that the body binds. *)
+(* A handler that nothing applies. Its path to [2] is not one of the
+   expression, and it is given all that the body binds. *)
 Definition exits_never_applied_body : expr :=
   Let_static [Bind_symbol 1%positive exits_example_block]
     (exits_example_jump 1%positive).
@@ -438,8 +365,8 @@ Definition exits_never_applied_statement : Prop :=
 
 (* The body of a recursive group of [3] and [4]. It binds the symbol
    [1]; then a test applies [3], or goes on to the handler of [5], which
-   binds the symbol [2] and applies [4]. On every way into the group
-   only [1] is bound. *)
+   binds the symbol [2] and applies [4]. Only [1] is bound on every path
+   into the group. *)
 Definition exits_group_body : expr :=
   Let_static [Bind_symbol 1%positive exits_example_block]
     (Let_cont_non_recursive 5%positive
@@ -458,10 +385,10 @@ Definition exits_group_statement : Prop :=
   ∧ recursive_scope symbols_of_binding [3%positive; 4%positive] exits_group_body
     = [1%positive].
 
-(* A call that returns to [3] and raises to [4], bound around it. The
+(* A call that returns to [3], bound around it, and raises to [4]. The
    handler of [3] binds the symbol and applies [1]. The symbol is bound
-   on the way out to [1], and not on the way of the exception: the
-   handler of [4] is given nothing. *)
+   on the path to [1] and not on the path to [4], and a handler of [4] is
+   given nothing. *)
 Definition exits_example_call : expr :=
   Apply
     (Apply_expr (Some (Var 1%positive)) Indirect_unknown_arity [] 3%positive
@@ -485,12 +412,15 @@ Definition exits_call_statement : Prop :=
 (* A unit                                                                   *)
 (* ======================================================================== *)
 
-(* Every symbol and every code id that the expression mentions is in
-   scope, given those in scope around it. A group of bindings brings its
-   names into scope as its comment above says, and the code it binds is
-   checked under all that the group binds. A handler of a [Let_cont] is
-   checked with, in scope, what the body of the [Let_cont] binds on
-   every way to the handler ([handler_scope], [recursive_scope]). *)
+(* Every symbol and code id that the expression mentions is in scope,
+   given those in scope around it. A group brings its names into scope as
+   [group_consts_in_scope] says, and its code is checked under all that
+   the group binds. A handler gains the names that [exits] finds on paths
+   to it, or to its group if recursive; a handler or group with no such
+   path gains all the body's names ([handler_scope], [recursive_scope]).
+   Simplify gives handlers constants lifted from the body
+   (simplify/join_points.ml, [compute_handler_env];
+   simplify/simplify_let_cont_expr.ml, [simplify_single_recursive_handler]). *)
 Fixpoint expr_statics_in_scope (syms : list symbol) (ids : list code_id)
     (e : expr) {struct e} : bool :=
   match e with
@@ -547,17 +477,15 @@ with code_statics_in_scope (syms : list symbol) (ids : list code_id)
   | Code _ _ _ _ _ body => expr_statics_in_scope syms ids body
   end.
 
-(* Row 4 of well-formedness. A unit, with the symbols it imports: every
-   symbol that it mentions is one of those or is in scope where it is
-   mentioned, and every code id that it mentions is in scope there, bound
-   or declared deleted. *)
+(* Row 4 of well-formedness: every symbol that the unit mentions is one
+   that it imports or is in scope where it is mentioned, and every code
+   id that it mentions is in scope there, bound or declared deleted. *)
 Definition statics_in_scope (imports : list symbol) (e : expr) : bool :=
   expr_statics_in_scope imports [] e.
 
-(* What goes with it of row 2: no static binding of the unit binds a
-   symbol that it imports, and no code id is both bound and declared
-   deleted, nor declared deleted twice (nor bound twice, which
-   [well_formed_unit] asks already). *)
+(* The part of row 2 that goes with it: no static binding binds a symbol
+   that the unit imports, and each code id occurs at most once among the
+   bindings and declarations of deleted code. *)
 Definition static_names_apart (imports : list symbol) (e : expr) : bool :=
   negb (existsb (fun s => among s imports) (static_names symbols_of_binding e))
   && distinct (static_names declared_code_ids_of_binding e).
@@ -566,9 +494,9 @@ Definition static_names_apart (imports : list symbol) (e : expr) : bool :=
 (* The continuations of the interface are not bound again                   *)
 (* ======================================================================== *)
 
-(* The continuations that an expression binds: by a [Let_cont], in its
-   handlers too, and as the two continuations of the code it binds, with
-   those that the code binds in turn. *)
+(* The continuations that an expression binds: by a [Let_cont], including
+   in its handlers, and as the two continuations of the code it binds,
+   with those that the code binds in turn. *)
 Fixpoint bound_continuations (e : expr) : list continuation :=
   match e with
   | Let _ _ _ body | Let_set_of_closures _ _ _ body => bound_continuations body
@@ -600,30 +528,16 @@ with code_bound_continuations (c : code) : list continuation :=
   end.
 
 (* No [Let_cont] of the unit, and no code, binds a continuation with the
-   name of the return continuation of the unit or of its exception
-   continuation.
-
-   Here the model is stricter than the compiler (decision D32). The
-   compiler checks nothing of the sort; its binders are fresh names, so
-   no term it builds binds one of the two again.
-
-   Why it was asked. The model's reading of Simplify's rule of place
-   takes "the handler runs after the bindings of its body" from names: a
-   handler is at toplevel when its body can only apply its continuation
-   or use the exception continuation of the unit
-   (FlambdaWellFormedSpec.handler_at_unit_toplevel). If a [Let_cont] of
-   the unit binds that name again, a body that uses it does not leave
-   the unit: it goes to a handler of the unit, which may go on to an
-   outer handler that reads what the handler skipped was to bind
-   ([rebound_unit]). While a handler was given all that the body of its
-   [Let_cont] binds, the check of this file was right only with this
-   condition, and [statics_bound_in_run_statement] took it as a premise.
-
-   The check no longer needs it: it goes by the continuations that the
-   text applies and refuses that unit by itself
-   ([rebound_unit_refused_statement]), and the statement has lost the
-   premise. The condition stays for those who ask it: the hoisting of
-   static bindings (FlambdaHoistStaticsSpec.hoist_statics) tests it. *)
+   name of the return or the exception continuation of the unit. Here the
+   model is stricter than the compiler (decision D32): the compiler checks
+   nothing of the sort, but its binders are fresh names.
+   [handler_at_unit_toplevel] compares the continuations used by the body
+   with the handler name and the unit exception continuation: where a
+   [Let_cont] binds the unit exception continuation again, a body that
+   uses it goes to a handler of the unit and not out of it
+   ([rebound_unit]). [whole_bodies_in_scope_statement]
+   takes this as a premise, and the hoisting of static bindings
+   (FlambdaHoistStaticsSpec.hoist_statics) tests it. *)
 Definition interface_conts_not_rebound (u : unit_interface) (e : expr)
     : bool :=
   negb (among (unit_return u) (bound_continuations e))
@@ -662,8 +576,8 @@ Fixpoint value_statics_among (syms : list symbol) (ids : list code_id)
     && forallb (value_statics_among syms ids) args
   end.
 
-(* The same of what a symbol is bound to. The symbols that a static set
-   gives its closures count. *)
+(* The same of what a symbol is bound to, including the symbols that a
+   static set gives its closures. *)
 Definition allocated_statics_among (syms : list symbol) (ids : list code_id)
     (allocated : statically_allocated_value) : bool :=
   match allocated with
@@ -681,7 +595,7 @@ Definition allocated_statics_among (syms : list symbol) (ids : list code_id)
   | Static_string _ | Static_imported _ => true
   end.
 
-(* The code ids that a unit declares deleted. *)
+(* The code ids that a binding declares deleted. *)
 Definition deleted_code_ids_of_binding (binding : static_binding)
     : list code_id :=
   match binding with
@@ -708,17 +622,17 @@ Definition allocated_statics_bound (deleted : list code_id)
     (bound_code_ids statics ++ deleted) allocated
   = true.
 
-(* Everything that a state holds mentions only what its static
-   environment binds: the values of its variables, those that its
-   continuations keep, those of the cells of its heap, and what its
-   symbols are bound to (FlambdaSemanticsLawsSpec.state_values_all says
-   where a state holds values). *)
+(* Everything that a state holds mentions only bound symbols, and code
+   ids that are bound or declared deleted: the values of its variables,
+   those that its continuations keep, those of the cells of its heap, and
+   what its symbols are bound to
+   (FlambdaSemanticsLawsSpec.state_values_all). *)
 Definition state_statics_bound (deleted : list code_id) (s : state) : Prop :=
   state_values_all (value_statics_bound deleted)
     (allocated_statics_bound deleted) s.
 
 (* ======================================================================== *)
-(* The fault                                                                *)
+(* Looking up a static name that is not bound                               *)
 (* ======================================================================== *)
 
 (* A symbol that is bound to nothing. *)
@@ -736,10 +650,10 @@ Definition closure_called (callee : value) : value :=
   | None => callee
   end.
 
-(* A call of the value looks up a symbol that is not bound, or the code
-   of a closure, which is neither bound nor declared deleted by the
-   unit. A call of a closure of deleted code is undefined
-   (FlambdaCallSpec.shape_of_closure_call) and is not this fault. *)
+(* A call of the value looks up a symbol that is not bound, or the code of
+   a closure that is neither bound nor declared deleted by the unit. A
+   call of a closure of deleted code is undefined
+   (FlambdaCallSpec.shape_of_closure_call), and is not this fault. *)
 Definition calls_unbound (deleted : list code_id) (statics : static_env)
     (callee : value) : bool :=
   unbound_symbol statics (closure_called callee)
@@ -749,9 +663,9 @@ Definition calls_unbound (deleted : list code_id) (statics : static_env)
      | None => false
      end.
 
-(* The arguments that the closure called is given by a call of the
-   value with the arguments [vs]: those that a partial application
-   kept, then [vs]. *)
+(* The arguments that the closure called is given by a call of the value
+   with the arguments [vs]: those that a partial application kept, then
+   [vs]. *)
 Definition arguments_called (callee : value) (vs : list value)
     : list value :=
   match partial_application_of callee with
@@ -759,12 +673,10 @@ Definition arguments_called (callee : value) (vs : list value)
   | None => vs
   end.
 
-(* The tuple that such a call reads: the first of those arguments, where
-   the code of the closure called is bound and is tupled
-   (FlambdaCallSpec.arguments_for_code). No call makes a partial
-   application of a closure of tupled code, but a state may hold one
-   that no call made, and a call of it reads the first argument that it
-   kept. *)
+(* The tuple that such a call reads, where the code of the closure called
+   is bound and tupled: the first of those arguments
+   (FlambdaCallSpec.arguments_for_code). For a partial application the
+   saved arguments precede the new ones. *)
 Definition tuple_read (statics : static_env) (callee : value)
     (vs : list value) : option value :=
   match closure_of statics (closure_called callee) with
@@ -787,13 +699,12 @@ Definition reads_unbound_tuple (statics : static_env) (callee : value)
   | None => false
   end.
 
-(* The value that the application of a continuation calls, and the
-   arguments that it calls it with: the one value given to what is left
-   of an over-application, and the arguments that remain. What the
-   return continuation of code stands for calls what the continuation
-   that the call returns to calls, where the values are of the kinds
-   that it keeps, and nothing where they are not, as the machine has no
-   step there (FlambdaControlFlowSpec.apply_cont_value). *)
+(* The value that applying a continuation calls, and the arguments that
+   it calls it with: at what is left of an over-application, the one
+   value given and the remaining arguments. At [Return_at], the answer is
+   that of the continuation returned to, if the values have the kinds
+   that [Return_at] keeps; otherwise there is none, as the machine has no
+   step (FlambdaControlFlowSpec.apply_cont_value). *)
 Fixpoint called_by_cont (c : cont_value) (vs : list value)
     : option (value * list value) :=
   match c with
@@ -812,9 +723,8 @@ Fixpoint called_by_cont (c : cont_value) (vs : list value)
 
 (* A direct call with no callee names code that is neither bound nor
    declared deleted by the unit. Such a call looks its code up by the
-   code id that it names (FlambdaCallSpec.shape_of_no_callee_call).
-   One of deleted code is undefined and is not this fault, as the call
-   of a closure of deleted code is not. *)
+   code id that it names (FlambdaCallSpec.shape_of_no_callee_call). A
+   call of deleted code is undefined, and is not this fault. *)
 Definition names_unbound_code (deleted : list code_id) (statics : static_env)
     (ap : apply_expr) : bool :=
   match ap_callee ap with
@@ -828,23 +738,15 @@ Definition names_unbound_code (deleted : list code_id) (statics : static_env)
   end.
 
 (* The step of the state looks up a symbol that is not bound, or code
-   that is neither bound nor declared deleted. The machine looks a
-   symbol up where it reads an allocated value: an argument of a
-   primitive, the closure that a projection is from, the closure that a
-   call is of, and the tuple that a call gives tupled code; and it looks
-   code up at a call, which an [Apply] makes, and the application of
-   what is left of an over-application: the code of the closure called
-   or, at a direct call with no callee, the code that the call names
-   ([names_unbound_code]).
-   A [Let_static] looks its own names up to see that they are not bound
-   yet; that is [FlambdaWellFormedSpec.static_fault].
-
-   The test is of each place that the step would look at, and not of
-   the first that it reaches: it is true of a call whose callee is a
-   symbol that is not bound even where an argument of the call does not
-   evaluate, so that the step is undefined before any lookup. It says
-   more often than the machine that something unbound is looked up,
-   never less; the statement below says that it is false. *)
+   that is neither bound nor declared deleted. The machine looks up a
+   symbol where it reads what the symbol is bound to: an argument of a
+   primitive, the closure of a projection or of a call, and the tuple
+   given to tupled code. It looks up code at a call and at the
+   application of what is left of an over-application.
+   The test is of every place that the step would look at, not only the
+   first that it reaches, so it may be true where the step is undefined
+   before any lookup. At a [Let_static], [static_fault]
+   (FlambdaWellFormedSpec.v) checks for rebinding. *)
 Definition statics_scope_fault (deleted : list code_id) (s : state) : bool :=
   match state_expr s with
   | Let _ _ (Prim _ args) _ =>
@@ -893,46 +795,36 @@ Definition statics_scope_fault (deleted : list code_id) (s : state) : bool :=
 (* The run of a unit                                                        *)
 (* ======================================================================== *)
 
-(* The static environment that a unit is run from: it binds the symbols
-   that the unit imports and nothing else, and no code; and what it
-   binds them to mentions only those symbols.
-
-   The predicate is about static names only; it asks nothing else of
-   what the imports are bound to. Ordinary imports that are constants
-   are covered, such as the symbols of the predefined exceptions. No
-   import that is a closure that can be called is: its code is code of
-   another unit, which this environment does not bind, and
-   [allocated_statics_among imports []] refuses a closure of any code.
-   A unit that imports such closures needs that code in the static
-   environment that it is run from, and a statement of what that code
-   may mention; that goes with the work on the imports of a unit, and
-   is not here. *)
+(* The static environment that a unit is run from: it binds no code,
+   binds the symbols that the unit imports and nothing else, and what it
+   binds them to mentions only those symbols and no code. *)
 Definition imports_bound (imports : list symbol) (statics : static_env)
     : Prop :=
+  (* CR-someday mshinwell: [imports_bound] leaves out units that import a
+     closure that can be called: the code of such a closure is of another
+     unit, and this environment binds no code. *)
   static_code statics = []
   ∧ (∀ s : symbol, symbol_bound statics s = among s imports)
   ∧ Forall
       (fun binding => allocated_statics_among imports [] (snd binding) = true)
       (static_values statics).
 
-(* No state of the run of a well-formed unit that passes the check,
-   started with its imports bound and from a heap whose cells hold
-   values that mention no symbol but the imports and no code id, holds
-   a symbol that is not bound or a closure of code that is neither
-   bound nor declared deleted, anywhere, the cells of its heap
-   included; nor does its step look one up; and the values that it
-   exits with hold none. The premise on the heap is
-   sufficient and not the weakest: it refuses, in a cell of the heap
-   that the unit starts from, any closure that mentions a code id, one
-   of code that the unit declares deleted included, which the
-   conclusion would allow. The heap is empty wherever the statement is
-   used. *)
+(* If a well-formed unit passes the check and is run from a static
+   environment that [imports_bound] describes, and from a heap whose cells
+   mention no symbol but the imports and no code id, then no state that
+   the run reaches holds a symbol that is not bound or a closure of code
+   that is neither bound nor declared deleted, the cells of its heap
+   included; its step looks none up; and if its step exits, the values
+   that it exits with hold none. *)
 Definition statics_bound_in_run_statement : Prop :=
   ∀ (imports : list symbol) (u : unit_interface) (e : expr)
     (statics : static_env) (hp : heap) (rd : read_record) (n : nat) (s : state),
     well_formed_unit u e = true ->
     statics_in_scope imports e = true ->
     imports_bound imports statics ->
+    (* CR-someday mshinwell: The premise on the heap leaves out runs from a
+       heap whose cells hold a closure that mentions a code id, even one
+       that the unit declares deleted, which the conclusion allows. *)
     heap_values_all (fun v => value_statics_among imports [] v = true) hp ->
     run n (State e [] [] statics hp rd) = Step s ->
     state_statics_bound (deleted_code_ids e) s
@@ -945,13 +837,12 @@ Definition statics_bound_in_run_statement : Prop :=
       end.
 
 (* ======================================================================== *)
-(* The check that gave a handler all that the body binds                    *)
+(* The check that gives a handler all that the body binds                   *)
 (* ======================================================================== *)
 
-(* The check as it was before a handler was given what is bound on
-   every way to it: a handler of a [Let_cont] has in scope all that the
-   body of the [Let_cont] binds. It is no part of the check that a unit
-   is asked; it is here for the statement below. *)
+(* A variant of the check in which a handler of a [Let_cont] has in scope
+   all that the body of the [Let_cont] binds. It is not asked of a unit;
+   [whole_bodies_in_scope_statement] uses it. *)
 Fixpoint expr_statics_in_scope_of_whole_bodies (syms : list symbol)
     (ids : list code_id) (e : expr) {struct e} : bool :=
   match e with
@@ -1011,16 +902,11 @@ Definition statics_in_scope_of_whole_bodies (imports : list symbol)
     (e : expr) : bool :=
   expr_statics_in_scope_of_whole_bodies imports [] e.
 
-(* A unit that passed the three checks of before passes the two of now.
-   Its static bindings were at toplevel by the model's reading of
-   Simplify's rule, which gives that they are outside loops and code
-   (FlambdaWellFormedSpec.at_unit_toplevel_outside_loops_and_code_statement);
-   and with that rule, and no continuation of the interface bound
-   again ([interface_conts_not_rebound]: the premise is of both
-   continuations, and the proof uses it of the exception continuation
-   alone), a unit that passed the check which gave a handler all that
-   the body binds passes the check of this file. The other conditions
-   of [well_formed_unit] are those that they were. *)
+(* A unit that passes the model's reading of Simplify's rule of place
+   ([statics_at_unit_toplevel]), [interface_conts_not_rebound] and the
+   variant of the check above passes [statics_in_scope]. Its static
+   bindings are then outside loops and code too
+   (FlambdaWellFormedSpec.at_unit_toplevel_outside_loops_and_code_statement). *)
 Definition whole_bodies_in_scope_statement : Prop :=
   ∀ (imports : list symbol) (u : unit_interface) (e : expr),
     statics_at_unit_toplevel (unit_exn u) true e = true ->
@@ -1067,17 +953,14 @@ Definition round_unit : expr :=
              [(0%Z, Apply_cont_expr 4%positive [] None);
               (1%Z, Apply_cont_expr 3%positive [] None)]))).
 
-(* Why a handler is given what is bound on every way to it, and not all
-   that the body of its [Let_cont] binds. The unit above is well-formed:
-   its one static binding is in no loop and in no code. The symbol is
-   bound on one of the two ways to [k_a] and not on the other, so the
-   check refuses the unit; and its run, which takes the other way, reads
-   the symbol when it is not bound. Nothing but this check refuses the
-   unit. The model's reading of Simplify's rule for the term it is given
-   does (FlambdaWellFormedSpec.statics_at_unit_toplevel: the handler of
-   [k_b] binds a symbol, and the body of its [Let_cont] can also apply
-   [k_a]), and with that rule a handler could be given all that the body
-   binds; a unit need not keep that rule. *)
+(* The unit above is well-formed, but the check refuses it: the symbol is
+   bound on one of the two paths to [k_a] and not on the other, and the
+   run, which takes the other path, reads the symbol when it is not
+   bound. The model's reading of Simplify's rule of place refuses it too,
+   as the handler of [k_b] binds a symbol and the body of its [Let_cont]
+   can also apply [k_a]; but a unit need not keep that rule. This is why
+   a handler is given what is bound on every path to it, and not all that
+   the body of its [Let_cont] binds. *)
 Definition round_unit_refused_statement : Prop :=
   well_formed_unit refused_interface round_unit = true
   ∧ static_names_apart [] round_unit = true
@@ -1126,15 +1009,14 @@ Definition rebound_unit : expr :=
                 (Some (Pop 2%positive None)))))).
 
 (* The raise goes to the handler bound in the unit, which goes to
-   [k_outer], and [s] was never bound: the run reads a symbol that is
-   not bound. The check refuses the unit: nothing applies [k], and on
-   the way to [k_outer] through the handler of [exn] nothing is bound.
-   It goes by the continuations that the text applies, whatever their
-   names, so it needs no condition on the names of the continuations of
-   the interface; the unit fails [interface_conts_not_rebound], and the
-   model's reading of Simplify's rule of place lets the handler of [k]
-   bind [s], as the body of its [Let_cont] only raises to the name of
-   the exception continuation of the unit. *)
+   [k_outer], where the symbol is not bound: the run reads a symbol that
+   is not bound. The model's reading of Simplify's rule of place lets the
+   handler of [k] bind the symbol, as the body of its [Let_cont] only
+   raises to the name of the exception continuation of the unit. The
+   check refuses the unit: nothing applies [k], and nothing is bound on
+   the path to [k_outer] through the handler of [exn]. It goes by the
+   continuations that the text applies, whatever their names, and needs
+   no condition on the names of the continuations of the interface. *)
 Definition rebound_unit_refused_statement : Prop :=
   statics_at_unit_toplevel (unit_exn refused_interface) true rebound_unit
   = true

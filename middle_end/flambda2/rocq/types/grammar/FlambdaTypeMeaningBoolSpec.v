@@ -26,29 +26,25 @@
  ******************************************************************************)
 
 
-(* The meaning of a Flambda type, as a test.
+(* Boolean tests that decide the meaning of a Flambda type.
 
    [type_satisfied] (FlambdaTypeMeaningSpec.v) says which values have a
-   type. It is decidable, and [type_satisfied_b] here decides it: a
-   boolean function that extracts, so that the meaning can be run on the
-   values of a run against the types that the compiler infers. Each of
-   the functions defined with the meaning has its test here, under its
-   name followed by [_b], and a statement that the test answers [true]
-   exactly when the meaning holds ([type_satisfied_b_iff_statement] and the
+   type. [type_satisfied_b] decides it, as a boolean function that can be
+   extracted, so that the meaning can be checked on the values of a run
+   against the types that the compiler infers. The functions defined with
+   [type_satisfied] have their tests here, each named as the function
+   followed by [_b]. The statements say that a test answers [true] exactly
+   when the meaning holds ([type_satisfied_b_iff_statement] and the
    others).
 
    What is to be reviewed here is the statements, which are short. The
    tests need no review of their own: the statements tie them to the
-   meaning, and nothing but the statements is to be used of them in a
-   proof.
+   meaning, and a proof is to use nothing of them but the statements.
 
-   One definition at the head of this file is of the machine and not of
-   the types, and is here until the machine has it: [value_eqb], the
-   equality test of values, which the test of an alias needs. It goes
-   by the constructors of values, as an equality has to, and so has a
-   case to gain with each new form of value. [lists_eqb] is [forall2b]
-   of FlambdaCompareSpec.v, written so that a recursive definition may
-   go through it (see [every] in FlambdaMapSpec.v). *)
+   [value_eqb], the equality test of values that the test of an alias
+   needs, belongs to the machine rather than to the types. [lists_eqb] is
+   [forall2b] of FlambdaCompareSpec.v, written so that a recursive
+   definition may go through it (see [every] in FlambdaMapSpec.v). *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -62,7 +58,7 @@ Import ListNotations.
 (* Equality tests of the machine                                            *)
 (* ======================================================================== *)
 
-(* Two lists are the same, element by element. *)
+(* Whether two lists are equal, element by element under [eqb]. *)
 Definition lists_eqb {A : Type} (eqb : A -> A -> bool)
     : list A -> list A -> bool :=
   fix lists_eqb (l l' : list A) : bool :=
@@ -72,7 +68,7 @@ Definition lists_eqb {A : Type} (eqb : A -> A -> bool)
     | [], _ :: _ | _ :: _, [] => false
     end.
 
-(* Two values are the same value. *)
+(* Whether two values are equal. *)
 Fixpoint value_eqb (v v' : value) : bool :=
   match v, v' with
   | Value_const c, Value_const c' => const_eqb c c'
@@ -117,17 +113,17 @@ Definition value_eqb_decides_equality_statement : Prop :=
 (* The relations, the shapes and the indexes                                *)
 (* ======================================================================== *)
 
-(* [is_poison]. *)
+(* The test of [is_poison]. *)
 Definition is_poison_b (v : value) : bool :=
   match v with
   | Value_const (Poison _) => true
   | _ => false
   end.
 
-(* [is_tag]. *)
+(* The test of [is_tag]. *)
 Definition is_tag_b (n : Z) : bool := Z.leb 0 n && Z.leb n 255.
 
-(* [relation_holds]. *)
+(* The test of [relation_holds]. *)
 Definition relation_holds_b (statics : static_env) (relation : Relation.t)
     (v : value) (n : Z) : bool :=
   match relation with
@@ -161,7 +157,7 @@ Definition relation_holds_b_iff_statement : Prop :=
     relation_holds_b statics relation v n = true
     <-> relation_holds statics relation v n.
 
-(* [block_has_shape]. *)
+(* The test of [block_has_shape]. *)
 Definition block_has_shape_b (shape : block_shape) (tag : Z)
     (fields : list value) : bool :=
   match shape with
@@ -171,7 +167,7 @@ Definition block_has_shape_b (shape : block_shape) (tag : Z)
   && lists_eqb kind_eqb (map kind_of_value fields)
        (field_kinds shape (length fields)).
 
-(* [block_index_satisfied]. *)
+(* The test of [block_index_satisfied]. *)
 Definition block_index_satisfied_b (tag : Z) (fields : list value)
     (index : row_like_index nat block_shape) : bool :=
   match index_domain index with
@@ -180,7 +176,7 @@ Definition block_index_satisfied_b (tag : Z) (fields : list value)
   end
   && block_has_shape_b (index_shape index) tag fields.
 
-(* [closures_index_satisfied]. *)
+(* The test of [closures_index_satisfied]. *)
 Definition closures_index_satisfied_b
     (functions : list (function_slot * code_id))
     (value_slots : list (value_slot * value))
@@ -204,7 +200,7 @@ Section Type_satisfied_b.
 Variable statics : static_env.
 Variable vars : env.
 
-(* [variable_is]. *)
+(* The test of [variable_is]. *)
 Definition variable_is_b (x : option variable) (n : Z) : bool :=
   match x with
   | Some x =>
@@ -215,7 +211,7 @@ Definition variable_is_b (x : option variable) (n : Z) : bool :=
   | None => true
   end.
 
-(* [descr_satisfied]. *)
+(* The test of [descr_satisfied]. *)
 Definition descr_satisfied_b {head : Type} (k : flambda_kind)
     (head_satisfied_b : head -> bool) (v : value) (ty : type_descr head)
     : bool :=
@@ -230,7 +226,7 @@ Definition descr_satisfied_b {head : Type} (k : flambda_kind)
     end
   end.
 
-(* [head_of_kind_naked_immediate_satisfied]. *)
+(* The test of [head_of_kind_naked_immediate_satisfied]. *)
 Definition head_of_kind_naked_immediate_satisfied_b (v : value)
     (head : head_of_kind_naked_immediate) : bool :=
   match v with
@@ -249,7 +245,7 @@ Definition head_of_kind_naked_immediate_satisfied_b (v : value)
   | _ => false
   end.
 
-(* [naked_numbers_satisfied]. *)
+(* The test of [naked_numbers_satisfied]. *)
 Definition naked_numbers_satisfied_b (k : naked_number_kind) (v : value)
     (numbers : list Z) : bool :=
   match v with
@@ -262,7 +258,7 @@ Definition naked_numbers_satisfied_b (k : naked_number_kind) (v : value)
   | _ => false
   end.
 
-(* [fields_satisfied]. *)
+(* The test of [fields_satisfied]. *)
 Definition fields_satisfied_b
     (type_satisfied_b : value -> flambda_type -> bool)
     : list flambda_type -> list value -> bool :=
@@ -274,7 +270,7 @@ Definition fields_satisfied_b
     | _, _ => true
     end.
 
-(* [block_case_satisfied]. *)
+(* The test of [block_case_satisfied]. *)
 Definition block_case_satisfied_b
     (type_satisfied_b : value -> flambda_type -> bool)
     (env_extension_satisfied_b : env_extension -> bool) (tag : Z)
@@ -283,7 +279,7 @@ Definition block_case_satisfied_b
   && fields_satisfied_b type_satisfied_b (case_maps_to case) fields
   && env_extension_satisfied_b (case_env_extension case).
 
-(* [closures_case_satisfied]. *)
+(* The test of [closures_case_satisfied]. *)
 Definition closures_case_satisfied_b
     (closures_entry_satisfied_b : closures_entry -> bool)
     (env_extension_satisfied_b : env_extension -> bool)
@@ -294,7 +290,7 @@ Definition closures_case_satisfied_b
   && closures_entry_satisfied_b (case_maps_to case)
   && env_extension_satisfied_b (case_env_extension case).
 
-(* [type_satisfied] and the six functions defined with it. *)
+(* The tests of [type_satisfied] and of the six functions defined with it. *)
 Fixpoint type_satisfied_b (v : value) (t : flambda_type) {struct t} : bool :=
   match t with
   | Type_value ty =>
@@ -474,7 +470,7 @@ with env_extension_satisfied_b (extension : env_extension) {struct extension}
 
 End Type_satisfied_b.
 
-(* [row_like_block_case_satisfied] and
+(* The tests of [row_like_block_case_satisfied] and
    [row_like_closures_case_satisfied]. *)
 Definition row_like_block_case_satisfied_b (statics : static_env)
     (vars : env) (tag : Z) (fields : list value) (case : row_like_block_case)

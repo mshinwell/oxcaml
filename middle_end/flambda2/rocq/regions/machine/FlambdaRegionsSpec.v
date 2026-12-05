@@ -25,47 +25,31 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* Regions and local allocation: a machine beside that of
-   FlambdaSemanticsSpec.v, which runs a term that has the primitives of
-   regions (FlambdaPrimitiveModel.region_primitive) and says where a
-   value allocated in a region is used after it is gone.
+(* Regions and local allocation: [region_step], a machine beside [step].
 
-   WHICH MACHINE: [region_step], a second machine beside [step]. Its
-   state is that of [step] with a stack of frames, one for each region
-   begun and not yet cut away; a local allocation binds a fresh symbol
-   in the newest frame, and the end of a region pops the frames down to
-   its own, after which every use of their symbols has no step. THE
-   BRIDGE TO step: with no frame, at an expression that has nothing of
-   regions at its head and whose simples may all be used, this machine
-   does what [step] does ([region_step_plain_statement]). Of a term that
-   [erase] (in this file) is meant for ([erasable]), run from the state
-   that the test tool starts in with fresh region names
-   ([region_names_fresh]), the erasure theorems compare the exits with
-   those of the term with its regions dropped on [step]: an exit here is
-   an exit there through the same continuation, each value that may be
-   used related to the value at its place; and an exit there is one here
-   so related, or this machine stops with no step on the way
-   (regions/erasure/FlambdaRegionsErasureSpec.v, [erasure_exits_statement]
-   and [erasure_adds_no_exit_statement]). The validation is given terms
-   with their regions dropped (decision D37); nothing in this file is
-   proved of it.
+   Its state is that of [step] with a stack of frames, one for each
+   region begun and not yet ended. A local allocation lives as long as
+   the newest frame, or for ever if there is none, and the end of a
+   region pops the frames down to and with its own. The machine has no
+   step where a value of a popped frame is evaluated, nor at the other
+   faults of [region_fault] (decisions D44 to D47 and D54). With no
+   frame, at an expression that has nothing of regions at its head and
+   whose simples may all be evaluated, it does what [step] does
+   ([region_step_plain_statement]).
 
-   In this order: the state (marks, frames, [region_state]); the simples
-   that a step evaluates and whether each may be used; local allocation
-   ([localise], [cut]); a region given to a continuation; the steps
-   ([region_step], [region_run], [initial_region_state]); the symbols
-   that the machine draws; the term with its regions dropped ([erase],
-   [erasable]); and the statements.
+   [erase] gives the term with its regions dropped, which is what the
+   validation is given (decision D37). Statements of other files of
+   regions/ take as premises [erasable], the terms that [erase] is meant
+   for, and [region_names_fresh], which says that the symbols that the
+   machine draws are none of the term's.
 
    To be read against what runs when the program runs: one stack of
    local allocations and a pointer to its top
    (middle_end/flambda2/to_cmm/to_cmm_primitive.ml,
    [To_cmm_shared.alloc_mode_for_allocations_to_cmm]), and the
    conversion from Lambda ([Lambda_to_flambda], the case of [Lregion]).
-   README.md of this folder, section "FlambdaRegionsSpec.v", has the
-   whole account: what runs, the state, local allocations as symbols,
-   marks, cells, what has no step, what is left out and what is not
-   stated, and [erase]. Next: regions/erasure/, regions/check/. *)
+   The README.md of this folder explains the machine in full; that of
+   middle_end/flambda2/rocq/ explains the terms machine and step. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
@@ -78,38 +62,38 @@ Import ListNotations.
 (* The state                                                                *)
 (* ======================================================================== *)
 
-(* A mark: what the variable of a region is bound to, as
+(* A mark: the symbol that the variable of a region is bound to, as a
    [Value_symbol]. *)
 Definition mark : Type := symbol.
 
 (* Whether a frame is of a [Begin_region] or of a [Begin_try_region]. The
-   machine does the same with both; the counts tell them apart. *)
+   machine treats both alike; they differ only in what is counted. *)
 Inductive mark_kind : Type :=
   | Plain_mark
   | Try_mark.
 
-(* A region begun and not yet cut away: its mark, its kind, and the
-   local allocations made while it was the newest, newest first. *)
+(* The frame of a region: its mark, its kind, and the symbols of the
+   local allocations, other than of cells, made while it was the newest
+   frame, newest first. *)
 Record frame : Type := Frame {
   frame_mark : mark;
   frame_kind : mark_kind;
   frame_locals : list (symbol * statically_allocated_value)
 }.
 
-(* What is counted in a run. None of it changes what the machine does.
-   - [count_other_region]: the local allocations that named, by a
-     variable, a region which was not the newest plain one (the newest
-     frame that is not of a [try]). One that names the region of its
-     code names no variable, and is never counted.
-   - [count_cut_by_end_region], [count_cut_by_end_try_region]: the
-     plain frames popped by the end of another region, by the primitive
-     that popped them.
+(* What the machine counts in a run. The counts do not change what it does.
+   - [count_other_region]: the local allocations that name a region
+     other than the newest plain one (the newest frame that is not of a
+     [try]). An allocation that names no region is not counted.
+   - [count_cut_by_end_region], [count_cut_by_end_try_region]: the plain
+     frames popped by the end of another region, by the primitive that
+     popped them.
    - [count_ends]: the ends of regions.
-   - [count_local_allocations]: the local allocations.
-   - [count_no_frame]: those of them made with no frame on the stack.
-   - [count_local_uses]: the simples evaluated whose value was a local
-     value in a frame. An evaluation: an argument that is passed on
-     counts, and no memory need be read. *)
+   - [count_local_allocations]: the local allocations, and
+     [count_no_frame] those of them made with no frame on the stack.
+   - [count_local_uses]: the evaluations of a simple whose value is a
+     local value in a frame. An argument that is passed on counts, even
+     if nothing reads through it. *)
 Record region_counts : Type := Region_counts {
   count_other_region : nat;
   count_cut_by_end_region : nat;
@@ -122,17 +106,12 @@ Record region_counts : Type := Region_counts {
 
 Definition no_counts : region_counts := Region_counts 0 0 0 0 0 0 0.
 
-(* The state: that of FlambdaSemanticsSpec.v, whose static environment
-   is that of the term and of the local allocations made with no frame;
-   the stack of frames, newest first; the first symbol that the machine
-   drew and the next that it will draw; the counts; and the cells that
-   local allocations made, each with the mark of the frame that was
-   the newest when it was made. A cell stays in the heap of the state
-   when that frame is popped: it is dead when its mark is on the stack
-   no more ([cell_dead]), and a mark that is gone does not come back.
-   A cell that a local allocation made with no frame on the stack is
-   not listed: it is a cell of the heap, and is never freed (decision
-   D44). *)
+(* The state of [step]; the frames, newest first; the first symbol that
+   the machine drew and the next one that it will draw; the counts; and
+   the cells that local allocations made in a frame, each with the mark
+   of that frame. The static environment of the state holds the symbols
+   of the local allocations, other than of cells, made with no frame,
+   which are never freed (decision D44). *)
 Record region_state : Type := Region_state {
   rs_state : state;
   rs_frames : list frame;
@@ -142,7 +121,7 @@ Record region_state : Type := Region_state {
   rs_cells : list (location * mark)
 }.
 
-(* The local allocations that are in a frame. *)
+(* The symbols of the local allocations of the frames. *)
 Definition live_locals (frames : list frame)
     : list (symbol * statically_allocated_value) :=
   flat_map frame_locals frames.
@@ -154,36 +133,35 @@ Definition live_statics (rs : region_state) : static_env :=
   Static_env (static_code statics)
     (live_locals (rs_frames rs) ++ static_values statics).
 
-(* A symbol that the machine drew. *)
+(* A symbol at or above [rs_base]. *)
 Definition drawn (rs : region_state) (s : symbol) : bool :=
   Pos.leb (rs_base rs) s.
 
-(* The frame of the mark [m] on the stack. *)
+(* Whether a frame on the stack has the mark [m]. *)
 Definition on_stack (m : mark) (frames : list frame) : bool :=
   existsb (fun f => Pos.eqb (frame_mark f) m) frames.
 
-(* The mark of the frame that a cell is in: of a cell that a local
-   allocation made, the frame that was the newest then, if it is still
-   on the stack. *)
+(* The mark of the frame of a cell that a local allocation made, if that
+   frame is still on the stack. *)
 Definition local_cell (rs : region_state) (l : location) : option mark :=
   match lookup l (rs_cells rs) with
   | Some m => if on_stack m (rs_frames rs) then Some m else None
   | None => None
   end.
 
-(* A cell that a local allocation made and whose frame is gone. *)
+(* A cell that a local allocation made and whose frame is gone. The cell
+   stays in the heap. *)
 Definition cell_dead (rs : region_state) (l : location) : bool :=
   match lookup l (rs_cells rs) with
   | Some m => negb (on_stack m (rs_frames rs))
   | None => false
   end.
 
-(* Decision D45: a value that may be evaluated. Any value but two: a
-   symbol that the machine drew and that [live_statics] does not bind
-   (the symbol of a local allocation whose frame is gone, or a mark);
-   and the location of a cell that a local allocation made and whose
-   frame is gone ([cell_dead]). Only the value itself is looked at,
-   not what it holds. *)
+(* A value that may be evaluated (decision D45): any value but a symbol
+   at or above [rs_base] that [live_statics] does not bind, such as a
+   local allocation whose frame is gone or a mark, and the location of a
+   dead cell ([cell_dead]). Only the value itself is looked at, not what
+   it holds. *)
 
 (* CR mshinwell: the step that evaluates a simple whose value was
    allocated in a region that is gone is undefined, whatever is then
@@ -261,8 +239,8 @@ Definition simples_of_binding (binding : static_binding) : list simple :=
   end.
 
 (* The simples that [step] evaluates, by the form of the expression. A
-   [Let] of a primitive of regions has none: its arguments are read by
-   this machine. *)
+   [Let] of a primitive of regions has none: this machine reads its
+   arguments itself. *)
 Definition evaluated_simples (e : expr) : list simple :=
   match e with
   | Let _ _ (Prim (Region_primitive _) _) _ => []
@@ -292,8 +270,8 @@ Definition is_allocation (defining_expr : named) : bool :=
   | _ => false
   end.
 
-(* The primitives of the heap that make a cell: a block with an
-   identity or a mutable array. *)
+(* The primitives of the heap that make a cell: a block with an identity
+   or a mutable array. *)
 Definition is_cell_allocation (defining_expr : named) : bool :=
   match defining_expr with
   | Prim (Heap (Make_block_with_identity _ _ | Make_mutable_array _)) _ =>
@@ -319,21 +297,19 @@ Fixpoint number_slots (function_decls : list (function_slot * code_id))
     (slot, next) :: number_slots function_decls (Pos.succ next)
   end.
 
-(* What a local allocation of the value [v] binds, the first symbol
-   being [next], and the symbol that is its value. A block, a boxed
-   number, an array and the closure of a set of one function are bound
-   to one symbol. A closure of a set at named slots is bound with its
-   set: a symbol for each function slot, each bound to the closure at
-   that slot, with the symbols of them all. There is nothing for any
-   other value: it is not what an allocation makes.
+(* What a local allocation of the value [v] binds, from the symbol [next]
+   on, and the symbol that is its value. A block, a boxed number, an
+   array and the closure of a set of one function are bound to one
+   symbol. A closure of a set at named slots is bound with its set, as a
+   set lifted to symbols is (FlambdaLiftSpec.value_lifted): a symbol for
+   each function slot, each bound to the closure at that slot with the
+   symbols of them all. Any other value gives nothing.
 
-   This is the form that a set lifted to symbols has
-   (FlambdaLiftSpec.value_lifted, the rule of a closure of a set). Of
-   a set that names one function slot twice, the symbol of the second
-   is bound to a closure whose list gives the first for that slot;
-   nothing reads that symbol, as every lookup gives the first.
-   [eval_named] does not refuse such a set;
-   FlambdaWellFormedSpec.well_formed_unit does. *)
+   Of a set that names a function slot twice, the symbol of the second
+   is bound to a closure whose list gives the first for that slot.
+   Nothing reads that symbol, as every lookup gives the first.
+   [eval_named] accepts such a set, and
+   FlambdaWellFormedSpec.well_formed_unit refuses it. *)
 Definition localise (next : symbol) (v : value)
     : option (symbol * list (symbol * statically_allocated_value)) :=
   match v with
@@ -361,8 +337,8 @@ Definition localise (next : symbol) (v : value)
 Definition advance (next : symbol) (count : nat) : symbol :=
   Nat.iter count Pos.succ next.
 
-(* The frames above that of [m], and those below it; nothing if no
-   frame is of [m]. *)
+(* The frames above that of [m], and those below it; [None] if no frame
+   has the mark [m]. *)
 Fixpoint cut (m : mark) (frames : list frame)
     : option (list frame * list frame) :=
   match frames with
@@ -386,13 +362,12 @@ Definition newest_plain (frames : list frame) : option mark :=
 
 (* What follows the [Let] of [x]: nothing of regions; a [Let] of
    [Local_allocation] applied to [x], with the variable that it binds,
-   the simple of the region it names if it names one, and what follows
-   it; or a [Local_allocation] that is not as the conversion makes it.
-   The variable that the second [Let] binds is not compared with [x]:
-   see the header. The region that it names is not to be [x] itself,
-   which is in scope there and is the allocation: of any other
-   simple, the value is the same before [x] is bound, where
-   [named_region] reads it, and after. *)
+   the region that it names if it names one, and its body; or a
+   [Local_allocation] that is not as the conversion makes it. The
+   variable that the second [Let] binds is not compared with [x] (the
+   README.md of this folder says why). The region named may not be [x]
+   itself, which is the allocation: any other simple has the same value
+   before [x] is bound, where [named_region] evaluates it, and after. *)
 Inductive marker : Type :=
   | No_marker
   | Marker (y : variable) (region : option simple) (body : expr)
@@ -441,22 +416,16 @@ Definition simple_open_mark (rs : region_state) (s : simple) : bool :=
 Definition region_params (h : continuation_handler) : list bool :=
   map (fun kind => kind_eqb kind Region) (handler_kinds h).
 
-(* For the simples that the step of a state evaluates
-   ([evaluated_simples]), in order, whether each is at the place of a
-   region. Only an argument of an [Apply_cont] can be: where the
-   continuation is bound, in the state, to a handler, the argument is
-   at the place of a region if the parameter at its place is one
-   ([region_params]). The handler is the one that the machine finds
-   when it applies the continuation ([resolve]), and the kind is the
-   one that this handler gives the parameter; nothing is read from the
-   [Apply_cont]. No argument of a continuation that is not bound to a
-   handler is at the place of a region: a way out of the term, a
+(* For each simple that the step evaluates ([evaluated_simples]), in
+   order, whether it is at the place of a region. Only an argument of an
+   [Apply_cont] whose continuation [resolve] finds bound to a handler can
+   be: [region_params] gives one flag for each kind of a parameter of the
+   handler, and an argument beyond the flags is at no such place. No
+   other continuation has such a place: a way out of the term, a
    continuation with extra arguments, what is left of an
-   over-application, what the return continuation of code stands for
-   (FlambdaStateSpec.Return_at; so the body of code gives no
-   region to the continuation that its call returns to, whatever that
-   is). An argument beyond the handler's list of the kinds of its
-   parameters is not either. *)
+   over-application, or what the return continuation of code stands for
+   (FlambdaStateSpec.Return_at). So the body of code gives no region to
+   the continuation that its call returns to. *)
 Definition region_places (rs : region_state) : list bool :=
   match state_expr (rs_state rs) with
   | Apply_cont ac =>
@@ -467,10 +436,9 @@ Definition region_places (rs : region_state) : list bool :=
   | _ => []
   end.
 
-(* The kind of a value, for a parameter that it is given to: a mark
-   that is on the stack is of the kind [Region], and any other value of
-   the kind that FlambdaValueSpec.kind_of_value gives it, which is
-   [Region] of a poison constant of that kind and of nothing else. *)
+(* The kind of a value given to a parameter: [Region] for a mark that is
+   on the stack, and otherwise FlambdaValueSpec.kind_of_value, which
+   gives [Region] to the poison constant of that kind only. *)
 Definition region_kind_of_value (rs : region_state) (v : value)
     : flambda_kind :=
   if value_open_mark rs v then Region else kind_of_value v.
@@ -481,26 +449,29 @@ Definition region_kind_of_value (rs : region_state) (v : value)
 
 (* Why a state has no step. *)
 Inductive region_fault : Type :=
-  (* Decision D45. *)
+  (* A value that may not be evaluated is evaluated (decision D45). *)
   | Dead_value_used
-  (* Decision D46. *)
+  (* An allocation or a store puts a local value in the heap (decision
+     D46). *)
   | Heap_holds_local
   (* A store in a cell that a local allocation made, of a value that
      is in a newer frame than the cell. *)
   | Cell_outlives_value
-  (* Decision D47. *)
+  (* The region that an end or a local allocation names is not a mark on
+     the stack, or a value that may not be evaluated and is no mark on the
+     stack is given at a region parameter (decision D47). *)
   | Region_not_open
   (* A mark that is on the stack, evaluated where no region is to be
      given. *)
   | Region_used_as_value
   (* A primitive of regions that is not as the conversion makes it. *)
   | Not_of_the_conversion
-  (* [step] has none. *)
+  (* [step] has no step. *)
   | No_plain_step.
 
-(* What a step comes to. An exit has the state it left, for the frames
-   that are still there, the counts, and the static environment under
-   which its values are read. *)
+(* What a step comes to. An exit carries the state that it left, with the
+   frames still there, the counts, and the static environment under which
+   its values are to be read. *)
 Inductive region_step_result : Type :=
   | Region_step (rs : region_state)
   | Region_exit (k : continuation) (vs : list value) (rs : region_state)
@@ -515,10 +486,10 @@ Definition with_counts (rs : region_state) (counts : region_counts)
   Region_state (rs_state rs) (rs_frames rs) (rs_base rs) (rs_next rs) counts
     (rs_cells rs).
 
-(* The step of [step], given [live_statics]. The static environment
-   that it leaves is not looked at: this is not asked of a
+(* The step of [step], under [live_statics]. The static environment that
+   [step] leaves is dropped: [region_step] does not use [plain_step] at a
    [Let_static], and at any other expression [step] leaves the static
-   environment that it was given ([step_keeps_statics_statement]). *)
+   environment as it was ([step_keeps_statics_statement]). *)
 Definition plain_step (rs : region_state) : region_step_result :=
   let s := rs_state rs in
   match step (with_statics s (live_statics rs)) with
@@ -530,7 +501,7 @@ Definition plain_step (rs : region_state) : region_step_result :=
   | Undefined => Region_undefined No_plain_step
   end.
 
-(* A [Let_static]: the step of [step] on the static environment of the
+(* At a [Let_static]: the step of [step] on the static environment of the
    state, which the group is added to. *)
 Definition static_step (rs : region_state) : region_step_result :=
   match step (rs_state rs) with
@@ -562,9 +533,8 @@ Definition bind_pair (rs : region_state) (x y : variable) (v : value)
        (state_heap s) (state_reads s))
     frames (rs_base rs) next counts (rs_cells rs).
 
-(* [Begin_region] and [Begin_try_region]: a frame with a fresh mark,
-   and the variable bound to the mark. The variable is of kind
-   [Region]. *)
+(* [Begin_region] and [Begin_try_region]: push a frame with a fresh mark,
+   and bind the variable, of kind [Region], to the mark. *)
 Definition begin_region (rs : region_state) (x : variable)
     (kind : flambda_kind) (mark_kind : mark_kind) (body : expr)
     : region_step_result :=
@@ -578,9 +548,9 @@ Definition begin_region (rs : region_state) (x : variable)
 
 Definition unit_value : value := Value_const (Tagged_immediate 0).
 
-(* [End_region] and [End_try_region]: the frames down to and with that
-   of the region are popped, and the variable is bound to the unit
-   value. [ended_by] says which of the two it is, for the counts. *)
+(* [End_region] and [End_try_region]: pop the frames down to and with
+   that of the region, and bind the variable to the unit value.
+   [ended_by] says which of the two it is, for the counts. *)
 
 (* CR mshinwell: the end of a region whose mark is in no frame is
    undefined: a region ended twice, or ended after the end of a region
@@ -628,9 +598,9 @@ Definition end_region (rs : region_state) (x : variable)
     end
   else Region_undefined Not_of_the_conversion.
 
-(* The region that a [Local_allocation] names: whether it is another
-   than the newest plain one, or nothing if its mark is in no frame.
-   One that names no region is asked nothing. *)
+(* The region that a [Local_allocation] names: whether it is other than
+   the newest plain region, or [None] if it is not a mark on the stack.
+   An allocation that names no region is asked nothing. *)
 Definition named_region (rs : region_state) (region : option simple)
     : option bool :=
   match region with
@@ -660,10 +630,10 @@ Fixpoint frames_from (m : mark) (frames : list frame)
     else frames_from m below
   end.
 
-(* The frame that a local value is in, by its mark: of the symbol of
-   a local allocation, the frame that binds it; of the location of a
-   cell that a local allocation made, the frame that was the newest
-   then. Nothing of a value that is not local. *)
+(* The mark of the frame that a local value is in: for the symbol of a
+   local allocation, the frame that binds it; for the location of a cell
+   that a local allocation made, the frame that was the newest then.
+   [None] for a value that is not local. *)
 Definition value_frame (rs : region_state) (v : value) : option mark :=
   match v with
   | Value_symbol s =>
@@ -673,10 +643,10 @@ Definition value_frame (rs : region_state) (v : value) : option mark :=
   | _ => None
   end.
 
-(* The value lives at least as long as what is in the frame of [m]: it
-   is not local, or it is in that frame or in one below it. The end of
-   a region pops every frame above its own, so a frame lives at least
-   as long as the frames above it. *)
+(* The value lives at least as long as what is in the frame of [m]: it is
+   not local, or it is in that frame or in one below it. The end of a
+   region pops every frame above its own, so a frame lives at least as
+   long as the frames above it. *)
 Definition lives_as_long (rs : region_state) (v : value) (m : mark) : bool :=
   match value_frame rs v with
   | None => true
@@ -687,15 +657,15 @@ Definition lives_as_long (rs : region_state) (v : value) (m : mark) : bool :=
     end
   end.
 
-(* A store: the value stored lives at least as long as the cell. In a
-   cell of the heap it is not local (decision D46, of a store). In a
-   cell that a local allocation made it is not local, or it is in the
-   frame of the cell or in one below it. A store that is not as
-   [stored] reads it, or whose first argument is no location, is left
+(* The test of a store: the value stored lives at least as long as the
+   cell. In a cell of the heap it is not local (decision D46, of a
+   store); in a cell that a local allocation made it is not local, or is
+   in the frame of the cell or in one below it. A store that [stored]
+   does not recognise, or whose first argument is no location, is left
    to [step]. The test comes before the step, as that of D46 does: a
    store that [step] has no step for (a cell that is not mutable, an
-   index out of the bounds) is this fault if the value does not live
-   as long as the cell. *)
+   index out of bounds) is this fault if the value does not live as long
+   as the cell. *)
 
 (* CR mshinwell: a store of a value that does not live as long as the
    cell is undefined. The program stores it, and goes wrong if the
@@ -734,12 +704,12 @@ Definition store_fault (rs : region_state) (defining_expr : named)
 
 (* A local allocation of a cell: the [Let] of a primitive that makes a
    cell and the [Local_allocation] after it, in one step. The cell is
-   made in the heap of the state, as [step] makes it, and its location
-   is listed with the mark of the newest frame. With no frame on the
-   stack it is not listed: such a cell is never freed. The value is
-   the location. What the cell is made with is in a frame at or below
-   the newest, and lives as long as the cell. The region named must
-   be on the stack; the cell does not go there (decision D44). *)
+   made in the heap as [step] makes it, its location is the value, and
+   it is listed with the mark of the newest frame; with no frame on the
+   stack it is not listed, and is never freed. Any local value that the
+   cell is made with is in the newest frame or one below it. The region
+   named must be on the stack; the newest frame, whatever the region
+   named, gives the cell its lifetime (decision D44). *)
 Definition local_cell_allocation (rs : region_state) (x y : variable)
     (defining_expr : named) (region : option simple) (body : expr)
     : region_step_result :=
@@ -780,12 +750,13 @@ Definition local_cell_allocation (rs : region_state) (x y : variable)
   end.
 
 (* A local allocation: the [Let] of an allocation and the
-   [Local_allocation] after it, in one step. The value is what [step]
-   would bind; it is bound to fresh symbols ([localise]) in the newest
-   frame, and the variable to the symbol. With no frame on the stack
-   the symbols are bound in the static environment of the state: such
-   an allocation is never freed. The region named must be on the
-   stack; the allocation does not go there. *)
+   [Local_allocation] after it, in one step. A cell is left to
+   [local_cell_allocation]. Of another allocation, the value that [step]
+   would bind is bound to fresh symbols ([localise]) in the newest frame,
+   or with no frame in the static environment of the state, where it is
+   never freed; both variables are bound to its symbol. The region named
+   must be on the stack; the newest frame, whatever the region named,
+   gives the allocation its lifetime. *)
 
 (* CR mshinwell: a local allocation lives as long as the newest region
    when it is made, whatever region its mode names, and the end of a
@@ -853,8 +824,8 @@ Definition local_allocation (rs : region_state) (x y : variable)
     end
   else Region_undefined Not_of_the_conversion.
 
-(* The simples evaluated whose value is a local value in a frame are
-   counted. *)
+(* Counts the simples evaluated whose value is a local value in a
+   frame. *)
 Definition count_uses (rs : region_state) : region_state :=
   let counts := rs_counts rs in
   let uses :=
@@ -897,24 +868,19 @@ Definition count_uses (rs : region_state) : region_state :=
    handler, using it is D45. It would be wrong if a region that
    nothing ends is to be a fault of the term. Decision D48. *)
 
-(* The test of the simples that a step evaluates: the first of them,
-   in order, that may not be evaluated where it is, with the reason.
+(* The test of the simples that a step evaluates: the first of them, in
+   order, that may not be evaluated where it is, with the reason.
    [places] says of each whether it is at the place of a region
    ([region_places]); one beyond [places] is not.
-   - A value that may be evaluated ([value_usable]) passes, wherever it
-     is. At the place of a region it is not what the parameter is to be
-     given, and the step that applies the continuation has none, for
-     the kinds, unless the value is a poison constant of the kind
-     [Region].
-   - A mark that is on the stack passes at the place of a region, and
-     has no step anywhere else ([Region_used_as_value]).
-   - What is left is the location of a dead cell, or a symbol that
-     the machine drew, that nothing binds and that is the mark of no
-     frame: a local allocation whose frame is gone, or the mark of a
-     region that is gone. The machine does not tell the two kinds of
-     gone symbol apart. Either a dead location or such a symbol is
-     refused as [Region_not_open] at the place of a region (decision
-     D47), and as [Dead_value_used] anywhere else (decision D45). *)
+   - A value that may be evaluated ([value_usable]) passes anywhere. At
+     the place of a region, the test of kinds of the step that applies
+     the continuation then refuses it, unless it is the poison constant
+     of the kind [Region].
+   - A mark that is on the stack passes at the place of a region, and is
+     [Region_used_as_value] anywhere else.
+   - Any other value that may not be evaluated is [Region_not_open] at
+     the place of a region (decision D47), and [Dead_value_used] anywhere
+     else (decision D45). *)
 
 (* CR mshinwell: giving a region whose mark is in no frame to a
    continuation, at a parameter that is a region, is undefined, as
@@ -941,22 +907,18 @@ Fixpoint simples_fault (rs : region_state) (simples : list simple)
     else Some (if place then Region_not_open else Dead_value_used)
   end.
 
-(* An [Apply_cont] one of whose arguments is a mark that is on the
-   stack. Where the continuation is bound to a handler this is
-   FlambdaControlFlowSpec.apply_cont_value, but for the kind of a value:
-   a mark that is on the stack is of the kind [Region]
-   ([region_kind_of_value]), where [step] has it of the kind [Value],
-   as any symbol. So the handler must have a parameter of the kind
-   [Region] at the place of each mark, and the parameter is bound to
-   the mark. The frames, the counter and the static environment are
-   left as they are: giving a region ends nothing and begins nothing.
-   Where the continuation is not bound to a handler this is
-   [plain_step]; [region_step] does not come here then, as the test of
-   the simples has refused the mark.
-
-   What the handler states of its parameters beyond their kinds is
-   tested as [step] tests it, under [live_statics]: a block that a
-   local allocation made is read there. Decision D25, at parameters. *)
+(* An [Apply_cont] one of whose arguments is a mark on the stack. Where
+   the continuation is bound to a handler, this is
+   FlambdaControlFlowSpec.apply_cont_value but for the kind of a value:
+   a mark on the stack is of the kind [Region] ([region_kind_of_value]),
+   where [step] gives it the kind [Value], as any symbol. So the handler
+   must have a parameter of the kind [Region] at the place of each mark,
+   and that parameter is bound to the mark. What the handler states of
+   its parameters beyond their kinds is tested as [step] tests it, under
+   [live_statics], where a block that a local allocation made can be read
+   (decision D25, at parameters). Where the continuation is not bound to
+   a handler this is [plain_step]; [region_step] never comes here then,
+   as [simples_fault] has refused the mark. *)
 Definition region_apply_cont (rs : region_state) (ac : apply_cont)
     : region_step_result :=
   let s := rs_state rs in
@@ -990,12 +952,12 @@ Definition region_apply_cont (rs : region_state) (ac : apply_cont)
 
 (* One step. First the test of every simple that [step] would evaluate
    ([simples_fault]). Then, by the form of the expression: a primitive
-   that begins or ends a region; a [Let] with a [Local_allocation]
-   after it; another [Let], with the test of D46 if it allocates or
-   makes a cell, and otherwise the test of a store ([store_fault]); a
-   [Let_set_of_closures] and a [Let_static], each with the test of
-   D46; an [Apply_cont] that gives a region ([region_apply_cont]); and
-   for the rest the step of [step]. *)
+   that begins or ends a region; a [Let] with a [Local_allocation] after
+   it; another [Let], with the test of D46 if it allocates or makes a
+   cell, and otherwise the test of a store ([store_fault]); a
+   [Let_set_of_closures] and a [Let_static], each with the test of D46;
+   an [Apply_cont] that gives a region ([region_apply_cont]); and the
+   step of [step] for the rest. *)
 Definition region_step (rs : region_state) : region_step_result :=
   let e := state_expr (rs_state rs) in
   match simples_fault rs (evaluated_simples e) (region_places rs) with
@@ -1156,10 +1118,9 @@ Definition statics_below (base : symbol) (statics : static_env) : bool :=
           symbol_below base s && allocated_below base allocated)
        (static_values statics).
 
-(* What the static environment binds holds no location. The heap of
-   the first state is empty, so a location that the static environment
-   held would be bound to nothing, and could be the one that a later
-   allocation draws. *)
+(* Nothing that the static environment binds holds a location. The heap
+   of the first state is empty, so such a location would be bound to
+   nothing, and could be the one that a later allocation draws. *)
 Definition statics_hold_no_location (statics : static_env) : bool :=
   forallb
     (fun '(_, allocated) =>
@@ -1172,13 +1133,19 @@ Definition statics_hold_no_location (statics : static_env) : bool :=
          (values_of_static allocated))
     (static_values statics).
 
-(* The test that the symbols which the machine draws from [base] on are
-   none of the term or of the static environment that it is run in,
-   and that the locations which the heap draws are none of the static
-   environment. *)
+(* The symbols that the machine draws from [base] on are none of the term
+   or of the static environment, and the locations that the heap draws
+   are none of the static environment. *)
 Definition region_names_fresh (base : symbol) (e : expr)
     (statics : static_env) : bool :=
+  (* CR-someday mshinwell: [expr_below] and [statics_below] leave out runs
+     at a [base] that is not above every symbol of the term and of the
+     static environment. A local allocation made with no frame, other than
+     of a cell, binds a symbol at or above [base] in the static
+     environment, so every state after it fails [statics_below]. *)
   expr_below base e && statics_below base statics
+  (* CR-someday mshinwell: [statics_hold_no_location] leaves out runs from
+     a static environment that holds a location. *)
   && statics_hold_no_location statics.
 
 (* ======================================================================== *)
@@ -1188,11 +1155,11 @@ Definition region_names_fresh (base : symbol) (e : expr)
 (* The unit value, as a simple. *)
 Definition unit_simple : simple := Const (Tagged_immediate 0).
 
-(* What the [Let] of a primitive of regions becomes: nothing, where the
-   [Let] is dropped; or a defining expression. A begin or an end that
-   is not applied as the conversion applies it is left. A
-   [Local_allocation] whose first argument is a variable is erased
-   whatever its other arguments are. *)
+(* What the [Let] of a primitive of regions becomes: [None] where the
+   [Let] is dropped, or a defining expression. A begin or an end that is
+   not applied as the conversion applies it is kept. A [Local_allocation]
+   whose first argument is a variable is erased whatever its other
+   arguments are. *)
 Definition erase_region_primitive (x : variable) (p : region_primitive)
     (args : list simple) : option named :=
   match p, args with
@@ -1216,10 +1183,10 @@ Fixpoint drop_regions {A : Type} (places : list bool) (l : list A) : list A :=
     if place then drop_regions places l else a :: drop_regions places l
   end.
 
-(* The continuations in scope that a [Let_cont] of the expression
-   binds, each with [region_params] of its handler; the first of a name
-   counts. The return and exception continuations of code, and the
-   ways out of the term, are not among them. *)
+(* The continuations that a [Let_cont] in scope binds, each with
+   [region_params] of its handler; the first entry of a name counts. The
+   return and exception continuations of code, and the ways out of the
+   term, are not among them. *)
 Definition region_conts : Type := list (continuation * list bool).
 
 (* An [Apply_cont] without the arguments that it gives to the region
@@ -1233,11 +1200,14 @@ Definition erase_apply_cont (conts : region_conts) (ac : apply_cont)
   | None => ac
   end.
 
-(* The term with its regions dropped. [conts] is as above: every
-   continuation that a [Let_cont] binds is put in it, whether its
+(* The term with its regions dropped. A primitive of regions is erased by
+   [erase_region_primitive], and a handler loses its region parameters
+   and every [Apply_cont] of its continuation the arguments at their
+   places. Every
+   continuation that a [Let_cont] binds is put in [conts], whether its
    handler has a region parameter or not, so that it hides one of the
-   same name bound further out. The body of code is erased with none in
-   scope. *)
+   same name bound further out. The body of code is erased with no
+   continuation in scope. *)
 Fixpoint erase (conts : region_conts) (e : expr) : expr :=
   match e with
   | Let x kind (Prim (Region_primitive p) args) body =>
@@ -1305,9 +1275,8 @@ Definition takes_no_region (conts : region_conts) (k : continuation) : bool :=
   | None => true
   end.
 
-(* What is stated of parameters says nothing of those that are
-   regions: [places] is as [region_params] gives it. Decision D25, at
-   parameters. *)
+(* A handler states nothing of its parameters that are regions; [places]
+   is as [region_params] gives it (decision D25, at parameters). *)
 Fixpoint regions_state_nothing (places : list bool)
     (sks : list param_subkind) : bool :=
   match places, sks with
@@ -1318,10 +1287,9 @@ Fixpoint regions_state_nothing (places : list bool)
   end.
 
 (* No call of the expression, of its handlers or of the code that it
-   binds returns or raises to a continuation that has a region
-   parameter, and no handler states anything of a parameter that is a
-   region. [conts] is as for [erase]. See the header: [erase] is
-   meant for such a term only. *)
+   binds returns or raises to a continuation that has a region parameter,
+   and no handler states anything of a parameter that is a region.
+   [conts] is as for [erase]. *)
 Fixpoint calls_return_no_region (conts : region_conts) (e : expr) : bool :=
   match e with
   | Let _ _ _ body | Let_set_of_closures _ _ _ body =>
@@ -1363,8 +1331,8 @@ with code_returns_no_region (c : code) : bool :=
 Definition statics_return_no_region (statics : static_env) : bool :=
   forallb (fun '(_, c) => code_returns_no_region c) (static_code statics).
 
-(* A constant that is not the poison constant of the kind [Region]: the
-   one constant, and with a mark the one value, that a parameter of
+(* A constant that is not the poison constant of the kind [Region].
+   Besides a mark, that constant is the one value that a parameter of
    that kind can be given. *)
 Definition const_no_region_poison (c : const) : bool :=
   match c with
@@ -1456,14 +1424,23 @@ Definition statics_no_region_poison (statics : static_env) : bool :=
   && forallb (fun '(_, allocated) => allocated_no_region_poison allocated)
        (static_values statics).
 
-(* The terms that [erase] is meant for, with the static environment
-   that they are run in: no call returns or raises to a handler that
-   has a region parameter, no handler states anything of a parameter
-   that is a region, and there is no poison constant of the kind
-   [Region]. See the header. *)
+(* The terms that [erase] is meant for, with the static environment that
+   they are run in: no call returns or raises to a handler that has a
+   region parameter, no handler states anything of a parameter that is a
+   region, and there is no poison constant of the kind [Region]. *)
 Definition erasable (e : expr) (statics : static_env) : bool :=
+  (* CR-someday mshinwell: [calls_return_no_region] and
+     [statics_return_no_region] leave out a term in which a call returns
+     or raises to a handler that has a region parameter, which [erase]
+     cannot follow, or a handler states something of a region parameter,
+     which the erased handler does not test (regions/machine/README.md). *)
   calls_return_no_region [] e
   && statics_return_no_region statics
+  (* CR-someday mshinwell: [no_region_poison] and [statics_no_region_poison]
+     leave out a term or a static environment that holds the poison
+     constant of the kind [Region]: a region parameter can be given that
+     constant, and its handler may go on to evaluate it where the erased
+     handler has no parameter for it. *)
   && no_region_poison e
   && statics_no_region_poison statics.
 
@@ -1471,11 +1448,10 @@ Definition erasable (e : expr) (statics : static_env) : bool :=
 (* Statements                                                               *)
 (* ======================================================================== *)
 
-(* An expression that has nothing of regions at its head: no primitive
-   of regions, and no [Local_allocation] after its [Let]. It is a test
-   of the expression alone: an [Apply_cont] passes it whatever its
-   arguments are, and with no frame none of them is a mark on the
-   stack. *)
+(* An expression that has nothing of regions at its head: no primitive of
+   regions, and no [Local_allocation] after its [Let]. It looks at the
+   expression alone: an [Apply_cont] passes whatever its arguments are,
+   and with no frame none of them is a mark on the stack. *)
 Definition head_plain (e : expr) : bool :=
   match e with
   | Let _ _ (Prim (Region_primitive _) _) _ => false
@@ -1501,8 +1477,8 @@ Definition of_plain_result (rs : region_state) (counts : region_counts)
   end.
 
 (* With no frame, at an expression that has nothing of regions at its
-   head, the machine does what [step] does, if every simple evaluated
-   may be: nothing changes but the counts. *)
+   head, [region_step] gives the result of [step] if every simple
+   evaluated may be evaluated. *)
 Definition region_step_plain_statement : Prop :=
   ∀ rs : region_state,
     rs_frames rs = [] ->
@@ -1520,8 +1496,8 @@ Definition ends_region (e : expr) : bool :=
   | _ => false
   end.
 
-(* Only the end of a region pops a frame: after any other step every
-   mark that was on the stack is on it. *)
+(* Only the end of a region pops a frame: after any other step, every
+   mark that was on the stack is still on it. *)
 Definition region_step_keeps_marks_statement : Prop :=
   ∀ (rs rs' : region_state) (m : mark),
     region_step rs = Region_step rs' ->
@@ -1529,7 +1505,7 @@ Definition region_step_keeps_marks_statement : Prop :=
     on_stack m (rs_frames rs) = true ->
     on_stack m (rs_frames rs') = true.
 
-(* And the end of a region pushes none: the stack after is what is left
+(* The end of a region pushes no frame: the stack after is what is left
    of the stack before. *)
 Definition region_step_end_pops_statement : Prop :=
   ∀ rs rs' : region_state,
@@ -1544,15 +1520,16 @@ Definition region_step_draws_upwards_statement : Prop :=
     region_step rs = Region_step rs' ->
     rs_base rs' = rs_base rs ∧ Pos.leb (rs_next rs) (rs_next rs') = true.
 
-(* A symbol that the machine drew and that is gone: it is not the mark
-   of a frame, and nothing binds it. *)
+(* A symbol that the machine drew and that is gone: it is below
+   [rs_next], it is not the mark of a frame, and nothing binds it. *)
 Definition gone (rs : region_state) (s : symbol) : Prop :=
   drawn rs s = true
   ∧ Pos.ltb s (rs_next rs) = true
   ∧ on_stack s (rs_frames rs) = false
   ∧ lookup s (static_values (live_statics rs)) = None.
 
-(* What is gone stays gone. *)
+(* If [region_names_fresh] holds of the state before a step, a symbol
+   that is gone stays gone in the next state. *)
 Definition gone_stays_gone_statement : Prop :=
   ∀ (rs rs' : region_state) (s : symbol),
     region_step rs = Region_step rs' ->
@@ -1563,10 +1540,9 @@ Definition gone_stays_gone_statement : Prop :=
     gone rs' s.
 
 (* What [plain_step] relies on: at an expression that is not a
-   [Let_static], a step of [step] leaves the static environment that
-   it was given. So the static environment that [plain_step] does not
-   look at is [live_statics] of the state before, and nothing that
-   [step] did is lost. *)
+   [Let_static], a step of [step] leaves the static environment as it
+   was. So [plain_step] loses nothing when it drops the static
+   environment that [step] leaves. *)
 Definition step_keeps_statics_statement : Prop :=
   ∀ s s' : state,
     step s = Step s' ->
@@ -1574,9 +1550,8 @@ Definition step_keeps_statics_statement : Prop :=
       state_expr s <> Let_static bindings body) ->
     state_statics s' = state_statics s.
 
-(* The step of an [Apply_cont] that gives a region is that of [step]
-   where it gives none: [region_apply_cont] differs from [plain_step]
-   by the kind of a mark that is on the stack, and by nothing else. *)
+(* Where no argument of the [Apply_cont] is a mark on the stack,
+   [region_apply_cont] is [plain_step]. *)
 Definition region_apply_cont_plain_statement : Prop :=
   ∀ (rs : region_state) (ac : apply_cont),
     state_expr (rs_state rs) = Apply_cont ac ->
