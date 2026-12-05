@@ -25,10 +25,7 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* A copy of code for static sets of closures: where Simplify has given
-   a static set of closures new code, the term before is given a copy
-   of the old code under the new code ids, for that set. A
-   normalisation that refines.
+(* A copy of code for static sets of closures: a normalisation that refines.
 
    This file is to be reviewed: [copy_static_code] and what it is made
    of, against what Simplify does (below); the check; and the
@@ -38,75 +35,28 @@
    middle_end/flambda2/tests/semantics/, on the term before, with
    each lifting (FlambdaValidateSpec.with_lifting).
 
-   What Simplify does. It gives new code to every set of closures that
-   it simplifies, wherever the set stands: a new code id for each
-   function of the set, whose code is the old code simplified where
-   the set is, with what is known there of the value slots
+   For each function of a set that it simplifies, Simplify can make a new
+   code id ([Code_id.rename]) and simplify the code with what it knows of
+   the value slots where the set is
    (simplify/simplify_set_of_closures_context.ml,
-   [compute_old_to_new_code_ids_all_sets], by [Code_id.rename];
-   simplify/simplify_set_of_closures.ml, [simplify_function]). The new
-   code says that it is a newer version of the old
-   ([Code.newer_version_of]). A set that the unit makes once has one
-   newer version; the old code is then deleted, and the conversion of
-   the test tool gives the new code the number of the old. A set that
-   Simplify meets twice has two: once in the body of a function that
-   stays, and once in a copy of that body that it inlines. In the
-   copy the value slots may hold constants or symbols, and the code
-   made there reads them, where the code made for the function that
-   stays projects the slots. So the term after has, for one code id
-   of the term before, the code of the function that stays and other
-   code, under a new id, for the closure of the copy.
+   [compute_old_to_new_code_ids_all_sets]; simplify/simplify_set_of_closures.ml,
+   [simplify_function]). It can make two versions of one code, where the set
+   is in a function body and in an inlined copy of that body.
 
-   What is here. [copy_static_code ids symbols e] gives the code of
-   [e] a copy under a new id, for each pair of [ids], and gives the
-   copies to the static sets of closures that [e] binds to [symbols]:
-   - a binding of code whose id [ids] pairs with a new one is followed
-     by a binding of the same code under the new id. The copy has the
-     metadata of the code copied, so it states the older version that
-     the code copied states (FlambdaModel.cm_newer_version_of), where
-     the new code that Simplify makes states the old code. The
-     conversion of the test tool gives every code no older version;
-   - in the static sets of closures bound to the symbols of [symbols],
-     each code id that [ids] pairs with a new one is replaced by it;
-   - a direct call whose callee is one of those symbols names the
-     copy, if [ids] gives one to the code that it names;
-   - a direct call that names copied code and whose callee is no
-     symbol is made indirect, everywhere, in code and in the copies
-     too. One that has no callee is left: it runs the code that it
-     names, which stays bound, with no closure
-     (FlambdaCallSpec.shape_of_no_callee_call).
-   The last is what lets a copy be the same text as the code that it
-   copies. The body of a function may call itself, or a function of
-   its set, through [my_closure], by a direct call that names the old
-   code; in a closure of the copy that call would name code that the
-   closure is not of. The rewrites that make a call direct where the
-   callee is known make these direct again, with the right code:
-   FlambdaMyClosureSpec.bind_my_closures binds [my_closure] to the
-   symbol where the code has one closure, and
-   FlambdaKnownClosuresSpec.use_known_closures reads the code of a
-   symbol.
+   When the check [copy_ok] passes, [copy_static_code ids symbols e]
+   follows each binding of code whose id [ids] pairs with a new one by a
+   binding of the same code under the new id, and the static sets of
+   closures bound to [symbols] use the new ids. A direct call of copied
+   code whose callee is a variable or a constant becomes indirect, since
+   in a copy a call through [my_closure] would name the wrong code.
 
-   It is right whatever [ids] and [symbols] are, if the unit binds
-   none of the new code ids and they are distinct, and the old ones
-   are distinct ([copy_ok]): which code and which symbols is a guess
-   of the caller's, read off the term after, and nothing is believed
-   of it. Only static sets are given the copies. A closure that a
-   [Let] makes is a value that holds its code ids
-   (FlambdaValueSpec.Value_closure_of_set), and the two runs would
-   differ in it; a symbol is the same value in both, as a value does
-   not hold what a symbol is bound to. So no value changes, and the
-   rewrite refines the unit with the same exits
-   ([copy_static_code_program_refines_statement], and from the
-   imports and followed by something). It is the argument of
-   FlambdaUnusedSlotsSpec.drop_unused_slots, which removes value slots
-   from static sets only for the same reason. A set made by a [Let]
-   that Simplify gives new code is left as it is: this rewrite does
-   not change the code ids that such a closure holds, and does nothing
-   for a unit whose two terms differ in them. The comparisons that
-   come before it and the other normalisations may still validate
-   such a unit.
+   The rewrite refines the unit whatever [ids] and [symbols] are. Only
+   static sets get the copies: a symbol is the same value in both runs,
+   where a closure that a [Let] makes is a value that holds its code ids.
 
-   The proofs are in FlambdaCopyCodeProofs.v, which needs no review. *)
+   The README.md of middle_end/flambda2/rocq/ explains the terms
+   normalisation, refinement and observer. The proofs are in
+   FlambdaCopyCodeProofs.v, which needs no review. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -119,8 +69,8 @@ Import ListNotations.
 (* The rewrite                                                              *)
 (* ======================================================================== *)
 
-(* The copy of a code id, where [ids] gives it one; the id itself where
-   it gives none. *)
+(* The new id that [ids] pairs with [id], or [id] itself if there is
+   none. *)
 Definition copy_of (ids : list (code_id * code_id)) (id : code_id)
     : code_id :=
   match lookup id ids with
@@ -150,27 +100,24 @@ Definition copy_static_const (ids : list (code_id * code_id))
     const
   end.
 
-(* The call with another call kind. *)
+(* The call [ap] with the call kind [kind]. *)
 Definition with_call_kind (kind : call_kind) (ap : apply_expr)
     : apply_expr :=
   Apply_expr (ap_callee ap) kind (ap_args ap) (ap_continuation ap)
     (ap_exn_continuation ap) (ap_exn_extra_args ap) (ap_args_arity ap)
     (ap_return_arity ap).
 
-(* Whether one of the code ids listed is code that is copied. *)
+(* Whether one of [code_ids] is code that [ids] copies. *)
 Definition names_copied (ids : list (code_id * code_id))
     (code_ids : list code_id) : bool :=
   existsb (fun id => among id (map fst ids)) code_ids.
 
-(* A direct call whose callee is one of the symbols names the copy of
-   the code that it names; one that names copied code and whose callee
-   is no symbol is made a call of unknown arity; one that has no callee
-   is left. A call of known arity whose list names copied code loses
-   its list: the closure that it calls may be one of the copy, which
-   the list has not, and a call with no list is defined wherever the
-   call with the list is
-   (FlambdaKnownAritySpec.known_arity_forget_statement). Any other
-   call of known arity is left. *)
+(* A direct call to one of [symbols] names the new code id if [ids] gives
+   it one. A direct call of copied code whose callee is a variable or a
+   constant becomes a call of unknown arity. A call of known arity whose
+   list names copied code loses its list
+   (FlambdaKnownAritySpec.known_arity_forget_statement). Other calls are
+   left. *)
 Definition copy_call (ids : list (code_id * code_id))
     (symbols : list symbol) (ap : apply_expr) : apply_expr :=
   match ap_call_kind ap with
@@ -194,8 +141,11 @@ Definition copy_call (ids : list (code_id * code_id))
     end
   end.
 
-(* The rewrite, of an expression, a handler, a static binding (which
-   becomes one binding or two) and code. *)
+(* The rewrite of an expression, a handler, a static binding and code. A
+   binding of copied code is followed by one of the same code under the new
+   id. The copy has the same older version ([cm_newer_version_of]) as the
+   code copied, where the new code of Simplify names the old code; the
+   conversion of the test tool gives no code an older version. *)
 Fixpoint copy_expr (ids : list (code_id * code_id)) (symbols : list symbol)
     (e : expr) : expr :=
   match e with
@@ -247,8 +197,8 @@ with copy_code (ids : list (code_id * code_id)) (symbols : list symbol)
 (* The check                                                                *)
 (* ======================================================================== *)
 
-(* The expression binds no code id of [new], in handlers and in code
-   too. A declaration of deleted code binds nothing
+(* Whether [e] binds no code id of [new], including in its handlers and
+   code. A binding of deleted code binds nothing
    (FlambdaEvalSpec.eval_static_bindings). *)
 Fixpoint binds_no_code (new : list code_id) (e : expr) : bool :=
   match e with
@@ -278,8 +228,8 @@ with code_binds_no_code (new : list code_id) (c : code) : bool :=
   | Code _ _ _ _ _ body => binds_no_code new body
   end.
 
-(* The old code ids are distinct, the new ones are distinct, and the
-   unit binds none of the new. *)
+(* The check: the old code ids are distinct, the new ones are distinct,
+   and the unit binds none of the new. *)
 Definition copy_ok (ids : list (code_id * code_id)) (e : expr) : bool :=
   distinct (map fst ids) && distinct (map snd ids)
   && binds_no_code (map snd ids) e.
@@ -290,8 +240,8 @@ Definition copy_static_code (ids : list (code_id * code_id))
     (symbols : list symbol) (e : expr) : option expr :=
   if copy_ok ids e then Some (copy_expr ids symbols e) else None.
 
-(* Each of the copies given, in turn; one whose check fails is left
-   out. *)
+(* [copy_static_code] of each pair of [copies] in turn, where a copy whose
+   check fails is left out. *)
 Fixpoint with_copies
     (copies : list (list (code_id * code_id) * list symbol)) (e : expr)
     : expr :=
@@ -314,20 +264,17 @@ Definition copy_static_code_program_refines_statement : Prop :=
   ∀ (ids : list (code_id * code_id)) (symbols : list symbol) (e e' : expr),
     copy_static_code ids symbols e = Some e' -> program_refines e e'.
 
-(* The same of a unit that imports symbols, run from the static
-   environment of its imports. Nothing more is asked: the imports bind
-   no code, and an import is no closure. *)
+(* The same, for a unit run from its imports. It needs no further premise:
+   the imports bind no code, and no import is a closure. *)
 Definition copy_static_code_refines_imports_statement : Prop :=
   ∀ (imports : list (symbol * import_class)) (ids : list (code_id * code_id))
     (symbols : list symbol) (e e' : expr),
     copy_static_code ids symbols e = Some e' -> unit_refines imports e e'.
 
-(* The same of a unit that something follows: the unit and the unit
-   with the copies, run from one continuation environment of what may
-   follow a unit (FlambdaObserversSpec.observers) and from the static
-   environment of the imports. What follows is the same term in the two
-   runs: an observer binds nothing static, and names no symbol and no
-   code id, so the rewrite leaves it as it is. *)
+(* The same, for a unit followed by an observer: the unit and its
+   rewrite are run from the static environment of the imports and a
+   continuation environment of observers (FlambdaObserversSpec.observers),
+   which the rewrite leaves as they are. *)
 Definition copy_static_code_refines_observed_statement : Prop :=
   ∀ (imports : list (symbol * import_class)) (slots : list value_slot)
     (ids : list (code_id * code_id)) (symbols : list symbol)
@@ -337,12 +284,12 @@ Definition copy_static_code_refines_observed_statement : Prop :=
     refines (State e [] conts (imports_statics imports) empty_heap no_reads)
       (State e' [] conts (imports_statics imports) empty_heap no_reads).
 
-(* With no copy asked for, the term is as it was. *)
+(* With no copy asked for, [with_copies] leaves the term as it is. *)
 Definition with_copies_none_statement : Prop :=
   ∀ e : expr, with_copies [] e = e.
 
-(* The three, of each of the copies in turn. Nothing is asked: a copy
-   whose check fails is left out. *)
+(* The three refinements hold for any list of copies: [with_copies] leaves
+   out each copy whose check fails. *)
 Definition with_copies_program_refines_statement : Prop :=
   ∀ (copies : list (list (code_id * code_id) * list symbol)) (e : expr),
     program_refines e (with_copies copies e).
@@ -361,8 +308,8 @@ Definition with_copies_refines_observed_statement : Prop :=
       (State (with_copies copies e) [] conts (imports_statics imports)
          empty_heap no_reads).
 
-(* The rewrite commutes with renaming, which renames no code id and no
-   symbol, and so does the check. *)
+(* The rewrite, the check and [with_copies] commute with renaming, which
+   renames no code id and no symbol. *)
 Definition copy_expr_equivariant_statement : Prop :=
   ∀ (r : renaming) (ids : list (code_id * code_id)) (symbols : list symbol)
     (e : expr),
@@ -383,13 +330,11 @@ Definition with_copies_equivariant_statement : Prop :=
 (* One code copied twice                                                    *)
 (* ======================================================================== *)
 
-(* What the rewrite makes of a small unit, computed. One piece of
-   code, which calls itself through [my_closure] by a direct call, is
-   the code of two static closures, and the unit calls the second.
-   Simplify may give each of the two closures new code of its own,
-   where a function that makes the closure is inlined at two places.
-   A copy gives a code id one new id; two copies of one code are two
-   copies given in turn. *)
+(* The rewrite computed on a small unit. One piece of code, which calls
+   itself through [my_closure] by a direct call, is the code of two static
+   closures, and the unit calls the second. Simplify may give each closure
+   new code of its own; one copy gives a code id one new id, so the two new
+   versions are made by two copies in turn. *)
 Section Examples.
 
 Let x : variable := 1%positive.
@@ -405,7 +350,7 @@ Let second_closure : symbol := 2%positive.
 
 Definition copied_arity : arity := [Singleton Value].
 
-(* The code, with the kind given for the call of itself. *)
+(* The code, with [kind] as the call kind of its call of itself. *)
 Definition copied_code (kind : call_kind) : code :=
   Code [x] my_closure ret exn
     (make_code_metadata copied_arity copied_arity)
@@ -413,8 +358,9 @@ Definition copied_code (kind : call_kind) : code :=
        (Apply_expr (Some (Var my_closure)) kind [Var x] ret exn [] copied_arity
           copied_arity)).
 
-(* The unit, with the code given for each of the two closures and for
-   the call of the second, and the bindings of code given. *)
+(* The unit, with the bindings of code [code_bindings] and with [first]
+   and [second] as the code of the two closures; the call of the second
+   closure names [second]. *)
 Definition copied_unit (code_bindings : list static_binding)
     (first second : code_id) : expr :=
   Let_static
@@ -429,9 +375,9 @@ Definition copied_unit (code_bindings : list static_binding)
 Definition copied_twice_before : expr :=
   copied_unit [Bind_code old (copied_code (Direct old))] old old.
 
-(* Each closure has a copy of its own, and the call of the second
-   names the second copy. The call of the code by itself is indirect
-   in the code and in the two copies. *)
+(* Each closure has a copy of its own, and the call of the second closure
+   names the second copy. The call of the code by itself is indirect in the
+   code and in the two copies. *)
 Definition copied_twice_after : expr :=
   copied_unit
     [Bind_code old (copied_code Indirect_unknown_arity);
@@ -439,7 +385,7 @@ Definition copied_twice_after : expr :=
      Bind_code first_new (copied_code Indirect_unknown_arity)]
     first_new second_new.
 
-(* Two copies given in turn, each for one of the closures. *)
+(* Two copies in turn, one for each closure, give [copied_twice_after]. *)
 Definition with_copies_twice_statement : Prop :=
   with_copies
     [([(old, first_new)], [first_closure]);
@@ -447,8 +393,8 @@ Definition with_copies_twice_statement : Prop :=
     copied_twice_before
   = copied_twice_after.
 
-(* One copy that pairs the code with two new ids is not made: its
-   check fails, and the unit is left as it is. *)
+(* One copy that pairs the code with two new ids is not made: its check
+   fails, and the unit is left as it is. *)
 Definition with_copies_two_in_one_statement : Prop :=
   copy_static_code [(old, first_new); (old, second_new)]
     [first_closure; second_closure] copied_twice_before

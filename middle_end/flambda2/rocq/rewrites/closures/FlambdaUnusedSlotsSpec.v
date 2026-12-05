@@ -25,59 +25,35 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* The value slots of a static set of closures that nothing projects are
-   removed.
+(* Removing unprojected value slots from static sets of closures.
 
    This file is to be reviewed: [drop_slots], against what Simplify does
    (below); [slots_unused], the check; [drop_unused_slots], which is
    extracted and run by the validation of
    middle_end/flambda2/tests/semantics/; and the statements.
 
-   What Simplify does. Where it binds the symbols of a set of closures,
-   one that was static or one that it has just lifted
-   (FlambdaLiftSpec.v), it leaves out of the set every value slot that
-   no projection uses: simplify/expr_builder.ml,
-   [remove_unused_value_slots], called by [create_let_symbols], which
-   keeps a slot if [Name_occurrences.value_slot_is_used_or_imported] says
-   so of the value slots used in projections ([UA.used_value_slots]). A
-   projection is counted where it is simplified and stays a projection
-   (simplify/simplify_unary_primitive.ml,
-   [simplify_project_value_slot], [DA.add_use_of_value_slot]), in the
-   whole unit, on the way down; so a slot may be kept that no projection
-   of the term rebuilt uses. A set of closures that is not static keeps
-   its value slots here. This happens to every module that exports a
-   function which calls another function of the module: the first is a
-   value slot of the closure of the second, read by its code, and once
-   the call is made direct, or inlined, nothing reads it.
+   What Simplify does: for static and newly lifted sets of closures
+   (FlambdaLiftSpec.v), [remove_unused_value_slots]
+   (simplify/expr_builder.ml) keeps only the slots that are imported or in
+   [UA.used_value_slots] ([Name_occurrences.value_slot_is_used_or_imported]).
+   On the way down, [simplify_project_value_slot] records a use with
+   [DA.add_use_of_value_slot] when it needs a meet
+   (simplify/simplify_unary_primitive.ml), so the rebuilt term need not
+   project every slot that is kept.
 
-   What is here. [drop_slots dropped e] removes the value slots
-   [dropped] from every static set of closures that [e] binds, wherever
-   the binding is. It is right only if no projection of such a slot is
-   executed. For a unit run on its own it is enough that the unit has no
-   projection of one at all, in code and in handlers too, which is what
-   [slots_unused dropped e] checks: every closure that the run reads is
-   then one that the unit made, and every projection one of the unit's.
-   Under other environments the term may be given a closure whose code,
-   bound elsewhere, projects the slot; so this is no rewrite under all
-   environments, and it is said of a unit run on its own
-   ([drop_unused_slots_program_refines_statement]).
+   [drop_slots dropped e] removes the value slots [dropped] from every
+   static set of closures that [e] binds, and [slots_unused dropped e]
+   checks that [e], code and handlers included, projects none of them.
+   That is enough for a unit run on its own, not under all environments,
+   where the term may be given a closure whose code projects a dropped
+   slot. A value that refers to a symbol does not contain its binding, so
+   no premise limits the values that the unit exits with. The model has no
+   imported value slots, so [dropped] may be any list; it is not trusted.
 
-   No value changes: a value does not hold what a symbol is bound to,
-   and a closure that is not static keeps its slots. So nothing is asked
-   of what the unit exits with.
-
-   The model has no imported value slots (a unit refers to no other),
-   so [dropped] is any list of value slots. Which slots is a guess of
-   the caller's, read off the term after Simplify; nothing is believed
-   of it. A slot that Simplify kept, though nothing projects it, is not
-   in the guess, and stays.
-
-   It refines and is not an equivalence: a slot whose contents have no
-   value (a variable that is not bound) makes the binding undefined
-   before and not after.
-
-   The proofs are in FlambdaUnusedSlotsProofs.v, which needs no
-   review. *)
+   The rewrite refines and is not an equivalence: a dropped slot holding a
+   variable with no value can make the binding undefined before and not
+   after. README.md of middle_end/flambda2/rocq/ explains the terms used
+   here. The proofs, in FlambdaUnusedSlotsProofs.v, need no review. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -111,8 +87,8 @@ Definition drop_slots_static_const (dropped : list value_slot)
     const
   end.
 
-(* Every static set of closures that the expression binds, in handlers
-   and in code too, without the value slots [dropped]. *)
+(* The expression with the value slots [dropped] removed from every static
+   set of closures that it binds, including those in handlers and code. *)
 Fixpoint drop_slots (dropped : list value_slot) (e : expr) : expr :=
   match e with
   | Let x kind d body => Let x kind d (drop_slots dropped body)
@@ -165,8 +141,8 @@ Definition named_projects_none (dropped : list value_slot) (d : named)
     true
   end.
 
-(* The expression has no projection of a value slot of [dropped].
-   Handlers and code are looked into. *)
+(* The expression, including its handlers and code, projects no value slot
+   of [dropped]. *)
 Fixpoint slots_unused (dropped : list value_slot) (e : expr) : bool :=
   match e with
   | Let _ _ d body =>
@@ -213,17 +189,16 @@ Definition drop_unused_slots_program_refines_statement : Prop :=
   ∀ (dropped : list value_slot) (e e' : expr),
     drop_unused_slots dropped e = Some e' -> program_refines e e'.
 
-(* The same of a unit that imports symbols, run from the static
-   environment of its imports. Nothing more is asked: an import is no
-   closure, so none has a slot to remove, and the rewrite moves no
-   binding. *)
+(* The same for a unit run from its imports, with no further premise: an
+   import is not a closure, so it has no slot to remove, and the rewrite
+   moves no binding. *)
 Definition drop_unused_slots_refines_imports_statement : Prop :=
   ∀ (imports : list (symbol * import_class)) (dropped : list value_slot)
     (e e' : expr),
     drop_unused_slots dropped e = Some e' -> unit_refines imports e e'.
 
-(* The rewrite makes no projection and removes none: a term passes the
-   check before it if and only if it does after. *)
+(* The rewrite adds no projection and removes none: the check, for any list
+   of slots, gives the same answer after it as before. *)
 Definition drop_slots_slots_unused_statement : Prop :=
   ∀ (dropped dropped' : list value_slot) (e : expr),
     slots_unused dropped' (drop_slots dropped e) = slots_unused dropped' e.

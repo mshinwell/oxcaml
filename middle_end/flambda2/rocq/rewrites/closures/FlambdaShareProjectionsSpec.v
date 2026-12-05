@@ -25,66 +25,38 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* Not projecting again a value slot that has been projected: a
-   normalisation that refines.
+(* Sharing the projections of a value slot: a normalisation that refines.
 
    This file is to be reviewed: [share_known_projections] and what it
    is made of, which are extracted and run by the validation of
    middle_end/flambda2/tests/semantics/; the action of a renaming on
    what the pass knows ([rename_projected]); and the statements.
 
-   The body of a function reads a value of its closure by projecting a
-   value slot. Where a function is inlined twice in one piece of code,
-   the term before Simplify projects the slot twice from the same
-   closure, and the term after projects it once: Simplify meets the
-   type of the closure with the shape that names the variable of the
-   projection ([Simplify_common.simplify_projection]), and a second
-   projection of the slot finds that variable there. It is how
-   Simplify has a second load of an immutable field stand for the
-   first, too (FlambdaCseSpec.v, which shares those loads). The
-   projections are not primitives in the model, so that file does not
-   reach them.
+   A function projects a value slot to read a value captured in its
+   closure. Inlining can leave two projections of the same slot from the
+   same closure, and Simplify can reuse the first:
+   [Simplify_common.simplify_projection] meets the type of the closure
+   with a shape that names the variable of the first projection. The
+   projections are not primitives in the model, so FlambdaCseSpec.v,
+   which shares primitives, does not reach them.
 
-   [share_known_projections] does the same with what can be read off
-   the term. It goes through a term keeping, for a variable bound by a
-   [Let] to the projection of a value slot ([is_projection]: either
-   form of the projection, the one that names no function slot and
-   the one that names the function slot it projects from), that
-   projection ([projected]). A later [Let] of the same projection, in
-   the same form, of the same slot from the same closure, becomes a
-   [Let] of that variable ([share_projection]). Nothing else is
-   rewritten, and the [Let] stays. As in FlambdaCseSpec.v, which this
-   file follows: what is known of a variable, and what projects from
-   it, is forgotten under a binder of it; a handler of a non-recursive
-   continuation is gone into, with what is known where it is defined;
-   the handlers of recursive ones and the bodies of code are left as
-   they are, and the validation takes the pass into them as it does
-   the other rewrites of a round.
+   When a [Let] binds a variable to a projection from a closure other
+   than that variable, [share_known_projections] records the binding.
+   A later [Let] of the same projection, while the binding is known,
+   binds its variable to the recorded one; nothing else is rewritten.
+   As in FlambdaCseSpec.v, under a binder of a variable the pass forgets
+   what it knows of the variable and of projections from it. It goes
+   into the handler of a non-recursive continuation with what it knows
+   where the continuation is defined, and leaves the handlers of
+   recursive continuations and the bodies of code as they are. The
+   closure may be a symbol whose slot may hold a variable not in scope
+   at the projection, so the pass shares the projection and does not
+   replace it by what the slot holds.
 
-   The closure projected from is any [Simple]: a variable, or the
-   symbol of a static closure, whose slot may hold a variable that is
-   not in scope where the projection is, so that the projection cannot
-   be replaced by what the slot holds.
-
-   Why it is sound. A projection has the value that the slot has in
-   the closure (FlambdaEvalSpec.eval_named), and closures are not
-   written to: the same projection from the same closure, while
-   neither the variable bound to the first nor the closure is bound
-   again, has the same value. A static environment that binds more
-   gives a symbol that was bound the closure it had.
-
-   The result refines the term
-   ([share_known_projections_refines_statement]). It is not claimed to
-   be equivalent to it, though it most likely is; a refinement is what
-   the term before Simplify needs.
-
-   The pass commutes with the renamings of FlambdaNominalSpec.v, what
-   it knows being renamed with the term
-   ([share_projections_knowing_equivariant_statement]): it compares
-   variables for equality and makes no name.
-
-   The proofs are in FlambdaShareProjectionsProofs.v, which needs no
-   review. *)
+   The file states that the result refines the term and that the pass
+   commutes with renaming, what it knows being renamed with the term.
+   The README.md of middle_end/flambda2/rocq/ explains these two terms.
+   The proofs are in FlambdaShareProjectionsProofs.v. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -97,15 +69,16 @@ Import ListNotations.
 (* What is known                                                            *)
 (* ======================================================================== *)
 
-(* The projections of a value slot. *)
+(* Whether [d] projects a value slot, in either form: naming the function
+   slot it projects from or not. *)
 Definition is_projection (d : named) : bool :=
   match d with
   | Project_value_slot _ _ | Project_value_slot_from _ _ _ => true
   | _ => false
   end.
 
-(* The closure that a projection is from, as a list of one; nothing for
-   what is not a projection. *)
+(* The closure that a projection is from, as a list of one, or the empty
+   list for what is not a projection. *)
 Definition projected_from (d : named) : list simple :=
   match d with
   | Project_value_slot _ closure | Project_value_slot_from _ _ closure =>
@@ -125,7 +98,8 @@ Definition forget_projected (x : variable) (known : projected) : projected :=
        && negb (var_in_simples x (projected_from (snd entry))))
     known.
 
-(* The same of parameters, bound one after the other. *)
+(* [forget_projected] of each of [xs] in turn, for parameters bound one
+   after the other. *)
 Fixpoint forget_projected_vars (xs : list variable) (known : projected)
     : projected :=
   match xs with
@@ -133,9 +107,9 @@ Fixpoint forget_projected_vars (xs : list variable) (known : projected)
   | x :: xs => forget_projected_vars xs (forget_projected x known)
   end.
 
-(* What is known in the body of a [Let] of [x] to [d]: nothing that
-   mentions the old [x], and that the new one holds [d], if that is a
-   projection from a closure that is not the old [x]. *)
+(* What is known in the body of a [Let] of [x] to [d]: what does not
+   mention the outer [x], and that [x] holds [d] if [d] is a projection
+   from a closure other than the outer [x]. *)
 Definition projected_under_let (known : projected) (x : variable)
     (d : named) : projected :=
   let known := forget_projected x known in
@@ -147,8 +121,8 @@ Definition projected_under_let (known : projected) (x : variable)
 (* Sharing                                                                  *)
 (* ======================================================================== *)
 
-(* Two projections of the same value slot from the same closure, at
-   the same function slot where they name one. *)
+(* Whether [d] and [d'] project the same value slot from the same closure,
+   in the same form and, where they name one, from the same function slot. *)
 Definition same_projection (d d' : named) : bool :=
   match d, d' with
   | Project_value_slot slot closure, Project_value_slot slot' closure' =>
@@ -211,21 +185,23 @@ Definition share_known_projections_refines_statement : Prop :=
 (* The pass commutes with renaming                                          *)
 (* ======================================================================== *)
 
-(* What is known holds variables: the one bound to each projection,
-   and the closure projected from where it is one. A renaming acts on
-   both. A slot is not a name of the term. *)
+(* A renaming acts on the variables of what is known: the one bound to
+   each projection, and the closure projected from where it is a
+   variable. Slots are not names of the term and are not renamed. *)
 Definition rename_projected (r : renaming) (known : projected) : projected :=
   map
     (fun entry => (rename_variable r (fst entry), rename_named r (snd entry)))
     known.
 
-(* What is known is renamed with the term. *)
+(* The pass commutes with renaming, what it knows being renamed with the
+   term. *)
 Definition share_projections_knowing_equivariant_statement : Prop :=
   ∀ (r : renaming) (known : projected) (e : expr),
     share_projections_knowing (rename_projected r known) (rename_expr r e)
     = rename_expr r (share_projections_knowing known e).
 
-(* The pass as the validation runs it, with nothing known. *)
+(* The pass as the validation runs it, with nothing known, commutes with
+   renaming. *)
 Definition share_known_projections_equivariant_statement : Prop :=
   ∀ (r : renaming) (e : expr),
     share_known_projections (rename_expr r e)

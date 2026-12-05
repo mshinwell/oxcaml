@@ -25,77 +25,37 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* A call of a closure that a [Let] in sight makes is made direct: a
-   normalisation that refines.
+(* A normalisation that makes direct the calls of closures that a [Let] makes.
 
    This file is to be reviewed: [call_made_closures] and what it is made
    of, which are extracted and run by the validation of
    middle_end/flambda2/tests/semantics/, and the statements.
 
-   Simplify makes a call of a closure that it knows a direct call of the
-   code of the closure (simplify/simplify_apply_expr.ml,
-   [simplify_function_call], from the type of the callee). A variable
-   that a [Let] binds to a closure of a set has the type of that closure
-   from the [Let] on, and so has a variable bound to the projection of a
-   function slot from it. So where a function that applies its argument
-   is inlined at a call that gives it a closure made just before, the
-   call of the argument is a call of the variable of that closure, and
-   it is direct in the term after.
+   Simplify makes an indirect call direct where the type of the callee
+   gives its code (simplify/simplify_apply_expr.ml,
+   [simplify_function_call]); a variable that a [Let] binds to a closure of
+   a set, or to a function slot projected from one, has such a type. Such a
+   callee appears where a function that applies its argument is inlined at
+   a call that gives it such a closure.
 
-   FlambdaKnownClosuresSpec.use_known_closures does this for a symbol
-   that a [Let_static] in sight binds to a closure, and
-   FlambdaAliasesSpec.follow_aliases for a variable that a
-   [Let] binds to the closure of a set of one function with no function
-   slot named ([Set_of_closures]). [call_made_closures] does it for a
-   variable that a [Let] binds to a closure at a function slot of a set
-   ([Closure_of_set]). It goes through a term keeping, for the variables
-   in scope that are known to be such closures, the function slot that
-   each is at and the code of each function slot of its set
-   ([made_closures]). A variable is known to be one where a [Let] binds
-   it ([closure_made]):
+   [call_made_closures] records, for a variable that a [Let] in scope binds
+   to a [Closure_of_set], its slot and the code ids of its set; and for one
+   bound to a [Project_function_slot] from a recorded variable whose slot
+   is [move_from], the same with the slot [move_to]. It makes direct an
+   indirect call of unknown arity whose callee is a recorded variable whose
+   slot has a code id. It goes into the handlers of continuations, not into
+   code (FlambdaNormaliseSpec.rewrite_code takes it there, with nothing
+   known).
 
-   - to [Closure_of_set slot function_decls value_slots]: the closure
-     at [slot] of the set whose code is [function_decls];
-   - to [Project_function_slot move_from move_to (Var y)], with [y]
-     known to be the closure at [move_from] of a set: the closure at
-     [move_to] of that set.
-
-   An indirect call whose callee is a variable known to be the closure
-   at a function slot of a set that has code for that slot becomes the
-   direct call of that code ([call_made_closure]); inlining it is
-   another pass (FlambdaNormaliseSpec.inline_calls). Nothing else is
-   rewritten: a call that is direct already is left as it is, whatever
-   code it names.
-
-   What is known of a variable mentions no other variable name: it
-   has function slots and code ids. Going under a binder of a
-   variable, what is known of that name is forgotten: the name stands
-   for something else from there on. So nothing is asked of the names
-   of the term. The handlers of continuations, recursive or not, are
-   gone into, with what is known where they are defined less their
-   parameters: a handler runs under the variables of its definition.
-   The bodies of code are left as they are
-   (FlambdaNormaliseSpec.rewrite_code takes the pass into code, with
-   nothing known there).
-
-   The result refines the term, under all environments
-   ([call_made_closures_refines_statement]): once the [Let] has run, its
-   variable is bound to the closure that it made, and the code of a
-   closure of a set is the code of the function slot that it is at
-   (FlambdaValueSpec.closure_of), so the direct call does what the
-   indirect one did (FlambdaApplySpec.apply_indirect_known_statement).
-   Only the refinement is stated and proved; that the two are
-   equivalent is not claimed.
-
-   The pass changes the kind of calls and nothing else, so the result
-   has the free variables and the free continuations of the term, and
-   its code is closed where that of the term is
-   ([call_closures_knowing_names_statement]); and it commutes with
-   renaming, what is known being renamed with the term
-   ([rename_made_closures], which is to be reviewed).
-
-   The proofs are in FlambdaClosureCallsProofs.v, which needs no
-   review. *)
+   The statements say that the result refines the term under all
+   environments; that where the variables are bound to the closures
+   recorded, a rewritten call takes the same step as the original; that the
+   result has the free variables and free continuations of the term, and
+   closed code exactly when the term does; and that the pass commutes with
+   renaming ([rename_made_closures] is to be reviewed too). The README.md of
+   middle_end/flambda2/rocq/ explains the terms normalisation and
+   refinement. The proofs are in FlambdaClosureCallsProofs.v, which needs
+   no review. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -112,14 +72,12 @@ Import ListNotations.
 Definition made_closure : Type :=
   (function_slot * list (function_slot * code_id))%type.
 
-(* The variables known to be closures that a [Let] made. Of a variable
-   listed more than once, the first entry is the one used. *)
+(* The variables known to be closures that a [Let] made. Where a variable
+   is listed more than once, its first entry is used. *)
 Definition made_closures : Type := finite_map made_closure.
 
-(* The closure that a named expression makes, where the term alone says
-   it: a closure at a function slot of a set, or the projection of a
-   function slot from a variable known to be the closure at the slot
-   projected from. *)
+(* The closure that [d] makes, if the term shows it: a [Closure_of_set], or
+   a projection from a variable known to be the closure at [move_from]. *)
 Definition closure_made (known : made_closures) (d : named)
     : option made_closure :=
   match d with
@@ -137,9 +95,9 @@ Definition closure_made (known : made_closures) (d : named)
     None
   end.
 
-(* What is known in the body of a [Let] of [x] to [d]: nothing of the
-   old [x], and that the new one is the closure that [d] makes, if the
-   term says that it makes one. *)
+(* What is known in the body of a [Let] that binds [x] to [d]: what was
+   known of [x] is forgotten, and [x] is known to be the closure that [d]
+   makes, if [closure_made] gives one. *)
 Definition made_under_let (known : made_closures) (x : variable) (d : named)
     : made_closures :=
   match closure_made known d with
@@ -147,7 +105,8 @@ Definition made_under_let (known : made_closures) (x : variable) (d : named)
   | None => unbind x known
   end.
 
-(* What is known once the parameters are bound: nothing of them. *)
+(* What is known under a binder of [params]: what was known of them is
+   forgotten. *)
 Fixpoint unbind_params (params : list variable) (known : made_closures)
     : made_closures :=
   match params with
@@ -172,13 +131,11 @@ Definition made_callee_code (known : made_closures) (callee : simple)
   | Symbol _ | Const _ => None
   end.
 
-(* A call of unknown arity of a variable known to be a closure is a
-   direct call of the code of the closure. A call of known arity is
-   left: it is undefined wherever the code of its callee has not as
-   many parameters as the call has groups of arguments
-   (FlambdaKnownAritySpec.known_arity_other_arity_statement), and
-   nothing here says that it is the direct call. A call with no callee
-   is left. *)
+(* An indirect call of unknown arity becomes direct if its callee is a
+   variable known to be a closure whose slot has a code id. Every other call
+   is left, including a call of known arity: it is undefined where it has
+   another number of groups of arguments than the code has parameters
+   (FlambdaKnownAritySpec.known_arity_other_arity_statement). *)
 Definition call_made_closure (known : made_closures) (ap : apply_expr)
     : apply_expr :=
   match
@@ -232,9 +189,9 @@ Definition call_made_closures (e : expr) : expr := call_closures_knowing [] e.
 Definition call_made_closures_refines_statement : Prop :=
   ∀ e : expr, expr_refines e (call_made_closures e).
 
-(* One call: where each variable that is known is bound to a closure at
-   the function slot known, of a set with the code known, the call made
-   direct steps as the call does. *)
+(* The theorem assumes that [vars] binds each variable of [known] to a
+   closure at the function slot that [known] gives, of a set with the code
+   that it gives. Then the rewritten call steps as the original does. *)
 Definition call_made_closure_sound_statement : Prop :=
   ∀ (known : made_closures) (statics : static_env) (hp : heap)
     (rd : read_record) (vars : env)
@@ -248,9 +205,9 @@ Definition call_made_closure_sound_statement : Prop :=
     step (State (Apply (call_made_closure known ap)) vars conts statics hp rd)
     = step (State (Apply ap) vars conts statics hp rd).
 
-(* The pass changes the kind of calls and nothing else: the result has
-   the free variables and the free continuations of the term, and its
-   code is closed where that of the term is. *)
+(* The pass changes only the kinds of calls: the result has the free
+   variables and the free continuations of the term, and its code is
+   closed exactly when that of the term is. *)
 Definition call_closures_knowing_names_statement : Prop :=
   ∀ (known : made_closures) (e : expr),
     free_variables_of_expr (call_closures_knowing known e)
@@ -265,8 +222,8 @@ Definition rename_made_closures (r : renaming) (known : made_closures)
     : made_closures :=
   map (fun entry => (rename_variable r (fst entry), snd entry)) known.
 
-(* The pass commutes with renaming, what is known being renamed with the
-   term. *)
+(* The pass commutes with renaming, with [known] renamed by
+   [rename_made_closures]. *)
 Definition call_closures_knowing_equivariant_statement : Prop :=
   ∀ (r : renaming) (known : made_closures) (e : expr),
     rename_expr r (call_closures_knowing known e)

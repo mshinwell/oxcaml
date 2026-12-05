@@ -25,75 +25,32 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* What is known of the symbols that the [Let_static]s around a point
-   of a term have bound.
+(* What the [Let_static]s above a point of a term make known of symbols.
 
    This file is to be reviewed: the definitions and the statements at
    the end. The proofs are in FlambdaStatedSymbolsProofs.v, which
    needs no review.
 
-   FlambdaStatedScopeSpec.v knows of a symbol only that it is no null
-   and no poison. A handler or code may state more of a parameter: a
-   shape of block. Simplify lifts a block of constants to a symbol
-   and gives the symbol where the block was given, so the term after
-   Simplify gives a symbol where the binder states a shape, and the
-   tests of FlambdaStatedScopeSpec.v refuse. This file lets a rewrite
-   take the test of the machine (decision D25, at parameters) away
-   where it can establish that the symbol is bound to a block of the
-   shape stated. As there, that is a sufficient reason and is not said
-   to be the weakest; the rest of the equivalence is the rewrite's own
-   proof.
+   FlambdaStatedScopeSpec.v knows of a symbol only that it is neither null
+   nor poison. Simplify lifts a block of constants to a symbol and gives the
+   symbol where the block was given, so a handler or code that states a
+   shape of block for a parameter may be given a symbol, which the tests of
+   FlambdaStatedScopeSpec.v refuse. This file lets a rewrite take away the
+   machine's test of the parameter (decision D25, at parameters) where it
+   knows that the symbol is bound to a block of the shape stated.
 
-   What is known of a symbol comes from the term, going down it
-   ([symbols_stated], the most recently bound first): a [Let_static]
-   adds an entry for each symbol that it binds ([statics_stated]).
-   A symbol bound to a block of values, each of whose fields is given
-   as a symbol or as a tagged immediate, is known as a block of that
-   tag with what is known of each field: of a field that is a symbol,
-   what the list knows of that symbol so far, so that a symbol bound
-   earlier in the same group is known and one bound later is not; of
-   a field that is a tagged immediate, what
-   FlambdaStatedScopeSpec.stated_of_simple says of the constant. A
-   block with any other field (a variable, another constant) is known
-   as no null only: the machine does not test the kind of a field of
-   a static block (FlambdaEvalSpec.eval_static_const), and the
-   test of a shape asks that each field be of kind [Value]
-   (FlambdaSubkindSpec.fields_of_subkinds). Every other static
-   constant is known as no null. Of a symbol with no entry (one that
-   the term does not bind above the point) the same is known.
+   Going down the term, [symbols_stated] records what is known of each
+   symbol, and [statics_stated] adds the entries of a [Let_static]. The test
+   [are_stated_knowing] is FlambdaStatedScopeSpec.are_stated, except that a
+   symbol is known as what the list says of it.
 
-   The test ([are_stated_knowing]) is
-   FlambdaStatedScopeSpec.are_stated, but that a symbol is known as
-   what the list says of it. With the empty list it is that test.
-
-   The invariant ([symbols_hold]): each symbol of the list is, in the
-   static environment of the machine, a value of what the list says
-   (FlambdaSubkindSpec.value_at). The statements say that the machine
-   keeps it: the step of a [Let_static] binds the symbols to what
-   [statics_stated] says ([statics_stated_hold_statement]), and the
-   static environment only grows afterwards, which keeps what a value
-   is of ([symbols_hold_extend_statement]). The machine has no step
-   on a [Let_static] that binds a symbol bound already
-   (FlambdaEvalSpec.eval_static_bindings), so an entry is never
-   about another binding than the one that the machine made. And
-   where the invariant holds with that of the variables
-   (FlambdaStatedScopeSpec.stated_hold), the test is the test of the
-   machine ([are_stated_knowing_sound_statement]).
-
-   Not covered: as in FlambdaStatedScopeSpec.v, the statements are of
-   single steps; that a rewrite which threads the list down a term
-   meets, at each node, a static environment in which it holds is
-   part of the proof of that rewrite. The body of code is entered
-   under a static environment that extends the one in which the code
-   was bound, so what is known of the symbols where the code is bound
-   is known in its body. The list is not used to say more of what a
-   defining expression makes (FlambdaStatedScopeSpec.stated_of_named):
-   a variable bound to a symbol by a [Let] is still known as no null
-   only, and a load keeps the rules of that file: a load from a
-   symbol whose access kind says any value gives nothing, not even
-   that the field is no null, and one whose access kind says an
-   immediate gives a tagged immediate. This list adds nothing to
-   those. *)
+   The invariant [symbols_hold] says that each symbol of the list is, in the
+   static environment, a value of what the list says. The step of a
+   [Let_static] keeps the invariant with the entries of its bindings, and so
+   does an extension of the static environment ([statics_extend]). Where
+   the invariant and FlambdaStatedScopeSpec.stated_hold both hold, the
+   values of the arguments that [are_stated_knowing] accepts pass the
+   machine's test. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
@@ -103,6 +60,8 @@ From OxCamlFlambda2 Require Import FlambdaKindModel FlambdaModel
   FlambdaStatedScopeSpec.
 Import ListNotations.
 
+(* What is known of the symbols, the most recently bound first. A symbol
+   with no entry is known as not null ([stated_of_symbol]). *)
 Definition symbols_stated : Type := list (symbol * param_subkind).
 
 Definition stated_of_symbol (Y : symbols_stated) (sym : symbol)
@@ -112,10 +71,9 @@ Definition stated_of_symbol (Y : symbols_stated) (sym : symbol)
   | None => not_null
   end.
 
-(* What is known of a field of a static block, where the field is
-   given as a symbol or as a tagged immediate: its value is then of
-   kind [Value]. Of any other field nothing is said, not even its
-   kind. *)
+(* What is known of a field of a static block that is a symbol or a tagged
+   immediate, and so of kind [Value]. Of any other field nothing is said: the
+   machine does not test its kind (FlambdaEvalSpec.eval_static_const). *)
 Definition static_field_stated (Y : symbols_stated) (s : simple)
     : option param_subkind :=
   match s with
@@ -134,7 +92,9 @@ Fixpoint static_fields_stated (Y : symbols_stated) (fields : list simple)
     Some (Fields_cons (fst ps) (snd ps) rest)
   end.
 
-(* What a symbol bound to a static constant is known to be. *)
+(* What a symbol bound to a static constant is known to be. For a block of
+   symbols and tagged immediates, the shape records its tag and what is known
+   of each field; every other static constant gives [not_null]. *)
 Definition stated_of_static_const (Y : symbols_stated) (const : static_const)
     : param_subkind :=
   match const with
@@ -150,8 +110,9 @@ Definition stated_of_static_const (Y : symbols_stated) (const : static_const)
     not_null
   end.
 
-(* What a group of bindings adds to what is known of the symbols, the
-   last bound first. *)
+(* What a group of bindings adds to what is known of the symbols, the last
+   bound first. A field that is a symbol is known by the entries before the
+   binding of its block, or as [not_null] if there is none. *)
 Fixpoint statics_stated (bindings : list static_binding)
     (Y : symbols_stated) : symbols_stated :=
   match bindings with
@@ -163,7 +124,7 @@ Fixpoint statics_stated (bindings : list static_binding)
   end.
 
 (* Whether a [Simple] is known to be of what a binder states, a symbol
-   by what is known of the symbols. *)
+   being known as what the list says of it. *)
 Definition is_stated_knowing (Y : symbols_stated) (S : stated_in_scope)
     (ps : param_subkind) (s : simple) : bool :=
   match s with
@@ -198,8 +159,8 @@ Definition symbols_hold_extend_statement : Prop :=
     symbols_hold statics Y ->
     symbols_hold statics' Y.
 
-(* The step of a [Let_static] keeps what is known, with the entries
-   that the rewrites add. *)
+(* The step of a [Let_static] keeps [symbols_hold], with the entries that
+   [statics_stated] adds for its bindings. *)
 Definition statics_stated_hold_statement : Prop :=
   ∀ (Y : symbols_stated) (bindings : list static_binding) (body : expr)
     (vars : env) (conts : cont_env) (statics : static_env) (hp : heap)

@@ -25,52 +25,34 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* Removing the unused [Let]s whose defining expression has a value, in
-   the bodies of code, with the parameters of the code in scope: a
-   normalisation that is an equivalence.
+(* A pass that removes unused [Let]s from the bodies of code is an equivalence.
 
    This file is to be reviewed: [code_in_scope] and
    [remove_unused_defined_lets_in_code], which is extracted and run by
    the validation of middle_end/flambda2/tests/semantics/, and the
    statement.
 
-   FlambdaLoopLetsSpec.remove_unused_defined_lets_in_loops removes a
-   [Let] that nothing uses where its defining expression is sure to have
-   a value of the kind of the [Let]: for a variable, where the variable
-   is in scope at that kind. FlambdaNormaliseSpec.rewrite_code takes a
-   rewrite into the body of code with no variable in scope, so a [Let]
-   of a parameter of the code stays. The term after Simplify has such
-   [Let]s. Where Simplify makes a loop of a function (loopify), every
-   parameter of the function becomes a parameter of the loop; one that
-   every self tail call passes on as it is, is then a parameter of the
-   loop that every application gives the same thing, the parameter of
-   the code: Simplify removes it from the loop and binds its name to the
-   parameter of the code at the start of the handler (as
-   FlambdaLoopLetsSpec.v describes), and the name is often not used
-   again.
-
    [remove_unused_defined_lets_in_code] applies
-   [remove_unused_defined_lets_in_loops] to the body of every piece of
-   code that a term binds, wherever the binding is, as
-   FlambdaNormaliseSpec.rewrite_code does, with the variables that a
-   call binds in scope ([code_in_scope]): [my_closure] at the kind
-   [Value], where the code says that [my_closure] is used
-   (FlambdaModel.my_closure_bound), and the parameters at the kinds of
-   the arity of the code, unarized.
+   FlambdaLoopLetsSpec.remove_unused_defined_lets_in_loops, with the
+   variables of [code_in_scope] in scope, to the body of each piece of
+   code that a term binds outside other code. That pass removes a [Let]
+   whose variable the rewritten body does not use, where [named_defined]
+   shows that its defining expression has a value of the kind of the [Let].
 
-   Why those kinds: the body of code runs at a call only
-   (FlambdaCallSpec.call_code), under [my_closure], where the code
-   says that it is used, bound to what is called, a closure, which is a
-   value of kind [Value], and the parameters bound to the arguments;
-   and a call is undefined unless the values of its arguments have the
-   kinds of the arity of the code, unarized. The body of code that
-   binds something static does not run at all; the pass does not
-   change whether a body does.
+   Run on the body alone, as in FlambdaValidateSpec.normalise_expr_after,
+   that pass has no variable in scope and keeps a [Let] of a parameter of
+   the code. Simplify leaves such [Let]s where it makes a loop of a
+   function (loopify): it binds each parameter of the loop that every
+   self tail call passes on unchanged to the parameter of the code.
 
-   Renaming: the pass compares names by equality only and binds none; it
-   commutes with a renaming as [remove_unused_defined_lets_in_loops]
-   does (FlambdaValidatorEquivarianceProofs.v).
+   The body of code runs only at a call (FlambdaCallSpec.call_code),
+   which binds [my_closure] to the closure called if the code says that
+   it uses [my_closure]. The call is undefined if the body binds
+   something static or if the arguments do not have the kinds of the
+   arity of the code with its unboxed products flattened ([unarize]).
+   The pass keeps every static binding.
 
+   The README.md of middle_end/flambda2/rocq/ explains the terms used here.
    The proofs are in FlambdaCodeLetsProofs.v, which needs no review. *)
 
 From Stdlib Require Import ZArith List Bool.

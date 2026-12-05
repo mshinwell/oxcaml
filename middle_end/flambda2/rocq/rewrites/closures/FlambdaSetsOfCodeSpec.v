@@ -25,66 +25,35 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* What every set of closures that has a given code at a given function
-   slot has: a property of a unit that its run keeps.
+(* A unit's run preserves closed facts about its sets of closures.
 
-   This file is to be reviewed: [sets_made], which reads the sets of
+   This file is to be reviewed: [sets_made], which collects the sets of
    closures that a term makes; [set_fact], what may be known of a set;
    [sets_made_have], the test; [state_sets_have], what the test gives
    of a state; and the statements.
 
-   The code of a closure does not say which set the closure belongs
-   to: two sets of a unit may have the same code at the same function
-   slot, beside different code, and with different values in their
-   value slots. So in the body of code [c], nothing is known of the
-   set that [my_closure] is of but that it has [c] at the function slot
-   that [my_closure] is at. What is here is what more can be known,
-   where a test of the unit passes: that every set that has [c] at the
-   function slot [f] has a given code at another function slot, or
-   gives a value slot a given simple ([set_fact]). A fact is closed
-   where that simple is a symbol or a constant ([fact_closed]; a fact
-   about the code of a function slot is closed).
+   The code of a closure does not say which set the closure belongs to:
+   two sets of a unit may share the code at a function slot and differ
+   elsewhere. In the body of code [c], all that is known of the set of
+   [my_closure] is that it has [c] at the function slot of [my_closure].
+   This file states what more is known: that every set with [c] at the
+   function slot [f] has a given code at a function slot, or holds a given
+   variable, symbol or constant in a value slot ([set_fact]).
 
-   - The test ([sets_made_have]) is of the sets that the unit makes,
-     by a [Let], by a [Let_set_of_closures] or statically, in
-     handlers and in code too ([sets_made]): each of them that has
-     [c] at [f] has the fact.
-     Nothing is guessed and nothing is believed of what is read.
-   - Where the test passes, the state that the unit starts in, run on
-     its own, has it of every set that it holds, in its terms and in
-     its values ([state_sets_have]; [state_sets_have_initial_statement]),
-     and a step keeps it where the fact is closed
-     ([state_sets_have_step_statement], which is
-     FlambdaContextWhereSpec.kept_by_step of it under the premise
-     [fact_closed]). So every state of the run has a closed fact that
-     the test passes. Under other environments this fails: a closure
-     from elsewhere may have [c] at [f] beside other code. A fact
-     about a variable can be written, and the laws of the state that
-     the unit starts in and of a closure looked up do not ask that
-     the fact is closed; the law of a step does, as the value of a
-     variable is computed when the unit runs.
-   - In a state that has it, a closure that a variable is bound to,
-     at [f] of a set that has [c] there, is of a set that has the fact
-     ([closure_set_has_statement]): the code of the other slot, so that
-     the projection of that function slot from it is a closure of that
-     code where the static sets are bound
-     (FlambdaClosuresSpec.project_function_slot_bound_statement); or
-     the value of the symbol or constant in the value slot.
+   [sets_made] collects the sets directly from the term, including those in
+   its handlers and code; nothing about them is taken on trust. If
+   [sets_made_have] passes, the state that the unit starts in, run on its
+   own, has [state_sets_have]: every set that it holds with [c] at [f] has
+   the fact ([state_sets_have_initial_statement]). From other
+   continuations and a static environment, their terms and values must
+   pass the checks too ([state_sets_have_from_statement]). A step
+   preserves a closed fact: one about code, or one that a value slot holds
+   a symbol or constant ([fact_closed], [state_sets_have_step_statement]).
+   In a state that has [state_sets_have], a closure that a variable is
+   bound to, at [f] of a set with [c] there, is of a set with the fact
+   ([closure_set_has_statement]).
 
-   The state may start from a static environment that binds something
-   already and with continuations, where the code and the values that
-   those hold have it ([state_sets_have_from_statement]): the static
-   environment of the imports of a unit has no code and no closure, and
-   what may follow a unit names no code id, so it makes no set.
-
-   FlambdaClosuresSpec.sets_are is the test that every set which has
-   a code anywhere is one given set; FlambdaKnownSlotsSpec.slots_as,
-   that every set which has a value slot gives it one symbol or
-   constant, whatever its code. This one goes by the code and the
-   function slot, and asks one fact at a time.
-
-   Nothing here is a rewrite. The proofs are in
-   FlambdaSetsOfCodeProofs.v, which needs no review. *)
+   The proofs are in FlambdaSetsOfCodeProofs.v, which needs no review. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
@@ -103,10 +72,9 @@ Import ListNotations.
 Definition set_made : Type :=
   (list (function_slot * code_id) * list (value_slot * simple))%type.
 
-(* The set that a defining expression, or a static constant, makes. A
-   set of one function with no function slot named is the set of that
-   function at FlambdaValueSpec.unnamed_function_slot, as
-   FlambdaValueSpec.closure_in_set reads its closure. *)
+(* The sets that a defining expression makes, as [static_const_sets_made]
+   does for a static constant. A set of one function with no function slot
+   named has its code at [unnamed_function_slot], as in [closure_in_set]. *)
 Definition named_sets_made (d : named) : list set_made :=
   match d with
   | Set_of_closures code value_slots =>
@@ -130,8 +98,8 @@ Definition static_const_sets_made (const : static_const) : list set_made :=
     []
   end.
 
-(* All the sets that an expression makes, in handlers and in code
-   too. *)
+(* All the sets that an expression makes, including those in its handlers
+   and its code. *)
 Fixpoint sets_made (e : expr) : list set_made :=
   match e with
   | Let _ _ d body => named_sets_made d ++ sets_made body
@@ -170,7 +138,8 @@ Inductive set_fact : Type :=
   | Code_at (slot : function_slot) (code : code_id)
   | Slot_holds (slot : value_slot) (held : simple).
 
-(* What a value slot is known to hold is a symbol or a constant. *)
+(* A fact is closed when what it gives a value slot is a symbol or a
+   constant. A fact about the code of a function slot is closed. *)
 Definition fact_closed (fact : set_fact) : bool :=
   match fact with
   | Code_at _ _ => true
@@ -197,7 +166,7 @@ Definition set_made_has (fact : set_fact) (made : set_made) : bool :=
     end
   end.
 
-(* Each of the sets that has [c] at [f] has the fact. *)
+(* The test: each of the sets that has [c] at [f] has the fact. *)
 Definition sets_made_have (c : code_id) (f : function_slot)
     (fact : set_fact) (made : list set_made) : bool :=
   forallb
@@ -208,9 +177,9 @@ Definition sets_made_have (c : code_id) (f : function_slot)
 (* What the test gives of a state                                           *)
 (* ======================================================================== *)
 
-(* A set that a closure is of, with the values of its value slots, has
-   the fact: the value slot has the value of the symbol or constant
-   (FlambdaKnownSlotsSpec.value_is). *)
+(* A set that a value holds, given by its function declarations and the
+   values of its value slots, has the fact. For a value slot, its value is
+   that of the symbol or constant ([value_is], FlambdaKnownSlotsSpec.v). *)
 Definition set_held_has (fact : set_fact)
     (function_decls : list (function_slot * code_id))
     (slot_values : list (value_slot * value)) : bool :=
@@ -223,18 +192,16 @@ Definition set_held_has (fact : set_fact)
     end
   end.
 
-(* The same of a set that has [c] at [f]; nothing is asked of another. *)
+(* [set_held_has] of a set that has [c] at [f]; any other set passes. *)
 Definition set_held_as (c : code_id) (f : function_slot) (fact : set_fact)
     (function_decls : list (function_slot * code_id))
     (slot_values : list (value_slot * value)) : bool :=
   negb (has_code_at c f function_decls)
   || set_held_has fact function_decls slot_values.
 
-(* Every closure in the value is of a set that is so, through the
-   values of value slots, the fields of blocks and partial
-   applications. A symbol is so whatever it is bound to: what it is
-   bound to is asked to be so where it is bound
-   ([allocated_sets_have]). *)
+(* Every closure in the value, including those in value slots, fields of
+   blocks and partial applications, is of a set that passes [set_held_as].
+   A symbol passes: [allocated_sets_have] checks what it is bound to. *)
 Fixpoint value_sets_have (c : code_id) (f : function_slot) (fact : set_fact)
     (v : value) : bool :=
   match v with
@@ -273,10 +240,9 @@ Definition allocated_sets_have (c : code_id) (f : function_slot)
   | Static_string _ | Static_imported _ => true
   end.
 
-(* The handlers that a continuation keeps, and those of the
-   continuations that it keeps, make sets that pass the test. What is
-   left of an over-application keeps no term: it is so when the two
-   continuations that it keeps are. *)
+(* The handlers that a continuation keeps, and those of the continuations
+   that it keeps, make sets that pass the test. An over-application keeps
+   no term: it passes when its two continuations pass. *)
 Fixpoint cont_sets_have (c : code_id) (f : function_slot) (fact : set_fact)
     (k : cont_value) : Prop :=
   match k with
@@ -300,7 +266,8 @@ Definition conts_sets_have (c : code_id) (f : function_slot)
   fold_right (fun kc acc => cont_sets_have c f fact (snd kc) ∧ acc) True
     conts.
 
-(* The code that is bound makes sets that pass the test. *)
+(* The code bound in the static environment makes sets that pass the
+   test. *)
 Definition code_sets_have (c : code_id) (f : function_slot) (fact : set_fact)
     (statics : static_env) : Prop :=
   ∀ (id : code_id) (code : code),
@@ -308,11 +275,8 @@ Definition code_sets_have (c : code_id) (f : function_slot) (fact : set_fact)
     sets_made_have c f fact (code_sets_made code) = true.
 
 (* Every set that the state holds and that has [c] at [f] has the fact:
-   those that its terms make (its expression, the handlers that its
-   continuations keep, the code that is bound), and those of the
-   closures in its values (those of its variables, of the environments
-   that its continuations keep and of the cells of its heap, and what
-   each symbol is bound to; FlambdaSemanticsLawsSpec.state_values_all). *)
+   the sets that its expression, its continuations and its bound code make,
+   and those of the closures in its values ([state_values_all]). *)
 Definition state_sets_have (c : code_id) (f : function_slot)
     (fact : set_fact) (s : state) : Prop :=
   sets_made_have c f fact (sets_made (state_expr s)) = true
@@ -325,19 +289,17 @@ Definition state_sets_have (c : code_id) (f : function_slot)
 (* The statements                                                           *)
 (* ======================================================================== *)
 
-(* The state that a unit starts in, run on its own, has it where the
-   sets that the unit makes pass the test. Nothing else is asked of
-   the unit; it need not be well-formed. *)
+(* If the sets that a unit makes pass the test, the state that the unit
+   starts in, run on its own, has [state_sets_have]. *)
 Definition state_sets_have_initial_statement : Prop :=
   ∀ (c : code_id) (f : function_slot) (fact : set_fact) (e : expr),
     sets_made_have c f fact (sets_made e) = true ->
     state_sets_have c f fact
       (State e [] [] empty_static_env empty_heap no_reads).
 
-(* The same from a static environment that binds something already and
-   with continuations: the code that the static environment has and
-   the handlers that the continuations keep make sets that pass the
-   test, and the values that they hold have it. The heap is empty. *)
+(* The same for a state with an empty heap, continuations and a static
+   environment, assuming that their handlers and code make sets that pass
+   the test and that their values have the property. *)
 Definition state_sets_have_from_statement : Prop :=
   ∀ (c : code_id) (f : function_slot) (fact : set_fact) (e : expr)
     (conts : cont_env) (statics : static_env),
@@ -350,15 +312,15 @@ Definition state_sets_have_from_statement : Prop :=
       (static_values statics) ->
     state_sets_have c f fact (State e [] conts statics empty_heap no_reads).
 
-(* A step keeps it, where what a value slot is known to hold is a
-   symbol or a constant. *)
+(* A step keeps [state_sets_have] where the fact is closed. The fact must
+   be closed as the value of a variable is computed when the unit runs. *)
 Definition state_sets_have_step_statement : Prop :=
   ∀ (c : code_id) (f : function_slot) (fact : set_fact),
     fact_closed fact = true -> kept_by_step (state_sets_have c f fact).
 
-(* In a state that has it, a closure that a variable is bound to, at
-   the function slot [f] of a set that has [c] there, is of a set that
-   has the fact. *)
+(* In a state that has [state_sets_have], a closure that a variable is
+   bound to, at the function slot [f] of a set that has [c] there, is of a
+   set that has the fact. *)
 Definition closure_set_has_statement : Prop :=
   ∀ (c : code_id) (f : function_slot) (fact : set_fact) (s : state)
     (x : variable) (v : value)

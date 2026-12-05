@@ -26,10 +26,9 @@
  ******************************************************************************)
 
 
-(* Lifting to a group of static bindings around: a [Let] of a closure,
-   an immutable block, a boxed number or an immutable array, made an
-   alias of a symbol that a group of static bindings around it binds to
-   what the [Let] makes.
+(* Lifting to a group around: a [Let] becomes an alias of a symbol.
+   A group of static bindings around it binds the symbol to the closure,
+   immutable block, boxed number or immutable array that it makes.
 
    This file is to be reviewed: [constant_known], [forget],
    [putable_group], [group_in_scope], [lift_around], [around_ok] and
@@ -37,163 +36,30 @@
    [lift_around_unit], which is extracted and run by the validation
    of middle_end/flambda2/tests/semantics/; and the statements.
 
-   What Simplify does, in three cases that the other liftings of the
-   validation do not cover.
+   Simplify does this in three cases. In an arm or loop run by the unit,
+   Simplify can bind a symbol before the test or loop for a block or
+   closure whose field variables are all in scope there. Where a [Let]
+   makes the constant of a symbol of the unit, Simplify uses that symbol
+   if the constant mentions no variable (reification.ml,
+   [Static_const.can_share]); the check here also accepts one whose
+   variables are not bound again in between.
 
-   The arm of a test. A block or a closure made in the arm of a test
-   that the module makes when it runs, with a field that is a variable
-   bound before the test:
+   A guess names [Let]s by their paths, with a symbol, or a symbol per
+   function slot for a closure of a set, and names [Let_cont]s, each
+   with the [Let]s whose bindings make the group put before it
+   ([groups_of]). No guess is trusted: [around_ok] checks that the
+   groups around each [Let] made an alias hold its bindings, with no
+   variable of them bound again in between ([forget]).
 
-     let x = ... in
-     let_cont k () = (let b = Make_block 0 (x) in cont k' (b)) in
-     switch c | 0 -> cont k' (0) | 1 -> cont k ()
+   [lift_around_unit] applies a guess that passes the check to a unit
+   that passes the two tests of FlambdaLiftSpec.lift_unit, if the result
+   is well formed. The statements say that the result refines the unit,
+   run on its own, or from its imports if it binds none of their names, and
+   that the rewrite, the check and [groups_of] commute with renaming. What
+   becomes an alias has no identity (FlambdaLiftSpec.v, "Identity"; D19).
 
-   An arm is not at toplevel as Simplify has it
-   (FlambdaWellFormedSpec.handler_at_unit_toplevel), so Simplify puts
-   no static binding in it, and the block mentions a variable, so it
-   cannot be bound at the head of the unit
-   (FlambdaLiftFromArmsSpec.v). Simplify binds a symbol to the block
-   before the test, where the variable is in scope, and the arm gives
-   the symbol.
-
-   A loop. A block or a closure made in a loop that the module runs,
-   with a field or a value slot that is a variable bound before the
-   loop: the handler of a recursive continuation is executed many
-   times, so no static binding may stand in it, and the constant
-   mentions a variable. Simplify binds a symbol to it before the loop.
-
-   Equal constants. Where a [Let] makes a block, a boxed number, an
-   immutable array or a closure equal to the constant that a symbol of
-   the unit is bound to already, Simplify uses that symbol and binds no
-   other: two blocks that hold the same constants are one symbol.
-   Simplify does so for a constant that mentions no variable
-   (reification.ml reuses a constant that [Static_const.can_share]
-   accepts, which asks that it be fully static). The check here asks
-   less: a [Let] may be made an alias of a symbol that is bound to the
-   same constant with variables in it, if none of them is bound again in
-   between ([forget]). That is more than the sharing of Simplify does,
-   and a guess need not use it.
-
-   What is here. [lift_around] makes the [Let]s at the paths given
-   aliases of symbols, and puts the groups of static bindings given
-   before the [Let_cont]s at the paths given, recursive or not:
-
-     Let_cont k h body
-       becomes
-     Let_static bindings (Let_cont k h' body')
-
-   where [h'] and [body'] are [h] and [body] with their [Let]s made
-   aliases, and the same for the handlers of a group of recursive
-   continuations (their paths are those of
-   FlambdaLiftSpec.rec_handlers_map). Which [Let]s, to which symbols,
-   is a guess of the caller's, and so is which groups are put where:
-   the guess names, for a [Let_cont], the [Let]s whose bindings make
-   the group put before it, by their paths, and the group is read off
-   the unit ([groups_of]). So a guess names paths and symbols, and no
-   variable: it is the same guess for the unit under any renaming.
-   Nothing is believed of it: [around_ok] checks it. The check goes
-   down the unit with the
-   symbols that the groups around the place bind, each with its
-   constant ([known_constants]): those of the groups of the unit that
-   it has passed and of the groups put. Where a variable is bound, by
-   a [Let] or as a parameter of a handler, it forgets the constants
-   that mention the variable ([forget]): the variable may then have
-   another value than when the group was bound. A [Let] may be made
-   an alias of a symbol only if the bindings that
-   FlambdaLiftSpec.lift_named gives for it, to that symbol, are among
-   those known: the symbol is bound, by a group around the [Let], to
-   the constant that the [Let] makes, and every variable of the
-   constant has the value that it had at the group. A group may be put
-   only if it binds symbols, to constants that have a value wherever
-   their variables have ([putable_group]), and mentions only variables
-   that the [Let_cont] it is put before mentions ([group_in_scope]):
-   the unit lifted then has no variable free that the unit had not,
-   whatever the unit. The handlers of recursive continuations are
-   gone into for [Let]s to make aliases: what is known at the
-   [Let_cont] is known in a handler less what mentions its
-   parameters, at every round. No group may be put in such a
-   handler: the machine does not run a loop whose handlers bind
-   something statically, so the check asks that the handlers
-   rewritten bind something statically only if the handlers did. The
-   code of functions is not gone into.
-
-   What is made an alias is what FlambdaLiftSpec.lift_named lifts and
-   nothing else: an immutable block ([Make_block], which in the model is
-   the immutable one), a boxed number, an immutable array
-   ([Make_immutable_array]), a closure. A block with identity, a call
-   and a load are never moved or shared. This is a restriction on the
-   constructors, not a claim that the [Let] has a value: a [Let] that
-   boxes a number at a kind that is not its own, or makes a block of a
-   symbol that is bound to nothing, is undefined where the static
-   binding that stands for it has a value. The unit is then undefined
-   there, and the refinement, which is one way, asks nothing of the unit
-   lifted.
-
-   Why it is right. The first run makes the block each time the [Let]
-   is executed. The second has the symbol, which a group around the
-   [Let] has bound to the same constant; between the group and the
-   [Let] no variable of the constant is bound again, so the fields
-   are the same values, up to FlambdaLiftSpec.value_lifted, as for a
-   [Let] lifted where it stands. No primitive and no rule of the
-   machine tells the block from the symbol. They differ at an exit of
-   the unit, among its values and in what the cells of its heap hold,
-   so [lift_around_unit] makes the two checks of the unit that
-   FlambdaLiftSpec.lift_unit makes: FlambdaLiftSpec.exits_plain_fine,
-   the unit exits with symbols and constants only; and
-   FlambdaHeapFreeSpec.free_of_heap_fine, its run executes no
-   primitive of the heap, so that the heaps of two exits are empty (a
-   limit: the CR at FlambdaLiftSpec.lift_unit). Each is of the whole
-   unit, or, where the unit calls nothing outside the bodies of its
-   code, of what is outside them (decision D65, the CRs at the two).
-   It also checks that the result is a well-formed unit: a group put
-   is then outside loops and code, executed once at most, and binds
-   symbols that are new; and its variables are in scope where it
-   stands, so they have values there (FlambdaScopeSpec.v).
-   With these the unit lifted refines the unit, run on its own
-   ([lift_around_unit_program_refines_statement]).
-
-   Two things that the refinement does not say.
-
-   A group put before a test is bound whichever arm is taken: on the
-   path through another arm the second run allocates what the first
-   does not. The refinement is of the results of the unit, not of what
-   it allocates, as for a [Let] lifted out of code that is never
-   called. Nothing but an allocation is brought forward, and it cannot
-   be undefined there: the fields of a static block are not tested for
-   their kind, nor for being symbols that are bound, and a closure of
-   a set is put only at a function slot that the set has.
-
-   Two [Let]s that are made aliases of one symbol give, in the second
-   run, the same symbol where the first run has two blocks; and a [Let]
-   that is made an alias of a symbol that the unit binds already gives
-   that symbol where the first run has a block of its own. In the model
-   nothing tells them apart. What is made an alias is an immutable
-   block, a boxed number, an immutable array or a closure of this unit,
-   which have no identity in the model. A block or an array of this unit
-   that has one (mutable or unique) is made by a primitive of the heap,
-   which [lift_named] does not lift (FlambdaLiftSpec.v, "Identity").
-   The step of the core executes a primitive of the heap, and
-   [lift_around_unit] lifts nothing in a unit that does not pass the
-   guard of the heap (FlambdaHeapFreeSpec.free_of_heap_fine). A value
-   with identity that comes from another unit is not itself made an
-   alias by this rewrite. Of the immutable allocated values that this
-   rewrite makes aliases, the physical comparison of two has no value
-   (FlambdaPrimitiveSpec.eval_phys_equal, decision D19), so a unit that
-   compares them is undefined before and after. Physical equality of
-   immutable values is outside the model, and sharing is what it would
-   see.
-
-   A [Let] in a loop that is made an alias of a symbol bound before
-   the loop adds nothing to this: the first run makes the block at
-   each round, with the same fields, as no variable of the constant
-   is bound again in the loop.
-
-   What is not here: a [Let] in the code of a function made an alias
-   of a symbol bound around the code (FlambdaLiftFromCodeSpec.v binds
-   a symbol of its own for it).
-
-   The proofs are in FlambdaLiftAroundProofs.v, which needs no
-   review. *)
+   The README.md of middle_end/flambda2/rocq/ explains the terms refines,
+   run on its own and commutes with renaming. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -222,7 +88,8 @@ Definition constants_of_group (bindings : list static_binding)
        end)
     bindings.
 
-(* The binding is of a symbol, to a constant, that is known. *)
+(* The binding binds a symbol to a constant, and [known] pairs that
+   symbol with the same constant. *)
 Definition constant_known (known : known_constants)
     (binding : static_binding) : bool :=
   match binding with
@@ -236,7 +103,7 @@ Definition constant_known (known : known_constants)
   end.
 
 (* What is still known once the variables given are bound again: the
-   constants that mention none of them. *)
+   entries whose constants mention none of them. *)
 Definition forget (bound : list variable) (known : known_constants)
     : known_constants :=
   filter
@@ -250,10 +117,9 @@ Definition forget (bound : list variable) (known : known_constants)
 (* The rewrite                                                              *)
 (* ======================================================================== *)
 
-(* What stands for the [Let] of [d] at [at_path]: the bindings that
-   FlambdaLiftSpec.lift_named gives for it and the symbol, if the guess
-   has the path. The bindings are not put anywhere: [around_ok] asks
-   that they are known. *)
+(* At a path of the guess, the bindings and the symbol that
+   FlambdaLiftSpec.lift_named gives for [d], if it gives any. [alias_of]
+   puts the bindings nowhere: [around_ok] asks that they are known. *)
 Definition alias_of (lets : list (path * lift_to)) (at_path : path)
     (d : named) : option (list static_binding * symbol) :=
   match lookup at_path lets with
@@ -269,11 +135,9 @@ Definition group_at (groups : list (path * list static_binding))
   | None => []
   end.
 
-(* The expression with the [Let]s at the paths [lets] made aliases of
-   the symbols that stand for them, and the groups of [groups] put
-   before the [Let_cont]s at their paths. [at_path] is the path of the
-   expression; the paths are those of FlambdaLiftSpec.lift_expr, in the
-   expression as it is given. *)
+(* [e] at path [at_path] (paths as in FlambdaLiftSpec.lift_expr), with
+   each [Let] for which [alias_of] gives a symbol made an alias of it, and
+   each [Let_cont] whose group is not empty put in a [Let_static] of it. *)
 Fixpoint lift_around (lets : list (path * lift_to))
     (groups : list (path * list static_binding)) (at_path : path) (e : expr)
     : expr :=
@@ -323,8 +187,8 @@ with lift_around_handler (lets : list (path * lift_to))
 (* The check                                                                *)
 (* ======================================================================== *)
 
-(* A constant that has a value wherever its variables have: any but a
-   closure at a function slot that its set has not got
+(* A constant that has a value wherever its variables have one: any but
+   a closure at a function slot that its set does not have
    (FlambdaEvalSpec.eval_static_const). *)
 Definition total_const (const : static_const) : bool :=
   match const with
@@ -349,19 +213,16 @@ Definition putable_group (bindings : list static_binding) : bool :=
        end)
     bindings.
 
-(* The variables of the group are variables of the expression that it
-   is put before. *)
+(* The variables of the group are among the free variables of the
+   expression that it is put before. *)
 Definition group_in_scope (bindings : list static_binding) (e : expr) : bool :=
   all_among (flat_map free_variables_of_binding bindings)
     (free_variables_of_expr e).
 
-(* Every [Let] that the guess makes an alias stands for bindings that
-   are known where it is; every group that the guess puts may be put,
-   and mentions only variables of the [Let_cont] that it is put
-   before; and no group is put in the handler of a recursive
-   continuation, which the machine does not let bind anything
-   statically. [known] is what the groups around the expression bind,
-   less what was forgotten on the way. *)
+(* The check of a guess: every [Let] made an alias stands for bindings in
+   [known], every group passes [putable_group] and [group_in_scope], and
+   the recursive handlers bind something statically after rewriting if
+   and only if they did before. *)
 Fixpoint around_ok (lets : list (path * lift_to))
     (groups : list (path * list static_binding)) (known : known_constants)
     (at_path : path) (e : expr) : bool :=
@@ -458,13 +319,10 @@ Definition groups_of (lets : list (path * lift_to))
 (* The unit                                                                 *)
 (* ======================================================================== *)
 
-(* The unit with the [Let]s of the guess made aliases and its groups
-   put: if the unit passes the test of the exits
-   (FlambdaLiftSpec.exits_plain_fine) and the guard of the heap
-   (FlambdaHeapFreeSpec.free_of_heap_fine), the guess passes the
-   check, and the result is a well-formed unit. The second is a limit,
-   and not a condition of the lifting: the CR at
-   FlambdaLiftSpec.lift_unit. *)
+(* The unit with the guess applied, if the unit passes [exits_plain_fine]
+   and [free_of_heap_fine], the guess passes [around_ok], and the result
+   is well formed. If the unit has no call outside its code bodies, it
+   suffices for both tests to pass outside them (D65). *)
 Definition lift_around_unit (u : unit_interface)
     (lets : list (path * lift_to)) (places : list (path * list path))
     (e : expr) : option expr :=
@@ -488,20 +346,21 @@ Definition lift_around_unit_program_refines_statement : Prop :=
     (places : list (path * list path)) (e e' : expr),
     lift_around_unit u lets places e = Some e' -> program_refines e e'.
 
-(* The same of a unit that imports symbols, run from the static
-   environment of its imports: if the result binds no name that the
-   imports bind, it refines the unit. A symbol that a group put binds
-   and that is an import would be bound twice, and the group is
-   executed whether the [Let]s that it stands for are reached or not. *)
+(* The same of a unit run from its imports, assuming that the result
+   binds no name of the imports: a group put binds its symbols even in a
+   run that does not reach the [Let]s that it stands for. *)
 Definition lift_around_unit_refines_imports_statement : Prop :=
   ∀ (imports : list (symbol * import_class)) (u : unit_interface)
     (lets : list (path * lift_to)) (places : list (path * list path))
     (e e' : expr),
     lift_around_unit u lets places e = Some e' ->
+    (* CR-someday mshinwell: [static_names_free_in] leaves out a result
+       that binds a name of the imports in a binding that no run
+       reaches. *)
     static_names_free_in (imports_statics imports) e' = true ->
     unit_refines imports e e'.
 
-(* Groups, renamed: the constants that they bind may mention
+(* The groups, renamed: the constants that they bind may mention
    variables. *)
 Definition rename_groups (r : renaming)
     (groups : list (path * list static_binding))
@@ -515,8 +374,8 @@ Definition rename_known_constants (r : renaming) (known : known_constants)
   map (fun constant => (fst constant, rename_static_const r (snd constant)))
     known.
 
-(* The rewrite commutes with renaming: a [Let] is named by where it is,
-   and the groups put are renamed with the term. *)
+(* The rewrite commutes with renaming: the guess names a [Let] by its
+   path, and the groups put are renamed with the term. *)
 Definition lift_around_equivariant_statement : Prop :=
   ∀ (r : renaming) (lets : list (path * lift_to))
     (groups : list (path * list static_binding)) (at_path : path) (e : expr),

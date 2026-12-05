@@ -25,156 +25,32 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* Normalising a term by rewrites that are proved: the first of them,
-   inlining direct calls of known code.
+(* The normalisations of the validation, and their statements of correctness.
 
-   This file is to be reviewed: the functions, which are extracted and run
-   by the validation of middle_end/flambda2/tests/semantics/, and the
-   statement.
+   This file is to be reviewed: the functions, which are extracted and run by
+   the validation of middle_end/flambda2/tests/semantics/, and the statements.
 
-   The validation compares the term before Simplify with the term after
-   (FlambdaCompareSpec.v). They are seldom the same as they stand, so each
-   is first brought to a normal form by rewrites whose correctness is a
-   theorem; what the comparison then accepts is correct by those theorems
-   and the soundness of the comparison. The rewrites applied to the term
-   before may be refinements; those applied to the term after must be
-   equivalences, as the chain runs from the one to the other.
+   The README.md of middle_end/flambda2/rocq/ explains the terms normalisation,
+   the term before and the term after, refinement and equivalence. The
+   validation first compares the two terms as they are. If that comparison
+   fails, it compares them again after a bounded number of rounds of rewrites
+   (FlambdaValidateSpec.v, FlambdaCompareSpec.v). A rewrite that only refines
+   is for the term before, and an equivalence is for either term.
 
-   [inline_calls] is for the term before. It goes down the term, into the
-   handlers of continuations and the bodies of code too, keeping the code
-   that the [Let_static]s passed have bound ([known]), and replaces a
-   direct call of known code by the code inlined
-   (FlambdaApplySpec.inlined_body) where that is sound ([inlinable_b],
-   a check that is enough for FlambdaApplySpec.inlinable). That is for
-   code that is not tupled. A direct call that gives known tupled code
-   one argument, the tuple, is replaced by the code inlined with its
-   parameters bound to the fields of the tuple
-   (FlambdaTupledSpec.inlined_tupled_call) where that is sound
-   ([tupled_inlinable_b], a check that is enough for
-   FlambdaTupledSpec.tupled_inlinable). What is known where a
-   handler or code is defined holds where it runs, however much later: a
-   code id is bound once (FlambdaWellFormedSpec.v). The body of code is
-   rewritten with what was known before its group of bindings, so nothing
-   is inlined into itself; and what a group makes known is its code as
-   rewritten. A call of code whose id is among those given ([kept]) is
-   not inlined; one that gives the code more arguments than it has
-   parameters may still be split (below). The caller chooses them, and
-   they are not trusted: not inlining a call is always sound. They are
-   there for the code that Simplify does not inline, recursive
-   functions above all: a call of one, inlined, leaves a call of the
-   same code to inline in the next round, and so on for as many rounds
-   as there are, where Simplify leaves the first call alone.
+   The rewrites that refine are [inline_calls], which inlines direct calls of
+   known code and splits calls that over-apply it, [inline_tail_conts],
+   [remove_unused_lets] and [collapse_switches]. The equivalences are
+   [drop_deleted_code], [fold_constants], [remove_unused_total_lets],
+   [remove_unused_defined_lets], [inline_known_calls], [merge_statics] and
+   [thread_switches]. For each, a statement named after it says that the
+   rewritten term refines the term, or is equivalent to it, under all
+   environments. [split_over_application_refines_statement] is about the step
+   of [inline_calls] that splits a call, and the two statements of
+   [rewrite_code] are about a rewrite applied to the bodies of code.
 
-   A direct call that gives known code more arguments than it has
-   parameters is not inlined as it stands. Simplify splits it
-   (simplify/simplify_common.ml, [split_direct_over_application]):
-   the full call, with the first arguments, returns to a new
-   continuation whose handler calls the result with the arguments
-   that remain. [inline_calls] does the same
-   ([split_over_application], where [over_applied_b] says that it
-   may), whether or not the code is among those whose calls are left:
-   the full call is then one that a later round may inline, and
-   where it is left it is the call that the term after has. The
-   machine does this with an over-application already
-   (FlambdaPartialApplicationSpec.over_application_split_statement),
-   so the term split refines the call
-   ([split_over_application_refines_statement]). The continuation
-   takes the name of the return continuation of the code and its
-   parameter the name of the closure variable of the code: names of
-   the term, as the names that an inlined body brings are, so no
-   name is made.
-
-   [expr_in_scope] is the check that code is closed. It is a sufficient
-   condition, by its soundness (in the Proofs file); nothing is claimed
-   where it answers no.
-
-   [inline_tail_conts], for the term before, puts the handler of a
-   non-recursive continuation where the continuation is applied, when that
-   is at the end of a run of [Let]s that is the body of its [Let_cont]:
-   the continuation is then applied exactly once. The parameters become
-   [Let]s. It is what inlining a call leaves to be done, the continuation
-   of the call being applied at the end of the inlined body.
-
-   [drop_deleted_code], for either term, removes the bindings of deleted
-   code, which bind nothing, and a [Let_static] left with no binding.
-
-   [remove_unused_total_lets], for either term, is the part of
-   [remove_unused_lets] that is an equivalence: it removes an unused [Let]
-   only where the defining expression is a constant or a symbol, which
-   always has a value, and that value is of the kind of the [Let]. A
-   [Let] has no step where the value is of another kind
-   (FlambdaSemanticsSpec.step), so removing one that does not pass the
-   test would give a meaning to a term that has none.
-
-   [remove_unused_defined_lets] goes further, also as an equivalence: it
-   keeps the variables in scope as it goes, each with the kind of its
-   binder (of the [Let], or of the handler for a parameter), and removes
-   an unused [Let] whose defining expression is a [Simple] or a closure
-   made of constants, symbols and variables in scope, which has a value
-   where those variables are bound, and that value is of the kind of the
-   [Let]. For a variable that is known from its binder: the machine binds
-   a variable only to a value of the kind of its binder.
-
-   [inline_known_calls] is inlining as an equivalence, for either term:
-   it inlines a direct call only where the callee is a symbol that a
-   [Let_static] passed has bound to a closure of the code called, so that
-   the call cannot be undefined for being of something else; and only
-   where the arities of the call are those of the code as
-   FlambdaSemanticsSpec.call_function asks ([call_agrees_stated]), so
-   that it cannot be undefined for that either. The kinds of the values
-   of the arguments are not asked for: the call tests them, and so does
-   the inlined body, where each parameter is bound by a [Let] at its
-   kind. For the two to test the same, the code must give as many
-   kinds as it has parameters, and the arguments must be known to be
-   of what the code states of its parameters: the call tests what the
-   code states of a parameter, and a [Let] tests a kind only (decision
-   D25, at parameters). What is known of an argument
-   (FlambdaStatedScopeSpec.are_stated) is read from the binders passed
-   on the way to the call: a [Let] makes its variable known as what
-   its defining expression makes, a handler makes its parameters known
-   as what it states of them, and the body of code starts with its
-   parameters known as what the code states of them and its closure
-   as no null (FlambdaStatedScopeSpec.code_stated). An argument that
-   is a symbol is known as what the [Let_static]s passed on the way
-   have bound it to (FlambdaStatedSymbolsSpec.statics_stated; in the
-   body of code, those passed on the way to the code). Code that
-   states nothing of its parameters passes. And the call cannot be
-   undefined for what the code returns: the call tests the values
-   that the code returns against its return arity
-   (FlambdaCallSpec.call_code; decision D81), and the inlined
-   body gives them to the continuation of the call as they are. So
-   the code must pass the test of a term under which that test of the
-   call never fails (FlambdaWellKindedSpec.code_returns_at_kinds):
-   where its body gives something to its return continuation, the
-   kinds are those of its result arity. It goes where
-   [inline_calls] goes, and it too inlines no call of code whose id
-   is among those given ([kept]).
-
-   [merge_statics], for either term, makes one group of [Let_static]s that
-   follow one another, and puts the code of a group before its symbols.
-   Neither changes the static environment that results, so groups that
-   differ only in how they are cut up and ordered become the same.
-
-   [collapse_switches], for the term before, replaces a [Switch] whose
-   arms are all the same by that arm. It is a refinement only: the
-   [Switch] is undefined where its scrutinee has no arm.
-
-   [fold_constants], for either term, replaces a primitive applied to
-   constants by its value, when that is a constant, and a [Switch] on a
-   constant by its arm. The value of the primitive is what
-   FlambdaPrimitiveSpec.eval_prim says, which the semantics uses too. It
-   is asked under the empty static environment: on constants a primitive
-   does not look at it. Where it visits them, the pass also writes in
-   one form two kinds that the machine does not read, the array kind
-   of a store into an array and the kind of a length of an array (the
-   comment at [fold_named] says why that is done, and why here).
-
-   [remove_unused_lets], also for the term before, removes each [Let] whose
-   variable is not free in its body, in bodies and in the handlers of
-   non-recursive continuations. [var_free_b] is the test; it may say that
-   a variable is free when it is not, never the reverse.
-
-   The proofs are in FlambdaNormaliseProofs.v, which needs no review. *)
+   The list [kept] of code ids whose calls are not inlined is not trusted: not
+   inlining a call is always sound. The proofs are in FlambdaNormaliseProofs.v.
+   *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -229,8 +105,10 @@ Definition apply_cont_in_scope (vs : list variable) (ks : list continuation)
   all_among (apply_cont_continuations ac) ks
   && simples_in_scope vs (ac_args ac).
 
-(* Every variable and continuation the expression uses is bound in it or is
-   one of those given. *)
+(* The check of closed code that [inlinable_b] uses. Where it answers true, the
+   free variables and continuations of the expression, outside the bodies of
+   code that it binds, are among those given (a lemma of
+   FlambdaNormaliseProofs.v). *)
 Fixpoint expr_in_scope (vs : list variable) (ks : list continuation)
     (e : expr) : bool :=
   match e with
@@ -286,16 +164,12 @@ Definition var_in_simples (x : variable) (args : list simple) : bool :=
        end)
     args.
 
-(* Enough for FlambdaApplySpec.inlinable at [inline_renaming]
-   (FlambdaNormaliseProofs.inlinable_b_sound); the converse is not
-   claimed. It asks more than the predicate: that the two continuations
-   of the code differ, and that those of the call differ; and, where the
-   call has no callee, that the body passes the check of scope that
-   starts with the parameters alone
-   (FlambdaApplySpec.inlinable_variables), so that its free variables
-   are among the parameters, whatever the code says of the use of
-   [my_closure]: the inlined body adds no [Let] of [my_closure] to a
-   callee there. A binder in the body may bind the same name. *)
+(* A check that implies FlambdaApplySpec.inlinable at [inline_renaming]
+   (FlambdaNormaliseProofs.inlinable_b_sound). It also asks that the two
+   continuations of the code differ, as do those of the call, and, where the
+   call has no callee, that the free variables of the body are among the
+   parameters (FlambdaApplySpec.inlinable_variables): inlining then adds no
+   binding of [my_closure] to a callee. *)
 Definition inlinable_b (ap : apply_expr) (c : code) : bool :=
   negb (code_is_tupled c)
   && expr_in_scope (inlinable_variables c ap)
@@ -310,15 +184,11 @@ Definition inlinable_b (ap : apply_expr) (c : code) : bool :=
   && Nat.eqb (length (ap_args_arity ap)) (length (code_params_arity c))
   && negb (binds_statics (code_body c)).
 
-(* Enough for FlambdaTupledSpec.tupled_inlinable at [inline_renaming]
-   and the one argument of the call
-   (FlambdaNormaliseProofs.tupled_inlinable_b_sound); the converse is
-   not claimed. It asks more than the predicate: that the two
-   continuations of the code differ, and that those of the call
-   differ; and, where the call has no callee, that the body passes
-   the check of scope that starts with the parameters alone, so that
-   its free variables are among the parameters, as [inlinable_b]
-   asks. *)
+(* The same for tupled code called with one argument, the tuple: a check that
+   implies FlambdaTupledSpec.tupled_inlinable at [inline_renaming]
+   (FlambdaNormaliseProofs.tupled_inlinable_b_sound). Like [inlinable_b], it
+   also asks that the continuations differ and, where the call has no callee,
+   that the free variables of the body are among the parameters. *)
 Definition tupled_inlinable_b (ap : apply_expr) (c : code) : bool :=
   code_is_tupled c
   && expr_in_scope (inlinable_variables c ap)
@@ -336,19 +206,17 @@ Definition tupled_inlinable_b (ap : apply_expr) (c : code) : bool :=
   && negb (Nat.eqb (length (code_params c)) 0)
   && negb (binds_statics (code_body c)).
 
-(* A direct call of the code [c] that may be split: the code is not
-   tupled; the call gives more arguments than the code has parameters,
-   by the arities, and as many values at least as the parameters are
-   variables; the return continuation of the code, which the new
-   continuation is named after, is not the exception continuation of
-   the call; and the closure variable of the code, which the parameter
-   of its handler is named after, is not among the arguments that
-   remain nor among the extra arguments of the exception continuation.
-   Enough for the premises of
-   FlambdaPartialApplicationSpec.over_application_split_statement that
-   are about the term; those about the run (the callee is a closure of
-   the code called, which is bound) hold wherever the call is
-   defined. *)
+(* Whether [split_over_application] may split a direct call of the code [c]:
+   the code is not tupled, the arity of the arguments of the call has more
+   members than that of the parameters of the code, and the arguments are at
+   least as many values as the parameters take. The names that the split takes
+   from the code must capture nothing: the return continuation, which names the
+   new continuation, is not the exception continuation of the call, and the
+   closure variable, which names the parameter of its handler, is not among the
+   arguments that remain nor the extra arguments of the exception continuation.
+   This implies the premises of
+   FlambdaPartialApplicationSpec.over_application_split_statement that are
+   about the term; those about the run hold wherever the call is defined. *)
 Definition over_applied_b (ap : apply_expr) (c : code) : bool :=
   negb (code_is_tupled c)
   && Nat.ltb (length (code_params_arity c)) (length (ap_args_arity ap))
@@ -359,14 +227,13 @@ Definition over_applied_b (ap : apply_expr) (c : code) : bool :=
           (skipn (cardinal_unarized (code_params_arity c)) (ap_args ap)))
   && negb (var_in_simples (code_my_closure c) (exn_extra_simples ap)).
 
-(* The over-application split: the full call of the code [called],
-   direct, with the first arguments, at the two arities of the code,
-   returns to a continuation whose handler takes its result, one
-   [Value], and calls it, indirectly, with the arguments that remain,
-   at the arity that remains and the return arity of the call. Both
-   calls have the exception continuation of the call, with its extra
-   arguments. The arguments are split where the machine splits them
-   (FlambdaCallSpec.shape_of_code_call). *)
+(* The split of an over-application, as Simplify does it
+   ([split_direct_over_application], simplify/simplify_common.ml): the full
+   call, with the first arguments, returns to a new continuation whose handler
+   calls the result with the arguments that remain. The continuation takes the
+   name of the return continuation of the code, and its parameter that of the
+   closure variable of the code, so the split makes no name. The arguments are
+   split where the machine splits them (FlambdaCallSpec.shape_of_code_call). *)
 Definition split_over_application (called : code_id) (c : code)
     (ap : apply_expr) : expr :=
   let size := cardinal_unarized (code_params_arity c) in
@@ -397,6 +264,10 @@ Fixpoint codes_of (bindings : list static_binding)
     codes_of bindings known
   end.
 
+(* A direct call of known code is inlined where [inlinable_b] or
+   [tupled_inlinable_b] allows it and the code is not in [kept]. Otherwise it
+   is split where [over_applied_b] allows it, whether or not the code is in
+   [kept]: a later round may inline the full call. *)
 Definition inline_apply (kept : list code_id)
     (known : list (code_id * code)) (ap : apply_expr) : expr :=
   match ap_call_kind ap with
@@ -425,6 +296,13 @@ Definition inline_apply (kept : list code_id)
   | Indirect_unknown_arity | Indirect_known_arity _ => Apply ap
   end.
 
+(* Inlining for the term before, into handlers and the bodies of code too.
+   [known] is the code bound by the [Let_static]s passed, which is still bound
+   where a handler or code defined there runs, as a code id is bound once
+   (FlambdaWellFormedSpec.v). The body of code is rewritten with what was known
+   before its group, so nothing is inlined into itself. [kept] is for the code
+   that Simplify does not inline, recursive functions above all, which would
+   otherwise leave a call to inline in every round. *)
 Fixpoint inline_calls (kept : list code_id) (known : list (code_id * code))
     (e : expr) : expr :=
   match e with
@@ -465,9 +343,10 @@ with inline_calls_in_code (kept : list code_id)
     Code params my_closure ret exn metadata (inline_calls kept known body)
   end.
 
-(* A direct call that passes [over_applied_b] for the code that the
-   static environment binds the code id called to is refined by the
-   call split. *)
+(* The split of a direct call refines the call, where the call passes
+   [over_applied_b] for the code that the static environment binds to the code
+   id called. The machine splits an over-application in the same way
+   (FlambdaPartialApplicationSpec.over_application_split_statement). *)
 Definition split_over_application_refines_statement : Prop :=
   ∀ (called : code_id) (c : code) (ap : apply_expr) (vars : env)
     (conts : cont_env) (statics : static_env) (hp : heap) (rd : read_record),
@@ -522,7 +401,8 @@ Definition var_in_static_binding (x : variable) (binding : static_binding)
   | Bind_symbol _ (Static_const_immutable_string _) => false
   end.
 
-(* Whether a variable may be free in an expression. *)
+(* Whether a variable may be free in an expression: the answer may be true of a
+   variable that is not free, but is never false of one that is. *)
 Fixpoint var_free_b (x : variable) (e : expr) : bool :=
   match e with
   | Let y _ d body =>
@@ -556,14 +436,11 @@ with var_free_in_handler_b (x : variable) (h : continuation_handler) : bool :=
     negb (among x params) && var_free_b x handler
   end.
 
-(* Which primitives the normalisation may fold, and remove when unused:
-   all but [Opaque_identity], which is meant to hide a value from the
-   simplifier and which Simplify leaves alone, and the primitives of the
-   heap, which make an object with an identity or write to one: the
-   machine runs them, an exit is compared with its heap, and so no
-   allocation or store of a cell of the heap is among what may be
-   removed. The primitives of regions are left out too: the machine of
-   FlambdaSemanticsSpec.v gives none of them a value. *)
+(* The primitives that the normalisation may fold, and remove when unused: all
+   but [Opaque_identity], which hides a value from Simplify, the primitives of
+   the heap and those of regions. A primitive of the heap makes an object with
+   an identity or writes to one, and an exit is compared with its heap. The
+   machine of FlambdaSemanticsSpec.v gives no primitive of regions a value. *)
 Definition prim_may_fold (p : prim) : bool :=
   match p with
   | Unary (Opaque_identity _) | Heap _ | Region_primitive _ => false
@@ -579,6 +456,10 @@ Definition named_may_go (d : named) : bool :=
     true
   end.
 
+(* For the term before: removes each [Let] whose variable [var_free_b] does not
+   find in the rewritten body and whose defining expression passes
+   [named_may_go]. It does not go into the bodies of code nor into the handlers
+   of recursive continuations. *)
 Fixpoint remove_unused_lets (e : expr) : expr :=
   match e with
   | Let x kind d body =>
@@ -610,11 +491,12 @@ Definition remove_unused_lets_refines_statement : Prop :=
 (* A continuation applied once, at the end of its scope                     *)
 (* ======================================================================== *)
 
-(* [body] with the handler in place of the application of [k] that ends
-   it, if it is a run of [Let]s ending so, none of which binds a variable
-   of the handler. The application must have no trap action: the handler
-   in its place would not perform it (Simplify does not inline a
-   continuation that is applied with one). *)
+(* [body] with the handler in place of the application of [k] that ends it,
+   where [body] is a run of [Let]s and [Let_static]s that ends with that
+   application and none of the [Let]s binds a variable free in the handler. The
+   parameters become [Let]s. The application must have no trap action, since
+   the handler in its place would not perform it; Simplify does not inline a
+   continuation that is applied with one. *)
 Fixpoint inline_cont_at_tail (k : continuation) (params : list variable)
     (metadata : handler_metadata) (handler : expr) (body : expr)
     : option expr :=
@@ -644,6 +526,10 @@ Fixpoint inline_cont_at_tail (k : continuation) (params : list variable)
     None
   end.
 
+(* For the term before: puts the handler of a non-recursive continuation where
+   the continuation is applied, when that ends the body of its [Let_cont] as
+   [inline_cont_at_tail] asks. The continuation is then applied exactly once.
+   Inlining a call leaves this to be done, at the end of the inlined body. *)
 Fixpoint inline_tail_conts (e : expr) : expr :=
   match e with
   | Let x kind d body => Let x kind d (inline_tail_conts body)
@@ -683,6 +569,8 @@ Definition let_static_if_any (bindings : list static_binding) (body : expr)
   | _ :: _ => Let_static bindings body
   end.
 
+(* For either term: removes the bindings of deleted code, which bind nothing,
+   and a [Let_static] left with no binding. *)
 Fixpoint drop_deleted_code (e : expr) : expr :=
   match e with
   | Let x kind d body => Let x kind d (drop_deleted_code body)
@@ -714,39 +602,20 @@ Fixpoint consts_of_simples (args : list simple) : option (list const) :=
   | (Var _ | Symbol _) :: _ => None
   end.
 
-(* Two cases of [fold_named] fold no constant. They write in one form
-   a kind that an access to an array carries and that the machine does
-   not read.
-
-   The array kind of a store, an [Array_set], becomes the one that its
-   set kind determines (FlambdaPrimitiveSpec.array_kind_of_set_kind);
-   the set kind is kept. Simplify changes the array kind of a store
-   where the type of the array says that its elements are immediates,
-   and keeps the set kind ([Simplify_common.specialise_array_kind],
-   called by [Simplify_ternary_primitive.simplify_array_set]): the
-   store of the term after then carries another array kind than that
-   of the term before.
-
-   The kind of a length, an [Array_length], becomes that of an array
-   of values. The front end can take the length of one array at two
-   kinds, one for [Array.length] and another for the test of the
-   bounds of an access, and Simplify makes the second of two lengths
-   of one array the first whatever their kinds
-   ([Simplify_unary_primitive.simplify_array_length] does not look at
-   the kind); the sharing of primitives
-   (FlambdaCseSpec.share_known_primitives) compares the primitives as
-   they are written.
-
-   Both are equivalences: a length and a store do the same at every
-   array kind (FlambdaHeapLawsSpec.array_kind_of_access_statement). The
-   array kind of a load is left as it is.
-
-   They are here because [fold_constants] is a pass that the
-   validation applies to both terms, in the rounds of each and in the
-   tidying that follows the rounds (FlambdaValidateSpec.v). Where
-   [fold_named] visits a store or a length it writes that kind in one
-   form; a store or a length that no application of the pass visits
-   keeps the kind it has. *)
+(* Two cases of [fold_named] fold no constant: they write in one form a kind
+   that an access to an array carries and that the machine does not read
+   (decision D56). Both are equivalences, as a length and a store do the same
+   at every array kind (FlambdaHeapLawsSpec.array_kind_of_access_statement).
+   The array kind of an [Array_set] becomes the one that its set kind
+   determines (FlambdaPrimitiveSpec.array_kind_of_set_kind), and the set kind
+   is kept. When the array type proves its elements are immediates, Simplify
+   can specialise the array kind without changing the set kind
+   ([Simplify_ternary_primitive.simplify_array_set] calls
+   [Simplify_common.specialise_array_kind]). The kind of an [Array_length]
+   becomes that of an array of values, as Simplify can replace the second of
+   two lengths of one array by the first whatever their kinds
+   ([Simplify_unary_primitive.simplify_array_length]). A store or a length that
+   no application of the pass visits keeps its kind. *)
 (* CR mshinwell: with these two cases, two terms that differ in the
    array kind of a store, or in the kind of a length, can be found
    the same where the pass has visited those: a verdict of the
@@ -797,6 +666,11 @@ Definition fold_switch (scrutinee : simple) (arms : list (Z * apply_cont))
   | _ => Switch scrutinee arms
   end.
 
+(* For either term: folds a primitive that [prim_may_fold] allows, applied to
+   constants, where its result is a constant, and replaces a [Switch] on a
+   naked immediate by the arm for it, if there is one. The result is that of
+   FlambdaPrimitiveSpec.eval_prim, which the semantics uses too, under the
+   empty static environment: on constants a primitive does not look at it. *)
 Fixpoint fold_constants (e : expr) : expr :=
   match e with
   | Let x kind d body => Let x kind (fold_named d) (fold_constants body)
@@ -831,6 +705,10 @@ Definition named_is_total (kind : flambda_kind) (d : named) : bool :=
     false
   end.
 
+(* For either term: removes an unused [Let] whose defining expression passes
+   [named_is_total]. A [Let] has no step where the value is of another kind
+   than its own (FlambdaSemanticsSpec.step), so removing a [Let] of a value of
+   the wrong kind could turn an undefined run into a defined one. *)
 Fixpoint remove_unused_total_lets (e : expr) : expr :=
   match e with
   | Let x kind d body =>
@@ -862,15 +740,15 @@ Definition remove_unused_total_lets_equivalent_statement : Prop :=
    passed last comes first, and is the one that counts. *)
 Definition kinds_in_scope : Type := list (variable * flambda_kind).
 
-(* A renaming acts on the variables; the kinds have no names in them.
-   The variables of [kinds] are [map fst kinds]. *)
+(* A renaming applied to the variables of [kinds]; the kinds have no names in
+   them. *)
 Definition rename_kinds_in_scope (r : renaming) (kinds : kinds_in_scope)
     : kinds_in_scope :=
   map (fun entry => (rename_variable r (fst entry), snd entry)) kinds.
 
-(* The kind of the value of a [Simple], wherever the variables given are
-   bound to values of their kinds: of a constant its own, of a symbol
-   [Value], of a variable the kind given. *)
+(* The kind of the value of a [Simple] wherever the variables given are bound
+   to values of their kinds: a constant has its own kind, a symbol [Value], and
+   a variable the kind given. *)
 Definition kind_of_simple_in_scope (kinds : kinds_in_scope) (s : simple)
     : option flambda_kind :=
   match s with
@@ -902,10 +780,10 @@ Definition named_defined (kinds : kinds_in_scope) (kind : flambda_kind)
     false
   end.
 
-(* The parameters of a handler added to the variables in scope, each
-   with the kind that the handler gives it, in the order in which
-   FlambdaEvalSpec.bind_params binds them. Where the handler does
-   not give as many kinds as it has parameters it never runs. *)
+(* The parameters of a handler added to the variables in scope, each with the
+   kind that the handler gives it, in the order in which
+   FlambdaEvalSpec.bind_params binds them. A handler that does not give as many
+   kinds as it has parameters never runs. *)
 Fixpoint params_in_scope (params : list variable)
     (params_kinds : list flambda_kind) (kinds : kinds_in_scope)
     : kinds_in_scope :=
@@ -915,6 +793,9 @@ Fixpoint params_in_scope (params : list variable)
   | _, _ => kinds
   end.
 
+(* For either term: removes an unused [Let] whose defining expression passes
+   [named_defined] for the variables in scope. Each variable has the kind of
+   its binder, as the machine binds a variable only to a value of that kind. *)
 Fixpoint remove_unused_defined_lets (kinds : kinds_in_scope) (e : expr)
     : expr :=
   match e with
@@ -948,9 +829,9 @@ Definition remove_unused_defined_lets_equivalent_statement : Prop :=
 (* Inlining calls of symbols known to be closures                           *)
 (* ======================================================================== *)
 
-(* What a group of bindings adds to what is known of the symbols: the code
-   of those bound to closures, and that the others are not known to be
-   closures, the last bound first. *)
+(* What a group of bindings adds to what is known of the symbols, the last
+   bound first: for a symbol bound to a closure the code of the closure, and
+   for any other symbol [None]. *)
 Fixpoint symbols_of (bindings : list static_binding)
     (known : list (symbol * option code_id))
     : list (symbol * option code_id) :=
@@ -971,14 +852,13 @@ Fixpoint symbols_of (bindings : list static_binding)
     symbols_of bindings known
   end.
 
-(* Whether a call agrees with code [c] in what
-   FlambdaSemanticsSpec.call_function asks of the terms alone: its
-   arities are those of the code. What it asks of the values of the
-   arguments, that they be of the kinds of the arity, the inlined body
-   asks too, provided the code gives one kind for each parameter. What
-   it asks of them beyond their kinds, that they be of what the code
-   states of its parameters, the inlined body does not ask, as a [Let]
-   states nothing: so the code must state nothing. *)
+(* Whether a call agrees with the code [c] in what
+   FlambdaSemanticsSpec.call_function asks of the terms alone. The return
+   arities match, the arities of the arguments give the same kinds for each
+   parameter, and the code gives one kind for each parameter, so that the
+   [Let]s of the inlined body test the kinds of the arguments as the call does.
+   The call also tests the arguments against the subkinds of the parameters,
+   which a [Let] does not (decision D25), so the subkinds must say nothing. *)
 Definition call_agrees_b (ap : apply_expr) (c : code) : bool :=
   kinds_per_parameter_eqb (unarize_per_parameter (ap_args_arity ap))
     (unarize_per_parameter (code_params_arity c))
@@ -986,12 +866,11 @@ Definition call_agrees_b (ap : apply_expr) (c : code) : bool :=
   && Nat.eqb (length (code_params c)) (length (code_params_kinds c))
   && subkinds_say_nothing (code_params_subkinds c).
 
-(* The same where the code states something of its parameters: the
-   arguments are known to be of it, by what is known of the variables
-   bound around the call (FlambdaStatedScopeSpec.v) and of the symbols
-   bound before it (FlambdaStatedSymbolsSpec.v). This is the test of
-   [inline_known_apply]; [call_agrees_b] is the case of code that
-   states nothing, which passes whatever is known. *)
+(* The test of [inline_known_apply]: as [call_agrees_b], except that the
+   subkinds of the parameters may say something where the arguments are known
+   to be of them, from the variables bound around the call
+   (FlambdaStatedScopeSpec.v) and the symbols bound before it
+   (FlambdaStatedSymbolsSpec.v). *)
 Definition call_agrees_stated (Y : symbols_stated) (S : stated_in_scope)
     (ap : apply_expr) (c : code) : bool :=
   kinds_per_parameter_eqb (unarize_per_parameter (ap_args_arity ap))
@@ -1000,11 +879,13 @@ Definition call_agrees_stated (Y : symbols_stated) (S : stated_in_scope)
   && Nat.eqb (length (code_params c)) (length (code_params_kinds c))
   && are_stated_knowing Y S (ap_args ap) (code_params_subkinds c).
 
-(* A call is inlined where it passes the tests above and the code
-   passes the test of what it returns
-   (FlambdaWellKindedSpec.code_returns_at_kinds): the call tests the
-   values that the code returns against its return arity, and the
-   inlined body does not. *)
+(* Inlining as an equivalence. A direct call is inlined only where the code is
+   not in [kept], the callee is a symbol that a [Let_static] passed binds to a
+   closure of the code called, the call passes [inlinable_b] and
+   [call_agrees_stated], and the code passes [code_returns_at_kinds]
+   (FlambdaWellKindedSpec.v). That last test is needed because the call tests
+   the values that the code returns against its return arity (decision D81),
+   and the inlined body does not. *)
 Definition inline_known_apply (S : stated_in_scope) (kept : list code_id)
     (known_code : list (code_id * code))
     (known_symbols : list (symbol * option code_id)) (Y : symbols_stated)
@@ -1028,16 +909,14 @@ Definition inline_known_apply (S : stated_in_scope) (kept : list code_id)
   | _, _ => Apply ap
   end.
 
-(* [S]: what is known of the variables bound around the point. A
-   [Let] adds what its defining expression makes; a handler adds what
-   it states of its parameters; the body of code starts from what the
-   code states of its parameters, and its closure
-   (FlambdaStatedScopeSpec.code_stated): the variables bound around
-   the [Let_static] are not in scope there. [Y]: what is known of the
-   symbols bound before the point. A [Let_static] adds what its
-   bindings make (FlambdaStatedSymbolsSpec.statics_stated), for its
-   body; the body of code that it binds has what was known before
-   the [Let_static]. *)
+(* [S] is what is known of the variables bound around the point, and [Y] of the
+   symbols bound before it. A [Let] adds to [S] what its defining expression
+   makes, and a handler what it states of its parameters. The body of a
+   [Let_static] has what its bindings add to [Y]
+   (FlambdaStatedSymbolsSpec.statics_stated). The body of code starts from
+   FlambdaStatedScopeSpec.code_stated, as the variables bound around its
+   [Let_static] are not in scope there, and from what was known of the symbols
+   before the [Let_static]. *)
 Fixpoint inline_known_calls_under (S : stated_in_scope)
     (kept : list code_id) (known_code : list (code_id * code))
     (known_symbols : list (symbol * option code_id)) (Y : symbols_stated)
@@ -1109,9 +988,9 @@ with inline_known_calls_in_code_knowing (kept : list code_id)
          known_code known_symbols Y body)
   end.
 
-(* The pass with nothing known of the variables nor of the symbols:
-   at the top of a term, and in one binding of a group
-   (FlambdaKnownSiblingsSpec.v). *)
+(* The pass on one binding of a group (FlambdaKnownSiblingsSpec.v) starts with
+   [Y] empty, and on a term or a handler with both [S] and [Y] empty. It is for
+   either term. *)
 Definition inline_known_calls_in_binding (kept : list code_id)
     (known_code : list (code_id * code))
     (known_symbols : list (symbol * option code_id))
@@ -1149,6 +1028,10 @@ Definition code_first (bindings : list static_binding) : list static_binding :=
   filter binds_code bindings
   ++ filter (fun binding => negb (binds_code binding)) bindings.
 
+(* For either term: makes one group of [Let_static]s that follow one another,
+   and puts the code of each group before its symbols, keeping the order of the
+   bindings of code and that of the bindings of symbols. Neither changes the
+   static environment that results. *)
 Fixpoint merge_statics (e : expr) : expr :=
   match e with
   | Let x kind d body => Let x kind d (merge_statics body)
@@ -1203,6 +1086,9 @@ Definition collapse_switch (scrutinee : simple)
   | [] => Switch scrutinee arms
   end.
 
+(* For the term before: replaces a [Switch] whose arms are all the same by that
+   arm. This only refines, as the [Switch] is undefined where its scrutinee has
+   no arm. *)
 Fixpoint collapse_switches (e : expr) : expr :=
   match e with
   | Let x kind d body => Let x kind d (collapse_switches body)
@@ -1226,11 +1112,10 @@ Definition collapse_switches_refines_statement : Prop :=
 (* Rewriting the bodies of code                                             *)
 (* ======================================================================== *)
 
-(* The rewrites above that need to know nothing of where they are applied
-   do not go into the bodies of code. [rewrite_code] applies one to the
-   body of every piece of code a term binds, wherever the binding is. The
-   body is left alone if the rewrite would change whether it binds
-   something static, as the body of code may bind nothing static
+(* [rewrite_code] applies a rewrite to the bodies of the code that a term
+   binds, outside the bodies of code; the rewrites above that need to know
+   nothing of where they are applied do not go there. A body is left as it is
+   where the rewrite would change whether it binds something static
    (FlambdaEvalSpec.binds_statics). *)
 Definition rewrite_code_body (f : expr -> expr) (body : expr) : expr :=
   let body' := f body in
@@ -1286,20 +1171,13 @@ Definition rewrite_code_equivalent_statement : Prop :=
 (* A switch whose arm goes to a switch on the same scrutinee                *)
 (* ======================================================================== *)
 
-(* Where the body of a [Let_cont] is a [Switch], and the handler takes no
-   parameters and is a [Switch] on the same scrutinee, an arm of the body
-   that applies the continuation may go at once where the arm of the
-   handler for the same value goes: the handler runs under the variables
-   of the [Let_cont], so the scrutinee has the same value in it. The arm
-   of the handler must not name the continuation being bound, which in
-   the handler is another one: neither as the continuation that it
-   applies nor in its trap action. An arm of the body that has a trap
-   action stays as it is. The [Let_cont] goes if no arm names its
-   continuation any more. Simplify does as much from what an arm tells
-   it of the scrutinee. The handler must give no kinds of parameters
-   either: one that has no parameters and gives a kind never runs
-   (FlambdaControlFlowSpec.apply_cont_value), and an arm that applies it
-   is undefined. *)
+(* An arm of the body of a [Let_cont] of [k], whose handler is a [Switch] on
+   the same scrutinee with the arms [inner]. An arm that applies [k] with no
+   arguments and no trap action goes at once where the arm of [inner] for the
+   same value goes, since the scrutinee has the same value in the handler. This
+   is not done where the arm of [inner] names [k], which in the handler is
+   another continuation, as the continuation that it applies or in its trap
+   action. Simplify does as much from what an arm tells it of the scrutinee. *)
 (* CR mshinwell: an arm of the handler whose trap action names [k] is
    left where it is. Until this was repaired only the continuation that
    the arm applies was compared with [k], so an arm of the handler that
@@ -1331,6 +1209,10 @@ Definition arms_apply (k : continuation) (arms : list (Z * apply_cont))
     : bool :=
   existsb (fun arm => among k (apply_cont_continuations (snd arm))) arms.
 
+(* The handler of [k] must take no parameters and give no kinds of parameters,
+   since one with no parameters that gives a kind never runs
+   (FlambdaControlFlowSpec.apply_cont_value). The [Let_cont] goes if no arm
+   names [k] any more. *)
 Definition thread_switch (k : continuation) (h : continuation_handler)
     (body : expr) : expr :=
   match h, body with

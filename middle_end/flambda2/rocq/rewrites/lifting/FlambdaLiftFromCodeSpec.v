@@ -25,10 +25,7 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* Lifting out of the code of a function: a [Let], in the body of code,
-   of a closure, an immutable block, a boxed number or an immutable
-   array whose parts are symbols and constants, made a static binding
-   of a symbol beside the code.
+(* Lifting constants out of the bodies of functions.
 
    This file is to be reviewed: [closed_named], [lifted_out],
    [lift_from_code], [lifted_out_bindings], [once_each] and
@@ -39,159 +36,34 @@
    symbol given to two [Let]s of two bodies that make the same block,
    and to two that do not.
 
-   What Simplify does. The conditions under which it lifts a [Let] do
-   not ask that the [Let] is at the toplevel of the unit
-   (FlambdaLiftSpec.v has them): a set of closures each of whose value
-   slots is a constant or a symbol, and a block, a boxed number or an
-   immutable array whose type can be rebuilt as a static constant with
-   symbols and constants for its parts, are lifted out of the body of a
-   function too. The binding of the symbol is then placed at toplevel,
-   around the code: a function that needs nothing from around it, given
-   inside another function to a third (the function given to a map over
-   a list), is the common case. FlambdaLiftSpec.lift_expr makes a [Let]
-   a static binding where it stands, which cannot be done in code: the
-   machine has no step for a call of code that binds something static.
+   What Simplify does. Simplify lifts a closure, an immutable block, a boxed
+   number or an immutable array made of symbols and constants out of a
+   function body too (FlambdaLiftSpec.v has the conditions), and binds its
+   symbol at toplevel, around the code. FlambdaLiftSpec.lift_expr binds it
+   where the [Let] stands. A call of code whose body binds something static
+   is undefined.
 
-   What is here. In the body of the code that the guess names,
-   [lift_from_code] makes the [Let]s at the paths given aliases of
-   symbols, and binds the symbols in the group of static bindings that
-   binds the code, before the code:
+   The caller guesses the paths of [Let]s in the bodies of code, handlers of
+   recursive continuations included, and their targets. Where the defining
+   expression passes [closed_named] and FlambdaLiftSpec.lift_named accepts
+   the target, [lift_from_code] puts the bindings that [lift_named] gives
+   before the code in its group and makes the [Let] an alias of the symbol
+   that it gives. The guess is not trusted.
 
-     Let_static [...; Bind_code id (Code ... (Let x = d in body)); ...]
-       becomes
-     Let_static
-       [...; bindings; Bind_code id (Code ... (Let x = Symbol s in body));
-        ...]
+   Two [Let]s may be given one symbol, as Simplify may do where inlining has
+   made two [Let]s of one closure that captures nothing. Across the code of
+   one group, a lifted binding is left out if an earlier lifted one binds the
+   same symbol to the same constant ([put_once_each]); with any other symbol
+   bound twice the result is not a well-formed unit. What is lifted has no
+   identity: physical equality has no value on two allocated values (D19).
 
-   where FlambdaLiftSpec.lift_named gives [bindings] and [s] for [d],
-   as for a [Let] lifted where it stands, and [d] mentions no variable
-   ([closed_named]), so that the bindings mean the same at toplevel. As
-   there, the variable stays, bound to the symbol, for other passes to
-   follow and remove; a [Let] is named by its path in the body of its
-   code; and which [Let]s, to which symbols, is a guess of the
-   caller's, of which nothing is believed.
-
-   The handlers of recursive continuations are gone into: a [Let] that
-   mentions no variable makes the same thing each time round a loop,
-   and Simplify lifts it from there as from anywhere else (a local
-   recursive function that captures nothing, made in the loop of a
-   function, is the common case). The path of such a [Let] is under
-   that of its handler (FlambdaLiftSpec.rec_handlers_map).
-
-   Two [Let]s may be given one symbol. Where inlining has made two
-   [Let]s of one closure that captures nothing, Simplify may have one
-   symbol for both. In one body: a function is inlined twice there.
-   In two bodies, in the case that was observed: Simplify lifts the
-   closure of a local function in the function that makes it, and
-   then inlines that function, as simplified, into another function
-   of the unit (lifted_closure_in_two_bodies.ml, of the units of
-   middle_end/flambda2/tests/semantics/ocaml/, is such a unit). It is
-   not said that Simplify always shares so, in one body or in two.
-   The bindings that stand for the [Let]s lifted out of the bodies of
-   the code that one group of static bindings binds are put once each
-   across the group ([once_each], [put_once_each]): a binding is left
-   out if one before it, lifted out of the same body or of the body
-   of code bound earlier in the group, binds the same symbol to the
-   same constant. The same constant is the same term
-   (FlambdaModel.static_const_eq_dec); the constants compared mention
-   no variable, so the same term is the same thing wherever it is
-   evaluated, in one body or in another. If a guess gives one symbol
-   to two [Let]s that do not make the same constant, both bindings
-   stay, the symbol is bound twice, the result is not a well-formed
-   unit, and [lift_from_code_unit] gives nothing: the guess is
-   refused and the unit stays as it is. Only bindings that are lifted
-   out are compared: a binding that the unit has is never left out,
-   and none is left out for one. Nothing is shared between the code
-   of two groups, or between code and the term outside it: a guess
-   that gives one symbol to [Let]s of the bodies of code that two
-   groups bind, or to one in code and one outside, is refused in the
-   same way.
-
-   What is shared has no identity. FlambdaLiftSpec.lift_named lifts a
-   closure, a boxed number, a block made by [Make_block], which is the
-   immutable one, and an array made by [Make_immutable_array]
-   (FlambdaLiftSpec.v, "Identity"). A block or an array that a unit
-   allocates with an identity is made by a primitive of the heap
-   (FlambdaPrimitiveModel.heap_primitive: a block that is mutable or
-   unique, a mutable array). [lift_named] lifts none of those, so two
-   [Let]s of one are given no symbol, one or two. The step of
-   FlambdaSemanticsSpec.v, which the statements here are about,
-   executes a primitive of the heap (FlambdaHeapSpec.exec_prim): one
-   that makes a block or an array allocates a location of its own
-   each time it is executed. [lift_from_code_unit] lifts nothing in a
-   unit that has a primitive of the heap, unless the unit has none
-   outside the bodies of its code and calls nothing outside them
-   (FlambdaHeapFreeSpec.free_of_heap_fine; a limit, the CR at
-   FlambdaLiftSpec.lift_unit). A [Let] that is lifted out mentions no
-   variable, so what is put once holds symbols and constants only. A
-   location of the heap is a value that only a variable holds, so the
-   constant holds none itself: a closure or a block that is put once
-   may lead, through a symbol, to something that can be written, and
-   is not that thing. Of two such constants that a unit makes apart,
-   by one [Let] executed twice, by two [Let]s of one body or by two
-   of two bodies, the physical comparison has no value in the model
-   (FlambdaPrimitiveSpec.eval_phys_equal: none on two allocated
-   values; decision D19, which is open); nor has it one of a symbol
-   bound to such a constant and itself, the symbol being no identity
-   (FlambdaValueSpec.identity_of). No more is said here of physical
-   equality: what the lifting changes at an exit of the unit and in
-   its heap, and the tests under which the unit lifted refines the
-   unit, are below ("Why it is right").
-
-   A [Let] whose parts are variables bound to symbols by an earlier
-   lifting is closed once those aliases are followed: the validator
-   makes several liftings in turn, each followed by its normalisation
-   (FlambdaValidateSpec.lifted_in_turn).
-
-   Why it is right. The first run makes a closure, a block, a boxed
-   number or an array each time the [Let] is executed; the second has
-   the symbol, bound once, when the group of the code is, to the same
-   thing: the parts are symbols and constants, which are the same values
-   whenever they are evaluated. The two values are related by
-   FlambdaLiftSpec.value_lifted, as for the lifting at toplevel, and no
-   primitive and no rule of the machine tells them apart. They differ at
-   an exit of the unit, among its values and in what the cells of its
-   heap hold, so [lift_from_code_unit] makes the same two checks of
-   the unit as FlambdaLiftSpec.lift_unit:
-   FlambdaLiftSpec.exits_plain_fine, the unit gives only symbols
-   and constants to the continuations that its run may leave through;
-   and FlambdaHeapFreeSpec.free_of_heap_fine, its run executes no
-   primitive of the heap, so that the heaps of two exits are empty (a
-   limit: the CR at FlambdaLiftSpec.lift_unit). Each is of the whole
-   unit, or, where the unit calls nothing outside the bodies of its
-   code, of what is outside them: the run of such a unit enters no
-   code (decision D65, the CRs at the two). It also checks that the
-   result is a well-formed unit: the symbols given are then new and
-   distinct, and the group of the code is executed once. With the
-   three, the unit lifted refines the unit, run on its own
-   ([lift_from_code_unit_program_refines_statement]).
-
-   The second run binds the symbol when the group of the code is
-   bound, whether or not the code is ever called. That binding cannot
-   itself be undefined under the checks: its fields or value slots are
-   constants and symbols, which have values without the symbols being
-   resolved (and for a closure of a set, FlambdaLiftSpec.lift_named
-   gives bindings only at function slots that the set has); and the
-   result being a well-formed unit, the symbol is not bound already and
-   the group is not executed again. So code that is never called
-   brings no undefinedness to the unit lifted. Where the code is called
-   and its [Let] is undefined in the first run (a block one of whose
-   fields is a symbol bound to nothing: decision D8), the refinement
-   asks nothing more of the second run.
-
-   Two [Let]s with one symbol add nothing to this, in one body or in
-   two bodies of the code of one group: both are aliases of a symbol
-   that is bound, once, to what each of them makes, and the group is
-   bound in one step, before any of its code can be called.
-
-   What is not here: lifting out of the arm of a test at toplevel
-   (FlambdaLiftFromArmsSpec.v, which uses the functions of this file);
-   a constant with a variable in it; and the sharing of a constant
-   with one that the unit binds already, or with one lifted out of
-   code that another group binds.
-
-   The proofs are in FlambdaLiftFromCodeProofs.v, which needs no
-   review. *)
+   [lift_from_code_unit] lifts only in a unit that passes
+   FlambdaLiftSpec.exits_plain_fine and FlambdaHeapFreeSpec.free_of_heap_fine
+   (either check can pass on the part outside code when that part makes no
+   calls: decision D65) and whose result is a well-formed unit. The result
+   refines the unit run on its own, and from its imports if it binds no name
+   that they bind; the rewrite commutes with renaming. The README.md of
+   middle_end/flambda2/rocq/ explains these terms. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -218,10 +90,9 @@ Definition closed_named (d : named) : bool :=
     false
   end.
 
-(* What stands for the [Let] of [d] at [at_path], if it is lifted out:
-   the static bindings, and the symbol. None if the guess has nothing
-   for the path, if [d] mentions a variable, or if it is not something
-   that is lifted to what the guess says. *)
+(* The bindings and the symbol that stand for the [Let] of [d] at [at_path]:
+   None if the guess has nothing for the path, if [d] mentions a variable,
+   or if [lift_named] refuses [d] at the target guessed. *)
 Definition lifted_out (lets : list (path * lift_to)) (at_path : path)
     (d : named) : option (list static_binding * symbol) :=
   match lookup at_path lets with
@@ -241,10 +112,9 @@ Definition lets_of (K : lets_in_code) (id : code_id)
   | None => []
   end.
 
-(* The static bindings that stand for the [Let]s of an expression that
-   are lifted out, in the order of FlambdaLiftSpec.lift_expr: the body
-   of a [Let_cont] before its handler, and before the handlers of its
-   recursive continuations. *)
+(* The static bindings that stand for the [Let]s of [e] that are lifted out,
+   in the order of FlambdaLiftSpec.lift_expr: the body of a [Let_cont]
+   before its handlers. *)
 Fixpoint lifted_out_bindings (lets : list (path * lift_to)) (at_path : path)
     (e : expr) : list static_binding :=
   match e with
@@ -280,9 +150,9 @@ Definition same_binding (binding binding' : static_binding) : bool :=
   | (Bind_code _ _ | Bind_deleted_code _ | Bind_symbol _ _), _ => false
   end.
 
-(* The bindings given, less each one that is the same as one of [seen]
-   or as one before it: two [Let]s that are given one symbol and make
-   the same constant have one binding. *)
+(* [bindings] without each binding that is the same as one of [seen] or as
+   one before it: two [Let]s that are given one symbol and make the same
+   constant have one binding. *)
 Fixpoint once_each (seen bindings : list static_binding)
     : list static_binding :=
   match bindings with
@@ -292,15 +162,10 @@ Fixpoint once_each (seen bindings : list static_binding)
     else binding :: once_each (binding :: seen) rest
   end.
 
-(* The bindings of a group, rewritten. [parts] has, for each binding of
-   the group in turn, the bindings that stand for the [Let]s lifted out
-   of the body of its code (none for a binding that is not of code),
-   and the binding itself with those [Let]s made aliases; [seen] has
-   the bindings lifted out that have been put so far. What is lifted
-   out of a body is put before its code, once each: a binding is left
-   out if one of [seen], or one put before it, binds the same symbol
-   to the same constant. The bindings that the group had are never
-   left out, and are not in [seen]. *)
+(* The bindings of a group, rewritten. [parts] gives, for each binding in
+   turn, the bindings lifted out of its code and the binding rewritten. A
+   lifted binding is put before its code unless it is the same as one of
+   [seen] or an earlier lifted one; the bindings of the group stay. *)
 Fixpoint put_once_each (seen : list static_binding)
     (parts : list (list static_binding * static_binding))
     : list static_binding :=
@@ -315,15 +180,10 @@ Fixpoint put_once_each (seen : list static_binding)
 (* The rewrite                                                              *)
 (* ======================================================================== *)
 
-(* The expression with the [Let]s at the paths [lets] made aliases of
-   the symbols that stand for them, and with every group of static
-   bindings rewritten: the code that [K] names has the [Let]s that [K]
-   gives for it made aliases, and the bindings that stand for them are
-   put before it, once each across the group ([put_once_each]).
-   [at_path] is the path of the expression. For a unit, [lets] is
-   empty: only its code is rewritten. [binding_lift_from_code] gives,
-   for a binding of a group, what is lifted out of the body of its
-   code and the binding rewritten. *)
+(* [e], at path [at_path], with each [Let] at a path of [lets] made an alias
+   where [lifted_out] gives a symbol, and every group of static bindings
+   rewritten by [put_once_each], with the [Let]s that [K] gives for its
+   code. [binding_lift_from_code] rewrites one binding. *)
 Fixpoint lift_from_code (K : lets_in_code) (lets : list (path * lift_to))
     (at_path : path) (e : expr) : expr :=
   match e with
@@ -371,12 +231,9 @@ with binding_lift_from_code (K : lets_in_code)
 (* The check                                                                *)
 (* ======================================================================== *)
 
-(* The unit with the [Let]s of the guess lifted out of its code: if the
-   unit passes the test of the exits (FlambdaLiftSpec.exits_plain_fine)
-   and the guard of the heap (FlambdaHeapFreeSpec.free_of_heap_fine),
-   and the result is a well-formed unit. The second is a limit, and
-   not a condition of the lifting: the CR at
-   FlambdaLiftSpec.lift_unit. *)
+(* The unit lifted, if it passes FlambdaLiftSpec.exits_plain_fine and
+   FlambdaHeapFreeSpec.free_of_heap_fine and the result is a well-formed
+   unit. The heap guard is a limit: the CR at FlambdaLiftSpec.lift_unit. *)
 Definition lift_from_code_unit (u : unit_interface) (K : lets_in_code)
     (e : expr) : option expr :=
   let lifted := lift_from_code K [] root e in
@@ -391,27 +248,29 @@ Definition lift_from_code_unit (u : unit_interface) (K : lets_in_code)
 (* The statements                                                           *)
 (* ======================================================================== *)
 
-(* What [lift_from_code_unit] gives refines the unit, run on its own. *)
+(* What [lift_from_code_unit] gives refines the unit, run on its own. Where
+   the unit runs a [Let] that is undefined, such as a block with a field that
+   is a symbol bound to nothing (decision D8), the refinement asks nothing
+   more. *)
 Definition lift_from_code_unit_program_refines_statement : Prop :=
   ∀ (u : unit_interface) (K : lets_in_code) (e e' : expr),
     lift_from_code_unit u K e = Some e' -> program_refines e e'.
 
-(* The same of a unit that imports symbols, run from the static
-   environment of its imports: if the result binds no name that the
-   imports bind, it refines the unit. A symbol that the guess gives to
-   a [Let] lifted out and that is an import would be bound twice, and
-   the binding lifted out is executed where the code is bound, whether
-   the code is ever called or not. *)
+(* The same for a unit run from its imports. A symbol that the guess gives
+   to a [Let] and that is an import would be bound twice. *)
 Definition lift_from_code_unit_refines_imports_statement : Prop :=
   ∀ (imports : list (symbol * import_class)) (u : unit_interface)
     (K : lets_in_code) (e e' : expr),
     lift_from_code_unit u K e = Some e' ->
+    (* CR-someday mshinwell: [static_names_free_in] leaves out a result
+       that binds a name of the imports, even in a binding that no run
+       reaches. *)
     static_names_free_in (imports_statics imports) e' = true ->
     unit_refines imports e e'.
 
-(* The rewrite commutes with renaming: a [Let] is named by where it is,
-   and one that is lifted out mentions no variable. The renaming is of
-   variables and continuations, in code too. *)
+(* The rewrite commutes with renaming of variables and continuations, in
+   code too: a [Let] is named by its path, and its defining expression, if
+   it is lifted out, mentions no variable. *)
 Definition lifted_out_bindings_equivariant_statement : Prop :=
   ∀ (r : renaming) (lets : list (path * lift_to)) (at_path : path)
     (e : expr),
@@ -500,8 +359,8 @@ Definition lift_from_code_two_bodies_statement : Prop :=
          (Apply_cont
             (Apply_cont_expr done [Const (Tagged_immediate 0)] None))).
 
-(* Where they make two different blocks, [shared] would be bound
-   twice: nothing is given. *)
+(* Where they make two different blocks, [shared] would be bound twice,
+   and [lift_from_code_unit] gives nothing. *)
 Definition lift_from_code_two_blocks_statement : Prop :=
   lift_from_code_unit (Unit_interface done raised) two_bodies_guess
     (two_bodies_unit 3)

@@ -25,13 +25,17 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* A value slot that is read through another closure: in the body of
-   code, the projection of a value slot from the closure that
-   [my_closure] holds in one of its value slots becomes the projection
-   of a value slot of [my_closure] itself, where every set that has
-   that code was given the two from one simple. The same is done of a
-   closure that the body reads from a value slot and knows the code
-   of, in the place of [my_closure].
+(* Reading a value slot directly rather than through another closure.
+
+   In the body of code, the projection of a value slot [d] from a closure
+   held in the value slot [a] of a closure [x] whose code the body knows
+   ([my_closure], or as FlambdaClosureOfCodeSpec.know_own_closures knows
+   it) becomes the projection of a value slot [b] of [x], where every set
+   with that code at the function slot of the projection of [a] gives [b]
+   the simple that the closure in [a] was given for [d]
+   ([sets_through_give]). Simplify simplifies the code of a set with the
+   types of what the set puts in its value slots ([dacc_inside_function]
+   in simplify/simplify_set_of_closures.ml).
 
    This file is to be reviewed: [made_under_let] and what it is made
    of, which say what is in sight and what is forgotten; [sets_through]
@@ -42,264 +46,20 @@
    Rocq round FlambdaValidateSpec.normalise_lifted_round_own where
    [own] is set; and the statements.
 
-   What the source has. A functor makes, each time it is applied, a
-   closure [u]; a closure [t] that captures [u]; and a closure [w]
-   that captures both [t] and [u]. The code of [w] calls [t], and the
-   code of [t] reads its [u]. In stdlib/set.ml they are [union],
-   [try_concat] and [filter_map]; in stdlib/pqueue.ml [t] is the
-   comparison [lt] of a functor and [u] the argument of the functor.
+   A variable is in sight where a [Let] above bound it to a closure that it
+   made, until it is bound again; a slot of it is known with its simple
+   until a variable of that simple is bound again ([made_under_let]). The
+   test sees every set of the unit, in handlers and code ([sets_through]).
 
-   What Simplify does. Where it inlines the code of [t] into the code
-   of [w], the read of [u] in the copy is a projection of a value slot
-   from the closure that [w] holds in a value slot. Simplify makes it
-   the read of the value slot of [w] itself that holds [u]. It
-   simplifies the code of a set with the types of what the set puts in
-   its value slots (simplify/simplify_set_of_closures.ml,
-   [dacc_inside_function]; FlambdaClosureOfCodeSpec.v says the same of
-   the code of the function slots). How it comes to the read of the
-   other value slot has not been followed through the compiler line
-   by line. It seems to be this: the variables of the place where the
-   set is made stay in the environment of the code at a name mode
-   that only types may use; the type of the value slot that holds [t]
-   says that the value slot of [t] is that variable [u], the type of
-   the value slot that holds [u] says the same, and the first read is
-   replaced by the variable that the second is bound to. What is
-   certain is the two terms, in which the term before reads through
-   the other closure and the term after reads the closure's own value
-   slot.
-
-   The fact. For a code [c] at a function slot [f], two value slots
-   [a] and [b] of its sets and a value slot [d]: every set of the unit
-   that has [c] at [f] gives its value slot [a] a variable in sight
-   that a [Let] bound to a closure which that [Let] makes, and that
-   [Let] gave the value slot [d] of its set the very simple that the
-   first set gives its own value slot [b] ([sets_through_give]). The
-   simple is a constant, a symbol or a variable; a variable is one
-   that has not been bound again between the two places, by what is
-   forgotten below. Nothing is guessed: the test is of the sets that
-   the unit makes, by a [Let], by a [Let_set_of_closures] or
-   statically, in handlers and in code too ([sets_through]).
-
-   What is in sight ([made_sight]): the variables that a [Let] above
-   bound to a closure that the [Let] makes ([Set_of_closures],
-   [Closure_of_set]), each with what the [Let] gave the value slots of
-   its set ([slots_made]). It is the sight of FlambdaSlotsOfCodeSpec.v
-   with another thing said of a variable, and with one case fewer: a
-   variable bound to the projection of a function slot from a variable
-   in sight is in sight there and is not here. Such a closure has the
-   value slots of the set that it is projected from, so it could be;
-   it is left out to keep what is forgotten simple.
-
-   What is forgotten ([made_without], [made_under_let]). Where a
-   variable [x] is bound, by a [Let], by a [Let_set_of_closures] or
-   as a parameter of a handler:
-   [x] is no longer in sight; and of every other variable in sight,
-   each value slot that was given [Var x] is no longer known, as
-   [Var x] is now another value. The slot stays listed, with nothing
-   known of it: were it taken out, a later slot of the same name in
-   the list would be read in its place, and the closure does not hold
-   that one. The [Let] that makes a closure binds its own variable,
-   so the same is done to what it has just given: in
-   [Let x = closure with slot d given Var x], the slot was given the
-   old [x] and is not known of the new one. The handler of a
-   continuation runs under the variables of the place where it is
-   defined, so what is in sight there, less its parameters and what
-   they make forgotten, is in sight in it; the body of code runs under
-   the variables that a call binds alone (its parameters, and
-   [my_closure] where the code says that it is used), so nothing is in
-   sight where it starts.
-
-   What the test gives of a run ([state_slots_through]). Every closure
-   of a state that is of a set with [c] at [f] holds in its value slot
-   [a] a closure value, which is no symbol, and that closure value
-   holds in its value slot [d] the value that the first closure holds
-   in its own value slot [b] ([set_held_through]). A closure value is
-   not changed once it is made, and the two value slots were filled
-   from one simple with nothing bound between that the simple names;
-   so the two hold one value, be it a number, a closure or a
-   location. The cell that a location names may be written; the
-   location in the two value slots is the same location. The state
-   that a unit starts in has it where the unit passes the test
-   ([state_slots_through_initial_statement]); a step keeps it
-   ([state_slots_through_step_statement]); and in a state that has
-   it, the two projections give one value
-   ([closure_slot_through_statement],
-   [projection_through_statement]).
-
-   The slots are read as the machine reads them: every look-up of a
-   function slot or of a value slot, in the test and in what the test
-   gives, is the first binding of the name ([lookup]), as
-   FlambdaValueSpec.closure_in_set and
-   FlambdaValueSpec.project_value_slot read. A unit is not asked to
-   name a slot once.
-
-   The rewrite ([read_through], in [know_through_in_body]). In the
-   body of code that is no stub, that says that [my_closure] is used
-   and whose [my_closure] is not also a parameter, of a variable [x]
-   known to be a closure of a code [c]
-   (as the second pass of FlambdaClosureOfCodeSpec.know_own_closures
-   knows it, FlambdaClosureOfCodeSpec.codes_under_read:
-   [my_closure]; a function slot projected from a variable that is
-   known; and a value slot projected from a variable that is known,
-   where every set with the code of that variable gives the slot a
-   closure in sight of one code, the fact of
-   FlambdaSlotsOfCodeSpec.v): a
-   variable [y] bound to [Project_value_slot_from f a (Var x)] is
-   remembered as that ([through_under_let]), down to where [x] or [y]
-   is bound again; and [Project_value_slot_from g d (Var y)] becomes
-   [Project_value_slot_from f b (Var x)], where [b] is a value slot
-   for which the sets of the unit pass the test at [c], [f], [a], [b]
-   and [d] ([slot_through]). The function slot [g] is not looked at:
-   in a run that comes to the projection that is replaced, where
-   that projection has a value, its closure is at [g], and the value
-   is that of the projection put in its place
-   ([projection_through_statement]); if a run comes to it and it has
-   no value, the run is undefined there, and nothing is said of the
-   run of the unit rewritten.
-   Nothing else changes: the projection of [a] stays, with its
-   [Let] and the kind of its [Let]; the [Let] of the projection that
-   is replaced keeps its kind; and no projection without a function
-   slot ([Project_value_slot]) is read or made.
-
-   So the closure read from need not be [my_closure]. In
-   stdlib/pqueue.ml, with -O3, the closure of [pop_min] holds the
-   closure of [sift_down] in a value slot, and Simplify inlines one
-   turn of [sift_down] into the code of [pop_min]: the copy reads the
-   closure of [lt] from the closure of [sift_down], and the argument
-   of the functor through the closure of [lt]. Simplify reads the
-   argument from the closure of [sift_down], which holds it too. In
-   the code of [pop_min], [x] is then the variable bound to the
-   closure of [sift_down], which is known by the fact of
-   FlambdaSlotsOfCodeSpec.v, and [c] is the code of [sift_down]. The
-   two value slots are those of the sets with [c], and the test is
-   the same test; the read put in place is of [x].
-
-   What is remembered is forgotten as the sight is
-   ([through_without]): where a variable is bound, what was
-   remembered of it goes, and so does what was remembered as
-   projected from it. So [Let x = Project_value_slot_from f a (Var x)]
-   is not remembered: the [x] that it binds is not the [x] that it
-   reads. The projection put in place names [x], which the one
-   replaced did not: [x] is the variable that the first projection
-   read, and it has not been bound between the first projection and
-   the place of the second, or the second would not be replaced. That
-   is why the result has no free variable that the unit has not.
-
-   The law is that of FlambdaClosureOfCodeSpec.know_own_closures. The
-   unit rewritten refines the unit run on its own, from its imports,
-   and followed by what may follow a unit, which is the observers of
-   FlambdaObserversSpec.v run from the imports (the three statements
-   of [read_slots_through]). What makes it right is that every closure
-   of the run of a unit is of a set that the unit makes, and that the
-   body of code that says that [my_closure] is used runs only where
-   [my_closure] is a closure of that code
-   (FlambdaContextWhereSpec.let_static_code_refines_from_called_statement).
-   A variable that is known by a value slot is bound to a closure of
-   its code in the same runs
-   (FlambdaSlotsOfCodeSpec.closure_slot_gives_statement, with the
-   sets as FlambdaSlotsOfCodeSpec.sets_seen sees them).
-   As there, the rewrite is made only of a unit whose groups bind
-   their static sets whole
-   (FlambdaClosureOfCodeSpec.groups_whole), which is what the code
-   known of a projected function slot rests on.
-
-   What it is not.
-   - Not under all environments, and not of a unit followed by any
-     term: a closure from elsewhere may have [c] at [f] with anything
-     in its value slots. A later unit that made sets with a code id of
-     this unit is not among what may follow, and the heap that the run
-     starts with is empty.
-   - Not of a closure that was lifted into [a]: where a set gives its
-     value slot [a] a symbol, nothing is known by this fact, whatever
-     the symbol is bound to (FlambdaSlotsOfCodeSpec.v says why of its
-     own fact). It is the closure held in [a] that must be no symbol.
-     The closure that holds it, which the body reads as [x], may be a
-     symbol bound to a static set: the test looks at the static sets
-     too ([closure_slot_through_statement]).
-   - Not of a closure in [a] that the set did not get from a [Let]
-     which made it and which is in sight: a parameter, a variable
-     bound to another variable, to the projection of a function slot
-     or to anything else is not in sight, whatever it holds when the
-     unit runs.
-   - Not of an alias: the two value slots must be given the same
-     simple as it is written. Where one is given a variable and the
-     other a second variable bound to the first, the test fails.
-   - Not of a copy of the code under another code id.
-   - Not from a closure [x] that is not known. A variable bound to a
-     value slot of a variable that is known is known only where
-     every set with the code of the second gives the slot a closure
-     in sight of one code: not where one of them gives it a symbol,
-     a parameter, a variable bound to another variable, or closures
-     of two codes (FlambdaSlotsOfCodeSpec.v says what is in sight
-     there).
-   - One step through one closure: the read that is replaced is of a
-     value slot of the closure [y], and what is put in its place is a
-     read of the closure [x] that [y] was read from. Where [x] was
-     itself read from a value slot of [my_closure], the read put in
-     place is of [x] and not of [my_closure]. Each replacement uses
-     the variable that its first projection read; one use of
-     [read_slots_through] may replace several reads, and what is known
-     of the variables may come through several value slots, but it
-     does not rewrite what it has put in place to follow a chain. A
-     value slot read through two closures is not read from the first
-     by one use of [read_slots_through], and nothing here says how
-     often it is to be used.
-   - The two value slots of one closure hold one value. Nothing is
-     said of two closures: the common simple is of each place where a
-     set is made, and need not be one simple, or one value, for all
-     the sets with [c] at [f], or for all the times that one place
-     runs. The code of the closure in [a] need not be one code either.
-   - Nothing of what a cell holds. Where the common value is a
-     location, the two projections give that location; what is read
-     from it later is whatever the cell then holds.
-   - No identity of closures (decision D2), and nothing of an answer
-     of [Phys_equal].
-   - Nothing here says that a projection has a value. The machine
-     makes a projection that names a function slot its closure is not
-     at, a projection of a value slot that its closure has not got,
-     and a [Let] whose kind its value has not, undefined, as before.
-     The rewrite does not promise to keep what is undefined
-     undefined: it may put, in the place of a projection that names
-     the wrong function slot, one that has a value. The equality that
-     its refinement uses supposes that the projection replaced has a
-     value. The [Let]s and their kinds are kept; where the test finds
-     no fact the projection is left as it is.
-   - A rewrite of the term before, which refines. Nothing of it is
-     applied to the term after, and it is no equivalence: the unit
-     rewritten may be defined where the unit is not.
-   - Of the machine of FlambdaSemanticsSpec.v only, which is the one
-     that runs a term with its regions erased
-     (FlambdaRegionsErasureSpec.v, under what that file asks). Nothing
-     is said of the machine with regions, of its checks or of
-     lifetimes: that two value slots hold one value does not say that
-     the value may be read from either, where one of the closures is
-     in a region that has ended.
-   - What an exit observes of a closure (decision D1) is not touched:
-     the rewrite changes the body of code and no value slot. Nothing
-     is added to what an exit carries (decision D57).
-   - Not a claim that the validation of any function or file passes
-     with it.
-
-   The result has its code closed where the unit has, and no free
-   variable or continuation that the unit has not
-   ([read_slots_through_names_statement]); and the rewrite commutes
-   with renaming ([read_slots_through_equivariant_statement]).
-
-   What the validation applies ([know_own_closures_through]) is
-   FlambdaClosureOfCodeSpec.know_own_closures and then
-   [read_slots_through], of what the first gives: the sets of the test
-   are those that the term then makes. Its five laws are the laws of
-   the two, composed. It is here and not a part of
-   [know_own_closures] because this file is built on that one.
-
-   The examples at the end are each one unit and what
-   [read_slots_through] gives of it: the reads that are replaced, and
-   the ones that must not be.
-
-   The proofs are in FlambdaSlotsThroughProofs.v, which needs no
-   review. The proofs are of the definitions as they are written
-   here: that the test, the sight and the rewrite are the ones meant
-   is what the review of this file is for. *)
+   In a run of a unit that passes the test, the two value slots hold one
+   value ([projection_through_statement]). [read_slots_through] rewrites
+   the term before of a unit whose groups bind their static sets whole
+   (FlambdaClosureOfCodeSpec.groups_whole); what it gives refines the
+   unit run on its own, from its imports and followed by observers; it
+   keeps scope and commutes with renaming, as does
+   [know_own_closures_through]. The README.md of middle_end/flambda2/rocq/
+   explains these terms; the proofs, in FlambdaSlotsThroughProofs.v, need
+   no review. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
@@ -316,21 +76,18 @@ Import ListNotations.
 (* The closures in sight, with what their value slots were given            *)
 (* ======================================================================== *)
 
-(* A closure that a [Let] made, as it is seen where it is in sight:
-   the value slots of its set as the [Let] listed them, each with the
-   simple that the [Let] gave it, or with nothing where that has been
-   forgotten. A slot that is forgotten keeps its place in the list: a
-   slot is read as the machine reads it, by the first of its name, and
-   a later one of the same name is not what the closure holds. *)
+(* A closure in sight: the value slots of its set as the [Let] listed
+   them, each with the simple that the [Let] gave it, or [None] where that
+   is forgotten. A forgotten slot keeps its place in the list, since a
+   slot is looked up by the first of its name. *)
 Definition made_seen : Type := list (value_slot * option simple).
 
-(* The variables in sight that a [Let] bound to a closure that it
-   made. *)
+(* The variables in sight, each bound by a [Let] above to a closure that
+   the [Let] made. *)
 Definition made_sight : Type := finite_map made_seen.
 
 (* What a defining expression gives the value slots of the set that it
-   makes, if it makes one. The projection of a function slot makes no
-   set. *)
+   makes, if it makes one. *)
 Definition slots_made (d : named) : option made_seen :=
   match d with
   | Set_of_closures _ value_slots | Closure_of_set _ _ value_slots =>
@@ -354,8 +111,8 @@ Definition forget_simple (x : variable) (given : option simple)
 Definition forget_in_made (x : variable) (made : made_seen) : made_seen :=
   map_values (forget_simple x) made.
 
-(* What is in sight once [x] is bound again: not [x], and of the
-   others nothing of the value slots that were given [Var x]. *)
+(* What is in sight once [x] is bound again: not [x], and of the other
+   variables nothing of the value slots that were given [Var x]. *)
 Definition made_without (x : variable) (known : made_sight) : made_sight :=
   map_values (forget_in_made x) (unbind x known).
 
@@ -367,10 +124,9 @@ Fixpoint made_without_all (xs : list variable) (known : made_sight)
   | x :: xs => made_without_all xs (made_without x known)
   end.
 
-(* What is in sight in the body of a [Let] of [x] to [d]: what was,
-   once [x] is bound again; and [x], if [d] makes a set, with what [d]
-   gave the value slots of that set less those that it gave the old
-   [x]. *)
+(* What is in sight in the body of a [Let] of [x] to [d]: what was in
+   sight, once [x] is bound again; and [x] itself if [d] makes a set, with
+   the slots that [d] gave [Var x] forgotten, as they hold the old [x]. *)
 Definition made_under_let (known : made_sight) (x : variable) (d : named)
     : made_sight :=
   match slots_made d with
@@ -382,9 +138,8 @@ Definition made_under_let (known : made_sight) (x : variable) (d : named)
 (* The sets of closures that a term makes, as they are seen                 *)
 (* ======================================================================== *)
 
-(* What a set gives a value slot, as it is seen where the set is made:
-   the simple and, if that is a variable in sight, what is known of
-   the value slots of the closure that it is bound to. *)
+(* What a set gives a value slot, seen where the set is made: the simple
+   and, if that is a variable in sight, its closure as it is seen. *)
 Definition slot_through_seen : Type := (simple * option made_seen)%type.
 
 Definition simple_made_seen (known : made_sight) (s : simple)
@@ -394,9 +149,8 @@ Definition simple_made_seen (known : made_sight) (s : simple)
   | Symbol _ | Const _ => None
   end.
 
-(* A set of closures as a term makes it and as it is seen there: the
-   code of its function slots and what it gives each of its value
-   slots. *)
+(* A set of closures as it is seen where it is made: the code at each of
+   its function slots and what it gives each of its value slots. *)
 Definition set_through : Type :=
   (list (function_slot * code_id)
    * list (value_slot * slot_through_seen))%type.
@@ -437,13 +191,9 @@ Definition static_const_sets_through (known : made_sight)
 
 (* All the sets that an expression makes, in handlers and in code too
    (FlambdaSetsOfCodeSpec.sets_made), each seen with what is in sight
-   where it is made: under a [Let], what [made_under_let] gives;
-   under a [Let_set_of_closures], what was in sight once the
-   variables that it binds are bound ([made_without_all]); in a
-   handler, what is in sight where the handler is defined once its
-   parameters are bound; in the body of code, nothing to begin
-   with. The set that a [Let] or a [Let_set_of_closures] makes is
-   seen with what is in sight above it. *)
+   where it is made. A handler starts with what is in sight where it is
+   defined, once its parameters are bound ([made_without_all]); the body
+   of code starts with nothing. *)
 Fixpoint sets_through (known : made_sight) (e : expr) : list set_through :=
   match e with
   | Let x _ d body =>
@@ -482,10 +232,9 @@ with code_sets_through (c : code) : list set_through :=
 (* The test                                                                 *)
 (* ======================================================================== *)
 
-(* A set, as it is seen, gives the value slot [a] a variable in sight
-   whose [Let] gave the value slot [d] of its set the simple that this
-   set gives its own value slot [b], and that is not forgotten. Each
-   value slot is the first of its name. *)
+(* The set gives its value slot [a] a variable in sight, and the [Let]
+   of that variable gave the slot [d] of its closure, not forgotten since,
+   the simple that this set gives [b]. Each slot is the first of its name. *)
 Definition set_through_gives (a b d : value_slot) (set : set_through)
     : bool :=
   match lookup a (snd set), lookup b (snd set) with
@@ -497,7 +246,7 @@ Definition set_through_gives (a b d : value_slot) (set : set_through)
   | _, _ => false
   end.
 
-(* Each of the sets that has [c] at [f] does. *)
+(* Every set that has [c] at [f] passes [set_through_gives]. *)
 Definition sets_through_give (c : code_id) (f : function_slot)
     (a b d : value_slot) (seen : list set_through) : bool :=
   forallb
@@ -522,10 +271,9 @@ Definition closure_value_slots (v : value)
     None
   end.
 
-(* What is in sight holds of the variables: each variable in sight is
-   bound to a closure value, and each value slot that is known of it
-   holds the value that the simple it was given has under the
-   variables now. *)
+(* A sight holds of the variables when each variable in sight is bound
+   to a closure value, and each value slot known of it holds the value
+   that its simple has under the variables. *)
 Definition made_sight_holds (known : made_sight) (vars : env) : Prop :=
   ∀ (y : variable) (made : made_seen),
     lookup y known = Some made ->
@@ -537,10 +285,9 @@ Definition made_sight_holds (known : made_sight) (vars : env) : Prop :=
           ∃ w : value,
             lookup slot slot_values = Some w ∧ eval_simple vars s = Some w.
 
-(* A set that a closure is of, with the values of its value slots, if
-   it has [c] at [f]: it holds in [a] a closure value, which holds in
-   [d] the value that the set holds in [b]. Nothing is asked of
-   another set. *)
+(* A set with [c] at [f], given the values of its value slots, holds in
+   [a] a closure value that holds in [d] the value that the set holds in
+   [b]. *)
 Definition set_held_through (c : code_id) (f : function_slot)
     (a b d : value_slot) (function_decls : list (function_slot * code_id))
     (slot_values : list (value_slot * value)) : Prop :=
@@ -551,11 +298,11 @@ Definition set_held_through (c : code_id) (f : function_slot)
     ∧ lookup d inner_slots = Some w
     ∧ lookup b slot_values = Some w.
 
-(* Every closure in the value is of a set that is so, through the
-   values of value slots, the fields of blocks and partial
-   applications (as FlambdaSlotsOfCodeSpec.value_slots_give). A symbol
-   is so whatever it is bound to: what it is bound to is asked to be
-   so where it is bound ([allocated_slots_through]). *)
+(* Every closure in the value, through value slots, fields of blocks and
+   arrays and partial applications, passes [set_held_through] (as
+   FlambdaSlotsOfCodeSpec.value_slots_give). A symbol passes whatever it
+   is bound to: that is asked where it is bound
+   ([allocated_slots_through]). *)
 Fixpoint value_slots_through (c : code_id) (f : function_slot)
     (a b d : value_slot) (v : value) : Prop :=
   match v with
@@ -610,10 +357,10 @@ Definition expr_slots_through (c : code_id) (f : function_slot)
     made_sight_holds known vars
     ∧ sets_through_give c f a b d (sets_through known e) = true.
 
-(* The handlers that a continuation keeps make sets that pass the
-   test, seen under some sight that holds of the variables that the
-   continuation keeps; and so of the continuations that it keeps (as
-   FlambdaSlotsOfCodeSpec.cont_slots_give). *)
+(* The handlers that a continuation keeps make sets that pass the test,
+   under some sight that holds of the variables that it keeps, and so do
+   the continuations that it keeps
+   (as FlambdaSlotsOfCodeSpec.cont_slots_give). *)
 Fixpoint cont_slots_through (c : code_id) (f : function_slot)
     (a b d : value_slot) (k : cont_value) : Prop :=
   match k with
@@ -650,14 +397,11 @@ Definition code_slots_through (c : code_id) (f : function_slot)
     lookup id (static_code statics) = Some code ->
     sets_through_give c f a b d (code_sets_through code) = true.
 
-(* Every set that the state holds or may come to make, and that has
-   [c] at [f], holds in [a] a closure value that holds in [d] what the
-   set holds in [b]: those that its terms make (its expression, the
-   handlers that its continuations keep, the code that is bound), and
-   those of the closures in its values (those of its variables, of
-   the environments that its continuations keep and of the cells of
-   its heap, and what each symbol is bound to;
-   FlambdaSemanticsLawsSpec.state_values_all). *)
+(* What the test gives of a state: every set with [c] at [f] that the
+   state holds or may make holds in [a] a closure value that holds in [d]
+   what the set holds in [b]. This covers the sets that its terms make
+   and the closures in its values
+   (FlambdaSemanticsLawsSpec.state_values_all). *)
 Definition state_slots_through (c : code_id) (f : function_slot)
     (a b d : value_slot) (s : state) : Prop :=
   expr_slots_through c f a b d (state_vars s) (state_expr s)
@@ -670,11 +414,9 @@ Definition state_slots_through (c : code_id) (f : function_slot)
 (* The rewrite of the body of code                                          *)
 (* ======================================================================== *)
 
-(* The value slot [b] of the sets with [c] at [f] that is given what
-   the closure in their value slot [a] was given for its value slot
-   [d]: the first value slot of the first such set for which every
-   such set passes the test, if there is such a set and such a value
-   slot. *)
+(* The value slot [b] for which the sets with [c] at [f] pass the test at
+   [a], [b] and [d]: the first value slot of the first such set at which
+   every such set passes the test, if there is one. *)
 Definition slot_through (seen : list set_through) (c : code_id)
     (f : function_slot) (a d : value_slot) : option value_slot :=
   match find (fun set => has_code_at c f (fst set)) seen with
@@ -686,8 +428,8 @@ Definition slot_through (seen : list set_through) (c : code_id)
   end.
 
 (* The variables that a [Let] bound to the projection of a value slot
-   from a variable: the variable projected from, the function slot
-   that the projection names and the value slot. *)
+   from a variable, each with that variable, the function slot that the
+   projection names and the value slot. *)
 Definition projections : Type :=
   finite_map (variable * function_slot * value_slot).
 
@@ -706,10 +448,9 @@ Fixpoint through_without_all (xs : list variable) (through : projections)
   end.
 
 (* What is remembered in the body of a [Let] of [x] to [d]: what was,
-   once [x] is bound again; and [x], if [d] is the projection of a
-   value slot from another variable. The projection of a value slot
-   of [x] from [x] itself is not remembered: the [x] bound is not the
-   [x] read. *)
+   once [x] is bound again, and [x] if [d] projects a value slot, naming
+   a function slot, from another variable. A projection from [x] itself
+   is not remembered: the [x] bound is not the [x] read. *)
 Definition through_under_let (through : projections) (x : variable)
     (d : named) : projections :=
   match d with
@@ -722,11 +463,10 @@ Definition through_under_let (through : projections) (x : variable)
     through_without x through
   end.
 
-(* The projection of the value slot [d] from a variable remembered as
-   the value slot [a] of a variable known to be a closure of the code
-   [c] is the projection, from that variable, of the value slot that
-   every set with [c] at the function slot of the first projection
-   gives what the closure in [a] was given for [d]. *)
+(* A projection of the value slot [d] from a variable remembered as the
+   projection of [a] from a variable [x] known to be a closure of the
+   code [c] becomes the projection, from [x] and naming the function slot
+   of the first projection, of the slot that [slot_through] finds. *)
 Definition read_through (seen : list set_through) (known : closure_codes)
     (through : projections) (d : named) : named :=
   match d with
@@ -749,15 +489,10 @@ Definition read_through (seen : list set_through) (known : closure_codes)
     d
   end.
 
-(* The body of code. What is known of the variables is what the
-   second pass of FlambdaClosureOfCodeSpec.know_own_closures knows
-   (FlambdaClosureOfCodeSpec.codes_under_read, with the sets [codes]
-   as FlambdaSlotsOfCodeSpec.sets_seen sees them), from the defining
-   expressions as they were: [my_closure], a function slot projected
-   from a variable that is known, and a value slot projected from a
-   variable that is known which every set with its code gives a
-   closure in sight of one code. Only the defining expression of a
-   [Let] is rewritten. *)
+(* The rewrite of the body of code. What is known of the variables is as
+   in the second pass of FlambdaClosureOfCodeSpec.know_own_closures
+   ([codes_under_read]), computed from the defining expressions before
+   the rewrite. *)
 Fixpoint know_through_in_body (sets : list set_made) (codes : list set_seen)
     (seen : list set_through) (known : closure_codes)
     (through : projections) (e : expr) : expr :=
@@ -798,11 +533,10 @@ with know_through_in_handler (sets : list set_made) (codes : list set_seen)
          (through_without_all params through) handler)
   end.
 
-(* The code [id], as FlambdaClosureOfCodeSpec.know_slots_in_code: in
-   its body, [my_closure] is a closure of [id], unless the code is that
-   of a stub, [my_closure] is also one of its parameters, or the code
-   says that [my_closure] is not used. Nothing is remembered where the
-   body starts. *)
+(* The code [id], as in FlambdaClosureOfCodeSpec.know_slots_in_code: in
+   its body [my_closure] is known to be a closure of [id], unless the code
+   is a stub, [my_closure] is one of its parameters, or the code says that
+   [my_closure] is not used. Nothing is remembered where the body starts. *)
 Definition know_through_in_code (sets : list set_made)
     (codes : list set_seen) (seen : list set_through) (id : code_id)
     (c : code) : code :=
@@ -825,8 +559,8 @@ Definition know_through_in_binding (sets : list set_made)
   | Bind_deleted_code _ | Bind_symbol _ _ => binding
   end.
 
-(* Every code that the expression binds, in handlers too; not the code
-   that the body of code binds. *)
+(* Every piece of code that the expression binds, in handlers too, but
+   not the code that a body of code binds. *)
 Fixpoint know_code_through (sets : list set_made) (codes : list set_seen)
     (seen : list set_through) (e : expr) {struct e} : expr :=
   match e with
@@ -855,13 +589,10 @@ with know_code_through_in_handler (sets : list set_made)
     Handler params metadata (know_code_through sets codes seen handler)
   end.
 
-(* The unit with the value slots that are read through another closure
-   read from the closure that the other was read from, from the sets
-   that the unit makes: as made, as FlambdaSlotsOfCodeSpec.sets_seen
-   sees them from nothing in sight (for the code of a closure that a
-   value slot holds), and as [sets_through] sees them from nothing in
-   sight (for the test); where its groups bind their static sets
-   whole. The unit as it is otherwise. *)
+(* The rewrite of a unit whose groups bind their static sets whole, from
+   the sets that it makes: as made, as FlambdaSlotsOfCodeSpec.sets_seen
+   sees them, for what is known of a value slot, and as [sets_through]
+   sees them, for the test. Any other unit is left as it is. *)
 Definition read_slots_through (e : expr) : expr :=
   if groups_whole e
   then know_code_through (sets_made e) (sets_seen [] e) (sets_through [] e) e
@@ -871,20 +602,18 @@ Definition read_slots_through (e : expr) : expr :=
 (* The statements: the fact                                                 *)
 (* ======================================================================== *)
 
-(* The state that a unit starts in, run on its own, has the fact where
-   the sets that the unit makes pass the test, seen from nothing in
-   sight. Nothing else is asked of the unit. *)
+(* The state that a unit starts in, run on its own, has
+   [state_slots_through] where the sets that the unit makes pass the
+   test. *)
 Definition state_slots_through_initial_statement : Prop :=
   ∀ (c : code_id) (f : function_slot) (a b d : value_slot) (e : expr),
     sets_through_give c f a b d (sets_through [] e) = true ->
     state_slots_through c f a b d
       (State e [] [] empty_static_env empty_heap no_reads).
 
-(* The same from a static environment that binds something already and
-   with continuations: the code that the static environment has and
-   the handlers that the continuations keep make sets that pass the
-   test, and the values that they hold have the fact. The heap is
-   empty. *)
+(* The same with an empty heap, from continuations and a static
+   environment whose code and handlers make sets that pass the test, and
+   whose values pass [value_slots_through] and [allocated_slots_through]. *)
 Definition state_slots_through_from_statement : Prop :=
   ∀ (c : code_id) (f : function_slot) (a b d : value_slot) (e : expr)
     (conts : cont_env) (statics : static_env),
@@ -898,16 +627,15 @@ Definition state_slots_through_from_statement : Prop :=
     state_slots_through c f a b d
       (State e [] conts statics empty_heap no_reads).
 
-(* A step keeps it. *)
+(* A step keeps [state_slots_through]. *)
 Definition state_slots_through_step_statement : Prop :=
   ∀ (c : code_id) (f : function_slot) (a b d : value_slot),
     kept_by_step (state_slots_through c f a b d).
 
-(* What is in sight is kept by a [Let]: where it holds of the
-   variables and the defining expression has a value, what
-   [made_under_let] gives holds of the variables with the variable of
-   the [Let] bound to that value, whether or not the variable was
-   bound before and whatever was given the old one. *)
+(* A [Let] keeps a sight that holds: where the defining expression has a
+   value, what [made_under_let] gives holds of the variables with the
+   variable of the [Let] bound to that value, whether or not it was bound
+   before. *)
 Definition made_sight_holds_under_let_statement : Prop :=
   ∀ (statics : static_env) (known : made_sight) (vars : env) (x : variable)
     (d : named) (v : value),
@@ -915,11 +643,10 @@ Definition made_sight_holds_under_let_statement : Prop :=
     eval_named statics vars d = Some v ->
     made_sight_holds (made_under_let known x d) ((x, v) :: vars).
 
-(* In a state that has the fact, a closure that a variable is bound
-   to, at the function slot [f] of a set that has [c] there, holds in
-   [a] a closure value that holds in [d] the value that the closure
-   holds in [b]. The closure may be a symbol; what it holds in [a] is
-   not. *)
+(* In a state that passes [state_slots_through], a closure that a
+   variable is bound to, at [f] of a set with [c] there, holds in [a] a
+   closure value that holds in [d] what the closure holds in [b]. The
+   closure may be a symbol; what it holds in [a] is not. *)
 Definition closure_slot_through_statement : Prop :=
   ∀ (c : code_id) (f : function_slot) (a b d : value_slot) (s : state)
     (x : variable) (v : value)
@@ -936,12 +663,10 @@ Definition closure_slot_through_statement : Prop :=
       ∧ lookup d inner_slots = Some w
       ∧ lookup b slot_values = Some w.
 
-(* So the two projections give one value: in a state that has the
-   fact, where a variable is bound to a closure of the code [c] at
-   [f], the projection of [a] from it has the value [inner], and the
-   projection of [d] from [inner], naming whatever function slot, has
-   the value [w], the projection of [b] from the closure has the value
-   [w]. *)
+(* So the two projections give one value: where, in such a state, the
+   projection of [a] from that closure gives [inner] and that of [d] from
+   [inner], naming any function slot, gives [w], the projection of [b]
+   from the closure gives [w]. *)
 Definition projection_through_statement : Prop :=
   ∀ (c : code_id) (f g : function_slot) (a b d : value_slot) (s : state)
     (x : variable) (v inner w : value)
@@ -960,11 +685,10 @@ Definition projection_through_statement : Prop :=
 (* The statements: the rewrite                                              *)
 (* ======================================================================== *)
 
-(* A unit whose groups bind their static sets whole, with the value
-   slots read through another closure read from the closure that the
-   other was read from, from sets that include those that it makes,
-   as made and as seen in the two ways from nothing in sight, refines
-   the unit, run on its own. *)
+(* Where the groups of a unit bind their static sets whole, the unit
+   rewritten by [know_code_through], from sets that include those that it
+   makes in the three ways that they are seen, refines the unit run on its
+   own. *)
 Definition know_code_through_program_refines_statement : Prop :=
   ∀ (sets : list set_made) (codes : list set_seen) (seen : list set_through)
     (e : expr),
@@ -974,22 +698,21 @@ Definition know_code_through_program_refines_statement : Prop :=
     groups_whole e = true ->
     program_refines e (know_code_through sets codes seen e).
 
-(* So what [read_slots_through] gives refines the unit, run on its
-   own. *)
+(* So [read_slots_through] of a unit refines the unit, run on its own.
+   Exits compare closures by their contents and not by identity
+   (decisions D1 and D2), and do not carry the static environment (D57). *)
 Definition read_slots_through_program_refines_statement : Prop :=
   ∀ e : expr, program_refines e (read_slots_through e).
 
-(* The same of a unit that imports symbols, each run on its own from
-   the same imports (FlambdaImportsSpec.unit_refines). *)
+(* The same of the two run on their own from the same imports
+   (FlambdaImportsSpec.unit_refines). *)
 Definition read_slots_through_refines_imports_statement : Prop :=
   ∀ (imports : list (symbol * import_class)) (e : expr),
     unit_refines imports e (read_slots_through e).
 
-(* The same of the unit followed by what may follow a unit, and by
-   nothing else: the unit and the unit rewritten, run from one
-   continuation environment of the observers of
-   FlambdaObserversSpec.v at the value slots given and from the static
-   environment of the imports. *)
+(* The same of the two run from the static environment of the imports
+   and from one environment of the observers of FlambdaObserversSpec.v,
+   at the value slots given. *)
 Definition read_slots_through_refines_observed_statement : Prop :=
   ∀ (imports : list (symbol * import_class)) (slots : list value_slot)
     (conts : cont_env) (e : expr),
@@ -998,12 +721,9 @@ Definition read_slots_through_refines_observed_statement : Prop :=
       (State (read_slots_through e) [] conts (imports_statics imports)
          empty_heap no_reads).
 
-(* The names of the result. Where the code of the unit is closed
-   (FlambdaBindersSpec.code_closed), so is that of the result, and the
-   variables and the continuations that are free in the result are
-   free in the unit: what is put in the place of a projection is a
-   projection from a variable that an earlier [Let] of the same body
-   reads and that has not been bound again since. *)
+(* Where the code of the unit is closed, so is that of the result, and
+   the variables and continuations free in the result are free in the
+   unit. *)
 Definition read_slots_through_names_statement : Prop :=
   ∀ e : expr,
     code_closed e = true ->
@@ -1013,8 +733,7 @@ Definition read_slots_through_names_statement : Prop :=
     ∧ incl (free_continuations_of_expr (read_slots_through e))
         (free_continuations_of_expr e).
 
-(* The rewrite commutes with renaming, which renames no symbol, no code
-   id and no slot. *)
+(* The rewrite commutes with renaming. *)
 Definition read_slots_through_equivariant_statement : Prop :=
   ∀ (r : renaming) (e : expr),
     read_slots_through (rename_expr r e) = rename_expr r (read_slots_through e).
@@ -1023,18 +742,15 @@ Definition read_slots_through_equivariant_statement : Prop :=
 (* With what else is known of the closures of the code of a unit            *)
 (* ======================================================================== *)
 
-(* FlambdaClosureOfCodeSpec.know_own_closures and then
-   [read_slots_through], of what it gives. A round of the validation
-   applies this where it applied the first alone
-   (FlambdaValidateSpec.normalise_lifted_round_own). *)
+(* FlambdaClosureOfCodeSpec.know_own_closures, then [read_slots_through]
+   of its result. A round of the validation applies this where [own] is
+   set (FlambdaValidateSpec.normalise_lifted_round_own). *)
 Definition know_own_closures_through (e : expr) : expr :=
   read_slots_through (know_own_closures e).
 
-(* The laws of the two, composed: the result refines the unit, run on
-   its own, from its imports, and followed by what may follow a unit;
-   it has no free variable or continuation that the unit has not, and
-   its code is closed where the unit's is; and the pass commutes with
-   renaming. *)
+(* The laws of the two, composed: the result refines the unit run on its
+   own, from its imports and followed by observers; it keeps scope; and
+   the pass commutes with renaming. *)
 Definition know_own_closures_through_program_refines_statement : Prop :=
   ∀ e : expr, program_refines e (know_own_closures_through e).
 
@@ -1068,15 +784,12 @@ Definition know_own_closures_through_equivariant_statement : Prop :=
 (* Examples                                                                 *)
 (* ======================================================================== *)
 
-(* The rewrite computed on small units. Each unit binds the code
-   [inner_code] of a closure that is captured and the code
-   [outer_code] of a closure that captures it, whose body reads
-   [slot_a] of its closure and then [slot_d] of what that gave; and
-   then makes closures of the two. What differs from one example to
-   the next is what the closures are given and where. The last
-   examples have a third code, whose closure holds a closure of the
-   second: there the closure read from is itself read from a value
-   slot. *)
+(* The rewrite computed on small units. Each binds the code [inner_code]
+   of a captured closure and the code [outer_code] of a closure that
+   captures it, and makes closures of the two in different ways. In most,
+   the body of [outer_code] projects [slot_a] of its closure and then
+   [slot_d] of that. The last examples add [holder_code], whose body
+   projects through the closure in [slot_a]. *)
 Section Examples.
 
 Let u : variable := 1%positive.
@@ -1117,22 +830,20 @@ Definition through_example_inner : code :=
   Code [p] my_closure ret exn through_example_metadata
     (Apply_cont (Apply_cont_expr ret [Var p] None)).
 
-(* The projection of [slot_a] from the closure of the code that
-   runs. *)
+(* The projection of [slot_a] from [my_closure]. *)
 Definition through_example_first : named :=
   Project_value_slot_from unnamed_function_slot slot_a (Var my_closure).
 
-(* The read through the closure that the variable [from] is bound
-   to. *)
+(* The projection of [slot_d] from the closure that [from] is bound to. *)
 Definition through_example_read (from : variable) : named :=
   Project_value_slot_from unnamed_function_slot slot_d (Var from).
 
-(* The read of the value slot of the closure itself. *)
+(* The projection of [slot_b] from [my_closure] itself. *)
 Definition through_example_own : named :=
   Project_value_slot_from unnamed_function_slot slot_b (Var my_closure).
 
-(* The code of the closure that captures: it binds [first] to
-   [slot_a] of its closure and returns what [read] gives. *)
+(* The code of the closure that captures: it binds [first] to [slot_a] of
+   its closure and returns what [read] gives. *)
 Definition through_example_outer (first : variable) (read : named) : code :=
   Code [p] my_closure ret exn through_example_metadata
     (Let first Value through_example_first
@@ -1145,9 +856,9 @@ Definition through_example_unit (outer : code) (body : expr) : expr :=
     [Bind_code inner_code through_example_inner; Bind_code outer_code outer]
     body.
 
-(* The unit whose second code reads [slot_d] through the closure in
-   [slot_a], and the unit that reads [slot_b] of the closure itself
-   in its place. *)
+(* The unit whose second code projects [slot_d] from the closure in
+   [slot_a], and the unit that projects [slot_b] of its own closure
+   instead. *)
 Definition through_example_before (body : expr) : expr :=
   through_example_unit
     (through_example_outer y (through_example_read y)) body.
@@ -1155,8 +866,8 @@ Definition through_example_before (body : expr) : expr :=
 Definition through_example_after (body : expr) : expr :=
   through_example_unit (through_example_outer y through_example_own) body.
 
-(* A closure of the first code and a closure of the second, bound to
-   [x], with the value slots given. *)
+(* A closure of the first code, or of the second, bound to [x] with the
+   value slots given. *)
 Definition through_example_make_inner (x : variable)
     (value_slots : list (value_slot * simple)) (body : expr) : expr :=
   Let x Value (Set_of_closures inner_code value_slots) body.
@@ -1189,7 +900,7 @@ Definition read_slots_through_reads_statement : Prop :=
   read_slots_through (through_example_before body)
   = through_example_after body.
 
-(* One constant. *)
+(* The two value slots are given one constant. *)
 Definition read_slots_through_constant_statement : Prop :=
   let body :=
     through_example_pair through_example_seven through_example_seven
@@ -1198,7 +909,7 @@ Definition read_slots_through_constant_statement : Prop :=
   read_slots_through (through_example_before body)
   = through_example_after body.
 
-(* One symbol. *)
+(* The two value slots are given one symbol. *)
 Definition read_slots_through_symbol_statement : Prop :=
   let body :=
     through_example_pair (Symbol sym) (Symbol sym) (through_example_done w)
@@ -1206,9 +917,8 @@ Definition read_slots_through_symbol_statement : Prop :=
   read_slots_through (through_example_before body)
   = through_example_after body.
 
-(* Two places make the closures, with a variable in one and a
-   constant in the other: what is common is common at each place, not
-   to the two. *)
+(* Two places make the closures, with a variable at one and a constant
+   at the other: the simple need only be common at each place. *)
 Definition read_slots_through_two_places_statement : Prop :=
   let body :=
     through_example_let_seven u
@@ -1238,8 +948,8 @@ Definition read_slots_through_handler_statement : Prop :=
   read_slots_through (through_example_before body)
   = through_example_after body.
 
-(* The two closures are made in a loop, of the parameter of the loop,
-   which is another value each time round. *)
+(* The two closures are made in a loop from its parameter, which has
+   another value each time round. *)
 Definition read_slots_through_loop_statement : Prop :=
   let body :=
     Let_cont_recursive
@@ -1268,14 +978,9 @@ Definition read_slots_through_in_code_statement : Prop :=
     (unit (through_example_outer y (through_example_read y)))
   = unit (through_example_outer y through_example_own).
 
-(* The function slot that the projection replaced names is not looked
-   at. Here the closure in [slot_a] is not at the function slot
-   named: if this code is called with the closure that the unit
-   makes, its second projection has no value, and the one put in its
-   place has. This statement is of the rewrite only: the unit gives
-   the closure to its exit without calling it, and nothing is said
-   here of a run. [read_slots_through_other_function_slot_run_statement]
-   is the run. *)
+(* The function slot that the replaced projection names, which the
+   closure in [slot_a] is not at, is not looked at. This unit makes no
+   call; [read_slots_through_other_function_slot_run_statement] makes one. *)
 Definition read_slots_through_other_function_slot_statement : Prop :=
   let body :=
     through_example_let_seven u
@@ -1295,9 +1000,8 @@ Definition through_example_left (body : expr) : Prop :=
   read_slots_through (through_example_before body)
   = through_example_before body.
 
-(* The two value slots are given two simples, which here have one
-   value when the unit runs: the test is of the simples as they are
-   written. *)
+(* The two value slots are given two simples, which have one value when
+   the unit runs: the test compares the simples as they are written. *)
 Definition read_slots_through_other_statement : Prop :=
   through_example_left
     (through_example_let_seven u
@@ -1312,7 +1016,7 @@ Definition read_slots_through_alias_statement : Prop :=
           (through_example_pair (Var u) (Var q) (through_example_done w)))).
 
 (* Two places make the closures and the second gives two simples: one
-   place that does not pass is enough. *)
+   place that fails the test is enough. *)
 Definition read_slots_through_one_place_statement : Prop :=
   through_example_left
     (through_example_let_seven u
@@ -1373,8 +1077,8 @@ Definition read_slots_through_carried_statement : Prop :=
              (Apply_cont (Apply_cont_expr k [Var t; Var u] None))))).
 
 (* The first closure is given [slot_d] twice: it holds the first, a
-   constant, and the second closure is given what the second was
-   given. *)
+   constant, and the second closure is given what the second [slot_d]
+   was given. *)
 Definition read_slots_through_twice_statement : Prop :=
   through_example_left
     (through_example_let_seven u
@@ -1397,7 +1101,8 @@ Definition read_slots_through_twice_forgotten_statement : Prop :=
                    [(slot_a, Var t); (slot_b, Var q)]
                    (through_example_done w)))))).
 
-(* The first closure has no [slot_d]; and the second no [slot_b]. *)
+(* In one unit the first closure has no [slot_d]; in the other the second
+   closure has no [slot_b]. *)
 Definition read_slots_through_no_slot_statement : Prop :=
   through_example_left
     (through_example_make_inner t []
@@ -1425,7 +1130,7 @@ Definition read_slots_through_projected_statement : Prop :=
 
 (* The first closure is static and the second is given its symbol:
    nothing is known of a symbol. The groups of the unit bind their
-   static sets whole, so that is not why it is left. *)
+   static sets whole, so that is not why the read is left. *)
 Definition read_slots_through_lifted_statement : Prop :=
   let body :=
     Let_static
@@ -1497,13 +1202,10 @@ Definition through_example_make_holder (x : variable) (in_a : simple)
     (body : expr) : expr :=
   Let x Value (Set_of_closures holder_code [(slot_a, in_a)]) body.
 
-(* The third code reads the closure of the second from its own
-   closure, the closure of the first through that, and [slot_d]
-   through that. The one set with the third code gives its [slot_a]
-   the closure of the second code, which is in sight; so [q] is known
-   to be a closure of the second code, and the last read becomes the
-   read of [slot_b] of [q]. It does not become a read of
-   [my_closure], which has no such value slot. *)
+(* The one set with the third code gives its [slot_a] the closure of the
+   second code, which is in sight, so [q] is known to be a closure of the
+   second code: the last projection becomes that of [slot_b] from [q], not
+   from [my_closure], which has no such value slot. *)
 Definition read_slots_through_held_statement : Prop :=
   let body :=
     through_example_let_seven u
@@ -1533,8 +1235,8 @@ Definition read_slots_through_held_alias_statement : Prop :=
   read_slots_through unit = unit.
 
 (* Two places make closures of the third code, and the second gives
-   [slot_a] the closure of the first code: what the value slot holds
-   has not one code, [q] is not known, and the read is left. *)
+   [slot_a] the closure of the first code: what the value slot holds is
+   not of one code, [q] is not known, and the read is left. *)
 Definition read_slots_through_held_two_codes_statement : Prop :=
   let unit :=
     through_example_held_unit
@@ -1548,11 +1250,9 @@ Definition read_slots_through_held_two_codes_statement : Prop :=
   read_slots_through unit = unit.
 
 (* The closure of the second code is static and the third closure is
-   given its symbol: nothing is known of what a value slot holds
-   where a set gives it a symbol, so [q] is not known and the read is
-   left. The groups of the unit bind their static sets whole, and the
-   sets with the second code pass the test of the two value slots:
-   neither is why it is left. *)
+   given its symbol, of which nothing is known, so [q] is not known. The
+   groups bind their static sets whole and the sets with the second code
+   pass the test, so neither is why the read is left. *)
 Definition read_slots_through_held_symbol_statement : Prop :=
   let unit :=
     through_example_held_unit
@@ -1599,7 +1299,7 @@ Definition read_slots_through_run_statement : Prop :=
 
 (* Where it names another, the unit goes wrong at that projection, and
    what [read_slots_through] gives of it ends with seven: the rewrite
-   refines, and is no equivalence. *)
+   refines but is no equivalence. *)
 Definition read_slots_through_other_function_slot_run_statement : Prop :=
   let unit :=
     through_example_called

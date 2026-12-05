@@ -25,153 +25,45 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* A value slot that every set of closures of the unit gives the same
-   symbol or constant is that symbol or constant wherever it is read.
+(* This file specifies a rewrite of projections of known value slots.
 
    This file is to be reviewed: [slots_made] and [slots_known], which
    say what is known; [slots_as], the check; [read_slots] and
    [read_slot], the rewrite, against the rule of scope of
    FlambdaStaticsInScopeSpec.v; [read_known_slots], which is extracted
    and run by the validation of middle_end/flambda2/tests/semantics/;
-   [read_known_slots_anywhere], the same with every symbol that the
-   unit binds taken to be in scope, which the validation runs after
-   its last lifting; and the statements, the last six of which are
-   the rewrites computed on small units: a slot read, a slot that one
-   set gives a variable, a symbol that is not in scope, a projection
-   in the code of a stub, a set that the code of a stub makes, and
-   the symbol that is not in scope read all the same.
+   [read_known_slots_anywhere], the same with the symbols that the
+   unit binds outside code taken to be in scope, which the validation
+   runs after its last lifting; and the statements, the last six of
+   which are the rewrites computed on small units: a projection
+   replaced, a slot that one set gives a variable, a symbol that is not
+   in scope, a projection in the code of a stub, a set that the code of
+   a stub makes, and the symbol that is not in scope used all the same.
 
-   What Simplify does. It simplifies the code of a function where it
-   simplifies the set of closures that the function is of, and gives
-   [my_closure], in that code, the type of an alias of the name that
-   the closure is bound to there (simplify/simplify_set_of_closures.ml,
-   [dacc_inside_function]). That name has the type of the closure,
-   whose value slots have the types of what the set puts in them
-   (simplify/simplify_set_of_closures_context.ml,
-   [compute_closure_types_inside_functions]). So
-   where a function that stays a function makes a closure that uses a
-   function of the module, or itself, the value slot of the closure
-   holds a symbol once those are lifted, and in the code of the closure
-   the projection of that slot from [my_closure] becomes the symbol
-   (simplify/simplify_unary_primitive.ml, [simplify_project_value_slot]):
-   the code calls the symbol.
+   Simplify simplifies the code of a function with its set of closures,
+   where [my_closure] is an alias of the closure, whose value slots have
+   the types of their contents (simplify/simplify_set_of_closures.ml,
+   [dacc_inside_function]; simplify/simplify_set_of_closures_context.ml,
+   [compute_closure_types_inside_functions]). Where the type of a slot
+   gives a symbol, Simplify replaces a projection of the slot by it
+   (simplify/simplify_unary_primitive.ml, [simplify_project_value_slot]).
 
-   That is right of the code as Simplify rewrites it for that one set.
-   The code of the model is bound once and may be the code of several
-   closures, and nothing in the model says which set a closure that is
-   called was made by (FlambdaClosuresSpec.v, "The set that a piece of
-   code belongs to"). So what is here does not go by the code. It goes
-   by the slot, and asks more than Simplify needs:
+   In the model one piece of code may be that of several sets of
+   closures, so the rewrite goes by the slot: it replaces a projection of
+   a slot, from any closure, by the symbol or constant that every set of
+   closures of the unit with that slot gives it ([slots_known], checked by
+   [slots_as]). The statements are refinements of the unit run on its own
+   or from its imports, alone or followed by an observer, and from a
+   static environment whose code and closures agree with the slots known.
+   They are not equivalences: a projection that has no value may have one
+   once replaced. The rewrite leaves a projection where the symbol is not
+   in scope, so that it keeps [statics_in_scope], and it leaves the code
+   of a stub as it is. Refinement holds regardless of which code is marked
+   as a stub.
 
-   - every set of closures that the unit makes, by a [Let], by a
-     [Let_set_of_closures] or statically, in code and in handlers
-     too, and that has the value slot, gives it the same symbol or
-     constant. That is checked
-     ([slots_as]), for what the unit itself is read to make
-     ([slots_known] of [slots_made]): nothing is guessed, and nothing
-     is believed of what is read. A slot that some set gives a
-     variable is never read, whatever the other sets give it: the
-     value of a variable is computed when the unit runs.
-   - the unit is run on its own, from the empty environments, where
-     nothing that it imports is bound. Every closure of its run is
-     then made by one of those sets, or is a symbol that the unit
-     binds to one, so that a projection of the slot that has
-     a value has that symbol or constant for its value, whatever
-     closure it is from ([slots_as_kept_statement],
-     [read_slot_sound_statement]). Under other environments, or with a
-     closure of another unit, this fails: a closure from elsewhere may
-     hold another value in a slot of the same name. So this is no
-     rewrite under all environments, and the statements are of the
-     run from the empty environments
-     (FlambdaUnusedStaticsSpec.program_refines).
-   - the symbol is in scope where it is put
-     (FlambdaStaticsInScopeSpec.statics_in_scope, row 4 of
-     requests/C0-well-formed.md). The rewrite goes down the unit with
-     the symbols in scope, as that check does, and where the symbol
-     that the slot holds is not among them it leaves the projection as
-     it is. A unit that passes row 4 passes it once rewritten
-     ([read_slots_in_scope_statement]). The symbols that the unit
-     imports are not known here and are taken to be out of scope: a
-     slot that holds one is not read.
-
-   So the rewrite is the scoped one, and it reads less than Simplify
-   does. The unit that shows the difference is
-   capture_fun_bound_in_handler_run.ml, in
-   middle_end/flambda2/tests/semantics/ocaml/: the closure of a
-   function holds a value that a test chooses when the module runs, so
-   its symbol is bound in the handler of that test, and the code of a
-   closure that calls the function is bound at the head of the unit,
-   where that symbol is not in scope. The projection stays there;
-   Simplify, which simplifies that code where the closure is made,
-   puts the symbol. [read_known_slots_anywhere], below, reads it, and
-   with it the unit is validated.
-
-   [read_slots known syms e] replaces, in the whole of [e], in code and
-   in handlers too, the defining expression of a [Let] that is the
-   projection of a value slot that [known] lists, from any closure, by
-   the symbol or constant listed, where that is in scope. The [Let]
-   stays: its variable is then an alias, which other passes follow
-   (FlambdaAliasesSpec.follow_aliases) and remove
-   (FlambdaNormaliseSpec.remove_unused_lets). The set of closures keeps
-   the slot.
-
-   The code of a stub is left as it is (FlambdaModel.code_is_stub, the
-   compiler's [Code.stub]). Unless [-flambda2-simplify-stubs] is
-   given, and by default it is not (driver/oxcaml_flags.ml), Simplify
-   does not simplify the code of a stub where it simplifies the set of
-   closures that the code is of (simplify/simplify_set_of_closures.ml,
-   [simplify_function]). It simplifies that code where it is bound
-   (simplify/simplify_static_const.ml, by
-   [Simplify_set_of_closures.simplify_static_stub_function]), and
-   there [my_closure] has an unknown type ([dacc_inside_function], the
-   case of no function slot): a projection from it stays a projection.
-   The sets of closures that the code of a stub makes are read with
-   all the others, for what is known and for the check: a closure that
-   a stub makes may reach code that is no stub, which reads its slots.
-   Nothing is believed of the flag: leaving a projection where it is
-   refines whatever code the flag is set on (discrepancy C3-11).
-
-   The unit rewritten refines the unit, run on its own
-   ([read_known_slots_program_refines_statement]). It is not an
-   equivalence: a projection that has no value in the unit (from what
-   is not a closure, or from a closure that has not got the slot) has
-   one once rewritten.
-
-   The same holds from a static environment that binds something
-   already, where the code in it makes its sets of closures as what
-   is known says and what it binds its symbols to has its value
-   slots so ([read_slots_refines_from_statement]). A unit is run so
-   from its imports (FlambdaImportsSpec.imports_statics), which are
-   no code and no closure:
-   [read_known_slots_refines_imports_statement].
-
-   It holds too of the unit followed by something
-   ([read_known_slots_refines_observed_statement]): what may follow a
-   unit (FlambdaObserversSpec.observers) binds no code and names no
-   code id, so it makes no closure, and the closures that it has are
-   those that the unit gave it.
-
-   The test of scope is there for row 4 and for nothing else: the
-   refinement holds whatever symbols are taken to be in scope. Simplify
-   reads the slot also where the code is bound above the symbol in the
-   text of the unit, as it binds the new version of the code where the
-   set of closures is. [read_known_slots_anywhere] does the same: it
-   takes every symbol that the unit binds to be in scope. What it
-   gives need not pass row 4, so it is for where nothing that follows
-   relies on row 4 of the term without testing it; what tests it may
-   then refuse. It refines the unit as [read_known_slots] does
-   ([read_known_slots_anywhere_program_refines_statement], and the
-   two statements after it).
-
-   What is not here: a slot that holds a variable; a slot that two sets
-   give different symbols, where the code that reads it is the code of
-   one of them only (Simplify knows that; this file would need the test
-   FlambdaClosuresSpec.sets_are for it); the removal of a slot that
-   nothing reads any more from a set that is not static
-   (FlambdaUnusedSlotsSpec.v removes them from the static ones).
-
-   The proofs are in FlambdaKnownSlotsProofs.v, which needs no
-   review. *)
+   The README.md of middle_end/flambda2/rocq/ explains the terms
+   refinement, run on its own, from its imports and observer. The proofs
+   are in FlambdaKnownSlotsProofs.v, which needs no review. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
@@ -191,7 +83,7 @@ Import ListNotations.
    slot may be listed more than once; the first is used. *)
 Definition known_slots : Type := list (value_slot * simple).
 
-(* Whether two simples are the same. *)
+(* Whether two simples (variables, symbols or constants) are the same. *)
 Definition same_simple (a a' : simple) : bool :=
   if simple_eq_dec a a' then true else false.
 
@@ -199,9 +91,9 @@ Definition same_simple (a a' : simple) : bool :=
 Definition closed_slots (known : known_slots) : bool :=
   forallb (fun entry => closed_simple (snd entry)) known.
 
-(* The value slots that a defining expression, or a static constant,
-   gives the set of closures that it makes, with what it puts in
-   them. *)
+(* The value slots, with their contents, of the set of closures that a
+   defining expression makes; [static_const_slots_made] is the same for a
+   static constant. *)
 Definition named_slots_made (d : named) : list (value_slot * simple) :=
   match d with
   | Set_of_closures _ value_slots | Closure_of_set _ _ value_slots =>
@@ -223,8 +115,8 @@ Definition static_const_slots_made (const : static_const)
     []
   end.
 
-(* The same of all the sets that an expression makes, in handlers and
-   in code too. *)
+(* The same for every set of closures that an expression makes, including
+   those in handlers and in code. *)
 Fixpoint slots_made (e : expr) : list (value_slot * simple) :=
   match e with
   | Let _ _ d body => named_slots_made d ++ slots_made body
@@ -255,7 +147,7 @@ with code_slots_made (c : code) : list (value_slot * simple) :=
   | Code _ _ _ _ _ body => slots_made body
   end.
 
-(* Of the slots made, those that hold a symbol or a constant, the same
+(* The slots made that hold a symbol or a constant, and the same one
    wherever the slot is made. *)
 Definition slots_known (made : list (value_slot * simple)) : known_slots :=
   filter
@@ -270,8 +162,8 @@ Definition slots_known (made : list (value_slot * simple)) : known_slots :=
 (* The check                                                                *)
 (* ======================================================================== *)
 
-(* The value slots of a set are as [known] says: each of them that it
-   lists holds what it lists for it. *)
+(* Each value slot of the set that [known] lists holds what [known] lists
+   for it. *)
 Definition value_slots_as (known : known_slots)
     (value_slots : list (value_slot * simple)) : bool :=
   forallb
@@ -282,8 +174,8 @@ Definition value_slots_as (known : known_slots)
        end)
     value_slots.
 
-(* Every set of closures that the expression makes, in handlers and in
-   code too, has its value slots as [known] says. *)
+(* Every set of closures that the expression makes, including those in
+   handlers and in code, has its value slots as [known] says. *)
 Fixpoint slots_as (known : known_slots) (e : expr) : bool :=
   match e with
   | Let _ _ d body =>
@@ -321,12 +213,10 @@ with code_slots_as (known : known_slots) (c : code) : bool :=
 (* The rewrite                                                              *)
 (* ======================================================================== *)
 
-(* The projection of a value slot that [known] lists is what it lists,
-   unless that is a symbol that is not in scope: [syms] are the symbols
-   in scope. Nothing here asks that what is listed be a symbol or a
-   constant, and a variable listed would pass the test of scope:
-   [read_known_slots] and the statements of refinement ask it of
-   [known] ([closed_slots]). *)
+(* A projection of a value slot that [known] lists becomes what [known]
+   lists for it, unless that is a symbol not among [syms], the symbols in
+   scope. [read_slot] accepts any simple; [read_known_slots] checks
+   [closed_slots]. *)
 Definition read_slot (known : known_slots) (syms : list symbol) (d : named)
     : named :=
   match d with
@@ -340,13 +230,13 @@ Definition read_slot (known : known_slots) (syms : list symbol) (d : named)
     d
   end.
 
-(* Every [Let] of the expression, in handlers and in code too, but for
-   the code of a stub, which is left as it is. The symbols in scope
-   are those of FlambdaStaticsInScopeSpec.expr_statics_in_scope: in
-   the code and in the body of a group, all that the group binds; in a
-   handler of a [Let_cont], what the body of the [Let_cont] binds on
-   every way to the handler (FlambdaStaticsInScopeSpec.handler_scope
-   and recursive_scope). *)
+(* Applies [read_slot] at every [Let], in handlers and in code, except in
+   the code of a stub ([code_is_stub]); the symbols in scope grow as in
+   [expr_statics_in_scope]. By default Simplify simplifies the code of a
+   stub only where it is bound, where [my_closure] has an unknown type
+   (discrepancy C3-11; driver/oxcaml_flags.ml;
+   simplify/simplify_set_of_closures.ml, [simplify_function];
+   simplify/simplify_static_const.ml, [simplify_static_stub_function]). *)
 Fixpoint read_slots (known : known_slots) (syms : list symbol) (e : expr)
     {struct e} : expr :=
   match e with
@@ -398,20 +288,21 @@ with read_slots_in_code (known : known_slots) (syms : list symbol) (c : code)
     Code params my_closure ret exn metadata (read_slots known syms body)
   end.
 
-(* The unit with the value slots that it is read to give one symbol or
-   constant read wherever they are projected, if the check passes of
-   what was read; the unit as it is otherwise. No symbol is in scope to
-   begin with: those that the unit imports are not known here. *)
+(* The unit with the projections of its known slots replaced if [known]
+   passes [closed_slots] and the unit [slots_as], and unchanged otherwise.
+   No symbol is in scope at the start, the symbols of the imports
+   included. *)
 Definition read_known_slots (e : expr) : expr :=
   let known := slots_known (slots_made e) in
   if closed_slots known && slots_as known e
   then read_slots known [] e
   else e.
 
-(* The same with every symbol that the unit binds taken to be in scope
-   (FlambdaWellFormedSpec.static_names): a projection is read also in
-   code that is bound above the symbol that the slot holds. What this
-   gives need not pass row 4. *)
+(* The same with the symbols that the unit binds outside code
+   ([static_names]) taken to be in scope, so that a projection may be
+   replaced above the binding of its symbol, as Simplify does, since it
+   binds the new version of the code where the set of closures is. The
+   result need not pass [statics_in_scope]. *)
 Definition read_known_slots_anywhere (e : expr) : expr :=
   let known := slots_known (slots_made e) in
   if closed_slots known && slots_as known e
@@ -422,7 +313,7 @@ Definition read_known_slots_anywhere (e : expr) : expr :=
 (* The statements                                                           *)
 (* ======================================================================== *)
 
-(* The value is that of the symbol or constant. *)
+(* Whether the value is the symbol or the constant [a]. *)
 Definition value_is (a : simple) (v : value) : bool :=
   match v with
   | Value_symbol s => same_simple (Symbol s) a
@@ -433,8 +324,8 @@ Definition value_is (a : simple) (v : value) : bool :=
     false
   end.
 
-(* The values of the value slots of a closure are as [known] says:
-   each slot that it lists has the value of what it lists for it. *)
+(* Each value slot of the closure that [known] lists has the value of
+   what [known] lists for it. *)
 Definition slot_values_as (known : known_slots)
     (slot_values : list (value_slot * value)) : bool :=
   forallb
@@ -445,11 +336,9 @@ Definition slot_values_as (known : known_slots)
        end)
     slot_values.
 
-(* Every closure in the value has its value slots so, through the
-   values of value slots, the fields of blocks and partial
-   applications. A symbol is so whatever it is bound to: what it is
-   bound to is asked to be so where it is bound
-   ([allocated_slots_known]). *)
+(* Every closure in the value, through value slots, fields of blocks and
+   arrays, and partial applications, has its value slots as [known] says.
+   A symbol passes: [allocated_slots_known] asks it of what it is bound to. *)
 Fixpoint value_slots_known (known : known_slots) (v : value) : bool :=
   match v with
   | Value_const _ | Value_symbol _ | Value_boxed_number _ | Value_location _ =>
@@ -479,19 +368,16 @@ Definition allocated_slots_known (known : known_slots)
   | Static_string _ | Static_imported _ => true
   end.
 
-(* Every value that the state holds is so: those of its variables, of
-   the environments that its continuations keep and of the cells of its
-   heap, and what each symbol is bound to
-   (FlambdaSemanticsLawsSpec.state_values_all). *)
+(* Every value that the state holds passes [value_slots_known], and what
+   each symbol is bound to passes [allocated_slots_known]
+   ([state_values_all]). *)
 Definition state_slots_known (known : known_slots) (s : state) : Prop :=
   state_values_all (fun _ v => value_slots_known known v = true)
     (fun _ allocated => allocated_slots_known known allocated = true) s.
 
-(* Where every set of closures that a unit makes has its value slots as
-   [known] says, and [known] lists symbols and constants only, every
-   state of the run of the unit on its own holds closures with those
-   slots so. Nothing else is asked of the unit; it need not be
-   well-formed. *)
+(* If [known] lists only symbols and constants and every set of closures
+   that a unit makes has its value slots as [known] says, every state of
+   the run of the unit on its own passes [state_slots_known]. *)
 Definition slots_as_kept_statement : Prop :=
   ∀ (known : known_slots) (e : expr) (n : nat) (s : state),
     closed_slots known = true ->
@@ -510,14 +396,14 @@ Definition read_slot_sound_statement : Prop :=
     = Some v.
 
 (* The rewrite makes no set of closures and changes none: a term passes
-   the check before it if and only if it does after. *)
+   [slots_as] if and only if its rewrite does. *)
 Definition read_slots_slots_as_statement : Prop :=
   ∀ (known known' : known_slots) (syms : list symbol) (e : expr),
     slots_as known' (read_slots known syms e) = slots_as known' e.
 
-(* A unit whose sets of closures have their value slots as [known]
-   says, with the projections of those slots read, refines the unit,
-   run on its own; whatever the symbols taken to be in scope. *)
+(* If [closed_slots known] and [slots_as known e] hold, the rewrite of the
+   unit refines the unit, run on its own, whatever the symbols taken to be
+   in scope. *)
 Definition read_slots_program_refines_statement : Prop :=
   ∀ (known : known_slots) (syms : list symbol) (e : expr),
     closed_slots known = true ->
@@ -529,10 +415,9 @@ Definition read_slots_program_refines_statement : Prop :=
 Definition read_known_slots_program_refines_statement : Prop :=
   ∀ e : expr, program_refines e (read_known_slots e).
 
-(* The same from a static environment that binds something already:
-   the code that it has makes its sets of closures as [known] says,
-   and what it binds its symbols to has its value slots so. The heap
-   is empty. *)
+(* [read_slots_program_refines_statement] from a static environment whose
+   code passes [code_slots_as] and whose symbols are bound to what passes
+   [allocated_slots_known], with an empty heap. *)
 Definition read_slots_refines_from_statement : Prop :=
   ∀ (known : known_slots) (syms : list symbol) (e : expr)
     (statics : static_env),
@@ -546,26 +431,17 @@ Definition read_slots_refines_from_statement : Prop :=
     refines (State e [] [] statics empty_heap no_reads)
       (State (read_slots known syms e) [] [] statics empty_heap no_reads).
 
-(* So what [read_known_slots] gives refines the unit, each run on its
-   own from the same imports (FlambdaImportsSpec.unit_refines): the
-   static environment of the imports has no code, and binds each
-   symbol to something imported, which has no value slot. *)
+(* So [read_known_slots] refines the unit, each run from the same imports
+   ([unit_refines]): the static environment of the imports has no code,
+   and binds each symbol to something imported, which has no value slot. *)
 Definition read_known_slots_refines_imports_statement : Prop :=
   ∀ (imports : list (symbol * import_class)) (e : expr),
     unit_refines imports e (read_known_slots e).
 
-(* The same of the unit followed by something: the unit and the unit
-   rewritten, run from one continuation environment of what may follow
-   a unit (FlambdaObserversSpec.observers: a way out, or a handler with
-   no environment of its own that binds nothing static and names no
-   symbol and no code id). What follows is the same term in the two
-   runs: it is not rewritten. It may project a value slot from a
-   closure that the unit gave it, and call one; it makes no closure,
-   since it names no code id, and a set of closures that has no
-   function has no value (FlambdaEvalSpec.eval_named). So every
-   closure of the run is still made by a set of the unit or of the
-   code that the static environment has. With no continuation this is
-   [read_slots_refines_from_statement]. *)
+(* [read_slots_refines_from_statement] with the unit followed by an
+   observer ([observers]), which is not rewritten. It may project a slot
+   from a closure that the unit gave it, but makes no closure, as it names
+   no code id. *)
 Definition read_slots_refines_observed_statement : Prop :=
   ∀ (known : known_slots) (syms : list symbol) (e : expr) (conts : cont_env)
     (statics : static_env),
@@ -580,9 +456,8 @@ Definition read_slots_refines_observed_statement : Prop :=
     refines (State e [] conts statics empty_heap no_reads)
       (State (read_slots known syms e) [] conts statics empty_heap no_reads).
 
-(* So what [read_known_slots] gives refines the unit, the two followed
-   by the same thing and run from the same imports, with the same
-   exits. *)
+(* So [read_known_slots] refines the unit, the two followed by the same
+   observer and run from the same imports. *)
 Definition read_known_slots_refines_observed_statement : Prop :=
   ∀ (imports : list (symbol * import_class)) (conts : cont_env) (e : expr),
     observers [] conts ->
@@ -590,8 +465,8 @@ Definition read_known_slots_refines_observed_statement : Prop :=
       (State (read_known_slots e) [] conts (imports_statics imports)
          empty_heap no_reads).
 
-(* The same three of [read_known_slots_anywhere]: the refinement does
-   not go by the symbols taken to be in scope. *)
+(* The same three statements of [read_known_slots_anywhere]: the
+   refinement does not depend on the symbols taken to be in scope. *)
 Definition read_known_slots_anywhere_program_refines_statement : Prop :=
   ∀ e : expr, program_refines e (read_known_slots_anywhere e).
 
@@ -606,10 +481,9 @@ Definition read_known_slots_anywhere_refines_observed_statement : Prop :=
       (State (read_known_slots_anywhere e) [] conts
          (imports_statics imports) empty_heap no_reads).
 
-(* The rewrite keeps row 4: where every symbol and code id that a term
-   mentions is in scope, given the symbols [syms'] and the code ids
-   [ids] in scope around it, the same holds of the term rewritten with
-   some of [syms'] taken to be in scope. *)
+(* The rewrite keeps the check of scope: if a term passes
+   [expr_statics_in_scope] with symbols [syms'] and code ids [ids] in
+   scope, so does its rewrite with [syms], some of [syms'], in scope. *)
 Definition read_slots_in_scope_statement : Prop :=
   ∀ (known : known_slots) (syms syms' : list symbol) (ids : list code_id)
     (e : expr),
@@ -640,11 +514,10 @@ Definition read_known_slots_anywhere_equivariant_statement : Prop :=
 (* Six units                                                                *)
 (* ======================================================================== *)
 
-(* What the rewrites make of six small units, computed. In each, the
-   code [reader] is that of a closure with two value slots, which it
-   projects from [my_closure]; the code [maker] makes that closure,
-   with what it is given in the first slot and its parameter in the
-   second. *)
+(* The rewrites computed on six small units. In each, the code [reader]
+   is that of a closure with two value slots, which it projects from
+   [my_closure], and the code [maker] makes that closure, with [in_first]
+   in the first slot and its parameter in the second. *)
 Section Examples.
 
 Let x : variable := 1%positive.
@@ -664,8 +537,8 @@ Let second_slot : value_slot := 2%positive.
 
 Definition example_arity : arity := [Singleton Value].
 
-(* The code of the closure, with the defining expression given for its
-   first slot. *)
+(* The code of the closure, with [first_read] as the defining expression
+   of its first [Let]. *)
 Definition example_reader (first_read : named) : code :=
   Code [x] my_closure ret exn
     (make_code_metadata example_arity example_arity)
@@ -693,8 +566,8 @@ Definition example_read (first_read : named) : expr :=
      Bind_symbol held example_block]
     (Apply_cont (Apply_cont_expr done [Symbol held] None)).
 
-(* The same with a second piece of code that makes the closure with its
-   parameter in the first slot. *)
+(* The same with another piece of code, [other_maker], that makes the
+   closure with its parameter in the first slot. *)
 Definition example_variable : expr :=
   Let_static
     [Bind_code reader
@@ -715,25 +588,25 @@ Definition example_out_of_scope : expr :=
         Bind_code maker (example_maker (Symbol held))]
        (Apply_cont (Apply_cont_expr done [Symbol held] None))).
 
-(* Where every set gives the first slot the symbol, and the symbol is
-   in scope in the code, the projection of the first slot is the
-   symbol. The second slot holds a variable: its projection is left. *)
+(* Where every set gives the first slot the symbol, and the symbol is in
+   scope in the code, the projection of the first slot is replaced by the
+   symbol. The second slot holds a variable: its projection stays. *)
 Definition read_known_slots_reads_statement : Prop :=
   read_known_slots
     (example_read (Project_value_slot first_slot (Var my_closure)))
   = example_read (Simple (Symbol held)).
 
-(* Where one set gives the first slot a variable, nothing is read. *)
+(* Where one set gives the first slot a variable, nothing is replaced. *)
 Definition read_known_slots_variable_statement : Prop :=
   read_known_slots example_variable = example_variable.
 
-(* Where the symbol is not in scope in the code that projects the
-   slot, the projection is left. The unit passes row 4. *)
+(* Where the symbol is not in scope in the code that projects the slot,
+   the projection stays. The unit passes [statics_in_scope]. *)
 Definition read_known_slots_out_of_scope_statement : Prop :=
   statics_in_scope [] example_out_of_scope = true
   ∧ read_known_slots example_out_of_scope = example_out_of_scope.
 
-(* The same unit with the projection of the first slot read. *)
+(* The same unit with the projection of the first slot replaced. *)
 Definition example_out_of_scope_read : expr :=
   Let_static [Bind_code reader (example_reader (Simple (Symbol held)))]
     (Let_static
@@ -742,8 +615,8 @@ Definition example_out_of_scope_read : expr :=
        (Apply_cont (Apply_cont_expr done [Symbol held] None))).
 
 (* With every symbol that the unit binds taken to be in scope, the
-   projection is read there too, and what results does not pass
-   row 4. *)
+   projection is replaced there too, and the result does not pass
+   [statics_in_scope]. *)
 Definition read_known_slots_anywhere_out_of_scope_statement : Prop :=
   read_known_slots_anywhere example_out_of_scope = example_out_of_scope_read
   ∧ statics_in_scope [] example_out_of_scope_read = false.
@@ -765,14 +638,14 @@ Definition example_stub_reads : expr :=
      Bind_symbol held example_block]
     (Apply_cont (Apply_cont_expr done [Symbol held] None)).
 
-(* Where the code that projects the slot is a stub, the projection is
-   left, though every set gives the slot the symbol and the symbol is
-   in scope. *)
+(* Where the code that projects the slot is a stub, the projection stays,
+   though every set gives the slot the symbol and the symbol is in
+   scope. *)
 Definition read_known_slots_in_stub_statement : Prop :=
   read_known_slots example_stub_reads = example_stub_reads.
 
-(* The second unit, with the code that gives the slot a variable a
-   stub. *)
+(* The second unit, where [other_maker], the code that gives the slot a
+   variable, is a stub. *)
 Definition example_stub_makes : expr :=
   Let_static
     [Bind_code reader
@@ -782,9 +655,9 @@ Definition example_stub_makes : expr :=
      Bind_symbol held example_block]
     (Apply_cont (Apply_cont_expr done [Symbol held] None)).
 
-(* A set that the code of a stub makes counts as any other: where it
-   gives the slot a variable, nothing is read, in code that is no stub
-   either. *)
+(* A set that the code of a stub makes counts as any other: where it gives
+   the slot a variable, nothing is replaced, even in code that is not a
+   stub. A closure that a stub makes may reach code that is not a stub. *)
 Definition read_known_slots_stub_makes_statement : Prop :=
   read_known_slots example_stub_makes = example_stub_makes.
 

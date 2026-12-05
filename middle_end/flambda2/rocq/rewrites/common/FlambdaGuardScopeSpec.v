@@ -25,42 +25,27 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* A rewrite made to keep scope by a test.
+(* A test that makes a rewrite keep scope.
 
    This file is to be reviewed: [scope_kept] and [guard_scope], which
    are extracted and run by the validation of
    middle_end/flambda2/tests/semantics/, and the statements.
 
-   A rewrite keeps scope if, on a term whose code is closed, the code of
-   its result is closed and every variable or continuation that is free
-   in the result is free in the term
-   (FlambdaValidatorEquivarianceSpec.keeps_scope). The validation needs
-   it of every rewrite that follows one which makes names. For most of
-   its rewrites it is proved (FlambdaKeepsScopeSpec.v,
-   FlambdaLoopsScopeSpec.v). [guard_scope f] is for a rewrite of which
-   it is not proved: of a term whose code is closed, it gives what [f]
-   gives where that passes the test, and the term as it was otherwise.
+   The validation needs every rewrite that follows one which makes names
+   to keep scope (FlambdaValidatorEquivarianceSpec.keeps_scope). For a
+   rewrite [f] of which that is not proved, it runs [guard_scope f]: of a
+   term whose code is closed, this gives what [f] gives if that passes the
+   test [scope_kept], and the term otherwise. Of a term whose code is not
+   closed it gives what [f] gives.
 
-   The test ([scope_kept]) is what [keeps_scope] says, of the term and
-   the result at hand: the code of the result is closed, and its free
-   variables and continuations, as FlambdaBindersSpec.v lists them, are
-   among those of the term. It is made only of a term whose code is
-   closed, which is all that [keeps_scope] speaks of; of a term whose
-   code is not closed [guard_scope f] gives what [f] gives.
+   The statements here say that [guard_scope f] refines the term, or is
+   equivalent to it, where what [f] gives does. FlambdaValidateScopeSpec.v
+   states that it keeps scope whatever [f] is, that it is [f] where [f]
+   keeps scope, and that it commutes with renaming where [f] does.
 
-   So [guard_scope f] is the term or what [f] gives, and it refines the
-   term, or is equivalent to it, where what [f] gives does. That it
-   keeps scope whatever [f] is, that it is [f] where [f] keeps scope,
-   and that it commutes with renaming where [f] does are stated in
-   FlambdaValidateScopeSpec.v, since the definitions they are stated
-   with come after the validation, which runs [guard_scope].
-
-   Nothing is trusted here. What the test costs: whether the code of
-   each of the two terms is closed, the lists of the free variables and
-   of the free continuations of each, and for each name in a list of
-   the result a search of the list of the term, which is quadratic in
-   the lengths of the lists at worst. The proofs are in
-   FlambdaGuardScopeProofs.v, which needs no review. *)
+   The README.md of middle_end/flambda2/rocq/ explains the terms keeps
+   scope, refines and equivalent. Nothing is trusted here. The proofs are
+   in FlambdaGuardScopeProofs.v. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -83,14 +68,14 @@ Definition scope_kept (e e' : expr) : bool :=
    a term as it was. *)
 
 (* What the rewrite gives, if the code of the term is not closed or the
-   test passes; the term otherwise. *)
+   result passes the test; the term otherwise. *)
 Definition guard_scope (f : expr -> expr) (e : expr) : expr :=
   let e' := f e in
   if negb (code_closed e) || scope_kept e e' then e' else e.
 
-(* It refines the term where what the rewrite gives does, under all
-   environments and for terms run on their own, and is equivalent to it
-   where what the rewrite gives is. *)
+(* The result of [guard_scope f] refines the term, under all environments
+   and for a term run on its own, if what [f] gives does; and it is
+   equivalent to the term if what [f] gives is. *)
 Definition guard_scope_refines_statement : Prop :=
   ∀ (f : expr -> expr) (e : expr),
     expr_refines e (f e) -> expr_refines e (guard_scope f e).

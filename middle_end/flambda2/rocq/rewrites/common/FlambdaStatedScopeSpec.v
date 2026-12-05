@@ -25,125 +25,33 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* What is known, beyond its kind, of the value of a variable bound
-   around a point of a term.
+(* What is known, beyond their kinds, of the variables in scope in a term.
 
    This file is to be reviewed: the definitions and the statements at
-   the end. The tests are asked by the rewrites of the validation that
-   take away the application of a handler or a call (the inlining of
-   a handler at a tail, the inlining of a known call, the two
-   forwarders, the rewrites of a parameter that every application
-   gives one thing), which did nothing where the binder states
-   anything (FlambdaKindModel.subkinds_say_nothing). The proofs are in
-   FlambdaStatedScopeProofs.v, which needs no review.
+   the end. The proofs are in FlambdaStatedScopeProofs.v, which needs no
+   review.
 
-   The machine has no step where a handler is applied, or the body of
-   code entered, with a value that is not of what the parameter states
-   (FlambdaSubkindSpec.values_of_subkinds; decision D25, at
-   parameters). A rewrite of the term after Simplify that takes an
-   application away takes that test away. That the test cannot fail,
-   each argument being known to be of what the parameter states of it,
-   is a sufficient reason to take it away, and is the one asked here;
-   it is not said to be the weakest. The rest of the equivalence is
-   the rewrite's own proof.
+   A binder may state of a parameter a [param_subkind]: whether its
+   value may be null, and its subkind. The machine has no step where a
+   handler is applied, or the body of code entered, with a value that
+   is not of what the parameter states (FlambdaSubkindSpec.value_at;
+   decision D25, at parameters). A rewrite of the term after Simplify
+   that takes such an application away takes that test away too. The
+   rewrites of the validation that do so ask that the test cannot fail:
+   each argument is known to be of what the parameter states.
 
-   What is known of a variable comes from the term itself, going down
-   it ([stated_in_scope], the most recently bound first, as the
-   variables of the machine are):
-   - a parameter of a handler holds a value of what the handler states
-     of it, since the machine tested it where the handler was applied
-     ([params_stated]);
-   - a variable bound by a [Let] holds what its defining expression
-     makes ([stated_of_named]): a constant, a symbol, another variable,
-     a tagged immediate from the primitives that make one, a boxed
-     number from [Box_number], a block from [Make_block] with what is
-     known of its fields, and a field loaded from a variable known to
-     be a block of one shape, with what that shape says of the field
-     (FlambdaSubkindBinderSpec.load_of_block_subkind_statement); a
-     tagged immediate from a load whose access kind says that the field
-     is an immediate, and from a load of an array at [Load_immediates],
-     neither of which has a value on anything else
-     (FlambdaPrimitiveSpec.eval_block_load, array_loaded); what
-     [Opaque_identity] is given; the length of an array, a tagged
-     immediate; and a closure, an immutable array and a block or an
-     array with an identity, none of which is null.
-   Of anything else nothing is known ([any_value]).
+   What is known comes from the term, going down it ([stated_in_scope],
+   the most recently bound first): the parameters of a handler or of
+   code are of what it states of them ([params_stated], [code_stated]),
+   and a variable bound by a [Let] is of what its defining expression
+   makes ([stated_of_named]). [are_stated] is the test of a rewrite.
 
-   [are_stated] is the test: each argument is known to be of what the
-   list states at its position. For a constant it is the test of the
-   machine itself, which reads no static environment for a constant;
-   for a symbol and a variable it is the order of
-   FlambdaSubkindOrderSpec.v between what is known and what is
-   stated.
-
-   The invariant ([stated_hold]). A scope holds in an environment of
-   the machine where each variable of the scope that the environment
-   binds is bound to a value that the machine's own test accepts at
-   what the scope says (FlambdaSubkindSpec.value_at). The statements
-   say that the machine keeps it, binder by binder, in step with what
-   the rewrites add to the scope:
-   - a [Let]: the step binds the variable to a value of what
-     [stated_of_named] says ([stated_of_named_sound_statement],
-     [stated_hold_let_statement]);
-   - a handler that is applied: the step binds the parameters, in the
-     environment in which the handler was bound, to values of what
-     the handler states, as the machine has just tested them
-     ([params_stated_hold_statement]);
-   - the body of code that is entered: the same of what the code
-     states of its parameters ([code_stated_hold_statement]);
-   - a [Let_static]: the static environment grows and what was bound
-     stays bound to the same (FlambdaWellFormedSpec.
-     step_extends_statics_statement), and what a value is of, it is
-     still of ([stated_hold_extend_statement]).
-   Nothing else binds a variable. No step changes a binding that is
-   there: a new binder may bind a variable again, and then the scope
-   and the environment each get the new entry in front, together, so
-   that what was known of the variable bound before is no longer read.
-   The test reads no heap, so a store changes nothing that is known; a
-   value that is a location is known as not null at most.
-   And where the invariant holds, the test of a rewrite is the test of
-   the machine: if [are_stated] accepts the arguments at a list, the
-   machine accepts their values at that list
-   ([are_stated_sound_statement]). So an application that a rewrite
-   takes away is one whose test could not fail.
-
-   What each line of [stated_of_named] rests on, in the machine:
-   - [Simple]: the value of the [Simple] ([stated_of_simple]: a
-     variable by the invariant; a symbol is a value that is neither
-     null nor poison; a tagged immediate in range is the constant
-     constructor of that number);
-   - [Tag_immediate], [Boolean_not], the arithmetic and the shifts at
-     [Standard_tagged_immediate], [Num_conv] to it, [Array_length]:
-     FlambdaPrimitiveSpec.eval_prim makes a tagged immediate in range
-     or has no value (the section "Numbers in range" there);
-   - [Box_number]: it makes the boxed number of that kind;
-   - [Make_block]: it has no value unless each argument is of kind
-     [Value], and makes the block of that tag with the values of the
-     arguments, each of which is of what is known of its [Simple];
-   - [Block_load] of a variable known as a block of one shape:
-     FlambdaSubkindBinderSpec.load_of_block_subkind_statement; with
-     the field kind [Immediate], the load has no value on a field
-     that is not a tagged immediate (eval_block_load, and
-     FlambdaHeapSpec.load_field for a block with an identity);
-   - [Array_load] at [Load_immediates]: array_loaded has no value on
-     an element that is not a tagged immediate, for an immutable
-     array and for one with an identity; at the two other load kinds
-     nothing is known of the element, not even that it is not null;
-   - [Opaque_identity]: its value is its argument;
-   - closures, [Project_function_slot], [Make_immutable_array],
-     [Make_block_with_identity], [Make_mutable_array]: the value is a
-     closure, a symbol that the projection of a function slot gives
-     back (which need not be bound to a closure, nor bound at all), an
-     array or a location, none of which is null or poison. Not null
-     is all that is said of it: not that it is of kind [Value], that
-     a symbol is bound or that a location is live.
-
-   Not covered, and why it matters to a reader: the statements are of
-   single steps. That a rewrite which threads the scope down a term
-   meets, at each node, a state of the machine in which the scope
-   holds is part of the proof of that rewrite (its simulation carries
-   [stated_hold], as FlambdaNormaliseProofs.kinds_hold is carried for
-   the kinds), and is not stated here. *)
+   The statements say that the step of a [Let], the application of a
+   handler, the entry into code and the growth of the static environment
+   keep the invariant [stated_hold]: the values of the variables are of
+   what the scope says. Where it holds, the machine accepts
+   the values of arguments that [are_stated] accepts
+   ([are_stated_sound_statement]). The statements are of single steps. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
@@ -166,9 +74,9 @@ Definition not_null : param_subkind := (false, Subkind_anything).
 
 Definition tagged : param_subkind := (false, Subkind_tagged_immediate).
 
-(* What is known of the value of a [Simple]. A tagged immediate is
-   known as the variant of that one constant constructor, which says
-   as much as a tagged immediate and as any variant that has it. *)
+(* What is known of the value of a [Simple]. A tagged immediate in
+   range is known as the variant with just that constant constructor,
+   which implies [tagged] and any variant that has the constructor. *)
 Definition stated_of_simple (S : stated_in_scope) (s : simple)
     : param_subkind :=
   match s with
@@ -181,7 +89,7 @@ Definition stated_of_simple (S : stated_in_scope) (s : simple)
   | Const _ => any_value
   end.
 
-(* What is known of the fields of a block made of these. *)
+(* What is known of the fields of a block made of these arguments. *)
 Fixpoint fields_stated (S : stated_in_scope) (args : list simple)
     : field_subkinds :=
   match args with
@@ -191,10 +99,9 @@ Fixpoint fields_stated (S : stated_in_scope) (args : list simple)
     Fields_cons (fst ps) (snd ps) (fields_stated S args)
   end.
 
-(* What a value known to be of this subkind has at a field, where the
-   subkind is of blocks of one shape: no other tag, and the fields
-   given. The constant constructors do not matter: a load from one has
-   no value. *)
+(* What is known of a field of a value of this subkind, where the
+   subkind is of blocks of one tag with the fields given. Its constant
+   constructors are ignored: a load from one has no value. *)
 Definition stated_of_field (ps : param_subkind) (field : Z)
     : param_subkind :=
   match snd ps with
@@ -210,7 +117,8 @@ Definition stated_of_field (ps : param_subkind) (field : Z)
   end.
 
 (* What the value of a defining expression is known to be, where it
-   has one. *)
+   has one. A load of a field of kind [Immediate], or an array load at
+   [Load_immediates], that has a value gives a tagged immediate. *)
 Definition stated_of_named (S : stated_in_scope) (d : named)
     : param_subkind :=
   match d with
@@ -250,8 +158,8 @@ Definition stated_of_named (S : stated_in_scope) (d : named)
   | _ => any_value
   end.
 
-(* The parameters of a binder with what it states of them, the last
-   parameter first; a parameter with no entry is known as nothing. *)
+(* Adds the parameters of a binder with what it states of them, the
+   last parameter first; a parameter with no entry gets [any_value]. *)
 Fixpoint params_stated (params : list variable) (sks : list param_subkind)
     (S : stated_in_scope) : stated_in_scope :=
   match params with
@@ -272,11 +180,8 @@ Definition is_stated (S : stated_in_scope) (ps : param_subkind) (s : simple)
   end.
 
 (* Whether the arguments are known to be of what is stated, one for
-   one. As FlambdaSubkindSpec.values_of_subkinds, it stops where either
-   list ends: nothing is asked of the arguments that are left where
-   the list of what is stated is the shorter, nor of what is stated
-   beyond the arguments. It does not say that there are as many
-   arguments as parameters, nor that an argument has a value. *)
+   one. Like FlambdaSubkindSpec.values_of_subkinds, it stops where either
+   list ends. *)
 Fixpoint are_stated (S : stated_in_scope) (args : list simple)
     (sks : list param_subkind) {struct sks} : bool :=
   match sks, args with
@@ -284,11 +189,9 @@ Fixpoint are_stated (S : stated_in_scope) (args : list simple)
   | _, _ => true
   end.
 
-(* What a call binds, with what the code states of its parameters: the
-   machine tests them where the body is entered
-   (FlambdaCallSpec.call_code). The closure called is no null and
-   no poison; [my_closure] is bound to it where the code says that
-   [my_closure] is used. *)
+(* What is known where the body of code is entered: [my_closure], if the
+   code says that it is used, at [not_null], then the parameters at what
+   the code states of them, as FlambdaCallSpec.call_code tests. *)
 Definition code_stated (params : list variable) (my_closure : variable)
     (metadata : code_metadata) : stated_in_scope :=
   params_stated params (cm_params_subkinds metadata)
@@ -307,10 +210,9 @@ Definition is_stated_at (S : stated_in_scope) (sks : list param_subkind)
 (* The statements                                                           *)
 (* ======================================================================== *)
 
-(* What is known holds in an environment: a variable of the scope that
-   the environment binds is bound to a value of what the scope says of
-   it. Both lists are read as the machine reads its variables: of two
-   entries for one variable the one bound last counts. *)
+(* What is known holds in an environment: every variable of the scope
+   that the environment binds has a value of what the scope says of it.
+   In both lists the entry bound last, which comes first, counts. *)
 Definition stated_hold (statics : static_env) (S : stated_in_scope)
     (vars : env) : Prop :=
   ∀ (x : variable) (ps : param_subkind) (v : value),
@@ -318,9 +220,9 @@ Definition stated_hold (statics : static_env) (S : stated_in_scope)
     lookup x vars = Some v ->
     value_at statics ps v = true.
 
-(* ---- The test of the machine, of one value ----------------------------- *)
+(* ---- The test of the machine on one value ------------------------------ *)
 
-(* Every value is of what says nothing. *)
+(* Every value passes the test at [any_value]. *)
 Definition value_at_any_value_statement : Prop :=
   ∀ (statics : static_env) (v : value),
     value_at statics any_value v = true.
@@ -331,7 +233,7 @@ Definition value_at_const_statement : Prop :=
     value_at statics ps (Value_const c)
     = value_at empty_static_env ps (Value_const c).
 
-(* FlambdaSubkindOrderSpec.values_of_subkinds_weaken_statement, of one
+(* FlambdaSubkindOrderSpec.values_of_subkinds_weaken_statement for one
    value. *)
 Definition value_at_weaken_statement : Prop :=
   ∀ (statics : static_env) (a b : param_subkind) (v : value),
@@ -339,7 +241,7 @@ Definition value_at_weaken_statement : Prop :=
     value_at statics a v = true ->
     value_at statics b v = true.
 
-(* FlambdaSubkindBinderSpec.values_of_subkinds_extend_statement, of one
+(* FlambdaSubkindBinderSpec.values_of_subkinds_extend_statement for one
    value. *)
 Definition value_at_extend_statement : Prop :=
   ∀ (statics statics' : static_env) (ps : param_subkind) (v : value),
@@ -371,8 +273,8 @@ Definition stated_of_named_sound_statement : Prop :=
     exec_named statics hp rd vars d = Some (v, hp', rd') ->
     value_at statics (stated_of_named S d) v = true.
 
-(* So the step of a [Let] keeps what is known, with the entry that the
-   rewrites add. *)
+(* The step of a [Let] keeps what is known, with an entry for the bound
+   variable added in front. *)
 Definition stated_hold_let_statement : Prop :=
   ∀ (S : stated_in_scope) (x : variable) (kind : flambda_kind) (d : named)
     (body : expr) (vars : env) (conts : cont_env) (statics : static_env)
@@ -383,7 +285,7 @@ Definition stated_hold_let_statement : Prop :=
       (state_vars s).
 
 (* A handler that is applied runs with its parameters bound to values
-   of what it states, around what was known where it was bound. *)
+   of what it states, on top of what was known where it was bound. *)
 Definition params_stated_hold_statement : Prop :=
   ∀ (S : stated_in_scope) (params : list variable)
     (metadata : handler_metadata) (handler : expr) (def_vars : env)
@@ -399,15 +301,9 @@ Definition params_stated_hold_statement : Prop :=
     stated_hold (state_statics s)
       (params_stated params (hm_params_subkinds metadata) S) (state_vars s).
 
-(* The body of code that is entered runs with its parameters bound to
-   values of what the code states. The premise on the closure is what
-   [code_stated] says of [my_closure]. [call_code] does not test it, and
-   this statement does not say that a call that has a step gives it. The
-   machine enters code with the value in which it found the code
-   (FlambdaCallSpec.shape_of_call, which has read
-   FlambdaValueSpec.closure_of of it, and that has no value on null or
-   on poison): a proof that uses this statement owes the premise from
-   there. Nothing is said of what the code states of its results. *)
+(* On entry to code, [stated_hold] holds of [code_stated]. The theorem
+   assumes that the closure is neither null nor poison, which
+   [call_code] does not test. *)
 Definition code_stated_hold_statement : Prop :=
   ∀ (closure : value) (params : list variable) (my_closure : variable)
     (ret exn : continuation) (metadata : code_metadata) (body : expr)
@@ -421,7 +317,7 @@ Definition code_stated_hold_statement : Prop :=
     stated_hold (state_statics s) (code_stated params my_closure metadata)
       (state_vars s).
 
-(* ---- The test of a rewrite is the test of the machine ------------------ *)
+(* ---- The test of a rewrite implies the test of the machine ------------- *)
 
 Definition is_stated_sound_statement : Prop :=
   ∀ (statics : static_env) (S : stated_in_scope) (vars : env)

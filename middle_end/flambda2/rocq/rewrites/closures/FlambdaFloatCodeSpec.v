@@ -25,44 +25,31 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* The bindings of code moved up to the head of what they are in: a
-   normalisation that is an equivalence.
+(* Moving code bindings up within a unit or handler preserves behaviour.
 
    This file is to be reviewed: [float_code], which is extracted and run
    by the validation of middle_end/flambda2/tests/semantics/, and the
    statements.
 
-   The two terms of a unit do not bind code in the same places. The
-   conversion from Lambda binds all the code of a unit first, around
-   the rest (from_lambda/closure_conversion.ml,
-   [bind_static_consts_and_code], which folds over [Acc.code];
-   [wrap_final_module_block] calls it on the body of the unit).
-   Simplify binds the new code of a set of closures with the constants
-   that it lifts where it simplifies the set, and places those around
-   the [Let] that they come from, once that is at the toplevel of the
-   unit (simplify/simplify_let_expr.ml, [rebuild_let];
-   simplify/expr_builder.ml, [place_lifted_constants]): so after the
-   [Let]s that come before that one. A unit whose exported function
-   uses a value computed when the unit runs has, after Simplify, the
-   code of the function bound after the [Let] of that value.
+   The conversion from Lambda binds all the code of a unit first
+   (from_lambda/closure_conversion.ml, [bind_static_consts_and_code],
+   called by [wrap_final_module_block]). Simplify binds the new code of a
+   set of closures around the [Let] that the set comes from, once that
+   [Let] is at the toplevel of the unit, so after the [Let]s that come
+   before it (simplify/simplify_let_expr.ml, [rebuild_let];
+   simplify/expr_builder.ml, [place_lifted_constants]).
 
-   [float_code] moves the bindings of code up. A group of static
-   bindings that follows a [Let], or that is at the head of the body of
-   a [Let_cont], has its bindings of code taken out and bound before
-   the [Let] or the [Let_cont] ([float_over]); groups that then follow
-   one another are made one, the code first, as
-   FlambdaNormaliseSpec.merge_statics makes them. So code goes up to
-   the head of the unit, or of the handler that it is in. It does not
-   leave a handler: the handler may never run, or run after a call of
-   the code. The bodies of code and the handlers of recursive
-   continuations are left as they are. Bindings of deleted code, which
-   bind nothing, go with the code.
-
-   It is an equivalence under all environments
-   ([float_code_equivalent_statement]), so it may be applied to both
-   terms: binding code reads no variable and no continuation, a [Let]
-   or a [Let_cont] does not read the code that is bound, and where one
-   of the two is undefined the term is undefined in either order.
+   [float_code] takes the bindings of code, deleted code included, out of
+   a group of static bindings at the head of the body of a [Let], a
+   [Let_set_of_closures] or a [Let_cont], and binds them before that
+   binder. Groups that then follow one another are merged, code first, as
+   [merge_statics] (FlambdaNormaliseSpec.v) merges them. Code does not
+   leave a handler, which may never run, or may run after a call of the
+   code. The bodies of code and the handlers of recursive continuations are
+   left as they are. [float_code] is an equivalence under all environments,
+   so it may be applied to both terms.
+   The README.md of middle_end/flambda2/rocq/ explains the terms
+   behaviour, equivalent and under all environments.
 
    The proofs are in FlambdaFloatCodeProofs.v, which needs no review. *)
 
@@ -72,9 +59,9 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaSemanticsSpec
   FlambdaNominalSpec FlambdaNormaliseSpec.
 Import ListNotations.
 
-(* [inner] under the binder [wrap], with the code that a group of
-   bindings at the head of [inner] binds taken out and bound before the
-   binder. *)
+(* [inner] under the binder [wrap], except that the bindings of code of a
+   group at the head of [inner] are bound before the binder; the other
+   bindings of the group stay under it. *)
 Definition float_over (wrap : expr -> expr) (inner : expr) : expr :=
   match inner with
   | Let_static bindings body =>
@@ -110,8 +97,8 @@ Fixpoint float_code (e : expr) : expr :=
 Definition float_code_equivalent_statement : Prop :=
   ∀ e : expr, expr_equivalent e (float_code e).
 
-(* The law that it rests on, for a [Let]: a binding of code and a [Let]
-   may change places. *)
+(* The law that [float_code] rests on at a [Let]: a group of bindings of
+   code and a [Let] may change places. *)
 Definition float_code_over_let_statement : Prop :=
   ∀ (x : variable) (kind : flambda_kind) (d : named)
     (codes : list static_binding) (body : expr),
@@ -119,7 +106,7 @@ Definition float_code_over_let_statement : Prop :=
     expr_equivalent (Let x kind d (Let_static codes body))
       (Let_static codes (Let x kind d body)).
 
-(* It commutes with renaming. *)
+(* [float_code] commutes with renaming. *)
 Definition float_code_equivariant_statement : Prop :=
   ∀ (r : renaming) (e : expr),
     rename_expr r (float_code e) = float_code (rename_expr r e).

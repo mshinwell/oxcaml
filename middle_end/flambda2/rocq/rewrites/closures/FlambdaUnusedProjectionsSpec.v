@@ -25,9 +25,8 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* Removing the projection of a function slot that nothing uses, from a
-   closure that a [Let] around it has made: a normalisation that is an
-   equivalence.
+(* Removing unused function-slot projections gives an equivalent term.
+   The removal is a normalisation of the term after.
 
    This file is to be reviewed: [remove_unused_projections] and what it
    is made of, which are extracted and run by the validation of
@@ -35,74 +34,28 @@
    (FlambdaValidateSpec.v); the action of a renaming on what the pass
    knows ([rename_known_sets]); and the statement.
 
-   The compiler's [Let] of a set of closures binds one variable to each
-   closure of the set. The model's [Let] binds one variable, and such a
-   [Let] is here a [Let] of the first closure and, for each other
-   closure, a [Let] of its projection from the first
-   (FlambdaClosureTermsSpec.let_closures):
+   The compiler binds all the closures of a set together. In the expanded
+   form (FlambdaClosureTermsSpec.let_closures), one [Let] binds the first
+   closure and one [Let] for each other closure projects it from the
+   first. Where only the first is used, the term after has [Let]s of
+   projections that nothing uses, which
+   FlambdaNormaliseSpec.remove_unused_defined_lets does not remove: a
+   projection has a value only on a closure that is at the slot it moves
+   from and whose set has the slot it moves to.
 
-     let g = closure_of_set g_slot {g_slot: code_g; h_slot: code_h} ...
-     let h = project_function_slot (g_slot -> h_slot) g
+   [remove_unused_projections] records, for each variable that a [Let]
+   binds to a closure made from a set, the slot of the closure and the
+   functions of the set. It removes a [Let] that binds a projection from
+   such a variable at the kind [Value] if [projection_defined] holds and
+   the bound variable is not free in the rewritten body. A [Let] that
+   binds the projection at another kind has no step, so the pass keeps it.
+   As in FlambdaCseSpec.v, what is known of a variable is forgotten under
+   a binder of it, the handler of a non-recursive continuation is
+   rewritten with what is known where it is defined, and recursive
+   handlers and the bodies of code are left as they are.
 
-   Functions defined together (let rec g ... and h ...) are bound so.
-   Where the term uses g and not h, the compiler's term still binds h,
-   as a set is bound whole; so the model's term has a [Let] of a
-   projection that nothing uses, after Simplify as before.
-
-   In the term before Simplify the validation removes that [Let] by
-   FlambdaNormaliseSpec.remove_unused_lets. That is a refinement
-   whether or not the projection has a value. The term after may be
-   rewritten by equivalences only, and the projection has no value on
-   a closure that is not at g_slot of a set that has h_slot
-   (FlambdaSemanticsLawsSpec.project_function_slot_defined_statement). So
-   FlambdaNormaliseSpec.remove_unused_defined_lets, which removes a
-   [Let] whose defining expression has a value whatever the variables
-   are bound to, leaves it, and the two terms differ by it. It has a
-   value here because of what g is bound to.
-
-   [remove_unused_projections] goes through a term keeping, for a
-   variable bound by a [Let] to a closure made from a set, the slot of
-   the closure and the functions of the set ([known_sets]). A [Let] of
-   the projection of a function slot from such a variable, whose own
-   variable the body does not use, is removed, if the closure is at the
-   slot that the projection moves from and the set has that slot and
-   the slot it moves to ([projection_defined]). The first of the two
-   slots being in the set is what makes the closure
-   (FlambdaEvalSpec.eval_named), so the [Let] around has already
-   said it; it is tested again here so that this file can be read
-   alone. The [Let] removed must bind its variable at the kind
-   [Value], the kind of a closure, as those of
-   FlambdaClosureTermsSpec.let_closures do: a [Let] has no step unless the value
-   of its defining expression is of its kind
-   (FlambdaSemanticsSpec.step), so a [Let] of a projection at another
-   kind is undefined, and removing it would not be an equivalence.
-   Nothing else is rewritten.
-
-   As in FlambdaCseSpec.v, which this file follows: what is known of a
-   variable is forgotten under a binder of it; a handler of a
-   non-recursive continuation is gone into, with what is known where
-   it is defined; the handlers of recursive ones and the bodies of
-   code are left as they are (FlambdaNormaliseSpec.rewrite_code takes
-   a rewrite into the bodies of code).
-
-   The projection of a function slot from a symbol is not removed: the
-   model gives it a value only where the set names a symbol for the
-   slot moved to, and no unit of the corpus has needed it.
-
-   The result is equivalent to the term
-   ([remove_unused_projections_equivalent_statement]).
-
-   The pass commutes with the renamings of FlambdaNominalSpec.v, what it
-   knows being renamed with the term ([rename_known_sets]): it compares
-   variables for equality and makes no name. Function slots and code
-   ids are not renamed. That statement is with those of the other
-   rewrites that remove a [Let],
-   FlambdaValidatorEquivarianceSpec
-   .remove_projections_knowing_equivariant_statement, because its proof
-   uses what is proved there of the test of a free variable.
-
-   The proof is in FlambdaUnusedProjectionsProofs.v, which needs no
-   review. *)
+   The README.md of middle_end/flambda2/rocq/ explains the terms
+   normalisation, equivalent and the term after. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -123,7 +76,7 @@ Definition known_sets : Type :=
 Definition forget_set (x : variable) (known : known_sets) : known_sets :=
   filter (fun entry => negb (Pos.eqb x (fst entry))) known.
 
-(* The same of parameters. *)
+(* What is known of the variables other than those of [xs]. *)
 Fixpoint forget_sets (xs : list variable) (known : known_sets)
     : known_sets :=
   match xs with
@@ -131,9 +84,9 @@ Fixpoint forget_sets (xs : list variable) (known : known_sets)
   | x :: xs => forget_sets xs (forget_set x known)
   end.
 
-(* What is known in the body of a [Let] of [x] to [d]: nothing of the
-   old [x], and that the new one is a closure of a set, if [d] makes
-   one. *)
+(* What is known in the body of a [Let] of [x] to [d]: nothing of an
+   outer [x], and, if [d] makes a closure from a set, that [x] is that
+   closure. *)
 Definition sets_under_let (known : known_sets) (x : variable) (d : named)
     : known_sets :=
   let known := forget_set x known in
@@ -147,9 +100,9 @@ Definition sets_under_let (known : known_sets) (x : variable) (d : named)
 (* The projections that have a value                                        *)
 (* ======================================================================== *)
 
-(* The defining expression is the projection of a function slot from a
-   variable known to be a closure at the slot moved from, of a set that
-   has that slot and the slot moved to. *)
+(* [d] projects a function slot from a variable known to be a closure
+   that is at the slot that [d] moves from and whose set has that slot and
+   the slot that [d] moves to. *)
 Definition projection_defined (known : known_sets) (d : named) : bool :=
   match d with
   | Project_function_slot move_from move_to (Var closure) =>
@@ -197,8 +150,8 @@ Definition remove_unused_projections_equivalent_statement : Prop :=
 (* Renaming what is known                                                   *)
 (* ======================================================================== *)
 
-(* What is known holds the variable bound to each closure. A renaming
-   acts on it. The slots and the code ids are not renamed. *)
+(* A renaming acts on the variables of what is known; the slots and the
+   code ids are not renamed. *)
 Definition rename_known_sets (r : renaming) (known : known_sets)
     : known_sets :=
   map (fun entry => (rename_variable r (fst entry), snd entry)) known.

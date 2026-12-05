@@ -25,176 +25,40 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* In the code of a stub, the direct calls of the unit's other code are
-   made indirect, as Simplify makes them. A normalisation that refines,
-   in two forms.
-
-   [demote_stub_calls] makes them calls of unknown arity. No function
-   of the validation applies it now: it is here with its laws and its
-   computed examples, as the form that demotes every such call and
-   rests on no invariant. [demote_full_stub_calls] makes them calls of
-   known arity, which is what Simplify makes. It is extracted and run
-   by the validation of middle_end/flambda2/tests/semantics/, on the
-   term before.
+(* Two rewrites that make indirect some direct calls in the code of a stub.
 
    This file is to be reviewed: the two rewrites and what they are made
    of, against what Simplify does (below), and the statements. Of the
    second rewrite also: the test of a call ([full_call_of_b]), what is
    known in the code of a stub ([demote_full_in_stubs]), and what its
    laws suppose of the static environment ([statics_know_signatures]).
-   The last six statements are computed: the first rewrite on a small
-   unit, with the code of its wrapper a stub and not, and a call that
-   it gives a step that it had not; the second rewrite by where the
-   code that a call names is bound, and by what the code and the call
-   are; and a call that would lose its step if a call of known arity
-   were made of it without knowing its code.
+   The last six statements are computed examples.
 
-   What Simplify does. Code says whether it is a stub
-   (FlambdaModel.code_is_stub, the compiler's [Code.stub]). The
-   function that a partial application of a known function becomes is
-   one (from_lambda/closure_conversion.ml, [wrap_partial_application]):
-   its closure keeps the function in a value slot, and its code
-   projects the slot from [my_closure] and calls what it gets, by a
-   direct call of the code of the function. Unless
-   [-flambda2-simplify-stubs] is given, and by default it is not
-   (driver/oxcaml_flags.ml), Simplify does not simplify the code of a
-   stub where it simplifies the set of closures that the code is of,
-   as it does other code (simplify/simplify_set_of_closures.ml,
-   [simplify_function]). It simplifies it once, where the code is
-   bound (simplify/simplify_static_const.ml, by
-   [Simplify_set_of_closures.simplify_static_stub_function]). There
-   [my_closure] has an unknown type
-   (simplify/simplify_set_of_closures.ml, [dacc_inside_function], the
-   case of no function slot), and nothing is inlined
-   ([DE.enter_stub_function]). So, in the code of a stub (discrepancy
-   C3-11):
-   - the projection of a value slot from [my_closure] stays as it is:
-     Simplify does not know there what the slot holds;
-   - a direct call whose callee is such a projection has a callee
-     whose type is not available, and where it names code of the unit
-     that is not a stub it becomes an indirect call of known arity
-     (simplify/simplify_apply_expr.ml,
-     [simplify_function_call_where_callee's_type_unavailable], the
-     case [Direct code_id]). The code that a unit binds, its stubs
-     excepted, is never simplified as it stands: each set of closures
-     is given a new version of it, and the old is not to be kept alive
-     by a call that names it ([DA.code_ids_never_simplified]; the
-     reason is at its definition, in
-     simplify/simplify_static_const.ml). A direct call that names the
-     code of another stub, or code that the unit does not bind, keeps
-     its code id. So does one that names code which says that it is a
-     newer version of other code ([Code.newer_version_of]): Simplify
-     leaves that code out of the set too. The code that the front end
-     makes does not say it (from_lambda/closure_conversion.ml).
+   What Simplify does (discrepancy C3-11). Unless the flag
+   -flambda2-simplify-stubs is given (driver/oxcaml_flags.ml), Simplify
+   simplifies the code of a stub only where the code is bound
+   (simplify/simplify_static_const.ml), with [my_closure] of unknown type
+   (simplify/simplify_set_of_closures.ml, [dacc_inside_function]). There a
+   direct call whose callee is projected from [my_closure] becomes an
+   indirect call of known arity if it names code of the unit that is
+   neither a stub nor a newer version of other code
+   (simplify/simplify_apply_expr.ml,
+   [simplify_function_call_where_callee's_type_unavailable]).
 
-   The first form. [demote_stub_calls e] makes indirect, in the code of
-   each stub that the unit [e] binds, every direct call that names
-   code which [e] binds and which is not a stub ([non_stub_code]),
-   whatever its callee and wherever [e] binds the code. It makes them
-   calls of unknown arity, where Simplify makes calls of known arity
-   (above). Everything else is left: code that is not a stub, and what
-   is outside code.
-
-   It refines, under all environments, and rests on no invariant
-   ([demote_stub_calls_refines_statement]): a direct call is the
-   indirect call of the same callee with the same arguments, made
-   undefined where the callee is not a closure of the code named
-   (FlambdaCallSpec.shape_of_closure_call). So a direct call that
-   has a step has that step once made indirect
-   ([demote_call_step_statement]). It is not an equivalence: a direct
-   call that names other code than that of its callee is undefined,
-   and the indirect call runs ([demote_call_defines_statement]).
-   Nothing is believed of the flag: the rewrite refines whatever code
-   the flag is set on.
-
-   The second form. A call of known arity has a meaning only where it
-   is a full call (FlambdaCallSpec.shape_of_closure_call and the
-   comments there): it has one group of arguments at least, and its
-   callee is a closure of code that is bound, is not tupled, and has as
-   many parameters as the call has groups of arguments. A direct call
-   is defined more often: with fewer or more groups than the code has
-   parameters it is a partial application or an over-application. So
-   [demote_full_stub_calls e] makes a call of known arity that lists no
-   code ([Indirect_known_arity None], the compiler's [Unknown]) only of
-   a direct call that it knows to be full:
-   - the code named is not a stub, as in the first form; it is not
-     tupled; and it has as many parameters as the call has groups of
-     arguments, of which there is one at least ([full_call_of_b]; the
-     arity of the call is counted, by group, and not its arguments);
-   - [e] binds that code in the group of bindings of the stub, before
-     the stub or after it, or in a group around that group
-     ([demote_full_in_stubs], by FlambdaNormaliseSpec.codes_of).
-   Merely being bound elsewhere in the unit is not enough. A term is
-   run under any static environment. Were it enough that [e] binds the
-   code somewhere, in a handler beside the stub or in a group that
-   follows, the environment could bind the code id to code of another
-   arity when the code of the stub runs; the direct call would then be
-   a partial application or an over-application, with a step, and the
-   call of known arity would have none
-   ([demote_full_call_needs_scope_statement]). Bound in
-   the group of the stub or around it, the code id is bound to that
-   code whenever the code of the stub runs: no code of a group runs
-   before the group is bound, and a code id is bound once
-   (FlambdaEvalSpec.eval_static_bindings).
-
-   Among the calls that the first form demotes, these are left direct:
-   a call of tupled code (the test tool refuses a unit that has one;
-   FlambdaCallSpec.v, the comments at [shape_of_closure_call]); a
-   call with no group of arguments (the backend stops on a call of
-   known arity that has none; the same comments); a call with fewer or
-   more groups than the code has parameters (closure conversion makes
-   a call direct only where it is full); a call of code that [e] binds
-   elsewhere. Where Simplify makes a call of known arity of such a
-   call, the unit may not be validated.
-
-   Neither form reads what code is a newer version of
-   (FlambdaModel.cm_newer_version_of), so neither leaves that code
-   out, as Simplify does (above): in a unit that has it, the rewrite
-   demotes a call that Simplify leaves direct, and the unit may not
-   be validated. The conversion of the test tool gives every code no
-   older version.
-
-   It refines, under all environments
-   ([demote_full_stub_calls_refines_statement]). Unlike the first form
-   it rests on an invariant, which the machine provides. The laws of
-   its parts ([demote_full_call_step_statement],
-   [demote_full_calls_refines_statement],
-   [demote_full_in_stubs_refines_statement]) hold where the static
-   environment binds each code id that is known to code with the arity
-   of parameters of the code known, tupled or not as that code is
-   ([statics_know_signatures]). A group of bindings, as it is in the
-   term or as the rewrite leaves it, gives that of its own code
-   ([group_knows_signatures_statement]), and a step keeps it
-   ([statics_know_signatures_step_statement]). The rewrite of a unit
-   starts with nothing known, so it supposes nothing. It is not an
-   equivalence, as the first form is not, and nothing is believed of
-   the flag.
-
-   What the validation makes direct again, and what it does not. The
-   second form demotes every call that passes its test, whatever its
-   callee. Simplify does it where the type of the callee is not
-   available; where the type says which closure the callee is, it
-   keeps the call direct. The validation makes direct again a call of
-   known arity whose callee is a symbol that the unit binds, outside
-   code, to a closure (FlambdaKnownSymbolsSpec.fold_known_unit, by
-   [fold_known_apply]). It does not where the callee is a variable:
-   FlambdaAliasesSpec.follow_aliases makes direct a call of unknown
-   arity of a variable that a [Let] binds to a [Set_of_closures] whose
-   value slots do not hold the variable (by [typing_env_under_let]),
-   and leaves a call of known arity; for a variable that a [Let] binds
-   to a [Closure_of_set] it makes no call direct, of either kind. So a
-   unit in which Simplify keeps such a call direct, in the code of the
-   stub or in a copy of it where the stub is inlined, has a call of
-   known arity before and a direct call after, unless the callee is
-   such a symbol by the time [fold_known_unit] comes to the call, and
-   may not be validated.
-
-   This file does not say that the other rewrites of the validation
-   leave the code of a stub as Simplify does; each says so of itself.
-   FlambdaKnownSlotsSpec.read_slots reads no value slot there.
-
-   The proofs are in FlambdaStubCallsProofs.v, which needs no
-   review. *)
+   [demote_stub_calls] makes calls of unknown arity of the direct calls
+   that have a callee and name code that the unit binds and that is not a
+   stub; the validation does not apply it. [demote_full_stub_calls] makes
+   such a call a call of known arity if the code named is bound in the
+   group of bindings of the stub or in a group around it and the call
+   passes [full_call_of_b] for that code. The validation applies it to the
+   term before. Neither rewrite reads [cm_newer_version_of]; the test tool
+   makes no code a newer version of other code. Both rewrites refine under
+   all environments, whatever code is marked as a stub, and commute with
+   renaming. The laws of the parts of the second assume
+   [statics_know_signatures], which a group of bindings provides and a step
+   keeps. The README.md of middle_end/flambda2/rocq/ explains the terms
+   refines, under all environments and the validation. The proofs are in
+   FlambdaStubCallsProofs.v, which needs no review. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -216,8 +80,8 @@ Definition binding_non_stub_code (binding : static_binding) : list code_id :=
   end.
 
 (* The ids of the code that an expression binds and that is not a stub,
-   in handlers too. The body of code binds nothing static
-   (FlambdaCallSpec.call_code), and is not looked into. *)
+   in handlers too. It does not look into the body of code: a call cannot
+   enter a body that binds statics (FlambdaCallSpec.call_code). *)
 Fixpoint non_stub_code (e : expr) : list code_id :=
   match e with
   | Let _ _ _ body | Let_set_of_closures _ _ _ body => non_stub_code body
@@ -251,9 +115,8 @@ Definition demote_call (ids : list code_id) (ap : apply_expr) : apply_expr :=
     ap
   end.
 
-(* Every call of an expression, in handlers too. Static bindings are
-   left: the body of code binds nothing static
-   (FlambdaCallSpec.call_code). *)
+(* [demote_call] at every call of an expression, in handlers too. It
+   leaves static bindings as they are. *)
 Fixpoint demote_calls (ids : list code_id) (e : expr) : expr :=
   match e with
   | Let x kind d body => Let x kind d (demote_calls ids body)
@@ -283,7 +146,7 @@ Definition demote_calls_in_code (ids : list code_id) (c : code) : code :=
     Code params my_closure ret exn metadata (demote_calls ids body)
   end.
 
-(* The same in the code of a stub that a static binding binds. Code
+(* [demote_calls] in the code of a stub that a static binding binds. Code
    that is not a stub is left. *)
 Definition demote_in_stub_binding (ids : list code_id)
     (binding : static_binding) : static_binding :=
@@ -294,7 +157,7 @@ Definition demote_in_stub_binding (ids : list code_id)
   | Bind_deleted_code _ | Bind_symbol _ _ => binding
   end.
 
-(* The same in the code of each stub that an expression binds, in
+(* [demote_calls] in the code of each stub that an expression binds, in
    handlers too. Everything that is not the code of a stub is left. *)
 Fixpoint demote_in_stubs (ids : list code_id) (e : expr) : expr :=
   match e with
@@ -320,8 +183,9 @@ with demote_in_stubs_of_handler (ids : list code_id)
     Handler params metadata (demote_in_stubs ids handler)
   end.
 
-(* In the code of each stub of a unit, the direct calls that name code
-   which the unit binds and which is not a stub are made indirect. *)
+(* In the code of each stub of a unit, the direct calls that have a
+   callee and name code that the unit binds and that is not a stub are
+   made indirect. *)
 Definition demote_stub_calls (e : expr) : expr :=
   demote_in_stubs (non_stub_code e) e.
 
@@ -362,19 +226,19 @@ Definition demote_stub_calls_equivariant_statement : Prop :=
 (* ======================================================================== *)
 
 (* Whether a direct call of the code [c] may be made a call of known
-   arity: the code is not a stub and is not tupled, and the call has one
-   group of arguments at least and as many groups as the code has
-   parameters. It is the arity of the call that is counted, by group,
-   and not its arguments: one group may unarize to no value. *)
+   arity: the code is neither a stub nor tupled, and the arity of the
+   arguments of the call has as many groups as the arity of the parameters
+   of the code, and one at least. Groups are counted, not arguments or
+   parameter variables. *)
 Definition full_call_of_b (ap : apply_expr) (c : code) : bool :=
   negb (code_is_stub c)
   && negb (code_is_tupled c)
   && match ap_args_arity ap with [] => false | _ :: _ => true end
   && Nat.eqb (length (ap_args_arity ap)) (length (code_params_arity c)).
 
-(* A direct call that names code which is known, that has a callee, and
-   of which the call passes that test, is made a call of known arity
-   that lists no code; any other call is left. *)
+(* A direct call that has a callee, names code that is known, and passes
+   [full_call_of_b] is made a call of known arity that lists no code. Any
+   other call is left. *)
 Definition demote_full_call (known : list (code_id * code))
     (ap : apply_expr) : apply_expr :=
   match ap_call_kind ap, ap_callee ap with
@@ -393,9 +257,8 @@ Definition demote_full_call (known : list (code_id * code))
     ap
   end.
 
-(* Every call of an expression, in handlers too. Static bindings are
-   left: the body of code binds nothing static
-   (FlambdaCallSpec.call_code). *)
+(* [demote_full_call] at every call of an expression, in handlers too.
+   It leaves static bindings as they are. *)
 Fixpoint demote_full_calls (known : list (code_id * code)) (e : expr)
     : expr :=
   match e with
@@ -429,8 +292,8 @@ Definition demote_full_calls_in_code (known : list (code_id * code))
     Code params my_closure ret exn metadata (demote_full_calls known body)
   end.
 
-(* The same in the code of a stub that a static binding binds. Code
-   that is not a stub is left. *)
+(* [demote_full_calls] in the code of a stub that a static binding
+   binds. Code that is not a stub is left. *)
 Definition demote_full_in_stub_binding (known : list (code_id * code))
     (binding : static_binding) : static_binding :=
   match binding with
@@ -441,12 +304,9 @@ Definition demote_full_in_stub_binding (known : list (code_id * code))
   | Bind_deleted_code _ | Bind_symbol _ _ => binding
   end.
 
-(* The same in the code of each stub that an expression binds, in
-   handlers too. What is known in the code of a stub is the code of its
-   own group of bindings and of the groups around that group
-   (FlambdaNormaliseSpec.codes_of), and nothing else: not code that the
-   expression binds elsewhere, in a handler beside the group or after
-   it. Everything that is not the code of a stub is left. *)
+(* [demote_full_calls] in the code of each stub that an expression
+   binds, in handlers too. Each group of bindings adds its code to
+   [known] (FlambdaNormaliseSpec.codes_of). *)
 Fixpoint demote_full_in_stubs (known : list (code_id * code)) (e : expr)
     : expr :=
   match e with
@@ -474,9 +334,10 @@ with demote_full_in_stubs_of_handler (known : list (code_id * code))
     Handler params metadata (demote_full_in_stubs known handler)
   end.
 
-(* In the code of each stub of a unit, the direct calls that the test
-   passes, of code which the unit binds in the group of the stub or in a
-   group around it, are made calls of known arity. *)
+(* In the code of each stub of a unit, a direct call that has a callee is
+   made a call of known arity if the code it names is bound in the group
+   of the stub or in a group around it and the call passes
+   [full_call_of_b]. *)
 Definition demote_full_stub_calls (e : expr) : expr :=
   demote_full_in_stubs [] e.
 
@@ -486,7 +347,7 @@ Definition demote_full_stub_calls (e : expr) : expr :=
 
 (* What the meaning of a call of known arity asks of the code of its
    callee: the arity of its parameters and whether it is tupled. The
-   rewrite also reads whether code is a stub, which no call does. *)
+   rewrite also reads whether code is a stub; no call reads it. *)
 Definition same_signature (c c' : code) : Prop :=
   code_params_arity c' = code_params_arity c
   ∧ code_is_tupled c' = code_is_tupled c.
@@ -508,10 +369,10 @@ Definition statics_know_signatures_step_statement : Prop :=
     step s = Step s' ->
     statics_know_signatures known (state_statics s').
 
-(* A group of bindings provides it of its own code: evaluated as it is
-   in the term, or as the rewrite leaves it with whatever is known, in a
-   static environment that knows the signatures of [known], it gives one
-   that knows those of the group too. *)
+(* If a group of bindings, evaluated as it is or after the rewrite with
+   any [known'] in a static environment that knows the signatures of
+   [known], gives a static environment, that one knows those of the group
+   too. *)
 Definition group_knows_signatures_statement : Prop :=
   ∀ (known known' : list (code_id * code)) (vars : env)
     (bindings : list static_binding) (statics extended : static_env),
@@ -558,8 +419,8 @@ Definition demote_full_in_stubs_refines_statement : Prop :=
     refines (State e vars conts statics hp rd)
       (State (demote_full_in_stubs known e) vars conts statics hp rd).
 
-(* With nothing known at the start nothing is supposed: the rewrite of a
-   unit refines it under all environments. *)
+(* The rewrite of a unit starts with nothing known, so it refines the
+   unit under all environments with no assumption. *)
 Definition demote_full_stub_calls_refines_statement : Prop :=
   ∀ e : expr, expr_refines e (demote_full_stub_calls e).
 
@@ -574,12 +435,12 @@ Definition demote_full_stub_calls_equivariant_statement : Prop :=
 (* A unit, and a call                                                       *)
 (* ======================================================================== *)
 
-(* The rewrite computed on a small unit, and a call that it gives a
-   step. The unit is what a partial application of a function of two
-   parameters to one constant becomes: the code [function]; the code
-   [wrapper], a stub, of a closure that keeps the function in a value
-   slot, projects it from [my_closure] and calls it with the constant
-   and its own parameter; and the two closures, static. *)
+(* Computed examples on a small unit: what a partial application of a
+   function of two parameters to one constant becomes
+   (from_lambda/closure_conversion.ml, [wrap_partial_application]). It
+   has the code [function]; the code [wrapper], a stub, which projects
+   the function from a value slot of [my_closure] and calls it with the
+   constant and its own parameter; and the two closures, static. *)
 Section Examples.
 
 Let x : variable := 1%positive.
@@ -640,9 +501,9 @@ Definition demote_stub_calls_not_a_stub_statement : Prop :=
   demote_stub_calls (stub_example stub_example_metadata (Direct function))
   = stub_example stub_example_metadata (Direct function).
 
-(* A direct call that names the code of the wrapper, of a closure of the
-   code of the function: the call has no step, and has one once made
-   indirect. So the rewrite is no equivalence. *)
+(* A direct call that names the code of the wrapper, where the callee is
+   a closure of the code of the function, has no step, and has one once
+   made indirect. So the rewrite is not an equivalence. *)
 Definition demote_call_defines_statement : Prop :=
   let vars :=
     [(callee, Value_closure function []);
@@ -663,9 +524,9 @@ Definition demote_call_defines_statement : Prop :=
          vars conts statics empty_heap no_reads)
     <> Undefined.
 
-(* The rewrite that makes a call of known arity, computed. The wrapper
-   is a stub that makes the call given; the code of the function has the
-   metadata given. *)
+(* Examples of [demote_full_stub_calls]. The wrapper is a stub that
+   makes the call given; the code of the function has the metadata
+   given. *)
 Definition stub_example_wrapper_calling (ap : apply_expr) : static_binding :=
   Bind_code wrapper
     (Code [x] my_closure ret exn (stub_code_metadata stub_example_metadata)
@@ -684,7 +545,7 @@ Definition stub_example_end : expr :=
 
 (* Where the code that the call names is bound. In the group of the
    stub, before the stub or after it, and in a group around that group,
-   the call is demoted. In a group that follows, in a handler beside,
+   the call is demoted. In a group that follows, in a handler beside it,
    and where the unit does not bind the code, the call is left. *)
 Definition demote_full_stub_calls_scope_statement : Prop :=
   let f := stub_example_function_with
@@ -713,10 +574,9 @@ Definition demote_full_stub_calls_scope_statement : Prop :=
      demote_full_stub_calls e = e).
 
 (* What the code named and the call must be. The call is left where the
-   code is a stub; where it is tupled; where the call has fewer groups of
-   arguments than the code has parameters; and where it has none, the
-   arity of parameters of the code being empty too (the test reads the
-   arity that the code is annotated with, and not its parameters). *)
+   code is a stub; where it is tupled; where the arity of the arguments
+   has fewer groups than the arity of the parameters; and where both
+   arities are empty, though the code has two parameter variables. *)
 Definition demote_full_stub_calls_test_statement : Prop :=
   let two := [Singleton Value; Singleton Value] in
   let unit (metadata : code_metadata) (ap : apply_expr) :=

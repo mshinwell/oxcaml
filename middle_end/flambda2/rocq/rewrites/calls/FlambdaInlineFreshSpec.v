@@ -25,8 +25,7 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* Inlining a call with the variables of the code exchanged for fresh
-   ones.
+(* Inlining a direct call with fresh variables for the closure and parameters.
 
    This file is to be reviewed: [code_variables], [open_code],
    [inlined_at], [inlined_fresh] and the statements; and against the
@@ -35,61 +34,27 @@
    [Function_params_and_body.pattern_match], and so at fresh names,
    before it binds the closure and the arguments.
 
-   FlambdaApplySpec.v says that a direct call refines the body of its
-   code inlined ([inline_let_code_statement]), with [my_closure] and
-   the parameters of the code as the variables of the [Let]s that bind
-   the closure, where the call has a callee, and the arguments. Two of
-   its premises (FlambdaApplySpec.inlinable) say that those bindings
-   capture nothing: [my_closure] and the parameters are not free in
-   the arguments. The simplifier has no such condition, because it
-   takes fresh names. Here is that:
+   [inline_let_code_statement] (FlambdaApplySpec.v) assumes, in
+   [inlinable], that binding [my_closure] and the parameters captures
+   nothing in the arguments. The simplifier takes fresh names instead,
+   and so do the statements here; they assume that the code is closed
+   and that [my_closure] and its parameters are distinct.
 
-   - [open_code fresh c] is [c] with [my_closure] and its parameters
-     exchanged for the variables [fresh], in its body too. It is
-     [rename_code] at the swaps, and the binders of closed code may be
-     renamed (FlambdaNominalSpec.rename_code_binders_statement).
-   - A call refines the body of the code opened at [fresh], inlined
-     ([inline_at_statement]), for every list [fresh] of as many
-     different variables that are not variables of the code and not
-     free in the arguments. This is the explicit form: it says which
-     names will do. The two premises about capture are gone; in their
-     place the code is asked to be closed in the sense of
-     FlambdaBindersSpec.v and its variables to be distinct, as they
-     are in a well-formed term.
-   - [inlined_fresh avoid c r ap] is the function: it takes the names to
-     avoid, makes the fresh variables by
-     FlambdaFreshQuantifierSpec.fresh_names, and inlines at them. A
-     call refines it when the names to avoid include the free
-     variables of the arguments ([inline_fresh_statement]).
-   - The choice does not matter where the call has a callee
-     ([inline_at_choice_statement], [inline_fresh_choice_statement]):
-     two lists of fresh variables, or two lists of names to avoid,
-     give alpha-equivalent terms. The variables made are then bound in
-     the result, by the [Let]s; so the two results are related by
-     alpha-equivalence, which the permutation that exchanges the two
-     lists gives (FlambdaAlphaSpec.Alpha_rename), and not by equality
-     of the second with the first renamed: a fresh variable is outside
-     the free variables of the body and may be one that the body
-     binds. For this the fresh variables are also outside the callee.
-     Where the call has no callee, no [Let] of a callee binds the
-     variable made for [my_closure], and the two statements say
-     nothing of such a call.
-   - With the quantifier ([inline_at_fresh_statement]): for all but
-     finitely many lists of variables the call refines the code
-     inlined at them. It follows from the explicit form, and says
-     less.
+   - [inline_at_statement], [inline_fresh_statement]: a direct call
+     refines its code inlined at any fresh variables ([inlined_at]), and
+     at those that [inlined_fresh] makes.
+   - [inline_at_state_statement], [inline_fresh_state_statement]: the
+     same for a state whose static environment binds the code, as in
+     [inline_statement].
+   - [inline_at_fresh_statement]: the same at every list of distinct
+     variables of the right length outside some finite list of names.
+   - [inline_at_choice_statement], [inline_fresh_choice_statement]:
+     where the call has a callee, two choices of the fresh variables
+     give alpha-equivalent terms.
 
-   The refinement is given in the two forms of FlambdaApplySpec.v: of
-   a call with the binding of its code in sight, as
-   [inline_let_code_statement] is ([inline_at_statement],
-   [inline_fresh_statement]); and of a state in whose static
-   environment the code id of the call is bound to the code, as
-   [inline_statement] is ([inline_at_state_statement],
-   [inline_fresh_state_statement]). The second is the form for a pass
-   that inlines the calls of the code it has seen bound.
-
-   Nothing is trusted here. The proofs are in
-   FlambdaInlineFreshProofs.v, which needs no review. *)
+   The README.md of middle_end/flambda2/rocq/ explains the terms
+   refinement and alpha-equivalent. Nothing is trusted here. The proofs
+   are in FlambdaInlineFreshProofs.v, which needs no review. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -103,23 +68,23 @@ Import ListNotations.
 (* Code opened at fresh variables                                           *)
 (* ======================================================================== *)
 
-(* The variables that code binds. *)
+(* The variables that code binds: [my_closure], then the parameters. *)
 Definition code_variables (c : code) : list variable :=
   code_my_closure c :: code_params c.
 
-(* [Function_params_and_body.pattern_match], for the variables: the
-   code with [my_closure] and its parameters exchanged for [fresh], a
-   variable for [my_closure] and then one for each parameter. *)
+(* [Function_params_and_body.pattern_match], for the variables: [c] with
+   [my_closure] and then its parameters exchanged for the variables of
+   [fresh] in order, in its body too. *)
 Definition open_code (fresh : list variable) (c : code) : code :=
   rename_code (swap_variables (code_variables c) fresh) c.
 
-(* The call inlined at those variables. *)
+(* The call [ap] of [c] inlined, with the code opened at [fresh]. *)
 Definition inlined_at (fresh : list variable) (c : code) (r : renaming)
     (ap : apply_expr) : expr :=
   inlined_body (open_code fresh c) r ap.
 
-(* The same with the variables made: as many as the code binds, outside
-   the names to avoid and the variables of the code. *)
+(* The same at the variables that [fresh_names] makes: as many as the
+   code binds, outside the names to avoid and the variables of the code. *)
 Definition inlined_fresh (avoid : list variable) (c : code) (r : renaming)
     (ap : apply_expr) : expr :=
   inlined_at
@@ -130,10 +95,10 @@ Definition inlined_fresh (avoid : list variable) (c : code) (r : renaming)
 (* A call refines its code inlined at fresh variables                       *)
 (* ======================================================================== *)
 
-(* What is asked of a call [ap] of code [c] and of the renaming [r] of
-   the continuations of the code, whatever the variables: the premises
-   of FlambdaApplySpec.inlinable other than those about capture, with
-   closed code said as FlambdaBindersSpec.v says it. *)
+(* What the statements assume of a call [ap] of code [c], [r] renaming
+   the continuations of the code: [FlambdaApplySpec.inlinable] without its
+   two conjuncts about capture, with [code_is_closed] for closed code, and
+   with [my_closure] and the parameters distinct. *)
 Definition inlinable_at_fresh (ap : apply_expr) (c : code) (r : renaming)
     : Prop :=
   code_is_closed c = true
@@ -141,14 +106,22 @@ Definition inlinable_at_fresh (ap : apply_expr) (c : code) (r : renaming)
   ∧ (∀ x : variable, rename_variable r x = x)
   ∧ rename_continuation r (code_return_continuation c) = ap_continuation ap
   ∧ rename_continuation r (code_exn_continuation c) = ap_exn_continuation ap
+  (* CR-someday mshinwell: [ap_exn_extra_args ap = []] leaves out calls
+     whose exception continuation takes extra arguments. *)
   ∧ ap_exn_extra_args ap = []
+  (* CR-someday mshinwell: Partial applications and over-applications are
+     left out by the two conjuncts on lengths. *)
   ∧ length (code_params c) = length (ap_args ap)
   ∧ length (ap_args_arity ap) = length (code_params_arity c)
+  (* CR-someday mshinwell: [binds_statics (code_body c) = false] leaves out
+     code whose body binds statics. *)
   ∧ binds_statics (code_body c) = false
+  (* CR-someday mshinwell: [code_is_tupled c = false] leaves out calls of
+     tupled code. *)
   ∧ code_is_tupled c = false.
 
-(* The explicit form: any variables that are different from one
-   another, are not variables of the code and are not free in the
+(* The explicit form: any variables, as many as the code binds, that are
+   distinct, are not variables of the code and are not free in the
    arguments. *)
 Definition inline_at_statement : Prop :=
   ∀ (ap : apply_expr) (called : code_id) (c : code) (r : renaming)
@@ -161,8 +134,8 @@ Definition inline_at_statement : Prop :=
     expr_refines (Let_static [Bind_code called c] (Apply ap))
       (Let_static [Bind_code called c] (inlined_at fresh c r ap)).
 
-(* The function: the names to avoid include the free variables of the
-   arguments. *)
+(* The same at the variables that [inlined_fresh] makes, where the names
+   to avoid include the free variables of the arguments. *)
 Definition inline_fresh_statement : Prop :=
   ∀ (ap : apply_expr) (called : code_id) (c : code) (r : renaming)
     (avoid : list variable),
@@ -172,9 +145,9 @@ Definition inline_fresh_statement : Prop :=
     expr_refines (Let_static [Bind_code called c] (Apply ap))
       (Let_static [Bind_code called c] (inlined_fresh avoid c r ap)).
 
-(* The same of a state, where the code id of the call is bound to the
-   code in the static environment: FlambdaApplySpec.inline_statement
-   with the code opened at fresh variables. *)
+(* The same of a state whose static environment binds the code id of the
+   call to the code: [inline_statement] with the code opened at fresh
+   variables. *)
 Definition inline_at_state_statement : Prop :=
   ∀ (ap : apply_expr) (called : code_id) (c : code) (r : renaming)
     (fresh : list variable) (vars : env) (conts : cont_env)
@@ -188,6 +161,7 @@ Definition inline_at_state_statement : Prop :=
     refines (State (Apply ap) vars conts statics hp rd)
       (State (inlined_at fresh c r ap) vars conts statics hp rd).
 
+(* The same at the variables that [inlined_fresh] makes. *)
 Definition inline_fresh_state_statement : Prop :=
   ∀ (ap : apply_expr) (called : code_id) (c : code) (r : renaming)
     (avoid : list variable) (vars : env) (conts : cont_env)
@@ -199,7 +173,9 @@ Definition inline_fresh_state_statement : Prop :=
     refines (State (Apply ap) vars conts statics hp rd)
       (State (inlined_fresh avoid c r ap) vars conts statics hp rd).
 
-(* With the quantifier. *)
+(* With the quantifier of FlambdaFreshQuantifierSpec.v: there is a finite
+   list of names such that every list of distinct variables outside it,
+   as many as the code binds, will do. *)
 Definition inline_at_fresh_statement : Prop :=
   ∀ (ap : apply_expr) (called : code_id) (c : code) (r : renaming),
     ap_call_kind ap = Direct called ->
@@ -212,16 +188,17 @@ Definition inline_at_fresh_statement : Prop :=
 (* The choice of the fresh variables does not matter                        *)
 (* ======================================================================== *)
 
-(* Two lists of fresh variables, each outside the variables of the
-   code and the free variables of the call, the callee included. The
-   call has a callee. Where it has none, no [Let] of a callee binds
-   the fresh variable chosen for [my_closure]. If [my_closure] is free
-   in the body of the code and is not a parameter, that fresh variable
-   can be free in the result; choices of different variables for it
-   can then give terms that are not alpha-equivalent. *)
+(* Two lists of fresh variables, each outside the variables of the code
+   and the free variables of the call, the callee included, give
+   alpha-equivalent terms. *)
 Definition inline_at_choice_statement : Prop :=
   ∀ (ap : apply_expr) (c : code) (r : renaming)
     (fresh fresh' : list variable),
+    (* CR-someday mshinwell: The premise [ap_callee ap <> None], here and in
+       [inline_fresh_choice_statement], leaves out calls with no callee. No
+       [Let] then binds the variable made for [my_closure], which can be
+       free in the result if [my_closure] is free in the body of the code,
+       so two choices can give terms that are not alpha-equivalent. *)
     ap_callee ap <> None ->
     code_is_closed c = true ->
     distinct (code_variables c) = true ->
@@ -234,8 +211,8 @@ Definition inline_at_choice_statement : Prop :=
     ->
     alpha_equivalent (inlined_at fresh c r ap) (inlined_at fresh' c r ap).
 
-(* Two lists of names to avoid, each with the free variables of the
-   call, which has a callee as above. *)
+(* Two lists of names to avoid, each including the free variables of the
+   call, give alpha-equivalent terms, where the call has a callee. *)
 Definition inline_fresh_choice_statement : Prop :=
   ∀ (ap : apply_expr) (c : code) (r : renaming) (avoid avoid' : list variable),
     ap_callee ap <> None ->

@@ -25,9 +25,18 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* A rewrite applied at every node of the spine of a term
-   (FlambdaSpineWalkSpec.walk_spine): it commutes with renaming, and
-   it keeps scope, as soon as the rewrite of one node does.
+(* This file states when [walk_spine] commutes with renaming and keeps scope.
+
+   At each node of the spine, [walk_spine] (FlambdaSpineWalkSpec.v)
+   applies the rewrite after visiting that node's children on the spine.
+   The spine goes into the bodies of bindings and into the handlers of
+   non-recursive continuations, but not into code nor into the handlers of
+   recursive continuations.
+
+   The two statements say that the walk commutes with renaming whenever the
+   rewrite of one node does, and that it keeps scope whenever the rewrite of
+   one node does. The README.md of middle_end/flambda2/rocq/ explains the
+   terms commutes with renaming and keeps scope.
 
    This file is to be reviewed: the two statements. The proofs are in
    FlambdaSpineWalkNamesProofs.v, which needs no review. *)

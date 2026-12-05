@@ -30,67 +30,31 @@
    This file is to be reviewed: [bind_my_closures], against what Simplify
    does (below); [only_closure_of], the check; and the statements.
 
-   What Simplify does. It simplifies the code of a function where it
-   simplifies the set of closures that the function is of, and gives
-   [my_closure], in that code, the type of an alias of the name that the
-   closure is bound to (simplify/simplify_set_of_closures.ml,
-   [dacc_inside_function], the case [Some function_slot]:
-   [T.alias_type_of K.value (Simple.name name)]). Where the set is
-   static, or has just been lifted (FlambdaLiftSpec.v), that name is the
-   symbol of the closure, and every use of [my_closure] in the code
-   becomes the symbol: a recursive function calls itself through its
-   symbol. That is right only where the code so simplified runs for
-   that closure and for no other. It is not inferred here from the new
-   code ids that Simplify gives: there is one new id for each old one
-   across the sets simplified together
-   (simplify/simplify_set_of_closures_context.ml,
-   [compute_old_to_new_code_ids_all_sets]), so sets that had the same
-   code have the same new code. It is a condition, checked
-   ([only_closure_of], below).
+   Simplify gives [my_closure], in the code of a set of closures that it
+   simplifies, the alias type of the name bound to the closure
+   (simplify/simplify_set_of_closures.ml, [dacc_inside_function]). Where
+   the set is static or has just been lifted (FlambdaLiftSpec.v), that name
+   is a symbol, which then replaces every use of [my_closure]. The new code
+   ids do not show that the code runs for that closure only: across the sets
+   that Simplify simplifies together, the map records at most one new code
+   id for each old one (simplify/simplify_set_of_closures_context.ml,
+   [compute_old_to_new_code_ids_all_sets]).
 
-   What is here. [bind_my_closures known e] puts, at the head of the
-   code of each code id that [known] gives a symbol,
+   [bind_my_closures known e] puts [Let my_closure = Symbol s in body] at
+   the head of the code of each code id that [known] maps to a symbol [s],
+   unless [my_closure] is a parameter of the code or the code says that it
+   is not used. Other passes follow the alias and remove the [Let]
+   (FlambdaAliasesSpec.follow_aliases, FlambdaNormaliseSpec.remove_unused_lets).
 
-     Let my_closure = Symbol s in body
-
-   so that [my_closure] is from there on an alias of the symbol;
-   following the alias and removing the [Let] are other passes
-   (FlambdaAliasesSpec.follow_aliases,
-   FlambdaNormaliseSpec.remove_unused_lets, taken into code by
-   FlambdaNormaliseSpec.rewrite_code). Code one of whose parameters is
-   named as its [my_closure] is left alone: the parameter is what the
-   name means there. So is code that says that [my_closure] is not
-   used: a call adds no binding of [my_closure] to the closure called
-   there (FlambdaCallSpec.call_code), and the [Let] would add
-   one.
-
-   It is right only if the closure called is the symbol whenever that
-   code runs. Code that says that [my_closure] is used runs only at a
-   call that has a callee, which is a closure of that code: a call
-   with no callee runs only code that says that it is not used
-   (FlambdaCallSpec.shape_of_no_callee_call), and that code is
-   left alone. Nothing in the model makes the closure the symbol: a
-   code id may be the code of several closures
-   (FlambdaWellFormedSpec.v: two sets of a unit may have the same
-   code), and under other environments the code may be called through
-   a closure that was there already. So this is no rewrite under all
-   environments. For a unit run on its own it is
-   enough that the unit makes one closure only of the code, the static
-   one bound to the symbol, which is what [only_closure_of id s e]
-   checks: no [Let] of [e] makes a closure of a set that has the code
-   [id], in code and in handlers too, and a static binding of a closure
-   whose code is [id] binds [s]. A unit that passes calls the code [id]
-   through [s] only ([only_closure_sound_statement]).
-
-   Which code ids, and which symbols, is a guess of the caller's;
-   nothing is believed of it. The rewrite is used by
-   FlambdaLiftSpec.lift_unit, with the lifting of [Let]s, and it is
-   there that it is said to refine the unit
-   (FlambdaLiftSpec.lift_unit_program_refines_statement): after the
-   [Let] of a closure is lifted, its code is that of one closure, the
-   symbol.
-
-   The proofs are in FlambdaMyClosureProofs.v, which needs no review. *)
+   It is right only if the closure called is the symbol whenever that code
+   runs. A code id may be the code of several closures, so this is no
+   rewrite under all environments. In a unit run on its own that passes
+   [only_closure_of id s e], every call whose callee is a closure of the
+   code [id] has the callee [s] ([only_closure_sound_statement]). The code
+   ids and symbols of [known] are not trusted. FlambdaLiftSpec.v applies
+   the rewrite in [lift_unit] and states that its result refines the unit.
+   The README.md of middle_end/flambda2/rocq/ explains the terms used here.
+   The proofs are in FlambdaMyClosureProofs.v. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -102,8 +66,9 @@ Import ListNotations.
 (* The rewrite                                                              *)
 (* ======================================================================== *)
 
-(* Every binding of code, wherever it is, has [my_closure] bound to the
-   symbol that [known] gives its code id, if it gives one. *)
+(* In each piece of code of [e], at any depth, binds [my_closure] to the
+   symbol that [known] gives the code id, if it gives one, the code says
+   that [my_closure] is used, and no parameter of the code is [my_closure]. *)
 Fixpoint bind_my_closures (known : list (code_id * symbol)) (e : expr)
     : expr :=
   match e with
@@ -166,8 +131,8 @@ Definition named_makes_no_closure_of (id : code_id) (d : named) : bool :=
     true
   end.
 
-(* If the constant is a closure whose code is [id], the symbol bound to
-   it is [s]. The code of a closure of a set is that of its slot. *)
+(* If the constant is a closure whose code is [id], the symbol [sym] bound
+   to it is [s]. The code of a closure of a set is that of its slot. *)
 Definition static_closure_of_is (id : code_id) (s sym : symbol)
     (const : static_const) : bool :=
   match const with
@@ -184,8 +149,8 @@ Definition static_closure_of_is (id : code_id) (s sym : symbol)
     true
   end.
 
-(* The only closure of the code [id] that the expression makes is the
-   static one bound to [s]. Handlers and code are looked into. *)
+(* Every closure of the code [id] that the expression makes, including the
+   closures made in its code and handlers, is the static one bound to [s]. *)
 Fixpoint only_closure_of (id : code_id) (s : symbol) (e : expr) : bool :=
   match e with
   | Let _ _ d body =>
@@ -219,7 +184,7 @@ with code_only_closure_of (id : code_id) (s : symbol) (c : code) : bool :=
   | Code _ _ _ _ _ body => only_closure_of id s body
   end.
 
-(* The check for every code id that is given a symbol. *)
+(* Each code id of [known] passes [only_closure_of] with its symbol. *)
 Definition only_closures_of (known : list (code_id * symbol)) (e : expr)
     : bool :=
   forallb (fun '(id, s) => only_closure_of id s e) known.
@@ -228,9 +193,9 @@ Definition only_closures_of (known : list (code_id * symbol)) (e : expr)
 (* The statements                                                           *)
 (* ======================================================================== *)
 
-(* A unit that passes the check, run on its own, calls the code [id]
-   through the symbol [s] only: in every state of its run that is at a
-   call, if the callee is a closure of the code [id], it is [s]. *)
+(* In a unit run on its own that passes [only_closure_of id s e], if a state
+   of the run is at a call whose callee is a closure of the code [id], the
+   callee is the symbol [s]. *)
 Definition only_closure_sound_statement : Prop :=
   ∀ (id : code_id) (s : symbol) (e : expr) (n : nat) (st : state)
     (ap : apply_expr) (callee : value)
@@ -242,15 +207,14 @@ Definition only_closure_sound_statement : Prop :=
     closure_of (state_statics st) callee = Some (id, value_slots) ->
     callee = Value_symbol s.
 
-(* The rewrite makes no closure: a term passes the check before it if
-   and only if it does after. *)
+(* The rewrite makes no closure: a term passes [only_closure_of] before
+   the rewrite if and only if it passes it after. *)
 Definition bind_my_closures_only_closure_statement : Prop :=
   ∀ (known : list (code_id * symbol)) (id : code_id) (s : symbol)
     (e : expr),
     only_closure_of id s (bind_my_closures known e) = only_closure_of id s e.
 
-(* The rewrite and the check commute with renaming, which goes into
-   code and renames neither code ids nor symbols. *)
+(* The rewrite and the check commute with renaming. *)
 Definition bind_my_closures_equivariant_statement : Prop :=
   ∀ (r : renaming) (known : list (code_id * symbol)) (e : expr),
     rename_expr r (bind_my_closures known e)

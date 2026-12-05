@@ -25,67 +25,38 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* What is known of a static closure whose binding is in sight is used:
-   a value slot is read, and a call is made direct. A normalisation that
-   refines.
+(* A normalisation that uses the closures that [Let_static]s bind.
+   It replaces the projection of a value slot from such a closure by what
+   the slot holds, where the closure has the slot and, if the projection
+   names a function slot, is at it. It makes an indirect call of unknown
+   arity direct when it finds the callee's code id.
 
    This file is to be reviewed: [use_known_closures] and what it is made
    of, which are extracted and run by the validation of
    middle_end/flambda2/tests/semantics/, and the statements.
 
-   Simplify replaces the projection of a value slot from a closure that
-   it knows by what the slot holds
-   (simplify/simplify_unary_primitive.ml, [simplify_project_value_slot],
-   from the type of the closure). A symbol has the type of the closure
-   that it is bound to from its binding on. So where an exported
-   function uses a value that is computed when its module runs, the
-   function's closure becomes a symbol bound to a closure one of whose
-   value slots is the variable of that value, and where the function is
-   then inlined, further down the unit, the projection of the slot from
-   the symbol becomes the variable. Likewise it makes a call of a
-   closure that it knows a direct call of the code of the closure
-   (simplify/simplify_apply_expr.ml, [simplify_function_call], from the
-   type of the callee): where an exported function is given to another
-   and that one is inlined, the call of its argument is a call of a
-   symbol.
+   Simplify does both from the type of a closure that it knows
+   (simplify/simplify_unary_primitive.ml, [simplify_project_value_slot];
+   simplify/simplify_apply_expr.ml, [simplify_function_call]), and a
+   symbol has the type of the closure that it is bound to.
+   FlambdaAliasesSpec.follow_aliases does the same for a variable that a
+   [Let] binds to a closure; [use_known_closures] does it for a symbol
+   that a [Let_static] binds to one.
 
-   FlambdaAliasesSpec.follow_aliases does both for a
-   variable that a [Let] binds to a closure. [use_known_closures] does
-   them for a symbol. It goes through a term keeping, for the symbols
-   that the [Let_static]s passed bind to closures, what they are bound
-   to ([known_closures]). A [Let] of [Project_value_slot slot (Symbol s)]
-   or [Project_value_slot_from project_from slot (Symbol s)], with [s]
-   known to be a closure that has the slot and, for the second, that is
-   at [project_from], becomes a [Let] of what the slot holds
-   ([read_slot_named]); the [Let] stays: its variable is then an alias,
-   which [follow_aliases] follows. An indirect call whose callee is
-   [Symbol s], with [s] known to be a closure, becomes a direct call of
-   the code of that closure ([call_known_closure]); inlining it is
-   another pass (FlambdaNormaliseSpec.inline_calls). Nothing else is
-   rewritten.
+   The pass records the closures of the [Let_static]s that it passes
+   ([known_closures]). Under a binder of a variable it forgets those that
+   hold the variable in a value slot ([forget_slot_var]), so it asks
+   nothing of the names of the term. It goes into the handlers of
+   non-recursive continuations, but not into those of recursive ones nor
+   into code. Inlining the direct calls is the work of another pass,
+   FlambdaNormaliseSpec.inline_calls.
 
-   What a slot holds is a variable, a symbol or a constant of the term
-   where the symbol is bound. Going under a binder of a variable, the
-   closures that have that variable in a value slot are forgotten
-   ([forget_slot_var]): the name stands for something else from there
-   on. So nothing is asked of the names of the term. A handler of a
-   non-recursive continuation is gone into, with what is known where it
-   is defined; the handlers of recursive ones and the bodies of code are
-   left as they are. In code no variable of the unit is in scope; what
-   the unit binds its symbols to with no variable in it is used there
-   by FlambdaKnownSymbolsSpec.fold_known_unit.
-
-   The result refines the term, under all environments
-   ([use_known_closures_refines_statement]): a symbol is bound once, so
-   once the [Let_static] has run the symbol is bound to that closure,
-   whose slot has the value that the variable had, and still has, and
-   whose code is the code named, so that the direct call does what the
-   indirect one did. The pass commutes with renaming, what it knows
-   being renamed with the term ([rename_known_closures], which is to be
-   reviewed).
-
-   The proofs are in FlambdaKnownClosuresProofs.v, which needs no
-   review. *)
+   The result refines the term under all environments. The pass commutes
+   with renaming; for [use_closures_knowing], what is known is renamed by
+   [rename_known_closures], which is also to be reviewed. The README.md of
+   middle_end/flambda2/rocq/ explains the terms normalisation, refinement
+   and commutes with renaming. The proofs are in
+   FlambdaKnownClosuresProofs.v. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -99,11 +70,12 @@ Import ListNotations.
 (* ======================================================================== *)
 
 (* The symbols known to be closures, each with the constant that it is
-   bound to. A symbol may be listed more than once; the first is
-   used. *)
+   bound to. A symbol may be listed more than once; the first entry is
+   the one used. *)
 Definition known_closures : Type := list (symbol * static_const).
 
-(* The closure that a static binding binds a symbol to. *)
+(* The symbol and the closure, if the binding binds a symbol to a
+   closure. *)
 Definition static_closure_made (binding : static_binding)
     : list (symbol * static_const) :=
   match binding with
@@ -119,13 +91,14 @@ Definition static_closure_made (binding : static_binding)
     []
   end.
 
-(* What is known in the body of a [Let_static]: its closures too. *)
+(* What is known in the body of a [Let_static]: its closures, followed by
+   what is known outside it. *)
 Definition closures_under_statics (known : known_closures)
     (bindings : list static_binding) : known_closures :=
   flat_map static_closure_made bindings ++ known.
 
-(* What is known once [x] is bound again: nothing of the closures that
-   have the old [x] in a value slot. *)
+(* What is known under a new binder of [x]: the closures that hold [x] in
+   a value slot are dropped, since [x] names something else there. *)
 Definition forget_slot_var (x : variable) (known : known_closures)
     : known_closures :=
   filter
@@ -133,7 +106,7 @@ Definition forget_slot_var (x : variable) (known : known_closures)
        negb (var_in_static_binding x (Bind_symbol (fst entry) (snd entry))))
     known.
 
-(* The same of parameters, bound one after the other. *)
+(* [forget_slot_var] of each variable of [xs], in order. *)
 Fixpoint forget_slot_vars (xs : list variable) (known : known_closures)
     : known_closures :=
   match xs with
@@ -146,9 +119,8 @@ Fixpoint forget_slot_vars (xs : list variable) (known : known_closures)
 (* ======================================================================== *)
 
 (* The function slot that a static closure is at, and its value slots.
-   A closure of a set of one function, with no function slot named, is
-   at FlambdaValueSpec.unnamed_function_slot, as
-   FlambdaValueSpec.closure_in_set has it. *)
+   A closure of a set of one function, with no function slot named, is at
+   [unnamed_function_slot], as in [closure_in_set] (FlambdaValueSpec.v). *)
 Definition static_closure_slots (const : static_const)
     : option (function_slot * list (value_slot * simple)) :=
   match const with
@@ -161,9 +133,9 @@ Definition static_closure_slots (const : static_const)
     None
   end.
 
-(* What the value slot [slot] of the closure that [closure] is known to
-   be holds; if [project_from] is given, only where the closure is at
-   that function slot. *)
+(* What the value slot [slot] holds in the closure that [closure] is
+   known to be. If [project_from] is given, the closure must be at that
+   function slot. *)
 Definition slot_read (known : known_closures)
     (project_from : option function_slot) (slot : value_slot)
     (closure : simple) : option simple :=
@@ -184,8 +156,9 @@ Definition slot_read (known : known_closures)
   | Var _ | Const _ => None
   end.
 
-(* The projection of a value slot from a known static closure is what
-   the slot holds. *)
+(* Where [slot_read] finds what the slot holds, that replaces the
+   projection. The [Let] stays, and its variable is then an alias, which
+   [follow_aliases] follows. *)
 Definition read_slot_named (known : known_closures) (d : named) : named :=
   match d with
   | Project_value_slot slot closure =>
@@ -228,13 +201,10 @@ Definition callee_code (known : known_closures) (callee : simple)
   | Var _ | Const _ => None
   end.
 
-(* A call of unknown arity of a known static closure is a direct call of
-   its code. A call of known arity is left: it is undefined wherever
-   the code of its callee has not as many parameters as the call has
-   groups of arguments
-   (FlambdaKnownAritySpec.known_arity_other_arity_statement), and
-   nothing here says that it is the direct call. A call with no callee
-   is left. *)
+(* Only an indirect call of unknown arity whose callee has known code
+   becomes direct. A known-arity call is undefined if the argument and
+   parameter arities differ in length
+   (FlambdaKnownAritySpec.known_arity_other_arity_statement). *)
 Definition call_known_closure (known : known_closures) (ap : apply_expr)
     : apply_expr :=
   match
@@ -288,9 +258,9 @@ Definition use_known_closures (e : expr) : expr := use_closures_knowing [] e.
 Definition use_known_closures_refines_statement : Prop :=
   ∀ e : expr, expr_refines e (use_known_closures e).
 
-(* One projection: where the symbol is bound to what the constant makes
-   in the environment at hand, the projection has the value of what the
-   slot is known to hold. *)
+(* The theorem assumes that, for every entry of [known], its symbol is
+   bound in [statics] to what its constant evaluates to under [vars]. Then
+   wherever [d] evaluates to [v], so does [read_slot_named known d]. *)
 Definition read_slot_named_sound_statement : Prop :=
   ∀ (known : known_closures) (statics : static_env) (vars : env)
     (d : named) (v : value),
@@ -302,8 +272,8 @@ Definition read_slot_named_sound_statement : Prop :=
     eval_named statics vars d = Some v ->
     eval_named statics vars (read_slot_named known d) = Some v.
 
-(* One call: under the same condition, the call made direct steps as the
-   call does. *)
+(* Under the same assumption, the call made direct takes the same step as
+   the call. *)
 Definition call_known_closure_sound_statement : Prop :=
   ∀ (known : known_closures) (statics : static_env) (hp : heap)
     (rd : read_record) (vars : env)

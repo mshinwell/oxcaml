@@ -25,33 +25,25 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* A rewrite applied at every node of the spine of a term, the inside
-   first, and what it has of the rewrite.
+(* [walk_spine] applies a rewrite at each node of the spine of a term.
 
    This file is to be reviewed: [walk_spine] and the two statements.
 
-   Many rewrites of the validation go down a term in the same way:
-   into the body of a [Let], of a [Let_set_of_closures] and of a
-   [Let_static], into the handler and the body of a non-recursive
-   [Let_cont], into the body of a recursive one, and not into the
-   handlers of recursive continuations nor into the bodies of code
-   (FlambdaRecHandlersSpec.v and FlambdaNormaliseSpec.rewrite_code take
-   a rewrite there). Each is written as a [Fixpoint] of its own, and
-   each of its laws is proved by an induction of its own that says the
-   same thing: a context around what the induction gives, then what the
-   rewrite does at the node.
+   [walk_spine step e] walks the bodies of [Let], [Let_set_of_closures],
+   [Let_static] and recursive [Let_cont], and the handler and the body of a
+   non-recursive [Let_cont], then applies [step] to the result. It does not
+   go into the handlers of recursive continuations nor into the bodies of
+   code: FlambdaRecHandlersSpec.v and [rewrite_code] take a rewrite there.
 
-   [walk_spine step] is that way of going down, with the rewrite of
-   one node, [step], as an argument: [step] is applied to a node once
-   what is inside the node has been rewritten. The statements say that
-   the walk has a property as soon as the step has it: here, that its
-   result refines the term, or is equivalent to it, under all
-   environments; in FlambdaSpineWalkNamesSpec.v, that it commutes with
-   renaming and that it keeps scope. So a rewrite written as a walk
-   owes its laws for its step only, and a step is not recursive.
+   The first statement says that if the result of [step] always refines its
+   input under all environments, so does the result of the walk; the second
+   says the same of equivalence. FlambdaSpineWalkNamesSpec.v gives the
+   corresponding laws for commuting with renaming and keeping scope. So a
+   rewrite written as a walk needs these laws for its step only, and the step
+   need not recurse.
 
-   The proofs are in FlambdaSpineWalkProofs.v, which needs no
-   review. *)
+   The README.md of middle_end/flambda2/rocq/ explains these terms. The
+   proofs are in FlambdaSpineWalkProofs.v. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.

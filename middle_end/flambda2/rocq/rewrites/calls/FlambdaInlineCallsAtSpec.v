@@ -26,8 +26,8 @@
  ******************************************************************************)
 
 
-(* Inlining the direct calls that stand at chosen places of a term: a
-   normalisation that refines.
+(* This pass refines a term by inlining direct calls at chosen places.
+   The validation applies it as a normalisation.
 
    This file is to be reviewed: [inline_calls_at_paths] and
    [inline_calls_at], which are extracted and run by the validation
@@ -35,62 +35,29 @@
    (FlambdaValidateInliningSpec.v gives the second the term before),
    and the statements.
 
-   FlambdaNormaliseSpec.inline_calls is told the code that it is not
-   to inline, and inlines every other direct call of code that it
-   knows where the tests of an inlining pass: the choice is by code.
-   (A call of code that it is not to inline may still be split,
-   where the test of an over-application passes.) Simplify chooses
-   by call. It inlines one
-   call of a function and leaves another call of the same function in
-   the same body; it unrolls a recursive function at a call that is
-   marked for it, and leaves the other calls of that function; it
-   inlines a function everywhere but in the body of a stub. The
-   validation normalises both terms, the term after as the term
-   before. Of such a unit it can still be that neither choice
-   matches: that the term before with every call of that code
-   inlined does not come to what the term after comes to, nor the
-   term before with every one left.
+   FlambdaNormaliseSpec.inline_calls chooses the calls to inline by
+   code, while Simplify chooses by call: it may inline one call of a
+   function and leave another. Here the choice is by place. A place is
+   a FlambdaLiftSpec.path, counted as in that file and as
+   FlambdaLiftFromCodeSpec.lift_from_code walks the term; a place in
+   code is counted from the body of the code. A call at a chosen place
+   is given to FlambdaNormaliseSpec.inline_apply with no code that is
+   kept from inlining, and the tests of [inline_apply] decide whether
+   it is inlined, split as an over-application or left as it is. Every
+   other call is left as it is. The places are not trusted.
 
-   Here the choice is by place. A place is a FlambdaLiftSpec.path:
-   where a call is in the term, or in the body of the code that it
-   stands in, counted as that file counts and as
-   FlambdaLiftFromCodeSpec.lift_from_code walks. A call that stands
-   at a chosen place is given to FlambdaNormaliseSpec.inline_apply
-   with no code that it is not to inline, and with the code that is
-   known there. That it is chosen does not make it inlined: the
-   tests of [inline_apply] decide. A direct call of code that is
-   known is inlined where the test of an inlining passes
-   (FlambdaNormaliseSpec.inlinable_b), or else where that of the
-   inlining of a tupled call does ([tupled_inlinable_b]); failing
-   both, it is split where the test of an over-application passes
-   ([over_applied_b]); and it is otherwise left as it is. So is a
-   call that is indirect, or whose code is not known. A call at any
-   other place is left as it is, and a chosen place where no call
-   stands changes nothing. The places are a guess of the caller,
-   which is not trusted: the statement holds whatever they are.
+   What is known at a place is the code that the groups of static
+   bindings around it bind, with the bodies that this pass gives that
+   code. In the body of code, the code of its own group is not known:
+   so, in a term whose code ids are distinct, a call of code to itself
+   or to code bound with it is not inlined here
+   (FlambdaInlineSiblingsSpec.inline_sibling_calls is for the second).
+   A call that an inlining brings into the term is left for another
+   application of the pass.
 
-   What is known at a place is, as for [inline_calls], the code that
-   the groups of static bindings around it have bound, with the
-   bodies that this pass has given that code, which need not be
-   those that [inline_calls] would give it. In the body of code it
-   is the code of the groups around the group that binds it, and not
-   the code of its own group. So in a term whose code ids are
-   distinct, a call of code to itself, or to code bound with it, is
-   not inlined here (FlambdaInlineSiblingsSpec.inline_sibling_calls
-   is for the second). Where a group around binds the same code id,
-   it is that code which is known under the id; the statements are
-   of every term.
-
-   One application rewrites the calls of the term as it is given. A
-   call that an inlining brings into the term is at a place of the
-   term that results, and is for another application.
-
-   Why this is not in FlambdaNormaliseSpec.v beside [inline_calls]: a
-   place is a FlambdaLiftSpec.path, and FlambdaLiftSpec.v comes after
-   that file in the order of the files.
-
-   The proofs are in FlambdaInlineCallsAtProofs.v, which needs no
-   review. *)
+   The README.md of middle_end/flambda2/rocq/ explains the terms
+   normalisation, refines, the term before and trusted. The proofs are
+   in FlambdaInlineCallsAtProofs.v. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -99,9 +66,8 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaLiftSpec.
 Import ListNotations.
 
-(* The guess for the code of a term: for a code id, the places of the
-   calls to rewrite in the body of its code, by their paths in the
-   body. *)
+(* The places chosen in code: for a code id, the paths of the calls to
+   rewrite in the body of its code. *)
 Definition calls_in_code : Type := list (code_id * list path).
 
 Definition calls_of (K : calls_in_code) (id : code_id) : list path :=
@@ -110,12 +76,9 @@ Definition calls_of (K : calls_in_code) (id : code_id) : list path :=
   | None => []
   end.
 
-(* The expression with the calls at the paths [sites] rewritten, and
-   with the code that its groups of static bindings bind rewritten:
-   in the body of the code that [K] names, the calls at the paths
-   that [K] gives for it. [at_path] is the path of the expression, and
-   [known] the code that the groups around it have bound, as for
-   FlambdaNormaliseSpec.inline_calls. *)
+(* The expression at the path [at_path], with the calls at [sites]
+   rewritten, and in the body of each code that it binds, the calls at the
+   paths that [K] gives for its code id. [known] is as for [inline_calls]. *)
 Fixpoint inline_calls_at_paths (K : calls_in_code) (sites : list path)
     (known : list (code_id * code)) (at_path : path) (e : expr) : expr :=
   match e with
@@ -171,9 +134,8 @@ Definition inline_calls_at_refines_statement : Prop :=
   ∀ (sites : list path) (K : calls_in_code) (e : expr),
     expr_refines e (inline_calls_at sites K e).
 
-(* The rewrite commutes with renaming: a call is chosen by where it
-   is. The renaming is of variables and continuations, in code too:
-   code ids are not renamed. *)
+(* The rewrite commutes with renaming, since a call is chosen by where
+   it stands. Code ids are not renamed. *)
 Definition inline_calls_at_equivariant_statement : Prop :=
   ∀ (r : renaming) (sites : list path) (K : calls_in_code) (e : expr),
     inline_calls_at sites K (rename_expr r e)

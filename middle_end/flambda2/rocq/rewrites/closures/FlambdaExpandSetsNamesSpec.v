@@ -25,45 +25,31 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* FlambdaExpandSetsSpec.expand_sets commutes with renaming and keeps
-   scope.
+(* FlambdaExpandSetsSpec.expand_sets commutes with renaming and keeps scope.
 
    This file is to be reviewed: the two statements. The proofs are in
-   FlambdaExpandSetsNamesProofs.v, which needs no review.
+   FlambdaExpandSetsNamesProofs.v, which needs no review. The README.md of
+   middle_end/flambda2/rocq/ explains the terms "commutes with renaming"
+   and "keeps scope".
 
-   The rewrite makes no name. The term that FlambdaClosureTermsSpec.let_closures
-   gives binds the variables of the [Let_set_of_closures], each by a
-   [Let], and names the first of them where it projects the others; it
-   names no other variable and no continuation. The rewrite does not
-   come to every binding: it does not go into code that is bound in
-   the body of code (FlambdaExpandSetsSpec.v). Whether it expands a
-   binding that it comes to depends on how many variables and how
-   many functions the binding has and on whether its variables are
-   distinct. A renaming changes none of the three, nor where a
-   binding is in the term. So the rewrite of a renamed term is the
-   rewrite of the term, renamed
-   ([expand_sets_equivariant_statement]).
+   The rewrite makes no name. It does not go into code that is bound in the
+   body of code. At each [Let_set_of_closures] that it comes to, it expands
+   the binding if its variables are distinct and there are as many
+   variables as functions, at least one. The expansion is the term of
+   FlambdaClosureTermsSpec.let_closures, which binds each variable by a
+   [Let] and projects the other closures from the first. A renaming changes
+   none of these conditions, nor where a binding is
+   ([expand_sets_equivariant_statement]). The value slots of the binding
+   are in the first [Let], outside the scope of the variable that it binds
+   ([expand_sets_keeps_scope_statement]).
 
-   "Keeps scope" is FlambdaValidatorEquivarianceSpec.keeps_scope: on a
-   term whose code is closed, the code of the result is closed, and a
-   variable or a continuation that is free in the result is free in
-   the term. Symbols and code ids are not counted. The value slots of
-   the binding are outside the scope of its variables, and in the term
-   of [let_closures] they are in the first [Let], outside the scope of
-   the variable that it binds; the projections name that variable
-   only.
-
-   What the two are for. No validator applies [expand_sets]: a tool
-   applies it to the two terms that it is given before it asks a
-   validator. The statements that a verdict is the same of a pair of
-   terms and of the pair renamed
-   (FlambdaValidatorEquivarianceSpec.validate_unit_renamed_alike_statement
-   and those like it) are of the terms that the validator is given,
-   and ask that the code of the term before is closed. By the first
-   statement here the expansion of a renamed term is the expansion of
-   the term, renamed, and by the second the code of the expansion is
-   closed where the code of the term is. No statement puts the three
-   together. *)
+   No validation applies [expand_sets]: a tool applies it to the two terms
+   that it is given before it asks for a verdict. The statements that a
+   verdict is unchanged by renaming, such as
+   FlambdaValidatorEquivarianceSpec.validate_unit_renamed_alike_statement,
+   ask that the code of the term before is closed. The two statements here
+   are what is needed to apply those statements of the verdict to the terms
+   that the tool is given. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.

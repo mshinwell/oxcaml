@@ -25,9 +25,7 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* Rewriting the bodies of code with what the code states of its
-   parameters: what lets a rewrite that asks what a variable is stated
-   to be work in the body of a function.
+(* Rewriting the bodies of code using what the code states of its parameters.
 
    This file is to be reviewed: [rewrite_code_stated], which the
    validation applies (the rounds
@@ -35,59 +33,28 @@
    tidy_after_round; the tool of middle_end/flambda2/tests/semantics/
    runs the extraction of the validation), and the two statements.
 
-   FlambdaNormaliseSpec.rewrite_code applies a rewrite to the body of
-   every piece of code that a term binds, and gives the rewrite the
-   body alone. A rewrite that tests what is known of a variable
-   (FlambdaStatedScopeSpec.is_stated; decision D25, at parameters)
-   then knows nothing of the parameters of the code, and its test of
-   one of them passes only where the handler states, of the parameter
-   to be taken away, no more than is known of a variable of which
-   nothing is known. Where the handler states more, the rewrite
-   refuses: FlambdaUnaliasRecParamsSpec.unalias_rec_params, say,
-   leaves in the loop that a function has become a parameter that
-   every turn passes on and that the loop is given the parameter of
-   the function for, where the handler of the loop states that the
-   parameter is not null and the code states the same of its own.
+   [rewrite_code] (FlambdaNormaliseSpec.v) gives a rewrite only the body
+   of each piece of code, so a rewrite that asks what a variable is
+   stated to be ([is_stated], FlambdaStatedScopeSpec.v; decision D25)
+   knows nothing of the parameters of the code. [rewrite_code_stated g]
+   is [rewrite_code] for a rewrite [g] that takes what is known of the
+   variables in scope ([stated_in_scope]): at the body of code it gives
+   [g] the subkinds that the code states of its parameters and, if the
+   code uses its closure variable, that the closure is not null
+   ([code_stated]). Nothing is given of the variables bound around the
+   [Let_static]: none of them is in scope in code. Like [rewrite_code],
+   it leaves a body alone where [g] would change whether the body binds
+   something static ([rewrite_code_body]).
 
-   [rewrite_code_stated g] is [rewrite_code] for a rewrite [g] that
-   takes what is known of the variables in scope
-   (FlambdaStatedScopeSpec.stated_in_scope): it gives [g], at the body
-   of code, what the code states of its parameters and that its
-   closure is not null (FlambdaStatedScopeSpec.code_stated). Nothing
-   of the variables bound around the [Let_static] is given: in code
-   no variable of the term is in scope. As [rewrite_code], it goes
-   through the term and the handlers of its continuations, and a body
-   is left alone where the rewrite would change whether it binds
-   something static (FlambdaNormaliseSpec.rewrite_code_body).
+   What is given holds where the body runs: before it enters the body,
+   [call_code] (FlambdaCallSpec.v) checks the arguments against the
+   stated subkinds, and when the code uses its closure variable,
+   [shape_of_call] supplies a callee that is not null. See
+   [code_stated_hold_statement] in FlambdaStatedScopeSpec.v.
 
-   Why what is given holds where the body runs. The body of code runs
-   at a call, under its parameters bound to the arguments and its
-   closure variable bound to the callee, and nothing else. The machine
-   enters code with a closure for callee
-   (FlambdaCallSpec.shape_of_call), which is not null, and tests
-   the arguments against what the code states of its parameters
-   (FlambdaCallSpec.call_code): a call in which one is not of it
-   is undefined before the body. That is
-   FlambdaStatedScopeSpec.code_stated_hold_statement.
-
-   The statements: if [g S] gives, of every term, a term that refines
-   it under the environments in which [S] holds
-   (FlambdaStatedScopeSpec.stated_hold), then [rewrite_code_stated g]
-   refines, under all environments
-   ([rewrite_code_stated_refines_statement]); and the same for a [g]
-   that gives a term that runs the same, with an equivalence
-   ([rewrite_code_stated_equivalent_statement]).
-
-   Not done: what is known of the symbols that the static bindings in
-   scope bind is not given (FlambdaUnboxInScopeSpec.rewrite_code_in_scope
-   gives facts about them to another kind of rewrite).
-
-   That [rewrite_code_stated g] commutes with a renaming where [g]
-   does, and keeps scope where [g] does, is proved for the uses that
-   the validation makes of it and is not stated here.
-
-   The proofs are in FlambdaCodeStatedProofs.v, which needs no
-   review. *)
+   The README.md of middle_end/flambda2/rocq/ explains the terms
+   refinement, equivalent and under all environments. The proofs are in
+   FlambdaCodeStatedProofs.v, which needs no review. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -95,7 +62,8 @@ From OxCamlFlambda2 Require Import FlambdaKindModel FlambdaModel
   FlambdaSemanticsSpec FlambdaNormaliseSpec FlambdaStatedScopeSpec.
 Import ListNotations.
 
-(* [g], given what the code states, applied to the body of code. *)
+(* Applies [g], given what the code states, to the body of the code that
+   a binding binds. *)
 Definition rewrite_code_stated_in_binding
     (g : stated_in_scope -> expr -> expr) (binding : static_binding)
     : static_binding :=
@@ -108,7 +76,9 @@ Definition rewrite_code_stated_in_binding
   | Bind_deleted_code _ | Bind_symbol _ _ => binding
   end.
 
-(* That at the body of every piece of code that a term binds. *)
+(* Applies [rewrite_code_stated_in_binding] to each static binding that
+   it meets in the term and in the handlers of its continuations. It does
+   not enter the bodies of code. *)
 Fixpoint rewrite_code_stated (g : stated_in_scope -> expr -> expr)
     (e : expr) {struct e} : expr :=
   match e with
@@ -134,10 +104,10 @@ with rewrite_code_stated_in_handler (g : stated_in_scope -> expr -> expr)
     Handler params metadata (rewrite_code_stated g handler)
   end.
 
-(* A rewrite that gives, under what is known, a term that refines
-   under the environments in which that holds, refines under all
-   environments when it is applied to the bodies of code with what
-   the code states. *)
+(* If, for every [S], [g S] gives a term that refines its input in every
+   state in which each variable bound both by the state and by [S] has a
+   value of the subkind that [S] gives it ([stated_hold]), then
+   [rewrite_code_stated g] refines its input under all environments. *)
 Definition rewrite_code_stated_refines_statement : Prop :=
   ∀ g : stated_in_scope -> expr -> expr,
     (∀ (S : stated_in_scope) (e : expr) (vars : env) (conts : cont_env)
@@ -147,7 +117,7 @@ Definition rewrite_code_stated_refines_statement : Prop :=
          (State (g S e) vars conts statics hp rd)) ->
     ∀ e : expr, expr_refines e (rewrite_code_stated g e).
 
-(* The same for a rewrite that gives a term that runs the same. *)
+(* The same with equivalence in place of refinement. *)
 Definition rewrite_code_stated_equivalent_statement : Prop :=
   ∀ g : stated_in_scope -> expr -> expr,
     (∀ (S : stated_in_scope) (e : expr) (vars : env) (conts : cont_env)

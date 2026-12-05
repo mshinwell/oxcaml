@@ -31,20 +31,17 @@
    FlambdaValidatorEquivarianceSpec.keeps_scope and
    FlambdaShareProjectionsSpec.share_known_projections.
 
-   The proof that the validator answers the same of renamed terms goes
-   rewrite by rewrite, and uses of each that it keeps scope: on a term
-   whose code is closed the code of the result is closed, and no
-   variable or continuation is free in the result that is not free in
-   the term. The pass replaces a projection by a variable that an
-   enclosing [Let] binds, and that is still what the [Let] bound where
-   it is put, so it keeps scope.
+   The statement says that [share_known_projections] keeps scope. The
+   proof that the validation gives the same verdict on renamed terms
+   takes its rewrites one by one, and uses that each of them keeps
+   scope. This pass replaces a projection by a variable that an
+   enclosing [Let] binds and that still names that binding where it is
+   put, so it keeps scope.
 
-   The statement is in a file of its own, and not in
-   FlambdaShareProjectionsSpec.v, because [keeps_scope] is defined
-   after the validator, which applies the rewrite.
-
-   The proof is in FlambdaShareProjectionsScopeProofs.v, which needs
-   no review. *)
+   The statement has a file of its own because [keeps_scope] is defined
+   after the validation, which applies the rewrite. The proof is in
+   FlambdaShareProjectionsScopeProofs.v. The README.md of
+   middle_end/flambda2/rocq/ explains the term keeps scope. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.

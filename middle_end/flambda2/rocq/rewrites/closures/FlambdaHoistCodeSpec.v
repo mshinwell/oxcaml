@@ -25,68 +25,35 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* The code of a unit bound first: a normalisation of a unit that is run
-   on its own.
+(* A normalisation that binds all the code of a unit at its head.
 
    This file is to be reviewed: [code_bindings], [without_code],
    [closures_in_scope] and [hoist_code], which are extracted and run by
    the validation of middle_end/flambda2/tests/semantics/, and the
-   statements.
+   statements. The proofs are in FlambdaHoistCodeProofs.v, which needs no
+   review. The README.md of middle_end/flambda2/rocq/ explains the terms
+   run on its own and equivalent.
 
-   The two terms of a unit do not bind code in the same places
-   (FlambdaFloatCodeSpec.v says where each does). A function defined
-   after a call that is not inlined, or after a branch that is not
-   resolved, has its closure lifted by Simplify, and its new code bound,
-   in the handler of the continuation that the call or the branch goes
-   to; the conversion from Lambda has bound the code of the unit at its
-   head. FlambdaFloatCodeSpec.float_code takes code to the head of the
-   handler that it is in and no further.
+   The conversion from Lambda binds the code of a unit at its head, and
+   Simplify may bind new code in a handler (FlambdaFloatCodeSpec.v says
+   where each does). [hoist_code] moves the bindings of code of the
+   toplevel of a unit, in handlers too ([code_bindings]), into one group
+   around the rest of the unit ([without_code]). Bindings of deleted code
+   stay for FlambdaNormaliseSpec.drop_deleted_code to remove. The bodies
+   of code and the handlers of recursive continuations are not searched:
+   the machine has no step for a call of code whose body binds something
+   static, or for a recursive [Let_cont] whose handlers do.
 
-   [hoist_code] binds all the code of the toplevel of a unit first: the
-   bindings of code of its groups of static bindings, in handlers too
-   ([code_bindings]), in one group around the unit with those bindings
-   removed ([without_code]). Bindings of deleted code, which bind
-   nothing, stay where they are, for
-   FlambdaNormaliseSpec.drop_deleted_code to remove. The code of
-   functions and the handlers of recursive continuations are not looked
-   into for code to take out: the machine has no step for a call of
-   code, or for a recursive [Let_cont], that binds something static.
-
-   This is no equivalence under all environments, and not one of every
-   unit run on its own. With its code bound first a unit may be defined
-   where it was not: where a closure is called before its code is
-   bound. And it may be undefined where it was defined: a code id that
-   is bound a second time in a handler that is never entered is bound
-   twice in the one group. So three things are checked of the unit,
-   and no code is moved if one fails ([hoist_code] answers [None]).
-   - Its static bindings are outside loops and code
-     (FlambdaWellFormedSpec.statics_outside_loops_and_code), and bind
-     each code id once (FlambdaWellFormedSpec.static_names, of the code
-     ids). These are the first condition of
-     FlambdaWellFormedSpec.well_formed_unit and, of the second, the part
-     about code ids: that each symbol is bound once is not asked, as no
-     binding of a symbol is moved. They are what the invariant of
-     FlambdaWellFormedProofs.v asks, taken for code ids, to say that no
-     code id is bound twice.
-   - The code that is bound first has distinct code ids. This follows
-     from the condition before; it is asked again, of the code in the
-     order in which it is taken out, so that the proof need not relate
-     the two orders.
-   - Every closure is made of code that is bound by then
-     ([closures_in_scope]): a [Let] or a static binding that makes a
-     closure is under the binding of the code of each function of its
-     set, or in the same group. Then no closure of code that is not yet
-     bound exists, and none is called. A call with no callee, which
-     runs the code that it names with no closure in between
-     (FlambdaSemanticsSpec.call_no_callee), is under the binding of
-     that code too.
-
-   A unit that passes is equivalent, run on its own, to the unit with
-   its code first ([hoist_code_program_equivalent_statement]): the two
-   runs are in step, with the same values, and differ only in when the
-   code is bound.
-
-   The proofs are in FlambdaHoistCodeProofs.v, which needs no review. *)
+   Binding code first could make a unit defined where it is undefined,
+   when a closure is called before its code is bound, and could bind a
+   code id twice, when a handler that is never entered binds it again.
+   So [hoist_code] answers [None] unless the static bindings are outside
+   loops and code and bind each code id once, as [well_formed_unit]
+   asks, the code taken out has distinct code ids, and every closure and
+   every direct call with no callee is of code bound by then
+   ([closures_in_scope]). A unit that passes is equivalent, run on its
+   own, to the unit with its code first
+   ([hoist_code_program_equivalent_statement]). *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -106,9 +73,8 @@ Definition is_code (binding : static_binding) : bool :=
   | Bind_deleted_code _ | Bind_symbol _ _ => false
   end.
 
-(* The bindings of code of the groups of static bindings of an
-   expression, those of the handler of a [Let_cont] after those of its
-   body, as a run comes to them. *)
+(* The bindings of code in the [Let_static]s of an expression, those of
+   the body of a [Let_cont] before those of its handler. *)
 Fixpoint code_bindings (e : expr) : list static_binding :=
   match e with
   | Let _ _ _ body | Let_set_of_closures _ _ _ body => code_bindings body
@@ -124,7 +90,7 @@ with handler_code_bindings (h : continuation_handler)
   | Handler _ _ handler => code_bindings handler
   end.
 
-(* The expression with those bindings removed. A group left with no
+(* The expression without those bindings. A [Let_static] left with no
    binding stays. *)
 Fixpoint without_code (e : expr) : expr :=
   match e with
@@ -207,9 +173,8 @@ Definition const_closures_bound (bound : code_id -> bool)
     true
   end.
 
-(* A direct call with no callee names code that [bound] has. Nothing
-   is asked of another call: one that has a callee runs the code of a
-   closure, and one that has none and is not direct is undefined
+(* A direct call with no callee names code that [bound] accepts. Every
+   other call passes; one with no callee that is not direct is undefined
    (FlambdaCallSpec.shape_of_no_callee_call). *)
 Definition call_code_bound (bound : code_id -> bool) (ap : apply_expr)
     : bool :=
@@ -219,17 +184,15 @@ Definition call_code_bound (bound : code_id -> bool) (ap : apply_expr)
     true
   end.
 
-(* The code ids given are bound as well. *)
+(* [bound] with the code ids [ids] added. *)
 Definition bound_with (ids : list code_id) (bound : code_id -> bool)
     : code_id -> bool :=
   fun id => among id ids || bound id.
 
-(* Every closure that the expression makes, by a [Let] or by a static
-   binding, in handlers and in code too, is of code that [bound] has, or
-   that a group of static bindings around it binds, or the group that it
-   is in; and so is the code that a direct call with no callee names. A
-   handler is asked for no more than is bound where its [Let_cont]
-   is. *)
+(* Every closure made in the expression, in handlers and code too, and the
+   code of every direct call with no callee, is of code that [bound]
+   accepts or that a [Let_static] around it binds, its own included. A
+   handler gets only the code that is bound where its [Let_cont] is. *)
 Fixpoint closures_in_scope (bound : code_id -> bool) (e : expr) : bool :=
   match e with
   | Let _ _ d body =>
@@ -284,33 +247,24 @@ Definition hoist_code (e : expr) : option expr :=
 (* The statements                                                           *)
 (* ======================================================================== *)
 
-(* A unit that passes and the unit with its code first, each run on its
-   own from empty environments, behave alike. *)
+(* A unit that passes and the unit with its code first are equivalent,
+   both run on their own. *)
 Definition hoist_code_program_equivalent_statement : Prop :=
   ∀ e e' : expr,
     hoist_code e = Some e' ->
     equivalent (State e [] [] empty_static_env empty_heap no_reads)
       (State e' [] [] empty_static_env empty_heap no_reads).
 
-(* The same of a unit that imports symbols: the two, each run from the
-   static environment of its imports, behave alike. Nothing more is
-   asked: that environment holds no code, so no code id of the unit is
-   bound in it, and the pass moves code only. *)
+(* The same, both run from their imports. No premise is added: the
+   static environment of the imports binds no code. *)
 Definition hoist_code_equivalent_imports_statement : Prop :=
   ∀ (imports : list (symbol * import_class)) (e e' : expr),
     hoist_code e = Some e' ->
     equivalent (State e [] [] (imports_statics imports) empty_heap no_reads)
       (State e' [] [] (imports_statics imports) empty_heap no_reads).
 
-(* The same of the two units followed by something: run from one
-   continuation environment of what may follow a unit
-   (FlambdaObserversSpec.observers: a way out, or a handler with no
-   environment of its own that binds nothing static and names no
-   symbol and no code id), the two behave alike. With no continuation
-   it is the statement above. What may follow names no code id, so it
-   makes no closure of code that the unit has not bound yet; it may
-   call a closure that the unit gave it, whose code the unit has
-   bound. *)
+(* The two units are equivalent when run from their imports with the same
+   continuation environment of observers (FlambdaObserversSpec.observers). *)
 Definition hoist_code_equivalent_observed_statement : Prop :=
   ∀ (imports : list (symbol * import_class)) (conts : cont_env)
     (e e' : expr),
@@ -319,9 +273,9 @@ Definition hoist_code_equivalent_observed_statement : Prop :=
     equivalent (State e [] conts (imports_statics imports) empty_heap no_reads)
       (State e' [] conts (imports_statics imports) empty_heap no_reads).
 
-(* What the check of closures is for. The closures in a value, or in
-   what a symbol is bound to, are of code that [bound] has: every
-   function of the set of each. *)
+(* The invariant that [closures_in_scope] is for. Every closure in a
+   value, or in what a symbol is bound to ([allocated_closures_bound]),
+   is of code that [bound] accepts, for each function of its set. *)
 Fixpoint value_closures_bound (bound : code_id -> bool) (v : value) : bool :=
   match v with
   | Value_const _ | Value_symbol _ | Value_boxed_number _
@@ -357,8 +311,8 @@ Definition allocated_closures_bound (bound : code_id -> bool)
   end.
 
 (* Every closure that the state holds, in a variable, in what a
-   continuation keeps, in a cell of its heap or in what a symbol is
-   bound to, is of code that is bound. *)
+   continuation keeps, in a cell of the heap or in what a symbol is bound
+   to, is of code that the static environment of the state binds. *)
 Definition closures_bound (s : state) : Prop :=
   state_values_all
     (fun statics v => value_closures_bound (code_id_bound statics) v = true)
@@ -366,17 +320,18 @@ Definition closures_bound (s : state) : Prop :=
        allocated_closures_bound (code_id_bound statics) allocated = true)
     s.
 
-(* No state of the run of a unit that passes the check holds a closure
-   of code that is not bound: so none is called. *)
+(* No state of a run of a unit that passes [closures_in_scope], run on
+   its own, holds a closure of code that is not bound, so no such closure
+   is called. *)
 Definition closures_in_scope_run_statement : Prop :=
   ∀ (e : expr) (n : nat) (s : state),
     closures_in_scope (fun _ => false) e = true ->
     run n (State e [] [] empty_static_env empty_heap no_reads) = Step s ->
     closures_bound s.
 
-(* The parts of the pass commute with renaming, which renames no code
-   id; and the check of closures reads no variable and no
-   continuation. *)
+(* [code_bindings] and [without_code] commute with renaming, and renaming
+   does not change the answer of [closures_in_scope]. A renaming renames
+   no code id. *)
 Definition code_bindings_equivariant_statement : Prop :=
   ∀ (r : renaming) (e : expr),
     code_bindings (rename_expr r e)

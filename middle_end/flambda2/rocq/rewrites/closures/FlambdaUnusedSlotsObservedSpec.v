@@ -26,42 +26,29 @@
  ******************************************************************************)
 
 
-(* The removal of unused value slots, of a unit that something follows.
+(* The removal of unused value slots from a unit followed by observers.
 
    This file is to be reviewed: the statement.
 
-   FlambdaUnusedSlotsSpec.drop_unused_slots removes value slots from
-   the static sets of closures of a unit that projects none of them,
-   and is stated of the unit run on its own and from its imports
-   (FlambdaUnusedSlotsSpec.v). Here the unit is followed by something:
-   the unit and the unit without the slots are run from one
-   continuation environment of what may follow a unit
-   (FlambdaObserversSpec.observers), from the static environment of the
-   imports and the empty heap. What may follow is taken at the slots
-   removed: FlambdaObserversSpec.observer asks of a handler that it
-   project none of the slots that it is given, so no slot removed is
-   read after the unit either. A closure that the unit hands on may be
-   a symbol bound to a static set, and what follows may project a slot
-   of it that is kept.
+   [drop_unused_slots] (FlambdaUnusedSlotsSpec.v) removes value slots from
+   the static sets of closures of a unit that projects none of them; that
+   file states refinement for the unit run on its own and for the unit run
+   from its imports. Here the unit and the unit without the slots are run
+   from one continuation environment of observers that project none of the
+   slots removed ([observers], FlambdaObserversSpec.v), from the static
+   environment of the imports and the empty heap. A closure that the unit
+   hands on may be a symbol bound to a static set, and what follows may
+   project a slot of it that is kept.
 
-   The second run refines the first, with the same exits
-   ([drop_unused_slots_refines_observed_statement]): what follows is
-   the same term in the two runs, it has no static set of closures to
-   remove a slot from, and no value changes, as a value does not hold
-   what a symbol is bound to. With no continuation it is
-   FlambdaUnusedSlotsSpec.drop_unused_slots_refines_imports_statement.
-   The two runs then come to results that differ in nothing that an
-   exit is compared by (FlambdaObserversSpec.refines_under_observers,
-   at the slots removed): FlambdaUnusedSlotsObservedProofs.v has that
-   as a lemma.
+   The conclusion is [refines] itself: what follows is the same term in the
+   two runs and has no static set of closures, and no value changes, since
+   a value does not hold what a symbol is bound to. With no continuation
+   the statement is [drop_unused_slots_refines_imports_statement]. The
+   proofs file derives [refines_under_observers] at the slots removed from
+   [drop_unused_slots_refines_observed_statement].
 
-   The statement is in a file of its own because
-   FlambdaObserversSpec.v says what an observer is with the check of
-   FlambdaUnusedSlotsSpec.v ([slots_unused]).
-
-   Whether this is what the verdict on a unit whose value slots are
-   removed is to mean has not been decided (FlambdaObserversSpec.v). No
-   function of the validation changes.
+   The README.md of middle_end/flambda2/rocq/ explains the terms observer,
+   refines and run from its imports.
 
    The proofs are in FlambdaUnusedSlotsObservedProofs.v, which needs no
    review. *)
@@ -73,10 +60,9 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaObserversSpec.
 Import ListNotations.
 
-(* What [drop_unused_slots] gives refines the unit, the two run from one
-   continuation environment of what may follow a unit, none of which
-   projects a slot removed, and from the static environment of the
-   imports. *)
+(* The unit without the slots [dropped] refines the unit, the two run from
+   one continuation environment of observers that project none of
+   [dropped], and from the static environment of the imports. *)
 Definition drop_unused_slots_refines_observed_statement : Prop :=
   ∀ (imports : list (symbol * import_class)) (dropped : list value_slot)
     (conts : cont_env) (e e' : expr),

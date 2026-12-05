@@ -31,18 +31,17 @@
    FlambdaValidatorEquivarianceSpec.keeps_scope and
    FlambdaNeverReturnsSpec.cut_returns.
 
-   The proof that the validation answers the same of renamed terms
-   goes rewrite by rewrite, and uses of each that it keeps scope: on a
-   term whose code is closed the code of the result is closed, and no
-   variable or continuation is free in the result that is not free in
-   the term. The rewrite puts a call under a binding of the call's own
-   return continuation, whose handler is [Invalid] and binds its
-   parameters: nothing is free in the result that was not free in the
-   call. That holds whatever code is known.
+   The README.md of middle_end/flambda2/rocq/ explains the term keeps
+   scope. The statement says that [cut_returns] keeps scope whatever code
+   is known. Around the call, the rewrite binds the call's own return
+   continuation to a handler that binds its parameters and whose body is
+   [Invalid], so nothing is free in the result that is not free in the
+   call. The proof about renaming uses this statement to show that the
+   code of the term before Simplify stays closed after this rewrite.
 
-   The statement is in a file of its own, and not in
-   FlambdaNeverReturnsSpec.v, because [keeps_scope] is defined after
-   the validator, which is to apply the rewrite.
+   [keeps_scope] is defined after the validator, which applies the
+   rewrite, so the statement is in a file of its own and not in
+   FlambdaNeverReturnsSpec.v.
 
    The proof is in FlambdaNeverReturnsScopeProofs.v, which needs no
    review. *)

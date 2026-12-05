@@ -25,11 +25,21 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* In the body of code, what [my_closure] is known to be from its code
-   is used: a call of it or of another closure of its set is made
-   direct, a value slot that every such set gives one symbol or
-   constant is read, and a call of a value slot that every such set
-   gives a closure of one code is made direct.
+(* In the body of code, this rewrite uses what [my_closure] is known to be.
+   In the body of code [id] that is not a stub, uses [my_closure] and has no
+   parameter of that name, [my_closure] is known to be a closure of the code
+   [id]: a call finds the body that it runs by the code of its callee.
+   Of a variable known to be a closure of code [c], the first pass
+   ([know_code_closures]) makes an indirect call of unknown arity direct.
+   For a projection from it that names the function slot [f], it uses what
+   the sets of closures of the unit with [c] at [f] have, where they agree
+   (FlambdaSetsOfCodeSpec.sets_made_have): the code at another function
+   slot, or the symbol or constant in a value slot. The second pass
+   ([know_code_slots]) also knows the code of a projected value slot where
+   every such set records the same closure code there. Simplify knows the
+   same of one set from the type of [my_closure] in its code
+   (simplify/simplify_set_of_closures.ml, [dacc_inside_function] and
+   [type_value_slots_and_make_lifting_decision_for_one_set]).
 
    This file is to be reviewed: [sibling_code], [slot_held] and
    [slot_closure_code], which say what is known; [know_code_closures]
@@ -38,111 +48,16 @@
    validation of middle_end/flambda2/tests/semantics/; and the
    statements.
 
-   What Simplify does. It simplifies the code of a function where it
-   simplifies the set of closures that the function is of, and gives
-   [my_closure], in that code, the type of the closure
-   (simplify/simplify_set_of_closures.ml, [dacc_inside_function]): the
-   code of each function slot of the set, and the types of what the
-   set puts in its value slots. So in that code the projection of
-   another function slot of the set from [my_closure] is a closure of
-   known code, a call of it is direct, and the projection of a value
-   slot that the set gives a symbol or a constant is that symbol or
-   constant. Simplify does it for one set, under the new code that it
-   gives that set.
-
-   The code of the model is bound once and may be the code of several
-   sets. So this goes by the code and the function slot, and asks that
-   every set of the unit which has the code at that function slot
-   agrees (FlambdaSetsOfCodeSpec.sets_made_have, which is checked;
-   nothing is guessed). In the body of code [id] that is no stub, that
-   says that [my_closure] is used and whose [my_closure] is not also a
-   parameter, [my_closure] is known to be a closure of the code [id]:
-   a call finds the body that it runs by the code of its callee, and
-   binds [my_closure] to the callee where the code says that it is
-   used (FlambdaCallSpec.call_code). Of a variable [x] known to
-   be a closure of code [c]:
-
-   - an indirect call of [x] is the direct call of [c];
-   - a variable bound to [Project_function_slot f g (Var x)] is known
-     to be a closure of the code that every set with [c] at [f] has
-     at [g], if there is such a set and they all have the same
-     ([sibling_code]);
-   - [Project_value_slot_from f slot (Var x)] is the symbol or
-     constant that every set with [c] at [f] gives [slot], if there
-     is such a set, they all give the same and, for a symbol, it is
-     in scope ([slot_held]).
-
-   Nothing else is rewritten, and only in the bodies of code. What is
-   known of a variable is its code, a code id; going under a binder
-   of the variable, it is forgotten.
-
-   A second pass goes over the result ([know_code_slots]) and knows
-   one thing more of a variable [x] known to be a closure of code
-   [c]:
-
-   - a variable bound to [Project_value_slot_from f slot (Var x)] is
-     known to be a closure of the code [d], if there is a set with
-     [c] at [f] and every such set gives [slot] a closure in sight
-     of the code [d] ([slot_closure_code];
-     FlambdaSlotsOfCodeSpec.sets_seen_give, which is checked on the
-     sets that the result of the first pass makes).
-
-   The closures that the sets give the slot need not be one closure:
-   a function that captures a closure which an enclosing function
-   makes may hold different closure values on different runs of that
-   function. What is known is their code, so the second pass changes
-   calls only: an indirect call of a variable that is known is the
-   direct call of its code, as in the first pass, and no defining
-   expression is changed. Simplify knows it from the same type of
-   [my_closure]:
-   the type of a value slot there is the type that the simple put in
-   it has where the set is made
-   (simplify/simplify_set_of_closures.ml,
-   [type_value_slots_and_make_lifting_decision_for_one_set]), which
-   for a variable bound to a closure made above is that of a closure
-   of known code. A value slot that the sets give a symbol is not
-   read by the second pass, whatever the symbol is bound to
-   (FlambdaSlotsOfCodeSpec.v says why): where they all give one
-   symbol and it is in scope at the projection, the first pass has
-   put that symbol in the place of the projection.
-
-   The result refines the unit run on its own, from its imports, and
-   followed by what may follow a unit, which is the observers of
-   FlambdaObserversSpec.v at the value slots given, run from the
-   imports (the three statements of [know_own_closures]); and not
-   under all environments, nor followed by any other term: a closure
-   from elsewhere may have the code [c] at [f] beside other code, or
-   with other values in its value slots. What makes it right is that
-   every closure of the run of a unit is of a set that the unit makes
-   (FlambdaSetsOfCodeSpec.state_sets_have,
-   FlambdaSlotsOfCodeSpec.state_slots_give), and that the body of code
-   that says that [my_closure] is used runs only where [my_closure] is
-   a closure of that code
+   [know_own_closures] applies both passes where [groups_whole] holds and
+   leaves the unit as it is otherwise. Its result refines the unit run on
+   its own, from its imports and followed by observers; it keeps scope and
+   commutes with renaming. The refinements rest on two facts of a run:
+   every closure is of a set that the unit makes, and on entry to code that
+   the passes rewrite, [my_closure] is bound to a closure of that code
    (FlambdaContextWhereSpec.let_static_code_refines_from_called_statement).
-   The body of other code also runs with no closure, at a call with no
-   callee (FlambdaCallSpec.shape_of_no_callee_call); it is left
-   as it is.
-   What may follow a unit may call a closure of the unit, and the
-   code of the unit then runs and makes the sets that the unit makes;
-   it names no code id, so it makes no set of its own. A later unit
-   that made sets with a code id of this unit, as one that kept a
-   copy of code of this unit under the code id of this unit would,
-   is not among what may follow: nothing is said of it here. Of a
-   copy under another code id nothing is known by these facts, which
-   go by the code id.
-   A projection of a function slot from a symbol gives the symbol
-   that the static set has for that slot, which is a closure of the
-   set only where the group that binds the set binds all of it; so
-   the rewrite is made only of a unit whose groups do
-   ([groups_whole]), and is the identity of any other.
-
-   The result has its code closed where the unit has, and no free
-   variable or continuation that the unit has not
-   ([know_own_closures_names_statement]); and the rewrite commutes
-   with renaming ([know_own_closures_equivariant_statement]).
-
-   The proofs are in FlambdaClosureOfCodeProofs.v, which needs no
-   review. *)
+   The README.md of middle_end/flambda2/rocq/ explains the terms refines,
+   run on its own, observer, keeps scope and commutes with renaming. The
+   proofs are in FlambdaClosureOfCodeProofs.v, which needs no review. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
@@ -158,7 +73,7 @@ Import ListNotations.
 (* What is known of the sets that have a code at a function slot            *)
 (* ======================================================================== *)
 
-(* The first of the sets that has [c] at [f]. *)
+(* The first set that has the code [c] at the function slot [f]. *)
 Definition set_with_code (sets : list set_made) (c : code_id)
     (f : function_slot) : option set_made :=
   find (fun set => has_code_at c f (fst set)) sets.
@@ -177,7 +92,7 @@ Definition sibling_code (sets : list set_made) (c : code_id)
   | None => None
   end.
 
-(* The symbol or constant that every set with [c] at [f] gives the
+(* The symbol or constant that every set with [c] at [f] puts in the
    value slot, if there is such a set and they agree. *)
 Definition slot_held (sets : list set_made) (c : code_id)
     (f : function_slot) (slot : value_slot) : option simple :=
@@ -201,9 +116,9 @@ Definition slot_held (sets : list set_made) (c : code_id)
    closure. *)
 Definition closure_codes : Type := finite_map code_id.
 
-(* The code of the closure that a named expression gives, where it is
-   known: the projection of a function slot from a variable that is
-   known. *)
+(* The code of the closure that a defining expression gives, where it is
+   known: that of a function slot projected from a variable that is known
+   ([sibling_code]). *)
 Definition closure_code_made (sets : list set_made) (known : closure_codes)
     (d : named) : option code_id :=
   match d with
@@ -225,9 +140,9 @@ Definition codes_under_let (sets : list set_made) (known : closure_codes)
   | None => unbind x known
   end.
 
-(* The projection of a value slot from a variable that is known is what
-   every set with its code gives the slot, unless that is a symbol that
-   is not in scope: [syms] are the symbols in scope. *)
+(* A projection of [slot] from a known [x] at the function slot
+   [project_from] becomes what [slot_held] gives for the code of [x] there,
+   unless that is a symbol not in [syms], the symbols in scope. *)
 Definition read_code_slot (sets : list set_made) (syms : list symbol)
     (known : closure_codes) (d : named) : named :=
   match d with
@@ -246,12 +161,10 @@ Definition read_code_slot (sets : list set_made) (syms : list symbol)
     d
   end.
 
-(* A call of unknown arity of a variable that is known is a direct call
-   of its code. A call of known arity is left: it is undefined wherever
-   the code of its callee has not as many parameters as the call has
-   groups of arguments
-   (FlambdaKnownAritySpec.known_arity_other_arity_statement), and
-   nothing here says that it is the direct call. *)
+(* A call of unknown arity of a known variable becomes a direct call of its
+   code. A call of known arity is left as it is: it is undefined where the
+   code of its callee has another number of parameters
+   (FlambdaKnownAritySpec.known_arity_other_arity_statement). *)
 Definition call_code_closure (known : closure_codes) (ap : apply_expr)
     : apply_expr :=
   match ap_call_kind ap, ap_callee ap with
@@ -268,8 +181,8 @@ Definition call_code_closure (known : closure_codes) (ap : apply_expr)
     ap
   end.
 
-(* What is known once the variables given are bound again: nothing
-   of them. *)
+(* What is known under a binder of the variables [xs]: nothing of
+   them. *)
 Fixpoint forget_code_vars (xs : list variable) (known : closure_codes)
     : closure_codes :=
   match xs with
@@ -308,12 +221,9 @@ with know_in_body_handler (sets : list set_made) (syms : list symbol)
       (know_in_body sets syms (forget_code_vars params known) handler)
   end.
 
-(* The code [id]: in its body, [my_closure] is a closure of [id],
-   unless the code is that of a stub, [my_closure] is also one of its
-   parameters, or the code says that [my_closure] is not used: in
-   that last case a call adds no binding of [my_closure] to the
-   closure called, and still binds the parameters
-   (FlambdaCallSpec.call_code). *)
+(* In code that is not a stub, says that [my_closure] is used and has no
+   parameter of that name, the pass starts with [my_closure] known to be a
+   closure of [id] (FlambdaCallSpec.call_code); other code is left. *)
 Definition know_in_code (sets : list set_made) (syms : list symbol)
     (id : code_id) (c : code) : code :=
   match c with
@@ -335,10 +245,9 @@ Definition know_code_in_binding (sets : list set_made) (syms : list symbol)
   | Bind_deleted_code _ | Bind_symbol _ _ => binding
   end.
 
-(* Every code that the expression binds, in handlers too; not the code
-   that the body of code binds. The symbols in scope are those of
-   FlambdaStaticsInScopeSpec.expr_statics_in_scope, as in
-   FlambdaKnownSlotsSpec.read_slots. *)
+(* The first pass, over every code that the expression binds outside the
+   body of code, handlers included, with the symbols in scope of
+   FlambdaStaticsInScopeSpec.expr_statics_in_scope. *)
 Fixpoint know_code_closures (sets : list set_made) (syms : list symbol)
     (e : expr) {struct e} : expr :=
   match e with
@@ -378,9 +287,8 @@ with know_code_in_handler (sets : list set_made) (syms : list symbol)
 (* A value slot that every set gives a closure of one code                  *)
 (* ======================================================================== *)
 
-(* The code of the closure that every set with [c] at [f] gives the
-   value slot, if there is such a set and each of them gives the slot
-   a closure in sight of that one code
+(* The closure code that every set with [c] at [f] records for the value
+   slot, if there is such a set and they all record the same
    (FlambdaSlotsOfCodeSpec.sets_seen_give). *)
 Definition slot_closure_code (seen : list set_seen) (c : code_id)
     (f : function_slot) (slot : value_slot) : option code_id :=
@@ -393,9 +301,9 @@ Definition slot_closure_code (seen : list set_seen) (c : code_id)
   | None => None
   end.
 
-(* The code of the closure that a named expression gives, where it is
-   known: what [closure_code_made] says, and the projection of a value
-   slot from a variable that is known. *)
+(* The code of the closure that a defining expression gives, where it is
+   known: what [closure_code_made] gives, and for a value slot projected
+   from a variable that is known, what [slot_closure_code] gives. *)
 Definition closure_code_read (sets : list set_made) (seen : list set_seen)
     (known : closure_codes) (d : named) : option code_id :=
   match d with
@@ -417,9 +325,9 @@ Definition codes_under_read (sets : list set_made) (seen : list set_seen)
   | None => unbind x known
   end.
 
-(* The body of code again, with that known too. Only calls are
-   rewritten: an indirect call of a variable that is known is the
-   direct call of its code. No defining expression is changed. *)
+(* The second pass over the body of code. It changes only calls, by
+   [call_code_closure]: the closures need not be identical for their code to
+   be known. *)
 Fixpoint know_slots_in_body (sets : list set_made) (seen : list set_seen)
     (known : closure_codes) (e : expr) : expr :=
   match e with
@@ -452,7 +360,7 @@ with know_slots_in_handler (sets : list set_made) (seen : list set_seen)
       (know_slots_in_body sets seen (forget_code_vars params known) handler)
   end.
 
-(* The code [id], as [know_in_code]. *)
+(* The code [id], as in [know_in_code]. *)
 Definition know_slots_in_code (sets : list set_made) (seen : list set_seen)
     (id : code_id) (c : code) : code :=
   match c with
@@ -473,8 +381,8 @@ Definition know_slots_in_binding (sets : list set_made)
   | Bind_deleted_code _ | Bind_symbol _ _ => binding
   end.
 
-(* Every code that the expression binds, in handlers too; not the code
-   that the body of code binds. *)
+(* The second pass, over every code that the expression binds, in its
+   handlers too; code bound inside the body of code is left as it is. *)
 Fixpoint know_code_slots (sets : list set_made) (seen : list set_seen)
     (e : expr) {struct e} : expr :=
   match e with
@@ -502,10 +410,9 @@ with know_code_slots_in_handler (sets : list set_made)
     Handler params metadata (know_code_slots sets seen handler)
   end.
 
-(* Every group of static bindings of the expression, in handlers and
-   in code too, binds the static sets of closures that it binds whole
-   (FlambdaWellFormedSpec.static_set_whole): each symbol of a set to
-   the closure of the set at that symbol's function slot. *)
+(* Every group of static bindings in the expression, handlers and code
+   included, binds each symbol of its static sets of closures to the closure
+   at the symbol's function slot (FlambdaWellFormedSpec.static_set_whole). *)
 Fixpoint groups_whole (e : expr) : bool :=
   match e with
   | Let _ _ _ body | Let_set_of_closures _ _ _ body => groups_whole body
@@ -534,13 +441,9 @@ with code_groups_whole (c : code) : bool :=
   | Code _ _ _ _ _ body => groups_whole body
   end.
 
-(* The unit with what the closures of its code are known to be used,
-   from the sets that it makes, where its groups bind their static
-   sets whole; the unit as it is otherwise. No symbol is in scope to
-   begin with: those that the unit imports are not known here. Then,
-   of the result, the calls of the value slots that every set gives a
-   closure of one code, from the sets that the result makes, seen from
-   nothing in sight. *)
+(* Both passes, each from the sets that its input makes, where [groups_whole]
+   holds; the unit as it is otherwise. The symbols that the unit imports are
+   not counted in scope. *)
 Definition know_own_closures (e : expr) : expr :=
   if groups_whole e
   then
@@ -552,21 +455,20 @@ Definition know_own_closures (e : expr) : expr :=
 (* The statements                                                           *)
 (* ======================================================================== *)
 
-(* A unit whose groups bind their static sets whole, with what the
-   closures of its code are known to be from sets that include those
-   that it makes, refines the unit, run on its own; whatever the
-   symbols taken to be in scope. *)
+(* Where the groups of a unit bind their static sets whole, the first
+   pass, from sets [sets] that include those that the unit makes and from
+   any symbols [syms], refines the unit, run on its own. *)
 Definition know_code_closures_program_refines_statement : Prop :=
   ∀ (sets : list set_made) (syms : list symbol) (e : expr),
     incl (sets_made e) sets ->
+    (* CR-someday mshinwell: This premise, and the same premise of the next
+       statement, leave out the units whose groups of static bindings do not
+       bind their sets of closures whole. *)
     groups_whole e = true ->
     program_refines e (know_code_closures sets syms e).
 
-(* The same of the calls of the value slots: a unit whose groups bind
-   their static sets whole, with what the closures of its code are
-   known to be from sets that include those that it makes, as made
-   and as seen from nothing in sight, refines the unit, run on its
-   own. *)
+(* The second pass refines the unit in the same way, where [sets] includes
+   the sets that the unit makes and [seen] those that [sets_seen] records. *)
 Definition know_code_slots_program_refines_statement : Prop :=
   ∀ (sets : list set_made) (seen : list set_seen) (e : expr),
     incl (sets_made e) sets ->
@@ -574,42 +476,33 @@ Definition know_code_slots_program_refines_statement : Prop :=
     groups_whole e = true ->
     program_refines e (know_code_slots sets seen e).
 
-(* So what [know_own_closures] gives refines the unit, run on its
+(* The result of [know_own_closures] refines the unit, run on its
    own. *)
 Definition know_own_closures_program_refines_statement : Prop :=
   ∀ e : expr, program_refines e (know_own_closures e).
 
-(* The same of a unit that imports symbols, each run on its own from
-   the same imports (FlambdaImportsSpec.unit_refines): the static
-   environment of the imports has no code, and an import is no
-   closure. *)
+(* The result of [know_own_closures] refines the unit, both run on their
+   own from the imports [imports] (FlambdaImportsSpec.unit_refines). *)
 Definition know_own_closures_refines_imports_statement : Prop :=
   ∀ (imports : list (symbol * import_class)) (e : expr),
     unit_refines imports e (know_own_closures e).
 
-(* The same of the unit followed by what may follow a unit, and by
-   nothing else: the unit and the unit rewritten, run from one
-   continuation environment of the observers of
-   FlambdaObserversSpec.v at the value slots given
-   (FlambdaObserversSpec.observers) and from the static environment
-   of the imports. What follows is the same term in the
-   two runs: it has no code. It makes no set of its own, since it
-   names no code id, so every closure of the run is still of a set
-   that the unit makes. *)
+(* The result of [know_own_closures] refines the unit, both run from a
+   continuation environment [conts] of observers at the value slots [slots]
+   and from the static environment of the imports. *)
 Definition know_own_closures_refines_observed_statement : Prop :=
   ∀ (imports : list (symbol * import_class)) (slots : list value_slot)
     (conts : cont_env) (e : expr),
+    (* CR-someday mshinwell: This premise leaves out a term that follows the
+       unit and makes sets of closures with a code id of the unit, as a later
+       unit that kept a copy of code of the unit under the same code id
+       would. *)
     observers slots conts ->
     refines (State e [] conts (imports_statics imports) empty_heap no_reads)
       (State (know_own_closures e) [] conts (imports_statics imports)
          empty_heap no_reads).
 
-(* The names of the result. Where the code of the unit is closed
-   (FlambdaBindersSpec.code_closed), so is that of the result, and the
-   variables and the continuations that are free in the result are
-   free in the unit: a call keeps its callee, its arguments and its
-   continuations, and what is put in the place of a projection is a
-   symbol or a constant. *)
+(* The rewrite keeps scope. *)
 Definition know_own_closures_names_statement : Prop :=
   ∀ e : expr,
     code_closed e = true ->
@@ -619,11 +512,7 @@ Definition know_own_closures_names_statement : Prop :=
     ∧ incl (free_continuations_of_expr (know_own_closures e))
         (free_continuations_of_expr e).
 
-(* The rewrite commutes with renaming, which renames no symbol, no code
-   id and no slot: the sets that the unit renamed makes are those of
-   the unit with the variables in their value slots renamed, the tests
-   answer the same of them, and what is put in the place of a
-   projection has no variable in it. *)
+(* The rewrite commutes with renaming. *)
 Definition know_own_closures_equivariant_statement : Prop :=
   ∀ (r : renaming) (e : expr),
     know_own_closures (rename_expr r e) = rename_expr r (know_own_closures e).
