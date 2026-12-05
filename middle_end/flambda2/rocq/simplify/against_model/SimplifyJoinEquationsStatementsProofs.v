@@ -106,9 +106,9 @@ Proof.
     (readings_follow_type_env St Rs (follows St Rs tc cr tn nr alias_of Laws)).
 Qed.
 
-(* THE TWO PARTS OF THE LAW, AS THE WALKS USE THEM: what a type held,
-   and what an environment held, reads as at a state, it reads as at
-   a later state. *)
+(* THE TWO PARTS OF THE LAW, AS THE WALKS USE THEM: a reading of a type
+   held, or of an environment held, at a state is a reading of it at a
+   later state. *)
 Lemma type_reads_carried (St : states) (Rs : ocaml_state -> readings)
     (F : type_env_follow St Rs) (s s' : ocaml_state) (t : T.t)
     (m : flambda_type) :
@@ -840,7 +840,7 @@ Proof.
                 exact (no_tags valuation t Htags).
              ++ split; [exact (Hvalues statics valuation v Hvk Hat) | ].
                 exact Hvt.
-        * (* Its subkind says nothing: the equation. *)
+        * (* Its subkind gives no useful information: the equation. *)
           eapply
             (equation_step_later St Rs _ tnm nmr HQ bps0 tys1 te0 nm ty tenv0
                tenv0 (x, (k, sk), t) t _ _ n sc sc (k_add St HK te0 nm ty));
@@ -1429,7 +1429,7 @@ Proof.
                 exact (no_tags valuation t Htags).
              ++ split; [exact (Hvalues statics valuation v Hvk Hat) | ].
                 exact Hvt.
-        * (* Its subkind says nothing: the equation. *)
+        * (* Its subkind gives no useful information: the equation. *)
           eapply
             (equation_step_names_later St Rs _ tnm nmr HQ bps0 tys1 te0 nm
                ty tenv0 tenv0 (x, (k, sk), t) t _ _ n sc sc

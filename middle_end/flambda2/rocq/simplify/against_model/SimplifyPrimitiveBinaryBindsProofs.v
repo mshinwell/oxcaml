@@ -81,7 +81,7 @@ From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
 Import ListNotations.
 
 (* ======================================================================== *)
-(* 1. The table of the dispatcher, by what the primitive reads as           *)
+(* 1. The table of the dispatcher, by the reading of the primitive          *)
 (* ======================================================================== *)
 
 (* A primitive that does not read is not covered: nothing to show. *)
@@ -239,9 +239,9 @@ Qed.
 (* 4. The declared calls                                                    *)
 (* ======================================================================== *)
 
-(* An argument is simplified, at the normal mode: the type returned
-   reads as the type of the argument, and the simple returned as its
-   canonical element. *)
+(* An argument is simplified, at the normal mode: the reading of the
+   type returned is the type of the argument, and the reading of the
+   simple returned is its canonical element. *)
 Lemma argument_simplified (R : readings) (X : expr_readings) :
   accumulator R -> simples R -> primitive_texts X ->
   forall (dacc : DA.t) (o : Simple.t) (tenv : Typing_env.t) (o_m : simple),

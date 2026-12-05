@@ -515,7 +515,7 @@ Proof. intros w c se uacc _. exists (ix_case_of (snd w)). reflexivity. Qed.
 (* 3. The way up, from the way up at each smaller fuel                      *)
 (* ======================================================================== *)
 
-(* A continuation that stays, and the environment that says nothing. *)
+(* A continuation that stays, and the empty environment. *)
 Lemma ix_stays_resolve (uenv : ix_uenv) (k : continuation) (id : nat) :
   ix_stays_cont uenv k -> ix_resolve uenv k id = k.
 Proof.

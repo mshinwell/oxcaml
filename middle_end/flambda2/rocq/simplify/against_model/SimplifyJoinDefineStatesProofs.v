@@ -196,9 +196,6 @@ Proof.
 Qed.
 
 (* ====================================================================== *)
-(* THE PART FROM HERE TO THE END IS THIS FILE AS IT WAS BEFORE THE PART
-   ABOVE WAS PUT IN IT. *)
-
 From Stdlib Require Import ZArith Bool List String.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaMapSpec FlambdaValueSpec FlambdaSemanticsSpec.
@@ -695,9 +692,9 @@ Section The_walk.
 
   (* THE DEFINITION OF A VARIABLE, walked: from a state that holds the
      bound variable, the kind and the five fields of the text, where
-     the bound variable reads from the states after that state and
-     the typing environment of the text reads as [tenv], which does not bind
-     the variable and fits. *)
+     the bound variable has a reading from the states after that state
+     and the typing environment of the text has the reading [tenv], which
+     does not bind the variable and fits. *)
   Lemma define_variable0_walk (extra : bool) (t : DEt.t) (x : BV.t)
       (k : K.t) (tenv : Typing_env.t) (x_m : variable) (n : nat)
       (s : ocaml_state) :
@@ -839,8 +836,8 @@ Section The_walk.
   Qed.
 
   (* THE FOLD: [xs_pre] and [ks_pre] are the variables and the kinds of
-     the parameters gone through, [tenv1] what the typing environment
-     reached reads as. *)
+     the parameters gone through, [tenv1] a reading of the typing
+     environment reached. *)
   Lemma fold_walk (extra : bool) (tenv : Typing_env.t) :
     forall (rest : list BP.t) (xs_pre xs_rest : list variable)
       (ks_pre ks_rest : list (flambda_kind * param_subkind)) (t1 : DEt.t)

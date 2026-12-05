@@ -57,7 +57,7 @@
        by the law of the readings.
      * The parameters read: from the caller's start, by the law of
        the view of the variables.
-     * The types read as aliases of the arguments: the types
+     * The readings of the types are aliases of the arguments: the types
        answered are those of the text of the use (the claim of the
        types of a use, and the law that they follow the states); as
        the text of a use held gives types held, their readings are
@@ -204,9 +204,9 @@ Section Composition.
     exists t. split; [rewrite (F s s' ty Hst Hty); exact Ht | exact Ha].
   Qed.
 
-  (* What the types of a list held fit, as they read at a state: they
-     fit, as they read at a later state, an environment that fits
-     what the first fits. *)
+  (* If every type that fits [tenv] fits [tenv1], and the readings at a
+     state of the types of a list held fit [tenv], their readings at a
+     later state fit [tenv1]. *)
   Lemma types_fit_later (s s' : m_state MC) (tenv tenv1 : Typing_env.t)
       (tys : list (El ty_c))
       (kinds : list (flambda_kind * param_subkind)) :

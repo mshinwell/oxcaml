@@ -106,14 +106,14 @@
      after it ([rl_variable_follows]);
    - [DA.add_variable] at the one type, by its claim
      ([rr_add_any_naked_int64]) with those three: the accumulator
-     answered has for the variable, at the state after, a type that
-     reads as the unknown type of the naked [int64]s. That type is
+     answered has for the variable, at the state after, a type whose
+     reading is the unknown type of the naked [int64]s. That type is
      held there ([rl_variable_type_held]);
    - [SPR.create] with the flag false, by its claim
      ([rr_make_result]): a result made of the term and OF THAT VERY
      ACCUMULATOR. AT THE STATE AFTER [SPR.create] the accumulator has
      the same type for the variable ([rl_variable_follows]) and the
-     type reads as it read ([rl_type_follows]);
+     type has the reading that it had before ([rl_type_follows]);
    - so the [result_correct] at the readings of that state
      ([reinterp_readback_correct]): the decision is that the term
      stays with the unknown type of the naked [int64]s, which is
@@ -134,18 +134,18 @@
      [binds_premises_states], and four that are facts of the model at
      the unknown type of the kind of the primitive (the
      [unknown_fits], [free_variables_unknown], [unknown_tags_hold],
-     [unknown_kind_correct]). It gives an environment [tenv'] that the
-     typing environment of the text of the accumulator answered
-     reads as AT EVERY STATE AFTER THE STATE AFTER THE ADD, and in
+     [unknown_kind_correct]). It gives an environment [tenv'] that is,
+     AT EVERY STATE AFTER THE STATE AFTER THE ADD, a reading of the
+     typing environment of the text of the accumulator answered, and in
      which the [Let] starts;
    - [SPR.create] with the flag false, BY ITS TWO CLAIMS ON THE ONE
      RUN ([rb_make_result] and [rb_flag], joined by the kit's
      [wp_and]): a result made of the term and of that very
      accumulator, with the flag false;
    - AT THE STATE AFTER [SPR.create]: the accumulator of the result
-     reads as [tenv'] (the binding: that state comes after the state
+     has the reading [tenv'] (the binding: that state comes after the state
      after the add); the term of the result is the term given, which
-     reads there as [d] (the start, at that state); [d] runs as [d].
+     has the reading [d] there (the start, at that state); [d] runs as [d].
      So [result_binds_states] with that one [tenv'], and
      [does_not_reify].
    The statement concludes no more than [result_binds_states] and
@@ -163,9 +163,7 @@
    is a primitive. THE EIGHT PREMISES OF THE BINDING ARE HANDED TO THE
    TWO THEOREMS OF THE BINDING and are used nowhere else here. The
    laws of [stays] are a lemma of the kit at the states of record
-   ([Lb]), not a premise. THIS DESCRIBES THE USES IN THIS PROOF; it
-   does not show that a part is necessary, and it says nothing of
-   what the proofs of the binding use of what they are handed.
+   ([Lb]), not a premise.
 
    ONE LEMMA IS A COPY ([made_computed], section 2): the bytes of
    lines 138 to 151 of SimplifyUnaryArithSplitStatesProofs.v, with the
@@ -268,9 +266,6 @@ Proof.
 Qed.
 
 (* ====================================================================== *)
-(* THE PART FROM HERE TO THE END IS THIS FILE AS IT WAS BEFORE THE PART
-   ABOVE WAS PUT IN IT. *)
-
 From Stdlib Require Import ZArith Bool List.
 From Simplify Require Import Port_monad Kit_laws.
 Require Simplify.Simplify_unary_primitive.
@@ -428,8 +423,8 @@ Proof.
   split; [reflexivity | exact Hnamed].
 Qed.
 
-(* A RESULT MADE OF THE TERM, whose accumulator has for [x] a type that
-   reads as the unknown type of the naked [int64]s: the right
+(* A RESULT MADE OF THE TERM, whose accumulator has for [x] a type whose
+   reading is the unknown type of the naked [int64]s: the right
    decision. *)
 Lemma reinterp_readback_correct (R : readings) (term : Named.t)
     (x : Bound_var.t) (tenv : Typing_env.t) (arg_m : simple) (r : SPR.t)

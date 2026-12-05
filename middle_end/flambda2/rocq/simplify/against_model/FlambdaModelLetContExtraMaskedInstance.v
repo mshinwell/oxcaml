@@ -320,8 +320,8 @@ Proof.
 Qed.
 
 (* THE PREMISE ON THE ENVIRONMENT, whole: the one exit of the body by
-   [reuses_k] is with the block; the block and 7 may be passed, and
-   no others; with the parameter and the first extra parameter bound
+   [reuses_k] is with the block; the block and 7 are the only values
+   that may be passed; with the parameter and the first extra parameter bound
    to the block and the second to 7 a run starts under [reuses_env],
    with a valuation that is [reuses_good]; and the handler of the
    term reads there what it reads without the extra parameters. *)
@@ -442,7 +442,7 @@ Qed.
 
 (* THE APPLICATION (the leaf [apply_cont_masked_at]). The argument of
    the application of the term is the block, by the property of the
-   valuation; the block and 7 may be passed, of which the first stays
+   valuation; one may pass the block and 7, of which the first stays
    and is the value of the [Simple] given, THE ARGUMENT ITSELF. The
    rebuilt application is the application. *)
 Lemma reuses_apply :

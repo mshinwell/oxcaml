@@ -40,9 +40,9 @@
    THE LEMMAS.
    - [add_variable_binds_fully]: under the premises of the theorem
      of the binding (SimplifyBindingTermsSpec.v), and where [kept] is
-     kept by [DA.add_variable], what [DA.add_variable] returns reads
-     as an environment of which the form holds ([after_binding], the
-     form with the environment given). It is that theorem, without
+     kept by [DA.add_variable], what [DA.add_variable] returns has a
+     reading of which the form holds ([after_binding], the form with
+     the environment given). It is that theorem, without
      what it says of the record of the uses and of the variable.
    - [created_fully]: a result that [SPR.create] makes of a term that
      reads by [binary_result_reads], with an accumulator that has
@@ -117,7 +117,7 @@ Qed.
 
 (* Under the premises of the theorem of the binding, and where [kept]
    is kept by [DA.add_variable]: the accumulator that [DA.add_variable]
-   returns reads as an environment of which [after_binding] holds. THE
+   returns has a reading of which [after_binding] holds. THE
    PREMISES ARE IN THE ORDER OF [add_variable_starts], so that a proof
    that used that theorem uses this lemma in its place. *)
 Lemma add_variable_binds_fully (R : readings) (X : expr_readings)
@@ -237,7 +237,7 @@ Section Results.
          tenv d dacc r
        /\ does_not_reify r).
 
-  (* A result made of a term that reads as [d'] by
+  (* A result made of a term that has the reading [d'] by
      [binary_result_reads], which does as [d] does, with an
      accumulator that has [binding_after]. *)
   Lemma created_fully (term : Named.t) (d' : named) (dacc' : DA.t) :

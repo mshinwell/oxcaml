@@ -33,10 +33,10 @@
    ([tenv_extends], types/meet/FlambdaMeetEnvProofs.v: the same scope,
    the same earlier levels, the same symbols, every [Simple] of the
    kinds that it had, and every name with its binding time, its name
-   mode and a type of the same kind) and to leave an environment that
-   fits. From the two, [kept_of_extends] has [typing_env_kept] and
-   [simples_in_terms_kept]. The steps are put together by the
-   transitivity of [tenv_extends].
+   mode and a type of the same kind) and to leave an environment of
+   which [typing_env_fits] holds. From the two, [kept_of_extends] has
+   [typing_env_kept] and [simples_in_terms_kept]. The steps are put
+   together by the transitivity of [tenv_extends].
 
    Where the proofs come from. They apply, by name, theorems and
    lemmas of the model:

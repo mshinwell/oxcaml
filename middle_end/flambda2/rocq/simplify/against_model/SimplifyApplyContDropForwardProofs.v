@@ -53,9 +53,9 @@ From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   SimplifyApplyContUpProofs SimplifyApplyContDropProofs.
 Import ListNotations.
 
-(* [EB.rewrite_apply_cont] of a rewrite that reads as a mask, for an
+(* [EB.rewrite_apply_cont] of a rewrite whose reading is a mask, for an
    [Apply_cont] without a trap action whose continuation has a shortcut
-   that reads as [params] and [target]: the [Apply_cont] of [target],
+   whose reading is [params] and [target]: the [Apply_cont] of [target],
    with the kept arguments put for the parameters. *)
 Lemma eb_rewrite_mask_shortcut (R : readings) (X : expr_readings)
     (U : up_readings) (W : rewrite_readings) :

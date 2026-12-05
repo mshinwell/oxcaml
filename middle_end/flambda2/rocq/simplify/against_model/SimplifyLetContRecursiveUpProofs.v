@@ -59,7 +59,7 @@
    2. The case: the data of the [Let_cont]; the calls of the way up
    ([rebuild_let_cont_recursive_calls]); the loop; the continuation
    of the loop; the hypothesis of the induction at an expression
-   that reads as the rest, one unit below; the callback of the body's
+   whose reading is the rest, one unit below; the callback of the body's
    rebuilding; then [up_post] of what the [after_rebuild] is called
    on, from the clause of [asks_up] and the model's rule of the way
    up of a recursive [Let_cont] ([let_cont_rec_rebuilt]).

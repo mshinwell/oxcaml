@@ -51,7 +51,7 @@
    by those two; and to the call under a new continuation whose
    handler states the kind only, at the answers of the top. The
    environment of the use is then given, for its variable, the
-   model's type of the kind [Value] with a subkind that says nothing,
+   model's type of the kind [Value] with no restriction of subkind,
    for a handler that states of its parameter that it is not null:
    at the property that every valuation has, and at the property
    with a list, the tags and the range. Under a property of
@@ -666,7 +666,7 @@ Proof.
 Qed.
 
 (* The type that the variable is given: the model's type of the kind
-   [Value] with a subkind that says nothing. Every value of the kind
+   [Value] with no restriction of subkind. Every value of the kind
    has it. *)
 Definition result_type : flambda_type := unknown_with_subkind Value.
 Definition typed_env : Typing_env.t :=

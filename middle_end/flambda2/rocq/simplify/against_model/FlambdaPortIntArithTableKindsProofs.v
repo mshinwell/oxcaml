@@ -85,8 +85,8 @@ Module Sound
     Let width := int_width kind.
 
     (* A test of a compatible number against one of the three constants:
-       the rest of the computation is run on whether the number reads as
-       that constant. *)
+       the rest of the computation is run on whether the reading of the
+       number is that constant. *)
     Lemma test_of_a_constant {B : Type} (constant : M Num.t) (c : Z)
         (this_side : Num.t) (k : bool -> M B) (R : B -> Prop) :
       constant_reads_as value compatible constant c ->

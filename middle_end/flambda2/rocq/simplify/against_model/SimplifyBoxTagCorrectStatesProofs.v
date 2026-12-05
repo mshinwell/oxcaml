@@ -70,12 +70,12 @@
      ([rl_variable_follows]);
    - [DA.add_variable] by the claim, with those and the reading of
      [ty]: the accumulator answered has for the variable, at the
-     state after, a type that reads as [ty_res]. That type is held
+     state after, a type that has the reading [ty_res]. That type is held
      there ([rl_variable_type_held]);
    - [SPR.create] with the flag true, by its claim: a result made of
      the term and OF THAT VERY ACCUMULATOR. At the state after
      [SPR.create] the accumulator has the same type for the variable
-     ([rl_variable_follows]) and the type reads as it read
+     ([rl_variable_follows]) and the type has the reading that it had
      ([rl_type_follows]);
    - so the [result_correct] at the readings of that state
      ([made_correct]): the decision is that the term stays with the
@@ -94,7 +94,7 @@
    model's [box_number_typed] and [box_number_satisfied], as in the
    proof in the tree).
    ROW 167. [T.tag_immediate] of the type of the argument, by its
-   claim at the reading of the start: the type made reads as
+   claim at the reading of the start: the type made has the reading
    [tag_immediate ty_m]. BY THE MODEL'S [must_be_singleton] OF THAT
    TYPE, three cases:
    - it shows the one constant [c]: the lemma with
@@ -232,9 +232,6 @@ Proof.
 Qed.
 
 (* ====================================================================== *)
-(* THE PART FROM HERE TO THE END IS THIS FILE AS IT WAS BEFORE THE PART
-   ABOVE WAS PUT IN IT. *)
-
 From Stdlib Require Import ZArith Bool List.
 From Simplify Require Import Port_monad Kit_laws.
 Require Simplify.Simplify_unary_primitive.
@@ -361,7 +358,7 @@ End The_calls.
 (* ======================================================================== *)
 
 (* A RESULT MADE OF THE TERM, whose accumulator has for [x] a type that
-   reads as a type that every value of [d] has: the right
+   has as its reading a type that every value of [d] has: the right
    decision. *)
 Lemma made_correct (R : readings) (term : Named.t) (x : Bound_var.t)
     (tenv : Typing_env.t) (d : named) (ty_res : flambda_type) (r : SPR.t)
@@ -405,9 +402,9 @@ Section The_correct.
            (SPR.create term try_reify dacc)
            (fun _ r _ => result_made_of r term dacc)).
 
-  (* [DA.add_variable] of a type that reads as [ty_m], then [SPR.create]
-     with the flag true, from a state [s] after the state [s0] of the
-     call of the text. *)
+  (* [DA.add_variable] of a type that has the reading [ty_m], then
+     [SPR.create] with the flag true, from a state [s] after the state
+     [s0] of the call of the text. *)
   Lemma add_then_create_correct (dacc : DA.t) (term : Named.t)
       (x : Bound_var.t) (tenv : Typing_env.t) (d : named) (ty : T.t)
       (ty_m ty_res : flambda_type) (s0 : ocaml_state) (n : nat)

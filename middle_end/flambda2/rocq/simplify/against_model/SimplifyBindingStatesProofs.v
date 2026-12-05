@@ -538,9 +538,9 @@ Ltac carry_te F L H :=
 (* 4. The theorem                                                           *)
 (* ======================================================================== *)
 
-(* THE WALK: the premises of the theorem; of the environment that the
-   accumulator returned reads as at the state after, that the variable
-   is in scope in terms under it, and that the [Let] starts. *)
+(* THE WALK: the premises of the theorem; of the reading of the
+   accumulator returned at the state after, that the variable is in
+   scope in terms under it, and that the [Let] starts. *)
 Lemma add_variable_walk :
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)

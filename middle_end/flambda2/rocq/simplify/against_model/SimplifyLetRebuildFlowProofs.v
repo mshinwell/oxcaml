@@ -177,7 +177,7 @@ Proof.
           (BPd.Singleton xb) values_Bound_pattern L).
   held_unsome Hxb.
   (* The rewrite of the debugging information, if any: a binding of the
-     same variable to a term that reads as [d'], with its names. *)
+     same variable to a term whose reading is [d'], with its names. *)
   apply (wp_post _ _
            (fun a s5 =>
               exists (snn1 : SNd.simplified_named) (cm1 : CMd.t)

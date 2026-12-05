@@ -39,10 +39,11 @@
    it calls [Expr.descr], which answers a [Let] (the reading), and the
    declared [simplify_let] on [simplify_expr] at a fuel that is below
    (its text). [Let.pattern_match] gives an opening that is shown
-   (the reading), which reads as a variant of the term. The three
+   (the reading), which has a variant of the term as its reading. The three
    functions of the accumulator that the text calls keep its typing
    environment and its record of the uses (their texts), so the
-   accumulator reads as before and the uses are those of before. An
+   accumulator has the readings that it had before and the uses are
+   those of before. An
    Invalid answer of [simplify_named]: the simplified expression is
    the terminator Invalid (the group [let_results]), no use is new,
    the accumulator is the one given ([kept] is reflexive), and the
@@ -51,8 +52,8 @@
    the kind on a run in range) shows its exits with no use
    ([no_value_goes_wrong] of SimplifyNamedBindsAsProofs.v, which is
    the model's [let_wrong]; [wrong_exits_shown]). A result: the
-   premise gives ONE environment that the accumulator that goes to
-   the body reads as, and the hypothesis on the fuels below is used
+   premise gives ONE environment that is a reading of the accumulator
+   that goes to the body, and the hypothesis on the fuels below is used
    at the body under it; the function that the body is given makes
    the simplified [Let], whose parts the group [let_results] gives;
    the model says that the exits of the body are those of the [Let]
@@ -82,16 +83,16 @@
    primitive: there, what [simplify_named] returns is given by its
    text (the group [named_text]) and by the theorem of
    SimplifyNamedBinaryBindsFullyProofs.v, of the accumulator that
-   [DA.get_and_clear_lifted_constants] returned, which reads as the
+   [DA.get_and_clear_lifted_constants] returned, which has the readings of the
    one given. THAT THEOREM IS TAKEN AT THE RELATION [kept_with_uses]:
    [kept], and the record of the uses is the same. The three calls
    that the theorem asks to keep its relation keep the record of the
    uses (their texts: the section 2), so the relation has the
    premises of the theorem where [kept] has them. Its conclusion
    gives what is kept ([named_binds_fully_gives_as]), that the uses
-   are kept, [kept], and one environment that the accumulator of the
-   result reads as; the two calls that follow keep the reading, and
-   the premise on the body is used at that environment. *)
+   are kept, [kept], and one environment that is a reading of the
+   accumulator of the result; the two calls that follow keep the
+   reading, and the premise on the body is used at that environment. *)
 
 From Stdlib Require Import ZArith Bool List.
 From Simplify Require Import Port_monad Kit_laws.

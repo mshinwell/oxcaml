@@ -77,7 +77,7 @@ Local Open Scope Z_scope.
 Definition is_number (pr : Comp_result.t) : Prop :=
   exists e : Imm.t, pr = Comp_result.Exactly e.
 
-(* The set has a number that reads as [r]. *)
+(* The set has a number whose reading is [r]. *)
 Definition has (Q : result_readings) (s : Comp_result.Set_.t) (r : Z)
     : Prop :=
   exists e : Imm.t, In (Comp_result.Exactly e) s /\ result_value Q e = r.
@@ -137,10 +137,10 @@ Definition named_for (R : readings) (Q : result_readings) (term : Named.t)
   end.
 
 (* The type and the simple that the check takes next, on a set of
-   numbers. With a simple: every element reads as the integer of one
-   number, of which the simple is the constant. Without: the type reads
-   as the type of a list of integers, which is no alias and has what
-   every element reads as. *)
+   numbers. With a simple: the reading of every element is the integer
+   of one number, of which the simple is the constant. Without: the
+   reading of the type is the type of a list of integers, which is no
+   alias and has the reading of every element. *)
 Definition type_for (R : readings) (Q : result_readings)
     (s : Comp_result.Set_.t) (p : T.t * option Simple.t) : Prop :=
   match snd p with
@@ -223,7 +223,7 @@ Section Under_the_contracts.
   (* ---------------------------------------------------------------- *)
 
   (* Where the comparison of a number with an element answers 0, the
-     element is a number that reads as the same integer. *)
+     element is a number whose reading is the same integer. *)
   Lemma compare_zero (e : Imm.t) (pr' : Comp_result.t) :
     if_returns (Comp_result.compare (Comp_result.Exactly e) pr')
       (fun c =>
@@ -240,7 +240,8 @@ Section Under_the_contracts.
   Qed.
 
   (* The set after [add] of a number: nothing is lost, nothing else is
-     there, and the set has a number that reads as the new one. *)
+     there, and the set has a number whose reading is that of the new
+     one. *)
   Lemma add_keeps (e : Imm.t) :
     forall s : Comp_result.Set_.t,
       if_returns (Comp_result.Set_.add (Comp_result.Exactly e) s)
@@ -279,8 +280,9 @@ Section Under_the_contracts.
   (* The operation on two numbers                                     *)
   (* ---------------------------------------------------------------- *)
 
-  (* On two numbers that fit and read in range, at the 64-bit width: a
-     number is answered, and it reads as the model's comparison. *)
+  (* On two numbers that fit and whose readings are in range, at the
+     64-bit width: a number is answered, and its reading is the model's
+     comparison. *)
   Lemma op_correct (behaviour : P.comparison_behaviour P.signed_or_unsigned)
       (c1 c2 : Num.t) :
     fits R c1 ->
@@ -331,8 +333,8 @@ Section Under_the_contracts.
         m_ret; exists e; (split; [reflexivity | ]); rewrite He; exact Hc.
   Qed.
 
-  (* The type where nothing more is known, at the 64-bit width: it
-     reads as the type of the naked immediates of a list that is no
+  (* The type where nothing more is known, at the 64-bit width: its
+     reading is the type of the naked immediates of a list that is no
      alias and has every result of the comparison. *)
   Lemma unknown_type
       (behaviour : P.comparison_behaviour P.signed_or_unsigned) :
@@ -423,7 +425,7 @@ Section Under_the_contracts.
     Local Abbreviation possible1 := (possible_tagged_immediate tenv ty1_m).
     Local Abbreviation possible2 := (possible_tagged_immediate tenv ty2_m).
 
-    (* The accumulator reads as the environment. *)
+    (* The environment is a reading of the accumulator. *)
     Lemma accumulator : accumulator_reads R dacc tenv.
     Proof. destruct Hin as (Hacc & _). exact Hacc. Qed.
 
@@ -576,8 +578,8 @@ Section Under_the_contracts.
     (* ------------------------------------------------------------ *)
 
     (* On a set of numbers that has, for every pair of numbers that the
-       two arguments may be, a number that reads as the comparison of
-       the pair: the result is right. *)
+       two arguments may be, a number whose reading is the comparison
+       of the pair: the result is right. *)
     Lemma check_correct (denv : DE.t) (kind : K.t) :
       forall s : Comp_result.Set_.t,
         (forall pr : Comp_result.t, In pr s -> is_number pr) ->
@@ -734,7 +736,7 @@ Section Under_the_contracts.
        answers that it cannot simplify; [unknown] and [check] are what
        Simplify does where the fold gives no set, and with the set that
        it gives. The fold gives a set only of a set of known numbers
-       that reads as empty, and then the empty one. *)
+       whose reading is empty, and then the empty one. *)
     Lemma one_side_correct (denv : DE.t) (unknown : unit -> M SPR.t)
         (check : Comp_result.Set_.t -> M SPR.t)
         (table : Num.t -> M (answer Imm.t)) (nums : Num.Set_.t)

@@ -39,8 +39,8 @@
    load from a constant has no value
    (FlambdaModelBlockLoadRunsProofs.v). Where it is not, the declared
    [SPR.create_unknown] runs as its text (the claim of text), and the
-   proof steps through that text: the type reads as the unknown type
-   of the kind of the values; the theorem of SimplifyBindingProofs.v
+   proof steps through that text: the type has as its reading the unknown
+   type of the kind of the values; the theorem of SimplifyBindingProofs.v
    gives the start of the run ([add_variable_starts]), with the
    model's facts that every value of a load has that type and that
    the type fits every environment; and the text of [create] makes
@@ -147,7 +147,7 @@ Section Under_the_contracts.
   (* -------------------------------------------------------------- *)
 
   (* Of a result as the text has it: it is Ok, its term is the term
-     given, its flag is false, and its accumulator reads as an
+     given, its flag is false, and its accumulator has as a reading an
      environment that follows the [Let]. *)
   Let kept (rt : Simplify.Simplify_primitive_result.t) : Prop :=
     match rt with

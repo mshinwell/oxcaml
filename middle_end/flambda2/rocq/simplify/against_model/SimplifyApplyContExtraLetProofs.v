@@ -100,7 +100,7 @@ Qed.
 (* The readings, item by item                                               *)
 (* ======================================================================== *)
 
-(* A binding of the text reads as a [Let] of the model. *)
+(* The reading of a binding of the text is a [Let] of the model. *)
 Definition binding_reads (I : inline_readings)
     (PRt : Simplify.decl.Flambda.Named.t -> FlambdaModel.named -> Prop)
     (bi : Bt) (lt : Lt) : Prop :=
@@ -166,7 +166,8 @@ Qed.
 (* The text of the rewrite                                                  *)
 (* ======================================================================== *)
 
-(* [make_rewrite] at a use whose extra arguments read: no invariant,
+(* [make_rewrite] at a use whose extra arguments have a reading: no
+   invariant,
    the arguments kept then the extra arguments kept, and the bindings
    of the [Let]s, LAST FIRST. *)
 Lemma make_rewrite_lets (R : readings) (X : expr_readings) (U : up_readings)

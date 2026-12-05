@@ -146,7 +146,7 @@ Section Under_the_contracts.
   Local Abbreviation possible1 := (possible_tagged_immediate tenv ty1_m).
   Local Abbreviation possible2 := (possible_tagged_immediate tenv ty2_m).
 
-  (* The accumulator reads as the environment. *)
+  (* The accumulator has the environment as its reading. *)
   Lemma accumulator : accumulator_reads R dacc tenv.
   Proof. destruct Hin as (Hacc & _). exact Hacc. Qed.
 
@@ -159,8 +159,8 @@ Section Under_the_contracts.
     Typing_env.mem_simple (Some Name_mode.normal) tenv arg2_m = true.
   Proof. exact (argument_typed_may_occur tenv arg2_m ty2_m Hwf Hty2). Qed.
 
-  (* The term that Simplify is given is a primitive that reads as the
-     operation. *)
+  (* The term that Simplify is given is a primitive that has the
+     operation as its reading. *)
   Lemma term_is_a_primitive :
     exists (prim : P.t) (dbg' : Debuginfo.t),
       term = Simplify.decl.Flambda.Prim prim dbg'
@@ -352,10 +352,10 @@ Section Under_the_contracts.
   (* The variable of the result gets a type                         *)
   (* -------------------------------------------------------------- *)
 
-  (* With a type that reads as one that the function may give, and that
-     every value of the operation has: the accumulator returned reads
-     as an environment under which a run starts once the operation has
-     run. *)
+  (* With a type whose reading is one that the function may give, and
+     that every value of the operation has: the accumulator returned has
+     as its reading an environment under which a run starts once the
+     operation has run. *)
   Lemma variable_starts (ty : T.t) (ty_m : flambda_type) :
     type_reads R ty ty_m ->
     arith_result_type arg1_m arg2_m ty_m ->
@@ -680,7 +680,7 @@ Section Under_the_contracts.
         m_with (make_simple R HM (if first then arg1 else arg2)) as named'
           ->.
         exact (created_simple dacc' _ _ tenv' Hother Hruns Hacc' Hstarts).
-      + (* Every element reads as the integer of one number. *)
+      + (* Every element has as its reading the integer of one number. *)
         m_with
           (variable_starts ty _ Hty (or_introl (ex_intro _ l eq_refl))
              (these_runs l

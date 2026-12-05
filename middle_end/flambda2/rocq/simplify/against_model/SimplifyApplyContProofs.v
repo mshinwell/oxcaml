@@ -841,7 +841,7 @@ Proof.
   exact E.
 Qed.
 
-(* The accumulator's environment, as its text has it, reads as [tenv]. *)
+(* The accumulator's environment, as its text has it, has the reading [tenv]. *)
 Lemma accumulator_text_env (R : readings) (X : expr_readings) :
   texts X ->
   forall (dacc : Simplify.decl.Downwards_acc.t)

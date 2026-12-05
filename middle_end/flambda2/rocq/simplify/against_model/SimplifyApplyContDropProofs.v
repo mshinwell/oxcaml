@@ -89,7 +89,7 @@ Proof.
     + exact (IH usage mask Hm).
 Qed.
 
-(* The extra arguments of a use, for a rewrite that reads as a mask:
+(* The extra arguments of a use, for a rewrite whose reading is a mask:
    the empty list, whether none is recorded or the empty list is. *)
 Lemma extra_args_none (R : readings) (X : expr_readings)
     (W : rewrite_readings) :
@@ -111,7 +111,7 @@ Proof.
   - intros p. rewrite Hextra. m_ret. reflexivity.
 Qed.
 
-(* [make_rewrite] of a rewrite that reads as a mask: no extra binding,
+(* [make_rewrite] of a rewrite whose reading is a mask: no extra binding,
    and the arguments kept. *)
 Lemma make_rewrite_mask (R : readings) (X : expr_readings)
     (W : rewrite_readings) :
@@ -144,7 +144,7 @@ Proof.
   intros l' ->. m_ret. rewrite app_nil_r. reflexivity.
 Qed.
 
-(* [EB.rewrite_apply_cont] of a rewrite that reads as a mask, for an
+(* [EB.rewrite_apply_cont] of a rewrite whose reading is a mask, for an
    [Apply_cont] without a trap action whose continuation has no
    shortcut: the [Apply_cont] with the arguments kept. *)
 Lemma eb_rewrite_mask (R : readings) (X : expr_readings) (U : up_readings)

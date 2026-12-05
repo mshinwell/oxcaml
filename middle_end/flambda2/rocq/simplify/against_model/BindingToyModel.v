@@ -127,7 +127,7 @@ Proof.
   - intros _. apply tag_free_tags. exact (defined_tag_free tenv x k Htf).
 Qed.
 
-(* The definition keeps an environment that fits. *)
+(* The definition keeps an environment of which [typing_env_fits] holds. *)
 Lemma defined_kept (tenv : Typing_env.t) (x : variable) (k : flambda_kind) :
   Typing_env.mem None tenv (Name_var x) = false ->
   typing_env_fits tenv ->

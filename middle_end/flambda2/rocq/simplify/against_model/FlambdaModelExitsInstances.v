@@ -40,7 +40,7 @@
    handler goes wrong, and one whose handler is one application.
    For a continuation that stays: a [Let_cont] whose handler accepts
    the value of the exit of its body, and one whose handler does not
-   (under the earlier form of answers the term that its body is
+   (under the answers [answers_dropping], the term that its body is
    rebuilt to here is not a rebuilding of that body, and that is
    proved). For a [Let_cont] that is not made
    again: one whose continuation has no use, and one whose body is

@@ -28,7 +28,7 @@
 (* The proof of [gnames_view_reads_statement]
    (SimplifyEquationClaimsSpec.v): through the view made of a reading
    of names that answers at most one name, with the equality of names,
-   a name reads as [n] exactly where the reading answers [n].
+   a name has the reading [n] exactly where the reading answers [n].
 
    This file follows no file of the compiler. *)
 

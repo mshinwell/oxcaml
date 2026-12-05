@@ -173,7 +173,7 @@ Proof.
        o ht use tenv_use args symbols Htexts Hgroups Hgood Hsym Hht Hhe Hou)
     as (target & Hreads & Hmade).
   destruct (Hrest target Hreads Hmade) as (r1 & r3 & rA & r5).
-  (* THE ACCUMULATOR OF THE CALL ON THE HANDLER READS AS [target]. *)
+  (* THE ACCUMULATOR OF THE CALL ON THE HANDLER HAS THE READING [target]. *)
   pose proof
     (handler_accumulator_reads starts Rs Xs Us Ws _ tr ht L TF TH Hdenv Hdacc
        Hvt Kflow Kfold Hclaims Hte Hht target Hreads)

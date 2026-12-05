@@ -113,7 +113,7 @@ Section Under_the_contracts.
              Hexec).
   Qed.
 
-  (* [SPR.create_unknown] of the term at a kind that reads as the result
+  (* [SPR.create_unknown] of the term at a kind whose reading is the result
      kind of its primitive: a result that is right. *)
   Lemma create_unknown_correct (term : Named.t) (p : prim)
       (args : list FlambdaModel.simple) (dacc : DA.t) (tenv : Typing_env.t)
@@ -147,7 +147,7 @@ Section Under_the_contracts.
   Qed.
 
   (* [SPR.create] of the term with an accumulator that has for [x] a
-     type that reads as the unknown type of the result kind of its
+     type whose reading is the unknown type of the result kind of its
      primitive: a result that is right. *)
   Lemma create_unknown_typed_correct (term : Named.t) (p : prim)
       (args : list FlambdaModel.simple) (b : bool) (dacc' : DA.t)
@@ -177,7 +177,7 @@ Section Under_the_contracts.
     - exact (unknown_kind_correct tenv p args).
   Qed.
 
-  (* [SPR.create] of the term: NOT COVERED, the term is kept. *)
+  (* [SPR.create] of the term: the term is kept. *)
   Lemma create_computed (term : Named.t) (b : bool) (dacc' : DA.t) :
     (exists (prim : P.t) (dbg : Debuginfo.t),
        term = Simplify.decl.Flambda.Prim prim dbg) ->
@@ -194,7 +194,7 @@ Section Under_the_contracts.
     exact Hnamed.
   Qed.
 
-  (* [SPR.create_invalid]: NOT COVERED, the result is Invalid. *)
+  (* [SPR.create_invalid]: the result is Invalid. *)
   Lemma create_invalid_not_shown (dacc : DA.t) :
     if_returns (SPR.create_invalid dacc) invalid_not_shown.
   Proof.
@@ -230,7 +230,7 @@ Proof.
   unfold Simplify.Simplify_unary_primitive.Unary_int_arith.simplify.
   m_any te. m_any answer.
   destruct answer as [ints | | ].
-  - (* Known: NOT COVERED, Simplify computes. *)
+  - (* Known: Simplify computes. *)
     unfold seq. m_assoc. m_any is_empty_answer. m_any unit_answer.
     cbv zeta. m_any possible_results. m_any ty. m_any dacc'.
     m_weaken (create_computed R HM term true dacc' Hprim) as r Hr.
@@ -244,7 +244,7 @@ Proof.
          Hacc Hnot_bottom Hfresh)
       as r Hr.
     left; exact Hr.
-  - (* Invalid: NOT COVERED. *)
+  - (* Invalid. *)
     m_weaken (create_invalid_not_shown R HM dacc) as r Hr.
     right; right; exact Hr.
 Qed.
@@ -317,8 +317,7 @@ Proof.
   unfold U.simplify_string_length.
   m_any te. m_any answer.
   destruct answer as [str_infos | | ].
-  - (* Known: NOT COVERED, Simplify computes the lengths, or knows no
-       string. *)
+  - (* Known: Simplify computes the lengths, or knows no string. *)
     m_any is_empty. destruct is_empty.
     + m_weaken (create_invalid_not_shown R HM dacc) as r Hr.
       right; right; exact Hr.
@@ -334,7 +333,7 @@ Proof.
          Hnot_bottom Hfresh)
       as r Hr.
     left; exact Hr.
-  - (* Invalid: NOT COVERED. *)
+  - (* Invalid. *)
     m_weaken (create_invalid_not_shown R HM dacc) as r Hr.
     right; right; exact Hr.
 Qed.
@@ -357,7 +356,7 @@ Ltac int_conv_steps R HM HU HK dst dst_m dacc term arg arg_ty x tenv arg_m
   pose proof (kinds_term_is_prim R term d Hterm) as Hprim;
   unfold U.Make_simplify_int_conv.simplify; cbv beta;
   apply if_returns_bind_any; intros [ | ];
-  [ (* The same kind: NOT COVERED, the term becomes the argument. *)
+  [ (* The same kind: the term becomes the argument. *)
     apply if_returns_bind_any; intros dacc';
     eapply if_returns_bind; [exact (make_simple R HM arg) | intros t ->];
     eapply if_returns_weaken;
@@ -372,7 +371,7 @@ Ltac int_conv_steps R HM HU HK dst dst_m dacc term arg arg_ty x tenv arg_m
     [exact Hnamed | contradiction]
   | m_assoc; apply if_returns_bind_any; intros te;
     apply if_returns_bind_any; intros [is_ | | ];
-    [ (* Known: NOT COVERED, Simplify computes. *)
+    [ (* Known: Simplify computes. *)
       unfold seq; m_assoc; apply if_returns_bind_any; intros cardinal;
       apply if_returns_bind_any; intros unit_answer;
       m_assoc; apply if_returns_bind_any; intros denv;
@@ -398,7 +397,7 @@ Ltac int_conv_steps R HM HU HK dst dst_m dacc term arg arg_ty x tenv arg_m
       | ];
     intros r Hr;
       left; exact Hr
-    | (* Invalid: NOT COVERED. *)
+    | (* Invalid. *)
       eapply if_returns_weaken;
       [exact (create_invalid_not_shown R HM dacc) | ];
       intros r Hr;
@@ -480,7 +479,7 @@ Proof.
     U.Make_simplify_reinterpret_64_bit_word.simplify.
   m_any denv. m_any te. m_any machine_width. m_any answer.
   destruct answer as [src | | ].
-  - (* Known: NOT COVERED, Simplify computes. *)
+  - (* Known: Simplify computes. *)
     repeat (first [m_assoc | m_any ?]).
     eapply if_returns_weaken;
       [exact (create_computed R HM term _ _ Hprim) | intros r Hr].
@@ -495,7 +494,7 @@ Proof.
          Hprim eq_refl Hx Hty)
       as r Hr.
     left; exact Hr.
-  - (* Invalid: NOT COVERED. *)
+  - (* Invalid. *)
     m_weaken (create_invalid_not_shown R HM dacc) as r Hr.
     right; right; exact Hr.
 Qed.

@@ -133,13 +133,13 @@ Proof.
 Qed.
 
 (* The type and the simple that the check of the possible results
-   takes. With a simple: the set is that one simple, and the type reads
-   as the alias type of the other argument; or every element is a
-   number that reads as the integer of one number, of which the simple
-   is the constant, and the type reads as the type of a list of
-   integers that has it. Without: the type reads as the type of any
-   tagged immediate, or as the type of a list of integers that has
-   what every element reads as. *)
+   takes. With a simple: the set is that one simple, and the reading of
+   the type is the alias type of the other argument; or every element is
+   a number whose reading is the integer of one number, of which the
+   simple is the constant, and the reading of the type is the type of a
+   list of integers that has it. Without: the reading of the type is the
+   type of any tagged immediate, or the type of a list of integers that
+   has the reading of every element. *)
 Definition type_of (R : readings) (other_m : simple)
     (s : Possible_result.Set_.t) (p : T.t * option Simple.t) : Prop :=
   match snd p with
@@ -225,7 +225,7 @@ Section Under_the_contracts.
   Local Abbreviation possible1 := (possible_tagged_immediate tenv ty1_m).
   Local Abbreviation possible2 := (possible_tagged_immediate tenv ty2_m).
 
-  (* The accumulator reads as the environment. *)
+  (* The environment is a reading of the accumulator. *)
   Lemma accumulator : accumulator_reads R dacc tenv.
   Proof. destruct Hin as (Hacc & _). exact Hacc. Qed.
 
@@ -238,7 +238,7 @@ Section Under_the_contracts.
     Typing_env.mem_simple (Some Name_mode.normal) tenv arg2_m = true.
   Proof. exact (argument_typed_may_occur tenv arg2_m ty2_m Hwf Hty2). Qed.
 
-  (* The term that Simplify is given is a primitive that reads as the
+  (* The term that Simplify is given is a primitive whose reading is the
      operation. *)
   Lemma term_is_a_primitive :
     exists (prim : P.t) (dbg' : Debuginfo.t),
@@ -431,10 +431,10 @@ Section Under_the_contracts.
   (* The variable of the result gets a type                         *)
   (* -------------------------------------------------------------- *)
 
-  (* With a type that reads as one that the function may give, and that
-     every value of the operation has: the accumulator returned reads
-     as an environment under which a run starts once the operation has
-     run. *)
+  (* With a type whose reading is one that the function may give, and
+     that every value of the operation has: the accumulator returned has
+     a reading that is an environment under which a run starts once the
+     operation has run. *)
   Lemma variable_starts (ty : T.t) (ty_m : flambda_type) :
     type_reads R ty ty_m ->
     arith_result_type arg1_m arg2_m ty_m ->
@@ -776,7 +776,7 @@ Section Under_the_contracts.
         m_with (make_simple R HM (if first then arg1 else arg2)) as named'
           ->.
         exact (created_simple dacc' _ _ tenv' Hother Hruns Hacc' Hstarts).
-      + (* Every element reads as the integer of one number. *)
+      + (* The reading of every element is the integer of one number. *)
         m_with
           (variable_starts ty _ Hty (or_introl (ex_intro _ l eq_refl))
              (these_runs l

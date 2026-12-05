@@ -27,8 +27,8 @@
 
 
 (* THE PROOF OF THE STATEMENT OF SimplifySimpleEqualCallsSpec.v: the
-   sentence of each pair of simples that read at the state of the
-   call, at each state with [ok], gives the premise at each anchor.
+   sentence of each pair of simples that have a reading at the state of
+   the call, at each state with [ok], gives the premise at each anchor.
    The proof
    opens the forms ([gif_returns_ok], [glater_ok], [gwp]) and takes
    the cases of the run of the call.

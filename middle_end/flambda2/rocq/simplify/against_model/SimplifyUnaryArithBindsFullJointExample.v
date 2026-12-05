@@ -108,9 +108,9 @@
    (d) THE WHOLE PREMISE FAILS AT AN ELIGIBLE STATE
        ([jn_premise_fails_other]): at the second start [jt0], a state
        with [ok] that holds the same inputs, the same conjunction with
-       the same values is FALSE: there the variable 0 reads as [x1],
-       and the premise asks that it reads as [x0] from the states
-       after the state of the call, of which [jt0] is one. Every other
+       the same values is FALSE: there the variable 0 has the reading
+       [x1], and the premise asks that it has the reading [x0] from the
+       states after the state of the call, of which [jt0] is one. Every other
        part that is of no state holds there too; it is the reading of
        the bound variable, anchored at the state of the call, that
        fails.
@@ -156,7 +156,7 @@
        SAID IN CONTENT, OF THE VIEW THAT THE PREMISES READ (the reading
        of a variable, [jvars]): from every state with [ok], the
        variable answered is NOT HELD BEFORE the call, it is held after,
-       its entry is there after and it reads as a variable of the model
+       its entry is there after and its reading is a variable of the model
        ([jvars]); EVERY EARLIER ENTRY OF THE TABLE IS KEPT. It is not
        in the kit's form of a creator ([gcreates_fresh]), which names
        ONE description for every state: the description of the variable
@@ -193,7 +193,7 @@
        THE NEW NAME: the text of the accumulator of the result is its
        environment, whose text is the typing environment that has THE
        EQUATION OF THE NAME 1 WITH THE TYPE OF THE VARIABLE, the
-       unknown type of [kni] (which reads as the model's [unknown
+       unknown type of [kni] (whose reading is the model's [unknown
        kni]). That accumulator is held at [js1] and not at [js0]. The
        toy has no reading of the type of a variable in an accumulator
        ([r_type_of_variable] answers nothing), and the premise takes
@@ -533,7 +533,7 @@ Qed.
 
 (* THE MAKER OF A VARIABLE, FROM EVERY STATE WITH [ok], in content: it
    answers the index of a new entry, at the end; the variable answered is
-   not held before and is held after, where it reads as the variable of
+   not held before and is held after, where its reading is the variable of
    the model of that entry; every entry before is kept. *)
 Definition jvar_create_run_statement : Prop :=
   forall (s : jstate) (n : nat),

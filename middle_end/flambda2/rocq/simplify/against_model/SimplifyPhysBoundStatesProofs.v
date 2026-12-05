@@ -69,14 +69,14 @@
    [Named.create_simple] where the prover has an answer): two facts
    of that call ([created_st]), that the result is made of the term
    and the accumulator given, and that its flag is the flag given.
-   WHAT THE TERM OF THE RESULT READS AS. Where the prover has an
+   THE READING OF THE TERM OF THE RESULT. Where the prover has an
    answer, the simple of the constant of the boolean reads at the
    state of the end as that constant, and the physical equality runs
    as it (the lemma [proved_runs]). Where it has none, the
-   term given stays: it is the physical equality of two simples that
-   read at the start as the two arguments; the two simples are held
-   at the start ([held_term_simples]), so they read the same at the
-   state after.
+   term given stays: it is the physical equality of two simples whose
+   readings at the start are the two arguments; the two simples are
+   held at the start ([held_term_simples]), so they have the same
+   readings at the state after.
 
    OF THE FIVE LAWS THAT THE READINGS FOLLOW THE STATES the proof uses
    three: of a simple, of a type, of an environment.
@@ -339,9 +339,6 @@ Proof.
 Qed.
 
 (* ====================================================================== *)
-(* THE PART FROM HERE TO THE END IS THIS FILE AS IT WAS BEFORE THE PART
-   ABOVE WAS PUT IN IT. *)
-
 From Stdlib Require Import ZArith Bool List Lia.
 From Simplify Require Import Port_monad Kit_laws.
 Require Simplify.Simplify_binary_primitive.
@@ -476,9 +473,9 @@ Section The_bound.
          arg1_ty arg2 arg2_ty tenv arg1_m ty1_m arg2_m ty2_m (HV s0) Hint).
   Qed.
 
-  (* The typing environment of the text of the accumulator, read at
-     a state after the start, reads as the environment of the
-     [Let]. *)
+  (* The typing environment of the text of the accumulator has, at a
+     state after the start, the environment of the [Let] as a
+     reading. *)
   Lemma env_at (s : ocaml_state) :
     stays St s0 s ->
     env_reads (Rs s) (accumulator_typing_env (Xs s) dacc) tenv.
@@ -635,8 +632,8 @@ Section The_bound.
     - unfold does_not_reify. rewrite Hsn. exact Hflag.
   Qed.
 
-  (* A result made of the term given, whose two simples read, at the
-     state of the end, as the two arguments. *)
+  (* A result made of the term given, whose two simples have, at the
+     state of the end, the two arguments as their readings. *)
   Lemma created_term_bound (r : SPR.t) (dacc' : DA.t) (a1 a2 : Simple.t)
       (dbg0 : Debuginfo.t) (tenv' : Typing_env.t) (s' : ocaml_state) :
     port_result_is r

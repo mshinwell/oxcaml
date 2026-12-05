@@ -70,7 +70,7 @@
    - IT PROVES [b]: the model's prover proves [b]. [DA.denv] and
      [DE.machine_width], their keeping only. [Target_ocaml_int.bool_]
      by its claim, which gives the claim on [T.this_naked_immediate]:
-     the type made reads as [bool_type b]. THE TWO LAST CALLS
+     the reading of the type made is [bool_type b]. THE TWO LAST CALLS
      ([add_then_create_binds_false]): the reading of the accumulator
      carried to the state of the add ([text_env_carried]);
      [DA.add_variable] BY THE THEOREM OF THE BINDING
@@ -245,9 +245,6 @@ Proof.
 Qed.
 
 (* ====================================================================== *)
-(* THE PART FROM HERE TO THE END IS THIS FILE AS IT WAS BEFORE THE PART
-   ABOVE WAS PUT IN IT. *)
-
 From Stdlib Require Import ZArith Bool List.
 From Simplify Require Import Port_monad Kit_laws.
 Require Simplify.Simplify_unary_primitive.
@@ -369,7 +366,7 @@ Section The_binds.
     (HC : is_int_binds_claims St Rs Xs).
 
   (* THE ARM OF "PROVED", ITS TWO LAST CALLS: [DA.add_variable] of a type
-     that reads as [ty_m], by the theorem of the binding at the state
+     whose reading is [ty_m], by the theorem of the binding at the state
      of the add, then [SPR.create] WITH THE FLAG false by its two
      claims, from a state [s] after the state [s0] of the call of the
      text. The lemma [add_then_create_binds] of rows 109 and 110 with
@@ -664,7 +661,7 @@ Proof.
   pose proof (Lb starts) as L.
   held_split L.
   destruct variant_only.
-  - (* The relation: NOT COVERED, the term is kept. *)
+  - (* The relation: the term is kept. *)
     unfold is_int_simplify, U.simplify_is_int. cbv beta iota.
     eapply wp_weaken;
       [ apply (relation_is_int_kept starts (ib_make_result _ _ _ HC) dacc

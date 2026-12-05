@@ -335,8 +335,8 @@ Qed.
 (* ======================================================================== *)
 
 (* THE PREMISE ON THE ENVIRONMENT, whole: the one exit of the body by
-   [gains_k] is with the block; the value 7 may be passed, and no
-   other; and with [gains_p] bound to the block and [gains_f] to 7 a
+   [gains_k] is with the block; the only value that may be passed is
+   7; and with [gains_p] bound to the block and [gains_f] to 7 a
    run starts under [gains_env], with a valuation that is
    [gains_good]. *)
 Lemma gains_entries :

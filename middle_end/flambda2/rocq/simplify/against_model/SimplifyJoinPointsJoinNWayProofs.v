@@ -78,7 +78,7 @@ Qed.
 
 (* Where the analysis creates no variable, the function that adds the
    extra parameters from it adds none, and the typing environment
-   reads as what it read as. *)
+   has the readings that it had. *)
 Lemma no_extra_params_from_analysis (R : readings) (X : expr_readings)
     (J : join_readings) (HP : parameters R X J) (HT : denv_texts X)
     (HF : folds) (HTE : typing_env_texts X) (HUD : use_denv_texts X)

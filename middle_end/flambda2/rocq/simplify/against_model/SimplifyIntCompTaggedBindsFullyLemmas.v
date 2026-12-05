@@ -139,7 +139,7 @@ Section Under_the_contracts.
   Local Abbreviation possible1 := (possible_tagged_immediate tenv ty1_m).
   Local Abbreviation possible2 := (possible_tagged_immediate tenv ty2_m).
 
-  (* The accumulator reads as the environment. *)
+  (* The environment is a reading of the accumulator. *)
   Lemma accumulator : accumulator_reads R dacc tenv.
   Proof. destruct Hin as (Hacc & _). exact Hacc. Qed.
 
@@ -167,10 +167,10 @@ Section Under_the_contracts.
   (* The variable of the result gets a type                         *)
   (* -------------------------------------------------------------- *)
 
-  (* With a type that reads as the type of the naked immediates of a
-     list that has every result: the accumulator returned reads as an
-     environment under which a run starts once the comparison has
-     run. *)
+  (* With a type whose reading is the type of the naked immediates of a
+     list that has every result: the accumulator returned has a reading
+     that is an environment under which a run starts once the comparison
+     has run. *)
   Lemma variable_starts (ty : T.t) (l : list Z) :
     type_reads R ty (these_naked_immediates l) ->
     (forall i1 i2 : Z,
@@ -293,8 +293,8 @@ Section Under_the_contracts.
   (* -------------------------------------------------------------- *)
 
   (* On a set of numbers that has, for every pair of numbers that the
-     two arguments may be, a number that reads as the comparison of the
-     pair. *)
+     two arguments may be, a number whose reading is the comparison of
+     the pair. *)
   Lemma check_binds (denv : DE.t) (kind : K.t) :
     forall s : Comp_result.Set_.t,
       (forall pr : Comp_result.t, In pr s -> is_number pr) ->
@@ -448,7 +448,7 @@ Section Under_the_contracts.
 
   (* As in SimplifyIntCompTaggedProofs.v: the table of the side that is
      known always answers that it cannot simplify, so the fold gives a
-     set only of a set of known numbers that reads as empty, and then
+     set only of a set of known numbers whose reading is empty, and then
      the empty one. *)
   Lemma one_side_binds (denv : DE.t) (unknown : unit -> M SPR.t)
       (check : Comp_result.Set_.t -> M SPR.t)

@@ -54,10 +54,11 @@
     3. [DA.add_variable]: THE BINDING ([variable_starts_st], by
        [add_variable_starts_carried] of SimplifyBindingStatesProofs
        .v). At the state of that call: the typing environment of
-       the text of the accumulator reads as the environment of the
-       [Let] (it reads so at the start, and [text_env_carried] takes
-       the reading there); the type reads (2); the bound variable
-       reads from the states after ([later_ok_later]). Of the
+       the text of the accumulator has as its reading the environment
+       of the [Let] (it has that reading at the start, and
+       [text_env_carried] takes the reading there); the type has a
+       reading (2); the bound variable has a reading from the states
+       after ([later_ok_later]). Of the
        model's type: it fits every environment ([this_const_fits],
        FlambdaModelResultTypesFitProofs.v); it has no variable and
        no name under a [Get_tag] relation, and its kind is that of
@@ -69,8 +70,8 @@
        then returns the record of that term, the flag false and the
        accumulator that the binding answered.
    WHAT THE RESULT GIVES ([kept_bound]). The term of the result is the
-   term given: the store on two simples that read at the start. THE
-   TWO SIMPLES ARE HELD AT THE START ([held_term_simples]: by two
+   term given: the store on two simples that have a reading at the
+   start. THE TWO SIMPLES ARE HELD AT THE START ([held_term_simples]: by two
    entries of the list of record and [held_of_inverse]; the held
    term is not taken apart, and no premise is added). So they read
    at the state after as at the start (the law of the reading of a
@@ -89,9 +90,7 @@
    the definition, the equation; the five conditions of no state;
    that the state of the call has [ok] and holds the accumulator, the
    term and the variable; the inputs read; the bound variable read
-   from the states after. THIS DESCRIBES THE USES IN THIS PROOF. It
-   does not show that a part is necessary, and it says nothing of
-   what the proof of the binding uses of what it is handed.
+   from the states after. THIS DESCRIBES THE USES IN THIS PROOF.
 
    NOTHING HERE IS PROVED OF THE COMPILER: the laws and the groups are
    premises, and each claim of a group is assumed. No additional
@@ -360,9 +359,6 @@ Proof.
 Qed.
 
 (* ====================================================================== *)
-(* THE PART FROM HERE TO THE END IS THIS FILE AS IT WAS BEFORE THE PART
-   ABOVE WAS PUT IN IT. *)
-
 From Stdlib Require Import ZArith Bool List.
 From Simplify Require Import Port_monad Kit_laws.
 Require Simplify.Simplify_binary_primitive
@@ -516,9 +512,9 @@ Section The_bound.
     repeat split; assumption.
   Qed.
 
-  (* The typing environment of the text of the accumulator, read at
-     a state after the start, reads as the environment of the
-     [Let]. *)
+  (* The typing environment of the text of the accumulator has, at a
+     state after the start, the environment of the [Let] as its
+     reading. *)
   Lemma env_at (s : ocaml_state) :
     stays St s0 s ->
     env_reads (Rs s) (accumulator_typing_env (Xs s) dacc) tenv.
@@ -542,8 +538,8 @@ Section The_bound.
   Qed.
 
   (* THE TWO SIMPLES OF A TERM HELD ARE HELD. NOT BY TAKING THE HELD TERM
-     APART: the code of a term is opaque, and holding a value of an
-     inductive type says nothing of its fields (the head of
+     APART: the code of a term is opaque, and the record of states alone
+     gives what a state holds at an opaque code (the head of
      SimplifyStatesSpec.v). BY TWO ENTRIES OF THE LIST OF RECORD, each a
      call that returns at once: the one that answers [Some] of the
      arguments of [Prim] ([values_Flambda], SimplifyDeclCallsSpec.v

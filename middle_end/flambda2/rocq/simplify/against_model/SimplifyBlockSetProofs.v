@@ -36,7 +36,7 @@
 
    The way. The declared [SPR.create_unit] runs as its text (the
    claim of text), and the proof steps through that text: the type
-   reads as the type of the tagged immediate 0; the theorem of
+   has as its reading the type of the tagged immediate 0; the theorem of
    SimplifyBindingProofs.v gives the start of the run
    ([add_variable_starts]), with the model's facts that every value
    of a store has that type (FlambdaModelBlockSetRunsProofs.v) and
@@ -142,7 +142,7 @@ Section Under_the_contracts.
   (* -------------------------------------------------------------- *)
 
   (* Of a result as the text has it: it is Ok, its term is the term
-     given, its flag is false, and its accumulator reads as an
+     given, its flag is false, and its accumulator has as its reading an
      environment that follows the [Let]. *)
   Let kept (rt : Simplify.Simplify_primitive_result.t) : Prop :=
     match rt with

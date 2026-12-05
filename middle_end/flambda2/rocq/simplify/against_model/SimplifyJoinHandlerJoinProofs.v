@@ -34,8 +34,8 @@
    THE ORDER. 1. A property for every value of another thing. 2. The
    environments made for the uses, and those that the function of the
    text may return. 3. The statement: the case that starts from the
-   environment of the fork, once, for any uses, BY CASES ON WHAT THE
-   FLAG READS AS (a join; no join); then the three forms of the list
+   environment of the fork, once, for any uses, BY CASES ON THE READING
+   OF THE FLAG (a join; no join); then the three forms of the list
    of the uses. *)
 
 From Stdlib Require Import ZArith List Bool Lia.
@@ -83,9 +83,10 @@ Qed.
 (* ======================================================================== *)
 
 (* What the environment made for one use has: of every application
-   that the use reads as and whose inputs fit, IF THE CALLS FOR THE
-   USE ARE ASKED WHAT THE STATEMENT OF THE ENVIRONMENT OF A USE ASKS,
-   it reads as an environment made of that application. (The premise
+   that is a reading of the use and whose inputs fit, IF THE CALLS FOR
+   THE USE ARE ASKED WHAT THE STATEMENT OF THE ENVIRONMENT OF A USE
+   ASKS, it has a reading that is an environment made of that
+   application. (The premise
    about the calls is under the property, so that it is needed only
    where the join is made.) *)
 Definition use_env_made (R : readings) (X : expr_readings)

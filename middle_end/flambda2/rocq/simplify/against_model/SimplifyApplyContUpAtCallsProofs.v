@@ -259,7 +259,7 @@ Proof.
       (split; [exact (rebuilt_weaker good (uw_tenv w) after1 (uw_after w)
                         _ _ Hweak H2) |]);
       auto 7.
-    { (* A rewrite that reads as a mask, the continuation staying or
+    { (* A rewrite whose reading is a mask, the continuation staying or
          unreachable. *)
       destruct (relates_dropping R X U W I handler_of uacc (uw_after w) _ mask
                   Hrel Hdr) as (after0 & Hans0 & Hweak).

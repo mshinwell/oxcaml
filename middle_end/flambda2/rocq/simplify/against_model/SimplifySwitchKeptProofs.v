@@ -84,7 +84,7 @@ Proof.
   injection Hl as Hl. exact Hl.
 Qed.
 
-(* [does_nothing] of a rewrite that reads as a mask answers [true] only
+(* [does_nothing] of a rewrite whose reading is a mask answers [true] only
    where the mask keeps everything. *)
 Lemma does_nothing_mask (R : readings) (X : expr_readings)
     (S : switch_readings) (U : up_readings) (SU : switch_up_readings)
@@ -110,7 +110,7 @@ Proof.
   - m_ret. intros E. discriminate E.
 Qed.
 
-(* [rewrite_apply_cont] of the text, of a rewrite that reads as a mask,
+(* [rewrite_apply_cont] of the text, of a rewrite whose reading is a mask,
    for an [Apply_cont] without a trap action whose continuation has no
    shortcut: the [Apply_cont] with the arguments kept. (The inside of
    [eb_rewrite_mask] of SimplifyApplyContDropProofs.v.) *)
@@ -178,7 +178,7 @@ Definition args_kept_at (X : expr_readings) (W : rewrite_readings)
   \/ exists mask, rewrite_mask X W uacc k mask /\ args' = keep mask args.
 
 (* [EB.rewrite_switch_arm] of an arm whose continuation has no shortcut,
-   no rewrite or one that reads as a mask of the length of its
+   no rewrite or one whose reading is a mask of the length of its
    arguments, and whose use is not specialised: the [Apply_cont] with
    the arguments kept. *)
 Lemma rewrite_switch_arm_kept (R : readings) (X : expr_readings)
@@ -271,7 +271,7 @@ Proof.
       intros o Ho. cbv beta in Ho. subst o. cbv iota. try m_pure. m_ret.
       reflexivity. }
     destruct r as [rw | ].
-    - (* A rewrite: it reads as a mask. *)
+    - (* A rewrite: its reading is a mask. *)
       destruct Hrwk as [Hn | (mask & rw' & Hrw' & Hmask)];
         [rewrite Hn in Hr; discriminate Hr | ].
       unfold rewrite_of, ue_of in Hrw'.
@@ -341,7 +341,7 @@ Proof.
     destruct (cont_in_env X uacc k) as [[] | ]; contradiction.
 Qed.
 
-(* A rewrite reads as one mask. *)
+(* A rewrite has at most one mask as its reading. *)
 Lemma rewrite_reads_functional (W : rewrite_readings)
     (rw : Simplify.decl.Apply_cont_rewrite.t) (m1 m2 : list bool) :
   rewrite_reads W rw m1 -> rewrite_reads W rw m2 -> m1 = m2.
@@ -897,7 +897,7 @@ Proof.
 Qed.
 
 (* An arm kept whose continuation stays, with or without a mask: the
-   model's arm is rebuilt to what the rebuilt [Apply_cont] reads as. *)
+   model's arm is rebuilt to the reading of the rebuilt [Apply_cont]. *)
 Lemma kept_arm_rebuilt (R : readings) (X : expr_readings)
     (S : switch_readings) (U : up_readings) (W : rewrite_readings)
     (I : inline_readings)
@@ -1082,7 +1082,7 @@ Qed.
 
 (* Where the [Apply_cont] of every rebuilt arm has the parts of
    [action] ([ac_parts]), each arm of the model is not taken, or is
-   rebuilt to the [Apply_cont] that [action] reads as. *)
+   rebuilt to the [Apply_cont] that is the reading of [action]. *)
 Lemma collapse_rebuilt_k (R : readings) (X : expr_readings)
     (S : switch_readings) (U : up_readings) (W : rewrite_readings)
     (I : inline_readings)
@@ -1171,7 +1171,7 @@ Lemma arm_up_kept_case (X : expr_readings) (U : up_readings)
 Proof. destruct a. intros H. exact (proj1 (proj2 H)). Qed.
 
 (* The rebuilt [Apply_cont] of an arm, with the parts that its rewrite
-   keeps, reads as an [Apply_cont] of the model. *)
+   keeps, has as its reading an [Apply_cont] of the model. *)
 Lemma kept_parts_reads (R : readings) (X : expr_readings)
     (W : rewrite_readings) (uacc : Simplify.decl.Upwards_acc.t)
     (a : Simplify.decl.Simplified_expr.arms_tuple)

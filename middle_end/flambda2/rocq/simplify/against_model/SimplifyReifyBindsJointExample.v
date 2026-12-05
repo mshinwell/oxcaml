@@ -76,16 +76,17 @@
    bound variable, an answer and the two texts are lists, pairs and
    options over them, so what is held of them is by the recursion on
    the code.
-   ITS READINGS READ THE TABLE OF THE STATE. An identifier reads, as a
-   simple, as the model's constant or variable of its entry, and as
-   nothing where the table has none; an alias reads as the model's
-   alias of what its simple reads as at the state. A NAME IS READ
-   THROUGH THE VIEW OF THE NAMES ([jtn], [jnmr]): the identifier whose
-   entry is the variable reads as the name of the model's variable,
-   and no other identifier reads as a name. THE TYPE OF THE VARIABLE
+   ITS READINGS READ THE TABLE OF THE STATE. An identifier has, as a
+   simple, the model's constant or variable of its entry as its
+   reading, and no reading where the table has none; an alias has as
+   its reading the model's alias of the reading of its simple at the
+   state. A NAME HAS A READING THROUGH THE VIEW OF THE NAMES ([jtn],
+   [jnmr]): the identifier whose entry is the variable has the name
+   of the model's variable as its reading, and no other identifier
+   has a name as its reading. THE TYPE OF THE VARIABLE
    OF AN ACCUMULATOR is the type of the newest equation of its typing
-   environment. EVERY TYPING ENVIRONMENT AND EVERY ACCUMULATOR READS AS
-   ONE ENVIRONMENT OF THE MODEL ([tenv0] of ReifyToyModel.v): the
+   environment. EVERY TYPING ENVIRONMENT AND EVERY ACCUMULATOR HAS AS
+   ITS READING ONE ENVIRONMENT OF THE MODEL ([tenv0] of ReifyToyModel.v): the
    equations of a typing environment of the toy are in its VALUE and
    in the TEXTS, and not in its reading as the model's.
    ITS TEXTS. The text of an environment ([jde_text]) is its boolean
@@ -126,8 +127,9 @@
        the first state, the calls of the nest of the theorem run in
        its order; the reification, on the type that the find answers
        of the variable, adds the constant and answers the identifier
-       1, which reads as nothing before and as the tagged immediate 7
-       after, through the table of the state after; then the simple
+       1, which has no reading before and has the tagged immediate 7
+       as its reading after, through the table of the state after;
+       then the simple
        of the variable, the equality (false), the kind, the alias,
        the name and the equation.
    (ii) THE NEW IDENTIFIER IS NOT HELD AT THE STATE BEFORE; neither is
@@ -168,9 +170,10 @@
          HOLDS: the first state is reached and holds the first
          accumulator, the bound variable of the variable, the kind of
          the values and a term; the typing environment that the
-         texts give the accumulator at the first state reads there as
-         the model's environment; the variable of the bound variable
-         reads as the model's variable at every state after; THE NEST
+         texts give the accumulator at the first state has there as
+         its reading the model's environment; the variable of the
+         bound variable has the model's variable as its reading at
+         every state after; THE NEST
          OF THE THEOREM, WITH THE READING OF THE TYPE FOUND AT ITS
          LEVEL OF THE FIND, AND THE NEST OF THE COMPANION HOLD, with
          the flag true; the model's variable may occur in terms under
@@ -178,7 +181,7 @@
        - [joint_instance_ties]: what is stated beside the instance:
          the typing environment that the nest takes is the
          composition of the readings of the claims of text; an
-         accumulator reads as what that typing environment reads as;
+         accumulator has the readings of that typing environment;
          the four cases of an answer are the constructors that the
          claims name, each exactly.
    - [joint_whole_premise]: THE WHOLE PREMISE OF THE THEOREM, the one
@@ -232,13 +235,13 @@
    - AT THE TOY THE TWO NESTS HOLD OF EVERY ARGUMENT AND FROM EVERY
      STATE ([jbinds_calls_hold], [jdoes_not_lift_calls_hold]): the
      find answers one type, of which the reification answers a
-     simple, and every typing environment reads as one environment
-     of the model, so "the equation keeps the environment" asks only
+     simple, and every typing environment has as its reading one
+     environment of the model, so "the equation keeps the environment" asks only
      that this environment is kept by itself. THE READING OF THE
      TYPE FOUND holds there of every environment and variable of the
      model: its conditions force the model's environment and
-     variable of the toy, whose [find] gives the type that the toy's
-     find answers reads as. So the toy does not
+     variable of the toy, whose [find] gives the reading of the type
+     that the toy's find answers. So the toy does not
      tell a nest asked after a state from one asked from every state.
      A nest asks nothing more where a call of it does not return: the
      calls of the nest are shown to RETURN along the path from the
@@ -260,8 +263,8 @@
      SimplifyStateLawsMachineSpec.v ([gstate_laws]), in the form of
      this base: [g_variable_type_held] is asked at a state with
      [ok], and [g_numbers_fixed] of a number or a set held, between
-     a state and a state after it. At the toy a number reads as
-     itself at every state.
+     a state and a state after it. At the toy a number has itself as
+     its reading at every state.
    Nothing of the compiler. If no machine, states, readings and calls
    satisfied the laws, the claims and the premises on the calls
    together, this file would not compile.
@@ -456,7 +459,7 @@ Definition jtn : gtable_view jm jid unit :=
        | _ => None
        end).
 
-(* What a description of the view of the names reads as: as a
+(* The reading of a description of the view of the names: as a
    variable, and as a name. *)
 Definition jnr (u : unit) (x : variable) : Prop := x = sum_variable.
 
@@ -1272,7 +1275,7 @@ Proof.
     f_equal. apply (proj1 (NoDup_nth_error s) Hnd).
     + apply nth_error_Some. rewrite Hn1. discriminate.
     + rewrite Hn1, Hn2. reflexivity.
-  - (* An alias reads as the alias of what its simple reads as. *)
+  - (* An alias has as its reading the alias of the reading of its simple. *)
     intros k v n s _ _. unfold gwp. cbn. intros m ty_m H1 H2.
     rewrite H1 in H2. cbn in H2. injection H2 as <-.
     destruct k; reflexivity.
@@ -1474,7 +1477,7 @@ Proof.
 Qed.
 
 (* THE CLAIM OF THE ADDING OF AN EQUATION: a new environment, which
-   reads as the one given. *)
+   has the readings of the one given. *)
 Definition joint_equation_claims_statement : Prop :=
   gequation_claims joname jEl jo1name jEl1 jm jstates c_env c_id c_ty
     jreadings jtn jnmr jadd_equation.
@@ -1641,13 +1644,13 @@ Qed.
    VARIABLE, KIND AND FLAG, OF EVERY ENVIRONMENT AND VARIABLE OF THE
    MODEL, FROM EVERY STATE: the find answers one type, of one
    immediate, of which the reification answers a simple; and every
-   typing environment reads as one environment of the model. THE
+   typing environment has as its reading one environment of the model. THE
    READING OF THE TYPE FOUND, at the level of the find: its
    conditions say that the model's environment is the one of the toy
-   and that the name reads, through the view, as the name of the
-   model's variable, which is then the one variable of the toy; the
-   model's [find] gives it the type of the immediate, which the type
-   answered reads as. So does the nest of the companion hold. *)
+   and that, through the view, the reading of the name is the name of
+   the model's variable, which is then the one variable of the toy; the
+   model's [find] gives it the type of the immediate, which is the
+   reading of the type answered. So does the nest of the companion hold. *)
 Lemma jbinds_calls_hold (dacc : jdacc) (x : jbvar) (kind : bool)
     (allow_lifting : bool) (tenv1 : Typing_env.t) (x_m : variable)
     (s0 : jstate) :
@@ -1782,8 +1785,8 @@ Qed.
 
 (* WHAT IS STATED BESIDE THE INSTANCE. The typing environment of an
    accumulator, which the nest takes, is the composition of the
-   readings of the claims of text; an accumulator reads as what that
-   typing environment reads as. The four cases of an answer are the
+   readings of the claims of text; an accumulator has the readings of
+   that typing environment. The four cases of an answer are the
    constructors that the claims of the reification name. *)
 Definition joint_instance_ties_statement : Prop :=
   (forall (s : jstate) (dacc : jdacc),
@@ -2072,8 +2075,8 @@ Definition joint_maker_asked_statement : Prop :=
   /\ cheld jstates c_acc j1 jacc1
   /\ ~ cheld jstates c_acc j0 jacc1
   (* the type of the variable of the new accumulator is the alias of the
-     new identifier; the new accumulator reads as the one environment of
-     the model *)
+     new identifier; the new accumulator has as its reading the one
+     environment of the model *)
   /\ r_type_of_variable (jreadings j1) jacc1 jx0 = Some (JAlias true (Jid 1))
   /\ r_accumulator (jreadings j1) jacc1 tenv0
   (* the accumulator held before is held after, and its text is the same *)
@@ -2318,12 +2321,13 @@ Proof.
   intros [r [H1 H2]]. rewrite H1 in H2. vm_compute in H2. discriminate H2.
 Qed.
 
-(* TWO IDENTIFIERS OF WHICH THE EQUALITY ANSWERS FALSE READ AS ONE
-   CONSTANT OF THE MODEL, at a reached state that holds both: the
-   table of the variable, [Tagged 0] and [Tagged 9] (the number 9
-   reads as 0: [num_of], ReifyToyModel.v). A claim that the equality
-   answers true exactly where two simples read as one simple of the
-   model is false at that state; the claim of the group, of a simple
+(* TWO IDENTIFIERS OF WHICH THE EQUALITY ANSWERS FALSE HAVE ONE
+   CONSTANT OF THE MODEL AS THEIR READING, at a reached state that
+   holds both: the table of the variable, [Tagged 0] and [Tagged 9]
+   (the number 9 has the reading 0: [num_of], ReifyToyModel.v). A
+   claim that the equality answers true exactly where two simples
+   have one simple of the model as their reading is false at that
+   state; the claim of the group, of a simple
    and itself, holds there of each. *)
 Definition ju1 : jstate := [EVar; ECst (Tagged 0)].
 

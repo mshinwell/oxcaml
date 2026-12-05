@@ -488,7 +488,7 @@ Proof.
   m_with Hmode as normal Hnormal. cbv beta in Hnormal. subst normal.
   cbv beta iota delta [negb].
   m_with (proj2 Hpattern) as v Hv. cbv beta in Hv. subst v.
-  (* The cost of specialization: the accumulator reads as before. *)
+  (* The cost of specialization: the accumulator keeps its readings. *)
   unfold papp1, papp2. m_assoc. m_pure. m_assoc. m_pure.
   eapply if_returns_bind;
     [apply

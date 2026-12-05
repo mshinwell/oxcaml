@@ -801,7 +801,8 @@ Proof.
   f_equal. exact (IH _ _ Hl1 Hl2).
 Qed.
 
-(* Without a trap action, an [Apply_cont] reads as one of the model. *)
+(* Without a trap action, an [Apply_cont] has at most one reading, an
+   [Apply_cont] of the model. *)
 Lemma apply_cont_reads_functional (R : readings) (X : expr_readings)
     (a : Simplify.decl.Apply_cont_expr.t)
     (m1 m2 : FlambdaModel.apply_cont) :
@@ -921,8 +922,8 @@ Proof.
   m_ret. cbn. split; [reflexivity | split; [reflexivity | exact Hc]].
 Qed.
 
-(* An arm of the data kept, read: its [Apply_cont] reads as the model's
-   arm with canonical arguments, and has no trap action. *)
+(* The reading of an arm of the data kept: its [Apply_cont] has as its
+   reading the model's arm with canonical arguments, and has no trap action. *)
 Lemma kept_arm_reads (R : readings) (X : expr_readings)
     (S : switch_readings)
     (b : Simplify.decl.Target_ocaml_int.t

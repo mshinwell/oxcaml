@@ -64,8 +64,8 @@
    length of the table and three, and answers the index of the entry.
    THE NAME OF A VARIABLE ([jname_var]) ANSWERS THE INDEX OF THE
    VARIABLE AND WRITES NOTHING. The definition answers the model's
-   definition, in the environment given, of what the variable of the
-   bound name reads as at the state of the call, and keeps the
+   definition, in the environment given, of the reading of the
+   variable of the bound name at the state of the call, and keeps the
    equations. THE EQUATION OF THE TOY puts the name and the type
    before the equations of the typing environment, and leaves its
    environment of the model as it is. The others: the making of a
@@ -108,20 +108,21 @@
    0 of the toy, the unknown type of the naked immediates, and the
    accumulator that has the model's empty environment and no
    equation.
-   ITS READINGS. A VARIABLE reads as the variable of its entry in the
-   table of the state ([jvars]). THAT READING IS TOTAL: of an index
+   ITS READINGS. THE READING OF A VARIABLE is the variable of its entry
+   in the table of the state ([jvars]). THAT READING IS TOTAL: of an index
    that the table does not have it answers a fixed variable. So
-   nothing here says that a variable reads as nothing; that a
+   nothing here says that a variable has no reading; that a
    variable is new is said of the table, of what is held and of the
-   view of the names. A NAME IS READ THROUGH THE VIEW OF THE NAMES
-   ([jnames], [jnmr]), WHICH IS PARTIAL: a name whose index the table
-   has reads as the name of the variable of that entry, and a name
-   whose index the table does not have reads as nothing. A TYPING
-   ENVIRONMENT READS AS THE MODEL'S ENVIRONMENT THAT IT HAS, where
-   that one has the model's invariant and no type of it has a name
-   under a [Get_tag] relation ([jenv_reads]): a reading of no state,
-   which does not see the equations. An accumulator reads as its
-   typing environment does. A type reads as the model's type that it
+   view of the names. A NAME HAS ITS READING THROUGH THE VIEW OF THE
+   NAMES ([jnames], [jnmr]), WHICH IS PARTIAL: the reading of a name
+   whose index the table has is the name of the variable of that
+   entry, and a name whose index the table does not have has no
+   reading. THE READING OF A TYPING ENVIRONMENT IS THE MODEL'S
+   ENVIRONMENT THAT IT HAS, where that one has the model's invariant
+   and no type of it has a name under a [Get_tag] relation
+   ([jenv_reads]): a reading of no state, which does not see the
+   equations. An accumulator and its typing environment have the
+   same readings. The reading of a type is the model's type that it
    is. No simple reads; the two views of the simples are empty.
 
    WHAT IS PROVED, on that one machine, record of states, codes,
@@ -208,23 +209,24 @@
          (BindingToyModel.v), and of the first start: it has [ok]; it
          holds the first accumulator, the bound variable and the
          type; the typing environment of the text of the accumulator
-         reads as the model's empty environment; the type reads; the
-         bound variable reads as [x0] from the states after it.
+         has as its reading the model's empty environment; the type has a
+         reading; the bound variable has the reading [x0] from the states
+         after it.
        - [jb_whole_premise_made]: THE WHOLE PREMISE AGAIN, AT THE STATE
          AFTER THE MAKER OF A VARIABLE: the same laws and claims; the
          nine premises of the model alone at [x2]
          (BindingToyModelX2.v); and of that state: it has [ok]; it
          holds the first accumulator, the bound variable of the
          variable made and the type; the same two readings; the
-         bound variable reads as [x2] from the states after it.
-       - [jb_accumulator_ties]: the typing environment that the
-         premise reads is the composition of the readings of the
-         claims of text of a value, and an accumulator reads as it
-         does.
+         bound variable has the reading [x2] from the states after it.
+       - [jb_accumulator_ties]: the typing environment whose reading the
+         premise takes is the composition of the readings of the claims
+         of text of a value, and an accumulator has the same readings as
+         that typing environment.
        - THE NEST OF THE START CONDITION NEEDS ITS SCOPING.
          [jb_other_history]: the second start is a state of the
          record, not after the first, that holds the same bound
-         variable; there its variable reads as [x1]. So the reading
+         variable; there its variable has the reading [x1]. So the reading
          of the bound variable as [x0] asked from every state that
          holds it is FALSE of the toy. [jb_unscoped_nest_false]: the
          whole nest, unscoped (the two claims of the reading of the
@@ -458,7 +460,7 @@ Definition jcreate_var (x : jvar * bool) : m_comp jb (jvar * bool) :=
   jret x.
 
 (* THE DEFINITION: the model's definition, in the environment given,
-   of what the variable of the bound name reads as at the state of the
+   of the reading of the variable of the bound name at the state of the
    call. The equations are kept. *)
 Definition jadd_definition (te : jte) (bn : jvar * bool) (k : jkind)
     : m_comp jb jte :=
@@ -683,7 +685,7 @@ Definition te_added (te : jte) (x_m : variable) (ty : jty) (mode : bool)
     ((Jn i, ty) :: te_eqs te).
 
 (* WHAT THE TEXT OF THE ADDING TO AN ENVIRONMENT ANSWERS: the model's
-   definition of what the variable of the bound variable reads as at
+   definition of the reading of the variable of the bound variable at
    the state of the call, in the typing environment given, WITH THE
    EQUATION OF THE NAME OF THAT VARIABLE; AND THE STATE IS LEFT AS IT
    IS. *)
@@ -1100,8 +1102,8 @@ Qed.
 
 Definition jx0 : jvar * bool := (Jv 0, true).
 
-(* THE BOUND VARIABLE READS AS [x0] FROM THE STATES AFTER THE FIRST
-   START. *)
+(* THE BOUND VARIABLE HAS THE READING [x0] FROM THE STATES AFTER THE
+   FIRST START. *)
 Lemma j_bound_reads :
   gbound_variable_reads jo jEl Empty_set jEl1 jb jstates c_bvar jvars true
     jbv_var jbv_mode js0 jx0 x0.
@@ -1144,8 +1146,8 @@ Proof.
   split; [reflexivity | exact j_bound_reads].
 Qed.
 
-(* WHAT IS STATED BESIDE THE INSTANCE: an accumulator reads as what the
-   typing environment of its text reads as, at every state; that
+(* WHAT IS STATED BESIDE THE INSTANCE: an accumulator has the same
+   readings as the typing environment of its text, at every state; that
    typing environment is the composition of the readings of the
    claims of text of a value. *)
 Definition jb_accumulator_ties_statement : Prop :=
@@ -1319,8 +1321,8 @@ Proof.
   - exact (G c_ty jty0 Hty0).
 Qed.
 
-(* THE BOUND VARIABLE OF THE VARIABLE MADE READS AS [x2] FROM THE STATES
-   AFTER THE MAKER'S CALL. *)
+(* THE BOUND VARIABLE OF THE VARIABLE MADE HAS THE READING [x2] FROM THE
+   STATES AFTER THE MAKER'S CALL. *)
 Lemma j_bound_reads_made :
   gbound_variable_reads jo jEl Empty_set jEl1 jb jstates c_bvar jvars true
     jbv_var jbv_mode jsv jx2 x2.
@@ -1564,7 +1566,7 @@ Qed.
 
 (* THE SECOND START is a state of the record that holds the same bound
    variable, and it is not after the first start. There the variable
-   of the bound variable reads as [x1]. So the reading of the bound
+   of the bound variable has the reading [x1]. So the reading of the bound
    variable as [x0], asked from every state that holds it, IS FALSE OF
    THE TOY; asked from the states after the first start, it holds
    ([j_bound_reads]). *)

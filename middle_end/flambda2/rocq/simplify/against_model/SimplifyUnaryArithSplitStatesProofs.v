@@ -96,8 +96,8 @@ Import ListNotations.
 (* 1. What a result says                                                    *)
 (* ======================================================================== *)
 
-(* A RESULT OF THE TERM, whose accumulator has for [x] a type that reads
-   as the unknown type of the kind: the right decision at the
+(* A RESULT OF THE TERM, whose accumulator has for [x] a type whose
+   reading is the unknown type of the kind: the right decision at the
    fixed kind. *)
 Lemma readback_correct (R : readings) (term : Named.t) (x : Bound_var.t)
     (tenv : Typing_env.t) (kind : K.Standard_int_or_float.t)

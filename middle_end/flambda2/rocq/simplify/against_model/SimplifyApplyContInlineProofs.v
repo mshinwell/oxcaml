@@ -175,9 +175,10 @@ Section Lets.
 Variables (R : readings) (X : expr_readings) (U : up_readings)
   (I : inline_readings).
 
-(* What is kept along the [Let]s made: the term reads as [h], the free
-   names of the accumulator read as those of [h], and the accumulator
-   is made from [c0] and rebuilds terms. *)
+(* What is kept along the [Let]s made: the term has the reading [h],
+   the reading of the free names of the accumulator contains exactly the
+   free names of [h], and the accumulator is made from [c0] and rebuilds
+   terms. *)
 Definition lets_inv (c0 : Simplify.decl.Downwards_acc.t) (h : expr)
     (acc : Simplify.decl.Rebuilt_expr.t * Simplify.decl.Upwards_acc.t)
     : Prop :=

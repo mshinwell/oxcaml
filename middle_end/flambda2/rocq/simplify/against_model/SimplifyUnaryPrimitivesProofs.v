@@ -78,7 +78,7 @@ Section Under_the_contracts.
   Qed.
 
   (* [SPR.create] of the term, with an accumulator that has for [x] a
-     type that reads as [ty_m]: a result that is right where every
+     type whose reading is [ty_m]: a result that is right where every
      value of [d] has [ty_m]. *)
   Lemma create_stays_correct (term : Named.t) (d : FlambdaModel.named) (b : bool)
       (dacc' : DA.t) (x : Bound_var.t) (tenv : Typing_env.t) (ty' : T.t)
@@ -257,7 +257,7 @@ Proof.
     (Hacc & Harg & Hty & Hterm) Hargty Hwf Hnot_bottom Hfresh.
   unfold Simplify.Simplify_unary_primitive.simplify_is_int.
   destruct variant_only.
-  - (* The relation: NOT COVERED, the term is kept. *)
+  - (* The relation: the term is kept. *)
     unfold
       Simplify.Simplify_unary_primitive.simplify_relational_primitive.
     m_any dacc'.
@@ -328,7 +328,7 @@ Proof.
     + intros x' declared body.
       exact (let_get_tag_of_immediate tenv x' declared arg_m ty_m body
                Hargty (Htrue eq_refl)).
-  - (* The relation: NOT COVERED, the term is kept. *)
+  - (* The relation: the term is kept. *)
     unfold
       Simplify.Simplify_unary_primitive.simplify_relational_primitive.
     m_any dacc'.

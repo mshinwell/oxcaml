@@ -284,7 +284,7 @@ Proof.
                  exact (no_tags valuation t Htags).
               ** split; [exact (Hvalues statics valuation v Hvk Hat) | ].
                  exact Hvt.
-        -- (* Its subkind says nothing: the equation. *)
+        -- (* Its subkind gives no information: the equation. *)
            apply
              (equation_step_names R X J HE bps tys1 te nm ty tenv tenv
                 (param_var J p, (k, sk), t) t Hte Hnm Ht Hfits Htfits);

@@ -34,9 +34,10 @@
    IT IS THE PROOF OF [handler_env_made_of_one_use]
    (SimplifyJoinHandlerOneUseMadeProofs.v) WRITTEN AGAIN, STEP FOR
    STEP, WITH ANOTHER LAST STEP: after DE.add_lifted_constant_state,
-   the environment reads as that of the use with the symbols added,
-   and [use_made_with_symbols] takes [use_made] of the one to
-   [use_made_with] of the other. *)
+   the environment has a reading [tenv''], which is a reading [tenv']
+   of the environment of the use with the symbols added, and
+   [use_made_with_symbols] takes [use_made] of [tenv'] to
+   [use_made_with] of [tenv'']. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
@@ -65,7 +66,8 @@ From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   SimplifyJoinHandlerOneUseMadeWithSpec.
 Import ListNotations.
 
-(* A name that has a type in an environment that fits is bound. *)
+(* If [typing_env_fits] holds of an environment, every name that has a
+   type in it is bound. *)
 Lemma lookup_mem (tenv : Typing_env.t) (n : name) (ty : flambda_type)
     (bt : Binding_time.With_name_mode.t) :
   typing_env_fits tenv ->

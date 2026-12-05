@@ -76,9 +76,9 @@
    mark); (1, mark); (2, the tagged 5)]. (a) and (b) are of THAT CALL
    OF THE MAKER, from [t1], and of [t2], THE STATE AFTER IT.
    (a) The NEW identifier 2, AN ENTRY OF THE TABLE OF CONSTANTS (the
-       source lines above), reads as nothing at [t1] and as the model's
-       tagged 5 at [t2]; the alias answered is not held at [t1] and is
-       held at [t2].
+       source lines above), has no reading at [t1] and has the model's
+       tagged 5 as its reading at [t2]; the alias answered is not held at
+       [t1] and is held at [t2].
    (b) NATIVE FORM: at [t2], the type of the variable 0 of the
        accumulator with that alias ([r_type_of_variable], named by
        [gkc_variable] and the start) is the alias of 2, a native value

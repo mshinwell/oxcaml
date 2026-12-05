@@ -266,7 +266,7 @@ Proof.
       apply fatal_errorf_args_never_returns.
 Qed.
 
-(* [make_rewrite] of a rewrite that reads as two masks, at a use whose
+(* [make_rewrite] of a rewrite whose reading is two masks, at a use whose
    extra arguments are all in scope: no extra binding, the arguments
    kept, then the extra arguments kept. *)
 Lemma make_rewrite_extra (R : readings) (X : expr_readings)

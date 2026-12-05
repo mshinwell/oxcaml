@@ -88,7 +88,7 @@ Proof.
   destruct (run (Simplify.decl.Simple.equal s1 s2) n s)
     as [e s' | ex s' | ] eqn:Hrun; [ | exact Logic.I | exact Logic.I].
   intros a x Ha Hx. rewrite (HR s) in Ha, Hx.
-  (* What the simple given after reads as is taken from [Hx]. *)
+  (* The reading of the simple given after is taken from [Hx]. *)
   pose proof (SE s1 s2 a _ Ha Hx n s) as H.
   unfold wp, ends in H. rewrite Hrun in H. exact H.
 Qed.

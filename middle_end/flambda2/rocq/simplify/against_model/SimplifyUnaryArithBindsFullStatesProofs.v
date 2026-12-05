@@ -59,7 +59,7 @@
    is the kind of the unknown type, the kind given ([kind_unknown] of
    the model). At the end of [SPR.create_unknown]: the result is of
    the term and of the accumulator answered ([port_result_is]); its
-   term reads as [d] by the premise of the later states; [d] runs as
+   term has the reading [d] by the premise of the later states; [d] runs as
    [d].
 
    This file follows no file of the compiler. *)

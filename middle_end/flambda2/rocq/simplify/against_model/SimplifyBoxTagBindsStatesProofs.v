@@ -75,20 +75,20 @@
    - [SPR.create] with the flag true, by its claim: a result made of
      the term and OF THAT VERY ACCUMULATOR;
    - so [result_binds_states] at the readings of the state after
-     [SPR.create]: the term of the result reads as [d] (the start,
+     [SPR.create]: the term of the result has the reading [d] (the start,
      at that state, with what the claim gives of the term: the term
      of the result is the term given where that is a simple or a
      primitive); [d] runs as [d]; the accumulator of the result
-     reads as [tenv'], with [let_starts].
+     has the reading [tenv'], with [let_starts].
    THE FOUR PROPERTIES OF THE MODEL ([tag_immediate_binds_facts],
    [box_number_binds_facts]): the type made fits the environment;
    its free variables are in scope in terms; every value of the
    primitive on the argument has it; no name of it is under a
    [Get_tag] relation. Each by the lemmas that the proofs in the tree
    name, from [argument_typed], the premise on the kind of [ty_m]
-   and that the environment fits.
+   and that [typing_env_fits] holds of the environment.
    ROW 109. [T.tag_immediate] of the type of the argument, by its
-   claim at the reading of the start: the type made reads as
+   claim at the reading of the start: the type made has the reading
    [tag_immediate ty_m]. Then the lemma. THERE IS NO CASE ON THE
    MODEL'S [must_be_singleton], which row 167 has: the theorem of
    the binding asks nothing of it.
@@ -96,9 +96,9 @@
    that it keeps the states is used. The type of the argument
    reads, at the state after, as it read at the state of the call
    (the law [te_type_follows]). BY THE KIND, nine cases: the maker of
-   the kind, by its claim at that reading: the type made reads as
-   the model's box of the kind with the contents [ty_m], at some
-   mode. Then the lemma.
+   the kind, by its claim at that reading: the type made has as its
+   reading the model's box of the kind with the contents [ty_m], at
+   some mode. Then the lemma.
 
    WHAT THE PROOFS USE OF THE PREMISES. The eight premises of the
    binding, each given to the two theorems of the binding as it is
@@ -213,9 +213,6 @@ Proof.
 Qed.
 
 (* ====================================================================== *)
-(* THE PART FROM HERE TO THE END IS THIS FILE AS IT WAS BEFORE THE PART
-   ABOVE WAS PUT IN IT. *)
-
 From Stdlib Require Import ZArith Bool List.
 From Simplify Require Import Port_monad Kit_laws.
 Require Simplify.Simplify_unary_primitive.
@@ -379,7 +376,7 @@ Section The_binds.
            (SPR.create term try_reify dacc)
            (fun _ r _ => result_made_of r term dacc)).
 
-  (* [DA.add_variable] of a type that reads as [ty_m], by the theorem of
+  (* [DA.add_variable] of a type that has the reading [ty_m], by the theorem of
      the binding at the state of the add, then [SPR.create] with the
      flag true by its claim, from a state [s] after the state [s0] of
      the call of the text. *)

@@ -333,7 +333,7 @@ Qed.
 
 (* THE PREMISE ON THE ENVIRONMENT, whole, AT THE ENVIRONMENT THAT
    SAYS THE ALIAS. The one exit of the body by [tells_k] is with the
-   block; the block and 7 may be passed, and no others. With the
+   block; the block and 7 are the only values that may be passed. With the
    parameter bound to the block a run starts under [tells_down]; with
    the two extra parameters bound, under the environment that defines
    them; and, THE PARAMETER AND THE FIRST EXTRA PARAMETER BEING BOUND
@@ -498,7 +498,7 @@ Proof.
 Qed.
 
 (* THE APPLICATION (the leaf [apply_cont_masked_at]). Whatever value
-   the argument has, that value and 7 may be passed, of which the
+   the argument has, one may pass that value and 7, of which the
    first stays and is the value of the [Simple] given, the argument
    itself. The rebuilt application is the application. *)
 Lemma tells_apply :

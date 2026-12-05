@@ -97,7 +97,8 @@
    - it proves [b]: the model's prover proves [b]. [DA.denv] and
      [DE.machine_width], their keeping only. [Target_ocaml_int.bool_]
      by its claim, which gives the claim on [T.this_naked_immediate]
-     from the states after: the type made reads as [bool_type b].
+     from the states after: the reading of the type made is
+     [bool_type b].
      THE TWO LAST CALLS ([add_then_create_correct_flag]: the lemma of
      rows 167 and 168 with the flag as a parameter; here it is
      false): [DA.add_variable] by [ir_add_alias], [SPR.create] by its
@@ -270,9 +271,6 @@ Proof.
 Qed.
 
 (* ====================================================================== *)
-(* THE PART FROM HERE TO THE END IS THIS FILE AS IT WAS BEFORE THE PART
-   ABOVE WAS PUT IN IT. *)
-
 From Stdlib Require Import ZArith Bool List.
 From Simplify Require Import Port_monad Kit_laws.
 Require Simplify.Simplify_unary_primitive.
@@ -596,7 +594,7 @@ Section The_get_tag.
       walk_end L (k_create_invalid starts dacc)
         with (im_make_invalid _ HI dacc) as r s3 Hr.
       left. exact (HP (Hanswer eq_refl) r Hr).
-    - (* The relation: NOT COVERED, the term is kept. *)
+    - (* The relation: the term is kept. *)
       eapply wp_weaken;
         [ apply (relation_get_tag_kept starts (gt_make_result _ _ _ HC) dacc
                    term arg arg_ty x n s2 Hprim);
@@ -687,7 +685,7 @@ Section The_is_int.
            (SPR.create term try_reify dacc)
            (fun _ r _ => result_made_of r term dacc)).
 
-  (* [DA.add_variable] of a type that reads as [ty_m], then [SPR.create]
+  (* [DA.add_variable] of a type whose reading is [ty_m], then [SPR.create]
      WITH ANY FLAG, from a state [s] after the state [s0] of the call
      of the text: the lemma [add_then_create_correct] of rows 167 and
      168, which is of the flag true, with the flag as a parameter. *)
@@ -747,7 +745,7 @@ Proof.
   held_split L.
   unfold is_int_simplify, U.simplify_is_int.
   destruct variant_only; cbv beta iota.
-  - (* The relation: NOT COVERED, the term is kept. *)
+  - (* The relation: the term is kept. *)
     eapply wp_weaken;
       [ apply (relation_is_int_kept starts (ir_make_result _ _ _ HC) dacc
                  term arg arg_ty x n s0 Hprim);

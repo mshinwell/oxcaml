@@ -216,9 +216,6 @@ Proof.
 Qed.
 
 (* ====================================================================== *)
-(* THE PART FROM HERE TO THE END IS THIS FILE AS IT WAS BEFORE THE PART
-   ABOVE WAS PUT IN IT. *)
-
 From Stdlib Require Import ZArith Bool List String.
 From Simplify Require Import Port_monad Kit_laws.
 Require Simplify.env.Downwards_acc Simplify.env.Downwards_env

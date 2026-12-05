@@ -93,7 +93,7 @@ Proof.
   injection Hnth as _ <-. reflexivity.
 Qed.
 
-(* The analysis that says nothing describes any uses. *)
+(* The empty analysis describes any uses. *)
 Lemma empty_describes_uses (target : Typing_env.t) :
   analysis_describes_uses use_witness_inputs target Analysis.empty.
 Proof.

@@ -145,8 +145,8 @@ Qed.
 (* 3. The aliases                                                           *)
 (* ======================================================================== *)
 
-(* The types of the arguments read as aliases of their canonical
-   elements: the induction at the end of the proof of
+(* The readings of the types of the arguments are aliases of their
+   canonical elements: the induction at the end of the proof of
    [simplify_simples_read] (SimplifyApplyContProofs.v). *)
 Lemma aliases_of_canonicals (R : readings) (tenv : Typing_env.t) :
   forall (args_m : list simple)

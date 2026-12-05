@@ -46,10 +46,10 @@
    ITS STATES are the set reached by the list from the empty table, of
    SimplifyCodesSpec.v ([jstates]); what is held is defined by the
    codes: an identifier is held at a reached state where it is reached
-   there. ITS READINGS read the table of the state: an identifier reads
-   as the constant or the variable of its entry; the alias of an
-   identifier as the model's alias of what the identifier reads as;
-   the accumulator answers the type that it carries.
+   there. ITS READINGS read the table of the state: the reading of an
+   identifier is the constant or the variable of its entry; that of the
+   alias of an identifier is the model's alias of the reading of the
+   identifier; the accumulator answers the type that it carries.
 
    WHAT IT SHOWS, ON THIS ONE MACHINE, ITS STATES AND ITS READINGS:
    (a) the interning of the constant 7 from the empty table, a state
@@ -57,11 +57,11 @@
        before and read as the constant 7 after; the call is an
        interning in the form of the states, [ginterns] ([joint_maker]);
    (b) values answered after the maker by calls of the list carry the
-       NEW identifier and are held: its alias, which reads as the
+       NEW identifier and are held: its alias, whose reading is the
        model's alias of the constant 7, and the accumulator that
-       carries that alias, whose type of the variable reads as it
-       ([joint_reading_of_the_new]); before the maker the alias reads
-       as nothing. Of the nine readings of a text: the alias that one
+       carries that alias and gives it as the type of the variable
+       ([joint_reading_of_the_new]); before the maker the alias
+       has no reading. Of the nine readings of a text: the alias that one
        gives of the new identifier carries it, another reads it in the
        table as the constant 7 (nothing before), the accumulator's
        carries its alias ([joint_texts_of_the_new]);
@@ -616,8 +616,8 @@ Definition joint_reading_held_statement : Prop :=
 Theorem joint_reading_held : joint_reading_held_statement.
 Proof. intros s d _ Hd. exact (j_dacc_type_held s d Hd). Qed.
 
-(* A READING FOLLOWS THE STATES: what a type reads as, which reads the
-   table of the state. *)
+(* A READING FOLLOWS THE STATES: the reading of a type, which depends on
+   the table of the state. *)
 Definition joint_reading_follows_statement : Prop :=
   creading_follows jstates c_tty (fun s t => r_type (jreadings s) t).
 
@@ -730,8 +730,9 @@ Qed.
 (* (b) THE READINGS OF THE NEW: after the maker, the alias of the new
    identifier, the empty accumulator and the accumulator that carries
    that alias are answered by calls of the list and held; the type of
-   the variable reads as the alias, and the alias as the model's alias
-   of the constant 7. Before the maker the alias reads as nothing. *)
+   the variable is the alias, and the reading of the alias is the
+   model's alias of the constant 7. Before the maker the alias has
+   no reading. *)
 Definition jalias0 : tty := TAlias (Jid 0).
 Definition jdacc1 : jdacc := JDacc (Some jalias0).
 

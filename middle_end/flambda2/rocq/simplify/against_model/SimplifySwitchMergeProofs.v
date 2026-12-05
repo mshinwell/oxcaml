@@ -120,7 +120,7 @@ Qed.
 (* Part 2                                                                   *)
 (* ======================================================================== *)
 
-(* The alias set of a simple that reads as a variable holds only that
+(* The alias set of a simple whose reading is a variable holds only that
    simple. *)
 Definition aliases_of_only (AR : alias_readings)
     (s : Simplify.decl.Simple.t) (v : SSE.alias_set) : Prop :=
@@ -269,8 +269,8 @@ Qed.
 (* ======================================================================== *)
 
 (* [recognize_mergeable_argument] on an argument whose alias set at one
-   arm holds only one simple that reads as a variable, and that is not
-   invariant: [None]. *)
+   arm holds no simple other than one simple whose reading is a variable,
+   and that is not invariant: [None]. *)
 Lemma recognize_mergeable_none (R : readings) (X : expr_readings)
     (S : switch_readings) (AR : alias_readings)
     (HS : switches R X S) (HM : merges R AR)
@@ -767,7 +767,7 @@ Qed.
 
 (* Where the [Apply_cont] of every rebuilt arm has the parts of
    [action] ([ac_parts]), each arm of the model is not taken, or is
-   rebuilt to the [Apply_cont] that [action] reads as. *)
+   rebuilt to the [Apply_cont] that is the reading of [action]. *)
 Lemma collapse_rebuilt (R : readings) (X : expr_readings) (S : switch_readings)
     (good : FlambdaTypingEnv.Typing_env.t -> FlambdaValueSpec.static_env ->
             FlambdaStateSpec.env -> Prop)

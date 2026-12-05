@@ -108,8 +108,8 @@ Qed.
    called on each number. A step keeps the invariant: if its call of the
    table returns, the call has two facts on that run: its answer is
    sound (the theorem about the table), and its answer is [Exactly] a
-   number that reads as [result] (the premise of the case). Nothing is
-   asked of the set that the step returns. *)
+   number that has the reading [result] (the premise of the case).
+   Nothing is asked of the set that the step returns. *)
 Lemma exactly_lhs_unknown_step
     (machine_width : Target_system.Machine_width.t) (value : Num.t -> Z)
     (compatible : Num.t -> Prop) :

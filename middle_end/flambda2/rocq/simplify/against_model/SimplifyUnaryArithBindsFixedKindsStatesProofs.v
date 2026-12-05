@@ -67,8 +67,8 @@ Proof.
        op dacc term arg arg_ty x good good' tenv x_m d HPK Hm).
 Qed.
 
-(* A DECLARED-KIND INSTANCE GIVES THE FIXED-KIND ONE where the declared
-   kind reads as the fixed one. *)
+(* A DECLARED-KIND INSTANCE GIVES THE FIXED-KIND ONE where the reading of
+   the declared kind is the fixed one. *)
 Lemma fixed_of_declared (cs : dcode) (kind : K.Standard_int_or_float.t)
     (kind_m : standard_int)
     (prover : T.Typing_env.t -> T.t -> M (T.meet_shortcut (dEl cs)))

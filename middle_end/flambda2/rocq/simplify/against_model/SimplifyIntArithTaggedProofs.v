@@ -69,12 +69,12 @@ Local Open Scope Z_scope.
 (* 1. What a possible result of Simplify says                               *)
 (* ======================================================================== *)
 
-(* [other] is the argument that is not known, [other_m] what it reads
-   as; [j] is a number that the other argument may be, [r] a result of
+(* [other] is the argument that is not known, [other_m] its reading;
+   [j] is a number that the other argument may be, [r] a result of
    the operation there. What an element of Simplify's set of possible
-   results says of them: a number reads as [r]; the other argument, and
-   [r] is [j]; another primitive on the other argument, the negation or
-   the complement, and [r] is that of [j]. *)
+   results says of them: a number whose reading is [r]; the other
+   argument, and [r] is [j]; another primitive on the other argument,
+   the negation or the complement, and [r] is that of [j]. *)
 Definition covers (R : readings) (other : Simple.t)
     (other_m : FlambdaModel.simple) (pr : Possible_result.t) (j r : Z)
     : Prop :=
@@ -191,11 +191,11 @@ Definition named_for (R : readings) (term : Named.t) (dbg : Debuginfo.t)
   end.
 
 (* The type and the simple that the check takes next. With a simple:
-   the set is that one simple, or every element is a number that reads
-   as the integer of one number, of which the simple is the constant.
-   Without: the type reads as the type of any tagged immediate, or as
-   the type of a list of integers, which is no alias and has what every
-   element reads as. *)
+   the set is that one simple, or every element is a number whose
+   reading is the integer of one number, of which the simple is the
+   constant. Without: the reading of the type is the type of any tagged
+   immediate, or the type of a list of integers, which is no alias and
+   has the reading of every element. *)
 Definition type_for (R : readings) (s : Possible_result.Set_.t)
     (p : T.t * option Simple.t) : Prop :=
   match snd p with
@@ -252,7 +252,7 @@ Proof.
     discriminate.
 Qed.
 
-(* A result of Simplify reads as a decision that is right. *)
+(* A result of Simplify has a reading that is a decision that is right. *)
 Definition answer_correct (R : readings) (term : Named.t) (x : Bound_var.t)
     (tenv : FlambdaTypingEnv.Typing_env.t) (d : FlambdaModel.named)
     (r : SPR.t) : Prop :=
@@ -343,9 +343,9 @@ Section Under_the_contracts.
   (* The operation on two numbers                                     *)
   (* ---------------------------------------------------------------- *)
 
-  (* On two numbers that fit and read in range: a number that is
-     answered reads as the model's result, and where none is answered
-     the model has no result. *)
+  (* On two numbers that fit and whose readings are in range: the reading
+     of a number that is answered is the model's result, and where none
+     is answered the model has no result. *)
   Lemma op_correct (machine_width : Target_system.Machine_width.t)
       (op : P.binary_int_arith_op) (c1 c2 : Num.t) :
     fits R c1 ->
@@ -463,8 +463,9 @@ Section Under_the_contracts.
       | |- pure_if_returns (ret _) _ => apply pure_if_returns_ret
       end.
 
-  (* The end of a case: the answer says nothing here, or the operation
-     is one of the identities of the model's lemma. *)
+  (* The end of a case: [other_primitive_answer] of the answer is [True]
+     here, or the operation is one of the identities of the model's
+     lemma. *)
   Ltac other_end :=
     cbn [other_primitive_answer int_arith_op_of_port signedness_of_port];
     repeat split;
@@ -621,7 +622,7 @@ Section Under_the_contracts.
     Local Abbreviation possible1 := (possible_tagged_immediate tenv ty1_m).
     Local Abbreviation possible2 := (possible_tagged_immediate tenv ty2_m).
 
-    (* The accumulator reads as the environment. *)
+    (* The environment is a reading of the accumulator. *)
     Lemma accumulator : accumulator_reads R dacc tenv.
     Proof. destruct Hin as (Hacc & _). exact Hacc. Qed.
 
@@ -1094,7 +1095,7 @@ Section Under_the_contracts.
           apply (other_correct first). intros i1 i2 r Hi1 Hi2 Heval.
           destruct (Hcover i1 i2 r Hi1 Hi2 Heval) as (pr & [<- | []] & Hc).
           destruct Hc as [_ Hr]. exact Hr.
-        + (* Every element reads as the integer of one number. *)
+        + (* The reading of every element is the integer of one number. *)
           apply (created_simple dacc' simple _ Hc).
           apply constant_correct. intros i1 i2 r Hi1 Hi2 Heval.
           destruct (Hcover i1 i2 r Hi1 Hi2 Heval) as (pr & Hpr & Hcov).

@@ -39,8 +39,8 @@
    returns (the group [library]). In [simplify_named0] the pattern is
    at the normal mode and is the one variable (the premise). The cost
    of specialization is noted: by the two texts, the accumulator
-   returned has the typing environment of the one given, so it reads
-   as the same environment of the model; and [kept] holds from the
+   returned has the typing environment of the one given, so it has the
+   same environment of the model as a reading; and [kept] holds from the
    one given to it (the closure of [DA.map_denv] with a function that
    keeps the typing environment). The premise then says, of what the
    declared [simplify_primitive] returns, [result_binds_fully] with
@@ -408,7 +408,7 @@ Proof.
   m_with Hmode as normal Hnormal. cbv beta in Hnormal. subst normal.
   cbv beta iota delta [negb].
   m_with (proj2 Hpattern) as v Hv. cbv beta in Hv. subst v.
-  (* The cost of specialization: the accumulator reads as before, and
+  (* The cost of specialization: the accumulator keeps its readings, and
      [kept] holds to it. *)
   unfold papp1, papp2. m_assoc. m_pure. m_assoc. m_pure.
   m_with

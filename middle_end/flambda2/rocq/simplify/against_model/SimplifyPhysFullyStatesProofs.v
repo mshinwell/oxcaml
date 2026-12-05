@@ -41,7 +41,7 @@
 
    WHAT IS NEW AT THE TWO ENDS. Each begins with [DA.add_variable],
    from a state [s] after the start that holds the accumulator, the
-   variable and the type, where the type reads as the type of the
+   variable and the type, where the reading of the type is the type of the
    naked immediates of a list. THREE FACTS OF THAT ONE CALL
    ([variable_starts_st]):
     - the call keeps the states (it is in the list of record), so the
@@ -52,7 +52,7 @@
       after the one where the call ended;
     - THE ENVIRONMENT: the walk of the binding ([keeps_terms_walk],
       SimplifyBindingFullyStatesProofs.v) gives one environment that
-      the accumulator answered reads as at the state after, that
+      is a reading of the accumulator answered at the state after, that
       keeps the environment given, under which the terms are kept
       and the variable is in scope, and that follows the [Let]. It
       takes the nest of the binding at [s]: the premise
@@ -70,11 +70,11 @@
    prover has an answer). THREE FACTS OF THAT CALL ([created_st]): the
    result is made of the term and the accumulator given; its flag is
    the flag given; and THE CLAIM ON THE FREE NAMES
-   ([result_names_ok]), read at the state after. The term kept reads
-   there by the reading that the claim is of ([binary_result_reads]):
-   where the term given stays, it is the physical equality of two
-   simples that read as the two arguments; where the prover has an
-   answer, it is a simple that reads as the constant of the boolean.
+   ([result_names_ok]), read at the state after. The term kept has a
+   reading there under [binary_result_reads]: where the term given
+   stays, it is the physical equality of two simples whose readings
+   are the two arguments; where the prover has an answer, it is a
+   simple whose reading is the constant of the boolean.
    [kept] is taken at the state after the result is made: that state
    comes after the one where the binding ended.
 
@@ -284,9 +284,6 @@ Proof.
 Qed.
 
 (* ====================================================================== *)
-(* THE PART FROM HERE TO THE END IS THIS FILE AS IT WAS BEFORE THE PART
-   ABOVE WAS PUT IN IT. *)
-
 From Stdlib Require Import ZArith Bool List Lia.
 From Simplify Require Import Port_monad Kit_laws.
 Require Simplify.Simplify_binary_primitive.
@@ -417,9 +414,9 @@ Section The_bound_in_full.
          arg1_ty arg2 arg2_ty tenv arg1_m ty1_m arg2_m ty2_m (HV s0) Hint).
   Qed.
 
-  (* The typing environment of the text of the accumulator, read at
-     a state after the start, reads as the environment of the
-     [Let]. *)
+  (* The typing environment of the text of the accumulator has, at a
+     state after the start, the environment of the [Let] as a
+     reading. *)
   Lemma env_at (s : ocaml_state) :
     stays St s0 s ->
     env_reads (Rs s) (accumulator_typing_env (Xs s) dacc) tenv.
@@ -642,8 +639,8 @@ Section The_bound_in_full.
     - unfold does_not_reify. rewrite Hsn. exact Hflag.
   Qed.
 
-  (* A result made of the term given, whose two simples read, at the
-     state of the end, as the two arguments. *)
+  (* A result made of the term given, whose two simples have, at the
+     state of the end, the two arguments as their readings. *)
   Lemma created_term_fully (r : SPR.t) (dacc' : DA.t) (a1 a2 : Simple.t)
       (dbg0 : Debuginfo.t) (tenv' : Typing_env.t) (s' : ocaml_state) :
     port_result_is r

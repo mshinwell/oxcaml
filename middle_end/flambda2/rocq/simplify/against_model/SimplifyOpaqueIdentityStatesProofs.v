@@ -49,7 +49,7 @@
    accumulator, the variable and the term; the three parts of the
    start are its three premises, read at that state. So, ON A RETURN,
    the result is of the term given and of an accumulator that has
-   for the variable, at the state after, a type that reads as the
+   for the variable, at the state after, a type whose reading is the
    unknown type of the kind. The term is a primitive: NO READING OF
    THE TERM OR OF THE ARGUMENT IS USED. The [result_reads] of the
    result, written out, is the decision [Stays_with_type] of that
@@ -84,7 +84,7 @@
      ([ob_create_unknown_adds] with [Q], and [ob_flag]), at the state
      of the call of the text, which comes after itself;
    - at the end: the result is of the term and of the accumulator
-     answered ([port_result_is]); its term reads as [d] at the state
+     answered ([port_result_is]); its term has the reading [d] at the state
      after by the second part of the start; [d] runs as [d]; the flag
      is false.
    WHAT THE PROOF USES OF THE LAWS: the two laws of [stays] at the
@@ -496,9 +496,6 @@ Proof.
 Qed.
 
 (* ====================================================================== *)
-(* THE PART FROM HERE TO THE END IS THIS FILE AS IT WAS BEFORE THE PART
-   ABOVE WAS PUT IN IT. *)
-
 From Stdlib Require Import ZArith List.
 From Simplify Require Import Port_monad Kit_laws.
 Require Simplify.Simplify_unary_primitive.

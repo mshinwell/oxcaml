@@ -109,7 +109,7 @@ Proof.
   split; [exact h4 | ].
   intros target Hreads Hmade.
   destruct (Hrest target Hreads Hmade) as (r1 & r3 & rA & r5).
-  (* THE ACCUMULATOR OF THE CALL ON THE HANDLER READS AS [target]. *)
+  (* THE ACCUMULATOR OF THE CALL ON THE HANDLER HAS THE READING [target]. *)
   pose proof
     (kept_handler_accumulator_reads starts Rs Xs Us Ws _ tr ht L TF TH Hdenv
        Hdacc Hvt Kflow Kfold Ktypes Hclaims Hte Hht Hkeep target Hreads)

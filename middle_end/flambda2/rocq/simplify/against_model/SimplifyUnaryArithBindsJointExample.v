@@ -51,16 +51,17 @@
    environment ([jwf] is [ok]). WHAT IS HELD LOOKS INTO THE VALUE: an
    identifier where the table has its entry, an alias type where the
    table has the entry of its identifier. A state comes after another
-   where its table keeps every entry. A simple reads, AT THE STATE, as
-   the constant of its entry; an alias type as the model's alias type
-   of that constant; a typing environment reads as the model's [create]
-   where the table marks it. THE CALL OF THE TYPING ENVIRONMENT MAKES A
-   NEW IDENTIFIER, MARKED IN THE TABLE; THE PROVER ANSWERS [Need_meet]
-   EXACTLY WHERE THE TABLE MARKS ITS ENVIRONMENT: its answer depends on
-   what the call before wrote. The maker of the type of a naked
-   immediate adds the constant under a new identifier and answers its
-   alias. The adding of a variable does not return where the type
-   given reads as one with no answer of [must_be_singleton].
+   where its table keeps every entry. The reading of a simple, AT THE
+   STATE, is the constant of its entry; that of an alias type is the
+   model's alias type of that constant; that of a typing environment is
+   the model's [create] where the table marks it. THE CALL OF THE
+   TYPING ENVIRONMENT MAKES A NEW IDENTIFIER, MARKED IN THE TABLE; THE
+   PROVER ANSWERS [Need_meet] EXACTLY WHERE THE TABLE MARKS ITS
+   ENVIRONMENT: its answer depends on what the call before wrote. The
+   maker of the type of a naked immediate adds the constant under a new
+   identifier and answers its alias. The adding of a variable does not
+   return where the type given has a reading for which
+   [must_be_singleton] has no answer.
 
    ONE HISTORY FOR (a) AND (b) ([joint_new_identifiers]): from the
    empty table, THE CALL OF THE NEST, the typing environment, to the
@@ -69,18 +70,20 @@
    [g_this_bool_ok]), to the table [t2] = [(0, the mark); (1, the
    naked 1)]. (a) and (b) are of THAT CALL OF THE MAKER, from [t1], and
    of [t2], THE STATE AFTER IT.
-   (a) A CALL ANSWERS AN IDENTIFIER OF A TABLE OF THE COMPILER THAT DID NOT
-       READ BEFORE AND READS AFTER: the maker answers the alias of the NEW
-       identifier 1, which reads as nothing at [t1] and as the naked 1 at
-       [t2]; the type answered is not held at [t1] and is held at [t2]. THE
-       TABLE: the compiler's [T.this_naked_immediate i] is the equation to
+   (a) A CALL ANSWERS THE ALIAS OF AN IDENTIFIER OF A TABLE OF THE
+       COMPILER THAT HAD NO READING BEFORE AND HAS ONE AFTER: the maker
+       answers the alias of the NEW identifier 1, which has no reading at
+       [t1] and has the naked 1 as its reading at [t2]; the type answered
+       is not held at [t1] and is held at [t2].
+       THE TABLE: the compiler's [T.this_naked_immediate i] is the equation to
        [Simple.const] of [RWC.naked_immediate i]
        (types/grammar/type_grammar.ml 4392 to 4393), and that constant is an
        entry of the table of constants ([Table.add] of
        [grand_table_of_constants], identifiers/int_ids.ml 374 and 376). (The
-       call of the nest before it makes the identifier 0, which reads as
-       [tenv0] at [t1] and at [t2] and as nothing at the empty table; the
-       prover answers [Need_meet] at [t1] and [Invalid] at the empty table.
+       call of the nest before it makes the identifier 0, which has the
+       reading [tenv0] at [t1] and at [t2] and no reading at the empty
+       table; the prover answers [Need_meet] at [t1] and [Invalid] at the
+       empty table.
        That identifier is the mark of an environment, NOT AN ENTRY OF A
        TABLE OF THE COMPILER in the sense above; it is not counted for (a).)
    (b) NATIVE FORM. A READING THAT THE STATEMENT TAKES ANSWERS A NATIVE
@@ -89,17 +92,18 @@
        alias of 1. The reading is [r_type_of_variable], taken by the
        law [gua_variable_follows], the claim [guc_unknown] and the start
        ([gunary_arith_start]); its answer is an option of a type of the
-       toy. The alias reads as the model's naked 1 there ([r_type]);
+       toy. The reading of the alias there is the model's type for the
+       naked immediate 1 ([r_type]);
        that accumulator is held at [t2] and not at [t1].
    A FACT OF THE TOY, NOT COUNTED FOR (a) OR (b)
    ([joint_nest_maker_carrier]): after the call of the nest, at [t1],
    the accumulator [(0, the alias of 0)] is held (not at the empty
    table) and [r_type_of_variable] answers that alias. The identifier 0
    is the mark of an environment: the environment and the simple share
-   one code of identifier in the toy, but NO SIMPLE READS AS 0 there
-   and its alias reads as NO TYPE of the model ([jsimple] and [r_type]
-   answer nothing). Keep the two histories apart: the maker of (a) is
-   [jthis], from [t1].
+   one code of identifier in the toy, but 0 HAS NO READING AS A SIMPLE
+   there and its alias HAS NO READING AS A TYPE of the model ([jsimple]
+   and [r_type] answer nothing). Keep the two histories apart: the maker
+   of (a) is [jthis], from [t1].
    (c) EVERY PREMISE THAT THE THEOREM AND THE COMPANION TAKE, in the
        form over a machine named above, HOLDS THERE, with the same
        record of readings ([joint_premises]): the law
@@ -111,7 +115,7 @@
        0, a type of the model, the kind of the tagged immediates) a
        state with [ok] that holds the inputs and has the start
        condition: at every later state that holds the accumulator, its
-       typing environment reads as [tenv0] (the mark of 0 is kept by
+       typing environment has the reading [tenv0] (the mark of 0 is kept by
        every later table); not bottom; no type for the variable; and
        THE NEST.
    WHAT IT DOES NOT DO. The theorem itself is of the text of Simplify
@@ -326,21 +330,22 @@ Proof. intros Hst c v H. exact (jheld_later c s s' v Hst H). Qed.
 (* 3. The readings, the views, the calls                                   *)
 (* ======================================================================== *)
 
-(* THE ONE ENVIRONMENT OF THE MODEL that every accumulator and every
-   environment that reads reads as: the model's [create], not
-   bottom. *)
+(* THE ONE ENVIRONMENT OF THE MODEL that is the reading of every
+   accumulator and of every environment that has a reading: the
+   model's [create], not bottom. *)
 Definition tenv0 : TE.Typing_env.t := TE.Typing_env.create.
 
-(* A simple of the toy, an identifier, reads as the model's constant of
-   its entry, AT THE STATE: as nothing where the table has none. *)
+(* The reading of a simple of the toy, an identifier, is the model's
+   constant of its entry, AT THE STATE: the simple has no reading where
+   the table has none. *)
 Definition jsimple (s : jstate) (i : nat) : option FM.simple :=
   match jlookup s i with
   | Some (EConst c) => Some (FM.Const c)
   | _ => None
   end.
 
-(* An alias reads as the model's alias type of the constant of the
-   entry of its identifier, at the state. *)
+(* The reading of an alias is the model's alias type of the constant of
+   the entry of its identifier, at the state. *)
 Definition jtype (s : jstate) (t : jty) : option TG.flambda_type :=
   match t with
   | TAlias i =>
@@ -361,7 +366,7 @@ Fixpoint jassoc (x : nat) (d : list (nat * jty)) : option jty :=
   end.
 
 (* THE ONE RECORD OF READINGS. A typing environment, an identifier,
-   reads as [tenv0] where the table marks it as an environment. *)
+   has the reading [tenv0] where the table marks it as an environment. *)
 Definition jRs (s : jstate)
     : greadings (jEl c_dacc) (jEl c_id) (jEl c_ty) (jEl c_id) (jEl c_nat) :=
   {| r_simple := jsimple s;
@@ -375,7 +380,7 @@ Definition jNs (s : jstate) : gnum_readings nat (list nat) (list (nat * nat)) :=
      n_contents := fun l => l; n_pair_contents := fun l => l |}.
 
 (* THE VIEW OF THE CONSTANTS: the constant of an entry. The view of the
-   names has nothing: no simple of the toy reads as a variable. *)
+   names has nothing: no simple of the toy has a variable as its reading. *)
 Definition jconst_of (s : jstate) (i : nat) : option FM.const :=
   match jlookup s i with
   | Some (EConst c) => Some c
@@ -398,7 +403,7 @@ Definition jpair_elements (l : list (nat * nat))
     : m_comp jm (list (nat * nat)) :=
   fun _ s => GReturned l s.
 
-(* The makers of types read the type given AT THE STATE. *)
+(* The makers of types take the reading of the type given AT THE STATE. *)
 Definition jtag (ty : jEl c_ty) : m_comp jm (jEl c_ty) :=
   fun _ s =>
     match jtype s ty with
@@ -701,7 +706,7 @@ Qed.
    after that call: the type of the variable 0 of the accumulator with
    that alias is the alias, carrying 1, reading as the model's naked 1;
    the accumulator held at [t2], not at [t1]. The identifier 0 of the
-   nest reads as [tenv0] at [t1] and [t2], not at the empty table. *)
+   nest has the reading [tenv0] at [t1] and [t2], not at the empty table. *)
 Theorem joint_new_identifiers :
   let t1 := [(0, EEnv)] in
   let t2 := [(0, EEnv); (1, EConst (FM.Naked_immediate 1))] in
@@ -730,8 +735,8 @@ Qed.
    accumulator whose alias carries the identifier 0 that it made is held
    (not before), and the reading of the type of its variable answers
    that alias. The identifier is the mark of an environment, not an
-   entry of a table of the compiler: no simple reads as it, and its
-   alias reads as no type of the model. *)
+   entry of a table of the compiler: it has no reading as a simple, and
+   its alias has no reading as a type of the model. *)
 Theorem joint_nest_maker_carrier :
   let t1 := [(0, EEnv)] in
   jtyping_env jdacc0 0 js0 = GReturned 0 t1

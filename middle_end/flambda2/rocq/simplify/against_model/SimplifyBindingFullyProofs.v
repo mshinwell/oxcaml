@@ -39,8 +39,8 @@
    and [DE.add_variable] run as their texts; the text changes the
    environment of the accumulator and nothing else of it, so the
    record of the uses is that of before. The claims of the definition
-   and of the equation give ONE environment that the accumulator
-   returned reads as, BEFORE THE TWO PROPERTIES OF THE VALUATION ARE
+   and of the equation give ONE environment that is a reading of the
+   accumulator returned, BEFORE THE TWO PROPERTIES OF THE VALUATION ARE
    LOOKED AT: each step keeps what the environment before it knew
    ([typing_env_kept]) and which simples may occur in terms, so the
    variable, defined at the normal name mode, may occur in terms

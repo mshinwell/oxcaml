@@ -395,7 +395,8 @@ Section Run.
   (* ---------------------------------------------------------------- *)
 
   (* What the operation answers on two numbers: a number that fits and
-     reads as the model's result, or none where the model has none. *)
+     has as its reading the model's result, or none where the model has
+     none. *)
   Definition op_answer (op : P.binary_int_arith_op) (c1 c2 : NI.Num.t)
       (answer : option NI.Num.t) : Prop :=
     match answer with
@@ -682,7 +683,7 @@ Section Run.
     Lemma arg2_reads : simple_reads (Rs s0) arg2 arg2_m.
     Proof. destruct Hstart as (_ & _ & _ & H & _). exact H. Qed.
 
-    (* The term given reads as the operation at every later state. *)
+    (* The term given has the operation as its reading at every later state. *)
     Lemma term_reads (s : ocaml_state) :
       ok St s -> stays St s0 s -> grows St s0 s ->
       arith_kinds_named_reads (Rs s) term d.
@@ -1227,7 +1228,7 @@ Section Run.
         destruct (Hcover i1 i2 r Hi1 Hi2 Heval) as (pr & Hpr & Hcov).
         destruct (Hall pr Hpr) as (e & -> & He). cbn [pr_covers] in Hcov.
         rewrite <- Hcov. exact He. }
-      (* The other argument read at every later state. *)
+      (* The other argument has the reading [other_m] at every later state. *)
       assert (Hother_at :
         forall s' : ocaml_state,
           stays St s0 s' -> simple_reads (Rs s') other other_m).

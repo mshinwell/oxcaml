@@ -200,12 +200,12 @@ Section Under_the_contracts.
     (Hdefs : definitions R name_of var_of kind_of)
     (Henvs : environments R name_of subkind_of).
 
-  (* [DA.add_variable] with a type that reads as one of the types of
+  (* [DA.add_variable] with a type whose reading is one of the types of
      the model that the premises name, which fits the environment,
      names only variables in scope and no name under a [Get_tag]
      relation, of the kind of the [Let], and that every value of [d]
-     has: the accumulator returned reads as an environment under which
-     a run starts once [d] has run. *)
+     has: the accumulator returned has as a reading an environment under
+     which a run starts once [d] has run. *)
   Lemma add_typed_starts (good good' : start_property) (dacc : DA.t)
       (x : Bound_var.t) (ty : T.t) (tenv : Typing_env.t) (x_m : variable)
       (d : FlambdaModel.named) (kind_m : flambda_kind)
@@ -284,7 +284,7 @@ Section Under_the_contracts.
   Qed.
 
   (* [SPR.create] of a primitive with any flag, on an accumulator that
-     reads as an environment under which a run starts: the result
+     has as a reading an environment under which a run starts: the result
      binds, and where the flag is false it does not reify. *)
   Lemma create_binds_any (good good' : start_property) (x_m : variable)
       (kind_m : flambda_kind) (tenv tenv' : Typing_env.t)
@@ -318,8 +318,8 @@ Section Under_the_contracts.
     split; [exact Hacc' | exact Hstarts].
   Qed.
 
-  (* The term of a primitive that reads, by the reading of either unit,
-     reads as the term of a result. *)
+  (* If either unit gives the term of a primitive the reading [d], the
+     same primitive has the reading [d] as the term of a result. *)
   Lemma kinds_result_term (term : Named.t) (d : FlambdaModel.named) :
     kinds_term_reads R term d ->
     exists (prim : P.t) (dbg : Debuginfo.t),
@@ -363,7 +363,7 @@ Section Under_the_contracts.
     exact (conj Hr (Hflag eq_refl)).
   Qed.
 
-  (* [SPR.create_unknown] of a primitive at a kind that reads as the
+  (* [SPR.create_unknown] of a primitive at a kind whose reading is the
      result kind of the model's primitive: the result binds, and does
      not reify. *)
   Lemma create_unknown_binds_any (good good' : start_property) (dacc : DA.t)
@@ -902,7 +902,7 @@ Proof.
   unfold U.Unary_int_arith.simplify.
   m_any te. m_any answer.
   destruct answer as [ints | | ].
-  - (* Known: NOT COVERED, Simplify computes. *)
+  - (* Known: Simplify computes. *)
     unfold seq. m_assoc. m_any is_empty_answer. m_any unit_answer.
     cbv zeta. m_any possible_results. m_any ty. m_any dacc'.
     m_weaken (create_computed R HM term true dacc' Hprim) as r Hr.
@@ -917,7 +917,7 @@ Proof.
          Hacc Hbinds)
       as r Hr.
     left; exact Hr.
-  - (* Invalid: NOT COVERED. *)
+  - (* Invalid. *)
     m_weaken (create_invalid_not_shown R HM dacc) as r Hr.
     right; right; exact Hr.
 Qed.
@@ -1015,8 +1015,7 @@ Proof.
   unfold U.simplify_string_length.
   m_any te. m_any answer.
   destruct answer as [str_infos | | ].
-  - (* Known: NOT COVERED, Simplify computes the lengths, or knows no
-       string. *)
+  - (* Known: Simplify computes the lengths, or knows no string. *)
     m_any is_empty. destruct is_empty.
     + m_weaken (create_invalid_not_shown R HM dacc) as r Hr.
       right; right; exact Hr.
@@ -1032,7 +1031,7 @@ Proof.
          (f_equal kind_of_compiler (kind_naked_immediate R HU)) Hacc Hbinds)
       as r Hr.
     left; exact Hr.
-  - (* Invalid: NOT COVERED. *)
+  - (* Invalid. *)
     m_weaken (create_invalid_not_shown R HM dacc) as r Hr.
     right; right; exact Hr.
 Qed.
@@ -1059,7 +1058,7 @@ Ltac int_conv_cases_steps R X name_of var_of kind_of subkind_of HG good
   pose proof (kinds_term_is_prim R term d Hterm) as Hprim;
   unfold U.Make_simplify_int_conv.simplify; cbv beta;
   apply if_returns_bind_any; intros [ | ];
-  [ (* The same kind: NOT COVERED, the term becomes the argument. *)
+  [ (* The same kind: the term becomes the argument. *)
     apply if_returns_bind_any; intros dacc';
     eapply if_returns_bind; [exact (make_simple R HM arg) | intros t ->];
     eapply if_returns_weaken;
@@ -1074,7 +1073,7 @@ Ltac int_conv_cases_steps R X name_of var_of kind_of subkind_of HG good
     [exact Hnamed | contradiction]
   | m_assoc; apply if_returns_bind_any; intros te;
     apply if_returns_bind_any; intros [is_ | | ];
-    [ (* Known: NOT COVERED, Simplify computes. *)
+    [ (* Known: Simplify computes. *)
       unfold seq; m_assoc; apply if_returns_bind_any; intros cardinal;
       apply if_returns_bind_any; intros unit_answer;
       m_assoc; apply if_returns_bind_any; intros denv;
@@ -1101,7 +1100,7 @@ Ltac int_conv_cases_steps R X name_of var_of kind_of subkind_of HG good
       | ];
       intros r Hr;
       left; exact Hr
-    | (* Invalid: NOT COVERED. *)
+    | (* Invalid. *)
       eapply if_returns_weaken;
       [exact (create_invalid_not_shown R HM dacc) | ];
       intros r Hr;
@@ -1180,7 +1179,7 @@ Proof.
     U.Make_simplify_reinterpret_64_bit_word.simplify.
   m_any denv. m_any te. m_any machine_width. m_any answer.
   destruct answer as [src | | ].
-  - (* Known: NOT COVERED, Simplify computes. *)
+  - (* Known: Simplify computes. *)
     repeat (first [m_assoc | m_any ?]).
     eapply if_returns_weaken;
       [exact (create_computed R HM term _ _ Hprim) | intros r Hr].
@@ -1197,7 +1196,7 @@ Proof.
          Hacc' Hstarts)
       as r Hr.
     left; exact Hr.
-  - (* Invalid: NOT COVERED. *)
+  - (* Invalid. *)
     m_weaken (create_invalid_not_shown R HM dacc) as r Hr.
     right; right; exact Hr.
 Qed.
@@ -1209,7 +1208,7 @@ Proof.
     Hwf Hbinds.
   pose proof HG as (HM & _).
   destruct variant_only.
-  - (* The relation: NOT COVERED, the term is kept. *)
+  - (* The relation: the term is kept. *)
     destruct Hinputs as (_ & _ & _ & Hterm).
     unfold U.simplify_is_int,
       U.simplify_relational_primitive.
@@ -1242,7 +1241,7 @@ Proof.
     cbn [is_invalid_result] in Hr. unfold result_binds, does_not_reify.
     rewrite Hr. split; [ | exact I].
     exact (get_tag_of_immediate_runs tenv arg_m ty_m Hargty (Htrue eq_refl)).
-  - (* The relation: NOT COVERED, the term is kept. *)
+  - (* The relation: the term is kept. *)
     unfold U.simplify_relational_primitive.
     m_any dacc'.
     m_weaken (create_kept R HM term d true dacc' Hterm) as r Hr.

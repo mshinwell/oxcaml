@@ -37,14 +37,15 @@
      the statement), it is held at the first state (a law of the
      texts), so the typing environment of its text is the same and
      is held at the first state (two laws of the texts), and it
-     reads as it read (the law of the readings of an environment);
+     has the readings that it had (the law of the readings of an
+     environment);
    - the types of the text of the use are the same and are held at
-     the first state (two laws of the texts), so they read as the
-     aliases that they read as, and fit as they fitted (the law of
+     the first state (two laws of the texts), so their readings are
+     the same aliases, and they fit as they fitted (the law of
      the reading of a type;
      the lemmas [arg_types_read_later] and [types_fit_later] of
      SimplifyJoinUseEnvPremiseLemmas.v);
-   - the parameters read as they read (the law of the view of the
+   - the parameters keep their readings (the law of the view of the
      variables; [params_read_later] of the same file);
    - the nest is asked from the states after the later state, which
      are states after the first (the transitivity of [gstays]).

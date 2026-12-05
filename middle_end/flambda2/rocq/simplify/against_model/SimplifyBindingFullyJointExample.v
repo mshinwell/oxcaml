@@ -57,9 +57,8 @@
      bound variable at the normal mode, the unknown type of the naked
      immediates, and EVERY STATE: each of the six calls asked from
      the states after the state where the one before ended; of the
-     last, the typing environment that the equation answers reads as
-     an environment that keeps the one that the typing environment
-     given reads as.
+     last, the typing environment that the equation answers has a
+     reading that keeps the reading of the typing environment given.
    - THE WHOLE PREMISE, the seventeen conjuncts, at the two states
      above. The fourteen are [jb_whole_premise_made] and
      [jb_whole_premise] of the toy's file.
@@ -69,9 +68,9 @@
      the two typing environments of the nest read there as the
      model's definition of [x2], which keeps itself. THE RECORD OF
      THE USES of the accumulator that the declared call answers is
-     that of the accumulator given. The environment that the
-     accumulator answered reads as keeps the empty environment: so
-     IT FITS, the first part of what [typing_env_kept] says.
+     that of the accumulator given. The reading of the accumulator
+     answered keeps the empty environment: so [typing_env_fits] HOLDS
+     OF THAT READING, the first part of what [typing_env_kept] says.
    - THE PREMISE NEEDS ITS STATE ([jf_premise_false_elsewhere]): the
      second start is a state of the record with [ok] that holds the
      same three inputs and is not after the first start. THE WHOLE
@@ -90,10 +89,11 @@
      records of uses is of two units.
    - THE NEST HOLDS FOR A REASON OF THE TOY: its equation leaves the
      model's environment as it is, and the reading of an environment
-     does not see the equations; so what the equation answers reads
-     as the same environment of the model, which keeps itself
-     because it fits. NOTHING IS SHOWN OF AN EQUATION THAT CHANGES THE
-     MODEL'S ENVIRONMENT. It holds of every state for that reason:
+     does not see the equations; so the reading of what the equation
+     answers is the same environment of the model, which keeps itself
+     because [typing_env_fits] holds of it. NOTHING IS SHOWN OF AN
+     EQUATION THAT CHANGES THE MODEL'S ENVIRONMENT. It holds of every
+     state for that reason:
      THE TOY DOES NOT SHOW THAT ASKING THE NEST FROM THE STATES AFTER
      THE STATE OF THE CALL IS LESS than asking it from every state.
    - THE THREE NEW CONJUNCTS ARE NOT WHAT FAILS at the second start:
@@ -175,8 +175,9 @@ Proof. reflexivity. Qed.
 
 (* THE NEST HOLDS OF EVERY BOUND VARIABLE AT THE NORMAL MODE AND OF EVERY
    STATE: the six calls are run one after another; the equation of
-   the toy leaves the model's environment as it is, and the model's
-   definition of a variable in the empty environment fits. *)
+   the toy leaves the model's environment as it is, and
+   [typing_env_fits] holds of the environment that the model's
+   definition of a variable makes from the empty environment. *)
 Definition jf_nest_holds_statement : Prop :=
   forall (v : jvar) (s0 : jstate), jf_nest (v, true) s0.
 
@@ -255,8 +256,8 @@ Qed.
    one that the equation answers read there as the model's definition
    of [x2], WHICH KEEPS ITSELF. THE RECORD OF THE USES of the
    accumulator answered is that of the accumulator given. And of the
-   environment that the accumulator answered reads as: it keeps the
-   empty environment, so IT FITS. *)
+   reading of the accumulator answered: it keeps the empty
+   environment, so [typing_env_fits] HOLDS OF THAT READING. *)
 Definition jf_binding_run_statement : Prop :=
   gok jstates jsv /\ gheld jstates jsv (jdacc0, jx2, jty0)
   (* the six calls of the nest *)

@@ -28,7 +28,7 @@
 (* THE MODEL'S SIDE OF THE TOY OF THE REIFICATION (the toy machine of
    SimplifyReifyBindsJointExample.v), in a file that requires no file
    of the states over codes: the descriptions of the constants of the
-   toy ([descr]), what each reads as in the model, the two kinds, the
+   toy ([descr]), the reading of each in the model, the two kinds, the
    model's environment of the toy ([tenv0]), and the facts of the
    model that the claims of the toy use.
 
@@ -70,8 +70,8 @@ Qed.
 Definition kind_of_toy (k : bool) : flambda_kind :=
   if k then Value else Naked_number Kind_naked_immediate.
 
-(* THE NUMBER THAT A DESCRIPTION READS AS: its own, but that the number
-   9 reads as 0. So [Tagged 9] and [Tagged 0] are two descriptions,
+(* THE NUMBER THAT IS THE READING OF A DESCRIPTION: its own number, but
+   0 for the number 9. So [Tagged 9] and [Tagged 0] are two descriptions,
    which a table gives two identifiers, and they read as ONE constant
    of the model: as two poisons of one kind made with different
    strings are two identifiers of the compiler and one poison of the
@@ -148,7 +148,8 @@ Proof.
     reflexivity.
 Qed.
 
-(* What an alias reads as is the only value of the alias. *)
+(* In a valuation that strictly satisfies [tenv], any value of the alias
+   type is the value of [s_m]. *)
 Lemma only_the_alias (tenv : Typing_env.t) (k : flambda_kind) (s_m : simple) :
   only_value_of tenv (alias_type_of k s_m) s_m.
 Proof.

@@ -42,7 +42,7 @@
    SimplifyBindingStatesProofs.v ([keeps_denv],
    [keeps_da_add_variable]), used as they are.
     1. [Simple.is_const] of the argument, at the state of the call,
-       where THE START says that the argument reads as [arg_m] (the
+       where THE START says that the argument has the reading [arg_m] (the
        claim alone gives no reading). BY [load_constant_is_constant_ok],
        if the answer is yes, [arg_m] is a constant.
     2. WHERE IT ANSWERS YES: the declared [SPR.create_invalid]. By the
@@ -54,26 +54,27 @@
     3. WHERE IT ANSWERS NO: [P.result_kind'] of the primitive given.
        THE PRIMITIVE IS HELD at the state of the call because the
        term is ([held_prim_of_term]). It is a load with an access
-       kind of values (the start says that the access kind reads),
-       so by the claim [load_result_kind_ok] the kind returned reads
-       as the kind of the values.
+       kind of values (the start says that the access kind has a reading),
+       so by the claim [load_result_kind_ok] the kind returned has as
+       its reading the kind of the values.
     4. The declared [SPR.create_unknown] on that kind. BY THE CLAIM OF
        TEXT ([load_create_unknown_as_text]), what holds of every
        return of the text of that call, from the state of the call,
        holds of the reading of every return of the call
        ([bs_wp_of_text] of the unit before). The text is walked:
        a. [T.unknown] of the kind: by the claim
-          [load_type_unknown_ok] the type reads, at the state after,
-          as the model's unknown type of what the kind reads as,
-          which is the kind of the values (3);
+          [load_type_unknown_ok] the reading of the type, at the state
+          after, is the model's unknown type of the reading of the
+          kind, which is the kind of the values (3);
        b. [DA.add_variable]: THE BINDING ([variable_starts_st], by
           [add_variable_starts_carried] of
           SimplifyBindingStatesProofs.v). At the state of that
           call: the typing environment of the text of the
-          accumulator reads as the environment of the [Let] (it
-          reads so at the start, and [text_env_carried] takes the
-          reading there); the type reads (a); the bound variable
-          reads from the states after ([later_ok_later]). Of the
+          accumulator has as a reading the environment of the
+          [Let] (it has that reading at the start, and
+          [text_env_carried] takes the reading there); the type has
+          a reading (a); the bound variable has a reading from the
+          states after ([later_ok_later]). Of the
           model's type: it fits every environment ([unknown_fits]);
           it has no variable and no name under a [Get_tag] relation,
           and its kind is that of the values (by computation); every
@@ -108,9 +109,7 @@
    that the state of the call has [ok] and holds the accumulator, the
    term, the argument and the variable; the inputs read; the bound
    variable read from the states after. THIS DESCRIBES THE USES IN THIS
-   PROOF. It does not show that a part is necessary, and it says
-   nothing of what the proof of the binding uses of what it is
-   handed.
+   PROOF.
 
    NOTHING HERE IS PROVED OF THE COMPILER: the laws and the groups are
    premises, and each claim of a group is assumed. No additional
@@ -324,8 +323,8 @@ Proof.
     pose proof (constant_is_constant R HK v v_m Hv n s) as H.
     unfold wp in H. rewrite E in H. exact H.
   - intros dacc n s _ _. exact (make_invalid R HM dacc n s).
-  - (* The kind of the result: [K.Value] reads as the kind of the
-       values at the reading in the tree of a kind. *)
+  - (* The kind of the result: by the reading of kinds in the tree,
+       [K.Value] has the kind of the values as its reading. *)
     intros p Hp n s _ _.
     destruct (load_of_values_inv p Hp)
       as (tag & size & field_kind & mut & field & arg & ->).
@@ -430,9 +429,6 @@ Proof.
 Qed.
 
 (* ====================================================================== *)
-(* THE PART FROM HERE TO THE END IS THIS FILE AS IT WAS BEFORE THE PART
-   ABOVE WAS PUT IN IT. *)
-
 From Stdlib Require Import ZArith Bool List.
 From Simplify Require Import Port_monad Kit_laws.
 Require Simplify.Simplify_unary_primitive
@@ -560,9 +556,9 @@ Section The_bound.
     repeat split; assumption.
   Qed.
 
-  (* The typing environment of the text of the accumulator, read at
-     a state after the start, reads as the environment of the
-     [Let]. *)
+  (* The typing environment of the text of the accumulator has, at a
+     state after the start, the environment of the [Let] as a
+     reading. *)
   Lemma env_at (s : ocaml_state) :
     stays St s0 s ->
     env_reads (Rs s) (accumulator_typing_env (Xs s) dacc) tenv.
@@ -587,8 +583,9 @@ Section The_bound.
 
   (* THE PRIMITIVE OF A TERM HELD IS HELD, AND THE ARGUMENT OF A UNARY
      PRIMITIVE HELD IS HELD. NOT BY TAKING THE HELD VALUE APART: the
-     codes of a term and of a primitive are opaque, and holding a
-     value of an inductive type says nothing of its fields (the head
+     codes of a term and of a primitive are opaque, and at an opaque
+     code what is held is given for the whole value, not by recursion
+     on its fields (the head
      of SimplifyStatesSpec.v). BY AN ENTRY OF THE LIST OF RECORD, a call
      that returns at once: for the first, the one that answers
      [Some] of the arguments of [Prim] ([values_Flambda],

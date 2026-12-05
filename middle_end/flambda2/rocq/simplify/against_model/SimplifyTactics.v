@@ -143,13 +143,13 @@ Proof.
 Qed.
 
 (* The two claims of [DA.add_variable] together ([makers]), for a type
-   that reads as a type of the model that is no alias and for which the
-   model's [must_be_singleton] has an answer: the accumulator returned
-   has, for the variable, a type that reads as a type of the model that
-   every value of the type given satisfies. It is the type given where
-   that shows no constant, and the alias type of the constant where it
-   shows one: by the model, the constant is then the only value of the
-   type given. *)
+   whose reading is a type of the model that is no alias and for which
+   the model's [must_be_singleton] has an answer: the accumulator
+   returned has, for the variable, a type whose reading is a type of
+   the model that every value of the type given satisfies. It is the
+   type given where that shows no constant, and the alias type of the
+   constant where it shows one: by the model, the constant is then the
+   only value of the type given. *)
 Lemma variable_gets_a_type (R : readings) (HM : makers R) (dacc : DA.t)
     (x : Bound_var.t) (ty : T.t) (tenv : FlambdaTypingEnv.Typing_env.t)
     (ty_m : FlambdaTypeGrammar.flambda_type) :

@@ -36,7 +36,7 @@
    before says to exist is the witness, and what the form before says
    of every reading it says of that one. No converse is proved. THE
    FIELD [ge_meet_terms] OF THE FORM BEFORE (the simples at the
-   normal name mode) IS NOT USED: the group says nothing of them.
+   normal name mode) IS NOT USED.
 
    This file follows no file of the compiler. *)
 

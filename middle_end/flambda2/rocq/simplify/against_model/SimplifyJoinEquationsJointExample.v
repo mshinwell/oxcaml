@@ -50,7 +50,8 @@
    the second. A TYPE ([jty]) is one of four: the type of the
    argument, the unknown type, the type with no value, THE ALIAS OF A
    NAME. A PARAMETER ([jbp]) has a variable and a kind with a subkind
-   (one of two: its subkind says nothing, or says something). A
+   (one of two: its subkind gives no useful information, or says
+   something). A
    TYPING ENVIRONMENT ([jte]) is the list of its equations, a name
    and a type each. A kind, an allocation mode: one value each; a
    machine width: the 64-bit one and another. What a meet answers is
@@ -83,20 +84,21 @@
    with a subkind) ARE OF NO STATE, as in the unit: they answer parts
    of a value. The first two answer values of the toy (a list of
    parameters; a variable). THE VIEW OF THE VARIABLES READS THE STATE
-   ([jtv], [jvr]): a variable below the count reads as the model's
-   variable of its number, another as nothing. THE VIEW OF THE NAMES
-   ([jtn], [jnr]): the name whose entry is the number [x] reads as
-   the name of the model's variable of [x]. An environment of the
+   ([jtv], [jvr]): the reading of a variable below the count is the
+   model's variable of its number, and any other has none. THE VIEW OF
+   THE NAMES ([jtn], [jnr]): the reading of the name whose entry is the
+   number [x] is the name of the model's variable of [x]. An
+   environment of the
    toy is read where each name of its equations has its entry, AND
    THEN AS ONE ENVIRONMENT OF THE MODEL ([tenv0], in which the
    model's variable of the first variable is defined): the equations
    of an environment of the toy are in its value, and not in its
-   reading as the model's. The type of the argument reads as the
-   model's alias of one constant; the unknown type and the type with
-   no value as the model's, of one kind; THE ALIAS OF A NAME READS
-   THROUGH THE TABLE OF THE NAMES: where the entry of the name is
-   the variable 0, as the model's alias of the model's variable, and
-   else as nothing.
+   reading as the model's. The reading of the type of the argument is
+   the model's alias of one constant; the readings of the unknown type
+   and of the type with no value are the model's, of one kind; THE ALIAS OF A
+   NAME READS THROUGH THE TABLE OF THE NAMES: where the entry of the
+   name is the variable 0, its reading is the model's alias of the
+   model's variable, and else it has none.
    THE START OF THE UNIT AT THE TOY IS NOT THE FIRST STATE: it is the
    state after the first variable was made ([jsv]), with the
    parameters that carry that variable.
@@ -133,8 +135,9 @@
        ([joint_maker_asked]): from the state of the start, the calls
        of the nest of the start run in its order and return, each at
        a state of the set that holds its input. The name of the
-       parameter adds a name and answers the name 0, WHICH READS AS
-       NOTHING BEFORE and as the name of the model's variable after.
+       parameter adds a name and answers the name 0, WHICH HAS NO
+       READING BEFORE and has the name of the model's variable as its
+       reading after.
        A CALL OF THE NESTS WHOSE ANSWER CARRIES THE NEW NAME: the
        adding of the equation, whose answer is an environment that
        has the equation of the new name. No call of the nests
@@ -155,10 +158,12 @@
        IT IS NOT (b): no reading that the premises name answers a
        value of the toy that carries a name. The reading of a type
        ([r_type]): before the maker of the name, the type of the
-       argument, held, reads as the model's alias of the constant.
-       After it, the alias of the new name is held and READS AS THE
-       MODEL'S ALIAS OF THE MODEL'S VARIABLE THAT THE NEW NAME READS
-       AS; at the state before it reads as nothing. (That model's
+       argument, held, has as its reading the model's alias of the
+       constant. After it, the alias of the new name is held and ITS
+       READING IS THE MODEL'S ALIAS OF THE MODEL'S VARIABLE WHOSE NAME IS
+       THE READING OF THE NEW NAME; at the state before it has no
+       reading.
+       (That model's
        variable is in the model's environment from the start: what
        is new is the name.) The reading of an environment ([r_env]):
        the environment that the equation of the nest answers carries
@@ -171,8 +176,9 @@
          ([gtype_env_follow]): the reading of a type held and the
          readings of an environment held are the same at a later
          state. At the toy EACH FIELD CAN FAIL WITHOUT "HELD": the
-         alias of a name that the table does not have yet reads as
-         nothing before the name is made and as a type after. (Not:
+         alias of a name that the table does not have yet has no
+         reading before the name is made and has a type as its reading
+         after. (Not:
          it fails of every value that is not held.)
        - [joint_views_follow]: the two views follow the states, of
          every entry (this law has no guard of what is held).
@@ -187,10 +193,11 @@
          SimplifyTermsCallsProofs.v).
        - [joint_start]: THE START CONDITION OF THE SECOND STATEMENT,
          which has that of the first, at the state after the
-         variable was made: the environment reads; the parameter
-         reads as the model's variable, THROUGH THE VIEW THAT READS
-         THE NEW VARIABLE THERE; the type reads as the alias of the
-         argument; the inputs fit; THE TWO NESTS HOLD.
+         variable was made: the environment has a reading; the
+         reading of the parameter is the model's variable, THROUGH THE
+         VIEW THAT READS THE NEW VARIABLE THERE; the reading of the
+         type is the alias of the argument; the inputs fit; THE TWO
+         NESTS HOLD.
        - [joint_whole_premise], [joint_whole_names_premise]: THE
          WHOLE PREMISE OF EACH STATEMENT, the one definition, at the
          toy, for the inputs of the start, at that state.
@@ -236,15 +243,13 @@
      given back: no value is lost, and what the claims say of the
      tags of the valuation given back is what their premises have
      of the valuation given. THE SECOND NEST ASKS OF A MEET WHAT IS
-     KNOWN FALSE OF SOME MEETS OF THE COMPILER; that it holds of the
-     toy's meet says nothing of those. THE FIRST NEST ASKS OF A MEET
-     AND OF AN
+     KNOWN FALSE OF SOME MEETS OF THE COMPILER. THE FIRST NEST ASKS OF A
+     MEET AND OF AN
      EQUATION THAT IT KEEPS THE SIMPLES AT THE NORMAL NAME MODE
      ([j_meet_terms], [j_equation_terms]), WHICH README.md RECORDS
      AS NOT HOLDING OF AN EQUATION AND OF A MEET OF THE COMPILER
      AFTER THE CURRENT UNIT CHANGES (the section "Claims that do not
-     hold of the compiler"); that it holds of the toy's calls says
-     nothing of those.
+     hold of the compiler").
    - AT THE TOY THE TWO NESTS HOLD OF EVERY ENVIRONMENT, PARAMETERS
      AND TYPES, ANCHORED AT ANY STATE ([jloop_asks_holds],
      [jloop_adds_holds]): every call of the toy returns from every
@@ -252,12 +257,11 @@
      calls of the nest are shown to run in order, at states that
      hold their inputs, along the path from the state of the start
      only ([joint_maker_asked]). THE NEST OF THE START does not meet
-     a [Bottom], nor a parameter whose subkind says nothing: of
-     those the nests are proved, and no path is shown.
+     a [Bottom], nor a parameter whose subkind gives no useful
+     information: of those the nests are proved, and no path is shown.
    - THE TOY HAS NO VALUE THAT TAKES AN ANSWER [Ok] OF A MEET APART:
      its meet answers its second type and the environment given,
-     which the state already held. What is held of an answer of a
-     meet is not looked into (the invariant says nothing of it).
+     which the state already held.
    - THE MEET IS NOT A MEET OF THE MODEL: it answers its second type.
      The claims of a meet do not ask that it is one. WHAT THEY ASK
      ([gmeet_claims], SimplifyEnvironmentsMachineSpec.v: the two
@@ -271,11 +275,12 @@
      valuation of which the claims speak ([meet_valued]) and a value
      that has both types under it give a valuation that agrees with
      the first on the variables that the environment given knows
-     ([extended_from]), satisfies the environment read strictly,
-     under which the value has the type read (no value of both
-     types is lost), AND IN WHICH NO NAME UNDER A [Get_tag]
-     RELATION, IN A TYPE THAT THE ENVIRONMENT READ HAS FOR A NAME OR
-     IN THE TYPE READ, HOLDS AN IMMEDIATE ([tags_of_blocks],
+     ([extended_from]), satisfies the reading of the environment
+     strictly, under which the value has the reading of the type (no
+     value of both types is lost), AND IN WHICH NO NAME UNDER A
+     [Get_tag] RELATION, IN A TYPE THAT THE READING OF THE ENVIRONMENT
+     HAS FOR A NAME OR IN THE READING OF THE TYPE, HOLDS AN IMMEDIATE
+     ([tags_of_blocks],
      [type_tags_of_blocks]; nothing is said of a name that has no
      value).
      OF AN ANSWER [Bottom]: no value has both types under a valuation
@@ -283,8 +288,7 @@
    - The model's side has one variable in its environment, one kind,
      one subkind and one constant: the start is shown for the one
      parameter whose variable is the first that was made, and the
-     alias of a name whose entry is another variable reads as
-     nothing.
+     alias of a name whose entry is another variable has no reading.
    - No call raises: an exception is not exercised.
    Nothing of the compiler.
 
@@ -352,8 +356,8 @@ Inductive jty : Type :=
 | TBottom
 | TAlias (nm : jnm).
 
-(* A kind with a subkind: one whose subkind says nothing, one whose
-   subkind says something. *)
+(* A kind with a subkind: one whose subkind gives no useful information,
+   one whose subkind says something. *)
 Inductive jks : Type :=
 | KPlain
 | KUseful.
@@ -619,9 +623,9 @@ Definition jstates : cstates jo jEl jo1 jEl1 jmachine :=
 
 Definition mkvar (x : nat) : variable := Pos.of_succ_nat x.
 
-(* The model's side: the variable that the first variable of the toy
-   reads as, the kind of the naked immediates, the environment in
-   which the variable is defined, and the argument, a constant. *)
+(* The model's side: the variable that is the reading of the first
+   variable of the toy, the kind of the naked immediates, the environment
+   in which the variable is defined, and the argument, a constant. *)
 Definition x0 : variable := 1%positive.
 Definition kni : flambda_kind := Naked_number Kind_naked_immediate.
 
@@ -630,8 +634,8 @@ Definition tenv0 : Typing_env.t :=
 
 Definition arg0 : simple := Const (Naked_immediate 7).
 
-(* What the type of the argument reads as: the alias of the constant.
-   What the alias of a name whose entry is the variable 0 reads as:
+(* The reading of the type of the argument: the alias of the constant.
+   The reading of the alias of a name whose entry is the variable 0:
    the alias of the model's variable. *)
 Definition ty_arg : flambda_type := this_naked_immediate 7.
 Definition ty_new : flambda_type := alias_type_of kni (Var x0).
@@ -656,10 +660,10 @@ Definition read_ty (s : jstate) (ty : jty) : option flambda_type :=
 Definition env_ok (s : jstate) (te : jte) : Prop :=
   all (fun e : jnm * jty => idx (fst e) < length (jnames s)) (te_eqs te).
 
-(* THE READINGS READ THE STATE: an environment of the toy reads, where
-   the table has its names, as the one environment of the model; a
-   type reads as a type of the model, the alias of a name through the
-   table. *)
+(* THE READINGS READ THE STATE: an environment of the toy has, where the
+   table has its names, the one environment of the model as its reading;
+   the reading of a type is a type of the model, and that of the alias
+   of a name is found through the table. *)
 Definition jreadings (s : jstate) : greadings unit jte jty unit unit :=
   {| r_simple := fun _ => None;
      r_type := read_ty s;
@@ -923,7 +927,7 @@ Proof. exact (kept_refl tenv0 tenv0_fits). Qed.
 Lemma tenv0_has_x0 : Typing_env.mem None tenv0 (Name_var x0) = true.
 Proof. reflexivity. Qed.
 
-(* What a type of the toy reads as, at a state, fits the model's
+(* The reading of a type of the toy, at a state, fits the model's
    environment and is of the kind of the naked immediates. The alias
    of the model's variable fits because the environment has the
    variable, at that kind. *)
@@ -981,8 +985,8 @@ Proof. intros n H. exact H. Qed.
    name of an environment held, has its entry, and a later table
    keeps the entries. EACH CAN FAIL OF A VALUE THAT IS NOT HELD (not:
    it fails of every such value): the alias of a name that the table
-   does not have yet reads as nothing before the name is made and as
-   a type after ([joint_reading_of_the_new]). *)
+   does not have yet has no reading before the name is made and has a
+   type as its reading after ([joint_reading_of_the_new]). *)
 Lemma j_type_follows (s s' : jstate) (ty : jty) :
   gstays jstates s s' -> gheld jstates s ty ->
   r_type (jreadings s') ty = r_type (jreadings s) ty.
@@ -1177,9 +1181,9 @@ Proof.
 Qed.
 
 (* What the toy's meet and equation keep, and that they add no name:
-   every environment of the toy reads as the one environment of the
-   model, and every type of the toy that reads, reads as a type that
-   fits it, of one kind. *)
+   every environment of the toy can have only the one environment of the
+   model as its reading, and the reading of every type of the toy that
+   has one is a type that fits it, of one kind. *)
 Lemma j_meet_keeps (te : jte) (ty1 ty2 : jty) (s0 : jstate) :
   gmeet_keeps_calls jo jEl jo1 jEl1 jmachine jstates c_te c_ty unit unit
     unit jreadings j_meet te ty1 ty2 s0.
@@ -1507,10 +1511,10 @@ Qed.
 
 (* THE START CONDITION OF THE SECOND STATEMENT (which has that of the
    first) AT THE TOY, AT THE STATE AFTER THE VARIABLE WAS MADE: the
-   environment reads, the parameter reads as the model's variable
-   (through the view of the variables, WHICH READS THE NEW VARIABLE
-   THERE), the type reads as the alias of the argument, the inputs
-   fit, and THE TWO NESTS HOLD. *)
+   environment has a reading, the reading of the parameter is the
+   model's variable (through the view of the variables, WHICH READS THE
+   NEW VARIABLE THERE), the reading of the type is the alias of the
+   argument, the inputs fit, and THE TWO NESTS HOLD. *)
 Definition joint_start_statement : Prop :=
   gequations_names_start jo jEl jo1 jEl1 jmachine jstates c_te c_ty c_bps
     c_bp c_nm c_ks c_kd c_mw c_am c_unit c_unit c_unit jvar nat jreadings
@@ -1674,12 +1678,12 @@ Qed.
    of the start, the calls of the nest of the start run in its order
    and return: the list of the parameters; THE NAME OF THE PARAMETER,
    WHICH ADDS A NAME TO THE TABLE OF THE NAMES AND ANSWERS THE NEW
-   NAME, which reads as nothing before and as the name of the model's
-   variable after; then, at the state after, the kind, the test of
-   the subkind (true), the kind of the subkind, the width (the 64-bit
-   one), the unknown type, the meet (the type of the argument and the
-   environment given) and the equation. Each call is made at a state
-   of the set that holds its input. *)
+   NAME, which has no reading before and has the name of the model's
+   variable as its reading after; then, at the state after, the kind,
+   the test of the subkind (true), the kind of the subkind, the width
+   (the 64-bit one), the unknown type, the meet (the type of the
+   argument and the environment given) and the equation. Each call is
+   made at a state of the set that holds its input. *)
 Definition joint_maker_asked_statement : Prop :=
   gok jstates jsv /\ gheld jstates jsv (jte0, jparams0, [TArg])
   /\ m_run jmachine _ (j_to_list jparams0) 0 jsv = GReturned [jp0] jsv
@@ -1731,18 +1735,18 @@ Qed.
    equation and of the unknown type and the premises of the nests
    name):
    - BEFORE THE MAKER OF THE NAME, the type of the argument, held at
-     the state of the start, reads as the model's alias of the
-     constant.
+     the state of the start, has as its reading the model's alias of
+     the constant.
    - AFTER IT, the alias of the new name (which a call of the list
      that no nest asks answers from the state after, that holds the
-     new name) is held, and READS AS THE MODEL'S ALIAS OF THE MODEL'S
-     VARIABLE, THE ONE THAT THE NEW NAME READS AS; AT THE STATE BEFORE
-     IT READS AS NOTHING. The type held before reads after as it
-     read.
+     new name) is held, and ITS READING IS THE MODEL'S ALIAS OF THE
+     MODEL'S VARIABLE, THE ONE WHOSE NAME IS THE READING OF THE NEW NAME; AT
+     THE STATE BEFORE IT HAS NO READING. The type held before reads
+     after as it read.
    The reading of an environment ([r_env]): the environment that the
-   equation of the nest answers carries the new name; it reads as the
-   model's environment at the state after the maker and as nothing at
-   the state before. The view of the names reads the new name as the
+   equation of the nest answers carries the new name; its reading is
+   the model's environment at the state after the maker, and it has
+   none at the state before. The view of the names reads the new name as the
    name of the model's variable after and as nothing before. The
    environment held before reads after as it read. *)
 Definition joint_reading_of_the_new_statement : Prop :=

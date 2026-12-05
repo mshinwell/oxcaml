@@ -129,7 +129,7 @@
      which is of the model, is proved of that answer.
    - THE LIMITS OF THE UNIT'S EXAMPLE ALL STAND (its head): a simple,
      a variable and a name share one code; every typing environment
-     and every accumulator reads as ONE environment of the model;
+     and every accumulator has as its reading ONE environment of the model;
      the conditions on the calls hold of every argument and from
      every state ([jbinds_calls_hold]), so the caller's condition is
      easy here and the toy does not tell a condition asked after a

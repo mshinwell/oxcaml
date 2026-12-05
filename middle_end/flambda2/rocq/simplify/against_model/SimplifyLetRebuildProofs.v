@@ -56,8 +56,8 @@
    THE REWRITE OF THE DEBUGGING INFORMATION. Before the walk of the
    binding, where a rewrite is recorded for the variable of a primitive,
    the primitive is made again with it ([named_create_prim],
-   [sn_create_prim]): the binding that goes on is of a term that reads
-   as [d'] with the names of [d'], as the one before. That no term that
+   [sn_create_prim]): the binding that goes on is of a term whose
+   reading is [d'] with the names of [d'], as the one before. That no term that
    reads is an end of a region or a primitive of the heap is
    [end_region_read] and [reads_no_heap] (a [Simple], or a unary or
    binary primitive of the model).
@@ -791,7 +791,7 @@ Proof.
           (BPd.Singleton xb) values_Bound_pattern L).
   held_unsome Hxb.
   (* The rewrite of the debugging information, if any: a binding of the
-     same variable to a term that reads as [d'], with its names. *)
+     same variable to a term whose reading is [d'], with its names. *)
   apply (wp_post _ _
            (fun a s5 =>
               exists (snn1 : SNd.simplified_named) (cm1 : CMd.t)

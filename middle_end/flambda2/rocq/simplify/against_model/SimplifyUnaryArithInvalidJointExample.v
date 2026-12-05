@@ -65,14 +65,14 @@
    is the pair of the term and the accumulator, THE INVALID RESULT IS
    [None]; the adding of a variable gives the variable the type given, or
    the model's type of the one constant that it shows, and DOES NOT RETURN
-   where the type reads as one with no answer of [must_be_singleton]; the
-   others return. ITS PROVER OF THE BRANCH ([jprover_inv]) answers
+   where the type has a reading for which [must_be_singleton] has no
+   answer; the others return. ITS PROVER OF THE BRANCH ([jprover_inv]) answers
    [Invalid] EXACTLY WHERE THE TABLE MARKS ITS ENVIRONMENT AND THE MODEL'S
-   PROVER OF THE TAGGED IMMEDIATES ANSWERS INVALID OF THE TYPE READ AT THE
-   STATE, and [Need_meet] elsewhere: what it answers depends on what the
-   call before wrote, and its answer [Invalid] is what [g_prover_invalid]
-   asks. It never answers a set of numbers. The readings of the comparison
-   of primitives hold of everything ([jPs]).
+   PROVER OF THE TAGGED IMMEDIATES ANSWERS INVALID OF THE READING OF THE
+   TYPE AT THE STATE, and [Need_meet] elsewhere: what it answers depends
+   on what the call before wrote, and its answer [Invalid] is what
+   [g_prover_invalid] asks. It never answers a set of numbers. The
+   readings of the comparison of primitives hold of everything ([jPs]).
 
    THREE POINTS, (a), (b) AND (c). THE CHECK
    OF NAMES, ON THE READINGS THAT THE STATEMENTS TAKE (not on the groups
@@ -92,11 +92,11 @@
    the term of the number 1 ([jterm_unboxed]), to [t2] = [(0, the
    mark); (1, the tagged 1)]. (a) and (b) are of THAT CALL OF THE
    MAKER, from [t1], and of [t2], THE STATE AFTER IT.
-   (a) A CALL ANSWERS AN IDENTIFIER OF A TABLE OF THE COMPILER THAT DID
-       NOT READ BEFORE AND READS AFTER: the maker answers the NEW
-       identifier 1, which reads as nothing at [t1] and as the model's
-       tagged 1 at [t2]; its alias is not held at [t1] and is held at
-       [t2]. THE TABLE: the compiler's [term_unboxed] of
+   (a) A CALL ANSWERS AN IDENTIFIER OF A TABLE OF THE COMPILER THAT HAD
+       NO READING BEFORE AND HAS ONE AFTER: the maker answers the NEW
+       identifier 1, which has no reading at [t1] and has the model's
+       tagged 1 as its reading at [t2]; its alias is not held at [t1] and
+       is held at [t2]. THE TABLE: the compiler's [term_unboxed] of
        the tagged immediates is the term of [Simple.const] of
        [Reg_width_const.tagged_immediate] (simplify/number_adjuncts.ml
        288 to 289), and that constant is an entry of the table of
@@ -106,11 +106,12 @@
        ENTRY OF A TABLE OF THE COMPILER; it is not counted for (a).
    (b) MODEL-IMAGE FORM, through the reading [r_type] that the tagged
        statement takes, its three conditions each of a reading:
-       (i) at [t2], [r_type] of the alias of the new identifier 1 reads
-           as the model's alias type of the tagged 1, the model image
-           of that identifier's entry; the reading is not constant in
-           the identifier (the alias of 0 reads as no type there);
-       (ii) the alias of 1 reads as no type at [t1];
+       (i) at [t2], the reading [r_type] of the alias of the new
+           identifier 1 is the model's alias type of the tagged 1, the
+           model image of that identifier's entry; the reading is not
+           constant in the identifier (the alias of 0 has no reading as
+           a type there);
+       (ii) the alias of 1 has no reading as a type at [t1];
        (iii) every value held before reads after as it read: the
            reading of a type and of an environment follow [jstays]
            ([joint_type_env_follow]), and [t1] to [t2] is such a step
@@ -124,8 +125,9 @@
        accumulator, the type of the argument the model's bottom of the
        kind of values, [tenv0], which is [create]) a state with [ok]
        that holds the inputs and has the start condition: the nest at
-       [Invalid], and of the tagged instance the type read, the input
-       well formed and the nest with the reading of the environment.
+       [Invalid], and of the tagged instance the reading of the type,
+       the input well formed and the nest with the reading of the
+       environment.
    MORE:
    - THE INNER LEVEL, OF THE PROVER, WRONGLY ANCHORED, IS FALSE, for the two
      nests ([joint_unscoped_false]): the level of the prover, of the identifier
@@ -140,10 +142,10 @@
    - THE CLAIMS THAT THE THEOREMS USE ARE NOT VACUOUS THERE
      ([joint_answers]): from the empty table, the invalid result is
      returned and is [None]; the typing environment answers 0, which
-     reads as [tenv0] after; the prover of the branch answers
+     has the reading [tenv0] after; the prover of the branch answers
      [Invalid] after it and [Need_meet] before it; no tagged integer
-     is possible in the model for the bottom type (for that type read,
-     not of every argument that an environment allows).
+     is possible in the model for the bottom type (for this reading of
+     the argument type, not of every argument that an environment allows).
    WHAT IT DOES NOT DO. The theorems are of the text of Simplify and
    are stated at the machine of the text: they are not used at the
    toy, which has no such text. The states are made by hand. The toy's
@@ -220,8 +222,8 @@ Definition jspr_create (term : jEl c_nat) (_ : bool) (dacc : jEl c_dacc)
 Definition jspr_create_invalid (_ : jEl c_dacc) : m_comp jm jres_i :=
   jret None.
 (* The adding of a variable: the type given, or the model's type of the
-   one constant that it shows; it does not return where the type reads
-   as one with no answer of [must_be_singleton]. *)
+   one constant that it shows; it does not return where the type has a
+   reading for which [must_be_singleton] has no answer. *)
 Definition jadd_variable_i (dacc : jEl c_dacc) (x : nat) (ty : jEl c_ty)
     : m_comp jm (jEl c_dacc) :=
   fun _ s =>
@@ -240,7 +242,7 @@ Definition jany_tagged : jEl c_ty := TModel TG.any_tagged_immediate.
 
 (* THE PROVER OF THE BRANCH: [Invalid] exactly where the table marks
    its environment and the model's prover of the tagged immediates
-   answers Invalid of the type read at the state. *)
+   answers Invalid of the reading of the type at the state. *)
 Definition jinv_answer (s : jstate) (te : jEl c_id) (ty : jEl c_ty) : jans :=
   match jlookup s te, jtype s ty with
   | Some EEnv, Some t =>
@@ -431,7 +433,7 @@ Proof.
 Qed.
 
 (* AFTER THE CALL OF THE TYPING ENVIRONMENT, at every state after its
-   end, the environment reads as [tenv0] and the prover of the branch
+   end, the environment has the reading [tenv0] and the prover of the branch
    answers [Invalid]. *)
 Lemma jafter_env (s s' : jstate) :
   jwf s -> jstays (s ++ [(length s, EEnv)]) s' ->

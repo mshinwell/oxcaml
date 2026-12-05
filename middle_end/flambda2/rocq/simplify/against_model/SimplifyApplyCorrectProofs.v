@@ -651,7 +651,7 @@ Section Reads.
   Hypothesis AK : apply_kept_claims St Rs Xs.
   Hypothesis Fo : readings_follow St Rs.
 
-  (* A getter that answers [v] reads as [v] reads. *)
+  (* A getter that answers [v] has the reading that [v] has. *)
   Lemma later_of_same {X A : Type} {CX : SimplifyStatesSpec.dcoded X}
       (s : ocaml_state) (x : X) (m : M A) (v : A)
       (Q : ocaml_state -> A -> ocaml_state -> Prop) :
@@ -665,7 +665,8 @@ Section Reads.
     intros a s' [<- ->]. exact (HQ s1 Hok Hst).
   Qed.
 
-  (* THE CALL READS AS THE MODEL'S CALL whose parts its getters answer. *)
+  (* THE CALL HAS AS ITS READING THE MODEL'S CALL whose parts its getters
+     answer. *)
   Lemma call_reads_of_parts (s : ocaml_state) (a : FApply.t) (v : parts)
       (ap_m : FlambdaModel.apply_expr) (dacc : DA.t)
       (md : Kc -> FlambdaModel.handler_metadata) :

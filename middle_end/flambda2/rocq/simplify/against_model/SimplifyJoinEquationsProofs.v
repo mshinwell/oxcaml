@@ -402,7 +402,7 @@ Proof.
   - destruct k as [ | [] | | ]; reflexivity.
 Qed.
 
-(* The types that read as aliases of the arguments, as a list. *)
+(* The types whose readings are aliases of the arguments, as a list. *)
 Lemma arg_types_split (R : readings) (tys : list T.t) (args : list simple) :
   arg_types_read R tys args ->
   exists ts : list flambda_type,
@@ -751,7 +751,7 @@ Proof.
                  exact (no_tags valuation t Htags).
               ** split; [exact (Hvalues statics valuation v Hvk Hat) | ].
                  exact Hvt.
-        -- (* Its subkind says nothing: the equation. *)
+        -- (* Its subkind gives no useful information: the equation. *)
            apply
              (equation_step R X J HE bps tys1 te nm ty tenv tenv
                 (param_var J p, (k, sk), t) t Hte Hnm Ht Hfits Htfits);

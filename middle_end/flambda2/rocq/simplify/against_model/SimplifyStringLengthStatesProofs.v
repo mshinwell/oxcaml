@@ -95,8 +95,8 @@ Lemma string_kind :
 Proof. intros Hk. unfold naked_immediate_kind in Hk. rewrite Hk.
   reflexivity. Qed.
 
-(* A RESULT OF THE TERM, whose accumulator has for [x] a type that reads
-   as the unknown type of [K.naked_immediate]: the right
+(* A RESULT OF THE TERM, whose accumulator has for [x] a type whose
+   reading is the unknown type of [K.naked_immediate]: the right
    decision. *)
 Lemma readback_correct_string (R : readings) (term : Named.t)
     (x : Bound_var.t) (tenv : Typing_env.t) (arg_m : simple) (r : SPR.t)

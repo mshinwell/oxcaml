@@ -98,9 +98,9 @@
    - THE TYPE FOUND: its reading is the level of the find of the nest
      ([found_type_reads]), taken at the call of the find that the
      text makes. Its three conditions are given there: the typing
-     environment reads as [tenv1] (the reading of the start, carried
-     by [follows]); the name reads through the view (at the state
-     where it was made); the model's environment knows the name (by
+     environment has the reading [tenv1] (the reading of the start, carried
+     by [follows]); the name has a reading through the view (at the
+     state where it was made); the model's environment knows the name (by
      [in_scope_in_terms]). No claim of the find is used.
    - THE SIMPLE THAT [T.reify] ANSWERS is read at the state after the
      call: by the reading of the state before where it was held
@@ -888,8 +888,8 @@ Proof.
   unfold bound_variable_var_reads in Hxv.
   held_split L.
   assert (Hd0 : held (record_states starts) s0 dacc) by assumption.
-  (* The typing environment of the accumulator, read at the start: it
-     reads as [tenv1] by the start condition, and it is held. *)
+  (* The typing environment of the accumulator, taken at the start: it
+     has the reading [tenv1] by the start condition, and it is held. *)
   pose proof (held_accumulator_env starts Xs dacc s0 HH Hok0 Hd0) as Hte0.
   unfold accumulator_typing_env in Henv0, Hte0.
   unfold reify_binds_calls in Hasks.
@@ -898,7 +898,7 @@ Proof.
   walk_nest L (keeps_name_mode starts x) with Hasks as mode s1 Hmode.
   walk_nest2 L (keeps_bound_var starts x) with Hxv and Hmode as v s2 Hvx Hv.
   assert (Hv2 : held (record_states starts) s2 v) by assumption.
-  (* The variable reads as [x_m] at every later state. *)
+  (* The variable has the reading [x_m] at every later state. *)
   assert (Hvar :
     forall s : ocaml_state,
       stays (record_states starts) s2 s -> Vs s v = x_m).

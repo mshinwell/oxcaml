@@ -418,8 +418,8 @@ Qed.
 (* 4. The step of the map of the text on one pair, and the walk             *)
 (* ======================================================================== *)
 
-(* [Simple.var], where it returns: the answer reads as the variable
-   where the variable given reads. *)
+(* [Simple.var], where it returns: if the variable given has the reading
+   [x], the answer has the reading [Var x]. *)
 Lemma ia_simple_var_reads (R : readings) (X : expr_readings)
     (U : up_readings) (I : inline_readings) (IM : inline_terms R X U I)
     (v : Simplify.decl.Variable_.t) :

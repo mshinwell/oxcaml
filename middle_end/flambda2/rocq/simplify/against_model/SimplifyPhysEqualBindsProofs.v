@@ -120,7 +120,7 @@ Section Under_the_contracts.
     (fun r : SPR.t =>
        result_binds good good' R x_m the_kind tenv d r /\ does_not_reify r).
 
-  (* The accumulator reads as the environment. *)
+  (* The environment is a reading of the accumulator. *)
   Lemma accumulator_read : accumulator_reads R dacc tenv.
   Proof. destruct Hin as (Hacc & _). exact Hacc. Qed.
 
@@ -180,8 +180,8 @@ Section Under_the_contracts.
   (* The variable of the result gets a type                         *)
   (* -------------------------------------------------------------- *)
 
-  (* With a type that reads as the type of the naked immediates of a
-     list, and that every value of physical equality has. *)
+  (* With a type whose reading is the type of the naked immediates of a
+     list, a type that every value of physical equality has. *)
   Lemma variable_starts (ty : T.t) (l : list Z) :
     type_reads R ty (these_naked_immediates l) ->
     runs_typed tenv d (these_naked_immediates l) ->

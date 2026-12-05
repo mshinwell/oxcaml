@@ -312,9 +312,6 @@ Proof.
 Qed.
 
 (* ====================================================================== *)
-(* THE PART FROM HERE TO THE END IS THIS FILE AS IT WAS BEFORE THE PART
-   ABOVE WAS PUT IN IT. *)
-
 From Stdlib Require Import ZArith Bool List String Lia.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaMapSpec FlambdaValueSpec FlambdaSemanticsSpec FlambdaClosuresSpec
@@ -520,8 +517,8 @@ Section The_walk.
   (* THE READING OF AN ENVIRONMENT THAT A CALL ANSWERS WITH THE TYPING
      ENVIRONMENT OF ITS TEXT KEPT: where the typing environment of the
      text of [denv'], read at a later state [s'], is that of [denv],
-     read at [s], what the second reads as at [s] the first reads as
-     at [s']. By the law that the reading of a typing environment
+     read at [s], a reading of the second at [s] is a reading of the
+     first at [s']. By the law that the reading of a typing environment
      held follows the states; the typing environment of the text of
      an environment held is held (the law of the text, and its
      projection, which is in the list). *)

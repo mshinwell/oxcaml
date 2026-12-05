@@ -33,8 +33,8 @@
    calls of the way up ([rebuild_let_cont_kept_calls]); the
    hypothesis of the induction at the handler, two units of fuel
    below; the callback of the handler's rebuilding, where the clause
-   gives that the handler stays; the hypothesis at an expression that
-   reads as the rest, one unit below; the callback of the body's
+   gives that the handler stays; the hypothesis at an expression whose
+   reading is the rest, one unit below; the callback of the body's
    rebuilding, where the clause gives that the [Let_cont] is made;
    then [up_post] of what the [after_rebuild] is called on, from the
    clause of [asks_up] and the model's rule of a [Let_cont] that

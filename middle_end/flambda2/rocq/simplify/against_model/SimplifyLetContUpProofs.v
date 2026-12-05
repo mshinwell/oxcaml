@@ -32,7 +32,7 @@
    THE ORDER OF THE PROOF: the data of the [Let_cont]; the calls of the
    way up ([rebuild_let_cont_calls]); the hypothesis of the induction
    at the handler, two units of fuel below; the callback of the
-   handler's rebuilding; the hypothesis at an expression that reads as
+   handler's rebuilding; the hypothesis at an expression whose reading is
    the rest, one unit below; the callback of the body's rebuilding;
    then [up_post] of what the [after_rebuild] is called on, from the
    clause of [asks_up] and the model's rule of a [Let_cont] gone

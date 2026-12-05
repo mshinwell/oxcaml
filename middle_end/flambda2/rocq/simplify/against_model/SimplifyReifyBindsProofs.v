@@ -35,10 +35,10 @@
    names of that text, and writes out no function of it.
 
    The way: the text of [try_to_reify] is stepped through once, for
-   all the answers of [T.reify]. The accumulator reads as the
+   all the answers of [T.reify]. The accumulator has as a reading the
    environment after the binding, so the type that [TE.find] returns
-   reads as the type that that environment finds for the variable.
-   The two functions that the text gives [T.reify] are taken from the
+   has as its reading the type that that environment finds for the
+   variable. The two functions that the text gives [T.reify] are taken from the
    goal and are not written here. Then, by the answer:
    - an answer to lift where the text does not lift, an answer that
      nothing is known, and a [Simple] that is the variable: the text
@@ -49,8 +49,8 @@
      goes wrong;
    - another [Simple]: [DE.add_equation_on_variable] and
      [DA.with_denv] run as their texts; the claims of the equation
-     give the one environment that the accumulator returned reads as,
-     and the text of [DA.with_denv] leaves the record of the uses;
+     give the one environment that is a reading of the accumulator
+     returned, and the text of [DA.with_denv] leaves the record of the uses;
      the model's lemmas [reified_simple_does_as] and
      [let_starts_after_alias] give the two facts about every [Let]
      that the environment follows. *)

@@ -419,9 +419,6 @@ Proof.
 Qed.
 
 (* ====================================================================== *)
-(* THE PART FROM HERE TO THE END IS THIS FILE AS IT WAS BEFORE THE PART
-   ABOVE WAS PUT IN IT. *)
-
 From Stdlib Require Import ZArith Bool List String.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
   FlambdaMapSpec FlambdaValueSpec FlambdaSemanticsSpec FlambdaClosuresSpec
@@ -905,8 +902,8 @@ Section The_walk.
 
   (* THE FOLD, from a state [s1] that follows the anchor [sa] of the
      nest: [xs_pre] and [ks_pre] are the variables and the kinds of
-     the parameters gone through, [tenv1] what the typing environment
-     reached reads as. *)
+     the parameters gone through, [tenv1] a reading of the typing
+     environment reached. *)
   Lemma fold2_walk (extra : bool) (tenv : Typing_env.t) :
     forall (rest : list BP.t) (tys : list T.t)
       (xs_pre xs_rest : list variable)

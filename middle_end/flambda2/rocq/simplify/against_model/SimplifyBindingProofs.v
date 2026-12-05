@@ -37,9 +37,9 @@
    The way: [DA.add_variable] and [DE.add_variable] run as their texts;
    the text defines the variable, and the claims of the definition give
    an environment and a valuation with the variable bound; it adds the
-   equation, and the claims of the equation give the environment that
-   the accumulator returned reads as and a valuation that keeps that
-   one; the model's rule [let_starts_extended] makes the start. *)
+   equation, and the claims of the equation give the reading of the
+   accumulator returned and a valuation that keeps that one; the
+   model's rule [let_starts_extended] makes the start. *)
 
 From Stdlib Require Import ZArith Bool List.
 From Simplify Require Import Port_monad Kit_laws.
@@ -76,8 +76,8 @@ Proof.
     [exact (rat_if_returns m read text Q' Htext Hreturns) | exact Hgives].
 Qed.
 
-(* An accumulator whose typing environment, as its text has it, reads
-   as [tenv], reads as [tenv]. *)
+(* If the typing environment of an accumulator, as its text has it, has
+   the reading [tenv], the accumulator has the reading [tenv]. *)
 Lemma text_env_accumulator (R : readings) (X : expr_readings) :
   texts X ->
   forall (dacc : Simplify.decl.Downwards_acc.t) (tenv : Typing_env.t),

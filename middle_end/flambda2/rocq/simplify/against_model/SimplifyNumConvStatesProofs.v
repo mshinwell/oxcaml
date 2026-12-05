@@ -101,8 +101,8 @@ Lemma conv_u_kind (src_m dst_m : standard_int) :
   = kind_of_standard_int dst_m.
 Proof. destruct src_m, dst_m; reflexivity. Qed.
 
-(* A RESULT OF THE TERM, whose accumulator has for [x] a type that reads
-   as the unknown type of the kind of [u]: the right decision. *)
+(* A RESULT OF THE TERM, whose accumulator has for [x] a type whose reading
+   is the unknown type of the kind of [u]: the right decision. *)
 Lemma readback_correct_u (R : readings) (term : Named.t) (x : Bound_var.t)
     (tenv : Typing_env.t) (u : FlambdaPrimitiveModel.unary_primitive)
     (arg_m : simple) (r : SPR.t) (dacc' : DA.t) (ty : T.t)
