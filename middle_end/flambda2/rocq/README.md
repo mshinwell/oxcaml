@@ -239,6 +239,11 @@ extracted to OCaml and run by the test of
 and the term after. Its answer, a verdict, names the route by which it
 accepted the pair, or is `Not_validated`. Every verdict but `Not_validated`
 gives `program_refines` of the two terms (`validate_unit_sound_statement`).
+Where, besides, the code of the two terms is closed, every such verdict
+gives `refines_world` at `worlds_observed` of the value slots that the
+validation is given to remove, from the term before to the term after, each
+run on its own (`validate_unit_observed_alone_statement`,
+`validation/checks/FlambdaValidateObservedSpec.v`).
 
 **The term before, the term after.** The two terms that the validation is
 given: the term of a unit before Simplify and the term after. A rewrite of

@@ -193,6 +193,8 @@ FLAMBDA2 := $(addprefix $(FLAMBDA2_DIR)/, \
   semantics/FlambdaControlFlowSpec.v \
   rewrites/closures/FlambdaCopyCodeProofs.v \
   rewrites/closures/FlambdaCopyCodeSpec.v \
+  rewrites/closures/FlambdaCopyLetsObservedProofs.v \
+  rewrites/closures/FlambdaCopyLetsObservedSpec.v \
   rewrites/closures/FlambdaCopyLetsProofs.v \
   rewrites/closures/FlambdaCopyLetsSpec.v \
   rewrites/lets/FlambdaCseEquivalentProofs.v \
@@ -317,6 +319,8 @@ FLAMBDA2 := $(addprefix $(FLAMBDA2_DIR)/, \
   rewrites/lifting/FlambdaLiftObservedSpec.v \
   rewrites/lifting/FlambdaLiftProofs.v \
   rewrites/lifting/FlambdaLiftSpec.v \
+  rewrites/lifting/FlambdaLiftTestedObservedProofs.v \
+  rewrites/lifting/FlambdaLiftTestedObservedSpec.v \
   nominal/FlambdaLocationsMachineProofs.v \
   nominal/FlambdaLocationsMachineSpec.v \
   nominal/FlambdaLocationsPrimitiveProofs.v \
@@ -606,6 +610,8 @@ FLAMBDA2 := $(addprefix $(FLAMBDA2_DIR)/, \
   semantics/FlambdaUpToLocationsMachineSpec.v \
   semantics/FlambdaUpToLocationsProofs.v \
   semantics/FlambdaUpToLocationsSpec.v \
+  validation/checks/FlambdaValidateCopyingObservedProofs.v \
+  validation/checks/FlambdaValidateCopyingObservedSpec.v \
   validation/checks/FlambdaValidateCopyingProofs.v \
   validation/checks/FlambdaValidateCopyingSpec.v \
   validation/checks/FlambdaValidateDemotedProofs.v \
@@ -620,6 +626,8 @@ FLAMBDA2 := $(addprefix $(FLAMBDA2_DIR)/, \
   validation/checks/FlambdaValidateInliningSpec.v \
   validation/checks/FlambdaValidateKnowingProofs.v \
   validation/checks/FlambdaValidateKnowingSpec.v \
+  validation/checks/FlambdaValidateObservedProofs.v \
+  validation/checks/FlambdaValidateObservedSpec.v \
   validation/checks/FlambdaValidateProofs.v \
   validation/checks/FlambdaValidateReadingProofs.v \
   validation/names/FlambdaValidateReadingRenameProofs.v \
@@ -632,6 +640,10 @@ FLAMBDA2 := $(addprefix $(FLAMBDA2_DIR)/, \
   validation/names/FlambdaValidateScopeProofs.v \
   validation/names/FlambdaValidateScopeSpec.v \
   validation/checks/FlambdaValidateSpec.v \
+  validation/checks/FlambdaValidateStepsObservedProofs.v \
+  validation/checks/FlambdaValidateStepsObservedSpec.v \
+  validation/checks/FlambdaValidateWrappersObservedProofs.v \
+  validation/checks/FlambdaValidateWrappersObservedSpec.v \
   validation/names/FlambdaValidatorEquivarianceBaseProofs.v \
   validation/names/FlambdaValidatorEquivarianceProofs.v \
   validation/names/FlambdaValidatorEquivarianceSpec.v \
