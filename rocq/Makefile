@@ -231,6 +231,8 @@ FLAMBDA2 := $(addprefix $(FLAMBDA2_DIR)/, \
   rewrites/closures/FlambdaFloatCodeProofs.v \
   rewrites/closures/FlambdaFloatCodeSpec.v \
   rewrites/closures/FlambdaForgetVersionsProofs.v \
+  rewrites/closures/FlambdaForgetVersionsRenameProofs.v \
+  rewrites/closures/FlambdaForgetVersionsRenameSpec.v \
   rewrites/closures/FlambdaForgetVersionsSpec.v \
   rewrites/continuations/FlambdaForwardArmProofs.v \
   rewrites/continuations/FlambdaForwardArmSpec.v \
@@ -641,6 +643,10 @@ FLAMBDA2 := $(addprefix $(FLAMBDA2_DIR)/, \
   validation/names/FlambdaValidateRelatedRenameProofs.v \
   validation/names/FlambdaValidateRelatedRenameSpec.v \
   validation/checks/FlambdaValidateRelatedSpec.v \
+  validation/checks/FlambdaValidateRelatedTidiedProofs.v \
+  validation/names/FlambdaValidateRelatedTidiedRenameProofs.v \
+  validation/names/FlambdaValidateRelatedTidiedRenameSpec.v \
+  validation/checks/FlambdaValidateRelatedTidiedSpec.v \
   validation/names/FlambdaValidateScopeProofs.v \
   validation/names/FlambdaValidateScopeSpec.v \
   validation/checks/FlambdaValidateSpec.v \
