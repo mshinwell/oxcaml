@@ -240,6 +240,13 @@ Record block_access (R : readings) : Prop := {
      simple is a constant. Read: term_basics/simple.ml 65 to 66, true of a
      constant and false of a name; the tests give the reading of a constant
      at tests/semantics/types/type_converter.ml 451. *)
+  (* CR mshinwell: [constant_is_constant] is false at a state whose table of
+     simples has, for a flagged handle (a simple with auxiliary data, which that
+     table holds), an entry that is a bare constant, under a fixed reading that
+     gives the handle a variable: [Simple.is_const] looks the handle up and
+     answers true, while the reading is not a constant. Such a state exists as a
+     value; no call of the compiler is known to make it, and the field is asked
+     at every state. *)
   constant_is_constant :
     forall (s : Simple.t) (s_m : simple),
       simple_reads R s s_m ->

@@ -73,18 +73,19 @@ Import ListNotations.
    [rebuild_apply_cont_dropping_statement],
    [rebuild_apply_cont_forwarded_statement],
    [rebuild_apply_cont_inlined_statement], [rebuild_apply_cont_trap_statement],
-   [rebuild_apply_cont_up_statement], [simplify_block_set_binds_statement],
-   [simplify_mutable_load_binds_statement], [rebuild_switch_kept_statement],
+   [rebuild_apply_cont_up_statement], [rebuild_switch_kept_statement],
    [rebuild_switch_merged_statement], [rebuild_switch_stay_statement] and
-   [rebuild_switch_up_statement] each assume a claim that is asked at every
-   store. For a reading that gives a variable to a handle of an auxiliary
-   simple, and the other readings that the witness needs, the claim fails at a
-   well-typed store whose table entry for that handle holds a bare constant, and
-   no sequence of the compiler's public calls is shown to reach that store
-   (README.md, section "Claims that do not hold of the compiler", the part
-   LISTED APART). Each of these statements should ask the claim only at the
-   states that the compiler's calls reach, for example with [if_returns_ok] of
-   SimplifyStatesSpec.v and an [ok] chosen to express that restriction. *)
+   [rebuild_switch_up_statement] assume [ac_free_names] of [up_terms]
+   (SimplifyExprUpContractsSpec.v), and [rebuild_switch_kept_statement],
+   [rebuild_switch_merged_statement] and [rebuild_switch_stay_statement] assume
+   also [ac_import_free_names] of [merges_up]
+   (SimplifySwitchMergeContractsSpec.v); [simplify_block_set_binds_statement]
+   and [simplify_mutable_load_binds_statement] assume [constant_is_constant] of
+   [block_access] (SimplifyBlockAccessContractsSpec.v). The CRs at those fields
+   say at which state each is false. Each of these statements should ask these
+   claims only at the states that the compiler's calls reach, for example with
+   [if_returns_ok] of SimplifyStatesSpec.v and an [ok] chosen to express that
+   restriction. *)
 Definition rebuild_ac_dropped_forwarded_statement : Prop :=
   forall (R : readings) (X : expr_readings) (U : up_readings)
     (W : rewrite_readings),

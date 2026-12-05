@@ -253,6 +253,16 @@ Record up_terms (R : readings) (X : expr_readings) (U : up_readings)
      gives for its result the variables of
      [free_variables_of_apply_cont ac_m], those of its arguments. Read:
      terms/apply_cont_expr.ml, function free_names. *)
+  (* CR mshinwell: [ac_free_names] is false at a state whose table of simples
+     has, for a flagged handle (a simple with auxiliary data, which that table
+     holds), an entry that is a bare constant, under a fixed reading that gives
+     the handle a variable, and the reading of names that the comment at
+     [names_of] gives as meant: [Apply_cont.free_names] looks the handle up,
+     takes the branch of a constant and returns with no name for it, while the
+     variable is free in the reading of the [Apply_cont]. Such a state exists as
+     a value; no call of the compiler is known to make it, and the field is
+     asked at every state. The theorem for "let id" takes this field at three
+     places. *)
   ac_free_names :
     forall (ac : Simplify.decl.Apply_cont_expr.t)
       (ac_m : FlambdaModel.apply_cont),

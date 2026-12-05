@@ -169,6 +169,13 @@ Record merges_up (R : readings) (X : expr_readings) (U : up_readings)
      [free_names] of [Flambda.Import] answers for [ac] are, as a set, the
      free variables of [ac_m]: [ac_free_names] for the function that
      [Expr_builder] calls (terms/flambda.ml 1712, terms/apply_cont_expr.ml). *)
+  (* CR mshinwell: [ac_import_free_names] is false at the state, and for the
+     application and the readings of structure, simples and names, that the CR
+     at [ac_free_names] (SimplifyExprUpContractsSpec.v) describes: the
+     [free_names] of [Flambda.Import] also returns no occurrence for the
+     argument, but its reading is a free variable. Such a state exists as a
+     value; no call of the compiler is known to make it, and the field is asked
+     at every state. *)
   ac_import_free_names :
     forall (ac : Simplify.decl.Apply_cont_expr.t)
       (ac_m : FlambdaModel.apply_cont),
