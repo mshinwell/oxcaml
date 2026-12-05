@@ -829,6 +829,8 @@ FLAMBDA2_TYPES := $(addprefix $(FLAMBDA2_DIR)/, \
   types/join/FlambdaJoinWellFormedProofs.v \
   types/join/FlambdaJoinWellFormedSpec.v \
   types/meet/FlambdaMeet.v \
+  types/meet/FlambdaMeetAliasUnknownProofs.v \
+  types/meet/FlambdaMeetAliasUnknownSpec.v \
   types/meet/FlambdaMeetChoicesProofs.v \
   types/meet/FlambdaMeetChoicesSpec.v \
   types/meet/FlambdaMeetClosuresProofs.v \
