@@ -25,70 +25,39 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* Removing the parameters of a loop that are only passed round it: a
-   normalisation that refines.
+(* Removing dead parameters, including those only passed round a loop.
 
    This file is to be reviewed: [drop_dead_params] and what it is made
    of, which are extracted and run by the validation of
    middle_end/flambda2/tests/semantics/, and the statement.
 
-   The front end makes every mutable variable that a loop assigns a
-   parameter of the recursive continuation of the loop. Where the
-   variable is not read after the loop, and inside it only to compute
-   its next value ([steps := !steps + 2]), the handler uses the
-   parameter, but only in a [Let] whose variable is the argument that
-   the next application of the continuation gives for the same
-   parameter. Simplify removes the parameter, its arguments and the
-   [Let]: its data flow analysis (simplify/flow/data_flow_graph.ml,
-   [required_names]) finds the names that something other than
-   themselves needs, and a parameter of a recursive continuation that is
-   not among them goes (simplify/simplify_let_cont_expr.ml,
-   [decide_param_usage_recursive]).
-   FlambdaUnusedParamsSpec.drop_unused_params does not: it removes from a
-   loop the parameters that are not free in the handler as it stands.
+   The front end makes each mutable variable that a loop assigns a
+   parameter of its recursive continuation. Where the variable is read
+   only to compute its next value ([steps := !steps + 2]), Simplify removes
+   the parameter: [required_names] (simplify/flow/data_flow_graph.ml) does
+   not include it, and [decide_param_usage_recursive]
+   (simplify/simplify_let_cont_expr.ml) then removes it.
 
-   [drop_dead_params] is that pass with two things more. It removes
-   every [Let] whose variable is left unused, where its defining
-   expression may go (FlambdaNormaliseSpec.named_may_go, as
-   FlambdaNormaliseSpec.remove_unused_lets asks), going up the term, so
-   that a [Let] that only an argument that goes used goes too. And at a
-   recursive [Let_cont] it looks for masks, one for each handler, such
-   that the parameters a mask removes are not free in the handler once
-   it is rewritten under those very masks ([settle]). It starts from the
-   masks that remove every parameter and, while some parameter that is
-   removed is free in its rewritten handler, takes for the next masks
-   those that keep what the handlers so rewritten use ([used_params] of
-   each). Each round keeps more than the one before, so the search ends
-   within as many rounds as there are parameters; it is given two more.
-   If it has not ended, every parameter of the loop is kept. What it
-   finds are the masks that keep the fewest parameters.
+   [drop_dead_params] is FlambdaUnusedParamsSpec.drop_unused_params with
+   two additions. Going up the term, it removes each unused [Let] whose
+   defining expression may go (FlambdaNormaliseSpec.named_may_go), so a
+   [Let] used only by a removed argument goes too. At a recursive
+   [Let_cont], [settle] searches for a mask for each handler, a choice of
+   the parameters to keep ([masks]). No parameter that a mask removes is
+   free in its handler rewritten under the masks found. The search starts
+   by removing every parameter; if it does not end within two more rounds
+   than there are parameters, the loop keeps every parameter.
 
-   What stops it is what stops [drop_unused_params], but for its third
-   point: a continuation that an [Apply] returns to keeps its
-   parameters ([returned_to]), the first parameter of an exception
-   handler is kept, and the bodies of code are not gone into. A
-   parameter that the handler passes to another continuation whose
-   handler uses it is kept, as is one that is used to compute anything
-   that is needed: a test of the loop, an argument for another
-   parameter that is kept.
+   The result refines the term under all environments
+   ([drop_dead_params_refines_statement]). The pass is a normalisation of
+   the term before: removing an argument or a [Let] can make an undefined term
+   defined. The search accepts masks only when one more round leaves them
+   as they are ([masks_eqb]). The pass commutes with renaming
+   ([drop_dead_params_equivariant]).
 
-   The result refines the term ([drop_dead_params_refines_statement]),
-   under all environments. It is not equivalent to it: an argument or a
-   [Let] that is removed is no longer evaluated, so a term that was
-   undefined there may become defined. So the pass is for the term
-   before Simplify.
-
-   What is checked and what is not: nothing is asked of the names of
-   the term, and nothing of the arities, as for [drop_unused_params].
-   The statement does not depend on how the masks of a loop are found:
-   the search may stop anywhere, and what is used of its answer is only
-   that one more round leaves it as it is ([masks_eqb]).
-
-   Renaming: the functions here compare names by equality only and bind
-   none, so the pass commutes with a renaming
-   (FlambdaValidatorEquivarianceProofs.drop_dead_params_equivariant).
-
-   The proofs are in FlambdaDeadParamsProofs.v, which needs no review. *)
+   The README.md of middle_end/flambda2/rocq/ explains normalisation,
+   refinement and the term before. The proofs, in FlambdaDeadParamsProofs.v,
+   need no review. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -123,8 +92,8 @@ Fixpoint masks_eqb (known known' : masks) : bool :=
   | _, _ => false
   end.
 
-(* The first masks, going from [loop] by [next], that [next] leaves as
-   they are, if they are found within [fuel] rounds. *)
+(* The first of [loop], [next loop], [next (next loop)] and so on that
+   [next] leaves as it is, if it is among the first [fuel]; else [None]. *)
 Fixpoint settle (fuel : nat) (next : masks -> masks) (loop : masks)
     : option masks :=
   match fuel with
@@ -143,14 +112,14 @@ Definition count_params
 (* The pass                                                                 *)
 (* ======================================================================== *)
 
-(* [drop_dead known e] is [e] with the arguments removed that [known]
-   says, the unused [Let]s removed, and the unused parameters of the
-   continuations it binds removed with their arguments.
-   [live_params inside kept h] is the mask of the handler [h] of a loop,
-   rewritten under [inside]: every parameter if [kept] says so, and
-   otherwise those that the rewritten handler uses; and
-   [drop_dead_in_loop inside kept h] is the handler rewritten, with the
-   parameters of that mask. *)
+(* [drop_dead known e] removes from [e] the unused [Let]s that may go, the
+   arguments of the parameters that [known] removes, and, at each
+   continuation that [e] binds and no [Apply] returns to ([returned_to]),
+   the parameters that [used_params] drops, with their arguments. It does
+   not go into the bodies of code. [live_params inside kept h] is the mask
+   of the handler [h] of a loop rewritten under [inside]: [None] if [kept],
+   and otherwise [used_params] of the rewritten handler.
+   [drop_dead_in_loop inside kept h] is [h] rewritten, with that mask. *)
 Fixpoint drop_dead (known : masks) (e : expr) : expr :=
   match e with
   | Let x kind d body =>

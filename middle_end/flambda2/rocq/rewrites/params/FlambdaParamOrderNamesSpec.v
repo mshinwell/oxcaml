@@ -25,25 +25,21 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* FlambdaParamOrderSpec.order_params commutes with renaming and keeps
-   scope.
+(* [order_params] commutes with renaming and keeps scope.
 
    This file is to be reviewed: the two statements. The proofs are in
    FlambdaParamOrderNamesProofs.v, which needs no review.
 
-   The pass compares names by equality only and makes none. The order
-   that it gives the parameters of a handler is read off the list of
-   the free variables of the handler, which a renaming renames in
-   place, so a renamed term gets the same order. The names that the
-   result binds and mentions are those of the term: parameters and
-   arguments change places only.
+   The pass compares names only for equality and makes none. It orders
+   used parameters by their first free occurrences in the handler body
+   and leaves unused parameters last, in their original order. Renaming
+   preserves those positions, so the pass chooses the same permutation.
+   The result binds and mentions the same names as the term.
 
-   "Keeps scope" is FlambdaValidatorEquivarianceSpec.keeps_scope: on a
-   term whose code is closed, the code of the result is closed, and a
-   variable or a continuation that is free in the result is free in
-   the term. Symbols and code ids are not counted. The statement has
-   that premise on the code; the equivalence of
-   FlambdaParamOrderSpec.v has none. *)
+   The README.md of middle_end/flambda2/rocq/ explains the terms
+   "commutes with renaming" and "keeps scope". [keeps_scope] has the
+   premise that the code of the term is closed; the equivalence of
+   FlambdaParamOrderSpec.v has no premise. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.

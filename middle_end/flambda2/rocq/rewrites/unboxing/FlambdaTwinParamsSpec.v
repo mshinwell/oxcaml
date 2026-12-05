@@ -26,147 +26,37 @@
  ******************************************************************************)
 
 
-(* A parameter of a continuation that holds a tagged immediate, and
-   that its handler has bound again at its head, gets a twin that
-   holds the number, where every application can give one: a
-   normalisation that refines.
+(* A normalisation that gives a tagged parameter of a continuation a twin.
 
    This file is to be reviewed: [twin_expr], [twin_ok], [twin_at] and
    [twin_untag_at] and what they are made of, which are extracted and
    run by the validation of middle_end/flambda2/tests/semantics/, and
-   the two statements. A round of the second phase of the validation
-   applies the pass to the term before Simplify once it has settled
-   the term, just after FlambdaRenameApartSpec.rename_apart_avoiding
-   (FlambdaValidateSpec.with_twins, which says why only then), which
-   FlambdaShadowParamsSpec.shadow_params comes just before. The
-   positions that the pass is run with ([twin_positions]) are
-   extracted and run too, and nothing is believed of them: the
-   statements are about any positions.
+   the two statements. The positions that the pass is run with
+   ([twin_positions]) are extracted and run too, and nothing is
+   believed of them: the statements are about any positions.
 
-   Simplify unboxes the parameters of a continuation
-   (simplify/unboxing/): where the type of a parameter says that it is
-   a tagged immediate, the continuation gets a parameter more for the
-   number, each application gets the number as an argument more, and
-   the tagged parameter goes only if nothing else uses it
+   Simplify gives a continuation a parameter for the number that a tagged
+   parameter holds, and drops the tagged one only if nothing else uses it
    ([Unbox_continuation_params.make_decisions],
-   [Apply_cont_rewrite.make_rewrite]). So for a flag that a loop both
-   tests and keeps,
+   [Apply_cont_rewrite.make_rewrite]). FlambdaUntagParamsSpec.untag_params
+   makes a parameter the number where it is only untagged or passed on;
+   this pass keeps the parameter and gives it a twin.
 
-     let any = ref false in
-     for i = 0 to n do any := !any || i > limit done;
-     !any
-
-   the continuation where the arms of [||] meet has, after Simplify,
-   the flag as a value, which is what the loop returns, and the flag
-   as a number, which is what it tests.
-   FlambdaUntagParamsSpec.untag_params makes a parameter the number
-   where it is only untagged or passed on, and leaves it where
-   something else uses it. This pass makes the second parameter.
-
-   It makes no name. The term that it is given has, at the head of
-   the handler, a [Let] of a variable to the parameter
-   (FlambdaShadowParamsSpec.shadow_params binds the parameter again
-   to itself, and FlambdaRenameApartSpec.rename_apart_avoiding gives
-   that binder a name of its own):
-
-     k (p) = let p' = p in body
-
-   The rewrite ([twin_expr], for the positions given, which say for
-   the name of a continuation which of its parameters get a twin)
-   takes that [Let] away, makes [p'] the parameter at the position
-   and [p] one more parameter, after those that the continuation had:
-
-     k (p', p) = body
-
-   The twins of a handler are in the order of their positions, and
-   have the kinds that the handler gave the parameters
-   ([twin_params_list], [twin_metadata]). An application of the
-   continuation gives each twin the argument that it gives at the
-   position, a second time ([twin_args]). So [p'] and [p] hold the
-   same value, and until one of them is bound again ([twinned], the
-   pairs in scope):
-   - an argument at a position that has a twin, if it is such a [p'],
-     is given the second time as its [p] ([twin_simple]);
-   - a [Let] of the untagging of such a [p'] is a [Let] of the
-     untagging of its [p] ([twin_named]).
-   Nothing else changes: every other use of [p'] stays.
-
-   What the rewrite asks ([twin_ok]):
-   - the handler of a continuation whose positions have twins begins
-     with the [Let]s of those parameters, in their order ([head_ok]);
-     a [Let] of a variable to another variable may stand before each,
-     and stays, if it binds and reads none of those parameters and
-     none of the variables that take their places. Such a [Let] is
-     there where the head of a handler binds two parameters again and
-     only the second gets a twin: of
-       k (p, q) = let p' = p in let q' = q in body
-     the rewrite with a twin for [q] alone makes
-       k (p, q', q) = let p' = p in body;
-   - the new parameters of every handler are distinct
-     ([handler_twins_fit]);
-   - no call returns to a continuation that has a twin, and none
-     raises to one: a call gives a continuation values that the term
-     does not show.
-   Scopes are as in FlambdaUntagParamsSpec.v: the positions go by the
-   name of a continuation, and [active] says which continuations in
-   scope have twins. The handlers of recursive continuations are gone
-   into; the bodies of code are not:
-   FlambdaNormaliseSpec.rewrite_code takes a pass there.
-
-   [twin_at] is the term rewritten where the test passes for the
-   whole term, and the term as it is otherwise. The result refines
-   the term ([twin_at_refines_statement]) under all environments,
-   whatever the positions. Why it holds: a parameter and its twin
-   hold the one value that the application gave twice. The variable
-   of a [Let] that went is a parameter in the result, and holds
-   there, from the entry of the handler, what the [Let] gives it in
-   the term; nothing reads it before the term has run that [Let]
-   (the test asks it of the [Let]s that stay at the head), and the
-   two runs have the same values in every other variable. The term
-   takes one step more for each [Let] that went. It is stated as a
-   refinement, which
-   is what a rewrite of the term before owes: where the kind that a
-   [Let] taken away gave its variable is not that of the value, the
-   term is undefined and the result may run.
-
-   The twins hold the value still. [twin_untag_at] is [twin_expr]
-   followed by FlambdaUntagParamsSpec.untag_expr at the positions of
-   the twins ([twin_sites]), which makes each twin the number, an
-   argument for it the naked constant or the variable whose tagging
-   the argument is, and the untagging of a twin the twin. It is the
-   two rewrites where both tests pass ([twin_ok], and
-   FlambdaUntagParamsSpec.untag_ok on the term with the twins), and
-   the term as it is otherwise: no twin stays that is not untagged.
-   The result refines the term ([twin_untag_at_refines_statement]),
-   whatever the positions: by the statement above and
-   FlambdaUntagParamsSpec.untag_at_refines_statement.
-
-   The positions that the pass is run with ([twin_positions]): the
-   parameters of kind [Value] of the handlers that are not exception
-   handlers, outside code, that the [Let]s at the head of their
-   handler bind again ([twin_candidates]), less those that the test
-   of the rewrite refuses ([twin_blame]), and less those whose twin
-   FlambdaUntagParamsSpec.blame refuses in the term with the twins
-   ([twin_origin] gives the position of a twin), until none is
-   refused ([twin_settle]). Nothing is claimed of what is left.
-   Where no handler has such a [Let] the pass gives the term back.
-
-   What it is not: it does not decide as Simplify decides (the header
-   of FlambdaUntagParamsSpec.v says how the two differ); and it gives
-   a twin only what that file's rewrite can untag: a tagged constant,
-   a parameter that has a twin, or a variable that a [Let] in scope
-   binds to the tagging of a variable. Nothing is said here of which
-   pairs of terms a validation that applies the pass accepts.
-
-   Renaming: the functions here compare names by equality only and
-   make none; the name of a twin is the parameter's own, and the name
-   that takes its place is that of a [Let] of the term.
-   FlambdaTwinParamsNamesProofs.v has the lemmas that the pass
-   commutes with renaming and keeps scope; the statements are in
-   FlambdaValidatorEquivarianceSpec.v and FlambdaStaticsScopeSpec.v.
-
-   The proofs are in FlambdaTwinParamsProofs.v, which needs no
-   review. *)
+   The positions given say, for the name of a continuation, which of its
+   parameters get a twin. [twin_expr] makes
+     k (p) = let p' = p in body     into     k (p', p) = body
+   and each application of [k] gives its argument at the position a second
+   time. Until [p'] or [p] is bound again, an argument [p'] is given the
+   second time as [p], and the untagging of [p'] becomes that of [p].
+   [twin_at] is this rewrite where [twin_ok] passes, and [twin_untag_at]
+   also makes each twin the number where both tests pass; each gives the
+   term back otherwise. Both results refine the term under all
+   environments. The validation applies the pass to the term before, after
+   FlambdaShadowParamsSpec.shadow_params has made such [Let]s ([with_twins]
+   says when and why). The pass compares names by equality only and makes
+   none: a twin has the name of its parameter, and the parameter takes the
+   name of the variable of the [Let]. The README.md of
+   middle_end/flambda2/rocq/ explains refinement and the term before. *)
 
 From Stdlib Require Import ZArith List Bool Arith.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -179,19 +69,19 @@ Import ListNotations.
 (* The rewrite                                                              *)
 (* ======================================================================== *)
 
-(* The variable that a defining expression is another name of. *)
+(* The variable, if the defining expression is a variable. *)
 Definition alias_of (d : named) : option variable :=
   match d with
   | Simple (Var p) => Some p
   | _ => None
   end.
 
-(* The variables in scope that were bound again to a parameter at the
-   head of a handler and are parameters now, each with the twin of
-   its parameter, which is in scope too and holds what it holds. *)
+(* Each variable in scope that the rewrite has made a parameter, in place
+   of its [Let] at the head of a handler, with its twin, which holds the
+   same value. *)
 Definition twinned : Type := list (variable * variable).
 
-(* The twin for a variable that has one. *)
+(* The twin of a variable that has one; any other simple as it is. *)
 Definition twin_simple (pairs : twinned) (s : simple) : simple :=
   match s with
   | Var x =>
@@ -229,9 +119,9 @@ Definition twin_named (pairs : twinned) (d : named) : named :=
   | None => d
   end.
 
-(* The variables of the [Let]s at the head of an expression that bind
-   again the parameters given, one after the other in their order;
-   a [Let] of a variable to another variable may stand before each. *)
+(* The variables of the [Let]s at the head of an expression that bind the
+   parameters given again, in their order. Other [Let]s of a variable to a
+   variable may stand before each. *)
 Fixpoint twin_names (pending : list variable) (e : expr) {struct e}
     : list variable :=
   match pending, e with
@@ -245,8 +135,9 @@ Fixpoint twin_names (pending : list variable) (e : expr) {struct e}
   | _, _ => []
   end.
 
-(* The parameters with the names given, in their order, for those at
-   the positions [ts]; [i] is the position of the first parameter. *)
+(* The parameters, with those at the positions [ts] replaced by the names
+   given, in order, while names are left; [i] is the position of the first
+   parameter. *)
 Fixpoint renamed_from (ts : list nat) (i : nat) (params names : list variable)
     : list variable :=
   match params with
@@ -261,14 +152,16 @@ Fixpoint renamed_from (ts : list nat) (i : nat) (params names : list variable)
     else p :: renamed_from ts (S i) params names
   end.
 
-(* The parameters of a handler whose positions [ts] have twins: at
-   those positions the variables of the [Let]s at its head, and after
-   the others the parameters that were there, in their order. *)
+(* The parameters of a handler whose positions [ts] have twins: at those
+   positions the variables of the [Let]s at its head, then, after all the
+   parameters, those that stood at the positions, which are the twins. *)
 Definition twin_params_list (ts : list nat) (params : list variable)
     (handler : expr) : list variable :=
   renamed_from ts 0 params (twin_names (moved_from ts 0 params) handler)
   ++ moved_from ts 0 params.
 
+(* The twins have the kinds of the parameters at the positions, and
+   nothing is stated of them beyond their kinds. *)
 Definition twin_metadata (ts : list nat) (metadata : handler_metadata)
     : handler_metadata :=
   {| hm_params_kinds :=
@@ -280,11 +173,10 @@ Definition twin_metadata (ts : list nat) (metadata : handler_metadata)
             (moved_from ts 0 (stated_of_params metadata));
      hm_is_exn_handler := hm_is_exn_handler metadata |}.
 
-(* [pending] is the parameters whose [Let]s at the head of the handler
-   are still to come: each such [Let] goes, and its variable is from
-   there the name of what the parameter was, with the parameter for
-   its twin. A [Let] of a variable to another variable that stands
-   before one of them stays. *)
+(* [active] has the positions of the continuations in scope, and [pending]
+   the parameters whose [Let]s at the head of the handler are still to
+   come. Each such [Let] goes: its variable becomes the parameter, and the
+   parameter its twin. Other [Let]s of a variable to a variable stay. *)
 Fixpoint twin_expr (sites active : positions) (pairs : twinned)
     (pending : list variable) (e : expr) {struct e} : expr :=
   match e with
@@ -340,9 +232,10 @@ with twin_handler (sites active : positions) (pairs : twinned)
 (* ======================================================================== *)
 
 (* The expression begins with a [Let] of a variable to each of the
-   parameters given, in their order. Before each there may be [Let]s
-   of a variable to another variable, which bind and read none of the
-   variables to avoid. *)
+   parameters given, in their order. Before each there may be [Let]s of a
+   variable to a variable that bind and read none of the variables to
+   avoid: they are there where the head binds two parameters again and
+   only the second gets a twin. *)
 Fixpoint head_ok (avoid pending : list variable) (e : expr) {struct e}
     : bool :=
   match pending with
@@ -362,11 +255,10 @@ Fixpoint head_ok (avoid pending : list variable) (e : expr) {struct e}
     end
   end.
 
-(* The handler begins with the [Let]s of its parameters at the
-   positions [ts], and its new parameters are distinct. The [Let]s
-   that stand between those bind and read none of the parameters at
-   those positions and none of the variables that take their
-   places. *)
+(* The handler begins with the [Let]s of its parameters at the positions
+   [ts], and its new parameters are distinct. The [Let]s between them bind
+   and read none of those parameters and none of the variables that take
+   their places. *)
 Definition handler_twins_fit (ts : list nat) (params : list variable)
     (handler : expr) : bool :=
   distinct (twin_params_list ts params handler)
@@ -375,6 +267,9 @@ Definition handler_twins_fit (ts : list nat) (params : list variable)
         ++ moved_from ts 0 params)
        (moved_from ts 0 params) handler.
 
+(* What the rewrite asks: every handler outside the bodies of code passes
+   [handler_twins_fit], and no call returns or raises to a continuation
+   with twins, since a call gives it values that the term does not show. *)
 Fixpoint twin_ok (sites active : positions) (e : expr) {struct e} : bool :=
   match e with
   | Let _ _ _ body | Let_set_of_closures _ _ _ body | Let_static _ body =>
@@ -406,7 +301,7 @@ with twin_handler_ok (sites active : positions) (ts : list nat)
 Definition twin_at (sites : positions) (e : expr) : expr :=
   if twin_ok sites [] e then twin_expr sites [] [] [] e else e.
 
-(* The result refines the term, under all environments, whatever the
+(* The result refines the term under all environments, whatever the
    positions. *)
 Definition twin_at_refines_statement : Prop :=
   ∀ (sites : positions) (e : expr), expr_refines e (twin_at sites e).
@@ -415,8 +310,8 @@ Definition twin_at_refines_statement : Prop :=
 (* The pass                                                                 *)
 (* ======================================================================== *)
 
-(* The positions of the twins in the result: for each continuation,
-   as many as it has twins, after the parameters that it had. *)
+(* The positions of the twins in the result: for each continuation, one
+   for each twin, after its parameters in the term. *)
 Fixpoint twin_sites (sites : positions) (e : expr) {struct e} : positions :=
   match e with
   | Let _ _ _ body | Let_set_of_closures _ _ _ body | Let_static _ body =>
@@ -438,15 +333,16 @@ with handler_twin_sites (sites : positions) (k : continuation)
     :: twin_sites sites handler
   end.
 
-(* The twins untagged: the rewrite, then
-   FlambdaUntagParamsSpec.untag_expr at the positions of the twins,
-   where the tests of both pass; the term as it is otherwise. *)
+(* [twin_expr], then FlambdaUntagParamsSpec.untag_expr at the positions of
+   the twins, where the tests of both pass; the term as it is otherwise. *)
 Definition twin_untag_at (sites : positions) (e : expr) : expr :=
   if twin_ok sites [] e
      && untag_ok (twin_sites sites e) [] [] [] (twin_expr sites [] [] [] e)
   then untag_expr (twin_sites sites e) [] [] [] (twin_expr sites [] [] [] e)
   else e.
 
+(* The result refines the term under all environments, whatever the
+   positions. *)
 Definition twin_untag_at_refines_statement : Prop :=
   ∀ (sites : positions) (e : expr), expr_refines e (twin_untag_at sites e).
 
@@ -455,8 +351,7 @@ Definition twin_untag_at_refines_statement : Prop :=
 (* ======================================================================== *)
 
 (* What follows the [Let] that binds the parameter again, if the
-   expression comes to it through [Let]s of a variable to another
-   variable. *)
+   expression comes to it through [Let]s of a variable to a variable. *)
 Fixpoint after_alias (p : variable) (e : expr) {struct e} : option expr :=
   match e with
   | Let _ _ d body =>
@@ -467,10 +362,9 @@ Fixpoint after_alias (p : variable) (e : expr) {struct e} : option expr :=
   | _ => None
   end.
 
-(* The positions of the parameters of kind [Value] that the [Let]s at
-   the head of the handler bind again, one after the other in the
-   order of the parameters; [i] is the position of the first
-   parameter. *)
+(* The positions of the parameters of kind [Value] that the [Let]s at the
+   head of the handler bind again, in the order of the parameters; [i] is
+   the position of the first parameter. *)
 Fixpoint head_positions (i : nat) (params : list variable)
     (kinds : list flambda_kind) (e : expr) : list nat :=
   match params, kinds with
@@ -482,6 +376,8 @@ Fixpoint head_positions (i : nat) (params : list variable)
   | _, _ => []
   end.
 
+(* The positions of [head_positions] in every handler that is not an
+   exception handler, outside the bodies of code. *)
 Fixpoint twin_candidates (e : expr) {struct e} : positions :=
   match e with
   | Let _ _ _ body | Let_set_of_closures _ _ _ body | Let_static _ body =>
@@ -504,8 +400,8 @@ with handler_twin_candidates (k : continuation) (h : continuation_handler)
   end.
 
 (* The positions that the test of the rewrite refuses: all those of a
-   continuation that a call returns or raises to, or whose handler
-   does not fit. *)
+   continuation that a call returns or raises to, or whose handler fails
+   [handler_twins_fit]. *)
 Fixpoint twin_blame (sites active : positions) (e : expr) {struct e}
     : list (continuation * nat) :=
   match e with
@@ -534,9 +430,9 @@ with twin_handler_blame (sites active : positions) (k : continuation)
     ++ twin_blame sites active handler
   end.
 
-(* The position that the twin at a position of the result is the twin
-   of: [new] has, for a continuation, the positions of its twins, the
-   first of which is the number of the parameters that it had. *)
+(* The position in the term of the parameter whose twin is at the
+   position [o] of the result. [new] has the positions of the twins of each
+   continuation, the first being the number of its parameters in the term. *)
 Definition twin_origin (sites new : positions) (o : continuation * nat)
     : list (continuation * nat) :=
   let '(k, u) := o in
@@ -573,11 +469,13 @@ Fixpoint twin_settle (fuel : nat) (sites : positions) (e : expr)
     end
   end.
 
+(* The candidates, less those refused. They are not chosen as Simplify
+   chooses: the head of FlambdaUntagParamsSpec.v says how the two differ. *)
 Definition twin_positions (e : expr) : positions :=
   twin_settle (S (count_positions (twin_candidates e))) (twin_candidates e) e.
 
-(* The pass, with the positions that it finds; the term as it is where
-   no handler has such a [Let]. *)
+(* The pass, at [twin_positions]; the term as it is where there is no
+   candidate. *)
 Definition twin_params (e : expr) : expr :=
   match count_positions (twin_candidates e) with
   | O => e

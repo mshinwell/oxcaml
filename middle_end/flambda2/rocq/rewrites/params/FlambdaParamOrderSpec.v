@@ -25,94 +25,39 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* The parameters of a continuation put in the order in which the text of
-   its handler first names them: a normalisation that is an equivalence.
+(* The parameters of a continuation in the order its handler first names them.
 
    This file is to be reviewed: [order_params] and what it is made of,
    and the statement.
 
-   Simplify gives a continuation new parameters and its applications
-   new arguments, and puts each parameter that it makes in front of
-   those that it has made
-   (simplify/continuation_extra_params_and_args.ml, [add]). The
-   rewrites of the validation that give a continuation a parameter put
-   it where their own rule says. So the two terms that the validation
-   compares may have one handler with its parameters, and the
-   applications of its continuation with their arguments, in two
-   orders, and be the same otherwise. No other rewrite changes the
-   order of the parameters of a continuation.
+   Simplify puts each parameter that it adds to a continuation in front of
+   those it added before (simplify/continuation_extra_params_and_args.ml,
+   [add]); the rewrites of the validation that add one put it where their
+   own rule says. [order_params], a normalisation, orders the parameters of
+   handlers, and the arguments of the applications of their continuations,
+   by one rule.
 
-   [order_params] gives both terms one rule for the order. At a
-   non-recursive [Let_cont] of [k] ([order_node]) the parameters of
-   the handler are put in the order of their first occurrence in the
-   list of the free variables of the handler
-   (FlambdaBindersSpec.free_variables_of_expr); those that are not in
-   the list come last, in the order they had ([use_order]). That list
-   follows the text of the handler, through every handler inside it
-   and every arm of a [Switch], taken or not: the order is one of the
-   text, and not of what a run reads first. It is the one place where
-   the order of that list is asked, and not only what is in it. The
-   kinds of the parameters go with them, and so do the arguments of
-   every application of [k] in the body of the [Let_cont], in the
-   handlers of the continuations bound there too ([order_args]). No
-   name is made. Two terms that behave alike need not get one form by
-   it: two parameters that the handler does not name keep their
-   order.
+   At a non-recursive [Let_cont] of [k] ([order_node]), the parameters of the
+   handler go in the order in which they first occur in the list of its free
+   variables (FlambdaBindersSpec.free_variables_of_expr), which follows the
+   text, every arm of a [Switch] included; those not in the list come last,
+   in the order they have in the term ([use_order]). Their kinds and subkinds
+   go with them, and so do the arguments of the applications of [k] in the
+   body outside the bodies of code ([order_args]). The node is left as it is
+   if the handler is an exception handler, if its parameters are not distinct
+   or not as many as their kinds, or if a mention of [k] in the body outside
+   code is not an application to as many arguments ([all_apply_with]).
 
-   What the rewrite asks at a node:
-   - that the handler is not an exception handler: the first parameter
-     of one is the exception, and what is raised gives it;
-   - that the parameters are distinct, and as many as the kinds;
-   - that every mention of [k] in the body of the [Let_cont] is an
-     application of [k] to as many arguments as there are parameters
-     ([all_apply_with]): no call returns or raises to [k], whose
-     results come in the order of the call; no trap action names [k];
-     and no [Let_cont] inside binds [k] again. The bodies of code are
-     not looked into: code runs with its own continuations;
-   - that the order computed is one of the positions of the
-     parameters, each once ([is_order]). It is by how it is made; the
-     test is there so that, for its choice of order, the proof of the
-     equivalence uses only that the test succeeds, and not how the
-     order is computed. The law of renaming
-     (FlambdaParamOrderNamesSpec.v) also uses how the order is
-     computed.
-   Where one of these fails the node is left as it is.
+   [order_params] makes this rewrite at each non-recursive [Let_cont] that
+   FlambdaSpineWalkSpec.walk_spine reaches, its handler and body first. The
+   walk does not go into the handlers of recursive continuations, whose
+   parameters keep their order, nor into the bodies of code.
 
-   The rewrite is made at each non-recursive [Let_cont] that the walk
-   of FlambdaSpineWalkSpec.walk_spine reaches, its handler and its
-   body first. The walk does not go into the handlers of recursive
-   continuations nor into the bodies of code: a [Let_cont] there is
-   not a node of this pass (FlambdaRecHandlersSpec.rewrite_rec_handlers
-   and FlambdaNormaliseSpec.rewrite_code take a pass there). The
-   rewrite of a node that the walk reaches is another traversal:
-   [all_apply_with] and [order_args] do go into the handlers of the
-   recursive continuations bound in the body of the node, where they
-   test and order the applications of the continuation of the node.
-   They do not order the parameters of those recursive continuations:
-   the parameters of a recursive continuation keep their order.
-
-   One walk may leave another ordering to do. The inside of a node
-   is rewritten first; the rewrite of a [Let_cont] around it then
-   changes the order of the arguments of applications that the
-   handlers inside name, and with it the order in which those handlers
-   first name their parameters. A second walk orders those. Nothing
-   that is stated here depends on the order having settled.
-
-   The result is equivalent to the term
-   ([order_params_equivalent_statement]), under all environments:
-   where a closure is applied the machine tests the kind of each value
-   against the kind of its parameter and binds the two, and with the
-   parameters, the kinds and the arguments in one other order the same
-   values meet the same kinds and the same names. The statement is of
-   the machine of FlambdaSemanticsSpec.v, which does not execute trap
-   actions.
-
-   Renaming: the functions here compare names by equality only and
-   make none; the order is read off the list of the free variables of
-   the handler, which a renaming renames in place.
-
-   The proofs are in FlambdaParamOrderProofs.v, which needs no
-   review. *)
+   The statement says that the result is equivalent to the term, under all
+   environments, for the machine of FlambdaSemanticsSpec.v, which does not
+   execute trap actions. The README.md of middle_end/flambda2/rocq/ explains
+   the terms normalisation, equivalent and under all environments. The proofs
+   are in FlambdaParamOrderProofs.v, which needs no review. *)
 
 From Stdlib Require Import ZArith List Bool Arith.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -125,17 +70,16 @@ Import ListNotations.
 (* The order                                                                *)
 (* ======================================================================== *)
 
-(* Where a handler first names a parameter: its position among the
-   free variables of the handler, in the order of their list. A
-   parameter that is not among them comes after all those that are. *)
+(* The key of a parameter: its position in [free], the list of the free
+   variables of the handler, or the length of [free] if it is not there. *)
 Definition param_use_key (free : list variable) (x : variable) : nat :=
   match position_of x free with
   | Some i => i
   | None => length free
   end.
 
-(* An entry (key, position) put in a list that is sorted by key, after
-   the entries of the same key. *)
+(* Inserts an entry (key, position) in a list sorted by key, after the
+   entries with the same key. *)
 Fixpoint insert_by_use (entry : nat * nat) (l : list (nat * nat))
     : list (nat * nat) :=
   match l with
@@ -145,8 +89,8 @@ Fixpoint insert_by_use (entry : nat * nat) (l : list (nat * nat))
     else entry :: l
   end.
 
-(* The entries of the parameters from position [i] on, put one after
-   the other in a sorted list. *)
+(* Inserts the entries of [params], numbered from [i], one by one in
+   [sorted]. *)
 Fixpoint use_entries (free : list variable) (i : nat)
     (params : list variable) (sorted : list (nat * nat))
     : list (nat * nat) :=
@@ -162,8 +106,8 @@ Fixpoint use_entries (free : list variable) (i : nat)
 Definition use_order (params : list variable) (handler : expr) : list nat :=
   map snd (use_entries (free_variables_of_expr handler) 0 params []).
 
-(* The elements of a list at the positions of an order, if it has an
-   element at each. *)
+(* The elements of [l] at the positions in [order], or [None] if [l] has no
+   element at one of them. *)
 Fixpoint in_order {A : Type} (order : list nat) (l : list A)
     : option (list A) :=
   match order with
@@ -175,8 +119,10 @@ Fixpoint in_order {A : Type} (order : list nat) (l : list A)
     end
   end.
 
-(* An order of [n] positions: as many, each below [n], and each
-   position below [n] among them. *)
+(* Whether [order] has [n] entries, each below [n], and holds every position
+   below [n]. [use_order] always passes this test; the proof of the
+   equivalence uses only the test to know that the order is a permutation of
+   the positions. *)
 Definition is_order (n : nat) (order : list nat) : bool :=
   Nat.eqb (length order) n
   && forallb (fun j => Nat.ltb j n) order
@@ -186,8 +132,8 @@ Definition is_order (n : nat) (order : list nat) : bool :=
 (* The applications of the continuation                                     *)
 (* ======================================================================== *)
 
-(* No trap action of an [Apply_cont] names [k]; and if the [Apply_cont]
-   applies [k], it has [n] arguments. *)
+(* The trap action of the [Apply_cont], if any, does not name [k], and if
+   the [Apply_cont] applies [k], it has [n] arguments. *)
 Definition apply_cont_with (k : continuation) (n : nat) (ac : apply_cont)
     : bool :=
   match ac_trap_action ac with
@@ -198,8 +144,9 @@ Definition apply_cont_with (k : continuation) (n : nat) (ac : apply_cont)
       then Nat.eqb (length (ac_args ac)) n
       else true).
 
-(* Every mention of [k] in a term is such an application, and [k] is
-   not bound again. *)
+(* Every mention of [k] in the term is an [Apply_cont] that passes
+   [apply_cont_with]: no call returns or raises to [k], and no [Let_cont]
+   inside binds [k] again. The bodies of code are not looked into. *)
 Fixpoint all_apply_with (k : continuation) (n : nat) (e : expr) {struct e}
     : bool :=
   match e with
@@ -227,7 +174,8 @@ with handler_all_apply_with (k : continuation) (n : nat)
   | Handler _ _ handler => all_apply_with k n handler
   end.
 
-(* An application of [k] with its arguments in an order. *)
+(* Puts the arguments of an application of [k] in [order], if [order] names
+   only positions that they have; any other [Apply_cont] is left as it is. *)
 Definition order_args_of (k : continuation) (order : list nat)
     (ac : apply_cont) : apply_cont :=
   if Pos.eqb (ac_continuation ac) k
@@ -241,7 +189,8 @@ Definition order_args_of (k : continuation) (order : list nat)
     end
   else ac.
 
-(* Every application of [k] in a term so. *)
+(* [order_args_of] at every application of [k] in the term, including in the
+   handlers of the continuations bound in it, but not in the bodies of code. *)
 Fixpoint order_args (k : continuation) (order : list nat) (e : expr)
     {struct e} : expr :=
   match e with
@@ -274,9 +223,8 @@ with order_args_in_handler (k : continuation) (order : list nat)
 (* The pass                                                                 *)
 (* ======================================================================== *)
 
-(* What is stated of [n] parameters, with an entry for each: the
-   entries that the list has, and after them entries that state
-   nothing. *)
+(* The subkinds of [n] parameters: the first [n] entries of [sks], then
+   [any_value], which states nothing, for each entry that [sks] lacks. *)
 Fixpoint subkinds_of (n : nat) (sks : list param_subkind)
     : list param_subkind :=
   match n with
@@ -288,8 +236,8 @@ Fixpoint subkinds_of (n : nat) (sks : list param_subkind)
     end
   end.
 
-(* What is stated of [n] parameters, in an order of their positions.
-   Where nothing is stated of any of them it is the empty list. *)
+(* The subkinds of [n] parameters, in [order]. If every entry of [sks] is
+   [any_value], the result is the empty list. *)
 Definition subkinds_in_order (order : list nat) (n : nat)
     (sks : list param_subkind) : list param_subkind :=
   if subkinds_say_nothing sks then []
@@ -299,12 +247,9 @@ Definition subkinds_in_order (order : list nat) (n : nat)
     | None => []
     end.
 
-(* The pass at one node: the parameters of a non-recursive [Let_cont]
-   in the order in which its handler first names them, their kinds,
-   what the handler states of them and the arguments of the
-   applications of its continuation with them. Any other term is left
-   as it is, and so is a [Let_cont] of which one of the things asked
-   above fails. *)
+(* The rewrite of one node: at a non-recursive [Let_cont], the parameters
+   of the handler, their kinds and subkinds, and the arguments of the
+   applications of its continuation, in the order of [use_order]. *)
 Definition order_node (e : expr) : expr :=
   match e with
   | Let_cont_non_recursive k (Handler params metadata handler) body =>
@@ -335,12 +280,10 @@ Definition order_node (e : expr) : expr :=
   | Let_cont_recursive _ _ | Apply _ | Apply_cont _ | Switch _ _ | Invalid => e
   end.
 
-(* The pass: that step at each non-recursive [Let_cont] that
-   FlambdaSpineWalkSpec.walk_spine reaches, its handler and its body
-   first. The walk does not go into the handlers of recursive
-   continuations, nor into the bodies of code. *)
+(* The pass: [order_node] at each non-recursive [Let_cont] that
+   [walk_spine] reaches, its handler and body first. *)
 Definition order_params (e : expr) : expr := walk_spine order_node e.
 
-(* The result behaves as the term does, under all environments. *)
+(* The result is equivalent to the term, under all environments. *)
 Definition order_params_equivalent_statement : Prop :=
   ∀ e : expr, expr_equivalent e (order_params e).

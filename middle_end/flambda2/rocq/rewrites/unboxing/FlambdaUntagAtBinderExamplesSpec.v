@@ -25,67 +25,31 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* Controls of FlambdaUntagAtBinderSpec.bind_untaggings: small terms,
-   what the pass makes of each, and what the machine does at some of
-   their handlers.
+(* Examples of FlambdaUntagAtBinderSpec.bind_untaggings on small terms.
+   Some examples show what the pass makes of a term. Others show what the
+   machine does at a handler or how it treats individual values.
 
    This file is to be reviewed: the terms and the statements. Each
    statement is a closed Rocq equality, or a conjunction of such
-   equalities, about the displayed terms or machine values. The
-   Flambda terms may have free names. None uses the equivalence
-   theorem of the pass. The proofs, in
-   FlambdaUntagAtBinderExamplesProofs.v, are computations and need no
-   review.
+   equalities; the Flambda terms in it may have free names. The proofs,
+   in FlambdaUntagAtBinderExamplesProofs.v, are computations and need
+   no review.
 
-   The terms. The variable 1 is a function and the variable 2 an
-   argument for it. The continuation 1 is where a term returns and
-   the continuation 2 where it raises. [call k] calls the function
-   and returns to [k]. In [returned handler] a first call returns to
-   the continuation 3, whose one parameter, the variable 10, states
-   "not null, a tagged immediate" ([tagged]), and [handler] is the
-   body of that handler. Most controls have that shape and say what
-   the pass makes of the handler. The variable of the untagging is
-   12. Where a second call is made it returns to the continuation 4,
-   whose parameter, the variable 11, states nothing.
+   In the terms, the variable 1 is a function and the variable 2 an
+   argument for it; the continuation 1 is where a term returns and the
+   continuation 2 where it raises. [call k] calls the function and
+   returns to [k]. In [returned handler] a first call returns to the
+   continuation 3, whose parameter, the variable 10, is stated to be a
+   tagged immediate that is not null ([tagged]), and [handler] is the
+   body of that handler. Most untaggings bind the variable 12. A second
+   call, where there is one, returns to the continuation 4, whose
+   parameter is the variable 11.
 
-   The sections:
-   - the pass acts: an untagging that is after a second call is bound
-     at the head of the handler, and one that is at the head stays;
-   - other binders of the two variables: every [Let] of the variable
-     to the untagging that is reached with no binder of either on the
-     way is taken away, and one under such a binder stays, whether
-     the binder is a [Let] or a parameter; the first untagging gives
-     the name even where it is under another binder of that name, and
-     a use under that binder keeps what the binder gave it, which the
-     machine shows;
-   - recursive continuations: an untagging in the handler of one is
-     taken away for the parameter of an enclosing handler, unless a
-     parameter of the recursive handler is one of the two variables;
-     nothing is bound at the head of a recursive handler, nor inside
-     one, by the pass itself, and
-     FlambdaRecHandlersSpec.rewrite_rec_handlers takes the pass there;
-   - where the pass does nothing: the variable has a free use in the
-     handler; the untagging is at another kind; the variable is a
-     parameter of the handler; the parameters are not distinct; the
-     handler is an exception handler; no call returns to it; the
-     parameter may be null, or is of a variant that has a block;
-   - what the machine accepts at the binder: a tagged immediate in
-     range, and neither null, nor poison, nor a tagged immediate out
-     of range, nor a block; the untagging has a value on what is
-     accepted. The range is that of
-     FlambdaPrimitiveSpec.int_width;
-   - which calls return to a handler: a non-recursive continuation of
-     the same name between the handler and a call hides the handler
-     from a call in the body of its [Let_cont] and not from one in
-     its own handler; a recursive one hides it from both; one of
-     another name hides nothing;
-   - two parameters that state a tagged immediate: both untaggings
-     are bound at the head, that of the first parameter outermost;
-     where the two are untagged to one variable in two places, the
-     [Let] at the head for the first parameter is read by nothing and
-     its untagging stays, the machine does the same with both
-     handlers, and the pass applied again adds two more such
-     [Let]s. *)
+   The sections show where the pass acts; how other binders of the
+   variables 10 and 12 and recursive continuations limit it; where it
+   does nothing; what the machine accepts at the parameter; which calls
+   return to a handler; and a handler with two tagged parameters, whose
+   rewritten term grows by two [Let]s at the next application. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -101,7 +65,7 @@ Open Scope positive_scope.
 (* What the terms are made of                                               *)
 (* ======================================================================== *)
 
-(* An application with no trap action. *)
+(* An application of a continuation with no trap action. *)
 Definition jump (k : continuation) (args : list simple) : apply_cont :=
   Apply_cont_expr k args None.
 
@@ -110,37 +74,37 @@ Definition untag (x : variable) : named :=
 
 Definition tag (x : variable) : named := Prim (Unary Tag_immediate) [Var x].
 
-(* The function 1 called on the argument 2. The call returns to [k]
+(* A call of the function 1 on the argument 2. The call returns to [k]
    and raises to the continuation 2. *)
 Definition call (k : continuation) : expr :=
   Apply
     (Apply_expr (Some (Var 1)) Indirect_unknown_arity [Var 2] k 2 []
        (arity_of_kinds [Value]) (arity_of_kinds [Value])).
 
-(* What a parameter states: not null, a tagged immediate. *)
+(* The subkind of a parameter that is a tagged immediate and not null. *)
 Definition tagged : param_subkind := (false, Subkind_tagged_immediate).
 
-(* The handler that the first call returns to, and the term. *)
+(* The handler that the first call returns to, and the term that makes
+   that call. *)
 Definition returned_handler (handler : expr) : continuation_handler :=
   Handler [10] (Handler_metadata [Value] [tagged] false) handler.
 
 Definition returned (handler : expr) : expr :=
   Let_cont_non_recursive 3 (returned_handler handler) (call 3).
 
-(* A second call. *)
+(* A second call, whose continuation 4 has the parameter 11 and the body
+   [handler]. *)
 Definition second_call (handler : expr) : expr :=
   Let_cont_non_recursive 4
     (Handler [11] (make_handler_metadata [Value]) handler) (call 4).
 
-(* The term returns [a] where the number tested is 0, and [b] where it
-   is 1. *)
+(* The arms of a [Switch] that returns [a] on 0 and [b] on 1. *)
 Definition exits (a b : simple) : list (Z * apply_cont) :=
   [(0%Z, jump 1 [a]); (1%Z, jump 1 [b])].
 
-(* What the machine does where a handler is applied to one value under
-   no environment: at most [fuel] steps of its body, or [Undefined]
-   where the value is not of the kind or of what the parameter
-   states. *)
+(* A handler applied to one value, with nothing in the environments or
+   the heap: at most [fuel] steps of its body, or [Undefined] where the
+   value does not have the kind or the subkind of the parameter. *)
 Definition applied (fuel : nat) (h : continuation_handler) (v : value)
     : step_result :=
   match
@@ -171,7 +135,8 @@ Definition late_handler : expr :=
 
 Definition late : expr := returned late_handler.
 
-(* It is untagged where the first call returns. *)
+(* What the pass makes of [late]: the parameter is untagged where the
+   first call returns. *)
 Definition late_result : expr :=
   returned
     (Let 12 untagged_kind (untag 10)
@@ -180,7 +145,7 @@ Definition late_result : expr :=
 Definition late_bound_statement : Prop :=
   bind_untaggings late = late_result.
 
-(* An untagging at the head stays there. *)
+(* An untagging at the head of the handler stays there. *)
 Definition at_head_kept_statement : Prop :=
   bind_untaggings late_result = late_result.
 
@@ -188,9 +153,9 @@ Definition at_head_kept_statement : Prop :=
 (* Other binders of the two variables                                       *)
 (* ======================================================================== *)
 
-(* Two [Let]s of the variable to the untagging, one in the handler of
-   a continuation and one in the body of its [Let_cont]: both are
-   taken away. *)
+(* Two [Let]s of the variable 12 to the untagging, one in the handler of
+   a continuation and one in the body of its [Let_cont]: the pass takes
+   both away. *)
 Definition repeated : expr :=
   returned
     (Let_cont_non_recursive 5
@@ -213,8 +178,9 @@ Definition repeated_result : expr :=
 Definition repeated_bound_statement : Prop :=
   bind_untaggings repeated = repeated_result.
 
-(* A [Let] of the variable to something else: the untagging before it
-   is taken away, and the one after it stays. *)
+(* Between two untaggings, a [Let] binds the variable 12 to a number:
+   the pass takes away the untagging before it and leaves the one after
+   it. *)
 Definition rebound_u : expr :=
   returned
     (Let 14 Value (Simple (Var 10))
@@ -234,8 +200,8 @@ Definition rebound_u_result : expr :=
 Definition rebound_u_bound_statement : Prop :=
   bind_untaggings rebound_u = rebound_u_result.
 
-(* A [Let] of the parameter: the untagging after it is of another
-   value, and stays. *)
+(* Between two untaggings, a [Let] binds the parameter 10 again: the
+   untagging after it is of another value, and stays. *)
 Definition rebound_x : expr :=
   returned
     (Let 14 Value (Simple (Var 10))
@@ -255,9 +221,9 @@ Definition rebound_x_result : expr :=
 Definition rebound_x_bound_statement : Prop :=
   bind_untaggings rebound_x = rebound_x_result.
 
-(* The first untagging is under a [Let] of its variable to the number
-   7, which the variable 13 reads. It stays, and the [Let] at the head
-   is read by nothing. *)
+(* A [Let] binds the variable 12 to the number 7, and the variable 13
+   holds the tagged 7. The untagging after them stays, and nothing uses
+   the [Let] that the pass puts at the head. *)
 Definition below_binder_handler : expr :=
   Let 12 untagged_kind (Simple (Const (Naked_immediate 7)))
     (Let 13 Value (tag 12)
@@ -271,9 +237,9 @@ Definition below_binder_bound_statement : Prop :=
   bind_untaggings (returned below_binder_handler)
   = returned below_binder_result_handler.
 
-(* Applied to the tagged immediate 0, both handlers return what the
-   variable 13 read, the tagged immediate 7; applied to 1, both return
-   the parameter. *)
+(* Applied to the tagged immediate 0, the handlers before and after the
+   pass both return the value of the variable 13, the tagged immediate 7;
+   applied to 1, both return the parameter. *)
 Definition below_binder_runs_statement : Prop :=
   applied 10 (returned_handler below_binder_handler)
     (Value_const (Tagged_immediate 0))
@@ -288,8 +254,8 @@ Definition below_binder_runs_statement : Prop :=
       (Value_const (Tagged_immediate 1))
     = Exit 1 [Value_const (Tagged_immediate 1)] empty_heap no_reads.
 
-(* The same where the other binder is a parameter of a handler inside
-   the handler. *)
+(* The untagging is again under another binder of the variable 12, here
+   the parameter of a continuation inside the handler. *)
 Definition below_param_handler : expr :=
   Let_cont_non_recursive 5
     (Handler [12] (make_handler_metadata [untagged_kind])
@@ -306,8 +272,8 @@ Definition below_param_bound_statement : Prop :=
 (* Recursive continuations                                                  *)
 (* ======================================================================== *)
 
-(* The untagging is in the handler of a recursive continuation, whose
-   parameter is neither of the two variables: it is taken away. *)
+(* The untagging is in the handler of a recursive continuation whose
+   parameter is neither 10 nor 12: the pass takes it away. *)
 Definition in_loop : expr :=
   returned
     (Let_cont_recursive
@@ -331,9 +297,9 @@ Definition in_loop_result : expr :=
 Definition in_loop_bound_statement : Prop :=
   bind_untaggings in_loop = in_loop_result.
 
-(* The parameter of the recursive handler is the parameter of the
-   enclosing one: the untagging is of another value, and nothing is
-   done. *)
+(* The parameter of the recursive handler is the variable 10, as is that
+   of the enclosing handler: the untagging is of another value, and the
+   pass does nothing. *)
 Definition in_loop_of_x : expr :=
   returned
     (Let_cont_recursive
@@ -347,9 +313,9 @@ Definition in_loop_of_x : expr :=
 Definition in_loop_of_x_kept_statement : Prop :=
   bind_untaggings in_loop_of_x = in_loop_of_x.
 
-(* Two recursive handlers. The parameter of the second is the variable
-   of the untagging: its [Let] stays, and that of the first is taken
-   away. *)
+(* Two recursive handlers, the second with the parameter 12: the pass
+   takes away the untagging in the first and leaves the one in the
+   second. *)
 Definition in_loops : expr :=
   returned
     (Let_cont_recursive
@@ -383,16 +349,17 @@ Definition in_loops_result : expr :=
 Definition in_loops_bound_statement : Prop :=
   bind_untaggings in_loops = in_loops_result.
 
-(* The handler that the call returns to is recursive: nothing is bound
-   at its head. *)
+(* The handler that the call returns to is recursive: the pass binds
+   nothing at its head. *)
 Definition loop_returned_to : expr :=
   Let_cont_recursive [(3, returned_handler late_handler)] (call 3).
 
 Definition loop_returned_to_kept_statement : Prop :=
   bind_untaggings loop_returned_to = loop_returned_to.
 
-(* A term inside the handler of a recursive continuation: the pass
-   leaves it, and rewrite_rec_handlers takes the pass to it. *)
+(* A term inside the handler of a recursive continuation. The pass
+   leaves it as it is, and [rewrite_rec_handlers] applies the pass to
+   it. *)
 Definition inside_loop (e : expr) : expr :=
   Let_cont_recursive [(5, Handler [] (make_handler_metadata []) e)]
     (Apply_cont (jump 5 [])).
@@ -419,8 +386,9 @@ Definition free_u : expr :=
 
 Definition free_u_kept_statement : Prop := bind_untaggings free_u = free_u.
 
-(* The untagging is bound at the kind of values, where it has no
-   step: it is not one of those that the pass looks for. *)
+(* The untagging is bound at the kind of values, where it has no step;
+   the pass looks only for untaggings at the kind of naked
+   immediates. *)
 Definition wrong_kind : expr :=
   returned
     (second_call
@@ -429,8 +397,8 @@ Definition wrong_kind : expr :=
 Definition wrong_kind_kept_statement : Prop :=
   bind_untaggings wrong_kind = wrong_kind.
 
-(* It stays where it is when another untagging, at the kind of naked
-   immediates, is bound at the head. *)
+(* That untagging stays where it is when the pass binds another, at the
+   kind of naked immediates, at the head. *)
 Definition wrong_kind_first : expr :=
   returned
     (second_call
@@ -500,7 +468,7 @@ Definition variant_with_block_kept_statement : Prop :=
   in
   bind_untaggings e = e.
 
-(* Nothing is stated of the parameter. *)
+(* The metadata give the kind of the parameter but no subkind. *)
 Definition nothing_stated_kept_statement : Prop :=
   let e := late_with [10] (make_handler_metadata [Value]) in
   bind_untaggings e = e.
@@ -526,9 +494,9 @@ Definition constants_only_bound_statement : Prop :=
 (* The least integer above the range of a tagged immediate. *)
 Definition above_range : Z := 2 ^ (int_width Standard_tagged_immediate - 1).
 
-(* The source handler is entered with the tagged immediate 1 and
-   with the largest in range; the rewritten handler is also
-   entered with the largest in range. *)
+(* The handler before the pass is entered with the tagged immediate 1
+   and with the largest tagged immediate in range, and the handler after
+   the pass is entered with the largest in range. *)
 Definition entered_in_range_statement : Prop :=
   enters (returned_handler late_handler) (Value_const (Tagged_immediate 1))
   = true
@@ -542,8 +510,9 @@ Definition entered_in_range_statement : Prop :=
       (Value_const (Tagged_immediate (above_range - 1)))
     = true.
 
-(* The source handler is not entered with null, poison, the tagged
-   immediate just above the range, or the displayed block. *)
+(* The handler before the pass is not entered with null, poison of kind
+   [Value], the tagged immediate just above the range, or the empty block
+   with tag 0. *)
 Definition not_entered_statement : Prop :=
   let h := returned_handler late_handler in
   enters h (Value_const Null) = false
@@ -551,8 +520,9 @@ Definition not_entered_statement : Prop :=
   ∧ enters h (Value_const (Tagged_immediate above_range)) = false
   ∧ enters h (Value_block 0 []) = false.
 
-(* The untagging has a value on what is accepted, and none on the
-   others. *)
+(* The untagging gives a value for the largest tagged immediate in
+   range, and none for null, poison of kind [Value], the tagged immediate
+   just above the range, or the empty block with tag 0. *)
 Definition untagging_defined_statement : Prop :=
   let untagging := eval_unary_primitive empty_static_env Untag_immediate in
   untagging (Value_const (Tagged_immediate (above_range - 1)))
@@ -578,10 +548,9 @@ Definition late_result_handler : expr :=
   Let 12 untagged_kind (untag 10)
     (second_call (Switch (Var 12) (exits (Var 11) (Var 10)))).
 
-(* Between the handler and the first call is a non-recursive
-   continuation of the same name, 3, that is applied by a jump. The
-   call is in its handler, where the name is still that of the outer
-   continuation: the pass rewrites the outer handler. *)
+(* Between the handler and the first call is an inner non-recursive
+   continuation 3, which a jump applies. In its handler, [call 3] returns
+   to the outer continuation, so the pass rewrites the outer handler. *)
 Definition seen_in_handler (handler : expr) : expr :=
   Let_cont_non_recursive 3 (returned_handler handler)
     (Let_cont_non_recursive 3
@@ -592,16 +561,16 @@ Definition seen_in_handler_bound_statement : Prop :=
   bind_untaggings (seen_in_handler late_handler)
   = seen_in_handler late_result_handler.
 
-(* The call is in the body of the inner [Let_cont], where the name is
-   that of the inner continuation: the pass rewrites the inner handler
-   and leaves the outer one. *)
+(* The call is in the body of the inner [Let_cont], where 3 names the
+   inner continuation: the pass rewrites the inner handler and leaves the
+   outer one. *)
 Definition hidden_in_body_bound_statement : Prop :=
   bind_untaggings
     (Let_cont_non_recursive 3 (returned_handler late_handler) late)
   = Let_cont_non_recursive 3 (returned_handler late_handler) late_result.
 
-(* The inner continuation is recursive. Its name is its own in its
-   handler and in the body of its [Let_cont]: the pass leaves the
+(* Where the inner continuation is recursive, 3 names it both in its
+   handler and in the body of its [Let_cont], so the pass leaves the
    outer handler wherever the call is. *)
 Definition hidden_in_recursive_handler : expr :=
   Let_cont_non_recursive 3 (returned_handler late_handler)
@@ -682,11 +651,9 @@ Definition reused_handler : expr :=
     (Let 12 untagged_kind (untag 10)
        (Switch (Var 12) [(0%Z, jump 5 []); (1%Z, jump 1 [Var 10])])).
 
-(* The untagging of the second parameter is bound at the head, and
-   its [Let] in the handler of the continuation 5 is taken away. That
-   of the first parameter is bound above it, where nothing reads it:
-   the other hides it at once, and the untagging of the first
-   parameter stays where it was. *)
+(* The pass binds both untaggings at the head and takes away the [Let]
+   in the handler of the continuation 5. The second [Let] at the head
+   hides the first, and the untagging of the first parameter stays. *)
 Definition reused_result_handler : expr :=
   Let 12 untagged_kind (untag 10)
     (Let 12 untagged_kind (untag 15)
@@ -700,8 +667,7 @@ Definition reused_bound_statement : Prop :=
   bind_untaggings (returned_two reused_handler)
   = returned_two reused_result_handler.
 
-(* What the machine does where a handler is applied to two values
-   under no environment, as [applied] for one. *)
+(* As [applied], for a handler applied to two values. *)
 Definition applied_to_two (fuel : nat) (h : continuation_handler)
     (v w : value) : step_result :=
   match
@@ -712,10 +678,9 @@ Definition applied_to_two (fuel : nat) (h : continuation_handler)
   | result => result
   end.
 
-(* Applied to the tagged immediates 0 and 1, both handlers return the
-   second, which is what the handler of the continuation 5 does where
-   the variable 12 is the untagging of the second parameter; applied
-   to 1 and 0, both return the first. *)
+(* Applied to the tagged immediates 0 and 1, the handlers before and
+   after the pass both return the second, through the handler of the
+   continuation 5; applied to 1 and 0, both return the first. *)
 Definition reused_runs_statement : Prop :=
   applied_to_two 12 (two_tagged_handler reused_handler)
     (Value_const (Tagged_immediate 0)) (Value_const (Tagged_immediate 1))
@@ -730,9 +695,9 @@ Definition reused_runs_statement : Prop :=
       (Value_const (Tagged_immediate 1)) (Value_const (Tagged_immediate 0))
     = Exit 1 [Value_const (Tagged_immediate 1)] empty_heap no_reads.
 
-(* The pass applied to its result binds both untaggings at the head
-   once more, and takes nothing away: on this term each application
-   adds two [Let]s that nothing reads. *)
+(* Applied to its own result, the pass binds both untaggings at the
+   head again and takes nothing away, so it adds two [Let]s that nothing
+   uses. *)
 Definition reused_again_statement : Prop :=
   bind_untaggings (returned_two reused_result_handler)
   = returned_two

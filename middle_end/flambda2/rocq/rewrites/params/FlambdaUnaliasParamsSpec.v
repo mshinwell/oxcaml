@@ -25,128 +25,41 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* A parameter of a continuation that every application gives one
-   variable, which is at the handler what it is at the applications, is
-   that variable: a normalisation that is an equivalence.
+(* Removing a continuation parameter that every application gives one variable.
 
    This file is to be reviewed: [unalias_params] and what it is made
    of, which are extracted and run by the validation of
    middle_end/flambda2/tests/semantics/, and the statement. The
    validation applies the pass to each of the two terms that it
    compares, once it has placed their continuations
-   (FlambdaValidateSpec.tidied_before, [tidied_after]).
+   (FlambdaValidateSpec.tidied_before, [tidied_after]). The proofs are
+   in FlambdaUnaliasParamsProofs.v, which needs no review.
 
-   Simplify gives a continuation a parameter for a primitive that has
-   been computed on every path to it
-   (simplify/common_subexpression_elimination.ml, [join], which
-   simplify/join_points.ml calls). Where the results are not held by
-   one variable that is in scope where the continuation is defined
-   ([join_one_cse_equation]: every case but [Rhs_in_scope]), the
-   continuation has a new parameter, each application has for it the
-   variable that holds the result on its path, and the handler is
-   simplified knowing that the parameter is the result: an application
-   of the primitive there becomes the parameter. The term before
-   Simplify has no such parameter and computes the primitive again in
-   the handler. A continuation with one application is a case of this:
-   the primitive is computed between the [Let_cont] and the
-   application, as for the test of the bounds of a string and the
-   read that follows it.
+   The README.md of middle_end/flambda2/rocq/ explains the terms used here.
 
-   Once the continuations are placed, the [Let_cont] of such a
-   continuation is under the [Let] that computes the primitive, and
-   the variable given for the parameter is in scope at the handler.
-   [unalias_params] then takes the parameter away: the applications
-   lose the argument ([drop_arg]), the handler loses the parameter and
-   begins with a [Let] of the parameter to that variable, with the
-   kind that the handler had for the parameter ([unalias_param]).
-   What follows aliases and removes a [Let] that is not used does the
-   rest, and FlambdaCseSpec.share_known_primitives, on the term
-   before, makes the second computation of the primitive a [Let] of
-   the variable that holds the first.
-
-   FlambdaParamAliasesSpec.bind_aliased_params with
-   FlambdaDeadParamsSpec.drop_dead_params, which the rounds of the
-   term before apply, do as much for a parameter that is always given
-   one thing, and more: they take constants and symbols, and the
-   parameters of a loop. Each is stated as a refinement, and the
-   second is no more than that: the machine tests the kind of a value
-   where a handler is applied, and the parameters that it removes go
-   with their tests. A rewrite of the term after Simplify has to be
-   refined by the term that it rewrites, so those two are for the term
-   before only. [unalias_params] keeps the test of the kind, in the
-   [Let], where the machine tests the kind in the same way, and takes
-   a parameter away only where the test of what the handler states of
-   it could not fail; so it is an equivalence, and may be applied to
-   either term. It also asks less
-   of the variable: that no binder on the way from the [Let_cont] to
-   an application binds it, where [bind_aliased_params] asks that
-   nothing in the scope of the continuation binds it.
-
-   A parameter that Simplify removes because every path gives it one
-   variable in scope where the continuation is defined
+   Simplify gives a continuation a parameter for a primitive computed
+   on every path to it, when no one variable in scope at the [Let_cont]
+   holds the result, and the handler may use the parameter for the
+   primitive (simplify/common_subexpression_elimination.ml, [join]),
+   where the term before computes the primitive again. Simplify
+   also removes a parameter that every path gives one variable in scope
    (simplify/flow/control_flow_graph.ml,
-   [minimize_extra_args_for_one_continuation], from the aliases that
-   simplify/flow/dominator_graph.ml finds; FlambdaParamAliasesSpec.v
-   says how the rounds follow it) is of the same shape. This pass
-   takes it too where the rounds leave it in the term before: where
-   the variable comes into the scope of the handler only once the
-   continuation is placed under the [Let] that binds it, or is bound
-   again somewhere in the scope of the continuation, off the path to
-   an application.
+   [minimize_extra_args_for_one_continuation]); the pass takes such a
+   parameter where the rounds of the term before leave it.
 
-   What the pass asks, of the parameter at a position of the handler
-   of a non-recursive [Let_cont] of [k] ([unalias_param]):
-   - that the handler is not an exception handler, and has a kind for
-     the parameter;
-   - that the variable given is known to be of what the handler
-     states of the parameter (FlambdaStatedScopeSpec.is_stated_at, from
-     what is known of the variables bound around the [Let_cont]): the
-     machine tests what is stated where the handler is applied, and
-     the [Let] tests the kind only. A handler that states nothing of
-     the parameter beyond its kind asks nothing of the variable
-     (decision D25, at parameters);
-   - that every mention of [k] in the body of the [Let_cont] is an
-     application of [k] ([all_give_var]): no call returns or raises to
-     [k], no trap action names it, and no [Let_cont] inside binds [k]
-     again. An application of [k] may carry a trap action that names
-     another continuation;
-   - that every such application gives the parameter a variable, the
-     same in all ([first_given_var] finds it in the first), and that
-     no [Let] and no parameter of a handler binds that variable
-     between the [Let_cont] of [k] and the application, so that it is
-     there the variable that the handler of [k] sees. The bodies of
-     code are not looked into: code runs with its own continuations,
-     and a [k] there is not this one;
-   - that the variable is not a parameter of the handler, and that the
-     parameter is not at another position of the handler too.
-   The positions are tried from the last to the first ([unalias_from]),
-   in every non-recursive [Let_cont] of the term, the innermost first
-   ([unalias_params_under], which makes the rewrite of one [Let_cont],
-   [unalias_node], on the way back up the term). It goes down the term
-   with what is known of the variables bound around each node
-   (FlambdaStatedScopeSpec.stated_in_scope): under a [Let] the
-   variable is known as what its defining expression makes, and in
-   the handler of a non-recursive continuation the parameters are
-   known as what the handler states of them. [unalias_params] is that
-   from nothing known. The handlers of recursive continuations and
-   the bodies of code are not gone into by the pass: the validation
-   takes a pass there, and FlambdaValidateSpec.v says what is known
-   where each begins.
-
-   The result is equivalent to the term
-   ([unalias_params_equivalent_statement]), under all environments.
-   Nothing is asked of the names of the term beyond what the pass
-   checks itself. A variable that is not bound at all passes: the
-   application is undefined in the term, and the [Let] is in the
-   result.
-
-   Renaming: the functions here compare names by equality only and
-   make none. The pass commutes with every renaming and keeps scope;
-   those two statements are in FlambdaValidatorEquivarianceSpec.v and
-   in FlambdaStaticsScopeSpec.v.
-
-   The proofs are in FlambdaUnaliasParamsProofs.v, which needs no
-   review. *)
+   At a non-recursive [Let_cont] of [k], the pass takes the parameter
+   away from the handler and its argument away from the applications
+   of [k] ([drop_arg]), and begins the handler with a [Let] of the
+   parameter to the variable, at the kind of the parameter. The machine
+   tests the subkind of a parameter where a handler is applied, and a
+   [Let] does not (decision D25), so where the handler states a subkind
+   the pass asks that the variable is known to be of it. The result is
+   equivalent to the term under all environments, and the pass may be
+   applied to either term. FlambdaParamAliasesSpec.bind_aliased_params
+   and FlambdaDeadParamsSpec.drop_dead_params are stated as refinements,
+   so the validation applies them to the term before only. The pass
+   commutes with renaming and keeps scope
+   (FlambdaValidatorEquivarianceSpec.v, FlambdaStaticsScopeSpec.v). *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -158,9 +71,9 @@ Import ListNotations.
 Definition drop_nth {A : Type} (i : nat) (l : list A) : list A :=
   firstn i l ++ skipn (S i) l.
 
-(* What is stated of the parameters of a handler says nothing at a
-   position: every value of the kind passes the test there. A list
-   that is too short states nothing. *)
+(* Whether every value of the kind passes the test of the subkind that a
+   handler gives its parameter at a position; true where the list is too
+   short to have an entry there. *)
 Definition says_nothing_at (sks : list param_subkind) (i : nat) : bool :=
   match nth_error sks i with
   | Some ps => says_nothing (fst ps) (snd ps)
@@ -179,11 +92,9 @@ Fixpoint first_answer {A B : Type} (f : A -> option B) (l : list A)
     end
   end.
 
-(* No trap action of an [Apply_cont] names [k]; and if the [Apply_cont]
-   applies [k], it gives the parameter the variable [x], where [x] is
-   still the one that was in scope at the [Let_cont] of [k] ([ok]). An
-   application of [k] may carry a trap action that names another
-   continuation. *)
+(* No trap action of [ac] names [k], and if [ac] applies [k], it gives
+   position [i] the variable [x] and [ok] holds: no binder between the
+   [Let_cont] of [k] and [ac] binds [x]. *)
 Definition apply_cont_gives_var (k : continuation) (i : nat) (x : variable)
     (ok : bool) (ac : apply_cont) : bool :=
   match ac_trap_action ac with
@@ -198,8 +109,9 @@ Definition apply_cont_gives_var (k : continuation) (i : nat) (x : variable)
         end
       else true).
 
-(* Every mention of [k] in a term is such an application, and [k] is
-   not bound again. *)
+(* Every mention of [k] in a term is such an application, and nothing
+   binds [k] again. The bodies of code are not looked into: code runs
+   with its own continuations. *)
 Fixpoint all_give_var (k : continuation) (i : nat) (x : variable)
     (ok : bool) (e : expr) {struct e} : bool :=
   match e with
@@ -232,7 +144,9 @@ with handler_all_give_var (k : continuation) (i : nat) (x : variable)
     all_give_var k i x (ok && negb (among x params)) handler
   end.
 
-(* The variable that the first application of [k] gives. *)
+(* [None] if [ac] does not apply [k]; otherwise the variable that it
+   gives at position [i], or [Some None] where that argument is missing
+   or not a variable. [first_given_var] looks at the first application. *)
 Definition given_var_by (k : continuation) (i : nat) (ac : apply_cont)
     : option (option variable) :=
   if Pos.eqb (ac_continuation ac) k
@@ -271,7 +185,7 @@ with handler_first_given_var (k : continuation) (i : nat)
   | Handler _ _ handler => first_given_var k i handler
   end.
 
-(* Every application of [k] without its argument at a position. *)
+(* Every application of [k] without its argument at position [i]. *)
 Definition drop_arg_of (k : continuation) (i : nat) (ac : apply_cont)
     : apply_cont :=
   if Pos.eqb (ac_continuation ac) k
@@ -307,18 +221,9 @@ with drop_arg_in_handler (k : continuation) (i : nat)
     Handler params metadata (drop_arg k i handler)
   end.
 
-(* The handler [h] of [k] and the body of its [Let_cont] without the
-   parameter at position [i], where every application of [k] in the
-   body gives it one variable that no binder between the [Let_cont] and
-   the application binds, and that is not a parameter of [h]. The new
-   handler begins with a [Let] of the parameter to that variable, with
-   the kind that [h] had for the parameter: the machine tests the kind
-   at the [Let] as it did where [h] was applied, and the variable is
-   known to be of what [h] states of that parameter, which the [Let]
-   does not test ([S]: what is known of the variables bound around
-   the [Let_cont]). The parameter is at no other position of [h],
-   where the [Let] would hide it. An exception handler is left as it
-   is. *)
+(* Takes away the parameter of [k] at [i] only if [h] is not an exception
+   handler, [all_give_var] accepts the variable given to it, and [S], what
+   is known in scope, shows it to be of any subkind that [h] states. *)
 Definition unalias_param (S : stated_in_scope) (i : nat) (k : continuation)
     (h : continuation_handler) (body : expr)
     : option (continuation_handler * expr) :=
@@ -376,9 +281,9 @@ Definition unalias_node (S : stated_in_scope) (e : expr) : expr :=
   | Let_cont_recursive _ _ | Apply _ | Apply_cont _ | Switch _ _ | Invalid => e
   end.
 
-(* That step at every non-recursive [Let_cont] of a term, its handler
-   and its body first, with what is known of the variables bound around
-   each (FlambdaStatedScopeSpec.v). *)
+(* [unalias_node] at every non-recursive [Let_cont] of a term outside
+   recursive handlers and code, after its handler and body; [S] is what
+   is known of the variables in scope (FlambdaStatedScopeSpec.v). *)
 Fixpoint unalias_params_under (S : stated_in_scope) (e : expr) {struct e}
     : expr :=
   unalias_node S
@@ -402,10 +307,10 @@ Fixpoint unalias_params_under (S : stated_in_scope) (e : expr) {struct e}
     | Apply _ | Apply_cont _ | Switch _ _ | Invalid => e
     end.
 
-(* The pass: the same from nothing known. The handlers of recursive
-   continuations and the bodies of code are left as they are. *)
+(* The pass: the same with nothing known. It takes no parameter of a
+   continuation bound in a recursive handler or in the body of code. *)
 Definition unalias_params (e : expr) : expr := unalias_params_under [] e.
 
-(* The result behaves as the term does, under all environments. *)
+(* The result is equivalent to the term, under all environments. *)
 Definition unalias_params_equivalent_statement : Prop :=
   ∀ e : expr, expr_equivalent e (unalias_params e).

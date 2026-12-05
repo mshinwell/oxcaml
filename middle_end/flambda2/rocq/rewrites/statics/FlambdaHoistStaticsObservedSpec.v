@@ -26,41 +26,33 @@
  ******************************************************************************)
 
 
-(* The closed static bindings of a unit taken to its head, of a unit
-   that something follows.
+(* Hoisting closed static bindings keeps behaviour under observers.
 
    This file is to be reviewed: the statement.
 
-   FlambdaHoistStaticsSpec.hoist_statics is stated of a unit run on its
-   own and from its imports (FlambdaHoistStaticsSpec.v). Here the two
-   units are followed by something: they are run from one continuation
-   environment of what may follow a unit
-   (FlambdaObserversSpec.observers: a way out, or a handler with no
-   environment of its own that binds nothing static and names no symbol
-   and no code id), from the static environment of the imports and the
-   empty heap, and they behave alike
-   ([hoist_statics_equivalent_observed_statement]). The premise is that
-   of the statement from the imports: the unit binds no name that the
-   imports bind. With no continuation it is that statement.
+   [hoist_statics] (FlambdaHoistStaticsSpec.v) binds first the closed
+   static bindings of a unit: its code, and the symbols whose constants
+   have a value in the empty environment ([is_hoisted]). That file states
+   that, where [hoist_statics] answers, the unit and the unit with those
+   bindings first behave alike run on their own, and run from their imports
+   if the unit binds no name that the imports bind. Here the two units are
+   run from their imports with one continuation environment of observers,
+   and
+   [hoist_statics_equivalent_observed_statement] says that they are then
+   equivalent, under the same premise. With no continuation bound, it is
+   [hoist_statics_equivalent_imports_statement].
 
-   What is new with something after. Where the unit leaves before it
-   has executed all its static bindings, as by its exception
-   continuation, the unit with its bindings first has bound symbols
-   that the unit has not. What follows names no symbol,
-   and the values that it is given hold only symbols that the unit had
-   bound when it left
-   (FlambdaStaticsInScopeSpec.statics_bound_in_run_statement), which
-   the two static environments bind to the same; so it reads the same
-   in the two runs. A handler that named a symbol could tell the two
-   apart: one that the unit had not bound yet is bound in the second
-   run only.
+   A unit may exit before it has executed all its static bindings, for
+   example through its exception continuation. The unit with its bindings
+   first may then have bound a symbol that the unit has not bound yet. An
+   observer names no symbol, and the values that it is given hold only
+   symbols that the unit had bound when it exited
+   (FlambdaStaticsInScopeSpec.statics_bound_in_run_statement); the two
+   static environments bind those symbols to the same thing.
 
-   Whether this is what the verdict on two units one of which has its
-   bindings first is to mean has not been decided
-   (FlambdaObserversSpec.v). No function of the validation changes.
-
-   The proofs are in FlambdaHoistStaticsObservedProofs.v, which needs
-   no review. *)
+   The README.md of middle_end/flambda2/rocq/ explains the terms observer,
+   equivalent and run from its imports. The proofs are in
+   FlambdaHoistStaticsObservedProofs.v, which needs no review. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -69,15 +61,21 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaHoistStaticsSpec FlambdaObserversSpec.
 Import ListNotations.
 
-(* A unit that passes and the unit with its closed bindings first, each
-   run from one continuation environment of what may follow a unit and
-   from the static environment of its imports, behave alike, if the
-   unit binds no name that the imports bind. *)
+(* If the unit binds no imported symbol and [conts] binds only observers,
+   a successful [hoist_statics] gives an equivalent unit when both run
+   from the imports with continuation environment [conts]. *)
 Definition hoist_statics_equivalent_observed_statement : Prop :=
   ∀ (imports : list (symbol * import_class)) (conts : cont_env)
     (u : unit_interface) (e e' : expr),
     hoist_statics u e = Some e' ->
+    (* CR-someday mshinwell: [static_names_free_in] excludes a unit that
+       binds a symbol that its imports bind, even where its run never
+       reaches that binding. *)
     static_names_free_in (imports_statics imports) e = true ->
+    (* CR-someday mshinwell: [observers] excludes every continuation that
+       is not an observer. A handler that named a symbol could tell the
+       two runs apart: a symbol that the unit has not bound yet may be
+       bound in the second run only. *)
     observers [] conts ->
     equivalent (State e [] conts (imports_statics imports) empty_heap no_reads)
       (State e' [] conts (imports_statics imports) empty_heap no_reads).

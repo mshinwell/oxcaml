@@ -30,74 +30,29 @@
 
    This file is to be reviewed: [rename_read] and the statements.
 
-   FlambdaUnboxVariantsSpec.unbox_variant_params, like the pass of
-   FlambdaUnboxParamsSpec.v, goes through a term carrying what is known
-   of its variables, compares names by equality only, and binds no name
-   that the term has not got: the variable that becomes a parameter was
-   bound by the [Let] that goes, and what an application is given is a
-   constant or something in scope. So it commutes with the renamings of
-   FlambdaNominalSpec.v, in the forms of
-   FlambdaUnboxParamsRenameSpec.v, which this file follows:
-   - an expression with its applications extended by a function of
-     their arguments ([extend_applications_by]) is renamed when what is
-     known, the continuation and the expression are, if the function
-     commutes with renaming;
-   - an expression with the arms taken that known numbers lead to
-     ([take_arms]) is renamed when the variables of which the numbers
-     are known ([rename_immediates]) and the expression are;
-   - the arguments that [extend_args_certain] gives are renamed when
-     the tests, the parameters, the two handlers, what is known and
-     the arguments are, whichever constant an untagging is given where
-     there is nothing to read; the test that an application does not
-     come to a read answers
-     the same, as the removal of unused continuations and the
-     comparison commute with renaming;
-   - the first read of a parameter by a primitive that is wanted
-     ([first_read]) is the first read of the renamed expression,
-     renamed ([rename_read]): the variable and the expression without
-     the [Let] are renamed, and the kind, the primitive and the
-     position are as they were;
-   - the pass given what is known ([unbox_variants_knowing]) gives the
-     renamed result when what is known is renamed with the term;
-   - the pass with nothing known is a rewrite that takes a term and
-     nothing else ([unbox_variant_params_equivariant_statement], which
-     is [rewrite_equivariant unbox_variant_params]).
-
-   Each of these statements is an equation and holds of every term.
-
-   The pass also keeps scope
-   (FlambdaValidatorEquivarianceSpec.keeps_scope): on a term whose code
-   is closed, the code of the result is closed and every variable or
-   continuation that is free in the result is free in the term. The
-   variable that becomes a parameter is bound in all of the handler,
-   where it was bound below the [Let] only; the test that it is not
-   free in the handler is what makes the pass refine the term, and is
-   not needed for this.
-
-   With these two and [unbox_variant_params_refines] the pass is in a
-   round of the validation (FlambdaValidateSpec.normalise_expr_params):
-   the validation is still sound, answers the same under a renaming
-   and keeps scope with it.
-
-   The unboxing of the reads of a loop
-   (FlambdaUnboxLoopsSpec.unbox_loops_knowing), which the same round
-   applies next, is made of the same things: the first read of a
-   parameter, the applications extended, and what is known. It makes
-   no name either, and given what is known, renamed with the term, it
-   gives the term that it gave, renamed
-   ([unbox_loops_knowing_equivariant_statement]). That it keeps scope
-   is stated with what is known of symbols alone, in
-   FlambdaUnboxInScopeRenameSpec.v.
-
-   The unboxing of boxed numbers that continuations pass to one
-   another (FlambdaUnboxTogetherSpec.unbox_together_knowing) takes
-   what is known too, for the arguments that the term shows to be
-   boxes. It compares names by equality and makes none: the positions
-   that it unboxes are computed from the term, and those of the term
-   renamed are those positions renamed. Given what is known, renamed
-   with the term, it gives the term that it gave, renamed
-   ([unbox_together_knowing_equivariant_statement]). That it keeps
-   scope is stated in FlambdaUnboxInScopeRenameSpec.v too.
+   The README.md of middle_end/flambda2/rocq/ explains the terms commutes
+   with renaming and keeps scope. The pass [unbox_variant_params]
+   (FlambdaUnboxVariantsSpec.v) compares names by equality only and makes
+   no name. As FlambdaUnboxParamsRenameSpec.v does for its pass, the file
+   states that the following commute with renaming, by equations that hold
+   of every term:
+   - [extend_applications_by], when the second function on renamed facts
+     and arguments gives the renamed result of the first;
+   - [take_arms], with the known numbers renamed by [rename_immediates];
+   - [extend_args_certain], for both values of [variant];
+   - [first_read], with its answer renamed by [rename_read];
+   - [unbox_variants_knowing], with what is known renamed by
+     [rename_facts], and [unbox_variant_params] ([rewrite_equivariant]);
+   - [unbox_loops_knowing] and [unbox_together_knowing], which the same
+     round applies after the unboxing of variants, with what is known
+     renamed. That they keep scope, given what is known of symbols alone,
+     is stated in FlambdaUnboxInScopeRenameSpec.v.
+   It also states that [unbox_variant_params] keeps scope ([keeps_scope]).
+   With [unbox_variant_params_refines_statement], the two statements about
+   the pass let it stand in a round of the validation
+   ([normalise_expr_params], FlambdaValidateSpec.v): the round commutes
+   with renaming and keeps scope. The validation is sound and gives the
+   same verdict under renaming when the code of the term before is closed.
 
    The proofs are in FlambdaUnboxVariantsRenameProofs.v, which needs no
    review. *)
@@ -111,7 +66,8 @@ From OxCamlFlambda2 Require Import FlambdaKindModel FlambdaModel
   FlambdaUnboxLoopsSpec FlambdaUnboxTogetherSpec.
 Import ListNotations.
 
-(* A read that was found, renamed. *)
+(* A read found by [first_read], renamed: its variable and the expression
+   without its [Let]. *)
 Definition rename_read (r : renaming) (found : read) : read :=
   Read (rename_variable r (read_variable found)) (read_kind found)
     (read_primitive found) (read_position found)
@@ -128,7 +84,7 @@ Definition extend_applications_by_equivariant_statement : Prop :=
         (rename_continuation r k) (rename_expr r e)
       = option_map (rename_expr r) (extend_applications_by extend known k e).
 
-(* The numbers that are known of variables, renamed. *)
+(* The numbers known of variables, with the variables renamed. *)
 Definition rename_immediates (r : renaming) (consts : list (variable * Z))
     : list (variable * Z) :=
   map (fun entry => (rename_variable r (fst entry), snd entry)) consts.

@@ -33,30 +33,24 @@
    statements.
 
    Simplify removes the code and the symbols that nothing refers to any
-   more. Removing a static binding is not sound under every environment:
-   a value already there may be a closure of the code, or the symbol, and
-   then the term with the binding can call it or look into it and the term
-   without cannot. It is sound under every environment in which the names
-   removed do not occur ([envs_free_of]), which is what is stated: the
-   names a term binds are fresh, in Flambda. A term run on its own, from
-   empty environments, is a case
-   ([drop_statics_program_refines_statement]).
+   more. [drop_statics] takes the code ids and symbols to remove
+   ([dropped]). It checks that nothing in the term refers to them outside
+   their own bindings ([expr_avoids]), then removes those bindings
+   everywhere, including in handlers and code ([erase_expr]). The caller
+   chooses the names, and a choice that fails the check is refused. A
+   [Let_static] left with no binding stays, for
+   FlambdaNormaliseSpec.drop_deleted_code to remove.
 
-   [drop_statics] takes the names to remove ([dropped]). It checks that
-   nothing in the term refers to any of them, outside the bindings that go
-   ([expr_avoids]), and removes those bindings everywhere, in handlers and
-   in code too ([erase_expr]). Which names to remove is for the caller to
-   find; a wrong guess is refused, not believed. A [Let_static] left with
-   no binding stays, to be removed by
-   FlambdaNormaliseSpec.drop_deleted_code.
+   The removal is a refinement, not an equivalence: a binding removed may
+   be of a static constant that has no value. The statement assumes
+   [envs_free_of] of the initial environments and [heap_free_of] of the
+   initial heap; in Flambda the names that a term binds are fresh. A
+   second statement is about a term run on its own. The README.md of
+   middle_end/flambda2/rocq/ explains the terms refinement and run on its
+   own.
 
-   It is a refinement and not an equivalence: a binding removed may have
-   been of a static constant with no value.
-
-   The primitives introduce no symbols and no code ids: a value they
-   return refers only to what their arguments refer to
-   (FlambdaPrimitiveLawsSpec.eval_prim_preserves_statement). Otherwise a
-   primitive could return a closure of code that has been removed.
+   The primitives introduce no symbols and no code ids
+   (FlambdaPrimitiveLawsSpec.eval_prim_preserves_statement).
 
    The proofs are in FlambdaUnusedStaticsProofs.v, which needs no
    review. *)
@@ -213,7 +207,7 @@ Definition binding_kept (D : dropped) (binding : static_binding) : bool :=
   | Bind_symbol s _ => symbol_kept D s
   end.
 
-(* The elements kept, each transformed. *)
+(* The elements of [l] that [keep] accepts, each transformed by [f]. *)
 Fixpoint keep_map {A : Type} (keep : A -> bool) (f : A -> A) (l : list A)
     : list A :=
   match l with
@@ -260,8 +254,9 @@ Definition drop_statics (D : dropped) (e : expr) : option expr :=
 (* Environments in which the names removed do not occur                     *)
 (* ======================================================================== *)
 
-(* Every binding of the expression, in its handlers and its code too, is
-   one that is kept: the expression binds none of the names removed. *)
+(* Every static binding of the expression, including those in its
+   handlers and code, is kept: the expression binds none of the names
+   removed. *)
 Fixpoint binds_only_kept (D : dropped) (e : expr) : bool :=
   match e with
   | Let _ _ _ body | Let_set_of_closures _ _ _ body => binds_only_kept D body
@@ -336,16 +331,16 @@ Definition statics_free_of (D : dropped) (statics : static_env) : bool :=
   && forallb (fun '(_, allocated) => allocated_free_of D allocated)
        (static_values statics).
 
-(* The names removed occur nowhere in the environments: no value refers
-   to one, and no handler or code refers to one or binds one. *)
+(* No stored value refers to a name removed, and no stored handler or
+   code refers to one or binds one. *)
 Definition envs_free_of (D : dropped) (vars : env) (conts : cont_env)
     (statics : static_env) : bool :=
   env_free_of D vars
   && forallb (fun '(_, c) => cont_free_of D c) conts
   && statics_free_of D statics.
 
-(* And in no value of a cell of the heap, the cells that a later write
-   hides included. *)
+(* No value in a cell of the heap, including a cell that a later write
+   hides, refers to a name removed. *)
 Definition heap_free_of (D : dropped) (h : heap) : bool :=
   forallb
     (fun binding => forallb (value_avoids D) (values_of_cell (snd binding)))
@@ -355,16 +350,17 @@ Definition heap_free_of (D : dropped) (h : heap) : bool :=
 (* The statements                                                           *)
 (* ======================================================================== *)
 
-(* The heap is asked what the environments are asked: a cell may hold a
-   symbol, and a load from the cell gives it to the term, which could
-   then read through a name that the term after does not bind. The
-   empty heap holds no value, so the statement of a term run on its own
-   has no premise on the heap. *)
+(* The premise on the heap is needed because a cell may hold a symbol
+   removed, which a load would give to the term. *)
 Definition drop_statics_refines_statement : Prop :=
   ∀ (D : dropped) (e e' : expr),
     drop_statics D e = Some e' ->
     ∀ (vars : env) (conts : cont_env) (statics : static_env) (hp : heap)
       (rd : read_record),
+      (* CR-someday mshinwell: [envs_free_of] and [heap_free_of] leave out
+         runs that start from environments or a heap in which a value, a
+         handler or code refers to a name removed, even when the run never
+         uses it. *)
       envs_free_of D vars conts statics = true ->
       heap_free_of D hp = true ->
       refines (State e vars conts statics hp rd)

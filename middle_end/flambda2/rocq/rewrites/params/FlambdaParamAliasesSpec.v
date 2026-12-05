@@ -25,76 +25,35 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* Binding, at the start of a handler, the parameters that every
-   application of the continuation gives the same thing: a normalisation
-   that refines.
+(* Binding a parameter to the one value that every application gives it.
 
    This file is to be reviewed: [bind_aliased_params] and what it is made
    of, which are extracted and run by the validation of
    middle_end/flambda2/tests/semantics/, and the statement.
 
-   Simplify finds, for each parameter of a continuation, whether every
-   path to it brings one and the same value: a constant, a symbol, or a
-   variable that is in scope where the continuation is defined
-   (simplify/flow/dominator_graph.ml, [dominator_analysis], on the graph
-   that has an edge from each parameter to each argument that an
-   application gives it). Such a parameter is removed with its
-   arguments, and its name is bound to that value by a [Let] at the
-   start of the handler (simplify/flow/control_flow_graph.ml,
-   [minimize_extra_args_for_one_continuation]: the
-   [removed_aliased_params_and_extra_params] and the [lets_to_introduce];
-   simplify/simplify_let_cont_expr.ml puts the [Let]s around the rebuilt
-   handler). The front end makes such parameters for every mutable
-   variable: a loop takes each one in scope as a parameter and passes on
-   to itself those that its body does not assign, and the continuation
-   after an [if] takes them all, assigned in a branch or not.
+   Simplify finds the parameters of a continuation to which every path
+   brings one value: a constant, a symbol, or a variable in scope where the
+   continuation is defined (simplify/flow/dominator_graph.ml,
+   [dominator_analysis]). It can remove such a parameter with its arguments
+   and bind its name to that value by a [Let] at the start of the handler
+   (simplify/flow/control_flow_graph.ml,
+   [minimize_extra_args_for_one_continuation]; the [Let]s are put in by
+   simplify/simplify_let_cont_expr.ml). The front end makes such parameters
+   for mutable variables, at loops and after an [if].
 
-   [bind_aliased_params] does the second half of that: it adds the
-   [Let]s and leaves the parameters and the arguments, which
-   FlambdaUnusedParamsSpec.drop_unused_params then removes, the [Let]
-   hiding the parameter from the handler. It finds what a parameter is
-   always given by looking at the applications ([aliases_of]):
+   [bind_aliased_params] adds the [Let]s, and the validation then removes
+   the parameters left unused, with their arguments, by
+   FlambdaDeadParamsSpec.drop_dead_params. The pass looks at the
+   applications of one continuation at a time ([aliases_of]): one step of
+   Simplify's analysis of the whole graph, which the rounds of the
+   validation repeat.
 
-   - of a non-recursive continuation: the parameter at position [i] is
-     given [s] if every application of the continuation in the body of
-     its [Let_cont] has [s] as its argument at [i];
-   - of a recursive continuation that is alone in its [Let_cont]: if
-     every application in the body of the [Let_cont] has [s] at [i], and
-     every application in the handler has [s] or the parameter itself
-     there, the parameter not being bound again inside the handler.
-     Simplify's analysis is of the whole graph; this is what one step of
-     it finds, and the rounds of the validation repeat it.
-
-   What stops it:
-   - a variable [s] that is bound again where the continuation is in
-     scope, or is one of its parameters: it would not mean, where it is
-     passed, what it means at the start of the handler ([stable]). A
-     variable bound outside that the binders of a term do not reuse
-     passes;
-   - a continuation that some [Apply] in scope has as its return or
-     exception continuation (FlambdaUnusedParamsSpec.returned_to): the
-     call applies it to values that the term does not show;
-   - an exception handler, which a raise applies;
-   - parameters that are not distinct, or not as many as the kinds of
-     the metadata, which give the [Let]s their kinds;
-   - recursive continuations defined several together;
-   - the bodies of code are not gone into
-     (FlambdaNormaliseSpec.rewrite_code takes the pass there).
-
-   The result refines the term ([bind_aliased_params_refines_statement]),
-   under all environments. Nothing is asked of the names of the term
-   beyond what the pass checks itself. A binding of the same name as the
-   continuation, inside its scope, is not looked for: the applications
-   of that other continuation count as applications of this one, which
-   can only stop the pass. [returned_to] and [binds_var] may say yes
-   when the answer is no, never the reverse.
-
-   Renaming: the functions here compare names by equality only and bind
-   none that the term has not got, so the pass commutes with a renaming.
-   That statement is owed to the nominal work and is not made here.
-
-   The proofs are in FlambdaParamAliasesProofs.v, which needs no
-   review. *)
+   The statement says that the result refines the term, under all
+   environments. [bind_aliased_params_equivariant_statement]
+   (validation/names/FlambdaValidatorEquivarianceSpec.v) says that the pass
+   commutes with renaming. The README.md of middle_end/flambda2/rocq/
+   explains the terms refinement, normalisation and round. The proofs are in
+   FlambdaParamAliasesProofs.v, which needs no review. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -128,17 +87,15 @@ with binds_var_in_handler (x : variable) (h : continuation_handler) : bool :=
   | Handler params _ handler => among x params || binds_var x handler
   end.
 
-(* A [Simple] that means the same wherever the expression goes, as where
-   the expression starts: a constant, a symbol, or a variable that the
-   expression does not bind. *)
+(* Constants and symbols pass. A variable passes if [binds_var] finds no
+   binding of it in [e]. *)
 Definition stable (s : simple) (e : expr) : bool :=
   match s with
   | Var x => negb (binds_var x e)
   | Symbol _ | Const _ => true
   end.
 
-(* The arguments of some application of [k] in the expression, if it has
-   one. *)
+(* The arguments of [ac], if it applies [k]. *)
 Definition args_if_applies (k : continuation) (ac : apply_cont)
     : option (list simple) :=
   if Pos.eqb (ac_continuation ac) k then Some (ac_args ac) else None.
@@ -149,6 +106,8 @@ Definition first_some {A : Type} (a b : option A) : option A :=
   | None => b
   end.
 
+(* The arguments of some application of [k] in the expression, if it has
+   one. *)
 Fixpoint some_args (k : continuation) (e : expr) : option (list simple) :=
   match e with
   | Let _ _ _ body | Let_set_of_closures _ _ _ body | Let_static _ body =>
@@ -183,7 +142,7 @@ Definition given (k : continuation) (i : nat) (ok : simple -> bool)
      | None => false
      end.
 
-(* Whether every application of [k] in the expression has. *)
+(* Whether every application of [k] in the expression passes [given]. *)
 Fixpoint always_given (k : continuation) (i : nat) (ok : simple -> bool)
     (e : expr) : bool :=
   match e with
@@ -204,8 +163,8 @@ with always_given_in_handler (k : continuation) (i : nat)
   | Handler _ _ handler => always_given k i ok handler
   end.
 
-(* For each parameter from position [i] on, what [alias_at] answers of
-   it. *)
+(* What [alias_at] returns for each parameter, the first being at
+   position [i]. *)
 Fixpoint aliases_from (i : nat) (params : list variable)
     (alias_at : nat -> variable -> option simple) : list (option simple) :=
   match params with
@@ -214,11 +173,10 @@ Fixpoint aliases_from (i : nat) (params : list variable)
     alias_at i param :: aliases_from (S i) params alias_at
   end.
 
-(* What each parameter of the continuation [k] is given by every
-   application, [None] where that is not one thing. [whole] is the
-   [Let_cont] of [k], [body] its body, and [loop] the expression of the
-   handler if [k] is recursive: there the parameter itself may be passed
-   on. *)
+(* Each [Some s] says that every application of [k] in [body] passes [s],
+   which is [stable] in [whole], at that position. An application in the
+   handler [loop] of a recursive [k] may pass the parameter itself instead,
+   and [loop] must not bind the parameter again. *)
 Definition aliases_of (k : continuation) (params : list variable)
     (metadata : handler_metadata) (loop : option expr) (body whole : expr)
     : list (option simple) :=
@@ -257,8 +215,8 @@ Definition aliases_of (k : continuation) (params : list variable)
 (* The pass                                                                 *)
 (* ======================================================================== *)
 
-(* The parameters that are always given one thing bound to it, around
-   the handler. *)
+(* [handler] with a [Let] at its start for each parameter that [aliases]
+   gives a value, binding the parameter to it at its kind in [kinds]. *)
 Fixpoint bind_aliases (params : list variable) (kinds : list flambda_kind)
     (aliases : list (option simple)) (handler : expr) : expr :=
   match params, kinds, aliases with
@@ -277,6 +235,9 @@ Definition alone {A : Type} (l : list A) : bool :=
   | _ => false
   end.
 
+(* The pass goes into no body of code (FlambdaNormaliseSpec.rewrite_code
+   applies it there), and binds the parameters of a recursive continuation
+   only if it is alone in its [Let_cont]. *)
 Fixpoint bind_aliased_params (e : expr) : expr :=
   match e with
   | Let x kind d body => Let x kind d (bind_aliased_params body)

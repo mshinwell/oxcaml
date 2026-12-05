@@ -26,155 +26,41 @@
  ******************************************************************************)
 
 
-(* Parameters of continuations that hold a boxed number and are only
-   unboxed or passed on are unboxed where they are given, for a set of
-   positions at once: a normalisation that refines.
+(* Unboxing together the boxed numbers that continuations pass to each other.
+   It is a normalisation that refines.
 
-   This file is to be reviewed: [unbox_together_knowing] and what it
-   is made of, which are extracted and run by the validation of
-   middle_end/flambda2/tests/semantics/, and the statement. A round
-   of the first phase of the validation applies the pass to the term
-   before Simplify, after FlambdaUntagParamsSpec.untag_params
-   (FlambdaValidateSpec.normalise_expr_params_knowing). The positions
-   that the pass is run with ([together_positions]) are extracted and
-   run too, and nothing is believed of them: [together_at] tests the
-   positions that it is given.
+   This file is to be reviewed: [unbox_together_knowing] and what it is
+   made of, which are extracted and run by the validation of
+   middle_end/flambda2/tests/semantics/, and the statement. A round of the
+   first phase of the validation applies the pass to the term before
+   Simplify, after FlambdaUntagParamsSpec.untag_params
+   (FlambdaValidateSpec.normalise_expr_params_knowing). The positions that
+   the pass is run with ([together_positions]) are extracted and run too,
+   and are not trusted: [together_at] tests the positions that it is given.
 
-   Simplify unboxes the parameters of a continuation
-   (simplify/unboxing/): where the type of a parameter says that it
-   is a boxed number, the continuation gets a parameter more for the
-   number, each application gets the number as an argument more, and
-   the boxed parameter goes if nothing uses it
-   ([Optimistic_unboxing_decision.make_optimistic_number_decision];
-   FlambdaUntagParamsSpec.v names the functions that add the
-   parameter and the arguments). The type of an argument that is a
-   parameter of another continuation is known where that one was
-   unboxed. So an accumulator that the source keeps in a reference
-   and sets on some turns of a loop only,
+   An int64 accumulator that the source keeps in a reference and sets on
+   some turns of a loop can become a parameter of the loop and of the join
+   in its body, each given the parameter of the other. When the types of the
+   parameters show the box, Simplify makes it a naked number in both
+   ([Optimistic_unboxing_decision.make_optimistic_number_decision]). This
+   pass decides for a set of positions at once, as FlambdaUntagParamsSpec.v
+   does for tagged immediates, and uses the definitions of that file.
 
-     let acc = ref 0L in
-     for i = 1 to n do
-       if i land 1 = 0 then acc := add !acc (of_int i)
-     done;
-     !acc
+   For one sort of box, [together_ok] checks the positions given before
+   [together_expr] makes their parameters naked numbers. Each argument at
+   such a position must be an unboxed parameter or a box whose number
+   [shown_number] finds; the rewrite passes the number, and replaces an
+   unboxing of an unboxed parameter at this sort by the parameter itself.
+   Unlike Simplify, it leaves a parameter boxed if something else uses the
+   box. [unbox_together_knowing] tries each sort at which the term unboxes
+   a variable outside code.
 
-   which the front end makes a parameter of the loop and of the join
-   after the test in its body, is a naked number in both after
-   Simplify: the loop is given the boxed constant or the parameter of
-   the join, and the join the parameter of the loop or a box that an
-   arm made.
-
-   FlambdaUnboxVariantsSpec.unbox_variants_knowing and
-   FlambdaUnboxLoopsSpec.unbox_loops_knowing, which the rounds of the
-   term before apply, unbox a parameter of one continuation where
-   every application gives something that the term shows. Here
-   neither continuation can be done alone: each is given the
-   parameter of the other. This pass decides for a set of positions
-   at once, as FlambdaUntagParamsSpec.v does for tagged immediates.
-   It is made as that one is, and uses its definitions: the
-   positions ([positions], [positions_of], [at_position]), the order
-   of the parameters and of the arguments ([untag_params_list],
-   [kept_from], [moved_from]), the scopes ([active_under],
-   [untagged_under]), the test of a handler ([handler_fits]), and
-   what the search for the positions is made of ([candidates],
-   [origins], [prune] and their fellows). What differs is the read,
-   and what an application may give.
-
-   For one sort of box ([boxed]) and the positions given
-   ([together_expr]):
-
-   - the handler of a continuation named has those parameters after
-     the others, in the reverse of the order that they had, and its
-     kinds say that they are naked numbers of the sort
-     ([together_handler], [together_metadata]);
-   - an application of such a continuation has its arguments in that
-     order ([together_args]). At those positions an argument that is
-     a parameter that is unboxed stays; any other is replaced by the
-     number that the term shows to be in it ([unbox_arg],
-     [shown_number]): the constant, for a symbol or a variable that
-     is known to be the box, of the sort, of a constant; what was
-     boxed, for a variable that a [Let] in scope binds to the boxing
-     of it. That is what FlambdaUnboxVariantsSpec.certain_projection
-     gives for the unboxing with what is known where the application
-     stands ([known], which the pass keeps as it goes down the term,
-     by FlambdaUnboxParamsSpec.facts_under_let and its fellows); it
-     is taken where it mentions no variable that is unboxed;
-   - a [Let] of the unboxing of such a parameter, at the sort, is a
-     [Let] of the parameter ([together_named]; the sorts are told
-     apart by the kind of the number, [unbox_of]). The rounds follow
-     the alias.
-
-   What the pass asks ([together_ok]), given which continuations in
-   scope have unboxed positions ([active]) and which variables in
-   scope are unboxed parameters ([unboxed]):
-   - an argument at a position that is unboxed is an unboxed
-     parameter or has a number that the term shows ([unboxed_arg]);
-   - a variable that is an unboxed parameter occurs nowhere but as
-     such an argument and in the [Let] of its unboxing at the sort:
-     not in another defining expression, not in a static binding, not
-     in a call, not as another argument, not as the scrutinee of a
-     [Switch];
-   - no call returns to a continuation that has an unboxed position,
-     and none raises to one: a call gives a continuation values that
-     the term does not show;
-   - the parameters of every handler are distinct, and the handler of
-     a continuation that has an unboxed position is not an exception
-     handler (FlambdaUntagParamsSpec.handler_fits).
-   The scopes are those of FlambdaUntagParamsSpec.v. The handlers of
-   recursive continuations are gone into; the bodies of code are not.
-
-   [together_at] is the term rewritten where the test passes for the
-   whole term, with nothing in scope unboxed, and the term as it is
-   otherwise. [unbox_together_of] is that with the positions that
-   the search finds ([together_positions]): every parameter of kind
-   [Value] of every continuation that the term binds outside code,
-   less those that the test would refuse ([together_blame]), until
-   none is refused ([together_settle]). Nothing is claimed of them.
-   [unbox_together_knowing] does it for each sort of box of which
-   the term has, outside code, the unboxing of a variable, in turn
-   ([unboxed_sorts], [sorts_once]); a term that has none is given
-   back as it is, and nothing is searched.
-
-   The result refines the term wherever what is known holds
-   ([unbox_together_knowing_symbols_refines_statement], which is
-   FlambdaUnboxInScopeSpec.refines_where_known of the pass): in
-   every state whose static environment binds the symbols as they
-   are known to be, what is known being of symbols alone. Why it
-   holds: every variable that is an unboxed parameter holds, in the
-   result, a value of the kind of the number, and that value is
-   what the unboxing of the sort has on the value that the variable
-   holds in the term, if that unboxing has a value, under the
-   static environment and under any that binds more; nothing more
-   is said of it where the unboxing has none. Each such variable
-   was given another one, or the number that the term shows for a
-   box. The two runs are in step, and the two terms give their
-   continuations the same values, as no such variable is given to
-   a continuation of the environment. It is stated as a refinement,
-   which is what a rewrite of the term before owes; where the term
-   is undefined the result may run.
-
-   What it is not: it does not decide as Simplify decides. Simplify
-   unboxes where the type of the parameter says a boxed number, and
-   the type of an argument may say so where the term does not show
-   the box (a parameter of the code, the result of a call, a field
-   that was loaded); this pass asks for an unboxed parameter or a
-   box that the term shows. And Simplify keeps the boxed parameter
-   beside the naked one where something else uses it; this pass
-   leaves such a parameter boxed. Where the two differ the two terms
-   may stay different. Nothing is said here of which pairs of terms
-   a validation that applies the pass accepts: what this file states
-   is the refinement.
-
-   Renaming: the functions here compare names by equality only and
-   make none. FlambdaUnboxTogetherNamesProofs.v has the lemmas that
-   the pass commutes with renaming and keeps scope; the statements
-   are [unbox_together_knowing_equivariant_statement] in
-   FlambdaUnboxVariantsRenameSpec.v and
-   [unbox_together_knowing_symbols_keeps_scope_statement] in
-   FlambdaUnboxInScopeRenameSpec.v.
-
-   The proofs are in FlambdaUnboxTogetherProofs.v, which needs no
-   review. *)
+   The statement is that, given facts about symbols alone that hold in the
+   static environment, the result refines the term. The statements on
+   renaming and on keeping scope are in FlambdaUnboxVariantsRenameSpec.v
+   and FlambdaUnboxInScopeRenameSpec.v. The README.md of
+   middle_end/flambda2/rocq/ explains the terms refinement, normalisation
+   and the term before. *)
 
 From Stdlib Require Import ZArith List Bool Arith.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
@@ -188,9 +74,9 @@ Import ListNotations.
 (* The rewrite                                                              *)
 (* ======================================================================== *)
 
-(* The number that the term shows to be in a box, for an argument that
-   is the box: a constant of the kind, or the number that a [Let] in
-   scope boxed, where it is none of the variables that are unboxed. *)
+(* The number that the term shows to be in the box [s]
+   ([certain_projection]): a constant of the kind, or what a [Let] in
+   scope boxed. It is refused if it mentions an unboxed variable. *)
 Definition shown_number (boxed : boxable_number) (unboxed : list variable)
     (known : facts) (s : simple) : option simple :=
   match
@@ -202,9 +88,8 @@ Definition shown_number (boxed : boxable_number) (unboxed : list variable)
   | None => None
   end.
 
-(* What a position that is unboxed is given for an argument: the
-   argument, if it is a parameter that is unboxed; otherwise the number
-   that the term shows to be in the box. *)
+(* The argument itself if it is an unboxed parameter, and [shown_number]
+   otherwise. *)
 Definition unboxed_simple (boxed : boxable_number) (unboxed : list variable)
     (known : facts) (s : simple) : option simple :=
   match s with
@@ -220,8 +105,9 @@ Definition unbox_arg (boxed : boxable_number) (unboxed : list variable)
   | None => s
   end.
 
-(* The arguments of an application of a continuation whose positions
-   [us] are unboxed: the others first, then those, the last first. *)
+(* The arguments of an application of a continuation whose positions [us]
+   are unboxed: the other arguments first, then those at [us] in reverse
+   order, rewritten by [unbox_arg]. *)
 Definition together_args (boxed : boxable_number) (us : list nat)
     (unboxed : list variable) (known : facts) (args : list simple)
     : list simple :=
@@ -237,8 +123,8 @@ Definition together_apply_cont (boxed : boxable_number) (active : positions)
          unboxed known (ac_args ac);
      ac_trap_action := ac_trap_action ac |}.
 
-(* The variable that a defining expression unboxes, if it is the
-   unboxing of a variable at the sort of box given. *)
+(* The variable that [d] unboxes, if [d] is the unboxing of a variable at
+   the sort of box given. Sorts are compared by the kind of their number. *)
 Definition unbox_of (boxed : boxable_number) (d : named) : option variable :=
   match d with
   | Prim (Unary (Unbox_number boxed')) [Var p] =>
@@ -247,7 +133,8 @@ Definition unbox_of (boxed : boxable_number) (d : named) : option variable :=
   | _ => None
   end.
 
-(* The unboxing of a variable that is unboxed is that variable. *)
+(* Unboxing an unboxed parameter at the given sort becomes the parameter
+   itself. *)
 Definition together_named (boxed : boxable_number) (unboxed : list variable)
     (d : named) : named :=
   match unbox_of boxed d with
@@ -412,8 +299,9 @@ with together_handler_ok (boxed : boxable_number) (sites active : positions)
          (facts_under_params known params) handler
   end.
 
-(* The pass, for the positions given: the term rewritten where the
-   test passes, with nothing unboxed in scope. *)
+(* The pass for the positions [sites]: the rewritten term if
+   [together_ok] accepts the whole term with nothing in scope unboxed, and
+   the term unchanged otherwise. *)
 Definition together_at (boxed : boxable_number) (sites : positions)
     (known : facts) (e : expr) : expr :=
   if together_ok boxed sites [] [] known e
@@ -526,8 +414,8 @@ Definition unbox_together_of (boxed : boxable_number) (known : facts)
     (e : expr) : expr :=
   together_at boxed (together_positions boxed known e) known e.
 
-(* The sorts of box that a term unboxes outside code, in the order in
-   which it has the unboxings. *)
+(* The sorts of box at which the term unboxes a variable outside code, in
+   the order of the unboxings. *)
 Fixpoint unboxed_sorts (e : expr) {struct e} : list boxable_number :=
   match e with
   | Let _ _ d body =>
@@ -549,7 +437,8 @@ with handler_unboxed_sorts (h : continuation_handler) {struct h}
   | Handler _ _ handler => unboxed_sorts handler
   end.
 
-(* Each sort once, the first time that it is there. *)
+(* The sorts of [sorts] that [seen] does not have, each kept at its first
+   occurrence only. *)
 Fixpoint sorts_once (seen sorts : list boxable_number)
     : list boxable_number :=
   match sorts with
@@ -570,9 +459,12 @@ Fixpoint unbox_together_all (boxes : list boxable_number) (known : facts)
     unbox_together_all boxes known (unbox_together_of boxed known e)
   end.
 
-(* The pass: for each sort of box that the term unboxes, in turn. *)
+(* The pass, for each sort at which the term unboxes a variable outside
+   code, in turn. *)
 Definition unbox_together_knowing (known : facts) (e : expr) : expr :=
   unbox_together_all (sorts_once [] (unboxed_sorts e)) known e.
 
+(* If the facts given are about symbols alone and hold in the static
+   environment, the result refines the term ([refines_where_known]). *)
 Definition unbox_together_knowing_symbols_refines_statement : Prop :=
   refines_where_known unbox_together_knowing.

@@ -25,39 +25,29 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* Two pairs of units given to the validation, computed: one that the
-   sharing of reads (FlambdaSharedReadsSpec.share_static_reads) makes
-   it accept, and one that it must refuse.
+(* The validation computed on two pairs of units that share a read.
+   The sharing of reads (FlambdaSharedReadsSpec.share_static_reads) makes
+   it accept the first pair; it refuses the second.
 
    This file is to be reviewed: the two units and the two statements.
-   It is apart from FlambdaSharedReadsSpec.v because the validation
-   (FlambdaValidateSpec.validate_unit) comes after that file.
 
-   In each pair the unit binds [x] and [y] to two values that are not
-   known (the identity that nothing folds, of 1 and of 2), then one
-   group: the code [reader], a closure of that code at the symbol
-   [closure] whose value slot holds [x], and a block at the symbol
-   [block]. The code reads the value slot of the closure and the first
-   field of the block, from the two symbols, and returns the two
-   values; the unit calls it and exits with what it returns. The term
-   after is the same unit with the second read made the variable of
-   the first, which is what Simplify does where the two places hold
-   one variable. The validation is given, as the test tool gives it
-   where the term after still calls the code, a lifting that lifts
-   nothing and the code to be left where it is called.
+   Each unit binds [x] and [y] to [Opaque_identity] of 1 and of 2, which
+   nothing folds, then one group of static bindings: the code [reader], a
+   closure of it at the symbol [closure] whose value slot holds [x], and a
+   block at the symbol [block]. The unit exits with what a call of [reader]
+   returns. In the term before, the code returns the value slot and the
+   first field of the block, read through the two symbols; in the term
+   after, it returns the value slot twice, as Simplify does where the two
+   places hold one variable.
 
-   - Where the field holds [x] too, the pair is validated, by the
-     comparison of the lifted terms ([shared_reads_validated_statement]).
-     That is the sharing of reads at work: the term before keeps its
-     two reads through every other rewrite of the validation.
-   - Where the field holds [y], the same term after is another
-     program: the unit before exits with 1 and 2, and the term after
-     with 1 and 1. The two places are of two classes, the term before
-     keeps its two reads, and the pair is not validated
-     ([wrong_sharing_refused_statement]).
+   - Where the field holds [x], the validation accepts the pair
+     ([shared_reads_validated_statement]); no other rewrite of the
+     validation removes either read of the term before.
+   - Where the field holds [y], the term after is another program, and
+     the validation refuses the pair ([wrong_sharing_refused_statement]).
 
-   Nothing here is used by the validation.
-
+   The README.md of middle_end/flambda2/rocq/ explains the validation and
+   the terms before and after. Nothing here is used by the validation.
    The proofs are in FlambdaSharedReadsPairsProofs.v, which needs no
    review: each is a computation. *)
 
@@ -91,9 +81,9 @@ Definition pair_field_read : named :=
     (Unary (Block_load (Block_access_values None None Any_value) Immutable 0))
     [Symbol block].
 
-(* The code: the projection of the value slot of the closure, from its
-   symbol, then the second read as given; it returns what the two
-   bound. *)
+(* The code [reader]: it projects the value slot of the closure, through
+   its symbol, binds [second_read] to [second], and returns the two
+   results. *)
 Definition pair_code (second : named) : code :=
   Code [arg] my_closure ret exn
     (make_code_metadata [Singleton Value] [Singleton Value; Singleton Value])
@@ -102,9 +92,9 @@ Definition pair_code (second : named) : code :=
           (Apply_cont
              (Apply_cont_expr ret [Var first_read; Var second_read] None)))).
 
-(* The unit: the code with the second read given, the closure with [x]
-   in its value slot, the block with the field given; then the call of
-   the code, whose results are those of the unit. *)
+(* The unit calls [reader] and exits with its results. The closure's slot
+   holds [x], the block's first field holds [in_field], and [reader] uses
+   [second] for its second result. *)
 Definition pair_unit (second : named) (in_field : simple) : expr :=
   Let x Value
     (Prim (Unary (Opaque_identity Value)) [Const (Tagged_immediate 1)])
@@ -121,11 +111,12 @@ Definition pair_unit (second : named) (in_field : simple) : expr :=
                 [Const (Tagged_immediate 0)] done failed []
                 [Singleton Value] [Singleton Value; Singleton Value])))).
 
-(* The second read made the variable of the first. *)
+(* The second read of the term after: the variable of the first read. *)
 Definition pair_shared : named := Simple (Var first_read).
 
-(* The validation of a pair: ten rounds, nothing removed, a lifting
-   that lifts nothing, and the code left where it is called. *)
+(* The validation of a pair: at most ten rounds, no static binding or value
+   slot to remove, a lifting that lifts nothing, and calls of [reader] not
+   inlined, as the test of middle_end/flambda2/tests/semantics/ gives them. *)
 Definition validate_pair (before after : expr) : validation :=
   validate_unit 10 (Dropped [] []) [] []
     [Lifting (Unit_interface done failed) [] [] [] [] [] [] [] [] false
@@ -133,9 +124,9 @@ Definition validate_pair (before after : expr) : validation :=
     [reader]
     before after.
 
-(* Where the slot and the field hold one variable, the pair is
-   validated, by the comparison of the lifted terms; the two units
-   exit with the same two values. *)
+(* Where the value slot and the field both hold [x], the validation
+   accepts the pair by the comparison of the lifted terms, and each unit,
+   run on its own, exits with 1 and 1 within 7 steps. *)
 Definition shared_reads_validated_statement : Prop :=
   validate_pair (pair_unit pair_field_read (Var x))
     (pair_unit pair_shared (Var x))
@@ -153,8 +144,8 @@ Definition shared_reads_validated_statement : Prop :=
         [Value_const (Tagged_immediate 1); Value_const (Tagged_immediate 1)]
         empty_heap no_reads.
 
-(* Where they hold two variables, the term after is another program,
-   and the pair is not validated. *)
+(* Where the field holds [y], the validation refuses the pair: the unit
+   before exits with 1 and 2, and the term after with 1 and 1. *)
 Definition wrong_sharing_refused_statement : Prop :=
   validate_pair (pair_unit pair_field_read (Var y))
     (pair_unit pair_shared (Var y))

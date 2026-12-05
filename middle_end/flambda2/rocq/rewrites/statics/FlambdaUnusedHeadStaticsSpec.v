@@ -25,8 +25,7 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* Removing, from the head of a unit, static bindings that are not used:
-   the unit with them refines the unit without.
+(* A unit refines the result of removing unused static bindings from its head.
 
    This file is to be reviewed: [head_statics_removable] and what it
    is made of ([head_bindings], [under_head], [static_const_total],
@@ -35,86 +34,27 @@
    middle_end/flambda2/tests/semantics/; [head_free_in]; and the six
    statements.
 
-   FlambdaUnusedStaticsSpec.drop_statics removes static bindings that
-   nothing refers to, and its result refines the term, run on its own:
-   that is what a rewrite of the term before Simplify owes. The
-   validation also needs the removal on the term after Simplify: once it
-   has inlined, in both terms, a call that Simplify left, the term after
-   still binds the code and the closure that the call used, and the term
-   before, in which Simplify's own removal is followed, does not. A
-   rewrite of the term after owes the converse: that the term refines
-   its result.
+   [drop_head_statics] is FlambdaUnusedStaticsSpec.drop_statics under
+   checks for which the term refines its result, as a rewrite of the term
+   after must. The validation needs it there: once it has inlined, in both
+   terms, a call that Simplify left, the term after still binds code and a
+   closure that the term before does not. The checks ask that each symbol
+   removed is bound to a constant that has a value whatever the environment,
+   that the groups at the head bind each name once, and that neither the
+   term under them nor the code that they keep binds a name removed.
 
-   The converse does not hold of [drop_statics] as it is, for two
-   reasons, and [drop_head_statics] is [drop_statics] under the checks
-   that answer them.
+   The term refines the result of [drop_head_statics] when each runs on its
+   own; two more statements allow a static environment, a heap and
+   continuations, under conditions on them. [add_head_tables] binds tables
+   that the caller gives at the head of the term before, where checks of the
+   same kind pass, so that a rewrite that makes a load from a lookup table of
+   Simplify (simplify/simplify_switch_expr.ml) finds the table bound. Its
+   result refines the term when each runs on its own, and, under conditions,
+   under continuations and from the imports of a unit.
 
-   - A binding removed may have had no value: the group that binds it
-     is then undefined, and the term without it is not. So each constant
-     removed must have a value whatever the environment
-     ([static_const_total]): its fields, elements or value slots are
-     constants and symbols, no variable, and a closure of a set is at a
-     slot that its set has.
-   - A binding of a name that is bound already is undefined
-     (FlambdaEvalSpec.eval_static_bindings). So the statement is of
-     a term run on its own, from empty environments, and the bindings
-     removed are among those of the groups at the head of the term
-     ([head_bindings]), which run first; the names that those groups
-     bind are pairwise distinct; and nothing under them, and no code
-     that they keep, binds a name removed. Under an environment that
-     binds a name removed the statement is false, and it is not made:
-     this is not an equivalence under all environments.
-
-   A second statement is of a term run from a static environment that
-   binds something, as a unit is that runs after the units it uses
-   ([drop_head_statics_refines_from_statement]). It asks of that
-   environment what the empty one gives for nothing: that it binds
-   none of the names that the groups at the head of the term bind
-   ([head_free_in]), and that the names removed occur in none of the
-   code and the values that it holds
-   (FlambdaUnusedStaticsSpec.statics_free_of). The first statement is
-   the second at the empty static environment. A third is of a term
-   run under continuations as well, in which the names removed do not
-   occur either ([drop_head_statics_refines_under_statement]): the
-   second is the third with no continuation.
-
-   Which names to remove is for the caller to find; a wrong guess is
-   refused, not believed.
-
-   Read the other way, the statement is that the term with more
-   bindings at its head refines the term, where the checks pass of the
-   larger term: a binding that nothing uses, with a name that nothing
-   else binds and a constant that has a value, may be added there.
-   That the term refines the larger one is
-   FlambdaUnusedStaticsSpec.drop_statics_program_refines_statement,
-   which needs no check beyond those of drop_statics.
-
-   [add_head_tables] is that reading as a rewrite, for one kind of
-   binding: a symbol bound to an immutable array of constants and
-   symbols. Simplify makes such an array where it turns a [Switch]
-   whose arms give constants into a load from a table
-   (simplify/simplify_switch_expr.ml, the lookup tables), and binds
-   it with the static bindings of the unit. The term before has no
-   such binding. The validation puts the tables that it is given at
-   the head of the term before, so that a rewrite of the term before
-   which makes the load finds the table bound; that the term with
-   them refines the term, each run on its own, is
-   [add_head_tables_program_refines_statement]. The same is stated
-   of a term run from a static environment that binds something and
-   under continuations ([add_head_tables_refines_under_statement]),
-   where the static environment binds no name of the head of the
-   result and the symbols of the tables occur in nothing that the
-   environments hold; and, as a case of it, of a unit run from its
-   imports ([add_head_tables_refines_imports_statement]). Which tables
-   to put is for the caller to find. Where the checks fail, the term is
-   left as it is. Where they pass, the tables are bound whatever
-   they hold: a table that nothing will use, or that is not one that
-   Simplify made, is bound all the same, and the statement holds of
-   it. Whether a table serves is not checked here: that is for the
-   rewrite that reads it and for the comparison of the two terms.
-
-   The proofs are in FlambdaUnusedHeadStaticsProofs.v, which needs no
-   review. *)
+   The README.md of middle_end/flambda2/rocq/ explains the terms refinement,
+   run on its own, and the term before and after. The proofs are in
+   FlambdaUnusedHeadStaticsProofs.v, which needs no review. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -148,11 +88,14 @@ Fixpoint under_head (e : expr) : expr :=
 (* Constants that have a value whatever the environment                     *)
 (* ======================================================================== *)
 
-(* A simple that is a symbol or a constant is
-   FlambdaLiftSpec.plain_simple. *)
+(* Every value slot holds a symbol or a constant ([plain_simple],
+   FlambdaLiftSpec.v). *)
 Definition value_slots_plain (slots : list (value_slot * simple)) : bool :=
   forallb (fun slot => plain_simple (snd slot)) slots.
 
+(* A constant that has a value whatever the environment: no simple in it is
+   a variable, and a closure of a set is at a function slot that its set
+   declares. *)
 Definition static_const_total (const : static_const) : bool :=
   match const with
   | Static_const_set_of_closures _ slots => value_slots_plain slots
@@ -168,7 +111,8 @@ Definition static_const_total (const : static_const) : bool :=
   | Static_const_immutable_string _ => true
   end.
 
-(* A binding that is kept, or whose constant has a value. *)
+(* A binding of code, or of a symbol that is kept or whose constant has a
+   value whatever the environment. *)
 Definition removed_binding_total (D : dropped) (binding : static_binding)
     : bool :=
   match binding with
@@ -176,7 +120,7 @@ Definition removed_binding_total (D : dropped) (binding : static_binding)
   | Bind_symbol s const => symbol_kept D s || static_const_total const
   end.
 
-(* Code that is removed, or whose body binds none of the names removed. *)
+(* Code that is kept has a body that binds none of the names removed. *)
 Definition kept_code_binds_only_kept (D : dropped) (binding : static_binding)
     : bool :=
   match binding with
@@ -188,16 +132,11 @@ Definition kept_code_binds_only_kept (D : dropped) (binding : static_binding)
 (* The removal                                                              *)
 (* ======================================================================== *)
 
-(* The checks. Nothing in the term refers to a name removed, outside
-   the bindings that go (FlambdaUnusedStaticsSpec.expr_avoids). Under
-   the groups of the head, nothing binds a name removed, and nor does
-   the body of code that those groups bind and keep: so the bindings
-   removed are bindings of those groups, and no code that runs binds
-   one. The symbols that the groups of the head bind are pairwise
-   distinct, and so are the code ids: with the static environment
-   empty at the start, each binding of those groups is of a name that
-   is not bound yet. Each symbol removed is bound to a constant that
-   has a value. *)
+(* The checks: nothing refers to a name removed outside the bindings that go
+   ([expr_avoids]); nothing under the groups at the head, and no code that
+   they keep, binds a name removed; those groups bind each symbol and each
+   code id once; and each symbol removed is bound to a constant that has a
+   value whatever the environment. *)
 Definition head_statics_removable (D : dropped) (e : expr) : bool :=
   expr_avoids D e
   && binds_only_kept D (under_head e)
@@ -206,7 +145,8 @@ Definition head_statics_removable (D : dropped) (e : expr) : bool :=
   && distinct (flat_map code_ids_of_binding (head_bindings e))
   && forallb (removed_binding_total D) (head_bindings e).
 
-(* FlambdaUnusedStaticsSpec.drop_statics, under the checks. *)
+(* FlambdaUnusedStaticsSpec.drop_statics under the checks. The caller
+   chooses which names to remove, and a wrong choice is refused. *)
 Definition drop_head_statics (D : dropped) (e : expr) : option expr :=
   if head_statics_removable D e then drop_statics D e else None.
 
@@ -215,20 +155,19 @@ Definition drop_head_statics (D : dropped) (e : expr) : option expr :=
 (* ======================================================================== *)
 
 (* The term refines its result, each run on its own. With
-   FlambdaUnusedStaticsSpec.drop_statics_program_refines_statement, of
-   which [drop_head_statics] is a case, the two behave alike from empty
-   environments. *)
+   [drop_statics_program_refines_statement] (FlambdaUnusedStaticsSpec.v),
+   each of the two refines the other. *)
 Definition drop_head_statics_program_refines_statement : Prop :=
   ∀ (D : dropped) (e e' : expr),
     drop_head_statics D e = Some e' -> program_refines e' e.
 
 (* ======================================================================== *)
-(* Read the other way: tables bound at the head                             *)
+(* Tables bound at the head                                                 *)
 (* ======================================================================== *)
 
-(* A table is a symbol with the elements of an immutable array. The
-   static binding of one, and the names to remove that are the symbols
-   of the tables given. *)
+(* A table is a symbol with the elements of an immutable array.
+   [table_binding] binds the symbol to the array, and [tables_dropped]
+   names the symbols of the tables as the names to remove. *)
 Definition table_binding (table : symbol * list simple) : static_binding :=
   Bind_symbol (fst table) (Static_const_immutable_value_array (snd table)).
 
@@ -239,13 +178,10 @@ Definition tables_dropped (tables : list (symbol * list simple)) : dropped :=
 Definition tables_plain (tables : list (symbol * list simple)) : bool :=
   forallb (fun table => forallb plain_simple (snd table)) tables.
 
-(* The term under one group of static bindings of the tables given,
-   where every element is a constant or a symbol and the checks for
-   the removal of exactly their symbols pass of the larger term
-   ([head_statics_removable]): nothing in the term refers to one of
-   those symbols or binds it, and the symbols are distinct from each
-   other and from those that the groups at the head of the term bind.
-   The term as it is where that fails, and where no table is given. *)
+(* The term under one group that binds the tables given, if every element is
+   a constant or a symbol and the checks for removing exactly their symbols
+   pass on the larger term ([head_statics_removable]). Otherwise, and if no
+   table is given, the term as it is. *)
 Definition add_head_tables (tables : list (symbol * list simple)) (e : expr)
     : expr :=
   match tables with
@@ -257,10 +193,7 @@ Definition add_head_tables (tables : list (symbol * list simple)) (e : expr)
     else e
   end.
 
-(* The result refines the term, each run on its own. It is not a
-   refinement under all environments, nor from a static environment
-   that binds one of the symbols: a group that was put binds that
-   symbol again there, and a name bound twice is undefined. *)
+(* The result refines the term, each run on its own. *)
 Definition add_head_tables_program_refines_statement : Prop :=
   ∀ (tables : list (symbol * list simple)) (e : expr),
     program_refines e (add_head_tables tables e).
@@ -269,8 +202,12 @@ Definition add_head_tables_program_refines_statement : Prop :=
 (* From a static environment that binds something                           *)
 (* ======================================================================== *)
 
-(* The static environment binds no symbol and no code id that the
-   groups at the head of the term bind. *)
+(* The static environment binds no symbol and no code id that the groups at
+   the head of the term bind. Binding a name that is bound already is
+   undefined (FlambdaEvalSpec.eval_static_bindings). *)
+(* CR-someday mshinwell: [head_free_in] also excludes a head name that is
+   bound already where both terms keep its binding, so that both are
+   undefined. *)
 Definition head_free_in (statics : static_env) (e : expr) : bool :=
   forallb (fun s => negb (is_bound s (static_values statics)))
     (flat_map symbols_of_binding (head_bindings e))
@@ -278,80 +215,56 @@ Definition head_free_in (statics : static_env) (e : expr) : bool :=
        (flat_map code_ids_of_binding (head_bindings e)).
 
 (* The term refines its result, each run with no variable and no
-   continuation in scope from one static environment and one heap,
-   where the names removed occur in nothing that the static
-   environment holds and it binds no name of the head of the term.
-   The second is asked of every name of the head: a name removed
-   that is bound already makes the term undefined where its result is
-   not, and a name kept that is bound already makes both undefined. *)
-(* The heap is one in which the names removed occur in no value of a
-   cell (FlambdaUnusedStaticsSpec.heap_free_of), as for
-   FlambdaUnusedStaticsSpec.drop_statics_refines_statement. There the
-   premise is needed: the term refines its result, and a symbol that
-   only the heap names would be removed from under a read. Here the
-   refinement is the other way: a read through such a symbol makes the
-   result undefined, which this direction allows. The premise is asked
-   here because the simulation that proves the statement keeps the
-   condition that no value in a cell mentions a name removed,
-   alongside its conditions on the term and the environments. It is
-   not known to be needed, and the same holds of the two statements
-   below. *)
+   continuation in scope, from one static environment and one heap. The
+   names removed occur in nothing that the static environment holds and in
+   no value of a cell, and the static environment binds no name of the head
+   of the term. *)
 Definition drop_head_statics_refines_from_statement : Prop :=
   ∀ (D : dropped) (e e' : expr) (statics : static_env) (hp : heap)
     (rd : read_record),
     drop_head_statics D e = Some e' ->
     statics_free_of D statics = true ->
+    (* CR-someday mshinwell: The premise [heap_free_of] leaves out heaps in
+       which a value mentions a name to remove. The proof uses it; it is not
+       known whether it is needed here or in the two statements below. *)
     heap_free_of D hp = true ->
     head_free_in statics e = true ->
     refines (State e' [] [] statics hp rd) (State e [] [] statics hp rd).
 
-(* The same under continuations: the term refines its result, each run
-   with no variable in scope from one static environment, one heap and
-   one continuation environment, where the names removed occur in
-   nothing that the continuations and the static environment hold
-   (FlambdaUnusedStaticsSpec.envs_free_of: no handler of a continuation
-   refers to a name removed or binds one) and the static environment
-   binds no name of the head of the term. A continuation whose handler
-   binds a name removed would make the term undefined where its result
-   is not, when the handler runs; one whose handler refers to a name
-   removed is refused with it, though the result would only go wrong
-   there. The statement above is this one with no continuation. *)
-(* The heap is as above: the names removed occur in no value of a cell. *)
+(* The same under continuations, where the names removed occur in nothing
+   that the continuations hold either ([envs_free_of]). The statement above
+   is this one with no continuation. *)
 Definition drop_head_statics_refines_under_statement : Prop :=
   ∀ (D : dropped) (e e' : expr) (conts : cont_env) (statics : static_env)
     (hp : heap) (rd : read_record),
     drop_head_statics D e = Some e' ->
+    (* CR-someday mshinwell: The premise [envs_free_of] of the removal under
+       continuations also excludes a handler that refers to a name removed
+       without binding it. *)
     envs_free_of D [] conts statics = true ->
     heap_free_of D hp = true ->
     head_free_in statics e = true ->
     refines (State e' [] conts statics hp rd) (State e [] conts statics hp rd).
 
-(* Tables bound at the head, from a static environment that binds
-   something and under continuations: the result refines the term, each
-   run with no variable in scope from one static environment, one heap
-   and one continuation environment, where the symbols of the tables
-   occur in nothing that the continuations and the static environment
-   hold, and the static environment binds no name of the head of the
-   result. Where [add_head_tables] leaves the term as it is, the second
-   premise is of the head of the term, and nothing is used of either.
-   [add_head_tables_program_refines_statement] is this at the empty
-   environments. *)
-(* The heap is as above: the symbols of the tables occur in no value of
-   a cell. *)
+(* The result of [add_head_tables] refines the term, each run with no
+   variable in scope, where the symbols of the tables occur in nothing that
+   the continuations, the static environment and the heap hold, and the
+   static environment binds no name of the head of the result. *)
 Definition add_head_tables_refines_under_statement : Prop :=
   ∀ (tables : list (symbol * list simple)) (e : expr) (conts : cont_env)
     (statics : static_env) (hp : heap) (rd : read_record),
+    (* CR-someday mshinwell: The premises of the tables under continuations
+       restrict the run even where [add_head_tables] leaves the term as it
+       is and the two states are the same. *)
     envs_free_of (tables_dropped tables) [] conts statics = true ->
     heap_free_of (tables_dropped tables) hp = true ->
     head_free_in statics (add_head_tables tables e) = true ->
     refines (State e [] conts statics hp rd)
       (State (add_head_tables tables e) [] conts statics hp rd).
 
-(* Of a unit run from its imports (FlambdaImportsSpec.unit_refines):
-   the static environment of the imports holds no code and no value in
-   which a symbol could occur, so what is left to ask is that no import
+(* The same of a unit run from its imports ([unit_refines]), where no import
    is a name that the groups at the head of the result bind.
-   FlambdaImportsSpec.static_names_free_in of the result gives that
+   [static_names_free_in] of the result implies that premise
    (FlambdaValidateImportsSpec.static_names_free_in_head_statement). *)
 Definition add_head_tables_refines_imports_statement : Prop :=
   ∀ (imports : list (symbol * import_class))

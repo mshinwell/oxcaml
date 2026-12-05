@@ -25,102 +25,39 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* A parameter of a continuation that every application gives one
-   symbol, or one constant, is that symbol or that constant: a
-   normalisation that is an equivalence.
+(* A parameter of a continuation given one constant or symbol is bound to it.
+   The pass is a normalisation and an equivalence.
 
    This file is to be reviewed: [bind_const_params] and what it is made
    of, and the statement. The pass is written for the validation of
    middle_end/flambda2/tests/semantics/, which may apply it to either
    of the terms that it compares.
 
-   It is FlambdaUnaliasParamsSpec.unalias_params for a symbol or a
-   constant where that pass takes a variable. Simplify does as much:
-   its analysis of aliases gives a parameter of a continuation the
-   one thing that every path to the continuation gives it
-   (simplify/flow/dominator_graph.ml, [dominator_analysis]; a symbol
-   and a constant are their own dominators, [find_dom]), and it then
-   removes the parameter and binds it at the start of the handler
-   (simplify/flow/control_flow_graph.ml,
-   [minimize_extra_args_for_one_continuation], and the [Let]s that
-   simplify/simplify_let_cont_expr.ml makes of [lets_to_introduce]).
-   So the term after Simplify has no such parameter where the term
-   before has one; and either term has one where a rewrite of the
-   validation has made the arguments of the applications one constant
-   (FlambdaArmNumbersSpec.numbers_in_arms makes an argument that is
-   the scrutinee of a [Switch] the number of its arm).
+   The pass is FlambdaUnaliasParamsSpec.unalias_params for a symbol or a
+   constant where that pass takes a variable. Simplify also removes such
+   a parameter and binds it at the start of the handler
+   ([dominator_analysis] and [find_dom] in simplify/flow/dominator_graph.ml,
+   [minimize_extra_args_for_one_continuation] in
+   simplify/flow/control_flow_graph.ml, and [lets_to_introduce] in
+   simplify/simplify_let_cont_expr.ml).
 
-   [bind_const_params] takes the parameter away: the applications
-   lose the argument (FlambdaUnaliasParamsSpec.drop_arg), the handler
-   loses the parameter and begins with a [Let] of the parameter to the
-   symbol or the constant, with the kind that the handler had for the
-   parameter ([bind_const_param]). The machine tests the kind of a
-   value at a [Let] as it does where a handler is applied, so the
-   test that the application made is made by the [Let], and the pass
-   is an equivalence: it may be applied to either term.
-   FlambdaParamAliasesSpec.bind_aliased_params with
-   FlambdaDeadParamsSpec.drop_dead_params, which the rounds of the term
-   before apply, take such a parameter too, each as a refinement, and
-   the second is no more than that: the parameters that it removes go
-   with their tests.
+   At a non-recursive [Let_cont] of [k], [bind_const_param] can remove a
+   parameter of the handler and the matching argument of each
+   application of [k], when the applications all give the same symbol or
+   constant; a [Let] at the start of the handler then binds the
+   parameter to that symbol or constant, at the parameter's kind. The
+   machine tests the kind at the [Let] as it does at an application, but
+   tests the subkind at an application only (decision D25), so the pass
+   checks the subkind itself. The pass asks nothing of the variables
+   bound between the [Let_cont] and an application: [eval_simple] reads
+   no environment for a symbol or a constant.
 
-   What the pass asks, of the parameter at a position of the handler
-   of a non-recursive [Let_cont] of [k] ([bind_const_param]):
-   - that the handler is not an exception handler, and has a kind for
-     the parameter;
-   - that the symbol or the constant is known to be of what the
-     handler states of the parameter beyond its kind
-     (FlambdaStatedScopeSpec.is_stated_at, from the empty scope: a
-     constant by the machine's own test, which reads no static
-     environment for a constant; a symbol as a value that is not
-     null): the machine tests what is stated where the handler is
-     applied, and the [Let] tests the kind only (decision D25, at
-     parameters). A handler that states nothing of the parameter
-     passes;
-   - that the first application of [k] in the body of the [Let_cont]
-     gives the parameter a symbol or a constant ([first_given],
-     [is_plain]);
-   - that every mention of [k] in the body of the [Let_cont] is an
-     application of [k] that gives the parameter that same symbol or
-     constant ([all_give]): no call returns or raises to [k], no trap
-     action names it, and no [Let_cont] inside binds [k] again. An
-     application of [k] may carry a trap action that names another
-     continuation. The bodies of code are not looked into: code runs
-     with its own continuations, and a [k] there is not this one;
-   - that the parameter is not at another position of the handler too,
-     where the [Let] would hide it.
-   Nothing is asked of the binders between the [Let_cont] and an
-   application, as [unalias_params] asks of them for its variable:
-   FlambdaEvalSpec.eval_simple reads no environment for a symbol
-   or a constant, so the argument has at the application the value
-   that the [Let] gives the parameter in the handler, whatever is
-   bound between the two. What a read through the symbol finds is in
-   the static environment of the state, which the rewrite does not
-   change.
-   The positions are tried from the last to the first
-   ([bind_const_from]), in every non-recursive [Let_cont] of the term,
-   the innermost first ([bind_const_params]). The handlers of recursive
-   continuations and the bodies of code are not gone into:
-   FlambdaNormaliseSpec.rewrite_code and [rewrite_rec_handlers] take a
-   pass there.
-
-   The result is equivalent to the term
-   ([bind_const_params_equivalent_statement]), under all environments.
-   Nothing is asked of the names of the term beyond what the pass
-   checks itself. A symbol that nothing binds passes: it is an argument
-   in the term and the right-hand side of a [Let] in the result, and
-   the machine makes the same value of it in both places.
-
-   Renaming: the functions here compare names by equality only and
-   make none. The pass commutes with every renaming and keeps scope;
-   those two statements are in FlambdaValidatorEquivarianceSpec.v and
-   in FlambdaStaticsScopeSpec.v. The [Let] that the handler gains
-   mentions no variable; the symbol that it may mention is one that
-   the body of the [Let_cont] mentions, and scope, in the sense of
-   those files, does not count symbols.
-
-   The proofs are in FlambdaBindConstParamsProofs.v, which needs no
-   review. *)
+   The statement says that the result is equivalent to the term, under
+   all environments; FlambdaValidatorEquivarianceSpec.v and
+   FlambdaStaticsScopeSpec.v state that the pass commutes with every
+   renaming and keeps scope. The README.md of middle_end/flambda2/rocq/
+   explains these terms. The proofs are in FlambdaBindConstParamsProofs.v,
+   which needs no review. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -139,8 +76,8 @@ Definition is_plain (s : simple) : bool :=
   | Symbol _ | Const _ => true
   end.
 
-(* No trap action of an [Apply_cont] names [k]; and if it applies [k],
-   it gives the parameter [s]. *)
+(* The trap action of [ac], if any, does not name [k], and if [ac]
+   applies [k], its argument at position [i] is [s]. *)
 Definition apply_cont_gives (k : continuation) (i : nat) (s : simple)
     (ac : apply_cont) : bool :=
   match ac_trap_action ac with
@@ -155,6 +92,9 @@ Definition apply_cont_gives (k : continuation) (i : nat) (s : simple)
         end
       else true).
 
+(* Every mention of [k] in [e], outside the bodies of code, is an
+   application of [k] that gives [s] at position [i]: no call returns or
+   raises to [k], no trap action names it, and no [Let_cont] binds it. *)
 Fixpoint all_give (k : continuation) (i : nat) (s : simple) (e : expr)
     {struct e} : bool :=
   match e with
@@ -180,13 +120,17 @@ with handler_all_give (k : continuation) (i : nat) (s : simple)
   | Handler _ _ handler => all_give k i s handler
   end.
 
-(* What the first application of [k] gives. *)
+(* If [ac] applies [k] with argument [s] at position [i], return
+   [Some (Some s)]. If it applies [k] but lacks that argument, return
+   [Some None]. Otherwise return [None]. *)
 Definition given_by (k : continuation) (i : nat) (ac : apply_cont)
     : option (option simple) :=
   if Pos.eqb (ac_continuation ac) k
   then Some (nth_error (ac_args ac) i)
   else None.
 
+(* What the first application of [k] in [e] gives at position [i], or
+   [None] if [e] does not apply [k]. *)
 Fixpoint first_given (k : continuation) (i : nat) (e : expr) {struct e}
     : option (option simple) :=
   match e with
@@ -212,6 +156,9 @@ with handler_first_given (k : continuation) (i : nat)
   | Handler _ _ handler => first_given k i handler
   end.
 
+(* Removes parameter [i] of [h] if [h] is not an exception handler, has a
+   kind for it and has it once, and [first_given] is a symbol or constant
+   that [all_give] and [is_stated_at] accept. *)
 Definition bind_const_param (i : nat) (k : continuation)
     (h : continuation_handler) (body : expr)
     : option (continuation_handler * expr) :=
@@ -242,6 +189,8 @@ Definition bind_const_param (i : nat) (k : continuation)
     end
   end.
 
+(* Tries [bind_const_param] at each position below [i], from the last to
+   the first. *)
 Fixpoint bind_const_from (i : nat) (k : continuation)
     (h : continuation_handler) (body : expr)
     : continuation_handler * expr :=
@@ -254,6 +203,9 @@ Fixpoint bind_const_from (i : nat) (k : continuation)
     end
   end.
 
+(* Applies [bind_const_from] at every non-recursive [Let_cont] of the
+   term, the innermost first, but not at those in recursive handlers or in
+   code, where [rewrite_code] and [rewrite_rec_handlers] can take the pass. *)
 Fixpoint bind_const_params (e : expr) {struct e} : expr :=
   match e with
   | Let x kind d body => Let x kind d (bind_const_params body)
@@ -270,6 +222,6 @@ Fixpoint bind_const_params (e : expr) {struct e} : expr :=
   | Apply _ | Apply_cont _ | Switch _ _ | Invalid => e
   end.
 
-(* The result behaves as the term does, under all environments. *)
+(* The result is equivalent to the term, under all environments. *)
 Definition bind_const_params_equivalent_statement : Prop :=
   ∀ e : expr, expr_equivalent e (bind_const_params e).

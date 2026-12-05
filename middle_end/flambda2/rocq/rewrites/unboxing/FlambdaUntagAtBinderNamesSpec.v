@@ -26,33 +26,22 @@
  ******************************************************************************)
 
 
-(* FlambdaUntagAtBinderSpec.bind_untaggings commutes with renaming and
-   keeps scope.
+(* The untagging pass [bind_untaggings] commutes with renaming and keeps scope.
+   The pass is defined in FlambdaUntagAtBinderSpec.v.
 
    This file is to be reviewed: the two statements. The proofs are in
-   FlambdaUntagAtBinderNamesProofs.v, which needs no review.
+   FlambdaUntagAtBinderNamesProofs.v, which needs no review. The README.md
+   of middle_end/flambda2/rocq/ explains the terms "commutes with renaming"
+   and "keeps scope".
 
-   The pass compares names by equality only and makes none. Which
-   [Let] it takes is decided by the structure of the term (the first
-   in one walk), and its tests are whether a variable is a parameter
-   of the handler and whether it is free in the handler, which a
-   renaming keeps. So a renamed term gets the renamed result.
-
-   The [Let] that it puts at the head of a handler reads a parameter
-   of that handler and takes the name of the variable of an untagging
-   that is in the handler's body. Another binder of that name may keep
-   that untagging in its place. Every [Let] that is taken away is in
-   the scope of the one at the head, with no binder of either variable
-   between the two. So no variable is free in the result that is not
-   free in the term, and no continuation is touched.
-
-   "Keeps scope" is FlambdaValidatorEquivarianceSpec.keeps_scope: on a
-   term whose code is closed, the code of the result is closed, and a
-   variable or a continuation that is free in the result is free in
-   the term. Symbols and code ids are not counted. The statement has
-   that premise on the code; the equivalence of
-   FlambdaUntagAtBinderSpec.v has none. Neither statement depends on
-   what the machine tests: both are of the function alone. *)
+   Both statements are about the function alone, whatever the machine
+   tests. The pass makes no name and compares names only by equality. When
+   the pass finds an untagging of a handler parameter [x], it picks the
+   first matching [Let] in a fixed walk; a renaming keeps that order and
+   which [Let]s match. If the variable [u] of that [Let] is neither a parameter
+   of the handler nor free in it, the pass binds [u] to the untagging of
+   [x] at the head of the handler and removes the [Let]s of [u] to that
+   untagging, stopping at any other binder of [u] or of [x]. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.

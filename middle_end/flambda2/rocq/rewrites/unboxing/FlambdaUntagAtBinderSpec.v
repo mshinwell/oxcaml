@@ -25,154 +25,36 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* The untagging of a parameter that states a tagged immediate, of a
-   continuation that a call returns to, is bound at the head of the
-   handler: a normalisation that is an equivalence.
+(* A normalisation that binds an untagging at the head of a handler.
 
-   The statement of the rewrite,
-   [bind_untaggings_equivalent_statement], is of the machine that has
-   no step where a handler is applied to values that are not of what
-   its parameters state (FlambdaControlFlowSpec.apply_cont_value,
-   through FlambdaSubkindSpec.values_of_subkinds; read back in
-   FlambdaSubkindBinderSpec.handler_binds_at_subkinds_statement). That
-   test is decision D25, at parameters, and without it the statement is
-   false: this header says why. This file is to be reviewed:
-   [bind_untaggings] and what it is made of, and the two statements.
-   The proofs are in FlambdaUntagAtBinderProofs.v, which needs no
-   review.
+   When Simplify unboxes a tagged immediate returned by a call, a wrapper
+   untags the result ([unbox_arg], simplify/unboxing/unboxing_epa.ml).
+   The term before Simplify may untag it only later.
 
-   Simplify can unbox the parameters of a continuation
-   (simplify/unboxing/). Once its decision for a parameter is to
-   unbox a naked immediate, the continuation gets a parameter more for
-   the number, and that decision is kept whether or not the uses gain
-   by it ([Is_unboxing_beneficial.filter_non_beneficial_decisions]:
-   "At worst, this unboxing untags an integer"). The other conditions
-   of unboxing are not passed over. The type that the decision is made
-   from may be no more than what the binder states: the kind of a
-   parameter has a subkind ([Flambda_kind.With_subkind.t]), and
-   Simplify reads it into the type
-   ([More_type_creators.unknown_with_subkind]). At a use that is an
-   application the number is given there. A call cannot give it: where
-   a call returns to the continuation, Simplify makes a wrapper that
-   the call returns to, which untags what the call gives and applies
-   the continuation ([Unboxing_epa.unbox_arg], in its case
-   [Added_by_wrapper_at_rewrite_use], with
-   [New_let_binding_with_named_args]):
-
-     k_wrapper (param : imm tagged) =
-       let unboxed = %untag_imm (param) in cont k (unboxed)
-
-   So for a boolean that the source keeps across another call,
-
-     let b = p x in
-     let n = count p rest in
-     if b then n + 1 else n
-
-   the term before Simplify untags [b] after the second call, where it
-   is tested, and the term after untags it where the first call
-   returns, before the second call.
-
-   FlambdaUntagParamsSpec.untag_params and
-   FlambdaTwinParamsSpec.twin_params follow that unboxing where every
-   application of the continuation is in the term, and both ask that
-   no call returns to the continuation: a call gives a continuation
-   values that the term does not show. This pass is for that case.
-
-   What it does ([bind_untaggings]). At the handler of a non-recursive
-   continuation that a call in the body of its [Let_cont] returns to
-   ([returns_to]), for each parameter [x] that states at least "not
-   null, a tagged immediate" ([states_tagged]: a tagged immediate, or
-   a variant with no constructor that is a block, and not null), if
-   the handler untags [x] somewhere:
-
+   A parameter states what [hm_params_subkinds] says of it: whether it may
+   be null, and its subkind. The rewrite selects non-recursive handlers
+   with distinct parameters to which a call in the [Let_cont] body returns,
+   excluding exception handlers. For each parameter [x] that states at least
+   "not null, a tagged immediate", [untagging_at_head] tries to bind its
+   untagging at entry using the variable of its first untagging. In the
+   simplest case the pass turns
      k (x) = H[ let u = Untag_immediate (x) in body ]
-     becomes
+   into
      k (x) = let u = Untag_immediate (x) in H[ body ]
+   Under another binder of [u] in [H], the first untagging stays in place.
 
-   - [u] is the variable of the first [Let] of the handler that
-     untags [x] at the kind of a naked immediate ([first_untagging]):
-     the first in one walk, through [Let]s, [Let_set_of_closures]s
-     and [Let_static]s, into the handler of a continuation before the
-     body of its [Let_cont], into the handlers of recursive
-     continuations; not into the bodies of code; and not under a
-     binder of [x].
-   - A [Let] of [u] to that untagging is put at the head of the
-     handler, and every [Let] of [u] to the untagging of [x] that is
-     reached from the head with no other binder of [u] and no binder
-     of [x] on the way is taken away ([drop_untagging]). Any other
-     untagging of [x], bound to another variable, stays.
-     FlambdaCseSpec.share_known_primitives, applied after this pass,
-     can make it a [Let] of a variable that is known to hold the same
-     untagging; what that pass knows is forgotten under a binder of
-     that variable or of [x].
-   - The first untagging gives the name [u], and no more: it need not
-     be one of the [Let]s that are taken away. If it is under another
-     binder of [u] (a [Let] of [u] to something else, a
-     [Let_set_of_closures] that binds [u], a handler with the
-     parameter [u]), it stays in its place, and the [Let] at the head
-     may then be read by nothing. A use of [u] under another binder of
-     [u] keeps the value of that binder.
-   - Nothing is done for [x] where [u] has a free use in the handler
-     ([untagging_at_head]): the [Let] at the head would capture that
-     use. Nothing is done either where [u] is a parameter of the
-     handler. That is a caution, and the equivalence does not need it
-     (a parameter with no free use in the handler would be hidden with
-     no effect): with it the pass never hides a parameter of the
-     handler, and [u] is not [x]. Nothing is done at an exception
-     handler, nor at a handler whose parameters are not distinct.
-   [bind_untaggings] leaves the handlers of recursive continuations as
-   they are, and rewrites no handler inside them:
-   FlambdaRecHandlersSpec.rewrite_rec_handlers takes a pass there. The
-   search for the untaggings of a parameter of an enclosing handler,
-   and their removal, do go into them, and stop at their binders as at
-   any other. The bodies of code are not gone into:
-   FlambdaNormaliseSpec.rewrite_code takes a pass there. The pass
-   makes no name.
+   The statements are of the machine that has no step where a handler is
+   entered with values that its parameters' subkinds do not accept
+   ([apply_cont_value]; decision D25, at parameters). Without that test the
+   equivalence is false: where the call returns a block and a second call,
+   before the untagging, does not end, the term diverges but the result has
+   no step at the head of the handler.
 
-   Why it is an equivalence, and of which machine. In a
-   machine that enters a handler only with values that its
-   parameters' subkinds accept, [x] holds a tagged immediate in range
-   wherever the handler runs ([untagging_of_stated_statement]: what
-   the test accepts at such a binder, the untagging has a value on).
-   The [Let] at the head then has a value, and changes nothing but
-   [u]. No use of [u] was free in the handler, so the only uses that
-   read the [u] of the head are those that were in the scope of a
-   [Let] that is taken away; and there [u] holds what that [Let] gave
-   it, as neither [x] nor [u] is bound again between the head and it.
-   A call's result enters the handler of the continuation that the
-   call returns to as an application does, so the test is made there
-   too.
-
-   In a machine that makes no such test the statement is false. Under
-   an environment in which the first call returns a block and the
-   second call raises or does not end, the term runs to the second
-   call and the result is undefined at the head of the handler; and
-   the result does not refine the term. No second call is needed:
-   where the handler untags [x] only in the handler of a continuation
-   that it never applies, and the call returns null, the term exits
-   and the result is undefined at the head. So the statement stands
-   or falls with the test of FlambdaControlFlowSpec.apply_cont_value,
-   and it says nothing of a machine that has no such test.
-
-   What it is not.
-   - It does not decide as Simplify decides, and it is not Simplify's
-     wrapper: it moves an untagging that the handler has, and makes no
-     parameter. Where a call returns to a continuation that is applied
-     elsewhere too, Simplify gives the continuation a parameter for
-     the number and each call a wrapper; this pass does not make that
-     shape.
-   - It does nothing for a parameter of code or of a recursive
-     continuation, whatever it states.
-   - It reads what the handler's own metadata state
-     ([hm_params_subkinds]): a parameter of which nothing is stated is
-     left, whatever is known of the values that it is given.
-   - It is intended for both terms; nothing is said here of which
-     pairs of terms a validation that applies it accepts.
-
-   Renaming and scope: the functions compare names by equality only
-   and make none, and "first" is by the structure of the term. The
-   statements that the pass commutes with renaming and keeps scope are
-   in FlambdaUntagAtBinderNamesSpec.v. *)
+   This file is to be reviewed: [bind_untaggings] and what it is made of,
+   and the two statements. The proofs are in FlambdaUntagAtBinderProofs.v,
+   which needs no review, and FlambdaUntagAtBinderNamesSpec.v states that
+   the pass commutes with renaming and keeps scope. The README.md of
+   middle_end/flambda2/rocq/ explains the term equivalent. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -186,16 +68,15 @@ Import ListNotations.
 (* The parameters that state a tagged immediate                             *)
 (* ======================================================================== *)
 
-(* What a parameter states is at least "not null, a tagged immediate":
-   it may not be null, and its subkind is a tagged immediate or a
-   variant with no constructor that is a block
-   (FlambdaSubkindOrderSpec.param_says_at_least). *)
+(* What a parameter states is at least "not null, a tagged immediate": it
+   may not be null, and its subkind is a tagged immediate or a variant with
+   no constructor that is a block ([param_says_at_least]). *)
 Definition states_tagged (ps : param_subkind) : bool :=
   param_says_at_least ps (false, Subkind_tagged_immediate).
 
-(* The parameters of a handler that state it, in their order. What a
-   parameter states is the entry at its position; a parameter beyond
-   the end of the list states nothing. *)
+(* The parameters of a handler that state it, in their order. A parameter
+   states the entry at its position, and nothing beyond the end of the
+   list. *)
 Fixpoint tagged_params (params : list variable) (sks : list param_subkind)
     : list variable :=
   match params, sks with
@@ -209,8 +90,8 @@ Fixpoint tagged_params (params : list variable) (sks : list param_subkind)
 (* The untaggings of a parameter in its handler                             *)
 (* ======================================================================== *)
 
-(* A [Let] at this kind of this defining expression untags [x] to a
-   naked immediate. At another kind such a [Let] has no step. *)
+(* Whether a [Let] at [kind] of [d] untags [x] to a naked immediate. A
+   [Let] of that untagging at another kind has no step. *)
 Definition untags (x : variable) (kind : flambda_kind) (d : named) : bool :=
   kind_eqb kind untagged_kind
   && match untag_of d with
@@ -218,10 +99,9 @@ Definition untags (x : variable) (kind : flambda_kind) (d : named) : bool :=
      | None => false
      end.
 
-(* The variables that the [Let]s of an expression bind to the
-   untagging of [x], outside code, in the order of one walk: a [Let]
-   before its body, the handler of a continuation before the body of
-   its [Let_cont]. Nothing under a binder of [x]. *)
+(* The variables that the [Let]s of [e] bind to the untagging of [x],
+   outside code and not under a binder of [x], in the order of one walk: a
+   [Let] before its body, a handler before the body of its [Let_cont]. *)
 Fixpoint untaggings (x : variable) (e : expr) {struct e} : list variable :=
   match e with
   | Let y kind d body =>
@@ -244,19 +124,16 @@ with untaggings_in_handler (x : variable) (h : continuation_handler)
     if among x params then [] else untaggings x handler
   end.
 
-(* The first of them. A [match], and not [hd_error] of Rocq's library:
-   the extraction of this file then adds no function to the files
-   that are made from that library. *)
+(* The first of them. It is a [match] rather than a function of Rocq's
+   library, so that its extraction adds no function from that library. *)
 Definition first_untagging (x : variable) (e : expr) : option variable :=
   match untaggings x e with
   | [] => None
   | u :: _ => Some u
   end.
 
-(* The expression without its [Let]s of [u] to the untagging of [x],
-   outside code. It is left as it is under any other binder of [u] and
-   under a binder of [x]: there one of the two no longer holds what it
-   held at the head. *)
+(* Outside code, remove each [Let] binding [u] to the untagging of [x].
+   At any other binding of [x] or [u], leave its scope unchanged. *)
 Fixpoint drop_untagging (x u : variable) (e : expr) {struct e} : expr :=
   match e with
   | Let y kind d body =>
@@ -289,9 +166,9 @@ with drop_untagging_in_handler (x u : variable) (h : continuation_handler)
 (* The rewrite                                                              *)
 (* ======================================================================== *)
 
-(* The body of a handler with the untagging of its parameter [x] bound
-   at its head, where the body untags [x] and the variable of its
-   first untagging is not a parameter and is not free in the body. *)
+(* The body [handler] with the untagging of [x] bound at its head, to the
+   variable [u] of the first untagging of [x]. Nothing changes where there
+   is none, where [u] is a parameter, or where [u] is free in [handler]. *)
 Definition untagging_at_head (params : list variable) (x : variable)
     (handler : expr) : expr :=
   match first_untagging x handler with
@@ -304,9 +181,9 @@ Definition untagging_at_head (params : list variable) (x : variable)
   | None => handler
   end.
 
-(* A call of the expression, outside code, returns to [k]. A
-   [Let_cont] of the name [k] hides it in its body, and a recursive
-   one in its handlers too. *)
+(* Whether a call in [e], outside code, returns to [k]. A [Let_cont] that
+   binds [k] hides it in its body, and a recursive one in its handlers
+   too. *)
 Fixpoint returns_to (k : continuation) (e : expr) {struct e} : bool :=
   match e with
   | Let _ _ _ body | Let_set_of_closures _ _ _ body | Let_static _ body =>
@@ -327,12 +204,9 @@ with returns_to_in_handler (k : continuation) (h : continuation_handler)
   | Handler _ _ handler => returns_to k handler
   end.
 
-(* The handler of a non-recursive continuation is rewritten where
-   [returned_to] says that a call returns to it, it is not an
-   exception handler, and its parameters are distinct: the untaggings
-   of the parameters that state a tagged immediate are bound at its
-   head, that of the first such parameter outermost. The handlers of
-   recursive continuations are left as they are. *)
+(* For a non-recursive, non-exception handler with distinct parameters to
+   which a call returns, apply [untagging_at_head] to the parameters
+   selected by [tagged_params], from last to first. *)
 Fixpoint bind_untaggings (e : expr) {struct e} : expr :=
   match e with
   | Let x kind d body => Let x kind d (bind_untaggings body)
@@ -363,9 +237,9 @@ with bind_untaggings_in_handler (returned_to : bool)
 (* The statements                                                           *)
 (* ======================================================================== *)
 
-(* What the test of a binder accepts, where the binder states at least
-   "not null, a tagged immediate", is a value that the untagging has a
-   value on. *)
+(* Where a binder states at least "not null, a tagged immediate",
+   untagging a value that the test of the binder accepts gives a naked
+   immediate. *)
 Definition untagging_of_stated_statement : Prop :=
   ∀ (statics : static_env) (ps : param_subkind) (v : value),
     states_tagged ps = true ->
@@ -374,12 +248,8 @@ Definition untagging_of_stated_statement : Prop :=
       eval_unary_primitive statics Untag_immediate v
       = Some (Value_const (Naked_immediate i)).
 
-(* The result behaves as the term does, under all environments.
-
-   Decision D25, at parameters. It rests on the test that
-   FlambdaControlFlowSpec.apply_cont_value makes where a handler is
-   entered, and it does not hold of a machine that binds a parameter
-   to a value that its subkind does not accept: the header has the
-   term that shows it. *)
+(* The result is equivalent to the term, under all environments. It rests
+   on the test that [apply_cont_value] makes where a handler is entered
+   (decision D25, at parameters); the head comment says why. *)
 Definition bind_untaggings_equivalent_statement : Prop :=
   ∀ e : expr, expr_equivalent e (bind_untaggings e).

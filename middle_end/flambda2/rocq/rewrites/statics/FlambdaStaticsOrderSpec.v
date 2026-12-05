@@ -25,54 +25,34 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* The bindings of a group of static bindings in another order: a
-   normalisation that is an equivalence.
+(* Reordering corresponding groups of static bindings preserves behaviour.
 
    This file is to be reviewed: [order_statics_as] and what it is made
    of, which are extracted and run by the validation of
    middle_end/flambda2/tests/semantics/, and the statements.
 
-   Why it is needed. Simplify builds the group of static bindings of a
-   set of closures again, and the code of the functions comes out in an
-   order of its own: for
+   Simplify builds the group of static bindings of a set of closures again,
+   and the code of the functions may come out in another order. Like
+   FlambdaCompareSpec.expr_eqb, the validation compares bindings in order.
+   When it compares the normalised terms, it uses the normalised term after
+   Simplify as the pattern for the term before. The order does not change
+   what a group does: binding a name twice is undefined whichever binding
+   comes first, and a constant is evaluated under the variables, not under
+   what the group has bound so far (FlambdaEvalSpec.eval_static_bindings).
 
-     let rec even n = ... odd (n - 1) and odd n = ... even (n - 1)
+   The normalisation [order_statics_as pattern e] goes through both terms
+   together. At corresponding groups it takes the names bound by the
+   pattern from last to first, and for each moves the first matching
+   binding, if any, to the front of the group in [e]. Where the two terms
+   differ in shape, [e] is left as it is. It skips code bodies and
+   recursive continuation handlers. A call is undefined if its code body
+   binds a symbol or code id, as is a recursive continuation binding if
+   any handler binds one (FlambdaEvalSpec.binds_statics).
 
-   the term before binds the code of [even] and then that of [odd], and
-   the term after the other way round. The comparison of the validation
-   (FlambdaCompareSpec.expr_eqb) takes the bindings of a group one by
-   one, in order, and says that the two terms differ.
-
-   The order of the bindings of a group does not matter. A group binds
-   each of its names once: binding one twice is undefined, whichever
-   comes first. A constant is evaluated under the variables, and not
-   under what the group has bound so far
-   (FlambdaEvalSpec.eval_static_bindings). And the machine only
-   looks names up in the static environment, so two static environments
-   in which every code id and every symbol is bound to the same thing
-   are the same to it, whatever the order in which they were bound.
-
-   [order_statics_as pattern e] goes through [e] and [pattern] together.
-   Where both have a group it moves to the front of the group of [e],
-   one at a time and the last first, the binding of each name that the
-   group of [pattern] binds; so, where the group of [pattern] binds no
-   name twice, the group of [e] begins with those bindings in the order
-   of [pattern], and what [pattern] does not bind follows in the order
-   it had. Where the two terms are not of the same shape, [e] is left as
-   it is. Handlers of recursive continuations and code are not gone
-   into: a group there makes the term undefined
-   (FlambdaEvalSpec.binds_statics).
-
-   Nothing is asked of [pattern]: whatever it is, the result is [e] with
-   the bindings of some of its groups permuted. The validation gives the
-   term after Simplify, normalised, as the pattern for the term before.
-
-   The pass reads symbols and code ids, which no renaming changes, and
-   the shape of the two terms: it commutes with renaming
-   ([order_statics_as_equivariant_statement]).
-
-   The proofs are in FlambdaStaticsOrderProofs.v, which needs no
-   review. *)
+   The statements say that the result is equivalent to [e], whatever
+   [pattern] is, and that the normalisation commutes with renaming. The
+   README.md of middle_end/flambda2/rocq/ explains these terms; the proofs
+   are in FlambdaStaticsOrderProofs.v. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -84,8 +64,8 @@ Import ListNotations.
 (* A group in the order of another                                          *)
 (* ======================================================================== *)
 
-(* The two bindings bind the same name: the same code id to code, or the
-   same symbol. *)
+(* [binds_same_name] says whether the two bindings bind the same code id
+   to code, or the same symbol. *)
 Definition binds_same_name (binding binding' : static_binding) : bool :=
   match binding, binding' with
   | Bind_code id _, Bind_code id' _ => Pos.eqb id id'
@@ -93,8 +73,8 @@ Definition binds_same_name (binding binding' : static_binding) : bool :=
   | _, _ => false
   end.
 
-(* The first binding of the list of which [is_it] holds, moved to the
-   front; the list as it is if there is none. *)
+(* [to_front] moves the first binding of the list for which [is_it] holds
+   to the front, if there is one. *)
 Fixpoint to_front (is_it : static_binding -> bool)
     (bindings : list static_binding) : list static_binding :=
   match bindings with
@@ -109,8 +89,8 @@ Fixpoint to_front (is_it : static_binding -> bool)
       end
   end.
 
-(* The bindings with those of the names that [pattern] binds first, in
-   the order of [pattern]. *)
+(* For each name bound by [pattern], from last to first, [order_as] moves
+   the first matching binding to the front if there is one. *)
 Definition order_as (pattern bindings : list static_binding)
     : list static_binding :=
   fold_right (fun named bindings => to_front (binds_same_name named) bindings)
@@ -143,8 +123,8 @@ Fixpoint order_statics_as (pattern e : expr) {struct e} : expr :=
 Definition order_statics_as_equivalent_statement : Prop :=
   ∀ pattern e : expr, expr_equivalent e (order_statics_as pattern e).
 
-(* The pattern being renamed or not: only its shape, its symbols and its
-   code ids are read. *)
+(* The pattern may be renamed by any renaming [r']: only its shape, its
+   symbols and its code ids are used. *)
 Definition order_statics_as_equivariant_statement : Prop :=
   ∀ (r r' : renaming) (pattern e : expr),
     order_statics_as (rename_expr r' pattern) (rename_expr r e)

@@ -25,8 +25,7 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* The validation asked of the term after with its exception handlers
-   that no call can raise to made ordinary continuations.
+(* The validation asked again after demoting the handlers of the term after.
 
    This file is to be reviewed: [after_demoted],
    [validate_unit_demoted], [validate_unit_knowing_demoted],
@@ -35,109 +34,28 @@
    by the validation of middle_end/flambda2/tests/semantics/; and the
    statements.
 
-   Why. The normalisation of the term before ends by making ordinary
-   continuations of the exception handlers that no call can raise to
-   (FlambdaDemoteSpec.demote_handlers, in
-   FlambdaValidateSpec.demote_and_tidy), as Simplify does to a [try]
-   all of whose raises it sees: the term after then has a jump where
-   the term before had a raise. The term after is not given that
-   rewrite there. On a unit compiled with debugging information
-   Simplify keeps such a handler where a raise that reaches it is of a
-   kind that it takes for a use that escapes
-   (simplify/simplify_common.ml, [apply_cont_use_kind];
-   FlambdaDemoteSpec.v says which kinds; discrepancies C5-3 and C5-4).
-   The term before, normalised, can then have a jump where the term
-   after still has the handler, its trap actions and the raise; and
-   that can prevent the comparison of FlambdaValidateSpec.validate_unit,
-   which tells a trap action from none, from succeeding.
+   When normalising the term before, FlambdaValidateSpec.demote_and_tidy
+   turns a non-recursive exception handler into an ordinary continuation
+   if its name is not already in scope and the body of the binding neither
+   binds the name again nor uses it as the exception continuation of a
+   call (FlambdaDemoteSpec.demote_handlers), whatever the kinds of the
+   raises to it. With debugging information, Simplify keeps such a handler
+   if it treats a raise to it as a use that escapes
+   (simplify/simplify_common.ml, [apply_cont_use_kind]; discrepancies C5-3
+   and C5-4). The normalised term before can then have a jump where the
+   term after still has the handler, its trap actions and the raise, and
+   the comparison, which tells a trap action from none, can fail. A caller
+   asks each function here only of a pair that the function it names
+   refuses. The function here asks it again, of the term after with the
+   same rewrite ([after_demoted]).
 
-   So the term after is given the rewrite too, here, in functions
-   beside:
-
-   - [after_demoted] is the rewrite of the term after, with no name in
-     scope, as [demote_and_tidy] applies it to the term before;
-   - [validate_unit_demoted] is FlambdaValidateSpec.validate_unit of
-     the term before and of that term;
-     [validate_unit_knowing_demoted] is
-     FlambdaValidateKnowingSpec.validate_unit_knowing of the same; and
-     [validate_unit_reading_demoted] and
-     [validate_unit_knowing_reading_demoted] are the two functions of
-     FlambdaValidateReadingSpec.v of the same.
-
-   What they accept is correct for the unit whose term after is the
-   one GIVEN, with its handlers as they are. The rewrite is an
-   equivalence on the machine of FlambdaSemanticsSpec.v, under all
-   environments
-   (FlambdaDemoteSpec.demote_handlers_equivalent_statement). So
-   [expr_refines (after_demoted after) after], the rewritten term for
-   the source and the term as given for the target
-   ([after_demoted_refines_statement]); and a refinement of the term
-   before by the rewritten term is one by the term as given, of the
-   unit run on its own from empty environments
-   ([demoted_program_refines_statement]) and of the unit run from its
-   imports ([demoted_unit_refines_statement]). The two statements of
-   each function are the two statements of the function that it asks,
-   at the rewritten term, and then one of the two above. The second
-   is given the test of FlambdaValidateImportsSpec.v on the two terms
-   that the function asked was given: the term before, or
-   FlambdaValidateReadingSpec.before_read of it, and
-   [after_demoted after]; and the verdict of that asking.
-
-   What is not said.
-   - The statements are about the machine that goes by names, which
-     executes no trap action and does not read the mark of a handler.
-     Nothing is said of backtraces.
-   - Nothing here uses the machine with a stack of handlers
-     (FlambdaTrapSpec.v), or the condition of the rewrite
-     (FlambdaDemoteSpec.demotable). The rewritten term is what the
-     comparison is given, and nothing else: the term that the
-     statements conclude about is the term after as given, which
-     corresponds to the compiler's own term after, unchanged.
-   - The statements have no premise about the form of the term after.
-     A caller that asks checks of the term after (that it is well
-     formed, that it runs) asks them of the term as given: nothing
-     here lets a check of [after_demoted after] stand for one of
-     [after].
-
-   Which handlers the rewrite demotes. The handler of a non-recursive
-   [Let_cont] of [k] that is marked as an exception handler is demoted
-   where the body of the [Let_cont] has no call whose exception
-   continuation is [k], [k] is not bound again in that body, and [k]
-   is not the name of a continuation in whose scope the [Let_cont]
-   stands (the rewrite starts with none, adds those that the term
-   binds around the [Let_cont], and in code starts from the return and
-   exception continuations of the code): whatever the kinds of the
-   raises to it. The two tests of names pass where each continuation
-   of the term is bound once, as the names that the compiler makes
-   are; that is said of the compiler and is no statement here. So a
-   handler that Simplify keeps for the kinds of the raises to it
-   alone, no call having it for exception continuation, is demoted
-   here. That is what the source says of that case. It is not stated,
-   here or anywhere, that every difference that debugging information
-   makes to what Simplify gives is of that form; and where the
-   handlers are demoted and the two terms still differ, the pair is
-   refused as before.
-
-   A caller asks the function of FlambdaValidateSpec.v,
-   FlambdaValidateKnowingSpec.v or FlambdaValidateReadingSpec.v first,
-   and the one here only of a unit that the first does not validate:
-   nothing that the first accepts is lost. What a caller guesses for
-   the function here (the names to drop, the loops, the liftings, the
-   code to keep) is to be guessed for the two terms that are compared,
-   the second of which is [after_demoted after]; the statements hold
-   whatever is guessed.
-
-   A control, computed. The term after is
-   FlambdaDemoteSpec.try_raise true, a [try raise with _ -> 2] in
-   which the handler is installed and is reached by a raise of kind
-   [Regular], a kind for which Simplify keeps the handler where the
-   unit is compiled with debugging information; the term before is
-   that term with a [Let] in its handler.
-   FlambdaValidateSpec.validate_unit refuses
-   the pair and [validate_unit_demoted] accepts it
-   ([kept_handler_validated_statement]); and with a term before that
-   leaves with 3, which is another program, [validate_unit_demoted]
-   refuses it too ([kept_handler_wrong_refused_statement]).
+   The rewrite is an equivalence under all environments, so the term after
+   as given refines the rewritten term. Each function has the two
+   statements of the function it asks, but about the term after as given,
+   on the machine of FlambdaSemanticsSpec.v, which goes by names and
+   executes no trap action. The README.md of middle_end/flambda2/rocq/
+   explains the terms validation, verdict, term before and term after, and
+   refines.
 
    The proofs are in FlambdaValidateDemotedProofs.v, which needs no
    review. *)
@@ -155,7 +73,7 @@ Import ListNotations.
 (* The term after, its handlers demoted                                     *)
 (* ======================================================================== *)
 
-(* The rewrite with no name in scope, as
+(* The rewrite with no continuation in scope, as
    FlambdaValidateSpec.demote_and_tidy applies it to the term before. *)
 Definition after_demoted (after : expr) : expr := demote_handlers [] after.
 
@@ -168,15 +86,15 @@ Definition validate_unit_demoted (rounds : nat) (unused : dropped)
     (kept : list code_id) (before after : expr) : validation :=
   validate_unit rounds unused slots G Ls kept before (after_demoted after).
 
-(* The same of the second asking. *)
+(* The same for [validate_unit_knowing]. *)
 Definition validate_unit_knowing_demoted (rounds : nat) (unused : dropped)
     (slots : list value_slot) (G : loopified) (Ls : list lifting)
     (kept : list code_id) (before after : expr) : validation :=
   validate_unit_knowing rounds unused slots G Ls kept before
     (after_demoted after).
 
-(* The same of the two functions that read the known arrays of the term
-   before. *)
+(* The same for the two functions of FlambdaValidateReadingSpec.v, which
+   read the known arrays of the term before. *)
 Definition validate_unit_reading_demoted (rounds : nat) (unused : dropped)
     (slots : list value_slot) (G : loopified) (Ls : list lifting)
     (kept : list code_id) (before after : expr) : validation :=
@@ -194,15 +112,14 @@ Definition validate_unit_knowing_reading_demoted (rounds : nat)
 (* The statements                                                           *)
 (* ======================================================================== *)
 
-(* The term after as given refines the term that the rewrite makes of
-   it, under all environments: the rewritten term is the source, the
-   term as given is the target. *)
+(* The term after as given refines the rewritten term, under all
+   environments. *)
 Definition after_demoted_refines_statement : Prop :=
   ∀ after : expr, expr_refines (after_demoted after) after.
 
-(* So a refinement by the rewritten term is one by the term as given:
-   of the unit run on its own from empty environments, and of the unit
-   run from its imports. *)
+(* If the rewritten term after refines the term before, so does the term
+   after as given: for the unit run on its own, and, in the next
+   statement, for the unit run from its imports. *)
 Definition demoted_program_refines_statement : Prop :=
   ∀ before after : expr,
     program_refines before (after_demoted after) ->
@@ -213,9 +130,9 @@ Definition demoted_unit_refines_statement : Prop :=
     unit_refines imports before (after_demoted after) ->
     unit_refines imports before after.
 
-(* A unit that is validated here refines the unit it came from, run on
-   its own from empty environments. The term after of the conclusion is
-   the one given. *)
+(* A unit that the function here validates refines the unit it came
+   from, run on its own. The conclusion is about the term after as
+   given. *)
 Definition validate_unit_demoted_sound_statement : Prop :=
   ∀ (rounds : nat) (unused : dropped) (slots : list value_slot)
     (G : loopified) (Ls : list lifting) (kept : list code_id)
@@ -251,12 +168,10 @@ Definition validate_unit_knowing_reading_demoted_sound_statement : Prop :=
     <> Not_validated ->
     program_refines before after.
 
-(* A unit whose verdict here the test of FlambdaValidateImportsSpec.v
-   accepts at the static environment of its imports, of the two terms
-   that the function asked was given (the term before and
-   [after_demoted after]), refines the unit it came from, each run on
-   its own from those imports. The term after of the conclusion is the
-   one given. *)
+(* If [verdict_holds_from] accepts the verdict at the static environment
+   of the imports, for the two terms that [validate_unit] was given, the
+   term after as given refines the term before, each run from those
+   imports. *)
 Definition validate_unit_demoted_imports_statement : Prop :=
   ∀ (imports : list (symbol * import_class)) (rounds : nat)
     (unused : dropped) (slots : list value_slot) (G : loopified)
@@ -267,7 +182,7 @@ Definition validate_unit_demoted_imports_statement : Prop :=
     = true ->
     unit_refines imports before after.
 
-(* The same of the second asking. *)
+(* The same for [validate_unit_knowing]. *)
 Definition validate_unit_knowing_demoted_imports_statement : Prop :=
   ∀ (imports : list (symbol * import_class)) (rounds : nat)
     (unused : dropped) (slots : list value_slot) (G : loopified)
@@ -279,9 +194,8 @@ Definition validate_unit_knowing_demoted_imports_statement : Prop :=
     = true ->
     unit_refines imports before after.
 
-(* The same of the two functions that read the known arrays of the term
-   before: the test is of the term that the function asked was given
-   for the term before (FlambdaValidateReadingSpec.before_read) and of
+(* The same for the two functions of FlambdaValidateReadingSpec.v: the
+   test is of [before_read] of the term before and of
    [after_demoted after]. *)
 Definition validate_unit_reading_demoted_imports_statement : Prop :=
   ∀ (imports : list (symbol * import_class)) (rounds : nat)
@@ -320,9 +234,8 @@ Let x : variable := 1%positive.
 Let y : variable := 2%positive.
 
 (* [try raise with _ -> result] with its handler installed, as
-   FlambdaDemoteSpec.try_raise true is, but for a [Let] in the handler:
-   so the pairs below are not of two terms that are the same as they
-   are given. *)
+   FlambdaDemoteSpec.try_raise true is, but with a [Let] in the handler, so
+   that neither pair below is of two terms that are the same as given. *)
 Definition try_raise_let (result : Z) : expr :=
   Let_cont_non_recursive handler
     (Handler [x] (make_exn_handler_metadata [Value])
@@ -335,10 +248,9 @@ Definition try_raise_let (result : Z) : expr :=
                 (Some (Pop handler (Some Regular))))))
        (Apply_cont (Apply_cont_expr body [] (Some (Push handler))))).
 
-(* The validation of a pair, by the function here where [demoted] and by
-   FlambdaValidateSpec.validate_unit where not: ten rounds, nothing
-   removed, a lifting that lifts nothing, and no code to be left where
-   it is called. *)
+(* The validation of a pair, by [validate_unit_demoted] if [demoted] and
+   by [validate_unit] if not: ten rounds, nothing removed, a lifting that
+   lifts nothing, and no code whose calls are not to be inlined. *)
 Definition validate_try (demoted : bool) (before after : expr)
     : validation :=
   (if demoted then validate_unit_demoted else validate_unit) 10
@@ -347,10 +259,10 @@ Definition validate_try (demoted : bool) (before after : expr)
        false]
     [] before after.
 
-(* The term after keeps its handler. The rewrite makes of it the term
-   that Simplify leaves where it demotes; the validation of
-   FlambdaValidateSpec.v refuses the pair and the one here accepts it;
-   the two units exit with 2. *)
+(* The term after keeps its handler, and the rewrite makes of it the term
+   that Simplify leaves where it demotes the handler. [validate_unit]
+   refuses the pair and [validate_unit_demoted] accepts it; both units
+   exit with 2. *)
 Definition kept_handler_validated_statement : Prop :=
   after_demoted (try_raise true) = try_raise false
   ∧ validate_try false (try_raise_let 2) (try_raise true) = Not_validated
@@ -363,8 +275,8 @@ Definition kept_handler_validated_statement : Prop :=
       (State (try_raise true) [] [] empty_static_env empty_heap no_reads)
     = Exit leave [Value_const (Tagged_immediate 2)] empty_heap no_reads.
 
-(* A term before that leaves with 3 is another program, and the pair is
-   not validated here either. *)
+(* A term before that exits with 3 is another program, and
+   [validate_unit_demoted] refuses the pair too. *)
 Definition kept_handler_wrong_refused_statement : Prop :=
   validate_try true (try_raise_let 3) (try_raise true) = Not_validated
   ∧ run 10

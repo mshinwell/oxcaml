@@ -25,121 +25,42 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* What the unit binds a symbol to is known wherever the symbol is used:
-   a primitive or a projection applied to symbols bound to constants is
-   replaced by its value.
+(* This file defines folding at the symbols that a unit binds.
 
    This file is to be reviewed: [known_bindings], [fold_known] and what
    they are made of, against what Simplify does (below); [bound_as], the
    check; [fold_known_unit], which is extracted and run by the validation
    of middle_end/flambda2/tests/semantics/; and the statements.
 
-   What Simplify does. A symbol has a type from where it is bound to the
-   end of the unit, in code too, and that type says what it is bound to:
-   the closures of a static set with their symbols and what their value
-   slots hold, the tag and the fields of a static block, the contents of
-   a boxed number (simplify/simplify_static_const.ml and
-   simplify/lifting/, which give the symbols of a group their types
-   before the rest of the unit is simplified). So, wherever such a
-   symbol is an argument: the projection of a function slot from the
-   symbol of a closure is the symbol of the other closure of the set
-   (simplify/simplify_unary_primitive.ml,
-   [simplify_project_function_slot]); the projection of a value slot is
-   what the slot holds ([simplify_project_value_slot]); a load from a
-   static block is its field, and [Is_int] and [Get_tag] of one are
-   their answers ([simplify_immutable_block_load] and the like). In the
-   code of a function whose closure is a symbol, [my_closure] is that
-   symbol (FlambdaMyClosureSpec.v), so the code of two functions that
-   call each other comes to call through the two symbols. And an
-   indirect call of such a symbol, of unknown arity or of known arity,
-   goes the way of a call whose callee is known, where the environment
-   has the metadata of the code of its closure
-   (simplify/simplify_apply_expr.ml, [simplify_function_call], which
-   reads the closure off the type of the callee, in the case
-   [Known_result] of [T.meet_single_closures_entry]; then
-   [simplify_direct_function_call]). There the call is given the
-   direct kind, unless it lists code ids whose meet with that code is
-   bottom, where it becomes [Invalid] ([Code_age_relation.meet_set],
-   which keeps a code id whose relation to the other set is not
-   known); and Simplify then does with it what it does with a direct
-   call: it may inline it, split it or make a closure of it. So where
-   a function that is given a function of the unit is inlined, the
-   call of its argument is direct, and may be inlined in turn.
+   What Simplify does. A symbol has, to the end of the unit and in code,
+   a type that says what it is bound to (simplify/simplify_static_const.ml,
+   simplify/lifting/). So a projection or a load from it gives what the
+   type says (simplify/simplify_unary_primitive.ml,
+   [simplify_project_function_slot], [simplify_project_value_slot],
+   [simplify_immutable_block_load]), and Simplify can make a call direct
+   when it knows the closure and has the metadata of its code
+   (simplify/simplify_apply_expr.ml, [simplify_function_call],
+   [simplify_direct_function_call]).
 
-   What is here. [known_bindings e] are the symbols that the unit [e]
-   binds, outside code, to a constant with no variable in it: one whose
-   fields or value slots are symbols and constants. Such a constant has
-   one value whatever the environment ([known_statics]). [fold_known]
-   replaces, in the whole unit, in code and in handlers too, the
-   defining expression of a [Let] whose arguments are constants and
-   such symbols, and which has under [known_statics] a value that is a
-   constant or a symbol, by that value ([fold_known_named]). Of a
-   closure of a static set whose value slots hold variables, less is
-   known, and it is known whatever they hold: its function slot, and
-   the symbols and the functions of the set ([known_sets]). That is
-   what the projection of a function slot reads, so one from such a
-   symbol is replaced by the symbol of the other closure
-   ([fold_function_slot]); and it says which code the closure is of, so
-   an indirect call of such a symbol is made a direct call of that code
-   ([fold_known_apply]): a call of unknown arity, which steps as the
-   direct call does, and a call of known arity, which has the step of
-   the direct call where it has a step, and may have none where the
-   direct call has one. Of a static block one of whose fields is a
-   variable, the tag and the other fields are known, whatever the
-   variable holds ([known_sets] lists the block with [unknown_field]
-   for such a field): a load of a field that is a symbol or a constant
-   is replaced by it ([fold_block_load]), as Simplify replaces one from
-   the type of the block
-   (simplify/simplify_unary_primitive.ml,
-   [simplify_immutable_block_load]). That is how the code of a function
-   comes to call a function of a module of the unit by its symbol,
-   where the module also holds a value computed when the unit runs.
-   The value
-   is computed by the evaluation of the machine itself
-   (FlambdaEvalSpec.eval_named), so there is no list of primitives
-   here, and nothing to keep in step with them. The one primitive that
-   the normalisation never folds is not folded here either
-   (FlambdaNormaliseSpec.prim_may_fold: [Opaque_identity], which
-   Simplify leaves alone). Nor is the load of bytes from a string
-   ([reads_string]): Simplify does not compute it
-   ([Simplify_binary_primitive.simplify_string_or_bigstring_load]), so
-   the term after keeps the load, and with the load kept here the two
-   terms have it. No primitive of the model has an effect;
-   one that allocates something with an identity, or reads what may
-   change, must be left out too when the model has them.
+   [known_bindings] collects the bindings, outside code, of symbols to
+   constants with no variable in them that have a value. [known_sets]
+   records closures without their value slots, and blocks with a
+   placeholder for each field that is a variable. Throughout the unit,
+   [fold_known] folds the primitives and projections that may be folded
+   and whose evaluation (FlambdaEvalSpec.eval_named) gives a constant or a
+   symbol, and makes direct the indirect calls of known closures. It skips
+   [Opaque_identity] and the heap and region primitives
+   (FlambdaNormaliseSpec.prim_may_fold), and the load of bytes from a
+   string (Simplify_binary_primitive.simplify_string_or_bigstring_load).
 
-   It is right where each symbol, if it is bound when the [Let] runs,
-   is bound to that constant. Under other environments it may be bound
-   to something else, so this is no rewrite under all environments. For
-   a unit run on its own it is enough that every static binding of such
-   a symbol in the unit binds it to the one constant (for a symbol of
-   [known_sets]: to a closure at that slot of that set, or to a block
-   that is the same block once each field that is a variable is
-   replaced by [unknown_field]), which is what
-   [bound_as] checks; the symbol is then bound to it or to nothing, and
-   where it is bound to nothing the defining expression has no value in
-   the unit as it was (every operation on a symbol bound to nothing is
-   undefined, decision D8). So the unit folded refines the unit, run on
-   its own ([fold_known_unit_program_refines_statement]); it is not an
-   equivalence, for that last reason, and for one more: a call of known
-   arity that is undefined, because it is no full call of the code of
-   its callee, is made a direct call, which is defined more often
-   ([fold_known_apply_defines_statement]).
-
-   Nothing is guessed: the bindings are read off the unit itself. A
-   variable that stands for a symbol is not looked through; following
-   aliases is another pass (FlambdaAliasesSpec.v), to be
-   run before this one, and again after it for the symbols and constants
-   that it puts in place of projections.
-
-   What is not here: what a value slot holds, of a closure one of whose
-   value slots holds a variable (a value computed when the unit runs),
-   and what a field that is a variable holds; the variable is in scope
-   where the symbol is bound and not in code. [Is_int] and [Get_tag] of
-   a static block one of whose fields is a variable are not folded
-   either.
-
-   The proofs are in FlambdaKnownSymbolsProofs.v, which needs no
+   The folding is right where each such symbol is bound to its constant or
+   to nothing, as every operation on a symbol bound to nothing is undefined
+   (decision D8). [bound_as] checks that every binding of such a symbol in
+   the unit agrees with what is known. The folded unit then refines the
+   unit run on its own, but need not be equivalent to it: an undefined call of
+   known arity may become a defined direct call. The README.md of
+   middle_end/flambda2/rocq/ explains the terms refinement and run on its
+   own. The proofs are in FlambdaKnownSymbolsProofs.v, which needs no
    review. *)
 
 From Stdlib Require Import ZArith List Bool.
@@ -174,8 +95,8 @@ Definition closed_static_const (const : static_const) : bool :=
   | Static_const_immutable_string _ => true
   end.
 
-(* What a binding lets be known: a symbol bound to a constant with no
-   variable in it, which has a value. *)
+(* The symbol of a binding to a constant with no variable in it, with the
+   constant, if the constant has a value. *)
 Definition known_of_binding (binding : static_binding)
     : list (symbol * static_const) :=
   match binding with
@@ -190,8 +111,8 @@ Definition known_of_binding (binding : static_binding)
   | Bind_code _ _ | Bind_deleted_code _ => []
   end.
 
-(* The symbols that the expression binds to such constants, outside
-   code, with the constants. *)
+(* The symbols that the expression binds, outside code, to such constants,
+   with the constants. *)
 Fixpoint known_bindings (e : expr) : list (symbol * static_const) :=
   match e with
   | Let _ _ _ body | Let_set_of_closures _ _ _ body => known_bindings body
@@ -211,7 +132,7 @@ with known_bindings_of_handler (h : continuation_handler)
   end.
 
 (* What each such symbol is bound to: the value of its constant, which
-   needs no environment. There is no code. *)
+   needs no environment. [known_statics] binds no code. *)
 Definition known_value (binding : symbol * static_const)
     : list (symbol * statically_allocated_value) :=
   match eval_static_const [] (snd binding) with
@@ -223,17 +144,16 @@ Definition known_statics (known : list (symbol * static_const))
     : static_env :=
   Static_env [] (flat_map known_value known).
 
-(* What stands, in what is known of a static block, for a field that is
-   a variable: a constant that is not of kind [Value]. A load from a
-   block of values has no value on such a field
-   (FlambdaPrimitiveSpec.eval_block_load), so none is folded to it. *)
+(* The constant that stands for a field that is a variable, in what is
+   known of a static block. It is not of kind [Value], so a load from a
+   block of values has no value at such a field
+   (FlambdaPrimitiveSpec.eval_block_load), and nothing is folded to it. *)
 Definition unknown_field : const := Naked_immediate 0.
 
 (* What is known of a closure of a static set whatever its value slots
    hold: the same closure with no value slot, which has a value if its
-   function slot is one of the set. And of a static block whatever its
-   fields that are variables hold: the same block with [unknown_field]
-   for those. *)
+   function slot is one of the set. Of a static block: the same block with
+   [unknown_field] for each field that is a variable. *)
 Definition set_of_binding (binding : static_binding)
     : list (symbol * static_const) :=
   match binding with
@@ -255,8 +175,9 @@ Definition set_of_binding (binding : static_binding)
   | Bind_symbol _ _ | Bind_code _ _ | Bind_deleted_code _ => []
   end.
 
-(* The symbols that the expression binds to closures of static sets and
-   to static blocks, outside code, with that. *)
+(* The symbols that the expression binds, outside code, to closures of
+   static sets and to static blocks, with what [set_of_binding] knows of
+   them. *)
 Fixpoint known_sets (e : expr) : list (symbol * static_const) :=
   match e with
   | Let _ _ _ body | Let_set_of_closures _ _ _ body => known_sets body
@@ -276,9 +197,9 @@ with known_sets_of_handler (h : continuation_handler)
   end.
 
 (* Two closures at one function slot of one static set, whatever their
-   value slots hold; for a set of one function with no name for its
-   slot, two closures of one code. And two blocks of one tag and as
-   many fields, the second with each field of the first that is not
+   value slots hold, or, for a set of one function with no name for its
+   slot, two closures of one code. Two blocks of one tag and as many
+   fields, where the second has each field of the first that is not
    [unknown_field]. *)
 Definition same_set (allocated allocated' : statically_allocated_value)
     : Prop :=
@@ -316,8 +237,8 @@ Definition reads_string (p : prim) : bool :=
   | Unary _ | Binary _ | Variadic _ | Heap _ | Region_primitive _ => false
   end.
 
-(* A primitive that may be folded, or a projection, all of whose
-   arguments are such. *)
+(* A primitive that may be folded, or a projection, whose arguments are
+   all constants or symbols that [statics] binds. *)
 Definition named_known (statics : static_env) (d : named) : bool :=
   match d with
   | Prim p args =>
@@ -341,10 +262,9 @@ Definition fold_known_named (statics : static_env) (d : named) : named :=
     end
   else d.
 
-(* The projection of a function slot from a symbol, or the symbol that
-   it gives under [sets]: the evaluation of the machine reads the
-   function slot, the functions and the symbols of the set, and no value
-   slot. *)
+(* The projection of a function slot from a symbol, replaced by the symbol
+   that it gives under [sets]. Its evaluation reads the function slot, the
+   functions and the symbols of the set, and no value slot. *)
 Definition fold_function_slot (sets : static_env) (d : named) : named :=
   match d with
   | Project_function_slot _ _ (Symbol _) =>
@@ -355,13 +275,10 @@ Definition fold_function_slot (sets : static_env) (d : named) : named :=
   | _ => d
   end.
 
-(* The load of a field from a symbol, where the load is not marked
-   [Mutable], or the constant or the symbol that it gives under [sets]:
-   the evaluation of the machine reads the tag, the number of fields
-   and that field, and has no value on a field that is
-   [unknown_field]. A load marked [Mutable] is left alone, as Simplify
-   leaves one whose argument is not a constant
-   (FlambdaBlockLoadSpec.v). *)
+(* A load of a field from a symbol, unless the load is marked [Mutable],
+   replaced by the constant or the symbol that it gives under [sets]. A
+   load marked [Mutable] is left alone, as Simplify leaves one whose
+   argument is not a constant (FlambdaBlockLoadSpec.v). *)
 Definition fold_block_load (sets : static_env) (d : named) : named :=
   match d with
   | Prim (Unary (Block_load _ (Immutable | Immutable_unique) _)) [Symbol _] =>
@@ -374,27 +291,11 @@ Definition fold_block_load (sets : static_env) (d : named) : named :=
   end.
 
 (* An indirect call of a symbol that [sets] binds to a closure, made a
-   direct call of the code of that closure: a call of unknown arity,
-   and a call of known arity, whatever its list of code ids. (The
-   list is not looked at. Where it does not have the code, the call is
-   undefined in the model, by exact membership, decision D59, and the
-   direct call that is made of it is within the refinement. Simplify
-   has another test: it makes [Invalid] of a call whose list has a
-   bottom meet with the code in the relation of code to its newer
-   versions, and that meet keeps a code id whose relation is not
-   known.)
-
-   A call of unknown arity and the direct call step alike
-   ([fold_known_apply_unknown_arity_statement]). A call of known arity
-   is undefined more often than the direct call: where the call has no
-   group of arguments, where the code has not as many parameters as the
-   call has groups, where the code is tupled, and where the list does
-   not have the code (FlambdaKnownAritySpec.v, the statements under "Where a
-   call of known arity is undefined"). Where it has a step, the direct
-   call has that step ([fold_known_apply_sound_statement]); where it
-   has none, the direct call may have one
-   ([fold_known_apply_defines_statement]). So the call folded refines
-   the call, and the two are not equivalent. *)
+   direct call of the code of that closure, whatever its list of code ids.
+   A call of known arity whose list does not have the code is undefined in
+   the model (decision D59). Simplify makes the call [Invalid] when
+   [Code_age_relation.meet_set] gives bottom; the meet keeps a code id
+   whose relation to the other set is not known. *)
 Definition fold_known_apply (sets : static_env) (ap : apply_expr)
     : apply_expr :=
   match ap_call_kind ap, ap_callee ap with
@@ -413,11 +314,10 @@ Definition fold_known_apply (sets : static_env) (ap : apply_expr)
     ap
   end.
 
-(* Every [Let] of the expression, in handlers and in code too, with its
-   defining expression folded: by what [statics] binds, and then, if it
-   is still the projection of a function slot or the load of a field, by
-   what [sets] binds. And every call, with its kind folded by what
-   [sets] binds. *)
+(* Every [Let] of the expression, in handlers and code too, with its
+   defining expression folded by what [statics] binds and then, if it is
+   still a projection of a function slot or a load of a field, by what
+   [sets] binds; and every call with its kind folded by what [sets] binds. *)
 Fixpoint fold_known (statics sets : static_env) (e : expr) : expr :=
   match e with
   | Let x kind d body =>
@@ -464,16 +364,10 @@ with fold_known_code (statics sets : static_env) (c : code) : code :=
 (* ======================================================================== *)
 
 (* If [known] gives the symbol a constant, the binding binds it to that
-   constant, which has no variable in it; and if [sets] gives it a
-   closure of a set, the binding binds it to a closure at that slot of
-   that set, and if a block, to a block that is the same block once
-   each field that is a variable is replaced by [unknown_field]: one
-   of that tag, with as many fields, and with the same field wherever
-   neither has a variable. The test is the equality of the two blocks
-   so replaced, so a variable in one may stand where the other has a
-   variable or the constant [unknown_field] itself; a load of that
-   field from the block so replaced has no value, so none is folded
-   to it. *)
+   constant, which has no variable in it. If [sets] gives it something,
+   [set_of_binding] of the binding gives the same: a closure at that slot
+   of that set, or a block that is equal to it once each field that is a
+   variable is replaced by [unknown_field]. *)
 Definition binding_bound_as (known sets : list (symbol * static_const))
     (binding : static_binding) : bool :=
   match binding with
@@ -496,11 +390,8 @@ Definition binding_bound_as (known sets : list (symbol * static_const))
   | Bind_code _ _ | Bind_deleted_code _ => true
   end.
 
-(* Every static binding of the expression, in handlers and in code too,
-   binds a symbol of [known] to the constant that [known] gives it, and
-   one of [sets] to a closure of the set that [sets] gives it, or to a
-   block that is, with its fields that are variables replaced, the
-   block that [sets] gives it. *)
+(* Every static binding of the expression, in handlers and code too,
+   passes [binding_bound_as]. *)
 Fixpoint bound_as (known sets : list (symbol * static_const)) (e : expr)
     : bool :=
   match e with
@@ -533,11 +424,8 @@ with code_bound_as (known sets : list (symbol * static_const)) (c : code)
   | Code _ _ _ _ _ body => bound_as known sets body
   end.
 
-(* The unit with what it binds its symbols to used wherever they are, if
-   it binds each of them to one constant, each symbol of a closure of a
-   set to closures at one slot of one set, and each symbol of a block
-   to blocks that are the same once each field that is a variable is
-   replaced by [unknown_field]. *)
+(* The unit folded by [fold_known] at what it binds its symbols to, if
+   [bound_as] holds of it. *)
 Definition fold_known_unit (e : expr) : option expr :=
   let known := known_bindings e in
   let sets := known_sets e in
@@ -553,40 +441,37 @@ Definition fold_known_unit (e : expr) : option expr :=
 Definition fold_known_unit_program_refines_statement : Prop :=
   ∀ e e' : expr, fold_known_unit e = Some e' -> program_refines e e'.
 
-(* The same of a unit that imports symbols, run from the static
-   environment of its imports: if the unit binds no name that the
-   imports bind, the result refines it. The rewrite puts, for a symbol,
-   what the unit binds it to, wherever the symbol is used: also before
-   the binding is executed, where a symbol that is an import still has
-   what the import is. *)
+(* The same for a unit run from its imports, if the unit binds no name
+   that the imports bind. Folding can use a binding before it runs, where
+   an imported symbol of that name would still have its imported value. *)
 Definition fold_known_unit_refines_imports_statement : Prop :=
   ∀ (imports : list (symbol * import_class)) (e e' : expr),
     fold_known_unit e = Some e' ->
+    (* CR-someday mshinwell: [static_names_free_in] here, and in the
+       statement below that shares it, excludes a unit that binds a symbol
+       that its imports bind, even where its run never reaches that
+       binding. *)
     static_names_free_in (imports_statics imports) e = true ->
     unit_refines imports e e'.
 
-(* The same of the unit followed by something: the unit and the unit
-   folded, run from one continuation environment of what may follow a
-   unit (FlambdaObserversSpec.observers: a way out, or a handler with no
-   environment of its own that binds nothing static and names no
-   symbol and no code id) and from the static environment of the
-   imports. The second refines the first, with the same exits: what
-   follows is the same term in the two runs, it is not folded, and it
-   reads the same values. With no continuation it is the statement
-   above. *)
+(* The same for the unit followed by observers: run with a continuation
+   environment of observers (FlambdaObserversSpec.observers) and from the
+   static environment of the imports, the folded unit refines the unit.
+   With no continuation this is the statement above. *)
 Definition fold_known_unit_refines_observed_statement : Prop :=
   ∀ (imports : list (symbol * import_class)) (conts : cont_env)
     (e e' : expr),
     fold_known_unit e = Some e' ->
     static_names_free_in (imports_statics imports) e = true ->
+    (* CR-someday mshinwell: [observers] excludes every continuation that
+       is not an observer. *)
     observers [] conts ->
     refines (State e [] conts (imports_statics imports) empty_heap no_reads)
       (State e' [] conts (imports_statics imports) empty_heap no_reads).
 
-(* A defining expression is folded to its value: in any static
-   environment in which each symbol that [statics] binds is bound to the
-   same thing or to nothing, if the expression has a value, the
-   expression folded has that value. *)
+(* In any static environment that binds each symbol of [statics] to the
+   same thing or to nothing, a defining expression that has a value has
+   that value once folded. *)
 Definition fold_known_named_sound_statement : Prop :=
   ∀ (statics run_statics : static_env) (vars : env) (d : named) (v : value),
     (∀ (s : symbol) (allocated allocated' : statically_allocated_value),
@@ -596,11 +481,9 @@ Definition fold_known_named_sound_statement : Prop :=
     eval_named run_statics vars d = Some v ->
     eval_named run_statics vars (fold_known_named statics d) = Some v.
 
-(* The projection of a function slot is folded to its value: in any
-   static environment in which each symbol that [sets] binds is bound
-   to a closure at the same slot of the same set, to a block of the
-   same tag with the fields that are known, or to nothing, if the
-   expression has a value, the expression folded has that value. *)
+(* [fold_function_slot] keeps the value, in any static environment where,
+   for each symbol bound in both, [same_set] holds of its entry in [sets]
+   followed by its entry in that environment. *)
 Definition fold_function_slot_sound_statement : Prop :=
   ∀ (sets run_statics : static_env) (vars : env) (d : named) (v : value),
     (∀ (s : symbol) (allocated allocated' : statically_allocated_value),
@@ -610,8 +493,7 @@ Definition fold_function_slot_sound_statement : Prop :=
     eval_named run_statics vars d = Some v ->
     eval_named run_statics vars (fold_function_slot sets d) = Some v.
 
-(* The load of a field is folded to its value, in any such static
-   environment. *)
+(* The same for [fold_block_load], in any such static environment. *)
 Definition fold_block_load_sound_statement : Prop :=
   ∀ (sets run_statics : static_env) (vars : env) (d : named) (v : value),
     (∀ (s : symbol) (allocated allocated' : statically_allocated_value),
@@ -636,7 +518,7 @@ Definition fold_known_apply_sound_statement : Prop :=
     = step (State (Apply ap) vars conts run_statics hp rd).
 
 (* A call that is not of known arity is folded to a call that steps as
-   it does, also where it has no step. *)
+   it does, including where it has no step. *)
 Definition fold_known_apply_unknown_arity_statement : Prop :=
   ∀ (sets run_statics : static_env) (hp : heap) (rd : read_record) (vars : env)
     (conts : cont_env)
@@ -651,9 +533,9 @@ Definition fold_known_apply_unknown_arity_statement : Prop :=
     = step (State (Apply ap) vars conts run_statics hp rd).
 
 (* The rewrite commutes with renaming, which renames no symbol: what is
-   known is the same, a defining expression that is folded has no
-   variable in it, and whether a call is folded is read off its kind and
-   a callee that is a symbol, with its arguments left as they are. *)
+   known is the same, a folded defining expression has no variable in it,
+   and whether a call is folded depends on its kind, its callee and the
+   closure found in [sets], and its arguments are left as they are. *)
 Definition fold_known_equivariant_statement : Prop :=
   ∀ (r : renaming) (statics sets : static_env) (e : expr),
     rename_expr r (fold_known statics sets e)
@@ -663,15 +545,14 @@ Definition fold_known_equivariant_statement : Prop :=
 (* An example                                                               *)
 (* ======================================================================== *)
 
-(* A call of known arity that the rewrite gives a step. The unit is the
-   call of [constant] of FlambdaKnownAritySpec.v, code of no parameter
-   that returns 1, through the symbol of its closure, of known arity
-   and with no group of arguments
-   (FlambdaKnownAritySpec.call_constant). It is undefined: a call of
-   known arity has one group of arguments at least
-   (FlambdaKnownAritySpec.known_arity_no_group_statement). The unit
-   folded is the same unit with the direct call of that code in the
-   place of the call, and it returns 1. *)
+(* A call of known arity that the rewrite gives a step. The unit
+   [call_constant] (FlambdaKnownAritySpec.v) calls the code of
+   [constant_code_id], which has no parameter and returns 1, through the
+   symbol of its closure, of known arity and with no group of arguments.
+   It goes wrong, since a call of known arity needs at least one group of
+   arguments to be defined
+   (FlambdaKnownAritySpec.known_arity_no_group_statement). The
+   folded unit makes the direct call and exits with the value 1. *)
 Definition fold_known_apply_defines_statement : Prop :=
   fold_known_unit (call_constant (Indirect_known_arity None))
   = Some (call_constant (Direct constant_code_id))

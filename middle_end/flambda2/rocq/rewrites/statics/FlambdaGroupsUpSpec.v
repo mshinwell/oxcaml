@@ -26,40 +26,31 @@
  ******************************************************************************)
 
 
-(* A group of static bindings under a [Let_cont] moved above it: a
-   normalisation that is an equivalence.
+(* [groups_up] moves a leading [Let_static] out of a [Let_cont] body.
 
    This file is to be reviewed: [groups_up], which is extracted and run
    by the validation of middle_end/flambda2/tests/semantics/, and the
    statements.
 
-   The two terms of a unit do not bind a symbol in the same place among
-   the [Let_cont]s of a test. Simplify binds a block that it lifts out
-   of the arm of a test under the last [Let] before the test, below the
-   [Let_cont]s of the arms; a lifting of the validation that binds it
-   before the [Let_cont] of the arm, which is not in this tree yet,
-   has it above. The handler of a [Let_cont] is kept with
-   the variables and the continuations that are bound where it stands,
-   and not with the static environment: it sees what is bound when it
-   runs. So a group of static bindings at the head of the body of a
-   [Let_cont], recursive or not, may be bound before the [Let_cont]
-   instead.
+   Simplify binds a block that it lifts out of the arm of a test below the
+   [Let_cont]s of the arms, so the two terms of a unit may bind a symbol at
+   different places among those [Let_cont]s. A handler is kept with the
+   variables and continuations bound where it stands, but not with the
+   static environment: it sees the static bindings in force when it runs.
+   So a group of static bindings at the head of the body of a [Let_cont],
+   recursive or not, may be bound before the [Let_cont] instead.
 
-   [groups_up] does that everywhere outside the bodies of code and the
-   handlers of recursive continuations, and makes one group of groups
-   that then follow one another, the code first, as
-   FlambdaNormaliseSpec.merge_statics makes them. A group does not go
-   above a [Let]: the [Let] may bind a variable that it mentions. It
-   does not leave a handler.
+   [groups_up] does this everywhere except in the bodies of code and the
+   handlers of recursive continuations. It merges groups that then follow
+   one another into one, with the code first, as [merge_statics]
+   (FlambdaNormaliseSpec.v) does. A group does not move out of a handler,
+   nor above a [Let] or a [Let_set_of_closures], which may bind a variable
+   that it mentions.
 
-   It is an equivalence under all environments
-   ([groups_up_equivalent_statement]), so it may be applied to both
-   terms: binding a group reads no continuation, and a [Let_cont] reads
-   nothing; where the group is undefined the term is undefined in
-   either order (FlambdaFloatCodeProofs.v has the two laws, for code,
-   stated for any group).
-
-   The proofs are in FlambdaGroupsUpProofs.v, which needs no review. *)
+   [groups_up] is an equivalence under all environments, so the validation
+   may apply it to both terms. The README.md of middle_end/flambda2/rocq/
+   explains the terms equivalent and normalisation. The proofs are in
+   FlambdaGroupsUpProofs.v, which needs no review. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -67,7 +58,7 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaSemanticsSpec
   FlambdaNominalSpec FlambdaNormaliseSpec.
 Import ListNotations.
 
-(* [inner] under the binder [wrap], with the group of bindings at the
+(* [inner] under the binder [wrap], with the group of static bindings at the
    head of [inner], if there is one, bound before the binder. *)
 Definition group_over (wrap : expr -> expr) (inner : expr) : expr :=
   match inner with
@@ -99,7 +90,7 @@ Fixpoint groups_up (e : expr) : expr :=
 Definition groups_up_equivalent_statement : Prop :=
   ∀ e : expr, expr_equivalent e (groups_up e).
 
-(* It commutes with renaming. *)
+(* [groups_up] commutes with renaming. *)
 Definition groups_up_equivariant_statement : Prop :=
   ∀ (r : renaming) (e : expr),
     rename_expr r (groups_up e) = groups_up (rename_expr r e).

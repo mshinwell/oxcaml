@@ -25,89 +25,35 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* Removing the parameters of a continuation that its handler does not
-   use: a normalisation that refines.
+(* Removing the parameters of a continuation that its handler does not use.
 
    This file is to be reviewed: [drop_unused_params] and what it is made
    of, which are extracted and run by the validation of
    middle_end/flambda2/tests/semantics/, and the statement.
 
-   Simplify removes a parameter of a continuation that the handler, as
-   rebuilt, does not use, and with it the argument at every application
-   (simplify/simplify_let_cont_expr.ml: [decide_param_usage_non_recursive]
-   asks the free names of the rebuilt handler, and
-   [Apply_cont_rewrite.create] records the answer for each parameter;
-   simplify/apply_cont_rewrite.ml, [make_rewrite], drops the arguments
-   of the parameters that are [Unused] where simplify/expr_builder.ml
-   rebuilds an [Apply_cont]). The front end makes such parameters all
-   the time: the continuation after a [while] or a [for] loop takes the
-   unit that the loop returns and every variable the loop assigns, and
-   uses at most the latter.
+   Simplify removes such a parameter and its argument at every application
+   (simplify/simplify_let_cont_expr.ml, [decide_param_usage_non_recursive],
+   which keeps the [exn_bucket]; [Apply_cont_rewrite.create] and
+   [make_rewrite] in simplify/apply_cont_rewrite.ml).
 
-   [drop_unused_params] does it for the continuations of a term. Going
-   down the term it keeps, for each continuation in scope, which of its
-   parameters are kept ([masks]): [None] for all of them, or one boolean
-   for each. At a non-recursive [Let_cont] the handler is done first; the
-   parameters that are then not free in it
-   (FlambdaNormaliseSpec.var_free_b) are removed from the handler, with
-   their kinds in its metadata ([keep_kinds]), and
-   in the body of the [Let_cont] the arguments at their positions are
-   removed from every [Apply_cont] and every arm of a [Switch] that
-   applies the continuation ([drop_args]), wherever it is: in the
-   handlers of other continuations and in those of recursive ones, so in
-   a loop that exits through the continuation. At a recursive [Let_cont]
-   the parameters removed from a handler are those that are not free in
-   it as it stands, before anything is removed from it
-   ([used_params_in_loop]); their arguments are removed from the
-   applications in the handlers of the [Let_cont], which are then done,
-   and in its body.
+   [drop_unused_params] removes a parameter that [var_free_b] does not find
+   free in the handler: in the rewritten handler at a non-recursive
+   [Let_cont], in the handler as it stands at a recursive one. Each
+   [Apply_cont], including one in a [Switch] arm, loses the arguments of
+   the parameters removed from its own continuation ([masks]). The pass
+   keeps the first exception parameter and all parameters of an [Apply]'s
+   return and exception continuations ([returned_to]). Simplify can add a
+   wrapper (simplify/expr_builder.ml, [New_wrapper]) or drop extra exception
+   arguments. A recursive handler keeps a parameter it only passes on;
+   Simplify's [decide_param_usage_recursive] may remove it. It does not go
+   into the bodies of code: [rewrite_code] (FlambdaNormaliseSpec.v) does.
 
-   What stops it:
-   - a continuation that some [Apply] of the body has as its return or
-     exception continuation keeps all its parameters ([returned_to]): the
-     call passes it as it is. Simplify puts a wrapper continuation
-     around such a call (simplify/expr_builder.ml, [New_wrapper]), or
-     removes the extra arguments of its exception continuation; this
-     pass has no fresh names to make a wrapper with, and leaves both;
-   - the first parameter of an exception handler, which is the
-     exception, is kept whether it is used or not, as Simplify keeps it
-     ([decide_param_usage_non_recursive], its [exn_bucket]). The other
-     parameters of an exception handler that only raises reach (an
-     [Apply_cont] with a trap action is one) go as those of any
-     continuation; the trap action of an application stays as it is;
-   - a parameter of a recursive continuation that its handler uses only
-     to pass it on, to itself or to another continuation whose handler
-     does not use it, is kept. Simplify finds those too, by its data flow
-     analysis ([decide_param_usage_recursive]), which this pass has not
-     got; FlambdaDeadParamsSpec.drop_dead_params is this pass with a
-     search for them. A parameter that the handler binds again at once, as
-     FlambdaParamAliasesSpec.bind_aliased_params makes it do where every
-     application gives the parameter the same thing, is one that the
-     handler does not use;
-   - the bodies of code are not gone into
-     (FlambdaNormaliseSpec.rewrite_code takes the pass there).
-
-   The result refines the term ([drop_unused_params_refines_statement]),
-   under all environments. It is not equivalent to it: an argument that
-   is removed is no longer evaluated, so a term that was undefined for a
-   variable with no value there may become defined. So the pass is for
-   the term before Simplify.
-
-   What is checked and what is not: nothing is asked of the names of
-   the term, and nothing of the arities. Where an application has not as
-   many arguments as the continuation has parameters, the arguments are
-   cut as the mask says and the application, which was undefined, may
-   become defined. Where a parameter is bound twice in one handler, both
-   are kept or both removed, as [var_free_b] answers of the name.
-   [returned_to] and [var_free_b] may say yes when the answer is no,
-   never the reverse.
-
-   Renaming: the functions here compare names by equality only and bind
-   none, so the pass commutes with a renaming. That statement is owed to
-   the nominal work and is not made here.
-
-   The proofs are in FlambdaUnusedParamsProofs.v, which needs no
-   review. *)
+   The result refines the term under all environments
+   ([drop_unused_params_refines_statement]) but need not be equivalent to
+   it, as a removed argument is no longer evaluated: a term that is
+   undefined because a variable there has no value may become defined. So
+   the pass is for the term before. README.md of middle_end/flambda2/rocq/
+   explains these terms. The proofs are in FlambdaUnusedParamsProofs.v. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -119,8 +65,8 @@ Import ListNotations.
 (* Which parameters are kept                                                *)
 (* ======================================================================== *)
 
-(* The elements of a list at the positions where the mask says yes. Past
-   the end of the shorter of the two there is nothing. *)
+(* The elements of [l] at the positions where [mask] is [true], up to the
+   end of the shorter of the two. *)
 Fixpoint keep {A : Type} (mask : list bool) (l : list A) : list A :=
   match mask, l with
   | true :: mask, a :: l => a :: keep mask l
@@ -128,7 +74,7 @@ Fixpoint keep {A : Type} (mask : list bool) (l : list A) : list A :=
   | _, _ => []
   end.
 
-(* [None]: every element is kept. *)
+(* [keep], where [None] keeps every element. *)
 Definition keep_all_or {A : Type} (mask : option (list bool)) (l : list A)
     : list A :=
   match mask with
@@ -154,9 +100,9 @@ Definition drop_args (known : masks) (ac : apply_cont) : apply_cont :=
     (keep_all_or (mask_of known (ac_continuation ac)) (ac_args ac))
     (ac_trap_action ac).
 
-(* Whether some [Apply] of the expression may have [k] as its return or
-   exception continuation. A binding of the same name in between is not
-   looked at. *)
+(* Whether some [Apply] of [e] may have [k] as its return or exception
+   continuation. It does not look at bindings of [k] in between, so it
+   may answer [true] where the answer is [false], never the reverse. *)
 Fixpoint returned_to (k : continuation) (e : expr) : bool :=
   match e with
   | Let _ _ _ body | Let_set_of_closures _ _ _ body | Let_static _ body =>
@@ -176,8 +122,9 @@ with returned_to_in_handler (k : continuation) (h : continuation_handler)
   | Handler _ _ handler => returned_to k handler
   end.
 
-(* Which parameters a handler uses, if not all. The first parameter of
-   an exception handler, which is the exception, counts as used. *)
+(* Which parameters a handler uses, if not all. A parameter is used if
+   [var_free_b] says that it may be free, and the first parameter of an
+   exception handler, the exception, counts as used. *)
 Definition used_params (is_exn_handler : bool) (params : list variable)
     (handler : expr) : option (list bool) :=
   let mask := map (fun param => var_free_b param handler) params in
@@ -189,9 +136,8 @@ Definition used_params (is_exn_handler : bool) (params : list variable)
   in
   if forallb (fun used => used) mask then None else Some mask.
 
-(* The metadata of a handler with the kinds of the parameters kept, and
-   what is stated of them: a parameter that goes takes its kind with
-   it, and what was stated of it. An exception handler stays one. *)
+(* The metadata of a handler with the kinds and subkinds of the removed
+   parameters removed. An exception handler stays one. *)
 Definition keep_kinds (mask : option (list bool))
     (metadata : handler_metadata) : handler_metadata :=
   match mask with
@@ -203,9 +149,8 @@ Definition keep_kinds (mask : option (list bool))
   end.
 
 (* Which parameters the handler of a recursive continuation uses, if not
-   all, as the handler stands. [whole] is the [Let_cont] of the
-   continuation: an [Apply] in one of its handlers or in its body that
-   returns to the continuation keeps all its parameters. *)
+   all, as it stands. If an [Apply] in [whole], the [Let_cont] of the
+   continuation, returns to the continuation, all are kept. *)
 Definition used_params_in_loop (k : continuation) (h : continuation_handler)
     (whole : expr) : option (list bool) :=
   match h with

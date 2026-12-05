@@ -25,105 +25,35 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* A parameter that its handler does not use, of a continuation that a
-   call returns to, is removed, and the call returns to a wrapper: a
-   normalisation that refines.
+(* The removal of an unused parameter of a continuation that a call returns to.
 
    This file is to be reviewed: [wrap_returns] and what it is made of,
    which are extracted and run by the validation of
    middle_end/flambda2/tests/semantics/, and the statement. The
    validation applies the pass to the term before Simplify.
 
-   Simplify removes a parameter that the handler of a continuation
-   does not use, with the argument that each application gives it
-   (simplify/simplify_let_cont_expr.ml,
-   [decide_param_usage_non_recursive]: a parameter that the rebuilt
-   handler does not mention is [Unused] in the [Apply_cont_rewrite] of
-   the continuation). A call that returns to the continuation gives it
-   the results of the call, which are not written in the term and
-   cannot lose one: Simplify makes the call return to a new
-   continuation, bound at the call, whose parameters are those results
-   and whose handler applies the old one to those that are left
+   Simplify removes a parameter that the handler of a continuation does
+   not use (simplify/simplify_let_cont_expr.ml,
+   [decide_param_usage_non_recursive]), and makes a call that returns to
+   the continuation return instead to a wrapper: a continuation bound at
+   the call that applies the old one to the results that are left
    (simplify/expr_builder.ml, [rewrite_fixed_arity_apply] and
-   [rewrite_fixed_arity_continuation0], the case [New_wrapper]). The
-   source
+   [rewrite_fixed_arity_continuation0], the case [New_wrapper]). The pass
+   does the same where FlambdaUnusedParamsSpec.drop_unused_params and
+   FlambdaDeadParamsSpec.drop_dead_params stop, at a continuation that a
+   call returns to (FlambdaUnusedParamsSpec.returned_to).
 
-     let _ = if c then f x else 8 in ...
+   The wrapper is bound to the name of the continuation, and its parameters
+   have the names of the handler's, so the pass makes no name. As the
+   handler of a non-recursive [Let_cont] is not in the scope of its name,
+   the wrapper applies the continuation bound outside. A later round can
+   rename it apart (FlambdaRenameApartSpec.rename_apart_avoiding).
 
-   is of this kind: the continuation after the test is applied to a
-   constant in one branch and is returned to by the call in the
-   other, and nothing uses its parameter.
-
-   FlambdaUnusedParamsSpec.drop_unused_params and
-   FlambdaDeadParamsSpec.drop_dead_params, which the rounds of the
-   term before apply, remove the parameters that are not used and
-   stop at a continuation that a call returns to
-   (FlambdaUnusedParamsSpec.returned_to). [wrap_returns] is for those
-   continuations. For the non-recursive [Let_cont] of [k], and the
-   parameter at one position of its handler ([wrap_return]):
-
-   - the handler loses the parameter;
-   - every application of [k] in the body of the [Let_cont] loses its
-     argument at that position (FlambdaUnaliasParamsSpec.drop_arg_of);
-   - every call in the body that returns to [k] is put under a
-     [Let_cont] of a wrapper ([wrapper]): a handler with the
-     parameters and the kinds that the handler of [k] had, which
-     applies [k] to its parameters but the one at that position.
-
-   The wrapper is bound to the name [k] itself, and its parameters
-   have the names of those of [k]. So the pass makes no name. The
-   handler of a non-recursive [Let_cont] is not in the scope of the
-   name that the [Let_cont] binds: in [let_cont k (x) = cont k () in
-   apply f -> k] the [k] that is applied is the one bound outside, and
-   the call returns to the one bound here. The validation gives every
-   binder a name of its own in its next round
-   (FlambdaRenameApartSpec.rename_apart), and its comparison is up to
-   bound names.
-
-   What the pass asks ([wrap_return]):
-   - that the handler is not an exception handler, that its parameters
-     are distinct, and that it does not use the parameter
-     (FlambdaNormaliseSpec.var_free_b, which may say that a variable is
-     used when it is not, never the reverse);
-   - that every mention of [k] in the body of the [Let_cont] is an
-     application of [k] or the return continuation of a call
-     ([only_applied_or_returned_to]): no call raises to [k], no trap
-     action names it, and no [Let_cont] inside binds [k] again. The
-     bodies of code are not looked into: code runs with its own
-     continuations, and a [k] there is not this one;
-   - that [k] is mentioned twice at least ([uses_of]). Where the one
-     mention of [k] is a call that returns to it, Simplify inlines the
-     handler in the wrapper that it makes, which gives the term back
-     with other names, and the pass leaves such a term as it is.
-     Where no call returns to [k] the pass does what the two passes
-     named above do.
-   The positions are tried from the last to the first, and the pass
-   stops at the first parameter that it removes ([wrap_from]): the
-   wrappers bind [k] again, so the pass would refuse the next. The
-   other parameters that are not used are removed in the rounds that
-   follow, by the two passes named above: once the wrappers have names
-   of their own, no call returns to [k]. Every non-recursive
-   [Let_cont] of the term is looked at, the innermost first
-   ([wrap_returns]). The handlers of recursive continuations and the
-   bodies of code are not gone into:
-   FlambdaNormaliseSpec.rewrite_code and [rewrite_rec_handlers] take a
-   pass there.
-
-   The result refines the term ([wrap_returns_refines_statement]),
-   under all environments. Nothing is asked of the names of the term
-   beyond what the pass checks itself. It is stated as a refinement
-   and not as an equivalence: the machine tests the kind of a value
-   where a handler is applied, and the test of the parameter that is
-   removed goes with it where an [Apply_cont] applied [k]. (Where a
-   call returned to [k] the wrapper makes the test.)
-
-   Renaming: the functions here compare names by equality only and
-   make none. The pass commutes with every renaming and keeps scope;
-   those two statements are in FlambdaValidatorEquivarianceSpec.v and
-   in FlambdaStaticsScopeSpec.v.
-
-   The proofs are in FlambdaWrapReturnsProofs.v, which needs no
-   review. *)
+   The pass commutes with renaming ([wrap_returns_equivariant_statement],
+   FlambdaValidatorEquivarianceSpec.v) and keeps scope
+   ([wrap_returns_keeps_scope_statement], FlambdaStaticsScopeSpec.v). The
+   proofs are in FlambdaWrapReturnsProofs.v, and the README.md of
+   middle_end/flambda2/rocq/ explains the terms used here. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -141,7 +71,8 @@ Definition trap_free_of (k : continuation) (ac : apply_cont) : bool :=
   end.
 
 (* Every mention of [k] in a term is an application of [k] or the
-   return continuation of a call, and [k] is not bound again. *)
+   return continuation of a call, and [k] is not bound again. The bodies of
+   code are not looked into: code runs with its own continuations. *)
 Fixpoint only_applied_or_returned_to (k : continuation) (e : expr)
     {struct e} : bool :=
   match e with
@@ -169,11 +100,10 @@ with handler_only_applied_or_returned_to (k : continuation)
   | Handler _ _ handler => only_applied_or_returned_to k handler
   end.
 
-(* How many times a term applies [k] or has a call that returns to
-   [k]. *)
 Definition one_if_same (k k' : continuation) : nat :=
   if Pos.eqb k' k then 1 else 0.
 
+(* How many times a term applies [k] or has a call that returns to [k]. *)
 Fixpoint uses_of (k : continuation) (e : expr) {struct e} : nat :=
   match e with
   | Let _ _ _ body | Let_set_of_closures _ _ _ body => uses_of k body
@@ -195,10 +125,9 @@ with uses_in_handler (k : continuation) (h : continuation_handler)
   | Handler _ _ handler => uses_of k handler
   end.
 
-(* What a call that returned to [k] returns to once the handler of [k]
-   has lost its parameter at position [i]: a handler with the
-   parameters and the kinds that the handler of [k] had, which applies
-   [k] to its parameters but that one. *)
+(* The handler of the wrapper, for [k] without its parameter at position
+   [i]: it has the parameters and the kinds of the old handler of [k], and
+   applies [k] to its parameters but that one. *)
 Definition wrapper (k : continuation) (i : nat) (params : list variable)
     (metadata : handler_metadata) : continuation_handler :=
   Handler params metadata
@@ -207,9 +136,9 @@ Definition wrapper (k : continuation) (i : nat) (params : list variable)
           ac_args := map Var (drop_nth i params);
           ac_trap_action := None |}).
 
-(* Every application of [k] without its argument at a position, and
-   every call that returns to [k] under a [Let_cont] that binds [k] to
-   the handler [w]. *)
+(* The term with the argument at position [i] removed from every
+   application of [k], and every call that returns to [k] put under a
+   [Let_cont] that binds [k] to the handler [w]. *)
 Fixpoint wrap_uses (k : continuation) (i : nat) (w : continuation_handler)
     (e : expr) {struct e} : expr :=
   match e with
@@ -242,10 +171,9 @@ with wrap_uses_in_handler (k : continuation) (i : nat)
   end.
 
 (* The handler [h] of [k] and the body of its [Let_cont] without the
-   parameter at position [i], which [h] does not use: the applications
-   of [k] in the body lose the argument, and the calls that return to
-   [k] return to a wrapper. An exception handler is left as it is, and
-   so is a continuation that is mentioned once only. *)
+   parameter at position [i], which [h] does not use. A [k] that is used
+   once is left as it is: where that use is a call, Simplify inlines the
+   handler into its wrapper and gets back the term, up to names. *)
 Definition wrap_return (i : nat) (k : continuation)
     (h : continuation_handler) (body : expr)
     : option (continuation_handler * expr) :=
@@ -272,7 +200,10 @@ Definition wrap_return (i : nat) (k : continuation)
     end
   end.
 
-(* The same for the last position below [i] at which it can be done. *)
+(* [wrap_return] at the highest position below [i] at which it applies.
+   The search stops at the first removal. Where that removal makes a
+   wrapper, the wrapper binds [k] again, so [wrap_return] would refuse the
+   new body. *)
 Fixpoint wrap_from (i : nat) (k : continuation) (h : continuation_handler)
     (body : expr) : continuation_handler * expr :=
   match i with
@@ -284,9 +215,10 @@ Fixpoint wrap_from (i : nat) (k : continuation) (h : continuation_handler)
     end
   end.
 
-(* The pass: every non-recursive [Let_cont] of a term, its handler and
-   its body first. The handlers of recursive continuations and the
-   bodies of code are left as they are. *)
+(* The pass tries every non-recursive [Let_cont] after its handler and its
+   body. It does not search recursive handlers or the bodies of code for a
+   [Let_cont] to rewrite; the validation uses [rewrite_rec_handlers] and
+   FlambdaNormaliseSpec.rewrite_code there. *)
 Fixpoint wrap_returns (e : expr) {struct e} : expr :=
   match e with
   | Let x kind d body => Let x kind d (wrap_returns body)
@@ -303,6 +235,8 @@ Fixpoint wrap_returns (e : expr) {struct e} : expr :=
   | Apply _ | Apply_cont _ | Switch _ _ | Invalid => e
   end.
 
-(* The result refines the term, under all environments. *)
+(* The result refines the term, under all environments. It is not an
+   equivalence: the machine tests the kind of the arguments where a handler
+   is applied, and an [Apply_cont] that loses an argument loses its test. *)
 Definition wrap_returns_refines_statement : Prop :=
   ∀ e : expr, expr_refines e (wrap_returns e).

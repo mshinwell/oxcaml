@@ -26,215 +26,34 @@
  ******************************************************************************)
 
 
-(* Unboxing a parameter of a continuation that is read under a test,
-   with a constant given where there is nothing to read: a
-   normalisation that refines. It is what the unboxing of a variant
-   needs.
+(* Unboxing continuation parameters that a handler reads under a test.
+   It is a normalisation that refines.
 
    This file is to be reviewed: [unbox_variant_params] and what it is
    made of, and the statement. The validation runs the pass in the
    first phase of its normalisation of the term before
    (FlambdaValidateSpec.normalise_expr_params).
 
-   FlambdaUnboxParamsSpec.v makes a parameter of the [Let] that a
-   handler begins with, where that [Let] reads a box which is a
-   parameter and every application gives a box that the term shows.
-   That is not enough for a variant. The handler of a join of [None]
-   and [Some x] begins with [Is_int] of its parameter, which that pass
-   unboxes, and then goes by a [Switch] to a continuation that begins
-   with the load of the field; and one application gives the constant
-   [None], which has no field. Simplify unboxes such a parameter
-   ([Unboxing_epa.compute_extra_args_for_variant]): the application
-   that gives a block gives its field, and the one that gives a
-   constant constructor gives a constant in its place, [poison] of the
-   kind of the field ([access_kind_and_poison_const]); for the tag, 0
-   ([Tag.Scannable.zero]); for the constant constructor of an
-   application that gives a block, 0 as well ([extra_arg_for_ctor]).
+   The pass is made as FlambdaUnboxParamsSpec.unbox_known_params is,
+   with four differences that the handler of a variant needs. The [Let]
+   that reads a parameter need not be the first thing in the handler,
+   and [next_read] chooses the read to try. For a read below the head,
+   [extend_args_certain] gives a constant, as
+   [Unboxing_epa.compute_extra_args_for_variant] does, where the tests
+   of the box show that the application does not come to the read, or
+   where [no_value_on] shows that the primitive has no value on the
+   argument. A load stops the pass where the applications that may come
+   to it give blocks of two known tags ([loads_of_two_tags]). Other
+   reads of the same parameter by the same primitive are shared where
+   [shares_reads] allows it. The pass stops at the first read that it
+   cannot make a parameter.
 
-   [unbox_variant_params] is made as the other pass is, with the
-   differences below. It is not the other pass and more: it takes the
-   reads in an order of its own and stops at the first that it cannot
-   make a parameter, so it may leave a handler of which the other
-   pass makes the first read a parameter (below, at what stops it).
-
-   - The [Let] need not be the first thing in the handler. It is the
-     first, going down the handler, that reads a box which is a
-     parameter ([first_read]): through the bodies of [Let]s, and
-     through the bodies and then the handlers of non-recursive
-     [Let_cont]s, as long as no binder on the way binds the parameter
-     read or the variable of the [Let]. The variable must not be free
-     in the handler ([var_free_b]): it becomes a parameter, in scope
-     in all of the handler. The [Let] is removed where it is and its
-     variable is the new parameter, the last.
-
-   - The reads are taken in an order ([next_read]): first a [Get_tag],
-     then an [Untag_immediate], then an [Is_int], then the loads and
-     the unboxings, each sort from the top of the handler down. That
-     is the order of Simplify's new parameters for a variant: the tag,
-     the constant constructor, whether the value is an immediate, then
-     the fields ([Unboxing_epa.add_extra_params_and_args], each
-     parameter put before those already there, the fields first). The
-     body of a [Let_cont] is gone into before its handler: the front
-     end puts the continuation of the first arm of a match outermost,
-     and Simplify's parameters for the fields are those of the last
-     tag first. Below a load, a load of the same box at a greater
-     field is taken before it ([first_read], with [loads_above]):
-     Simplify's parameters for the fields of a block are those of the
-     last field first, and the front end loads the fields of a
-     constructor from the first.
-
-   - Where the [Let] is not the first thing in the handler
-     ([extend_args_certain]), an application gets as its new argument:
-     a constant of the kind of the [Let] in place of what the read
-     would give ([dummy_of], as Simplify gives: [poison]; or, at the
-     kind of naked immediates, 0 for [Get_tag], for [Is_int], and
-     for the [Untag_immediate] of a box of which the handler also
-     reads [Is_int], which is the constant constructor of a variant
-     ([extra_arg_for_ctor], [extra_arg_for_is_int]); a box that is
-     untagged and not so tested is a number, for which Simplify gives
-     [poison], [Unboxers.Immediate]), if the application does not
-     come to the read ([never_reads], below);
-     otherwise the constant that the term shows the primitive to give,
-     if that is of the kind of the [Let]; or the field of a block that
-     a [Let] in scope made, for a load at the kind of values; or the
-     number in a box that a [Let] in scope made, for the unboxing of
-     such a box at the kind of the number; or the number that a [Let]
-     in scope tagged, for the untagging at the kind of naked
-     immediates ([certain_projection]); or,
-     where the primitive has no value on the argument for the
-     parameter read, that constant again. The
-     primitive is known to have no value ([no_value_on]) where it is a
-     load or [Get_tag] and the argument is a constant, and where it is
-     [Untag_immediate] and the argument is a variable that a [Let] in
-     scope made a block, or a symbol, which is never an immediate.
-     Where the [Let] is the first thing in the
-     handler ([head_read]) the argument is the one of the other pass
-     ([extend_args]).
-
-   - A load is not made a parameter where the applications that may
-     come to it give blocks of more than one tag
-     ([loads_of_two_tags]), and the pass stops there. For a variant
-     Simplify makes the parameters for the fields tag by tag
-     ([fields_by_tag] of [Unboxing_types.decision]) and gives the
-     parameter unboxed the type of a variant that has, at each tag,
-     those of that tag ([Build_unboxing_denv.denv_of_decision]); a
-     load in the handler is replaced by one of them only where that
-     type gives one ([Simplify_unary_primitive]'s
-     [simplify_immutable_block_load]), which it does where the tag is
-     known. Where blocks of two tags come to a load, no [Switch] on
-     the tag having been gone through, the load stays, its box stays
-     a parameter and the applications give the blocks as they did.
-     The tags are those of the arguments that a [Let] in scope or a
-     [Let_static] made a block (FlambdaBlockLoadSpec.known_block_of),
-     in the applications that the term does not show to be kept from
-     the load ([never_reads], with the tests of the same box, as for
-     the constant above); an argument that is not such a block has
-     no tag here.
-
-   - Where a read is made a parameter, the other [Let]s of the handler
-     that read the same parameter by the same primitive become [Let]s
-     of the variable of the read ([with_reads_shared], by
-     [share_reads]): Simplify has one parameter for what a handler
-     reads in several places. Below such a [Let], a unary primitive
-     applied to its variable and a [Switch] on it are of the variable
-     of the read; so a read of what was read twice is a read of the
-     new parameter, and a test that was made twice is one test for
-     [never_reads]. The rounds of the validation then follow those
-     [Let]s and remove them. Loads are shared only where the tags
-     that are known for them, taken together, do not differ
-     ([shares_reads], which is [loads_of_two_tags] of the read with
-     the others shared): Simplify's parameters for the fields of a
-     variant are tag by tag, so the loads of one field under two
-     tags are two parameters. The tags are those above: of the
-     arguments that the term shows to be blocks that were made, in
-     every application but those that it shows to come to none of
-     the loads. An argument that is not such a block has no tag
-     here, so loads are shared also where no tag is known, or one,
-     and blocks of other tags may then come to them. The test
-     chooses what is shared and nothing more: the refinement does
-     not rest on it. Where the loads are not shared the read is
-     taken alone.
-
-   An application does not come to a read ([never_reads]) where the
-   term shows it by the constants that the application gives. The
-   parameters that it gives a constant naked immediate are known
-   ([known_immediates]): whether the value is an immediate and its
-   tag, once those are parameters. Of them, only the tests of the box
-   read are used ([tests_of]): the parameters that the pass itself
-   made from [Get_tag], [Is_int] or [Untag_immediate] of the
-   parameter read, or of a parameter that the parameter read was
-   itself read from. Simplify gives [poison] for the fields of a
-   block of another tag and for everything under a value that is not
-   there, and the field itself wherever the block is there, whatever
-   else the application shows of the path that the handler takes: a
-   pair [(0, false)] given to a handler that reads the first field
-   only where the second is [true] is given 0 for it. In the handler
-   each [Switch] on one of them is replaced by the arm that it goes
-   to ([take_arms]), and
-   the continuations that nothing then applies are removed
-   (FlambdaUnusedContsSpec.remove_unused_conts); if what is left of
-   the handler is what is left of the handler without the read, up to
-   bound names (FlambdaCompareSpec.expr_eqb), the read was in a
-   continuation that this application does not reach. That is how the
-   application that gives a block of one tag gives [poison] for the
-   fields of another: the front end's load says nothing of the tag,
-   so it has a value on any block that has the field, and only the
-   [Switch] on the tag keeps it from being read.
-
-   Why that constant may be given. The new parameter
-   is read only below the place of the [Let] that was removed. In the
-   term before, a run that comes to that place evaluates the
-   primitive on the parameter read, which no binder on the way has
-   bound again, so it is the value that the application gave. The
-   constant is given in two cases. In the first, the primitive has no
-   value on the argument of the application: such a run of the term
-   before is undefined when it comes to the place of the [Let], and a
-   refinement asks nothing of the term after; a run that does not
-   come to that place does not look at the new parameter. In the
-   second, the application does not come to the read: the handler and
-   the handler without the read are equivalent under the constants
-   that the application gives, since each is equivalent to what is
-   left of it (the two rewrites are equivalences where a variable has
-   the number it is known to have) and the two that are left are the
-   same up to bound names. So nothing is claimed of what a primitive
-   does with [poison], and the statement has no premise: the constant
-   could be any constant of the kind. It has to be of that kind: a
-   handler is applied only to values of the kinds of its parameters
-   (FlambdaControlFlowSpec.apply_cont_value), and the run of the term
-   before, which may never come to the [Let], does not test anything
-   there. That is also why, under a test, the argument given must be
-   known to be of the kind of the [Let] whether or not the primitive
-   has a value on the box: the field of a block that [Make_block]
-   made is of the kind of values, the number in a box that
-   [Box_number] made is of the kind of the box, and the number that
-   [Tag_immediate] tagged is a naked immediate, as each primitive
-   tested when it made the block, the box or the tagged immediate; of
-   a field of a static block nothing is tested, so a symbol is not
-   taken as a known block here.
-
-   What stops it for a parameter: what stops the other pass; a load
-   to which blocks of more than one tag may come; and,
-   under a test, an application that may come to the read and whose
-   argument is neither known in one of these ways nor one on which
-   the primitive has no value. It stops at the first read that it
-   cannot make a parameter, and does not look for another. A load
-   that is taken before the load that the handler begins with is not
-   the first thing in the handler, and is given arguments that are
-   certain. So where
-   a handler begins with the load of a field of one parameter and
-   then reads the tag of another, and an application gives a block
-   that is known for the first and nothing that is known for the
-   second, the other pass makes the load a parameter and this one
-   makes none: the tag comes first in its order.
-
-   The result refines the term
-   ([unbox_variant_params_refines_statement]), under all
-   environments; so the pass is for the term before Simplify. It
-   makes no name. FlambdaUnboxVariantsRenameSpec.v has the statements
-   that it commutes with a renaming and that it keeps scope.
-
-   The proofs are in FlambdaUnboxVariantsProofs.v, which needs no
-   review. *)
+   The result refines the term under all environments
+   ([unbox_variant_params_refines_statement]): the pass is for the term
+   before Simplify. FlambdaUnboxVariantsRenameSpec.v states that it
+   commutes with renaming and keeps scope. The README.md of
+   middle_end/flambda2/rocq/ explains these terms. The proofs, in
+   FlambdaUnboxVariantsProofs.v, need no review. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
@@ -249,11 +68,13 @@ Import ListNotations.
 (* The argument for a parameter that is read under a test                   *)
 (* ======================================================================== *)
 
-(* The constant given where there is nothing to read, of the kind of
-   the [Let] that read: what Simplify gives. [variant] says whether
-   the box read is also tested by [Is_int]: its untagging is then the
-   constant constructor of a variant, and otherwise that of a
-   number. *)
+(* The constant given in the place of a read: 0 at the kind of naked
+   immediates for [Get_tag], [Is_int], and the untagging of a box that
+   the handler also tests by [Is_int] ([variant]); otherwise [poison] of
+   the kind given. Simplify gives the same in
+   [Unboxing_epa.compute_extra_args_for_variant] ([Tag.Scannable.zero],
+   [extra_arg_for_is_int], [extra_arg_for_ctor],
+   [access_kind_and_poison_const], [Unboxers.Immediate]). *)
 Definition dummy_of (variant : bool) (p : unary_primitive)
     (kind : flambda_kind) : const :=
   match p with
@@ -269,8 +90,8 @@ Definition dummy_of (variant : bool) (p : unary_primitive)
   end.
 
 (* Whether the term shows that the primitive has no value on the
-   argument: a load or [Get_tag] of a constant, the untagging of what a
-   [Let] in scope made a block, or of a symbol. *)
+   argument: a load or [Get_tag] of a constant, or the untagging of a
+   symbol or of a variable that a [Let] in scope made a block. *)
 Definition no_value_on (known : facts) (p : unary_primitive) (arg : simple)
     : bool :=
   match p, arg with
@@ -281,7 +102,8 @@ Definition no_value_on (known : facts) (p : unary_primitive) (arg : simple)
   end.
 
 (* The field that a load not marked [Mutable] reads, at the kind of
-   values, of a block that a [Let] in scope made. *)
+   values, of a block that a [Let] in scope made. A static block is not
+   used, as nothing tests the kinds of its fields. *)
 Definition made_field (known : facts) (p : unary_primitive)
     (kind : flambda_kind) (arg : simple) : option simple :=
   match p, arg with
@@ -292,10 +114,9 @@ Definition made_field (known : facts) (p : unary_primitive)
   | _, _ => None
   end.
 
-(* The number in a box that a [Let] in scope made, for the unboxing of
-   a box of that sort, at the kind of the number; and the number that
-   a [Let] in scope tagged, for the untagging, at the kind of naked
-   immediates. *)
+(* The number in a box that a [Let] in scope made, for its unboxing at
+   the kind of the number, or the number that a [Let] in scope tagged,
+   for its untagging at the kind of naked immediates. *)
 Definition made_number (known : facts) (p : unary_primitive)
     (kind : flambda_kind) (arg : simple) : option simple :=
   match p, arg with
@@ -310,10 +131,9 @@ Definition made_number (known : facts) (p : unary_primitive)
   | _, _ => None
   end.
 
-(* What the primitive gives of the argument, where the term shows it and
-   shows that it is of the kind given: a constant of that kind, the
-   field of a block that was made, or the number that was put in a box
-   or tagged. *)
+(* What the primitive certainly gives of the argument, at the kind
+   given: a constant of that kind from [projection_of], or else what
+   [made_field] or [made_number] gives. *)
 Definition certain_projection (known : facts) (p : unary_primitive)
     (kind : flambda_kind) (arg : simple) : option simple :=
   match projection_of known p arg with
@@ -337,13 +157,14 @@ Fixpoint known_immediates (params : list variable) (args : list simple)
   | _, _ => []
   end.
 
-(* What is known of the variables that are not bound again. *)
+(* What is known of the variables that [bound] does not bind again. *)
 Definition forget_immediates (bound : list variable)
     (consts : list (variable * Z)) : list (variable * Z) :=
   filter (fun entry => negb (among (fst entry) bound)) consts.
 
-(* The expression with each [Switch] on a variable whose number is
-   known replaced by the arm that it goes to. *)
+(* The expression with a [Switch] on a variable whose number is known
+   replaced by its arm for that number, if it has one. The handlers of
+   a recursive [Let_cont] are left as they are. *)
 Fixpoint take_arms (consts : list (variable * Z)) (e : expr) : expr :=
   match e with
   | Let y kind d body =>
@@ -371,27 +192,25 @@ Fixpoint take_arms (consts : list (variable * Z)) (e : expr) : expr :=
   | Switch (Symbol _ | Const _) _ | Apply _ | Apply_cont _ | Invalid => e
   end.
 
-(* Whether a handler and the handler without one of its reads are the
-   same, up to bound names, once the arms that an application takes
-   are taken and the continuations that nothing then applies are
-   removed: the application does not come to the read. *)
+(* Whether the numbers [consts] that an application gives show that it
+   does not come to a read: [expr_eqb] accepts the handler and the
+   handler without the read once [take_arms] and [remove_unused_conts]
+   have run on both. *)
 Definition never_reads (consts : list (variable * Z))
     (handler without : expr) : bool :=
   expr_eqb [] []
     (remove_unused_conts (take_arms consts handler))
     (remove_unused_conts (take_arms consts without)).
 
-(* What is known of the variables given, and of no other. *)
+(* What is known of the variables [tests], and of no other. *)
 Definition only_of (tests : list variable) (consts : list (variable * Z))
     : list (variable * Z) :=
   filter (fun entry => among (fst entry) tests) consts.
 
 (* The arguments of an application with one more, the last: the
-   constant of [dummy_of], if the application does not come to the
-   read, given the handler and the handler without the read, by the
-   constants that it gives to the parameters [tests]; otherwise
-   what [p] certainly gives of the argument at position [i]; or, if it
-   has no value on it, the constant again. *)
+   constant of [dummy_of] if [never_reads] holds by the numbers given to
+   [tests]; otherwise [certain_projection] of the argument at position
+   [i]; or else that constant again, if [no_value_on] holds. *)
 Definition extend_args_certain (variant : bool)
     (tests params : list variable) (handler without : expr) (known : facts)
     (i : nat) (p : unary_primitive) (kind : flambda_kind)
@@ -414,7 +233,8 @@ Definition extend_args_certain (variant : bool)
 (* ======================================================================== *)
 
 (* A [Let] that reads a box: its variable and its kind, the primitive,
-   where the parameter read is, and the expression without the [Let]. *)
+   the position of the parameter read, and the expression without the
+   [Let]. *)
 Record read : Type := Read {
   read_variable : variable;
   read_kind : flambda_kind;
@@ -423,8 +243,8 @@ Record read : Type := Read {
   read_without : expr
 }.
 
-(* The sorts of reads, in the order in which they are made
-   parameters. *)
+(* The sorts of reads, in the order in which [next_read] takes them;
+   [reads_any] takes every sort. *)
 Definition reads_tag (p : unary_primitive) : bool :=
   match p with
   | Get_tag => true
@@ -451,10 +271,9 @@ Definition reads_contents (p : unary_primitive) : bool :=
 
 Definition reads_any (p : unary_primitive) : bool := true.
 
-(* Whether a [Let] of [f] to [d] reads, by a primitive that is wanted,
-   a box which is one of the parameters, neither it nor [f] being among
-   the variables bound on the way: the primitive, and where the
-   parameter is. *)
+(* The primitive and the position of the parameter, where a [Let] of [f]
+   to [d] reads a parameter by a primitive of [reads_a_box] that is
+   [wanted], and neither that parameter nor [f] is in [bound]. *)
 Definition param_read (wanted : unary_primitive -> bool)
     (params bound : list variable) (f : variable) (d : named)
     : option (unary_primitive * nat) :=
@@ -484,20 +303,21 @@ Definition load_read (d : named) : option (variable * Z) :=
   | _ => None
   end.
 
-(* Whether a primitive is a load of a field above the one given. *)
+(* Whether a primitive is a load of a field greater than [field]. *)
 Definition loads_above (field : Z) (p : unary_primitive) : bool :=
   match p with
   | Block_load _ _ field' => (field <? field')%Z
   | _ => false
   end.
 
-(* The first [Let] that reads a parameter by a primitive that is
-   wanted, going down the expression through the bodies of [Let]s and
-   through the bodies, then the handlers, of non-recursive [Let_cont]s;
-   [bound] is what the binders passed on the way bind. Where that
-   [Let] is a load, the first load of the same parameter at a greater
-   field that is found in the same way below it is taken in its
-   place, and so on down. *)
+(* The first [Let] that reads a parameter by a [wanted] primitive,
+   going down through the bodies of [Let]s and the bodies, then the
+   handlers, of non-recursive [Let_cont]s; [bound] is what the binders
+   on the way bind. Below a load, a load of the same parameter at a
+   greater field is taken in its place, and so on down. As the front
+   end puts the continuation of the first arm of a match outermost and
+   loads the fields of a constructor from the first, the fields come in
+   Simplify's order: of the last tag and the last field first. *)
 Fixpoint first_read (wanted : unary_primitive -> bool)
     (params bound : list variable) (e : expr) : option read :=
   match e with
@@ -543,8 +363,10 @@ Fixpoint first_read (wanted : unary_primitive -> bool)
     None
   end.
 
-(* The read that is made a parameter next: of the first sort that the
-   handler has a read of. *)
+(* The read to try next: the first [Get_tag] that [first_read] finds,
+   else the first [Untag_immediate], else [Is_int], else a load or an
+   unboxing. That is the order of Simplify's new parameters for a
+   variant ([Unboxing_epa.add_extra_params_and_args]). *)
 Definition next_read (params : list variable) (handler : expr)
     : option read :=
   match first_read reads_tag params [] handler with
@@ -560,10 +382,8 @@ Definition next_read (params : list variable) (handler : expr)
     end
   end.
 
-(* No fewer than the [Let]s that [first_read] may come to: more reads
-   than that are not made parameters. A binding of a set of closures
-   is counted as a [Let] is, with what is under it, though
-   [first_read] stops there. *)
+(* A bound on the number of reads that [unbox_reads] makes parameters,
+   no smaller than the number of [Let]s that [first_read] may come to. *)
 Fixpoint lets_in (e : expr) : nat :=
   match e with
   | Let _ _ _ body | Let_set_of_closures _ _ _ body => S (lets_in body)
@@ -578,10 +398,11 @@ Fixpoint lets_in (e : expr) : nat :=
 (* The pass                                                                 *)
 (* ======================================================================== *)
 
-(* The [Let_cont] of [k] with the read made a parameter, if the handler
-   may take its variable, that variable is not free in the handler, and
-   FlambdaUnboxParamsSpec.extend_applications_by gives every
-   application in [body] its argument by [extend]. *)
+(* The parameters with the variable of the read added last, the metadata
+   with its kind, the handler without the read, and [body] with the
+   applications of [k] extended by [extend]; nothing unless [may_take]
+   allows the variable, it is not free in the handler, and every
+   extension succeeds (FlambdaUnboxParamsSpec.extend_applications_by). *)
 Definition unbox_read
     (extend : facts -> list simple -> option (list simple)) (known : facts)
     (k : continuation) (params : list variable) (metadata : handler_metadata)
@@ -609,34 +430,29 @@ Definition tested_is_int (params : list variable) (i : nat) (handler : expr)
 Definition reads_test (p : unary_primitive) : bool :=
   reads_tag p || reads_constant_constructor p || reads_is_int p.
 
-(* The positions of the parameter at position [i] and of the
-   parameters that it was read from, one after the other, given for
-   each parameter that the pass made the positions of its own. *)
+(* The positions of the parameter at position [i] and of the parameters
+   that it was read from, as [above] records them for each parameter
+   that the pass made. *)
 Fixpoint boxes_of (i : nat) (above : list (nat * list nat)) : list nat :=
   match above with
   | [] => [i]
   | (j, boxes) :: above => if Nat.eqb i j then boxes else boxes_of i above
   end.
 
-(* The tests of the parameter at position [i], and of the parameters
-   that it was read from: of the parameters that the pass made from a
-   test, each with the position that it read, those that read one of
-   those positions. *)
+(* The parameters that the pass made from a test of the parameter at
+   position [i], or of one that it was read from; [made] gives each
+   with the position that it read. [never_reads] uses only these, as
+   Simplify gives a field wherever its block is there. *)
 Definition tests_of (i : nat) (made : list (variable * nat))
     (above : list (nat * list nat)) : list variable :=
   map fst
     (filter (fun entry => existsb (Nat.eqb (snd entry)) (boxes_of i above))
        made).
 
-(* The numbers that [tag_of] gives for the applications of [k] in an
-   expression, one after the other, with what is known at each: the
-   applications are those that
-   FlambdaUnboxParamsSpec.extend_applications_by extends, and what is
-   known at each is what it is there. That function gives nothing at a
-   binding of a set of closures; the applications under one are here
-   too, with what is known as it is in a handler whose parameters are
-   the variables of the binding
-   (FlambdaUnboxParamsSpec.facts_under_params). *)
+(* The numbers that [tag_of] gives at the applications of [k] in an
+   expression, with what is known at each: those that
+   FlambdaUnboxParamsSpec.extend_applications_by extends, and those
+   under a binding of a set of closures, where it gives nothing. *)
 Definition tags_at_apply_cont (tag_of : facts -> list simple -> list Z)
     (known : facts) (k : continuation) (ac : apply_cont) : list Z :=
   if Pos.eqb (ac_continuation ac) k then tag_of known (ac_args ac) else [].
@@ -670,12 +486,10 @@ with tags_given_in_handler (tag_of : facts -> list simple -> list Z)
     tags_given tag_of (facts_under_params known params) k handler
   end.
 
-(* The tag of the block that an application gives for the parameter at
-   position [i], where the term shows the argument to be a block that
-   was made and does not show the application to be kept from the
-   read, given the handler and the handler without the read, by the
-   constants that it gives to the parameters [tests]: that tag alone,
-   and otherwise nothing. *)
+(* The tag of the block that the argument at position [i] is known to
+   be (FlambdaBlockLoadSpec.known_block_of), as a list; none if no block
+   is known or if [never_reads] shows that the application does not
+   come to the read. *)
 Definition tag_read (tests params : list variable) (handler without : expr)
     (i : nat) (known : facts) (args : list simple) : list Z :=
   match nth_error args i with
@@ -706,9 +520,12 @@ Definition reads_field (p : unary_primitive) : bool :=
   end.
 
 (* Whether the read is a load to which blocks of more than one tag may
-   come: the applications of [k] in [body] that may come to it give,
-   for the parameter read, blocks that were made and that are not all
-   of one tag. *)
+   come, by [tag_read] at the applications of [k] in [body]. Simplify
+   makes the parameters for the fields of a variant tag by tag
+   ([fields_by_tag] of [Unboxing_types.decision]), and replaces a load
+   by one of them only where the tag is known
+   ([Build_unboxing_denv.denv_of_decision],
+   [simplify_immutable_block_load]). *)
 Definition loads_of_two_tags (known : facts) (k : continuation)
     (tests params : list variable) (handler body : expr) (r : read) : bool :=
   reads_field (read_primitive r)
@@ -719,8 +536,7 @@ Definition loads_of_two_tags (known : facts) (k : continuation)
                 (read_position r))
              known k body)).
 
-(* Whether a [Let] is of a variable to the primitive [p] applied to
-   [x]. *)
+(* Whether [d] is the primitive [p] applied to [x]. *)
 Definition reads_same (p : unary_primitive) (x : variable) (d : named)
     : bool :=
   match d with
@@ -729,8 +545,8 @@ Definition reads_same (p : unary_primitive) (x : variable) (d : named)
   | _ => false
   end.
 
-(* A unary primitive applied to one of the variables [same], applied
-   to [f] in its place. *)
+(* [d] with [f] in the place of its argument, if [d] is a unary
+   primitive applied to one of the variables [same]. *)
 Definition read_of_same (f : variable) (same : list variable) (d : named)
     : named :=
   match d with
@@ -739,14 +555,12 @@ Definition read_of_same (f : variable) (same : list variable) (d : named)
   | _ => d
   end.
 
-(* The expression with every other [Let] of a variable to the primitive
-   [p] applied to [x] made a [Let] of that variable to [f], going down
-   through the bodies of [Let]s and of bindings of sets of closures,
-   and through the handlers and the bodies of non-recursive
-   [Let_cont]s, as far as neither [x] nor [f] is bound again. [same]
-   is the variables so bound that are in scope:
-   each holds what [f] holds, so a unary primitive applied to one of
-   them is applied to [f], and a [Switch] on one of them is on [f]. *)
+(* The expression with every [Let] of a variable to [p] applied to [x]
+   made a [Let] of that variable to [f], going down through the bodies
+   of [Let]s and of bindings of sets of closures, and through the
+   handlers and bodies of non-recursive [Let_cont]s, until [x] or [f]
+   is bound again. [same] is the variables so bound that are in scope:
+   a unary primitive or a [Switch] on one of them is made one on [f]. *)
 Fixpoint share_reads (p : unary_primitive) (x f : variable)
     (same : list variable) (e : expr) : expr :=
   match e with
@@ -778,9 +592,10 @@ Fixpoint share_reads (p : unary_primitive) (x f : variable)
     e
   end.
 
-(* The read with, if [share] says so, the other reads of the same
-   parameter by the same primitive, in what is left of the handler,
-   made [Let]s of its variable. *)
+(* The read with, if [share] holds, the other reads of the same
+   parameter by the same primitive in the rest of the handler made
+   [Let]s of its variable ([share_reads]): Simplify has one parameter
+   for what a handler reads in several places. *)
 Definition with_reads_shared (share : bool) (params : list variable)
     (r : read) : read :=
   if share
@@ -796,30 +611,24 @@ Definition with_reads_shared (share : bool) (params : list variable)
   else r.
 
 (* Whether the other reads of the same parameter by the same primitive
-   are shared with the read: always, but for loads of which, taken
-   together, [loads_of_two_tags] holds: of the applications that may
-   come to one of them, two give blocks that were made, of different
-   tags. So the loads are shared where no application is known to
-   give such a block, and where those that are known are all of one
-   tag; blocks of other tags may then come to them. *)
+   are shared with the read: unless, with them shared, the read is a
+   load of which [loads_of_two_tags] holds, as Simplify's parameters
+   for the fields of one tag are not those of another. Loads of which
+   no tag, or one, is known are shared. *)
 Definition shares_reads (known : facts) (k : continuation)
     (tests params : list variable) (handler body : expr) (r : read) : bool :=
   negb
     (loads_of_two_tags known k tests params handler body
        (with_reads_shared true params r)).
 
-(* The [Let_cont] of [k], with the reads of its parameters made
-   parameters one after the other, in the order of [next_read], as
-   long as each can be: not a load to which blocks of more than one
-   tag may come ([loads_of_two_tags]); if it is the [Let] that the
-   handler begins
-   with, as FlambdaUnboxParamsSpec.unbox_heads does it; otherwise with
-   arguments that are certain. Each is taken with the other reads of
-   the same parameter by the same primitive shared, where
-   [shares_reads] says so. [made] is the tests made parameters so
-   far, each with the position that it read, and [above], for each
-   parameter made so far, its position and those of the parameters
-   that it was read from. *)
+(* The [Let_cont] of [k] with the reads of its parameters made
+   parameters in the order of [next_read], shared where [shares_reads]
+   says so, until a load of which [loads_of_two_tags] holds or a read
+   that [unbox_read] cannot make a parameter. A read at the head of the
+   handler gets the arguments of FlambdaUnboxParamsSpec.extend_args, and
+   any other those of [extend_args_certain]. [made] and [above] keep,
+   for [tests_of], the tests made so far and where each parameter was
+   read from. *)
 Fixpoint unbox_reads (fuel : nat) (known : facts) (k : continuation)
     (made : list (variable * nat)) (above : list (nat * list nat))
     (params : list variable) (metadata : handler_metadata)

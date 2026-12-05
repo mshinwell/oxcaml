@@ -25,9 +25,7 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* Two reads of one value that the unit put in two places of its static
-   constants: the second is the variable of the first. A normalisation
-   that refines, for a unit run on its own.
+(* A rewrite that shares two reads of one variable held by static constants.
 
    This file is to be reviewed: [place_held] and [place_value], which
    say what a static constant holds at a place; [places_held], what is
@@ -37,176 +35,36 @@
    [classes_agree], what a run keeps; and the statements, the last
    eight of which are the rewrite computed on small units.
 
-   What Simplify does. A value that is computed when the unit runs is
-   a variable where the unit binds its static constants. Where an
-   exported function uses it, the closure of the function becomes a
-   symbol bound to a closure one of whose value slots holds the
-   variable; where a module exports it, the block of the module
-   becomes a symbol bound to a block one of whose fields is the
-   variable. In the code of a function such a symbol has the type of
-   what it is bound to, and the variable is not in scope there. A read
-   of the place, the projection of the value slot or the load of the
-   field, cannot become the variable, and stays: Simplify gives the
-   variable that the read binds the type of an alias of the variable
-   that the place holds
-   (simplify/simplify_unary_primitive.ml,
-   [simplify_project_value_slot] and
-   [simplify_immutable_block_load0], the case [Need_meet], by
-   [Simplify_common.simplify_projection]). A later read of a place
-   that holds the same variable, of the same symbol or of another,
-   finds the variable of the first read, which is in scope and is an
-   alias of what the place holds (the case [Known_result] of the same
-   two functions), and becomes it. So where the code of a function
-   reads a value of the module through its own closure and through
-   the block of the module, or through the closures of two functions
-   that both hold it, the term after has one read where the term
-   before has two.
+   A value that the unit computes may be held in places of the static
+   constants of one group of static bindings, for example in a value slot
+   of the closure of an exported function and in a field of the block of
+   its module. Where code reads both places and the variable of the first
+   read is in scope at the second, Simplify makes the second read that
+   variable (simplify/simplify_unary_primitive.ml,
+   [simplify_project_value_slot] and [simplify_immutable_block_load0],
+   cases [Need_meet] and [Known_result], by
+   [Simplify_common.simplify_projection]). [share_static_reads], a
+   normalisation that refines, can share such reads when the unit passes the
+   check below.
 
-   What is here. A place of a static constant is a value slot of a
-   closure or a field of a block ([static_place]). [places_held e]
-   lists, for each group of static bindings of the unit [e], outside
-   code, the places of its constants that hold a variable, each with
-   a class: the first symbol that the group binds, and the variable.
-   Two places of one class are places that one group gave one
-   variable. A lifting gives each [Let] that it lifts a group of its
-   own, and the rounds of the normalisation make one group of the
-   groups that follow one another directly
-   (FlambdaNormaliseSpec.merge_statics): that is how the closure of a
-   function and the block of its module are of one group where the
-   validation runs this pass. [share_reads] goes through the whole
-   unit, in code and in handlers too, with the reads made so far
-   ([reads_made]: a class, and the variable that a [Let] bound to a
-   read of a place of that class). A read is a [Let] of
-   [Project_value_slot] or
-   [Project_value_slot_from] of a symbol, or of a [Block_load] that is
-   not marked [Mutable] of a symbol ([read_of]). A read of a place
-   whose class has been read becomes a [Let] of the variable of that
-   read; the [Let] stays, and its variable is then an alias, which
-   other passes follow (FlambdaAliasesSpec.follow_aliases).
-   A read of a class that has not been read is kept and remembered. A
-   read is forgotten under a binder of its variable. A handler starts
-   with the reads made where it is defined, less those of its
-   parameters; the body of code starts with none; the code of a stub
-   is left as it is, as FlambdaKnownSlotsSpec.read_slots leaves it and
-   for the reason given there. Nothing else is rewritten.
+   A class is the first symbol that a group binds and a variable that the
+   group puts in places of its constants. The check [groups_hold] asks
+   that every group that binds a symbol of a class binds every symbol of
+   the class, each to a constant that holds the variable at its place;
+   the statements hold of any list of places that passes it. Since the
+   machine never binds a symbol twice, two places of one class then hold
+   the same value, where both hold one, in every state of the unit run on
+   its own.
 
-   Why it is right. The machine makes undefined the binding of a
-   symbol that is bound (FlambdaEvalSpec.eval_static_bindings),
-   and no step but that of a [Let_static] changes the static
-   environment: everything that the static environment of a state
-   binds, that of every later state of the run binds to the same
-   thing (FlambdaWellFormedSpec.run_extends_statics_statement). A
-   group is executed in one step, with one environment for its
-   variables. So if every group that binds a symbol of a class binds
-   all the symbols of the class, each to a constant that holds the
-   variable of the class at its place, then in every state of the run
-   two places of one class, where both hold a value, hold the same
-   value ([classes_agree]). That of the groups is what [groups_hold]
-   checks, of every group of the unit, in code too
-   ([group_keeps_classes_statement],
-   [classes_agree_kept_statement]). Nothing is guessed, and nothing is
-   believed of what [places_held] reads: the statements are of any
-   list that passes the check. The second read, where it has a value,
-   has then the value of the first, which its variable still holds
-   ([share_read_sound_statement]); where it has none the unit was
-   undefined. So the unit rewritten refines the unit, run on its own
-   ([share_static_reads_program_refines_statement]). It is not an
-   equivalence: a read that has no value in the unit (a load whose
-   access kind the block does not meet, or a projection that names a
-   function slot at which the closure is not) has one once it is the
-   variable of another.
+   Nothing writes the places: a store has no value on a symbol, so a unit
+   that writes a field of a static block is undefined there. If a load
+   that is not marked [Mutable] comes to have a value on a static block
+   that can be written (requests/C4-heap.md, section 2.7), the pass must
+   ask that the block it reads cannot be written (the shape of X5-2).
 
-   The check reads a constant as the machine does ([place_held]): the
-   value slot of a closure is the first that the constant lists for
-   the slot (FlambdaEvalSpec.eval_value_slots, and [lookup] where
-   the slot is projected), so a constant that lists a slot twice holds
-   at that slot what it lists first, and the second is no place
-   ([share_static_reads_slot_twice_statement]). No term that the
-   compiler builds lists a slot twice.
-
-   The function slot that a projection names is not looked at: where
-   the projection has a value, it is the value of the slot, whatever
-   function slot the closure is at ([read_of_place_statement]).
-
-   What it assumes of a write. The places are places of static
-   constants, which nothing writes: in the model a static block has no
-   mark of mutability, and a store has no value on a symbol
-   (FlambdaHeapSpec.exec_heap_primitive, the case [Block_set], which
-   has a value on a location bound to a block made [Mutable] and on
-   nothing else: [store_to_symbol_undefined_statement], of a [Let] as
-   the machine runs it, and [exec_prim_store_to_symbol_statement], of
-   the primitive). So a unit that writes a
-   field of a static block is undefined where it writes, and the
-   refinement says nothing of it; the check does not look at stores,
-   and answers of such a unit as of any other
-   ([share_static_reads_store_statement]). The pass shares only loads
-   that are not marked [Mutable]. If a symbol comes to be the address
-   of a cell that can be written (requests/C4-heap.md, section 2.7),
-   a field of a static block made [Mutable] may change after its
-   group has run. The invariant is then of the places that nothing
-   writes: the value slots of a static closure, and the fields of a
-   static block that is not made [Mutable]. Of a cell at a location a
-   load that is not marked [Mutable] has no value on a block made
-   [Mutable] (FlambdaHeapSpec.load_allowed; decision 4 of that
-   request). The pass stays as it is only if the same is said of a
-   cell at a symbol. If a load that is not marked [Mutable] comes to
-   have a value on a static block that can be written, the pass must
-   ask that the block is not one, and its statement must not be what
-   gives such a load a meaning (the shape of X5-2, DECISIONS.md).
-
-   The same holds of a unit that imports symbols, run from the static
-   environment of its imports
-   ([share_static_reads_refines_imports_statement]), and nothing is
-   asked of the imports: an imported symbol is bound to something of
-   which the model knows no contents (FlambdaValueSpec.v,
-   [Static_imported]), so no place of it holds a value, and two
-   places of one class agree there for nothing. If an import comes to
-   have contents (requests/C5-imports-with-contents.md), that
-   statement is to ask that the imports bind no symbol of a class,
-   as FlambdaKnownSymbolsSpec.fold_known_unit_refines_imports_statement
-   asks of the symbols that it folds. The contents that a [.cmx] file
-   gives are not in that environment: the test tool puts them in
-   front of both terms as static bindings
-   (middle_end/flambda2/tests/tools/flsemantics.ml, [make_prefix]), a
-   group as any other to this pass, whose places hold constants and
-   symbols and no variable. It holds too of the unit followed by
-   something ([share_static_reads_refines_observed_statement]): what
-   may follow a unit (FlambdaObserversSpec.observers) binds nothing
-   static, so it passes the check, and it is the same term in the two
-   runs.
-
-   The pass puts a variable and no symbol, so a unit that passes row 4
-   of requests/C0-well-formed.md passes it once rewritten
-   ([share_static_reads_in_scope_statement]); the variable is bound by
-   a [Let] around the read, so the unit rewritten has no free variable
-   that the unit has not ([share_static_reads_keeps_scope_statement]);
-   and it commutes with renaming, the variables of the classes being
-   renamed with the term
-   ([share_static_reads_equivariant_statement]).
-
-   Two reads of one place are shared before this
-   (FlambdaShareProjectionsSpec.share_known_projections has the second
-   projection of one slot from one closure stand for the first, and
-   FlambdaCseSpec.share_known_primitives the second load of one
-   field); they are two reads of one class, and are shared here too,
-   in code and in the handlers of recursive continuations as elsewhere.
-
-   What is not here: two places that two groups gave one variable
-   ([share_static_reads_two_groups_statement]), where something stays
-   between the two groups that keeps them from being made one; the
-   elements of a static array and the contents of a static boxed
-   number that are variables; two value slots of a closure that a
-   [Let] makes with one variable in both (the closure is no symbol);
-   a place of a symbol that the unit imports; a read whose variable
-   is not in scope where the second is made (in another handler, in
-   the code of another function).
-
-   Two pairs of units given to the validation that runs this pass,
-   one that the pass makes validated and one that must be refused,
-   are computed in FlambdaSharedReadsPairsSpec.v.
-
-   The proofs are in FlambdaSharedReadsProofs.v, which needs no
-   review. *)
+   The README.md of middle_end/flambda2/rocq/ explains the terms
+   normalisation, refinement and observer. The proofs are in
+   FlambdaSharedReadsProofs.v, which needs no review. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
@@ -222,7 +80,7 @@ Import ListNotations.
 (* ======================================================================== *)
 
 (* A place of a static constant: a value slot of a closure, or a field
-   of a block, the first being field 0. *)
+   of a block, numbered from 0. *)
 Inductive static_place : Type :=
   | Place_slot (slot : value_slot)
   | Place_field (field : Z).
@@ -234,11 +92,9 @@ Definition same_place (p p' : static_place) : bool :=
   | Place_slot _, Place_field _ | Place_field _, Place_slot _ => false
   end.
 
-(* What a static constant holds at a place, read as the machine reads
-   what the constant makes: of the value slots of a closure, the first
-   that is listed for the slot; of the fields of a block, the one of
-   that number. A constant that is no closure has no value slot, and
-   one that is no block has no field. *)
+(* What a static constant holds at a place, read as the machine reads it
+   ([eval_value_slots], FlambdaEvalSpec.v): for a closure, the first entry
+   that it lists for the slot; for a block, the field of that number. *)
 Definition place_held (const : static_const) (p : static_place)
     : option simple :=
   match p, const with
@@ -282,15 +138,15 @@ Definition const_places (const : static_const) : list static_place :=
 (* What is known                                                            *)
 (* ======================================================================== *)
 
-(* What two places hold in common: the first symbol that their group
-   binds, and the variable that the group gave them both. *)
+(* A class of places: the first symbol that their group binds, and the
+   variable that the group puts in all of them. *)
 Definition place_class : Type := symbol * variable.
 
 Definition same_class (c c' : place_class) : bool :=
   Pos.eqb (fst c) (fst c') && Pos.eqb (snd c) (snd c').
 
-(* Places of symbols, each with its class. A place may be listed more
-   than once; the first is used. *)
+(* Places of symbols, each with its class. Where a place is listed more
+   than once, the first entry is used. *)
 Definition held_places : Type := list (symbol * static_place * place_class).
 
 (* The first symbol that a group binds. *)
@@ -301,9 +157,8 @@ Fixpoint first_symbol (bindings : list static_binding) : option symbol :=
   | (Bind_code _ _ | Bind_deleted_code _) :: bindings => first_symbol bindings
   end.
 
-(* A place of the constant of [s], if it holds a variable, with the
-   class of that variable in the group whose first symbol is
-   [first]. *)
+(* The entry for a place of the constant of [s], if the place holds a
+   variable; [first] is the first symbol of the group. *)
 Definition place_entry (first s : symbol) (const : static_const)
     (p : static_place) : held_places :=
   match place_held const p with
@@ -326,7 +181,8 @@ Definition group_places (bindings : list static_binding) : held_places :=
   | None => []
   end.
 
-(* The same of all the groups of an expression, outside code. *)
+(* The places of every group of an expression, in handlers but not in
+   code. *)
 Fixpoint places_held (e : expr) : held_places :=
   match e with
   | Let _ _ _ body | Let_set_of_closures _ _ _ body => places_held body
@@ -347,8 +203,8 @@ with places_held_of_handler (h : continuation_handler) : held_places :=
 (* The check                                                                *)
 (* ======================================================================== *)
 
-(* The constant that a group binds a symbol to: the first, if it binds
-   it more than once; the machine has no step for a group that does. *)
+(* The constant that a group binds [s] to: the first, if it binds [s]
+   more than once (the machine has no step for such a group). *)
 Fixpoint group_const (s : symbol) (bindings : list static_binding)
     : option static_const :=
   match bindings with
@@ -359,8 +215,8 @@ Fixpoint group_const (s : symbol) (bindings : list static_binding)
     group_const s bindings
   end.
 
-(* Whether an entry has to do with a group: the group binds its symbol,
-   or the first symbol that the group binds is that of its class. *)
+(* Whether an entry concerns a group: the group binds its symbol, or the
+   first symbol of the group is that of its class. *)
 Definition entry_meets_group (bindings : list static_binding)
     (entry : symbol * static_place * place_class) : bool :=
   let '(s, _, (first, _)) := entry in
@@ -370,9 +226,9 @@ Definition entry_meets_group (bindings : list static_binding)
      | None => false
      end.
 
-(* Whether an entry is of a group: the first symbol that the group
-   binds is that of its class, and the group binds its symbol to a
-   constant that holds the variable of its class at its place. *)
+(* Whether an entry belongs to a group: the first symbol of the group is
+   that of its class, and the group binds its symbol to a constant that
+   holds the variable of the class at its place. *)
 Definition entry_of_group (bindings : list static_binding)
     (entry : symbol * static_place * place_class) : bool :=
   let '(s, p, (first, x)) := entry in
@@ -386,10 +242,9 @@ Definition entry_of_group (bindings : list static_binding)
   | _, _ => false
   end.
 
-(* Every entry that has to do with the group is of the group. So a
-   group that binds a symbol of a class binds all the symbols of the
-   class, each to a constant that holds the variable of the class at
-   its place. *)
+(* Every entry that concerns the group belongs to it. So a group that
+   binds a symbol of a class binds every symbol of the class, each to a
+   constant that holds the variable of the class at its place. *)
 Definition group_holds (held : held_places) (bindings : list static_binding)
     : bool :=
   forallb
@@ -398,8 +253,8 @@ Definition group_holds (held : held_places) (bindings : list static_binding)
        || entry_of_group bindings entry)
     held.
 
-(* That of every group of the expression, in handlers and in code
-   too. *)
+(* [group_holds] of every group of the expression, including the groups
+   in handlers and in code. *)
 Fixpoint groups_hold (held : held_places) (e : expr) : bool :=
   match e with
   | Let _ _ _ body | Let_set_of_closures _ _ _ body => groups_hold held body
@@ -434,10 +289,9 @@ with code_groups_hold (held : held_places) (c : code) : bool :=
 (* The rewrite                                                              *)
 (* ======================================================================== *)
 
-(* The place that a defining expression reads, and the symbol that it
-   reads it of: the projection of a value slot from a symbol, whatever
-   function slot it names, and the load of a field from a symbol, where
-   the load is not marked [Mutable]. *)
+(* The symbol and the place that a defining expression reads: a
+   projection of a value slot from a symbol, whatever function slot it
+   names, or a field load not marked [Mutable] whose argument is a symbol. *)
 Definition read_of (d : named) : option (symbol * static_place) :=
   match d with
   | Project_value_slot slot (Symbol s)
@@ -465,24 +319,24 @@ Definition read_class (held : held_places) (d : named) : option place_class :=
   | None => None
   end.
 
-(* The reads made: classes, each with the variable that a [Let] bound
-   to a read of a place of that class. A class may be listed more than
-   once; the first is used. *)
+(* The reads made so far: classes, each with the variable that a [Let]
+   bound to a read of a place of that class. Where a class is listed more
+   than once, the first entry is used. *)
 Definition reads_made : Type := list (place_class * variable).
 
-(* The reads made but for those whose variable is [x]: once [x] is
-   bound again, it stands for something else. *)
+(* The reads made, less those whose variable is [x]: once [x] is bound
+   again, it stands for something else. *)
 Definition forget_read (x : variable) (made : reads_made) : reads_made :=
   filter (fun entry => negb (Pos.eqb x (snd entry))) made.
 
-(* The same of parameters, bound one after the other. *)
+(* The same for a list of variables, bound one after the other. *)
 Fixpoint forget_reads (xs : list variable) (made : reads_made) : reads_made :=
   match xs with
   | [] => made
   | x :: xs => forget_reads xs (forget_read x made)
   end.
 
-(* The variable of the first read made of a class. *)
+(* The variable of the first read listed for a class. *)
 Fixpoint read_before (made : reads_made) (c : place_class)
     : option variable :=
   match made with
@@ -491,10 +345,9 @@ Fixpoint read_before (made : reads_made) (c : place_class)
     if same_class c c' then Some v else read_before made c
   end.
 
-(* Every [Let] of the expression, in handlers and in code too, but for
-   the code of a stub, which is left as it is. A read of a class that
-   has been read becomes the variable of that read; a read of a class
-   that has not is remembered for what follows. *)
+(* Every [Let] of the expression, in handlers and in code but not in the
+   code of a stub: a read of a class already read becomes the variable of
+   that read, and a read of a new class is remembered for what follows. *)
 Fixpoint share_reads (held : held_places) (made : reads_made) (e : expr)
     {struct e} : expr :=
   match e with
@@ -546,9 +399,8 @@ with share_reads_in_code (held : held_places) (c : code) {struct c} : code :=
     Code params my_closure ret exn metadata (share_reads held [] body)
   end.
 
-(* The unit with the reads of the places that it is read to give one
-   variable shared, if the check passes of what was read; the unit as
-   it is otherwise. *)
+(* The unit with its reads shared, by the classes of [places_held] of the
+   unit, if the unit passes the check; otherwise the unit unchanged. *)
 Definition share_static_reads (e : expr) : expr :=
   let held := places_held e in
   if groups_hold held e then share_reads held [] e else e.
@@ -574,8 +426,8 @@ Definition classes_agree (held : held_places) (statics : static_env) : Prop :=
 (* The statements                                                           *)
 (* ======================================================================== *)
 
-(* What a static constant makes holds, at each place, the value of what
-   the constant holds there. *)
+(* What a static constant evaluates to holds, at each place, the value
+   of what the constant holds there. *)
 Definition place_held_value_statement : Prop :=
   ∀ (vars : env) (const : static_const)
     (allocated : statically_allocated_value) (p : static_place) (a : simple),
@@ -583,8 +435,8 @@ Definition place_held_value_statement : Prop :=
     place_held const p = Some a ->
     place_value allocated p = eval_simple vars a.
 
-(* A read that has a value has the value that the place holds, of what
-   the symbol is bound to. *)
+(* A read that has a value has the value that the place holds in what the
+   symbol is bound to, whatever function slot the closure is at. *)
 Definition read_of_place_statement : Prop :=
   ∀ (statics : static_env) (vars : env) (d : named) (s : symbol)
     (p : static_place) (v : value),
@@ -594,9 +446,8 @@ Definition read_of_place_statement : Prop :=
       lookup s (static_values statics) = Some allocated
       ∧ place_value allocated p = Some v.
 
-(* A read looks at no heap and changes none: where it has a value on a
-   heap, it has that value by [eval_named], and the heap is as it
-   came. *)
+(* A read neither looks at the heap nor changes it: where it executes to
+   a value, [eval_named] gives the same value, and the heap is unchanged. *)
 Definition read_of_exec_statement : Prop :=
   ∀ (statics : static_env) (hp hp' : heap) (rd rd' : read_record) (vars : env)
     (d : named)
@@ -605,9 +456,8 @@ Definition read_of_exec_statement : Prop :=
     exec_named statics hp rd vars d = Some (v, hp', rd') ->
     eval_named statics vars d = Some v ∧ hp' = hp.
 
-(* A group that passes the check, executed in a static environment in
-   which the places of each class agree, gives one in which they
-   do. *)
+(* A group that passes the check, executed in a static environment where
+   the places of each class agree, gives one where they still agree. *)
 Definition group_keeps_classes_statement : Prop :=
   ∀ (held : held_places) (vars : env) (bindings : list static_binding)
     (statics statics' : static_env),
@@ -616,8 +466,8 @@ Definition group_keeps_classes_statement : Prop :=
     eval_static_bindings vars bindings statics = Some statics' ->
     classes_agree held statics'.
 
-(* So they agree in every state of the run of a unit that passes the
-   check, run on its own. *)
+(* Hence the places of each class agree in every state of the run of a
+   unit that passes the check, run on its own. *)
 Definition classes_agree_kept_statement : Prop :=
   ∀ (held : held_places) (e : expr) (n : nat) (s : state),
     groups_hold held e = true ->
@@ -644,21 +494,22 @@ Definition share_reads_groups_hold_statement : Prop :=
   ∀ (held held' : held_places) (made : reads_made) (e : expr),
     groups_hold held' (share_reads held made e) = groups_hold held' e.
 
-(* A unit that passes the check, with its reads shared, refines the
-   unit, run on its own. A refinement, and no equivalence. *)
+(* If the unit passes the check, the unit with its reads shared refines
+   it, run on its own. It is not an equivalence: a read that has no value
+   in the unit has one once it is the variable of another read. *)
 Definition share_reads_program_refines_statement : Prop :=
   ∀ (held : held_places) (e : expr),
     groups_hold held e = true ->
     program_refines e (share_reads held [] e).
 
-(* So what [share_static_reads] gives refines the unit, run on its
+(* Hence what [share_static_reads] gives refines the unit, run on its
    own. *)
 Definition share_static_reads_program_refines_statement : Prop :=
   ∀ e : expr, program_refines e (share_static_reads e).
 
-(* The same from a static environment that binds something already:
-   the code that it has passes the check, and the places of each class
-   agree in it. The heap is empty. *)
+(* If the unit passes the check, the unit with its reads shared refines
+   it, run from a static environment whose code passes the check and in
+   which the places of each class agree. The heap is empty. *)
 Definition share_reads_refines_from_statement : Prop :=
   ∀ (held : held_places) (e : expr) (statics : static_env),
     groups_hold held e = true ->
@@ -668,22 +519,16 @@ Definition share_reads_refines_from_statement : Prop :=
     refines (State e [] [] statics empty_heap no_reads)
       (State (share_reads held [] e) [] [] statics empty_heap no_reads).
 
-(* So what [share_static_reads] gives refines the unit, each run on its
-   own from the same imports (FlambdaImportsSpec.unit_refines): the
-   static environment of the imports has no code, and binds each
-   symbol to something imported, no place of which holds a value. *)
+(* Hence what [share_static_reads] gives refines the unit, both run from
+   the same imports ([unit_refines]). Nothing is asked of the imports: no
+   place of an imported symbol holds a value. *)
 Definition share_static_reads_refines_imports_statement : Prop :=
   ∀ (imports : list (symbol * import_class)) (e : expr),
     unit_refines imports e (share_static_reads e).
 
-(* The same of the unit followed by something: the unit and the unit
-   rewritten, run from one continuation environment of what may follow
-   a unit (FlambdaObserversSpec.observers: a way out, or a handler with
-   no environment of its own that binds nothing static and names no
-   symbol and no code id). What follows is the same term in the two
-   runs: it is not rewritten. It binds nothing static, so it passes
-   the check and the places of each class still agree when it runs.
-   With no continuation this is [share_reads_refines_from_statement]. *)
+(* [share_reads_refines_from_statement] with both terms run under one
+   environment of observers ([observers]). The observers are not rewritten
+   and bind nothing static, so the classes still agree when they run. *)
 Definition share_reads_refines_observed_statement : Prop :=
   ∀ (held : held_places) (e : expr) (conts : cont_env)
     (statics : static_env),
@@ -695,9 +540,8 @@ Definition share_reads_refines_observed_statement : Prop :=
     refines (State e [] conts statics empty_heap no_reads)
       (State (share_reads held [] e) [] conts statics empty_heap no_reads).
 
-(* So what [share_static_reads] gives refines the unit, the two
-   followed by the same thing and run from the same imports, with the
-   same exits. *)
+(* Hence what [share_static_reads] gives refines the unit, both run from
+   the same imports under the same observers. *)
 Definition share_static_reads_refines_observed_statement : Prop :=
   ∀ (imports : list (symbol * import_class)) (conts : cont_env) (e : expr),
     observers [] conts ->
@@ -705,10 +549,9 @@ Definition share_static_reads_refines_observed_statement : Prop :=
       (State (share_static_reads e) [] conts (imports_statics imports)
          empty_heap no_reads).
 
-(* The rewrite keeps row 4: it puts a variable, and no symbol. Where
-   every symbol and code id that a term mentions is in scope, given
-   the symbols [syms] and the code ids [ids] in scope around it, the
-   same holds of the term rewritten. *)
+(* The rewrite keeps row 4 of requests/C0-well-formed.md, that every
+   symbol and code id mentioned is in scope, as it puts a variable and no
+   symbol. [syms] and [ids] are the symbols and code ids in scope. *)
 Definition share_reads_in_scope_statement : Prop :=
   ∀ (held : held_places) (made : reads_made) (syms : list symbol)
     (ids : list code_id) (e : expr),
@@ -720,12 +563,9 @@ Definition share_static_reads_in_scope_statement : Prop :=
     statics_in_scope imports e = true ->
     statics_in_scope imports (share_static_reads e) = true.
 
-(* The variable that the rewrite puts is bound by a [Let] around the
-   read. On a term whose code is closed, the code of the result is
-   closed, and a variable or a continuation that is free in the result
-   is free in the term: this is
-   FlambdaValidatorEquivarianceSpec.keeps_scope of the rewrite, written
-   out, as that file comes after this one. *)
+(* The rewrite keeps scope: this is [keeps_scope]
+   (FlambdaValidatorEquivarianceSpec.v) written out, as that file comes
+   after this one. The variable it puts is bound by a [Let] around the read. *)
 Definition share_static_reads_keeps_scope_statement : Prop :=
   ∀ e : expr,
     code_closed e = true ->
@@ -737,8 +577,8 @@ Definition share_static_reads_keeps_scope_statement : Prop :=
         among k (free_continuations_of_expr (share_static_reads e)) = true ->
         among k (free_continuations_of_expr e) = true).
 
-(* The action of a renaming on what is known and on the reads made:
-   the variables are renamed, the symbols and the places are not. *)
+(* A renaming acts on the known places and on the reads made by renaming
+   their variables; the symbols and the places stay. *)
 Definition rename_held (r : renaming) (held : held_places) : held_places :=
   map
     (fun '(s, p, (first, x)) => (s, p, (first, rename_variable r x)))
@@ -751,7 +591,7 @@ Definition rename_reads_made (r : renaming) (made : reads_made)
        ((first, rename_variable r x), rename_variable r v))
     made.
 
-(* The rewrite commutes with renaming, what is known and the reads
+(* The rewrite commutes with renaming, the known places and the reads
    made being renamed with the term. *)
 Definition share_reads_equivariant_statement : Prop :=
   ∀ (r : renaming) (held : held_places) (made : reads_made) (e : expr),
@@ -764,9 +604,8 @@ Definition share_static_reads_equivariant_statement : Prop :=
     share_static_reads (rename_expr r e)
     = rename_expr r (share_static_reads e).
 
-(* A [Let] of a store whose first argument is a symbol has no value:
-   no step of the machine writes a field of what a symbol is bound
-   to. *)
+(* A [Let] of a store to a field of what a symbol is bound to has no
+   value: no step of the machine writes such a field. *)
 Definition store_to_symbol_undefined_statement : Prop :=
   ∀ (statics : static_env) (hp : heap) (rd : read_record) (vars : env)
     (kind : block_access_kind) (init : init_or_assign) (field : Z)
@@ -775,7 +614,7 @@ Definition store_to_symbol_undefined_statement : Prop :=
       (Prim (Heap (Block_set kind init field)) [Symbol s; new])
     = None.
 
-(* Nor has the primitive one, on values the first of which is a
+(* Nor does the primitive of such a store, when its first argument is a
    symbol. *)
 Definition exec_prim_store_to_symbol_statement : Prop :=
   ∀ (statics : static_env) (hp : heap) (kind : block_access_kind)
@@ -788,11 +627,11 @@ Definition exec_prim_store_to_symbol_statement : Prop :=
 (* Eight units                                                              *)
 (* ======================================================================== *)
 
-(* What the rewrite makes of eight small units, computed. Each binds
-   [x] to 1 and [y] to 2, then one group: the code [reader], a closure
-   of that code at the symbol [closure], and a block at the symbol
-   [block]. The two reads are the projection of the value slot of the
-   closure and the load of the first field of the block. *)
+(* The rewrite computed on eight small units. Most are [example_unit],
+   which binds [x] to 1 and [y] to 2, then one group: the code [reader], a
+   closure of that code at the symbol [closure], and a block at the symbol
+   [block]. The reads are the projection of the value slot of the closure
+   and the load of the first field of the block. *)
 Section Examples.
 
 Let x : variable := 1%positive.
@@ -821,22 +660,22 @@ Definition example_field_read : named :=
     (Unary (Block_load (Block_access_values None None Any_value) Immutable 0))
     [Symbol block].
 
-(* Two reads, and then the continuation given applied to what they
-   bound. *)
+(* The read of the slot, then [second], then the continuation [k]
+   applied to the variables that they bind. *)
 Definition example_reads (second : named) (k : continuation) : expr :=
   Let first_read Value example_slot_read
     (Let second_read Value second
        (Apply_cont
           (Apply_cont_expr k [Var first_read; Var second_read] None))).
 
-(* The code, which makes the two reads, with the second as given. *)
+(* The code, which makes the read of the slot and then [second]. *)
 Definition example_code (second : named) : code :=
   Code [arg] my_closure ret exn
     (make_code_metadata example_arity [Singleton Value; Singleton Value])
     (example_reads second ret).
 
-(* The unit: the closure has the value slots given, the block the
-   field given, and the body is what follows the group. *)
+(* The unit: the closure has the value slots given, the block the field
+   given, and [body] follows the group. *)
 Definition example_unit (c : code) (slots : list (value_slot * simple))
     (in_field : simple) (body : expr) : expr :=
   Let x Value (Simple (Const (Tagged_immediate 1)))
@@ -850,8 +689,8 @@ Definition example_unit (c : code) (slots : list (value_slot * simple))
 Definition example_exit : expr :=
   Apply_cont (Apply_cont_expr done [Symbol block] None).
 
-(* Where the slot and the field hold one variable, the second read of
-   the code is the variable of the first. *)
+(* Where the slot and the field hold one variable, the second read of the
+   code becomes the variable of the first. *)
 Definition share_static_reads_shares_statement : Prop :=
   share_static_reads
     (example_unit (example_code example_field_read) [(slot, Var x)] (Var x)
@@ -859,9 +698,8 @@ Definition share_static_reads_shares_statement : Prop :=
   = example_unit (example_code (Simple (Var first_read))) [(slot, Var x)]
       (Var x) example_exit.
 
-(* Where they hold two variables, nothing is shared. This is the unit
-   of which a term after that shared the two reads would be another
-   program. *)
+(* Where they hold two variables, nothing is shared: sharing the two
+   reads would give another program. *)
 Definition share_static_reads_two_variables_statement : Prop :=
   let u :=
     example_unit (example_code example_field_read) [(slot, Var x)] (Var y)
@@ -869,10 +707,9 @@ Definition share_static_reads_two_variables_statement : Prop :=
   in
   share_static_reads u = u.
 
-(* A closure whose constant lists its slot twice, first with [x] and
-   then with [y], holds [x] in the slot, and the field holds [y]:
-   nothing is shared, and the two reads, made after the group, give 1
-   and 2. *)
+(* The constant of the closure lists its slot twice, first with [x], then
+   with [y], which no term built by the compiler does. The slot holds [x]
+   and the field [y]: nothing is shared, and the reads give 1 and 2. *)
 Definition share_static_reads_slot_twice_statement : Prop :=
   let u :=
     example_unit (example_code example_field_read)
@@ -886,7 +723,7 @@ Definition share_static_reads_slot_twice_statement : Prop :=
         empty_heap no_reads.
 
 (* Where the closure and the block are bound by two groups, nothing is
-   shared, though both hold [x]: the classes are of one group. *)
+   shared, though both hold [x]: a class belongs to one group. *)
 Definition share_static_reads_two_groups_statement : Prop :=
   let u :=
     Let x Value (Simple (Const (Tagged_immediate 1)))
@@ -928,7 +765,7 @@ Definition share_static_reads_in_stub_statement : Prop :=
   share_static_reads u = u.
 
 (* A read made before a handler is defined is known in the handler,
-   unless a parameter of the handler has its variable. *)
+   unless a parameter of the handler is its variable. *)
 Definition example_handler (param : variable) (second : named) : expr :=
   example_unit (example_code (Simple (Var first_read))) [(slot, Var x)]
     (Var x)
@@ -947,10 +784,9 @@ Definition share_static_reads_in_handler_statement : Prop :=
   ∧ share_static_reads (example_handler first_read example_field_read)
     = example_handler first_read example_field_read.
 
-(* A unit that writes the field of the block, between the group and
-   the two reads. The check does not look at the store, and the reads
-   are shared; the unit is undefined where it writes, at its fourth
-   step, so the refinement says nothing of it. *)
+(* A unit that writes the field of the block between the group and the
+   two reads. The check does not look at the store, and the reads are
+   shared; the unit is undefined at its fourth step, where it writes. *)
 Definition share_static_reads_store_statement : Prop :=
   let store :=
     Prim (Heap (Block_set (Block_access_values None None Any_value)

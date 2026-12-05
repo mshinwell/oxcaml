@@ -26,84 +26,39 @@
  ******************************************************************************)
 
 
-(* The parameters of continuations that hold a tagged immediate and
-   are untagged, or passed on to where one is, are bound again to
-   themselves at the head of their handlers: a normalisation that is
-   an equivalence, and that prepares FlambdaTwinParamsSpec.twin_params.
+(* A normalisation that binds parameters of continuations to themselves.
+
+   [shadow_expr sites] puts at the head of each handler a [Let] binding to
+   itself, with the kind that the handler gives it, each parameter at a
+   position that [sites] gives for the continuation: k (p) = body becomes
+   k (p) = let p = p in body. Where the parameters of a handler are not
+   distinct it puts no [Let] at its head, but still rewrites its body. It
+   leaves the bodies of code to FlambdaNormaliseSpec.rewrite_code.
+   [shadow_params] is the pass at the positions [shadow_positions].
+
+   Where Simplify unboxes a parameter that holds a tagged immediate
+   (simplify/unboxing/), the continuation gets one more parameter, for
+   the number. In the validation only
+   FlambdaRenameApartSpec.rename_apart_avoiding makes names, and the [Let]
+   gives it a binder to name. FlambdaTwinParamsSpec.twin_params can then
+   make that new name the parameter and the old one a second parameter,
+   its twin. A round of the second phase of the validation applies this
+   pass (FlambdaValidateSpec.with_twins) when the rewrites before it in
+   the round leave the term before unchanged up to bound names.
+
+   [shadow_expr_equivalent_statement]: the result is equivalent to the
+   term under all environments, whatever the positions. The README.md of
+   middle_end/flambda2/rocq/ explains the terms normalisation, equivalent,
+   under all environments and the term before.
 
    This file is to be reviewed: [shadow_expr] and what it is made of,
-   which are extracted and run by the validation of
-   middle_end/flambda2/tests/semantics/, and the statement. A round
-   of the second phase of the validation applies the pass to the term
-   before Simplify once it has settled the term, just before
-   FlambdaRenameApartSpec.rename_apart_avoiding
-   (FlambdaValidateSpec.with_twins). The
-   positions that the pass is run with ([shadow_positions]) are
-   extracted and run too, and nothing is believed of them: the
-   statement is about any positions.
-
-   Why. Where Simplify unboxes a parameter of a continuation that
-   holds a tagged immediate (simplify/unboxing/), the continuation
-   gets a parameter more for the number, and the tagged parameter
-   stays if something else uses it. So for a flag that a loop both
-   tests and keeps,
-
-     let any = ref false in
-     for i = 0 to n do any := !any || i > limit done;
-     !any
-
-   the continuation where the arms of [||] meet has two parameters
-   after Simplify, the flag as a value and the flag as a number,
-   where it had one before. A pass on the term before that makes the
-   second parameter needs a name for it, and the passes of the
-   validation make no names but
-   FlambdaRenameApartSpec.rename_apart_avoiding. This pass gives that
-   one a binder to name:
-
-     k (p) = body        becomes        k (p) = let p = p in body
-
-   and after the renaming the handler is [k (p) = let p' = p in body]
-   with [p'] for [p] in the body, which
-   FlambdaTwinParamsSpec.twin_params makes [k (p', p) = body].
-
-   [shadow_expr sites] puts, at the head of the handler of every
-   continuation, a [Let] of each parameter at a position that [sites]
-   has for the name of the continuation, to itself, with the kind
-   that the handler gives that parameter ([shadow_lets]); the
-   parameters are taken in their order. At the head of a handler
-   whose parameters are not distinct no [Let] is put; its body is
-   gone into as any other. The handlers of recursive
-   continuations are gone into; the bodies of code are not:
-   FlambdaNormaliseSpec.rewrite_code takes a pass there.
-
-   The result is equivalent to the term
-   ([shadow_expr_equivalent_statement]), under all environments,
-   whatever the positions. Why it holds: a handler runs when it is
-   given values of the kinds of its parameters, so each such [Let]
-   has a value of its kind, and binds the variable to the value that
-   it had.
-
-   The positions that the pass is run with ([shadow_positions]): the
-   parameters of kind [Value] of the handlers that are not exception
-   handlers, outside code, that their handler untags somewhere, or
-   gives to a continuation at such a position ([needed_positions],
-   by rounds from nothing, six of them). Names are compared as they
-   are, with no regard for scope. Nothing is claimed of these
-   positions. Where there is none the pass gives the term back.
-
-   What it is not: it does not say which parameters Simplify unboxes;
-   a parameter bound again that FlambdaTwinParamsSpec.twin_params
-   then leaves is followed and removed by the rounds, as any alias
-   is.
-
-   Renaming: the functions here compare names by equality only and
-   make none. FlambdaShadowParamsNamesProofs.v has the lemmas that
-   the pass commutes with renaming and keeps scope; the statements
-   are in FlambdaValidatorEquivarianceSpec.v and
-   FlambdaStaticsScopeSpec.v.
-
-   The proofs are in FlambdaShadowParamsProofs.v, which needs no
-   review. *)
+   which the validation of middle_end/flambda2/tests/semantics/ extracts
+   and runs, and the statement. The validation runs [shadow_positions]
+   too, and nothing is assumed of it: the statement holds at any
+   positions. The statements that the pass commutes with renaming and
+   keeps scope are in FlambdaValidatorEquivarianceSpec.v and
+   FlambdaStaticsScopeSpec.v. The proofs are in
+   FlambdaShadowParamsProofs.v, which needs no review. *)
 
 From Stdlib Require Import ZArith List Bool Arith.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -116,9 +71,8 @@ Import ListNotations.
 (* The rewrite                                                              *)
 (* ======================================================================== *)
 
-(* The expression under a [Let] of each parameter at a position of
-   [us] to itself, with its kind; [i] is the position of the first
-   parameter. *)
+(* [e] under a [Let] binding each parameter at a position of [us] to
+   itself, with its kind; [i] is the position of the first parameter. *)
 Fixpoint shadow_lets (us : list nat) (i : nat) (params : list variable)
     (kinds : list flambda_kind) (e : expr) : expr :=
   match params, kinds with
@@ -159,7 +113,7 @@ with shadow_handler (sites : positions) (us : list nat)
        else shadow_expr sites handler)
   end.
 
-(* The result behaves as the term does, under all environments,
+(* The result is equivalent to the term under all environments,
    whatever the positions. *)
 Definition shadow_expr_equivalent_statement : Prop :=
   ∀ (sites : positions) (e : expr),
@@ -188,8 +142,7 @@ with handlers_in_handler (h : continuation_handler) {struct h}
   | Handler _ _ handler => handlers_of handler
   end.
 
-(* The variable is untagged somewhere in the expression, outside
-   code. *)
+(* Whether the expression untags the variable somewhere outside code. *)
 Fixpoint untagged_in (p : variable) (e : expr) {struct e} : bool :=
   match e with
   | Let _ _ d body =>
@@ -212,13 +165,15 @@ with untagged_in_handler (p : variable) (h : continuation_handler)
   | Handler _ _ handler => untagged_in p handler
   end.
 
-(* The application gives the variable at a position of [needed]. *)
+(* Whether the application passes the variable at a position that
+   [needed] gives for its continuation. *)
 Definition gives_needed (needed : positions) (p : variable)
     (ac : apply_cont) : bool :=
   var_in_simples p
     (moved_from (positions_of needed (ac_continuation ac)) 0 (ac_args ac)).
 
-(* Some application of the expression does, outside code. *)
+(* Whether some application in the expression, outside code, passes the
+   variable at such a position ([gives_needed]). *)
 Fixpoint given_needed (needed : positions) (p : variable) (e : expr)
     {struct e} : bool :=
   match e with
@@ -240,7 +195,7 @@ with given_needed_in_handler (needed : positions) (p : variable)
   end.
 
 (* The positions of the parameters of kind [Value] that the handler
-   untags or gives at a position of [needed]; [i] is the position of
+   untags or passes at a position of [needed]; [i] is the position of
    the first parameter. *)
 Fixpoint needed_from (needed : positions) (i : nat) (params : list variable)
     (kinds : list flambda_kind) (handler : expr) : list nat :=
@@ -275,11 +230,14 @@ Fixpoint needed_positions (rounds : nat)
   | S rounds => needed_positions rounds hs (needed_round hs needed)
   end.
 
+(* The positions of the parameters of kind [Value] of handlers outside code
+   that are not exception handlers, found by six rounds from none; names
+   are compared with no regard for scope ([needed_round]). *)
 Definition shadow_positions (e : expr) : positions :=
   needed_positions 6 (handlers_of e) [].
 
-(* The pass, with the positions that it finds; the term as it is where
-   it finds none. *)
+(* The pass at the positions that it finds, or the term itself where it
+   finds none. *)
 Definition shadow_params (e : expr) : expr :=
   match count_positions (shadow_positions e) with
   | O => e

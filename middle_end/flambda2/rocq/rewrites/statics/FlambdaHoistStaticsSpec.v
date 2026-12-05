@@ -25,64 +25,33 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* The static bindings of a unit that need nothing from around them
-   bound first: a normalisation of a unit that is run on its own.
+(* The static bindings that need nothing from the unit, bound first.
+   [hoist_statics] is a normalisation of a unit that is run on its own.
 
    This file is to be reviewed: [is_hoisted], [hoisted_bindings],
    [without_hoisted] and [hoist_statics], which are extracted and run
    by the validation of middle_end/flambda2/tests/semantics/, and the
    statements.
 
-   The two terms of a unit do not bind their symbols in the same
-   places. Simplify lifts a closure, a block or a boxed number whose
-   parts are symbols and constants out of the arm of a test, out of a
-   loop and out of the code of a function, and places its binding at
-   the nearest place at toplevel that it comes back through
-   (FlambdaLiftFromArmsSpec.v); the validation, on the term before,
-   binds such a symbol at the head of the unit, or where its [Let]
-   stood. Where a symbol is bound does not matter if its binding needs
-   nothing that the unit computes: [hoist_statics] binds every such
-   binding first.
+   The two terms of a unit may bind their symbols in different places.
+   Simplify lifts a closure, a block or a boxed number whose parts are
+   symbols and constants out of an arm of a test, a loop or the code of a
+   function (FlambdaLiftFromArmsSpec.v); the validation, on the term
+   before, binds such a symbol at the head of the unit or where its [Let]
+   stood. On a unit that passes its checks, [hoist_statics] binds first,
+   in one group, the bindings of code and the bindings of symbols whose
+   constants have a value in the empty environment ([is_hoisted]).
 
-   What is bound first. The bindings of code, and the bindings of
-   symbols whose constant has a value in the empty environment
-   ([is_hoisted]): it mentions no variable, and it is not a closure at
-   a function slot that its set has not got. They are taken from the
-   groups of static bindings of the toplevel of the unit, in handlers
-   too ([hoisted_bindings], in the order in which a run comes to
-   them), and bound in one group around the unit with those bindings
-   removed ([without_hoisted]). Bindings of deleted code, which bind
-   nothing, and the bindings of symbols that mention a variable stay
-   where they are. The code of functions and the handlers of
-   recursive continuations are not looked into. This moves what
-   FlambdaHoistCodeSpec.hoist_code moves, and the bindings of symbols
-   besides. It does not accept every unit that that pass accepts: in
-   place of that pass's check of closures it asks what is said next,
-   of a unit that imports nothing, and a unit that mentions a symbol
-   it imports passes there and not here.
+   With these bindings first, a unit may be defined where it was not:
+   where a closure is called before its code is bound, or a symbol is
+   read before it is bound. So the pass asks, among other things, that
+   every symbol and code id of the unit is in scope where it is
+   mentioned, with no import ([statics_in_scope]). A unit that passes is
+   then equivalent to the unit with those bindings first.
 
-   This is no equivalence of every unit. With its static bindings
-   first a unit may be defined where it was not: where a closure is
-   called before its code is bound, or a symbol is read before it is
-   bound. So it is asked that every static name of the unit is in
-   scope where it is mentioned, row 4 of well-formedness
-   (FlambdaStaticsInScopeSpec.statics_in_scope, for a unit that
-   imports nothing, with what that file asks beside it of the names of
-   the unit): no state of the run then holds or looks up a symbol
-   that is not bound, or a closure of code that is neither bound nor
-   declared deleted
-   (FlambdaStaticsInScopeSpec.statics_bound_in_run_statement).
-   A closure may be of code that the unit declares deleted; a call of
-   it is undefined, and stays so with the bindings first, as the unit
-   binds no code id that it declares deleted
-   (FlambdaStaticsInScopeSpec.static_names_apart). A unit that
-   passes is equivalent, run on its own, to the unit with those
-   bindings first ([hoist_statics_program_equivalent_statement]): the
-   two runs are in step, with the same values, and differ only in when
-   a static name is bound.
-
-   The proofs are in FlambdaHoistStaticsProofs.v, which needs no
-   review. *)
+   The README.md of middle_end/flambda2/rocq/ explains the terms
+   normalisation, run on its own, equivalent and commutes with renaming.
+   The proofs are in FlambdaHoistStaticsProofs.v, which needs no review. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -96,7 +65,7 @@ Import ListNotations.
 (* ======================================================================== *)
 
 (* A binding of code, or of a symbol to a constant that has a value in
-   the empty environment. *)
+   the empty environment: such a constant mentions no variable. *)
 Definition is_hoisted (binding : static_binding) : bool :=
   match binding with
   | Bind_code _ _ => true
@@ -108,9 +77,9 @@ Definition is_hoisted (binding : static_binding) : bool :=
     end
   end.
 
-(* Those bindings of the groups of static bindings of an expression,
-   those of the handler of a [Let_cont] after those of its body, as a
-   run comes to them. *)
+(* The bindings that [is_hoisted] accepts in the groups of static
+   bindings of an expression. It takes the body of a non-recursive
+   [Let_cont] before its handler, and skips code and recursive handlers. *)
 Fixpoint hoisted_bindings (e : expr) : list static_binding :=
   match e with
   | Let _ _ _ body | Let_set_of_closures _ _ _ body => hoisted_bindings body
@@ -155,12 +124,16 @@ with handler_without_hoisted (h : continuation_handler)
 (* The pass                                                                 *)
 (* ======================================================================== *)
 
-(* The unit with those bindings first, if it is a well-formed unit
-   that imports nothing and whose static names are in scope where they
-   are mentioned. *)
+(* The unit with those bindings first, if it passes the checks: among
+   them, that the unit is well formed and that its symbols and code ids
+   are in scope where they are mentioned, with no import. *)
 Definition hoist_statics (u : unit_interface) (e : expr) : option expr :=
   if
     well_formed_unit u e
+    (* CR-someday mshinwell: [statics_in_scope [] e] refuses a unit that
+       mentions a symbol that it does not bind, such as an import, and the
+       functions that call the pass leave such a unit as it is. A pass that
+       takes the imports of the unit to be in scope is not in this tree. *)
     && statics_in_scope [] e
     && interface_conts_not_rebound u e
     && static_names_apart [] e
@@ -171,39 +144,31 @@ Definition hoist_statics (u : unit_interface) (e : expr) : option expr :=
 (* The statements                                                           *)
 (* ======================================================================== *)
 
-(* A unit that passes and the unit with those bindings first, each run
-   on its own from empty environments, behave alike. *)
+(* A unit that passes is equivalent, run on its own, to the unit with
+   those bindings first. *)
 Definition hoist_statics_program_equivalent_statement : Prop :=
   ∀ (u : unit_interface) (e e' : expr),
     hoist_statics u e = Some e' ->
     equivalent (State e [] [] empty_static_env empty_heap no_reads)
       (State e' [] [] empty_static_env empty_heap no_reads).
 
-(* The same of a unit that imports symbols: if the unit binds no name
-   that the imports bind, the two, each run from the static environment
-   of its imports, behave alike. A binding that is taken to the head is
-   executed before the bindings it was after, where a name that is an
-   import is bound already.
-
-   This is of the pass as it is, which asks that the unit mention no
-   symbol that it does not bind ([statics_in_scope] with no import): a
-   unit that mentions a symbol that only its imports bind does not
-   pass, and is left as it is by the functions that call the pass. The
-   pass is not given the imports: a unit that binds a symbol that is
-   also an import may pass, and the premise here is then false of it.
-   A pass that takes the imports of the unit to be in scope is not in
-   this tree. *)
+(* The same, with the two units run from the static environment of a
+   list of imports ([imports_statics]), if the unit binds no symbol and
+   no code id that this environment binds ([static_names_free_in]). *)
 Definition hoist_statics_equivalent_imports_statement : Prop :=
   ∀ (imports : list (symbol * import_class)) (u : unit_interface)
     (e e' : expr),
     hoist_statics u e = Some e' ->
+    (* CR-someday mshinwell: [static_names_free_in] excludes the run of a
+       unit that binds a symbol of the imports, and such a unit can pass
+       [hoist_statics]. *)
     static_names_free_in (imports_statics imports) e = true ->
     equivalent (State e [] [] (imports_statics imports) empty_heap no_reads)
       (State e' [] [] (imports_statics imports) empty_heap no_reads).
 
-(* The parts of the pass commute with renaming, which moves no symbol
-   and no code id: a constant that has a value in the empty environment
-   has one when it is renamed. *)
+(* [hoisted_bindings] and [without_hoisted] commute with renaming. A
+   renaming moves no symbol and no code id, and a constant that has a
+   value in the empty environment still has one when it is renamed. *)
 Definition hoisted_bindings_equivariant_statement : Prop :=
   ∀ (r : renaming) (e : expr),
     hoisted_bindings (rename_expr r e)
