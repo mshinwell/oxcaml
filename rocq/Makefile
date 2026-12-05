@@ -963,6 +963,8 @@ FLAMBDA2_TYPES := $(addprefix $(FLAMBDA2_DIR)/, \
   types/grammar/FlambdaTypeNominalSpec.v \
   types/grammar/FlambdaTypeProject.v \
   types/grammar/FlambdaTypeProjectRenameProofs.v \
+  types/grammar/FlambdaTypeRelabelCreatorsProofs.v \
+  types/grammar/FlambdaTypeRelabelCreatorsSpec.v \
   types/grammar/FlambdaTypeRelabelMeaningProofs.v \
   types/grammar/FlambdaTypeRelabelProofs.v \
   types/grammar/FlambdaTypeRelabelSpec.v \
@@ -979,6 +981,8 @@ FLAMBDA2_TYPES := $(addprefix $(FLAMBDA2_DIR)/, \
   types/env/FlambdaTypingEnv.v \
   types/env/FlambdaTypingEnvAlphaProofs.v \
   types/env/FlambdaTypingEnvAlphaSpec.v \
+  types/env/FlambdaTypingEnvCodeAgeCommuteProofs.v \
+  types/env/FlambdaTypingEnvCodeAgeCommuteSpec.v \
   types/env/FlambdaTypingEnvCodeAgeProofs.v \
   types/env/FlambdaTypingEnvCodeAgeSpec.v \
   types/env/FlambdaTypingEnvExamplesProofs.v \
