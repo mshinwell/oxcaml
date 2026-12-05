@@ -115,6 +115,9 @@ Definition no_join_asks (R : readings) (X : expr_readings)
             (* CR-someday mshinwell: This conjunct leaves out runs in which
                adding the constants lifted after the fork loses a reading of
                the typing environment. *)
+            (* CR-someday mshinwell: Adding a lifted constant with a new symbol
+               loses every earlier reading where the readings bind exactly the
+               names that the compiler knows. *)
             (forall tenv : Typing_env.t,
                env_reads R (denv_typing_env X denv1) tenv ->
                env_reads R (denv_typing_env X denv2) tenv)

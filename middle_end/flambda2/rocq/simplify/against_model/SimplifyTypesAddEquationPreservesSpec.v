@@ -52,7 +52,8 @@ Import ListNotations.
 
 (* For every input and output reading on return, [add_equation] in
    FlambdaMeet.v with [join] and the repaired n-way meet gives the output
-   from the input at some fuel. The compiler defaults to the binary meet. *)
+   from the input at some fuel. The compiler defaults to the binary meet. No
+   statement shows this premise of a call of the compiler. *)
 Definition add_equation_agrees_with_model (R : readings)
     (join : join_scoped_envs)
     (te : T.Typing_env.t) (nm : Simplify.decl.Name.t) (ty : T.t)

@@ -125,7 +125,9 @@ Record physical_equality (R : readings) : Prop := {
      in that environment and do not both alias the poison constant of one
      kind. For types that alias different symbols the compiler answers
      [Proved false]; if their readings alias one symbol of the model, the
-     model answers [Proved true]. *)
+     model answers [Proved true]. Types that alias two different variables
+     whose readings are one variable are a like case: the model answers
+     [Proved true], and the compiler compares their heads. *)
   (* Evidence: types/provers.ml lines 1597 to 1624, read against the
      model's [prove_physical_equality] (types/provers/FlambdaProvers.v). The
      two branch alike on the aliases of the two types except where both are

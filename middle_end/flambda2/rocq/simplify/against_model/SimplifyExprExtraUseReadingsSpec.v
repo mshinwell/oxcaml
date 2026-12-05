@@ -82,7 +82,10 @@ Record extra_use_readings : Type := {
 (* At each continuation whose rewrite has a reading as two masks: for
    [stays_kept], some metadata, [passes] and [after0] must satisfy
    [answers_weaker] from the masked answers to [after]. Each use with a
-   reading must satisfy [passes_at_use] for the application without a trap. *)
+   reading must satisfy [passes_at_use] for the application without a trap.
+   No statement of this folder gives this relation where the compiler makes
+   the extra arguments of a [Let_cont], from the aliases of the flow analysis
+   or from unboxing. *)
 Definition extra_answers_related (X : expr_readings)
     (W : rewrite_readings) (P : extra_use_readings)
     (good : FlambdaTypingEnv.Typing_env.t -> FlambdaValueSpec.static_env ->

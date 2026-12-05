@@ -207,6 +207,11 @@ Definition unary_arith_invalid_tagged_states_statement : Prop :=
         (U.Unary_int_arith_tagged_immediate.simplify op dacc term arg arg_ty x)
         (fun _ (r : SPR.t) _ =>
            is_invalid_result r
+           (* CR-someday mshinwell: This conjunct speaks of the type [ty_m],
+              not of a model value of the argument.
+              [argument_possible_statement] (FlambdaSimplifyArithSpec.v)
+              relates the two only where [argument_type] holds of the
+              argument and [ty_m]. *)
            /\ forall i : Z, ~ possible_tagged_immediate tenv ty_m i).
 
 (* ======================================================================== *)

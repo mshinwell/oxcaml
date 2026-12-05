@@ -219,7 +219,8 @@ Definition subkind_type_answers
    variable that the environment does not bind
    ([defining_again_not_keeps_statement], [not_lifting_not_keeps_statement],
    rocq/types/meet/FlambdaMeetChoicesSpec.v; rocq/DECISIONS.md, T7-13;
-   rocq/status/T7.md 784 to 812). *)
+   rocq/status/T7.md 784 to 812). No statement of this folder gives either
+   premise of the calls of a compiler run. *)
 
 (* Of one call of [T.meet]: for every reading of the input environment, the
    first type and both parts of an [Ok] answer, the environment answered
@@ -310,7 +311,8 @@ Record environments (R : readings)
      valuation that satisfies [meet_valued]. In a bottom environment of the
      compiler every meet is [Bottom] (types/meet_and_join.ml 2509 to 2511).
      The intended reading gives a bottom environment of the compiler only
-     bottom readings; nothing proves that it does. *)
+     bottom readings; nothing proves that it does. Where a bottom environment
+     has a reading that is not bottom, the field can be false. *)
   meet_bottom :
     meet_answers R
       (fun tenv t1 t2 answer =>
@@ -447,6 +449,10 @@ Record environments (R : readings)
   (* At the width of 64 bits, the type that [T.unknown_with_subkind]
      returns for a kind with a subkind that [subkind_of] gives has a
      reading. *)
+  (* CR mshinwell: [subkind_type_reads] fails where [convert_subkind] gives
+     [Subkind_anything] to an array, whose unknown type has no reading. For a
+     block of floats, [subkind_type_ok] fails where that subkind allows an
+     immediate that the type excludes. *)
   subkind_type_reads :
     subkind_type_answers subkind_of
       (fun _ _ ty => exists t : flambda_type, type_reads R ty t);

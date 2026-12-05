@@ -359,7 +359,12 @@ Definition asks_clause (St : states) (Rs : ocaml_state -> readings)
     SimplifyLetClausesSpec.let_asks_arm St Rs Xs good A s dacc tenv
       metadata_of expr x kind d b
   (* The clause of the inlined form of a [Let_cont] that is not recursive
-     (SimplifyLetContClausesSpec.v). *)
+     (SimplifyLetContClausesSpec.v). No statement of this folder gives one
+     of the three clauses below of a run of the compiler. *)
+  (* CR-someday mshinwell: This arm leaves out a kept exception handler. It
+     does not offer [let_cont_kept_exn_asks_clause]
+     (SimplifyLetContKeptExnClausesSpec.v), and the two kept clauses below
+     exclude such a handler. *)
   | FlambdaModel.Let_cont_non_recursive k h b =>
     SimplifyLetContClausesSpec.let_cont_asks_clause St Rs Xs Ss
       (the_work St Rs Xs Gs good) good the_covered (the_uses_of Rs Xs)
@@ -661,7 +666,8 @@ Definition asks_up_clause (St : states) (Rs : ocaml_state -> readings)
     : Prop :=
   match e_m with
   (* The clause of the inlined form of a [Let_cont] that is not recursive
-     (SimplifyLetContUpClausesSpec.v). *)
+     (SimplifyLetContUpClausesSpec.v). No statement of this folder gives the
+     two clauses below of a run of the compiler. *)
   | FlambdaModel.Let_cont_non_recursive k h b =>
     SimplifyLetContUpClausesSpec.let_cont_asks_up_clause St Rs Xs Ss
       (the_work St Rs Xs Gs good) Us good the_covered

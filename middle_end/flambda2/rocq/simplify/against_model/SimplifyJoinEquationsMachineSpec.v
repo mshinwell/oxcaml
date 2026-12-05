@@ -138,7 +138,10 @@ Section Loop_nests.
   (* The nest of the first statement. Where the subkind of a parameter says
      something, the equation is at the type that the meet answers or at the
      bottom type; elsewhere it is at the type of the argument. The rest of the
-     loop is asked from the environment that the equation answers. *)
+     loop is asked from the environment that the equation answers. At the
+     calls of the loop in a run of the compiler, that each meet and each
+     equation keeps the simples at the normal name mode is assumed, not
+     proved. *)
   Fixpoint gloop_asks_calls (te : El te_c) (params : list (El bp_c))
       (tys : list (El ty_c)) (s0 : m_state MC) {struct params} : Prop :=
     match params, tys with

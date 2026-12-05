@@ -34,7 +34,9 @@
    call [d_is D] picks, they take the clauses of [D], and at a [Let] on the
    way down, the arms of the reading and of the premises are fields of [D].
    The other arms use the same clauses with the families at [D]. [d_is] may
-   pick any call of the model, direct or not.
+   pick any call of the model, direct or not. At a chosen [D], no statement
+   of this folder gives [the_reads_gen], [the_asks_gen] or [the_asks_up_gen]
+   of a run of the compiler.
 
    At [D_none], which picks no call, the four families are equal by
    conversion to those of SimplifyExprCorrectSpec.v, so a case proved for

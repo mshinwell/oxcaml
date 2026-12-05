@@ -163,6 +163,8 @@ Definition uses_kept_states (Xs : ocaml_state -> expr_readings)
    The premises are those of [add_variable_starts_carried_statement], the
    two laws [reading_follows] of the texts of accumulators and of records of
    uses, and [binding_keeps_after] at the state of the call. *)
+(* CR-someday mshinwell: The type of [x_m] in [tenv'] is not stated: no
+   conclusion says that a lookup of [x_m] in [tenv'] gives [ty_m]. *)
 Definition add_variable_keeps_terms_carried_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)

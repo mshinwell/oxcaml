@@ -185,6 +185,10 @@ Definition opaque_correct_start (Rs : ocaml_state -> readings)
    [d] its defining expression, the model's opaque identity at the kind
    [kind_of_compiler kind] on [arg_m]. The state of the call holds [dacc],
    [kind], [term] and [x]. The proof is [opaque_identity_binds_states]. *)
+(* CR-someday mshinwell: [opaque_identity_binds_states_statement] has no
+   companion here showing that the return state is reached, holds the result
+   and follows the initial state. No example here satisfies the premises
+   together. *)
 Definition opaque_identity_binds_states_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)

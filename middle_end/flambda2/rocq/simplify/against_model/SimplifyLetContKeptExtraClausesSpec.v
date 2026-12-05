@@ -123,7 +123,12 @@ Local Abbreviation passes_type :=
 (* At the call on the handler of a second trace [ht]: [kept_handler_asks]
    with [exits_admit_masked] in place of [exits_admit], for some extra
    parameters [extra], a predicate [passes] on the starting variables, the
-   exit and a list of extra values, and each alpha-equivalent [handler'']. *)
+   exit and a list of extra values, and each alpha-equivalent [handler'']. No
+   statement of this folder gives [exits_admit_masked] for the extra arguments
+   that the compiler passes to this handler. *)
+(* CR-someday mshinwell: [extra] and [passes] are not tied to the run. No
+   statement says which extra parameters the join and [make_decisions] add
+   here, nor which values may be passed for them. *)
 Definition kept_extra_handler_asks (St : states)
     (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
@@ -218,7 +223,8 @@ Definition kept_extra_trace_asks (St : states)
 
 (* The clause itself; [A] is what is asked of the terms inside. It is
    [let_cont_kept_asks_clause] with [kept_extra_trace_asks] in place of
-   [kept_trace_asks]. *)
+   [kept_trace_asks]. No statement of this folder gives this clause of a run of
+   the compiler. *)
 Definition let_cont_kept_extra_asks_clause (St : states)
     (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)

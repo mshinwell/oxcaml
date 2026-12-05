@@ -128,7 +128,8 @@ Local Abbreviation asks_type :=
    [uses_of] relates to the continuation is the applications in reverse
    order, the uses of the join's inputs are environments made of them
    ([use_made]), and [target] satisfies the contract of a join
-   ([join_guarantees_on]) and [target_good]. *)
+   ([join_guarantees_on]) and [target_good]. No statement of this folder
+   gives [handler_env_joined] of a run of the compiler. *)
 Definition handler_env_joined (good : good_type) (uses_of : uses_of_type)
     (tenv : Typing_env.t) (tr : body_trace) (o : lc_opening)
     (s0 : ocaml_state) (dacc0 : DAt) (target : Typing_env.t) : Prop :=

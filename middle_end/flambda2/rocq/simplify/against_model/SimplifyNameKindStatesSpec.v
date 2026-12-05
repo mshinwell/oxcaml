@@ -98,6 +98,8 @@ Definition port_name_kind_claims (St : states)
     Simplify.decl.Name.var T.kind.
 
 (* [port_name_kind_claims] holds exactly when [name_kind_claims] holds. *)
+(* CR-someday mshinwell: [port_name_kind_claims] is not derived here from
+   [definitions] (SimplifyBindingSpec.v). *)
 Definition port_name_kind_claims_iff_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings) (ND : Type)
     (tnm : table_view Simplify.decl.Name.t ND)

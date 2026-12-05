@@ -370,7 +370,8 @@ Definition trace_asks (St : states) (Rs : ocaml_state -> readings)
    and it returns, its answer is [Still_recording] ([still_recording_from]),
    and every first trace from [s1] at that fuel on
    that [Let_cont], with [trace_holds] and [trace_end_held], satisfies
-   [trace_asks]. *)
+   [trace_asks]. No statement of this folder gives this clause of a run of
+   the compiler. *)
 Definition let_cont_asks_clause (St : states)
     (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)

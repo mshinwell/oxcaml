@@ -294,7 +294,8 @@ Definition trace_one_use_asks (St : states) (Rs : ocaml_state -> readings)
    (SimplifyLetContClausesSpec.v) with [trace_one_use_asks] in the place of
    [trace_asks]. The readings of [handler_one_use_made_statement] that the
    induction over a term does not have ([X], [J], [tv], [vr], [tnm], [nmr]
-   and [Vs]) are arguments. *)
+   and [Vs]) are arguments. No statement of this folder gives this clause of a
+   run of the compiler. *)
 Definition let_cont_one_use_asks_clause (St : states)
     (Rs : ocaml_state -> readings) (X : expr_readings)
     (Xs : ocaml_state -> expr_readings) (J : join_readings) {Dv Dn : Type}

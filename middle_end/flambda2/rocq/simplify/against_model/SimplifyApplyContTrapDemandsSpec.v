@@ -60,6 +60,8 @@ From SimplifyAgainstModel Require Export SimplifyApplyContTrapSpec.
 (* Where the check gives [ac_m] the demands [ds] under [ts], it gives [e']
    under [ts] demands among [ds], or the same holds with the handler that the
    trap action of [ac_m] names taken out of [ts] and of the stacks of [ds]. *)
+(* CR-someday mshinwell: [trap_demands_kept] has no reading of the whole output
+   unit that identifies the [Let_cont] of the cleared handler. *)
 Definition trap_demands_kept (ac_m : FlambdaModel.apply_cont)
     (e' : FlambdaModel.expr) : Prop :=
   forall (ts : FlambdaWellFormedSpec.trap_stack)

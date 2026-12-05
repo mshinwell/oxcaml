@@ -176,6 +176,8 @@ Definition port_mutable_load_bound_claims_iff_statement : Prop :=
 (* [makers] and [block_access] at a reading [R] give
    [mutable_load_bound_claims] with [R] at every state, for every record of
    states, at the reading of kinds [kind_of_compiler]. *)
+(* CR-someday mshinwell: [landed_give_load_claims_statement] has no
+   counterpart in this file for other readings of kinds. *)
 Definition landed_give_load_claims_statement : Prop :=
   forall R : readings,
     makers R -> block_access R ->
@@ -277,6 +279,9 @@ Definition mutable_load_bound_start (St : states)
    typing environment of the [Let], [x_m] its variable and [Value] its kind.
    The function does not look at [access_kind], [field], [dbg] and [arg_ty].
    The theorem [mutable_load_bound] proves it. *)
+(* CR-someday mshinwell: [mutable_load_bound_statement] lacks a companion
+   here showing that a returning load reaches a state of record that holds
+   its result. *)
 Definition mutable_load_bound_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) (B : block_readings)

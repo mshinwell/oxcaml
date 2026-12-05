@@ -62,6 +62,9 @@ From SimplifyAgainstModel Require Import SimplifyStatesSpec
 (* The function [record_free_names_of_apply_as_used] of the text is the
    call of the entry [Apply_sites.site_flow_of_apply] on its four
    arguments. *)
+(* CR-someday mshinwell: The statements of this file do not identify
+   every callback entry of [text_calls] with its use in the Rocq text of
+   Simplify. *)
 Definition flow_of_apply_in_text_statement : Prop :=
   forall (dacc : Simplify.decl.Downwards_acc.t)
     (use_id : option Simplify.decl.Apply_cont_rewrite_id.t)

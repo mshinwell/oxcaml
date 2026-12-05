@@ -458,6 +458,8 @@ Record let_static_up_claims (St : states) (X : expr_readings)
      creation accumulator, the flow result and [acc_text_ok] are kept. The
      compiler's code: simplify/expr_builder.ml lines 436 to 456, and
      [create_let_symbols], lines 315 to 435. *)
+  (* CR-someday mshinwell: [place_one_group] has no alternative conclusion
+     describing regrouped, reordered, moved or shared constants. *)
   place_one_group :
     forall (uacc : Simplify.decl.Upwards_acc.t) (lcs : LCSs.t)
       (bs : list FlambdaModel.static_binding)

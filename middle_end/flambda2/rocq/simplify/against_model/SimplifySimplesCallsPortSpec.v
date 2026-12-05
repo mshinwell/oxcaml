@@ -84,7 +84,10 @@ Import ListNotations.
    of [TE.type_simple_in_term_exn] returns: for readings [tenv] of [te] and
    [arg_m] of [smp] at that state with [mem_simple None] true of them, the
    model's [type_simple_in_term_exn] answers a type and a canonical element
-   that are readings of the returned type and simple at the state after. *)
+   that are readings of the returned type and simple at the state after. No
+   statement of this folder gives this premise of a call of the compiler;
+   [simples_give_type_simple_calls_statement] gives it from [simples] at one
+   reading for all states. *)
 Definition type_simple_calls (St : states) (Rs : ocaml_state -> readings)
     (te : T.Typing_env.t) (mode : Simplify.decl.Name_mode.t)
     (smp : Simple.t) (s0 : ocaml_state) : Prop :=
@@ -130,7 +133,10 @@ Definition port_type_simple_calls_iff_statement : Prop :=
 (* From each state after [s0] with [ok] that holds [smp], if
    [Simple.coercion] returns and [smp] has a reading at that state: from
    each state after that return with [ok] that holds the coercion, a return
-   of [Coercion.is_id] on it is [true]. *)
+   of [Coercion.is_id] on it is [true]. No statement of this folder gives
+   this premise of a call of the compiler;
+   [simples_give_coercion_calls_statement] gives it from [simples] at one
+   reading for all states. *)
 Definition coercion_calls (St : states) (Rs : ocaml_state -> readings)
     (smp : Simple.t) (s0 : ocaml_state) : Prop :=
   later_ok St s0 smp (Simple.coercion smp)
@@ -166,7 +172,8 @@ Definition port_coercion_calls_iff_statement : Prop :=
 (* [DA.typing_env dacc] is asked from each later [ok] state holding [dacc]
    after [s0]. Its returned environment has reading [tenv] at the return
    state, which anchors [type_simple_calls]. The typing call's return state
-   anchors [coercion_calls] on the returned simple. *)
+   anchors [coercion_calls] on the returned simple. No statement of this
+   folder gives this premise of a call of the compiler. *)
 Definition simple_calls (St : states) (Rs : ocaml_state -> readings)
     (dacc : DA.t) (smp : Simple.t) (mode : Simplify.decl.Name_mode.t)
     (tenv : FlambdaTypingEnv.Typing_env.t) (s0 : ocaml_state) : Prop :=

@@ -147,6 +147,10 @@ Definition model_join_with_guarantees_on_valued_statement : Prop :=
     uses_fit_otherwise inputs ->
     uses_know_at_least_the_source inputs ->
     join_relations_valued join_choices join_depth fuel avoid inputs ->
+    (* CR-someday mshinwell: [join_adds_on_valued_names] is not replaced, in
+       any statement of the join's contract, by [unvalued_assigned]
+       (FlambdaJoinLastPhaseAssignedSpec.v): that the unvalued names of the
+       added equations can be given values of their own types. *)
     join_adds_on_valued_names join_choices join_depth fuel avoid inputs ->
     model_join_with join_choices join_depth fuel mh avoid inputs
     = Some (target, analysis) ->

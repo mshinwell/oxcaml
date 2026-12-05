@@ -64,6 +64,11 @@ Import ListNotations.
    [blocks_with_these_tags] where [meet_to_prove] gives it
    [immediate_or_blocks_with_these_tags] ([compiler_choices] and
    [repaired_choices], rocq/types/meet/FlambdaMeet.v). *)
+(* CR-someday mshinwell: [meet_agrees_with_model] compares the call with the
+   repaired meet. With either of two other compiler choices alone, the
+   model's meet answers an ill-formed environment or a type with an unbound
+   variable on an example ([example_rebind_statement],
+   [example_unbound_statement], rocq/types/meet/FlambdaMeetChoicesSpec.v). *)
 Definition meet_agrees_with_model (R : readings) (join : join_scoped_envs)
     (te : T.Typing_env.t) (ty1 ty2 : T.t) (t1 t2 : flambda_type) : Prop :=
   if_returns (T.meet te ty1 ty2)
@@ -107,6 +112,8 @@ Definition types_meet_sound_statement : Prop :=
     join_scoped_envs_sound join ->
     meet_asked R te ty1 ty2 tenv t1 t2 ->
     meet_agrees_with_model R join te ty1 ty2 t1 t2 ->
+    (* CR-someday mshinwell: The clauses on tags that this conclusion leaves
+       out are given by no theorem of the model. *)
     if_returns (T.meet te ty1 ty2)
       (fun answer =>
          forall (ty : T.t) (te' : T.Typing_env.t) (tenv' : Typing_env.t)

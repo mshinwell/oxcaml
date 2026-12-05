@@ -95,6 +95,10 @@ Record meet_claims (St : states) (Rs : ocaml_state -> readings) : Prop := {
      with the compiler's choices fails [meet_expanded_head_sound]
      ([model_meet_not_sound_in_range_statement],
      rocq/types/join/FlambdaJoinMeetCarriedSpec.v). *)
+  (* CR-someday mshinwell: [meet_witness_ok]: the case above is of the meet
+     of expanded heads. No statement of this folder shows that [model_meet]
+     loses a value on those inputs, or that a call of the compiler matches
+     that case. *)
   meet_witness_ok :
     forall (te : T.Typing_env.t) (ty1 ty2 : T.t) (tenv : Typing_env.t)
       (t1 t2 : flambda_type),

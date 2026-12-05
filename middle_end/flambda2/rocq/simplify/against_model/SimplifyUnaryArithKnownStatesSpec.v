@@ -233,6 +233,8 @@ Definition known_result_made (St : states) (Rs : ocaml_state -> readings)
     result_made_of r term dacc'
     /\ result_flag_is r true
     /\ stays St s0 s_t /\ stays St s_t s'
+    (* CR-someday mshinwell: [possible] is not stated to be the image, by the
+       operation, of the integers possible for the argument. *)
     /\ held St s_t possible
     /\ let ty_m :=
          FlambdaTypeGrammar.these_tagged_immediates

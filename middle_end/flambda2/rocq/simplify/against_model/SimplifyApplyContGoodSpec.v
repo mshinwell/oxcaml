@@ -39,7 +39,8 @@
    [good_always] is always true, [with_tags good_always] asks only the tag
    condition. It meets the second premise but not the first, because it
    does not imply that the static environment is valid. The proofs are in
-   SimplifyApplyContGoodProofs.v. *)
+   SimplifyApplyContGoodProofs.v. None of these statements is about a run of
+   Simplify. *)
 
 From OxCamlFlambda2 Require FlambdaClosuresSpec.
 From SimplifyAgainstModel Require Import FlambdaModelExitsSpec.

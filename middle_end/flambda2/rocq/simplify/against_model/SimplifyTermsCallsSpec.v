@@ -128,7 +128,9 @@ Definition gequation_terms_kept {O : Type} {El_o : O -> Type} {O1 : Type}
 (* This is the premise that this call of an equation keeps the simples at
    the normal name mode, asked from the states with [ok] that come after [s0]
    and hold the inputs. It is a premise of a statement, not a claim of a
-   group; its arguments are those of [gequation_keeps_calls]. *)
+   group; its arguments are those of [gequation_keeps_calls]. The statements
+   here derive this premise for a call of the compiler only under further
+   assumptions. *)
 Definition gequation_terms_calls (O : Type) (El_o : O -> Type) (O1 : Type)
     (El_o1 : O1 -> Type -> Type) (MC : machine)
     (St : @gstates O El_o O1 El_o1 MC) (te_c nm_c ty_c : code O O1)
@@ -171,10 +173,11 @@ Definition gmeet_terms_kept {O : Type} {El_o : O -> Type} {O1 : Type}
       r_type (Rs s') ty = Some t ->
       same_terms tenv tenv'.
 
-(* This is the premise that this meet keeps the simples at the normal name mode,
-   asked from the states with [ok] that come after [s0] and hold the inputs.
-   It is a premise of a statement, not a claim of a group; its arguments
-   are those of [gmeet_keeps_calls]. *)
+(* This is the premise that this meet keeps the simples at the normal name
+   mode, asked from the states with [ok] that come after [s0] and hold the
+   inputs. It is a premise of a statement, not a claim of a group; its
+   arguments are those of [gmeet_keeps_calls]. The statements here derive
+   this premise for a call of the compiler only under further assumptions. *)
 Definition gmeet_terms_calls (O : Type) (El_o : O -> Type) (O1 : Type)
     (El_o1 : O1 -> Type -> Type) (MC : machine)
     (St : @gstates O El_o O1 El_o1 MC) (te_c ty_c : code O O1)

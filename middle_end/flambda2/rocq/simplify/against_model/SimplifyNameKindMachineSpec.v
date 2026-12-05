@@ -68,7 +68,8 @@ Record gname_kind_claims (O : Type) (El_o : O -> Type) (O1 : Type)
     : Prop := {
   (* Where [name_var v], called at the state [s], returns a name, the name
      has at the state after, through [tnm] and [nmr], the reading
-     [Name_var (Vs s v)]. *)
+     [Name_var (Vs s v)]. The claim can fail if the readings at a state do
+     not interpret a name or a variable through the tables of that state. *)
   g_variable_name_ok :
     forall v : El El_o El_o1 vr_c,
       gif_returns_ok St v (name_var v)

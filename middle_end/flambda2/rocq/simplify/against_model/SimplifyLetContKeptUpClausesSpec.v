@@ -128,6 +128,10 @@ Definition let_cont_kept_data_of (X : expr_readings) (good : good_type)
     (epa0 iepa0 : EPAt) (rewrite_ids : RIDs)
     (original_invariant_params invariant_extra_params : BPs) (se_b : SEt)
     (target : Typing_env.t),
+    (* CR-someday mshinwell: [let_cont_kept_data_of] leaves out a kept
+       exception handler. No form of data of [the_work]
+       (SimplifyExprCorrectSpec.v), and no statement of the way up in this
+       folder, covers one. *)
     se_parts X se
     = (SEu.Simplified_let_cont
          (one_kept_handler at_unit_toplevel cont params0 sh is_cold0 epa0
@@ -198,6 +202,11 @@ Definition up_kept_end_asks (St : states) (Xs : ocaml_state -> expr_readings)
           rewrite that keeps an extra parameter: the handler made then has
           other parameters than those that a mask keeps of the handler's. *)
        exists (metadata' : handler_metadata) (handler' : FlambdaModel.expr),
+         (* CR-someday mshinwell: The reading of [re_e] needs readings of the
+            handler built by [Continuation_handler.create] and the expression
+            built by [create_non_recursive_let_cont'] (the calls in
+            SimplifyLetContKeptRebuildCallsSpec.v). No statement here gives
+            those readings. *)
          rebuilt_reads (Xs x) re_e
            (Let_cont_non_recursive k_m
               (Handler (keep_all_or mask (handler_params h_m)) metadata'
@@ -343,7 +352,9 @@ Definition up_kept_handler_asks (St : states) (Rs : ocaml_state -> readings)
    [answers_ok] for the whole [Let_cont], a list [names] satisfying
    [uacc_names] for that accumulator, and a fuel [n]. Given [acc_ok] for the
    accumulator, it asks
-   [up_kept_handler_asks] of what the calls of [handler_station] return. *)
+   [up_kept_handler_asks] of what the calls of [handler_station] return. No
+   statement of this folder gives this clause, or its final conditions
+   [up_kept_end_asks], of a run of the compiler. *)
 Definition let_cont_kept_asks_up_clause (St : states)
     (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)

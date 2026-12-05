@@ -210,6 +210,9 @@ Definition switch_keeps (St : states) : Prop :=
    map of arms are held, and so are those of a held map of the arms kept,
    each with the typing environment at its use. It is a law of the kind
    of [held_parts_by_call] (SimplifyHeldLawsSpec.v). *)
+(* CR-someday mshinwell: [switch_bindings_held] uses [ti_bindings]; no
+   contract of this folder says that the bindings call of the map returns
+   that list without changing the state. *)
 Definition switch_bindings_held (St : states) (S : switch_readings)
     : Prop :=
   (forall (s : ocaml_state)

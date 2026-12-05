@@ -41,7 +41,8 @@
    phantom bindings ([add_phantom_params_bindings], lines 605 to 628), which
    the model does not have. The lemmas serve where the variable is an
    original parameter of the handler and the [Simple] has its value from
-   every start of the handler.
+   every start of the handler. No statement of this folder applies them to a
+   handler that Simplify rebuilds.
 
    [var_bound_of_kind_typed_statement] follows the model's
    [in_scope_in_terms_bound_statement] (types/env/FlambdaTypingEnvSpec.v,
@@ -91,7 +92,10 @@ Definition var_bound_of_kind_typed_statement : Prop :=
 
 (* If [e'] is a rebuilding of [e], so is the [Let] of [x] to [s] around [e'],
    under the same [tenv] and [after]. The lemma assumes that every start
-   binds [x] to a value of kind [kind] and that [s] has its value. *)
+   binds [x] to a value of kind [kind] and that [s] has its value. Where
+   [tenv] does not make [x] and [s] aliases, no statement of this folder gives
+   what the analysis of aliases claims, that the two have one value at each
+   entry. *)
 Definition let_added_rebuilt_statement : Prop :=
   ∀ (good : Typing_env.t -> static_env -> env -> Prop) (tenv : Typing_env.t)
     (after : answers) (x : variable) (kind : flambda_kind) (s : simple)

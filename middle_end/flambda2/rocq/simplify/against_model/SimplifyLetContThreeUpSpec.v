@@ -99,6 +99,8 @@ Definition let_cont_three_up_statement : Prop :=
     (* The data of a [Let_cont] have one of the three forms
        (SimplifyLetContUpClausesSpec.v, SimplifyLetContKeptUpClausesSpec.v,
        SimplifyLetContKeptExtraUpClausesSpec.v). *)
+    (* CR-someday mshinwell: The three data forms leave out a [Let_cont] that
+       is not recursive and whose handler stays an exception handler. *)
     (forall (s : ocaml_state) (D_h D_b : inner_data) (tenv : Typing_env.t)
        (k : continuation) (h : continuation_handler)
        (body : FlambdaModel.expr) (se : SEt),

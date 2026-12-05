@@ -69,6 +69,10 @@ Local Open Scope Z_scope.
 
 (* At both inputs of the counterexample, the valuation satisfies
    [meet_valued]. *)
+(* CR-someday mshinwell: The counterexample, of [model_meet_expanded_head]
+   only, gives neither the answer of [model_meet] on these inputs nor a call
+   of [T.meet] with these inputs and valuation. So it does not show that
+   [meet_ok] or [meet_witness_ok] fails. *)
 Definition carried_valued_statement : Prop :=
   meet_valued empty_static_env (Carried.valuation 7) Carried.tenv
     (Expanded_type.to_type Carried.left)

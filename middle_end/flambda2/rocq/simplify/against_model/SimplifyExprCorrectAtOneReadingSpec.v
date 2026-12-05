@@ -85,6 +85,9 @@ Definition variable_type_held_at (St : states) (R : readings) : Prop :=
     ok St s -> held St s (dacc, x) ->
     type_of_variable R dacc x = Some ty -> held St s ty.
 
+(* CR-someday mshinwell: [simplify_expr_correct_at_one_reading_statement]
+   has no instance: no definition of this folder gives the readings that it
+   takes. *)
 Definition simplify_expr_correct_at_one_reading_statement : Prop :=
   forall (starts : run_start -> Prop) (R : readings) (X : expr_readings)
     (S : switch_readings) (G : SimplifyLetStaticCaseSpec.static_readings)

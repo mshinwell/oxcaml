@@ -101,7 +101,9 @@ Arguments q_contents {Imm ImmSet} _ _.
 
 (* The group [makers] over a machine. At each state, [Ns] and [Ps] give
    the readings of numbers and of primitives, and [acc_te], with no call,
-   the typing environment of an accumulator. *)
+   the typing environment of an accumulator. A field that gives the reading
+   of an answer at the state after can fail if the readings there do not
+   interpret a constant through the table of that state. *)
 Record gmakers_claims (O : Type) (El_o : O -> Type) (O1 : Type)
     (El_o1 : O1 -> Type -> Type) (MC : machine)
     (St : @gstates O El_o O1 El_o1 MC)

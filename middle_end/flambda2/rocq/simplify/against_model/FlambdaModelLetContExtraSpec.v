@@ -208,6 +208,9 @@ Definition extra_at_fail_any_statement : Prop :=
    only as an [Apply_cont] with its extra arguments, so they leave out an
    application that is rebuilt as something else, such as one whose extra
    arguments are invalid. *)
+(* CR-someday mshinwell: A call that returns to the continuation has no rule
+   here or in FlambdaModelLetContExtraMaskedSpec.v that passes extra arguments
+   at its return. *)
 Definition apply_cont_extra_at_statement : Prop :=
   ∀ (good : Typing_env.t -> static_env -> env -> Prop) (tenv : Typing_env.t)
     (after : answers) (metadata : handler_metadata)

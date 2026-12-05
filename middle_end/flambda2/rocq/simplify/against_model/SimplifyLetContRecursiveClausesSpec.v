@@ -483,7 +483,11 @@ Definition rec_body_asks (St : states) (Rs : ocaml_state -> readings)
    asks of the terms inside. Where [Expr.descr] answers a recursive
    [Let_cont], the clause asks [still_recording_at] at every fuel. For each
    result of the stations up to the body, some opening must satisfy
-   [rec_body_asks] and [rec_after_body_asks]. *)
+   [rec_body_asks] and [rec_after_body_asks]. No statement of this folder
+   gives this clause of a run of the compiler. The list of record has no entry
+   for the call of [Continuation.Lmap.map] in [rec_prefix_station]
+   (SimplifyLetContRecursiveCallsSpec.v), so the facts of the states that the
+   clause asks do not follow from it. *)
 Definition let_cont_rec_asks_clause (St : states)
     (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)

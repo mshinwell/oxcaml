@@ -80,7 +80,10 @@ Import ListNotations.
    the meet that follows. Each is asked through [later_ok]: at every fuel and
    every state [s] with [ok] that holds the inputs and such that
    [stays St a s] holds, where the anchor [a] is [s0] for the first call and
-   then the state at which the call before returned. *)
+   then the state at which the call before returned.
+   [claims_give_fold_meets_claims_calls_statement] gives this premise from
+   [subkind_claims], [meet_claims] and [meet_kept_claims], which are assumed
+   of the compiler's calls, not proved. *)
 Fixpoint fold_meets_claims_calls (St : states)
     (Rs : ocaml_state -> readings)
     (subkind_of : K.With_subkind.t -> option (flambda_kind * param_subkind))

@@ -222,6 +222,9 @@ Definition unary_arith_correct_fixed_statement : Prop :=
 
 (* The theorem [unary_int_arith_cases] (SimplifyUnaryBindsProofs.v), in the
    form of the states. *)
+(* CR-someday mshinwell: [unary_arith_cases_fixed_statement] has no form
+   over a machine in this file, no equivalence with one, and no example of
+   its premises over a machine holding together. *)
 Definition unary_arith_cases_fixed_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)

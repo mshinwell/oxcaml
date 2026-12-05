@@ -91,6 +91,9 @@ Local Open Scope Z_scope.
    environment of the text of the result's accumulator has a reading [tenv']
    at [s'] and at every later state ([stays]), and [x_m] is in scope in terms
    under [tenv']. *)
+(* CR-someday mshinwell: [result_binds_as_text] carries the reading [tenv']
+   to later states, but not the reading [d'] of the result's term. It does
+   not state [typing_env_fits] of [tenv']. *)
 Definition result_binds_as_text
     (reads :
        readings -> Simplify.decl.Simplified_named.simplified_named ->
@@ -293,6 +296,9 @@ Definition block_set_bound_start (St : states)
    the result variable; [tenv] is the typing environment of the [Let], [x_m]
    its variable and [Value] its kind. The function uses only [dacc], [x] and
    [term]. The theorem [block_set_bound] proves it. *)
+(* CR-someday mshinwell: [block_set_bound_statement] has no companion that
+   shows that the state after belongs to the record of states and holds the
+   result. *)
 Definition block_set_bound_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) (B : block_readings)

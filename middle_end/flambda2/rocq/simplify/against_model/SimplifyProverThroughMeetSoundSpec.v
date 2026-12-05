@@ -96,6 +96,8 @@ Definition numbers_agree_covers_statement : Prop :=
     numbers_agree Nk w answer_m answer ->
     numbers_covered Nk w answer_m answer.
 
+(* No statement of this folder gives its premise, the claim with
+   [numbers_agree], of a call of the compiler. *)
 Definition binary_int_arith_kind_prover_sound_statement : Prop :=
   forall (cn cs cp : dcode) (o : arith_kind_ops cn cs cp)
     (Nk : gnum_readings (dEl cn) (dEl cs) (dEl cp)) (St : states)

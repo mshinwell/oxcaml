@@ -167,7 +167,9 @@ Definition answers_masked_inside (k : continuation) (h : continuation_handler)
 (* If the handler and body accumulators record the free names of the
    corresponding term readings and the handler reading is a rebuilding under
    [target], [re_e] must have a reading with the kept parameters at [places]
-   and a handler rebuilt under [target_up]. *)
+   and a handler rebuilt under [target_up]. No statement of this folder shows
+   that the handler that the compiler makes, with its added bindings, is a
+   rebuilding under [target_up]. *)
 Definition up_kept_extra_end_asks (St : states)
     (Xs : ocaml_state -> expr_readings) (Us : ocaml_state -> up_readings)
     (good : good_type) (acc_ok : ocaml_state -> UAt -> Prop)
@@ -234,7 +236,13 @@ Definition up_kept_extra_end_asks (St : states)
    environment [target_up] such that [up_kept_body_asks] holds at
    [answers_masked_inside], with [up_kept_extra_end_asks] in place of
    [up_kept_end_asks], and four conditions on them hold, the first
-   [exits_admit_masked] at [target_up]. *)
+   [exits_admit_masked] at [target_up]. No statement of this folder gives, of
+   a run of the compiler, the relation of [uacc_b2] to the masked answers,
+   [exits_admit_masked] at [target_up], or [answers_stable] at the parameters
+   with [extra]. *)
+(* CR-someday mshinwell: [up_kept_extra_body_asks] does not say which extra
+   parameters for aliases the way up adds, nor which values are passed for
+   them. *)
 Definition up_kept_extra_body_asks (St : states)
     (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
@@ -353,7 +361,8 @@ Definition up_kept_extra_handler_asks (St : states)
 (* The clause; [A] is what is asked of the terms inside. It is
    [let_cont_kept_asks_up_clause] (SimplifyLetContKeptUpClausesSpec.v)
    with nothing assumed of the exits of the body, and with
-   [up_kept_extra_handler_asks] in place of [up_kept_handler_asks]. *)
+   [up_kept_extra_handler_asks] in place of [up_kept_handler_asks]. No
+   statement of this folder gives this clause of a run of the compiler. *)
 Definition let_cont_kept_extra_asks_up_clause (St : states)
     (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)

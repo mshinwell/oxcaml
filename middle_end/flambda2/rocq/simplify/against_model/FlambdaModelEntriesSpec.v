@@ -61,7 +61,9 @@ Import ListNotations.
 (* Take a valuation that satisfies the environment of a use of the list
    strictly and is [good] there, with the static environment in range. If
    binding the parameters to values in range gives a valuation that
-   satisfies [target] strictly, that valuation is [good] at [target]. *)
+   satisfies [target] strictly, that valuation is [good] at [target]. No
+   statement of this folder gives [entry_good] for a property other than
+   [good_always]. *)
 Definition entry_good (good : Typing_env.t -> static_env -> env -> Prop)
     (params : list variable) (uses : list (Typing_env.t * list simple))
     (target : Typing_env.t) : Prop :=
@@ -99,6 +101,11 @@ Definition exits_admit_outside_shown_statement : Prop :=
       In x params -> Typing_env.mem None tenv (Name_var x) = false) ->
     (forall x : variable,
       in_scope_in_terms tenv x -> in_scope_in_terms tenv_from x) ->
+    (* CR-someday mshinwell: [source_shown] here and in
+       [entries_admit_shown_statement] leaves out a target that rejects some
+       binding of the parameters to values of their kinds and subkinds from a
+       valuation that satisfies [tenv]. No application need pass such
+       values. *)
     source_shown tenv params metadata target ->
     entry_good good params uses target ->
     (forall def_vars : env,

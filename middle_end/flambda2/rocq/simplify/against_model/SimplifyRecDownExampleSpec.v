@@ -227,7 +227,14 @@ Definition rx_target (tenv : IXE.t)
 
 (* The caller supplies [taken], [uses] and the model's use lists. For each
    continuation in the group, those lists must cover exits to it from the
-   body and from each group handler with a target environment. *)
+   body and from each group handler with a target environment. Only the
+   premise that a continuation of the group outside [taken] has no use in
+   [uses] follows from a run of the machine ([rx_loop_end]); no statement
+   here gives the others. The loop uses the selected handler's parameter
+   without opening its binder, so the run does not establish freshness. *)
+(* CR-someday mshinwell: [example_rec_loop_entries_admit_statement] concerns
+   exits of model terms. This file gives no execution of the machine's terms
+   to compare with them. *)
 Definition example_rec_loop_entries_admit_statement : Prop :=
   forall (good : Typing_env.t -> static_env -> env -> Prop) (tenv : IXE.t)
     (handlers : list (continuation * variable * ix_expr))

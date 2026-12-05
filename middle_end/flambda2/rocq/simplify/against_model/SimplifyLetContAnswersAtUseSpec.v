@@ -75,7 +75,9 @@ Local Abbreviation Kc := Simplify.decl.Continuation.t.
 
 (* [uacc] is related to [after] as in [answers_related_unchanged], and
    each entry [k] to inline, with parameters [kept_params], kinds [kept_kinds]
-   and rebuilt handler [handler'], satisfies the clauses below. *)
+   and rebuilt handler [handler'], satisfies the clauses below. No statement
+   of this folder gives this relation of the upwards accumulator of a run of
+   the compiler. *)
 Definition answers_related_at_use (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) (Us : ocaml_state -> up_readings)
     (Ws : ocaml_state -> rewrite_readings)

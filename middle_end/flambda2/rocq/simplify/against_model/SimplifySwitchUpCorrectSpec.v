@@ -105,7 +105,9 @@ Definition switch_parts_held (St : states) (X : expr_readings) : Prop :=
 (* The walk owed: from a state of record with [ok] that holds [data] and
    [uacc], if the text of [rebuild_switch] with [answer_pair_up] returns, the
    state after has [ok], holds the answer and what the state before held
-   ([grows]), and comes after it. *)
+   ([grows]), and comes after it. No statement gives it; the list of record
+   has no entry for the calls in the text of [rebuild_switch] that take a
+   function. *)
 Definition rebuild_switch_text_keeps (starts : run_start -> Prop) : Prop :=
   forall (data : Simplify.decl.Simplified_expr.simplified_switch_)
     (uacc : Simplify.decl.Upwards_acc.t) (n : nat) (s : ocaml_state),

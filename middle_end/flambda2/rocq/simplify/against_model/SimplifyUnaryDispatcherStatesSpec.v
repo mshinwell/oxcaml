@@ -119,7 +119,9 @@ Definition callee_answers (St : states) (Rs : ocaml_state -> readings)
          SimplifyUnaryKindsSpec.unary_answer (Rs s') prim arg arg_m term x
            tenv r).
 
-(* [others_answer] assumes [callee_answers] for the six cases below. *)
+(* [others_answer] assumes [callee_answers] for the six cases below. No
+   statement of this folder gives it from the statements about these
+   functions in their own files. *)
 Definition others_answer (St : states) (Rs : ocaml_state -> readings)
     (start : other_start) : Prop :=
   callee_answers St Rs start P.Tag_immediate U.simplify_tag_immediate

@@ -149,6 +149,10 @@ Record rewrites (R : readings) (X : expr_readings) (W : rewrite_readings)
      coercion to the argument that replaces it
      (simplify/continuation_shortcut.ml lines 36 to 57; [apply] of
      Continuation_shortcut.v). *)
+  (* CR mshinwell: [cs_apply] can be false of the compiler under a reading
+     that reads a simple with a coercion other than the identity. It can
+     also be false when [params_of] and [simple_reads] give different model
+     variables for the same shortcut parameter. *)
   cs_apply :
     forall (sc : Simplify.decl.Continuation_shortcut.t)
       (params : list FlambdaModel.variable)

@@ -97,7 +97,9 @@ Import ListNotations.
    calls of [simplify_simple0] on the arguments are as [simples_calls] asks
    for [tenv]. Where [S.simplify_simples], [DA.denv] and [AC.continuation]
    return, the calls that record the use are as [record_use_calls] asks, of
-   the types that [S.simplify_simples] returned. *)
+   the types that [S.simplify_simples] returned. No statement of this folder
+   gives this premise at a call of [simplify_apply_cont] in a run of the
+   compiler. *)
 Definition apply_cont_down_calls (St : states)
     (Rs : ocaml_state -> readings) (X : expr_readings)
     (dacc : Simplify.decl.Downwards_acc.t)
@@ -136,6 +138,10 @@ Definition apply_cont_down_calls (St : states)
    it equivalent to [met_chain] of the lemma). Second, [kept dacc dacc'] holds.
    Third, the call and arguments in [se] satisfy [apply_cont_described]
    with [ac_m]. *)
+(* CR-someday mshinwell: [apply_cont_down_states_statement]: no [Apply_cont]
+   case of the induction over a term in this folder is stated with its premises,
+   as [simplify_switch_down_calls_statement] (SimplifySwitchDownCallsCaseSpec.v)
+   is for a [Switch]. *)
 Definition apply_cont_down_states_statement : Prop :=
   forall (starts : run_start -> Prop) (R : readings) (X : expr_readings)
     (good : FlambdaTypingEnv.Typing_env.t -> FlambdaValueSpec.static_env ->

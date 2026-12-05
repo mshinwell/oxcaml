@@ -137,7 +137,9 @@ Definition runs_as_meets_fold_step
 
 (* From [s0], for each argument type and parameter kind, the meet of the type
    with the unknown type of the kind satisfies [meet_keeps_calls] and
-   [meet_terms_calls], in the environment so far. *)
+   [meet_terms_calls], in the environment so far. At the calls of the fold in
+   a run of the compiler, that each meet keeps the environment and its simples
+   at the normal name mode is assumed, not proved. *)
 Fixpoint fold_meets_calls (St : states) (Rs : ocaml_state -> readings)
     (te : T.Typing_env.t) (tys : list T.t) (kss : list K.With_subkind.t)
     (s0 : ocaml_state) {struct tys} : Prop :=

@@ -69,7 +69,8 @@ Local Abbreviation UAt := Simplify.decl.Upwards_acc.t.
 Local Abbreviation Kc := Simplify.decl.Continuation.t.
 
 (* This is [answers_related] with [uacc_relates_unchanged] in the place of
-   [uacc_relates], for the same map [handler_of]. *)
+   [uacc_relates], for the same map [handler_of]. No statement of this folder
+   gives this relation of the upwards accumulator of a run of the compiler. *)
 Definition answers_related_unchanged (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) (Us : ocaml_state -> up_readings)
     (Ws : ocaml_state -> rewrite_readings)

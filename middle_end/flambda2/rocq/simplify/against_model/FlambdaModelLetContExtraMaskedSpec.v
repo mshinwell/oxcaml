@@ -123,6 +123,10 @@ Definition passes_stable_reads_statement : Prop :=
    [places] and the part that [extra_mask] keeps of some values that [passes]
    permits at the variables of the start; at one that it does not, any
    ending is permitted. *)
+(* CR-someday mshinwell: [answers_masked_at] gives [passes] the variables
+   where the run starts. The rules of this file are not shown to cover an
+   extra argument bound in the body whose value neither those variables nor
+   the exit fixes. *)
 Definition answers_masked_at (k : continuation) (metadata : handler_metadata)
     (mask : option (list bool)) (places : list bool)
     (extra_mask : option (list bool))
@@ -236,6 +240,9 @@ Definition apply_cont_masked_at_statement : Prop :=
    and with [params] bound to the values of the exit and [extra] to the extra
    values, a run starts under [target] at a [good'] valuation and
    [handler_reads_same] holds. *)
+(* CR-someday mshinwell: An added [Let] whose [Simple] is an extra argument
+   for aliases of another continuation has no statement of this folder that
+   gives the value of that [Simple] at each entry. *)
 Definition exits_admit_masked
     (good good' : Typing_env.t -> static_env -> env -> Prop)
     (tenv : Typing_env.t) (e : expr) (k : continuation)

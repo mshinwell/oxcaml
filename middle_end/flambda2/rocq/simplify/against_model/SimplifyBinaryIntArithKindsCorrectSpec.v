@@ -599,6 +599,10 @@ Definition arith_type_ok (tenv : Typing_env.t) (d : named)
    the call returns an accumulator [dacc'] and a reading of [ty] at the
    state of the call satisfies [arith_type_ok], then [Q] holds of the state
    of the call, [dacc'] and the state after. *)
+(* CR-someday mshinwell: [add_variable_gives] takes the caller's [Q]. No
+   statement of this folder combines [binary_int_arith_kind_correct] with
+   [add_variable_starts_states_statement] (SimplifyBindingStatesSpec.v) to
+   show that the body of the [Let] starts. *)
 Definition add_variable_gives (St : states) (Rs : ocaml_state -> readings)
     (dacc : DA.t) (x : Bound_var.t) (tenv : Typing_env.t) (d : named)
     (kind_m : flambda_kind) (Q : ocaml_state -> DA.t -> ocaml_state -> Prop)

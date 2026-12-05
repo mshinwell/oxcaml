@@ -109,6 +109,9 @@ Definition int_arith_prim_identities_statement : Prop :=
 (* If every result on the pairs that [possible_tagged_immediate] admits is
    the negation of one argument, the [Let] of the operation refines to the
    [Let] of [negation_of] that argument; the same holds for [complement_of]. *)
+(* CR-someday mshinwell: [let_int_arith_tagged_prim_statement] is stated at
+   the tagged immediates only; the [Let] at another integer kind is not
+   stated. *)
 Definition let_int_arith_tagged_prim_statement : Prop :=
   ∀ (tenv : Typing_env.t) (x : variable) (declared : flambda_kind)
     (op : binary_int_arith_op) (arg1 arg2 : simple) (ty1 ty2 : flambda_type)

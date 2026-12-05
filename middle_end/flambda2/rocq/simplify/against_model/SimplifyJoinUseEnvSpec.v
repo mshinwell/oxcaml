@@ -106,7 +106,9 @@ Definition equation_adds_no_name (R : readings) (te : T.Typing_env.t)
 
 (* A premise on the calls of the loop, which follows them as [loop_asks]
    does: wherever a call returns, the next meet and equation are asked
-   [meet_adds_no_name] and [equation_adds_no_name]. *)
+   [meet_adds_no_name] and [equation_adds_no_name]. No contract covers this
+   premise, and no statement of the tree gives it of a call of the
+   compiler. *)
 Fixpoint loop_adds_no_name (R : readings) (te : T.Typing_env.t)
     (params : list Simplify.decl.Bound_parameter.t) (tys : list T.t)
     {struct params} : Prop :=
@@ -192,7 +194,8 @@ Definition use_good : Typing_env.t -> static_env -> env -> Prop :=
    are distinct and it binds none of them; each argument may occur in terms
    under it; and [tys] and [kinds] have the same length. Each reading of an
    argument type fits the environment ([type_fits]) and has the raw kind at
-   the corresponding position in [kinds]. *)
+   the corresponding position in [kinds]. No contract covers this premise,
+   and no statement of the tree gives it of a call of the compiler. *)
 Definition use_inputs_fit (R : readings) (tenv_use : Typing_env.t)
     (params : list variable) (kinds : list (flambda_kind * param_subkind))
     (args : list simple) (tys : list T.t) : Prop :=
@@ -215,7 +218,9 @@ Definition use_inputs_fit (R : readings) (tenv_use : Typing_env.t)
 (* Wherever [DE.with_replay_history] returns on the environment of the
    use, and [DE.define_parameters] then returns, the loop is asked
    [loop_asks] and [loop_adds_no_name] from the typing environment of the
-   downwards environment that [DE.define_parameters] returns. *)
+   downwards environment that [DE.define_parameters] returns. No contract
+   covers this premise, and no statement of the tree gives it of a call of
+   the compiler. *)
 Definition use_asks (R : readings) (X : expr_readings) (J : join_readings)
     (replay : option (Simplify.decl.Replay_history.t * bool))
     (params' : Simplify.decl.Bound_parameters.t)

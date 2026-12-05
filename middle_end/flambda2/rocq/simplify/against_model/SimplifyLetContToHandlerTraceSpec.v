@@ -547,7 +547,9 @@ Definition returns_keep (St : states) {Y A : Type} {CY : dcoded Y}
     ok St s -> held St s y -> run m n s = Returned a s1 ->
     ok St s1 /\ held St s1 a /\ grows St s s1 /\ stays St s s1.
 
-(* On a normal return, [enter_flow_text] satisfies [returns_keep]. *)
+(* On a normal return, [enter_flow_text] satisfies [returns_keep]. No
+   statement of this folder gives this premise, or any other premise of this
+   section, of a run of the compiler. *)
 Definition enter_flow_keeps (St : states) : Prop :=
   forall (dacc : DAt) (cont : Kc) (is_recursive is_exn_handler : bool)
     (params : BPs),

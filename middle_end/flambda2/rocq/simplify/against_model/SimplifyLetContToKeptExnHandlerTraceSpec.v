@@ -321,7 +321,8 @@ Definition kept_demoted_handler_trace_holds (St : states) (tr : body_trace)
 (* [escapes_at] says that, after the five computations of a preparation,
    if the declared call of the join (lines 1946 and 1947) returns, its
    answer says that the continuation escapes; [not_escapes_at] says that
-   it does not. They select the branch of line 2000. *)
+   it does not. They select the branch of line 2000. No statement of this
+   folder gives either condition of a run of the compiler. *)
 Definition escapes_at (tr : body_trace) (n : nat) (dacc0 : DAt) (se0 : SEt)
     (s0 : ocaml_state) : Prop :=
   forall (pp : handler_prep) (x : JRt) (s' : ocaml_state),

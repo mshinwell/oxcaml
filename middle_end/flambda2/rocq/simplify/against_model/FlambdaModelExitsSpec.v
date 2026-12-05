@@ -2797,6 +2797,9 @@ Definition apply_cont_mapped_rebuilt_statement : Prop :=
       (Apply_cont ac) e'.
 
 (* The values that the mask [inv] keeps, then those that [used] keeps. *)
+(* CR-someday mshinwell: [answers_reordered] and [answers_first_free] are tied
+   by no statement of this folder to an entry of Simplify's upwards
+   environment or its accumulator. *)
 Definition answers_reordered (k : continuation) (inv used : list bool)
     (after : answers) : answers :=
   answers_mapped k (fun vs : list value => keep inv vs ++ keep used vs) after.

@@ -177,7 +177,8 @@ Definition port_no_join_claims_iff_statement : Prop :=
 (* A condition on the caller about the configuration: from the states with
    [ok] after [s0], wherever the function that reads the flag for join points
    returns, it answers [false]. [join_flag_off]
-   (SimplifyJoinHandlerNoJoinSpec.v) asks this from every state. *)
+   (SimplifyJoinHandlerNoJoinSpec.v) asks this from every state. No statement
+   of the tree gives this condition of a run of the compiler. *)
 Definition join_flag_off_from (St : states) (s0 : ocaml_state) : Prop :=
   later_ok St s0 tt (Simplify.decl.Flambda_features.join_points tt)
     (fun _ flag _ => flag = false).

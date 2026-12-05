@@ -81,6 +81,9 @@ Definition held_at (St : states) (c : dcode) (s : ocaml_state) (v : dEl c)
     : Prop :=
   cheld St c s v.
 
+(* CR-someday mshinwell: [held], as intended, leaves out a term inlined
+   from another unit before the import adds its identifiers to the
+   tables. *)
 Definition held (St : states) {X : Type} {C : dcoded X} (s : ocaml_state)
     (x : X) : Prop :=
   gheld St s x.

@@ -181,6 +181,9 @@ Definition join_guarantees_on_in_machine_statement : Prop :=
    passes [kept_defined_at_uses_b], then under the premises on the meet and
    on the inputs the answer has the contract for the runs [run_with_values]
    (FlambdaJoinInTermsSpec.v). *)
+(* CR-someday mshinwell: [model_join_with_guarantees_on_statement] is not
+   stated with both [uses_know_the_source] and [kept_defined_at_uses_b]
+   dropped and nothing in their place. *)
 Definition model_join_with_guarantees_on_statement : Prop :=
   ∀ (A : Type) (join_choices : Join_env.choices) (join_depth : nat)
     (fuel : fuels) (mh : meet_expanded_head) (avoid : list variable)
@@ -230,7 +233,8 @@ Definition expr_refines_under_from (inv : state -> Prop)
 
 (* The runs of the handler have the property [run]: if a state that has
    [inv] is to run the handler and satisfies a use and the source through a
-   valuation, that valuation is a run of [run] at that use. *)
+   valuation, that valuation is a run of [run] at that use. No statement of
+   this folder gives [runs_had]. *)
 Definition runs_had {A : Type} (inv : state -> Prop)
     (run : Index.t -> Typing_env.t -> static_env -> env -> Prop)
     (inputs : join_inputs A) (handler : expr) : Prop :=

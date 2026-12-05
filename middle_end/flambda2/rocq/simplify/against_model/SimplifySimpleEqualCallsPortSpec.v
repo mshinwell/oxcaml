@@ -68,7 +68,10 @@ From SimplifyAgainstModel Require Export SimplifyExprInlineReadingsSpec
 
 (* Anchored at [s0]: if the call returns and, at its state, [s1] and [s2]
    have the readings [a] and [Var x], the answer is [true] exactly when [a]
-   is [Var x]. This repeats the condition of [simple_equal_is_equality]. *)
+   is [Var x]. This repeats the condition of [simple_equal_is_equality]. No
+   statement of this folder gives this premise of a call of the compiler;
+   [simple_equal_is_equality_gives_var_calls_statement] gives it from
+   [simple_equal_is_equality] at one reading for all states. *)
 Definition simple_equal_var_calls (St : states)
     (Rs : ocaml_state -> readings) (s1 s2 : Simplify.decl.Simple.t)
     (s0 : ocaml_state) : Prop :=

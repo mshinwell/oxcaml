@@ -223,7 +223,8 @@ Definition kept_handler_trace_holds (St : states) (tr : body_trace)
    uses that the proof does not walk, satisfies [returns_keep]: from a state
    with [ok] that holds its inputs, where it returns, the state after has
    [ok], holds the answer and what the state before held, and comes after
-   it. *)
+   it. No statement of this folder gives this premise of a run of the
+   compiler. *)
 Definition lifting_types_keep (St : states) : Prop :=
   forall (callee_lifted_params : LCPt) (uses : list Ut),
     returns_keep St (callee_lifted_params, uses)
@@ -232,7 +233,8 @@ Definition lifting_types_keep (St : states) : Prop :=
 (* With [sort_normal_at], this condition selects the arm of line 1994:
    after a head, a middle and a preparation from [n], [dacc0], [se0] and
    [s0], where the declared call of the join (lines 1946 and 1947) returns,
-   its answer does not say "a single inlinable use". *)
+   its answer does not say "a single inlinable use". No statement of this
+   folder gives this condition of a run of the compiler. *)
 Definition not_single_inlinable_at (tr : body_trace) (n : nat) (dacc0 : DAt)
     (se0 : SEt) (s0 : ocaml_state) : Prop :=
   forall (pp : handler_prep) (x : JRt) (s' : ocaml_state),

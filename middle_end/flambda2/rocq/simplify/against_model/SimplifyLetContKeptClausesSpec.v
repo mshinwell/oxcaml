@@ -188,6 +188,10 @@ Definition kept_handler_asks (St : states) (Rs : ocaml_state -> readings)
     (tr : body_trace) (o : lc_opening) (s0 : ocaml_state) (dacc0 : DAt)
     (body'' : FlambdaModel.expr) (ht : handler_trace) : Prop :=
   exists (target : Typing_env.t) (metadata_h : Kc -> handler_metadata),
+    (* CR-someday mshinwell: [exits_admit] leaves out the runs in which an exit
+       that meets its premises lacks a static binding that [target] requires.
+       No statement of this folder gives that binding for a symbol lifted after
+       the fork that no use knew. *)
     (forall outers : list (Typing_env.t * env),
        outers_known tenv outers ->
        exits_admit (within_all good outers) (within_all good outers) tenv
@@ -274,7 +278,8 @@ Definition kept_trace_asks (St : states) (Rs : ocaml_state -> readings)
 (* The clause of [asks] at a [Let_cont] that is not recursive and whose
    handler is kept, where [A] is what the terms inside ask. It is
    [let_cont_asks_clause] (SimplifyLetContClausesSpec.v) with
-   [kept_trace_asks] in place of [trace_asks]. *)
+   [kept_trace_asks] in place of [trace_asks]. No statement of this folder
+   gives this clause of a run of the compiler. *)
 Definition let_cont_kept_asks_clause (St : states)
     (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)

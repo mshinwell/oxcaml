@@ -132,7 +132,8 @@ Local Abbreviation asks_type :=
    FlambdaModelJoinContractSpec.v). [target_good_of_contract]
    (FlambdaModelJoinContractExitsSpec.v) asks [good] of every valuation of
    [target] that the contract gives, not only of those that agree with the
-   definitions of an analysis. *)
+   definitions of an analysis. No statement of this folder gives
+   [handler_env_joined_contract] of a run of the compiler. *)
 Definition handler_env_joined_contract (good : good_type)
     (uses_of : uses_of_type) (tenv : Typing_env.t) (tr : body_trace)
     (o : lc_opening) (s0 : ocaml_state) (dacc0 : DAt)

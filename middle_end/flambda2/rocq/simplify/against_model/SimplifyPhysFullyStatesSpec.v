@@ -238,6 +238,8 @@ Definition port_phys_fully_premise (St : states)
 (* The theorem with one premise, [port_phys_fully_premise] at the state [s]
    of the call: at every fuel [n], if the function returns, the conclusion of
    the theorem holds. *)
+(* CR-someday mshinwell: [phys_fully_machine_statement] has no example here
+   on a machine that creates identifiers. *)
 Definition phys_fully_machine_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) (Us : ocaml_state -> up_readings)

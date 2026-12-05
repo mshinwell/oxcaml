@@ -261,8 +261,7 @@ Record up_terms (R : readings) (X : expr_readings) (U : up_readings)
      takes the branch of a constant and returns with no name for it, while the
      variable is free in the reading of the [Apply_cont]. Such a state exists as
      a value; no call of the compiler is known to make it, and the field is
-     asked at every state. The theorem for "let id" takes this field at three
-     places. *)
+     asked at every state. *)
   ac_free_names :
     forall (ac : Simplify.decl.Apply_cont_expr.t)
       (ac_m : FlambdaModel.apply_cont),

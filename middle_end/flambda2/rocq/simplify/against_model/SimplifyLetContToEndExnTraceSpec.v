@@ -153,7 +153,8 @@ Definition end_trace_holds_exn (tr : body_trace) (ht : handler_trace)
 (* ======================================================================== *)
 
 (* [no_lifted_at] and [not_specializing_at] of
-   SimplifyLetContToEndTraceSpec.v, at the head above. *)
+   SimplifyLetContToEndTraceSpec.v, at the head above. No statement of this
+   folder gives either condition of a run of the compiler. *)
 Definition no_lifted_at_exn (tr : body_trace) (ht : handler_trace) (n : nat)
     (dacc1 : DAt) (se1 : SEt) (s1 : ocaml_state) : Prop :=
   forall (eh : end_head) (x : DAt * list (DEt * OHt)) (u : ocaml_state),

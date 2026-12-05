@@ -71,6 +71,9 @@ Import ListNotations.
 (* These answers are [after], except at the exits by the continuations [ks],
    where the rebuilt term leaves by the same continuation with the values that
    the mask of that continuation keeps. *)
+(* CR-someday mshinwell: These answers leave out an unchanged call that
+   returns or raises to a continuation of [ks] whose mask removes a value:
+   the call leaves with all its values. *)
 Definition answers_dropping_among (mask_at : continuation -> option (list bool))
     (ks : list continuation) (after : answers) : answers :=
   fun (vars : env) (w : exit_world) (o : ending) =>
@@ -215,6 +218,8 @@ Definition handlers_dropping_in_order_statement : Prop :=
    [entries_admit]: every entry into a handler starts a run under its
    environment, with all the parameters of the handler of the term bound.
    [let_cont_rec_exits_shown_statement] serves as it is for the way down. *)
+(* CR-someday mshinwell: This rule does not identify a group that Simplify
+   rebuilds with its rebuilt group, for any choice of masks. *)
 Definition let_cont_rec_dropping_rebuilt_statement : Prop :=
   ∀ (good : Typing_env.t -> static_env -> env -> Prop) (tenv : Typing_env.t)
     (target : continuation -> option Typing_env.t)

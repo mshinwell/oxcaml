@@ -85,7 +85,9 @@ Definition load_shape_no_names_statement : Prop :=
 
 (* If [arg] has a value in the given state, the value is not a location, and
    if it is a block, directly or behind a symbol ([block_of]), the block's tag
-   is below [no_scan_tag] and all its fields have kind [Value]. *)
+   is below [no_scan_tag] and all its fields have kind [Value]. No statement
+   of this folder says under which typing environments this holds in every
+   state that satisfies them. *)
 Definition holds_a_block_of_values (statics : static_env) (vars : env)
     (arg : simple) : Prop :=
   ∀ v : value,

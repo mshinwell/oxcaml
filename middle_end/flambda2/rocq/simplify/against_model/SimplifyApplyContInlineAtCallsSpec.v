@@ -112,7 +112,10 @@ Fixpoint own_arguments_calls (St : states) (Rs : ocaml_state -> readings)
 
 (* Suppose an [ok] state holds [uacc] and [t], and the continuation of [t]
    has a linearly used, inlinable entry in [uacc]. The entry's parameter
-   variables and [t]'s arguments must satisfy [own_arguments_calls] there. *)
+   variables and [t]'s arguments must satisfy [own_arguments_calls] there.
+   Apart from [simple_equal_is_equality_gives_inlined_use_own_calls_statement],
+   which assumes [simple_equal_is_equality], no statement of this folder gives
+   this premise of a run of the compiler. *)
 Definition inlined_use_own_calls (St : states)
     (Rs : ocaml_state -> readings) (X : expr_readings)
     (I : inline_readings) : Prop :=

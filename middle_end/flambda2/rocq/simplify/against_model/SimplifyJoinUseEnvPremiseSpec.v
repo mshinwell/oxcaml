@@ -194,6 +194,9 @@ Section UsePremise.
      (SimplifyJoinDefineSpec.v). [define_params_gives]
      (SimplifyJoinDefineStatesProofs.v) proves it at the machine of the text and
      the states of record, assuming [port_define_groups]. *)
+  (* CR-someday mshinwell: [gdefine_params_gives] is a premise over an
+     arbitrary machine: no statement of this folder derives it there from
+     [gdefine_groups] (SimplifyJoinDefineMachineSpec.v). *)
   Definition gdefine_params_gives : Prop :=
     forall (denv : El denv_c) (params' : El bps_c) (tenv : Typing_env.t)
       (params : list variable)

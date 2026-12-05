@@ -333,7 +333,9 @@ Fixpoint unknown_types_made_calls (St : states) (width : width_t)
    of its type on its name, in the environment that its definition returns,
    must satisfy [equation_keeps_calls] (SimplifyEquationClaimsPortSpec.v),
    [equation_terms_calls] (SimplifyTermsCallsPortSpec.v) and
-   [equation_adds_no_name_calls] (SimplifyJoinEquationsStatesSpec.v). *)
+   [equation_adds_no_name_calls] (SimplifyJoinEquationsStatesSpec.v). No
+   statement of the tree gives [equation_terms_calls] of these equations in a
+   run of the compiler. *)
 Fixpoint unknown_fold_asks_calls (St : states)
     (Rs : ocaml_state -> readings) (te : T.Typing_env.t)
     (params : list bp_t) (tys : list T.t) (s0 : ocaml_state)

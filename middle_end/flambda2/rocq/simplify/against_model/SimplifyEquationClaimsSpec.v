@@ -110,7 +110,9 @@ Section Equation_claims.
        satisfies [tenv] strictly, gives [n] a value of type [t] and meets
        [tags_of_blocks] and [type_tags_of_blocks] agrees, on the variables
        that [tenv] binds, with one that satisfies [tenv'] strictly and meets
-       [tags_of_blocks]. *)
+       [tags_of_blocks]. The field has no witness where a variable of another
+       unit is in [tenv] at the normal mode but in no reading of the answer
+       at that mode. *)
     g_equation_ok :
       forall (te : El te_c) (nm : El nm_c) (ty : El ty_c)
         (tenv : Typing_env.t) (n : name) (t : flambda_type),

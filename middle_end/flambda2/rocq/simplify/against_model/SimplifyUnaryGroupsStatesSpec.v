@@ -295,7 +295,10 @@ Record unary_makers_ok (St : states) (Rs : ocaml_state -> readings)
      [ty_m], and the model's [must_be_singleton] gives [ty_m] no answer.
      It restates [add_variable_no_singleton_answer]; types/env/meet_env.ml,
      lines 78 to 80, and types/grammar/type_grammar.ml, lines 5156 to 5171,
-     where the fatal error looks up the constant inside the alias. *)
+     where the fatal error looks up the constant inside the alias. No
+     statement of this folder shows that the meet that the compiler's flags
+     choose reaches the singleton check of the compiler under these
+     premises. *)
   no_singleton_ok :
     forall (dacc : DA.t) (tenv : FlambdaTypingEnv.Typing_env.t)
       (x : Bound_var.t) (ty : T.t) (ty_m : FlambdaTypeGrammar.flambda_type),
@@ -385,7 +388,8 @@ Record unary_provers_ok (St : states) (Rs : ocaml_state -> readings)
      [prove_is_int] proves [b] of [tenv] and [ty_m]. It restates
      [prove_is_int_proved]; types/provers.ml, lines 36 to 39, 79 to 86 and
      131 to 157, and types/expand_head.ml, lines 198 to 222, where a constant
-     is looked up in the table. *)
+     is looked up in the table. The claim is unproved here for a type of a
+     kind other than the one the prover expects. *)
   prove_is_int_ok :
     forall (te : T.Typing_env.t) (ty : T.t)
       (tenv : FlambdaTypingEnv.Typing_env.t)

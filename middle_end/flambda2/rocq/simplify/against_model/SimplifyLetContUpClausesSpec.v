@@ -179,7 +179,10 @@ Definition up_end_asks (St : states) (Xs : ocaml_state -> expr_readings)
    and has no names; [answers_ok] holds of the body. At each later state
    with [ok] where the body's [up_post] holds, at every fuel, a count of
    [cont] that the calls return is zero ([count_zero_at]), and [up_end_asks]
-   holds wherever the calls of [end_station] return. *)
+   holds wherever the calls of [end_station] return. No statement of this
+   folder shows, of a run of the compiler, that [answers_of] relates
+   [uacc_b2], in which the text has entered the rebuilt handler, to the
+   answers inside. *)
 Definition up_body_asks (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
@@ -268,7 +271,8 @@ Definition up_handler_asks (St : states) (Rs : ocaml_state -> readings)
    of [se] as in [let_cont_data_of], with the data of the body and handler,
    for answers [after] related to [uacc] by [answers_of], with [answers_ok]
    of the [Let_cont], [acc_ok] and the names of [uacc], and at every fuel,
-   [up_handler_asks] holds after the calls of [handler_station]. *)
+   [up_handler_asks] holds after the calls of [handler_station]. No statement
+   of this folder gives this clause of a run of the compiler. *)
 Definition let_cont_asks_up_clause (St : states)
     (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)

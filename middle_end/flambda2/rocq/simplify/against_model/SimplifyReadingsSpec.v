@@ -84,7 +84,9 @@ Record readings : Type := {
   (* The readings of a typing environment. It is a relation because the
      tests of the model replay an environment instead of converting it. It
      is meant to relate an environment that is bottom only to environments
-     of the model that are bottom. *)
+     of the model that are bottom. The contracts of
+     SimplifyTypingEnvContractsSpec.v do not say whether it tells apart code
+     age relations or the scopes of levels. *)
   env_reads : T.Typing_env.t -> FlambdaTypingEnv.Typing_env.t -> Prop;
   (* The type that an accumulator gives a variable, if it gives one. *)
   type_of_variable : DA.t -> Bound_var.t -> option T.t
@@ -169,7 +171,8 @@ Definition width_is_64 (dacc : DA.t) : Prop :=
 (* If the calls that fetch the typing environment of [dacc] return and the
    prover of tagged immediates, asked of that environment and of [ty],
    returns a set of numbers, every number of the set satisfies [fits]. It is
-   not a contract. *)
+   not a contract. No statement of this folder gives this premise of a run
+   of the compiler. *)
 Definition answer_fits (R : readings) (dacc : DA.t) (ty : T.t) : Prop :=
   if_returns (DA.denv dacc)
     (fun denv =>

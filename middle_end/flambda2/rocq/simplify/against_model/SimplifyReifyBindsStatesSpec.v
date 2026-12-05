@@ -211,7 +211,10 @@ Definition answer_binds_calls (St : states) (Rs : ocaml_state -> readings)
    The nest asks it at this call site, at every fuel and from every
    eligible state. The compiler's find is in types/env/typing_env.ml,
    lines 408 to 478, and the model's is [find], which calls
-   [find_with_binding_time_and_mode'] (FlambdaTypingEnv.v). *)
+   [find_with_binding_time_and_mode'] (FlambdaTypingEnv.v). If a name from
+   another unit is absent locally but present in the resolver's map, the
+   compiler returns its type unchanged, even for another requested kind or a
+   bottom environment. *)
 Definition found_type_reads (Rs : ocaml_state -> readings) {ND : Type}
     (tnm : table_view Simplify.decl.Name.t ND)
     (nmr : ND -> name -> Prop) (kind_of : K.t -> flambda_kind)

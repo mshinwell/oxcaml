@@ -389,7 +389,8 @@ Fixpoint rec_up_loop_asks (St : states) (Rs : ocaml_state -> readings)
    that binding the parameters of a handler keep the answers
    ([answers_stable]), that an answer send an exit by another continuation to
    one of the group only where it allows every ending of that exit
-   ([answers_avoid]), and [rec_up_loop_asks] with no turn at every fuel. *)
+   ([answers_avoid]), and [rec_up_loop_asks] with no turn at every fuel. No
+   statement of this folder gives this clause of a run of the compiler. *)
 Definition let_cont_rec_asks_up_clause (St : states)
     (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)

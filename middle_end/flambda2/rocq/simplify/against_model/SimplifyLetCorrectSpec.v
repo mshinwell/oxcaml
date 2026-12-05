@@ -83,7 +83,8 @@ From SimplifyAgainstModel Require SimplifyLetStaticCaseSpec
 From SimplifyAgainstModel Require SimplifyExprGeneralChoiceSpec.
 
 (* Six claims about calls on the way down of a [Let], for a record of
-   states [St]. *)
+   states [St]. None of these claims follows from the list of record, whose
+   calls keep the states but need not return at the state of the call. *)
 Record let_run_claims (St : states) : Prop := {
   (* From a state with [ok], at every fuel and for every function [f],
      [Let.pattern_match] runs as [open_let] followed by [f] on the pattern
@@ -103,7 +104,9 @@ Record let_run_claims (St : states) : Prop := {
       call_keeps St le (open_let le);
   (* The declared [simplify_named], given the function of the text for the
      bodies of functions at any fuel, keeps the states, where the inputs are
-     the accumulator, the pattern and the defining expression. *)
+     the accumulator, the pattern and the defining expression. For a
+     primitive, the list of record lacks the [List.exists_] call in
+     [removed_operations] (Simplify_named.v). *)
   simplify_named_keeps :
     forall (dacc : DA.t) (pattern : Simplify.decl.Bound_pattern.t)
       (named : Simplify.decl.Flambda.Named.t) (f : fuel),
@@ -249,7 +252,9 @@ Record let_up_claims (St : states) (X : expr_readings) (U : up_readings)
      phantom [Let]) and simplify/simplify_let_expr.ml lines 225 to 242 (the
      phantom mode is given only where [generate_phantom_lets] and
      [can_phantomise] hold). In terms/code_metadata.ml lines 446 to 450,
-     names in code result types occur at the in-types mode. *)
+     names in code result types occur at the in-types mode. Names in [u]
+     can come from code outside the body of the [Let]; whether the result
+     types of such code can name the variable of [xb] is not settled. *)
   no_phantom_occurrences :
     forall (s : ocaml_state) (u : Simplify.decl.Upwards_acc.t)
       (se : Simplify.decl.Simplified_expr.t)

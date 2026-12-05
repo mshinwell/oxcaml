@@ -48,7 +48,9 @@ From Simplify.decl Require Apply_cont_rewrite_id Continuation Upwards_acc.
 Record inline_use_readings : Type := {
   (* When present, the rewrite identifier of the one use of a continuation
      with an entry to inline, and readings in the model of the typing
-     environment and the arguments of that use on the way down. *)
+     environment and the arguments of that use on the way down. No
+     statement of this folder gives a reading that identifies each inlined
+     application with its use on the way down in a run of the compiler. *)
   inlined_use :
     Simplify.decl.Upwards_acc.t -> Simplify.decl.Continuation.t ->
     option

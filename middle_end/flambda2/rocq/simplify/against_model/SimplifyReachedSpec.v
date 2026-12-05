@@ -109,6 +109,9 @@ Definition after (calls : call -> Prop) (start : ocaml_state -> Prop)
   cafter calls start seed.
 
 (* The set as a record of states. *)
+(* CR-someday mshinwell: [reached_states] is defined by the calls of a list;
+   no statement here identifies its [held] and [stays] with identifiers held
+   in the compiler's tables and kept by its run. *)
 Definition reached_states (calls : call -> Prop) (start : ocaml_state -> Prop)
     (seed : forall o : docode, ocaml_state -> dEl_oc o -> Prop) : states :=
   creached_states calls start seed.

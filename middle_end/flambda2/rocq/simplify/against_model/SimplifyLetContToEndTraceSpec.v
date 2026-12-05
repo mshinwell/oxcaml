@@ -432,7 +432,8 @@ Definition end_computation (c : lc_call) (e : handed) : M (SEt * DAt) :=
    [dacc1] and [se1], from the state [s1], and speaks of every head that
    starts so and satisfies [end_head_holds]. The first requires an empty list
    of lifted continuations; the second rules out specialization for two uses
-   or more. *)
+   or more. No statement of this folder gives either condition of a run of
+   the compiler. *)
 
 (* After the head, if [DA.get_and_clear_lifted_continuations] (1818)
    returns, its list of continuations is empty. *)

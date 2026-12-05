@@ -134,6 +134,9 @@ Definition kept_handler_env_claims_at (St : states)
    there) and fails where a part of a parameter is unboxed, since extra
    variables are then defined. In the compiler the call is at
    simplify_let_cont_expr.ml lines 1418 to 1422. *)
+(* CR-someday mshinwell: [decisions_keep_env] at a decision [Unbox] that
+   unboxes no part of a parameter is not settled: no statement says whether
+   it holds. *)
 Definition decisions_keep_env (ht : handler_trace) : Prop :=
   let pp := ht_prep ht in
   let md := hp_mid pp in
