@@ -543,6 +543,8 @@ FLAMBDA2 := $(addprefix $(FLAMBDA2_DIR)/, \
   nominal/FlambdaStaticNamesMachineSpec.v \
   nominal/FlambdaStaticNamesObserversProofs.v \
   nominal/FlambdaStaticNamesObserversSpec.v \
+  nominal/FlambdaStaticNamesOpenedProofs.v \
+  nominal/FlambdaStaticNamesOpenedSpec.v \
   nominal/FlambdaStaticNamesPrimitiveProofs.v \
   nominal/FlambdaStaticNamesPrimitiveSpec.v \
   nominal/FlambdaStaticNamesProofs.v \
@@ -737,6 +739,8 @@ FLAMBDA2_TYPES := $(addprefix $(FLAMBDA2_DIR)/, \
   types/meet/FlambdaEnvRenameMeetValuesProofs.v \
   types/env/FlambdaEnvRenameProofs.v \
   types/env/FlambdaEnvRenameSpec.v \
+  types/env/FlambdaEnvStaticNamesOpenedProofs.v \
+  types/env/FlambdaEnvStaticNamesOpenedSpec.v \
   types/env/FlambdaEnvStaticNamesProofs.v \
   types/env/FlambdaEnvStaticNamesSpec.v \
   types/meet/FlambdaExpandHead.v \
