@@ -257,6 +257,9 @@ Definition over_application_applied_statement : Prop :=
    arguments. The statement assumes that [k] is not that continuation,
    and that [p], the parameter of the handler, is not free in the other
    arguments nor in the extra arguments. *)
+(* CR-someday mshinwell: [over_application_split_statement] puts no condition on
+   the handler of [k] where the result arity of the code is not one [Value]: the
+   over-application is undefined there. *)
 Definition over_application_split_statement : Prop :=
   ∀ (f : simple) (kind : call_kind) (args args' : list simple)
     (k k' exn' : continuation) (extra : list (simple * flambda_kind))

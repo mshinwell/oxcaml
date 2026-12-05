@@ -95,7 +95,9 @@ Definition unit_refines_exits_bound_statement : Prop :=
 
 (* If [validate_unit] accepts the pair and the term after passes both
    tests with no imports, [same_exit_bound] relates each exit of the
-   term before to an exit of the term after, both run on their own. *)
+   term before to an exit of the term after, both run on their own. No
+   statement of the validation concludes [well_formed_unit] or
+   [statics_in_scope] of the term after from a verdict. *)
 Definition validated_exits_bound_statement : Prop :=
   ∀ (u : unit_interface) (rounds : nat) (unused : dropped)
     (slots : list value_slot) (G : loopified) (Ls : list lifting)

@@ -406,6 +406,8 @@ Definition inline_once_applied_after (e : expr) : expr :=
    projections of function slots, allocations of constants and [Let]s that
    are sure to have a value are removed, the [Let]s in the handlers of
    recursive continuations too. *)
+(* CR-someday mshinwell: [normalise_expr_after] does not fold the length of a
+   known immutable array, nor a load from one. *)
 Definition normalise_expr_after (e : expr) : expr :=
   remove_unused_defined_lets_in_loops []
     (remove_constant_allocations
@@ -913,6 +915,9 @@ Inductive validation : Type :=
    comparison of lifted terms, the bindings of code are moved to the
    head of what they are in ([float_code]), as the two terms do not bind
    the code of a lifted closure in the same place. *)
+(* CR-someday mshinwell: [validate_unit] does not reapply [cut_returns]
+   (FlambdaNeverReturnsSpec.v) to calls exposed by inlining or by making a
+   call direct during normalisation. *)
 Definition validate_unit (rounds : nat) (unused : dropped)
     (slots : list value_slot) (G : loopified) (Ls : list lifting)
     (kept : list code_id) (before after : expr) : validation :=

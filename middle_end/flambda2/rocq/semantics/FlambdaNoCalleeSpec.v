@@ -125,6 +125,9 @@ Definition no_callee_call_defined_statement : Prop :=
 (* A direct call to bound, non-tupled code marked as not using its closure
    is refined by the same call with no callee if the argument and parameter
    arities have the same number of components. *)
+(* CR-someday mshinwell: The reaper's unboxing of the closure of the code
+   called ([Unbox_my_closure]) is not covered: it changes the parameters of
+   the code as well as the call. *)
 Definition erase_callee_refines_statement : Prop :=
   ∀ (ap : apply_expr) (called : code_id) (c : code) (vars : env)
     (conts : cont_env) (statics : static_env) (hp : heap) (rd : read_record),

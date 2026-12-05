@@ -421,6 +421,9 @@ Definition inline_tupled_equivalent_statement : Prop :=
        [tuple_fields] reads no cell, while the projections of
        the inlined body read the cell that the heap binds the location to
        and may come to the body of the code. *)
+    (* CR-someday mshinwell: The inlined projections reach the code body
+       when the location holds an [Immutable_unique] block of tag 0 with
+       one field of kind [Value] per parameter. *)
     (∀ l : location, eval_simple vars tuple <> Some (Value_location l)) ->
     subkinds_say_nothing (code_params_subkinds c) = true ->
     code_returns_at_kinds c = true ->

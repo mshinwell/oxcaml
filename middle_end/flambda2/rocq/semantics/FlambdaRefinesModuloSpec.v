@@ -388,6 +388,9 @@ Definition goes_wrong_refines_world_statement : Prop :=
    continuations, the values and the heaps of two exits. Where a value
    of an exit is a symbol, it does not compare what the two static
    environments bind the symbol to. *)
+(* CR-someday mshinwell: What a statement of a whole unit is to conclude
+   where a pass deletes cells that nothing reaches is not decided
+   (decision D40). *)
 Definition unit_refines_modulo (E : exit_comparison)
     (imports : list (symbol * import_class)) (source target : expr) : Prop :=
   refines_modulo E

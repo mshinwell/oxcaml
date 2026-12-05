@@ -1145,6 +1145,9 @@ Definition rename_apart_commutes_up_to_statement : Prop :=
    (FlambdaSimplifyPassSpec.simplify_by_types) under the test of scope
    FlambdaGuardScopeSpec.guard_scope, then the rounds of the second phase
    once more, then [demote_and_tidy]. *)
+(* CR-someday mshinwell: [normalise_before_round_keeps_scope_statement]
+   covers the round with no continuations to avoid. This file gives no
+   separate scope statement for the round with a nonempty list. *)
 Definition normalise_before_round_keeps_scope_statement : Prop :=
   ∀ kept : list code_id, keeps_scope (normalise_before_round kept).
 

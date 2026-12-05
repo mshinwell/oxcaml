@@ -33,7 +33,8 @@
    A context is a term with one hole, which may be under any binder. With
    the statements, a rewrite proved of two expressions on their own, such as
    a law of FlambdaControlFlowLawsSpec.v, applies to a subterm of a program,
-   including the body of a function.
+   including the body of a function. Neither statement covers a rewrite
+   that is sound only under what is known of the variables in scope.
 
    Where the hole is in the body of code or in a handler of a recursive
    continuation, the machine makes the call or the [Let_cont_recursive]

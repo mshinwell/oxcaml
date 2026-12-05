@@ -134,6 +134,8 @@ with handler_binds_no_static (h : continuation_handler) : bool :=
 (* What may follow a unit: a way out, or a handler with no environment of
    its own that has no [Let_static], names no symbol and no code id, and
    projects none of the value slots given. *)
+(* CR-someday mshinwell: [observer] names no symbol, so it leaves out a unit
+   linked after this one that names the symbols of this one. *)
 Definition observer (slots : list value_slot) (c : cont_value) : Prop :=
   match c with
   | Outer _ => True
@@ -171,6 +173,9 @@ Definition deleted_code_no_observer_statement : Prop :=
 (* The two exits are through the same continuation, and every observer,
    applied to the values, static environment and heap of each, comes to
    results that [observed_refines] relates. *)
+(* CR-someday mshinwell: [worlds_observed] does not ask that two exits
+   carry the same imported symbol, such as a predefined exception, alone
+   or inside a block. *)
 Definition worlds_observed (slots : list value_slot) (w w' : exit_world)
     : Prop :=
   exit_cont w = exit_cont w'

@@ -39,8 +39,10 @@
    units from the empty static environment. A unit that names a symbol
    of another unit runs instead from the static environment of its
    imports ([imports_statics], FlambdaImportsSpec.v), which has no code
-   and binds each import to something that holds no value. The
-   statements of the validation conclude [unit_refines] from the
+   and binds each import to something that holds no value. A run from
+   there is undefined at a call of a function of another unit; from other
+   static environments, the statements cover only calls of code of the
+   model. The statements of the validation conclude [unit_refines] from the
    imports, or [refines] from a static environment whose code and
    values avoid the names in [unused] ([statics_free_of]) and a heap
    whose cells avoid them ([heap_free_of]).
@@ -596,6 +598,10 @@ Definition verdict_knowing_holds_from (statics : static_env) (rounds : nat)
 (* A unit whose verdict [verdict_holds_from] accepts at the static
    environment of its imports refines the unit it came from, each run on
    its own from those imports. *)
+(* CR-someday mshinwell: [validate_unit_sound_verdict_imports_statement] is
+   about [step] (FlambdaSemanticsSpec.v), which executes no trap action. No
+   statement in validation/ combines it with [stack_agrees_from_statement]
+   (FlambdaTrapSpec.v) to give refinement on the machine with a stack. *)
 Definition validate_unit_sound_verdict_imports_statement : Prop :=
   ∀ (imports : list (symbol * import_class)) (rounds : nat)
     (unused : dropped) (slots : list value_slot) (G : loopified)
