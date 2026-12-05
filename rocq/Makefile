@@ -251,6 +251,8 @@ FLAMBDA2 := $(addprefix $(FLAMBDA2_DIR)/, \
   semantics/FlambdaHeapExecNamedSpec.v \
   semantics/FlambdaHeapExtendsProofs.v \
   semantics/FlambdaHeapExtendsSpec.v \
+  semantics/FlambdaHeapExtendsRunProofs.v \
+  semantics/FlambdaHeapExtendsRunSpec.v \
   semantics/FlambdaHeapLawsProofs.v \
   semantics/FlambdaHeapLawsSpec.v \
   deprecated/heap-prototype/FlambdaHeapMachineProofs.v \
@@ -292,6 +294,8 @@ FLAMBDA2 := $(addprefix $(FLAMBDA2_DIR)/, \
   rewrites/statics/FlambdaKnownSymbolsProofs.v \
   rewrites/statics/FlambdaKnownSymbolsSpec.v \
   semantics/FlambdaLaggingProofs.v \
+  rewrites/lets/FlambdaLetsExchangedProofs.v \
+  rewrites/lets/FlambdaLetsExchangedSpec.v \
   rewrites/lifting/FlambdaLiftAroundProofs.v \
   rewrites/lifting/FlambdaLiftAroundSpec.v \
   rewrites/continuations/FlambdaLiftContsNamesProofs.v \
@@ -385,6 +389,8 @@ FLAMBDA2 := $(addprefix $(FLAMBDA2_DIR)/, \
   rewrites/lets/FlambdaRecoverComparisonSpec.v \
   semantics/FlambdaRefinesModuloProofs.v \
   semantics/FlambdaRefinesModuloSpec.v \
+  semantics/FlambdaRefinesModuloRenamingFixingProofs.v \
+  semantics/FlambdaRefinesModuloRenamingFixingSpec.v \
   semantics/FlambdaRefinesModuloRenamingProofs.v \
   semantics/FlambdaRefinesModuloRenamingSpec.v \
   regions/machine/FlambdaRegionsCallsProofs.v \
@@ -484,6 +490,8 @@ FLAMBDA2 := $(addprefix $(FLAMBDA2_DIR)/, \
   rewrites/statics/FlambdaSharedReadsSpec.v \
   rewrites/continuations/FlambdaShortcutProofs.v \
   rewrites/continuations/FlambdaShortcutSpec.v \
+  semantics/FlambdaSimulationModuloProofs.v \
+  semantics/FlambdaSimulationModuloSpec.v \
   semantics/FlambdaSimulationProofs.v \
   rewrites/continuations/FlambdaSinkContsProofs.v \
   rewrites/continuations/FlambdaSinkContsSpec.v \

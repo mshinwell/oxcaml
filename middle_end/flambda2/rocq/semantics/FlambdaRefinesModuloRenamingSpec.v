@@ -420,12 +420,9 @@ Definition from_nothing (e : expr) : state :=
    allocates the block of tag 1 first, each run from nothing, are
    equivalent modulo a renaming. The second does not refine the first
    in the sense of [refines]: the two blocks have exchanged their
-   locations. *)
-(* CR-someday mshinwell: this is stated of the two terms [two_blocks]
-   run from nothing. That two allocations next to each other, of which
-   neither uses the variable of the other, may be exchanged in any
-   term, from any state whose heap binds every location that the state
-   holds, is not stated. *)
+   locations. The statement is of the two terms [two_blocks] run from
+   nothing. FlambdaLetsExchangedSpec.lets_exchanged_statement is the
+   rule for two such [Let]s in any term. *)
 Definition allocations_exchanged_statement : Prop :=
   equivalent_modulo_renaming (from_nothing (two_blocks true))
     (from_nothing (two_blocks false))

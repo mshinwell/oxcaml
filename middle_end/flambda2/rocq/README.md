@@ -345,7 +345,7 @@ rewrites/         the rewrites that the validation applies, a folder a
   loops/          Loopify, and the rewrites inside recursive continuations
   unboxing/       unboxing and untagging: numbers, parameters, variants
   lets/           Lets: a primitive not computed twice, identities,
-                  comparisons, known reads
+                  comparisons, known reads, two Lets exchanged
 validation/       the validation of what Simplify did to a unit
   checks/         the checks, that they are sound, the extraction
   names/          the validation commutes with renaming and keeps scope

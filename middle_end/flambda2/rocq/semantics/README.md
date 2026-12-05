@@ -106,6 +106,59 @@ refinement modulo a renaming and the refinement up to locations are
 two cases (`plug_refines_modulo_renaming_statement`,
 `plug_refines_up_to_locations_statement`).
 
+The permutation that relates two exits modulo a renaming may be any
+permutation. FlambdaRefinesModuloRenamingFixingSpec.v has the
+refinement in which it moves no location that the state at the
+start holds. For two expressions, each run from every state whose
+heap binds every location that the state holds, that refinement
+holds exactly when the refinement modulo a renaming does
+(`expr_refines_modulo_renaming_fixing_iff_statement`). For two
+states it implies the refinement modulo a renaming, and there are
+two states, whose heaps bind every location that they hold, for
+which the converse does not hold
+(`refines_modulo_renaming_fixing_stronger_statement`).
+
+FlambdaHeapExtendsRunSpec.v says what a run does on a heap with
+cells more. Take a state whose heap binds every location that the
+state holds, and the same state on a second heap, which binds every
+location that the first heap binds, to the same cell, and may bind
+more. The two states go wrong together and diverge together, and
+where one exits the other exits by the same continuation. One
+permutation, which moves no location that the first heap of the
+start binds, moves the values of the first exit onto those of the
+second. The heap of the second exit binds the cells of the heap of
+the first exit, moved by that permutation, and the cells more of
+the second heap of the start, as they were at the start, and
+nothing else (`cells_more_exactly_statement`). So what a run comes
+to does not depend on the cells more, but for the locations that
+its allocations take, and at an exit the cells more are as they
+were at the start. Heaps are compared here by what a lookup
+returns.
+Two states that differ only in their heaps, where every location
+has the same lookup in both heaps and the first heap binds every
+location that the state holds, are equivalent modulo a renaming
+(`same_map_equivalent_modulo_renaming_statement`).
+
+FlambdaSimulationModuloSpec.v has five ways to conclude a
+refinement from a relation between states that the machine keeps.
+Four are the ways of FlambdaSemanticsLawsProofs.v,
+FlambdaSimulationProofs.v, FlambdaRoundsProofs.v and
+FlambdaLaggingProofs.v, which conclude `refines`; here each takes a
+relation between what two runs leave at an exit, asks that relation
+of two exits where those ask for the same exit, and concludes
+FlambdaExitWorldSpec.refines_world at it. Nothing is asked of the
+relation between exits. In the fifth way the relation between
+states is kept up to a permutation of locations: where the source
+steps, the target steps, and the relation holds of the state of
+the source moved by some permutation and the state of the target;
+where the source exits, the target exits by the same continuation,
+with values and a heap that are the same modulo a renaming; where
+the step of the source is undefined, nothing is asked. The
+relation between states must hold only of two states of which the
+first has a heap that binds every location that it holds. The
+conclusion is the refinement modulo a renaming
+(`simulation_up_to_renaming_refines_statement`).
+
 A function call (`call_function`) runs the body of the code of the
 closure called, with the code's return and exception continuations
 standing for the caller's. There is no stack. Where the code

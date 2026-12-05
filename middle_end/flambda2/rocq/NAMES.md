@@ -491,6 +491,33 @@ states whose heaps bind every location that they hold
 and the state moved are equivalent modulo a renaming
 (`permuted_equivalent_modulo_renaming_statement`).
 
+The permutation that relates two exits modulo a renaming may be any
+permutation. For two expressions, each run from every state whose heap
+binds every location that the state holds, the refinement is the same
+where the permutation must move no location that the state at the
+start holds
+(`FlambdaRefinesModuloRenamingFixingSpec.expr_refines_modulo_renaming_fixing_iff_statement`);
+for two states it is not
+(`refines_modulo_renaming_fixing_stronger_statement`). A relation
+between states that the machine keeps up to a permutation of
+locations, chosen again at each step
+(`FlambdaSimulationModuloSpec.answered_up_to_renaming`), gives the
+refinement modulo a renaming, where the relation holds only of two
+states of which the first has a heap that binds every location that
+it holds (`simulation_up_to_renaming_refines_statement`).
+The first rewrite stated at this relation is the exchange of two
+`Let`s that are next to each other. The two bind different variables,
+each defining expression has at most generative effects
+(`FlambdaHeapLawsSpec.named_at_most_generative_effects`), and neither
+defining expression uses the variable of the other. Then the term with
+the two in one order and the term with the two in the other order are
+equivalent modulo a renaming, from every state whose heap binds every
+location that the state holds
+(`FlambdaLetsExchangedSpec.lets_exchanged_statement`), and so are the
+two terms in every context (`lets_exchanged_in_context_statement`).
+`expr_refines` does not hold of every two such terms
+(`lets_exchanged_not_refines_statement`).
+
 What may follow a unit has the two actions as well
 (`FlambdaObserversActionsSpec.v`, on the definitions of
 `FlambdaObserversSpec.v`: `observer` and `observers`, what the
