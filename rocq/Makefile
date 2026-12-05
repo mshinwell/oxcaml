@@ -844,6 +844,8 @@ FLAMBDA2_TYPES := $(addprefix $(FLAMBDA2_DIR)/, \
   types/meet/FlambdaMeetEnvAliasStepSpec.v \
   types/meet/FlambdaMeetEnvAliasToSymbolProofs.v \
   types/meet/FlambdaMeetEnvAliasToSymbolSpec.v \
+  types/meet/FlambdaMeetEnvEquationOfNewVariableProofs.v \
+  types/meet/FlambdaMeetEnvEquationOfNewVariableSpec.v \
   types/meet/FlambdaMeetEnvProofs.v \
   types/meet/FlambdaMeetEnvSpec.v \
   types/meet/FlambdaMeetExamplesProofs.v \
@@ -998,6 +1000,8 @@ FLAMBDA2_TYPES := $(addprefix $(FLAMBDA2_DIR)/, \
   types/env/FlambdaTypingEnvAlphaProofs.v \
   types/env/FlambdaTypingEnvAlphaSpec.v \
   types/env/FlambdaTypingEnvCodeAgeCommuteProofs.v \
+  types/env/FlambdaTypingEnvCodeAgeCommuteReplaceProofs.v \
+  types/env/FlambdaTypingEnvCodeAgeCommuteReplaceSpec.v \
   types/env/FlambdaTypingEnvCodeAgeCommuteSpec.v \
   types/env/FlambdaTypingEnvCodeAgeProofs.v \
   types/env/FlambdaTypingEnvCodeAgeSpec.v \
