@@ -25,180 +25,38 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* The continuations that a handler binds on its way to its [Switch],
-   bound outside the handler: a normalisation that is an equivalence.
+(* Moving out of a handler the continuations it binds before its [Switch].
 
    This file is to be reviewed: [lift_handler_conts] and what it is
    made of, which are extracted and run by the validation of
    middle_end/flambda2/tests/semantics/, and the two statements. The
    validation applies the pass to each of the two terms that it
-   compares, each time just before it makes the applications go to
-   their arms (FlambdaForwardArmSpec.v); FlambdaValidateSpec.v says
-   where.
+   compares, just before it makes the applications go to their arms
+   (FlambdaForwardArmSpec.v); FlambdaValidateSpec.v says where.
 
-   Where a continuation [k] is given, by each of its applications, a
-   constant for one of its parameters, and its handler tests that
-   parameter by a [Switch], an application could go at once where the
-   arm of its constant goes. It cannot where that arm applies a
-   continuation that the handler binds itself, on its way to the
-   [Switch]: that continuation is not in scope at the application.
+   In the term on the left, an application of [k] that gives [p] a
+   constant could go at once to the arm of that constant, but not where
+   the arm applies [k'], which is not in scope there. The pass binds
+   [k'] outside [k], as on the right; [k'] takes first the parameters of
+   [k] that its handler may read. Simplify can join the environments at
+   applications of [k] to compute its handler's environment
+   (simplify/join_points.ml, [compute_handler_env]).
 
-     let_cont k (p, q) =
-       let_cont k' (x) = H in
-       switch p
-         | 0 -> cont k' (a)
-         | 1 -> cont j (b)
-     in
-     body
+     let_cont k (p, q) =                 let_cont k' (q, x) = H in
+       let_cont k' (x) = H in            let_cont k (p, q) =
+       switch p                            switch p
+         | 0 -> cont k' (a)                  | 0 -> cont k' (q, a)
+         | 1 -> cont j (b)                   | 1 -> cont j (b)
+     in body                             in body
 
-   The front end leaves this shape where a variant is matched after
-   the branches that build it have met, and the unboxing of the
-   parameters of [k], Simplify's and the validation's, gives [k] the
-   tag as a constant at each application. Simplify, with the join of
-   the environments of the applications
-   (simplify/join_points.ml, [compute_handler_env]), knows in the
-   handler what each application gave, and a parameter that only one
-   arm reads is no longer read; the term before of the validation
-   still gives [k] that parameter, with a dummy where the application
-   has none.
-
-   The pass binds [k'] outside the [Let_cont] of [k]. There the
-   parameters of [k] are not in scope, so [k'] takes, in front of its
-   own parameters, those of [k] that its handler reads, and each of
-   its applications gives it those. Of its own parameters it states
-   what it stated, and of those of [k] nothing
-   (FlambdaModel.subkinds_behind):
-
-     let_cont k' (q, x) = H in
-     let_cont k (p, q) =
-       switch p
-         | 0 -> cont k' (q, a)
-         | 1 -> cont j (b)
-     in
-     body
-
-   The handler of [k] is then the [Switch] itself, and every arm
-   applies a continuation that is in scope where [k] is applied. No
-   name is made: [k'] keeps its name and its new parameters have the
-   names of the parameters of [k]. Nothing is copied.
-
-   The continuations are moved one at a time, the first bound first
-   ([lift_spine]). One that is bound later may apply an earlier one in
-   its handler; that application has been given parameters of [k] by
-   then, so the later one reads them and takes them too.
-
-   What the pass asks ([lift_conts], [lift_spine]):
-   - of [k]: that its parameters are distinct and that it has as many
-     kinds as parameters; that its handler is one or more
-     non-recursive [Let_cont]s and then a [Switch] on one of its
-     parameters ([tested]). And two things that the equivalence does
-     not need, which keep the pass to where an application of [k] can
-     then go to an arm: that [k] is not an exception handler; and
-     that every mention of [k] in the body of its [Let_cont] is an
-     application which gives the tested parameter a naked immediate,
-     no [Let_cont] there binding [k] again ([all_give_immediate]);
-   - of each [k'] that the handler binds: that it is not an exception
-     handler; that its parameters and those of [k] are distinct
-     together; that it is not free in the body of the [Let_cont] of
-     [k], where it comes into scope, nor in its own handler, where it
-     would stand for another continuation of its name, bound outside;
-     that in the rest of the handler of [k] every mention of it is an
-     application, no [Let_cont] binds it again, and no [Let] and no
-     parameter of a handler binds, between its binding and an
-     application of it, one of the parameters that it takes
-     ([only_applied]). One mention more is allowed where [k'] takes
-     no parameter of [k]: a call may return to it. It is then moved
-     as it is, and takes what the call returns, as before. Where it
-     takes a parameter of [k] no call may return to it, as a call
-     has no way to give that parameter. No call may raise to it.
-   And two tests of what the applications of [k] give, which the
-   equivalence does not need either. The validation applies the pass
-   to the two terms that it compares before it applies
-   FlambdaGiveScrutineeSpec.give_scrutinees to them; the tests keep
-   the pass from two places where the validation would then no
-   longer find the two terms the same:
-   - the tested parameter is not a scrutinee under another name
-     ([number_of_a_scrutinee]): there is no variable, among those
-     that the body of the [Let_cont] of [k] tests by a [Switch], that
-     at every application of [k] is known to be the number that the
-     application gives the tested parameter. What is known is a list
-     of pairs of a variable and a number, read off the text alone
-     ([still_known]). A pair is added in the two kinds of place
-     where FlambdaGiveScrutineeSpec.give_scrutinee finds a number
-     for a variable, the second taken wider: in an arm of a [Switch]
-     on [x], [x] is the number of the arm; in the handler of a
-     non-recursive continuation that only arms of one number of a
-     [Switch] on [x] apply, [x] is that number, where the body of
-     its [Let_cont] comes to that [Switch] through [Let]s,
-     [Let_static]s and non-recursive [Let_cont]s that do not bind
-     the continuation again and whose handlers do not mention it.
-     The pairs are not kept as that pass keeps what it knows, which
-     is one number or nothing: a pair is added to those that there
-     are and replaces none, and a variable counts as known to be a
-     number where any of its pairs says so ([keep_known]). So under
-     a [Switch] on [x] that is in an arm of another [Switch] on [x],
-     or in such a handler, [x] counts as known to be the number of
-     either. The pairs of [x] are dropped under a [Let] of [x] and
-     in a handler that has [x] among its parameters. Simplify makes
-     a tested parameter that is a scrutinee under another name for a
-     test that the source makes twice (FlambdaGiveScrutineeSpec.v
-     says how), where the term before tests the scrutinee itself the
-     second time; [give_scrutinees] makes the parameter the scrutinee
-     again once the continuations are placed, and the pass, coming
-     before it, would take the second test out of the term after
-     only. The [Let]s are gone through, as
-     FlambdaGiveScrutineeSpec.arm_fact does not, because the term
-     after has the [Let]s of the scrutinee under those [Let_cont]s
-     until the continuations are placed; so [x] need not be in scope
-     in that handler, and the test says nothing that a proof could
-     use. The test also holds where both terms have the parameter,
-     as for the result of a function that gives an immediate exactly
-     where its argument is one (a map over an option): the pass is
-     not made there either;
-   - every application of [k] that gives the number of an arm gives
-     a variable only for a parameter that the arm names, once the
-     continuations are moved ([read_where_given]): an application
-     that then goes to its arm leaves no variable unread. The
-     arguments are taken with the parameters in order, as far as
-     both go, so an argument that has no parameter is not looked at;
-     and an application that gives a number that no arm has is not
-     looked at either. An application of either kind is undefined
-     if it is run, and the test does not keep the pass from a
-     [Let_cont] that has one. Where an application would leave a
-     variable unread, the [Let] of that variable may be one that
-     only the term before can lose:
-     FlambdaNormaliseSpec.remove_unused_lets
-     removes the [Let] of a block that nothing reads, and
-     FlambdaNormaliseSpec.named_defined, by which the term after
-     loses a [Let], accepts no primitive.
-   Where one of these fails for any of them no continuation is moved
-   out at that [Let_cont]: it keeps its handler and its body, which
-   are those that the pass has made of the handler and the body of
-   the term, and may have continuations moved inside them. The
-   handlers of recursive continuations and the bodies of code are not
-   gone into: FlambdaNormaliseSpec.rewrite_code and
-   FlambdaRecHandlersSpec.rewrite_rec_handlers take a pass there.
-
-   The tests of freedom are FlambdaNormaliseSpec.var_free_b and
-   FlambdaUnusedContsSpec.cont_free_b, which may say that a name is
-   free when it is not, never the reverse. So a continuation may take
-   a parameter that it does not read, and the pass may leave a
-   [Let_cont] that it could have rewritten.
-
-   The result is equivalent to the term
-   ([lift_handler_conts_equivalent_statement]), under all
-   environments. The application of [k'] tests the kinds of the
-   parameters of [k] that it is given; the application of [k] has
-   tested them against the same kinds, and nothing binds them again
-   on the way, so the test passes. Nothing else changes in a run.
-
-   Renaming: the functions here compare names by equality only and
-   make none, so the pass commutes with the renamings of
-   FlambdaNominalSpec.v ([lift_handler_conts_equivariant_statement]).
-   That it keeps scope is stated in FlambdaLiftContsScopeSpec.v.
-
-   The proofs are in FlambdaLiftContsProofs.v, with lemmas in
-   FlambdaLiftContsNamesProofs.v; neither needs review. *)
+   [lift_conts] and [lift_spine] say where the pass applies.
+   [number_of_a_scrutinee] and [read_where_given] keep it from places
+   where the validation would no longer find the two terms the same.
+   [lift_handler_conts_equivalent_statement] says that the result is
+   equivalent to the term under all environments, and
+   [lift_handler_conts_equivariant_statement] that the pass commutes with
+   renaming; FlambdaLiftContsScopeSpec.v states that it keeps scope. The
+   README.md of middle_end/flambda2/rocq/ explains these terms. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -211,8 +69,8 @@ Import ListNotations.
 (* The applications of a continuation given more arguments                  *)
 (* ======================================================================== *)
 
-(* An [Apply_cont] that applies [j] given the variables [ps] in front
-   of its arguments. *)
+(* The [Apply_cont] [ac], with the variables [ps] put in front of its
+   arguments if it applies [j]. *)
 Definition give_to (j : continuation) (ps : list variable) (ac : apply_cont)
     : apply_cont :=
   if Pos.eqb (ac_continuation ac) j
@@ -222,8 +80,8 @@ Definition give_to (j : continuation) (ps : list variable) (ac : apply_cont)
        ac_trap_action := ac_trap_action ac |}
   else ac.
 
-(* Every application of [j] in a term so. The bodies of code are not
-   gone into. *)
+(* [give_to] at every application of [j] in a term, outside the bodies
+   of code. *)
 Fixpoint give (j : continuation) (ps : list variable) (e : expr) {struct e}
     : expr :=
   match e with
@@ -249,10 +107,9 @@ with give_in_handler (j : continuation) (ps : list variable)
     Handler params metadata (give j ps handler)
   end.
 
-(* No trap action of the [Apply_cont] names [j]; and if it applies [j],
-   none of the variables that [j] is to be given has been bound since
-   the binding of [j] ([ok]). An application of [j] may carry a trap
-   action that names another continuation. *)
+(* The trap action of the [Apply_cont], if any, does not name [j]; and
+   if it applies [j], [ok] holds, which says that none of the variables
+   that [j] is to be given has been bound since the binding of [j]. *)
 Definition applies_only (j : continuation) (ok : bool) (ac : apply_cont)
     : bool :=
   match ac_trap_action ac with
@@ -261,9 +118,10 @@ Definition applies_only (j : continuation) (ok : bool) (ac : apply_cont)
   end
   && (ok || negb (Pos.eqb (ac_continuation ac) j)).
 
-(* Every mention of [j] in a term is such an application, and [j] is
-   not bound again. Where [ps] is empty, a call may also return to
-   [j]; no call raises to it. *)
+(* Outside the bodies of code, every mention of [j] in a term is such
+   an application, or, where
+   [ps] is empty, a call that returns to [j]; no call raises to [j], and
+   no [Let_cont] binds it again. *)
 Fixpoint only_applied (j : continuation) (ps : list variable) (ok : bool)
     (e : expr) {struct e} : bool :=
   match e with
@@ -303,8 +161,9 @@ with handler_only_applied (j : continuation) (ps : list variable) (ok : bool)
 (* The continuations of a handler, moved out                                *)
 (* ======================================================================== *)
 
-(* The parameters that may be free in an expression, each with its
-   kind, in their order. *)
+(* The parameters among [params] that may be free in [e], each with its
+   kind, in order. [var_free_b] may say that a variable is free when it
+   is not, so a continuation may take a parameter it does not read. *)
 Fixpoint read_params (params : list variable) (kinds : list flambda_kind)
     (e : expr) : list (variable * flambda_kind) :=
   match params, kinds with
@@ -315,20 +174,19 @@ Fixpoint read_params (params : list variable) (kinds : list flambda_kind)
   | _, _ => []
   end.
 
-(* The applications, in a term, of the continuations that have been
-   moved, each given the parameters that its continuation takes; the
-   one moved last is first in the list. *)
+(* [give] for each continuation in [moved], with the parameters that
+   it takes; the continuation moved last is first in [moved]. *)
 Definition give_all (moved : list (continuation * list variable)) (e : expr)
     : expr :=
   fold_right (fun '(j, ps) e => give j ps e) e moved.
 
-(* The handler of a continuation whose parameters are [params], of
-   kinds [kinds], and that is bound around [body]: the continuations
-   that it binds on its way to a [Switch] on one of [params], each as
-   it is once moved out, the first bound first, and what is left, with
-   the applications of the continuations in [moved] and of those given
-   their parameters. [None] if the handler is not of that form, or a
-   test fails. *)
+(* For the handler of a continuation with parameters [params], bound
+   around [body], the result pairs two things: the continuations that the
+   handler binds on its way to a [Switch] on one of [params], each as it
+   is once moved out, the first bound first; and the [Switch] that is
+   left. Their applications, and
+   those of [moved], are given their new parameters. [None] if the
+   handler is not of that form or a test fails. *)
 Fixpoint lift_spine (body : expr) (params : list variable)
     (kinds : list flambda_kind) (moved : list (continuation * list variable))
     (handler : expr) {struct handler}
@@ -366,8 +224,8 @@ Fixpoint lift_spine (body : expr) (params : list variable)
     None
   end.
 
-(* The position, among [params], of the variable that the handler
-   tests by a [Switch] once it has bound its own continuations. *)
+(* [tested] gives the position, among [params], of the variable that a
+   handler tests by a [Switch] once it has bound its continuations. *)
 Fixpoint position (p : variable) (params : list variable) : option nat :=
   match params with
   | [] => None
@@ -385,8 +243,8 @@ Fixpoint tested (params : list variable) (handler : expr) {struct handler}
     None
   end.
 
-(* No trap action of the [Apply_cont] names [k]; and if it applies [k],
-   it gives a naked immediate at the position. *)
+(* The trap action of the [Apply_cont], if any, does not name [k]; and
+   if it applies [k], it gives a naked immediate at position [i]. *)
 Definition gives_immediate (k : continuation) (i : nat) (ac : apply_cont)
     : bool :=
   match ac_trap_action ac with
@@ -401,8 +259,8 @@ Definition gives_immediate (k : continuation) (i : nat) (ac : apply_cont)
         end
       else true).
 
-(* Every mention of [k] in a term is such an application, and [k] is
-   not bound again. *)
+(* Outside the bodies of code, every mention of [k] in a term is such
+   an application, and no [Let_cont] binds [k] again. *)
 Fixpoint all_give_immediate (k : continuation) (i : nat) (e : expr)
     {struct e} : bool :=
   match e with
@@ -435,21 +293,19 @@ with handler_all_give_immediate (k : continuation) (i : nat)
 (* Whether the tested parameter is a scrutinee under another name           *)
 (* ======================================================================== *)
 
-(* What is taken to be known where an application is: pairs [(x, c)],
-   the variable [x] being the number [c] there. A pair is added in the
-   arm of number [c] of a [Switch] on [x] ([in_arm]), and in the
-   handler of a continuation [k'] that only arms of number [c] of a
-   [Switch] on [x] apply ([facts_in]), where the body of the
-   [Let_cont] of [k'] comes to that [Switch] through [Let]s,
-   [Let_static]s and non-recursive [Let_cont]s that do not bind [k']
-   again and whose handlers do not mention it ([tested_through] for
-   the variable, [arm_through] for the number). A pair that is added
-   replaces none: a variable may have pairs of different numbers,
-   that of a [Switch] on it and that of another [Switch] on it that
-   the first is under. The pairs of a variable are dropped under a
-   [Let] of it and in a handler that has it among its parameters
-   ([forgetting]). This is read off the text: [x] need not be in
-   scope in the handler of [k']. *)
+(* What is taken to be known where an application stands: pairs
+   [(x, c)], read off the text alone, which take the variable [x] to be
+   the number [c] there. A pair is added in the
+   arm of number [c] of a [Switch] on [x] ([in_arm]), and in the handler
+   of a continuation [k'] that only arms of number [c] of a [Switch] on
+   [x] apply ([facts_in]), where the body of the [Let_cont] of [k']
+   comes to that [Switch] through [Let]s, [Let_static]s and
+   non-recursive [Let_cont]s that do not bind [k'] and whose handlers do
+   not mention it ([tested_through], [arm_through]). A pair replaces
+   none, so a variable may have pairs of several numbers. The pairs of a
+   variable are dropped under a [Let] of it and in a handler that has it
+   among its parameters ([forgetting]). So [x] need not be in scope in
+   the handler of [k']. *)
 Fixpoint tested_through (e : expr) : option variable :=
   match e with
   | Switch (Var x) _ => Some x
@@ -494,9 +350,9 @@ Definition in_arm (scrutinee : simple) (d : Z) (known : list (variable * Z))
   | Symbol _ | Const _ => known
   end.
 
-(* Of the variables [cands], those that an [Apply_cont] leaves: all of
-   them if it does not apply [k]; if it does, those that some pair of
-   [known] says to be the naked immediate that it gives at position
+(* The variables of [cands] that stay candidates at an [Apply_cont]:
+   all of them if it does not apply [k]; if it does, those that a pair
+   of [known] says are the naked immediate that it gives at position
    [i], and none if it gives something else there. *)
 Definition keep_known (k : continuation) (i : nat)
     (known : list (variable * Z)) (ac : apply_cont) (cands : list variable)
@@ -512,8 +368,8 @@ Definition keep_known (k : continuation) (i : nat)
     end
   else cands.
 
-(* Of the variables [cands], those that every application of [k] in a
-   term leaves. The bodies of code are not gone into. *)
+(* The variables of [cands] that stay candidates at every application
+   of [k] in a term, outside the bodies of code. *)
 Fixpoint still_known (k : continuation) (i : nat)
     (known : list (variable * Z)) (e : expr) (cands : list variable)
     {struct e} : list variable :=
@@ -546,8 +402,8 @@ with handler_still_known (k : continuation) (i : nat)
     still_known k i (forgetting params known) handler cands
   end.
 
-(* The variables that a term tests by a [Switch]. The bodies of code
-   are not gone into. *)
+(* The variables that a term tests by a [Switch], outside the bodies
+   of code. *)
 Fixpoint scrutinees (e : expr) {struct e} : list variable :=
   match e with
   | Let _ _ _ body | Let_set_of_closures _ _ _ body | Let_static _ body =>
@@ -566,9 +422,14 @@ with handler_scrutinees (h : continuation_handler) {struct h}
   | Handler _ _ handler => scrutinees handler
   end.
 
-(* Whether one of the variables that [body] tests is, at every
-   application of [k] in [body], known to be the number that the
-   application gives at position [i]. *)
+(* Whether one of the variables that [body] tests is taken to be known,
+   at every application of [k] in [body], to be the number that the
+   application gives at position [i] ([still_known]). Simplify makes such
+   a tested parameter where the source tests one value twice.
+   [give_scrutinees], which the validation applies after this pass, makes
+   it the scrutinee again; lifting first could let the next pass, which
+   makes the applications go to their arms, bypass the second test in
+   the term after only. *)
 Definition number_of_a_scrutinee (k : continuation) (i : nat) (body : expr)
     : bool :=
   match still_known k i [] body (scrutinees body) with
@@ -580,10 +441,9 @@ Definition number_of_a_scrutinee (k : continuation) (i : nat) (body : expr)
 (* Whether an application gives variables only where its arm reads them     *)
 (* ======================================================================== *)
 
-(* The arguments taken with [params] in order, as far as both go:
-   every one of them that is a variable is at the position of a
-   parameter that is among the arguments of [target]. An argument
-   that has no parameter is not looked at. *)
+(* [args] and [params] are paired in order until either list ends. For
+   each pair whose argument is a variable, the parameter of the pair is
+   among the arguments of [target]. *)
 Fixpoint only_read_given (params : list variable) (args : list simple)
     (target : apply_cont) : bool :=
   match params, args with
@@ -604,10 +464,9 @@ Fixpoint only_read_given (params : list variable) (args : list simple)
   end.
 
 (* If the [Apply_cont] applies [k], whose parameters are [params],
-   and gives a naked immediate at position [i], and [arms] has an arm
-   of that number: that it gives a variable only for a parameter that
-   the arm names ([only_read_given]). It holds of every other
-   [Apply_cont]. *)
+   gives a naked immediate at position [i], and [arms] has an arm of
+   that number, then it gives a variable only for a parameter that the
+   arm names ([only_read_given]). Every other [Apply_cont] passes. *)
 Definition gives_what_is_read (k : continuation) (i : nat)
     (params : list variable) (arms : list (Z * apply_cont))
     (ac : apply_cont) : bool :=
@@ -623,8 +482,8 @@ Definition gives_what_is_read (k : continuation) (i : nat)
     end
   else true.
 
-(* The same of every [Apply_cont] of a term. The bodies of code are
-   not gone into. *)
+(* [gives_what_is_read] of every [Apply_cont] of a term, outside the
+   bodies of code. *)
 Fixpoint all_give_read (k : continuation) (i : nat)
     (params : list variable) (arms : list (Z * apply_cont)) (e : expr)
     {struct e} : bool :=
@@ -649,9 +508,12 @@ with handler_all_give_read (k : continuation) (i : nat)
   | Handler _ _ handler => all_give_read k i params arms handler
   end.
 
-(* The same where the arms are those of [switch], the [Switch] that
-   is left of the handler of [k] once its continuations are moved
-   out. *)
+(* [all_give_read] where the arms are those of [switch], the [Switch]
+   left of the handler of [k] once its continuations are moved out. So
+   an application that then goes to its arm leaves no variable unread:
+   the [Let] of a variable left unread may be one that only the term
+   before can lose ([remove_unused_lets] and [named_defined],
+   FlambdaNormaliseSpec.v). *)
 Definition read_where_given (k : continuation) (i : nat)
     (params : list variable) (switch body : expr) : bool :=
   match switch with
@@ -672,10 +534,8 @@ Definition bind_lifted (lifted : list (continuation * continuation_handler))
   fold_right (fun '(j, hj) e => Let_cont_non_recursive j hj e) e lifted.
 
 (* [Let_cont_non_recursive k h body] with the continuations that [h]
-   binds on its way to its [Switch] moved out, where there is one and
-   the tests pass: the tested parameter is not a scrutinee under
-   another name, and once the continuations are moved every
-   application of [k] gives variables only where its arm reads them. *)
+   binds on its way to its [Switch] moved out, if there is at least one
+   and every test passes. *)
 Definition lift_conts (k : continuation) (h : continuation_handler)
     (body : expr) : option expr :=
   match h with
@@ -710,8 +570,10 @@ Definition lift_conts (k : continuation) (h : continuation_handler)
 (* The pass                                                                 *)
 (* ======================================================================== *)
 
-(* Every non-recursive [Let_cont] of a term, its handler and its body
-   first. *)
+(* The pass: [lift_conts] at every non-recursive [Let_cont] of a term,
+   after its handler and its body. The handlers of recursive
+   continuations and the bodies of code are left to
+   [rewrite_rec_handlers] and [rewrite_code]. *)
 Fixpoint lift_handler_conts (e : expr) : expr :=
   match e with
   | Let x kind d body => Let x kind d (lift_handler_conts body)

@@ -25,55 +25,32 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* Rewriting the handlers of recursive continuations: what lets a
-   normalisation into a loop.
+(* This file applies rewrites to recursive continuation handlers.
 
    This file is to be reviewed: [rewrite_rec_handlers], which is
    extracted and run by the validation of
    middle_end/flambda2/tests/semantics/, and the two statements.
 
-   The rewrites of FlambdaNormaliseSpec.v and those written after it
-   leave the handlers of a recursive [Let_cont] as they are. Simplify
-   does not: it simplifies the handler of a loop as it does any other
-   expression (simplify/simplify_let_cont_expr.ml: [simplify_handlers],
-   the case [Recursive], goes by [simplify_recursive_handlers] through
-   every handler that is reachable, and
-   [simplify_single_recursive_handler] gives each to the expression
-   simplifier, under the environment of the [Let_cont] with the
-   parameters added at unknown types). So a unit with a [while] or a
-   [for] loop, which the front end makes a recursive continuation, was
-   never validated: the term after had its loop simplified and the term
-   before had not.
+   In simplify/simplify_let_cont_expr.ml, [simplify_handlers] handles the
+   [Recursive] case through [simplify_recursive_handlers]. For each
+   reachable handler, [simplify_single_recursive_handler] adds its
+   parameters at unknown types and simplifies its body.
 
-   [rewrite_rec_handlers f] applies the rewrite [f] to the handler of
-   every recursive continuation of a term, wherever the [Let_cont] is:
-   in a body, in the handler of a continuation, recursive or not, and so
-   in a loop inside a loop, the inner one first. It is to recursive
-   handlers what FlambdaNormaliseSpec.rewrite_code is to the bodies of
-   code, which it does not go into; [rewrite_code] takes it there.
+   [rewrite_rec_handlers f] applies [f] to every handler of a recursive
+   continuation, the inner ones first. It gives [f] the handler body
+   alone, without the enclosing environment. The traversal skips code
+   bodies; [rewrite_code] (FlambdaNormaliseSpec.v) can apply it there.
 
-   What a rewrite needs to be applied in such a handler is no more than
-   what [rewrite_code] needs in code: that it refines, or is an
-   equivalence, under all environments, as the handler runs under
-   environments that are not those of its definition (its parameters are
-   bound afresh each time round); and that it keeps whether the handler
-   binds something static, as a recursive [Let_cont] one of whose
-   handlers does is undefined (FlambdaEvalSpec.binds_statics). The
-   first is the premise of the statements. The second is checked: a
-   handler is left alone if the rewrite would change it
-   (FlambdaNormaliseSpec.rewrite_code_body, which is used as it is).
+   The statements assume that [f] refines, or is an equivalence, under all
+   environments, as a handler runs under environments that are not those
+   of its definition. After rewriting nested handlers, [rewrite_code_body]
+   keeps the result of [f] only if it preserves whether the body binds
+   something static (FlambdaEvalSpec.binds_statics). A recursive
+   [Let_cont] is undefined if any of its handlers binds something static.
 
-   A rewrite that relies on what is known where the loop is defined (an
-   alias bound outside the loop, a block made before it) is not covered:
-   [f] is given the handler alone.
-
-   The functions here act on variables and continuations only through
-   [f]: [rewrite_rec_handlers f] commutes with a renaming where [f]
-   does. That statement is owed to the nominal work and is not made
-   here.
-
-   The proofs are in FlambdaRecHandlersProofs.v, which needs no
-   review. *)
+   The README.md of middle_end/flambda2/rocq/ explains the terms refines,
+   equivalent and under all environments. The proofs are in
+   FlambdaRecHandlersProofs.v. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.

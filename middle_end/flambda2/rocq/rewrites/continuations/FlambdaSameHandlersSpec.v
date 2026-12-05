@@ -25,105 +25,38 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* A continuation whose handler is that of a continuation bound around
-   it applies that one: a normalisation that is an equivalence.
+(* A continuation with the same handler as an outer one applies the outer one.
+   This normalisation is an equivalence; middle_end/flambda2/rocq/README.md
+   explains both terms.
 
    This file is to be reviewed: [share_handlers] and what it is made of,
    which are extracted and run by the validation of
    middle_end/flambda2/tests/semantics/, and the statement.
 
-   Simplify keeps one handler where two non-recursive continuations
-   have the same one. Where it rebuilds the handler of a non-recursive
-   continuation that it does not inline, that is not an exception
-   handler, and whose handler is neither one [Apply_cont] nor [Invalid]
-   (simplify/simplify_let_cont_expr.ml,
-   [rebuild_single_non_recursive_handler]), it looks among the
-   continuations in scope whose handlers it has kept
-   ([Upwards_env.find_unique_continuation_handler]) for one with the
-   same handler. If there is one, the continuation is recorded as a
-   shortcut to it ([Shortcut_to]), and every application of it is
-   rebuilt as an application of the other
-   (simplify/continuation_shortcut.ml, [apply]); if there is none, its
-   own handler is kept for the continuations bound under it
-   ([Upwards_env.add_non_inlinable_continuation]). The handlers that it
-   compares (simplify/rebuilt_expr.ml, [Matching_for_unique_handler])
-   are [Let]s of a simple or of a primitive, fewer than
-   [max_hash_depth] of them, that end in an [Apply_cont] with no trap
-   action; two are the same if they are so up to the variables that
-   their [Let]s bind and to the order of their parameters. The two arms
-   of a match that do the same thing are such a pair: the front end
-   gives each its own continuation, and the [Switch] of the term after
-   has both arms at one, or is gone.
+   The pass follows Simplify (simplify/simplify_let_cont_expr.ml,
+   [rebuild_single_non_recursive_handler]). Simplify compares the handler
+   of a non-recursive continuation that it does not inline, that is not an
+   exception handler and that is neither one [Apply_cont] nor [Invalid],
+   with those kept in scope ([Upwards_env.find_unique_continuation_handler]).
+   If one matches, the continuation becomes a [Shortcut_to] the other, and
+   [apply] (simplify/continuation_shortcut.ml) redirects its applications;
+   if none does, [Upwards_env.add_non_inlinable_continuation] keeps it.
 
-   [share_with k h] goes down the body of the [Let_cont] that binds [k]
-   to the handler [h]: under its [Let]s, [Let_set_of_closures]s and
-   [Let_static]s, and into the bodies of its non-recursive [Let_cont]s.
-   The handler of such a [Let_cont] that is the same as [h] up to bound
-   names (FlambdaCompareSpec.handler_eqb, with the parameters in the
-   same order) becomes the application of [k] to its own parameters
-   ([same_handler]). For that, the names free in the handler must be,
-   where it is, what they are where [k] is bound: none is a variable
-   that a [Let] or a [Let_set_of_closures] has bound on the way
-   ([xs]), and none is a continuation bound on the way or [k] itself
-   ([ks]). The parameters must be
-   distinct, for the application to give each the value that it was
-   given. Where [k] is bound again, the name is another continuation,
-   and what is under that [Let_cont] is left. The pass does not go into
-   a handler to look for one that is the same as [h]: Simplify compares
-   a handler where the term has it, and the rounds of the validation
-   have by then put a continuation that is applied once where it is
-   applied, so a handler that is inside another in the term of the
-   validation may not be in the scope of [k] in that of Simplify.
-   Nothing is done under a recursive [Let_cont] either, nor in the
-   bodies of code.
-
-   [share_handlers] does this for every non-recursive continuation of a
-   term whose handler Simplify compares ([sharable]), the inner
-   [Let_cont]s first. Such a handler is not an exception handler; it
-   has one [Let] at least, as a handler that is one [Apply_cont] is a
-   shortcut by itself, and 31 at most; its [Apply_cont] has no trap
-   action; and none of its [Let]s is of what Simplify may bind to a
-   symbol ([may_be_static]). A set of closures is not compared by
-   Simplify. An immutable block or array, or a boxed number, is
-   compared where its [Let] stays; but at the toplevel of a unit
-   Simplify binds it to a symbol, in each handler one of its own, and
-   the handlers are then no longer the same, where in the body of code
-   it stays a [Let] unless it mentions no variable. The pass is applied
-   to both and cannot tell them apart, so it leaves the handlers that
-   make such a value.
-
-   It is an equivalence ([share_handlers_equivalent_statement]): where
-   the handler that was replaced is applied, the other now is, to the
-   same values, under variables and continuations that are the same
-   for the names free in it, and the two handlers are the same up to
-   bound names (FlambdaCompareSpec.expr_eqb_sound_statement is that
-   fact for two expressions under one environment).
-
-   The applications of the continuation are not rewritten here: its
-   handler is one [Apply_cont], and
-   FlambdaForwardSpec.forward_applications and
-   FlambdaShortcutSpec.shortcut_switches take them to the other
-   continuation, after which FlambdaUnusedContsSpec.remove_unused_conts
-   removes the binding.
-
-   What it leaves, of what Simplify shares: two handlers that are the
-   same with their parameters in another order; a handler inside
-   another handler, or in a loop, that is the same as one bound around
-   it; and the handlers that make a block, an array or a boxed number
-   in the body of code. And it shares where Simplify does not: with
-   an outer continuation that Simplify has marked cold, whose handler
-   Simplify does not keep for the comparison; and with one that
-   Simplify inlines, where the rounds of the validation, which inline
-   before this pass, have not.
-
-   Renaming: the pass makes no name and compares names by the functions
-   above, so it commutes with a renaming and keeps scope; those
-   statements are with the others of the validation
-   (FlambdaValidatorEquivarianceSpec.share_handlers_equivariant_statement,
-   FlambdaLoopsScopeSpec.share_handlers_keeps_scope_statement).
-
-   The proofs are in FlambdaSameHandlersProofs.v, which needs no
-   review. *)
+   [share_handlers] uses [share_with] to look for matches with a [sharable]
+   outer handler. On a match, the inner handler applies the outer
+   continuation to its own parameters. [forward_applications] and
+   [shortcut_switches] can then redirect the applications of the inner
+   continuation, and [remove_unused_conts] removes its binding once it is
+   unused. The pass pairs parameters in order; Simplify can permute them
+   ([Matching_for_unique_handler] in simplify/rebuilt_expr.ml). The search
+   for a match with a given outer handler stops at handlers and recursive
+   bindings. It excludes every [Let] that [may_be_static] recognises, even
+   in code, where Simplify can compare an immutable block or array, or a
+   boxed number, whose [Let] remains. It does share with an outer
+   continuation that Simplify marks cold, or inlines where the validation
+   keeps it. The statements that the pass commutes with renaming and keeps
+   scope are in FlambdaValidatorEquivarianceSpec.v and
+   FlambdaLoopsScopeSpec.v. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -132,8 +65,9 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaUnusedContsSpec.
 Import ListNotations.
 
-(* What Simplify may bind to a symbol where the term has a [Let]: a
-   set of closures, an immutable block or array, a boxed number. *)
+(* What Simplify may bind to a symbol: a set of closures, an immutable block
+   or array, a boxed number. Simplify does not compare a set of closures and
+   binds the others to symbols at the toplevel; [straight] refuses them all. *)
 Definition may_be_static (d : named) : bool :=
   match d with
   | Set_of_closures _ _ | Closure_of_set _ _ _ => true
@@ -143,8 +77,8 @@ Definition may_be_static (d : named) : bool :=
     false
   end.
 
-(* [Let]s, [lets] of them at most and none of what may be static, that
-   end in an [Apply_cont] with no trap action. *)
+(* At most [lets] [Let]s, none of what may be static, that end in an
+   [Apply_cont] with no trap action. *)
 Fixpoint straight (lets : nat) (e : expr) {struct e} : bool :=
   match e with
   | Let _ _ d body =>
@@ -162,7 +96,9 @@ Fixpoint straight (lets : nat) (e : expr) {struct e} : bool :=
     false
   end.
 
-(* A handler that Simplify compares with those in scope. *)
+(* A handler that Simplify compares with those in scope: not an exception
+   handler, with 1 to 31 [Let]s that [straight] accepts; 31 is one less than
+   [max_hash_depth] (simplify/rebuilt_expr.ml). *)
 Definition sharable (h : continuation_handler) : bool :=
   match h with
   | Handler _ metadata (Let _ _ _ _ as handler) =>
@@ -175,9 +111,9 @@ Definition handler_params (h : continuation_handler) : list variable :=
   | Handler params _ _ => params
   end.
 
-(* [h'] is the same as [h] up to bound names, its parameters are
-   distinct, and it names no variable of [xs] and no continuation of
-   [ks]. *)
+(* [h'] is the same as [h] up to bound names, with the parameters in the
+   same order; its parameters are distinct, and no variable of [xs] and no
+   continuation of [ks] is free in it. *)
 Definition same_handler (h : continuation_handler) (xs : list variable)
     (ks : list continuation) (h' : continuation_handler) : bool :=
   handler_eqb [] [] h' h
@@ -185,9 +121,9 @@ Definition same_handler (h : continuation_handler) (xs : list variable)
   && negb (existsb (fun x => var_free_in_handler_b x h') xs)
   && negb (existsb (fun c => cont_free_in_handler_b c h') ks).
 
-(* Under the binding of [k] to [h]: a handler that is the same as [h]
-   applies [k]. [xs] and [ks] are the variables and the continuations
-   bound since, [k] among them. *)
+(* Under the binding of [k] to [h], a handler that passes [same_handler]
+   applies [k]; [xs] and [ks] are the names bound since, [k] in [ks]. It does
+   not go into handlers, recursive [Let_cont]s, code or a rebinding of [k]. *)
 Fixpoint share_with (k : continuation) (h : continuation_handler)
     (xs : list variable) (ks : list continuation) (e : expr) : expr :=
   match e with
@@ -210,6 +146,9 @@ Fixpoint share_with (k : continuation) (h : continuation_handler)
     e
   end.
 
+(* [share_with] at each non-recursive continuation whose handler is
+   [sharable], the inner ones first. It does not go into the handlers of
+   recursive continuations, static bindings or code. *)
 Fixpoint share_handlers (e : expr) : expr :=
   match e with
   | Let x kind d body => Let x kind d (share_handlers body)

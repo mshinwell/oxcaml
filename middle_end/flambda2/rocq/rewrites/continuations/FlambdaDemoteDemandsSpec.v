@@ -25,28 +25,25 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* The stack of exception handlers without one of them, and demands
-   that are below others under a map of stacks.
+(* How demands on continuations compare when a handler leaves the stack.
+   A demand is a continuation that an expression may go to, with the stack
+   of exception handlers installed when it gets there.
 
    This file is to be reviewed: [trap_stack_without] and
    [demands_below], with [trap_stack] and [demands] of
    FlambdaWellFormedSpec.v. It has no statement.
 
    The check of trap actions (FlambdaWellFormedSpec.v) gives what an
-   expression demands under a stack of handlers ([trap_demands]; for
-   an [Apply_cont], [apply_cont_demands]). The two definitions are for
-   a statement about an expression from which the trap actions that
-   name a handler [k] are taken out (FlambdaDemoteSpec.strip_trap,
-   FlambdaDemoteSpec.strip_traps): such a statement gives the demands
-   of what is left under the stack without [k],
-   [trap_stack_without k ts], and says that they are below those of
-   the expression under that map of stacks,
-   [demands_below (trap_stack_without k) ds ds'].
-
-   Neither definition occurs in a statement of FlambdaDemoteSpec.v.
-   Its proof of preservation of the whole-unit trap check uses
-   lemmas of FlambdaDemoteProofs.v stated with these definitions,
-   including [apply_cont_demands_strip]. *)
+   expression demands under a stack of handlers: [trap_demands], and
+   [apply_cont_demands] for an [Apply_cont]. The two definitions are for
+   lemmas about [strip_trap] and [strip_traps] (FlambdaDemoteSpec.v), which
+   take out of an expression, outside its code, the trap actions that name
+   a handler [k]. Such a lemma relates the demands [ds] of the expression
+   under a stack [ts] and the demands [ds'] of the result under the stack
+   [trap_stack_without k ts] by [demands_below (trap_stack_without k) ds ds'].
+   The lemmas, including [apply_cont_demands_strip], are in
+   FlambdaDemoteProofs.v, where they serve the proof that the rewrite of
+   FlambdaDemoteSpec.v keeps the trap check of a whole unit. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic.
@@ -58,8 +55,8 @@ Definition trap_stack_without (k : continuation) (ts : trap_stack)
   filter (fun k' => negb (Pos.eqb k' k)) ts.
 
 (* The demands [ds'] are below the demands [ds] under a map [m] of
-   stacks: each demand of [ds'] is one of [ds] with its stack mapped.
-   With the identity, it is that [ds'] is among [ds]. *)
+   stacks: each demand of [ds'] is one of [ds] with its stack mapped by
+   [m]. With the identity as [m], every demand of [ds'] is in [ds]. *)
 Definition demands_below (m : trap_stack -> trap_stack)
     (ds ds' : demands) : Prop :=
   ∀ d' : continuation * trap_stack,

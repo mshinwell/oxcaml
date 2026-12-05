@@ -25,55 +25,41 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* Following aliases into the handlers of recursive continuations: a
-   normalisation that is an equivalence.
+(* A normalisation that follows aliases into recursive continuation handlers.
+   It is an equivalence.
 
    This file is to be reviewed: [follow_aliases_in_loops], which is
    extracted and run by the validation of
    middle_end/flambda2/tests/semantics/, and the statement.
 
-   FlambdaAliasesSpec.follow_aliases replaces a variable
-   bound by a [Let] to a [Simple] by what it is bound to, in the body of
-   the [Let] and in the handlers of the non-recursive continuations
-   there; it leaves the handlers of recursive continuations as they are.
-   FlambdaRecHandlersSpec.rewrite_rec_handlers takes it into such a
-   handler, but with nothing known: an alias bound outside the loop is
-   not followed inside it. Simplify follows it: the handler of a
-   recursive continuation is simplified under the environment of its
-   [Let_cont], to which the parameters are added at unknown types
-   (simplify/simplify_let_cont_expr.ml,
-   [simplify_single_recursive_handler]). The front end binds the bound
-   of a [for] loop before the loop, so the term after has the constant
-   in the test of the loop and the term before a variable.
+   FlambdaAliasesSpec.follow_aliases replaces a variable bound by a [Let]
+   to a [Simple] with what it is bound to, but not in the handlers of
+   recursive continuations. Simplify does so there: it simplifies such a
+   handler under the environment of its [Let_cont], with the parameters
+   added at unknown types (simplify/simplify_let_cont_expr.ml,
+   [simplify_single_recursive_handler]). An example is the bound of a
+   [for] loop, which the front end binds to a variable before the loop.
 
-   [follow_aliases_in_loops] goes through a term keeping what
-   [follow_aliases] keeps (the typing environment of
-   FlambdaAliasesSpec.typing_env_under_let), and changes only the
-   handlers of the recursive continuations: each is given to
-   [follow_aliases] with what is known where the [Let_cont] is, less
-   what mentions the parameters of the handler
-   (FlambdaAliasesSpec.drop_vars), after the loops inside it have been
-   done in the same way. Under a [Let_set_of_closures], where
-   [follow_aliases] stops, it goes on with what is known less what
-   mentions the variables of that binding. A handler is left alone if
-   that would change whether it binds something static
-   (FlambdaNormaliseSpec.rewrite_code_body); [follow_aliases] never
-   does, but that is not needed here.
+   [follow_aliases_in_loops] updates the typing environment as
+   [follow_aliases] does ([typing_env_under_let]), and goes on under a
+   [Let_set_of_closures], forgetting what mentions the variables bound
+   there. It changes only the handlers of recursive continuations: once
+   the loops inside a handler are done, the handler is given to
+   [follow_aliases] with what is known at its [Let_cont] less what mentions
+   its parameters (FlambdaAliasesSpec.drop_vars), unless that changes
+   whether it binds something static ([rewrite_code_body]).
 
-   Why this is right although the handler runs many times: what is
-   known where the [Let_cont] is holds of the variables of its closure,
-   which do not change; and the parameters, which do, are forgotten.
+   This is an equivalence although a handler may run many times: what is
+   known at the [Let_cont] is about variables bound outside the handler,
+   whose values do not change; the parameters, whose values may change,
+   are forgotten.
 
-   The [Let]s are not changed here, so what is known under one is what
-   it says as it stands; [follow_aliases] itself is to be run before,
-   and again after.
+   Outside those handlers the pass leaves each [Let] as it is, and what is
+   known under it comes from its definition as written.
 
-   Renaming: the pass compares names by equality only and binds none; it
-   commutes with a renaming where [follow_aliases] does. That statement
-   is owed to the nominal work and is not made here.
+   middle_end/flambda2/rocq/README.md explains normalisation and equivalence.
 
-   The proofs are in FlambdaLoopAliasesProofs.v, which needs no
-   review. *)
+   The proofs, which need no review, are in FlambdaLoopAliasesProofs.v. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -82,6 +68,7 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaSemanticsSpec
 From OxCamlFlambda2Types Require Import FlambdaTypesSpec FlambdaAliasesSpec.
 Import ListNotations.
 
+(* [tenv] is what is known at [e], as in [follow_aliases]. *)
 Fixpoint follow_aliases_in_loops (tenv : typing_env) (e : expr) : expr :=
   match e with
   | Let x kind d body =>

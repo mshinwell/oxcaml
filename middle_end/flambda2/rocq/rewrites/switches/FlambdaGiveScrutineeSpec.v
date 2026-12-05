@@ -26,103 +26,39 @@
  ******************************************************************************)
 
 
-(* A parameter of a continuation that every application gives the
-   number of the arm that the application is in, of a [Switch] on one
-   variable, is given that variable: a normalisation that is an
-   equivalence.
+(* A normalisation that passes the scrutinee of a [Switch] for its arm number.
 
    This file is to be reviewed: [give_scrutinees] and what it is made
    of, which are extracted and run by the validation of
    middle_end/flambda2/tests/semantics/, and the two statements. The
    validation applies the pass to each of the two terms that it
-   compares, once it has placed their continuations, just before
-   FlambdaUnaliasParamsSpec.unalias_params
+   compares, just before FlambdaUnaliasParamsSpec.unalias_params
    (FlambdaValidateSpec.tidied_before, [tidied_after]).
 
-   Simplify gives a continuation a parameter for a primitive that has
-   been computed on every path to it
-   (simplify/common_subexpression_elimination.ml, [join];
-   FlambdaUnaliasParamsSpec.v says more), and each application has
-   for it what holds the result on its path. What holds it is taken
-   in its canonical form in the environment of the application
-   ([cse_with_eligible_lhs], which asks
-   [Typing_env.get_canonical_simple_exn]); on a path that goes
-   through an arm of a [Switch] on the result, that is the number of
-   the arm, which Simplify knows the scrutinee to be there. The paths
-   then differ, and the parameter is made ([join_one_cse_equation]).
-   So for a loop that tests a flag
-   kept in a reference before it tests something else,
+   Simplify can give a continuation a parameter for a primitive that is
+   computed on every path to it. Each application passes the canonical
+   form of what holds the result on its path, which, on a path through
+   an arm of a [Switch] on the result, is the number of the arm
+   (simplify/common_subexpression_elimination.ml, [join],
+   [cse_with_eligible_lhs], [join_one_cse_equation]). For example, two
+   arms of the test of a flag that come to the same continuation can
+   give such a parameter 0 and 1, where the term before Simplify passes
+   the flag.
 
-     while (not !found) && !i < n do ... done
+   [give_scrutinee x k i] puts [x] for the argument at position [i] of
+   an application of [k] where that argument is the naked immediate
+   that [x] is known to be there. Started with nothing known of [x], it
+   is an equivalence whatever [x], [k] and [i] are
+   ([give_scrutinee_equivalent_statement]). The pass [give_scrutinees]
+   chooses them at each non-recursive [Let_cont] outside the handlers of
+   recursive continuations and the bodies of code, and keeps a rewrite
+   only where FlambdaUnaliasParamsSpec.unalias_param would then take
+   the parameter away. Its result is equivalent to the
+   term under all environments ([give_scrutinees_equivalent_statement]).
+   The README.md of middle_end/flambda2/rocq/ explains the terms
+   normalisation, equivalent and under all environments.
 
-   the continuation that the two arms of the test of the flag come
-   to has a parameter for the flag, which one arm gives [0] and the
-   other gives [1], and its handler passes that parameter on where
-   the term before Simplify passes the flag. An arm that has more to
-   compute before it applies the continuation goes through a
-   continuation of its own, bound just above the [Switch]; the
-   application is then in the handler of that one.
-
-   [give_scrutinee x k i] puts the variable [x] for the argument at
-   position [i] of an application of [k] where that argument is the
-   constant that [x] is known to be there. What is known ([known], a
-   number or nothing) is found on the way down:
-   - in an arm of a [Switch] on [x], [x] is the number of the arm;
-   - in the handler of a non-recursive continuation whose [Let_cont]
-     has for its body a [Switch] on [x], and that only arms of one
-     number apply, [x] is that number ([arm_fact]): the handler runs
-     when such an arm is taken, under the variables that the [Switch]
-     was run under, and its parameters. The same where the body comes
-     to the [Switch] through other non-recursive [Let_cont]s, each
-     arm that has more to compute having a continuation of its own,
-     if none of them binds the name again and none of their handlers
-     mentions it: nothing but the [Switch] applies the continuation
-     then, and no variable is bound between its [Let_cont] and the
-     [Switch];
-   - what is known where a continuation is defined is known in its
-     handler, which runs under the variables of its definition and
-     its parameters;
-   - nothing is known of [x] under a [Let] of [x] or in a handler
-     that has [x] among its parameters.
-   The bindings of a [Let_static], and so the bodies of code, are
-   left as they are. The constant is a naked immediate, as the
-   scrutinee of a [Switch] is.
-
-   The rewrite is an equivalence whatever [x], [k] and [i] are
-   ([give_scrutinee_equivalent_statement]): an argument is changed
-   only where the variable holds the constant. The pass
-   ([give_scrutinees]) chooses them. For each non-recursive
-   [Let_cont], and each position of its handler from the last to the
-   first, it takes the variables to try from the first application of
-   the continuation in the body ([first_scrutinee]: the variable that
-   it gives, or the scrutinees of the [Switch]es that it is under,
-   the nearest first, if it gives a naked immediate), makes the
-   rewrite for each in turn ([give_first]), and keeps the first
-   result for which FlambdaUnaliasParamsSpec.unalias_param would then
-   take the parameter away: every application now gives that one
-   variable, and the other conditions of that pass hold. That pass
-   reads what is known of the variables bound around the [Let_cont]
-   (FlambdaStatedScopeSpec.stated_in_scope), so this one goes down
-   the term with the same ([give_scrutinees_under]: a [Let] adds what
-   its defining expression makes, a handler what it states of its
-   parameters; [give_scrutinees] is that from nothing known). If there
-   is none the body is left as it was. That test is for the use of the
-   result, and neither statement depends on it. The nearest [Switch]
-   is not always the one: where an arm applies a continuation whose
-   handler tests something else and applies the continuation in the
-   arms of that test, the number given is that of the arm of the
-   first [Switch].
-
-   The handlers of recursive continuations and the bodies of code are
-   not gone into by the pass: the validation takes a pass there, and
-   FlambdaValidateSpec.v says what is known where each begins.
-
-   The result is equivalent to the term
-   ([give_scrutinees_equivalent_statement]), under all environments.
-
-   Renaming: the functions here compare names by equality only and
-   make none.
-
+   The functions here compare names only for equality and make none.
    The proofs are in FlambdaGiveScrutineeProofs.v, which needs no
    review. *)
 
@@ -151,11 +87,10 @@ Definition only_arm (k : continuation) (c : Z)
     (fun '(d, ac) => negb (Pos.eqb (ac_continuation ac) k) || Z.eqb d c)
     arms.
 
-(* The number that [x] is whenever the handler of [k] runs, where the
-   body of the [Let_cont] of [k] is a [Switch] on [x], or comes to one
-   through non-recursive [Let_cont]s that do not bind [k] again and
-   whose handlers do not mention it, and only arms of one number apply
-   [k]. *)
+(* The number of the arms that apply [k], if they all have one, of the
+   [Switch] on [x] that [body] is, or comes to through non-recursive
+   [Let_cont]s that neither bind [k] again nor mention it in their
+   handlers. *)
 Fixpoint arm_fact (x : variable) (k : continuation) (body : expr)
     {struct body} : option Z :=
   match body with
@@ -173,7 +108,7 @@ Fixpoint arm_fact (x : variable) (k : continuation) (body : expr)
   | _ => None
   end.
 
-(* What is known in an arm of a [Switch]. *)
+(* What is known of [x] in the arm [d] of a [Switch] on [scrutinee]. *)
 Definition arm_known (x : variable) (scrutinee : simple) (d : Z)
     (known : option Z) : option Z :=
   match scrutinee with
@@ -181,7 +116,8 @@ Definition arm_known (x : variable) (scrutinee : simple) (d : Z)
   | _ => known
   end.
 
-(* What is known in a handler of what was known where it is defined. *)
+(* What is known under a binder of [params], given [known] above it:
+   nothing if it binds [x]. *)
 Definition known_under (x : variable) (params : list variable)
     (known : option Z) : option Z :=
   if among x params then None else known.
@@ -214,6 +150,11 @@ Definition give_in_apply_cont (x : variable) (k : continuation) (i : nat)
   | None => ac
   end.
 
+(* [known] is what is known of [x], found on the way down: the number of
+   the arm in an arm of a [Switch] on [x]; in the handler of a
+   non-recursive continuation, the number that [arm_fact] gives, if any,
+   and otherwise what is known where the handler is defined; nothing
+   under a binder of [x]. The bindings of a [Let_static] are kept. *)
 Fixpoint give_scrutinee (x : variable) (k : continuation) (i : nat)
     (known : option Z) (e : expr) {struct e} : expr :=
   match e with
@@ -256,8 +197,9 @@ with give_in_handler (x : variable) (k : continuation) (i : nat)
       (give_scrutinee x k i (known_under x params known) handler)
   end.
 
-(* The result behaves as the term does, under all environments,
-   whatever the variable, the continuation and the position are. *)
+(* Started with nothing known of [x], the rewrite gives a term
+   equivalent to its input under all environments, whatever the
+   variable, the continuation and the position are. *)
 Definition give_scrutinee_equivalent_statement : Prop :=
   ∀ (x : variable) (k : continuation) (i : nat) (e : expr),
     expr_equivalent e (give_scrutinee x k i None e).
@@ -266,10 +208,9 @@ Definition give_scrutinee_equivalent_statement : Prop :=
 (* The pass                                                                 *)
 (* ======================================================================== *)
 
-(* What an application of [k] says of the variables to try: the
-   variable that it gives, or [current], the scrutinees of the
-   [Switch]es that it is under, the nearest first, if it gives a naked
-   immediate. *)
+(* What an application of [k] says of the variables to try: the one it
+   gives at position [i], or the candidates [current] if it gives a naked
+   immediate there. *)
 Definition scrutinee_by (k : continuation) (i : nat)
     (current : list variable) (ac : apply_cont)
     : option (list variable) :=
@@ -283,9 +224,8 @@ Definition scrutinee_by (k : continuation) (i : nat)
       end
   else None.
 
-(* A scrutinee that is a variable, before those that there were; and
-   that of an expression that is a [Switch], or comes to one through
-   non-recursive [Let_cont]s. *)
+(* [current] with the scrutinee of a [Switch] in front, if it is a
+   variable. *)
 Definition scrutinee_var (current : list variable) (scrutinee : simple)
     : list variable :=
   match scrutinee with
@@ -293,6 +233,8 @@ Definition scrutinee_var (current : list variable) (scrutinee : simple)
   | _ => current
   end.
 
+(* The same for the [Switch] that [e] is, or comes to through
+   non-recursive [Let_cont]s. *)
 Fixpoint scrutinee_of (current : list variable) (e : expr) {struct e}
     : list variable :=
   match e with
@@ -301,7 +243,11 @@ Fixpoint scrutinee_of (current : list variable) (e : expr) {struct e}
   | _ => current
   end.
 
-(* What the first application of [k] says. *)
+(* What the first application of [k] in [e] says ([scrutinee_by]). The
+   candidates are the scrutinees of the [Switch]es around it, the nearest
+   first, and in the handler of a non-recursive continuation that of the
+   [Switch] that the body of its [Let_cont] comes to. All are kept, as
+   the number may be that of an arm of an outer [Switch]. *)
 Fixpoint first_scrutinee (k : continuation) (i : nat)
     (current : list variable) (e : expr) {struct e}
     : option (list variable) :=
@@ -336,11 +282,9 @@ with handler_first_scrutinee (k : continuation) (i : nat)
   | Handler _ _ handler => first_scrutinee k i current handler
   end.
 
-(* The body of the [Let_cont] of [k], whose handler is [h], with the
-   first of the variables [xs] given at position [i] for which
-   FlambdaUnaliasParamsSpec.unalias_param would then take the parameter
-   away; the body as it is if there is none. [S]: what is known of
-   the variables bound around the [Let_cont], which that test reads. *)
+(* [body] with the first variable of [xs] given at position [i] for
+   which FlambdaUnaliasParamsSpec.unalias_param, given [S], [k] and its
+   handler [h], would then take the parameter away; [body] if none. *)
 Fixpoint give_first (S : stated_in_scope) (xs : list variable) (i : nat)
     (k : continuation) (h : continuation_handler) (body : expr) : expr :=
   match xs with
@@ -370,10 +314,10 @@ Fixpoint give_from (S : stated_in_scope) (i : nat) (k : continuation)
   | Datatypes.S i => give_from S i k h (give_at S i k h body)
   end.
 
-(* The pass: every non-recursive [Let_cont] of a term, its handler and
-   its body first, with what is known of the variables bound around
-   each. The handlers of recursive continuations and the bodies of
-   code are left as they are. *)
+(* The pass applies [give_from] at each non-recursive [Let_cont] outside
+   the handlers of recursive continuations and the bodies of code, after
+   going into its handler and body. [S] is what is known of the
+   variables bound around the [Let_cont]. *)
 Fixpoint give_scrutinees_under (S : stated_in_scope) (e : expr) {struct e}
     : expr :=
   match e with
@@ -398,9 +342,10 @@ Fixpoint give_scrutinees_under (S : stated_in_scope) (e : expr) {struct e}
   | Apply _ | Apply_cont _ | Switch _ _ | Invalid => e
   end.
 
-(* The same from nothing known. *)
+(* The pass from nothing known. *)
 Definition give_scrutinees (e : expr) : expr := give_scrutinees_under [] e.
 
-(* The result behaves as the term does, under all environments. *)
+(* The pass gives a term equivalent to its input under all
+   environments. *)
 Definition give_scrutinees_equivalent_statement : Prop :=
   ∀ e : expr, expr_equivalent e (give_scrutinees e).

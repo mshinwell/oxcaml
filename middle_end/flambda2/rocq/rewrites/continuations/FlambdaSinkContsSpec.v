@@ -25,81 +25,35 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* Moving a continuation to the handler that alone uses it: a
-   normalisation that is an equivalence.
+(* Moving a continuation binding into the handler that alone uses it.
 
    This file is to be reviewed: [sink_let_conts] and
    [sink_into_handler], which are extracted and run by the validation of
    middle_end/flambda2/tests/semantics/, and the statement.
 
-   Simplify inlines a non-recursive continuation that is applied exactly
-   once, by an [Apply_cont] that is not an arm of a [Switch], wherever
-   that application is (simplify/simplify_let_cont_expr.ml,
-   [is_single_inlinable_use], then
+   Simplify can inline a non-recursive continuation at its single
+   inlinable use (simplify/simplify_let_cont_expr.ml,
+   [is_single_inlinable_use] and
    [Upwards_env.add_linearly_used_inlinable_continuation];
    simplify/simplify_apply_cont_expr.ml,
-   [inline_linearly_used_continuation], which puts the handler at the
-   [Apply_cont] with a [Let] for each parameter).
-   FlambdaNormaliseSpec.inline_tail_conts does so only where the
-   application ends the body of the [Let_cont] itself, which is where
-   inlining a call leaves it. The front end leaves it elsewhere: in
-   the handler of a continuation bound further on, as in
+   [inline_linearly_used_continuation]). [inline_tail_conts]
+   (FlambdaNormaliseSpec.v) inlines it only where the application ends
+   the body of the [Let_cont]. The front end also leaves such an
+   application in the handler of a continuation bound further on, as in
+   the body of a [while] loop and at the end of every compilation unit:
 
      let_cont k1 (x) = h1 in
      let y = d in
      let_cont k2 (z) = cont k1 (z) in
      body
 
-   where [body] applies [k2] and not [k1]. The body of a [while] loop is
-   bound so, and so is the end of every compilation unit.
+   where [body] applies [k2] and not [k1]. If the move avoids capture,
+   [sink_let_conts] puts the binding of [k1] inside the handler of [k2].
+   It leaves inlining to [inline_tail_conts]. The statement says that the
+   move preserves behaviour under all environments.
 
-   [sink_let_conts] moves such a [Let_cont] to the head of the handler
-   that uses it,
-
-     let y = d in
-     let_cont k2 (z) = (let_cont k1 (x) = h1 in cont k1 (z)) in
-     body
-
-   and leaves the inlining to [inline_tail_conts]. So the two are right
-   separately, and this one, which changes no handler and removes
-   nothing, is an equivalence.
-
-   [sink_into_handler k h body] is [Let_cont_non_recursive k h body]
-   with the binding of [k] moved, if it can be moved into a handler
-   where [inline_tail_conts] then inlines it ([applied_at_tail]), and
-   nothing otherwise. A [Let_cont] that would only go past other
-   bindings, or into a handler that applies it twice or from an arm of
-   a [Switch], stays where it is: Simplify does not move it, and the
-   comparison of the two terms is of the bindings in their order. On
-   its way the binding goes
-   - past a [Let] whose variable is not free in the handler [h], which
-     would otherwise come to mean that variable;
-   - past a [Let_static], with no condition;
-   - into the handler of the next [Let_cont], if [k] is not free in the
-     body of that one, nor in [h] itself (where it would stand for a
-     continuation bound outside), and no parameter of that handler is
-     free in [h]. There it goes on, as far as it can;
-   - failing that, past the next [Let_cont], of another name, if [k] is
-     not free in the handler of that one and its name is not free in
-     [h].
-   It does not go into a recursive [Let_cont], or into the arm of a
-   [Switch], which holds no handler.
-
-   The tests of freedom are FlambdaNormaliseSpec.var_free_in_handler_b
-   and FlambdaUnusedContsSpec.cont_free_b, which may say that a name is
-   free when it is not, never the reverse; so the pass may fail to move
-   a binding, and never moves one wrongly.
-
-   Exceptions. A continuation that a trap action names is free where
-   the trap action is ([cont_free_b]), so a binding is not moved away
-   from one. An application with a trap action is not inlined by
-   [inline_tail_conts], so no [Let_cont] is moved to meet one.
-
-   Renaming: [sink_let_conts] compares names by equality only and binds
-   none, so it commutes with a renaming. That statement is owed to the
-   nominal work and is not made here.
-
-   The proofs are in FlambdaSinkContsProofs.v, which needs no review. *)
+   The README.md of middle_end/flambda2/rocq/ explains the validation and
+   behaviour. The proofs are in FlambdaSinkContsProofs.v. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -107,8 +61,8 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaSemanticsSpec
   FlambdaNormaliseSpec FlambdaUnusedContsSpec.
 Import ListNotations.
 
-(* Whether [inline_tail_conts] inlines the continuation [k] of handler
-   [h] bound around [body]: [body] ends by applying it. *)
+(* Does [inline_cont_at_tail] accept this body for inlining [k] with
+   handler [h]? *)
 Definition applied_at_tail (k : continuation) (h : continuation_handler)
     (body : expr) : bool :=
   match h with
@@ -124,6 +78,9 @@ Definition params_not_free (params : list variable)
     (h : continuation_handler) : bool :=
   forallb (fun param => negb (var_free_in_handler_b param h)) params.
 
+(* Move the binding of [k] into a handler that passes [applied_at_tail],
+   or return [None]. The free-name checks prevent capture and keep each
+   use, including a use in a trap action, within scope. *)
 Fixpoint sink_into_handler (k : continuation) (h : continuation_handler)
     (body : expr) : option expr :=
   match body with
@@ -164,9 +121,8 @@ Fixpoint sink_into_handler (k : continuation) (h : continuation_handler)
     None
   end.
 
-(* Every non-recursive [Let_cont] moved where it can be, those of the
-   handler and of the body of a [Let_cont] before that [Let_cont]
-   itself. *)
+(* At each non-recursive [Let_cont] it visits, [sink_let_conts] rewrites
+   the handler and the body before trying to move the binding. *)
 Fixpoint sink_let_conts (e : expr) : expr :=
   match e with
   | Let x kind d body => Let x kind d (sink_let_conts body)

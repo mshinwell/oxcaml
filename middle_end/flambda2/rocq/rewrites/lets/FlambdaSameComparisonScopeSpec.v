@@ -25,24 +25,21 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* Making a [Phys_equal] of a simple against itself, or of two
-   different symbols, its answer keeps scope.
+(* Folding [Phys_equal] on identical operands or distinct symbols keeps scope.
 
    This file is to be reviewed: the statement, against
    FlambdaValidatorEquivarianceSpec.keeps_scope and
    FlambdaSameComparisonSpec.fold_same_comparisons.
 
-   The proof that the validator answers the same of renamed terms goes
-   rewrite by rewrite, and uses of each that it keeps scope: on a term
-   whose code is closed the code of the result is closed, and no
-   variable or continuation is free in the result that is not free in
-   the term. The pass puts a constant in the place of a primitive and
-   changes nothing else, so no name is free in the result that is not
-   free in the term.
+   The README.md of middle_end/flambda2/rocq/ explains the term keeps
+   scope. The proof about renaming the inputs to the validation uses
+   this property of each rewrite.
+   This pass puts a constant in the place of a primitive and changes
+   nothing else.
 
-   The statement is in a file of its own, and not in
+   The statement has a file of its own, and is not in
    FlambdaSameComparisonSpec.v, because [keeps_scope] is defined after
-   the validator, which applies the rewrite.
+   the validation, which applies the rewrite.
 
    The proof is in FlambdaSameComparisonScopeProofs.v, which needs no
    review. *)

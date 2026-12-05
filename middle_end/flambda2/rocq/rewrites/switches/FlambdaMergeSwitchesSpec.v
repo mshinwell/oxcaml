@@ -25,218 +25,33 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* A [Switch] whose arms all apply one continuation, to arguments that
-   are computed from the number of the arm: a normalisation that
-   refines.
+(* Merging the arms of a [Switch] that all apply one continuation.
 
    This file is to be reviewed: [merge_switches] and what it is made
-   of, and the statements. The rewrite is one of the normalisations
-   of the term before Simplify that the validation of
-   middle_end/flambda2/tests/semantics/ applies: in a round of each of
-   its two phases it follows [collapse_switches]
-   (FlambdaValidateSpec.normalise_expr_before and
-   [normalise_expr_params]). It is extracted and run with them. The
-   tidying of the term before that follows the placing of
-   continuations applies it too ([tidy_expr_before]), in the place
-   that it has in a round: after [fold_constants] and
-   [collapse_switches], before [remove_unused_conts]. There
-   FlambdaArmNumbersSpec.numbers_in_arms has first put the number of
-   an arm for the variable that the [Switch] tests, at the reads that
-   the header of FlambdaArmNumbersSpec.v lists, in the arm and in the
-   handler that only that arm applies, and the fold has folded what
-   that made constant: the arms of a [Switch] may give their numbers
-   only then.
+   of, and the statements. The README.md of middle_end/flambda2/rocq/
+   explains normalisation, the term before, refinement and renaming.
 
-   What Simplify does. Where the arms of a [Switch] all apply the same
-   continuation with no trap action, and each argument is either the
-   same in every arm or a constant that is computed from the number of
-   the arm, Simplify makes of the [Switch] one application of the
-   continuation, under the [Let]s of the primitives that compute those
-   arguments from the scrutinee ([rebuild_switch] of
+   Where the arms of a [Switch] all apply one continuation with no trap
+   action, and Simplify finds for each argument that it is the same in
+   every arm or a way to compute it from the number of the arm (the
+   integer that the arm matches), Simplify can make of the [Switch] one
+   application under [Let]s that compute them ([rebuild_switch] of
    middle_end/flambda2/simplify/simplify_switch_expr.ml). So
    [switch i with 0 -> k x 0t | 1 -> k x 1t], where [0t] is the tagged
    immediate, becomes [let tagged = Tag_immediate i in k x tagged].
-   The model of that function, with what it is given and what is
-   stated of it, is FlambdaSimplifySwitchMergeSpec.v.
+   [merge_switches] does as much to the term before, for the four ways
+   of [merge_by], and makes no name. The validation applies it after
+   [collapse_switches] in its rounds
+   (FlambdaValidateSpec.normalise_expr_before, [normalise_expr_params])
+   and in [tidy_expr_before]. There FlambdaArmNumbersSpec.numbers_in_arms
+   has first put the number of the arm for the scrutinee at some of its
+   uses, and [fold_constants] has folded what that made constant.
 
-   [merge_switches] does as much to the term before, for four of the
-   ways in which Simplify computes an argument:
-   - the argument is, in every arm, the number of the arm as a tagged
-     immediate: the scrutinee is tagged ([By_tagging]);
-   - the argument is the tagged immediate 1 in the arm of 0 and the
-     tagged immediate 0 in the arm of 1, and there is no other arm:
-     the scrutinee is tagged and the result negated
-     ([By_tagging_and_negating]);
-   - the argument is, in every arm, the number of the arm as a naked
-     immediate: it is the scrutinee, and no primitive is needed
-     ([As_it_is]). Simplify takes such an argument for one that is
-     the same in every arm, the scrutinee, whatever the number of the
-     arms ([recognize_mergeable_argument], where the function of the
-     number of the arm is the identity on naked immediates);
-   - the argument is, in every arm, an offset plus a slope times the
-     number of the arm, as a tagged immediate or as a naked one, and
-     there are three arms or more: the scrutinee, tagged first where
-     the argument is tagged, is multiplied by the slope and added to
-     the offset ([By_arithmetic]; [Affine_argument] and
-     [enough_arms] of Simplify). The slope and the offset are those
-     of the line through the first two arms.
-   Simplify decides for each argument, so the arguments of one
-   [Switch] may be computed in several of these ways, or by
-   arithmetic with several slopes. Here there are two cases. Where
-   the arguments that differ from arm to arm are all computed in the
-   same one of the four ways, and for the fourth with one slope and
-   one offset, the variable of the scrutinee holds what is computed:
-   the ways that apply a primitive bind it again, and the third
-   passes it as it is ([merge_switch]). Otherwise, where the
-   continuation that the arms apply is bound by a [Let_cont] around
-   the [Switch], a way is chosen for each argument, and each argument
-   that is computed is bound to the parameter of that continuation at
-   its position ([merge_switch_by_arguments]). The arms an argument
-   of which Simplify loads from a table of the constants of the arms
-   ([Lookup_table_argument]) are not merged here: that is
-   FlambdaMergeTablesSpec.merge_tables, where a table is one more way
-   for an argument.
-
-   How it decides ([merge_switch]). The scrutinee must be a variable
-   and there must be two arms or more. The application that the
-   [Switch] may become applies the continuation of the first arm, with
-   no trap action; its arguments are those of the first arm where the
-   second arm has the same, and the variable of the scrutinee where it
-   has not ([merged_arguments]), and the variable must be among them.
-   Every arm must then be that application with a constant in place of
-   the variable ([arm_is_merged]): the constant that is computed from
-   the number of the arm ([constant_of_arm]). Where that is so of all
-   the arms the [Switch] becomes the application: for the first way
-   under a [Let] of the variable as itself tagged, for the second
-   under a second [Let] of the variable as that negated
-   ([bind_tagged], [bind_negated]), for the third with no [Let], and
-   for the fourth under a [Let] for each primitive of the arithmetic
-   ([bind_arithmetic]). Otherwise the [Switch] is left as it is.
-
-   The arithmetic of the fourth way. The slope and the offset are
-   computed from the first two arms as Simplify computes them
-   ([arithmetic_of_arms], [line_through]); they say which primitives
-   there are ([arithmetic_steps]): the multiplication by the slope,
-   which is not made by 1, then the addition of the offset, which is
-   not made of 0; for a negative slope the multiplication is by its
-   opposite and the result is subtracted from the offset. The
-   constant of an arm is then what those primitives compute of its
-   number ([arithmetic_value]), which wraps as they do, and each arm,
-   the first two with the others, is tested to have that constant. So
-   the refinement does not depend on how the slope and the offset are
-   found: a slope or an offset that is not that of the arms merges
-   nothing.
-
-   For the ways that apply a primitive, the variable of the scrutinee
-   is bound again, once for each primitive, where Simplify binds a new
-   variable each time; for the third nothing is bound. So the
-   rewrite makes no name, and needs none to be given; the comparison
-   of the validation is up to bound names (FlambdaCompareSpec.v).
-   The arguments that are the same in every arm are not captured by
-   the new [Let]s: in the merged arguments the variable of the
-   scrutinee marks the arguments that are computed, so an argument
-   that is that variable in the arms is read as one of them, and then
-   no arm is the application with a constant in its place: nothing is
-   merged. Nothing is assumed of the numbers of the arms: for the
-   first way they are tested to be immediates
-   ([in_range]), as [Tag_immediate] has no value on a number that is
-   not one and the machine does not ask it of the scrutinee of a
-   [Switch]; for the second they are 0 or 1; for the third nothing is
-   asked of them, as the variable is passed with the value that the
-   machine has for it; for the fourth they are tested to be
-   immediates, as for the first, and the constants of the arithmetic
-   too, as [Int_arith] has no value on a constant that is not an
-   integer of its kind.
-
-   The ways chosen for each argument ([merge_switch_knowing]). The
-   rewrite carries, on its way down, the continuations that are bound
-   around where it is, each with its parameters
-   ([merge_switches_knowing], [known_continuations]): that of a
-   non-recursive [Let_cont] in its body, those of a recursive one in
-   its body. Where [merge_switch] leaves a [Switch] and the
-   continuation of its first arm is one of those, a way is looked for
-   for each argument, across the arms ([way_of_column]): the same in
-   every arm, or else the first of the four ways that gives the
-   argument of every arm, in the order in which [merge_switch] tries
-   them, the arithmetic being that of the first two arms and for three
-   arms or more. Every arm must then apply the continuation of the
-   first, with no trap action, to the arguments that the ways give for
-   its number ([arm_has_ways]); as for the slope and the offset, how
-   the ways were found is not a premise of the refinement. The
-   [Switch] becomes the application under the [Let]s of the ways, the
-   first argument outermost ([bind_ways]). An argument that is
-   computed is bound to the parameter of the continuation at its
-   position, by the [Let]s of its way ([bind_way]). The first reads
-   the scrutinee: it is the tagging, or, for the arithmetic on naked
-   immediates, which has no tagging, a [Let] of the parameter as the
-   scrutinee itself. The others are the primitives that follow, and
-   read the parameter. The scrutinee is not bound again. An argument
-   that is the scrutinee as it is, is the scrutinee, with no [Let],
-   and one that is the same in every arm stays. The parameters must
-   be as many as the arguments, no two the same, none the scrutinee,
-   and none may occur in an argument that is the same in every arm
-   ([names_usable]): a parameter bound so hides a variable of the
-   same name, and under the new [Let]s there is only the application.
-   So the rewrite still makes no name. The refinement holds whatever
-   the names are, under those tests; that they are read off the term
-   is what makes the rewrite commute with renaming. Simplify computes
-   once a primitive that two arguments share (the tagging of the
-   scrutinee, the multiplication by one slope); here each argument
-   has its own, and the sharing is left to the rewrite of the
-   validation that shares primitives
-   (FlambdaCseSpec.share_known_primitives). Where the continuation is
-   not bound in sight (the return continuation of code, a
-   continuation bound outside a handler that the rewrite is applied
-   to on its own), only [merge_switch] applies.
-
-   [merge_switches] goes where
-   FlambdaNormaliseSpec.collapse_switches goes: into the bodies of
-   [Let]s, of bindings of sets of closures ([Let_set_of_closures]),
-   of static bindings and of the bindings of continuations,
-   and into the handlers of non-recursive continuations. It leaves
-   the handlers of recursive continuations and the bodies of code as
-   they are: a round of the validation takes it there as it takes
-   the other rewrites of the round, with
-   FlambdaRecHandlersSpec.rewrite_rec_handlers and
-   FlambdaNormaliseSpec.rewrite_code, and there it starts with no
-   continuation known. [merge_switch] leaves a [Switch] whose arms
-   are all the same, which [collapse_switches] has made one
-   application before it in a round. Such a [Switch], if one is met
-   with its continuation bound around it, is merged with a way for
-   each argument: every argument is the same in every arm (there may
-   be none), no [Let] is made, and the result is the application of
-   the arms.
-
-   The result refines the term ([merge_switches_refines_statement]).
-   Where the scrutinee is the number of an arm, the [Switch] goes to
-   that arm, and the merged term binds the variable to the constant
-   of that arm, in a step for each of its [Let]s (for the third way
-   the variable holds it already), and applies the continuation to
-   the same values; with a way for each argument it binds each
-   parameter to the constant that the arm has there. It is not an
-   equivalence: the [Switch] is
-   undefined where the scrutinee is not the number of an arm, and the
-   merged term is not.
-
-   The rewrite commutes with renaming
-   ([merge_switches_equivariant_statement]): it makes no name, the
-   names that it binds are the scrutinee or parameters of the term,
-   and it looks at names only to compare them, which a renaming,
-   being injective, keeps true or false. That it keeps scope, which is that
-   on a term whose code is closed the code of the result is closed and
-   every variable or continuation that is free in the result is free
-   in the term, is stated with the same of the other rewrites of a
-   round (FlambdaKeepsScopeSpec.merge_switches_keeps_scope_statement).
-
-   Five terms as checks of the definitions
-   ([merge_switches_tagging_example_statement],
-   [merge_switches_negating_example_statement],
-   [merge_switches_as_it_is_example_statement],
-   [merge_switches_arithmetic_example_statement],
-   [merge_switches_two_ways_example_statement]).
-
-   The proofs are in FlambdaMergeSwitchesProofs.v, which needs no
-   review. *)
+   [merge_switches_refines_statement]: the result refines the term.
+   [merge_switches_equivariant_statement]: the rewrite commutes with
+   renaming. That it keeps scope is stated in FlambdaKeepsScopeSpec.v.
+   Five examples check the definitions. The proofs, which need no
+   review, are in FlambdaMergeSwitchesProofs.v. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
@@ -252,8 +67,7 @@ Local Open Scope Z_scope.
 (* The arguments that are computed from the number of the arm               *)
 (* ======================================================================== *)
 
-(* The immediates that an argument computed by arithmetic is: tagged
-   or naked. *)
+(* The immediates on which [By_arithmetic] computes: tagged or naked. *)
 Inductive arithmetic_kind : Type :=
   | Arithmetic_tagged
   | Arithmetic_naked.
@@ -265,31 +79,30 @@ Definition standard_int_of_arithmetic_kind (kind : arithmetic_kind)
   | Arithmetic_naked => Standard_naked_immediate
   end.
 
-(* How the arguments that differ from arm to arm are computed from the
-   scrutinee. For [By_arithmetic] the argument is, at the kind given,
-   the offset plus the slope times the number of the arm. *)
+(* The ways in which an argument that varies from arm to arm is
+   computed from the scrutinee: tagged; tagged and negated; as it is,
+   a naked immediate; or, at the kind given, the offset plus the slope
+   times the number of the arm. FlambdaMergeTablesSpec.merge_tables
+   handles the arguments that Simplify loads from a table. *)
 Inductive merge_by : Type :=
   | By_tagging
   | By_tagging_and_negating
   | As_it_is
   | By_arithmetic (kind : arithmetic_kind) (offset slope : Z).
 
-(* One step of the arithmetic, on the integer that the variable holds:
-   it is multiplied by a constant, or added to one, or subtracted from
-   one. *)
+(* One step of the arithmetic on the integer that the variable holds:
+   a multiplication by a constant, an addition to one, or a subtraction
+   from one. *)
 Inductive arithmetic_step : Type :=
   | Multiply_by (c : Z)
   | Add_to (c : Z)
   | Subtract_from (c : Z).
 
-(* The steps for an offset and a slope, integers of a width
-   ([rebuild_affine_expr] of simplify_switch_expr.ml): the
-   multiplication by the slope, or by its opposite where it is
-   negative, which is not made where that is 1; then the addition of
-   the offset, or for a negative slope the subtraction from the
-   offset, which is not made where it is the addition of 0. The
-   opposite wraps, as that of Simplify does: the opposite of the
-   least integer is itself. *)
+(* The steps for an offset and a slope, as [rebuild_affine_expr] of
+   simplify_switch_expr.ml makes them: a multiplication by the slope,
+   or by its opposite where it is negative, left out where it is by 1;
+   then an addition of the offset, left out where the offset is 0, or
+   for a negative slope a subtraction from the offset. *)
 Definition arithmetic_steps (width offset slope : Z) : list arithmetic_step :=
   let negative := slope <? 0 in
   let factor := if negative then wrap width (- slope) else slope in
@@ -320,12 +133,9 @@ Fixpoint arithmetic_value (width : Z) (steps : list arithmetic_step) (a : Z)
     arithmetic_value width steps a
   end.
 
-(* The constant that such an argument is in the arm of number [i]. For
-   the ways that apply a primitive, only if the number is one that
-   the primitives have a value on; the scrutinee as it is, is the
-   number of the arm whatever that is. For [By_arithmetic] it is what
-   the steps compute of the number, so the result wraps as the
-   primitives do. *)
+(* The constant that the way [how] gives in the arm of number [i]: none
+   where a primitive of the way has no value on [i]. [As_it_is] gives
+   [i] itself, and [By_arithmetic] what the steps compute of [i]. *)
 Definition constant_of_arm (how : merge_by) (i : Z) : option const :=
   match how with
   | By_tagging =>
@@ -352,9 +162,9 @@ Definition constant_of_arm (how : merge_by) (i : Z) : option const :=
 (* ======================================================================== *)
 
 (* The arguments of two arms, merged: an argument that is the same in
-   the two stays, and one that is not becomes the variable. Where one
-   arm has more arguments than the other, those are left out, and no
-   arm will be found to be the application ([arm_is_merged]). *)
+   both stays, and one that differs becomes the variable [v]. The extra
+   arguments of the longer arm are dropped, and then that arm does not
+   pass [arm_is_merged]. *)
 Fixpoint merged_arguments (v : variable) (args args' : list simple)
     : list simple :=
   match args, args' with
@@ -372,7 +182,8 @@ Definition constant_for (v : variable) (c : const) (s : simple) : simple :=
   end.
 
 (* An arm is the merged application with the constant of its number in
-   place of the variable. *)
+   place of [v]. No arm that gives [v] itself as an argument is that, so
+   the [Let]s that bind [v] again capture nothing. *)
 Definition arm_is_merged (how : merge_by) (v : variable) (merged : apply_cont)
     (arm : Z * apply_cont) : bool :=
   match constant_of_arm how (fst arm) with
@@ -386,8 +197,8 @@ Definition arm_is_merged (how : merge_by) (v : variable) (merged : apply_cont)
   | None => false
   end.
 
-(* The variable bound again: to itself tagged, where it holds a naked
-   immediate, and to itself negated, where it holds a tagged boolean. *)
+(* The variable bound again to itself tagged, where it holds a naked
+   immediate, or to itself negated, where it holds a tagged boolean. *)
 Definition bind_tagged (v : variable) (body : expr) : expr :=
   Let v Value (Prim (Unary Tag_immediate) [Var v]) body.
 
@@ -395,9 +206,8 @@ Definition bind_negated (v : variable) (body : expr) : expr :=
   Let v Value (Prim (Unary Boolean_not) [Var v]) body.
 
 (* The variable bound again to what a step of the arithmetic makes of
-   it, at a kind of integers. The constant is the second argument of
-   the multiplication and the first of the two others, as Simplify has
-   them. *)
+   it, at a kind of integers. As in Simplify, the constant is the
+   second argument of a multiplication and the first of the others. *)
 Definition bind_arithmetic_step (standard : standard_int) (v : variable)
     (step : arithmetic_step) (body : expr) : expr :=
   let constant (c : Z) : simple := Const (const_of_int standard c) in
@@ -421,8 +231,8 @@ Fixpoint bind_arithmetic_steps (standard : standard_int) (v : variable)
       (bind_arithmetic_steps standard v steps body)
   end.
 
-(* The variable bound to the offset plus the slope times itself, at a
-   kind of immediates: it is tagged first where they are tagged. *)
+(* The variable bound again to the offset plus the slope times itself,
+   tagged first where the arithmetic is on tagged immediates. *)
 Definition bind_arithmetic (kind : arithmetic_kind) (offset slope : Z)
     (v : variable) (body : expr) : expr :=
   let standard := standard_int_of_arithmetic_kind kind in
@@ -435,18 +245,12 @@ Definition bind_arithmetic (kind : arithmetic_kind) (offset slope : Z)
   | Arithmetic_naked => body
   end.
 
-(* The arithmetic that two arms determine
-   ([recognize_affine_argument] of simplify_switch_expr.ml, which
-   reads the arms in the order of their numbers and takes the first
-   two): the constants that they have where their arguments first
-   differ, which are to be immediates of one kind, and the slope and
-   the offset of the line through them. There is none where the slope
-   is not a whole number. The differences, the slope and the offset
-   are integers of the width of the immediates and wrap, as those of
-   Simplify do; the quotient and the remainder are those that
-   truncate towards zero. Whether the arms are on the line is not
-   decided here but by [arm_is_merged], for each of them, the first
-   two as the others. *)
+(* Take the first position where the arguments of the first two arms
+   differ. For immediates of one kind, try to fit a line as
+   [recognize_affine_argument] of simplify_switch_expr.ml does for one
+   argument. A fit requires a nonzero wrapped run that divides the
+   wrapped rise. [arm_is_merged] checks the candidate against the
+   arms. *)
 Fixpoint first_difference (args args' : list simple)
     : option (const * const) :=
   match args, args' with
@@ -493,6 +297,11 @@ Definition arithmetic_of_arms (i i' : Z) (args args' : list simple)
 (* The rewrite                                                              *)
 (* ======================================================================== *)
 
+(* A [Switch] on a variable [v] with two arms or more, merged in one way
+   for all the arguments that vary, the ways tried in the order of
+   [merge_by] and the arithmetic only for three arms or more. It is
+   merged where [v] is among [merged_arguments] and every arm passes
+   [arm_is_merged]; otherwise it stays. *)
 Definition merge_switch (scrutinee : simple) (arms : list (Z * apply_cont))
     : expr :=
   match scrutinee, arms with
@@ -528,14 +337,14 @@ Definition merge_switch (scrutinee : simple) (arms : list (Z * apply_cont))
 (* The ways chosen for each argument                                        *)
 (* ======================================================================== *)
 
-(* How one argument of the arms is had: it is the same in every arm,
-   or it is computed from the scrutinee in one of the four ways. *)
+(* How one argument is given in the arms: the same in every arm, or
+   computed from the scrutinee in one of the ways of [merge_by]. *)
 Inductive argument_way : Type :=
   | Same_in_every_arm (s : simple)
   | Computed (how : merge_by).
 
-(* What such an argument is in the arm of number [i], and the
-   arguments of that arm for a way for each. *)
+(* What an argument given in the way [way] is in the arm of number
+   [i]; [arguments_in_arm] does the same for a list of ways. *)
 Definition argument_in_arm (i : Z) (way : argument_way) : option simple :=
   match way with
   | Same_in_every_arm s => Some s
@@ -564,8 +373,8 @@ Definition arm_has_ways (k : continuation) (ways : list argument_way)
   | None => false
   end.
 
-(* Finding the ways. One argument across the arms, in their order:
-   the number of each arm with the argument there. *)
+(* To find the ways: the first argument of every arm, with the number
+   of the arm, in the order of the arms. [rest_of_arms] drops it. *)
 Fixpoint column_of_arms (rows : list (Z * list simple))
     : option (list (Z * simple)) :=
   match rows with
@@ -590,12 +399,10 @@ Definition column_is_computed (how : merge_by) (column : list (Z * simple))
        end)
     column.
 
-(* The way for one argument: the same in every arm; else the first of
-   the four that gives the argument of every arm, in the order in
-   which [merge_switch] tries them, the arithmetic being that of the
-   first two arms and for three arms or more
-   ([recognize_mergeable_argument] of simplify_switch_expr.ml, which
-   decides for each argument). *)
+(* The way for one argument: the same in every arm, or else the first
+   way of [merge_by] that gives the argument of every arm, the
+   arithmetic being that of the first two arms and for three arms or
+   more ([recognize_mergeable_argument] of simplify_switch_expr.ml). *)
 Definition way_of_column (column : list (Z * simple)) : option argument_way :=
   match column with
   | (i, s) :: (i', s') :: _ =>
@@ -636,19 +443,18 @@ Fixpoint ways_of_arguments (count : nat) (rows : list (Z * list simple))
     Some (way :: ways)
   end.
 
-(* A variable bound to another that holds a naked immediate: to that
-   one tagged, or to that one. *)
+(* A variable [x] bound to another, [v], that holds a naked immediate:
+   to [v] tagged, or to [v] itself. *)
 Definition bind_tagged_to (v x : variable) (body : expr) : expr :=
   Let x Value (Prim (Unary Tag_immediate) [Var v]) body.
 
 Definition bind_same_to (v x : variable) (body : expr) : expr :=
   Let x naked_immediate_kind (Simple (Var v)) body.
 
-(* The variable [x] bound to what a way computes of the scrutinee
-   [v], which is not bound again: the primitives are those of the
-   four ways, the first of them reading [v] and the others [x]. The
-   arithmetic on naked immediates has no first primitive that reads
-   [v], so [x] is bound to [v] first. *)
+(* The [Let]s that bind [x] to what a way computes of the scrutinee
+   [v], which is not bound again; [As_it_is] has none. The first [Let]
+   binds [x] to [v] tagged, or to [v] itself for the arithmetic on
+   naked immediates, and the primitives after it read [x]. *)
 Definition bind_way (how : merge_by) (v x : variable) (body : expr) : expr :=
   match how with
   | By_tagging => bind_tagged_to v x body
@@ -666,10 +472,10 @@ Definition bind_way (how : merge_by) (v x : variable) (body : expr) : expr :=
     end
   end.
 
-(* The [Let]s for the arguments, the first argument outermost, each
-   argument that is computed in the variable of the same position in
-   [names]; and the arguments of the application under them. An
-   argument that is the scrutinee as it is, is the scrutinee. *)
+(* The [Let]s of the arguments, the first outermost, each argument
+   that needs one bound to the variable at its position in [names].
+   [merged_by_ways] gives the arguments of the application under them;
+   an argument of the way [As_it_is] is the scrutinee itself. *)
 Fixpoint bind_ways (v : variable) (names : list variable)
     (ways : list argument_way) (body : expr) : expr :=
   match names, ways with
@@ -697,8 +503,8 @@ Fixpoint merged_by_ways (v : variable) (names : list variable)
   end.
 
 (* The names can be bound: there is one for each argument, no two are
-   the same, none is the scrutinee, and none occurs in an argument
-   that is the same in every arm. *)
+   the same, none is the scrutinee, and none occurs in an argument that
+   is the same in every arm. *)
 Definition names_usable (v : variable) (names : list variable)
     (ways : list argument_way) : bool :=
   Nat.eqb (length names) (length ways)
@@ -713,8 +519,9 @@ Definition names_usable (v : variable) (names : list variable)
           end)
        ways.
 
-(* The [Switch] merged with a way for each argument, the arguments
-   that are computed bound to the names given. *)
+(* The [Switch] merged with a way for each argument, the [Let]s of
+   [bind_ways] binding [names]. Where Simplify computes once a primitive
+   that two arguments share, here each argument has its own. *)
 Definition merge_switch_by_arguments (names : list variable)
     (scrutinee : simple) (arms : list (Z * apply_cont)) : option expr :=
   match scrutinee, arms with
@@ -733,18 +540,17 @@ Definition merge_switch_by_arguments (names : list variable)
   | _, _ => None
   end.
 
-(* The continuations that are bound around where the rewrite is, each
-   with its parameters. *)
+(* The continuations bound around the place that the rewrite has
+   reached, each with its parameters. *)
 Definition known_continuations : Type := list (continuation * list variable).
 
 Definition parameters_of_handler (h : continuation_handler) : list variable :=
   match h with Handler params _ _ => params end.
 
-(* A [Switch] where the continuations around are known: merged in one
-   way as [merge_switch] does; where that leaves it, and the
-   continuation that its first arm applies is one of those bound
-   around, merged with a way for each argument, the names being the
-   parameters of that continuation. *)
+(* A [Switch], merged by [merge_switch] if it can be. Otherwise, if the
+   continuation of its first arm is bound around it,
+   [merge_switch_by_arguments] is tried with the parameters of that
+   continuation as the names; if that fails too, the [Switch] stays. *)
 Definition merge_switch_knowing (known : known_continuations)
     (scrutinee : simple) (arms : list (Z * apply_cont)) : expr :=
   match merge_switch scrutinee arms with
@@ -764,6 +570,12 @@ Definition merge_switch_knowing (known : known_continuations)
   | merged => merged
   end.
 
+(* The rewrite through a term, with the continuations bound around it.
+   It goes where FlambdaNormaliseSpec.collapse_switches goes, and not
+   into the handlers of recursive continuations or the bodies of code:
+   a round of the validation applies it there, with
+   FlambdaRecHandlersSpec.rewrite_rec_handlers and
+   FlambdaNormaliseSpec.rewrite_code. *)
 Fixpoint merge_switches_knowing (known : known_continuations) (e : expr)
     : expr :=
   match e with
@@ -793,6 +605,8 @@ Definition merge_switches (e : expr) : expr := merge_switches_knowing [] e.
 (* The statements                                                           *)
 (* ======================================================================== *)
 
+(* Not an equivalence: the [Switch] is undefined where the scrutinee is
+   not the number of an arm, and the merged term need not be. *)
 Definition merge_switches_refines_statement : Prop :=
   ∀ e : expr, expr_refines e (merge_switches e).
 

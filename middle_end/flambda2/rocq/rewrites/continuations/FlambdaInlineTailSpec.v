@@ -25,59 +25,32 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* The handler of a continuation put where the continuation is applied,
-   at the end of its scope, as an equivalence.
+(* Inlining a continuation at the end of its scope, as an equivalence.
 
    This file is to be reviewed: [tail_args_stated],
    [inline_tail_conts_kinded] and the statement.
 
-   FlambdaNormaliseSpec.inline_tail_conts puts the handler of a
-   non-recursive continuation in place of the application of the
-   continuation, where that application ends a run of [Let]s that is the
-   body of its [Let_cont], with the parameters bound by [Let]s to the
-   arguments. It is stated there to refine the term, which is what the
-   normalisation of the term before Simplify needs
-   ([inline_tail_conts_refines_statement]).
+   FlambdaNormaliseSpec.inline_tail_conts can replace a tail application of
+   a non-recursive continuation with its handler, binding the parameters to
+   the arguments by [Let]s. [inline_cont_at_tail] looks through [Let] and
+   [Let_static] and requires as many arguments as parameters. The result
+   refines the term, but normalising the term after Simplify needs an
+   equivalence.
 
-   The normalisation of the term after Simplify needs an equivalence,
-   and that pass is not one. The application has a step only where the
-   values of the arguments are of the kinds that the handler gives its
-   parameters (FlambdaControlFlowSpec.apply_cont_value); the [Let]s test
-   each value against the kind that FlambdaApplySpec.let_params gives
-   it, which is the kind of the handler at that position, or [Value]
-   where the handler gives too few. So where a handler gives fewer or
-   more kinds than it has parameters, the application is undefined and
-   the [Let]s may run.
+   FlambdaControlFlowSpec.apply_cont_value checks the kinds of the arguments
+   and what the handler states about their nullability and subkind. A [Let]
+   tests only a kind (decision D25, at parameters). FlambdaApplySpec.let_params
+   uses [Value] for a missing kind. The model keeps a separate list of
+   kinds; the compiler gives every parameter a kind.
 
-   [inline_tail_conts_kinded] is the same pass where the handler gives
-   one kind for each parameter and the arguments of the application
-   are known to be of what the handler states of its parameters, and
-   leaves the [Let_cont] alone otherwise: the application tests what
-   the handler states, and a [Let] tests a kind only (decision D25, at
-   parameters). What is known of an argument ([tail_args_stated]) is
-   read from the [Let]s of the run that the application ends, with
-   nothing known of a variable bound before the [Let_cont]
-   (FlambdaStatedScopeSpec.are_stated, from the empty scope); a
-   handler that states nothing passes. It is an equivalence
-   ([inline_tail_conts_kinded_equivalent_statement]), under all
-   environments: the application binds the parameters to the values of
-   the arguments and runs the handler, and the [Let]s do the same, one
-   after the other, with the same tests of kinds. Where an argument has
-   no value, or a value is not of its kind, both are undefined: the
-   application at once, the [Let]s when they reach it.
-   [inline_cont_at_tail] asks that there are as many arguments as
-   parameters, so the application is not undefined for their number
-   where the [Let]s would run.
-
-   The compiler gives every parameter a kind, so on its terms the two
-   passes differ only where the handler states something of a
-   parameter that the argument is not known to be of: an argument
-   that is a variable bound before the [Let_cont] is known as nothing
-   here, whatever its own binder states.
-
-   Renaming: the pass compares names by equality only and binds none
-   that the term has not got, as [inline_tail_conts]. That statement is
-   owed to the nominal work and is not made here.
+   [inline_tail_conts_kinded] also requires one kind per parameter, and
+   checks [tail_args_stated] with nothing known of the variables bound
+   before the [Let_cont]. Where it does not inline the continuation, it
+   keeps the binding with its rewritten handler and body. The statement says
+   that the pass is an equivalence under all environments; the README.md of
+   middle_end/flambda2/rocq/ explains these terms. It commutes with renaming
+   ([inline_tail_conts_kinded_equivariant_statement],
+   FlambdaValidatorEquivarianceSpec.v).
 
    The proofs are in FlambdaInlineTailProofs.v, which needs no review. *)
 
@@ -87,10 +60,9 @@ From OxCamlFlambda2 Require Import FlambdaKindModel FlambdaModel
   FlambdaSemanticsSpec FlambdaNormaliseSpec FlambdaStatedScopeSpec.
 Import ListNotations.
 
-(* Whether the application that ends an expression, after [Let]s, has
-   arguments known to be of what a handler states of its parameters.
-   [S]: what is known of the variables bound around the expression; a
-   [Let] of the run adds what its defining expression makes. *)
+(* [tail_args_stated] looks through [Let] and [Let_static] for [Apply_cont].
+   Each [Let] adds what is known of its variable to [S]. At the application,
+   [are_stated] checks each argument paired with an entry of [sks]. *)
 Fixpoint tail_args_stated (S : stated_in_scope) (sks : list param_subkind)
     (body : expr) : bool :=
   match body with

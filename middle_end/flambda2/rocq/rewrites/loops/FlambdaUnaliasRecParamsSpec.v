@@ -25,9 +25,7 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* A parameter of a loop that every turn passes on as it is, and that
-   the loop is given one variable for, is that variable: a
-   normalisation that is an equivalence.
+(* Taking away a parameter that a loop passes on unchanged.
 
    This file is to be reviewed: [unalias_rec_param], [unalias_rec_from],
    [unalias_rec_params_under] and [unalias_rec_params], which are
@@ -36,88 +34,28 @@
    (FlambdaValidateSpec.tidy_expr_before, tidy_expr_after and
    arms_expr_before apply the pass), and the statement.
 
-   FlambdaUnaliasParamsSpec.unalias_params takes away a parameter of a
-   non-recursive continuation that every application gives one
-   variable. Simplify keeps, for a function whose self tail calls it
-   has made jumps, a parameter that the function passes on unchanged:
-   of
+   When Simplify turns self tail calls into jumps, the recursive continuation
+   can keep a parameter that every turn passes on unchanged. In
 
      let rec loop acc n = if n <= 0 then acc else loop acc (n - 1)
 
-   the recursive continuation that the function has become has both
-   parameters, each turn gives the first one itself, and the entry
-   gives it the variable from outside. This is the same removal for
-   that continuation.
-
-   [unalias_rec_param], at a recursive [Let_cont] that binds one
-   continuation [k], for one position: where every application of [k]
-   in the body of the [Let_cont] gives one variable [x] that no binder
-   between the [Let_cont] and the application binds
-   (FlambdaUnaliasParamsSpec.all_give_var), and every application of
-   [k] in the handler gives the parameter [p] itself, which no binder
-   between the head of the handler and the application binds, the
-   parameter is taken away: every application loses the argument, and
-   the handler begins with a [Let] of [p] to [x], with the kind that
-   the handler had for the parameter. The other tests: the handler
-   is no exception handler, [x] is known to be of what the handler
-   states of the parameter (FlambdaStatedScopeSpec.is_stated_at, from
-   what is known of the variables bound around the [Let_cont]; a
-   handler that states nothing of the parameter beyond its kind asks
-   nothing of [x]; decision D25, at parameters), and neither
-   [x] nor [p] is one of the other parameters. [x] may be [p]: the
-   loop that a function has
-   become has the names of the parameters of the function for its
-   own, and is given, from outside, the variable of the same name;
-   the [Let] at the head of the handler then binds [p] to the
-   variable [p] from outside, which the parameter hid. As for
-   FlambdaUnaliasParamsSpec.unalias_param, which does not take the
-   case of one name, every mention of [k] is then an application of
-   it: no call returns or raises to [k], no trap action names it and
-   no [Let_cont] inside binds [k] again. A recursive [Let_cont] that
-   binds more than one continuation is left as it is: another of its
-   handlers may apply [k] where [p] is not in scope.
-
-   Why it is an equivalence. The handler of [k] runs under the
-   variables of the [Let_cont], with its parameters bound. At every
-   entry the parameter holds what [x] held where the [Let_cont] was
-   run: at an entry from outside because the application gives [x],
-   which no binder on the way has bound; at an entry from the handler
-   because the application gives [p], which no binder on the way has
-   bound, and [p] held that value when the handler was entered. So the
-   [Let] at the head of the handler, which reads [x] under the
-   variables of the [Let_cont], [x] being none of the parameters that
-   are left, binds [p] to the value that the application gave. The
-   machine tests the kind of
-   a value where a handler is applied, and the [Let] tests the same
-   kind of the same value; it tests there too what the handler states
-   of each parameter, and the value given for this one, which is at
-   every entry what [x] held where the [Let_cont] was run, is known
-   to be of it: the two runs stop or go on together at every entry.
-
-   The pass is that step for each position, the last first
-   ([unalias_rec_from]), at every recursive [Let_cont] of the term,
-   its body first; it goes into the handler of a non-recursive
-   continuation. The handlers of recursive continuations and the
-   bodies of code are not gone into, as by
-   FlambdaUnaliasParamsSpec.unalias_params: the one handler of a
-   loop is changed by the step above (it loses the parameter, begins
-   with the [Let], and its applications of [k] lose the argument),
-   and nothing inside it is looked at for other loops. As that pass,
-   it goes
-   down the term with what is known of the variables bound around
-   each node ([unalias_rec_params_under]: a [Let] adds what its
-   defining expression makes, the handler of a non-recursive
-   continuation what it states of its parameters);
-   [unalias_rec_params] is that from nothing known.
-
-   Not done: an application in the handler that gives [x], the
-   variable from outside, which would be as sound; a parameter that
-   the loop is given one symbol or one constant for
-   (FlambdaBindConstParamsSpec.v does it for a non-recursive
-   continuation); a group of more than one continuation.
-
-   The proofs are in FlambdaUnaliasRecParamsProofs.v, which needs no
-   review. *)
+   each turn gives the first parameter itself, and the entry gives it a
+   variable from outside. [unalias_rec_param] takes away such a parameter [p]
+   of the one continuation [k] of a recursive [Let_cont]: the applications of
+   [k] lose the argument, and the handler begins with a [Let] that binds [p],
+   at the kind that the handler had for it, to the variable [x] that every
+   application in the body gives. The bodies of code are not looked into,
+   here or in the tests. The tests ask that the handler is no exception
+   handler, and that every application of [k] gives [x] in the body and [p]
+   in the handler, with no binder on the way binding the variable given, and
+   that [k] is mentioned nowhere else ([all_give_var]). They also ask that
+   neither [x] nor [p] is one of the other parameters, and that [x] is known
+   to be of the subkind that the handler states for [p] ([is_stated_at],
+   decision D25). [x] may be [p]: the [Let] then binds [p] to the variable of
+   that name from outside, which the parameter hid. This is [unalias_params]
+   (FlambdaUnaliasParamsSpec.v) for a loop: a normalisation that is an
+   equivalence, terms that the README.md of middle_end/flambda2/rocq/
+   explains. The proofs are in FlambdaUnaliasRecParamsProofs.v. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -158,7 +96,7 @@ Definition unalias_rec_param (S : stated_in_scope) (i : nat)
     end
   end.
 
-(* The same for every position below [i], the last first. *)
+(* [unalias_rec_param] at every position below [i], the last first. *)
 Fixpoint unalias_rec_from (S : stated_in_scope) (i : nat) (k : continuation)
     (h : continuation_handler) (body : expr)
     : continuation_handler * expr :=
@@ -171,9 +109,9 @@ Fixpoint unalias_rec_from (S : stated_in_scope) (i : nat) (k : continuation)
     end
   end.
 
-(* The pass: every recursive [Let_cont] of a term that binds one
-   continuation, its body first, with what is known of the variables
-   bound around each. *)
+(* The pass, with what is known of the variables in scope: at every
+   recursive [Let_cont] that binds one continuation, its parameters, after
+   its body. Of the handlers, it goes into non-recursive ones only. *)
 Fixpoint unalias_rec_params_under (S : stated_in_scope) (e : expr)
     {struct e} : expr :=
   match e with

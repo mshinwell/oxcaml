@@ -25,8 +25,8 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* A [Phys_equal] of a simple against itself, and of two different
-   symbols, becomes its answer: a normalisation that refines.
+(* This pass folds [Phys_equal] on identical simples or distinct symbols.
+   It is a normalisation that refines.
 
    This file is to be reviewed: [fold_same_comparisons] and what it is
    made of, which are extracted and run by the validation of
@@ -34,85 +34,28 @@
    (FlambdaValidateSpec.normalise_expr_before), against what Simplify
    does; and the statements.
 
-   What the source has. A handler [with Not_found -> ...] compares what
-   was raised with the exception: a [Phys_equal] of the parameter of
-   the exception handler against the symbol of the exception. Where
-   every raise that reaches the handler raises that exception, the
-   parameter is the symbol, and the comparison is of the symbol against
-   itself. The same arises of any value compared with itself by [==].
-   Where a raise that reaches the handler raises another exception that
-   the term names, the comparison is of two different symbols.
-
-   What Simplify does. [Simplify_binary_primitive.simplify_phys_equal]
+   A [with Not_found -> ...] handler compares its parameter with the
+   symbol of the exception. [Simplify_binary_primitive.simplify_phys_equal]
    (middle_end/flambda2/simplify/simplify_binary_primitive.ml) asks
-   [Provers.prove_physical_equality]
-   (middle_end/flambda2/types/provers.ml) of the types of the two
-   arguments. Each is the type of an alias, and where the two are
-   aliases of one simple, the same constant, the same symbol or the
-   same variable, the answer is that they are equal (the last match of
-   that function), whatever the value is. The primitive becomes the
-   naked immediate 1 for [Phys_eq] and 0 for [Phys_neq]. Where the two
-   are aliases of two different symbols, the answer of the same match
-   is that they differ, and the primitive becomes 0 for [Phys_eq] and 1
-   for [Phys_neq]. That match answers that a symbol and a constant
-   differ too, and two different constants; this pass leaves the first
-   as it is, and FlambdaNormaliseSpec.fold_constants computes the
-   second where the primitive has a value.
+   [Provers.prove_physical_equality] (middle_end/flambda2/types/provers.ml)
+   about the types of the arguments, and its last match compares their
+   aliases. This pass compares the simples in the term. It leaves a symbol
+   compared with a constant unchanged, and
+   FlambdaNormaliseSpec.fold_constants folds two different constants where
+   their comparison has a value.
 
-   [fold_same_comparisons] does the same with what can be read off the
-   term: a [Let] of [Phys_equal] applied to two arguments that are the
-   same simple becomes a [Let] of that constant, and applied to two
-   symbols that are not the same a [Let] of the constant of the other
-   answer ([fold_same_comparison]). It looks at one [Let] at a time and knows
-   nothing of where it is; the rewrites of the validation that follow
-   the values put one simple in the place of two that are equal before
-   it runs, and those that fold constants and remove what is unused
-   run after it. Like FlambdaNormaliseSpec.fold_constants, which this
-   file follows, it goes into the handler of a non-recursive
-   continuation, and leaves the handlers of recursive ones and the
-   bodies of code, for the validation to take the pass into them as it
-   does the other rewrites of a round.
+   Like FlambdaNormaliseSpec.fold_constants, the pass goes into the
+   handlers of non-recursive continuations, but not into those of
+   recursive ones or into code. Where the comparison has an answer, it is
+   the constant of the fold (FlambdaPrimitiveLawsSpec.phys_equal_same_statement
+   and phys_equal_symbols_statement). It has none on some values (the CRs
+   before FlambdaPrimitiveSpec.eval_binary_primitive), so the pass only
+   refines, and the validation applies it to the term before only.
 
-   Why it is sound. Where the comparison of a value against itself has
-   an answer, the answer is that the two are the same
-   (FlambdaPrimitiveLawsSpec.phys_equal_same_statement), which is the
-   constant. Where the comparison of two different symbols has an
-   answer, the answer is that the two differ
-   (FlambdaPrimitiveLawsSpec.phys_equal_symbols_statement), which is the
-   other constant. So the defining expression that the pass makes has the
-   value that the one it replaces has, wherever that one has a value
-   ([fold_same_comparison_sound_statement]), and the result refines
-   the term ([fold_same_comparisons_refines_statement]).
-
-   It is a refinement and no equivalence. [Phys_equal] has no value on
-   an allocated value that has no identity, on null and on poison (the
-   CRs before FlambdaPrimitiveSpec.eval_binary_primitive), and of two
-   different symbols it has a value only where one of the two is an
-   identity (the comment of [phys_equal_symbols_statement]); elsewhere
-   the term is undefined and the result is not. So the validation
-   applies the pass to the term before Simplify only.
-
-   The machine of FlambdaSemanticsSpec.v computes the primitive of a
-   [Let] by FlambdaPrimitiveSpec.eval_prim, and that is the machine of
-   the two statements above. The machine with a heap computes it by
-   FlambdaHeapSpec.exec_prim, which compares a location too, and may
-   change the heap. [phys_equal_same_heap_statement] says of it what
-   the law says of [eval_prim], and that the heap is left as it was:
-   the comparison of a value against itself, a location included, has
-   the same answer where it has one. [phys_equal_symbols_heap_statement]
-   says the same of two different symbols, neither of which is a
-   location. They are what the refinement needs when the machine of
-   the semantics runs [exec_prim].
-
-   The pass commutes with the renamings of FlambdaNominalSpec.v
-   ([fold_same_comparisons_equivariant_statement]): it compares two
-   simples for equality, which a renaming keeps as it is injective, it
-   asks whether the two are symbols, which a renaming leaves as they
-   are, and it makes no name.
-
-   The proofs are in FlambdaSameComparisonProofs.v, which needs no
-   review. That the pass keeps scope is stated in
-   FlambdaSameComparisonScopeSpec.v. *)
+   The proofs are in FlambdaSameComparisonProofs.v; that the pass keeps
+   scope is stated in FlambdaSameComparisonScopeSpec.v. The README.md of
+   middle_end/flambda2/rocq/ explains the terms refinement, normalisation
+   and the term before. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -125,9 +68,9 @@ Import ListNotations.
 (* The pass                                                                 *)
 (* ======================================================================== *)
 
-(* The answer of [Phys_equal op] where the two values are the same, as
-   a constant: FlambdaPrimitiveSpec.naked_bool of [true] for [Phys_eq]
-   and of [false] for [Phys_neq]. *)
+(* The answer of [Phys_equal op] on two values that are the same, as a
+   constant: FlambdaPrimitiveSpec.naked_bool of [true] for [Phys_eq] and
+   of [false] for [Phys_neq]. *)
 Definition same_answer (op : equality_comparison) : const :=
   Naked_immediate
     match op with
@@ -144,6 +87,8 @@ Definition different_answer (op : equality_comparison) : const :=
     | Phys_neq => 1
     end.
 
+(* A [Phys_equal] of a simple against itself becomes [same_answer], and
+   one of two different symbols becomes [different_answer]. *)
 Definition fold_same_comparison (d : named) : named :=
   match d with
   | Prim (Binary (Phys_equal op)) [a; b] =>
@@ -183,7 +128,7 @@ Fixpoint fold_same_comparisons (e : expr) : expr :=
 (* ======================================================================== *)
 
 (* Where the defining expression has a value, what the pass makes of it
-   has that value. Nothing is said where it has none. *)
+   has that value. *)
 Definition fold_same_comparison_sound_statement : Prop :=
   ∀ (statics : static_env) (vars : env) (d : named) (v : value),
     eval_named statics vars d = Some v ->
@@ -192,19 +137,17 @@ Definition fold_same_comparison_sound_statement : Prop :=
 Definition fold_same_comparisons_refines_statement : Prop :=
   ∀ e : expr, expr_refines e (fold_same_comparisons e).
 
-(* The law for the machine with a heap: [Phys_equal] of a value against
-   itself, where FlambdaHeapSpec.exec_prim has an answer, has the
-   answer that the two are the same, and leaves the heap as it was.
-   The value may be a location. *)
+(* Where [exec_prim] compares a value with itself and has an answer, the
+   answer is [same_answer op] and the heap is unchanged. The value may be
+   a location. *)
 Definition phys_equal_same_heap_statement : Prop :=
   ∀ (statics : static_env) (h h' : heap) (op : equality_comparison)
     (v result : value),
     exec_prim statics h (Binary (Phys_equal op)) [v; v] = Some (result, h') ->
     result = Value_const (same_answer op) ∧ h' = h.
 
-(* The same law for two different symbols: where [exec_prim] has an
-   answer, the answer is that the two differ, and the heap is left as
-   it was. *)
+(* Where [exec_prim] compares two different symbols and has an answer,
+   the answer is [different_answer op] and the heap is unchanged. *)
 Definition phys_equal_symbols_heap_statement : Prop :=
   ∀ (statics : static_env) (h h' : heap) (op : equality_comparison)
     (s1 s2 : symbol) (result : value),

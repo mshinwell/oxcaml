@@ -25,34 +25,26 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* Moving out the continuations that a handler binds on its way to its
-   [Switch] keeps scope.
+(* Moving continuations out of a handler ending in a [Switch] keeps scope.
 
    This file is to be reviewed: the statement, against
    FlambdaValidatorEquivarianceSpec.keeps_scope and
    FlambdaLiftContsSpec.lift_handler_conts.
 
-   A rewrite keeps scope if, on a term whose code is closed, the code
-   of the result is closed, and no variable or continuation is free in
-   the result that is not free in the term. The proof that the
-   validation answers the same of renamed terms uses that of each
-   rewrite that it applies.
+   The README.md of middle_end/flambda2/rocq/ explains the term keeps
+   scope. The proof about renaming the inputs to the validation uses
+   this scope property to compose rewrites.
 
-   The pass gives a continuation that it moves the parameters, of the
-   handler that it is moved out of, that the handler of the
-   continuation may read, under their own names; so the moved handler
-   has none of them free outside that handler, where they are not
-   bound. The applications of the continuation mention those
-   parameters where they are bound. The continuation moved is bound
-   around more than it was, and the pass has found it free in none of
-   that.
+   A continuation that the pass moves takes, under their own names, the
+   parameters of the outer handler that its own handler may read, so
+   the moved handler has none of them free where they are not bound.
+   Its applications give it those parameters where they are bound. The
+   moved continuation is bound over more of the term in the result, and
+   the pass checks that it is not free in that added part of the term.
 
    The statement is in a file of its own, and not in
    FlambdaLiftContsSpec.v, because [keeps_scope] is defined after the
-   validation.
-
-   The proof is in FlambdaLiftContsScopeProofs.v, which needs no
-   review. *)
+   validation. The proof is in FlambdaLiftContsScopeProofs.v. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.

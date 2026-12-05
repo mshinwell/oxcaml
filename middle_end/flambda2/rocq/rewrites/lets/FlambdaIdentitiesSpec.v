@@ -20,91 +20,54 @@
 
 
 
-(* The identities of integer arithmetic that Simplify applies, and the
-   comparison of a variable with itself: a normalisation that refines.
+(* This pass rewrites integer operations and physical comparisons in [Let]s.
+   It applies Simplify's identities, as a normalisation that refines.
 
    This file is to be reviewed: [apply_identities] and what it is made
    of, which are extracted and run by the validation of
    middle_end/flambda2/tests/semantics/ as one of the normalisations of
    the term before Simplify (FlambdaValidateSpec.v), and the statement.
 
-   Simplify computes an arithmetic operation or a shift of two integers
-   that it knows. Where it knows one of the two only, it applies an
-   identity of the operation, if the integer it knows has one
+   Where Simplify knows one integer of an arithmetic operation or a
+   shift, it may apply an identity of the operation
    (middle_end/flambda2/simplify/simplify_binary_primitive.ml:
-   [Int_ops_for_binary_arith], with [symmetric_op_one_side_unknown],
-   [op_lhs_unknown] and [op_rhs_unknown], and
-   [Int_ops_for_binary_shift]). The result is the other argument, a
-   constant, the opposite of the other argument, written [0 - x], or
-   its complement. With [x] for the argument that is not known:
+   [Int_ops_for_binary_arith] and [Int_ops_for_binary_shift]). With [x]
+   for the other argument, the result is [x], a constant, [0 - x] or the
+   complement of [x].
 
-   - [x + 0], [0 + x], [x - 0], [x * 1], [1 * x], [x / 1], [x land -1],
-     [-1 land x], [x lor 0], [0 lor x], [x lxor 0], [0 lxor x] and a
-     shift of [x] by 0 are [x];
-   - [x * 0], [0 * x], [x land 0], [0 land x], [x mod 1], the signed
-     [x mod -1] and a shift of 0 by [x] are 0;
-   - [x lor -1], [-1 lor x] and the arithmetic shift right of -1 by [x]
-     are -1;
-   - [x * -1], [-1 * x] and the signed [x / -1] are [0 - x], which is
-     also what [0 - x] is made into: that one is left as it is;
-   - [x lxor -1] and [-1 lxor x] are the complement of [x], the unary
-     [Int_arith] with [Not].
+   The integer rules use no types: they apply where one argument is a
+   constant in range, of the kind of the operation or, for the amount of
+   a shift, a naked immediate, and the other is not a constant. An
+   operation such as [x + 2], with no identity, is left as it is. The
+   pass replaces the defining expression of a [Let]
+   ([identity_named]). As in FlambdaBlockLoadSpec.v, it goes into the
+   handlers of non-recursive continuations, but not into those of
+   recursive ones or into the bodies of code.
 
-   Five functions below are written again in Rocq, on integers, after
-   functions of that file, case by case in its order and with its
-   names: [symmetric_op_one_side_unknown], [op_lhs_unknown] and
-   [op_rhs_unknown] after the three of its [Int_ops_for_binary_arith],
-   and [shift_lhs_unknown] and [shift_rhs_unknown] after the
-   [op_lhs_unknown] and the [op_rhs_unknown] of its
-   [Int_ops_for_binary_shift]. The type [outcome] has five of the seven
-   constructors of its [binary_arith_outcome_for_one_side_only], with
-   their names, and [is_signed] is its test of a signedness, made a
-   function. The notice at the head of this file is that file's, as it
-   has it. Its divisions and remainders by 0, which it makes [Invalid],
-   are not here: they are left as they are. Simplify has no identity
-   for an operation on a variable and itself ([x - x], [x lxor x],
-   [x lor x]), and there is none here.
+   The result refines the term ([apply_identities_refines_statement]),
+   and the pass commutes with renaming. The README.md of
+   middle_end/flambda2/rocq/ explains these terms. The proofs are in
+   FlambdaIdentitiesProofs.v, which needs no review.
 
-   Simplify also computes [Phys_equal] of two arguments that it proves
-   to be the same value or different ones ([simplify_phys_equal] of the
-   same file, with [prove_physical_equality] of
-   middle_end/flambda2/types/provers.ml). One of its proofs needs
-   nothing but the term: two arguments that are the same variable are
-   the same value, so [Phys_eq] of them is 1 and [Phys_neq] is 0. That
-   one is here, in code of this file's own: no line of those two
-   functions is written again. (It says the same of a symbol and
-   itself, and that two symbols are different; neither is here, as
-   [Phys_equal] has no value on two allocated values,
-   FlambdaPrimitiveSpec.eval_phys_equal.)
+   For [Phys_equal], Simplify uses the prover [prove_physical_equality]
+   (middle_end/flambda2/types/provers.ml) in [simplify_phys_equal] of
+   simplify_binary_primitive.ml. The prover also compares symbols, and
+   the pass does not. One of its proofs needs nothing but the term, two
+   arguments that are the same variable: the pass replaces [Phys_eq] of
+   them by 1 and [Phys_neq] by 0.
 
-   This normalisation uses no types: it does the same where the integer
-   that is known is a constant of the term, of the kind of the
-   operation, and the other argument is not a constant. An operation on
-   two constants is left alone: computing it is another normalisation
-   (FlambdaNormaliseSpec.fold_constants). A [Let] of such an operation
-   becomes a [Let] of what the identity gives ([identity_named]), with
-   the kind it had. Nothing else is rewritten, and the [Let] stays, as in
-   FlambdaBlockLoadSpec.v, which this file follows: a handler of a
-   non-recursive continuation is gone into; the handlers of recursive
-   ones and the bodies of code are left as they are.
-
-   The result refines the term ([apply_identities_refines_statement]).
-   Each identity is true of every integer in the range of the kind,
-   wrapping included, and an operation has a value on integers of its
-   kind, in range, only (FlambdaPrimitiveSpec.int_of_value): so where
-   the operation has a value, what replaces it has the same. It is not
-   an equivalence: where the other argument is not an integer of the
-   kind the operation has no value, and a constant, or the other
-   argument, has one; and [Phys_equal] has no value on a variable that
-   holds an allocated value.
-
-   The pass commutes with renaming
-   ([apply_identities_equivariant_statement]): it binds no name and
-   makes none, and it looks at a name only to see that the two
-   arguments of [Phys_equal] are the same variable, which a renaming,
-   being injective, keeps true or false.
-
-   The proofs are in FlambdaIdentitiesProofs.v, which needs no review. *)
+   That one is here, in code of this file's own: no line of those two
+   functions is written again. Five functions below are written again
+   in Rocq, on integers, after functions of that file, case by case in
+   its order and with its names: [symmetric_op_one_side_unknown],
+   [op_lhs_unknown] and [op_rhs_unknown] after the three of its
+   [Int_ops_for_binary_arith], and [shift_lhs_unknown] and
+   [shift_rhs_unknown] after the [op_lhs_unknown] and the
+   [op_rhs_unknown] of its [Int_ops_for_binary_shift]. The type
+   [outcome] has five of the seven constructors of its
+   [binary_arith_outcome_for_one_side_only], with their names, and
+   [is_signed] is its test of a signedness, made a function. The notice
+   at the head of this file is that file's, as it has it. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -160,7 +123,8 @@ Definition is_signed (s : signedness) : bool :=
   | Unsigned => false
   end.
 
-(* [op_lhs_unknown]: the right argument is known. *)
+(* [op_lhs_unknown]: the right argument is known. A division or a
+   remainder by 0 is kept as it is, where Simplify makes it [Invalid]. *)
 Definition op_lhs_unknown (op : binary_int_arith_op) (rhs : Z) : outcome :=
   match op with
   | Add | Mul | And | Or | Xor => symmetric_op_one_side_unknown op rhs
@@ -183,7 +147,7 @@ Definition op_rhs_unknown (op : binary_int_arith_op) (lhs : Z) : outcome :=
   | Div _ | Mod _ => Cannot_simplify
   end.
 
-(* The same of the shifts: the amount is known, or the integer that is
+(* The same for the shifts: the amount is known, or the integer that is
    shifted. *)
 Definition shift_lhs_unknown (op : int_shift_op) (rhs : Z) : outcome :=
   if rhs =? 0 then The_other_side else Cannot_simplify.
@@ -215,7 +179,7 @@ Definition is_const (s : simple) : bool :=
   | Var _ | Symbol _ => false
   end.
 
-(* What an outcome makes of the operation, at a kind, [other] being the
+(* What an outcome makes of the operation at a kind, where [other] is the
    argument that is not known. *)
 Definition named_of_outcome (kind : standard_int) (o : outcome)
     (other : simple) : option named :=
@@ -231,8 +195,8 @@ Definition named_of_outcome (kind : standard_int) (o : outcome)
   | Cannot_simplify => None
   end.
 
-(* What [Phys_equal] is of a value and itself: a naked immediate, 1 for
-   [Phys_eq] and 0 for [Phys_neq]. *)
+(* The constant that replaces [Phys_equal] of a variable and itself: a
+   naked immediate, 1 for [Phys_eq] and 0 for [Phys_neq]. *)
 Definition same_value_const (op : equality_comparison) : const :=
   Naked_immediate
     match op with
@@ -240,11 +204,10 @@ Definition same_value_const (op : equality_comparison) : const :=
     | Phys_neq => 0
     end.
 
-(* What one argument known makes of a binary primitive: an identity of
-   an arithmetic operation or of a shift, where one argument is a
-   constant of the right kind and the other is not a constant; and what
-   [Phys_equal] is of a variable and itself. The amount of a shift is a
-   naked immediate. *)
+(* What replaces a binary primitive, if anything: an identity of an
+   arithmetic operation or a shift with one constant argument and one that
+   is not a constant, or the constant for [Phys_equal] of a variable and
+   itself. *)
 Definition identity_of_binary (p : binary_primitive) (arg1 arg2 : simple)
     : option named :=
   match p with
@@ -280,8 +243,8 @@ Definition identity_of_binary (p : binary_primitive) (arg1 arg2 : simple)
   | Array_load _ _ _ | String_or_bigstring_load _ | Int_comp _ _ => None
   end.
 
-(* A primitive applied to arguments, as a binary primitive applied to
-   two. *)
+(* The binary primitive and its two arguments, where a primitive is binary
+   and is applied to two arguments. *)
 Definition binary_applied (p : prim) (args : list simple)
     : option (binary_primitive * simple * simple) :=
   match p, args with
@@ -332,8 +295,8 @@ with apply_identities_in_handler (h : continuation_handler)
 Definition apply_identities_refines_statement : Prop :=
   ∀ e : expr, expr_refines e (apply_identities e).
 
-(* The pass commutes with renaming, and so does what it makes of one
-   defining expression. *)
+(* What the pass makes of one defining expression commutes with renaming,
+   and so does the pass. *)
 Definition identity_named_equivariant_statement : Prop :=
   ∀ (r : renaming) (d : named),
     identity_named (rename_named r d) = rename_named r (identity_named d).

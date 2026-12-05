@@ -25,132 +25,34 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* Loopify: the self tail calls of a function become jumps to a recursive
-   continuation around its body. A rewrite of the term before Simplify,
-   which refines it.
+(* Loopify turns self tail calls into jumps to a recursive continuation.
+   The README.md of middle_end/flambda2/rocq/ explains the common terms.
 
    This file is to be reviewed: [loopify_unit] and what it is made of,
    which are extracted and run by the validation of
    middle_end/flambda2/tests/semantics/, and the statement.
 
-   What Simplify does. The front end marks a function for it
-   (from_lambda/closure_conversion.ml: [Default_loopify_and_tailrec] for a
-   single recursive function whose recursive calls are all in tail
-   position, [Always_loopify] for [@loop]; terms/loopify_attribute.ml,
-   [should_loopify]). For such code, simplify/simplify_set_of_closures.ml
-   ([simplify_function_body]) makes a continuation, [self], and
-   simplify/simplify_expr.ml ([simplify_function_body], the case
-   [Loopify]) simplifies, in place of the body,
+   The front end marks functions for loopify
+   (from_lambda/closure_conversion.ml, [Default_loopify_and_tailrec] and
+   [Always_loopify]; terms/loopify_attribute.ml, [should_loopify]). In
+   [simplify_function_body], simplify/simplify_set_of_closures.ml makes the
+   continuation [self] and simplify/simplify_expr.ml simplifies
 
      let_cont rec self (params) = body in cont self (params)
 
-   with the parameters of the code, and their kinds, as those of the
-   continuation. In it,
-   simplify/simplify_apply_expr.ml ([loopify_decision_for_call], then
-   [simplify_self_tail_call]) makes a call an [Apply_cont] of [self] to
-   the arguments of the call when
-   - its callee is, up to aliases, the [my_closure] of the code;
-   - its return continuation is that of the code (or it never returns);
-   - its exception continuation is that of the code, with no extra
-     arguments.
-   So a call counts as a tail call by where it returns, and nothing else
-   is asked: not that the call names the code, not its region (see the
-   CR at [is_self_tail_call]). The call is a full application of known
-   code by then: Simplify makes the decision in
-   [simplify_direct_full_application], and takes a call with fewer or
-   more arguments than the code has parameters for a partial application
-   or an over-application first ([simplify_direct_function_call]).
+   In simplify/simplify_apply_expr.ml, [simplify_direct_function_call]
+   tells full applications apart. In [simplify_direct_full_application],
+   [loopify_decision_for_call] checks that the callee is the closure of the
+   function ([my_closure]) up to aliases, that the call returns to the
+   function's return continuation or never returns, and that its exception
+   continuation is the function's own, with no extra arguments.
+   [simplify_self_tail_call] then makes the jump.
 
-   What [loopify_unit] does. For each code that a [Let_static] of the
-   term binds and whose code id is in the list given, with a
-   continuation name for [self], it replaces the code by
-   [looped_code], if [loopable] holds of it, and leaves it alone
-   otherwise. The conditions, all checked:
-   - the code says that [my_closure] is used
-     (FlambdaModel.code_is_my_closure_used), [my_closure] is not a
-     parameter, and no [Let], [Let_set_of_closures] or handler of the
-     body binds it ([loop_safe]): then a callee that is
-     [Var my_closure] is the closure the code was called with. Where
-     the code says that [my_closure] is not used, a call adds no
-     binding of it to the closure called
-     (FlambdaCallSpec.call_code);
-   - no name is two of the parameters (FlambdaMapSpec.distinct): the
-     loop is entered by a jump to [self] with the parameters as its
-     arguments, and the handler of [self] has no step unless their
-     values are of the kinds of the parameters
-     (FlambdaControlFlowSpec.apply_cont_value). Were one name two
-     parameters of different kinds, both would have the value of the
-     second at the jump, which would then have no step where the call
-     had one;
-   - no [Let_cont] of the body binds the return or the exception
-     continuation of the code ([loop_safe]): then a call that returns
-     to them returns where the code does;
-   - [self] is neither of those two, and does not occur in the body,
-     bound or applied ([loop_safe]);
-   - some call was made a jump (FlambdaUnusedContsSpec.cont_free_b of
-     [self]): Simplify does not keep a loop that nothing jumps to;
-   - the code is not tupled (FlambdaModel.code_is_tupled). A call of
-     this fragment gives tupled code one argument, a tuple, which the
-     machine takes apart (FlambdaCallSpec.arguments_for_code); a
-     jump binds the parameters to the arguments as they are, so it would
-     not refine the call. The compiler's self tail call of tupled code is
-     a direct call, which gives the code its arguments as the code takes
-     them, and this fragment has not got that call yet.
-   A self tail call ([is_self_tail_call]) is an [Apply] whose callee is
-   [Var my_closure], whose two continuations are those of the code, the
-   exception continuation with no extra arguments, and which is made at
-   an arity of as many components as the code has parameters. With extra
-   arguments, an exception of the body would reach the handler with them
-   after the call and without them after the jump. With fewer or more
-   components the call is a partial application or an over-application
-   (FlambdaCallSpec.shape_of_closure_call, which compares the same
-   two lengths), which does not run the body with the arguments of the
-   call, so the jump would not refine it.
-   What is not asked, and why it is right without:
-   - the call kind. A direct call that names other code than that of the
-     closure is undefined (FlambdaCallSpec.shape_of_closure_call),
-     so anything refines it;
-   - the kinds of the arguments of the call, and that its arities are
-     those of the code. A full call that does not agree with the code in
-     them is undefined (FlambdaCallSpec.call_code), so the jump,
-     which tests the kinds of its arguments against those of the
-     parameters and their number, refines it; with the wrong number of
-     arguments the jump is undefined as the call is;
-   - that the callee has been proved to be this code: the closure that
-     a call of code binds [my_closure] to is a closure of that code, by
-     how a call finds the code.
-
-   Why it is right: a self tail call runs the body again with the
-   parameters bound to the arguments, [my_closure] to the same closure,
-   and the same two continuations; there is no stack to push
-   (FlambdaCallSpec.call_code). The jump runs the looped body
-   with the parameters rebound, under the variables and continuations of
-   the first entry, where [my_closure] and the two continuations are the
-   same. So the two runs go step for step, but at the entry of the code,
-   where the looped code takes two more steps to bind [self] and jump
-   to it.
-
-   The statement ([loopify_unit_refines_statement]) is refinement under
-   all environments. The list is a guess of the caller, and the check
-   fails closed: code that is not [loopable] is not changed. The name
-   for [self] is given by the caller too, and checked.
-   FlambdaNameAbstractionSpec.fresh_name makes a name outside a list of
-   names; taking [self] from it, over the continuations of the body,
-   would spare the caller the guess, and may replace it.
-
-   Regions and depths. The model has no regions, so the rewrite says
-   nothing of the region that a self tail call passes for its result,
-   which Simplify does not compare with the function's (the CR at
-   [is_self_tail_call]). The depth variable of the call ([my_depth],
-   [next_depth]) is dropped by the conversion to the model, as
-   everywhere.
-
-   Renaming: [loop_calls] compares names by equality only; [looped_code]
-   binds the name given for [self], so it commutes with a renaming that
-   is applied to that name too. That statement is owed to the nominal
-   work and is not made here.
-
-   The proofs are in FlambdaLoopifyProofs.v, which needs no review. *)
+   The model has no depth variables ([my_depth], [next_depth]). For every
+   list of code ids, each with a name for its loop continuation, the rewrite
+   refines the term before Simplify under all environments
+   ([loopify_unit_refines_statement]). FlambdaLoopifyProofs.v needs no
+   review. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -188,8 +90,8 @@ Definition is_self_tail_call (my_closure : variable) (params_arity : arity)
   && Pos.eqb (ap_exn_continuation ap) exn
   && no_exn_extra_args ap.
 
-(* The expression with its self tail calls made applications of [self] to
-   the arguments of the call. *)
+(* The expression with each self tail call replaced by an application of
+   [self] to the arguments of the call. *)
 Fixpoint loop_calls (my_closure : variable) (params_arity : arity)
     (ret exn self : continuation) (e : expr) : expr :=
   match e with
@@ -271,10 +173,9 @@ with loop_safe_handler (my_closure : variable) (ret exn self : continuation)
 (* Code                                                                     *)
 (* ======================================================================== *)
 
-(* The body of the code as the handler of [self], with its self tail
-   calls made jumps. Its parameters are those of the code, with their
-   kinds and what the code states of them; it is not an exception
-   handler, and the jumps have no trap action. *)
+(* The handler of [self]: the body of the code with its self tail calls made
+   jumps, under the parameters of the code with their kinds and subkinds. It
+   is not an exception handler, and the jumps have no trap action. *)
 Definition loop_handler (self : continuation) (c : code)
     : continuation_handler :=
   Handler (code_params c)
@@ -293,6 +194,11 @@ Definition looped_code (self : continuation) (c : code) : code :=
       (Let_cont_recursive [(self, loop_handler self c)]
          (Apply_cont (Apply_cont_expr self (map Var params) None)))
   end.
+
+(* Loopable code uses [my_closure], so that a call binds it to the callee,
+   and its parameters are distinct. The model takes a tuple apart in a call
+   of tupled code (FlambdaCallSpec.arguments_for_code), and a jump passes
+   its arguments unchanged, so [loopable] rejects tupled code. *)
 
 Definition loopable (self : continuation) (c : code) : bool :=
   let looped :=
@@ -331,10 +237,11 @@ Definition loopify_binding (G : loopified) (binding : static_binding)
   | Bind_deleted_code _ | Bind_symbol _ _ => binding
   end.
 
-(* The code of every [Let_static] of the term that may be executed: one
-   in the body of code or in the handler of a recursive continuation is
-   not, as such a call or [Let_cont] is undefined
-   (FlambdaEvalSpec.binds_statics). *)
+(* [loopify_unit] rewrites the listed code bindings that pass [loopable]. It
+   skips bindings inside code and inside recursive handlers: a call of code
+   whose body binds statics is undefined (FlambdaCallSpec.call_code), as is a
+   recursive [Let_cont] one of whose handlers binds statics
+   (FlambdaControlFlowSpec.rule_let_cont_recursive). *)
 Fixpoint loopify_unit (G : loopified) (e : expr) : expr :=
   match e with
   | Let x kind d body => Let x kind d (loopify_unit G body)

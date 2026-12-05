@@ -26,110 +26,36 @@
  ******************************************************************************)
 
 
-(* The length and an element of an immutable array that is known: a
-   normalisation that refines.
+(* The length and a load of a known immutable array: a refining normalisation.
 
    This file is to be reviewed: [load_known_arrays] and what it is made
    of, which are extracted and run by the validation of
    middle_end/flambda2/tests/semantics/; [rename_known_arrays]; and the
    statements.
 
-   What Simplify does. It gives a [Make_array] that is marked
-   [Immutable] the type of an immutable array of the types of its
-   arguments
-   ([Simplify_variadic_primitive.simplify_make_array]), and a symbol
-   that is bound to an immutable array of values the type of its
-   static constant. With such a type the length of the array is the
-   number of its elements, a constant
-   ([Simplify_unary_primitive.simplify_array_length], a projection of
-   the type), and a load at an index that is one known tagged immediate
-   has the type of that element, which is reified: the element itself
-   where it is a constant, a symbol or a variable
-   ([Simplify_binary_primitive.simplify_array_load], which does not
-   look at the mutability that the load carries, and gives [Invalid]
-   where the index is out of the bounds). So in the term after
-   Simplify the length of an array that the same code has made is a
-   constant, the test of an index against it is decided or is a test
-   against a constant, a load at a constant index is the element, and
-   an array that is then unused is gone.
+   Where the type of an array gives its length, Simplify makes the length
+   a constant (Simplify_unary_primitive.simplify_array_length). For a
+   known immutable array (Simplify_variadic_primitive.simplify_make_array)
+   it checks that the element kind matches the load's result kind. At a
+   single known tagged index it then makes the load [Invalid] if out of
+   bounds; otherwise it gives the load the element's type and tries to
+   reify it (Simplify_binary_primitive.simplify_array_load). The model has
+   no types of arrays, so [load_known_arrays] does this where the term
+   alone shows the array, as FlambdaBlockLoadSpec.load_known_blocks does
+   for blocks: for a variable that a [Let] binds to a
+   [Make_immutable_array], and for a symbol that a [Let_static] binds to a
+   [Static_const_immutable_value_array]. It leaves a load out of bounds as
+   it is, keeps each [Let], and forgets what it knows of a variable where
+   the variable is bound again. It goes into the handlers of non-recursive
+   continuations only; FlambdaValidateReadingSpec.read_arrays applies it in
+   the other handlers and in the bodies of code, with nothing known.
 
-   What is here. There are no types of arrays in the model, so
-   [load_known_arrays] does it for the two cases in which an array is
-   known from the term alone, as FlambdaBlockLoadSpec.load_known_blocks
-   does for the fields of a block. It goes through a term keeping
-   ([known_arrays]):
-
-   - for a variable bound by a [Let] to a [Make_immutable_array], the
-     arguments of the primitive ([array_made_by]). The primitive of the
-     model is the one of an immutable array of values
-     (FlambdaPrimitiveModel.v): an array that is mutable is made by a
-     primitive of the heap, so nothing is ever known of one;
-   - for a symbol bound by a [Let_static] to a
-     [Static_const_immutable_value_array], its elements
-     ([static_array_made]). That too is immutable.
-
-   The two are read alike, through FlambdaValueSpec.array_of, by the
-   primitives and by the proof.
-
-   A [Let] of a primitive applied to such a variable or symbol becomes
-   a [Let] of a [Simple] ([load_known_array_named], [of_known_array]):
-
-   - [Array_length], at any array kind, becomes the number of the
-     elements, a tagged immediate, if that number is one
-     ([length_of_known]);
-   - [Array_load], at any kinds and any mark of mutability, at an index
-     that is a constant tagged immediate, at least 0 and below the
-     number of the elements, becomes what the element holds, if that is
-     still known ([element_loaded]).
-
-   Anything else is left as it is: a load at an index that is a
-   variable; and a load at a constant index out of the bounds, which
-   has no value (FlambdaPrimitiveSpec.array_index) and which Simplify
-   makes [Invalid]. So the pass does not fire there, although anything
-   would refine the term.
-
-   Nothing else is rewritten. The [Let] stays, as with
-   FlambdaBlockLoadSpec.load_known_blocks: the variable is then a
-   constant or an alias of the element, which other passes follow, and
-   the [Make_immutable_array] is removed if it is then unused.
-
-   Going under a binder, what is known of its name is forgotten, and so
-   is what any element that is that name holds ([forget_array_var],
-   with FlambdaBlockLoadSpec.forget_field): the name stands for
-   something else from there on. The number of the elements of such an
-   array stays known, and so does what its other elements hold. A
-   handler of a non-recursive continuation is gone into, with what is
-   known where it is defined; the handlers of recursive ones and the
-   bodies of code are left as they are
-   (FlambdaValidateReadingSpec.read_arrays applies the pass in them
-   too, with nothing known there).
-
-   The result refines the term ([load_known_arrays_refines_statement]).
-   It is not claimed to be equivalent to it: a load has no value where
-   the element is not one that its load kind holds
-   (FlambdaPrimitiveSpec.array_loaded), and the element has one. So
-   the pass is for the term before Simplify. The fold of the length
-   keeps the range check of the primitive: where the number of the
-   elements is not a tagged immediate, the primitive is left as it
-   is.
-
-   It is not a step of the rounds of
-   FlambdaValidateSpec.validate_unit: FlambdaValidateReadingSpec.v
-   says why, and has the function that asks the validation of a term
-   before so read.
-
-   It commutes with renaming, when what it knows is renamed with the
-   term ([load_arrays_knowing_equivariant_statement],
-   [load_known_arrays_equivariant_statement]). That it keeps scope is
-   in FlambdaArrayLoadScopeSpec.v.
-
-   What is not here: the length of an array that the code does not
-   make, known by Simplify from the type of a parameter, of a value
-   slot or of what two arms give one continuation; the tests of an
-   index under an arm of a [Switch] on the length. Nor does this
-   pass make a second load of one element the first: the sharing of
-   primitives does (FlambdaCseSpec.shareable has the load of an
-   element of an immutable array).
+   The result refines the term but need not be equivalent to it, as a
+   load has no value where the element is not of its load kind
+   (FlambdaPrimitiveSpec.array_loaded): the pass is for the term before
+   Simplify. FlambdaValidateReadingSpec.v says why it is not in the rounds
+   of FlambdaValidateSpec.validate_unit. The README.md of
+   middle_end/flambda2/rocq/ explains refinement and the term before.
 
    The proofs are in FlambdaArrayLoadProofs.v, which needs no review. *)
 
@@ -144,14 +70,13 @@ Import ListNotations.
 (* What is known                                                            *)
 (* ======================================================================== *)
 
-(* What is known of an array: of each element, what it holds if that is
-   known. There is an entry for every element of the array, so the
-   number of its elements is known. *)
+(* What is known of an array: for each element, what it holds if that is
+   known. The list has one entry for each element, so the length of the
+   array is known. *)
 Definition known_array : Type := list (option simple).
 
-(* The variables and the symbols that are known to be immutable arrays.
-   A name may be listed more than once, and then all that is listed of
-   it holds. *)
+(* The variables and the symbols known to be immutable arrays. A name may
+   be listed more than once, and then every entry for it holds. *)
 Record known_arrays : Type := Known_arrays {
   known_array_vars : list (variable * known_array);
   known_array_symbols : list (symbol * known_array)
@@ -166,8 +91,7 @@ Definition forget_in_array (x : variable) (array : known_array)
   map (forget_field x) array.
 
 (* What is known once [x] is bound again: nothing of the variable [x],
-   and of the other arrays nothing of the elements that held the old
-   [x]. *)
+   and nothing of the elements of other arrays that held the old [x]. *)
 Definition forget_array_var (x : variable) (known : known_arrays)
     : known_arrays :=
   Known_arrays
@@ -177,7 +101,7 @@ Definition forget_array_var (x : variable) (known : known_arrays)
     (map (fun entry => (fst entry, forget_in_array x (snd entry)))
        (known_array_symbols known)).
 
-(* The same of parameters, bound one after the other. *)
+(* The same for parameters, bound one after the other. *)
 Fixpoint forget_array_vars (xs : list variable) (known : known_arrays)
     : known_arrays :=
   match xs with
@@ -185,9 +109,9 @@ Fixpoint forget_array_vars (xs : list variable) (known : known_arrays)
   | x :: xs => forget_array_vars xs (forget_array_var x known)
   end.
 
-(* The array that a [Let] makes: the [Make_immutable_array] of the
-   model is of an immutable array of values, at any of its array
-   kinds. *)
+(* The array that a [Let] of [d] makes, if [d] is a [Make_immutable_array]:
+   an immutable array of values, at any array kind. A mutable array is made
+   by a primitive of the heap, so nothing is known of it. *)
 Definition array_made_by (d : named) : option known_array :=
   match d with
   | Prim (Variadic (Make_immutable_array _)) elements =>
@@ -196,9 +120,8 @@ Definition array_made_by (d : named) : option known_array :=
   end.
 
 (* What is known in the body of a [Let] of [x] to [d]: nothing that
-   mentions the old [x], and that the new one is the array that [d]
-   makes, if it makes one. An element of it that is the old [x] is not
-   known. *)
+   mentions the old [x], and, if [d] makes an array, that [x] is that
+   array. An element of it that is the old [x] is not known. *)
 Definition arrays_under_let (known : known_arrays) (x : variable)
     (d : named) : known_arrays :=
   let known := forget_array_var x known in
@@ -209,7 +132,7 @@ Definition arrays_under_let (known : known_arrays) (x : variable)
   | None => known
   end.
 
-(* The array that a static binding binds a symbol to. *)
+(* The array that a static binding binds a symbol to, if any. *)
 Definition static_array_made (binding : static_binding)
     : list (symbol * known_array) :=
   match binding with
@@ -218,14 +141,15 @@ Definition static_array_made (binding : static_binding)
   | _ => []
   end.
 
-(* What is known in the body of a [Let_static]: its arrays too. *)
+(* What is known in the body of a [Let_static]: also the arrays that it
+   binds to symbols. *)
 Definition arrays_under_statics (known : known_arrays)
     (bindings : list static_binding) : known_arrays :=
   Known_arrays (known_array_vars known)
     (flat_map static_array_made bindings ++ known_array_symbols known).
 
 (* ======================================================================== *)
-(* Reading a known array                                                    *)
+(* The length and the elements of a known array                             *)
 (* ======================================================================== *)
 
 Definition known_array_of (known : known_arrays) (s : simple)
@@ -236,17 +160,17 @@ Definition known_array_of (known : known_arrays) (s : simple)
   | Const _ => None
   end.
 
-(* The length of a known array: the number of its elements, where that
-   is a tagged immediate (FlambdaPrimitiveSpec.array_length_of). *)
+(* The length of a known array: the number of its elements, if that is in
+   range for a tagged immediate (as in FlambdaPrimitiveSpec.array_length_of). *)
 Definition length_of_known (array : known_array) : option simple :=
   let n := Z.of_nat (length array) in
   if in_range (int_width Standard_tagged_immediate) n
   then Some (Const (Tagged_immediate n))
   else None.
 
-(* What a load reads of a known array at an index that is a constant
-   tagged immediate: the element at that index, where the array has
-   one and what it holds is known. *)
+(* The element of a known array at an index that is a constant tagged
+   immediate, if the array has an element there and what it holds is
+   known. *)
 Definition element_loaded (array : known_array) (index : simple)
     : option simple :=
   match index with
@@ -261,8 +185,9 @@ Definition element_loaded (array : known_array) (index : simple)
   | _ => None
   end.
 
-(* What a primitive computes of a known array, where the term alone
-   says it: its length, and a load from it at a constant index. *)
+(* What a primitive computes of a known array, where the term alone says
+   it: [Array_length], and [Array_load] at a constant index. The kinds and
+   the mark of mutability of the primitive do not matter. *)
 Definition of_known_array (known : known_arrays) (p : prim)
     (args : list simple) : option simple :=
   match p, args with
@@ -328,11 +253,9 @@ Definition load_known_arrays (e : expr) : expr :=
 Definition load_known_arrays_refines_statement : Prop :=
   ∀ e : expr, expr_refines e (load_known_arrays e).
 
-(* The pass carries what is known of the arrays of the term, which
-   holds variables: those that are known to be arrays, and those that
-   the elements of an array are known to hold. A renaming acts on both.
-   The symbols that are known to be arrays and the numbers of elements
-   are as they were. *)
+(* A renaming of what is known: it renames the variables known to be
+   arrays and the variables that elements are known to hold, and leaves
+   the symbols and the numbers of elements as they are. *)
 Definition rename_known_array (r : renaming) (array : known_array)
     : known_array :=
   map (option_map (rename_simple r)) array.
@@ -346,14 +269,15 @@ Definition rename_known_arrays (r : renaming) (known : known_arrays)
        (known_array_vars known))
     (map_values (rename_known_array r) (known_array_symbols known)).
 
-(* What is known is renamed with the term. *)
+(* The pass commutes with renaming when what it knows is renamed with the
+   term. *)
 Definition load_arrays_knowing_equivariant_statement : Prop :=
   ∀ (r : renaming) (known : known_arrays) (e : expr),
     load_arrays_knowing (rename_known_arrays r known) (rename_expr r e)
     = rename_expr r (load_arrays_knowing known e).
 
-(* The pass with nothing known, as FlambdaValidateReadingSpec.v
-   applies it. *)
+(* The pass with nothing known, as FlambdaValidateReadingSpec.v applies
+   it, commutes with renaming. *)
 Definition load_known_arrays_equivariant_statement : Prop :=
   ∀ (r : renaming) (e : expr),
     load_known_arrays (rename_expr r e)

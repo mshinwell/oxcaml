@@ -25,63 +25,35 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* An arm of a switch that applies a continuation which only applies
-   another: a normalisation that is an equivalence.
+(* Shortcutting the arms of a [Switch] is a normalisation and an equivalence.
 
    This file is to be reviewed: [shortcut_switches] and what it is made
    of, which are extracted and run by the validation of
    middle_end/flambda2/tests/semantics/, and the statement.
 
-   Simplify does not keep a non-recursive continuation whose handler,
-   once rebuilt, is a single [Apply_cont]: it records the continuation
-   as a shortcut to the one its handler applies
-   (simplify/simplify_let_cont_expr.ml, where the handler of a
-   non-recursive continuation is rebuilt: [Shortcut_to], then
-   [Upwards_env.add_continuation_shortcut]), and every application of it
-   is rebuilt as an application of that one, with the arguments of the
-   handler (simplify/continuation_shortcut.ml, [apply]). The back edge
-   of a loop is one: the front end ends the body of a [while] or a [for]
-   with a continuation of no parameters that applies the loop, and the
-   [Switch] of the test has an arm to it.
+   For a shortcut through a handler consisting of one [Apply_cont],
+   Simplify records the target and arguments of that application
+   (simplify/simplify_let_cont_expr.ml, [Shortcut_to],
+   [Upwards_env.add_continuation_shortcut]). At each use it substitutes the
+   arguments of the use for the handler's parameters
+   (simplify/continuation_shortcut.ml, [apply]).
 
-   [shortcut_switches] does the case of that shape, which is a fact
-   about two expressions on their own. Where a [Let_cont] binds a
-   continuation of no parameters whose handler is one [Apply_cont], and
-   its body is a [Switch], an arm that applies the continuation to no
-   arguments becomes the [Apply_cont] of the handler ([shortcut_arm]):
-   the handler runs under the variables of the [Let_cont], which are
-   those of the [Switch]. The [Apply_cont] of the handler must not be of
-   the name being bound, which in the handler is another continuation.
-   Simplify records no shortcut for an exception handler, nor for a
-   handler whose [Apply_cont] has a trap action
-   (simplify/simplify_let_cont_expr.ml); so this pass makes none, and an
-   arm that has a trap action of its own stays as it is. (A goto arm of
-   a [Switch] does take the [Apply_cont] of a handler of no parameters
-   with its trap action, by another route:
-   simplify/simplify_switch_expr.ml, [rebuild_arm]. This pass does not;
-   FlambdaForwardSpec.forward_applications does.) The handler
-   must give no kinds of parameters either: one that has no parameters
-   and gives a kind never runs (FlambdaControlFlowSpec.apply_cont_value),
-   so an arm that applies it is undefined, and the arm made of its
-   [Apply_cont] would not be. The [Let_cont] goes if no arm names its
-   continuation any more (FlambdaNormaliseSpec.arms_apply).
-
-   What it leaves: a continuation with parameters, whose shortcut needs
-   the arguments put for the parameters; an application that is not an
-   arm of the [Switch] directly under the [Let_cont], in another handler
-   or under a [Let]. FlambdaSinkContsSpec.sink_let_conts and
-   FlambdaNormaliseSpec.inline_tail_conts must come before this pass in
-   a round: a continuation that is applied once by the handler of the
-   one of no parameters is inlined there by Simplify, which makes no
-   shortcut to a continuation it inlines
+   [shortcut_switches] handles the case where a [Let_cont] binds a
+   continuation of no parameters whose handler is one [Apply_cont], and the
+   body of the [Let_cont] is a [Switch]: each arm that applies the
+   continuation to no arguments becomes that [Apply_cont], and the [Let_cont]
+   goes if no arm still names it ([arms_apply]). Like Simplify, the pass
+   makes no shortcut through an exception handler or through a handler whose
+   [Apply_cont] has a trap action. It leaves an arm with a trap action of its
+   own unchanged. A goto arm in Simplify does take an [Apply_cont] with its
+   trap action (simplify/simplify_switch_expr.ml, [rebuild_arm]); in the
+   model [forward_applications] (FlambdaForwardSpec.v) does that.
+   [sink_let_conts] and [inline_tail_conts] must come before this pass in a
+   round, since Simplify makes no shortcut to a continuation that it inlines
    (simplify/simplify_apply_cont_expr.ml, the comment in
    [rebuild_apply_cont]).
 
-   Renaming: the functions here compare names by equality only and bind
-   none, so the pass commutes with a renaming. That statement is owed to
-   the nominal work and is not made here.
-
-   The proofs are in FlambdaShortcutProofs.v, which needs no review. *)
+   The proofs are in FlambdaShortcutProofs.v. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -89,8 +61,8 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaSemanticsSpec
   FlambdaNormaliseSpec.
 Import ListNotations.
 
-(* An arm that applies [k] to no arguments, with no trap action, goes
-   where [target] does. *)
+(* An arm that applies [k] to no arguments and has no trap action keeps its
+   label and takes [target] as its action. *)
 Definition shortcut_arm (k : continuation) (target : apply_cont)
     (arm : Z * apply_cont) : Z * apply_cont :=
   match ac_args (snd arm) with
@@ -101,6 +73,9 @@ Definition shortcut_arm (k : continuation) (target : apply_cont)
   | _ :: _ => arm
   end.
 
+(* The handler's [Apply_cont] must not apply [k], which in the handler is
+   another continuation. A handler with no parameters and a nonempty list
+   of kinds never runs ([apply_cont_value]): an arm to it is undefined. *)
 Definition shortcut_switch (k : continuation) (h : continuation_handler)
     (body : expr) : expr :=
   match h, body with

@@ -31,21 +31,18 @@
    FlambdaValidatorEquivarianceSpec.keeps_scope and
    FlambdaDemoteSpec.demote_handlers.
 
-   The validator compares the term that Simplify was given with the
-   term it made, each after rounds of rewrites. The proof that it
-   answers the same of renamed terms goes rewrite by rewrite, and uses
-   of each that it keeps scope: on a term whose code is closed the
-   code of the result is closed, and no variable or continuation is
-   free in the result that is not free in the term. (Whether the
-   answer would be the same without it is not known.) The demotion
-   removes trap actions and marks, and binds and names nothing new, so
-   it keeps scope.
+   The statement says that [demote_handlers] keeps scope for every list
+   of continuations in scope. The proof about renaming the inputs of the
+   validator uses this property of the demotion. The demotion removes
+   trap actions and the marks of exception handlers, and binds and names
+   nothing new.
 
-   The statement is in a file of its own, and not in
-   FlambdaDemoteSpec.v, because [keeps_scope] is defined after the
-   validator, which is to apply the rewrite.
+   The statement has a file of its own because [keeps_scope] is defined
+   after the validator, which applies the rewrite.
 
-   The proof is in FlambdaDemoteScopeProofs.v, which needs no review. *)
+   The README.md of middle_end/flambda2/rocq/ explains the term keeps
+   scope. The proof is in FlambdaDemoteScopeProofs.v, which needs no
+   review. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.

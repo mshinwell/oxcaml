@@ -25,47 +25,32 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* Removing the unused [Let]s whose defining expression has a value, in
-   the handlers of recursive continuations too: a normalisation that is
-   an equivalence.
+(* This pass removes unused [Let]s, including in recursive handlers.
+
+   The normalisation [remove_unused_defined_lets_in_loops] drops a [Let]
+   whose variable is not free in the rewritten body and whose defining
+   expression [named_defined] accepts: a simple or a closure, of the kind of
+   the [Let], that is sure to have a value. The result is equivalent to the
+   input. The README.md of middle_end/flambda2/rocq/ explains the terms
+   normalisation, equivalent and the term after.
 
    This file is to be reviewed: [remove_unused_defined_lets_in_loops],
    which is extracted and run by the validation of
    middle_end/flambda2/tests/semantics/, and the statement.
 
-   FlambdaNormaliseSpec.remove_unused_defined_lets removes a [Let] that
-   nothing uses where its defining expression is sure to have a value of
-   the kind of the [Let]: a [Simple] or a closure made of constants,
-   symbols and variables in scope, each variable with the kind of its
-   binder. It leaves the handlers of recursive continuations as they are,
-   and FlambdaRecHandlersSpec.rewrite_rec_handlers takes it into such a
-   handler with no variable in scope, so a [Let] of a parameter of the
-   loop, or of a variable bound outside it, stays. The term after
-   Simplify has such [Let]s: where every application of a continuation
-   gives one of its parameters the same value, Simplify removes the
-   parameter and binds its name at the start of the handler
-   (simplify/flow/control_flow_graph.ml,
-   [minimize_extra_args_for_one_continuation], makes the
-   [lets_to_introduce]; simplify/simplify_let_cont_expr.ml puts them
-   around the rebuilt handler), and the name is often not used again.
+   It is [remove_unused_defined_lets] (FlambdaNormaliseSpec.v) made to go
+   into recursive handlers too. In a handler, the variables in scope are
+   those at the [Let_cont] and the parameters of the handler, each at the
+   kind that the handler gives it ([params_in_scope]).
 
-   [remove_unused_defined_lets_in_loops] is [remove_unused_defined_lets]
-   made to go into the handler of a recursive continuation as it goes
-   into that of another, with the parameters of the handler, at the
-   kinds that the handler gives them, and the variables in scope at the
-   [Let_cont] in scope (FlambdaNormaliseSpec.params_in_scope).
+   When every application of a continuation gives a parameter the same
+   value, Simplify can remove the parameter and bind its name at the start
+   of the handler. The name may then be unused. In
+   simplify/flow/control_flow_graph.ml,
+   [minimize_extra_args_for_one_continuation] computes [lets_to_introduce];
+   simplify/simplify_let_cont_expr.ml adds the bindings to the handler.
 
-   Why this is right although the handler runs many times: the
-   variables in scope at the [Let_cont] are bound in the closure of the
-   handler, and the parameters are bound each time it is applied, to
-   values of the kinds of the handler
-   (FlambdaControlFlowSpec.apply_cont_value).
-
-   Renaming: the pass compares names by equality only and binds none; it
-   commutes with a renaming as [remove_unused_defined_lets] does. That
-   statement is owed to the nominal work and is not made here.
-
-   The proofs are in FlambdaLoopLetsProofs.v, which needs no review. *)
+   The proofs are in FlambdaLoopLetsProofs.v. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.

@@ -25,9 +25,9 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* The demotion of an exception handler: a handler that no call can
-   raise to is made an ordinary continuation, and the trap actions that
-   name it are removed.
+(* The demotion of exception handlers that no call can raise to.
+   Demotion makes such a handler an ordinary continuation and removes
+   the trap actions that name it.
 
    This file is to be reviewed: [called_with_exn], [binds_continuation],
    [demotable], [strip_traps], [clear_exn_handler] and
@@ -38,105 +38,28 @@
    which says which uses escape, and [clear_demoted_trap_action], which
    removes the trap actions); and the statements.
 
-   Where Simplify sees every raise that reaches a handler, the handler
-   need not be installed: a raise to it can be a jump. Simplify does
-   this for every [try] of the source whose body it can read to the
-   end. The exception continuation of a call is a use that escapes: the
-   callee finds the handler on the stack. So the handler of a [try]
-   with a call in its body, outside any inner [try], stays.
+   [demote_handlers] demotes the handler of [k] at each non-recursive
+   [Let_cont] that passes [demotable], which asks, among other things,
+   that no call in the body has [k] as its exception continuation.
 
-   [demote_handlers] is that rewrite, done wherever it applies. At a
-   non-recursive [Let_cont] of [k] whose handler says it is an
-   exception handler, if no call in the body has [k] as its exception
-   continuation ([demotable]), the handler loses its mark and every
-   trap action of the body that names [k] is removed: the [Push] that
-   installed it, the [Pop] on the way out of the [try], and the [Pop]
-   of each raise to it, which becomes an ordinary application of [k].
-   It goes into handlers and into code.
+   Unlike Simplify, the rewrite does not look at the kind of a raise.
+   Simplify treats an absent kind as regular, though terms/trap_action.ml
+   ([option_to_lambda]) lowers it as [No_trace] (C5-3), and with
+   debugging information on it keeps the handler of regular raises and
+   reraises (C5-4). Simplify can also replace an unused exception
+   argument ([patch_unused_exn_bucket]); the rewrite does not. The model
+   has no asynchronous exception ([Break], [Stack_overflow]:
+   stdlib/sys.mli).
 
-   The rewrite, like the checks of exception handlers, goes by names
-   and does not follow rebinding. So it leaves alone a handler whose
-   name is bound again in the body, or is that of a continuation in
-   whose scope the [Let_cont] stands: the function takes the names in
-   scope ([scope]), which for a unit are its return and exception
-   continuations, and for code those of the code. The compiler's terms
-   bind each name once, and lose nothing by this.
-
-   What it does not look at, where Simplify does:
-   - the kind of a raise. For a continuation of sort [Normal_or_exn],
-     Simplify takes a [Pop] whose raise kind is absent, [Regular] or
-     [Reraise] for a use that escapes when the unit is compiled with
-     debugging information, and so keeps the handler
-     (simplify/simplify_common.ml, [apply_cont_use_kind]).
-     With that information [Regular] and [Reraise] keep a backtrace.
-     An absent kind keeps none: it is lowered as [No_trace] is
-     (terms/trap_action.ml, [option_to_lambda]), and Simplify treats
-     it as a regular raise all the same (discrepancy C5-3). The
-     machines observe no backtrace, and the rewrite does not look
-     (discrepancy C5-4). On a unit compiled so the rewrite
-     demotes where Simplify did not, which can leave the two terms
-     different in structure. Nothing is claimed here of backtraces, or
-     of the native code of a handler that is demoted;
-   - the argument of a raise. Where nothing reads the exception,
-     Simplify replaces it ([patch_unused_exn_bucket]); that is another
-     rewrite.
-
-   The statements.
-   - [demote_handlers_equivalent_statement]: the term and the result
-     behave alike under all environments. This is about the machine of
-     FlambdaSemanticsSpec.v, which executes no trap action and does not
-     read the mark of a handler: on that machine any change of trap
-     actions and of marks is an equivalence, and the condition
-     ([demotable]) plays no part.
-   - The condition is what the next three need. A unit that passes the
-     two checks of exception handlers
-     (FlambdaWellFormedSpec.unit_exn_handlers_well_formed and
-     traps_well_formed) still passes them after the rewrite
-     ([demote_handlers_keeps_exn_handlers_statement],
-     [demote_handlers_keeps_traps_statement]); and so, on the machine
-     with a stack of handlers (FlambdaTrapSpec.v), a unit that follows
-     the discipline of trap actions behaves after the rewrite as before
-     ([demote_handlers_stack_statement]). Without the condition the
-     last is false: a handler demoted under a call no longer catches
-     what the callee raises ([demotion_under_call_statement]).
-   - The rewrite keeps the binders of a term
-     ([demote_handlers_binders_statement]), and commutes with renaming
-     ([demote_handlers_equivariant_statement]).
-   That it keeps scope, in the sense that the validator asks of a
-   rewrite it applies, is stated in FlambdaDemoteScopeSpec.v. The
-   statement about the stack is from the empty static environment, as
-   FlambdaTrapSpec.stack_agrees_statement is;
-   [demote_handlers_stack_from_statement] is the same from a static
-   environment that holds no code, as
-   FlambdaTrapSpec.stack_agrees_from_statement is.
-
-   Why the condition is enough, in terms of the check of trap actions.
-   Under the discipline a call names the handler installed last. So
-   "no call in the scope of [k] names [k]" says that no call is made
-   while [k] is on top of the stack. Remove [k] from the stack
-   everywhere: a call still has its own handler on top; a [Pop] of
-   another handler still finds it on top; a raise to [k] found [k] on
-   top and what was below it is the stack at the [Push], which is the
-   stack that the jump now arrives with.
-
-   The model has no exception that is not raised by a raise or a call
-   of the term. The compiler has some: stdlib/sys.mli documents that an
-   asynchronous [Break] or [Stack_overflow] (from a signal handler, a
-   finaliser or the collector) is raised from the call site of
-   [Sys.with_async_exns], and without one goes to the toplevel handler
-   of uncaught exceptions. A [try] around that call may catch it; but
-   then its body has a call whose exception continuation is its
-   handler, and the rewrite leaves it alone. So, of those two
-   exceptions, the handler of a [try] whose body has no call is
-   reached by the raises of the body alone, as the rewrite takes it.
-   Any other event of the runtime is outside the model.
-
-   Two examples: the [try] that the front end makes around a raise,
-   which the rewrite makes into what Simplify leaves
-   ([demote_handlers_try_raise_statement]); and the one above, of a
-   [try] around a call.
-
-   The proofs are in FlambdaDemoteProofs.v, which needs no review. *)
+   The term and the result are equivalent. On the machine with a stack
+   of handlers (FlambdaTrapSpec.v), a unit with distinct binders that
+   passes [traps_well_formed] behaves as before when run from its imports;
+   [demotion_under_call_statement] shows a demotion without [demotable]
+   that changes how a unit exits. The other statements say what the
+   rewrite keeps, including scope (FlambdaDemoteScopeSpec.v). The
+   README.md of middle_end/flambda2/rocq/ explains the terms equivalent
+   and keeps scope. The proofs are in FlambdaDemoteProofs.v, which needs
+   no review. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -149,8 +72,8 @@ Import ListNotations.
 (* The condition                                                            *)
 (* ======================================================================== *)
 
-(* Whether some call of the expression has [k] as its exception
-   continuation. Code is closed, so bindings of code have none. *)
+(* Whether some call in the expression has [k] as its exception
+   continuation. It does not go into code, which is closed. *)
 Fixpoint called_with_exn (k : continuation) (e : expr) : bool :=
   match e with
   | Let _ _ _ body | Let_set_of_closures _ _ _ body | Let_static _ body =>
@@ -191,10 +114,9 @@ with handler_binds_continuation (k : continuation)
   | Handler _ _ handler => binds_continuation k handler
   end.
 
-(* The handler [h] of [k], around [body], where the continuations
-   [scope] are in scope, may be demoted: it says it is an exception
-   handler, no call of [body] has [k] as its exception continuation,
-   and [k] is no name of [scope] and is not bound again in [body]. *)
+(* Whether the handler [h] of [k] around [body] may be demoted: [h] is
+   marked as an exception handler, no call in [body] has [k] as its
+   exception continuation, and [k] is neither in [scope] nor bound in [body]. *)
 Definition demotable (scope : list continuation) (k : continuation)
     (h : continuation_handler) (body : expr) : bool :=
   handler_is_exn_handler h
@@ -206,7 +128,7 @@ Definition demotable (scope : list continuation) (k : continuation)
 (* The rewrite                                                              *)
 (* ======================================================================== *)
 
-(* An [Apply_cont] without its trap action, if that names [k]. *)
+(* The [Apply_cont] without its trap action, if that action names [k]. *)
 Definition strip_trap (k : continuation) (ac : apply_cont) : apply_cont :=
   if traps k ac then Apply_cont_expr (ac_continuation ac) (ac_args ac) None
   else ac.
@@ -239,8 +161,8 @@ with strip_traps_handler (k : continuation) (h : continuation_handler)
     Handler params metadata (strip_traps k handler)
   end.
 
-(* A handler that does not say it is an exception handler. What it
-   states of its parameters is kept. *)
+(* The handler without its mark as an exception handler. The kinds and
+   subkinds of its parameters are kept. *)
 Definition clear_exn_handler (h : continuation_handler)
     : continuation_handler :=
   match h with
@@ -252,13 +174,9 @@ Definition clear_exn_handler (h : continuation_handler)
       handler
   end.
 
-(* The expression with every handler demoted that may be, in its
-   handlers and in its code too, where the continuations [scope] are in
-   scope. The test is on the expression as it is given: the rewrite
-   does not change what the test reads. A handler of a non-recursive
-   [Let_cont] is not in the scope of its continuation, the handlers of
-   a recursive one are in the scope of them all, and the body of code
-   is in the scope of its return and exception continuations alone. *)
+(* Tests each handler of a non-recursive [Let_cont], as given, on the body
+   as given. It also visits all handlers and code bodies. Each code body
+   starts with only its return and exception continuations in scope. *)
 Fixpoint demote_handlers (scope : list continuation) (e : expr) : expr :=
   match e with
   | Let x kind defining_expr body =>
@@ -308,45 +226,43 @@ with demote_handlers_code (c : code) : code :=
 (* The statements                                                           *)
 (* ======================================================================== *)
 
-(* On the machine that goes by names, the result behaves as the term,
-   under all environments. *)
+(* The term and the result are equivalent under all environments. *)
 Definition demote_handlers_equivalent_statement : Prop :=
   ∀ (scope : list continuation) (e : expr),
     expr_equivalent e (demote_handlers scope e).
 
-(* The rewrite keeps the binders. *)
+(* The rewrite does not change whether the binders are distinct. *)
 Definition demote_handlers_binders_statement : Prop :=
   ∀ (scope : list continuation) (e : expr),
     binders_distinct (demote_handlers scope e) = binders_distinct e.
 
 (* The rewrite commutes with renaming, the names in scope being renamed
-   with the term: each of its tests compares two names, and a renaming
-   is a permutation of the names. *)
+   with the term. *)
 Definition demote_handlers_equivariant_statement : Prop :=
   ∀ (r : renaming) (scope : list continuation) (e : expr),
     demote_handlers (map (rename_continuation r) scope) (rename_expr r e)
     = rename_expr r (demote_handlers scope e).
 
-(* A unit whose exception handlers are apart from its other
-   continuations is still such a unit. Its exception continuation is to
-   be among the names in scope. *)
+(* A unit that passes [unit_exn_handlers_well_formed] still passes it
+   after the rewrite, if its exception continuation is among the names
+   in scope. *)
 Definition demote_handlers_keeps_exn_handlers_statement : Prop :=
   ∀ (unit_exn : continuation) (scope : list continuation) (e : expr),
     In unit_exn scope ->
     unit_exn_handlers_well_formed unit_exn e = true ->
     unit_exn_handlers_well_formed unit_exn (demote_handlers scope e) = true.
 
-(* A unit whose binders are distinct and that follows the discipline of
-   trap actions still follows it. *)
+(* A unit whose binders are distinct and that passes [traps_well_formed]
+   still passes it after the rewrite. *)
 Definition demote_handlers_keeps_traps_statement : Prop :=
   ∀ (unit_exn : continuation) (scope : list continuation) (e : expr),
     binders_distinct e = true ->
     traps_well_formed unit_exn e = true ->
     traps_well_formed unit_exn (demote_handlers scope e) = true.
 
-(* On the machine with a stack of handlers, a unit whose binders are
-   distinct and that follows the discipline of trap actions behaves
-   after the rewrite as before. *)
+(* On the machine with a stack of handlers, a unit run from the empty
+   static environment, whose binders are distinct and that passes
+   [traps_well_formed], has the same behaviours after the rewrite. *)
 Definition demote_handlers_stack_statement : Prop :=
   ∀ (unit_exn : continuation) (scope : list continuation) (e : expr)
     (b : behaviour),
@@ -359,12 +275,14 @@ Definition demote_handlers_stack_statement : Prop :=
     <-> stack_behaves (State e [] [] empty_static_env empty_heap no_reads)
           (initial_stack unit_exn) b.
 
-(* The same of a unit run from a static environment that holds no
-   code, as that of the symbols that a unit imports is
+(* This is [demote_handlers_stack_statement] for a unit run from a static
+   environment that holds no code, as that of its imports does
    (FlambdaTrapSpec.stack_agrees_from_statement). *)
 Definition demote_handlers_stack_from_statement : Prop :=
   ∀ (statics : static_env) (unit_exn : continuation)
     (scope : list continuation) (e : expr) (b : behaviour),
+    (* CR-someday mshinwell: This premise leaves out runs that start with
+       code in the static environment. *)
     static_code statics = [] ->
     binders_distinct e = true ->
     traps_well_formed unit_exn e = true ->
@@ -378,9 +296,9 @@ Definition demote_handlers_stack_from_statement : Prop :=
 (* Two examples                                                             *)
 (* ======================================================================== *)
 
-(* [try raise with _ -> 2], as the front end makes it when [installed],
-   and as Simplify leaves it when not: the handler is installed on the
-   way into the body, and the body raises to it. *)
+(* [try raise with _ -> 2]. With [installed], as the front end makes it,
+   the jump into the body installs the handler and the raise pops it;
+   without, the handler is not marked and no jump has a trap action. *)
 Definition try_raise (installed : bool) : expr :=
   let leave : continuation := 2%positive in
   let handler : continuation := 3%positive in
@@ -402,17 +320,15 @@ Definition try_raise (installed : bool) : expr :=
                 (action (Pop handler (Some Regular))))))
        (Apply_cont (Apply_cont_expr body [] (action (Push handler))))).
 
-(* The rewrite makes the second of the first. *)
+(* The rewrite turns [try_raise true] into [try_raise false]. *)
 Definition demote_handlers_try_raise_statement : Prop :=
   let unit_exn : continuation := 1%positive in
   let leave : continuation := 2%positive in
   demote_handlers [leave; unit_exn] (try_raise true) = try_raise false.
 
-(* [try f () with _ -> 2], where [f] raises: the call is in the body of
-   the [try], and its exception continuation is the handler. With
-   [installed] it is as the front end makes it. Without, the handler
-   has been demoted as [demote_handlers] would not: it has lost its
-   mark and the trap actions that name it are gone. *)
+(* [try f () with _ -> 2], where [f] raises and the exception continuation
+   of the call is the handler: as the front end makes it if [installed],
+   and with the handler demoted, which the rewrite does not do, if not. *)
 Definition try_around_call (installed : bool) : expr :=
   let leave : continuation := 2%positive in
   let handler : continuation := 3%positive in
@@ -451,11 +367,9 @@ Definition try_around_call (installed : bool) : expr :=
                          [] [Singleton Value]))))
              (Apply_cont (Apply_cont_expr body [] (action (Push handler))))))).
 
-(* The condition is needed. The rewrite leaves the [try] around a call
-   alone. Were its handler demoted, the machine with a stack of
-   handlers would no longer bring the exception of the callee to it:
-   the unit leaves with 2 as it is, and by its exception continuation,
-   with the exception, once the handler is demoted. *)
+(* [demotable] is needed. [demote_handlers] leaves [try_around_call true]
+   alone; on the machine with a stack of handlers it exits with 2, while
+   [try_around_call false] exits through the unit's exception continuation. *)
 Definition demotion_under_call_statement : Prop :=
   let unit_exn : continuation := 1%positive in
   let leave : continuation := 2%positive in

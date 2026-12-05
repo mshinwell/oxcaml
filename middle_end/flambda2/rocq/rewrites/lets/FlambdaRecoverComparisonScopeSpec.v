@@ -25,29 +25,25 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* Making a test of the result of a three-way comparison the comparison
-   of its operands keeps scope.
+(* The recovery of comparisons from three-way results keeps scope.
 
    This file is to be reviewed: the statement, against
    FlambdaValidatorEquivarianceSpec.keeps_scope and
    FlambdaRecoverComparisonSpec.recover_known_comparisons.
 
-   The proof that the validator answers the same of renamed terms goes
-   rewrite by rewrite, and uses of each that it keeps scope: on a term
-   whose code is closed the code of the result is closed, and no
-   variable or continuation is free in the result that is not free in
-   the term. The pass puts, in the place of a test, a comparison of the
-   arguments of a primitive that an enclosing [Let] binds, and those
-   arguments are still what they were where it puts them: what is known
-   of a variable is forgotten under a binder of it, or of a variable
-   that its arguments mention. So it keeps scope.
+   The statement says that [recover_known_comparisons] keeps scope. The
+   pass replaces a test of the result of a three-way comparison by a
+   comparison of the arguments of a primitive that an enclosing [Let]
+   binds. No binder between that [Let] and the test rebinds those
+   arguments: what the pass knows of a variable is forgotten under a
+   binder of that variable or of an argument of the primitive bound to
+   it. The validator's proof about renaming uses this statement for the
+   comparison pass.
 
-   The statement is in a file of its own, and not in
-   FlambdaRecoverComparisonSpec.v, because [keeps_scope] is defined
-   after the validator, which applies the rewrite.
-
-   The proof is in FlambdaRecoverComparisonScopeProofs.v, which needs
-   no review. *)
+   The statement has a file of its own because [keeps_scope] is defined
+   after the validation, which applies the rewrite. The proof is in
+   FlambdaRecoverComparisonScopeProofs.v. The README.md of
+   middle_end/flambda2/rocq/ explains the term keeps scope. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.

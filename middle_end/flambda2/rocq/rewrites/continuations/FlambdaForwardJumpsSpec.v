@@ -25,98 +25,38 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* An application of a continuation of no parameters whose handler only
-   applies another applies that other: a normalisation that is an
-   equivalence.
+(* Forwarding jumps through continuations of no parameters, an equivalence.
 
    This file is to be reviewed: [forward_jumps] and what it is made of,
-   and the statement. The validation of
-   middle_end/flambda2/tests/semantics/ ran this pass on the term
-   after. It runs FlambdaForwardKindedSpec.forward_kinded there now,
-   which forwards what this pass forwards and applications with
-   arguments too. The pass is kept as the case in which there is
-   nothing to know of kinds, and is still extracted.
+   and the statement. FlambdaForwardJumpsProofs.v needs no review. The
+   README.md of middle_end/flambda2/rocq/ explains the terms normalisation,
+   equivalent, and the term before and the term after.
 
-   FlambdaForwardSpec.forward_applications makes an application of a
-   non-recursive continuation whose handler is one [Apply_cont] that
-   [Apply_cont], wherever the application is, as Simplify does (the
-   header of that file says where). It refines and is not an
-   equivalence: an application binds the parameters, and what is put
-   in its place does not look at an argument that the handler does not
-   pass on. So it is for the term before Simplify.
+   [forward_jumps] gives an entry ([jump_entry]) to a non-recursive
+   continuation [k] with no parameters and no parameter kinds, where
+   [forwarding] accepts it: the handler of [k] is one [Apply_cont], [k] is
+   not an exception handler, that [Apply_cont] does not name [k], and no
+   continuation or variable that it names is bound in the body of the
+   [Let_cont]. An [Apply_cont] of a continuation with an entry, to no
+   arguments, becomes the [Apply_cont] of the handler if neither has a trap
+   action ([forward_apply_cont]), and so does an arm of a [Switch]; Simplify
+   and [forward_arm] can instead copy the trap action of the handler into a
+   goto arm. The [Let_cont] stays, for
+   FlambdaUnusedContsSpec.remove_unused_conts to remove once unused.
 
-   The term after Simplify needs the same in one case. Where every
-   application of a continuation gives a parameter the same constant,
-   Simplify removes the parameter and binds it by a [Let] at the head
-   of the handler, once the handler has been rebuilt
-   (simplify/simplify_let_cont_expr.ml, [add_lets_around_handler]; the
-   parameters that the unboxing of a variant adds are often such). A
-   [Switch] on that parameter in the handler was simplified when the
-   parameter was not known, and it stays:
+   FlambdaForwardSpec.forward_applications only refines, so it is for the
+   term before. Simplify can remove a parameter whose argument is always the
+   same constant and bind it by a [Let] at the head of the handler
+   (simplify/simplify_let_cont_expr.ml, [add_lets_around_handler]).
+   If the whole handler becomes a [Switch] on a naked immediate constant
+   with a matching arm, FlambdaNormaliseSpec.fold_constants replaces it
+   with that arm's [Apply_cont]. Forwarding calls to that handler in the
+   term after requires an equivalence. The
+   validation applies FlambdaForwardKindedSpec.forward_kinded there, which
+   forwards applications with arguments too; this pass is extracted as well.
 
-     let_cont k () =
-       let x = 0 in
-       switch x | 0 -> k1 (a) | 1 -> k2 ()
-     in
-     ... cont k () ... switch y | 0 -> k () | 1 -> ...
-
-   The handler of [k] is not one [Apply_cont], so Simplify records no
-   shortcut for [k] and its applications stay. The validation folds
-   that [Switch], in the term after as in the term before
-   (FlambdaNormaliseSpec.fold_constants), and the handler is then
-   [cont k1 (a)]. The term before has its applications forwarded; the
-   term after must have them forwarded too, by an equivalence.
-
-   [forward_jumps] is [forward_applications] with entries for the
-   continuations of no parameters only. The entry of a continuation
-   ([jump_entry]) is that of FlambdaForwardSpec.forwarding if the
-   continuation has no parameters and its handler gives no kinds of
-   parameters, and none otherwise. An [Apply_cont] that applies such a
-   continuation to no arguments, where neither it nor the [Apply_cont]
-   of the handler has a trap action, becomes the [Apply_cont] of the
-   handler (FlambdaForwardSpec.forward_apply_cont; with no parameters
-   the arguments of the handler are left as they are), and an arm of a
-   [Switch] in the same way. The [Let_cont] stays;
-   FlambdaUnusedContsSpec.remove_unused_conts removes it if nothing
-   names its continuation any more.
-
-   Why this case is an equivalence: an application to no arguments
-   evaluates nothing and binds nothing, and where the handler gives no
-   kinds it tests nothing, so it runs the [Apply_cont] of the handler
-   under the variables and continuations of the [Let_cont]; and
-   [forwarding] has checked that what the [Apply_cont] names means the
-   same where the application is.
-
-   What stops it:
-   - what stops [forwarding]: the [Apply_cont] of the handler names a
-     continuation, or reads a variable, that is bound again somewhere
-     in the body of the [Let_cont]; it names the continuation being
-     bound; the continuation is an exception handler;
-   - a continuation with parameters;
-   - a handler that gives kinds of parameters: one that has no
-     parameters and gives a kind never runs
-     (FlambdaControlFlowSpec.apply_cont_value), so an application of it
-     is undefined, and the [Apply_cont] put in its place might not be;
-   - a trap action, on the application or on the [Apply_cont] of the
-     handler. (A goto arm of a [Switch] takes the [Apply_cont] of a
-     handler with its trap action in Simplify, and in
-     FlambdaForwardSpec.forward_arm; not here);
-   - recursive continuations are not forwarded, and an [Apply] that
-     returns to a continuation still does;
-   - the bodies of code are not gone into
-     (FlambdaNormaliseSpec.rewrite_code takes the pass there).
-
-   The tests of [forwarding] are on the syntax
-   ([FlambdaForwardSpec.binds_cont], FlambdaParamAliasesSpec.binds_var)
-   and may say that a name is bound again when it is not, never the
-   reverse; an application is then left that could have gone on.
-
-   Renaming: the functions here compare names by equality only and bind
-   none, so the pass commutes with a renaming
-   (FlambdaValidatorEquivarianceProofs.v).
-
-   The proofs are in FlambdaForwardJumpsProofs.v, which needs no
-   review. *)
+   The pass commutes with renaming ([forward_jumps_equivariant_statement],
+   validation/names/FlambdaValidatorEquivarianceSpec.v). *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -124,10 +64,9 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaSemanticsSpec
   FlambdaNormaliseSpec FlambdaForwardSpec.
 Import ListNotations.
 
-(* The entry of [k] among the continuations in scope: that of
-   [forwarding], for a continuation of no parameters whose handler
-   gives no kinds. [handler] is the handler once the pass has been
-   through it, and [body] the body of the [Let_cont] of [k]. *)
+(* The entry of [k] among the continuations in scope: that of [forwarding]
+   if [k] has no parameters and its handler gives no kinds, else [None].
+   [handler] is the handler after the pass, and [body] is the scope of [k]. *)
 Definition jump_entry (k : continuation) (params : list variable)
     (metadata : handler_metadata) (handler body : expr)
     : option (list variable * apply_cont) :=

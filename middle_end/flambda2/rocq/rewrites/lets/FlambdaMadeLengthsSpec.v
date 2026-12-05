@@ -25,76 +25,33 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* The length of a mutable array that a [Let] in scope has made: a
-   normalisation that is an equivalence.
+(* Folding the length of a mutable array that a [Let] in scope has made.
 
    This file is to be reviewed: [fold_made_lengths] and
    [lengths_knowing], which are extracted and run by the validation of
    middle_end/flambda2/tests/semantics/, and the statements.
 
-   The sharing of primitives of FlambdaCseSpec.v knows, under a [Let]
-   of a variable to [Make_mutable_array], that the variable holds the
-   array which that allocation made of its arguments
-   (FlambdaCseSpec.array_made_under_let), and makes a later [Let] of the length
-   of that variable, at any length kind, a [Let] of the number of
-   those arguments (FlambdaCseSpec.made_length_named). The elements of
-   such an array may be written; its length does not change
+   Where the sharing of primitives of FlambdaCseSpec.v still knows of a
+   mutable array made by a [Let], it can fold a later [Let] of its length,
+   at any length kind, to the number of arguments of the allocation, if that
+   number fits in a tagged immediate (FlambdaCseSpec.made_length_named). The
+   elements of such an array may be written, but its length does not change
    (FlambdaHeapLawsSpec.array_length_known_statement).
 
-   [fold_made_lengths] is that rule alone. It is the traversal of
-   FlambdaCseSpec.share_primitives_knowing, but for the one case said
-   below, with only the arrays that [Let]s in scope have made kept as
-   known, and only a [Let] of the length of one rewritten. No
-   primitive is shared and no allocation is touched. What is known of
-   a variable, and what mentions it in an argument, is forgotten
-   under a binder of it (FlambdaCseSpec.forget_computed); a handler
-   of a non-recursive continuation is gone into, with what is known
-   where it is defined; the handlers of recursive ones and the bodies
-   of code are left as they are. So nothing is known of an array that
-   no [Let] in scope makes: of a parameter, of what a call returns,
-   of what is read from a block or from a closure.
+   [fold_made_lengths] applies that rule alone. It follows the traversal of
+   FlambdaCseSpec.share_primitives_knowing, which forgets under a binder
+   what mentions the variable bound, but unlike that traversal it leaves the
+   handlers of recursive continuations as they are. So it does not fold the
+   length that a loop takes of an array made before the loop.
 
-   The one case is the handlers of recursive continuations. The
-   sharing of primitives goes into each of them with what is known
-   where the [Let_cont] is, less what mentions the parameters of the
-   handler; this rule leaves them. So it does not make a constant of
-   the length that a loop takes of an array which a [Let] made before
-   the loop.
+   The rounds of the term after Simplify apply this rule without sharing
+   primitives (FlambdaValidateSpec.normalise_expr_after), so that where the
+   validation inlines a call in both terms, both can fold the same length.
 
-   It is for the rounds of the term after Simplify
-   (FlambdaValidateSpec.normalise_expr_after), which do not share
-   primitives; those of the term before do. Where the validation
-   inlines a call in the two terms, the rounds of the term before make
-   the length of an array made at the call its constant, and then fold
-   the comparisons on it and the arms that those decide; the rounds of
-   the term after must do the same, or the two terms no longer meet.
-   Nothing else of the sharing is applied to the term after in its
-   rounds.
-
-   The result is equivalent to the term
-   ([fold_made_lengths_equivalent_statement]), which is what a rewrite
-   of the term after Simplify owes. Why it holds is in what it means
-   for an entry of an allocation to hold
-   (FlambdaCseSpec.array_made_holds): the variable is bound, where the
-   term runs, to what the allocation gave on as many values as it had
-   arguments, in a heap that the one it left has evolved to. The
-   length of that array has a value there, at any length kind,
-   exactly where that number is a tagged immediate, and the value is
-   that number (FlambdaPrimitiveSpec.array_length_of makes the test
-   that FlambdaCseSpec.made_length_named makes). So the [Let] of the
-   length and the [Let] of the constant bind the same value and go on
-   with the same heap and the same read record: the constant is not
-   put where the length had no value.
-
-   The rule commutes with the renamings of FlambdaNominalSpec.v, what
-   it knows being renamed with the term
-   ([lengths_knowing_equivariant_statement],
-   [fold_made_lengths_equivariant_statement]): it compares variables
-   for equality and makes no name. It keeps scope
-   (FlambdaKeepsScopeSpec.fold_made_lengths_keeps_scope_statement).
-
-   The proofs are in FlambdaMadeLengthsProofs.v, which needs no
-   review. *)
+   The rule gives an equivalent term, commutes with renaming and keeps scope
+   (FlambdaKeepsScopeSpec.fold_made_lengths_keeps_scope_statement). The
+   README.md of middle_end/flambda2/rocq/ explains these terms and the term
+   after. The proofs are in FlambdaMadeLengthsProofs.v. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -102,10 +59,9 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaSemanticsSpec
   FlambdaNormaliseSpec FlambdaNominalSpec FlambdaCseSpec.
 Import ListNotations.
 
-(* What is known is a list of FlambdaCseSpec.computed in which every
-   entry is of the allocation of a mutable array: the traversal starts
-   from nothing and adds what FlambdaCseSpec.array_made_under_let
-   gives. *)
+(* When [fold_made_lengths] calls [lengths_knowing], [known] starts empty,
+   and the traversal adds to it only allocations of mutable arrays
+   (FlambdaCseSpec.array_made_under_let). *)
 Fixpoint lengths_knowing (known : computed) (e : expr) : expr :=
   match e with
   | Let x kind d body =>

@@ -26,39 +26,30 @@
  ******************************************************************************)
 
 
-(* Removing continuations that are not used: a normalisation that is an
-   equivalence.
+(* Removing unused continuations preserves the behaviours of an expression.
 
    This file is to be reviewed: [remove_unused_conts] and [cont_free_b],
    which are extracted and run by the validation of
    middle_end/flambda2/tests/semantics/, and the statement.
 
-   Simplify deletes a continuation that nothing applies
-   ([Simplify_let_cont_expr]: a handler with no uses is not rebuilt). A
-   match whose scrutinee becomes known, by inlining for one, leaves the
-   continuations of the arms that are not taken in that state: the
-   [Switch] is folded to one arm and the others are applied by nothing.
+   Simplify deletes a continuation that nothing applies: a handler with no
+   uses is not rebuilt (simplify/simplify_let_cont_expr.ml). This happens,
+   for example, when a [Switch] whose scrutinee becomes known is folded to
+   one arm, so that nothing applies the continuations of the other arms.
 
-   [remove_unused_conts] removes a non-recursive [Let_cont] whose
-   continuation is not free in its body, once the unused continuations
-   of the body have themselves been removed, so that a continuation used
-   only by the handler of an unused one goes too. It goes into the
-   handlers of the non-recursive continuations that stay; recursive
-   [Let_cont]s are kept, their handlers as they are, and the bodies of
-   code are not gone into (FlambdaNormaliseSpec.rewrite_code takes the
-   pass there).
+   [remove_unused_conts] first rewrites the body of a non-recursive
+   [Let_cont]. It drops the binding if [cont_free_b] returns false for
+   its continuation in the rewritten body. Dropping a handler can remove
+   the last use of another continuation. The pass rewrites the handlers
+   of the non-recursive bindings it keeps. At a recursive [Let_cont], it
+   rewrites the body and leaves the handlers unchanged. It does not enter
+   code bodies; [rewrite_code] (FlambdaNormaliseSpec.v) applies it there.
 
-   [cont_free_b] is the test. It may say that a continuation is free
-   when it is not (it does not look at whether a recursive [Let_cont]
-   binds the name), never the reverse.
-
-   The result is equivalent to the term
-   ([remove_unused_conts_equivalent_statement]), by
-   FlambdaNominalSpec.unused_let_cont_statement at each [Let_cont]
-   removed, so the pass may be applied on both sides of the comparison.
-
-   The proofs are in FlambdaUnusedContsProofs.v, which needs no
-   review. *)
+   [remove_unused_conts_equivalent_statement] says that the result is
+   equivalent to the term, so the pass may be applied to both terms that
+   the validation compares. The proofs are in FlambdaUnusedContsProofs.v.
+   The README.md of middle_end/flambda2/rocq/ explains the terms
+   normalisation and equivalent. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -66,7 +57,9 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec.
 From OxCamlFlambda2 Require Import FlambdaSemanticsSpec.
 Import ListNotations.
 
-(* Whether a continuation may be free in an expression. *)
+(* Whether a continuation may be free in an expression. The test may answer
+   true where the continuation is not free, since it does not check whether
+   a recursive [Let_cont] binds it, but never false where it is free. *)
 Fixpoint cont_free_b (k : continuation) (e : expr) : bool :=
   match e with
   | Let _ _ _ body | Let_set_of_closures _ _ _ body | Let_static _ body =>

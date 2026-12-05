@@ -25,8 +25,9 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* A test against zero of the result of a three-way comparison becomes
-   the comparison of the two operands: a normalisation that refines.
+(* A pass that recovers integer comparisons from tests against zero.
+   A test against zero of the tagged result of a three-way comparison
+   becomes the comparison of its operands: a normalisation that refines.
 
    This file is to be reviewed: [recover_known_comparisons] and what it
    is made of, which are extracted and run by the validation of
@@ -34,101 +35,30 @@
    (FlambdaValidateSpec.normalise_expr_before); the table
    [against_zero], against the compiler's; and the statements.
 
-   What the source has. [compare a b < 0], [compare a b = 0], and the
-   first test of a [match] on [compare a b], reach Simplify as three
-   primitives: [Int_comp kind (Yielding_int_like_compare_functions s)]
-   of the two operands, whose result is the naked immediate -1, 0 or 1;
-   [Tag_immediate] of that; and a comparison of the tagged result with
-   the tagged immediate 0, which is [Int_comp] at the tagged immediates
-   yielding a boolean, or [Phys_equal], the form that [=] and [<>] at
-   type [int] take (FlambdaPrimitiveSpec.v, at [eval_phys_equal]). The
-   kind is that of the integers compared: tagged immediates for [int],
-   and the naked numbers for the boxed integers, once they are unboxed.
+   In the source, [compare a b < 0] or [compare a b = 0] reaches Simplify
+   as a three-way [Int_comp kind (Yielding_int_like_compare_functions s)]
+   of the operands, whose naked result -1, 0 or 1 is tagged by
+   [Tag_immediate] and then tested against the tagged immediate 0 by
+   [Int_comp] or, for equality, by [Phys_equal]. Simplify makes the test a
+   comparison of the operands, from what its environment records for
+   common subexpression elimination
+   ([Simplify_binary_primitive.recover_comparison_primitive],
+   [Downwards_env.find_comparison_result], [Comparison_result.create]; in
+   middle_end/flambda2/simplify/, files simplify_binary_primitive.ml and
+   comparison_result.ml).
 
-   What Simplify does. It makes the third primitive a comparison of the
-   two operands themselves, at their kind:
-   [Simplify_binary_primitive.recover_comparison_primitive]
-   (middle_end/flambda2/simplify/simplify_binary_primitive.ml), which
-   [simplify_binary_primitive] applies to every binary primitive before
-   anything else. That function looks at [Phys_equal] and at [Int_comp]
-   on tagged immediates yielding a boolean, where one argument is the
-   constant tagged immediate 0 and the other a variable for which the
-   environment has a comparison result
-   ([Downwards_env.find_comparison_result]). The environment records
-   one where a primitive is recorded for common subexpression
-   elimination ([Downwards_env.add_cse], with
-   [Comparison_result.create] of
-   middle_end/flambda2/simplify/comparison_result.ml): for a variable
-   bound to a three-way [Int_comp], its kind, its signedness and its
-   two arguments; and for a variable bound to [Tag_immediate] of such a
-   variable, the same, marked as tagged. The new comparison is given by
-   [Comparison_result.convert_result_compared_to_tagged_zero]. A test
-   with the zero on the left is taken the other way round ([Lt] for
-   [Gt], [Le] for [Ge]) before that table is applied. Once the test no
-   longer reads the tagged result, the three-way comparison and its
-   tagging go where nothing else uses them.
+   At a [Let] binding a shareable primitive, [computed_under_let] records
+   the variable, primitive and arguments in [computed] unless the variable
+   occurs among the arguments (FlambdaCseSpec.v). The pass rewrites
+   only the [Let] of the test; the [Let]s of the three-way comparison and
+   its tagging stay, for other rewrites to remove if unused. As in
+   FlambdaCseSpec.v, it forgets under a binder what mentions the bound
+   variable, and goes into the handlers of non-recursive continuations
+   but not into those of recursive ones or into code.
 
-   [recover_known_comparisons] does the same with what can be read off
-   the term. It keeps what FlambdaCseSpec.share_primitives_knowing
-   keeps: for a variable bound by a [Let] to a primitive that may be
-   shared, that primitive and its arguments ([computed]; [Int_comp] and
-   [Tag_immediate] may be shared). It looks through every entry for a
-   variable and not at the first only ([first_known]), so that it does
-   not rest on there being one entry for each variable. A [Let] of a
-   primitive that tests two tagged immediates ([tested]), one being
-   the constant 0 and the other
-   a variable known to hold [Tag_immediate] of a variable known to hold
-   a three-way [Int_comp] ([compared]), becomes a [Let] of the
-   comparison that [against_zero] gives, at the kind of the three-way
-   comparison and applied to its arguments ([recover_comparison]).
-   Nothing else is rewritten, and the [Let]s of the three-way
-   comparison and of its tagging stay: the validation has other
-   rewrites that remove a [Let] that nothing uses. As in
-   FlambdaCseSpec.v, which this file follows: what is known of a
-   variable, and what mentions it in an argument, is forgotten under a
-   binder of it, so that the operands are what they were where the
-   comparison is put; a handler of a non-recursive continuation is
-   gone into, with what is known where it is defined; the handlers of
-   recursive ones and the bodies of code are left as they are, for the
-   validation to take the pass into them as it does the other rewrites
-   of a round.
-
-   [against_zero] is the compiler's table, case for case. The test
-   [c] is of the tagged result [r] against 0, [r] being -1, 0 or 1 as
-   the first operand is less than, equal to or greater than the second
-   in the reading [s]:
-   - [r = 0] is that the operands are equal, and [r <> 0] that they are
-     not;
-   - a signed [r < 0], [r > 0], [r <= 0], [r >= 0] is the same
-     comparison of the operands in the reading [s];
-   - an unsigned [r > 0] is [r <> 0], as no unsigned integer is below
-     0, so it is that the operands are not equal; an unsigned [r <= 0]
-     is [r = 0], that they are equal;
-   - an unsigned [r < 0] is never true and an unsigned [r >= 0] always:
-     the compiler leaves those two as they are, and so does this file.
-
-   Why it is sound. Where the test has a value, the variable it reads
-   has the value that [Tag_immediate] gave of the result of the
-   three-way comparison, so that comparison had a value on the values
-   that its arguments still have: two integers of its kind, in range.
-   The new comparison has a value on them, and it is the boolean of the
-   test by the table. For the two cases of equality, two integers in
-   the range of a kind that have the same unsigned reading are the
-   same.
-
-   The result refines the term
-   ([recover_known_comparisons_refines_statement]). It is not claimed
-   to be equivalent to it, though it most likely is; a refinement is
-   what the term before Simplify needs.
-
-   The pass commutes with the renamings of FlambdaNominalSpec.v, what
-   it knows being renamed with the term
-   ([recover_comparisons_knowing_equivariant_statement]): it compares
-   variables for equality and makes no name.
-
-   The proofs are in FlambdaRecoverComparisonProofs.v, which needs no
-   review. That the pass keeps scope is stated in
-   FlambdaRecoverComparisonScopeSpec.v. *)
+   The statements say that the result refines the term and that the pass
+   commutes with renaming; FlambdaRecoverComparisonScopeSpec.v states that
+   it keeps scope. The README.md of middle_end/flambda2/rocq/ explains them. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -142,10 +72,9 @@ Import ListNotations.
 (* What is known of a variable                                              *)
 (* ======================================================================== *)
 
-(* The first answer that [f] gives of an entry of what is known. What
-   is known may have several entries for one variable; every one that
-   this file reads holds where the pass runs
-   (FlambdaRecoverComparisonProofs.comparisons_hold), so any will do. *)
+(* The first answer that [f] gives on the entries of [known]. A variable
+   may have several entries; every entry that this file reads holds where
+   the pass runs (FlambdaRecoverComparisonProofs.comparisons_hold). *)
 Fixpoint first_known {A : Type}
     (f : variable * (prim * list simple) -> option A) (known : computed)
     : option A :=
@@ -162,8 +91,8 @@ Fixpoint first_known {A : Type}
    how they are read, and the arguments of the comparison. *)
 Definition comparison : Type := standard_int * signedness * list simple.
 
-(* An entry that says that [u] holds the result of a three-way
-   comparison: that comparison. *)
+(* The three-way comparison that [entry] says [u] holds the result of, if
+   any. *)
 Definition comparison_held (u : variable)
     (entry : variable * (prim * list simple)) : option comparison :=
   match entry with
@@ -174,9 +103,9 @@ Definition comparison_held (u : variable)
   | _ => None
   end.
 
-(* An entry that says that [t] holds [Tag_immediate] of a variable,
-   where that variable is known to hold the result of a three-way
-   comparison: that comparison. *)
+(* If [entry] says that [t] holds [Tag_immediate] of a variable [u], the
+   three-way comparison that [known] says [u] holds the result of, if
+   any. *)
 Definition tagged_comparison_held (known : computed) (t : variable)
     (entry : variable * (prim * list simple)) : option comparison :=
   match entry with
@@ -185,8 +114,8 @@ Definition tagged_comparison_held (known : computed) (t : variable)
   | _ => None
   end.
 
-(* A simple that is a variable known to hold the tagged result of a
-   three-way comparison: that comparison. *)
+(* If [tagged] is a variable, the three-way comparison that [known] says
+   it holds the tagged result of, if any. *)
 Definition compared (known : computed) (tagged : simple)
     : option comparison :=
   match tagged with
@@ -198,17 +127,16 @@ Definition compared (known : computed) (tagged : simple)
 (* The test, and the comparison it becomes                                  *)
 (* ======================================================================== *)
 
-(* The constant tagged immediate 0. *)
+(* Whether [s] is the constant tagged immediate 0. *)
 Definition is_tagged_zero (s : simple) : bool :=
   match s with
   | Const (Tagged_immediate i) => Z.eqb i 0
   | _ => false
   end.
 
-(* The comparison that a primitive makes of two tagged immediates, to
-   yield a boolean: [Phys_equal], which on two tagged immediates is
-   whether they are the same integer, and [Int_comp] at the tagged
-   immediates. *)
+(* The comparison that [p] makes of two tagged immediates to yield a
+   boolean, if it makes one: [Phys_equal], which on tagged immediates
+   compares the integers, or [Int_comp] at the tagged immediates. *)
 Definition tested (p : prim) : option int_comparison :=
   match p with
   | Binary (Phys_equal Phys_eq) => Some Int_eq
@@ -228,8 +156,8 @@ Definition swap_comparison (c : int_comparison) : int_comparison :=
   | Int_ge s => Int_le s
   end.
 
-(* The comparison of the two operands that is the test [c] against 0 of
-   the result of comparing them three ways in the reading [s]
+(* The comparison of the two operands, if any, that amounts to the test
+   [c] against 0 of their three-way comparison of signedness [s]
    ([Comparison_result.convert_result_compared_to_tagged_zero]). *)
 Definition against_zero (s : signedness) (c : int_comparison)
     : option int_comparison :=
@@ -246,9 +174,9 @@ Definition against_zero (s : signedness) (c : int_comparison)
   | Int_ge Unsigned => None
   end.
 
-(* The test [c] of [tagged] against [zero], where [zero] is the
-   constant 0 and [tagged] is known to hold the tagged result of a
-   three-way comparison: the comparison of its operands. *)
+(* The comparison of the operands, if any, that amounts to the test [c]
+   of [tagged] against [zero], where [zero] is the constant 0 and [known]
+   says that [tagged] holds the tagged result of a three-way comparison. *)
 Definition recover_one_way (known : computed) (tagged zero : simple)
     (c : int_comparison) : option named :=
   if is_tagged_zero zero
@@ -264,8 +192,9 @@ Definition recover_one_way (known : computed) (tagged zero : simple)
     end
   else None.
 
-(* A test with the zero on the right, or else with the zero on the
-   left, which is the test the other way round with it on the right. *)
+(* For a test that [tested] recognises, [recover_one_way] with the zero
+   on the right, and else with the arguments and the test swapped; [d]
+   itself if neither answers or if [d] is not such a test. *)
 Definition recover_comparison (known : computed) (d : named) : named :=
   match d with
   | Prim p [arg1; arg2] =>
@@ -324,8 +253,7 @@ Definition recover_known_comparisons_refines_statement : Prop :=
 (* The pass commutes with renaming                                          *)
 (* ======================================================================== *)
 
-(* What is known is renamed with the term
-   (FlambdaCseSpec.rename_computed). *)
+(* [known] is renamed with the term (FlambdaCseSpec.rename_computed). *)
 Definition recover_comparisons_knowing_equivariant_statement : Prop :=
   ∀ (r : renaming) (known : computed) (e : expr),
     recover_comparisons_knowing (rename_computed r known) (rename_expr r e)
