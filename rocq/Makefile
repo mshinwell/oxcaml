@@ -545,6 +545,8 @@ FLAMBDA2 := $(addprefix $(FLAMBDA2_DIR)/, \
   nominal/FlambdaStaticNamesPrimitiveSpec.v \
   nominal/FlambdaStaticNamesProofs.v \
   nominal/FlambdaStaticNamesSpec.v \
+  nominal/FlambdaStaticNamesStackProofs.v \
+  nominal/FlambdaStaticNamesStackSpec.v \
   nominal/FlambdaStaticNamesVariantProofs.v \
   nominal/FlambdaStaticNamesVariantSpec.v \
   semantics/FlambdaStaticProofs.v \
@@ -699,6 +701,8 @@ FLAMBDA2_TYPES := $(addprefix $(FLAMBDA2_DIR)/, \
   types/naive/FlambdaAliasesProofs.v \
   types/naive/FlambdaAliasesSpec.v \
   types/env/FlambdaBindingTime.v \
+  types/env/FlambdaCodeAgeRelabelProofs.v \
+  types/env/FlambdaCodeAgeRelabelSpec.v \
   types/env/FlambdaCodeAgeRelation.v \
   types/env/FlambdaCodeAgeRelationProofs.v \
   types/env/FlambdaCodeAgeRelationSpec.v \
