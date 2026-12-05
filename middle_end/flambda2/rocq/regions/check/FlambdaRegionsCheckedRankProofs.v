@@ -261,7 +261,7 @@ Proof.
   apply (rank_inj open); [ exact Hlive | ]. rewrite rank_shorter. lia.
 Qed.
 
-(* A dead lifetime says nothing. *)
+(* Of a dead lifetime, [region_place] gives no place. *)
 Lemma region_place_none (opens : list variable) :
   ∀ (ms : list mark) (above : option symbol) (r : variable),
     position r opens = None -> region_place opens ms above r = None.

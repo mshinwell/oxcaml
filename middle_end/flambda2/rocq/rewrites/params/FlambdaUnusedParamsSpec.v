@@ -52,8 +52,10 @@
    ([drop_unused_params_refines_statement]) but need not be equivalent to
    it, as a removed argument is no longer evaluated: a term that is
    undefined because a variable there has no value may become defined. So
-   the pass is for the term before. README.md of middle_end/flambda2/rocq/
-   explains these terms. The proofs are in FlambdaUnusedParamsProofs.v. *)
+   the pass is for the term before. [drop_unused_params_equivariant_statement]
+   (validation/names/FlambdaValidatorEquivarianceSpec.v) says that the pass
+   commutes with renaming. README.md of middle_end/flambda2/rocq/ explains
+   these terms. The proofs are in FlambdaUnusedParamsProofs.v. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.

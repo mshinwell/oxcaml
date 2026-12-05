@@ -1900,7 +1900,7 @@ Module Analysis.
   Arguments canonical_definitions_at_normal_mode {A} _.
   Arguments external_ids {A} _.
 
-  (* The analysis that says nothing: that of a join of no environment. *)
+  (* The empty analysis: that of a join of no environment. *)
   Definition empty {A : Type} : t A :=
     {| definitions_in_joined_envs := [];
        canonical_definitions_at_normal_mode := [];

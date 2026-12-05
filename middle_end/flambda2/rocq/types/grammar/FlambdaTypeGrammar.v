@@ -1409,10 +1409,10 @@ Definition unknown_from_shape (shape : block_shape) (index : nat)
     : option flambda_type :=
   option_map unknown (block_shape_element_kind shape index).
 
-(* [More_type_creators.unknown_with_subkind], at the subkind of a
-   kind that says nothing ([Flambda_kind.With_subkind.anything]),
+(* [More_type_creators.unknown_with_subkind], at the subkind that
+   excludes no value of its kind ([Flambda_kind.With_subkind.anything]),
    which is all that the model has. At the kind of values that is not
-   [unknown Value] but a head that says nothing: a value that is not
+   [unknown Value] but a head that excludes no value: a value that is not
    null, of which nothing is known, or null. The two have the same
    values. The compiler gives a smaller type for a subkind that says
    more (a value that is not null, a boxed number, a variant with

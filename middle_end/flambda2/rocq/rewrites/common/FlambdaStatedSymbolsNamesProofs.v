@@ -35,7 +35,7 @@
    (FlambdaStatedSymbolsSpec.symbols_stated) is the same list on both
    sides of each law. What a group of static bindings adds to it reads
    the fields that are symbols or tagged immediates, which a renaming
-   leaves as they are, and says nothing of a field that is a variable,
+   leaves as they are, and records nothing of a field that is a variable,
    renamed or not. *)
 
 From Stdlib Require Import ZArith List Bool.

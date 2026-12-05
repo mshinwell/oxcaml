@@ -980,9 +980,10 @@ Proof.
        valuation tenv t v Hgen Hsat I).
 Qed.
 
-(* A prover made with [Provers.gen_value_to_proof] or
-   [Provers.gen_value_to_meet] says nothing of a value that is poison,
-   whatever the prover on heads. *)
+(* A prover made with [Provers.gen_value_to_proof] does not answer
+   [Proved], and one made with [Provers.gen_value_to_meet] does not answer
+   [Known_result], on a type that a value that is poison has, whatever the
+   prover on heads. *)
 Lemma gen_value_to_proof_silent {A : Type}
     (prove_gen :
       Typing_env.t -> head_of_kind_value_non_null
@@ -4890,8 +4891,8 @@ Theorem prove_physical_equality_sound
   : prove_physical_equality_sound_statement.
 Proof. exact prove_physical_equality_sound_proof. Qed.
 
-(* A value that [Phys_equal] reads as a tagged immediate is that
-   constant. *)
+(* A value to which [Phys_equal] gives the reading of a tagged immediate
+   is that constant. *)
 Lemma tagged_immediate_of_int (v : value) (a : Z) :
   int_of_value Standard_tagged_immediate v = Some a ->
   v = Value_const (Tagged_immediate a).

@@ -3181,7 +3181,7 @@ Theorem n_way_join_is_null_is_sound :
 Proof.
   intros s s' heads is_null Hvalid Hwf Hkinded Hdistinct Hargs Hstep.
   unfold n_way_join_is_null in Hstep.
-  (* The answer that says nothing. *)
+  (* The answer that gives no information. *)
   assert (Hnone :
     ∀ s1 : state,
       state_valid s1 -> grows s s1 -> (state_kinded s -> state_kinded s1) ->
@@ -6640,7 +6640,7 @@ Proof.
   destruct heads as [ | [first_id first_head] other_heads];
     [ discriminate | ].
   set (heads := (first_id, first_head) :: other_heads) in *.
-  (* The answer that says nothing. *)
+  (* The answer that gives no information. *)
   assert (Hunknown :
     ∀ s1 : state,
       state_valid s1 -> grows s s1 -> (state_kinded s -> state_kinded s1) ->

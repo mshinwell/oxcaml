@@ -1486,9 +1486,9 @@ Proof. no. Qed.
 (* Two types that the creation functions of the compiler do not make,
    and what the meaning says of them (see the header of the Spec, on
    what the operations rely on). A product wider than the size of its
-   index says nothing of a field that a block has not: a block of two
-   fields has the type of the blocks of at least two fields whose third
-   field has no value. And a mixed record with no flat suffix is a
+   index puts no condition on a field that a block does not have: a block
+   of two fields has the type of the blocks of at least two fields whose
+   third field has no value. And a mixed record with no flat suffix is a
    block of values. *)
 Example wide_product_has
   : has (Value_symbol a_block)
@@ -1697,9 +1697,9 @@ Example at_least_other_value_slot_has_not
            [(other_value_slot, unknown Value)] Alloc_mode.Heap).
 Proof. no. Qed.
 
-(* A function type of a function that the set has not says nothing. The
-   type below is what the n-way join of the compiler made, before
-   f489f9445e, of a set
+(* A function type of a function that the set does not have puts no
+   condition on the closures of the set. The type below is what the
+   n-way join of the compiler made, before f489f9445e, of a set
    with the one function at the slot of the closure and of a set with
    a second function too: at least the first function, and the code of
    both (see the header of the Spec, on products). The closure of the
@@ -1737,7 +1737,7 @@ Proof. no. Qed.
    exactly a closure at the same slot with a known code, the n-way
    join gave the second: at least the value slot, and that code. The
    closure has the first and not the second, its code being another.
-   Both joins now give a type that says nothing of the code. *)
+   Both joins now give a type that puts no condition on the code. *)
 Definition closure_of_unknown_code : flambda_type :=
   at_least_this_closure unnamed_function_slot [] []
     [(a_value_slot, unknown Value)] Alloc_mode.Heap.

@@ -77,7 +77,7 @@ Lemma values_of_subkinds_no_values (statics : static_env)
   values_of_subkinds statics [] sks = true.
 Proof. destruct sks; reflexivity. Qed.
 
-(* A subkind that says nothing is one that every value is of. *)
+(* A subkind of which [says_nothing] holds is one that every value is of. *)
 Lemma says_nothing_any (statics : static_env) (nullable : bool) (sk : subkind)
     (v : value) :
   says_nothing nullable sk = true -> subkind_at statics nullable sk v = true.

@@ -189,8 +189,8 @@
      [n_way_join_generic_product] does for the closures and the value
      slots, and as the binary join does ([join_closures_entry] in
      meet_and_join.ml).
-   - [n_way_join_function_types_before_fix]: the same part as it was
-     before the change. For each function slot that some entry has a
+   - [n_way_join_function_types_before_fix]: another definition of the
+     same part. For each function slot that some entry has a
      function type for, it joins the function types of the entries that
      have one. An entry that has none for the slot is left out of that
      join: it is not taken to say that the code is unknown. It is not
@@ -208,9 +208,8 @@
 
    [Expanded_type], the type of expanded types and its creation
    functions, is that of the file of [Expand_head]
-   (FlambdaExpandHead.v). It is given a name in this file too, where
-   this file had a copy of it before that file could be imported, so
-   that what is written against this file reads as it did. *)
+   (FlambdaExpandHead.v). It is given a name in this file too, so that
+   what is written against this file can name it through this file. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlOption.

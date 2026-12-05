@@ -773,7 +773,7 @@ End Switches.
    FlambdaEquivarianceTactic.v, for a rewrite [f] that the section
    takes with its law. The law of [rewrite_code_body] is stated, and
    is then a hint for the law of [rewrite_code]: the tactic cannot
-   read it from the type of [rewrite_code_body], which says nothing
+   read it from the type of [rewrite_code_body], which states no law
    of [f]. *)
 Section Rewrite_code.
 

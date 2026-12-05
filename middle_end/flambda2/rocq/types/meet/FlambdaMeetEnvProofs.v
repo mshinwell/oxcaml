@@ -84,9 +84,9 @@ Abbreviation meet_env_sound := meet_env_sound_for.
 (* From one environment to another that has the same names                  *)
 (* ======================================================================== *)
 
-(* A type that fits an environment fits another in which the variables
-   that were bound are bound and every simple has the kinds that it
-   had. *)
+(* If [type_fits] holds of a type in an environment, it holds in another
+   in which the variables that were bound are bound and every simple has
+   the kinds that it had. *)
 Lemma type_fits_kept (tenv tenv' : Typing_env.t) (ty : flambda_type) :
   (∀ x : variable,
      Typing_env.mem None tenv (Name_var x) = true ->
@@ -433,9 +433,11 @@ Proof.
   exact (proj2 (replace_equation_simple_of_kind tenv n ty s kind0 Hkind) Hs).
 Qed.
 
-(* An environment that fits, with the new type for the name, fits: if
-   the type fits, is not obviously bottom nor obviously unknown, and is
-   not an alias unless the name is not canonical. *)
+(* If [typing_env_fits] holds of an environment, it holds after the new
+   type for the name replaces the old one, provided that [type_fits] holds
+   of the type in the environment, the type is not obviously bottom nor
+   obviously unknown, and it is not an alias unless the name is not
+   canonical. *)
 Lemma replace_equation_fits :
   typing_env_fits tenv ->
   type_fits tenv ty ->
@@ -828,7 +830,8 @@ Proof.
   intros n k Hin. rewrite create_const_equation_names in Hin. destruct Hin.
 Qed.
 
-(* The type that an environment that fits answers for a name fits. *)
+(* If [typing_env_fits] holds of an environment, [type_fits] holds of the
+   type that it answers for a name. *)
 Lemma find_type_fits (tenv : Typing_env.t) (n : name)
     (kind : option flambda_kind) (ty : flambda_type) :
   typing_env_fits tenv ->

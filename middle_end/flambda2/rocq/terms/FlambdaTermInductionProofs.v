@@ -29,7 +29,7 @@
 
    [expr] is defined with three other types (handlers, static bindings
    and code), and holds lists of them. The principle that Rocq derives
-   for it says nothing of what is inside a handler or inside a list, so
+   for it gives no hypothesis on what is inside a handler or inside a list, so
    a proof by induction on a term is written in the tree as a
    [Fixpoint] over the four types, with an induction of its own for
    each list. The two principles here do that once.

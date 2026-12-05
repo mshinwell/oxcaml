@@ -1775,12 +1775,11 @@ Proof.
   simpl. rewrite Hvs. destruct (eval_prim statics p vs); reflexivity.
 Qed.
 
-(* The step of a [Let] by [eval_named] and with the heap as it came, as
-   it was before a state had a heap: of anything but a primitive of the
-   heap, where no location is among the values of the arguments of a
-   primitive. A proof about states that hold no location (the values of
-   the two runs are related by a relation that has no case for one)
-   steps a [Let] by this. *)
+(* The step of a [Let] by [eval_named] and with the heap as it came: of
+   anything but a primitive of the heap, where no location is among the
+   values of the arguments of a primitive. A proof about states that
+   hold no location (the values of the two runs are related by a
+   relation that has no case for one) steps a [Let] by this. *)
 Lemma step_let_eval (x : variable) (kind : flambda_kind) (d : named)
     (body : expr) (vars : env) (conts : cont_env) (statics : static_env)
     (hp : heap) (rd : read_record) :
@@ -4577,7 +4576,8 @@ Section Values_all.
 Variable P : value -> Prop.
 
 (* For a [P] that holds of every constant and of every symbol, the
-   values of the simples read under an environment satisfy it. *)
+   values that [eval_simple] gives the simples under an environment
+   satisfy it if the values of the environment do. *)
 Lemma eval_simple_values_all (vars : env) (s : simple) (v : value) :
   (∀ (not_a_variable : simple) (v' : value),
     eval_simple [] not_a_variable = Some v' -> P v') ->

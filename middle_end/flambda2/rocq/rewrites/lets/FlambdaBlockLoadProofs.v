@@ -418,7 +418,8 @@ Proof.
     rewrite Hblock_of in Hd. exact Hd.
 Qed.
 
-(* What [block_of] reads as a block is not a location. *)
+(* A value to which [block_of] gives the reading of a block is not a
+   location. *)
 Lemma block_of_no_location (statics : static_env) (v : value)
     (block : Z * list value) :
   block_of statics v = Some block -> ∀ l : location, Value_location l ∉ [v].

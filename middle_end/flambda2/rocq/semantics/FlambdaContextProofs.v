@@ -1406,8 +1406,8 @@ Hypothesis inv_step :
    The second is for [transfer], which goes through states that no run
    of the two whole states need reach: an expression of one side under
    the environments of the other. A step keeps [inv] along a run, which
-   says nothing of such a state; [inv] of it comes from [inv] of the
-   state with the corresponding expression, which a run does reach. *)
+   need not pass through such a state; [inv] of it comes from [inv] of
+   the state with the corresponding expression, which a run does reach. *)
 Variable forwards backwards
   : list variable -> handler_metadata -> env -> expr -> expr -> Prop.
 

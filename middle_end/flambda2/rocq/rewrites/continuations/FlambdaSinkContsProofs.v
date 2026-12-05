@@ -97,8 +97,8 @@ Proof.
   - rewrite !resolve_other by exact Hne. apply Same_matches.
 Qed.
 
-(* A variable that is not a parameter is bound after the parameters as it
-   was before. *)
+(* Binding the parameters does not change the lookup of a variable that
+   is not a parameter. *)
 Lemma lookup_bind_params_other (params : list variable) :
   ∀ (vs : list value) (vars bound : env) (x : variable),
     bind_params params vs vars = Some bound ->

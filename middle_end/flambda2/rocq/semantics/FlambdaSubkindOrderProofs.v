@@ -457,8 +457,8 @@ Proof.
   destruct na, nb, nc; cbn in Hn, Hn' |- *; congruence.
 Qed.
 
-(* Of what says nothing, only what says nothing says no more; and
-   anything says at least as much as it. *)
+(* If [says_nothing] holds of [b], it holds of every subkind that says no
+   more than [b]; and anything says at least as much as [b]. *)
 Lemma says_nothing_only (b c : param_subkind) :
   says_nothing (fst b) (snd b) = true ->
   param_says_at_least b c = true ->

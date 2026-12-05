@@ -210,12 +210,10 @@ Lemma twin_blame_renamed : equivariance_of twin_blame.
 Proof. equivariance. Qed.
 #[local] Hint Rewrite twin_blame_renamed : equivariance.
 
-(* [twin_settle] is proved by hand, as it was before the tactic: by
-   the tactic it was the costliest proof of the file. It goes by
-   cases on the answers of [twin_blame] and of [blame] at empty
-   states, and goes on at the positions pruned by a list that it has
-   taken apart, or by the origins of one: the two lemmas before it
-   are of [twin_origin]. *)
+(* [twin_settle] is proved by hand. It goes by cases on the answers of
+   [twin_blame] and of [blame] at empty states, and goes on at the
+   positions pruned by a list that it has taken apart, or by the origins
+   of one: the two lemmas before it are of [twin_origin]. *)
 Lemma twin_origin_renamed (r : renaming) (sites new : positions)
     (k : continuation) (u : nat) :
   twin_origin (rename_keyed r sites) (rename_keyed r new)

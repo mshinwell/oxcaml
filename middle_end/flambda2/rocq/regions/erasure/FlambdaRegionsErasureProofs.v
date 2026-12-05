@@ -93,14 +93,14 @@ Import ListNotations.
 (* FlambdaRegionsErasedProofs.region_extends is of two states that bind
    the same symbols. A local allocation binds new ones, and the end of
    a region unbinds some. What is related in the first state is
-   related in the second for the values of a set [G] that the second
-   state reads as the first does: a symbol of [G] that the first binds
-   is bound alike in the second, to something that holds values of
-   [G]; and a part of a partial application of [G] that the relation
-   asks in the second (one that may be evaluated, or a location) is
-   asked in the first, and is of [G]. The two heaps stay related
-   where a cell that is not dead in the second state is not dead in
-   the first, and holds values of [G]. *)
+   related in the second for the values of a set [G] to which the second
+   state gives the readings that the first gives: a symbol of [G] that
+   the first binds is bound alike in the second, to something that
+   holds values of [G]; and a part of a partial application of [G] that
+   the relation asks in the second (one that may be evaluated, or a
+   location) is asked in the first, and is of [G]. The two heaps stay
+   related where a cell that is not dead in the second state is not
+   dead in the first, and holds values of [G]. *)
 Section Transfer.
 
 Variable rs rs1 : region_state.

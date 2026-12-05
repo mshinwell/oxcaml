@@ -25,10 +25,7 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* Proofs about the types of FlambdaStateSpec.v. The induction on a
-   continuation was moved here, unchanged, from the prototype of the heap
-   (deprecated/heap-prototype/FlambdaHeapMachineProofs.v). No review
-   needed. *)
+(* Proofs about the types of FlambdaStateSpec.v. No review needed. *)
 
 From Stdlib Require Import List.
 From OxCamlStdlib Require Import OxCamlLogic.

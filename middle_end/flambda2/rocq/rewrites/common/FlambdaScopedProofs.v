@@ -32,11 +32,10 @@
    rewrite keeps scope (FlambdaValidatorEquivarianceSpec.keeps_scope) if,
    on a term whose code is closed, the code of its result is closed and
    every variable or continuation that is free in the result is free in
-   the term. It says nothing of symbols, code ids or slots. The
-   statements that say so of a rewrite are in Spec files of their own;
-   their proofs go by the relation [scoped] of this file, which holds
-   of a term and one that keeps its scope, and by a lemma for each form
-   of term.
+   the term. The statements that say so of a rewrite are in Spec files
+   of their own; their proofs go by the relation [scoped] of this file,
+   which holds of a term and one that keeps its scope, and by a lemma
+   for each form of term.
 
    What is here: lists of names; [scoped] and what it is for handlers,
    code, groups of static bindings and groups of handlers, with a lemma

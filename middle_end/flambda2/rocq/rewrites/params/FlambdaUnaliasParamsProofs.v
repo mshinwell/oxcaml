@@ -301,7 +301,8 @@ Definition given_is_stated (statics : static_env) (vars : env)
     eval_simple vars s = Some v ->
     value_at statics ps v = true.
 
-(* Every value is of what says nothing. *)
+(* Where [says_nothing_at] holds at a position, every value is of what the
+   list states there, if it states anything. *)
 Lemma says_nothing_given_is_stated (statics : static_env) (vars : env)
     (sks : list param_subkind) (i : nat) (s : simple) :
   says_nothing_at sks i = true -> given_is_stated statics vars sks i s.

@@ -432,9 +432,11 @@ Inductive aliased : fates -> expr -> expr -> Prop :=
     aliased K (Switch scrutinee arms) (Switch scrutinee arms)
   | Aliased_invalid (K : fates) : aliased K Invalid Invalid.
 
-(* The handlers of a recursive [Let_cont] of which nothing is said, one
-   with one: the same names, parameters and kinds, and expressions so
-   related. *)
+(* Two lists of handlers of a recursive [Let_cont] are related when they
+   are related one with one: each pair has the same names, parameters and
+   kinds, and expressions so related. The case of a recursive [Let_cont]
+   gives its own continuations the fates of [plain_fates], which state no
+   alias. *)
 Definition handlers_aliased (inside K : fates)
     (handlers handlers' : list (continuation * continuation_handler)) : Prop :=
   Forall2
@@ -679,8 +681,10 @@ Proof.
   - apply Return_at_aliased; [ exact Hno | ]. apply IHreturn_at, Hsame.
 Qed.
 
-(* The closures of the handlers of a recursive [Let_cont] of which
-   nothing is said, over continuations that are related. *)
+(* The closures of related handlers of a recursive [Let_cont], over
+   related continuations, are related continuations; the fates of the
+   handlers' own continuations are those of [plain_fates], which state no
+   alias. *)
 Lemma rec_conts_aliased (K : fates)
     (handlers handlers' : list (continuation * continuation_handler))
     (vars def_vars def_vars' : env) (def_conts def_conts' : cont_env) :
@@ -775,8 +779,8 @@ Definition result_aliased (result result' : step_result) : Prop :=
       result' = Step t1 ∧ run n t1 = Step t' ∧ state_aliased t t'
   end.
 
-(* The same full call, returning and raising to related continuations of
-   which nothing is said. *)
+(* The same full call gives related results when it returns and raises
+   to related continuations whose fates state no alias. *)
 Lemma call_code_aliased (closure : value) (c : code) (vs : list value)
     (args_arity return_arity : arity) (f_ret f_exn : fate)
     (return_to return_to' exn_to exn_to' : cont_value) (vars : env)
@@ -1027,8 +1031,8 @@ Proof.
       [ exact (IHreturn_at vs statics hp rd Hgiven) | exact I ].
 Qed.
 
-(* The same call, returning and raising to related continuations of
-   which nothing is said. *)
+(* The same call gives related results when it returns and raises to
+   related continuations whose fates state no alias. *)
 Lemma call_function_aliased (callee : value) (kind : call_kind)
     (vs : list value) (args_arity return_arity : arity) (f_ret f_exn : fate)
     (return_to return_to' exn_to exn_to' : cont_value) (vars : env)

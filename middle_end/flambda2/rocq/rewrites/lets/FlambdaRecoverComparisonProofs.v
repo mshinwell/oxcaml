@@ -30,7 +30,7 @@
    FlambdaCseProofs.v with an invariant of its own ([comparisons_hold]):
    of what is known, the pass reads the entries of two forms only, a
    three-way comparison and the tagging of a variable, and neither
-   reads a cell, so the invariant says nothing of the heap or of the
+   reads a cell, so the invariant is stated without the heap and the
    read record. The proof of the equivariance uses the lemmas of
    FlambdaCseProofs.v on the renaming of what is known. *)
 
@@ -163,8 +163,7 @@ Definition entry_holds (statics : static_env) (vars : env)
    said with [eval_prim] and has no heap: a primitive of the two forms
    reads no cell ([read_form_reads_no_cell]), so the machine runs it as
    [eval_named] has it (FlambdaSemanticsLawsProofs.exec_named_pure), and
-   its value on the same values does not change with the heap. Of the
-   other entries of what is known it says nothing. *)
+   its value on the same values does not change with the heap. *)
 Definition comparisons_hold (known : computed) (vars : env)
     (statics : static_env) : Prop :=
   ∀ entry : variable * (prim * list simple),

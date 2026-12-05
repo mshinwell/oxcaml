@@ -3726,8 +3726,9 @@ Qed.
 (* The meet with a shape                                                    *)
 (* ======================================================================== *)
 
-(* A type that says nothing or has no value is not an alias, and its
-   expansion says nothing or has no value. *)
+(* A type that is obviously unknown or obviously bottom
+   ([says_nothing_or_no_value]) is not an alias, and its expansion is
+   unknown or bottom. *)
 Lemma says_nothing_expands (ty : flambda_type) :
   says_nothing_or_no_value ty = true ->
   ∃ e : Expanded_type.t,
@@ -3740,8 +3741,8 @@ Proof.
     eexists; (split; [ reflexivity | ]); cbn; auto.
 Qed.
 
-(* A step of the meet, on an expanded type that says nothing or has no
-   value and any other: it asks no meet, and answers the environment
+(* A step of the meet, on an expanded type that is unknown or bottom and
+   any other: it asks no meet, and answers the environment
    that it was given. *)
 Lemma step_of_nothing_left (join : join_scoped_envs) (choices : meet_choices)
     (m m' : meet_expanded_head) (env : Meet_env.t) (e1 e2 : Expanded_type.t) :
@@ -3779,7 +3780,7 @@ Proof.
     (split; [ reflexivity | ]); eauto.
 Qed.
 
-(* An equation that says nothing or has no value, on a canonical
+(* An equation whose type is unknown or bottom, on a canonical
    element: the type of a name is looked up, and no equation is
    added. [side] is the input that the meet of types then answers. *)
 Lemma equation_of_nothing (join : join_scoped_envs) (choices : meet_choices)
@@ -3865,9 +3866,10 @@ Proof.
     first [ apply same_kept_map, same_kept_ok | apply same_kept_bottom ].
 Qed.
 
-(* The meet of a type that says nothing or has no value with any type,
-   where the meet of expanded types is a step: it answers the same
-   whatever the step is of, with the typing environment given. *)
+(* The meet of a type that is obviously unknown or obviously bottom
+   ([says_nothing_or_no_value]) with any type, where the meet of
+   expanded types is a step: it answers the same whatever the step is
+   of, with the typing environment given. *)
 Lemma meet_of_nothing_steady (join : join_scoped_envs)
     (choices : meet_choices) (m m' : meet_expanded_head) :
   steady (has says_nothing_or_no_value) (has (fun _ => true))
