@@ -25,7 +25,7 @@ Summary.
   less defined than the term before, and no rewrite on either side
   could be proved. This was the first thing asked (section 5). The
   model has since been given subkinds at the parameters of handlers
-  and of code (decision D25); this request says nothing of what is
+  and of code (decision D25); this request is not about what is
   done with them.
 - Variants need no statement about poison and no answer on D26. A
   second pass is built and proved for them:
@@ -478,7 +478,7 @@ it does not cover".
    bound names (`expr_eqb`), what is left of the handler without the
    read, the read was in a continuation that this application does not
    reach. That is what a variant with several tags needs: the front
-   end's load says nothing of the tag (`%block_load.[0]`), so it has a
+   end's load does not test the tag (`%block_load.[0]`), so it has a
    value on a block of another tag that has the field, and only the
    `Switch` on the tag keeps it from being read.
 

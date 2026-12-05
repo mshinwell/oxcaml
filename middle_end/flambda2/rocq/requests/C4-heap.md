@@ -596,7 +596,7 @@ extension constructors. The reasons for the cut:
   a local allocation is read as one on the heap, so that a local
   `ref` or record is a cell like another. That is sound for a program
   that the type checker accepts, since the model never frees a cell;
-  it says nothing of lifetimes, and a full model of regions would
+  it has no notion of lifetimes, and a full model of regions would
   replace it.
 
 Not modelled, and no plan to: the garbage collector, running out of
@@ -1374,8 +1374,8 @@ Definition heap_evolves (h h' : heap) : Prop :=
 - `no_coeffects`: a primitive with neither effects nor coeffects that
   has the value `v` in `h1` has the value `v` in every `h2` that `h1`
   evolves to. This is "may be run later" and "may be run once in place
-  of twice". It is not "may be run earlier": it says nothing of a heap
-  that `h1` did not evolve from, nor of whether the primitive has a
+  of twice". It is not "may be run earlier": it gives no conclusion about a heap
+  that `h1` did not evolve from, nor about whether the primitive has a
   value before a branch that makes it meaningful. The compiler has a
   separate classification for that (`Validity`, section 1.1: every
   primitive is `Can't_move_before_any_branch`), which is not
@@ -1512,7 +1512,7 @@ name that is removed, read the other way. It needs rule 3 of the
 relation, and that no primitive tells a block from a symbol bound to
 an equal one. Nothing is asked of the fields: where one is a symbol
 bound to nothing, or `s` itself, the `Make_block` has no value. It
-says nothing of where the `Let` is: lifting from
+is about the `Let` alone, not about where it is: lifting from
 inside a function also needs the `Let_static` to be moved to toplevel,
 which is S5's. For an `Immutable_unique` block the statement is false
 from inside a function (discrepancy C4-1), and at toplevel it needs

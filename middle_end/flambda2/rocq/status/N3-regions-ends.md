@@ -213,7 +213,7 @@ the run leaves nothing.
   the option, only of a step from a state that is not stale. Whether
   a state is stale is the check's word and not the machine's, so
   nothing is said with the option of a whole run.
-- That a term is refused says nothing of its runs.
+- That a term is refused gives no conclusion about its runs.
 
 ## Agreed with others
 

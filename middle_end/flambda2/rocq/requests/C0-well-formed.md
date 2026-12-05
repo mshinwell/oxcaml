@@ -51,7 +51,7 @@ checks of kinds: the only such checks are the ones that are always on.
 - a **creation function** that always checks, so that no term has it,
   visited or not;
 - a check made **when visited**: a pass stops when it reaches or opens
-  the construct. It says nothing of code that no pass visits;
+  the construct. It checks nothing in code that no pass visits;
 - an **invariant check**, which runs only with `-flambda2-invariants`;
 - **nothing**.
 

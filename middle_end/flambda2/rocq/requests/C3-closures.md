@@ -958,7 +958,7 @@ not: a unit written with the old forms in which one group binds two
 symbols to static closures of the same code was well-formed, and is
 not now (`set_static_group_one_function.fl`; the compiler fails on
 it). So the statement says of every other unit without the new
-constructors what it said, and says nothing any more of those. Of the
+constructors what it said, and gives no conclusion any more about those. Of the
 units with the new forms it speaks only of those whose sets are
 well-formed. Its proof drops the conjunct and is otherwise as it was.
 No example of the integration branch has such a group: all 27 print
@@ -1048,7 +1048,7 @@ The statements to look at, with what they now also say:
   before C1 it was an axiom, and `value_avoids` gaining a case would
   have widened it. Since C1's epoch it is a lemma, proved from the law
   that a primitive makes its value out of its arguments
-  (`eval_prim_preserves_statement`), which says nothing of closures. Its
+  (`eval_prim_preserves_statement`), which does not mention closures. Its
   proof is not edited and holds with `value_avoids` extended to
   `Value_closure_of_set`: no primitive makes a closure, so none brings
   in the code of a set. Nothing goes to the ledger.
@@ -1258,9 +1258,9 @@ lemma, and its proof needed no edit (section 4).
      value only if the symbol named for `move_to` is bound to the
      closure at `move_to` of the same set. Costs: an equality test on
      values in `project_function_slot` (there is none; after C1 values
-     have blocks and boxed numbers), so the definition T1's types read
-     a closure through becomes harder to state facts about; the
-     premise goes from the statements, and
+     have blocks and boxed numbers), so the definition through which
+     T1's types inspect a closure becomes harder to state facts about;
+     the premise goes from the statements, and
      `project_function_slot_bound_statement` needs none. Simplify's
      rewrites stay refinements.
    - (c) One binding for a whole set: a constructor of `static_binding`
@@ -1504,7 +1504,7 @@ Simplify. They are in the last commit.
     forms knows the named ones (`follow_aliases` and its closure types
     are what is missing today), and the converter makes named forms for
     every unit, with no example changing status;
-  - T1's types read a closure only through `closure_of`,
+  - T1's types inspect a closure only through `closure_of`,
     `closure_in_set` and the projections, with no case of their own for
     an unnamed closure;
   - no statement of an S stream is about `Set_of_closures` or

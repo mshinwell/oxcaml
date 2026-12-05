@@ -99,7 +99,7 @@ twenty-four statements gain a quantified kind, metadata or arity
 annotations as they are; alpha-equivalent terms have the same ones (the
 rules of `alpha_equivalent` and `alpha_structural` say so); `expr_eqb`
 compares them. `let_params` takes the kinds of the parameters and binds
-every parameter that has an argument, also where the list of kinds is
+every parameter that has an argument, including where the list of kinds is
 too short, so that the bindings are those the call makes whatever a
 term is annotated with (the reviewer's point N1). The `Let`s that
 `let_closures` and `let_projections` make (C3's) are at kind `Value`.
@@ -702,7 +702,7 @@ passes, as at a call.
 What the tests do not reach:
 
 - an exit through a continuation that is not bound. It is the interface
-  of the term, which says nothing of kinds;
+  of the term, which gives no kinds;
 - what a field of a static block or a value slot holds, until a `Let`
   binds it to a variable;
 - what a call returns, against the result arity of the code. The value

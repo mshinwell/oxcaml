@@ -83,7 +83,7 @@ Read for this request; each place is named.
   as the source says.
 - `from_lambda/lambda_to_lambda_transforms.ml`: `%array_to_iarray`
   and `%array_of_iarray` are the identity. So an array that a
-  program reads as immutable may be a mutable array, the same
+  program treats as immutable may be a mutable array, the same
   object.
 
 **What runs.** An object that holds the elements, never written by
@@ -297,7 +297,7 @@ What follows for `Phys_equal`, with no change of its text:
   right of an array: a location is an allocation made `Mutable`,
   or a unique block; an immutable array made at run time is another
   allocation, or after lifting a static constant. A mutable array
-  that a program reads as immutable (`%array_to_iarray`) stays its
+  that a program treats as immutable (`%array_to_iarray`) stays its
   location, and is compared as one. No location is the empty
   array;
 - against an allocated value with no identity (a block, a closure,
@@ -457,7 +457,7 @@ on the relation asks of it.
   exits; its conclusion in `value_lifted` is the one that section 5
   says grows. That the test tool observes an array and a symbol
   bound to an array alike (section 6) is a test of two runs and no
-  theorem: it allows no exit that is not plain, and says nothing of
+  theorem: it allows no exit that is not plain, and gives no conclusion about
   a unit run from its imports.
 - Simplify also gives a `Let` the symbol of an equal constant that
   the unit binds already. The lifting has no such sharing in this

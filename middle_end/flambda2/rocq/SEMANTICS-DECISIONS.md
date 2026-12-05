@@ -146,7 +146,8 @@ does what the line says). Dates are of 2026.
   record by `Duplicate_block`. A term that has one is not checked.
 - **D70.** Undefined: a store into a block not made mutable; an array
   access out of bounds; making a mutable array of no elements; the byte
-  after the last of a string (provisional; open whether it reads as 0).
+  after the last of a string (provisional; open whether it gives 0 when
+  it is read).
 - **D56.** A verdict need not establish that the array kind of a store,
   or the kind of a length, agrees in the two terms: the machine reads
   neither (provisional).
@@ -194,14 +195,14 @@ does what the line says). Dates are of 2026.
   first state, leaves no frame of a plain region where it exits by its
   return continuation; a body of code that passes, run on its own under
   the stated entry conditions, leaves the plain frames it began with. It
-  says nothing of an exit by an exception or of the regions of a `try`,
-  and what it refuses is a choice (provisional).
+  gives no conclusion about an exit by an exception or about the regions
+  of a `try`, and what it refuses is a choice (provisional).
 
 ## 7. C calls
 
-- **D50.** A call of a C function of which the model says nothing
-  makes the run undefined at the call (ruled 18 Nov). The model says
-  nothing of any C function yet: the test tool converts such a call
+- **D50.** A call of a C function to which the model gives no meaning
+  makes the run undefined at the call (ruled 18 Nov). The model gives
+  no meaning to any C function yet: the test tool converts such a call
   as a direct call of code that the term declares and does not bind.
 - **D69.** Named C functions are to have their meaning in the model: one
   Rocq spec, under the names of the runtime, of what a call of each
@@ -224,8 +225,8 @@ does what the line says). Dates are of 2026.
   is linked with that unit, is trusted (ruled 18 Nov, for now).
 - **D43.** Where a lifting changes an exit there is a different verdict,
   one-way as D74 is: each exit of the term before is answered by one of
-  the term after that is related to it under every observer, also in one
-  direction. Where the observer goes wrong after the first exit, nothing
+  the term after that is related to it under every observer, in one
+  direction only. Where the observer goes wrong after the first exit, nothing
   is asked of its run after the second. An observer is a way out, or a
   handler with no environment of its own, no symbol, code id or static
   binding (so no import) and no projection of a removed slot. The
@@ -236,10 +237,10 @@ does what the line says). Dates are of 2026.
 - **D65.** The guards of a lifting, and of the copy of code for a set of
   closures that a `Let` makes, do not look inside functions in a unit with no
   call outside them (yes, provisionally, by the human on 18 Nov; to be come
-  back to). A verdict that rests on that says nothing of the unit's functions
-  under a caller. The tool marks an acceptance at the step that lifts whose
-  term before, as given, fails the tests as they were; the mark is a sign,
-  neither necessary nor sufficient for a verdict to rest on that.
+  back to). A verdict that rests on that gives no conclusion about the unit's
+  functions under a caller. The tool marks an acceptance at the step that
+  lifts whose term before, as given, fails the tests as they were; the mark
+  is a sign, neither necessary nor sufficient for a verdict to rest on that.
 
 ## 9. The types of Simplify
 

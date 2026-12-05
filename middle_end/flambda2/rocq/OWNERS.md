@@ -297,8 +297,7 @@ design out; that is the request, not the change.
     (the prototype: a machine that runs those primitives, beside the
     machine that exists; `FlambdaHeapEquivariance*` are N1's)
   - `middle_end/flambda2/rocq/semantics/FlambdaHeapExecNamed*` (what a
-    named expression does on a heap, without the read record: moved,
-    unchanged, from the prototype)
+    named expression does on a heap, without the read record)
   - `middle_end/flambda2/rocq/semantics/FlambdaContextMemoryProofs.v` (a handler
     that refines another where it is entered, under a condition on the
     static environment, the heap and the read record that a step and
@@ -839,8 +838,8 @@ tool), delegated by the orchestrator, and:
   `string_load*`, `block_load_mut*`, `int_bswap`,
   `reinterpret_int63_int64`), with their `.expected` files
 - `middle_end/flambda2/tests/semantics/c_calls/` (the units and the
-  controls of decision D50 as it is ruled: a call of a C function of
-  which the model says nothing is a call that is undefined; it runs V2's
+  controls of decision D50 as it is ruled: a call of a C function to
+  which the model gives no meaning is a call that is undefined; it runs V2's
   `ocaml/from_ocaml.sh` and `ocaml/pairs/from_ocaml.sh`)
 
 ## V4: loops

@@ -329,13 +329,13 @@ a `CR` at the place in the `Spec` file.
   run that has a meaning. Open, and the human's: whether the rule
   is to be his, or one under which the move of X5-3 is right, that
   bytes of which a view has been read are never written again.
-- **D50.** What a call of a C function is where the model says
-  nothing of the function. A run is undefined at the call. The test
+- **D50.** What a call of a C function is where the model gives
+  no meaning to the function. A run is undefined at the call. The test
   tool takes such a call as a direct call of code that is not bound,
   for which the machine has no step (`requests/P1-c-calls.md`, "The
   reading (U)"; `rocq/TRUST-LEDGER.md`, "Calls of C functions", for
-  what a verdict then says and does not say). The model says nothing
-  of any C function yet, so that is every call: the table of
+  what a verdict then says and does not say). The model gives no meaning
+  to any C function yet, so that is every call: the table of
   `FlambdaExtcallSpec.v` answers fourteen comparisons, on two strings
   or on two tagged immediates, and nothing uses it. The question had
   been put otherwise: what such a call shows of its arguments if it is
@@ -365,13 +365,13 @@ a `CR` at the place in the `Spec` file.
   nothing yet: no step adds to it
   (`FlambdaSemanticsLawsSpec.step_keeps_reads_statement`) and none looks
   at it (`step_ignores_reads_statement`); the section "The read
-  record does nothing yet" of `FlambdaSemanticsSpec.v` says so, and
-  that these statements change when the record acts. Open, and the
-  human's: what such a load is to read, and what a later write to
-  the field is then to be. The record is shaped for one design,
-  which is not taken: that of D49 carried to the fields of blocks,
-  in which the load reads the field as it is and a later write to a
-  field so read is undefined.
+  record does nothing yet" of `FlambdaSemanticsLawsSpec.v` says so, and
+  said, when this was written, that these statements change when the
+  record acts. Open, and the human's: what such a load is to read, and
+  what a later write to the field is then to be. The record is shaped
+  for one design, which is not taken: that of D49 carried to the fields
+  of blocks, in which the load reads the field as it is and a later
+  write to a field so read is undefined.
 - **D53.** What the machine of regions does with the heap, once
   `step` runs a `Let` on the heap. For one stage the machine of
   regions did not run a `Let` that needs the heap: its frames listed
@@ -453,8 +453,8 @@ a `CR` at the place in the `Spec` file.
   `Flambda_primitive.is_end_region`). (2) Regions of a `try` are
   left out: one may be forgotten at a jump and be open where code
   returns, because the front end ends it in the handler only (the
-  body of a `try` may return a local value). The verdict says
-  nothing of the frames of a `try`, nor of what they hold. A
+  body of a `try` may return a local value). The verdict gives
+  no conclusion about the frames of a `try`, nor about what they hold. A
   parameter that is a region is taken to be plain whatever it is
   given, so a term may still be refused for the region of a `try`
   that a handler is given at a parameter. (3) The option
@@ -525,7 +525,7 @@ a `CR` at the place in the `Spec` file.
   arrays they have at each array kind: the numbers for each term.
   The line gives numbers and no correspondence of the stores, so
   that no line is printed does not say that the kinds agree; and it
-  says nothing of the kinds of the lengths.
+  does not report the kinds of the lengths.
   Decided by the orchestrator, for the confirmation of the human: it
   is about kinds, and it makes the comparison less strict than it
   was, not more.
@@ -743,7 +743,7 @@ a `CR` at the place in the `Spec` file.
   none of them, is tested outside those bodies only. Their statements
   keep their text and are proved. What is given away is in no
   statement: the statement of a verdict that rests on a lifting is of
-  the unit's own run, and for such a unit it says nothing of the
+  the unit's own run, and for such a unit it gives no conclusion about the
   bodies of its functions; the tests of before, which are of the text
   of all the code of a unit, entered or not, kept a lifting, and a
   verdict that rests on one, from a unit whose code fails them. With
@@ -787,7 +787,7 @@ a `CR` at the place in the `Spec` file.
 - **D70.** Undefined: a store into a block not made mutable, an array
   access out of bounds, making a mutable array of no elements, the byte
   after the last of a string. Decided, provisionally; whether that byte
-  reads as 0 is open.
+  gives 0 when it is read is open.
 - **D71.** Not modelled: the blocks that tail-modulo-cons fills by
   initialising stores, and the copy of a record by `Duplicate_block`.
   Ruled.
@@ -1545,7 +1545,7 @@ says so. Only the labels that this tree cites are listed.
   which may be null, with no variable for whether it is, which
   `unknown_with_subkind` and the traversal of types make. Both joins
   turn that head into `Unknown`; `is_obviously_unknown` is false of it,
-  so a level keeps an equation that says nothing. The two mean the same;
+  so a level keeps an equation that gives no information. The two mean the same;
   no wrong result is known.
 - **T7-13.** A meet gives a type that is no alias to a name that the
   same meet has just made an alias

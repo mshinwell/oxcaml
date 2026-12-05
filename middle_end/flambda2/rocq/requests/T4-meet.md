@@ -203,8 +203,8 @@ has passed the alternative to the orchestrator (question 2 below).
 
 ## 4. Well-formedness of the inputs
 
-`meet_inputs_well_formed tenv t1 t2`: the environment fits, each type
-fits it, and the two types have one kind.
+`meet_inputs_well_formed tenv t1 t2`: `typing_env_fits` holds of the
+environment, each type fits it, and the two types have one kind.
 
 - A type fits an environment (`type_fits`) if it is well formed
   (`type_well_formed`), the environment knows its variables, and it is
@@ -223,7 +223,7 @@ fits it, and the two types have one kind.
   a `CR mshinwell` (D10, D12, D32; T5-9). The traversals
   `aliases_with_kinds` (T5's) and `equation_names_with_kinds` are in
   T1's file; `type_kinded` and `type_equations_kinded` are T2's.
-- An environment fits (`typing_env_fits`) if it has the invariant of
+- `typing_env_fits` holds of an environment if it has the invariant of
   typing environments (`typing_env_invariant`, T2's), its types are
   well formed (`types_well_formed`, T2's), it is kinded
   (`typing_env_kinded`, T2's: its types are kinded in it, two simples
@@ -359,26 +359,24 @@ had instead, in `scoped_env_of`, that whatever satisfies a scoped
 environment satisfies `initial_tenv`. R1 showed that meet cannot give
 that: adding an equation can forget. With
 `x : Value (unknown, may be null, is_null = z)`, adding
-`x : any_non_null_value` answers `x : any_non_null_value` and says
-nothing of `z` any more (`meet_disjunction`, where one alternative is
+`x : any_non_null_value` answers `x : any_non_null_value` and gives
+no information about `z` any more (`meet_disjunction`, where one alternative is
 bottom); R1 ran it on both of the compiler's meets, and
 `add_equation_forgets` proves it of the transcribed function.
-`scoped_env_of` now says that the scoped environment fits and has
-every name of `initial_tenv` with its binding time and a type of the
-same kind. T5 has made the matching change (its premise on the source
-is per valuation), and asks the scoped environments to be kinded,
-which `scoped_env_of` gives. Since 2026-11-12 `scoped_env_of` also
-says that the scoped environment knows no symbol that `initial_tenv`
-does not (asked by T5: its join copies an alias to a symbol into a
-type of the target; a meet defines no symbol, so the meet gives it).
-The join needs the environment of the
-meet to be satisfied by that valuation: for a name that every
-environment joined has an equation on, it answers the meet of the
-joined type with the type that `initial_tenv` records. The meet
-supplies it by exact agreement: the valuation that an alternative
-answers agrees with the one before on what `initial_tenv` knows.
-`forgetful_join_sound` (proved) shows that the contract can be had:
-the join that answers `initial_env` has it.
+`scoped_env_of` now says that `typing_env_fits` holds of the scoped environment
+and that it has every name of `initial_tenv` with its binding time and a type
+of the same kind. T5 has made the matching change (its premise on the source is
+per valuation), and asks the scoped environments to be kinded, which
+`scoped_env_of` gives. Since 2026-11-12 `scoped_env_of` also says that the
+scoped environment knows no symbol that `initial_tenv` does not (asked by T5:
+its join copies an alias to a symbol into a type of the target; a meet defines
+no symbol, so the meet gives it). The join needs the environment of the meet to
+be satisfied by that valuation: for a name that every environment joined has an
+equation on, it answers the meet of the joined type with the type that
+`initial_tenv` records. The meet supplies it by exact agreement: the valuation
+that an alternative answers agrees with the one before on what `initial_tenv`
+knows. `forgetful_join_sound` (proved) shows that the contract can be had: the
+join that answers `initial_env` has it.
 
 Found by T5 (T5-10), and decided: the compiler's n-way join has J1
 only of the runs that have the values that it reads. It takes a
@@ -763,7 +761,7 @@ strict satisfaction, with no other premise), `expand_head_closed`,
   types of different kinds (`meet_expanded_head_other_kinds`; the
   transcribed meet has it at every fuel). The last is there so that
   nothing is asked of the kinds of the names of relations, on which
-  a type that fits says nothing.
+  a type that fits puts no condition.
 - The induction on fuel (`FlambdaMeetFuelSpec.v`): the step of a
   meet of expanded types that has its contracts has them, so the
   meet of expanded types has them at every fuel, and `Meet.meet` has
@@ -831,7 +829,7 @@ What is stated, and proved.
 - `meet_expanded_head_at_fuel_equivariant`: the meet of expanded
   types commutes at every fuel, for a join that commutes and choices
   whose type for the scrutinee of a tag every renaming of variables
-  fixes (`meet_choices_closed`; it says nothing of symbols, code ids
+  fixes (`meet_choices_closed`; it puts no condition on symbols, code ids
   or slots, which a renaming does not touch).
 - `meet_of_types_equivariant`: so `Meet.meet` does.
 - `compiler_choices_closed`, `repaired_choices_closed`; so
@@ -1044,7 +1042,7 @@ and `typing_env_functions_sound` (`FlambdaMeetFuelSpec.v`) and of
 wanted them for a join that has its contract took them from a lemma
 of `FlambdaMeetClosuresProofs.v` (`value_heads_of_join`) and
 `meet_expanded_head_fuel_ok`; two files of the join's side do. The
-statement says nothing new: its proof is the first three lines of
+statement adds no new fact: its proof is the first three lines of
 the proof of `typing_env_functions_of_meet_to_prove`.
 
 ## 20. Parameters that the environment does not know (2026-11-12)
@@ -1095,8 +1093,8 @@ The premise under which the contract holds:
   `example_params_avoiding_answer`: on the example it does not
   answer. That is one input; it is not shown that the function
   never answers where a parameter is not known. What is shown in
-  general is `add_equation_on_unknown`: of such a parameter the
-  environment answered says nothing.
+  general is `add_equation_on_unknown`: the environment answered gives
+  no information about such a parameter.
 
 A premise on the join alone is not stated; the header says why, and
 what the join of the model does (it makes the variable one greater
@@ -1153,10 +1151,10 @@ compiler has it and the two others repaired (`only_get_tag_of_blocks`,
    a variable that the environment answered does not know.
    `example_unbound_inputs`, `example_unbound_repaired` as above.
 
-The comments of the statements say which faults the compiler shows
+The comments of the statements said which faults the compiler shows
 only with types built by hand (the second and the third).
 
-Not stated, and the header says why: one theorem "on inputs with P
+Not stated, and the header said why: one theorem "on inputs with P
 the compiler's meet has the contract". For the second and the third
 place the condition is about what the join makes or brings in at
 each call, not about the types met. Nothing either for the state at

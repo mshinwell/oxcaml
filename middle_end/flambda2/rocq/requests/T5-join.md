@@ -382,7 +382,7 @@ types, inside a join of environments", and are fixed there:
   `n_way_join_type_sound` (T proves it, E assumes it), and
   `n_way_join_simples_sound`, `import_type_sound`,
   `n_way_join_env_extension_sound` (E proves them, T assumes them).
-  `import_type_sound` says nothing of values: a value that has the
+  `import_type_sound` is not about values: a value that has the
   type at an input keeps it in the target because variables keep
   their values and the meaning of a type grows with the valuation
   (T1's `type_satisfied_monotone_all`); the type may gain values;

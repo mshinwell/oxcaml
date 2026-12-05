@@ -300,7 +300,7 @@ the number.
   field, with a subkind, and Simplify takes an argument that is a
   variable to be of it, giving `Invalid` where it cannot be
   (`Simplify_variadic_primitive`). The model has no subkinds, so the
-  converter takes only the list that says nothing, `any_value` for every
+  converter takes only the list that gives no information, `any_value` for every
   field, and reports any other as not in the model. The first version
   dropped the list, so that a term Simplify may make `Invalid` could be
   defined in the model; R1 found it (its B1). fexpr builds `any_value`
@@ -747,7 +747,7 @@ terms that show each.
 11. **A boxed poison.** A symbol bound to a boxed number whose contents
     are a poison of a naked number kind is a value of today's machine.
     Now: it is a boxed number for the observation, by the kind of its
-    contents, as T1's types read it; so it is allocated, and `Is_null`
+    contents, as T1's types classify it; so it is allocated, and `Is_null`
     answers 0 on it. `Unbox_number` has no value on it, and
     `Box_number` none on a poison constant. Simplify gives the result
     of a boxing the type "boxed, with contents of the type of the

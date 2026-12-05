@@ -446,7 +446,7 @@ It is meant for a term in which no handler states anything of a
 parameter that is a region (`regions_state_nothing`, which
 `calls_return_no_region` asks of every handler): the machine tests
 what a handler states of each value that it is given, a mark
-passes only an entry that says nothing or that says no more than
+passes only an entry that states nothing or that says no more than
 not null, and the erased term has neither the mark nor the test of
 what was stated of its parameter. The condition asks more than
 that: it refuses a handler that states not null of a region, which

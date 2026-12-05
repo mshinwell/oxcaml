@@ -284,7 +284,7 @@ renaming of the variables made.
 
 ## Review
 
-The reviewer of the types read the seventy statements and the
+The reviewer of the types examined the seventy statements and the
 definitions and asked for two repairs of the header (it cited a file
 that is not in the tree of this base; it said that the variables of
 the levels are those in scope in the term, which leaves out the

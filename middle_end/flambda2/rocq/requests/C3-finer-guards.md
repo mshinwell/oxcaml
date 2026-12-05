@@ -121,7 +121,7 @@ It is not in a statement, so it is said here, and in the two `CR`s
 The statement of a verdict that rests on a lifting is of the unit's
 own run (`FlambdaUnusedStaticsSpec.program_refines`,
 `FlambdaImportsSpec.unit_refines`). For a unit whose own run enters
-no code it says nothing of the bodies of its functions, with these
+no code it gives no conclusion about the bodies of its functions, with these
 tests or with those before: no state of that run is in a body. What
 the validation has of the bodies of such a unit is that the two
 terms, bodies included, are the same once its rewrites are made,

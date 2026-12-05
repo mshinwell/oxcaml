@@ -185,7 +185,7 @@ reduction of section 2 says:
   direct call.
 
 What the prefix names and does not bind is an import as today: a
-symbol of which nothing is said is `Static_imported`, of the class
+symbol that the `.cmx` do not describe is `Static_imported`, of the class
 `Import_data`, or `Import_identity` for a predefined exception. So
 the prefix replaces no part of the first request; it puts contents
 in front of it.
@@ -238,7 +238,7 @@ obligation: leaving it out may make a run refused or undefined, and
 must never give a run a defined answer that the linked unit would
 not give. It is to be checked for each thing left out: for a closure
 bound alone and without slots C3 has checked it (above); for a field
-of which nothing is said, the class proposed below is what makes it
+that the `.cmx` do not describe, the class proposed below is what makes it
 so; for a body, the code id stays bound to nothing.
 
 The reduction of a symbol itself, and not of a field, can be another
@@ -355,7 +355,7 @@ exactly when the terms without it do from the second. The verdict
 is then "the unit after refines the unit before, each run from the
 static environment that the `.cmx` describe", and the prefix is how
 it is checked. Without the condition the two prefixed terms are both
-undefined and the comparison says nothing; the tool is to check that
+undefined and the comparison gives no information; the tool is to check that
 the prefix evaluates, and to say so where it does not. That it does
 is the invariant of the construction, and is not proved: a prefix
 made by the rule above binds each name once and has no variable in a
@@ -534,11 +534,11 @@ not in this tree.
   slot a value, and a run through it is undefined in the term
   before, so the verdict is empty for that run too.
 - The other direction. The theorem is of the run of a unit, which
-  is its initialisation. Of the code of a function that this run
-  does not call it says nothing, with or without imports: the
-  validator compares that code, and no statement is about a later
-  call of it from another unit. A statement about a program of
-  several units is not in this request.
+  is its initialisation. It gives no conclusion about the code of a
+  function that this run does not call, with or without imports: the
+  validator compares that code, and no statement is about a later call
+  of it from another unit. A statement about a program of several units
+  is not in this request.
 - The round trip of the conversion checks a unit without its prefix,
   as the text cannot declare what the prefix binds. The conversion
   of a `.cmx` is covered by no such check.
@@ -558,11 +558,11 @@ a proof.
    no body. Small. V2 has accepted it as written, after its series
    in hand; each unit of a pair is checked as any unit of the corpus
    is. Before anything is said to be covered there are to be pairs
-   for what is left out: a function with no body, a field of which
-   nothing is said, a closure of a set of several functions, and,
+   for what is left out: a function with no body, a field that
+   the `.cmx` do not describe, a closure of a set of several functions, and,
    for the rule by which the prefix is made, a function of a nested
    module and one reached through an alias of a module. A unit with
-   cyclic data is a second case of a field of which nothing is said,
+   cyclic data is a second case of a field that the `.cmx` do not describe,
    whose first unit the tool does not check (it calls the run time).
    V2 found that sources cannot make a symbol that the unit and the
    prefix would both bind, or a prefix that does not evaluate: those

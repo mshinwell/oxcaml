@@ -71,7 +71,7 @@ that make the repository safe for parallel work. All eight are done.
 
 Run on the last commit of the branch.
 
-- `make -C rocq -j16 all` passes, also from `make clean`, and leaves
+- `make -C rocq -j16 all` passes, including after `make clean`, and leaves
   `git status` clean.
 - `make -C rocq assumptions` passes: the 174 axioms reported are those
   of the ledger, and the Flambda 2 statements depend on the seven of its

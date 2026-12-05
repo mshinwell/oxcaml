@@ -76,8 +76,8 @@ proof.
   `FlambdaCseSpec.v`, whose text that stage changed. Of what is
   known the pass reads the entries of two forms only, a three-way
   comparison and the tagging of a variable; neither reads a cell
-  (`read_form_reads_no_cell`), so the invariant says nothing of the
-  heap or of the record of the reads, and the lemmas that keep it
+  (`read_form_reads_no_cell`), so the invariant puts no condition on the
+  heap or on the record of the reads, and the lemmas that keep it
   (`comparisons_hold_forget`, `comparisons_hold_bind_params`,
   `comparisons_hold_extend`, `comparisons_hold_under_let`) are that
   file's own. No statement of this leaf's Spec files changed its

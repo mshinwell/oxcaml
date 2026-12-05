@@ -14,7 +14,7 @@ value to a primitive of regions (`Begin_region`, `Begin_try_region`,
 is undefined at the `Let` of one. `refines` asks nothing of a source that
 goes wrong. So `refines` from a state whose run comes to such a `Let`,
 and `unit_refines` from a unit whose run does, hold whatever the other
-is: the refinement is true, and it says nothing of that unit.
+is: the refinement is true.
 
 The machine of `regions/machine/FlambdaRegionsSpec.v` runs such a unit.
 No relation of refinement is defined on it, and no law of renaming is
@@ -57,8 +57,7 @@ from the static environment of their imports.
 
 Their premises, beside the refinement:
 
-- The unit before, with its regions dropped, does not go wrong. Of one
-  that does, they say nothing, as the refinement says nothing.
+- The unit before, with its regions dropped, does not go wrong.
 - The unit after passes the check of regions
   (`FlambdaRegionsCheckSpec.region_check`) with some certificate. The
   check is a test of that unit alone and runs nothing; nothing is asked

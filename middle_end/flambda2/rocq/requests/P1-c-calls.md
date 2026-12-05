@@ -10,7 +10,7 @@ functions that nothing uses, `FlambdaExtcallSpec.v`), and how it
 would be wired.
 
 **The answer, 18 November 2026.** A run is undefined at a call of a C
-function of which the model says nothing: the reading (U) below, which
+function to which the model gives no meaning: the reading (U) below, which
 the test tool has (decision D50). And C functions are to be given a
 meaning in the model by their names in the runtime, a fair number of
 those that the standard library calls and not all, `caml_create_bytes`
@@ -346,12 +346,12 @@ read, and a C call may be among those.
   call would be refused; that is a limit of that way of proving,
   not of the option. Gain: a handful of the 17 is expected, unless
   that changes.
-- **O1', a variant: the arguments read the same to every depth.** A
+- **O1', a variant: the arguments have the same reading to every depth.** A
   value is read through its own static environment and heap: an
   immediate, a string by its bytes, a block by its tag and fields,
   a boxed number, an immutable array, and a function only as "a
-  function". The comparisons do not read code. A lifted block reads
-  as it did, so the comparisons that lift stay available, and the
+  function". The comparisons do not read code. A lifted block has
+  the reading it had, so the comparisons that lift stay available, and the
   pair above is told apart. What it forgets: which function, and
   whether two arguments are the same allocation. The runtime can
   see that: `caml_compare` answers at once on two pointers that are
@@ -415,8 +415,8 @@ reading prepared since, under which the conversion takes them.)
 
 ## The reading (U): a call of a C function is undefined
 
-Ruled on 18 November 2026 (decision D50), for every C function of
-which the model says nothing. It is not what this request recommended:
+Ruled on 18 November 2026 (decision D50), for every C function to
+which the model gives no meaning. It is not what this request recommended:
 under it a call of a C function is undefined, where way (A) keeps a
 call that the table does not answer apart from an undefined one.
 
@@ -535,8 +535,8 @@ choice"); and (B), calls as events. Each needs statements that the
 model has not got. Nothing of them is built but the table, which
 nothing uses.
 
-The answer of 18 November 2026 is (U), for every C function of which
-the model says nothing, and a meaning in the model for C functions
+The answer of 18 November 2026 is (U), for every C function to which
+the model gives no meaning, and a meaning in the model for C functions
 that are named: the conversion of this section is what the tree has,
 and the units of `tests/semantics/c_calls` are its controls.
 

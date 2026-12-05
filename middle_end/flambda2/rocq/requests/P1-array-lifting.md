@@ -131,7 +131,7 @@ What the case does that the `Let` did not:
   `Make_array` marked `Immutable` at one of the three array kinds
   of values and of nothing else.
 - The empty array: Simplify binds `Empty_array`, which the
-  conversion reads as the static immutable array of no element.
+  conversion turns into the static immutable array of no element.
   A `Make_immutable_array` of no argument is lifted to it like
   another.
 
@@ -609,7 +609,7 @@ validated to validated, or to validated with its imports; no unit
 goes the other way, and every other row of the counts is as it
 was. The lines of the two runs are the same for every unit. One
 unit of the first set, undefined in both runs, goes from "nothing
-to validate" to a validation that says nothing of it, and stays
+to validate" to a validation that gives no conclusion about it, and stays
 counted as undefined.
 
 The examples of the tree (145 terms and 482 OCaml units), by the
