@@ -120,6 +120,10 @@ Definition forward_kinded_apply_cont (Y : symbols_stated)
 (* The same for an arm of a [Switch], but an arm with no arguments and no
    trap action, to a continuation of no parameters and no kinds, becomes the
    handler's [Apply_cont] with its trap action; the machine reads none (D73). *)
+(* CR-someday mshinwell: [forward_kinded_arm] can copy the trap action of
+   the handler's [Apply_cont] to an arm of a [Switch]. This file states no
+   equivalence for that rewrite on the machine with a stack of handlers
+   (FlambdaTrapSpec.v). *)
 Definition forward_kinded_arm (Y : symbols_stated) (G : kinds_in_scope)
     (S : stated_in_scope) (K : cont_kinds) (F : forwards) (ac : apply_cont)
     : apply_cont :=

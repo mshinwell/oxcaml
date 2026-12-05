@@ -404,6 +404,8 @@ Fixpoint together_settle (boxed : boxable_number) (fuel : nat)
     end
   end.
 
+(* CR-someday mshinwell: [together_positions]: no statement of rewrites/
+   says that [together_ok] accepts the positions that it finds. *)
 Definition together_positions (boxed : boxable_number) (known : facts)
     (e : expr) : positions :=
   together_settle boxed (S (count_positions (candidates e))) (candidates e)

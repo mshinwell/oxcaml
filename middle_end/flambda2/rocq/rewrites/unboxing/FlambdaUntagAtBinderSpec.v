@@ -207,6 +207,9 @@ with returns_to_in_handler (k : continuation) (h : continuation_handler)
 (* For a non-recursive, non-exception handler with distinct parameters to
    which a call returns, apply [untagging_at_head] to the parameters
    selected by [tagged_params], from last to first. *)
+(* CR-someday mshinwell: [bind_untaggings] does not make Simplify's shape
+   where a call returns to a continuation that is applied elsewhere too: a
+   parameter for the number, and a wrapper at each call. *)
 Fixpoint bind_untaggings (e : expr) {struct e} : expr :=
   match e with
   | Let x kind d body => Let x kind d (bind_untaggings body)

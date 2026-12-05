@@ -204,6 +204,9 @@ Definition forward_apply (F : forwards) (ap : apply_expr) : apply_expr :=
    Each continuation that the [Apply_cont] names, and each variable of its
    arguments that is not a parameter, must mean in [body], the body of the
    [Let_cont] of [k], what it means in the handler. *)
+(* CR-someday mshinwell: [forwarding] rejects a handler if an argument
+   variable other than a parameter is bound again in [body], even if that
+   binding encloses no application of [k]. *)
 Definition forwarding (k : continuation) (params : list variable)
     (metadata : handler_metadata) (handler body : expr)
     : option (list variable * apply_cont) :=

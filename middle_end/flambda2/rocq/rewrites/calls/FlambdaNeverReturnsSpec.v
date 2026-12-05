@@ -88,7 +88,9 @@ Definition invalid_params (c : code) (count : nat) : option (list variable) :=
 
 (* [cut_return] binds the return continuation of a direct call of known
    code to an [Invalid] handler if [never_returns_b] holds and
-   [invalid_params] gives the parameters; otherwise it leaves the call. *)
+   [invalid_params] gives the parameters; otherwise it leaves the call.
+   The parameters are binders of the code, so the result may bind a name
+   that the term binds already. *)
 Definition cut_return (known : list (code_id * code)) (ap : apply_expr)
     : expr :=
   match ap_call_kind ap with

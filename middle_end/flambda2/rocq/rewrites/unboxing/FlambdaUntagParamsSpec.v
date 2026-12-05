@@ -573,6 +573,9 @@ Definition count_positions (sites : positions) : nat :=
 (* The parameters of kind [Value] of the continuations that the term binds
    outside code ([candidates]), less those that the test refuses
    ([settle_positions]). *)
+(* CR-someday mshinwell: [untag_positions]: no statement of rewrites/ or
+   validation/ says that [untag_ok] accepts the positions that it finds, or
+   that they are the largest set that it accepts. *)
 Definition untag_positions (e : expr) : positions :=
   settle_positions (S (count_positions (candidates e))) (candidates e) e.
 

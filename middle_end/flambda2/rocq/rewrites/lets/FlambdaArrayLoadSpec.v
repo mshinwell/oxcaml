@@ -188,6 +188,8 @@ Definition element_loaded (array : known_array) (index : simple)
 (* What a primitive computes of a known array, where the term alone says
    it: [Array_length], and [Array_load] at a constant index. The kinds and
    the mark of mutability of the primitive do not matter. *)
+(* CR-someday mshinwell: [of_known_array] does not use a [Switch] on the
+   length of an array to simplify a test of an index in one of its arms. *)
 Definition of_known_array (known : known_arrays) (p : prim)
     (args : list simple) : option simple :=
   match p, args with

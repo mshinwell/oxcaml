@@ -282,6 +282,10 @@ Definition order_node (e : expr) : expr :=
 
 (* The pass: [order_node] at each non-recursive [Let_cont] that
    [walk_spine] reaches, its handler and body first. *)
+(* CR-someday mshinwell: [order_params] can leave a handler out of the
+   order of [use_order]. Ordering the arguments of an application of an
+   outer continuation can change which parameter the handler names
+   first. *)
 Definition order_params (e : expr) : expr := walk_spine order_node e.
 
 (* The result is equivalent to the term, under all environments. *)

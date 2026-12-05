@@ -430,6 +430,9 @@ with handler_scrutinees (h : continuation_handler) {struct h}
    it the scrutinee again; lifting first could let the next pass, which
    makes the applications go to their arms, bypass the second test in
    the term after only. *)
+(* CR-someday mshinwell: [number_of_a_scrutinee] also holds where both
+   terms have such a tested parameter, as for the result of a map over an
+   option. [lift_conts] then moves nothing. *)
 Definition number_of_a_scrutinee (k : continuation) (i : nat) (body : expr)
     : bool :=
   match still_known k i [] body (scrutinees body) with

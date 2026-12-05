@@ -629,6 +629,9 @@ Definition shares_reads (known : facts) (k : continuation)
    any other those of [extend_args_certain]. [made] and [above] keep,
    for [tests_of], the tests made so far and where each parameter was
    read from. *)
+(* CR-someday mshinwell: [unbox_reads] stops at a read that it cannot make a
+   parameter, though a later read in the order of [next_read], such as a head
+   load, could be made one. *)
 Fixpoint unbox_reads (fuel : nat) (known : facts) (k : continuation)
     (made : list (variable * nat)) (above : list (nat * list nat))
     (params : list variable) (metadata : handler_metadata)

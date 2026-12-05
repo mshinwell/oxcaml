@@ -470,6 +470,10 @@ Definition apply_cont_exits_plain_knowing (scope : list continuation)
 (* [exits_plain] with [plain], the variables known to hold a symbol or a
    constant: the expression gives other variables only to continuations
    of [scope], and every call in it returns to one of them. *)
+(* CR-someday mshinwell: [exits_plain] and [exits_plain_knowing] check
+   what code raises only in the code that the term binds. No statement
+   here covers a run in which code that the model does not have raises a
+   block. *)
 Fixpoint exits_plain_knowing (scope : list continuation)
     (plain : list variable) (e : expr) {struct e} : bool :=
   match e with

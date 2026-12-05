@@ -140,6 +140,9 @@ Fixpoint forget_computed_vars (xs : list variable) (known : computed)
 (* For [x] bound to the untagging of [Var t], [t] holds the tagging of
    [x]; [computed_under_let] adds this only where [t] is not [x]. Other
    primitives give nothing. *)
+(* CR-someday mshinwell: [tagged_again] has no like rule for a boxed
+   number: unboxing a symbol and boxing the result again gives a boxed
+   number, not the symbol. *)
 Definition tagged_again (x : variable) (p : prim) (args : list simple)
     : computed :=
   match p, args with
@@ -177,6 +180,8 @@ Definition computed_holds (statics : static_env) (hp : heap) (rd : read_record)
       = Some (v, hp, rd)
       ∧ lookup (fst entry) vars = Some v.
 
+(* No statement in FlambdaSimplifySwitchMergeSpec.v gives [all_computed]
+   for the primitives that Simplify remembers at a [Switch]. *)
 Definition all_computed (known : computed) (vars : env)
     (statics : static_env) (hp : heap) (rd : read_record) : Prop :=
   ∀ entry : variable * (prim * list simple),

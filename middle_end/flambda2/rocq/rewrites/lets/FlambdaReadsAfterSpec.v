@@ -88,6 +88,9 @@ Definition surely_immediate (s : simple) : bool :=
 
 (* For [Is_int] and [Get_tag], what [of_known_block] returns. For a load,
    what it returns, only if that passes [surely_value]. *)
+(* CR-someday mshinwell: [of_known_block_surely] leaves a load of a field
+   that is a variable, even from a block that [Make_block] makes at
+   [Block_kind_values], whose fields are all of kind [Value]. *)
 Definition of_known_block_surely (p : unary_primitive)
     (block : known_block) : option simple :=
   match p with

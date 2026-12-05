@@ -292,6 +292,9 @@ with apply_identities_in_handler (h : continuation_handler)
     Handler params metadata (apply_identities handler)
   end.
 
+(* CR-someday mshinwell: [apply_identities] can replace a multiplication
+   by zero with zero where the other argument is not an integer of the
+   kind, so that the multiplication has no value. *)
 Definition apply_identities_refines_statement : Prop :=
   ∀ e : expr, expr_refines e (apply_identities e).
 

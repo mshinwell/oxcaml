@@ -787,6 +787,9 @@ Definition share_static_reads_in_handler_statement : Prop :=
 (* A unit that writes the field of the block between the group and the
    two reads. The check does not look at the store, and the reads are
    shared; the unit is undefined at its fourth step, where it writes. *)
+(* CR-someday mshinwell: A store to a static block is undefined in the
+   model, so refinement allows any outcome for the rewritten run of a unit
+   that reaches one. *)
 Definition share_static_reads_store_statement : Prop :=
   let store :=
     Prim (Heap (Block_set (Block_access_values None None Any_value)

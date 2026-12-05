@@ -239,6 +239,10 @@ Definition full_call_of_b (ap : apply_expr) (c : code) : bool :=
 (* A direct call that has a callee, names code that is known, and passes
    [full_call_of_b] is made a call of known arity that lists no code. Any
    other call is left. *)
+(* CR-someday mshinwell: [demote_full_call] asks nothing of where the callee
+   comes from, nor whether the code named is a newer version of other code.
+   Where Simplify keeps such a call direct, the validation of the unit may
+   fail. *)
 Definition demote_full_call (known : list (code_id * code))
     (ap : apply_expr) : apply_expr :=
   match ap_call_kind ap, ap_callee ap with
@@ -338,6 +342,10 @@ with demote_full_in_stubs_of_handler (known : list (code_id * code))
    made a call of known arity if the code it names is bound in the group
    of the stub or in a group around it and the call passes
    [full_call_of_b]. *)
+(* CR-someday mshinwell: [demote_full_stub_calls] leaves direct a call whose
+   code is not bound in the group of the stub or a group around it, or that
+   fails [full_call_of_b]. Where Simplify demotes such a call, the validation
+   of the unit may fail. *)
 Definition demote_full_stub_calls (e : expr) : expr :=
   demote_full_in_stubs [] e.
 

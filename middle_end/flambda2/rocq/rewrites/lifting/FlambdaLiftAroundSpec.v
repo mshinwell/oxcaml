@@ -138,6 +138,9 @@ Definition group_at (groups : list (path * list static_binding))
 (* [e] at path [at_path] (paths as in FlambdaLiftSpec.lift_expr), with
    each [Let] for which [alias_of] gives a symbol made an alias of it, and
    each [Let_cont] whose group is not empty put in a [Let_static] of it. *)
+(* CR-someday mshinwell: [lift_around] does not go into the bodies of
+   code, so a [Let] there is not made an alias of a symbol bound around
+   the code. *)
 Fixpoint lift_around (lets : list (path * lift_to))
     (groups : list (path * list static_binding)) (at_path : path) (e : expr)
     : expr :=

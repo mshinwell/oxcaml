@@ -318,6 +318,9 @@ Definition fold_known_apply (sets : static_env) (ap : apply_expr)
    defining expression folded by what [statics] binds and then, if it is
    still a projection of a function slot or a load of a field, by what
    [sets] binds; and every call with its kind folded by what [sets] binds. *)
+(* CR-someday mshinwell: [fold_known] does not use the information from
+   [known_sets] to fold [Is_int] or [Get_tag] on a static block with a
+   variable field. *)
 Fixpoint fold_known (statics sets : static_env) (e : expr) : expr :=
   match e with
   | Let x kind d body =>

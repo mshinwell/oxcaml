@@ -493,6 +493,8 @@ Definition read_through (seen : list set_through) (known : closure_codes)
    in the second pass of FlambdaClosureOfCodeSpec.know_own_closures
    ([codes_under_read]), computed from the defining expressions before
    the rewrite. *)
+(* CR-someday mshinwell: [know_through_in_body] skips at most one intervening
+   closure per projection: it does not rewrite the replacement. *)
 Fixpoint know_through_in_body (sets : list set_made) (codes : list set_seen)
     (seen : list set_through) (known : closure_codes)
     (through : projections) (e : expr) : expr :=
@@ -701,6 +703,9 @@ Definition know_code_through_program_refines_statement : Prop :=
 (* So [read_slots_through] of a unit refines the unit, run on its own.
    Exits compare closures by their contents and not by identity
    (decisions D1 and D2), and do not carry the static environment (D57). *)
+(* CR-someday mshinwell: [read_slots_through] is stated on the machine without
+   regions. On the machine of regions, the projection that it puts in place may
+   read a closure whose region has ended. *)
 Definition read_slots_through_program_refines_statement : Prop :=
   ∀ e : expr, program_refines e (read_slots_through e).
 

@@ -60,5 +60,9 @@ Import ListNotations.
 Definition expand_sets_equivariant_statement : Prop :=
   rewrite_equivariant expand_sets.
 
+(* CR-someday mshinwell: [expand_sets_keeps_scope_statement] and
+   [expand_sets_equivariant_statement] are separate from the statements of the
+   verdict. No statement here gives their combined result for terms renamed
+   before expansion. *)
 Definition expand_sets_keeps_scope_statement : Prop :=
   keeps_scope expand_sets.
