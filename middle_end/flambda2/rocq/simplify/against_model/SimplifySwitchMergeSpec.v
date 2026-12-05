@@ -160,6 +160,13 @@ Definition merge_invariant (R : readings) (X : expr_readings)
                   nth_error (data_arm_args X (snd b)) j = Some a ->
                   simple_reads R a a_m ->
                   data_arm_reads R X S b d ac tenv_b ->
+                  (* CR-someday mshinwell: When [inter_alias_set] combines a
+                     poison with an alias set, it keeps the alias set
+                     (simplify/simplify_switch_expr.ml). If the compiler chooses
+                     an invariant this way, [simple_as] leaves out the merge
+                     when, at some start under [good] in the poison arm's
+                     environment, the invariant's model simple and the poison
+                     argument's model simple have different evaluations. *)
                   FlambdaModelExitsSpec.simple_as good tenv_b a_m y_m).
 
 (* This is the way up of a [Switch] whose arms are merged into one

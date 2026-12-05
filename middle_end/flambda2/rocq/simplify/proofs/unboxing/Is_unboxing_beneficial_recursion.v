@@ -45,8 +45,8 @@ Module B := Simplify.unboxing.Is_unboxing_beneficial.
 
 (* A decision not to unbox is returned as it is, in the state as it was,
    and nothing is raised: for every fuel of the function and every fuel of
-   the run. (With the fuel [Out] the run is out of fuel, and the statement
-   says nothing of it.) *)
+   the run. (With the fuel [Out] the run is out of fuel, and [wp] holds of
+   it whatever the property.) *)
 Theorem do_not_unbox_stays (fuel : fuel) (reason : U.do_not_unbox_reason)
     (n : nat) (s : ocaml_state) :
   wp (B.filter_non_beneficial_decisions fuel (U.Do_not_unbox reason))
