@@ -28,9 +28,7 @@
 (* The judgement of Simplify on a rebuilt term, at answers that compare
    two exits by a comparison.
 
-   This file names the model only; it moves to the model's folder
-   later. It is to be reviewed: [answers_modulo],
-   [alone_refines_modulo_from], and the statements.
+   This file names the model only.
 
    FlambdaModelExitsSpec.rebuilt_under compares a term with its rebuilt
    term. Its answers say, for an exit of the term, how the rebuilt term
@@ -71,10 +69,11 @@ Import ListNotations.
    continuation, where [E] relates the values and the heap of [w] to
    those of [w'] (FlambdaRefinesModuloSpec.worlds_modulo). They permit
    no other ending: they never permit [Fails], and where [E] relates
-   nothing to the exit of the term they permit no ending. The static
-   environments and the read records of the two worlds may differ,
-   including at FlambdaRefinesModuloSpec.exits_equal; [answers_same]
-   permits neither difference. *)
+   the values and the heap of that exit to no pair of values and heap
+   they permit no ending. The static environments and the read records
+   of the two worlds may differ, including at
+   FlambdaRefinesModuloSpec.exits_equal; [answers_same] permits
+   neither difference. *)
 Definition answers_modulo (E : exit_comparison) : answers :=
   fun (_ : env) (w : exit_world) (o : ending) =>
     ∃ w' : exit_world, o = Leaves w' ∧ worlds_modulo E w w'.

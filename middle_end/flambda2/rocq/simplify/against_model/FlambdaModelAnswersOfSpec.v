@@ -29,11 +29,7 @@
    relation between the worlds of two exits; and the conditions under
    which a refinement may be put before a rebuilding.
 
-   This file names the model only; it moves to the model's folder
-   later. It is to be reviewed: [answers_of], [refines_world_from] and
-   [exits_related], and the statements, against
-   FlambdaModelExitsSpec.rebuilt_under and
-   FlambdaExitWorldSpec.refines_world.
+   This file names the model only.
 
    FlambdaModelExitsSpec.rebuilt_under compares a term [e] with its
    rebuilt term [e']. A start of the judgement for [e] has variables
@@ -193,8 +189,9 @@ Definition rebuilt_answers_of_after_refinement_statement : Prop :=
     rebuilt_under good tenv (answers_of R) e1 e' ->
     rebuilt_under good tenv (answers_of R) e e'.
 
-(* The general form. Take, for the variables of every start and every
-   two worlds [w] and [w1] with [R w w1], two conditions on [after]:
+(* The general form. Take, for every environment of variable bindings
+   and every two worlds [w] and [w1] with [R w w1], two conditions on
+   [after]:
    every ending that [after] permits for [w1] it permits for [w]; and
    where [after] permits some ending for [w], it permits some ending
    for [w1]. Where [after] has both, [e1] refines [e] at [R] from every
@@ -224,10 +221,10 @@ Definition rebuilt_under_after_refinement_statement : Prop :=
 (* The form with one condition on [after] in the place of the two.
    Where [e1] refines [e] at [R] from every start of the judgement for
    [e], each such start is in range for [e1], [after] permits the same
-   endings for [w] and for [w1] for the variables of every start and
-   every two worlds with [R w w1], and [e'] is a rebuilding of [e1] at
-   [after], [e'] is a rebuilding of [e] at [after], with the same
-   [good] and [tenv]. *)
+   endings for [w] and for [w1] for every environment of variable
+   bindings and every two worlds with [R w w1], and [e'] is a
+   rebuilding of [e1] at [after], [e'] is a rebuilding of [e] at
+   [after], with the same [good] and [tenv]. *)
 Definition rebuilt_under_after_refinement_alike_statement : Prop :=
   ∀ (good : Typing_env.t -> static_env -> env -> Prop) (tenv : Typing_env.t)
     (after : answers) (R : exit_world -> exit_world -> Prop)
