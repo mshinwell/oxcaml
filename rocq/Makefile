@@ -1048,6 +1048,8 @@ FLAMBDA2_TYPES := $(addprefix $(FLAMBDA2_DIR)/, \
   types/env/FlambdaTypingEnvObservationsKeptSpec.v \
   types/env/FlambdaTypingEnvObservationsProofs.v \
   types/env/FlambdaTypingEnvObservationsSpec.v \
+  types/env/FlambdaTypingEnvObservationsTermLookupProofs.v \
+  types/env/FlambdaTypingEnvObservationsTermLookupSpec.v \
   types/env/FlambdaTypingEnvOperationsProofs.v \
   types/env/FlambdaTypingEnvOperationsSpec.v \
   types/env/FlambdaTypingEnvProofs.v \
