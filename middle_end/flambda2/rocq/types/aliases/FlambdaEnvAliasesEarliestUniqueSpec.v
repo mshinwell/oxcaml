@@ -29,49 +29,21 @@
 
 (* Where the earliest alias does not depend on the order of a list.
 
-   [Aliases.get_canonical_element_exn] is given a simple, a name mode
-   for it, a name mode asked for and a scope. It tests whether the
-   canonical element of the simple may be used at the name mode asked
-   for. For that test it takes the name mode given, if the simple is
-   canonical, and computes the name mode of the canonical element if
-   not ([canonical_name_mode], FlambdaEnvAliasesSpec.v). If the
-   canonical element may be used, the function answers it. If not, it
-   looks for an alias, and it answers [None] if it finds none.
+   A candidate at a name mode is an alias recorded at that mode that still
+   has it in the given scope, unless the mode is [In_types]; see
+   [alias_candidate] in FlambdaEnvAliasesSpec.v. If the canonical element
+   cannot be used at the requested mode, [Aliases.get_canonical_element_exn]
+   looks for a candidate. It returns [None] if no mode at least the
+   requested one has a candidate. Otherwise it uses the least such mode
+   with a candidate and returns a name that no candidate there precedes in
+   [Aliases.name_defined_earlier] ([earliest_alias_statement]). Two
+   candidates tie when neither precedes the other. When several tie for
+   earliest, the model returns the first of them in its list; the compiler
+   uses [Name.compare].
 
-   A name is a candidate at a name mode ([alias_candidate],
-   FlambdaEnvAliasesSpec.v) where the structure lists it among the
-   aliases of the canonical element with that name mode and, unless
-   that name mode is [In_types], the name still has that name mode in
-   the scope given. The function selects one name mode: the least of
-   the name modes that are at least the one asked for and that have a
-   candidate. An alias that it answers is a candidate at the selected
-   name mode, and no candidate there is earlier than it
-   ([earliest_alias_statement], FlambdaEnvAliasesSpec.v). Two
-   candidates are equally early where neither is earlier than the
-   other in the order [Aliases.name_defined_earlier]. Two symbols are
-   equally early. Two variables are equally early where they have the
-   same binding time in the map ([binding_time_in],
-   FlambdaEnvAliasesSpec.v) and the resolver gives them the same
-   binding time. Of the earliest candidates at the selected name mode
-   the model answers the first in the order of its list.
-   FlambdaEnvAliasesSpec.v describes what the compiler does there.
-
-   This file states where the answer does not depend on the order of
-   the list.
-   - [no_two_equally_early]: of every two different candidates at one
-     name mode, one is earlier than the other.
-   - [earliest_alias_determined_statement]: the canonical element may
-     not be used at the name mode asked for; a name mode is the least
-     of those that are at least the one asked for and that have a
-     candidate; a name is a candidate at that name mode, and no
-     candidate there is earlier than it; and no two different
-     candidates there are equally early. Then the function answers
-     the name.
-   - [no_two_equally_early_by_times_statement]: a condition that gives
-     [no_two_equally_early] at a name mode. At most one of the
-     candidates there is a symbol, and every two different variables
-     among them have different binding times in the map.
-   The proofs are in FlambdaEnvAliasesEarliestUniqueProofs.v. *)
+   This file states that the answer is fixed where no two candidates at
+   that mode tie, and gives a condition on symbols and binding times for
+   that. The proofs are in FlambdaEnvAliasesEarliestUniqueProofs.v. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -111,14 +83,10 @@ Definition no_two_equally_early {A : Type}
 (* The answer is fixed                                                      *)
 (* ======================================================================== *)
 
-(* The name mode that the function takes the canonical element of
-   [element] to have ([canonical_name_mode]) is not at least
-   [min_name_mode]. Among the name modes that are at least
-   [min_name_mode] and that have a candidate, [order] is the least.
-   The name [n] is a candidate at [order], and no candidate at [order]
-   is earlier than [n]. No two different candidates at [order] are
-   equally early. Then [Aliases.get_canonical_element_exn] answers
-   [n]. *)
+(* Suppose the canonical element cannot be used at [min_name_mode]. Let [n] be
+   an earliest candidate at [order], the least mode at least [min_name_mode]
+   with a candidate. If no two candidates at [order] tie, the function
+   returns [n]. *)
 Definition earliest_alias_determined_statement : Prop :=
   ∀ (A : Type) (binding_time_resolver : name -> Binding_time.With_name_mode.t)
     (binding_times_and_modes
@@ -153,13 +121,9 @@ Definition earliest_alias_determined_statement : Prop :=
 (* A condition on symbols and binding times                                 *)
 (* ======================================================================== *)
 
-(* At most one of the candidates at [order] is a symbol, and every two
-   different variables among them have different binding times in the
-   map. The binding time of a variable in the map is that of its
-   entry, or that of the variables of another compilation unit if the
-   map has no entry for it ([binding_time_in],
-   FlambdaEnvAliasesSpec.v). Then no two candidates at [order] are
-   equally early. *)
+(* If at most one candidate at [order] is a symbol, and different
+   variables among them have different binding times in the map
+   ([binding_time_in]), no two candidates at [order] tie. *)
 Definition no_two_equally_early_by_times_statement : Prop :=
   ∀ (A : Type) (binding_time_resolver : name -> Binding_time.With_name_mode.t)
     (binding_times_and_modes

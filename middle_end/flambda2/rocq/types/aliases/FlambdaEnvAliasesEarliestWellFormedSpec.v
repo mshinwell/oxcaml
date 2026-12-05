@@ -27,52 +27,23 @@
 
 
 
-(* The earliest alias in a structure of aliases that has its invariant.
+(* What the invariant of a structure of aliases gives about its earliest alias.
 
-   FlambdaEnvAliasesEarliestUniqueSpec.v describes
-   [Aliases.get_canonical_element_exn] and the candidates at a name
-   mode. Where the canonical element may not be used at the name mode
-   asked for, the alias answered is fixed if no two different
-   candidates are equally early ([no_two_equally_early]) at one name
-   mode: the least of the name modes that are at least the one asked
-   for and that have a candidate. This file states how much of that
-   premise the invariant of the structure gives.
+   If the canonical element of a simple cannot be used at the name mode
+   asked for, any alias that [Aliases.get_canonical_element_exn] answers
+   is a candidate ([alias_candidate], FlambdaEnvAliasesSpec.v) at the
+   least name mode that is at least the one asked for and has a
+   candidate, and no candidate at that name mode is earlier than it. If
+   no two different candidates there are equally early, the answer is
+   fixed ([no_two_equally_early], FlambdaEnvAliasesEarliestUniqueSpec.v).
+   This file states how much of that premise the invariant gives.
 
-   The first statement and the third have a premise on the name mode
-   that the function is given for the simple
-   ([given_mode_computed_if_canonical]): if the simple is canonical,
-   the name mode given is [Aliases.compute_name_mode] of it in the
-   scope given. That function gives a constant and a symbol the name
-   mode [Normal]. It gives a variable the name mode of its entry in
-   the map, or that of the variables of another compilation unit if
-   the map has no entry for it. In the place of that name mode it
-   gives [In_types] to a variable whose binding time is at least
-   [Binding_time.earliest_var] and is before the binding time of the
-   scope given.
-
-   - [canonical_constant_or_symbol_answered_statement]: under that
-     premise, where the canonical element of the simple is a constant
-     or a symbol, the function answers it, at every name mode asked
-     for. The invariant of the structure is not a premise.
-   - [no_symbol_candidate_of_variable_statement]. Take a structure in
-     which a name is demoted only to a canonical element, the names
-     listed among the aliases of an element are exactly the names
-     demoted to it ([aliases_consistent], FlambdaEnvAliasesSpec.v),
-     and every element is earlier than each name demoted to it
-     ([canonical_elements_earliest]). In it no symbol is a candidate
-     among the aliases of a variable, at any name mode and in any
-     scope. This statement has no premise on a name mode given.
-   - [no_two_equally_early_distinct_times_statement]: in such a
-     structure, under the premise on the name mode given, where the
-     canonical element of the simple may not be used at the name mode
-     asked for, no two candidates at a name mode are equally early if
-     every two different variables that are candidates there have
-     different binding times in the map ([binding_time_in],
-     FlambdaEnvAliasesSpec.v). The invariant alone does not give
-     that: FlambdaEnvAliasesOrderExampleSpec.v has a structure with
-     the invariant in which two variables have one binding time and
-     the answer depends on the order of a list.
-   The proofs are in FlambdaEnvAliasesEarliestWellFormedProofs.v. *)
+   Two parts of the invariant are used here. A name is demoted only to
+   a canonical element, and the aliases listed for each element are
+   exactly the names demoted to it ([aliases_consistent]). Each element
+   is earlier than every name demoted to it ([canonical_elements_earliest]).
+   The first and third statements assume
+   [given_mode_computed_if_canonical]. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -87,10 +58,9 @@ Import ListNotations.
 (* ======================================================================== *)
 
 (* If [element] is canonical, the name mode given for it is
-   [Aliases.compute_name_mode] of it in the scope given. Nothing is
-   asked of the name mode given for a simple that is not canonical:
-   for such a simple the function takes the name mode of the canonical
-   element from the map ([canonical_name_mode],
+   [Aliases.compute_name_mode] of it in the scope given. For a simple
+   that is not canonical, [Aliases.get_canonical_element_exn] computes
+   the name mode of its canonical element itself ([canonical_name_mode],
    FlambdaEnvAliasesSpec.v). *)
 Definition given_mode_computed_if_canonical {A : Type}
     (binding_times_and_modes
@@ -106,11 +76,8 @@ Definition given_mode_computed_if_canonical {A : Type}
 (* A canonical element that is a constant or a symbol                       *)
 (* ======================================================================== *)
 
-(* If [element] is canonical, the name mode given for it is the one
-   computed ([given_mode_computed_if_canonical]). The canonical
-   element of [element] is a constant or a symbol. Then
-   [Aliases.get_canonical_element_exn] answers the canonical element,
-   at every name mode asked for. *)
+(* A canonical element that is a constant or a symbol is the answer, at
+   every name mode asked for. *)
 Definition canonical_constant_or_symbol_answered_statement : Prop :=
   ∀ (A : Type) (binding_time_resolver : name -> Binding_time.With_name_mode.t)
     (binding_times_and_modes
@@ -131,11 +98,9 @@ Definition canonical_constant_or_symbol_answered_statement : Prop :=
 (* A canonical element that is a variable                                   *)
 (* ======================================================================== *)
 
-(* In the structure a name is demoted only to a canonical element, the
-   names listed among the aliases of an element are exactly the names
-   demoted to it, and every element is earlier than each name demoted
-   to it. Then no symbol is a candidate among the aliases of a
-   variable, at any name mode and in any scope. *)
+(* In a structure with [aliases_consistent] and
+   [canonical_elements_earliest], no symbol is a candidate among the
+   aliases of a variable, at any name mode and in any scope. *)
 Definition no_symbol_candidate_of_variable_statement : Prop :=
   ∀ (A : Type) (binding_time_resolver : name -> Binding_time.With_name_mode.t)
     (binding_times_and_modes
@@ -152,13 +117,16 @@ Definition no_symbol_candidate_of_variable_statement : Prop :=
 (* No two candidates equally early                                          *)
 (* ======================================================================== *)
 
-(* The structure is as in the statement above. If [element] is
-   canonical, the name mode given for it is the one computed. The name
-   mode that the function takes the canonical element of [element] to
-   have ([canonical_name_mode]) is not at least [min_name_mode]. Every
-   two different variables that are candidates at [order] have
-   different binding times in the map. Then no two candidates at
-   [order] are equally early. The statement is for every [order]. *)
+(* Assume [aliases_consistent], [canonical_elements_earliest] and
+   [given_mode_computed_if_canonical]. If the canonical element cannot
+   be used at [min_name_mode] and distinct candidate variables at [order]
+   have distinct binding times in the map, no two distinct candidates at
+   [order] are equally early. The invariant
+   ([aliases_well_formed], FlambdaEnvAliasesSpec.v) does not give this
+   last premise: in the structures of
+   [earliest_variable_of_variable_depends_on_order_statement]
+   (FlambdaEnvAliasesOrderExampleSpec.v), which have the invariant, two
+   candidate variables share a binding time. *)
 Definition no_two_equally_early_distinct_times_statement : Prop :=
   ∀ (A : Type) (binding_time_resolver : name -> Binding_time.With_name_mode.t)
     (binding_times_and_modes

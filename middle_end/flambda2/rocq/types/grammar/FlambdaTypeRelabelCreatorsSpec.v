@@ -26,36 +26,18 @@
  ******************************************************************************)
 
 
-(* Four functions that make a type, under a renaming of symbols and
-   code ids.
+(* Four functions for building types commute with renaming symbols and code ids.
 
-   FlambdaTypeRelabelSpec.v has the action of a renaming of symbols and
-   code ids (FlambdaStaticNamesSpec.static_renaming) on a type
-   ([relabel_type]). This file states that the action goes inside the
-   type of an immutable block, inside the type of a boxed number and
-   inside the two types of a closure of a set of closures.
-
-   What is stated, in this order, each with no premise.
-   - The type of the immutable blocks of a tag with fields of given
-     types ([immutable_block]), relabelled, is the type of the
-     immutable blocks of that tag with fields of the given types
-     relabelled; the uniqueness, the tag, the shape and the allocation
-     mode are kept.
-   - The type of a boxed number with contents of a given type
-     ([box_number]), relabelled, is the type of a boxed number with
-     contents of the given type relabelled; the kind of number and the
-     allocation mode are kept.
-   - For each of [exactly_this_closure] and [at_least_this_closure]:
-     the type that the function makes from a function slot, a map of
-     function types, a map of closure types, a map of value slot types
-     and an allocation mode, relabelled, is the type that the function
-     makes from the same function slot, the three maps relabelled and
-     the same allocation mode. In the map of function types a function
-     type that is known has its code id relabelled
-     ([relabel_function_type]) and an entry that is unknown stays
-     unknown; in the two other maps each type is relabelled. Each map
-     keeps its keys.
-   The proofs are in FlambdaTypeRelabelCreatorsProofs.v. *)
+   A renaming of symbols and code ids ([static_renaming],
+   FlambdaStaticNamesSpec.v) acts on a type by [relabel_type]
+   (FlambdaTypeRelabelSpec.v). The statements say that the action goes
+   inside the types that [immutable_block], [box_number],
+   [exactly_this_closure] and [at_least_this_closure] make
+   (FlambdaTypeGrammar.v): relabelling the type made is the same as making
+   it from the relabelled arguments. A known function type has its code id
+   relabelled ([relabel_function_type]); tags, slots, shapes, kinds,
+   uniqueness and allocation modes are kept. The statements have no
+   premise. The proofs are in FlambdaTypeRelabelCreatorsProofs.v. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -70,10 +52,8 @@ Import ListNotations.
 (* An immutable block and a boxed number                                    *)
 (* ======================================================================== *)
 
-(* The type of the immutable blocks of a tag with fields of given
-   types, relabelled, is the type of the immutable blocks of that tag
-   with fields of the given types relabelled, with the same
-   uniqueness, shape and allocation mode. *)
+(* Relabelling the type of the immutable blocks of a tag relabels the
+   types of the fields. *)
 Definition relabel_type_immutable_block_statement : Prop :=
   ∀ (r : static_renaming) (is_unique : bool) (tag : Z) (shape : block_shape)
     (alloc_mode : Alloc_mode.t) (fields : list flambda_type),
@@ -81,10 +61,8 @@ Definition relabel_type_immutable_block_statement : Prop :=
     = immutable_block is_unique tag shape alloc_mode
         (map (relabel_type r) fields).
 
-(* The type of a boxed number with contents of a given type,
-   relabelled, is the type of a boxed number of the same kind with
-   contents of the given type relabelled, with the same allocation
-   mode. *)
+(* Relabelling the type of a boxed number relabels the type of its
+   contents. *)
 Definition relabel_type_box_number_statement : Prop :=
   ∀ (r : static_renaming) (k : boxable_number) (contents : flambda_type)
     (alloc_mode : Alloc_mode.t),
@@ -95,15 +73,9 @@ Definition relabel_type_box_number_statement : Prop :=
 (* A closure of a set of closures                                           *)
 (* ======================================================================== *)
 
-(* For each of [exactly_this_closure] and [at_least_this_closure]: the
-   type that the function makes from a function slot, a map of
-   function types, a map of closure types, a map of value slot types
-   and an allocation mode, relabelled, is the type that the function
-   makes from the same function slot, the three maps relabelled and
-   the same allocation mode. In the map of function types a function
-   type that is known has its code id relabelled and an entry that is
-   unknown stays unknown; in the two other maps each type is
-   relabelled. Each map keeps its keys. *)
+(* For [exactly_this_closure] and [at_least_this_closure], relabelling the
+   type of a closure relabels the function types, the closure types and the
+   value slot types given; an unknown function type stays unknown. *)
 Definition relabel_type_of_closure_statement : Prop :=
   ∀ (r : static_renaming) (slot : function_slot)
     (function_types : finite_map (Or_unknown.t function_type))

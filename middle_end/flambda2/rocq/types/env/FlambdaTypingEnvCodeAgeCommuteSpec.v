@@ -26,52 +26,29 @@
  ******************************************************************************)
 
 
-(* A variable defined and an alias added commute with a change of the
-   code age relation of a typing environment.
+(* Changing the code age relation commutes with adding a variable or alias.
 
-   The code age relation of an environment records, for a code id, the
-   code id of its older version, if it has one
-   (FlambdaCodeAgeRelation.v). FlambdaTypingEnvCodeAgeSpec.v states
-   that [Typing_env.with_code_age_relation] and
-   [Typing_env.add_to_code_age_relation] answer an environment that is
-   the one given except perhaps for its code age relation
-   ([with_code_age_relation_statement],
-   [add_to_code_age_relation_same_but_statement]), and that each
-   function listed in [code_age_relation_kept_statement] answers an
-   environment with the relation of the environment that it is given.
-   This file states that two of those functions,
-   [Typing_env.add_variable_definition] and [Typing_env.add_alias],
-   give the same answer whether the relation is changed before them or
-   after them, and that a change of the relation keeps the variables
-   that an environment mentions.
+   The code age relation of a typing environment gives, for a code id, the
+   code id of its older version, if it has one (FlambdaCodeAgeRelation.v).
+   [Typing_env.with_code_age_relation] sets the relation.
+   [Typing_env.add_to_code_age_relation] records the older version of a
+   code id if one is supplied; otherwise it leaves the environment
+   unchanged (FlambdaTypingEnvCodeAgeSpec.v).
 
-   What is stated, in this order.
-   - Two environments of which the second is the first except perhaps
-     for its code age relation
-     (FlambdaTypingEnvCodeAgeSpec.same_but_code_age_relation) mention
-     exactly the same variables. An environment mentions a variable
-     (FlambdaTypingEnvSpec.typing_env_mentions) where it has a type
-     for the variable, a type that it has for a name has the variable
-     among its free variables, or its aliases mention the variable. So
-     the environment that [add_to_code_age_relation] answers mentions
-     exactly the variables that the environment given mentions.
-   - A variable defined, at a kind and a name mode, in the environment
-     in which a given code age relation is set gives the same
-     environment as that relation set in the environment in which the
-     variable is defined at that kind and name mode.
-     [add_to_code_age_relation] of a new code id and an optional older
-     one, applied before the definition, gives the same environment as
-     [add_to_code_age_relation] of the same two applied after it.
-   - [Typing_env.add_alias] of two simples in the environment in which
-     a given code age relation is set answers what [add_alias] of the
-     two simples in the environment answers; where that answer has a
-     record, the relation is set in the environment of the record
-     ([map_add_alias_result]). [add_alias] of two simples in the
-     environment that [add_to_code_age_relation] answers, for a new
-     code id and an optional older one, answers what [add_alias] of
-     the two simples in the environment given answers; where that
-     answer has a record, [add_to_code_age_relation] of the same two
-     is applied to the environment of the record.
+   The statements:
+   - An environment that is another one except perhaps for its code age
+     relation ([same_but_code_age_relation]) mentions the same variables,
+     and so does the environment that [add_to_code_age_relation] answers.
+     An environment mentions a variable ([typing_env_mentions],
+     FlambdaTypingEnvSpec.v) when the environment has a type for the
+     variable, a type that it gives a name has the variable free, or its
+     aliases mention the variable.
+   - [Typing_env.add_variable_definition] gives the same environment
+     whether the relation is changed before it or after it.
+   - [Typing_env.add_alias] after a change of the relation gives the same
+     result as before it, except that the change is applied to the
+     environment in the record of the result, if any.
+
    The proofs are in FlambdaTypingEnvCodeAgeCommuteProofs.v. *)
 
 From Stdlib Require Import ZArith List Bool.
@@ -87,16 +64,15 @@ Import ListNotations.
 (* The variables that an environment mentions                               *)
 (* ======================================================================== *)
 
-(* Where the second environment is the first except perhaps for its
-   code age relation, it mentions a variable exactly when the first
-   mentions it. *)
+(* If [tenv'] is [tenv] except perhaps for its code age relation, the two
+   mention the same variables. *)
 Definition same_but_code_age_relation_mentions_statement : Prop :=
   ∀ (tenv tenv' : Typing_env.t) (x : variable),
     same_but_code_age_relation tenv tenv' ->
     (typing_env_mentions tenv' x <-> typing_env_mentions tenv x).
 
-(* The environment that [add_to_code_age_relation] answers mentions a
-   variable exactly when the environment given mentions it. *)
+(* The environment that [add_to_code_age_relation] answers mentions the
+   same variables as the environment given. *)
 Definition add_to_code_age_relation_mentions_statement : Prop :=
   ∀ (tenv : Typing_env.t) (new_code_id : code_id)
     (old_code_id : option code_id) (x : variable),
@@ -108,10 +84,8 @@ Definition add_to_code_age_relation_mentions_statement : Prop :=
 (* A variable defined                                                       *)
 (* ======================================================================== *)
 
-(* A variable defined, at a kind and a name mode, in the environment
-   in which a given code age relation is set gives the same
-   environment as that relation set in the environment in which the
-   variable is defined at that kind and name mode. *)
+(* Setting a code age relation and then defining a variable gives the same
+   environment as defining the variable and then setting the relation. *)
 Definition add_variable_definition_with_code_age_relation_statement : Prop :=
   ∀ (tenv : Typing_env.t) (rel : Code_age_relation.t) (var : variable)
     (kind : flambda_kind) (name_mode : Name_mode.t),
@@ -120,12 +94,9 @@ Definition add_variable_definition_with_code_age_relation_statement : Prop :=
     = Typing_env.with_code_age_relation
         (Typing_env.add_variable_definition tenv var kind name_mode) rel.
 
-(* A variable defined, at a kind and a name mode, in the environment
-   that [add_to_code_age_relation] answers for a new code id and an
-   optional older one gives the same environment as
-   [add_to_code_age_relation], of the same new code id and the same
-   optional older one, applied to the environment in which the
-   variable is defined at that kind and name mode. *)
+(* [add_to_code_age_relation] and then a variable definition give the same
+   environment as the definition and then [add_to_code_age_relation] of the
+   same code ids. *)
 Definition add_variable_definition_add_to_code_age_relation_statement : Prop :=
   ∀ (tenv : Typing_env.t) (new_code_id : code_id)
     (old_code_id : option code_id) (var : variable) (kind : flambda_kind)
@@ -141,10 +112,9 @@ Definition add_variable_definition_add_to_code_age_relation_statement : Prop :=
 (* An alias added                                                           *)
 (* ======================================================================== *)
 
-(* The record that [Typing_env.add_alias] answers inside
-   [Some (Ok _)], with a function applied to the environment of the
-   record: the canonical element and the name that is demoted are
-   copied. *)
+(* This applies [f] to the environment of a record that
+   [Typing_env.add_alias] answers inside [Some (Ok _)], and keeps its
+   canonical element and its demoted name. *)
 Definition map_add_alias_result (f : Typing_env.t -> Typing_env.t)
     (result : Typing_env.add_alias_result) : Typing_env.add_alias_result :=
   {| Typing_env.canonical_element := Typing_env.canonical_element result;
@@ -152,13 +122,9 @@ Definition map_add_alias_result (f : Typing_env.t -> Typing_env.t)
      Typing_env.add_alias_result_t :=
        f (Typing_env.add_alias_result_t result) |}.
 
-(* [Typing_env.add_alias] of two simples in the environment in which a
-   given code age relation is set. Where [add_alias] of the two
-   simples in the environment answers none, it answers none; where
-   that answers bottom, it answers bottom; where that answers unknown,
-   it answers unknown; and where that answers a record, it answers
-   that record with the given relation set in the environment of the
-   record. *)
+(* Setting a code age relation before [Typing_env.add_alias] gives what
+   [add_alias] gives without it: the same none, bottom or unknown, or the
+   same record with the relation set in its environment. *)
 Definition add_alias_with_code_age_relation_statement : Prop :=
   ∀ (tenv : Typing_env.t) (rel : Code_age_relation.t)
     (canonical_element1 canonical_element2 : simple),
@@ -170,15 +136,10 @@ Definition add_alias_with_code_age_relation_statement : Prop :=
               (fun tenv' => Typing_env.with_code_age_relation tenv' rel)))
         (Typing_env.add_alias tenv canonical_element1 canonical_element2).
 
-(* [Typing_env.add_alias] of two simples in the environment that
-   [add_to_code_age_relation] answers for a new code id and an
-   optional older one. Where [add_alias] of the two simples in the
-   environment given answers none, it answers none; where that answers
-   bottom, it answers bottom; where that answers unknown, it answers
-   unknown; and where that answers a record, it answers that record
-   with [add_to_code_age_relation], of the same new code id and the
-   same optional older one, applied to the environment of the
-   record. *)
+(* [add_alias] after [add_to_code_age_relation] of a new code id and an
+   optional older one gives the same result as before it, with
+   [add_to_code_age_relation] of the same code ids applied to the
+   environment of the record, if any. *)
 Definition add_alias_add_to_code_age_relation_statement : Prop :=
   ∀ (tenv : Typing_env.t) (new_code_id : code_id)
     (old_code_id : option code_id)

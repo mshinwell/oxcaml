@@ -26,44 +26,14 @@
  ******************************************************************************)
 
 
-(* The type of a simple in a term, and an alias added to a typing
-   environment, under a renaming of symbols and code ids.
+(* Typing a simple and adding an alias commute with renaming static names.
 
-   FlambdaEnvRelabelSpec.v has the action of a renaming of symbols and
-   code ids (FlambdaStaticNamesSpec.static_renaming) on a typing
-   environment ([relabel_typing_env]), and
-   FlambdaEnvAliasesRelabelAddSpec.v states that
-   [Aliases.get_canonical_element_exn] and [Aliases.add] commute with
-   the action on the structure of aliases. This file states that the
-   function of [Typing_env] that gives the type of a simple in a term,
-   and the two functions that add an alias, commute with the action.
-   FlambdaEnvRenameSpec.v states the same laws of a renaming of
-   variables ([type_simple_in_term_exn_equivariant_statement],
-   [aliases_add_equivariant_statement],
-   [add_alias_equivariant_statement]).
-
-   What is stated, in this order, each with no premise on the
-   environment.
-   - [Typing_env.type_simple_in_term_exn] of the environment
-     relabelled and a simple relabelled, with the same optional least
-     name mode, answers [None] where
-     [Typing_env.type_simple_in_term_exn] of the environment and the
-     simple answers [None], [Some None] where that answers
-     [Some None], and the type and the simple that it answers, each
-     relabelled, where that answers a type and a simple.
-   - [Typing_env.aliases_add] of the environment relabelled and two
-     simples relabelled answers none where [Typing_env.aliases_add] of
-     the environment and the two simples answers none, bottom where
-     that answers bottom, and the result relabelled
-     (FlambdaEnvAliasesRelabelAddSpec.relabel_add_result) where that
-     answers a result.
-   - [Typing_env.add_alias] of the environment relabelled and two
-     simples relabelled answers none where [Typing_env.add_alias] of
-     the environment and the two simples answers none, bottom where
-     that answers bottom, unknown where that answers unknown, and the
-     result relabelled ([relabel_add_alias_result]) where that answers
-     a result.
-   The proofs are in FlambdaEnvRelabelAliasProofs.v. *)
+   The action of a renaming of symbols and code ids ([static_renaming],
+   FlambdaStaticNamesSpec.v) on a typing environment is
+   [relabel_typing_env] (FlambdaEnvRelabelSpec.v). This file states that
+   [Typing_env.type_simple_in_term_exn], [Typing_env.aliases_add] and
+   [Typing_env.add_alias] commute with this renaming. The proofs are in
+   FlambdaEnvRelabelAliasProofs.v. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -81,12 +51,8 @@ Import ListNotations.
 (* The type of a simple in a term                                           *)
 (* ======================================================================== *)
 
-(* [Typing_env.type_simple_in_term_exn] of the environment relabelled
-   and a simple relabelled, with the same optional least name mode: it
-   answers [None] where [Typing_env.type_simple_in_term_exn] of the
-   environment and the simple answers [None], [Some None] where that
-   answers [Some None], and the type and the simple that it answers,
-   each relabelled, where that answers a type and a simple. *)
+(* Relabelling the inputs relabels both the type and the simple returned by
+   [Typing_env.type_simple_in_term_exn]. *)
 Definition type_simple_in_term_exn_relabel_statement : Prop :=
   ∀ (r : static_renaming) (tenv : Typing_env.t)
     (min_name_mode : option Name_mode.t) (simple : simple),
@@ -102,11 +68,8 @@ Definition type_simple_in_term_exn_relabel_statement : Prop :=
 (* An alias                                                                 *)
 (* ======================================================================== *)
 
-(* [Typing_env.aliases_add] of the environment relabelled and two
-   simples relabelled answers none where [Typing_env.aliases_add] of
-   the environment and the two simples answers none, bottom where that
-   answers bottom, and the result relabelled where that answers a
-   result. *)
+(* Relabelling the environment and the two simples relabels the result of
+   [Typing_env.aliases_add] ([relabel_add_result]). *)
 Definition aliases_add_relabelled_statement : Prop :=
   ∀ (r : static_renaming) (tenv : Typing_env.t)
     (canonical_element1 canonical_element2 : simple),
@@ -128,11 +91,8 @@ Definition relabel_add_alias_result (r : static_renaming)
      Typing_env.add_alias_result_t :=
        relabel_typing_env r (Typing_env.add_alias_result_t result) |}.
 
-(* [Typing_env.add_alias] of the environment relabelled and two
-   simples relabelled answers none where [Typing_env.add_alias] of the
-   environment and the two simples answers none, bottom where that
-   answers bottom, unknown where that answers unknown, and the result
-   relabelled where that answers a result. *)
+(* Relabelling the environment and the two simples relabels the result of
+   [Typing_env.add_alias] by [relabel_add_alias_result]. *)
 Definition add_alias_relabelled_statement : Prop :=
   ∀ (r : static_renaming) (tenv : Typing_env.t)
     (canonical_element1 canonical_element2 : simple),

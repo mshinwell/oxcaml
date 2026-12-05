@@ -26,31 +26,20 @@
  ******************************************************************************)
 
 
-(* The type of the result of an arithmetic primitive on two tagged
-   immediates.
+(* The type of the result of an arithmetic primitive on two tagged immediates.
 
-   For every binary integer operation [op], the statements are of a run
-   of [Int_arith Standard_tagged_immediate op] on two simples, each a
-   variable, a symbol or a constant, as a defining expression
-   (FlambdaEvalSpec.exec_named), on any static environment, heap, read
-   record and values of the variables.
-   - Where the primitive has a value, each of its two arguments has for
-     its value a tagged immediate in range, and the value of the
-     primitive is the tagged immediate of the result of the operation
-     on the two numbers (FlambdaPrimitiveSpec.eval_int_arith).
-   - So the value has the type [any_tagged_immediate], under any
-     values of the variables.
-   The value is then of kind [Value]
-   (FlambdaTypeMeaningSpec.type_satisfied_kind_statement). The primitive
-   does not read the heap, so the heap and the read record after the
-   run are those before it
-   (FlambdaSemanticsLawsSpec.exec_named_eval_named_statement).
-
-   For this primitive and the type [any_tagged_immediate], the second
-   statement gives the premise on the defining expression of
-   FlambdaTypingEnvRefinementSpec.let_typed_refines_under_statement,
-   which is of a [Let] whose variable has a type in the typing
-   environment of the body.
+   For every binary integer operation [op], the statements concern
+   [Int_arith Standard_tagged_immediate op] on two simples, each a variable,
+   a symbol or a constant. If [exec_named] (FlambdaEvalSpec.v) returns a
+   value, it is the tagged immediate of the integer that [eval_int_arith]
+   (FlambdaPrimitiveSpec.v) returns for the two operands.
+   The second statement gives that value the type [any_tagged_immediate].
+   For this primitive and this choice of type, it supplies the premise on
+   the defining expression in [let_typed_refines_under_statement]
+   (FlambdaTypingEnvRefinementSpec.v). The value has kind [Value] by
+   [type_satisfied_kind_statement] (FlambdaTypeMeaningSpec.v). The primitive
+   does not read the heap, so the run leaves the heap and the read record as
+   they were ([exec_named_eval_named_statement], FlambdaSemanticsLawsSpec.v).
    The proofs are in FlambdaTypeIntArithProofs.v. *)
 
 From Stdlib Require Import ZArith List Bool.
@@ -61,10 +50,9 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec.
 Import ListNotations.
 
-(* Where a run of the primitive gives the value [v]: each argument has
-   for its value a tagged immediate, of a number in the range of
-   tagged immediates; the operation has a result on the two numbers;
-   and [v] is the tagged immediate of that result. *)
+(* If the primitive returns [v], its arguments evaluate to tagged immediates
+   whose numbers are in range. On those numbers [eval_int_arith] returns a
+   result, and [v] is the tagged immediate of that result. *)
 Definition int_arith_tagged_value_statement : Prop :=
   ∀ (statics : static_env) (hp hp' : heap) (rd rd' : read_record)
     (vars : env) (op : binary_int_arith_op) (arg1 arg2 : simple) (v : value),
@@ -80,9 +68,8 @@ Definition int_arith_tagged_value_statement : Prop :=
         = Some result
       ∧ v = Value_const (Tagged_immediate result).
 
-(* So, where a run of the primitive gives the value [v], [v] has the
-   type [any_tagged_immediate], under the static environment of the
-   run and any values [vars'] of the variables. *)
+(* That value has the type [any_tagged_immediate], under the static
+   environment of the run and any values [vars'] of the variables. *)
 Definition int_arith_tagged_any_typed_statement : Prop :=
   ∀ (statics : static_env) (hp hp' : heap) (rd rd' : read_record)
     (vars vars' : env) (op : binary_int_arith_op) (arg1 arg2 : simple)

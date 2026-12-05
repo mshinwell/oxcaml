@@ -26,33 +26,22 @@
  ******************************************************************************)
 
 
-(* The openings of a renaming of symbols and code ids that keep its
-   action on a type, on an environment extension, on a typing
-   environment and on a code age relation.
+(* A renaming opened apart from a type or environment relabels it the same way.
 
-   FlambdaStaticNamesOpenedSpec.v defines [opened_all r steps], the
-   renaming [r] opened at each opening of a list. An opening is apart,
-   at [r], from a list of symbols and a list of code ids
-   ([opening_apart]) where its first name is not in the list of its
-   sort and its second name is not in that list relabelled by [r].
-   The lists of a type, of an environment extension, of a typing
-   environment and of a code age relation are those of
-   FlambdaTypeStaticNamesSpec.v and FlambdaEnvStaticNamesSpec.v.
+   [opened_all r steps] (FlambdaStaticNamesOpenedSpec.v) is [r] opened at
+   each opening of [steps], a pair of symbols or of code ids. An opening is
+   apart, at [r], from a list of symbols and a list of code ids
+   ([opening_apart]) when its first name is not in the list of its sort and
+   its second is not in that list relabelled by [r]. The symbols and code
+   ids of each structure are those of FlambdaTypeStaticNamesSpec.v and
+   FlambdaEnvStaticNamesSpec.v.
 
-   What is stated, in this order.
-   - Two renamings that move each code id of a code age relation alike
-     relabel the relation alike
-     ([FlambdaEnvStaticNamesSpec.code_ids_of_code_age_relation]).
-   - For a type, for an environment extension and for a typing
-     environment: where each opening of a list is apart, at [r], from
-     the list of the symbols and the list of the code ids of the
-     structure, [opened_all r steps] and [r] relabel the structure
-     alike.
-   - Where each opening of a list is apart, at [r], from the empty
-     list of symbols and the list of the code ids of a code age
-     relation, [opened_all r steps] and [r] relabel the relation
-     alike.
-   The proofs are in FlambdaEnvStaticNamesOpenedProofs.v. *)
+   The statements: two renamings that move each code id of a code age
+   relation alike relabel it alike; and where each opening of [steps] is
+   apart, at [r], from the symbols and the code ids of a type, an
+   environment extension, a typing environment or a code age relation,
+   [opened_all r steps] relabels it as [r] does. The proofs are in
+   FlambdaEnvStaticNamesOpenedProofs.v. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -81,12 +70,9 @@ Definition relabel_code_age_relation_extensional_statement : Prop :=
 (* A structure relabelled after a list of openings                          *)
 (* ======================================================================== *)
 
-(* Where each opening of a list is apart, at [r], from the list of the
-   symbols and the list of the code ids of a type,
-   [opened_all r steps] and [r] relabel the type alike. Where each
-   opening is apart, at [r], from the list of the symbols and the list
-   of the code ids of an environment extension, [opened_all r steps]
-   and [r] relabel the extension alike. *)
+(* For a type and for an environment extension: where each opening of
+   [steps] is apart, at [r], from the symbols and the code ids of the
+   structure, [opened_all r steps] relabels it as [r] does. *)
 Definition relabel_type_opened_all_statement : Prop :=
   (∀ (r : static_renaming) (steps : list static_opening) (t : flambda_type),
     (∀ step : static_opening,
@@ -102,9 +88,9 @@ Definition relabel_type_opened_all_statement : Prop :=
       relabel_env_extension (opened_all r steps) extension
       = relabel_env_extension r extension).
 
-(* Where each opening of a list is apart, at [r], from the list of the
-   symbols and the list of the code ids of a typing environment,
-   [opened_all r steps] and [r] relabel the environment alike. *)
+(* Where each opening of [steps] is apart, at [r], from the symbols and
+   the code ids of a typing environment, [opened_all r steps] relabels the
+   environment as [r] does. *)
 Definition relabel_typing_env_opened_all_statement : Prop :=
   ∀ (r : static_renaming) (steps : list static_opening) (tenv : Typing_env.t),
     (∀ step : static_opening,
@@ -113,9 +99,9 @@ Definition relabel_typing_env_opened_all_statement : Prop :=
         (code_ids_of_typing_env tenv) step) ->
     relabel_typing_env (opened_all r steps) tenv = relabel_typing_env r tenv.
 
-(* Where each opening of a list is apart, at [r], from the empty list
-   of symbols and the list of the code ids of a code age relation,
-   [opened_all r steps] and [r] relabel the relation alike. *)
+(* Where each opening of [steps] is apart, at [r], from the empty list of
+   symbols and the code ids of a code age relation, [opened_all r steps]
+   relabels the relation as [r] does. *)
 Definition relabel_code_age_relation_opened_all_statement : Prop :=
   ∀ (r : static_renaming) (steps : list static_opening)
     (relation : Code_age_relation.t),

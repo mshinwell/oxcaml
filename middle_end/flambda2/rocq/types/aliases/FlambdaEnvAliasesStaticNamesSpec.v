@@ -26,35 +26,28 @@
  ******************************************************************************)
 
 
-(* The symbols of the aliases of the typing environment.
+(* The symbols written in the structure of aliases of a typing environment.
 
-   A renaming of symbols and code ids
-   (FlambdaStaticNamesSpec.static_renaming) acts on the structure of
-   aliases by FlambdaEnvAliasesRelabelSpec.relabel_aliases. The
-   structure holds no code id. [symbols_of_aliases t] lists the
-   symbols written in the structure [t]. It goes through the three
-   maps and lists each name and each simple that is a symbol: in the
-   map of canonical elements, the name and the simple of each binding;
-   in the map from canonical names to their aliases, the name and each
-   alias; in the map from constants to their aliases, each alias. A
-   symbol may be listed more than once, and those of a binding that is
-   shadowed are listed too.
-   FlambdaEnvAliasesRenamingSpec.aliases_free_variables lists each
-   name and each simple of those places that is a variable.
+   [symbols_of_aliases t] lists the symbols written in the structure [t], as
+   [aliases_free_variables] (FlambdaEnvAliasesRenamingSpec.v) lists its
+   variables. A symbol may be listed more than once, and the symbols of a
+   shadowed binding are listed too. The structure holds no code id.
+   [relabel_aliases] (FlambdaEnvAliasesRelabelSpec.v) relabels the structure:
+   it applies to it a renaming of symbols and code ids ([static_renaming],
+   FlambdaStaticNamesSpec.v).
 
-   What is stated, in this order.
-   - Two renamings that move each symbol of the structure alike
-     relabel the structure alike. So a renaming that fixes each of
-     them leaves the structure as it is.
-   - Two renamings that relabel the structure alike move each of its
-     symbols alike.
-   - The symbols of the structure relabelled are those of the
-     structure, relabelled, in the same order.
-   - The action of a renaming of variables
-     (FlambdaEnvAliasesRenamingSpec.rename_aliases) leaves the list of
-     the structure as it is.
-   - A symbol that the structure mentions
-     (FlambdaEnvAliasesSpec.aliases_mention) is among its symbols.
+   The statements, in this order:
+   - two renamings that move each symbol of the structure alike relabel the
+     structure alike, so a renaming that fixes each of them leaves the
+     structure as it is;
+   - two renamings that relabel the structure alike move each of its symbols
+     alike;
+   - the symbols of the structure relabelled are its symbols relabelled, in
+     the same order;
+   - a renaming of variables ([rename_aliases],
+     FlambdaEnvAliasesRenamingSpec.v) leaves the list of symbols as it is;
+   - a symbol that the structure mentions ([aliases_mention],
+     FlambdaEnvAliasesSpec.v) is among its symbols.
    The proofs are in FlambdaEnvAliasesStaticNamesProofs.v. *)
 
 From Stdlib Require Import ZArith List Bool.
@@ -107,8 +100,8 @@ Definition relabel_aliases_extensional_statement : Prop :=
       s ∈ symbols_of_aliases t -> relabel_symbol r s = relabel_symbol r' s) ->
     relabel_aliases r t = relabel_aliases r' t.
 
-(* So a renaming that fixes each symbol of the structure leaves the
-   structure as it is. *)
+(* A renaming that fixes each symbol of the structure leaves the structure
+   as it is. *)
 Definition relabel_aliases_fixes_statement : Prop :=
   ∀ (r : static_renaming) (t : Aliases.t),
     (∀ s : symbol, s ∈ symbols_of_aliases t -> relabel_symbol r s = s) ->
@@ -133,8 +126,8 @@ Definition symbols_of_relabel_aliases_statement : Prop :=
     symbols_of_aliases (relabel_aliases r t)
     = map (relabel_symbol r) (symbols_of_aliases t).
 
-(* The list of the symbols of the structure renamed by a renaming of
-   variables is the list of the symbols of the structure. *)
+(* A renaming of variables leaves the list of the symbols of the structure
+   as it is. *)
 Definition symbols_of_rename_aliases_statement : Prop :=
   ∀ (rho : renaming) (t : Aliases.t),
     symbols_of_aliases (rename_aliases rho t) = symbols_of_aliases t.

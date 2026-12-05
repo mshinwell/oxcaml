@@ -26,46 +26,26 @@
  ******************************************************************************)
 
 
-(* A renaming of symbols and code ids, opened at a name.
+(* Renamings of symbols and code ids opened at a name, and their laws.
 
-   [opened_symbol r n0 m] is the renaming [r] followed by the exchange
-   of the two symbols [relabel_symbol r n0] and [m]. It sends [n0] to
-   [m]. [opened_code_id r n0 m] is [r] followed by the exchange of the
-   two code ids [relabel_code_id r n0] and [m]. An opening holds two
-   symbols or two code ids, in order. [opened r step] is [r] opened at
-   the two names of an opening, by the definition of their sort, and
-   [opened_all r steps] is [r] opened at each opening of a list, in
-   the order of the list.
+   [opened_symbol r n0 m] is the renaming [r] followed by the exchange of
+   the symbols [relabel_symbol r n0] and [m], so it sends [n0] to [m];
+   [opened_code_id] is the same for code ids. An opening
+   ([static_opening]) is a pair of symbols or a pair of code ids.
+   [opened r step] opens [r] at one opening, and [opened_all r steps]
+   opens it at each opening of a list in turn.
 
-   What is stated, in this order.
-   - The renaming opened at [n0] and [m] sends [n0] to [m].
-   - The renaming opened at two symbols moves each code id as [r]
-     moves it, and the renaming opened at two code ids moves each
-     symbol as [r] moves it.
-   - Agreement on a list. Where [n0] is not in a list of symbols and
-     [m] is not in that list relabelled by [r], [opened_symbol r n0 m]
-     and [r] move each member of the list alike. Where [n0] is not in
-     a list of code ids and [m] is not in that list relabelled by [r],
-     [opened_code_id r n0 m] and [r] move each member of the list
-     alike.
-   - What [r] fixes. Where [r] fixes each member of a list of symbols
-     and neither [n0] nor [m] is in the list, [opened_symbol r n0 m]
-     fixes each member of the list. Where [r] fixes each member of a
-     list of code ids and neither [n0] nor [m] is in the list,
-     [opened_code_id r n0 m] fixes each member of the list.
-   - A list of openings, with a list of symbols and a list of code
-     ids. Where each opening is apart from the two lists at [r]
-     ([opening_apart]: its first name is not in the list of its sort
-     and its second name is not in that list relabelled by [r]),
-     [opened_all r steps] and [r] move each member of the two lists
-     alike. Where [r] fixes each member of the two lists and each
-     opening is outside the two lists ([opening_outside]: neither of
-     its names is in the list of its sort), [opened_all r steps] fixes
-     each member of the two lists.
-   - A term. Where each opening is apart, at [r], from the list of
-     the symbols and the list of the code ids of a term
-     (FlambdaExprStaticNamesSpec.v), [opened_all r steps] and [r]
-     relabel the term alike.
+   The statements say that the renaming opened at [n0] and [m]:
+   - sends [n0] to [m], and moves each name of the other sort as [r] does;
+   - moves each member of a list as [r] does, where [n0] is not in the list
+     and [m] is not in the list relabelled by [r];
+   - fixes each member of a list that [r] fixes, where neither [n0] nor [m]
+     is in the list.
+   Two statements give the last two laws for [opened_all], under
+   [opening_apart] and [opening_outside]. The last statement says that
+   [opened_all r steps] and [r] relabel a term alike where each opening is
+   apart from the symbols and the code ids of the term ([symbols_of_expr],
+   [code_ids_of_expr]).
    The proofs are in FlambdaStaticNamesOpenedProofs.v. *)
 
 From Stdlib Require Import ZArith List Bool.
@@ -79,15 +59,13 @@ Import ListNotations.
 (* ======================================================================== *)
 
 (* The renaming [r], then the exchange of the symbols
-   [relabel_symbol r n0] and [m]. It sends each code id to the code id
-   that [r] sends it to. *)
+   [relabel_symbol r n0] and [m]. *)
 Definition opened_symbol (r : static_renaming) (n0 m : symbol)
     : static_renaming :=
   compose_static_renaming (Static_renaming [(relabel_symbol r n0, m)] []) r.
 
 (* The renaming [r], then the exchange of the code ids
-   [relabel_code_id r n0] and [m]. It sends each symbol to the symbol
-   that [r] sends it to. *)
+   [relabel_code_id r n0] and [m]. *)
 Definition opened_code_id (r : static_renaming) (n0 m : code_id)
     : static_renaming :=
   compose_static_renaming (Static_renaming [] [(relabel_code_id r n0, m)]) r.
@@ -105,9 +83,9 @@ Definition opened (r : static_renaming) (step : static_opening)
   | Opening_code_id n0 m => opened_code_id r n0 m
   end.
 
-(* The renaming [r] opened at each opening of a list, the first of the
-   list first: each opening is of the renaming that the openings
-   before it give. *)
+(* The renaming [r] opened at each opening of a list in turn, the first
+   first: each opening applies to the renaming that the ones before it
+   give. *)
 Fixpoint opened_all (r : static_renaming) (steps : list static_opening)
     : static_renaming :=
   match steps with
@@ -212,8 +190,7 @@ Definition opened_code_id_fixes_statement : Prop :=
 
 (* Where each opening of a list is apart, at [r], from a list of
    symbols and a list of code ids, [opened_all r steps] moves each
-   member of the two lists as [r] moves it. The premise is at [r] for
-   every opening of the list. *)
+   member of the two lists as [r] moves it. *)
 Definition opened_all_agrees_statement : Prop :=
   ∀ (r : static_renaming) (symbols : list symbol) (code_ids : list code_id)
     (steps : list static_opening),

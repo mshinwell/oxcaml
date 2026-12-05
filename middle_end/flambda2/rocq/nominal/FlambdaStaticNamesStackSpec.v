@@ -26,24 +26,22 @@
  ******************************************************************************)
 
 
-(* The machine with a stack commutes with a renaming of symbols and
-   code ids.
+(* The machine with a stack commutes with a renaming of symbols and code ids.
 
-   FlambdaTrapSpec.v has a machine with a stack of exception handlers
-   and of calls ([stack_step]). FlambdaStaticNamesSpec.v has the action
-   of a renaming of symbols and code ids
-   (FlambdaStaticNamesSpec.static_renaming) on a state. This file
-   gives the action on a stack and on what a step of that machine
-   comes to. It states, at every state and every stack: the step of a
-   state renamed, under the stack renamed, is the step of the state
-   under the stack, renamed; a run of the state renamed, under the
-   stack renamed, is the run of the state under the stack, renamed; a
-   state has a behaviour under a stack exactly when the state renamed
-   has the behaviour renamed under the stack renamed; and the action
-   leaves the stack that a unit starts with as it is.
-   FlambdaTrapSpec.v states the step, the run and the behaviours under
-   a renaming of variables and continuations
-   ([stack_step_equivariant_statement] and the two after it).
+   The machine with a stack of exception handlers and of calls is
+   [stack_step], and the action of a renaming of symbols and code ids
+   ([static_renaming]) on a state is [relabel_state]. This file defines the
+   action on a stack and on the result of a step of that machine.
+
+   A step from the relabelled state under the relabelled stack gives the
+   relabelled result of the step from the state under the stack. For any
+   fuel, running the relabelled state under the relabelled stack gives the
+   relabelled result of the original run with that fuel. A state has a
+   behaviour under a stack exactly when the relabelled state has the
+   relabelled behaviour under the relabelled stack. The action leaves the
+   stack that a unit starts with as it is. For a renaming of variables and
+   continuations, the step, the run and the behaviours are stated by
+   [stack_step_equivariant_statement] and the two statements after it.
    The proofs are in FlambdaStaticNamesStackProofs.v. *)
 
 From Stdlib Require Import ZArith List Bool.
@@ -57,12 +55,8 @@ Import ListNotations.
 (* The action on a stack                                                    *)
 (* ======================================================================== *)
 
-(* An entry of the stack. A handler installed, and what the return
-   continuation of a call stands for, are continuation values, and are
-   relabelled as such. The extra arguments of a call, and the arguments
-   that remain of an over-application, are values, and are relabelled.
-   The two continuations of the code of a call in progress and the
-   arities are kept. *)
+(* Relabelling a stack entry relabels its continuation values and its
+   values, and keeps its continuations and arities. *)
 Definition relabel_stack_entry (r : static_renaming) (entry : stack_entry)
     : stack_entry :=
   match entry with
@@ -80,10 +74,8 @@ Definition relabel_stack_entry (r : static_renaming) (entry : stack_entry)
 Definition relabel_stack (r : static_renaming) (st : stack) : stack :=
   map (relabel_stack_entry r) st.
 
-(* What a step of the machine comes to. Of a step, the next state and
-   the stack are relabelled. Of an exit, the values and the heap are
-   relabelled, and the continuation is kept. [Stack_undefined] is
-   kept. *)
+(* Relabelling a result relabels the state and the stack of a step, and the
+   values and the heap of an exit; it keeps the continuation of an exit. *)
 Definition relabel_stack_result (r : static_renaming) (result : stack_result)
     : stack_result :=
   match result with
@@ -97,30 +89,30 @@ Definition relabel_stack_result (r : static_renaming) (result : stack_result)
 (* A step, a run and the behaviours                                         *)
 (* ======================================================================== *)
 
-(* A step of the state renamed, under the stack renamed, is the step
-   of the state under the stack, renamed. *)
+(* A step of the relabelled state under the relabelled stack is the step of
+   the state under the stack, relabelled. *)
 Definition stack_step_relabelled_statement : Prop :=
   ∀ (r : static_renaming) (s : state) (st : stack),
     stack_step (relabel_state r s) (relabel_stack r st)
     = relabel_stack_result r (stack_step s st).
 
-(* A run of at most [fuel] steps of the state renamed, under the
-   stack renamed, is the run of at most [fuel] steps of the state
-   under the stack, renamed. *)
+(* A run of at most [fuel] steps from the relabelled state under the
+   relabelled stack gives the relabelled result of the run with the same
+   fuel from the state under the stack. *)
 Definition stack_run_relabelled_statement : Prop :=
   ∀ (r : static_renaming) (fuel : nat) (s : state) (st : stack),
     stack_run fuel (relabel_state r s) (relabel_stack r st)
     = relabel_stack_result r (stack_run fuel s st).
 
-(* A state has a behaviour under a stack exactly when the state
-   renamed has the behaviour renamed under the stack renamed. *)
+(* A state has the behaviour [b] under a stack exactly when the relabelled
+   state has the relabelled [b] under the relabelled stack. *)
 Definition stack_behaves_relabelled_statement : Prop :=
   ∀ (r : static_renaming) (s : state) (st : stack) (b : behaviour),
     stack_behaves (relabel_state r s) (relabel_stack r st)
       (relabel_behaviour r b)
     <-> stack_behaves s st b.
 
-(* The stack that a unit starts with holds no symbol and no code id:
+(* The stack that a unit starts with holds no symbol and no code id, so
    the action leaves it as it is. *)
 Definition initial_stack_relabelled_statement : Prop :=
   ∀ (r : static_renaming) (unit_exn : continuation),

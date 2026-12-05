@@ -27,19 +27,16 @@
 
 
 
-(* The replacement of the type of a name commutes with a change of the
-   code age relation of a typing environment.
+(* Replacing the type of a name commutes with changing the code age relation.
 
-   The code age relation of an environment records, for a code id, the
-   code id of its older version, if it has one
-   (FlambdaCodeAgeRelation.v). FlambdaTypingEnvCodeAgeCommuteSpec.v
-   states that the definition of a variable and the addition of an
-   alias commute with a change of the relation. This file states that
-   [Typing_env.replace_equation] commutes with two operations.
-   [Typing_env.with_code_age_relation] sets the relation to the one
-   given. [Typing_env.add_to_code_age_relation] records the older
-   code id for the newer one if an older code id is given, and
-   otherwise leaves the relation as it is.
+   The code age relation of a typing environment records, for a code id, the
+   code id of its older version, if it has one (FlambdaCodeAgeRelation.v).
+   The two statements say that [Typing_env.replace_equation] commutes with
+   [Typing_env.with_code_age_relation], which sets the relation, and with
+   [Typing_env.add_to_code_age_relation], which records an older code id for
+   a newer one when an older one is given. FlambdaTypingEnvCodeAgeCommuteSpec.v
+   states the same of the definition of a variable and the addition of an
+   alias.
 
    The proofs are in FlambdaTypingEnvCodeAgeCommuteReplaceProofs.v. *)
 
@@ -51,10 +48,9 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaBindingTime
   FlambdaCodeAgeRelation FlambdaTypingEnv.
 Import ListNotations.
 
-(* To set the code age relation of [tenv] to [rel] and then apply
-   [Typing_env.replace_equation] to [name] and [ty] gives the same
-   environment as to apply the replacement first and then set the
-   relation to [rel]. *)
+(* Setting the code age relation of [tenv] to [rel] and then replacing the
+   type of [name] by [ty] gives the same environment as doing the two in the
+   other order. *)
 Definition replace_equation_with_code_age_relation_statement : Prop :=
   ∀ (tenv : Typing_env.t) (rel : Code_age_relation.t) (name : name)
     (ty : flambda_type),
@@ -63,10 +59,9 @@ Definition replace_equation_with_code_age_relation_statement : Prop :=
     = Typing_env.with_code_age_relation
         (Typing_env.replace_equation tenv name ty) rel.
 
-(* To call [Typing_env.add_to_code_age_relation] on [tenv] with
-   [new_code_id] and the optional older code id [old_code_id], and
-   then [Typing_env.replace_equation] with [name] and [ty], gives the
-   same environment as to make the two calls in the other order. *)
+(* Calling [Typing_env.add_to_code_age_relation] and then
+   [Typing_env.replace_equation] gives the same environment as making the
+   two calls in the other order. *)
 Definition replace_equation_add_to_code_age_relation_statement : Prop :=
   ∀ (tenv : Typing_env.t) (new_code_id : code_id)
     (old_code_id : option code_id) (name : name) (ty : flambda_type),

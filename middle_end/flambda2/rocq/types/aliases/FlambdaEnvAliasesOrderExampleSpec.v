@@ -27,58 +27,28 @@
 
 
 
-(* The earliest alias depends on the order of a list: three examples.
+(* [Aliases.get_canonical_element_exn] depends on list order in three examples.
 
-   FlambdaEnvAliasesEarliestUniqueSpec.v describes
-   [Aliases.get_canonical_element_exn] and the candidates at a name
-   mode. Each example here has two structures of aliases that differ
-   only in the order of one list, and a statement that the function
-   gives two answers for them.
+   Each example has two structures of aliases that differ only in the
+   order of the list of aliases of one canonical element. Each call is
+   given that element with the name mode [In_types], asks for the name
+   mode [Normal] and has the scope of the binding time 0, so the function
+   does not answer the element. Two names are listed among its aliases,
+   both with the name mode [Normal], and neither is earlier than the
+   other in the order [Aliases.name_defined_earlier]. The function
+   answers the one that is first in the list.
+   FlambdaEnvAliasesEarliestUniqueSpec.v states where the answer does
+   not depend on the order.
 
-   Every call of the examples is given a canonical simple and the
-   name mode [In_types] for it, asks for the name mode [Normal], and
-   has the scope of the binding time 0. So the function may not answer
-   the canonical simple. In each structure two names are listed among
-   the aliases of that simple, each with the name mode [Normal]. Both
-   are candidates at [Normal], and they are equally early. The
-   function answers the one that is first in the list.
-
-   The invariant of a structure for a typing environment
-   ([aliases_well_formed], FlambdaEnvAliasesSpec.v) has three parts.
-   The first: a name is demoted only to a canonical element, and the
-   names listed among the aliases of an element are exactly the names
-   demoted to it ([aliases_consistent]). The second: every element is
-   earlier than each name demoted to it
-   ([canonical_elements_earliest]). The third: the name mode with
-   which a name is listed is the one that the map of binding times
-   gives the name where every variable is in scope
-   ([name_modes_recorded]).
-
-   - In the first example the canonical simple is the variable 1 and
-     the two names are the symbols 1 and 2. The map of binding times
-     is empty, so the name mode that it gives the variable 1 is that
-     of the variables of another compilation unit, which is
-     [In_types]. The resolver of the example gives every name the
-     binding time and the name mode of a symbol. Each structure has
-     the first part of the invariant and the third. It does not have
-     the second: every symbol is earlier than every variable
-     ([symbol_earlier_statement], FlambdaEnvAliasesSpec.v).
-   - In the second example the canonical simple is the constant 0, a
-     tagged immediate, and the two names are the symbols 1 and 2. The
-     map and the resolver are those of the first example. Each
-     structure has the invariant. [Aliases.compute_name_mode] gives
-     every constant the name mode [Normal], whatever the map; the
-     function is given [In_types] for the constant.
-   - In the third example the canonical simple is the variable 1 and
-     the two names are the variables 2 and 3. The map of binding times
-     has the variable 1 at the binding time 3 with the name mode
-     [In_types], and the variables 2 and 3 both at the binding time 4
-     with the name mode [Normal]. The resolver gives a name of the map
-     what the map has for it. Each structure has the invariant, and
-     [In_types] is the name mode that [Aliases.compute_name_mode]
-     gives the variable 1 in the scope of the binding time 0. Two
-     variables have one binding time, which the invariant of the
-     aliases does not forbid.
+   The invariant of a structure is [aliases_well_formed]
+   (FlambdaEnvAliasesSpec.v): [aliases_consistent],
+   [canonical_elements_earliest] and [name_modes_recorded].
+   - [earliest_symbol_of_variable_depends_on_order_statement]: two
+     symbols, aliases of a variable.
+   - [earliest_symbol_of_constant_depends_on_order_statement]: two
+     symbols, aliases of a constant.
+   - [earliest_variable_of_variable_depends_on_order_statement]: two
+     variables with one binding time, aliases of a variable.
    The proofs are in FlambdaEnvAliasesOrderExampleProofs.v. *)
 
 From Stdlib Require Import ZArith List Bool.
@@ -113,11 +83,9 @@ Definition symbol_2_first : Aliases.Aliases_of_canonical_element.t :=
   [(Name_symbol 2%positive, Name_mode.Normal);
    (Name_symbol 1%positive, Name_mode.Normal)].
 
-(* For every simple the two structures give the same answer of
-   [Aliases.canonical]: that the simple is canonical, or the element
-   that it is an alias of. For every simple and every name, the name
-   has the same entry, or none, in the list of aliases that each
-   structure has for the simple. *)
+(* The two structures give every simple the same answer of
+   [Aliases.canonical], and, for every simple, every name the same entry,
+   or none, in the list of aliases that each has for it. *)
 Definition same_canonical_and_aliases (t t' : Aliases.t) : Prop :=
   (∀ e : simple, Aliases.canonical t e = Aliases.canonical t' e)
   ∧ ∀ (canonical_element : simple) (n : name),
@@ -140,12 +108,9 @@ Definition symbol_aliases_of_variable
     [(Name_var 1%positive, aliases)]
     [].
 
-(* The structures of the two lists are the same in the sense above.
-   Each has the first part of the invariant and the third, and does
-   not have the second. The function is given the variable 1 and
-   [In_types] for it, is asked for [Normal], and has the scope of the
-   binding time 0. It answers the symbol 1 for the structure whose
-   list has the symbol 1 first, and the symbol 2 for the other. *)
+(* Every symbol is earlier than every variable ([symbol_earlier_statement],
+   FlambdaEnvAliasesSpec.v). The empty map gives the variable 1 the name
+   mode [In_types] of a variable of another compilation unit. *)
 Definition earliest_symbol_of_variable_depends_on_order_statement : Prop :=
   same_canonical_and_aliases (symbol_aliases_of_variable symbol_1_first)
     (symbol_aliases_of_variable symbol_2_first)
@@ -179,11 +144,9 @@ Definition symbol_aliases_of_constant
     []
     [(Tagged_immediate 0%Z, aliases)].
 
-(* The structures of the two lists are the same in the sense above,
-   and each has the invariant. The function is given the constant and
-   [In_types] for it, is asked for [Normal], and has the scope of the
-   binding time 0. It answers the symbol 1 for the structure whose
-   list has the symbol 1 first, and the symbol 2 for the other. *)
+(* The structures have the invariant. [Aliases.compute_name_mode] gives
+   every constant the name mode [Normal], whatever the map; the call gives
+   the constant [In_types]. *)
 Definition earliest_symbol_of_constant_depends_on_order_statement : Prop :=
   same_canonical_and_aliases (symbol_aliases_of_constant symbol_1_first)
     (symbol_aliases_of_constant symbol_2_first)
@@ -246,13 +209,8 @@ Definition variable_aliases_of_variable
     [(Name_var 1%positive, aliases)]
     [].
 
-(* The structures of the two lists are the same in the sense above,
-   and each has the invariant. In the scope of the binding time 0,
-   [Aliases.compute_name_mode] gives the variable 1 the name mode
-   [In_types]. The function is given the variable 1 and [In_types] for
-   it, is asked for [Normal], and has the scope of the binding time 0.
-   It answers the variable 2 for the structure whose list has the
-   variable 2 first, and the variable 3 for the other. *)
+(* The structures have the invariant, although the variables 2 and 3
+   have one binding time. *)
 Definition earliest_variable_of_variable_depends_on_order_statement : Prop :=
   same_canonical_and_aliases (variable_aliases_of_variable variable_2_first)
     (variable_aliases_of_variable variable_3_first)

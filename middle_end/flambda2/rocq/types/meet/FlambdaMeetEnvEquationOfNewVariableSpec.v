@@ -27,44 +27,28 @@
 
 
 
-(* This file describes the typing environment after two operations.
-   First [Typing_env.add_variable_definition] defines a variable [x]
-   at a kind [k]. Then an equation gives [x] a type [ty] of the kind
-   [k] that has a head: [ty] is not an alias, and its description is
-   neither [Unknown] nor [Bottom]. For example, when Simplify binds a
-   variable to the making of an immutable block, it gives the
-   variable the type that [immutable_block] makes.
+(* The environment after a new variable is given a type that has a head.
+
+   [Typing_env.add_variable_definition] defines a variable [x] at a kind
+   [k], and an equation then gives [x] a type [ty] of the kind [k] that
+   has a head: [ty] is not an alias, and its description is neither
+   [Unknown] nor [Bottom]. For example, when Simplify binds a variable to
+   the making of an immutable block, it gives the variable the type that
+   [immutable_block] (FlambdaTypeGrammar.v) makes.
 
    [Meet_env.add_equation] (FlambdaMeetEnv.v) adds an equation to an
-   environment of the meet. [Flambda2_types.add_equation]
-   (FlambdaMeet.v) starts from a typing environment and calls
-   [Meet_env.add_equation] with
-   [Meet.meet_expanded_head join choices fuel]. The statements are for
-   every join, for all choices of the meet and for every fuel that is
-   not zero.
-
-   Let [defined] be the environment after the definition of [x], and
-   let [E] be [Typing_env.replace_equation defined (Name_var x) ty].
-   Under the premises, [Meet_env.add_equation], from
-   [Meet_env.create defined], on [Name_var x] and [ty], answers
-   [Some (Meet_env.create E)], and [Flambda2_types.add_equation], on
-   [defined], [Name_var x] and [ty], answers [Some E].
-
-   The premises are sufficient for that answer. Let [tenv] be the
-   environment before the definition of [x]. Its bottom flag is
-   false. The canonical element of [Var x] in [tenv], with the name
-   mode ignored, is [Var x]. The kind of [ty] is [k], and [ty] has a
-   head ([type_has_head]). [must_be_singleton ty] answers
-   [Some None]: [ty] does not show one constant for its only value.
-   The fuel is not zero. Under these premises
-   [Meet_env.add_equation] meets [ty] with the unknown type of [k],
-   which is the type that the definition gives [x]. The meet answers
-   that its result is its left input, and [Meet_env.add_equation]
-   replaces the type of [x] by [ty].
-
-   The last statement is the case of the type that [immutable_block]
-   (FlambdaTypeGrammar.v) makes, for every uniqueness flag, tag,
-   shape, allocation mode and list of the types of the fields.
+   environment of the meet. [Flambda2_types.add_equation] (FlambdaMeet.v)
+   calls it from a typing environment, with
+   [Meet.meet_expanded_head join choices fuel] for the meet. The
+   statements hold for every join, all choices of the meet and every fuel
+   that is not zero. Take the typing environment after the definition,
+   with the type of [x] replaced by [ty] ([Typing_env.replace_equation]).
+   Under the premises, [Flambda2_types.add_equation] answers [Some] of it,
+   and [Meet_env.add_equation] answers [Some] of the environment of the
+   meet that [Meet_env.create] makes of it. Among the premises,
+   [must_be_singleton ty] answers [Some None]: [ty] does not show one
+   constant for its only value. The last statement is the case of the
+   type that [immutable_block] makes.
 
    The proofs are in FlambdaMeetEnvEquationOfNewVariableProofs.v. *)
 
@@ -81,9 +65,8 @@ Import ListNotations.
 (* A type that has a head                                                   *)
 (* ======================================================================== *)
 
-(* The type [ty] is not an alias: [Expanded_type.of_non_alias_type]
-   answers an expanded type [e] for it. The description of [e] is
-   [Ok] of a head. *)
+(* [ty] is not an alias, and the description of the expanded type that
+   [Expanded_type.of_non_alias_type] answers for it is [Ok] of a head. *)
 Definition type_has_head (ty : flambda_type) : Prop :=
   ∃ (e : Expanded_type.t) (head : Expanded_type.head),
     Expanded_type.of_non_alias_type ty = Some e
@@ -93,16 +76,9 @@ Definition type_has_head (ty : flambda_type) : Prop :=
 (* The environment after the equation                                       *)
 (* ======================================================================== *)
 
-(* The bottom flag of [tenv] is false. The canonical element of
-   [Var x] in [tenv], with the name mode ignored, is [Var x].
-   [defined] is [tenv] after the definition of [x] at the kind [k]
-   with the name mode [name_mode]. The kind of the type [ty] is [k],
-   [ty] has a head, and [must_be_singleton ty] answers [Some None].
-   The fuel is not zero. Then [Meet_env.add_equation], from
-   [Meet_env.create defined], on [Name_var x] and [ty], with
-   [Meet.meet_expanded_head join choices fuel] for the meet, answers
-   [Some (Meet_env.create E)], where [E] is
-   [Typing_env.replace_equation defined (Name_var x) ty]. *)
+(* [Meet_env.add_equation], from [Meet_env.create defined], replaces the
+   type of [x] by [ty]. The definition gives [x] the unknown type of [k],
+   and the meet of [ty] with it answers that its result is [ty]. *)
 Definition add_equation_head_of_new_variable_statement : Prop :=
   ∀ (join : join_scoped_envs) (choices : meet_choices) (fuel : nat)
     (tenv : Typing_env.t) (x : variable) (k : flambda_kind)
@@ -120,9 +96,8 @@ Definition add_equation_head_of_new_variable_statement : Prop :=
         (Meet_env.create
            (Typing_env.replace_equation defined (Name_var x) ty)).
 
-(* Under the same premises,
-   [Flambda2_types.add_equation join choices fuel defined (Name_var x)
-   ty] answers [Some E], for the same environment [E]. *)
+(* Under the same premises, [Flambda2_types.add_equation] answers [Some]
+   of the typing environment in which the type of [x] is replaced by [ty]. *)
 Definition types_add_equation_head_of_new_variable_statement : Prop :=
   ∀ (join : join_scoped_envs) (choices : meet_choices) (fuel : nat)
     (tenv : Typing_env.t) (x : variable) (k : flambda_kind)
@@ -141,16 +116,8 @@ Definition types_add_equation_head_of_new_variable_statement : Prop :=
 (* The type of the immutable blocks of one tag                              *)
 (* ======================================================================== *)
 
-(* The bottom flag of [tenv] is false, and the canonical element of
-   [Var x] in [tenv], with the name mode ignored, is [Var x].
-   [defined] is [tenv] after [Typing_env.add_variable_definition]
-   defines [x] with the kind [Value] and the name mode
-   [Name_mode.normal]. [ty] is
-   [immutable_block is_unique tag shape alloc_mode fields], for either
-   value of the uniqueness flag [is_unique]. The fuel is not zero.
-   Then [Flambda2_types.add_equation join choices fuel defined
-   (Name_var x) ty] answers
-   [Some (Typing_env.replace_equation defined (Name_var x) ty)]. *)
+(* The case of the type that [immutable_block] makes, for either value of
+   the uniqueness flag, at a variable defined at the kind [Value]. *)
 Definition add_equation_immutable_block_of_new_variable_statement : Prop :=
   ∀ (join : join_scoped_envs) (choices : meet_choices) (fuel : nat)
     (tenv : Typing_env.t) (x : variable) (is_unique : bool) (tag : Z)

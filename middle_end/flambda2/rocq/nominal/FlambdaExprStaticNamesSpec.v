@@ -26,44 +26,31 @@
  ******************************************************************************)
 
 
-(* The symbols and the code ids of a term.
+(* The symbols and the code ids of a term, and how renamings act on them.
 
-   A renaming of symbols and code ids
-   (FlambdaStaticNamesSpec.static_renaming) acts on a term by
-   FlambdaStaticNamesSpec.relabel_expr. This file lists what the
-   action moves in a term.
+   A renaming of symbols and code ids ([static_renaming]) acts on a term
+   by [relabel_expr]. This file lists what the action moves in a term:
    - [symbols_of_expr e]: each simple of [e] that is a symbol, each
      symbol of the closures of a static set, and each symbol that a
-     static binding binds.
-   - [code_ids_of_expr e]: the code id of each closure of one code
-     ([Set_of_closures]) and of each function declaration of a set;
-     the code ids that a call names; each code id that a static
-     binding binds or declares deleted; and the older version that the
-     metadata of code states, where it states one.
-   Each list is in the order of the term, and goes into the handlers
-   and into the bodies of code. A symbol or a code id is listed once
-   for each place where the term has it.
+     static binding binds;
+   - [code_ids_of_expr e]: the code id of each closure of one code and
+     of each function declaration of a set, the code ids that a call
+     names, each code id that a static binding binds or declares
+     deleted, and the older version that the metadata of code names, if any.
+   Each list follows the order of the term, goes into handlers and into
+   the bodies of code, and repeats a name at each place where it occurs.
 
-   What is stated, in this order.
-   - Two renamings that move each symbol and each code id of a term
-     alike relabel the term alike. So a renaming that fixes each of
-     them leaves the term as it is. Two renamings that move each
-     symbol and each code id of code alike relabel the code alike, and
-     two that move each of a static constant alike relabel the
-     constant alike.
-   - Two renamings that relabel a term alike move each symbol and each
-     code id of the term alike.
-   - The symbols and the code ids of a term relabelled are those of
-     the term, relabelled, in the same order.
-   - The action of a renaming of variables and continuations
-     (FlambdaNominalSpec.rename_expr) leaves the two lists of a term
-     as they are.
-   - Where the symbols and the code ids that the renaming must fix
-     are those of a term, a second term is a static variant of the
-     term (FlambdaStaticNamesVariantSpec.static_variant) exactly when
-     the two are the same up to bound variables and continuations
-     (FlambdaAlphaSpec.alpha_equivalent).
-   The proofs are in FlambdaExprStaticNamesProofs.v. *)
+   The statements:
+   - two renamings that move each symbol and each code id of a term, of
+     code or of a static constant alike relabel it alike; so a renaming
+     that fixes them leaves a term as it is;
+   - two renamings that relabel a term alike move each of its symbols
+     and code ids alike;
+   - the lists of a term relabelled are its lists relabelled, in order;
+   - renaming variables and continuations ([rename_expr]) keeps the lists;
+   - [static_variant] allows a static renaming before comparison up to
+     bound names. If it must fix every symbol and code id of [e], [e']
+     is a static variant of [e] exactly when [alpha_equivalent e e']. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -86,15 +73,14 @@ Definition symbols_of_simples (args : list simple) : list symbol :=
        end)
     args.
 
-(* The simples that the value slots of a set hold and that are
-   symbols. *)
+(* The simples of the value slots of a set that are symbols. *)
 Definition symbols_of_slot_simples (value_slots : list (value_slot * simple))
     : list symbol :=
   symbols_of_simples (map snd value_slots).
 
-(* A defining expression: its simples that are symbols; and the code
-   id of a closure of one code ([Set_of_closures]), or the code id of
-   each function declaration of a set ([Closure_of_set]). *)
+(* A defining expression has its simples that are symbols, and the
+   code id of a closure of one code ([Set_of_closures]) or of each
+   function declaration of a set ([Closure_of_set]). *)
 Definition symbols_of_named (defining_expr : named) : list symbol :=
   match defining_expr with
   | Simple s => symbols_of_simples [s]
@@ -114,10 +100,10 @@ Definition code_ids_of_named (defining_expr : named) : list code_id :=
   | Project_value_slot_from _ _ _ | Project_function_slot _ _ _ => []
   end.
 
-(* A static constant: the symbols of the closures of a static set,
+(* A static constant has the symbols of the closures of a static set,
    then its simples that are symbols; and the code id of a closure of
-   one code ([Static_const_set_of_closures]), or the code id of each
-   function declaration of a set ([Static_const_closure_of_set]). *)
+   one code ([Static_const_set_of_closures]) or of each function
+   declaration of a set ([Static_const_closure_of_set]). *)
 Definition symbols_of_static_const (const : static_const) : list symbol :=
   match const with
   | Static_const_set_of_closures _ value_slots =>
@@ -139,10 +125,9 @@ Definition code_ids_of_static_const (const : static_const) : list code_id :=
     []
   end.
 
-(* A call: its callee, where it has one that is a symbol; then its
-   arguments that are symbols; then the simples that are symbols among
-   the extra arguments of its exception continuation. And the code
-   ids that its kind names. *)
+(* A call has its callee where that is a symbol, then its arguments
+   that are symbols, then the symbols among the extra arguments of its
+   exception continuation; and the code ids that its kind names. *)
 Definition symbols_of_apply (ap : apply_expr) : list symbol :=
   symbols_of_simples
     match ap_callee ap with
@@ -159,7 +144,7 @@ Definition code_ids_of_apply (ap : apply_expr) : list code_id :=
   | Indirect_known_arity (Some code_ids) => code_ids
   end.
 
-(* An application of a continuation: its arguments that are
+(* An application of a continuation has its arguments that are
    symbols. *)
 Definition symbols_of_apply_cont (ac : apply_cont) : list symbol :=
   symbols_of_simples (ac_args ac).
@@ -207,10 +192,10 @@ with symbols_of_code (c : code) : list symbol :=
   end.
 
 (* The code ids of a term, of a handler, of a static binding and of
-   code. A binding of code has the code id that it binds, then the
-   code ids of the code; a declaration of deleted code has its code
-   id. Code has the older version that its metadata states, where it
-   states one, then the code ids of its body. *)
+   code. A binding of code has the code id that it binds, then those of
+   the code; a declaration of deleted code has its code id. Code has
+   the older version that its metadata states, if any, then the code
+   ids of its body. *)
 Fixpoint code_ids_of_expr (e : expr) : list code_id :=
   match e with
   | Let _ _ defining_expr body =>
@@ -248,7 +233,7 @@ with code_ids_of_code (c : code) : list code_id :=
   end.
 
 (* ======================================================================== *)
-(* The symbols and the code ids of a term are a support                     *)
+(* Renamings that agree on the symbols and the code ids of a term           *)
 (* ======================================================================== *)
 
 (* Two renamings that move each symbol and each code id of a term
@@ -262,8 +247,8 @@ Definition relabel_expr_extensional_statement : Prop :=
     ->
     relabel_expr r e = relabel_expr r' e.
 
-(* So a renaming that fixes each symbol and each code id of a term
-   leaves the term as it is. *)
+(* A renaming that fixes each symbol and each code id of a term leaves
+   the term as it is. *)
 Definition relabel_expr_fixes_statement : Prop :=
   ∀ (r : static_renaming) (e : expr),
     (∀ s : symbol, s ∈ symbols_of_expr e -> relabel_symbol r s = s) ->
@@ -322,16 +307,14 @@ Definition code_ids_of_relabel_expr_statement : Prop :=
     code_ids_of_expr (relabel_expr r e)
     = map (relabel_code_id r) (code_ids_of_expr e).
 
-(* The list of the symbols of a term renamed by a renaming of
-   variables and continuations is the list of the symbols of the
-   term. *)
+(* A renaming of variables and continuations leaves the list of the
+   symbols of a term as it is. *)
 Definition symbols_of_rename_expr_statement : Prop :=
   ∀ (rho : renaming) (e : expr),
     symbols_of_expr (rename_expr rho e) = symbols_of_expr e.
 
-(* The list of the code ids of a term renamed by a renaming of
-   variables and continuations is the list of the code ids of the
-   term. *)
+(* A renaming of variables and continuations leaves the list of the
+   code ids of a term as it is. *)
 Definition code_ids_of_rename_expr_statement : Prop :=
   ∀ (rho : renaming) (e : expr),
     code_ids_of_expr (rename_expr rho e) = code_ids_of_expr e.
@@ -340,10 +323,9 @@ Definition code_ids_of_rename_expr_statement : Prop :=
 (* A static variant at the names of the term                                *)
 (* ======================================================================== *)
 
-(* Where the symbols and the code ids that the renaming must fix are
-   those of a term [e], [e'] is a static variant of [e] exactly when
-   [alpha_equivalent] relates [e] and [e']: the two are the same up to
-   bound variables and continuations. *)
+(* Where the renaming must fix every symbol and code id of a term [e],
+   [e'] is a static variant of [e] exactly when [alpha_equivalent]
+   relates [e] and [e']. *)
 Definition static_variant_own_names_statement : Prop :=
   ∀ e e' : expr,
     static_variant (symbols_of_expr e) (code_ids_of_expr e) e e'

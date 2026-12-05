@@ -29,29 +29,19 @@
 
 (* Where the prover of a field of an immutable block answers a simple.
 
-   [Provers.meet_block_field_simple] (FlambdaProvers.v) is the prover
-   that Simplify asks when it simplifies the load of a field of an
-   immutable block ([simplify_immutable_block_load0],
-   simplify/simplify_unary_primitive.ml). It is given a typing
-   environment, a least name mode, the kind expected of the field, the
-   type of the block and the index of the field. Where it answers
-   [Known_result] of a simple, Simplify puts the simple in the place
-   of the load.
+   Simplify asks [Provers.meet_block_field_simple] (FlambdaProvers.v) when
+   it simplifies the load of a field of an immutable block
+   ([simplify_immutable_block_load0], simplify/simplify_unary_primitive.ml),
+   and where the prover answers [Known_result] of a simple, Simplify puts
+   the simple in the place of the load. The prover is given a typing
+   environment, a least name mode, the kind expected of the field, the type
+   of the block and the index of the field.
 
-   Where the type of the field is an alias of a simple [c], the simple
-   answered is the one that [Typing_env.get_canonical_simple_exn]
-   answers for [c] at the least name mode given, with no name mode
-   given for [c].
-
-   - [meet_block_field_simple_known_statement]: the conditions on the
-     expansion of the type of the block ([expand_head],
-     FlambdaExpandHead.v) and on the lookup of the field
-     ([row_like_for_blocks_get_field], FlambdaTypeAccessSpec.v) under
-     which the prover answers [Known_result].
-   - [meet_block_field_simple_of_immutable_block_statement]: the first
-     statement for a type that expands as the type that
-     [immutable_block] (FlambdaTypeGrammar.v) makes from a list of
-     types of fields.
+   The statements cover a lookup in a known row of blocks and a lookup in
+   the field list of [immutable_block] when [t] has its expansion. In both
+   cases the field type must have the expected kind and be an alias of a
+   simple [c]. If [Typing_env.get_canonical_simple_exn] answers [s] for
+   [c] at the given least name mode, the prover answers [Known_result s].
    The proofs are in FlambdaProversBlockFieldProofs.v. *)
 
 From Stdlib Require Import ZArith List Bool.
@@ -67,15 +57,9 @@ Import ListNotations.
 (* Where the prover answers a simple                                        *)
 (* ======================================================================== *)
 
-(* [expand_head] answers, for [t], an expanded type whose description
-   is a head of values. The part of that head that is not null is a
-   variant with a known row of blocks; the head may allow null or not.
-   The lookup of the field at [field_index] in the row answers the
-   type [ty], so the row is not bottom. The kind of [ty] is
-   [field_kind]. [ty] is an alias of the simple [c], and
-   [Typing_env.get_canonical_simple_exn], asked for [c] at the least
-   name mode [min_name_mode] with no name mode given for [c], answers
-   [s]. Then the prover answers [Known_result s]. *)
+(* The type [t] expands ([expand_head]) as a variant with a known row of
+   blocks, null allowed or not, and the field of that row at [field_index]
+   ([row_like_for_blocks_get_field], FlambdaTypeAccessSpec.v) is [ty]. *)
 Definition meet_block_field_simple_known_statement : Prop :=
   ∀ (tenv : Typing_env.t) (min_name_mode : Name_mode.t)
     (field_kind : flambda_kind) (t : flambda_type) (field_index : nat)
@@ -105,15 +89,9 @@ Definition meet_block_field_simple_known_statement : Prop :=
 (* At a type that expands as the type of an immutable block                 *)
 (* ======================================================================== *)
 
-(* The statement above for a type [t] that has the expansion of
-   [immutable_block is_unique tag shape alloc_mode fields]. The type
-   [t] need not be that type: [expand_head] answers the same for an
-   alias whose canonical element at the least name mode [In_types] has
-   that type in the environment. The type at [field_index] of [fields]
-   is [ty]. The kind of [ty] is [field_kind]. [ty] is an alias of the
-   simple [c], and [Typing_env.get_canonical_simple_exn], asked for
-   [c] at the least name mode [min_name_mode] with no name mode given
-   for [c], answers [s]. Then the prover answers [Known_result s]. *)
+(* [t] expands as the type that [immutable_block] makes from [fields], whose
+   element at [field_index] is [ty]. [t] may be an alias whose canonical
+   element at [Name_mode.in_types] has that type in the environment. *)
 Definition meet_block_field_simple_of_immutable_block_statement : Prop :=
   ∀ (tenv : Typing_env.t) (min_name_mode : Name_mode.t)
     (field_kind : flambda_kind) (t : flambda_type) (field_index : nat)

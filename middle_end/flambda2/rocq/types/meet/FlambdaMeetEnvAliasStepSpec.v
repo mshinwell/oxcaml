@@ -27,47 +27,23 @@
 
 
 
-(* The environment after an equation that makes a new variable an
-   alias.
+(* The environment after an equation that makes a new variable an alias.
 
-   This file states the result of giving a variable [x], which a
-   typing environment has just defined at the kind [k], the alias
-   type [alias_type_of k s] of a simple [s]. Simplify adds such an
-   equation when it binds a variable to a simple.
+   Simplify adds such an equation when it binds a variable to a simple. The
+   statements here give a variable [x], which a typing environment has just
+   defined at the kind [k], the alias type [alias_type_of k s] of a simple
+   [s]. Let [A] be the typing environment in the result of
+   [Typing_env.add_alias] for [x] and [s], and let [E] be
+   [Typing_env.replace_equation A (Name_var x) (alias_type_of k s)]. Under
+   the premises of the statements, [Meet_env.add_equation] (FlambdaMeetEnv.v)
+   answers [Some (Meet_env.create E)], and [Flambda2_types.add_equation]
+   (FlambdaMeet.v), which calls it with [Meet.meet_expanded_head], answers
+   [Some E].
 
-   [Meet_env.add_equation] (FlambdaMeetEnv.v) adds an equation to an
-   environment of the meet. [Flambda2_types.add_equation]
-   (FlambdaMeet.v) starts from a typing environment and calls
-   [Meet_env.add_equation] with
-   [Meet.meet_expanded_head join choices fuel]. The statements are for
-   every join, for all choices of the meet and for every fuel that is
-   not zero.
-
-   Let [A] be the typing environment in the result that
-   [Typing_env.add_alias] answers for [x] and [s], and let [E] be
-   [Typing_env.replace_equation A (Name_var x) (alias_type_of k s)].
-   Under the premises, [Meet_env.add_equation] answers
-   [Some (Meet_env.create E)] and [Flambda2_types.add_equation]
-   answers [Some E]. Compared with [A], [E] has two more list
-   entries. At the front of the map from names to types, [x] has the
-   alias type, with the binding time and the name mode that it has in
-   [A]. At the front of the equations of the current level, [x] has
-   the alias type. Every other field of [E] is that of [A].
-
-   The premises are sufficient for that answer. The environment
-   before the definition of [x] is not bottom, and its map from names
-   to types has no entry for [x]. In its aliases, [x] and [s] are
-   their own canonical elements, with the name mode ignored.
-   [Typing_env.add_alias] answers a result in which [x] is the name
-   demoted, the name that is no longer canonical, and [s] is the
-   canonical element. If [s] is a name, [Typing_env.find] answers a
-   type for it at the kind [k], the type is not an alias, and the
-   description of the type is [Unknown] or [Ok]
-   ([simple_type_found]); for a constant, [simple_type_found] holds
-   at every kind. The fuel is not zero. Under these premises the
-   function meets the type that [x] has after its definition, which
-   is the unknown type of [k], with the type of [s], and the meet
-   answers the environment that it is given.
+   [E] is [A] with two more entries, both giving [x] the alias type: one at
+   the front of the map from names to types, with the binding time and the
+   name mode that [x] has in [A], and one at the front of the equations of
+   the current level.
 
    The proofs are in FlambdaMeetEnvAliasStepProofs.v. *)
 
@@ -84,20 +60,21 @@ Import ListNotations.
 (* The type of the simple                                                   *)
 (* ======================================================================== *)
 
-(* [Typing_env.find] answers a type for the name [n] at the kind [k].
-   The type is not an alias: [Expanded_type.of_non_alias_type] answers
-   an expanded type [e] for it. The description of [e] is [Unknown] or
-   [Ok]. *)
+(* [Typing_env.find] answers a type for the name [n] at the kind [k]. The
+   type is not an alias, and the description of its expanded type
+   ([Expanded_type.of_non_alias_type]) is [Unknown] or [Ok]. *)
 Definition name_type_found (tenv : Typing_env.t) (k : flambda_kind)
     (n : name) : Prop :=
   ∃ (ty : flambda_type) (e : Expanded_type.t),
+    (* CR-someday mshinwell: [name_type_found] leaves out names whose lookup
+       at [k] fails or answers an alias type or a type whose description is
+       [Bottom]: the statements of this file do not cover them. *)
     Typing_env.find tenv n (Some k) = Some ty
     ∧ Expanded_type.of_non_alias_type ty = Some e
     ∧ Expanded_type.descr e <> Bottom.
 
-(* For a variable or a symbol, [simple_type_found] is
-   [name_type_found] of its name. For a constant, [simple_type_found]
-   holds at every kind. *)
+(* [simple_type_found] is the condition on the type of the simple [s] that
+   [x] becomes an alias of. *)
 Definition simple_type_found (tenv : Typing_env.t) (k : flambda_kind)
     (s : simple) : Prop :=
   match s with
@@ -110,22 +87,9 @@ Definition simple_type_found (tenv : Typing_env.t) (k : flambda_kind)
 (* The environment after the equation                                       *)
 (* ======================================================================== *)
 
-(* The bottom flag of [tenv] is false, and the map from names to
-   types of [tenv] has no entry for the variable [x]. In the aliases
-   of [tenv], [Var x] and the simple [s] are their own canonical
-   elements, with the name mode ignored. [defined] is [tenv] after the
-   definition of [x] at the kind [k] with the normal name mode.
-   [Typing_env.add_alias defined (Var x) s] answers [Some (Ok result)];
-   in [result], [Name_var x] is the name demoted and [s] is the
-   canonical element. If [s] is a variable or a symbol, [tenv] has a
-   type for it at the kind [k] that is not an alias and whose
-   description is [Unknown] or [Ok] ([simple_type_found]). The fuel is
-   not zero. Then [Meet_env.add_equation], from
-   [Meet_env.create defined], on [Name_var x] and [alias_type_of k s],
-   with [Meet.meet_expanded_head join choices fuel] for the meet,
-   answers [Some (Meet_env.create E)], where [E] is
-   [Typing_env.replace_equation] of the typing environment of
-   [result], of [Name_var x] and of [alias_type_of k s]. *)
+(* Under the premises, adding the alias equation for [x] with
+   [Meet_env.add_equation] answers [Some (Meet_env.create E)], with [E] as in
+   the head comment. *)
 Definition add_equation_alias_of_new_variable_statement : Prop :=
   ∀ (join : join_scoped_envs) (choices : meet_choices) (fuel : nat)
     (tenv : Typing_env.t) (x : variable) (k : flambda_kind) (s : simple)
@@ -151,8 +115,7 @@ Definition add_equation_alias_of_new_variable_statement : Prop :=
               (Typing_env.add_alias_result_t result) (Name_var x)
               (alias_type_of k s))).
 
-(* Under the same premises, [Flambda2_types.add_equation] on
-   [defined], [Name_var x] and [alias_type_of k s] answers [Some E],
+(* Under the same premises, [Flambda2_types.add_equation] answers [Some E],
    for the same environment [E]. *)
 Definition types_add_equation_alias_of_new_variable_statement : Prop :=
   ∀ (join : join_scoped_envs) (choices : meet_choices) (fuel : nat)

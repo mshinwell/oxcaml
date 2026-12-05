@@ -27,49 +27,19 @@
 
 
 
-(* This file describes the typing environment after an equation makes
-   a variable that has just been defined an alias of a symbol.
+(* This file describes how a new variable becomes an alias of a symbol.
 
-   FlambdaMeetEnvAliasStepSpec.v states what [Meet_env.add_equation]
-   and [Flambda2_types.add_equation] answer when a variable that the
-   environment has just defined gets the alias type of a simple. Two
-   of its premises are that [Typing_env.add_alias] answers a result,
-   and that in the result the variable is the name demoted, the name
-   that is no longer canonical, and the simple is the canonical
-   element. This file names the typing environment after the step as
-   a relation. For a simple that is a symbol, it derives those two
-   premises from conditions on the aliases of the environment before
-   the variable is defined.
+   [env_after_alias_of_new_variable] relates a typing environment [tenv]
+   to the environment after a variable [x] is defined in [tenv] and then
+   given the alias type of a simple [s]. The equation statements of
+   FlambdaMeetEnvAliasStepSpec.v assume, among other things, that
+   [Typing_env.add_alias] returns a result that demotes [x] to [s]: [x]
+   ceases to be canonical and [s] is the canonical element. For a symbol,
+   this file derives that result from conditions on the aliases of [tenv],
+   and its last statement gives what [Meet_env.add_equation] and
+   [Flambda2_types.add_equation] answer.
 
-   - Let [defined] be [tenv] after the definition of the variable
-     [x] at the kind [k] with the normal name mode.
-     [env_after_alias_of_new_variable tenv x k s tenv'] holds when
-     [Typing_env.add_alias defined (Var x) s] answers
-     [Some (Ok result)] for a [result] in which [Name_var x] is the
-     name demoted and [s] is the canonical element, and [tenv'] is
-     [Typing_env.replace_equation] of the typing environment of
-     [result], of [Name_var x] and of [alias_type_of k s]. For given
-     [tenv], [x], [k] and [s], at most one [tenv'] is related.
-   - The definition of a variable does not change the aliases.
-   - [Typing_env.add_alias] of a variable and a symbol answers a
-     result, with the variable as the name demoted and the symbol as
-     the canonical element, if the aliases do not list the variable
-     among the aliases of the variable itself or of the symbol. In
-     the order that chooses the canonical element, a symbol comes
-     before every variable, whatever their binding times.
-   - The aliases mention a variable ([aliases_mention],
-     FlambdaEnvAliasesSpec.v) if they demote it, demote a name to
-     it, list it among the aliases of an element, or list a name
-     among its aliases. A variable that the aliases of [tenv] do not
-     mention is its own canonical element in [tenv], with the name
-     mode ignored, and the condition above holds of it after it is
-     defined.
-   - For a symbol and a fuel that is not zero, the last statement
-     gives conditions on the environment before the definition of
-     the variable under which a related environment [tenv'] exists,
-     [Meet_env.add_equation] answers [Some (Meet_env.create tenv')]
-     and [Flambda2_types.add_equation] answers [Some tenv'].
-
+   The README.md of middle_end/flambda2/rocq/ explains the term statement.
    The proofs are in FlambdaMeetEnvAliasToSymbolProofs.v. *)
 
 From Stdlib Require Import ZArith List Bool.
@@ -86,13 +56,9 @@ Import ListNotations.
 (* The environment after the step                                           *)
 (* ======================================================================== *)
 
-(* Let [defined] be [tenv] after the definition of [x] at the kind
-   [k] with the normal name mode. The relation holds when
-   [Typing_env.add_alias defined (Var x) s] answers [Some (Ok result)]
-   for some [result] in which [Name_var x] is the name demoted and
-   [s] is the canonical element, and [tenv'] is
-   [Typing_env.replace_equation] of the typing environment of
-   [result], of [Name_var x] and of [alias_type_of k s]. *)
+(* [tenv'] is [tenv] after the definition of [x] at [k] with the normal
+   name mode and then the equation that gives [x] the alias type of [s],
+   when [Typing_env.add_alias] answers a result that demotes [x] to [s]. *)
 Definition env_after_alias_of_new_variable (tenv : Typing_env.t)
     (x : variable) (k : flambda_kind) (s : simple) (tenv' : Typing_env.t)
     : Prop :=
@@ -107,8 +73,7 @@ Definition env_after_alias_of_new_variable (tenv : Typing_env.t)
       = Typing_env.replace_equation (Typing_env.add_alias_result_t result)
           (Name_var x) (alias_type_of k s).
 
-(* For given [tenv], [x], [k] and [s], at most one [tenv'] satisfies
-   [env_after_alias_of_new_variable tenv x k s tenv']. *)
+(* At most one environment is related to given [tenv], [x], [k] and [s]. *)
 Definition env_after_alias_of_new_variable_functional_statement : Prop :=
   ∀ (tenv : Typing_env.t) (x : variable) (k : flambda_kind) (s : simple)
     (tenv1 tenv2 : Typing_env.t),
@@ -120,19 +85,15 @@ Definition env_after_alias_of_new_variable_functional_statement : Prop :=
 (* The answer of [Typing_env.add_alias] for a variable and a symbol         *)
 (* ======================================================================== *)
 
-(* The definition of a variable does not change the aliases of the
-   environment. *)
+(* The definition of a variable does not change the aliases. *)
 Definition add_variable_definition_aliases_statement : Prop :=
   ∀ (tenv : Typing_env.t) (x : variable) (k : flambda_kind)
     (name_mode : Name_mode.t),
     Typing_env.aliases (Typing_env.add_variable_definition tenv x k name_mode)
     = Typing_env.aliases tenv.
 
-(* The aliases of [tenv] do not list the variable [x] among the
-   aliases of [x] or among the aliases of the symbol [m]
-   ([listed_alias], FlambdaEnvAliasesSpec.v). Then
-   [Typing_env.add_alias] of [x] and [m] answers a result, in which
-   [x] is the name demoted and [m] is the canonical element. *)
+(* In the order that chooses the canonical element, a symbol comes before
+   every variable, whatever their binding times. *)
 Definition add_alias_of_variable_and_symbol_statement : Prop :=
   ∀ (tenv : Typing_env.t) (x : variable) (m : symbol),
     ~ listed_alias (Typing_env.aliases tenv) (Var x) (Name_var x) ->
@@ -142,12 +103,10 @@ Definition add_alias_of_variable_and_symbol_statement : Prop :=
       ∧ Typing_env.demoted_name result = Name_var x
       ∧ Typing_env.canonical_element result = Symbol m.
 
-(* The aliases of [tenv] do not mention the variable [x]. Then the
-   canonical element of [Var x] in [tenv], with the name mode ignored,
-   is [Var x]. In [tenv] after the definition of [x], at any kind and
-   any name mode, [Typing_env.add_alias] of [Var x] and a symbol [m]
-   answers [Some (Ok result)] for some [result] in which [Name_var x]
-   is the name demoted and [Symbol m] is the canonical element. *)
+(* If the aliases of [tenv] do not mention [x] ([aliases_mention]), [Var x]
+   is its own canonical element when lookup ignores name mode, and after the
+   definition of [x] [Typing_env.add_alias] answers a result that demotes [x]
+   to [m]. *)
 Definition add_alias_of_unmentioned_variable_and_symbol_statement : Prop :=
   ∀ (tenv : Typing_env.t) (x : variable) (k : flambda_kind)
     (name_mode : Name_mode.t) (m : symbol),
@@ -165,22 +124,9 @@ Definition add_alias_of_unmentioned_variable_and_symbol_statement : Prop :=
 (* The equation that makes a new variable an alias of a symbol              *)
 (* ======================================================================== *)
 
-(* The bottom flag of [tenv] is false, the map from names to types
-   of [tenv] has no entry for the variable [x], and the aliases of
-   [tenv] do not mention [x]. The canonical element of [Symbol m] in
-   [tenv], with the name mode ignored, is [Symbol m]. At the kind [k],
-   [Typing_env.find] answers a type for [Name_symbol m] in [tenv] that
-   is not an alias and whose description is [Unknown] or [Ok]
-   ([name_type_found], FlambdaMeetEnvAliasStepSpec.v). [defined] is
-   [tenv] after the definition of [x] at [k] with the normal name
-   mode. The fuel is not zero. Then there is a [tenv'] with
-   [env_after_alias_of_new_variable tenv x k (Symbol m) tenv'].
-   [Meet_env.add_equation], from [Meet_env.create defined], on
-   [Name_var x] and [alias_type_of k (Symbol m)], with
-   [Meet.meet_expanded_head join choices fuel] for the meet, answers
-   [Some (Meet_env.create tenv')]. [Flambda2_types.add_equation], on
-   [defined] with the same join, choices and fuel, answers
-   [Some tenv']. *)
+(* Under the stated conditions, some related [tenv'] gives both answers:
+   [Some (Meet_env.create tenv')] for [Meet_env.add_equation] and
+   [Some tenv'] for [Flambda2_types.add_equation]. *)
 Definition add_equation_alias_of_new_variable_to_symbol_statement : Prop :=
   ∀ (join : join_scoped_envs) (choices : meet_choices) (fuel : nat)
     (tenv : Typing_env.t) (x : variable) (k : flambda_kind) (m : symbol),

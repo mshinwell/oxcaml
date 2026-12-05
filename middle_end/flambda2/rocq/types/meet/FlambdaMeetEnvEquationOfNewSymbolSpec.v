@@ -26,54 +26,25 @@
  ******************************************************************************)
 
 
+(* The typing environment after an equation on a newly defined symbol.
 
-(* This file describes the typing environment after two operations.
-   First [Typing_env.add_symbol_definition] defines a symbol [m] that
-   has no entry in the map from names to types of the environment.
-   Then an equation gives [m] a type [ty] of the form
-   [non_null_value head]. Such a type is not an alias. It does not
-   allow null, and its description of the values that are not null
-   is [Ok head], not [Unknown] or [Bottom]. For example, when
-   Simplify gives a type to a static immutable block, it defines the
-   symbol of the block and adds an equation that gives the symbol the
-   type that [immutable_block] makes.
+   Simplify defines a symbol [m], then adds an equation that gives [m] a
+   type [ty] of the form [non_null_value head], a type of values that are
+   not null, which [head] describes: for example the type that
+   [immutable_block] (FlambdaTypeGrammar.v) makes, for a static immutable
+   block. The statements say that the equation replaces the type of [m] in
+   [defined], the environment [tenv] after the definition of [m]. The meet
+   is [Meet.meet_expanded_head join choices fuel], for every join and record
+   of choices, at a fuel that is not zero.
 
-   [Meet_env.add_equation] (FlambdaMeetEnv.v) adds an equation to an
-   environment of the meet. [Flambda2_types.add_equation]
-   (FlambdaMeet.v) starts from a typing environment and calls
-   [Meet_env.add_equation] with
-   [Meet.meet_expanded_head join choices fuel]. The statements are for
-   every join, for all choices of the meet and for every fuel that is
-   not zero.
-
-   Let [defined] be the environment after the definition of [m], and
-   let [E] be
-   [Typing_env.replace_equation defined (Name_symbol m) ty]. Under
-   the premises, [Meet_env.add_equation], from
-   [Meet_env.create defined], on [Name_symbol m] and [ty], answers
-   [Some (Meet_env.create E)], and [Flambda2_types.add_equation], on
-   [defined], [Name_symbol m] and [ty], answers [Some E].
-
-   The premises are sufficient for that answer. Let [tenv] be the
-   environment before the definition of [m]. Its bottom flag is
-   false, and its map from names to types has no entry for [m]. The
-   canonical element of [Symbol m] in [tenv], with the name mode
-   ignored, is [Symbol m]. [must_be_singleton ty] answers
-   [Some None]: [ty] does not show one constant for its only value.
-   The fuel is not zero. Under these premises
-   [Typing_env.find defined (Name_symbol m) (Some Value)] answers
-   [Some any_non_null_value]. That type does not allow null, and its
-   description of the values that are not null is [Unknown].
-   [Meet_env.add_equation] meets [ty] with that type. The meet
-   answers that its result is its left input, with the environment
-   that it is given, and [Meet_env.add_equation] replaces the type of
-   [m] by [ty]. Where the map has an entry for [m],
-   [Typing_env.find] does not take the default-type branch; these
-   statements do not cover that case.
-
-   The last statement is the case of the type that [immutable_block]
-   (FlambdaTypeGrammar.v) makes, for every uniqueness flag, tag,
-   shape, allocation mode and list of the types of the fields.
+   The statements assume that [tenv] is not bottom, that its map from names
+   to types has no entry for [m], and that [Symbol m] is its own canonical
+   element, the name mode ignored. The first two also assume that
+   [must_be_singleton ty] answers [Some None]: [ty] does not show one
+   constant as its only value. Under these premises [m] has in [defined]
+   the type [any_non_null_value], which says only that the value is not
+   null; the meet of [ty] with that type selects its left input, [ty], and
+   leaves the environment as it is.
 
    The proofs are in FlambdaMeetEnvEquationOfNewSymbolProofs.v. *)
 
@@ -90,16 +61,8 @@ Import ListNotations.
 (* The environment after the equation                                       *)
 (* ======================================================================== *)
 
-(* The bottom flag of [tenv] is false, and the map from names to
-   types of [tenv] has no entry for the symbol [m]. The canonical
-   element of [Symbol m] in [tenv], with the name mode ignored, is
-   [Symbol m]. [defined] is [tenv] after the definition of [m]. [ty]
-   is [non_null_value head], and [must_be_singleton ty] answers
-   [Some None]. The fuel is not zero. Then [Meet_env.add_equation],
-   from [Meet_env.create defined], on [Name_symbol m] and [ty], with
-   [Meet.meet_expanded_head join choices fuel] for the meet, answers
-   [Some (Meet_env.create E)], where [E] is
-   [Typing_env.replace_equation defined (Name_symbol m) ty]. *)
+(* [Meet_env.add_equation], from [Meet_env.create defined], answers the meet
+   environment of [Typing_env.replace_equation defined (Name_symbol m) ty]. *)
 Definition add_equation_non_null_head_of_new_symbol_statement : Prop :=
   ∀ (join : join_scoped_envs) (choices : meet_choices) (fuel : nat)
     (tenv : Typing_env.t) (m : symbol) (head : head_of_kind_value_non_null),
@@ -107,6 +70,10 @@ Definition add_equation_non_null_head_of_new_symbol_statement : Prop :=
     let ty := non_null_value head in
     fuel <> 0%nat ->
     Typing_env.is_bottom tenv = false ->
+    (* CR-someday mshinwell: The premise that [Typing_env.names_to_types tenv]
+       has no entry for [m] leaves out a symbol that the map already types,
+       where [Typing_env.find] does not take the branch of the default type.
+       The three statements of this file share this premise. *)
     Keyed.lookup name_eqb (Name_symbol m) (Typing_env.names_to_types tenv)
     = None ->
     Typing_env.get_canonical_simple_ignoring_name_mode tenv (Symbol m)
@@ -118,10 +85,8 @@ Definition add_equation_non_null_head_of_new_symbol_statement : Prop :=
         (Meet_env.create
            (Typing_env.replace_equation defined (Name_symbol m) ty)).
 
-(* Under the same premises,
-   [Flambda2_types.add_equation join choices fuel defined
-   (Name_symbol m) ty] answers [Some E], for the same environment
-   [E]. *)
+(* Under the same premises, [Flambda2_types.add_equation] answers
+   [Typing_env.replace_equation defined (Name_symbol m) ty]. *)
 Definition types_add_equation_non_null_head_of_new_symbol_statement : Prop :=
   ∀ (join : join_scoped_envs) (choices : meet_choices) (fuel : nat)
     (tenv : Typing_env.t) (m : symbol) (head : head_of_kind_value_non_null),
@@ -141,15 +106,8 @@ Definition types_add_equation_non_null_head_of_new_symbol_statement : Prop :=
 (* The type of the immutable blocks of one tag                              *)
 (* ======================================================================== *)
 
-(* The bottom flag of [tenv] is false, the map from names to types of
-   [tenv] has no entry for the symbol [m], and the canonical element
-   of [Symbol m] in [tenv], with the name mode ignored, is
-   [Symbol m]. [defined] is [tenv] after the definition of [m]. [ty]
-   is [immutable_block is_unique tag shape alloc_mode fields], for
-   either value of the uniqueness flag [is_unique]. The fuel is not
-   zero. Then [Flambda2_types.add_equation join choices fuel defined
-   (Name_symbol m) ty] answers
-   [Some (Typing_env.replace_equation defined (Name_symbol m) ty)]. *)
+(* [Flambda2_types.add_equation] replaces the type of [m] by the type that
+   [immutable_block] makes. *)
 Definition add_equation_immutable_block_of_new_symbol_statement : Prop :=
   ∀ (join : join_scoped_envs) (choices : meet_choices) (fuel : nat)
     (tenv : Typing_env.t) (m : symbol) (is_unique : bool) (tag : Z)
