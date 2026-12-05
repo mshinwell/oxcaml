@@ -339,6 +339,7 @@ types/            the model of the types library
   join/           the n-way join of environments and of types (JoinEnv is
                   here)
   provers/        the provers and reification
+  primitives/     the types of the values of primitives
   naive/          the first, naive model of types; following aliases through
                   a term
 rewrites/         the rewrites that the validation applies, a folder a

@@ -72,6 +72,7 @@ FLAMBDA2_FOLDERS := terms semantics wellformed heap regions/machine \
   validation/examples \
   deprecated/heap-prototype
 FLAMBDA2_TYPES_FOLDERS := types/grammar types/env types/aliases types/meet \
+  types/primitives \
   types/join types/provers types/naive deprecated/simplify
 
 FLAGS := -Q $(STDLIB_DIR) OxCamlStdlib -Q $(BACKEND_DIR) OxCamlBackend \
@@ -930,6 +931,8 @@ FLAMBDA2_TYPES := $(addprefix $(FLAMBDA2_DIR)/, \
   types/grammar/FlambdaTypeEqualSpec.v \
   types/grammar/FlambdaTypeGrammar.v \
   types/grammar/FlambdaTypeGrammarProofs.v \
+  types/primitives/FlambdaTypeIntArithProofs.v \
+  types/primitives/FlambdaTypeIntArithSpec.v \
   types/grammar/FlambdaTypeMeaningBoolProofs.v \
   types/grammar/FlambdaTypeMeaningBoolSpec.v \
   types/grammar/FlambdaTypeMeaningHeapProofs.v \
