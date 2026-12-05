@@ -27,56 +27,22 @@
 
 
 
-(* This file states two conditions under which a typing environment
-   has no entry for a name in its map from names to types, given a
-   typing environment that has the same observations.
+(* This file states when a name has no entry in the map from names to types.
 
-   "[t0] and [t] have the same observations at [P]" means
-   [same_observations_on P t0 t] (FlambdaTypingEnvObservationsSpec.v):
-   eighteen comparisons, of which the first five are at the names
-   that have the property [P] and the other thirteen do not depend
-   on [P]. The first comparison is of what [Typing_env.find] answers,
-   and it is made only at the names that have [P]. The two statements
-   here use three comparisons that do not depend on [P]: the earlier
-   levels are equal; the variables that the current level defines
-   answer the same at every variable; and the two lists of defined
-   symbols are the same up to the order. So the statements are for
-   every [P], and the name that they speak of need not have [P].
+   The environment is [t], and the name is one that [t0] does not
+   define, where [t0] and [t] have the same observations at [P]:
+   [same_observations_on P t0 t] (FlambdaTypingEnvObservationsSpec.v).
+   It makes eighteen comparisons, of which the first five are made only
+   at the names that have the property [P]. The statements use three of
+   the others: the earlier levels ([Typing_env.prev_levels]) are equal,
+   each variable looks up the same in the defined variables of the two
+   current levels, and the lists of defined symbols are the same up to
+   order. So they hold for every [P], and the name need not have [P].
 
-   Both statements have the premise [typing_env_well_formed t = true]
-   (FlambdaTypingEnvInvariantSpec.v), the part of the invariant of
-   typing environments that has a test. It is asked of [t], the
-   environment that the conclusion is about, and not of [t0].
-
-   - [undefined_variable_not_bound_statement]: [t0] and [t] have the
-     same observations at [P]; [t] is well formed; [t0] has no
-     earlier level; and the current level of [t0] does not define
-     the variable [x]. Then [x] has no entry in the map from names to
-     types of [t], and [Typing_env.mem], with no name mode asked,
-     answers [false] for it in [t]. The reason: a well-formed
-     environment has an entry for a variable only if one of its
-     levels defines the variable ([variables_defined]); [t] has the
-     earlier levels of [t0], so it has none; and a variable that the
-     current level of [t] defines is one that the current level of
-     [t0] defines. The premise that [t0] has no earlier level is
-     needed for this form: with an earlier level, a variable that the
-     earlier level defines can have an entry.
-   - [undefined_symbol_not_bound_statement]: [t0] and [t] have the
-     same observations at [P]; [t] is well formed; and the symbol [m]
-     is not among the defined symbols of [t0]. Then [m] has no entry
-     in the map from names to types of [t]. The reason: a well-formed
-     environment has an entry for a symbol only if the symbol is
-     among its defined symbols ([symbols_defined]), and a symbol is
-     among the defined symbols of [t] exactly when it is among those
-     of [t0]. This statement has no premise on the levels of [t0].
-
-   The second statement is for a symbol that [t0] does not define.
-   A defined symbol can have an entry or have none, and the first
-   comparison does not tell the two apart: in an environment whose
-   bottom flag is false, [Typing_env.find], with no kind expected,
-   answers [any_non_null_value] for a defined symbol with no entry,
-   and it answers the same for a defined symbol whose entry holds
-   that type.
+   Both statements assume [typing_env_well_formed t = true]
+   (FlambdaTypingEnvInvariantSpec.v), the part of the invariant of typing
+   environments that has a test. They follow from its conditions
+   [variables_defined] and [symbols_defined].
 
    The proofs are in FlambdaTypingEnvObservationsBoundProofs.v. *)
 
@@ -89,14 +55,15 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypingEnvObservationsSpec.
 Import ListNotations.
 
-(* [t0] and [t] have the same observations at [P]; [t0] has no
-   earlier level; [t] is well formed; and the current level of [t0]
-   does not define [x]. Then [Typing_env.mem] with no name mode asked
-   answers [false] for [x] in [t], and [x] has no entry in the map
-   from names to types of [t]. *)
+(* If [t0] has no earlier level and its current level does not define
+   [x], then [x] has no entry in the map from names to types of [t], and
+   [Typing_env.mem] with no name mode asked answers [false] for it. *)
 Definition undefined_variable_not_bound_statement : Prop :=
   ∀ (P : name -> Prop) (t0 t : Typing_env.t) (x : variable),
     same_observations_on P t0 t ->
+    (* CR-someday mshinwell: [t0] with an earlier level is left out, even
+       where no earlier level defines [x]: the statement looks only at the
+       current level of [t0]. *)
     Typing_env.prev_levels t0 = [] ->
     typing_env_well_formed t = true ->
     is_bound x
@@ -107,13 +74,16 @@ Definition undefined_variable_not_bound_statement : Prop :=
     ∧ Keyed.lookup name_eqb (Name_var x) (Typing_env.names_to_types t)
       = None.
 
-(* [t0] and [t] have the same observations at [P]; [t] is well
-   formed; and [m] is not among the defined symbols of [t0]. Then
-   [m] has no entry in the map from names to types of [t]. *)
+(* If [m] is not among the defined symbols of [t0], then [m] has no entry
+   in the map from names to types of [t]. *)
 Definition undefined_symbol_not_bound_statement : Prop :=
   ∀ (P : name -> Prop) (t0 t : Typing_env.t) (m : symbol),
     same_observations_on P t0 t ->
     typing_env_well_formed t = true ->
+    (* CR-someday mshinwell: Symbols that [t0] defines are left out. Such a
+       symbol may have an entry or none, and where the bottom flag is false
+       [Typing_env.find] with no kind expected answers [any_non_null_value]
+       both for one with no entry and for one whose entry holds that type. *)
     among m (Typing_env.defined_symbols t0) = false ->
     Keyed.lookup name_eqb (Name_symbol m) (Typing_env.names_to_types t)
     = None.

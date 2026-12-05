@@ -27,97 +27,30 @@
 
 
 
-(* This file states that some functions of [Typing_env] keep the
-   observations of a typing environment, and that three lookups
-   answer the same in two typing environments that have the same
-   observations.
+(* This file gives laws for the observations of typing environments.
 
    "[t1] and [t2] have the same observations at [P]" means
-   [same_observations_on P t1 t2]
-   (FlambdaTypingEnvObservationsSpec.v): eighteen comparisons, of
-   which the first five are at the names that have the property [P]
-   and the other thirteen do not depend on [P]. Two typing
-   environments can have the same observations and not be equal. A
-   function keeps the observations when, applied with the same other
-   arguments to two environments that have the same observations at
-   [P], it answers two environments that have the same observations
-   at [P]. The statements about functions that keep the observations
-   and about the lookups are for every [P].
+   [same_observations_on P t1 t2] (FlambdaTypingEnvObservationsSpec.v). A
+   function keeps the observations when, given two such environments and
+   the same other arguments, it answers two such environments.
 
-   Four functions keep the observations:
-   [Typing_env.add_variable_definition],
-   [Typing_env.add_symbol_definition], [Typing_env.replace_equation]
-   and [Typing_env.add_to_code_age_relation]. The only premise is
-   that the two environments have the same observations at [P]. The
-   other arguments are not restricted: the variable with its kind and
-   its name mode, the symbol, the name and the type of the equation,
-   the new code id and the old code id, if there is one. In
-   particular the variable need not be new, and the name of the
-   equation need not have [P].
+   [Typing_env.add_variable_definition], [Typing_env.add_symbol_definition],
+   [Typing_env.replace_equation] and [Typing_env.add_to_code_age_relation]
+   keep the observations, whatever their other arguments.
+   [Typing_env.add_alias] keeps them when it makes a variable that has [P]
+   an alias of a symbol, if the least binding time of the environment is at
+   most [Binding_time.earliest_var]. [min_binding_time_kept_statement] gives
+   that bound for an environment made from [Typing_env.create] by the
+   functions above and [Typing_env.increment_scope]. Without the bound the
+   law can fail: in [out_of_scope_env], [Typing_env.binding_time_and_mode]
+   gives the variable 1 the name mode [In_types], since it is bound before
+   the least binding time, but [Typing_env.add_alias] records the name mode
+   of its entry.
 
-   [Typing_env.add_alias] does not keep the observations in general.
-   When it makes a variable an alias of a symbol, it records for the
-   variable the name mode of the entry of the variable in the map
-   from names to types, or [In_types] where the variable has no
-   entry. The third comparison is of the name mode that
-   [Typing_env.binding_time_and_mode] answers. For a variable whose
-   entry has a binding time that is at least
-   [Binding_time.earliest_var] and before the least binding time of
-   the environment, that answer is [In_types], whatever name mode
-   the entry has. So two environments can have the same observations
-   while their entries for such a variable have two name modes.
-
-   - [out_of_scope_env mode] is such an environment. It is
-     [Typing_env.create] after the variable 1 is defined with the
-     name mode [mode] and [Typing_env.closure_env] then sets the
-     least binding time after the binding time of the variable.
-     [out_of_scope_same_observations_statement]: the environments
-     for [Name_mode.Normal] and for [Name_mode.Phantom] have the same
-     observations, at every name.
-     [out_of_scope_add_alias_answers_statement]: for every [mode],
-     [Typing_env.add_alias] of the variable 1 and the symbol 1 in
-     [out_of_scope_env mode] answers [Some (Ok result)], with the
-     variable as the name demoted, which is the name that becomes an
-     alias, and the symbol as the canonical element.
-     [out_of_scope_after_differ_statement]: the typing environments
-     of the results for [Name_mode.Normal] and for
-     [Name_mode.Phantom] do not have the same observations at any
-     [P].
-   - [add_alias_variable_symbol_early_min_statement] is the law under
-     a premise. [t1] and [t2] have the same observations at [P];
-     [Name_var x] has [P]; and the least binding time of [t1] is at
-     most [Binding_time.earliest_var]. Under that bound no binding
-     time is both at least [Binding_time.earliest_var] and before
-     the least binding time, so for a variable that has an entry the
-     third comparison is of the name mode of the entry. If
-     [Typing_env.add_alias t1 (Var x) (Symbol m)] answers
-     [Some (Ok result1)], then [Typing_env.add_alias t2 (Var x)
-     (Symbol m)] answers [Some (Ok result2)] for a [result2] with
-     the name demoted and the canonical element of [result1], and the
-     typing environments of the two results have the same
-     observations at [P]. The bound on the least binding time is
-     asked of [t1] alone: the eighteenth comparison gives it for
-     [t2].
-
-   [min_binding_time_kept_statement] gives the bound. The least
-   binding time of [Typing_env.create] is
-   [Binding_time.earliest_var]. The four functions above and
-   [Typing_env.increment_scope] keep the least binding time. For
-   every two simples, where [Typing_env.add_alias] answers
-   [Some (Ok result)], the typing environment of [result] has the
-   least binding time of the environment given. So an environment
-   made from [Typing_env.create] by these six functions has the
-   bound. [Typing_env.closure_env] is not one of them: it sets the
-   least binding time to the next binding time.
-
-   Three lookups. For two environments that have the same
-   observations at [P], [Typing_env.find] answers the same at a name
-   that has [P], with any kind expected or none.
-   [Typing_env.mem] answers the same at a name that has [P], and
-   [Typing_env.mem_simple] at a constant and at a simple whose name
-   has [P], each with any least name mode asked, or none.
-
-   The proofs are in FlambdaTypingEnvObservationsKeptProofs.v. *)
+   In two environments that have the same observations at [P],
+   [Typing_env.find] and [Typing_env.mem] answer the same at a name that has
+   [P], and [Typing_env.mem_simple] at a constant or a simple whose name has
+   [P]. The proofs are in FlambdaTypingEnvObservationsKeptProofs.v. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -132,10 +65,7 @@ Import ListNotations.
 (* Four functions that keep the observations                                *)
 (* ======================================================================== *)
 
-(* [t1] and [t2] have the same observations at [P]. Then so have the
-   two environments after [Typing_env.add_variable_definition]
-   defines the same variable in each, with the same kind and the same
-   name mode. *)
+(* [Typing_env.add_variable_definition] keeps the observations. *)
 Definition add_variable_definition_same_observations_statement : Prop :=
   ∀ (P : name -> Prop) (t1 t2 : Typing_env.t) (x : variable)
     (k : flambda_kind) (mode : Name_mode.t),
@@ -143,18 +73,14 @@ Definition add_variable_definition_same_observations_statement : Prop :=
     same_observations_on P (Typing_env.add_variable_definition t1 x k mode)
       (Typing_env.add_variable_definition t2 x k mode).
 
-(* [t1] and [t2] have the same observations at [P]. Then so have the
-   two environments after [Typing_env.add_symbol_definition] defines
-   the same symbol in each. *)
+(* [Typing_env.add_symbol_definition] keeps the observations. *)
 Definition add_symbol_definition_same_observations_statement : Prop :=
   ∀ (P : name -> Prop) (t1 t2 : Typing_env.t) (m : symbol),
     same_observations_on P t1 t2 ->
     same_observations_on P (Typing_env.add_symbol_definition t1 m)
       (Typing_env.add_symbol_definition t2 m).
 
-(* [t1] and [t2] have the same observations at [P]. Then so have the
-   two environments after [Typing_env.replace_equation] gives the
-   same name the same type in each. *)
+(* [Typing_env.replace_equation] keeps the observations. *)
 Definition replace_equation_same_observations_statement : Prop :=
   ∀ (P : name -> Prop) (t1 t2 : Typing_env.t) (n : name)
     (ty : flambda_type),
@@ -162,10 +88,7 @@ Definition replace_equation_same_observations_statement : Prop :=
     same_observations_on P (Typing_env.replace_equation t1 n ty)
       (Typing_env.replace_equation t2 n ty).
 
-(* [t1] and [t2] have the same observations at [P]. Then so have the
-   two environments after [Typing_env.add_to_code_age_relation] is
-   applied to each with the same new code id and the same old code
-   id, if there is one. *)
+(* [Typing_env.add_to_code_age_relation] keeps the observations. *)
 Definition add_to_code_age_relation_same_observations_statement : Prop :=
   ∀ (P : name -> Prop) (t1 t2 : Typing_env.t) (new_code_id : code_id)
     (old_code_id : option code_id),
@@ -178,12 +101,10 @@ Definition add_to_code_age_relation_same_observations_statement : Prop :=
 (* The least binding time                                                   *)
 (* ======================================================================== *)
 
-(* The least binding time of [Typing_env.create] is
-   [Binding_time.earliest_var]. Each of the four functions above keeps
-   the least binding time. Where [Typing_env.add_alias] answers
-   [Some (Ok result)], the typing environment of [result] has the
-   least binding time of the environment given.
-   [Typing_env.increment_scope] keeps the least binding time. *)
+(* [Typing_env.create] has the least binding time
+   [Binding_time.earliest_var]. The four functions above,
+   [Typing_env.increment_scope] and successful calls of [Typing_env.add_alias]
+   keep it. *)
 Definition min_binding_time_kept_statement : Prop :=
   Typing_env.min_binding_time Typing_env.create = Binding_time.earliest_var
   ∧ (∀ (t : Typing_env.t) (x : variable) (k : flambda_kind)
@@ -215,20 +136,19 @@ Definition min_binding_time_kept_statement : Prop :=
 (* A variable made an alias of a symbol                                     *)
 (* ======================================================================== *)
 
-(* [t1] and [t2] have the same observations at [P]; [Name_var x] has
-   [P]; the least binding time of [t1] is at most
-   [Binding_time.earliest_var]; and
-   [Typing_env.add_alias t1 (Var x) (Symbol m)] answers
-   [Some (Ok result1)]. Then [Typing_env.add_alias t2 (Var x)
-   (Symbol m)] answers [Some (Ok result2)] for a [result2] with the
-   name demoted and the canonical element of [result1], and the
-   typing environments of the two results have the same observations
-   at [P]. *)
+(* Suppose [t1] and [t2] have the same observations at [P], [Name_var x]
+   has [P] and [t1] meets the bound below. If [Typing_env.add_alias]
+   succeeds in [t1], it succeeds in [t2] with the same name demoted,
+   canonical element and observations at [P]. *)
 Definition add_alias_variable_symbol_early_min_statement : Prop :=
   ∀ (P : name -> Prop) (t1 t2 : Typing_env.t) (x : variable) (m : symbol)
     (result1 : Typing_env.add_alias_result),
     same_observations_on P t1 t2 ->
     P (Name_var x) ->
+    (* CR-someday mshinwell: This premise leaves out environments whose
+       least binding time is after [Binding_time.earliest_var], such as one
+       that [Typing_env.closure_env] gives after a variable is defined
+       ([out_of_scope_after_differ_statement]). *)
     (Typing_env.min_binding_time t1 <= Binding_time.earliest_var)%Z ->
     Typing_env.add_alias t1 (Var x) (Symbol m) = Some (Ok result1) ->
     ∃ result2 : Typing_env.add_alias_result,
@@ -243,21 +163,18 @@ Definition add_alias_variable_symbol_early_min_statement : Prop :=
 (* Without the premise on the least binding time                            *)
 (* ======================================================================== *)
 
-(* [Typing_env.create] after the variable 1 is defined with the kind
-   [Value] and the name mode [mode]; then [Typing_env.closure_env]
-   sets the least binding time to the next binding time, which is
-   after the binding time of the variable. *)
+(* The variable 1 is defined in [Typing_env.create] with the kind [Value]
+   and the name mode [mode]. Then [Typing_env.closure_env] sets the least
+   binding time after the binding time of the variable. *)
 Definition out_of_scope_env (mode : Name_mode.t) : Typing_env.t :=
   Typing_env.closure_env
     (Typing_env.add_variable_definition Typing_env.create 1%positive Value
        mode).
 
-(* [Typing_env.add_alias] is applied to the variable 1 and the symbol
-   1 in [out_of_scope_env mode]. Where the answer is
-   [Some (Ok result)], this is the typing environment of [result];
-   for any other answer it is [Typing_env.create].
-   [out_of_scope_add_alias_answers_statement] says that the answer is
-   [Some (Ok result)] for every [mode]. *)
+(* [Typing_env.add_alias] makes the variable 1 an alias of the symbol 1 in
+   [out_of_scope_env mode]; this is the environment it answers on success,
+   and [Typing_env.create] otherwise, a case that
+   [out_of_scope_add_alias_answers_statement] rules out. *)
 Definition after_alias_of_out_of_scope (mode : Name_mode.t) : Typing_env.t :=
   match Typing_env.add_alias (out_of_scope_env mode) (Var 1%positive)
           (Symbol 1%positive)
@@ -267,16 +184,14 @@ Definition after_alias_of_out_of_scope (mode : Name_mode.t) : Typing_env.t :=
   end.
 
 (* [out_of_scope_env Name_mode.Normal] and
-   [out_of_scope_env Name_mode.Phantom] have the same observations,
-   at every name. *)
+   [out_of_scope_env Name_mode.Phantom] have the same observations at every
+   name. *)
 Definition out_of_scope_same_observations_statement : Prop :=
   same_observations (out_of_scope_env Name_mode.Normal)
     (out_of_scope_env Name_mode.Phantom).
 
-(* For every [mode], [Typing_env.add_alias] of the variable 1 and the
-   symbol 1 in [out_of_scope_env mode] answers [Some (Ok result)],
-   with the variable 1 as the name demoted and the symbol 1 as the
-   canonical element. *)
+(* In [out_of_scope_env mode], [Typing_env.add_alias] makes the variable 1
+   an alias of the symbol 1, the canonical element. *)
 Definition out_of_scope_add_alias_answers_statement : Prop :=
   ∀ mode : Name_mode.t,
     match Typing_env.add_alias (out_of_scope_env mode) (Var 1%positive)
@@ -288,9 +203,9 @@ Definition out_of_scope_add_alias_answers_statement : Prop :=
     | _ => False
     end.
 
-(* For every [P], [after_alias_of_out_of_scope Name_mode.Normal] and
-   [after_alias_of_out_of_scope Name_mode.Phantom] do not have the
-   same observations at [P]. *)
+(* [after_alias_of_out_of_scope Name_mode.Normal] and
+   [after_alias_of_out_of_scope Name_mode.Phantom] do not have the same
+   observations at any [P]. *)
 Definition out_of_scope_after_differ_statement : Prop :=
   ∀ P : name -> Prop,
     ~ same_observations_on P (after_alias_of_out_of_scope Name_mode.Normal)
@@ -300,9 +215,8 @@ Definition out_of_scope_after_differ_statement : Prop :=
 (* Three lookups                                                            *)
 (* ======================================================================== *)
 
-(* [t1] and [t2] have the same observations at [P], and [n] has [P].
-   Then [Typing_env.find] answers the same for [n] in the two, with
-   the same kind expected or with none. *)
+(* [Typing_env.find] answers the same in two environments that have the
+   same observations at [P], at a name that has [P]. *)
 Definition find_same_observations_statement : Prop :=
   ∀ (P : name -> Prop) (t1 t2 : Typing_env.t) (n : name)
     (expected_kind : option flambda_kind),
@@ -310,9 +224,8 @@ Definition find_same_observations_statement : Prop :=
     P n ->
     Typing_env.find t1 n expected_kind = Typing_env.find t2 n expected_kind.
 
-(* [t1] and [t2] have the same observations at [P], and [n] has [P].
-   Then [Typing_env.mem] answers the same for [n] in the two, with
-   the same least name mode asked or with none. *)
+(* [Typing_env.mem] answers the same in two environments that have the
+   same observations at [P], at a name that has [P]. *)
 Definition mem_same_observations_statement : Prop :=
   ∀ (P : name -> Prop) (t1 t2 : Typing_env.t)
     (min_name_mode : option Name_mode.t) (n : name),
@@ -320,10 +233,9 @@ Definition mem_same_observations_statement : Prop :=
     P n ->
     Typing_env.mem min_name_mode t1 n = Typing_env.mem min_name_mode t2 n.
 
-(* [t1] and [t2] have the same observations at [P], and [s] is a
-   constant or a simple whose name has [P]. Then
-   [Typing_env.mem_simple] answers the same for [s] in the two, with
-   the same least name mode asked or with none. *)
+(* [Typing_env.mem_simple] answers the same in two environments that have
+   the same observations at [P], at a constant or at a simple whose name
+   has [P]. *)
 Definition mem_simple_same_observations_statement : Prop :=
   ∀ (P : name -> Prop) (t1 t2 : Typing_env.t)
     (min_name_mode : option Name_mode.t) (s : simple),
