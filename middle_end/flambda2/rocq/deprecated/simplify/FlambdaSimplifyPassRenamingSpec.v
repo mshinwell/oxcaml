@@ -26,70 +26,34 @@
  ******************************************************************************)
 
 
-(* The function that rewrites primitives from the types commutes with
-   renaming.
+(* The function that rewrites terms from the types commutes with renaming.
 
    This file is to be reviewed: the action of a renaming on what the
    function decides of a defining expression and of a [Let]
    ([rename_outcome], [rename_let_step]), and the statements.
 
-   [simplify_expr] (FlambdaSimplifyPassSpec.v) takes a typing
-   environment and a term. A renaming (FlambdaNominalSpec.renaming)
-   permutes variables and continuations; it acts on terms
-   ([rename_expr]), on types ([rename_type], FlambdaTypeRenameSpec.v)
-   and on typing environments ([rename_typing_env],
-   FlambdaEnvRenameSpec.v). The statement
-   ([simplify_expr_equivariant_statement]): the function, given the
-   renamed environment and the renamed term, answers the renamed
-   answer. From the environment that knows nothing, which a renaming
-   leaves as it is, the function is a rewrite that commutes with
-   renaming in the form of the other rewrites of the validation
-   ([simplify_by_types_equivariant_statement], with
-   FlambdaValidatorEquivarianceSpec.rewrite_equivariant).
+   [simplify_expr] (FlambdaSimplifyPassSpec.v) takes a typing environment
+   and a term. A renaming acts on terms ([rename_expr]), on types
+   ([rename_type], FlambdaTypeRenameSpec.v) and on typing environments
+   ([rename_typing_env], FlambdaEnvRenameSpec.v). The main statement,
+   [simplify_expr_equivariant_statement], says that the result of the
+   function on the renamed environment and term is its result on the
+   originals, renamed. [simplify_by_types_equivariant_statement] says
+   that from the environment that knows nothing the function is a rewrite
+   that commutes with renaming. The README.md of middle_end/flambda2/rocq/
+   explains the terms renaming and commutes with renaming.
 
-   The statements are equations and have no premise: nothing is asked
-   of the environment or of the term. The function makes no name; the
-   variables that it puts into a term are those that the environment
-   answers for canonical elements and those that the provers answer,
-   and both are renamed with the environment
-   (FlambdaEnvRenameSpec.v, FlambdaProversRenameSpec.v). Every test
-   that it makes answers the same of the renamed environment and
-   term: the tests of the invariant and of the well-formed types,
-   that a variable is new, that a type speaks of variables in scope,
-   and those of the environment of the body of code and of the
-   environment of a handler
-   (FlambdaSimplifyCodeEnvSpec.code_env_in_rename_statement,
-   FlambdaSimplifyHandlersSpec.handler_env_rename_statement).
+   The other statements give the same equation for the parts of the
+   function: [simplify_named], [simplify_let], [resolve_value_slot],
+   [declare_variable], [simplify_apply_cont], [simplify_switch], some
+   functions of the section "Where a continuation is applied" of
+   FlambdaSimplifyPassSpec.v, and [rewrite_handler_at_use]. Those for
+   [simplify_simple] and [simplify_simples] are in
+   FlambdaSimplifyPrimitivesRenamingSpec.v.
 
-   The statements for the parts of the function are here too, since
-   each is a function that reads names and owes the same equation
-   (those for [simplify_simple] and [simplify_simples] are in
-   FlambdaSimplifyPrimitivesRenamingSpec.v):
-   - [simplify_named]: the outcome is renamed ([rename_outcome]: the
-     [Simple] or the type that it holds);
-   - [simplify_let]: the step is renamed ([rename_let_step]: the
-     defining expression and the environment that it holds);
-   - [resolve_value_slot], [declare_variable], [simplify_apply_cont]
-     and [simplify_switch];
-   - the functions of the section "Where a continuation is applied"
-     of FlambdaSimplifyPassSpec.v: [arm_env], [use_env], [leaf_uses]
-     (each application is renamed with its environment:
-     [rename_application]), [let_env], [find_use] (the environment
-     and the binders passed are renamed: [rename_use]),
-     [binders_not_free], [gather_uses] (the applications and the
-     binders passed are renamed: [rename_gathered]) and [find_one_use]
-     (as [find_use]); and, after the function,
-     [rewrite_handler_at_use]. The two tests of free names that
-     [find_use] and [binders_not_free] make are the validator's, and
-     that they commute with renaming is proved in the validator's
-     proof file (FlambdaValidatorEquivarianceProofs.v),
-     which the proof file of this one imports. Those lemmas are to
-     move to a proof file below both before the validation runs the
-     function: the validator's proof file will then import this
-     one's.
-
-   Nothing is trusted here. The proofs are in
-   FlambdaSimplifyPassRenamingProofs.v, which needs no review. *)
+   The statements are equations and have no premise. Nothing is trusted
+   here. The proofs are in FlambdaSimplifyPassRenamingProofs.v, which
+   needs no review. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
@@ -141,7 +105,7 @@ Definition simplify_let_equivariant_statement : Prop :=
       (rename_named r defining_expr)
     = rename_let_step r (simplify_let tenv x defining_expr).
 
-(* The kind that a [Let] declares holds no name. *)
+(* The kind that the [Let] declares holds no name, so it is not renamed. *)
 Definition resolve_value_slot_equivariant_statement : Prop :=
   ∀ (r : renaming) (tenv : Typing_env.t) (declared : flambda_kind)
     (defining_expr : named),
@@ -174,13 +138,13 @@ Definition simplify_switch_equivariant_statement : Prop :=
 (* Where a continuation is applied                                          *)
 (* ======================================================================== *)
 
-(* The discriminant of an arm holds no name. *)
+(* The discriminant [d] of an arm holds no name, so it is not renamed. *)
 Definition arm_env_equivariant_statement : Prop :=
   ∀ (r : renaming) (tenv : Typing_env.t) (scrutinee : simple) (d : Z),
     arm_env (rename_typing_env r tenv) (rename_simple r scrutinee) d
     = rename_typing_env r (arm_env tenv scrutinee d).
 
-(* The metadata of a handler holds no name. *)
+(* The metadata of a handler holds no name, so it is not renamed. *)
 Definition use_env_equivariant_statement : Prop :=
   ∀ (r : renaming) (scope tenv : Typing_env.t) (params : list variable)
     (metadata : handler_metadata) (args : list simple),
@@ -189,7 +153,8 @@ Definition use_env_equivariant_statement : Prop :=
     = option_map (rename_typing_env r)
         (use_env scope tenv params metadata args).
 
-(* An application with its environment: both are renamed. *)
+(* An application of a continuation, with the environment where it
+   stands: the environment and the arguments are renamed. *)
 Definition rename_application (r : renaming)
     (application : Typing_env.t * list simple) : Typing_env.t * list simple :=
   (rename_typing_env r (fst application),
@@ -265,14 +230,13 @@ Definition simplify_expr_equivariant_statement : Prop :=
     simplify_expr (rename_typing_env r tenv) (rename_expr r e)
     = rename_expr r (simplify_expr tenv e).
 
-(* From the environment that knows nothing it is a rewrite of terms
+(* From the environment that knows nothing, the function is a rewrite
    that commutes with renaming. *)
 Definition simplify_by_types_equivariant_statement : Prop :=
   rewrite_equivariant simplify_by_types.
 
-(* The handler rewritten under the environment of its one
-   application: that of the renamed handler and body, under the
-   renamed environment, is the renamed handler. *)
+(* Renaming the inputs preserves [None]. If the original call returns a
+   handler, the call on the renamed inputs returns that handler renamed. *)
 Definition rewrite_handler_at_use_equivariant_statement : Prop :=
   ∀ (r : renaming) (tenv : Typing_env.t) (k : continuation)
     (h : continuation_handler) (body : expr),

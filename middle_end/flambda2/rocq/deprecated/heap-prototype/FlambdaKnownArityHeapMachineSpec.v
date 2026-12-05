@@ -25,9 +25,13 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* The statement of FlambdaKnownAritySpec.v about the prototype of the heap
-   (FlambdaHeapMachineSpec.v), moved here with its text unchanged. The head
-   of FlambdaKnownAritySpec.v gives the account of it. *)
+(* Calls of known arity in the prototype of the heap.
+
+   [known_arity_heap_step_statement] is [known_arity_step_statement] of
+   semantics/FlambdaKnownAritySpec.v, stated of [heap_step], the machine of
+   FlambdaHeapMachineSpec.v. The head of FlambdaKnownAritySpec.v describes
+   calls of known arity. The proof is in
+   FlambdaKnownArityHeapMachineProofs.v. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -36,7 +40,8 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaKnownAritySpec.
 Import ListNotations.
 
-(* The same of the machine with a heap (FlambdaHeapMachineSpec.v). *)
+(* A call of known arity that has a step of [heap_step]: the same call with
+   the kind [Indirect_unknown_arity] ([apply_with_kind]) has that step. *)
 Definition known_arity_heap_step_statement : Prop :=
   ∀ (ap : apply_expr) (code_ids : option (list code_id)) (vars : env)
     (conts : cont_env) (statics : static_env) (h : heap),

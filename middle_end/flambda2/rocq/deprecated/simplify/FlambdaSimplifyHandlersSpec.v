@@ -26,77 +26,35 @@
  ******************************************************************************)
 
 
-(* The environment in which the handler of a continuation is rewritten,
-   at the kinds that the handler gives its parameters.
+(* The environment under which the handler of a continuation is rewritten.
 
    This file is to be reviewed: the definition and the statements,
    against middle_end/flambda2/simplify/simplify_let_cont_expr.ml and
    middle_end/flambda2/simplify/env/downwards_env.ml
-   ([add_parameters_with_unknown_types]). It follows
-   FlambdaTypingEnvRefinementSpec.v, whose two statements about a
-   handler ([let_cont_handler_refines_under_statement],
-   [let_cont_recursive_handler_refines_under_statement]) ask the
-   rewrite of the handler under the parameters at every choice of
-   kinds: they were written when the machine did not test the kind of
-   a value where a handler binds it. It does now
-   (FlambdaControlFlowSpec.apply_cont_value): the application
-   of a handler has no step unless the arguments are of the kinds that
-   the handler gives its parameters. So a function that rewrites a
-   handler can do so under one environment, in which each parameter is
-   defined at its kind.
+   ([add_parameters_with_unknown_types]).
 
-   [handler_env tenv params metadata] is that environment: [tenv], the
-   environment where the [Let_cont] is, with the parameters defined in
-   order at the kinds of [metadata], with no types. The variables of
-   the place where the handler is defined are in scope in it, and
-   what was known of them there is known: a handler runs under those
-   variables, whose values do not change, under a static environment
-   that may have grown.
+   [handler_env tenv params metadata] is [tenv], the environment where
+   the [Let_cont] is, with the parameters defined in order at the kinds
+   of [metadata] and with no types. The machine applies a handler only
+   to arguments of those kinds (FlambdaControlFlowSpec.apply_cont_value),
+   so a handler can be rewritten under this one environment, where the
+   two statements about a handler in FlambdaTypingEnvRefinementSpec.v
+   ask for the rewrite under every choice of kinds.
 
-   Where the model and the compiler part:
-   - The compiler knows more in a handler than this environment
-     does. It rewrites the handler of a non-recursive [Let_cont] after
-     the body, under the join of the environments at the uses of the
-     continuation, in which a parameter has the join of the types of
-     its arguments. For a recursive [Let_cont] it starts from the
-     environment at the definition, as here, and gives the parameters
-     of each handler unknown types
-     ([add_parameters_with_unknown_types]); but the invariant
-     parameters of the group have the join of the types of their
-     arguments at the uses outside the handlers
-     ([prepare_dacc_for_handlers]), an unknown type is of the subkind
-     of the parameter and not only of its kind
-     ([unknown_with_subkind]), and lifted constants and the unboxing
-     of parameters add to the environment. Here there is no join of
-     environments and no subkind is read: what was known at the
-     definition, and the kind that the handler declares for each
-     parameter.
-   - [handler_env] tests, before it defines each parameter, that the
-     environment passes the test of well-formedness and does not have
-     the variable (FlambdaSimplifyCodeEnvSpec.define_variables_checked),
-     and that the handler gives as many kinds as it has parameters.
-     The compiler has no such tests. Where a test fails there is no
-     environment, and the handler is to be left as it is.
+   The compiler knows more in a handler. It rewrites the handler of a
+   non-recursive [Let_cont] after the body, under the join of the
+   environments at the uses of the continuation. For a recursive
+   [Let_cont] it starts, as here, from the environment at the
+   definition, but the invariant parameters have the join of the types
+   of their arguments at the uses outside the handlers
+   ([prepare_dacc_for_handlers]). An unknown type there has the subkind
+   of its parameter ([unknown_with_subkind]), and lifted constants and
+   the unboxing of parameters add to the environment.
 
-   The statements:
-   - the environment is satisfied where the handler runs: under the
-     variables of the definition with the parameters bound to values
-     of the kinds of the handler ([handler_env_satisfied_statement]);
-   - the handler of a non-recursive [Let_cont] may be rewritten under
-     it ([let_cont_handler_typed_statement]);
-   - so may one handler of a recursive [Let_cont], if the two
-     handlers agree on whether they bind something static, as in
-     FlambdaTypingEnvRefinementSpec.v
-     ([let_cont_recursive_handler_typed_statement]);
-   - [handler_env] commutes with renaming
-     ([handler_env_rename_statement]).
-
-   Nothing else is assumed of the term or of the environment than
-   what the statements say: [handler_env] answers, so that its tests
-   have passed.
-
-   The proofs are in FlambdaSimplifyHandlersProofs.v, which needs no
-   review. *)
+   The statements: [handler_env] is satisfied where the handler runs, a
+   handler of a [Let_cont] may be rewritten under it, and [handler_env]
+   commutes with renaming. The README.md of middle_end/flambda2/rocq/
+   explains the terms refinement and renaming. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
@@ -116,23 +74,24 @@ Local Open Scope Z_scope.
 (* The environment of a handler                                             *)
 (* ======================================================================== *)
 
-(* The environment under which a handler is rewritten, where it is
-   defined under [tenv]: the parameters are defined at the kinds that
-   the handler gives them. [None] where the handler has not as many
-   kinds as parameters, or a test of [define_variables_checked] fails:
-   the parameters are then not different variables that [tenv] does
-   not have, or an environment on the way is not well formed. *)
+(* [tenv] with the parameters added at the kinds that the handler gives
+   them, or [None] where one of the tests below fails. The compiler makes
+   neither test; where one fails, the handler is to be left as it is. *)
 Definition handler_env (tenv : Typing_env.t) (params : list variable)
     (metadata : handler_metadata) : option Typing_env.t :=
   let kinds := hm_params_kinds metadata in
+  (* CR-someday mshinwell: The satisfaction and typed rewrite statements
+     require [Some]. [handler_env] gives [None] where the handler does not give
+     as many kinds as it has parameters, where the parameters are not
+     distinct variables that [tenv] does not bind, or where an environment
+     on the way is not well formed ([define_variables_checked]). *)
   if Nat.eqb (length kinds) (length params)
   then define_variables_checked tenv (combine params kinds)
   else None.
 
-(* It is satisfied where the handler runs: under the variables of the
-   place of its definition, which satisfy [tenv] with the static
-   environment, and the parameters bound to values of the kinds of
-   the handler. *)
+(* Where the variables of the definition satisfy [tenv] strictly under
+   [statics], binding the parameters to values of the handler's kinds
+   gives variables that satisfy the answer of [handler_env] strictly. *)
 Definition handler_env_satisfied_statement : Prop :=
   ∀ (tenv : Typing_env.t) (params : list variable)
     (metadata : handler_metadata) (tenv_handler : Typing_env.t)
@@ -158,9 +117,9 @@ Definition let_cont_handler_typed_statement : Prop :=
       (Let_cont_non_recursive k (Handler params metadata handler) body)
       (Let_cont_non_recursive k (Handler params metadata handler') body).
 
-(* One handler of a recursive [Let_cont]. A handler of a recursive
-   [Let_cont] may not bind anything static, so the two handlers are to
-   agree on whether they do. *)
+(* This is [let_cont_handler_typed_statement] for one handler of a
+   recursive [Let_cont]. Such a handler may not bind anything static, so
+   the theorem assumes that the two handlers agree on whether they do. *)
 Definition let_cont_recursive_handler_typed_statement : Prop :=
   ∀ (tenv : Typing_env.t)
     (before : list (continuation * continuation_handler)) (k : continuation)
@@ -169,6 +128,9 @@ Definition let_cont_recursive_handler_typed_statement : Prop :=
     (after : list (continuation * continuation_handler)) (body : expr)
     (tenv_handler : Typing_env.t),
     handler_env tenv params metadata = Some tenv_handler ->
+    (* CR-someday mshinwell: [binds_statics] premise: the recursive case
+       does not cover a rewrite that changes whether the handler binds
+       anything static. *)
     binds_statics handler = binds_statics handler' ->
     expr_refines_under tenv_handler handler handler' ->
     expr_refines_under tenv
@@ -181,9 +143,8 @@ Definition let_cont_recursive_handler_typed_statement : Prop :=
 (* Renaming                                                                 *)
 (* ======================================================================== *)
 
-(* The environment of the handler made from the renamed environment
-   and the renamed parameters is the environment of the handler,
-   renamed. The metadata contains no variable. *)
+(* Renaming the environment and the parameters renames the environment
+   of the handler. The metadata holds no variable. *)
 Definition handler_env_rename_statement : Prop :=
   ∀ (r : renaming) (tenv : Typing_env.t) (params : list variable)
     (metadata : handler_metadata),

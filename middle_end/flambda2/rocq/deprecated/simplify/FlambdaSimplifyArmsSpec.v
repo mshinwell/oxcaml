@@ -29,72 +29,34 @@
 (* The arms of a [Switch], each rewritten under what its arm knows.
 
    This file is to be reviewed: the two definitions and the
-   statements. Nothing runs the function yet: the function that
-   rewrites a term from the types (FlambdaSimplifyPassSpec.simplify_expr)
-   still calls [simplify_switch] of that file, which leaves the arms
-   as they are written.
+   statements. [simplify_expr] (FlambdaSimplifyPassSpec.v) calls
+   [simplify_switch], which leaves the arms unchanged when it returns a
+   [Switch], and not the functions here.
 
-   What Simplify does (middle_end/flambda2/simplify/
-   simplify_switch_expr.ml, [simplify_arm]): for each arm it makes an
-   environment in which the scrutinee is the number of the arm, and
-   replaces the arguments of the [Apply_cont] of the arm by their
-   canonical elements there. So [switch x with 0 -> k x | 1 -> k' x]
-   becomes [switch x with 0 -> k 0 | 1 -> k' 1]. Simplify makes that
-   environment by a meet, and drops the arm where the meet is bottom;
-   FlambdaSimplifySwitchArmsSpec.v has that function, with the meet as
-   a parameter and with what the contract of the meet asks: a static
-   environment that is valid and an environment in which a meet may
-   be made.
+   For each arm, Simplify (middle_end/flambda2/simplify/
+   simplify_switch_expr.ml, [simplify_arm]) makes an environment in
+   which the scrutinee is the number of the arm, and replaces the
+   arguments of the arm's [Apply_cont] by their canonical elements
+   there: [switch x with 0 -> k x | 1 -> k' x] becomes
+   [switch x with 0 -> k 0 | 1 -> k' 1]. It makes that environment by
+   a meet and drops an arm where the meet is bottom, as
+   FlambdaSimplifySwitchArmsSpec.v models. Here [arm_env]
+   (FlambdaSimplifyPassSpec.v) uses no meet: if the canonical element
+   of the scrutinee is a variable of naked immediate kind that may
+   occur in terms, it tries to make it an alias of the number of the
+   arm. The rewrite keeps every arm of a [Switch] that remains. The
+   result of [simplify_switch_and_arms] refines the [Switch] in every
+   state that satisfies the typing environment
+   ([env_satisfies_strictly]). The README.md of
+   middle_end/flambda2/rocq/ explains the terms equivalent and refines.
 
-   What is here is the same rewrite with the environment of an arm
-   that FlambdaSimplifyPassSpec.v already makes for the handler of a
-   continuation that one arm applies ([arm_env]): the variable of the
-   scrutinee is made an alias of the number, with no meet. No arm is
-   dropped. So the statements have no premise but that the state
-   satisfies the environment, as those of [simplify_expr] have, and
-   the function can take the place of [simplify_switch] in it.
-
-   - [simplify_arm_args] rewrites the arguments of one arm under
-     [arm_env]; what it answers is equivalent to the arm in every
-     state that satisfies the environment of the [Switch] and in
-     which the scrutinee is the number of the arm
-     ([simplify_arm_args_equivalent_statement]).
-   - Of the machine: the arms of a [Switch] may each be replaced by
-     an arm for the same number that refines it in the states in
-     which it is taken ([switch_arms_refined_under_statement]). It
-     has the form of [switch_arms_refined_statement] of
-     FlambdaSimplifySwitchArmsSpec.v, with the valid static
-     environment taken out of both sides: an arm is asked to refine
-     in every state that satisfies the environment and takes it,
-     whatever its static environment, which is more than is asked
-     there; and the [Switch] is then refined in every state that
-     satisfies the environment, which is more than is concluded
-     there. Neither statement is an instance of the other. The proof
-     there does not use that the static environment is valid.
-   - [simplify_switch_and_arms] is [simplify_switch] with the arms
-     that stay rewritten so. What it answers refines the [Switch]
-     under the environment
-     ([simplify_switch_and_arms_refines_statement]). Refinement is
-     what is stated, as of [simplify_switch], and what
-     [simplify_expr] needs; whether the two terms are equivalent is
-     not stated.
-   - Both functions commute with a renaming of variables and
-     continuations ([simplify_arm_args_equivariant_statement],
-     [simplify_switch_and_arms_equivariant_statement]).
-   - Two terms on which the function is computed
-     ([example_scrutinee_under_arms_statement],
-     [example_tagging_under_arms_statement]).
-
-   What this does not do. It replaces a use of the scrutinee itself.
-   A value of which the scrutinee is the untagging keeps its variable
-   in the arm ([example_tagging_under_arms_statement]): the
-   environment of the arm says nothing of it. Simplify keeps the
-   variable there too: it knows the type of the tagged value in the
-   arm, and the canonical element of that value is still the
-   variable.
-
-   The proofs are in FlambdaSimplifyArmsProofs.v, which needs no
-   review. *)
+   [switch_arms_refined_under_statement] is
+   [switch_arms_refined_statement] (FlambdaSimplifySwitchArmsSpec.v)
+   with the condition that the static environment is valid taken out
+   of both the premise on each arm and the conclusion. Both functions
+   commute with renaming, and two examples show what
+   [simplify_switch_and_arms] computes. The proofs are in
+   FlambdaSimplifyArmsProofs.v. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
@@ -114,15 +76,15 @@ Local Open Scope Z_scope.
 (* The function                                                             *)
 (* ======================================================================== *)
 
-(* One arm: the arguments of its [Apply_cont] are replaced by their
-   canonical elements in the environment of the arm. *)
+(* If every argument of the arm's [Apply_cont] has a canonical element in
+   the environment of the arm, replace each by it. Otherwise keep the arm
+   unchanged. *)
 Definition simplify_arm_args (tenv : Typing_env.t) (scrutinee : simple)
     (arm : Z * apply_cont) : Z * apply_cont :=
   (fst arm, simplify_apply_cont (arm_env tenv scrutinee (fst arm)) (snd arm)).
 
-(* A [Switch] whose scrutinee has a constant for canonical element is
-   the [Apply_cont] of its arm, as [simplify_switch] makes it; any
-   other keeps its scrutinee and has each arm rewritten. *)
+(* If [simplify_switch] returns a [Switch], rewrite each of its arms by
+   [simplify_arm_args]. Otherwise keep the result. *)
 Definition simplify_switch_and_arms (tenv : Typing_env.t) (scrutinee : simple)
     (arms : list (Z * apply_cont)) : expr :=
   match simplify_switch tenv scrutinee arms with
@@ -138,8 +100,8 @@ Definition simplify_switch_and_arms (tenv : Typing_env.t) (scrutinee : simple)
 (* The statements                                                           *)
 (* ======================================================================== *)
 
-(* The arm rewritten is equivalent to the arm where the arm is
-   taken. *)
+(* An arm rewritten is equivalent to the arm in every state that
+   satisfies [tenv] and in which the scrutinee is the number of the arm. *)
 Definition simplify_arm_args_equivalent_statement : Prop :=
   ∀ (tenv : Typing_env.t) (scrutinee : simple) (arm : Z * apply_cont)
     (vars : env) (conts : cont_env) (statics : static_env) (hp : heap)
@@ -151,8 +113,8 @@ Definition simplify_arm_args_equivalent_statement : Prop :=
       (State (Apply_cont (snd (simplify_arm_args tenv scrutinee arm))) vars
          conts statics hp rd).
 
-(* An arm refines another in the states that satisfy the environment
-   and in which the scrutinee is its number. *)
+(* [ac'] refines [ac] in every state that satisfies [tenv] and in which
+   the scrutinee is [i]. *)
 Definition arm_refines_where_taken_under (tenv : Typing_env.t)
     (scrutinee : simple) (i : Z) (ac ac' : apply_cont) : Prop :=
   ∀ (vars : env) (conts : cont_env) (statics : static_env) (hp : heap)
@@ -182,7 +144,8 @@ Definition simplify_switch_and_arms_refines_statement : Prop :=
     expr_refines_under tenv (Switch scrutinee arms)
       (simplify_switch_and_arms tenv scrutinee arms).
 
-(* Renaming. The number of an arm holds no name. *)
+(* [simplify_arm_args] commutes with renaming. The number of an arm holds
+   no name. *)
 Definition simplify_arm_args_equivariant_statement : Prop :=
   ∀ (r : renaming) (tenv : Typing_env.t) (scrutinee : simple)
     (arm : Z * apply_cont),
@@ -191,8 +154,8 @@ Definition simplify_arm_args_equivariant_statement : Prop :=
     = (fst (simplify_arm_args tenv scrutinee arm),
        rename_apply_cont r (snd (simplify_arm_args tenv scrutinee arm))).
 
-(* The arms are renamed as [rename_expr] renames those of a
-   [Switch]. *)
+(* [simplify_switch_and_arms] commutes with renaming: the arms are
+   renamed as [rename_expr] renames those of a [Switch]. *)
 Definition simplify_switch_and_arms_equivariant_statement : Prop :=
   ∀ (r : renaming) (tenv : Typing_env.t) (scrutinee : simple)
     (arms : list (Z * apply_cont)),
@@ -205,9 +168,9 @@ Definition simplify_switch_and_arms_equivariant_statement : Prop :=
 (* Examples                                                                 *)
 (* ======================================================================== *)
 
-(* [switch x | 0 -> k (x, 10) | 1 -> k (x, 20)], where nothing is
-   known of the naked immediate [x] (it is bound to [Opaque_identity]
-   of a constant): the arms become [k (0, 10)] and [k (1, 20)]. *)
+(* [switch x | 0 -> k (x, 10) | 1 -> k (x, 20)], where nothing is known
+   of the naked immediate [x], which is bound to [Opaque_identity] of a
+   constant: the arms become [k (0, 10)] and [k (1, 20)]. *)
 Definition example_scrutinee_under_arms_statement : Prop :=
   ∀ k : continuation,
     match
@@ -235,8 +198,8 @@ Definition example_scrutinee_under_arms_statement : Prop :=
                [Const (Naked_immediate 1); Const (Tagged_immediate 20)] None)]).
 
 (* [let y = opaque 1 in let x = Untag_immediate y in
-   switch x | 0 -> k y | 1 -> k y]: the arms give the tagged value
-   [y], of which [x] is the untagging, and keep it. *)
+   switch x | 0 -> k y | 1 -> k y]: the arms keep [y], of which [x] is the
+   untagging, as Simplify does: the canonical element of [y] is [y]. *)
 Definition example_tagging_under_arms_statement : Prop :=
   ∀ k : continuation,
     match

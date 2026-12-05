@@ -26,172 +26,41 @@
  ******************************************************************************)
 
 
-(* Simplifying a [Switch] whose arms all apply one continuation: the
-   [Switch] becomes that application, with arguments that are computed
-   from the scrutinee by primitives.
+(* Merging the arms of a [Switch] that all apply one continuation.
 
    This file is to be reviewed: the definitions and the statements,
    against [rebuild_switch], [rebuild_arm],
    [recognize_mergeable_argument], [recognize_affine_argument],
    [rebuild_mergeable_argument] and the binder [let$] of
-   middle_end/flambda2/simplify/simplify_switch_expr.ml. The first two
-   slices are FlambdaSimplifySwitchSpec.v and
-   FlambdaSimplifySwitchArmsSpec.v, whose notions and functions are
-   used here; what is known of the primitives that have been computed
-   is that of FlambdaCseSpec.v; the machine is
-   FlambdaSemanticsSpec.v.
+   middle_end/flambda2/simplify/simplify_switch_expr.ml. It uses the
+   functions of the first two slices of the [Switch],
+   FlambdaSimplifySwitchSpec.v and FlambdaSimplifySwitchArmsSpec.v. What
+   is known is a list of variables with a primitive and its arguments
+   each, which stands for the aliases that Simplify finds among the names
+   still needed ([computed], FlambdaCseSpec.v). It holds in a state where
+   each primitive is stable and gives the value of its variable, leaving
+   the heap and the read record as they are ([all_computed]).
 
-   What Simplify does. On the way up, when the arms that are left all
-   apply the same continuation with no trap action
-   ([rebuild_arm], [Mergeable]), it looks at each argument across the
-   arms, in the order of their numbers
-   ([recognize_mergeable_argument]). An argument can be merged where
-   - it is the same in every arm ([Invariant_argument]);
-   - it is, in every arm, the number of the arm as a naked immediate:
-     the scrutinee is passed;
-   - it is, in every arm, the number of the arm as a tagged immediate
-     ([Tagged_scrutinee]): the scrutinee is tagged;
-   - it is the tagged immediate 1 where the number is 0 and 0 where
-     the number is 1, and there is no other arm ([Not_scrutinee]): the
-     scrutinee is tagged and negated;
-   - it is, in every arm, an immediate that is a slope times the number
-     of the arm plus an offset, in the arithmetic of immediates, which
-     wraps ([Affine_argument]): the scrutinee is multiplied and added
-     to. The slope and the offset are read off the first two arms and
-     checked against the others. This one is taken only where there are
-     three arms or more ([enough_arms]).
-   Where every argument can be merged, the [Switch] becomes the
-   [Apply_cont] of the continuation to the merged arguments, under the
-   [Let]s of the primitives that compute them ([rebuild_switch],
-   [rebuild_mergeable_argument]). Before a primitive is bound, Simplify
-   looks for a variable that already holds it: in what it knew before
-   the [Switch] and in what it has bound for an earlier argument of the
-   same [Switch] ([let$], [find_cse_simple]). So
-   [switch i with 0 -> k 0t | 1 -> k 1t | 2 -> k 2t], where [0t] is the
-   tagged immediate, becomes [let tagged = Tag_immediate i in k tagged],
-   or [k c] where [c] is known to be the tagged [i].
-   [merge_arms] here is that function. Its inputs are the arms as they
-   are after the first two slices, what is known of the primitives
-   that have been computed ([computed], FlambdaCseSpec.v),
-   and the names for the variables that it may bind.
+   Where the arms apply the continuation with no trap action, an
+   argument can be merged where it is the same in every arm, the number
+   of the arm as a naked or a tagged immediate, the Boolean not of the
+   number where the numbers are 0 and 1, or, with three arms or more,
+   affine in the number, with a slope and an offset read off the first
+   two arms. Where [merge_arms] merges, the [Switch] becomes the
+   [Apply_cont] under [Let]s of the primitives that compute the arguments.
 
-   What is stated.
-   - Of the machine ([merge_arms_refines_statement]): what
-     [merge_arms] answers refines the [Switch], in every state in
-     which what is known holds ([all_computed],
-     FlambdaCseSpec.v). So does what
-     [rebuild_switch] answers, which is [Invalid] for no arm, the
-     merged term where there is one, and otherwise what the first
-     slice makes of the arms ([rebuild_switch_refines_statement]); with
-     nothing known that is a refinement of expressions
-     ([rebuild_switch_nothing_known_refines_statement]). These are
-     refinements and not equivalences: the [Switch] is undefined where
-     the scrutinee is not the number of an arm, and the merged term is
-     not.
-   - Under a typing environment, after the first two slices
-     ([simplify_switch_merging_refines_statement], and
-     [simplify_switch_merging_of_meet_to_prove_refines_statement] at
-     the transcribed meet that the contract is proved of): what
-     [simplify_switch_merging] answers refines the [Switch], in the
-     states whose static environment is valid and in which what is
-     known holds ([expr_refines_under_valid_where]; with nothing known
-     that is the notion of the first two slices,
-     [expr_refines_under_valid_where_nothing_known_statement]). It is
-     the function of the second slice with [rebuild_switch] where that
-     has [switch_of_arms].
-   - The functions commute with a renaming of variables
-     ([merge_arms_rename_statement], [rebuild_switch_rename_statement],
-     [simplify_switch_merging_rename_statement]): what is known and
-     the names that are given are renamed with the term. The first
-     two have no premise; the third has those of the second slice, on
-     the meet and the rewrite, or on the join where the meet is the
-     transcribed one that the contract is proved of
-     ([simplify_switch_merging_of_meet_to_prove_rename_statement]).
-   - Two terms from OCaml sources ([example_switch_index_statement],
-     [example_switch_negate_statement]).
+   The statements say that [merge_arms] and [rebuild_switch] refine the
+   [Switch] where what is known holds, that [simplify_switch_merging]
+   does under a typing environment and premises on the meet and on the
+   rewrite of the arms, and that the functions commute with renaming,
+   provided in the typed case that the meet and arm rewrite do too.
 
-   What is assumed.
-   - That what is known holds, in the state: each primitive that is
-     known is one whose value stays, and the machine, run on it and
-     its arguments in the state, gives the value that the variable
-     holds and leaves the heap and the read record as they are
-     ([all_computed], FlambdaCseSpec.v, where it is what
-     it means for what the pass that shares primitives knows to
-     hold). It is a hypothesis about the caller, as the soundness of
-     the meet is in the first slice. Nothing here says that what
-     Simplify knows has it. Under a typing environment it is asked
-     state by state, in the notion of refinement
-     ([expr_refines_under_valid_where]), and not of every state that
-     satisfies the environment: what is known may be of a primitive
-     that reads a cell, and a typing environment says nothing of the
-     heap. With nothing known it holds, and
-     then nothing from before the [Switch] is used: a primitive is
-     bound the first time an argument asks for it, and one that is
-     bound for an argument may still be found for the next ones, where
-     one of its arguments is a variable.
-   - Under a typing environment, what the second slice assumes, and
-     its header says why.
-   Nothing is assumed of the names that are given: [merge_arms] tests
-   that they are distinct and occur neither in the scrutinee, nor in
-   the arms, nor in what is known ([names_new]), and merges nothing
-   where they are not. Nor of the numbers of the arms, which it tests
-   to be immediates ([in_range]): the machine does not ask it of the
-   scrutinee of a [Switch], and [Tag_immediate] has no value on a
-   number that is not one. The numbers of the compiler are immediates
-   by their type.
-
-   Where the model differs from the compiler, or says less.
-   - The same argument in every arm. Simplify keeps, for each argument
-     of each arm, the set of its aliases in the environment of the arm,
-     and looks for a [Simple] that is in all the sets, among the names
-     that the term still needs ([find_all_aliases],
-     [recognize_invariant_argument], [filter_and_choose_alias]). Here
-     the argument is invariant where it is the same [Simple] in every
-     arm, so fewer arguments are. Where Simplify finds a variable that
-     is equal to the number of each arm in the environment of that arm,
-     the model may find the scrutinee or bind a primitive instead.
-   - Poison. For Simplify an argument that is poison in an arm agrees
-     with any alias, and is skipped when a slope and an offset are
-     looked for. Here a poison constant is a constant like another: it
-     is the same as itself only, and it is not affine. To say more
-     needs a refinement in which poison is exempt.
-   - Lookup tables. Where the arguments are constants or symbols of
-     one kind, the numbers of the arms are consecutive, and there are
-     three arms or more, Simplify makes a static array of the
-     arguments and loads from it ([Lookup_table_argument]). This
-     slice has no table, and nothing is merged there. The rewrite of
-     the validation that merges into a load from a table that is in
-     scope is FlambdaMergeTablesSpec.merge_tables.
-   - The names. Simplify makes a new variable for each primitive that
-     it binds. Here the names are given, and are taken in order; where
-     there are not enough, nothing is merged. An argument binds three
-     primitives at most.
-   - What is known. For Simplify it is its environment of common
-     subexpressions before the [Switch], of which it takes an alias
-     that the term still needs; here it is a list of variables with
-     the primitive that each holds, as in FlambdaCseSpec.v,
-     which stands for what that search answers. What is bound for an
-     argument is added to it for the next ones, as Simplify adds it
-     to its local environment. A primitive none of whose arguments is
-     a variable is neither looked for nor added
-     ([Flambda_primitive.Eligible_for_cse.create]).
-   - The arms. In the compiler they are a map from numbers, which is
-     read in the order of the numbers; here they are a list, which is
-     read in its order. The statements hold of any list. On a list
-     that is in another order the slope and the offset may be read off
-     other arms; on a list with two arms for one number, which a map
-     has not, no slope is read off those two.
-   - Arms with arguments in different numbers, which the arms of one
-     continuation have not in the compiler, are not merged.
-
-   Not here: the arms that are removed on the way up ([rebuild_arm]:
-   an arm whose continuation cannot be reached, a [goto] of a
-   continuation that is itself an [Apply_cont]); the arms that are the
-   same [Apply_cont] ([create_switch]); the counts that Simplify keeps
-   of what it has removed and added.
-
-   The proofs are in FlambdaSimplifySwitchMergeProofs.v, which needs
-   no review. *)
+   The model differs from the compiler: an argument is the same in every
+   arm only where it is the same [Simple], poison is a constant like any
+   other (see [recognize_invariant_argument]), there is no lookup table
+   ([Lookup_table_argument]), and the arms that [rebuild_arm] removes
+   are not removed here. The README.md of middle_end/flambda2/rocq/
+   explains refinement and the transcribed meet. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
@@ -215,11 +84,10 @@ Local Open Scope Z_scope.
 (* The arithmetic of immediates                                             *)
 (* ======================================================================== *)
 
-(* [Target_ocaml_int], on a 64-bit target: the integers of 63 bits.
-   Addition, subtraction, multiplication and the opposite wrap.
-   Division truncates towards zero, and wraps where the least integer
-   is divided by minus one; [mod_] is the remainder of that division
-   ([Z.rem]). *)
+(* The arithmetic of [Target_ocaml_int] on a 64-bit target: integers of
+   63 bits. Addition, subtraction, multiplication and negation wrap.
+   Division truncates towards zero, and wraps where the least integer is
+   divided by minus one. *)
 Definition immediate_width : Z := int_width Standard_naked_immediate.
 
 Definition immediate_add (a b : Z) : Z := wrap immediate_width (a + b).
@@ -236,7 +104,7 @@ Definition immediate_div (a b : Z) : Z := wrap immediate_width (Z.quot a b).
 (* An argument that is affine in the number of the arm                      *)
 (* ======================================================================== *)
 
-(* [affine_immediate_kind]. *)
+(* The compiler's [affine_immediate_kind]. *)
 Inductive affine_immediate_kind : Type :=
   | Affine_tagged
   | Affine_naked.
@@ -255,18 +123,19 @@ Definition affine_immediate_kind_to_standard_int
   | Affine_naked => Standard_naked_immediate
   end.
 
-(* [affine_argument_of_mergeable_arm]: what has been found of one
-   argument in the arms read so far. [Affine_constant] is [Constant] of
-   the compiler: one arm has been read, with that number and that
-   argument. *)
+(* The compiler's [affine_argument_of_mergeable_arm]: what is known of
+   one argument from the arms seen so far. [Affine_constant] is the
+   compiler's [Constant]: one arm has been seen, with that number and
+   that argument. *)
 Inductive affine_argument_of_mergeable_arm : Type :=
   | Not_affine
   | Maybe_affine
   | Affine_constant (kind : affine_immediate_kind) (input output : Z)
   | Affine (kind : affine_immediate_kind) (offset slope : Z).
 
-(* [recognize_affine_immediate_const]. A constant that is not in the
-   range of immediates is not one of the compiler's, and is not taken. *)
+(* [recognize_affine_immediate_const]. A naked or tagged immediate
+   outside the range of immediates is not one of the compiler's, and is
+   not taken. *)
 Definition recognize_affine_immediate_const (c : const)
     : option (affine_immediate_kind * Z) :=
   match c with
@@ -277,11 +146,11 @@ Definition recognize_affine_immediate_const (c : const)
   | _ => None
   end.
 
-(* [recognize_affine_argument]: one more arm, of number [discr] and
-   whose argument is the constant. The slope and the offset come from
-   the first two arms. Where the kinds of two arms differ the compiler
-   stops with an error; here the argument is not affine. Two arms for
-   one number, which the compiler has not, are not affine either. *)
+(* [recognize_affine_argument]: one more arm, of number [discr], whose
+   argument is the constant [c]. The slope and the offset come from the
+   first two arms. Where the kinds of two arms differ the compiler stops
+   with an error, and here the argument is not affine; nor is it where
+   the first two arms have one number. *)
 Definition recognize_affine_argument
     (affine : affine_argument_of_mergeable_arm) (discr : Z) (c : const)
     : affine_argument_of_mergeable_arm :=
@@ -309,14 +178,16 @@ Definition recognize_affine_argument
 (* The arguments that can be merged                                         *)
 (* ======================================================================== *)
 
-(* [mergeable_argument], without [Lookup_table_argument]. *)
+(* The compiler's [mergeable_argument], without [Lookup_table_argument].
+   The rewrite of the validation that merges into a load from a table in
+   scope is [merge_tables] (FlambdaMergeTablesSpec.v). *)
 Inductive mergeable_argument : Type :=
   | Invariant_argument (s : simple)
   | Tagged_scrutinee
   | Not_scrutinee
   | Affine_argument (kind : affine_immediate_kind) (offset slope : Z).
 
-(* [enough_arms]. *)
+(* [enough_arms]: an affine argument needs three arms or more. *)
 Definition enough_arms (num_arms : nat) (argument : mergeable_argument)
     : bool :=
   match argument with
@@ -327,12 +198,13 @@ Definition enough_arms (num_arms : nat) (argument : mergeable_argument)
 Definition same_simple (s s' : simple) : bool :=
   if simple_eq_dec s s' then true else false.
 
-(* One argument, in each arm: the number of the arm and the argument
-   there, in the order of the arms. *)
+(* One argument across the arms: the number of each arm and the argument
+   there, in the order of the list of arms. The compiler's arms are a map,
+   seen in the order of the numbers; the statements hold of any order. *)
 Definition argument_of_arms : Type := list (Z * simple).
 
 (* [recognize_invariant_argument], for an argument that is the same
-   [Simple] in every arm (the header says what the compiler does). *)
+   [Simple] in every arm. *)
 (* CR mshinwell: this is less than the compiler's test, which is on
    aliases: an argument is invariant for Simplify where one [Simple]
    is an alias of it in the environment of each arm, and poison is an
@@ -357,10 +229,10 @@ Definition recognize_invariant_argument (arg : argument_of_arms)
     else None
   end.
 
-(* [check_arm] of [recognize_mergeable_argument], as far as the affine
-   argument. An argument that is a symbol is not affine. Of one that
-   is a variable the compiler stops looking; here it is not affine,
-   which comes to the same as there are no lookup tables. *)
+(* [check_arm] of [recognize_mergeable_argument], for the affine
+   argument. A symbol, a variable and poison are not affine. The compiler
+   stops looking at a variable, which comes to the same as the model has
+   no lookup table, and skips poison when it looks for the slope. *)
 Definition check_arm (affine : affine_argument_of_mergeable_arm)
     (entry : Z * simple) : affine_argument_of_mergeable_arm :=
   match snd entry with
@@ -369,9 +241,9 @@ Definition check_arm (affine : affine_argument_of_mergeable_arm)
   end.
 
 (* [recognize_mergeable_argument]. The identity on naked immediates is
-   the scrutinee; on tagged immediates it is the scrutinee tagged. The
+   the scrutinee, and on tagged immediates the scrutinee tagged. The
    negation is the affine function of offset 1 and slope -1 on tagged
-   immediates, where the numbers of the arms are among 0 and 1
+   immediates, where every arm has the number 0 or 1
    ([affine_is_boolean_not]). *)
 Definition recognize_mergeable_argument (scrutinee : simple)
     (arg : argument_of_arms) : option mergeable_argument :=
@@ -416,9 +288,9 @@ Definition other_arguments (rows : list (Z * list simple))
     : list (Z * list simple) :=
   map (fun row => (fst row, tl (snd row))) rows.
 
-(* Every argument can be merged, and there are enough arms for each
-   (the test of [rebuild_switch] on [mergeable_args]). [rows] has, for
-   each arm, its number and its arguments. *)
+(* Every argument can be merged, and there are enough arms for each: the
+   test of [rebuild_switch] on [mergeable_args]. [rows] gives the number
+   and the arguments of each arm. *)
 Fixpoint recognize_mergeable_arguments (scrutinee : simple) (num_arms : nat)
     (num_args : nat) (rows : list (Z * list simple))
     : option (list mergeable_argument) :=
@@ -441,10 +313,10 @@ Fixpoint recognize_mergeable_arguments (scrutinee : simple) (num_arms : nat)
 (* Binding the primitives                                                   *)
 (* ======================================================================== *)
 
-(* What the rebuilding carries from one argument to the next: the
-   [Let]s that it has made, the last one first; what is known of the
-   primitives that have been computed, with those; and the names that
-   are left. *)
+(* What the rebuilding carries from one argument to the next: the [Let]s
+   made so far, the last one first; what is known, with the primitives
+   of those [Let]s that have a variable among their arguments added, as
+   Simplify adds them to its local environment; and the names left. *)
 Record merging : Type := Merging {
   merging_lets : list (variable * flambda_kind * prim * list simple);
   merging_known : computed;
@@ -457,9 +329,11 @@ Definition simple_is_var (s : simple) : bool :=
   | Symbol _ | Const _ => false
   end.
 
-(* [let$] on a primitive: a variable that is known to hold it, or a
-   [Let] of it to the next name, which is then known to hold it.
-   [None] where no name is left. *)
+(* [let$] on a primitive: a variable known to hold it, or else a [Let] of
+   it to the next name, which is then known to hold it, or [None] where no
+   name is left. Simplify makes a new variable where the model takes the
+   next name given. A primitive none of whose arguments is a variable is
+   neither looked up nor added ([Flambda_primitive.Eligible_for_cse.create]). *)
 Definition bind_prim (m : merging) (kind : flambda_kind) (p : prim)
     (args : list simple) : option (simple * merging) :=
   let eligible := existsb simple_is_var args in
@@ -481,15 +355,15 @@ Definition bind_prim (m : merging) (kind : flambda_kind) (p : prim)
     end
   end.
 
-(* [bound_tagged_scrutinee]. *)
+(* The compiler's [bound_tagged_scrutinee]. *)
 Definition bind_tagged_scrutinee (scrutinee : simple) (m : merging)
     : option (simple * merging) :=
   bind_prim m Value (Unary Tag_immediate) [scrutinee].
 
 (* [rebuild_affine_expr]: the scrutinee, at the kind of the argument,
-   times the slope, added to the offset. A negative slope is negated
-   and subtracted. The multiplication by 1 and the addition of 0 are
-   not made. *)
+   times the slope, plus the offset. A negative slope is negated and the
+   product subtracted from the offset. A multiplication by 1 and an
+   addition of 0 are not made. *)
 Definition rebuild_affine_expr (kind : affine_immediate_kind)
     (offset slope : Z) (scrutinee : simple) (m : merging)
     : option (simple * merging) :=
@@ -539,7 +413,7 @@ Fixpoint rebuild_mergeable_arguments (scrutinee : simple) (m : merging)
     Some (arg :: args, m)
   end.
 
-(* An expression under [Let]s, the last one innermost. *)
+(* [body] under the [Let]s of [lets], the head of the list innermost. *)
 Fixpoint bind_lets (lets : list (variable * flambda_kind * prim * list simple))
     (body : expr) : expr :=
   match lets with
@@ -552,9 +426,9 @@ Fixpoint bind_lets (lets : list (variable * flambda_kind * prim * list simple))
 (* Merging the arms                                                         *)
 (* ======================================================================== *)
 
-(* [Mergeable] of [rebuild_arm]: no arm has a trap action, and every
-   arm applies the continuation of the first, to as many arguments. The
-   continuation and the number of arguments. *)
+(* [Mergeable] of [rebuild_arm]: no arm has a trap action, and every arm
+   applies the continuation of the first to as many arguments. The answer
+   is the continuation and the number of arguments. *)
 Definition mergeable_arms (arms : list (Z * apply_cont))
     : option (continuation * nat) :=
   match arms with
@@ -573,8 +447,8 @@ Definition mergeable_arms (arms : list (Z * apply_cont))
     else None
   end.
 
-(* A name is new: it occurs neither in the scrutinee, nor in an
-   argument of an arm, nor in what is known. *)
+(* A name is new: it occurs neither in the scrutinee, nor in an argument
+   of an arm, nor in what is known. *)
 Definition name_new (known : computed) (scrutinee : simple)
     (arms : list (Z * apply_cont)) (x : variable) : bool :=
   negb (var_in_simple x scrutinee)
@@ -590,7 +464,9 @@ Definition names_new (fresh : list variable) (known : computed)
   distinct fresh && forallb (name_new known scrutinee arms) fresh.
 
 (* The merged [Switch] ([switch_merged] and [rebuild_merged_switch] of
-   [rebuild_switch]). [None] where the arms are not merged. *)
+   [rebuild_switch]), or [None] where the arms are not merged. The names
+   given must be distinct and new, and the numbers of the arms
+   immediates; the compiler's types ensure the latter. *)
 Definition merge_arms (known : computed) (fresh : list variable)
     (scrutinee : simple) (arms : list (Z * apply_cont)) : option expr :=
   let* '(cont, num_args) := mergeable_arms arms in
@@ -610,9 +486,10 @@ Definition merge_arms (known : computed) (fresh : list variable)
          (Apply_cont (Apply_cont_expr cont args None)))
   else None.
 
-(* [rebuild_switch], of the arms that are left: [Invalid] for none,
-   the merged term where the arms are merged, and otherwise what the
-   first slice makes of them. *)
+(* [rebuild_switch] on the arms that are left: [Invalid] for none, the
+   merged term where the arms are merged, and otherwise [switch_of_arms]
+   (FlambdaSimplifySwitchSpec.v), which does not make one [Apply_cont] of
+   identical arms as [create_switch] does. *)
 Definition rebuild_switch (known : computed) (fresh : list variable)
     (scrutinee : simple) (arms : list (Z * apply_cont)) : expr :=
   match arms with
@@ -627,12 +504,6 @@ Definition rebuild_switch (known : computed) (fresh : list variable)
 (* ======================================================================== *)
 (* Of the machine                                                           *)
 (* ======================================================================== *)
-
-(* That what is known holds in a state is [all_computed] of
-   FlambdaCseSpec.v: each primitive is one whose value
-   stays, and run by the machine in the state on its arguments it
-   gives the value that its variable holds, and leaves the heap and
-   the read record as they are. *)
 
 (* The merged term refines the [Switch]. *)
 Definition merge_arms_refines_statement : Prop :=
@@ -653,7 +524,7 @@ Definition rebuild_switch_refines_statement : Prop :=
       (State (rebuild_switch known fresh scrutinee arms) vars conts statics hp
          rd).
 
-(* With nothing known, in every state. *)
+(* With nothing known, the refinement holds under all environments. *)
 Definition rebuild_switch_nothing_known_refines_statement : Prop :=
   ∀ (fresh : list variable) (scrutinee : simple)
     (arms : list (Z * apply_cont)),
@@ -664,8 +535,10 @@ Definition rebuild_switch_nothing_known_refines_statement : Prop :=
 (* After the first two slices                                               *)
 (* ======================================================================== *)
 
-(* Refinement in the states that satisfy a typing environment, whose
-   static environment is valid, and in which what is known holds. *)
+(* Refinement in the states that strictly satisfy a typing environment,
+   whose static environment is valid, and in which what is known holds.
+   What is known is asked of the state, as a known primitive may read a
+   cell, and a typing environment does not describe the heap. *)
 Definition expr_refines_under_valid_where (tenv : Typing_env.t)
     (known : computed) (source target : expr) : Prop :=
   ∀ (vars : env) (conts : cont_env) (statics : static_env) (hp : heap)
@@ -676,15 +549,16 @@ Definition expr_refines_under_valid_where (tenv : Typing_env.t)
     refines (State source vars conts statics hp rd)
       (State target vars conts statics hp rd).
 
-(* With nothing known it is [expr_refines_under_valid]. *)
+(* With nothing known it is [expr_refines_under_valid]
+   (FlambdaSimplifySwitchSpec.v). *)
 Definition expr_refines_under_valid_where_nothing_known_statement : Prop :=
   ∀ (tenv : Typing_env.t) (source target : expr),
     expr_refines_under_valid_where tenv [] source target
     <-> expr_refines_under_valid tenv source target.
 
 (* [simplify_switch] with [rebuild_switch]: the arms are pruned and
-   simplified as in the second slice ([simplify_arms]), and what is
-   left is merged where it can be. *)
+   simplified as in [simplify_arms] (FlambdaSimplifySwitchArmsSpec.v), and
+   those that are left are merged where they can be. *)
 Definition simplify_switch_merging (meet : meet_function)
     (rewrite : apply_cont_rewrite) (known : computed) (fresh : list variable)
     (tenv : Typing_env.t) (scrutinee : simple) (arms : list (Z * apply_cont))
@@ -727,8 +601,8 @@ Definition simplify_switch_merging_of_meet_to_prove_refines_statement : Prop :=
 (* Renaming                                                                 *)
 (* ======================================================================== *)
 
-(* What is known and the names that are given are renamed with the
-   term ([rename_computed], FlambdaCseSpec.v). *)
+(* What is known and the names given are renamed with the term
+   ([rename_computed], FlambdaCseSpec.v). *)
 Definition merge_arms_rename_statement : Prop :=
   ∀ (r : renaming) (known : computed) (fresh : list variable)
     (scrutinee : simple) (arms : list (Z * apply_cont)),
@@ -743,8 +617,7 @@ Definition rebuild_switch_rename_statement : Prop :=
       (rename_simple r scrutinee) (rename_arms r arms)
     = rename_expr r (rebuild_switch known fresh scrutinee arms).
 
-(* For a meet and a rewrite that commute with the renaming, as in the
-   second slice. *)
+(* For a meet and a rewrite that commute with renaming. *)
 Definition simplify_switch_merging_rename_statement : Prop :=
   ∀ (meet : meet_function) (rewrite : apply_cont_rewrite) (r : renaming)
     (known : computed) (fresh : list variable) (tenv : Typing_env.t)
@@ -757,8 +630,7 @@ Definition simplify_switch_merging_rename_statement : Prop :=
     = option_map (rename_expr r)
         (simplify_switch_merging meet rewrite known fresh tenv scrutinee arms).
 
-(* At the transcribed meet that the contract is proved of, with a join
-   that commutes with renaming
+(* At the transcribed meet, for a join that commutes with renaming
    ([meet_to_prove_equivariant_statement], FlambdaMeetRenameSpec.v). *)
 Definition simplify_switch_merging_of_meet_to_prove_rename_statement : Prop :=
   ∀ (join : join_scoped_envs) (fuel : nat) (rewrite : apply_cont_rewrite)
@@ -778,11 +650,10 @@ Definition simplify_switch_merging_of_meet_to_prove_rename_statement : Prop :=
 (* Examples                                                                 *)
 (* ======================================================================== *)
 
-(* The two terms are what Simplify has of these OCaml sources when it
-   comes back up to the [Switch], and what it makes of them: the
-   sources were compiled and the terms before and after Simplify read
-   ([-drawfexpr-to], [-dfexpr-to]). The variables are those of
-   FlambdaTypingEnvExamplesSpec.v, and two more for the names. *)
+(* The two examples model the [Switch] of two OCaml sources as Simplify
+   has it when it comes back up to it, and what Simplify makes of it.
+   The variables are those of FlambdaTypingEnvExamplesSpec.v, with two
+   more for the names given. *)
 Definition example_tagged : variable := 9%positive.
 
 Definition example_negated : variable := 10%positive.
@@ -796,10 +667,10 @@ Definition example_tagged_arm (k : continuation) (i : Z) : apply_cont :=
    The body of [index] reaches Simplify as
    [let i = Untag_immediate x in
     switch i with 0 -> k 0t | 1 -> k 1t | 2 -> k 2t],
-   [x] being the parameter. Each argument is the number of its arm,
-   tagged, so the argument is the scrutinee tagged
-   ([Tagged_scrutinee]). After the [Let], Simplify knows that [x] holds
-   [Tag_immediate i], and binds nothing: the body becomes [k x]. *)
+   where [x] is the parameter and 0t is the tagged immediate 0. Each
+   argument is the number of its arm, tagged ([Tagged_scrutinee]). After
+   the [Let], Simplify knows that [x] holds [Tag_immediate i], so it binds
+   nothing and the body becomes [k x]. *)
 Definition example_switch_index (body : expr) : expr :=
   Let example_i (Naked_number Kind_naked_immediate)
     (Prim (Unary Untag_immediate) [Var example_x]) body.
@@ -825,15 +696,14 @@ Definition example_switch_index_statement : Prop :=
    [let[@inline] code : colour -> int = fun c ->
       match c with Red -> 1 | Green -> 0 | Blue -> opaque 7] and
    [let f : int -> int = fun x -> code (if x < 7 then Green else Red)].
-   Once [code] is inlined in [f], the [Switch] of [code] is on the
-   comparison:
-   [let i = (x < 7) in switch i with 0 -> k 1t | 1 -> k 0t | 2 -> k2],
-   which is the term of the second example of the first slice with
+   Once [code] is inlined in [f], its [Switch] is on the comparison:
+   [let i = (x < 7) in switch i with 0 -> k 1t | 1 -> k 0t | 2 -> k2].
+   This is [example_switch_comparison] (FlambdaSimplifySwitchSpec.v) with
    other arms, in the same environment and with the same meet
-   ([example_meet], FlambdaSimplifySwitchSpec.v). The arm for 2 is
-   dropped, as there. The argument of the two arms that are left is the
-   negation of the scrutinee ([Not_scrutinee]). Nothing is known that
-   the term still needs, and Simplify binds two primitives:
+   ([example_meet]), and the arm for 2 is dropped as there. The argument
+   of the two arms that are left is the negated scrutinee
+   ([Not_scrutinee]). Simplify knows nothing that the term still needs,
+   and binds two primitives:
    [let i = (x < 7) in let tagged = Tag_immediate i in
     let negated = Boolean_not tagged in k negated]. *)
 Definition example_negate_arms (k k2 : continuation)

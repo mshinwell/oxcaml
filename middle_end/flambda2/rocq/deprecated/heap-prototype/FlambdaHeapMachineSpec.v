@@ -25,42 +25,31 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* The prototype of the heap: a machine that runs the primitives of
-   FlambdaHeapSpec.v, written before the machine of
-   FlambdaSemanticsSpec.v ran them. That machine now does.
+(* A prototype machine with a heap, and refinement of its runs.
 
-   WHICH MACHINE: [heap_step], on states of its own ([heap_state]), whose
-   exit carries the memory. It is a PROTOTYPE, and no live file requires
-   it. THE BRIDGE TO step: the two machines agree at every step that is
-   not a [Let] of a primitive ([heap_step_agrees_statement]).
-   Its relation on what is observed at an exit, up to a correspondence
-   between the locations of two runs ([outcome_related]), is of this
-   machine. It is not FlambdaUpToLocationsSpec.refines_up_to_locations,
-   the refinement of [step] up to a renaming of locations (decision D40),
-   and nothing here says how the two relate.
+   The machine, [heap_step] on states [heap_state], is the machine of
+   FlambdaSemanticsSpec.v without the read record, and with the static
+   environment carried in each exit. That machine runs the primitives of
+   FlambdaHeapSpec.v too, and the two agree at every step that is not a
+   [Let] of a primitive ([heap_step_agrees_statement]). No file outside
+   deprecated/ requires this one. The README.md of middle_end/flambda2/rocq/
+   explains the terms machine, step and refines.
 
-   In this order: the machine ([heap_state], [heap_step], [heap_run],
-   [heap_behaves]) and the statement of the bridge; values and cells
-   related up to a correspondence of locations ([value_related],
-   [cell_related]); the relation at an exit ([outcome_related]) and
-   refinement for it ([heap_refines]); the invariant of a state
-   ([state_closed]); the relations on environments, continuations and
-   states that the machine respects ([env_related], [cont_related],
-   [conts_related], [states_related]), with the simulation; the same
-   relation up
-   to symbols that the second state binds and the first neither binds
-   nor names ([states_related_except]), which lifting needs, with
-   [state_code_free_of]; and the statements of rewrites that Simplify
-   will need, each under the premises that it names, which are proved:
-   deleting a binding ([delete_unused_let_statement]), exchanging two
-   bindings ([exchange_lets_statement]), sharing two applications of a
-   primitive ([cse_adjacent_statement]), a load from a block that is
-   known ([load_known_field_statement]), lifting a block or a closure to
-   a symbol ([lift_block_statement], [lift_closure_statement],
-   [lift_closure_of_set_statement]).
+   [outcome_related] compares the values of two exits up to a
+   correspondence between the locations and the values of the two runs,
+   through their static environments and heaps. Decision D40 is about
+   another relation, the refinement of [step] up to locations
+   (FlambdaUpToLocationsSpec.refines_up_to_locations).
 
-   README.md of deprecated/, section "FlambdaHeapMachineSpec.v", keeps
-   the rest of its old account. *)
+   The file defines the machine; the relation on values ([value_related])
+   and at an exit, and refinement for it ([heap_refines]); the invariant
+   that no location dangles ([state_closed]); the relation on states that
+   the machine respects ([states_related]), and the same up to symbols that
+   the second state binds and the first does not ([states_related_except]).
+   It states refinement for rewrites that Simplify needs: deleting a
+   binding, exchanging two, sharing two applications of a primitive,
+   lifting a block or a closure to a symbol, and a load from a known block.
+   The proofs are in FlambdaHeapMachineProofs.v. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
@@ -75,10 +64,10 @@ Import ListNotations.
 
 Local Open Scope Z_scope.
 
-(* The location that an allocation takes is the name that
-   FlambdaNameAbstractionSpec.fresh_name gives outside the domain of the
-   heap. [fresh_name] is the one function that looks at the number a
-   name is, for locations as for variables. *)
+(* [fresh_location], the location that an allocation takes, is
+   FlambdaNameAbstractionSpec.fresh_name of the domain of the heap. That is
+   the one function that looks at the number that a name is, for locations
+   as for variables. *)
 Definition fresh_location_fresh_name_statement : Prop :=
   ∀ h : heap,
     fresh_location h = FlambdaNameAbstractionSpec.fresh_name (domain h).
@@ -87,7 +76,7 @@ Definition fresh_location_fresh_name_statement : Prop :=
 (* A machine with a heap                                                    *)
 (* ======================================================================== *)
 
-(* The state of FlambdaSemanticsSpec.v, and a heap. *)
+(* A state of FlambdaSemanticsSpec.v without its read record. *)
 Record heap_state : Type := Heap_state {
   hs_expr : expr;
   hs_vars : env;
@@ -96,8 +85,8 @@ Record heap_state : Type := Heap_state {
   hs_heap : heap
 }.
 
-(* What is observed when a state leaves through a continuation that is
-   not bound: the arguments, and the memory they point into. *)
+(* What a run exits with through a way out: the values, and the static
+   environment and heap that they point into. *)
 Record outcome : Type := Outcome {
   outcome_values : list value;
   outcome_statics : static_env;
@@ -139,12 +128,10 @@ Definition heap_call_code (closure : value) (c : code) (vs : list value)
     | None => Heap_undefined
     end.
 
-(* FlambdaCallSpec.run_call, with the heap carried along. What a
-   call is ([FlambdaCallSpec.shape_of_call], and
-   [shape_of_no_callee_call] of a call with no callee) does not depend
-   on the heap: no closure and no partial application is a location,
-   and the value written for the closure of a call with no callee
-   ([no_closure]) is a constant. *)
+(* FlambdaCallSpec.run_call, with the heap carried along. The shape of a
+   call ([shape_of_call], [shape_of_no_callee_call]) does not depend on the
+   heap: no closure or partial application is a location, and the closure
+   of a call with no callee ([no_closure]) is a constant. *)
 Definition heap_run_call (return_partial : value -> heap_step_result)
     (shape : option call_shape) (return_arity : arity)
     (return_to exn_to : cont_value) (statics : static_env) (h : heap)
@@ -209,8 +196,8 @@ Definition heap_call_function (callee : value) (kind : call_kind)
     (shape_of_call statics callee kind vs args_arity return_arity)
     return_arity return_to exn_to statics h.
 
-(* FlambdaSemanticsSpec.step, with the heap carried along. The case of
-   [Let] is the only one that may change it. *)
+(* FlambdaSemanticsSpec.step, with the heap carried along. Only the case
+   of [Let] may change the heap. *)
 Definition heap_step (s : heap_state) : heap_step_result :=
   match s with
   | Heap_state (Let x kind defining_expr body) vars conts statics h =>
@@ -323,14 +310,16 @@ Definition heap_behaves (s : heap_state) (b : heap_behaviour) : Prop :=
     ∀ fuel : nat, ∃ s' : heap_state, heap_run fuel s = Heap_step s'
   end.
 
-(* A step evolves the heap. *)
+(* A step keeps every cell of the heap bound, with its shape and, for an
+   immutable block, its fields ([heap_evolves], FlambdaHeapLawsSpec.v). *)
 Definition heap_step_evolves_statement : Prop :=
   ∀ s s' : heap_state,
     heap_step s = Heap_step s' -> heap_evolves (hs_heap s) (hs_heap s').
 
-(* Where no primitive of the heap is run, the machine is that of
-   FlambdaSemanticsSpec.v with the heap carried along: a state whose next
-   step is not a [Let] of a primitive steps as its projection does. *)
+(* The state of FlambdaSemanticsSpec.v with the same fields and the empty
+   read record. By [heap_step_agrees_statement], a state whose next step
+   is not a [Let] of a primitive steps, exits or is undefined as that state
+   does, and its step leaves the heap as it is. *)
 Definition forget_heap (s : heap_state) : state :=
   State (hs_expr s) (hs_vars s) (hs_conts s) (hs_statics s) (hs_heap s)
     no_reads.
@@ -343,6 +332,9 @@ Definition is_let_prim (e : expr) : bool :=
 
 Definition heap_step_agrees_statement : Prop :=
   ∀ s : heap_state,
+    (* CR-someday mshinwell: The premise on [is_let_prim] leaves out the
+       steps of a [Let] of a primitive, which FlambdaSemanticsSpec.step
+       runs too. *)
     is_let_prim (hs_expr s) = false ->
     match heap_step s, step (forget_heap s) with
     | Heap_step s', Step t => forget_heap s' = t ∧ hs_heap s' = hs_heap s
@@ -356,11 +348,11 @@ Definition heap_step_agrees_statement : Prop :=
 (* What is observed at exit, up to a correspondence                         *)
 (* ======================================================================== *)
 
-(* A correspondence between the memories of two runs: which location of
-   the first is which of the second, and which values of the first are
-   which values of the second. The second part is what makes cyclic
-   static data comparable: it is a bisimulation, justified one step at a
-   time ([correspondence_valid]). *)
+(* A correspondence between the memories of two runs: which locations of
+   the first are which of the second, and which values of the first are
+   which values of the second. The relation on values lets cyclic static
+   data be compared; [correspondence_valid] asks that it is a
+   bisimulation. *)
 Record correspondence : Type := Correspondence {
   corr_locations : location -> location -> Prop;
   corr_values : value -> value -> Prop
@@ -369,18 +361,13 @@ Record correspondence : Type := Correspondence {
 Definition partial_bijection {A B : Type} (R : A -> B -> Prop) : Prop :=
   ∀ (a a' : A) (b b' : B), R a b -> R a' b' -> (a = a' <-> b = b').
 
-(* A closure whose set is known in full: one made by a [Let], which holds
-   its set; a symbol bound to the closure of one function; or a symbol of
-   a static set that names a symbol for each of its functions, each bound
-   to the closure of the set at its slot
-   (FlambdaClosuresSpec.static_set_bound). The projection of a function
-   slot from such a closure is the closure of the same set at that slot.
-   Nothing in a static environment says that a static set is such: a
-   projection from a symbol gives the symbol that its set names for the
-   slot, whatever that symbol is bound to (the CR before
-   FlambdaValueSpec.project_function_slot, decision D4). The run of a
-   well-formed unit keeps every static set such
-   (FlambdaClosuresSpec.well_formed_sets_bound_statement). *)
+(* A value whose set of closures is known in full. A symbol bound to a
+   closure of a static set must list its symbols at the same function
+   slots, in the same order, as the function declarations, and each of
+   those symbols must be bound to the closure of the set at its slot
+   (FlambdaClosuresSpec.static_set_bound). Every other value passes.
+   Nothing in a static environment asks this of a static set (decision D4,
+   and the CR before FlambdaValueSpec.project_function_slot). *)
 Definition set_bound (statics : static_env) (v : value) : Prop :=
   match v with
   | Value_symbol s =>
@@ -400,56 +387,43 @@ Variable poison_refines : bool.
 Variable r : correspondence.
 Variables statics statics' : static_env.
 
-(* What two related boxed numbers hold: the same number; or, with
+(* The contents of two related boxed numbers: the same number, or, with
    [poison_refines], a poison in the first and any number of its kind in
-   the second. It is the one relation on the contents of a boxed number,
-   whether the number was boxed by a primitive or is what a symbol is
-   bound to. *)
+   the second. It serves both for a number boxed by a primitive and for one
+   that a symbol is bound to. *)
 Definition contents_related (c c' : const) : Prop :=
   c = c'
   ∨ (poison_refines = true
      ∧ ∃ kind : flambda_kind, c = Poison kind ∧ kind_of_const c' = kind).
 
-(* What two related values have in common at their heads, with [R] on
-   what they hold.
-   - A constant is itself.
-   - A location is the location that corresponds to it.
-   - Immutable values are compared by their contents, read through the
-     observations, so through a symbol on either side: a block made by a
-     primitive is a symbol bound to a static block with related fields.
-     An immutable array (FlambdaValueSpec.array_of), one that a
-     primitive made or one that a symbol is bound to, is one with
-     related elements ([Step_array]), so through a symbol on either
-     side as a block is; it is immutable data and not a location, and
-     an array of the heap is a location.
-   - A closure is read as one of a set ([closure_in_set]): the same
-     function slot of a set with the same function declarations, with
-     value slots of the same names and related values. And the closures
-     at the other function slots of the two sets are related: either the
-     two sets are known in full ([set_bound]), and then they are; or a
-     function slot can be projected ([project_function_slot]) from both
-     or from neither, to related values. So a closure made by a [Let] is
-     a symbol of a static set with the same functions and related value
-     slots, as a block made by a primitive is a symbol bound to a static
-     block.
-   - A symbol that is nothing that can be read, in either memory (one
-     that is not bound, as a symbol of another unit), is itself.
-   - With [poison_refines], a poison of the first run is any value of
-     its kind in the second, and a boxed poison any boxed number of its
-     kind ([contents_related]).
-   - A partial application is a partial application of a related
-     callee to related arguments, at the same arity. Only a call reads
-     its callee and its arguments; a primitive sees no more of it than
-     that it is allocated. (The relation does not relate a partial
-     application to a closure. Simplify makes of a partial application
-     of a known function the closure of a wrapper,
-     [simplify_direct_partial_application]; whoever validates that
-     rewrite will need a rule for it.)
-   [Step_same_boxed_number] is for a [Value_boxed_number] whose contents
-   are not of a kind that has a boxed form, which no observation reads:
-   it is itself; and [Step_same_closure_of_set] for a closure at a
-   function slot that its set has not got, which no observation reads
-   either. *)
+(* One step of the relation on values: what two related values have in
+   common at their heads, with [R] on what they hold.
+   - A constant is itself, and a location is the location that corresponds
+     to it.
+   - An immutable block, boxed number, string or immutable array is
+     compared by its contents, as the observations of FlambdaValueSpec.v
+     give them ([block_of], [array_of] and the others). So a value made by
+     a primitive may be related to a symbol bound to static data with
+     related contents, either way round. An array of the heap is a
+     location.
+   - Two closures are at the same function slot of sets with the same
+     function declarations ([closure_in_set]), with value slots of the same
+     names and related values. And either both sets are known in full
+     ([set_bound]), or every slot that can be projected from the first
+     ([project_function_slot]) can be projected from the second, to a value
+     related by [R], and a slot that cannot be projected from the first
+     cannot be projected from the second.
+   - A symbol that neither memory allocates ([is_allocated]), such as a
+     symbol that is not bound or a symbol of another unit, is itself.
+   - With [poison_refines], a poison of the first run is related to any
+     value of its kind, and a boxed poison to any boxed number of its kind
+     ([contents_related]).
+   - Two partial applications have the same arity, related callees and
+     related arguments.
+   [Step_same_boxed_number] relates a boxed number whose contents have no
+   boxed form, and [Step_same_closure_of_set] a closure at a function slot
+   that its set does not have, each to itself; no observation reads
+   them. *)
 Inductive value_step (R : value -> value -> Prop) : value -> value -> Prop :=
   | Step_const (c : const) : value_step R (Value_const c) (Value_const c)
   | Step_location (l l' : location) :
@@ -514,9 +488,8 @@ Inductive value_step (R : value -> value -> Prop) : value -> value -> Prop :=
     Forall2 R elements elements' ->
     value_step R v v'.
 
-(* A value of the first run is a value of the second: the two
-   correspond, or they have their heads in common and what they hold is
-   related. *)
+(* Two values are related when the correspondence relates them, or when
+   [value_step] does, with [value_related] on what they hold. *)
 #[local] Set Warnings "-register-all".
 Inductive value_related : value -> value -> Prop :=
   | Related_corr (v v' : value) :
@@ -533,10 +506,9 @@ Definition cell_related (c c' : cell) : Prop :=
   | _, _ => False
   end.
 
-(* The correspondence is one between these two memories: on locations it
-   is a partial bijection, and locations that correspond are bound to
-   cells with related contents; values that correspond have their heads
-   in common and hold related values. *)
+(* The correspondence is valid for two memories: on locations it is a
+   partial bijection, and locations that correspond are bound to cells with
+   related contents; values that correspond are related by [value_step]. *)
 Definition correspondence_valid (h h' : heap) : Prop :=
   partial_bijection (corr_locations r)
   ∧ (∀ l l' : location,
@@ -548,9 +520,9 @@ Definition correspondence_valid (h h' : heap) : Prop :=
 
 End Related.
 
-(* Two outcomes are related when some correspondence between their
-   memories relates their values. Only what the values reach is
-   constrained. *)
+(* Two outcomes are related when some correspondence that is valid for
+   their memories relates their values. [outcome_refines] lets a poison be
+   refined, and [outcome_equivalent] does not. *)
 Definition outcome_related (poison_refines : bool) (o o' : outcome) : Prop :=
   ∃ r : correspondence,
     correspondence_valid poison_refines r (outcome_statics o)
@@ -570,7 +542,8 @@ Definition outcome_closed (o : outcome) : Prop :=
   memory_closed (outcome_statics o) (outcome_heap o)
   ∧ (∀ v : value, v ∈ outcome_values o -> value_closed (outcome_heap o) v).
 
-(* A closed outcome is related to itself, in both senses. *)
+(* A closed outcome is related to itself, whether or not poison may be
+   refined. *)
 Definition outcome_related_reflexive_statement : Prop :=
   ∀ (poison_refines : bool) (o : outcome),
     outcome_closed o -> outcome_related poison_refines o o.
@@ -580,20 +553,20 @@ Definition outcome_related_reflexive_statement : Prop :=
 Definition outcome_equivalent_refines_statement : Prop :=
   ∀ o o' : outcome, outcome_equivalent o o' -> outcome_refines o o'.
 
-(* Without poison the relation is symmetric. *)
+(* [outcome_equivalent] is symmetric. *)
 Definition outcome_equivalent_symmetric_statement : Prop :=
   ∀ o o' : outcome, outcome_equivalent o o' -> outcome_equivalent o' o.
 
-(* The relation composes: this is what lets refinements be chained. *)
+(* The relation is transitive, so refinements can be chained. *)
 Definition outcome_related_transitive_statement : Prop :=
   ∀ (poison_refines : bool) (o1 o2 o3 : outcome),
     outcome_related poison_refines o1 o2 ->
     outcome_related poison_refines o2 o3 ->
     outcome_related poison_refines o1 o3.
 
-(* The closures at the other function slots of two related closures are
-   related: where a function slot can be projected from the first of two
-   related values, it can from the second, to a related value. *)
+(* Where a function slot can be projected from the first of two values
+   related under a valid correspondence, it can be projected from the
+   second, to a related value. *)
 Definition related_projections_statement : Prop :=
   ∀ (poison_refines : bool) (r : correspondence) (statics statics' : static_env)
     (h h' : heap) (v v' w : value) (move_from move_to : function_slot),
@@ -604,8 +577,8 @@ Definition related_projections_statement : Prop :=
       project_function_slot statics' move_from move_to v' = Some w'
       ∧ value_related poison_refines r statics statics' w w'.
 
-(* The relation sees the difference between two cells and one cell twice,
-   and no difference in which location a cell is at. *)
+(* Two distinct locations bound to equal cells are not related to one
+   location given twice. *)
 Definition aliasing_observed_statement : Prop :=
   ∀ (l1 l2 l : location) (c : cell),
     l1 <> l2 ->
@@ -615,6 +588,8 @@ Definition aliasing_observed_statement : Prop :=
         (Outcome [Value_location l; Value_location l] empty_static_env
            [(l, c)]).
 
+(* Which location a cell is at is not observed, for a cell that holds just
+   the tagged immediate 0. *)
 Definition location_names_not_observed_statement : Prop :=
   ∀ (l l' : location) (c : cell),
     values_of_cell c = [Value_const (Tagged_immediate 0)] ->
@@ -622,8 +597,9 @@ Definition location_names_not_observed_statement : Prop :=
       (Outcome [Value_location l] empty_static_env [(l, c)])
       (Outcome [Value_location l'] empty_static_env [(l', c)]).
 
-(* D6: a block made by a primitive and a symbol bound to an equal static
-   block are the same at exit. *)
+(* A block made by a primitive, whose one field is a tagged immediate, is
+   equivalent at an exit to a symbol bound to a static block with the same
+   tag and field (decision D6). *)
 Definition block_and_symbol_related_statement : Prop :=
   ∀ (s : symbol) (tag : Z) (i : Z),
     outcome_equivalent
@@ -642,8 +618,7 @@ Definition garbage_not_observed_statement : Prop :=
       (Outcome vs empty_static_env empty_heap).
 
 (* A boxed poison is refined by a boxed number of its kind, whichever of
-   the two is a symbol: the contents of a boxed number are related in
-   one way ([contents_related]). *)
+   the two is a symbol bound to a static boxed number. *)
 Definition boxed_poison_refined_statement : Prop :=
   ∀ (s : symbol) (c : const),
     boxable_contents c = Some c ->
@@ -672,8 +647,8 @@ Definition heap_behaviour_refines (b b' : heap_behaviour) : Prop :=
   | _, _ => False
   end.
 
-(* FlambdaSemanticsSpec.refines, with exits compared up to a
-   correspondence. *)
+(* FlambdaSemanticsSpec.refines for this machine, with outcomes compared
+   by [outcome_refines]. *)
 Definition heap_refines (source target : heap_state) : Prop :=
   (∀ (k : continuation) (o : outcome),
     heap_behaves source (Heap_exits k o) ->
@@ -686,10 +661,10 @@ Definition heap_refines (source target : heap_state) : Prop :=
         heap_behaves source b ∧ heap_behaviour_refines b b')
       ∨ heap_behaves source Heap_goes_wrong).
 
-(* The invariant of a state: no location dangles, in the environment, in
-   the continuations (in the environments of their closures, in their
-   extra arguments and in the arguments that remain of an
-   over-application), in the static environment or in the heap. *)
+(* The invariant of a state ([state_closed]): no location dangles in the
+   environment, the continuations, the static environment or the heap. In
+   a continuation this covers the environments of its closures, its extra
+   arguments and the arguments that remain of an over-application. *)
 Fixpoint cont_value_closed (h : heap) (c : cont_value) : Prop :=
   match c with
   | Closure _ vars conts _ =>
@@ -717,8 +692,8 @@ Definition state_closed (s : heap_state) : Prop :=
   ∧ (∀ (k : continuation) (c : cont_value),
       (k, c) ∈ hs_conts s -> cont_value_closed (hs_heap s) c).
 
-(* Refinement of expressions: under all environments and memories that
-   are closed. *)
+(* Refinement of expressions, under all environments and memories that
+   make the state of the source closed. *)
 Definition heap_expr_refines (source target : expr) : Prop :=
   ∀ (vars : env) (conts : cont_env) (statics : static_env) (h : heap),
     state_closed (Heap_state source vars conts statics h) ->
@@ -729,16 +704,12 @@ Definition heap_expr_refines (source target : expr) : Prop :=
 (* The machine respects the relation                                        *)
 (* ======================================================================== *)
 
-(* The lemma that congruence needs: two states that run the same
-   expression under related environments, continuations and memories
-   have related behaviours. It is for the relation without poison; the
-   form with related code is today's FlambdaContextProofs.transfer. *)
+(* The relation on states, and the simulation that gives refinement for
+   related states. *)
 
-(* Two environments hold related values for the variables that are
-   needed: a variable that is needed and bound in the first is bound in
-   the second, to a related value. A variable that is not needed may be
-   bound on one side only, so a binding that is not used may be
-   deleted. *)
+(* A variable that is needed and bound in the first environment is bound
+   in the second, to a related value. Other variables may be bound on one
+   side only, so that a binding that is not used can be deleted. *)
 Definition env_related (R : value -> value -> Prop)
     (needed : variable -> bool) (vars vars' : env) : Prop :=
   ∀ (x : variable) (v : value),
@@ -746,22 +717,21 @@ Definition env_related (R : value -> value -> Prop)
     lookup x vars = Some v ->
     ∃ v' : value, lookup x vars' = Some v' ∧ R v v'.
 
-(* The variables that a continuation closure may read in the environment
-   of its definition: those free in its handler, and in the handlers
-   that are in scope in it. *)
+(* The variables that a continuation closure may use from the environment
+   of its definition: those free in its handler or in the handlers in scope
+   in it. *)
 Definition needed_by_closure (h : continuation_handler)
     (recursive : list (continuation * continuation_handler)) (x : variable)
     : bool :=
   var_free_in_handler_b x h
   || existsb (fun '(_, h) => var_free_in_handler_b x h) recursive.
 
-(* Two continuations are related: the same way out; or closures of the
-   same handlers, under related environments and related continuations;
-   or related continuations with related extra arguments; or what is
-   left of two over-applications at the same arities, with related
-   arguments that remain and related continuations; or what the
-   return continuations of code stand for, at the same kinds, with
-   related continuations to return to. *)
+(* Two continuation values are related when they are the same way out;
+   closures of the same handlers under related environments and
+   continuations; related continuations with related extra arguments; what
+   is left of two over-applications at the same arities, with related
+   remaining arguments and continuations; or [Return_at] at the same kinds,
+   with related continuations to return to. *)
 #[local] Set Warnings "-register-all".
 Inductive cont_related (R : value -> value -> Prop)
     : cont_value -> cont_value -> Prop :=
@@ -801,13 +771,11 @@ Definition conts_related (R : value -> value -> Prop)
     (fun b b' => fst b = fst b' ∧ cont_related R (snd b) (snd b'))
     conts conts'.
 
-(* Two states are related: they run the same expression, with the same
-   code, the same symbols bound and the same symbols imported, each of
-   the same class, and there is a correspondence between their memories,
-   valid without poison, under which each symbol is itself (the
-   expression may name any), the environments hold related values for
-   the free variables of the expression, and the continuations are
-   related. *)
+(* Two states are related when they run the same expression, with the same
+   code, the same symbols bound and the same symbols imported, each of the
+   same class, and some correspondence, valid without poison, takes each
+   symbol to itself and relates the values of the free variables of the
+   expression and the continuations. *)
 Definition states_related (s s' : heap_state) : Prop :=
   hs_expr s = hs_expr s'
   ∧ static_code (hs_statics s) = static_code (hs_statics s')
@@ -827,10 +795,10 @@ Definition states_related (s s' : heap_state) : Prop :=
       ∧ conts_related (value_related false r (hs_statics s) (hs_statics s'))
           (hs_conts s) (hs_conts s').
 
-(* The simulation. Where the first state steps, the second steps to a
-   related state; where it exits, the second exits through the same
-   continuation with an equivalent outcome. Nothing is asked where the
-   first is undefined. *)
+(* The simulation: where the first of two related states, run with some
+   fuel, steps or exits, the second, run with the same fuel, steps to a
+   related state or exits through the same continuation with an equivalent
+   outcome. *)
 Definition heap_run_related_statement : Prop :=
   ∀ (fuel : nat) (s s' : heap_state),
     states_related s s' ->
@@ -841,10 +809,12 @@ Definition heap_run_related_statement : Prop :=
     | Heap_exit k o =>
       ∃ o' : outcome,
         heap_run fuel s' = Heap_exit k o' ∧ outcome_equivalent o o'
+    (* CR-someday mshinwell: The arm [Heap_undefined] places no condition on
+       the second run where the first is undefined. *)
     | Heap_undefined => True
     end.
 
-(* So a state is refined by every state related to it. *)
+(* A state is refined by every state related to it. *)
 Definition machine_respects_relation_statement : Prop :=
   ∀ s s' : heap_state, states_related s s' -> heap_refines s s'.
 
@@ -861,28 +831,20 @@ Definition heap_refines_reflexive_statement : Prop :=
 (* The relation up to symbols that the second state binds                   *)
 (* ======================================================================== *)
 
-(* Lifting makes the second state bind a symbol that the first does not
-   bind. [states_related] does not allow it: it asks that the two states
-   bind the same symbols, and that every symbol corresponds to itself.
-   Here some symbols are left out of both conditions
-   (FlambdaUnusedStaticsSpec.dropped; only its symbols are used). What is
-   asked of a symbol left out is that the first state neither binds it
-   nor names it, and that the second binds it to something allocated.
+(* Lifting makes the second state bind a symbol that the first does not,
+   which [states_related] does not allow. [states_related_except] leaves
+   out of its conditions on symbols those of a [dropped]
+   (FlambdaUnusedStaticsSpec.v; only its symbols are used): such a symbol
+   is not bound in the first static environment and is allocated in the
+   second. The machine respects this relation from a first state that
+   passes [state_code_free_of]: its expression, the handlers of its
+   continuations and its code neither name nor bind such a symbol. *)
 
-   The first state may not name such a symbol: a symbol that is bound to
-   nothing is a value that may be passed and returned, and the same
-   symbol bound to a block is another. For the values of the first state
-   this follows from the relation: a value that is related to a value of
-   the second state is not a symbol that is bound to nothing in the first
-   and allocated in the second. For its expression, its handlers and its
-   code it is an invariant ([state_code_free_of]), which steps keep. *)
-
-(* The symbols of two memories under a correspondence, up to those left
-   out. A symbol that is not left out corresponds to itself, and is bound
-   in both memories or in neither. A symbol that is left out is not bound
-   in the first memory and is allocated in the second. The two memories
-   import the same symbols, each as the same class (a symbol that is
-   left out is allocated in the second, so is imported in neither). *)
+(* The symbols of two memories under a correspondence. A symbol that is
+   kept corresponds to itself and is bound in both memories or in neither;
+   one that is left out is not bound in the first and is allocated in the
+   second. The two memories import the same symbols, each as the same
+   class. *)
 Definition names_related (D : dropped) (r : correspondence)
     (statics statics' : static_env) : Prop :=
   (∀ s : symbol,
@@ -957,16 +919,16 @@ Definition state_code_free_of (D : dropped) (s : heap_state) : Prop :=
       lookup id (static_code (hs_statics s)) = Some c ->
       code_free_of D c = true).
 
-(* A step keeps it. *)
+(* A step keeps [state_code_free_of]. *)
 Definition heap_step_code_free_of_statement : Prop :=
   ∀ (D : dropped) (s s1 : heap_state),
     state_code_free_of D s ->
     heap_step s = Heap_step s1 ->
     state_code_free_of D s1.
 
-(* From a state of the invariant, the machine respects the relation: the
-   state is refined by every state related to it up to the symbols left
-   out. *)
+(* From a state that passes [state_code_free_of], the machine respects the
+   relation: the state is refined by every state related to it up to the
+   symbols left out. *)
 Definition machine_respects_relation_except_statement : Prop :=
   ∀ (D : dropped) (s s' : heap_state),
     state_code_free_of D s ->
@@ -977,19 +939,14 @@ Definition machine_respects_relation_except_statement : Prop :=
 (* What Simplify needs                                                      *)
 (* ======================================================================== *)
 
-(* What the later streams will have to prove, stated with the definitions
-   above. All are proved here. *)
-
-(* A step keeps a state closed: the invariant of states. *)
+(* A step keeps a state closed. *)
 Definition heap_step_closed_statement : Prop :=
   ∀ s s' : heap_state,
     state_closed s -> heap_step s = Heap_step s' -> state_closed s'.
 
-(* Simplify_let_expr: a [Let] whose variable is not used and whose
-   primitive has at most generative effects may be deleted. Coeffects do
-   not matter, and nor does whether the primitive has a value. The proof
-   needs the relation: after an allocation is deleted, every later
-   location is another. *)
+(* A [Let] of a primitive with at most generative effects, whose variable
+   the body does not use, may be deleted, as Simplify_let_expr does,
+   whatever its coeffects and whether or not the primitive has a value. *)
 Definition delete_unused_let_statement : Prop :=
   ∀ (x : variable) (x_kind : flambda_kind) (p : prim) (args : list simple)
     (body : expr),
@@ -997,16 +954,17 @@ Definition delete_unused_let_statement : Prop :=
     var_free_b x body = false ->
     heap_expr_refines (Let x x_kind (Prim p args) body) body.
 
-(* It is false of a primitive with arbitrary effects: a write that is
-   deleted is seen. This one is proved (FlambdaHeapMachineProofs.v). *)
+(* Deletion is wrong for a primitive with arbitrary effects: a write that
+   is deleted is seen. *)
 Definition delete_write_wrong_statement : Prop :=
   ∃ (x : variable) (x_kind : flambda_kind) (p : prim) (args : list simple)
     (body : expr),
     var_free_b x body = false
     ∧ ~ heap_expr_refines (Let x x_kind (Prim p args) body) body.
 
-(* Two bindings may be exchanged when neither uses the other's variable
-   and the first has neither effects nor coeffects. *)
+(* Bindings of two distinct variables may be exchanged when neither uses
+   the other's variable and the first has neither effects nor
+   coeffects. *)
 Definition exchange_lets_statement : Prop :=
   ∀ (x y : variable) (x_kind y_kind : flambda_kind) (p q : prim)
     (args_p args_q : list simple) (body : expr),
@@ -1019,12 +977,11 @@ Definition exchange_lets_statement : Prop :=
       (Let x x_kind (Prim p args_p) (Let y y_kind (Prim q args_q) body))
       (Let y y_kind (Prim q args_q) (Let x x_kind (Prim p args_p) body)).
 
-(* CSE: the second of two applications of a primitive with neither
-   effects nor coeffects to the same arguments, with any bindings between
-   them that do not rebind what it reads, may be replaced by the first.
-   The simplest case, with nothing between. For an allocation whose
-   result is immutable it holds too, since such a value has no
-   identity. *)
+(* Common subexpression elimination of two adjacent applications of a
+   primitive to the same arguments: the second may be replaced by the
+   variable of the first, when the primitive has no coeffects and either no
+   effects or only the allocation of an immutable value. The two bindings
+   are of distinct variables, and the first is not among the arguments. *)
 Definition cse_adjacent_statement : Prop :=
   ∀ (x y : variable) (x_kind y_kind : flambda_kind) (p : prim)
     (args : list simple) (body : expr),
@@ -1038,14 +995,10 @@ Definition cse_adjacent_statement : Prop :=
       (Let x x_kind (Prim p args) (Let y y_kind (Simple (Var x)) body)).
 
 (* Lifting: an immutable block made by a primitive may be bound to a new
-   symbol, and the variable to that symbol. It needs the relation to look
-   through symbols (D6), and the second state to bind a symbol that the
-   first does not ([states_related_except]). The symbol is new: it is not
-   bound, and the body, the environments and the heap neither mention it
-   nor bind it (the conditions of FlambdaUnusedStaticsSpec.v on a name
-   that is removed, [heap_free_of] among them, read the other way).
-   Nothing is asked of the fields: where one is a symbol that is bound
-   to nothing, or the new symbol itself, the primitive has no value. *)
+   symbol, and the variable to that symbol (decision D6). The symbol is
+   new: it is not bound, and the body, the environments and the heap
+   neither name it nor bind it, by the conditions of
+   FlambdaUnusedStaticsSpec.v on a name that is removed. *)
 Definition lift_block_statement : Prop :=
   ∀ (x : variable) (x_kind : flambda_kind) (s : symbol) (tag : Z)
     (fields : list simple) (body : expr) (vars : env) (conts : cont_env)
@@ -1067,10 +1020,9 @@ Definition lift_block_statement : Prop :=
             (Let x x_kind (Simple (Symbol s)) body))
          vars conts statics h).
 
-(* Lifting the closure of one function, in the same way. Its value slots
-   may not name the new symbol: nothing makes the closure undefined where
-   one does, and the symbol would be bound to a closure that holds
-   itself. *)
+(* Lifting the closure of one function in the same way. Its value slots
+   must not name the new symbol, which would then be bound to a closure
+   that holds itself; nothing makes such a closure undefined. *)
 Definition lift_closure_statement : Prop :=
   ∀ (x : variable) (x_kind : flambda_kind) (s : symbol) (code : code_id)
     (value_slots : list (value_slot * simple)) (body : expr) (vars : env)
@@ -1093,8 +1045,9 @@ Definition lift_closure_statement : Prop :=
 
 (* Lifting a closure of a set of several functions. The whole set is
    bound, with a new symbol for each of its functions
-   (FlambdaClosureTermsSpec.bind_closures), and the variable is bound to the
-   symbol of its function slot. The symbols are new, as above, and distinct. *)
+   (FlambdaClosureTermsSpec.bind_closures), and the variable is bound to
+   the symbol of its function slot. The symbols are new, as above, and
+   distinct. *)
 Definition lift_closure_of_set_statement : Prop :=
   ∀ (x : variable) (x_kind : flambda_kind) (slot : function_slot)
     (s : symbol) (closure_symbols : list (function_slot * symbol))
@@ -1124,12 +1077,12 @@ Definition lift_closure_of_set_statement : Prop :=
             (Let x x_kind (Simple (Symbol s)) body))
          vars conts statics h).
 
-(* A load from a block that the environment knows: where a variable holds
-   an immutable block whose field is a given value, the load of that
-   field, whatever its mark, may be replaced by a [Simple] that has that
-   value. The premise is what a [Variant] type that knows the field says
-   of the variable (T1); it is about an immutable value, so it does not
-   mention the heap, and no write can make it false. *)
+(* A load from a known block: where a variable holds an immutable block
+   whose field is a given value, the load of that field, whatever the
+   mutability that the load is given, may be replaced by a [Simple] that
+   has that value. The premise is what a [Variant] type that knows the
+   field says of the variable; it does not mention the heap, so no write
+   can make it false. *)
 Definition load_known_field_statement : Prop :=
   ∀ (x b : variable) (x_kind : flambda_kind) (kind : block_access_kind)
     (mut : mutability) (field : Z) (known : simple)

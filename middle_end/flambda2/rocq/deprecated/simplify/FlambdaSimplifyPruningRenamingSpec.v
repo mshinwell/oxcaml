@@ -26,66 +26,33 @@
  ******************************************************************************)
 
 
-(* The function that rewrites from the types and removes arms of a
-   [Switch] commutes with renaming.
+(* Type-based simplification with [Switch] pruning commutes with renaming.
 
    This file is to be reviewed: what is asked of the function that
    rewrites a [Switch] ([switch_rewrite_equivariant]), and the
    statements.
 
    [simplify_expr_pruning] (FlambdaSimplifyPruningSpec.v) takes a
-   function that may rewrite a [Switch], a typing environment, a
-   boolean and a term. The statement
-   ([simplify_expr_pruning_equivariant_statement]) is that of the first
-   function (FlambdaSimplifyPassRenamingSpec.v): given the renamed
-   environment and the renamed term, with the same boolean, it answers
-   the renamed answer. It has one premise, on the function that
-   rewrites a [Switch]: that it commutes with renaming in the same
-   form ([switch_rewrite_equivariant]). The function that removes the
-   arms which a meet excludes does, for a meet that commutes with
-   renaming ([simplify_switch_rewrite_equivariant_statement], from
-   FlambdaSimplifySwitchSpec.simplify_switch_rename_statement); the
-   meet that the contract is proved of, with the join that forgets,
-   is such a meet (FlambdaMeetRenameSpec.v). So [prune_by_types] is a
-   rewrite that commutes with renaming in the form of the other
-   rewrites of the validation, with no premise
-   ([prune_by_types_equivariant_statement], with
-   FlambdaValidatorEquivarianceSpec.rewrite_equivariant).
+   function [prune] that may rewrite a [Switch], a typing environment, a
+   boolean and a term. If [prune] commutes with renaming
+   ([switch_rewrite_equivariant]), simplifying the renamed term in the
+   renamed environment gives the original result renamed, with the same
+   boolean in both calls. The function of FlambdaSimplifySwitchSpec.v
+   that removes the arms which a meet excludes has this property when
+   its meet commutes with renaming. This holds for [meet_to_prove] with
+   the join that forgets (FlambdaMeetRenameSpec.v). Thus
+   [prune_by_types] commutes with renaming for every fuel.
 
-   The second function makes the tests of the first and four more:
-   those by which its boolean stays true at a [Let]
-   ([let_keeps_fit]) and at a [Let_static] ([statics_keep_fit]), and
-   those made at a [Switch] before the function that rewrites it is
-   asked ([types_fit_b], and that the scrutinee may occur in terms).
-   Each answers the same of the renamed environment and term
-   ([types_fit_b_equivariant_statement],
-   [alias_keeps_fit_equivariant_statement],
-   [equation_keeps_fit_equivariant_statement],
-   [let_keeps_fit_equivariant_statement],
-   [statics_keep_fit_equivariant_statement]): a test reads kinds,
-   whether a name is bound or canonical, whether a type is an alias,
-   is unknown or is bottom, and none of these changes when variables
-   are permuted.
+   Renaming leaves unchanged the tests that keep the boolean true at a
+   [Let], a [Let_static] and a handler simplified under the environment
+   of the sole application of its continuation. At a [Switch], [prune]
+   is called only if the boolean is true, the types pass [types_fit_b]
+   and the scrutinee may occur in a term. Renaming preserves these
+   tests.
 
-   Where the function rewrites the handler of a continuation under
-   the environment of its one application, its boolean stays true by
-   the tests of the section "Where a continuation is applied" of
-   FlambdaSimplifyPruningSpec.v, one for each function that builds
-   that environment. Each answers the same of the renamed
-   environments and terms ([arm_env_keeps_fit_equivariant_statement],
-   [use_env_keeps_fit_equivariant_statement],
-   [leaf_uses_keep_fit_equivariant_statement],
-   [let_env_keeps_fit_equivariant_statement],
-   [find_use_keeps_fit_equivariant_statement]), and so do the test
-   for the applications that are gathered
-   ([gather_uses_keeps_fit_equivariant_statement]) and the test for
-   the one application under whose environment the function rewrites
-   the handler ([find_one_use_keeps_fit_equivariant_statement]); that
-   the functions themselves commute with renaming is in
-   FlambdaSimplifyPassRenamingSpec.v.
-
-   Nothing is trusted here. The proofs are in
-   FlambdaSimplifyPruningRenamingProofs.v, which needs no review. *)
+   The README.md of middle_end/flambda2/rocq/ explains the terms renaming
+   and commutes with renaming. Nothing is trusted here. The proofs are in
+   FlambdaSimplifyPruningRenamingProofs.v. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
@@ -103,10 +70,9 @@ Import ListNotations.
 (* A function that rewrites a [Switch]                                      *)
 (* ======================================================================== *)
 
-(* Given the renamed environment, scrutinee and arms, it answers the
-   renamed answer, and no answer where it gave none. The arms are
-   renamed as [rename_expr] renames those of a [Switch]
-   (FlambdaSimplifySwitchSpec.rename_arms). *)
+(* With the environment, scrutinee and arms renamed, [prune] returns its
+   original result renamed, or [None] if it returned [None].
+   [rename_arms] renames the arms as [rename_expr] does at a [Switch]. *)
 Definition switch_rewrite_equivariant (prune : switch_rewrite) : Prop :=
   ∀ (r : renaming) (tenv : Typing_env.t) (scrutinee : simple)
     (arms : list (Z * apply_cont)),
@@ -114,21 +80,25 @@ Definition switch_rewrite_equivariant (prune : switch_rewrite) : Prop :=
       (FlambdaSimplifySwitchSpec.rename_arms r arms)
     = option_map (rename_expr r) (prune tenv scrutinee arms).
 
-(* The function that removes the arms which a meet excludes is such a
-   function, for a meet that commutes with renaming. *)
+(* The function that removes the arms which a meet excludes commutes
+   with renaming in this way, for a meet that commutes with renaming. *)
 Definition simplify_switch_rewrite_equivariant_statement : Prop :=
   ∀ meet : meet_function,
     meet_function_equivariant meet ->
     switch_rewrite_equivariant
       (FlambdaSimplifySwitchSpec.simplify_switch meet).
 
-(* So is the function that rewrites no [Switch]. *)
+(* So does the function that rewrites no [Switch]. *)
 Definition no_pruning_equivariant_statement : Prop :=
   switch_rewrite_equivariant no_pruning.
 
 (* ======================================================================== *)
 (* The tests                                                                *)
 (* ======================================================================== *)
+
+(* The tests of FlambdaSimplifyPruningSpec.v at a [Switch], a [Let] and a
+   [Let_static] give the same answer for the renamed environment and
+   term. *)
 
 Definition types_fit_b_equivariant_statement : Prop :=
   ∀ (r : renaming) (tenv : Typing_env.t),
@@ -165,7 +135,7 @@ Definition statics_keep_fit_equivariant_statement : Prop :=
 (* ======================================================================== *)
 
 (* The tests of the section "Where a continuation is applied" of
-   FlambdaSimplifyPruningSpec.v answer the same of the renamed
+   FlambdaSimplifyPruningSpec.v give the same answer for the renamed
    environments and terms. *)
 
 Definition arm_env_keeps_fit_equivariant_statement : Prop :=
@@ -235,20 +205,21 @@ Definition simplify_expr_pruning_equivariant_statement : Prop :=
       (rename_expr r e)
     = rename_expr r (simplify_expr_pruning prune tenv fit e).
 
-(* From the environment that knows nothing it is a rewrite of terms
-   that commutes with renaming. *)
+(* From the empty typing environment, the rewrite commutes with renaming
+   if [prune] does. *)
 Definition simplify_by_types_pruning_equivariant_statement : Prop :=
   ∀ prune : switch_rewrite,
     switch_rewrite_equivariant prune ->
     rewrite_equivariant (simplify_by_types_pruning prune).
 
-(* With the meet that the contract is proved of, for a join that
-   commutes with renaming; and with the join that forgets, where
-   nothing is asked. *)
+(* So is the function with [meet_to_prove], whatever the fuel, for a join
+   that commutes with renaming. *)
 Definition simplify_by_types_pruning_with_equivariant_statement : Prop :=
   ∀ (join : join_scoped_envs) (fuel : nat),
     join_scoped_envs_equivariant join ->
     rewrite_equivariant (simplify_by_types_pruning_with join fuel).
 
+(* So is [prune_by_types], which uses the join that forgets, with no
+   premise. *)
 Definition prune_by_types_equivariant_statement : Prop :=
   ∀ fuel : nat, rewrite_equivariant (prune_by_types fuel).

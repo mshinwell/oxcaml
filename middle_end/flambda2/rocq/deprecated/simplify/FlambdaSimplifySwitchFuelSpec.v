@@ -25,115 +25,30 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* The slices of the [Switch] and the fuel of the meet: under the
-   hypotheses below the slices answer the same from two units of fuel
-   on, whatever the scrutinee.
+(* The fuel of the meet that the slices of a [Switch] need.
 
    This file is to be reviewed: the definitions and the statements.
-   The slices are those of FlambdaSimplifySwitchSpec.v,
-   FlambdaSimplifySwitchArmsSpec.v and FlambdaSimplifySwitchMergeSpec.v.
-   What it is for the fuel of the meet to be enough is
-   FlambdaMeetTerminationSpec.v; the meet for an arm is
-   FlambdaMeetRelationFuelSpec.v. The proofs are in
+   The slices are [simplify_switch] (FlambdaSimplifySwitchSpec.v),
+   [simplify_switch_arms] (FlambdaSimplifySwitchArmsSpec.v) and
+   [simplify_switch_merging] (FlambdaSimplifySwitchMergeSpec.v), each a
+   part of the compiler's [simplify_switch] that takes a meet as a
+   parameter. Unlike the compiler's meet, the model's meet [Meet.meet]
+   takes fuel and may answer nothing when the fuel runs out. The
+   statements give the fuel beyond which more fuel does not change what
+   the slices answer. What it is for the fuel to be enough is
+   FlambdaMeetTerminationSpec.v. The proofs are in
    FlambdaSimplifySwitchFuelProofs.v, which needs no review.
 
-   The slices take a meet as a parameter. The meet that the model has
-   for the compiler's is defined by recursion on a number, the fuel,
-   which the compiler's has not. So a slice applied to the model's
-   meet depends on the fuel, and with too little of it may answer
-   nothing: the meet answers nothing where the fuel runs out at a
-   meet that it asks of itself. What is stated here is from which
-   fuel on the slices no longer depend on it.
-
-   What is stated.
-   - [slices_of_agreeing_meets_statement]: the three slices ask one
-     meet for each arm, that of the type which the environment
-     answers for the scrutinee with the type of the number of the
-     arm, and no other. So with two meets that answer the same on
-     those ([arm_meets_agree]) each slice answers the same.
-   - [switch_fuel_statement]: the meets of every fuel from two units
-     on answer the same on those as the meet of two units, whatever
-     the scrutinee and whatever the environment has for it, under
-     what FlambdaMeetRelationFuelSpec.v supposes of the environment
-     (its types of kind value are aliases or have no extension,
-     [values_extension_free]; its aliases are consistent), of the
-     choices of the meet ([get_tag_shapes]) and of the join
-     ([join_of_nothing]). So each slice answers the same from two
-     units on ([switch_slices_fuel_statement]).
-   - [switch_arm_keeps_statement]: under the same hypotheses, the
-     environment that the meet for an arm answers has again the two
-     things that are supposed of the environment. So a [Switch] that
-     is simplified in the environment of an arm, on the same
-     scrutinee or on another, is under the same hypotheses, and so
-     are those in its arms.
-   - [model_switch_fuel_statement]: the same of the meet of the model
-     (FlambdaJoinMeet.model_meet), whose join has what is supposed
-     where there is fuel for the join of environments
-     (FlambdaMeetDepthSpec.model_join_of_nothing_statement): two
-     meets of the model that differ in the fuel of the meet only, two
-     units or more in both, answer the same for the arms.
-   - [flat_switch_fuel_statement]: one unit is enough for a scrutinee
-     whose type is flat (a set of numbers, as the result of a
-     comparison is; or a type that says nothing or has no value), and
-     of the environment only that its aliases are consistent is
-     supposed there.
-
-   Why nothing is asked of the scrutinee. The type that the
-   environment answers for it is an alias, and the meet reads for it
-   the canonical element of the class of what it is an alias of (or
-   nothing, where the environment does not bind that, and then the
-   meet answers nothing at every fuel). That element is a constant,
-   and then the meet asks no meet of itself; or it is a name, and
-   then the type that the environment has for the name is flat, or
-   is a head of naked immediates with its inverse relations (the
-   result of [Is_int], [Get_tag] or [Is_null]), or the environment
-   has no type for the name at the kind of the naked immediates, or
-   has an alias for it, and in these two the meet answers nothing at
-   every fuel. Where the type of the scrutinee is of another kind
-   the meet answers nothing at every fuel too. The cases are those
-   of [naked_immediate_fuel_enough_statement],
-   FlambdaMeetRelationFuelSpec.v. (In an environment that is bottom
-   [Meet.meet] answers bottom before any of this, whatever the
-   types.)
-
-   [arm_meets_agree] is about the type that the environment answers
-   for the scrutinee, if it answers one: that it answers one is not
-   said, and where it answers none the slices answer nothing, whatever
-   the meet.
-
-   Four statements that were here supposed of the scrutinee that the
-   meet reads a canonical name for it, whose type is a head of naked
-   immediates. [switch_fuel_statement], [switch_arm_keeps_statement]
-   and [model_switch_fuel_statement] have their conclusions without
-   that hypothesis. FlambdaSimplifySwitchFuelProofs.v keeps the four,
-   with their texts, as cases of these: [relation_switch_fuel] of the
-   first, [relation_switch_arm_keeps] and
-   [relation_switch_arm_keeps_aliases] of the two parts of the
-   second, [model_relation_switch_fuel] of the third.
-
-   What [flat_switch_fuel_statement] supposes of the scrutinee
-   ([scrutinee_has] of [flat_type]): the type that the environment
-   answers for it is an alias whose canonical element, as the meet
-   reads it, is a canonical name, and the type that the environment
-   has for that name is flat. A flat type may be of any kind; where it
-   is not one of naked immediates, the two types that are met for an
-   arm are of different kinds, and the meet answers the same at every
-   fuel.
-
-   Two examples. [example_switch_fuel_statement]: the environment
-   after [let tag = Get_tag p] of FlambdaMeetExamplesSpec.v and a
-   [Switch] on [tag]; the first slice answers the same from two units
-   on, whatever the arms. [example_switch_under_arm_statement]: a
-   [Switch] on [tag] in the environment that the meet for the arm for
-   1 of such a [Switch] answers, where [tag] is the constant 1; the
-   first slice answers the same from two units on, and keeps the arm
-   for 1 only.
-
-   What is not here: that the slices applied to the meet of that fuel
-   answer what the compiler does (the places where the model of the
-   meet is not the compiler's are listed in FlambdaMeet.v and
-   FlambdaMeetEnv.v); and the environments in which a type of kind
-   value has an extension. *)
+   The bound of two units assumes, as FlambdaMeetRelationFuelSpec.v
+   does, that every type of kind value of the environment is an alias
+   or has no extension, that its aliases are consistent, that the
+   choices of the meet give a bare shape of kind value for [Get_tag],
+   and that the join, given one or more copies of the input typing
+   environment with only the scope incremented, answers the same typing
+   environment ([join_of_nothing]). It assumes nothing of the scrutinee.
+   The bound of one unit assumes consistent aliases and
+   [scrutinee_has flat_type]. The README.md of middle_end/flambda2/rocq/
+   explains the term fuel. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
@@ -150,12 +65,12 @@ From OxCamlFlambda2Types Require FlambdaMeetExamplesSpec FlambdaJoinEnv
 Import ListNotations.
 
 (* ======================================================================== *)
-(* The meets that the slices ask                                            *)
+(* The meets that the slices use                                            *)
 (* ======================================================================== *)
 
-(* Two meets answer the same on the type that the environment answers
-   for the scrutinee, if it answers one, and the type of each
-   number. *)
+(* Two meets agree on the arms: for each number, they answer the same on
+   the type that the environment answers for the scrutinee and the type
+   of the number. Where it answers no type, the slices answer nothing. *)
 Definition arm_meets_agree (meet meet' : meet_function) (tenv : Typing_env.t)
     (scrutinee : simple) : Prop :=
   ∀ (scrutinee_ty : flambda_type) (canonical : simple) (i : Z),
@@ -164,8 +79,8 @@ Definition arm_meets_agree (meet meet' : meet_function) (tenv : Typing_env.t)
     meet tenv scrutinee_ty (this_naked_immediate i)
     = meet' tenv scrutinee_ty (this_naked_immediate i).
 
-(* The three slices ask no other meet: with two meets that agree there
-   they answer the same. *)
+(* The three slices ask for no other meet: with two meets that agree on
+   the arms, each slice answers the same. *)
 Definition slices_of_agreeing_meets_statement : Prop :=
   ∀ (meet meet' : meet_function) (rewrite : apply_cont_rewrite)
     (known : computed) (fresh : list variable) (tenv : Typing_env.t)
@@ -182,22 +97,25 @@ Definition slices_of_agreeing_meets_statement : Prop :=
 (* Every scrutinee                                                          *)
 (* ======================================================================== *)
 
-(* From two units of fuel on, the meets for the arms are the same,
-   whatever the scrutinee is and whatever the environment has for
-   it. *)
+(* From two units of fuel on, the meet agrees on the arms with the meet
+   of two units, whatever the scrutinee and its type. *)
 Definition switch_fuel_statement : Prop :=
   ∀ (join : join_scoped_envs) (choices : meet_choices) (tenv : Typing_env.t)
     (scrutinee : simple) (fuel : nat),
     join_of_nothing join ->
     get_tag_shapes choices ->
+    (* CR-someday mshinwell: [values_extension_free tenv] leaves out the
+       environments in which a type of kind value is not an alias and has
+       an extension. The three statements below that assume it do too. *)
     values_extension_free tenv ->
     aliases_consistent (Typing_env.aliases tenv) ->
     2 <= fuel ->
     arm_meets_agree (Meet.meet join choices fuel) (Meet.meet join choices 2)
       tenv scrutinee.
 
-(* The environment that the meet for an arm answers has again the two
-   things that are supposed of the environment of the [Switch]. *)
+(* The environment that the meet for an arm answers again satisfies
+   [values_extension_free] and [aliases_consistent]. So a [Switch] in the
+   environment of an arm is under the same premises. *)
 Definition switch_arm_keeps_statement : Prop :=
   ∀ (join : join_scoped_envs) (choices : meet_choices)
     (tenv tenv' : Typing_env.t) (scrutinee : simple) (fuel : nat)
@@ -214,7 +132,8 @@ Definition switch_arm_keeps_statement : Prop :=
     values_extension_free tenv'
     ∧ aliases_consistent (Typing_env.aliases tenv').
 
-(* So each of the three slices answers the same from two units on. *)
+(* So each of the three slices answers the same from two units of fuel
+   on. *)
 Definition switch_slices_fuel_statement : Prop :=
   ∀ (join : join_scoped_envs) (choices : meet_choices)
     (rewrite : apply_cont_rewrite) (known : computed) (fresh : list variable)
@@ -236,10 +155,9 @@ Definition switch_slices_fuel_statement : Prop :=
       = simplify_switch_merging (Meet.meet join choices 2) rewrite known fresh
           tenv scrutinee arms.
 
-(* The same of the meet of the model, where there is fuel for the join
-   of environments: two meets of the model that differ in the fuel of
-   the meet only, two units or more in both, answer the same for the
-   arms. *)
+(* The same for [FlambdaJoinMeet.model_meet] with fuel for the join of
+   environments: two fuels that differ only in the fuel of the meet, two
+   units or more in both, give meets that agree on the arms. *)
 Definition model_switch_fuel_statement : Prop :=
   ∀ (join_choices : FlambdaJoinEnv.Join_env.choices) (choices : meet_choices)
     (join_depth : nat) (fuel fuel' : FlambdaJoinMeet.fuels)
@@ -261,10 +179,9 @@ Definition model_switch_fuel_statement : Prop :=
 (* A scrutinee whose type is flat                                           *)
 (* ======================================================================== *)
 
-(* What the environment has for the scrutinee: the type that it answers
-   for it, if it answers one, is an alias whose canonical element, as
-   the meet reads it, is a canonical name, and the type of that name
-   has [P]. *)
+(* The type that the environment answers for the scrutinee, if any, is
+   an alias whose canonical element is a canonical name, and the type
+   that the environment has for that name satisfies [P]. *)
 Definition scrutinee_has (P : flambda_type -> Prop) (tenv : Typing_env.t)
     (scrutinee : simple) : Prop :=
   ∀ (scrutinee_ty : flambda_type) (canonical : simple),
@@ -278,14 +195,16 @@ Definition scrutinee_has (P : flambda_type -> Prop) (tenv : Typing_env.t)
       ∧ Typing_env.find tenv n (Some (kind scrutinee_ty)) = Some ty
       ∧ P ty.
 
-(* The type of the scrutinee is flat: a set of numbers, or a type that
-   says nothing or has no value. *)
+(* A type that is not an alias is flat ([flat]) when it is unknown or
+   bottom, or its head is of naked numbers, recursion information or a
+   region, or of naked immediates with no inverse relation. *)
 Definition flat_type (ty : flambda_type) : Prop :=
   ∃ e : Expanded_type.t,
     Expanded_type.of_non_alias_type ty = Some e ∧ flat e = true.
 
-(* From one unit of fuel on, the meets for the arms are the same, for
-   a scrutinee whose type is flat. *)
+(* Under consistent aliases, the meets agree on the arms from one unit
+   of fuel on, for a scrutinee whose type is an alias of a canonical
+   name whose type is flat. *)
 Definition flat_switch_fuel_statement : Prop :=
   ∀ (join : join_scoped_envs) (choices : meet_choices) (tenv : Typing_env.t)
     (scrutinee : simple) (fuel : nat),
@@ -301,8 +220,7 @@ Definition flat_switch_fuel_statement : Prop :=
 
 (* The environment after [let tag = Get_tag p] of
    FlambdaMeetExamplesSpec.v, and a [Switch] on [tag]: the first slice
-   answers the same from two units of fuel on, whatever the arms, with
-   every join and all choices that have what is supposed of them. *)
+   answers the same from two units of fuel on, whatever the arms. *)
 Definition example_switch_fuel_statement : Prop :=
   ∀ (join : join_scoped_envs) (choices : meet_choices) (fuel : nat)
     (arms : list (Z * apply_cont)),
@@ -316,12 +234,9 @@ Definition example_switch_fuel_statement : Prop :=
         FlambdaMeetExamplesSpec.example_get_tag_env
         (Var FlambdaMeetExamplesSpec.example_tag) arms.
 
-(* A [Switch] under an arm of another. The environment of
-   [example_two_relations_env] (FlambdaMeetRelationFuelSpec.v), in
-   which [tag] is the result of [Get_tag] and of [Is_int], and the
-   environment that the meet for the arm for 1 of a [Switch] on [tag]
-   answers there, with the meet that is to be proved and the join
-   that forgets, at two units of fuel. *)
+(* The environment that the meet for the arm for 1 of a [Switch] on [tag]
+   answers in [example_two_relations_env] (FlambdaMeetRelationFuelSpec.v),
+   where [tag] is the result of [Get_tag] and of [Is_int]. *)
 Definition example_arm_env : option Typing_env.t :=
   match
     Meet.meet FlambdaMeetExamplesSpec.forgetful_join repaired_choices 2
@@ -332,13 +247,10 @@ Definition example_arm_env : option Typing_env.t :=
   | Some Or_bottom.Bottom | None => None
   end.
 
-(* There is one, and the type that it answers for [tag] is that of
-   the constant 1: the meet reads a constant for it, and no name. A
-   [Switch] on [tag] in that environment: the first slice answers the
-   same from two units of fuel on, whatever the arms, with every join
-   and all choices that have what is supposed of them; and of an arm
-   for 0 and an arm for 1 it keeps the second, so that what it makes
-   is the [Apply_cont] of that arm. *)
+(* That environment exists and gives [tag] the type of the constant 1.
+   In it the first slice answers the same from two units of fuel on,
+   whatever the arms. With the join that forgets, [repaired_choices] and
+   two units, it makes of arms for 0 and 1 the [Apply_cont] for 1. *)
 Definition example_switch_under_arm_statement : Prop :=
   ∃ tenv' : Typing_env.t,
     example_arm_env = Some tenv'

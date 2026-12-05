@@ -26,26 +26,28 @@
  ******************************************************************************)
 
 
-(* The type of an argument, computed, commutes with renaming.
+(* The functions that compute the type of an argument commute with renaming.
 
    This file is to be reviewed: [rename_answer] and the three
    statements.
 
-   [simplify_simple] and [simplify_simples]
-   (FlambdaSimplifyPrimitivesSpec.v) read a typing environment and the
-   [Simple]s of a term, and answer types and canonical elements, which
-   hold variables. A renaming (FlambdaNominalSpec.renaming) acts on
-   [Simple]s, on types ([rename_type], FlambdaTypeRenameSpec.v) and on
-   typing environments ([rename_typing_env], FlambdaEnvRenameSpec.v).
-   Asked about the renamed [Simple] in the renamed environment, the
-   two functions answer the renamed answer, and stop where they
-   stopped. The test [well_formed_input_b] answers the same of the
-   renamed environment and type.
+   In FlambdaSimplifyPrimitivesSpec.v, [simplify_simple] takes a typing
+   environment and an argument of a term (a variable, a symbol or a
+   constant), and answers the type of the argument and the canonical
+   element of its alias class, or [None]. [simplify_simples] does the same
+   for a list of arguments, and answers [None] if it does for one of them.
+   The statements say that renaming the arguments and the environment
+   renames each type and canonical element answered and keeps [None], and
+   that renaming the environment and the type does not change the answer
+   of [well_formed_input_b]. Renaming acts on environments by
+   [rename_typing_env] (FlambdaEnvRenameSpec.v) and on types by
+   [rename_type] (FlambdaTypeRenameSpec.v). The README.md of
+   middle_end/flambda2/rocq/ explains renaming. The three statements have
+   no premise.
 
-   The statements are equations and have no premise. They are here,
-   and not with those of the function that is built on these
-   (FlambdaSimplifyPassRenamingSpec.v), so that another function on
-   terms that looks up its [Simple]s can state its own equation.
+   The statements are kept apart from those about the function built on
+   these (FlambdaSimplifyPassRenamingSpec.v), so that another function
+   that looks up [Simple]s can state its own equation.
 
    Nothing is trusted here. The proofs are in
    FlambdaSimplifyPrimitivesRenamingProofs.v, which needs no review. *)
@@ -57,8 +59,8 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaTypeRenameSpec FlambdaEnvRenameSpec FlambdaSimplifyPrimitivesSpec.
 Import ListNotations.
 
-(* What [simplify_simple] answers: the type and the canonical element
-   are renamed. *)
+(* The action of a renaming on an answer of [simplify_simple]: it renames
+   the type and the canonical element. *)
 Definition rename_answer (r : renaming) (answer : flambda_type * simple)
     : flambda_type * simple :=
   (rename_type r (fst answer), rename_simple r (snd answer)).

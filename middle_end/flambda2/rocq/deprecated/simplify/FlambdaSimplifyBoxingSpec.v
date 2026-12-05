@@ -26,71 +26,36 @@
  ******************************************************************************)
 
 
-(* Numbers that are tagged and boxed: the types that Simplify gives
-   them, and the [Simple] that a prover answers for the number inside.
+(* The types that Simplify gives tagged and boxed numbers, and their unboxing.
 
    This file is to be reviewed: the definitions and the statements,
    against middle_end/flambda2/simplify/simplify_unary_primitive.ml
    ([simplify_tag_immediate], [simplify_box_number]) and
    middle_end/flambda2/simplify/unboxing/unboxing_epa.ml ([unbox_arg])
-   with unboxers.ml. It follows FlambdaSimplifyPrimitivesSpec.v and
-   FlambdaSimplifyProjectionsSpec.v, which have the type of an
-   argument ([argument_type]), a [Simple] that may occur in terms
-   ([simple_in_terms]), the conclusions, and what is assumed: strict
-   satisfaction of the environment.
+   with unboxers.ml.
 
-   What Simplify does, and what is here.
-   - [Tag_immediate] ([simplify_tag_immediate]) and [Box_number]
-     ([simplify_box_number]): the primitive stays, and its variable
-     is given the type of the tagged immediates, or of the boxed
-     numbers of the kind, whose number has the type of the argument,
-     which is an alias. The value of the primitive has that type
-     ([tag_immediate_typed_statement], [box_number_typed_statement]),
-     so the body of the [Let] is rewritten under the environment with
-     that equation ([let_tag_immediate_statement],
-     [let_box_number_statement]). The model's [Box_number] allocates
-     on the heap.
-   - [Untag_immediate] and [Unbox_number]: where Simplify comes to
-     the primitive ([simplify_untag_immediate],
-     [simplify_unbox_number]) it does not ask a prover for the number
-     inside. It meets the type of the argument with the type of the
-     tagged immediates, or of the boxed numbers, whose number is the
-     variable of the [Let] ([Simplify_common.simplify_projection]),
-     and reifies the type that the variable then has: that path is
-     for the statements about the meet. The provers that answer a
-     [Simple] for the
-     number inside, [Provers.meet_tagging_of_simple] and
-     [Provers.meet_boxed_number_containing_simple], are asked by the
-     unboxing of the parameters of a continuation
-     ([Unboxing_epa.unbox_arg], with the unboxers of [Unboxers]). At
-     a use of the continuation it asks the prover about the alias
-     type, at the kind value, of the argument that is unboxed, at the
-     normal name mode. Where the prover answers a [Simple], that is
-     the extra argument; where it answers neither, the extra argument
-     is a new variable bound by a [Let] to the unboxing primitive on
-     the argument; where it answers [Invalid], the use is invalid.
-     The statements here are that the first and the third are right
-     against the second: the [Let] of the unboxing primitive refines
-     the [Let] of the [Simple] answered, and is equivalent to
-     [Invalid] where the prover answers [Invalid]
-     ([let_untag_immediate_statement], [let_unbox_number_statement]).
-     The [Simple] answered may occur in the term
-     ([unboxing_provers_answer_in_terms_statement]). The prover of
-     tagged immediates reads the numbers of a variant, so the types
-     of the environment are to be well formed
-     ([types_well_formed], FlambdaProversSpec.v).
-   - Two examples: the number of a tagged immediate that was just
-     tagged, and the number in a boxed float that was just boxed, are
-     the number that was tagged or boxed
-     ([example_untag_of_tag_statement],
-     [example_unbox_of_box_statement]).
+   Simplify keeps [Tag_immediate] and [Box_number], and gives the variable
+   of the [Let] the type of the tagged immediates, or of the boxed numbers
+   of the kind, whose number has the type of the argument. The statements
+   say that the value has that type, so that the body may be rewritten
+   under the environment with that equation. The type of a boxed number in
+   these statements has the allocation mode [Alloc_mode.Heap].
 
-   Not here: the unboxing of parameters itself (its decisions, the
-   extra parameters and arguments, poison); the equations of common
-   subexpressions that Simplify records at an unboxing primitive.
+   When the argument is available at a use of a continuation, [unbox_arg]
+   asks a prover about its alias type. Where the prover answers a
+   [Simple], that is the extra argument; where it answers [Invalid], the
+   use is invalid. The statements say that the [Let] of the unboxing
+   primitive refines the [Let] of the [Simple], or is equivalent to
+   [Invalid], and that the [Simple] may occur in terms. Two examples
+   untag a number just tagged and unbox one just boxed.
 
-   The proofs are in FlambdaSimplifyBoxingProofs.v, which needs no
-   review. *)
+   In FlambdaSimplifyPrimitivesSpec.v, [argument_type] says that a type is
+   the one that the environment gives an argument in scope at the normal
+   name mode; in FlambdaSimplifyProjectionsSpec.v, [simple_in_terms] says
+   that a [Simple] may occur in terms. [expr_refines_under] is refinement
+   in every state that strictly satisfies the typing environment. The
+   README.md of middle_end/flambda2/rocq/ explains the terms refinement,
+   equivalent and satisfies. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -124,8 +89,8 @@ Definition tag_immediate_typed_statement : Prop :=
     eval_named statics vars (Prim (Unary Tag_immediate) [arg]) = Some v ->
     type_satisfied statics vars v (tag_immediate ty).
 
-(* So the body of the [Let] is rewritten under the environment in
-   which the variable is defined with that type. *)
+(* Hence the body of the [Let] may be rewritten under the environment in
+   which [x] is defined with that type. *)
 Definition let_tag_immediate_statement : Prop :=
   ∀ (tenv : Typing_env.t) (x : variable) (declared : flambda_kind)
     (arg : simple) (ty : flambda_type) (body body' : expr),
@@ -156,6 +121,7 @@ Definition box_number_typed_statement : Prop :=
     eval_named statics vars (Prim (Unary (Box_number kind)) [arg]) = Some v ->
     type_satisfied statics vars v (box_number kind ty Alloc_mode.Heap).
 
+(* As [let_tag_immediate_statement], for [Box_number]. *)
 Definition let_box_number_statement : Prop :=
   ∀ (tenv : Typing_env.t) (x : variable) (declared : flambda_kind)
     (kind : boxable_number) (arg : simple) (ty : flambda_type)
@@ -188,11 +154,12 @@ Definition unboxing_provers_answer_in_terms_statement : Prop :=
              Name_mode.normal t).
 
 (* [Unboxing_epa.unbox_arg] with [Unboxers.Immediate.unboxer]: where
-   [Provers.meet_tagging_of_simple], asked about the alias type of the
-   argument, answers a [Simple], the [Let] of [Untag_immediate] on the
-   argument refines the [Let] of that [Simple]; where it answers that
-   no value of the type is a tagged immediate, the [Let] is
-   [Invalid]. *)
+   [Provers.meet_tagging_of_simple] answers a [Simple] for the alias type
+   of the argument, the [Let] of [Untag_immediate] on the argument refines
+   the [Let] of that [Simple]; where it answers [Invalid], the [Let] is
+   equivalent to [Invalid]. The prover looks at the numbers of a variant,
+   so the statement assumes [types_well_formed]
+   (FlambdaTypingEnvInvariantSpec.v). *)
 Definition let_untag_immediate_statement : Prop :=
   ∀ (tenv : Typing_env.t) (x : variable) (declared : flambda_kind)
     (arg : simple) (body : expr),
@@ -208,6 +175,10 @@ Definition let_untag_immediate_statement : Prop :=
         (Let x declared (Simple s) body)
     | Some Meet_shortcut.Invalid =>
       expr_equivalent_under tenv (Let x declared untagged body) Invalid
+    (* CR-someday mshinwell: [let_untag_immediate_statement] leaves out
+       [Need_meet], where the compiler binds a new variable to
+       [Untag_immediate] on the argument, and [None], where the model's
+       prover gives no answer. *)
     | Some Meet_shortcut.Need_meet | None => True
     end.
 
@@ -228,6 +199,10 @@ Definition let_unbox_number_statement : Prop :=
         (Let x declared (Simple s) body)
     | Some Meet_shortcut.Invalid =>
       expr_equivalent_under tenv (Let x declared unboxed body) Invalid
+    (* CR-someday mshinwell: [let_unbox_number_statement] leaves out
+       [Need_meet], where the compiler binds a new variable to
+       [Unbox_number] on the argument, and [None], where the model's prover
+       gives no answer. *)
     | Some Meet_shortcut.Need_meet | None => True
     end.
 
@@ -243,10 +218,9 @@ Definition example_number_env (kind : flambda_kind) : Typing_env.t :=
   Typing_env.add_definitions_of_params Typing_env.create [(example_x, kind)].
 
 (* [let p = Tag_immediate x in let q = Untag_immediate p in
-   apply_cont k q], for a naked immediate [x]. [p] is given the type
-   of the tagged immediates whose number is [x]; of the type of [p]
-   the prover answers that the number is [x]; [q] is made equal to
-   [x], and replaced by it in the body. *)
+   apply_cont k q], for a naked immediate [x]. [p] has the type of the
+   tagged immediates whose number is [x], so the prover answers [x] for
+   the number in [p]: [q] is bound to [x], and [k] is applied to [x]. *)
 Definition example_untag_of_tag_statement : Prop :=
   ∀ k : continuation,
     let tagged := Prim (Unary Tag_immediate) [Var example_x] in

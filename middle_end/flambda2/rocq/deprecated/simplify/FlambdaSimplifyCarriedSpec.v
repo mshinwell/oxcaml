@@ -26,72 +26,40 @@
  ******************************************************************************)
 
 
-(* The rewrites from the types (FlambdaSimplifyPassSpec.simplify_by_types),
-   without the test of the environment at every [Let]: the same function,
-   computed another way.
+(* The rewrites from the types, without a test of the environment at each [Let].
 
-   This file is to be reviewed: the two statements. What the functions
-   compute is FlambdaSimplifyPassSpec.simplify_by_types, by
-   [simplify_by_types_carried_eq_statement]: the equality lets the
-   validation of middle_end/flambda2/tests/semantics/ run them in
-   place of that function, and their text then matters only to the
-   time that the validation takes.
+   This file is to be reviewed: the two statements. They say that
+   [simplify_by_types_carried] gives the result of [simplify_by_types]
+   (FlambdaSimplifyPassSpec.v) on every term, so that the validation of
+   middle_end/flambda2/tests/semantics/ can run it in its place; its text
+   matters only to the speed of the validation.
 
-   Why. FlambdaSimplifyPassSpec.simplify_let, [declare_variable] and
-   [bind_params_to_args], and FlambdaSimplifyCodeEnvSpec.
-   define_variables_checked, test that the environment passes
-   FlambdaTypingEnvInvariantSpec.typing_env_well_formed before they
-   define a variable in it: the test is a premise of the statements,
-   made so that the function needs none. It reads the whole
-   environment, comparing its levels and its binding times with each
-   other, and it is made again at each [Let] and each parameter; so a
-   function of n [Let]s in a row costs n tests of an environment that
-   grows to n names. None of these tests is Simplify's.
+   Before they define a variable, [simplify_let], [declare_variable],
+   [bind_params_to_args] and [define_variables_checked] test that the
+   environment passes [typing_env_well_formed]. The test is not a step
+   of Simplify, and it reads the whole environment.
 
-   How. The functions here carry a boolean beside the environment,
-   as the pruning does (FlambdaSimplifyPruningSpec.v, [known_to_fit]):
-   where it is true, the environment has the invariant
-   ([typing_env_invariant], which the test is part of) and
-   [aliases_kinded]. The test is then known to pass, and is not made
-   ([well_formed_or_known]). The boolean is true of the environment
-   that knows nothing. It stays true where a variable is defined that
-   the environment has not got; where an alias is added or a type
-   given, if the premises of the statements by which those keep the
-   two conditions pass as tests ([alias_keeps_fit],
-   [equation_keeps_fit], [statics_keep_fit], [leaf_uses_keep_fit] of
-   FlambdaSimplifyPruningSpec.v: each looks names up, and none
-   compares the names of the environment with each other); and in the
-   body of code and of a handler. Where it is false the test is made
-   as before, and the boolean stays false from there down. So a term
-   on which one of those tests fails costs what it cost, and those
-   tests.
+   The functions here carry a boolean beside the environment, as those
+   of FlambdaSimplifyPruningSpec.v do. Where it is true, the environment
+   has the two conditions of [known_to_fit], [typing_env_invariant]
+   (which includes the test) and [aliases_kinded], and the test is not
+   made. The boolean is true of the environment that knows nothing.
+   Defining a variable keeps it. Where a step adds an alias, a type
+   or static bindings, or at an application of a continuation, it stays
+   true only if the test of FlambdaSimplifyPruningSpec.v for that step
+   passes ([alias_keeps_fit], [equation_keeps_fit], [statics_keep_fit],
+   [leaf_uses_keep_fit]). Once false, it stays false.
 
-   Each function is the one of FlambdaSimplifyPassSpec.v,
-   FlambdaSimplifyCodeEnvSpec.v or FlambdaSimplifyHandlersSpec.v whose
-   name it has, with the boolean. Two things are written otherwise.
-   [simplify_let_carried] asks FlambdaSimplifyPassSpec.simplify_named
-   once, and answers the step with whether it keeps the two
-   conditions ([let_step_of], [outcome_keeps_fit]: the cases of
-   [simplify_let] and of FlambdaSimplifyPruningSpec.let_keeps_fit).
-   And the functions that answer an environment answer its boolean
-   with it ([gather_uses_carried], one with each application).
+   Each function whose name ends in _carried is the function of the same
+   name without that suffix, with the boolean; [define_variables_carried]
+   is [define_variables_checked].
 
-   Not here. FlambdaTypingEnvInvariantSpec.types_well_formed_b, which
-   FlambdaSimplifyPassSpec.v tests where a prover of tagged immediates
-   or the prover of physical equality is asked, reads every type of
-   the environment, and is made as before; and a name is looked up by
-   a search in a list. So the cost of n [Let]s in a row still grows
-   as the square of n.
-
-   The statements:
-   - [simplify_expr_carried] under an environment that the boolean is
-     right about is [simplify_expr] under that environment
-     ([simplify_expr_carried_eq_statement]);
-   - [simplify_by_types_carried] is [simplify_by_types], of every
-     term ([simplify_by_types_carried_eq_statement]).
-
-   The proofs are in FlambdaSimplifyCarriedProofs.v, which needs no
-   review. *)
+   The statements, proved in FlambdaSimplifyCarriedProofs.v:
+   - [simplify_expr_carried_eq_statement]: where [known_to_fit] holds of
+     the environment and the boolean, [simplify_expr_carried] gives the
+     result of [simplify_expr];
+   - [simplify_by_types_carried_eq_statement]: [simplify_by_types_carried]
+     gives the result of [simplify_by_types] on every term. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
@@ -113,8 +81,7 @@ Local Open Scope Z_scope.
 (* The test, where the boolean does not answer it                           *)
 (* ======================================================================== *)
 
-(* Whether the environment passes the test of well-formedness: it does
-   where [fit] is true, and the test is made where it is false. *)
+(* [typing_env_well_formed], made only where [fit] is false. *)
 Definition well_formed_or_known (fit : bool) (tenv : Typing_env.t) : bool :=
   fit || typing_env_well_formed tenv.
 
@@ -123,7 +90,7 @@ Definition well_formed_or_known (fit : bool) (tenv : Typing_env.t) : bool :=
 (* ======================================================================== *)
 
 (* The step of a [Let] whose defining expression has the answer
-   [answer]: the cases of FlambdaSimplifyPassSpec.simplify_let. *)
+   [answer], as in the cases of [simplify_let]. *)
 Definition let_step_of (tenv : Typing_env.t) (x : variable)
     (defining_expr : named) (answer : outcome) : let_step :=
   match answer with
@@ -144,8 +111,8 @@ Definition let_step_of (tenv : Typing_env.t) (x : variable)
   | Not_known => Step_stop
   end.
 
-(* Whether the environment of that step is known to keep the two
-   conditions: the cases of FlambdaSimplifyPruningSpec.let_keeps_fit. *)
+(* Whether the step is known to keep the two conditions of
+   [known_to_fit], as in the cases of [let_keeps_fit]. *)
 Definition outcome_keeps_fit (tenv : Typing_env.t) (x : variable)
     (answer : outcome) : bool :=
   match answer with
@@ -166,8 +133,9 @@ Definition outcome_keeps_fit (tenv : Typing_env.t) (x : variable)
   | Becomes_invalid | Not_known => false
   end.
 
-(* [simplify_let], and whether the environment that it answers keeps
-   the two conditions. *)
+(* [simplify_let], and whether the step is known to keep the two
+   conditions. Where its tests pass, one answer of [simplify_named]
+   gives both. *)
 Definition simplify_let_carried (fit : bool) (tenv : Typing_env.t)
     (x : variable) (defining_expr : named) : let_step * bool :=
   if well_formed_or_known fit tenv
@@ -208,9 +176,8 @@ Definition let_env_carried (fit : bool) (tenv : Typing_env.t) (x : variable)
 (* The environments of code and of a handler                                *)
 (* ======================================================================== *)
 
-(* FlambdaSimplifyCodeEnvSpec.define_variables_checked. A variable
-   that is defined keeps the two conditions, so the boolean is that of
-   every environment on the way. *)
+(* FlambdaSimplifyCodeEnvSpec.define_variables_checked. Defining a
+   variable keeps the two conditions, so the boolean does not change. *)
 Fixpoint define_variables_carried (fit : bool) (tenv : Typing_env.t)
     (definitions : list (variable * flambda_kind)) : option Typing_env.t :=
   match definitions with
@@ -255,7 +222,7 @@ Definition handler_env_carried (fit : bool) (tenv : Typing_env.t)
 
 (* [bind_params_to_args], with the boolean of the environment that it
    answers: an alias that is added keeps the two conditions if it
-   passes the test of [alias_keeps_fit]. *)
+   passes [alias_keeps_fit]. *)
 Fixpoint bind_params_to_args_carried (fit : bool) (aliased : simple -> bool)
     (tenv : Typing_env.t) (bindings : list (variable * flambda_kind * simple))
     : option (Typing_env.t * bool) :=
@@ -306,9 +273,8 @@ Definition use_env_carried (fit : bool) (scope tenv : Typing_env.t)
   end.
 
 (* [find_use], with the boolean of the environment that it answers.
-   [fit] is the boolean of [tenv]. The environment of an arm keeps the
-   two conditions if the alias that the arm adds passes its test
-   ([leaf_uses_keep_fit]). *)
+   [fit] is the boolean of [tenv]. At an [Apply_cont] or a [Switch], the
+   boolean stays true only if [leaf_uses_keep_fit] passes of it. *)
 Fixpoint find_use_carried (fit : bool) (scope tenv : Typing_env.t)
     (k : continuation) (h : continuation_handler) (body : expr)
     : option (Typing_env.t * bool * list variable * list continuation) :=
@@ -354,8 +320,8 @@ Fixpoint find_use_carried (fit : bool) (scope tenv : Typing_env.t)
     None
   end.
 
-(* FlambdaSimplifyPassSpec.gather_uses, each application with the
-   boolean of its environment. [fit] is the boolean of [tenv]. *)
+(* [gather_uses], each application with the boolean of its
+   environment. [fit] is the boolean of [tenv]. *)
 Fixpoint gather_uses_carried (fit : bool) (tenv : Typing_env.t)
     (k : continuation) (h : continuation_handler) (body : expr)
     : option
@@ -419,8 +385,8 @@ Fixpoint gather_uses_carried (fit : bool) (tenv : Typing_env.t)
     None
   end.
 
-(* FlambdaSimplifyPassSpec.find_gathered_use, with the boolean of the
-   environment that it answers. *)
+(* [find_gathered_use], with the boolean of the environment that it
+   answers. *)
 Definition find_gathered_use_carried (fit : bool) (tenv : Typing_env.t)
     (k : continuation) (h : continuation_handler) (body : expr)
     : option (Typing_env.t * bool * list variable * list continuation) :=
@@ -433,7 +399,7 @@ Definition find_gathered_use_carried (fit : bool) (tenv : Typing_env.t)
   | Handler _ _ _, (Some (([] | _ :: _ :: _), _, _) | None) => None
   end.
 
-(* FlambdaSimplifyPassSpec.find_one_use. *)
+(* [find_one_use]. *)
 Definition find_one_use_carried (fit : bool) (tenv : Typing_env.t)
     (k : continuation) (h : continuation_handler) (body : expr)
     : option (Typing_env.t * bool * list variable * list continuation) :=
@@ -539,8 +505,8 @@ with simplify_code_carried (fit : bool) (tenv : Typing_env.t) (c : code)
     end
   end.
 
-(* From the environment that knows nothing, which has the two
-   conditions. *)
+(* [simplify_expr_carried] from the environment that knows nothing,
+   which has the two conditions. *)
 Definition simplify_by_types_carried (e : expr) : expr :=
   simplify_expr_carried true Typing_env.create e.
 
@@ -548,13 +514,13 @@ Definition simplify_by_types_carried (e : expr) : expr :=
 (* The statements                                                           *)
 (* ======================================================================== *)
 
-(* Under an environment that the boolean is right about, it is the
-   function of FlambdaSimplifyPassSpec.v. *)
+(* Where [known_to_fit] holds of the environment and the boolean,
+   [simplify_expr_carried] is [simplify_expr]. *)
 Definition simplify_expr_carried_eq_statement : Prop :=
   ∀ (fit : bool) (tenv : Typing_env.t) (e : expr),
     known_to_fit tenv fit ->
     simplify_expr_carried fit tenv e = simplify_expr tenv e.
 
-(* From the environment that knows nothing, of every term. *)
+(* [simplify_by_types_carried] is [simplify_by_types] on every term. *)
 Definition simplify_by_types_carried_eq_statement : Prop :=
   ∀ e : expr, simplify_by_types_carried e = simplify_by_types e.

@@ -26,74 +26,36 @@
  ******************************************************************************)
 
 
-(* Simplifying the arithmetic of tagged immediates from the types of
-   its arguments.
+(* Simplifying the arithmetic of tagged immediates from argument types.
 
    This file is to be reviewed: the definition and the statements,
    against middle_end/flambda2/simplify/simplify_binary_primitive.ml
    (the functor [Binary_arith_like] at [Int_ops_for_binary_arith] of
-   the tagged immediates). It follows FlambdaSimplifyPrimitivesSpec.v,
-   which has the type of an argument ([argument_type]), the rewrites
-   to a constant and to [Invalid], and what is assumed: strict
-   satisfaction of the environment, and well-formed types for the
-   provers of tagged immediates.
+   the tagged immediates). The statements that use the prover assume
+   the argument types ([argument_type], FlambdaSimplifyPrimitivesSpec.v)
+   and well-formed types for the provers ([well_formed_input],
+   FlambdaProversSpec.v). [expr_refines_under tenv] is refinement at
+   every state whose variables and static environment satisfy [tenv]
+   strictly; the README.md of middle_end/flambda2/rocq/ explains
+   refinement.
 
-   What Simplify does. It asks
-   [Provers.meet_equals_tagged_immediates] about the type of each
-   argument.
-   - Where both answer numbers (no more than ten each), it computes
-     the operation on every pair; a pair on which the operation has no
-     result (a division by zero) gives none. If there is no result the
-     term is [Invalid]; if there is one, the primitive is that
-     constant; if there are several, the primitive stays and its
-     variable is given the type of the tagged immediates of those
-     results.
-   - Where one answers numbers and the other does not know, it looks
-     each number up in a table of the operation
-     ([op_lhs_unknown], [op_rhs_unknown]): the result is a number
-     whatever the other argument is ([Exactly]), or is the other
-     argument ([The_other_side]), or there is none ([Invalid]), or
-     nothing is known. If every number that gives a result gives the
-     same one of the first two, the primitive is that constant, or
-     the other argument; if every number gives none, the term is
-     [Invalid].
-   - Where either answers that the type has no tagged immediate, the
-     term is [Invalid].
-   - Otherwise the primitive stays, and its variable is given the type
-     of the tagged immediates.
+   Simplify asks [Provers.meet_equals_tagged_immediates] about each
+   argument type. If both answer at most ten numbers, it computes the
+   operation on every pair: with no result the term becomes [Invalid],
+   with one the primitive becomes that constant, and with several its
+   variable gets the type of the results. With one side known, it
+   consults [op_lhs_unknown] or [op_rhs_unknown], which need not give a
+   rewrite. If either type has no tagged immediate, the term becomes
+   [Invalid].
 
-   What is here. The numbers that an argument may be, by the answer of
-   the prover ([possible_tagged_immediate]): those answered, or any in
-   range if the prover does not know, or none. One statement,
-   [let_int_arith_tagged_statement], has the four conclusions in terms
-   of the operation on those numbers: if the operation has no result
-   but one number on them, the primitive is that constant; if it has
-   no result but its second argument, or its first, the primitive is
-   that argument; if it has no result, the term is [Invalid]. It does
-   not go by the table: [int_arith_identities_statement] says of each
-   line of the table that is [Exactly], [The_other_side] or [Invalid]
-   what the operation is there, which is what the statement asks. (So
-   the statement has no limit of ten numbers, and holds where both
-   answer numbers and the result is always one of the arguments, which
-   Simplify does not look for.) The lines of the table that make
-   another primitive are not here: the negation of the other side,
-   which is a subtraction from zero, and its bitwise complement, a
-   unary primitive that the model has not.
-
-   The types of the variable where the primitive stays:
-   [let_int_arith_tagged_these_statement] (the results, for any list
-   that has them all) and [let_int_arith_tagged_unknown_statement]
-   (the tagged immediates).
-
-   Two examples: [example_add_constants_statement] and
-   [example_add_zero_statement].
-
-   Not here: the arithmetic of the naked integers, which is the same
-   functor at other provers ([Provers.meet_naked_immediates],
-   [meet_naked_number]); shifts; the unary arithmetic.
-
-   The proofs are in FlambdaSimplifyArithProofs.v, which needs no
-   review. *)
+   [possible_tagged_immediate] gives the numbers that an argument may
+   be, and [let_int_arith_tagged_statement] states the rewrites over
+   them. [int_arith_identities_statement] gives the operation at the
+   table entries that return a constant, the other argument or
+   [Invalid]. [let_int_arith_tagged_these_statement] and
+   [let_int_arith_tagged_unknown_statement] give types under which the
+   body may be refined while the primitive stays. The proofs, in
+   FlambdaSimplifyArithProofs.v, need no review. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -117,11 +79,10 @@ Local Open Scope Z_scope.
 (* The width of the tagged immediates. *)
 Definition tagged_width : Z := int_width Standard_tagged_immediate.
 
-(* The numbers that an argument of the type may be, by what
-   [Provers.meet_equals_tagged_immediates] answers: those answered; any
-   number, if the prover does not know; none, if it answers that the
-   type has no tagged immediate. They are in the range of the tagged
-   immediates: the arithmetic has no value on another. *)
+(* The numbers in range that an argument of type [ty] may be, by what
+   [Provers.meet_equals_tagged_immediates] answers: those answered, any
+   if it does not know, and none if the type has no tagged immediate.
+   The arithmetic has no value on a number out of range. *)
 Definition possible_tagged_immediate (tenv : Typing_env.t)
     (ty : flambda_type) (i : Z) : Prop :=
   in_range tagged_width i = true
@@ -131,8 +92,10 @@ Definition possible_tagged_immediate (tenv : Typing_env.t)
     | Some Meet_shortcut.Need_meet | None => True
     end.
 
-(* An argument that is a tagged immediate in range, in a state that
-   satisfies the environment, is one of those numbers. *)
+(* If the state satisfies [tenv] strictly, [arg] has the type [ty] and
+   the types in [tenv] and [ty] are well formed, a value of [arg] that is
+   a tagged immediate in range is one of the numbers of
+   [possible_tagged_immediate tenv ty]. *)
 Definition argument_possible_statement : Prop :=
   ∀ (tenv : Typing_env.t) (statics : static_env) (vars : env) (arg : simple)
     (ty : flambda_type) (i : Z),
@@ -147,13 +110,10 @@ Definition argument_possible_statement : Prop :=
 (* The four conclusions                                                     *)
 (* ======================================================================== *)
 
-(* [Simplify_binary_primitive], for [Int_arith] on tagged immediates.
-   Over the numbers that the two arguments may be:
-   - if the operation has no result but one number, the primitive is
-     that constant;
-   - if it has no result but its second argument, the primitive is
-     that argument; likewise for the first;
-   - if it has no result, the term is [Invalid]. *)
+(* Consider every pair of possible arguments. Under [tenv], the primitive
+   may be replaced by a constant, the first argument or the second if
+   every defined result equals that replacement's value. If no pair gives
+   a result, the [Let] is equivalent to [Invalid]. *)
 Definition let_int_arith_tagged_statement : Prop :=
   ∀ (tenv : Typing_env.t) (x : variable) (declared : flambda_kind)
     (op : binary_int_arith_op) (arg1 arg2 : simple) (ty1 ty2 : flambda_type)
@@ -186,9 +146,9 @@ Definition let_int_arith_tagged_statement : Prop :=
 
 (* The lines of the tables of [Int_ops_for_binary_arith]
    ([symmetric_op_one_side_unknown], [op_lhs_unknown],
-   [op_rhs_unknown]) that are [The_other_side], [Exactly] or
+   [op_rhs_unknown]) that give [The_other_side], [Exactly] or
    [Invalid]: what the operation is there, on a number in range, at
-   the width of any kind of integer. *)
+   the width of every kind of integer. *)
 Definition int_arith_identities_statement : Prop :=
   ∀ (kind : standard_int) (j : Z),
     let width := int_width kind in
@@ -229,9 +189,9 @@ Definition int_arith_identities_statement : Prop :=
 (* Where the primitive stays                                                *)
 (* ======================================================================== *)
 
-(* The variable is given the type of the tagged immediates of the
-   results, where both provers answer numbers. Stated for any list
-   that has every result. *)
+(* The body of the [Let] of the primitive may be refined under [tenv]
+   with [x] given the type of the tagged immediates of a list that holds
+   every possible result. *)
 Definition let_int_arith_tagged_these_statement : Prop :=
   ∀ (tenv : Typing_env.t) (x : variable) (declared : flambda_kind)
     (op : binary_int_arith_op) (arg1 arg2 : simple) (ty1 ty2 : flambda_type)
@@ -258,7 +218,8 @@ Definition let_int_arith_tagged_these_statement : Prop :=
     expr_refines_under tenv (Let x declared arith body)
       (Let x declared arith body').
 
-(* Otherwise it is given the type of the tagged immediates. *)
+(* The body may also be refined with [x] given the type of any tagged
+   immediate. *)
 Definition let_int_arith_tagged_unknown_statement : Prop :=
   ∀ (tenv : Typing_env.t) (x : variable) (declared : flambda_kind)
     (op : binary_int_arith_op) (arg1 arg2 : simple) (body body' : expr),
@@ -281,10 +242,9 @@ Definition let_int_arith_tagged_unknown_statement : Prop :=
 
 (* The variables are those of FlambdaTypingEnvExamplesSpec.v. *)
 
-(* [let x = 3 in let y = x + 4 in apply_cont k y], closed but for its
-   continuation, from the environment that knows nothing: [x] is made
-   equal to 3; both provers answer one number, and [y] is made equal
-   to 7. *)
+(* Under all environments, [let x = 3 in let y = x + 4 in apply_cont k y]
+   may be replaced by the same term with [y] bound to 7 and 7 passed to
+   [k]: once [x] is known to be 3, both provers answer one number. *)
 Definition example_add_constants_statement : Prop :=
   ∀ k : continuation,
     expr_refines
@@ -298,10 +258,9 @@ Definition example_add_constants_statement : Prop :=
             (Apply_cont
                (Apply_cont_expr k [Const (Tagged_immediate 7)] None)))).
 
-(* [let y = x + 0 in apply_cont k y], under the environment in which
-   [x] is defined at the kind value and nothing more is known of it:
-   the prover does not know for [x] and answers zero for the constant,
-   and [y] is made equal to [x]. *)
+(* Under the environment that defines [x] at the kind [Value] and knows
+   nothing more of it, [let y = x + 0 in apply_cont k y] may be replaced
+   by the same term with [y] bound to [x] and [x] passed to [k]. *)
 Definition example_add_zero_statement : Prop :=
   ∀ k : continuation,
     expr_refines_under

@@ -25,132 +25,44 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* The environment in which Simplify rewrites the body of code that a
-   [Let_static] binds, with the types of the symbols.
+(* The environment in which Simplify rewrites code that a [Let_static] binds.
 
    This file is to be reviewed: the definitions and the statements,
    against middle_end/flambda2/types/env/typing_env.ml ([closure_env]),
    middle_end/flambda2/simplify/env/downwards_env.ml
    ([enter_set_of_closures]) and
    middle_end/flambda2/simplify/simplify_set_of_closures.ml
-   ([dacc_inside_function]). It follows FlambdaSimplifyStaticsSpec.v,
-   which has the types that Simplify gives the symbols of a
-   [Let_static].
+   ([dacc_inside_function]). The types of the symbols are those of
+   FlambdaSimplifyStaticsSpec.v.
 
-   Simplify rewrites the body of a function in the environment of the
-   place where its set of closures is, with the variables out of
-   scope: [Typing_env.closure_env] ([DE.enter_set_of_closures]). The
-   symbols keep their types there. A variable bound outside stays
-   known to the types and may not occur in a term: a rewrite cannot
-   put it in the term, and what the types say through it, that a field
-   is a constant or a symbol say, can still be used. In that
-   environment the parameters are defined at their kinds with no
-   types, and [my_closure] at the kind value ([dacc_inside_function]).
-   Here [my_closure] is defined only where the code says that it is
-   used (FlambdaModel.cm_is_my_closure_used): see below.
+   [Typing_env.closure_env] keeps the types of the symbols and puts the
+   variables bound outside the code out of scope: they stay known to the
+   types but may not occur in the term. [code_env_in] starts from the
+   environment after the group that binds the code, and
+   FlambdaSimplifyPassSpec.v leaves the code unchanged if [code_env_in]
+   fails or either body binds something static. The statements cover
+   satisfaction at a call, refinement of the body of code and renaming.
 
-   The function that puts the rewrites together
-   (FlambdaSimplifyPassSpec.v) rewrites the body of code where a
-   [Let_static] binds the code, under this environment
-   ([code_env_in]): [Typing_env.closure_env] of the environment of the
-   body of the [Let_static]
-   (FlambdaSimplifyStaticsSpec.add_static_bindings), then [my_closure],
-   where the code says that it is used, and the parameters. So inside
-   a function a load from a symbol bound to a block is answered.
+   The compiler simplifies code that is not a stub where a set of closures
+   uses it, and may know more there. Unless it simplifies stubs as other
+   code, [Simplify_static_const.simplify_static_consts] simplifies a stub
+   where it is bound
+   ([Simplify_set_of_closures.simplify_static_stub_function]). There the
+   symbols that the group binds to closures have no types, and of the
+   other symbols of the group only those bound before the code have their
+   types.
 
-   Where the model and the compiler part:
-   - The compiler rewrites the body of code that is not a stub where
-     a set of closures uses the code, which is in the group that binds
-     the code or after it, and not where the code is bound. The
-     environment there has the symbols of that group, with the types
-     that FlambdaSimplifyStaticsSpec.v gives them, and may know more.
-     The code of a stub it rewrites where the code is bound, unless
-     stubs are to be simplified as other functions
-     ([Simplify_set_of_closures.simplify_static_stub_function], called
-     by [Simplify_static_const.simplify_static_consts]), in the
-     environment as it is then: the symbols that the group binds to
-     closures are defined, with no types; of the others, those bound
-     before the code have their types, and those bound after are not
-     defined. The model's code is not marked as a stub; its term has
-     the code bound once and the model rewrites it once, under what is
-     known just after the group. For a stub that is more than the
-     compiler knows, by the types of the symbols that the group binds
-     after the code to constants that are not closures.
-   - The compiler defines the parameters and then [my_closure]; here
-     [my_closure] is first, as the machine binds it
-     (FlambdaCallSpec.call_code). The compiler's code has region
-     and depth variables too, which it defines after; the model's code
-     has none.
-   - The compiler defines [my_closure] in every code. Here it is
-     defined only where the code says that it is used
-     (FlambdaModel.cm_is_my_closure_used): the machine binds it only
-     there, and the environment is to be satisfied by the variables
-     that the machine binds and no others
-     ([code_env_in_satisfied_statement]). Where the code says that it
-     is not used, nothing is tested of [my_closure]: the machine binds
-     the parameters alone (FlambdaCallSpec.call_code), and this
-     environment defines them alone. The body then starts with
-     [my_closure] in scope, for the machine and for a rewrite, only if
-     it is also one of the parameters, which well-formedness refuses
-     (FlambdaBindersSpec.binders_distinct).
-   - [my_closure] gets no type here. The compiler gives it the type of
-     the closure; that is for the statements about the types of
-     closures.
-   - [code_env_in] tests, before it defines each variable, that the
-     environment passes the test of well-formedness
-     (FlambdaTypingEnvInvariantSpec.typing_env_well_formed) and does
-     not have the variable. The compiler has no such tests: its
-     variables are fresh and its environments well formed by
-     construction. Where a test fails there is no environment, and the
-     code is to be left as it is. The tests are what the proofs need of
-     the environment; nothing else is asked of it, so the statements
-     are of every environment.
+   The compiler defines the parameters, then [my_closure], then region and
+   depth variables; it gives [my_closure] the alias type of the closure,
+   or an unknown type in a stub simplified on its own. The model's code
+   has no stub flag and no region or depth variables. As in
+   FlambdaCallSpec.call_code, [my_closure] comes first, only where the
+   code says that it is used, at the kind [Value] and with no type. The
+   checks of [define_variables_checked] are a further difference.
 
-   The statements:
-   - where [code_env_in] answers, the environment is
-     [Typing_env.closure_env] with [my_closure], where the code says
-     that it is used, and the parameters defined
-     ([code_env_in_statement]);
-   - [Typing_env.closure_env] of an environment that a state satisfies
-     is satisfied by the static environment of the state and no
-     variables ([closure_env_env_satisfies_strictly_statement]);
-   - so the environment of the code is satisfied at a call, in a
-     static environment that satisfies the environment outside with
-     some variables ([code_env_in_satisfied_statement]);
-   - the environment of the body of a [Let_static] does not depend on
-     the code that the group binds
-     ([add_static_bindings_code_statement]);
-   - the body of code that a [Let_static] binds may be rewritten under
-     the environment of the code made from the environment of the body
-     of the [Let_static] ([let_static_code_typed_statement]). Neither
-     body is to bind something static: a call of code whose body does
-     is undefined (FlambdaSemanticsSpec.call_function), so no rewrite
-     of a body that can run is lost;
-   - [code_env_in] commutes with renaming
-     ([code_env_in_rename_statement]).
-   - Two examples. In the body of code, the field of a static block
-     that the group of the code binds, loaded from its symbol, is the
-     constant that the field was given
-     ([example_load_in_code_statement]). A call of a symbol that the
-     group binds to a closure is the direct call of its code, in the
-     body of the [Let_static] and in the code, where the function
-     calls itself ([example_call_of_static_closure_statement]).
-
-   Why the types of the symbols of the group hold in the code: the
-   code runs at a call, a call is after the [Let_static] has been
-   executed, and what a symbol is bound to never changes
-   (FlambdaSemanticsSpec.v). The variables that those types name have
-   the values that they had at the [Let_static]; the code cannot name
-   them.
-
-   Not here: the type of [my_closure].
-
-   Nothing else is assumed of the term or of the environment than
-   what the statements say: [code_env_in] answers, so that its tests
-   have passed, and neither body of the code binds something static.
-
-   The proofs are in FlambdaSimplifyCodeEnvProofs.v, which needs no
-   review. *)
+   The README.md of middle_end/flambda2/rocq/ explains the terms
+   refinement and commutes with renaming. FlambdaSimplifyCodeEnvProofs.v,
+   which has the proofs, needs no review. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
@@ -170,10 +82,9 @@ Local Open Scope Z_scope.
 (* The environment of the body of code                                      *)
 (* ======================================================================== *)
 
-(* Variables are defined in order at their kinds, with the normal name
-   mode and no types, each after the two tests: the environment is well
-   formed, and does not have the variable. [None] where a test
-   fails. *)
+(* Defines the variables in order at their kinds with no types, checking
+   first that the environment is well formed and does not bind the
+   variable. The compiler, whose variables are fresh, has no such checks. *)
 Fixpoint define_variables_checked (tenv : Typing_env.t)
     (definitions : list (variable * flambda_kind)) : option Typing_env.t :=
   match definitions with
@@ -189,23 +100,9 @@ Fixpoint define_variables_checked (tenv : Typing_env.t)
     else None
   end.
 
-(* The environment under which the body of code is rewritten, where
-   the code is bound under [tenv]: the variables of [tenv] go out of
-   scope ([Typing_env.closure_env]); then [my_closure] is defined, a
-   value, where the code says that it is used
-   (FlambdaModel.my_closure_bound), and the parameters, at the kinds of
-   the arity of the code. This is what the machine binds at a call
-   (FlambdaCallSpec.call_code): the callee, where the code says
-   that [my_closure] is used, and the arguments, which a call that has
-   a step gives the kinds of the arity. [None] where the arity has not
-   as many kinds as there are parameters, or the environment with the
-   variables out of scope is not well formed, or a test of
-   [define_variables_checked] fails: the variables to define are then
-   not different variables that [tenv] does not have, or an
-   environment on the way is not well formed. The test of the
-   environment with the variables out of scope is the first test of
-   [define_variables_checked] where a variable is defined; it is
-   written here for code that defines none. *)
+(* [Typing_env.closure_env tenv], then [my_closure] where the code says
+   that it is used, then the parameters; [None] if the number of flattened
+   kinds differs from the number of parameters, or a check fails. *)
 Definition code_env_in (tenv : Typing_env.t) (params : list variable)
     (my_closure : variable) (metadata : code_metadata)
     : option Typing_env.t :=
@@ -219,7 +116,7 @@ Definition code_env_in (tenv : Typing_env.t) (params : list variable)
        ++ combine params kinds)
   else None.
 
-(* Where it answers, the environment is this one. *)
+(* Where [code_env_in] answers, it answers this environment. *)
 Definition code_env_in_statement : Prop :=
   ∀ (tenv : Typing_env.t) (params : list variable) (my_closure : variable)
     (metadata : code_metadata) (tenv_code : Typing_env.t),
@@ -237,21 +134,18 @@ Definition code_env_in_statement : Prop :=
 (* It is satisfied where the code runs                                      *)
 (* ======================================================================== *)
 
-(* With the variables out of scope, the environment asks nothing of
-   the variables of the machine: it is satisfied with none, by the
-   static environment that satisfied it with some. The test is that
-   of [code_env_in] before it defines a variable. *)
+(* If [Typing_env.closure_env tenv] is well formed, a static environment
+   that strictly satisfies [tenv] with some variables strictly satisfies
+   [Typing_env.closure_env tenv] with none. *)
 Definition closure_env_env_satisfies_strictly_statement : Prop :=
   ∀ (tenv : Typing_env.t) (statics : static_env) (vars : env),
     typing_env_well_formed (Typing_env.closure_env tenv) = true ->
     env_satisfies_strictly tenv statics vars ->
     env_satisfies_strictly (Typing_env.closure_env tenv) statics [].
 
-(* The environment of the code is satisfied at a call: under the
-   parameters bound to arguments of the kinds of the arity and, where
-   the code says that [my_closure] is used, [my_closure] to a value of
-   the kind value, in a static environment that satisfies [tenv] with
-   some variables. *)
+(* If [code_env_in] answers and [tenv] is strictly satisfied, so is the
+   environment of the code, by the bindings of a call whose callee has kind
+   [Value] and whose arguments have the flattened kinds of the parameters. *)
 Definition code_env_in_satisfied_statement : Prop :=
   ∀ (tenv : Typing_env.t) (params : list variable) (my_closure : variable)
     (metadata : code_metadata) (tenv_code : Typing_env.t)
@@ -270,19 +164,17 @@ Definition code_env_in_satisfied_statement : Prop :=
 (* The body of code that a [Let_static] binds                               *)
 (* ======================================================================== *)
 
-(* The environment of the body of a [Let_static] is made from the
-   symbols that the group binds and their constants: it is the same
-   whatever the code. *)
+(* The environment of the body of a [Let_static] does not depend on the
+   code that the group binds. *)
 Definition add_static_bindings_code_statement : Prop :=
   ∀ (tenv : Typing_env.t) (before : list static_binding) (id : code_id)
     (c c' : code) (after : list static_binding),
     add_static_bindings tenv (before ++ Bind_code id c :: after)
     = add_static_bindings tenv (before ++ Bind_code id c' :: after).
 
-(* The body of code that a [Let_static] binds is rewritten under the
-   environment of the code made from the environment of the body of
-   the [Let_static]: the symbols that the group binds have their types
-   in the code. *)
+(* If neither body of code binds something static, refinement of the bodies
+   under the environment that [code_env_in] answers implies refinement
+   under [tenv] of the two [Let_static] terms. *)
 Definition let_static_code_typed_statement : Prop :=
   ∀ (tenv : Typing_env.t) (before : list static_binding) (id : code_id)
     (params : list variable) (my_closure : variable)
@@ -296,6 +188,9 @@ Definition let_static_code_typed_statement : Prop :=
           :: after))
       params my_closure metadata
     = Some tenv_code ->
+    (* CR-someday mshinwell: The premises [binds_statics] leave out code whose
+       body binds something static. A call that enters such code is
+       undefined (FlambdaCallSpec.call_code). *)
     binds_statics code_body = false ->
     binds_statics code_body' = false ->
     expr_refines_under tenv_code code_body code_body' ->
@@ -316,9 +211,8 @@ Definition let_static_code_typed_statement : Prop :=
 (* Renaming                                                                 *)
 (* ======================================================================== *)
 
-(* The environment of the code made from the renamed environment and
-   the renamed variables is the environment of the code, renamed. The
-   metadata contains no variable. *)
+(* Renaming [tenv], the parameters and [my_closure] renames the answer of
+   [code_env_in]. The metadata has no variable. *)
 Definition code_env_in_rename_statement : Prop :=
   ∀ (r : renaming) (tenv : Typing_env.t) (params : list variable)
     (my_closure : variable) (metadata : code_metadata),
@@ -331,14 +225,10 @@ Definition code_env_in_rename_statement : Prop :=
 (* An example                                                               *)
 (* ======================================================================== *)
 
-(* The variables, the symbol and the code id are those of
-   FlambdaTypingEnvExamplesSpec.v.
-
+(* With the names of FlambdaTypingEnvExamplesSpec.v:
    [let_static s = Block 0 (7) and code f (x) = (let q = Block_load s 0
-   in apply_cont ret q) in body], where [x] is a parameter of kind
-   value: in the code the symbol [s] has the type of the blocks of tag
-   0 whose field is 7; of that type the prover answers that the field
-   0 is 7; [q] is made equal to 7, and replaced by it. *)
+   in apply_cont ret q) in body]. In the code the type of [s] says that
+   field 0 of [s] is 7, so [q] is bound to 7 and its use replaced by 7. *)
 Definition example_load_in_code_statement : Prop :=
   ∀ (ret exn : continuation) (body : expr),
     let bindings (code_body : expr) : list static_binding :=
@@ -378,12 +268,9 @@ Definition example_call (callee : simple) (kind : call_kind) (arg : simple)
 
 (* [let rec f x = f x] at toplevel, and a call of it:
    [let_static s = the closure of the code f and code f (x) = (apply s
-   x) in apply s 7], the two calls indirect. The symbol [s] is given
-   the type of the closures of the code [f]; of that type the prover
-   proves the entry
-   (FlambdaSimplifyApplySpec.simplify_apply_refines_under_statement);
-   the call in the body is the direct call of the code, and so is the
-   call in the code. *)
+   x) in apply s 7]. From the type of [s], the closures of the code [f],
+   both indirect calls become direct calls of the code
+   (FlambdaSimplifyApplySpec.simplify_apply_refines_under_statement). *)
 Definition example_call_of_static_closure_statement : Prop :=
   ∀ (k exn ret exn' : continuation),
     let bindings (kind : call_kind) : list static_binding :=

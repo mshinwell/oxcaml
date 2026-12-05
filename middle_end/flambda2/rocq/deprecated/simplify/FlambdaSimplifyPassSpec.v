@@ -26,9 +26,7 @@
  ******************************************************************************)
 
 
-(* A function on terms that carries a typing environment down a term
-   and rewrites it from the types: the rewrites of primitives, put
-   together.
+(* [simplify_by_types] rewrites a term using a typing environment.
 
    This file is to be reviewed: every definition, and the
    statements. The validation of middle_end/flambda2/tests/semantics/
@@ -36,244 +34,31 @@
    extracted and which that file states to be [simplify_by_types] of
    every term.
 
-   [simplify_expr tenv e] goes down the term [e] with the typing
-   environment [tenv], which it extends at each binder as Simplify
-   does, and at each [Let] asks the provers about the types of the
-   arguments, as the statements of FlambdaSimplifyPrimitivesSpec.v,
+   [simplify_expr tenv e] goes down [e] with the typing environment
+   [tenv] and
+   rewrites primitives as the statements of FlambdaSimplifyPrimitivesSpec.v,
    FlambdaSimplifyProjectionsSpec.v, FlambdaSimplifyBoxingSpec.v and
-   FlambdaSimplifyArithSpec.v say that Simplify may. Its answer refines
-   the term under the environment
-   ([simplify_expr_refines_under_statement]); from the environment that
-   knows nothing, it refines the term outright
-   ([simplify_by_types_refines_statement]), with no premise on the
-   term.
+   FlambdaSimplifyArithSpec.v say that Simplify may. It is not Simplify,
+   and is not a definition of what Simplify does: it is made of rewrites
+   that Simplify makes, for the validator to bring the term before
+   Simplify nearer to the term after. It checks the premises of a rewrite
+   before making it, and uses neither the meet nor a join. Unlike
+   Simplify, it does no lifting, common subexpression elimination,
+   inlining or unboxing of parameters.
 
-   It is not Simplify, and is not a definition of what Simplify does.
-   It is one function that is right, made of rewrites that Simplify
-   makes, for the validator to bring a term before Simplify nearer to
-   the term after. What it does:
-   - At a [Let] of a [Simple]: the [Simple] is replaced by its
-     canonical element, and the variable is made an alias of it
-     ([bind_simple]).
-   - At a [Let] of a primitive of the heap (an allocation with an
-     identity, a store): nothing. The [Let] is left as it is, and its
-     variable is defined at the kind that the [Let] declares.
-   - At a [Let] of another primitive: the arguments are looked up
-     ([simplify_simples], FlambdaSimplifyPrimitivesSpec.v); if their
-     types are not of the kinds that
-     the primitive takes, the term is [Invalid]; otherwise
-     [simplify_unary], [simplify_binary] or [simplify_variadic] asks
-     the provers, and the [Let] becomes [Invalid], or a [Let] of a
-     [Simple] (a constant, an argument, or what a prover answers),
-     which is then treated as above; or the primitive stays, with its
-     arguments canonical, and its variable is defined with the type
-     that Simplify gives it ([Make_block], [Tag_immediate],
-     [Box_number], the arithmetic of tagged immediates) or with the
-     kind of its result and nothing more.
-   - At a [Let] of a projection of a function slot: the same, with
-     the prover of that projection. At a [Let] of a set of closures,
-     or of a closure of a set, the variable is defined with the type
-     of the closure ([set_of_closures_type], [closure_of_set_type],
-     FlambdaSimplifyApplySpec.v): its code ids, and for each value
-     slot the type of the [Simple] that it holds; or at the kind
-     value, where a value slot holds a [Simple] that the environment
-     does not know.
-   - At a [Let] of the projection of a value slot: where the prover
-     of that projection answers a [Simple], asked about the type of
-     the closure at the kind that the [Let] declares
-     ([resolve_value_slot], on [simplify_project_value_slot] of
-     FlambdaSimplifyValueSlotsSpec.v), the projection becomes that
-     [Simple], which is then treated as above; otherwise the
-     projection stays, and nothing is known of its variable but the
-     kind that the [Let] declares (below). (The model's value slots
-     have no kind; Simplify asks at the kind of the slot.)
-   - A call is given to [simplify_apply] (FlambdaSimplifyApplySpec.v):
-     an indirect call whose callee is proved, from its type, to be a
-     closure of one piece of code becomes a direct call of that code,
-     and the callee and the arguments are replaced by their canonical
-     elements.
-   - Under a [Let_static] its symbols are defined and given the types
-     of their constants: a block, a boxed number, a string, a closure
-     ([add_static_bindings], FlambdaSimplifyStaticsSpec.v). The body
-     of each piece of code that it binds is rewritten too
-     ([simplify_code]), under the environment of the body of the
-     [Let_static] with its variables out of scope, [my_closure]
-     defined at the kind value where the code says that it is used,
-     and the parameters at the kinds of the arity of the code
-     ([code_env_in], FlambdaSimplifyCodeEnvSpec.v).
-     The symbols keep their types there, those of the group included;
-     a variable of the place where the code is bound stays known to
-     the types and is not put into the body. The body is rewritten
-     only if neither it nor what it becomes binds something static: a
-     call of code whose body does is undefined
-     (FlambdaEvalSpec.binds_statics).
-   - At a binding of every closure of a set at once
-     ([Let_set_of_closures]): nothing. The term is left as it is from
-     there down: the variables of the binding are not defined in the
-     environment, and its body is not gone into.
-   - The body of a [Let_cont] is gone into, and so is each handler
-     ([simplify_handler]), under the environment of the [Let_cont]
-     with the parameters of the handler defined at the kinds that the
-     handler gives them ([handler_env],
-     FlambdaSimplifyHandlersSpec.v). A handler of a recursive
-     [Let_cont] is kept as it was if the rewrite would change whether
-     it binds something static, as such a handler may bind nothing
-     static. The handler of a non-recursive [Let_cont] is rewritten
-     after the body, and under more where what the body has become
-     applies the continuation at one place (below).
-   - The arguments of an [Apply_cont] are replaced by their canonical
-     elements. A [Switch] whose scrutinee has a constant for
-     canonical element becomes the [Apply_cont] of its arm.
-   - Where it knows nothing of the defining expression of a [Let] (a
-     [Simple] that the environment does not know, the projection of a
-     value slot that no prover answers, a test that fails on the way)
-     it defines the variable at the kind that the [Let] declares and
-     goes on into the body ([declare_variable]): the machine has no
-     step at a [Let] unless the value is of that kind. Where the
-     variable is one that the environment has already, or the
-     environment fails its test of well-formedness, it leaves the term
-     from there down as it is.
-
-   The handler of a continuation under what is known where the
-   continuation is applied. At a non-recursive [Let_cont] the body is
-   rewritten first. Where what it has become applies the continuation
-   at one place ([find_use]: at the end of the [Let]s and the
-   non-recursive [Let_cont]s that it begins with, by an [Apply_cont]
-   or by one arm of a [Switch]), the handler is rewritten under the
-   environment of that application: the environment at the
-   application ([let_env] at each [Let] on the way, [arm_env] where
-   the application is an arm of a [Switch]) with the parameters
-   defined and made aliases of the arguments ([use_env]). What the
-   handler becomes is kept if it mentions none of the binders between
-   the [Let_cont] and the application ([binders_not_free]); if it
-   mentions one, and where there is no such application, the handler
-   is rewritten as the bullet above says, with nothing known of its
-   parameters but their kinds. FlambdaSimplifyUsesSpec.v says what
-   Simplify does there, where the model parts from it, and has the
-   statements for a [Let_cont] whose body is the application;
-   [find_use_refines_statement] here is for one whose body binds
-   something first. [rewrite_handler_at_use] is that step alone, with
-   a theorem of its own and one example. The function that prunes
-   (FlambdaSimplifyPruningSpec.v) makes the same step.
-
-   The applications gathered. [gather_uses] gathers the applications
-   of a continuation at the end of the body and in the handlers of
-   the continuations that the body defines, each with the environment
-   that the function has there; the handler may be rewritten under
-   any environment that each of them admits ([application_admits],
-   [gather_uses_refines_statement]). Simplify gathers the uses of a
-   continuation in the same places, as it goes down the body.
-
-   One application gathered. Where [find_use] finds no application
-   and [gather_uses] gathers one and no more (one in the handler of a
-   continuation that the body defines, say), the handler is rewritten
-   under the environment made for that application
-   ([find_gathered_use]: [use_env] of it, the parameters made aliases
-   of the arguments that may occur in terms at the [Let_cont]), and
-   kept on the same condition on the binders passed ([find_one_use]
-   is [find_use] and then this). Simplify gives the handler the
-   environment of its uses where the continuation has at most one,
-   whatever the flags (simplify/join_points.ml, [should_do_join]).
-   The function that prunes makes the same step.
-
-   Several applications. There is the statement above for them and no
-   rewrite yet: where two or more are gathered no environment is
-   computed, and none is until a join is called. Simplify gives the
-   handler the join of the environments of its uses there, under
-   -flambda2-join-points.
-
-   What Simplify does and this does not:
-   - There are no joins of the environments at the uses of a
-     continuation, which Simplify has for the parameters of a
-     non-recursive [Let_cont] and for the invariant parameters of a
-     recursive one, and no subkind is read (FlambdaSimplifyHandlersSpec.v
-     says where the two part). So [simplify_expr] knows nothing of a
-     parameter but its kind in every handler of a recursive
-     [Let_cont], and in the handler of a non-recursive one whose
-     continuation is applied at more than one place, or at a place
-     that neither [find_use] nor [gather_uses] reaches: under a
-     [Let_static] or a recursive [Let_cont], or by a call that
-     returns or raises to it.
-   - In the body of code nothing is known of a parameter but its
-     kind, nor of [my_closure] but that it is a value: Simplify gives
-     [my_closure] the type of the closure. The code is rewritten
-     where it is bound, under what is known just after its group;
-     Simplify rewrites it where a set of closures uses it
-     (FlambdaSimplifyCodeEnvSpec.v says where the two part).
-   - Nothing goes through the meet. Where Simplify meets the type of
-     an argument with a shape ([Simplify_common.simplify_projection]:
-     the unboxing primitives, the loads and projections that a prover
-     does not answer) or adds an equation by a meet (the relational
-     primitives [Is_int], [Get_tag], [Is_null]), the function asks
-     the provers that the statements are about, in the environment
-     before the [Let], and otherwise records the kind of the result
-     only. No arm of a [Switch] is removed from the type of the
-     scrutinee.
-   - Nothing is lifted; there are no common subexpressions, no
-     inlining, no unboxing of parameters. The value slots of a set of
-     closures are left as they are written (Simplify replaces them by
-     their canonical elements).
-   - Of the unary primitives, [Is_int], [Is_null], [Get_tag], a
-     [Block_load] that is not marked [Mutable], and the tagging,
-     untagging, boxing and unboxing of a number are looked at; of the
-     binary ones, the arithmetic and the comparison of tagged
-     immediates, [Phys_equal], and the comparisons of integers of the
-     other kinds that yield a boolean, of which the type of the two
-     booleans is recorded and nothing more (below). For every other
-     primitive only the kind of its result is recorded. (Simplify
-     makes a [Block_load] marked [Mutable] of a constant [Invalid],
-     [simplify_mutable_block_load]; this leaves it.)
-   - Of that arithmetic, of the tables for one side known
-     ([op_lhs_unknown], [op_rhs_unknown]) the lines that make another
-     primitive are left out. The comparison is computed on every
-     pair of numbers, however many each argument may be: Simplify
-     gives up above ten on a side, as [simplify_int_arith_tagged]
-     does here, so this rewrites a comparison that Simplify leaves.
-     A comparison of integers of any kind that yields a boolean and
-     is not decided, and a [Phys_equal] that is not decided, give
-     their variable the type of the two booleans, as Simplify does;
-     of a comparison that yields the result of a compare function
-     only the kind is recorded (Simplify records -1, 0 or 1).
-   - The tests that it makes before a rewrite (that the environment
-     passes [typing_env_well_formed], that the variable of a [Let] is
-     new to it, that the types of the environment and the types
-     asked about are well formed where a prover of tagged immediates
-     or the prover of physical equality is asked) are not Simplify's:
-     they are the premises of the statements, tested so that the
-     function needs none. The same of the tests of [code_env_in]:
-     the arity of the code has as many kinds as the code has
-     parameters, the environment with its variables out of scope is
-     well formed, and the variables that it defines ([my_closure],
-     where the code says that it is used, and the parameters) are
-     different variables that the environment does not have, each
-     defined in an environment that is well formed; and of those of
-     [handler_env], which are the same for the parameters of a
-     handler. Where a test fails the
-     rewrite that it guards is
-     not made: the function goes on knowing less, or leaves the term
-     from there down, or the code, as it is. So a failure costs
-     rewrites and not correctness; that the tests pass on the
-     environments that the function builds, for a term whose binders
-     are all different, is not stated here.
-
-   Eighteen terms on which the function is computed are at the end:
-   what it answers is stated as an equation, with no premise. A
-   nineteenth is for [rewrite_handler_at_use].
-
-   That the function commutes with renaming ([simplify_expr] of the
-   renamed environment and the renamed term is the renamed answer),
-   as the other rewrites of the validation do
-   (FlambdaValidatorEquivarianceSpec.v), is in
-   FlambdaSimplifyPassRenamingSpec.v, with the equations of its
-   parts. The functions of the section "Where a continuation is
-   applied" and [rewrite_handler_at_use] have equations of their own
-   there.
-
-   Nothing is assumed: the two statements of [simplify_expr] have no
-   premise, and the others none but what they say.
-
-   The proofs are in FlambdaSimplifyPassProofs.v, which needs no
-   review. *)
+   The statements, proved in FlambdaSimplifyPassProofs.v, assume nothing
+   but what they say. The answer of [simplify_expr] refines its input
+   where the variables strictly satisfy the typing environment
+   ([simplify_expr_refines_under_statement]); from the empty environment,
+   [simplify_by_types] refines its input under all environments
+   ([simplify_by_types_refines_statement]).
+   [let_env_satisfied_statement] is about the environment of the
+   body of a [Let]. The other three say that a handler may be rewritten
+   under what is known where its continuation is applied. The examples
+   at the end are equations of what the function answers on small terms.
+   The README.md of middle_end/flambda2/rocq/ explains the terms
+   refinement and the validation. FlambdaSimplifyPassRenamingSpec.v
+   states that the function commutes with renaming. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
@@ -333,9 +118,13 @@ Definition of_simple_shortcut (answer : option (Meet_shortcut.t simple))
   | Some Meet_shortcut.Need_meet | None => otherwise
   end.
 
-(* A unary primitive, on its argument and the type of the argument. A
-   primitive that has no line of its own stays, and its variable is of
-   the kind of its result. *)
+(* The outcome of a unary primitive, from its argument and the type of
+   the argument; a primitive with no arm of its own stays, at the kind of
+   its result. Where Simplify meets a type with a shape
+   ([Simplify_common.simplify_projection]) or adds an
+   equation by a meet, this asks the provers only. Simplify makes a
+   [Block_load] marked [Mutable] of a constant [Invalid]
+   ([simplify_mutable_block_load]); this leaves it. *)
 Definition simplify_unary (tenv : Typing_env.t) (p : unary_primitive)
     (arg : simple) (ty : flambda_type) : outcome :=
   let unknown := Stays_with_kind (result_kind_of_unary_primitive p) in
@@ -508,9 +297,10 @@ Fixpoint exact_results (results : list possible_result) : list Z :=
   end.
 
 (* The local function [check_possible_results] of
-   [Binary_arith_like.simplify]: no result is [Invalid]; one result is
-   the constant or the other argument; several numbers are the type of
-   those numbers; otherwise the type of the tagged immediates. *)
+   [Binary_arith_like.simplify]: with no possible result the primitive is
+   [Invalid]; with one, it is that constant or the other argument; with
+   several, all numbers, its variable has the type of those numbers, and
+   otherwise the type of any tagged immediate. *)
 Definition check_possible_results (results : list possible_result)
     (other_side : simple) : outcome :=
   match results with
@@ -574,11 +364,11 @@ Definition simplify_int_arith_tagged (tenv : Typing_env.t)
     end
   else unknown.
 
-(* What is known of the result of a comparison that is not decided: one
+(* What is known of the result of a comparison that is not decided. One
    that yields a boolean is 0 or 1 ([unknown] of
-   [Int_ops_for_binary_comp], [T.any_naked_bool]). Of one that yields
-   the result of a compare function this records the kind only
-   (Simplify records that it is -1, 0 or 1). *)
+   [Int_ops_for_binary_comp], [T.any_naked_bool]). Of one that yields the
+   result of a compare function only the kind is recorded, where Simplify
+   records that it is -1, 0 or 1. *)
 Definition comparison_unknown (behaviour : int_comparison_behaviour)
     : outcome :=
   match behaviour with
@@ -588,8 +378,10 @@ Definition comparison_unknown (behaviour : int_comparison_behaviour)
   end.
 
 (* The same functor at [Int_ops_for_binary_comp] of the tagged
-   immediates, where both arguments are known: the one result of the
-   comparison on every pair, if there is one. *)
+   immediates. Where both arguments are known, the comparison is its one
+   result on every pair, if it has one. Simplify gives up above
+   [max_num_possible_results] numbers on a side and this does not, so
+   this rewrites some comparisons that Simplify leaves. *)
 Definition simplify_int_comp_tagged (tenv : Typing_env.t)
     (behaviour : int_comparison_behaviour) (ty1 ty2 : flambda_type)
     : outcome :=
@@ -622,7 +414,8 @@ Definition simplify_int_comp_tagged (tenv : Typing_env.t)
   else unknown.
 
 (* [Simplify_binary_primitive.simplify_phys_equal]: where the prover
-   proves a boolean the primitive is that boolean; where it does not,
+   proves a boolean the result is that boolean for [Phys_eq] and its
+   negation for [Phys_neq]; where it does not,
    the result is 0 or 1 ([T.any_naked_bool]). *)
 Definition simplify_phys_equal (tenv : Typing_env.t)
     (op : equality_comparison) (ty1 ty2 : flambda_type) : outcome :=
@@ -638,9 +431,9 @@ Definition simplify_phys_equal (tenv : Typing_env.t)
   else unknown.
 
 (* A binary primitive: the arithmetic and the comparison of tagged
-   immediates, and physical equality; a comparison of other integers
-   stays, and its result is 0 or 1 where it yields a boolean; every
-   other stays, at the kind of its result. *)
+   immediates, and physical equality. A comparison of other integers
+   stays, and its result is 0 or 1 where it yields a boolean; every other
+   primitive stays, at the kind of its result. *)
 Definition simplify_binary (tenv : Typing_env.t) (p : binary_primitive)
     (arg1 : simple) (ty1 : flambda_type) (arg2 : simple) (ty2 : flambda_type)
     : outcome :=
@@ -669,11 +462,10 @@ Definition simplify_variadic (p : variadic_primitive)
 (* A defining expression                                                    *)
 (* ======================================================================== *)
 
-(* Nothing is decided of a primitive of the heap
-   (FlambdaHeapLawsSpec.named_changes_heap): the machine runs it, it
-   changes the heap, and [prim_args_well_kinded] knows the kinds of
-   the arguments of none of them, so the test of the kinds below would
-   make every one of them [Invalid]. *)
+(* The outcome of a defining expression. Nothing is decided of a
+   primitive of the heap (FlambdaHeapLawsSpec.named_changes_heap):
+   [prim_args_well_kinded] accepts the kinds of the arguments of none of
+   them, so the test of kinds below would make every one [Invalid]. *)
 Definition simplify_named (tenv : Typing_env.t) (defining_expr : named)
     : outcome :=
   if named_changes_heap defining_expr
@@ -724,7 +516,9 @@ Definition simplify_named (tenv : Typing_env.t) (defining_expr : named)
   | Project_value_slot _ _ | Project_value_slot_from _ _ _ => Not_known
   end.
 
-(* The arguments of a primitive replaced by their canonical elements. *)
+(* The arguments of a primitive replaced by their canonical elements.
+   Simplify replaces the value slots of a set of closures too; this leaves
+   them as they are written. *)
 Definition canonical_named (tenv : Typing_env.t) (defining_expr : named)
     : named :=
   match defining_expr with
@@ -745,7 +539,8 @@ Definition canonical_named (tenv : Typing_env.t) (defining_expr : named)
 
 (* What becomes of a [Let]: it is [Invalid]; or it has this defining
    expression, and its body is rewritten under this environment; or it
-   is left as it is, with its body. *)
+   keeps its defining expression, and [simplify_expr] tries
+   [declare_variable] before it rewrites the body. *)
 Inductive let_step : Type :=
   | Step_invalid
   | Step_let (defining_expr : named) (tenv : Typing_env.t)
@@ -768,7 +563,8 @@ Definition simple_of_kind_b (tenv : Typing_env.t) (s : simple)
 
 (* The variable of a [Let] is bound to a [Simple]: the [Simple] is
    replaced by its canonical element, and the variable is defined at
-   its kind and made an alias of it. *)
+   its kind and made an alias of it. Where a step of this fails, the
+   answer is [Step_stop]. *)
 Definition bind_simple (tenv : Typing_env.t) (x : variable) (s : simple)
     : let_step :=
   match simplify_simple tenv s with
@@ -820,10 +616,10 @@ Definition simplify_let (tenv : Typing_env.t) (x : variable)
   else Step_stop.
 
 (* The projection of a value slot, at a [Let] that declares the kind
-   [declared]: where the prover answers a [Simple] for the slot, asked
-   at that kind about the type of the closure, the defining expression
-   is that [Simple]. Every other defining expression is left as it
-   is. *)
+   [declared], becomes the [Simple] that the prover answers for the slot,
+   asked at that kind about the type of the closure. The model's value
+   slots have no kind; Simplify asks at the kind of the slot. Every other
+   defining expression is left as it is. *)
 Definition resolve_value_slot (tenv : Typing_env.t) (declared : flambda_kind)
     (defining_expr : named) : named :=
   match defining_expr with
@@ -843,8 +639,9 @@ Definition resolve_value_slot (tenv : Typing_env.t) (declared : flambda_kind)
   end.
 
 (* A [Let] of which nothing is known: its variable is defined at the
-   kind that the [Let] declares, where the environment passes its test
-   of well-formedness and does not have the variable. *)
+   kind that the [Let] declares, where the environment passes its test of
+   well-formedness and does not bind the variable. The machine has no
+   step at a [Let] unless the value is of that kind. *)
 Definition declare_variable (tenv : Typing_env.t) (x : variable)
     (declared : flambda_kind) : option Typing_env.t :=
   if typing_env_well_formed tenv
@@ -867,8 +664,9 @@ Definition simplify_apply_cont (tenv : Typing_env.t) (ac : apply_cont)
   | None => ac
   end.
 
-(* A [Switch] whose scrutinee has a constant for canonical element is
-   the [Apply_cont] of its arm. *)
+(* A [Switch] whose scrutinee has a naked immediate constant for
+   canonical element becomes the [Apply_cont] of the arm of that constant,
+   if it has one. *)
 (* CR mshinwell: no arm is removed here from the type of the scrutinee,
    as Simplify removes the arms whose discriminant the type excludes.
    The law of that rewrite (the workstream on the grammar of types has
@@ -899,7 +697,8 @@ Definition simplify_switch (tenv : Typing_env.t) (scrutinee : simple)
 (* The environment in the arm of discriminant [d] of a [Switch]. Where
    the canonical element of the scrutinee is a variable that may occur
    in terms and is a naked immediate, that variable is made an alias of
-   the constant [d]; elsewhere the environment is as it was. *)
+   the constant [d] where the alias can be added; elsewhere the
+   environment is as it was. *)
 Definition arm_env (tenv : Typing_env.t) (scrutinee : simple) (d : Z)
     : Typing_env.t :=
   match simplify_simple tenv scrutinee with
@@ -916,9 +715,10 @@ Definition arm_env (tenv : Typing_env.t) (scrutinee : simple) (d : Z)
   end.
 
 (* Parameters are defined in order at their kinds, each after the two
-   tests of [declare_variable], and each is made an alias of the
-   [Simple] given with it where [aliased] says so and that [Simple] may
-   occur in terms and is of the kind. [None] where a test fails. *)
+   tests of [declare_variable], with [None] where one fails. Each is then
+   made an alias of the [Simple] given with it where [aliased] says so,
+   the [Simple] may occur in terms and is of the kind, and the alias can
+   be added; otherwise it is only defined. *)
 Fixpoint bind_params_to_args (aliased : simple -> bool) (tenv : Typing_env.t)
     (bindings : list (variable * flambda_kind * simple))
     : option Typing_env.t :=
@@ -953,15 +753,12 @@ Definition not_among (xs : list variable) (s : simple) : bool :=
   | Symbol _ | Const _ => true
   end.
 
-(* The environment in which a handler runs when it is applied to
-   [args] from a place whose environment is [tenv]: the parameters are
-   defined at the kinds that the handler gives them, and each is made
-   an alias of the canonical element of its argument, if that element
-   may occur in terms under [scope] (the environment of the place
-   where the handler is defined) and is of the kind of the parameter.
-   [None] where the environment does not know an argument, the handler
-   has not as many kinds as parameters or the application as many
-   arguments, or a test of [bind_params_to_args] fails. *)
+(* The environment in which a handler runs when it is applied to [args]
+   from a place whose environment is [tenv]: [bind_params_to_args] of the
+   parameters, their kinds and the canonical elements of the arguments,
+   aliasing only to elements that may occur in terms under [scope], the
+   environment of the [Let_cont], and are not parameters. [None] where
+   [tenv] does not know an argument or the lengths differ. *)
 Definition use_env (scope tenv : Typing_env.t) (params : list variable)
     (metadata : handler_metadata) (args : list simple)
     : option Typing_env.t :=
@@ -998,6 +795,11 @@ Definition leaf_uses (tenv : Typing_env.t) (k : continuation) (e : expr)
             then [(arm_env tenv scrutinee (fst arm), ac_args (snd arm))]
             else [])
          arms)
+  (* CR-someday mshinwell: [leaf_uses] answers [None] of every expression but an
+     [Apply_cont] or a [Switch], so the statements that take its answer
+     (FlambdaSimplifyUsesSpec.v, FlambdaSimplifyClosuresUnionSpec.v) leave out a
+     body that binds something before it applies the continuation, and a
+     continuation that an [Apply] returns or raises to. *)
   | Let _ _ _ _ | Let_set_of_closures _ _ _ _ | Let_static _ _
   | Let_cont_non_recursive _ _ _ | Let_cont_recursive _ _ | Apply _ | Invalid =>
     None
@@ -1018,17 +820,12 @@ Definition let_env (tenv : Typing_env.t) (x : variable)
   | Step_stop => declare_variable tenv x declared
   end.
 
-(* Where the one application of the continuation [k], of handler [h],
-   is, in the body of its [Let_cont]: the environment in which the
-   handler runs there ([use_env]), with the variables of the [Let]s
-   and the continuations of the [Let_cont]s that are bound between the
-   [Let_cont] of [k] and that application. The application is looked
-   for under [Let]s whose variable is not free in [h] and under
-   non-recursive [Let_cont]s of another name whose handler does not
-   mention [k] and whose name [h] does not mention, down to an
-   [Apply_cont] or a [Switch] that applies [k] once. [None] where
-   there is no such application. [scope] is the environment of the
-   [Let_cont] of [k], and [tenv] that of [body]. *)
+(* The one application of [k], whose handler is [h], at the end of the
+   [Let]s and non-recursive [Let_cont]s that [body] begins with: the
+   environment of the handler there ([use_env]), and the variables and
+   continuations bound on the way. No binder passed may be free in [h],
+   and no handler passed may mention [k]. [scope] is the environment of
+   the [Let_cont] of [k], and [tenv] that of [body]. *)
 Fixpoint find_use (scope tenv : Typing_env.t) (k : continuation)
     (h : continuation_handler) (body : expr)
     : option (Typing_env.t * list variable * list continuation) :=
@@ -1076,23 +873,12 @@ Definition binders_not_free (xs : list variable) (ks : list continuation)
   forallb (fun x => negb (var_free_in_handler_b x h)) xs
   && forallb (fun k => negb (cont_free_in_handler_b k h)) ks.
 
-(* The applications of the continuation [k], of handler [h], in
-   [body], each with the environment at the application and its
-   arguments; and the binders passed on the way to them. Where
-   [find_use] looks for one application at the end of the [Let]s and
-   the non-recursive [Let_cont]s that the body begins with, this
-   gathers every application: those at the end ([leaf_uses]), and
-   those in the handler of a [Let_cont] passed, if that handler
-   mentions [k]. Such a handler is gone into in the same way, under
-   the environment of its [Let_cont] with its parameters defined
-   ([handler_env]: nothing is asked of where that handler is applied).
-   The binders are the variables of the [Let]s, the parameters of the
-   handlers gone into, the names of the [Let_cont]s and, where a
-   handler is gone into, [k] itself: in the proof the handler of [k]
-   is copied to the head of that handler, so neither [h] nor what it
-   becomes may mention them. [None] where the body, or a handler that
-   mentions [k], is not of that form, or where [h] mentions one of
-   those binders. *)
+(* Every application of [k], whose handler is [h], in [body], with the
+   environment there and its arguments, and the binders passed. It looks
+   where [find_use] does, and also in each handler passed that mentions
+   [k], under [handler_env]; the binders then include that handler's
+   parameters and [k], as the proof copies [h] to its head. [None] where
+   the search meets another expression or [h] mentions a binder. *)
 Fixpoint gather_uses (tenv : Typing_env.t) (k : continuation)
     (h : continuation_handler) (body : expr)
     : option
@@ -1145,18 +931,20 @@ Fixpoint gather_uses (tenv : Typing_env.t) (k : continuation)
     | Some uses => Some (uses, [], [])
     | None => None
     end
+  (* CR-someday mshinwell: [gather_uses], as [find_use] does, answers [None]
+     where its search meets a [Let_set_of_closures], a [Let_static], a recursive
+     [Let_cont], an [Apply] or [Invalid], so the statements that take what it
+     gathers leave out a continuation that a call returns or raises to, and an
+     application under a [Let_static] or a recursive [Let_cont]. *)
   | Let_set_of_closures _ _ _ _ | Let_static _ _ | Let_cont_recursive _ _
   | Apply _ | Invalid =>
     None
   end.
 
-(* Where [gather_uses] gathers one application and no more, the
-   environment that [use_env] makes for it, and the binders passed.
-   [tenv] is the environment of the [Let_cont], and is the scope that
-   [use_env] is given: a parameter is made an alias of its argument
-   only if the argument may occur in terms there. [None] where the
-   gathering answers nothing, no application or several, or where
-   [use_env] answers nothing. *)
+(* The environment that [use_env] makes for the one application that
+   [gather_uses] gathers, if it gathers exactly one, and the binders
+   passed. [tenv] is the environment of the [Let_cont], and is the scope
+   given to [use_env]. *)
 Definition find_gathered_use (tenv : Typing_env.t) (k : continuation)
     (h : continuation_handler) (body : expr)
     : option (Typing_env.t * list variable * list continuation) :=
@@ -1169,9 +957,11 @@ Definition find_gathered_use (tenv : Typing_env.t) (k : continuation)
   | Handler _ _ _, (Some (([] | _ :: _ :: _), _, _) | None) => None
   end.
 
-(* The one application under whose environment the handler of [k] is
-   rewritten: the one that [find_use] finds from the environment of
-   the [Let_cont], and where it finds none, the one gathered. *)
+(* The application under whose environment the handler of [k] is
+   rewritten: the one that [find_use] finds, or else the one that
+   [find_gathered_use] answers. Simplify, too, gives a handler the
+   environment of its uses where its continuation has at most one,
+   whatever the flags (simplify/join_points.ml, [should_do_join]). *)
 Definition find_one_use (tenv : Typing_env.t) (k : continuation)
     (h : continuation_handler) (body : expr)
     : option (Typing_env.t * list variable * list continuation) :=
@@ -1184,6 +974,11 @@ Definition find_one_use (tenv : Typing_env.t) (k : continuation)
 (* A term                                                                   *)
 (* ======================================================================== *)
 
+(* The term [e] rewritten under [tenv]. The handler of a non-recursive
+   [Let_cont] is rewritten after the body: under the environment of the
+   application that [find_one_use] finds in the new body, if the result
+   mentions none of the binders passed, and otherwise by
+   [simplify_handler]. *)
 Fixpoint simplify_expr (tenv : Typing_env.t) (e : expr) : expr :=
   match e with
   | Let x declared defining_expr body =>
@@ -1231,10 +1026,12 @@ Fixpoint simplify_expr (tenv : Typing_env.t) (e : expr) : expr :=
   end
 
 (* A handler, where [tenv] is the environment of its [Let_cont]: it is
-   rewritten under the environment of the handler made from [tenv]
-   ([handler_env], FlambdaSimplifyHandlersSpec.v). [recursive] says
-   whether the [Let_cont] is recursive: a handler of one is rewritten
-   only if that does not change whether it binds something static. *)
+   rewritten under [handler_env] (FlambdaSimplifyHandlersSpec.v), with
+   nothing known of its parameters but their kinds. [recursive] says
+   whether the [Let_cont] is recursive; a handler of a recursive one is
+   rewritten only if that does not change whether it binds something
+   static. With -flambda2-join-points, Simplify joins the environments
+   at several uses; this reads no subkind. *)
 with simplify_handler (recursive : bool) (tenv : Typing_env.t)
     (h : continuation_handler) : continuation_handler :=
   match h with
@@ -1259,9 +1056,14 @@ with simplify_static_binding (tenv : Typing_env.t) (binding : static_binding)
   | Bind_deleted_code _ | Bind_symbol _ _ => binding
   end
 
-(* The body of code is rewritten under the environment of the code
-   made from [tenv] ([code_env_in], FlambdaSimplifyCodeEnvSpec.v), if
-   neither it nor what it becomes binds something static. *)
+(* The body of code is rewritten under [code_env_in] of [tenv], the
+   environment of the body of the [Let_static] with its variables out of
+   scope, the parameters at their kinds, and [my_closure] a value where
+   the code uses it (FlambdaSimplifyCodeEnvSpec.v). It is kept only if
+   neither the body nor what it becomes binds something static
+   (FlambdaEvalSpec.binds_statics). The model rewrites code at its
+   binding. Simplify rewrites non-stub code where a set of closures uses
+   it and gives [my_closure] the type of the closure. *)
 with simplify_code (tenv : Typing_env.t) (c : code) : code :=
   match c with
   | Code params my_closure ret exn metadata body =>
@@ -1303,21 +1105,22 @@ Definition rewrite_handler_at_use (tenv : Typing_env.t) (k : continuation)
 (* The statements                                                           *)
 (* ======================================================================== *)
 
-(* What the function answers refines the term, in every state that
-   satisfies the environment. *)
+(* The answer refines the term in every state whose variables satisfy the
+   environment strictly ([expr_refines_under]). *)
 Definition simplify_expr_refines_under_statement : Prop :=
   ∀ (tenv : Typing_env.t) (e : expr),
     expr_refines_under tenv e (simplify_expr tenv e).
 
-(* From the environment that knows nothing, it refines the term. *)
+(* From the environment that knows nothing, the answer refines the
+   term. *)
 Definition simplify_by_types_refines_statement : Prop :=
   ∀ e : expr, expr_refines e (simplify_by_types e).
 
-(* The environment of the body of a [Let] holds once the [Let] has
-   taken its step: the variable is bound to the value that the machine
-   has for the defining expression, as it was written, on the heap and
-   with the record of the step (FlambdaEvalSpec.exec_named),
-   which is of the kind that the [Let] declares. *)
+(* If the variables satisfy the environment before a [Let] strictly,
+   they satisfy the environment of its body ([let_env]) once the variable
+   is bound to the value of the defining expression as written
+   (FlambdaEvalSpec.exec_named). The statement assumes that the value has
+   the kind that the [Let] declares. *)
 Definition let_env_satisfied_statement : Prop :=
   ∀ (tenv tenv' : Typing_env.t) (x : variable) (declared : flambda_kind)
     (defining_expr : named) (statics : static_env) (hp hp' : heap)
@@ -1344,8 +1147,8 @@ Definition find_use_refines_statement : Prop :=
       (Let_cont_non_recursive k (Handler params metadata handler) body)
       (Let_cont_non_recursive k (Handler params metadata handler') body).
 
-(* So the handler that [rewrite_handler_at_use] answers may take the
-   place of the handler. *)
+(* The handler that [rewrite_handler_at_use] answers may take the place
+   of the handler. *)
 Definition rewrite_handler_at_use_refines_statement : Prop :=
   ∀ (tenv : Typing_env.t) (k : continuation) (h h' : continuation_handler)
     (body : expr),
@@ -1353,14 +1156,13 @@ Definition rewrite_handler_at_use_refines_statement : Prop :=
     expr_refines_under tenv (Let_cont_non_recursive k h body)
       (Let_cont_non_recursive k h' body).
 
-(* An application admits an environment for the handler: from a state
-   at the application, which satisfies the environment there, the
-   handler is entered in a state that satisfies [target]. The handler
-   is taken to run under the variables of the application with its
-   parameters bound, as it does once its [Let_cont] has been moved to
-   the application. The environment that [use_env] answers for an
-   application is one that it admits
-   (FlambdaSimplifyUsesSpec.use_env_satisfied_statement). *)
+(* An application admits [target] as the environment of the handler if,
+   from variables that satisfy the environment at the application
+   strictly, binding the parameters to the values of the arguments, of
+   the kinds of the parameters, gives variables that satisfy [target]
+   strictly: so the handler runs once its [Let_cont] is moved to the
+   application. [use_env] answers an environment that the application
+   admits (FlambdaSimplifyUsesSpec.use_env_satisfied_statement). *)
 Definition application_admits (params : list variable)
     (metadata : handler_metadata) (tenv_use : Typing_env.t)
     (args : list simple) (target : Typing_env.t) : Prop :=
@@ -1372,12 +1174,11 @@ Definition application_admits (params : list variable)
     bind_params params vs vars = Some handler_vars ->
     env_satisfies_strictly target statics handler_vars.
 
-(* Several applications. The handler of a continuation may be
-   rewritten under an environment that every application gathered
-   admits, if what it becomes mentions none of the binders passed. No
-   environment is computed here: the statement is of any that the
-   applications admit, as a join of their environments is meant to
-   be. *)
+(* The handler of a continuation may be rewritten under an environment
+   that every application gathered admits, if what it becomes mentions
+   none of the binders passed. No environment is computed here: the
+   statement is of any that each application admits, as a join of their
+   environments is meant to be. *)
 Definition gather_uses_refines_statement : Prop :=
   ∀ (tenv : Typing_env.t) (k : continuation) (params : list variable)
     (metadata : handler_metadata) (handler handler' body : expr)
@@ -1634,9 +1435,9 @@ Definition example_pass_phys_equal_statement : Prop :=
            (Simple (Const (Naked_immediate 1)))
            (Apply_cont (Apply_cont_expr k1 [] None))).
 
-(* A call of a local function. [let x = opaque in let g = closure of
-   [example_f] with [x] in its value slot in g x]: [g] is given the
-   type of the closure, and the call through [g] is a direct call of
+(* A call of a local function. [let x = opaque in let c = closure of
+   [example_f] with [x] in its value slot in c x]: [c] is given the type
+   of the closure, and the call through [c] is a direct call of
    [example_f]. *)
 Definition example_pass_call_statement : Prop :=
   ∀ k exn : continuation,
@@ -1656,9 +1457,9 @@ Definition example_pass_call_statement : Prop :=
         (Let example_c Value closure
            (call (Var example_c) (Direct example_f))).
 
-(* The same closure read back from a pair: [let p = Make_block 0 [g; x]
-   in let q = Block_load p 0 in q x]. The load is [g], and the call
-   through [q] is a direct call of [example_f] through [g]. *)
+(* The same closure read back from a pair: [let p = Make_block 0 [c; x]
+   in let q = Block_load p 0 in q x]. The load is [c], and the call
+   through [q] is a direct call of [example_f] through [c]. *)
 Definition example_pass_call_from_pair_statement : Prop :=
   ∀ k exn : continuation,
     let unknown (body : expr) : expr :=
@@ -1857,10 +1658,10 @@ Definition example_pass_loop_statement : Prop :=
 
 (* A primitive of the heap is left as it is. [let p = (a new mutable
    block of one field, which holds 1) in apply_cont k p]: nothing is
-   decided of the allocation, and the term comes back. (The test of
-   the kinds of the arguments, which [simplify_named] makes of every
-   other primitive, would answer [Invalid] here, where the machine
-   binds [p] to a new location.) *)
+   decided of the allocation, and the term comes back. The test of the
+   kinds of the arguments, which [simplify_named] makes of the other
+   primitives whose arguments the environment knows, would answer
+   [Invalid] here, where the machine binds [p] to a new location. *)
 Definition example_pass_heap_primitive_statement : Prop :=
   ∀ k : continuation,
     let term : expr :=

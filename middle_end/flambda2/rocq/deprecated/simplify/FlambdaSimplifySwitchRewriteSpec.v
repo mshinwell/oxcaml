@@ -26,91 +26,34 @@
  ******************************************************************************)
 
 
-(* The slices of the [Switch] as rewrites that the function which
-   simplifies a whole term may be given.
+(* The slices of the simplification of a [Switch], as rewrites of a [Switch].
 
-   This file is to be reviewed: the statements. The functions are
-   those of the second and the third slice
-   (FlambdaSimplifySwitchArmsSpec.v, FlambdaSimplifySwitchMergeSpec.v);
-   what is asked of a rewrite of a [Switch] is
-   FlambdaSimplifyPruningSpec.v ([switch_rewrite],
+   A slice is a part of Simplify's work on a [Switch]: the first removes the
+   arms that the meet excludes (FlambdaSimplifySwitchSpec.v), the second also
+   rewrites the arms that are kept (FlambdaSimplifySwitchArmsSpec.v), and the
+   third can also merge arms that all apply one continuation
+   (FlambdaSimplifySwitchMergeSpec.v). The function that simplifies a whole
+   term by types, [simplify_by_types_pruning], takes a rewrite of a [Switch]
+   as a parameter.
+
+   This file is to be reviewed: the statements. The functions are those of
+   the second and the third slice; what is asked of a rewrite of a [Switch]
+   is in FlambdaSimplifyPruningSpec.v ([switch_rewrite],
    [switch_rewrite_sound]).
 
-   The function of FlambdaSimplifyPruningSpec.v simplifies a whole
-   term by types and takes, as a parameter, a function that may
-   rewrite a [Switch] from the typing environment where the [Switch]
-   is. Its theorem asks of that function that the sets of closures of
-   what it answers are well formed, and that what it answers refines
-   the [Switch] in the states that satisfy the environment and whose
-   static environment is valid ([switch_rewrite_sound]). That file
-   states it of the first slice. Here it is stated of the second
-   slice, [simplify_switch_arms meet rewrite], and of the third with
-   nothing known of the primitives,
-   [simplify_switch_merging meet rewrite [] fresh].
+   The second slice, and the third with nothing known of the primitives, have
+   [switch_rewrite_sound]. The second slice has [switch_rewrite_equivariant]
+   (FlambdaSimplifyPruningRenamingSpec.v), so that, given it, the function
+   over whole terms commutes with renaming. The third, given names for the
+   variables that it binds, commutes with the renamings that fix them.
 
-   What is stated.
-   - [simplify_switch_arms_rewrite_sound_statement] and
-     [simplify_switch_merging_rewrite_sound_statement]: each is a
-     rewrite of a [Switch] that has what is asked, for a meet and a
-     rewrite of [Apply_cont]s that have what the slices ask.
-   - The same at the transcribed meet that the contract is proved of,
-     with a join that has the contract of a join
-     ([switch_arms_of_meet_to_prove_rewrite_sound_statement],
-     [switch_merging_of_meet_to_prove_rewrite_sound_statement]).
-   - [simplify_switch_arms_rewrite_equivariant_statement]: the second
-     slice commutes with renaming in the form that
-     FlambdaSimplifyPruningRenamingSpec.v asks of a rewrite of a
-     [Switch] ([switch_rewrite_equivariant]), for a meet and a rewrite
-     of [Apply_cont]s that do; at the transcribed meet, for a join
-     that does
-     ([switch_arms_of_meet_to_prove_rewrite_equivariant_statement]).
-     So the function that simplifies a whole term by types, given the
-     second slice, is a rewrite of terms that commutes with renaming
-     ([simplify_by_types_with_switch_arms_equivariant_statement]).
-   - [simplify_switch_merging_fixed_names_rename_statement]: the third
-     slice with given names commutes with a renaming that fixes those
-     names. That is less than to commute with every renaming, which
-     it does not (see "Renaming").
-
-   What is assumed. Of the meet, [meet_sound] and [meet_keeps_terms],
-   as in the second slice, where the first slice asks
-   [meet_bottom_sound]; the transcribed meet has both, with a join
-   that has the contract of a join. Of the rewrite of an [Apply_cont],
-   that it is right under every environment
-   ([apply_cont_rewrite_sound]); the rewrite that changes nothing is,
-   and so is that of FlambdaSimplifyPassSpec.v
-   ([simplify_apply_cont_sound_statement],
-   FlambdaSimplifySwitchArmsSpec.v).
-
-   Nothing known. A rewrite of a [Switch] is given the typing
-   environment and no more, so the third slice is taken with nothing
-   known of the primitives that have been computed: it then binds a
-   primitive the first time an argument asks for it. With something
-   known, the refinement is in the states in which it holds
-   ([expr_refines_under_valid_where],
-   FlambdaSimplifySwitchMergeSpec.v), which a function over terms
-   would have to keep as it goes; that is not here.
-
-   Renaming. The second slice commutes with a renaming for a meet and
-   a rewrite that do: that is [simplify_switch_arms_rename_statement]
-   of its file, which has the form that is asked of a rewrite of a
-   [Switch] ([switch_rewrite_equivariant],
-   FlambdaSimplifyPruningRenamingSpec.v), and is stated here in that
-   form. The third slice takes the names for the variables that
-   it binds, and commutes with a renaming when they are renamed with
-   the term ([simplify_switch_merging_rename_statement]). As a rewrite
-   of a [Switch] its names are fixed, and then it commutes with the
-   renamings that fix them, and not in general with a renaming that
-   moves one: where such a name is bound in what is answered, the
-   renaming moves it in the term and not in the names that are given.
-   So the statement here does not give what a function over a whole
-   term asks of a rewrite of a [Switch] when it asks that the rewrite
-   commute with every renaming. For that, the names have to be made
-   in a way that itself commutes with renaming, or the function has
-   to ask less of the rewrite; neither is here.
-
-   The proofs are in FlambdaSimplifySwitchRewriteProofs.v, which needs
-   no review. *)
+   The statements about [switch_rewrite_sound] assume [meet_sound] and
+   [meet_keeps_terms] of the meet, or for the transcribed meet the contract of
+   a join, and [apply_cont_rewrite_sound] of the rewrite of [Apply_cont]s. The
+   renaming statements assume that the rewrite commutes with renaming, as does
+   the meet or, for the transcribed meet, the join. The README.md of
+   middle_end/flambda2/rocq/ explains the terms commutes with renaming and
+   transcribed meet. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
@@ -136,6 +79,11 @@ Definition simplify_switch_arms_rewrite_sound_statement : Prop :=
     apply_cont_rewrite_sound rewrite ->
     switch_rewrite_sound (simplify_switch_arms meet rewrite).
 
+(* CR-someday mshinwell: The rewrite of a [Switch] is given no record of
+   the primitives computed before, so the statements here take the third
+   slice with nothing known. To use a record that is not empty, the function
+   over whole terms would have to pass it to the rewrite and show that its
+   entries hold in the current state ([all_computed], FlambdaCseSpec.v). *)
 Definition simplify_switch_merging_rewrite_sound_statement : Prop :=
   ∀ (meet : meet_function) (rewrite : apply_cont_rewrite)
     (fresh : list variable),
@@ -164,9 +112,8 @@ Definition switch_merging_of_meet_to_prove_rewrite_sound_statement : Prop :=
 (* Renaming: the second slice                                               *)
 (* ======================================================================== *)
 
-(* The second slice commutes with renaming in the form that is asked
-   of a rewrite of a [Switch], for a meet and a rewrite of
-   [Apply_cont]s that do. *)
+(* The second slice has [switch_rewrite_equivariant], for a meet and a
+   rewrite of [Apply_cont]s that commute with renaming. *)
 Definition simplify_switch_arms_rewrite_equivariant_statement : Prop :=
   ∀ (meet : meet_function) (rewrite : apply_cont_rewrite),
     meet_function_equivariant meet ->
@@ -182,9 +129,9 @@ Definition switch_arms_of_meet_to_prove_rewrite_equivariant_statement : Prop :=
     switch_rewrite_equivariant
       (simplify_switch_arms (meet_to_prove join fuel) rewrite).
 
-(* So the function that simplifies a whole term by types, from the
-   environment that knows nothing, given the second slice, is a
-   rewrite of terms that commutes with renaming. *)
+(* Hence, given the second slice, the function that simplifies a whole
+   term by types from the environment that knows nothing commutes with
+   renaming. *)
 Definition simplify_by_types_with_switch_arms_equivariant_statement : Prop :=
   ∀ (meet : meet_function) (rewrite : apply_cont_rewrite),
     meet_function_equivariant meet ->
@@ -204,6 +151,10 @@ Definition simplify_switch_merging_fixed_names_rename_statement : Prop :=
     (arms : list (Z * apply_cont)),
     meet_function_equivariant meet ->
     apply_cont_rewrite_equivariant rewrite ->
+    (* CR-someday mshinwell: This premise leaves out the renamings that move
+       a name in [fresh]. Where what is answered binds that name, renaming
+       the result moves the binder, but the rewrite of the renamed [Switch]
+       still takes its names from [fresh] unchanged. *)
     (∀ x : variable, x ∈ fresh -> rename_variable r x = x) ->
     simplify_switch_merging meet rewrite [] fresh (rename_typing_env r tenv)
       (rename_simple r scrutinee) (rename_arms r arms)

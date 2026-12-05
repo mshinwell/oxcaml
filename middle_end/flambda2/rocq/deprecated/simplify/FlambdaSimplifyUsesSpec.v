@@ -38,107 +38,33 @@
    FlambdaSimplifyPassSpec.v, with the function that uses them, and are
    to be reviewed there.
 
-   FlambdaSimplifyHandlersSpec.v rewrites a handler under the
-   environment of its [Let_cont] with the parameters defined at their
-   kinds: nothing is known of a parameter, and nothing of what was
-   learnt between the [Let_cont] and an application of the
-   continuation. Simplify knows more. It goes down the body of a
-   non-recursive [Let_cont] first, records the environment at each
-   application of the continuation with the types of the arguments,
-   and rewrites the handler afterwards:
-   - where the continuation is applied once, by an [Apply_cont] that
-     is not an arm of a [Switch] and has no trap action, under the
-     environment of that application, with the parameters defined
-     there and given the types of the arguments: no join is made
-     ([compute_handler_env], the case of one inlinable use; the
-     continuation is not then the return continuation of a function
-     or of the unit, whose uses are never inlinable);
-   - otherwise under the join of the environments of the applications,
-     each with the parameters defined and given the types of the
-     arguments, from the environment of the [Let_cont] with the
-     parameters defined (if there are several applications, only under
-     -flambda2-join-points; without it no join of the types of the
-     arguments is made, and a parameter has the unknown type of its
-     subkind: [add_parameters_with_unknown_types]).
-   The environment at an application that is an arm of a [Switch] is
-   the one in which the type of the scrutinee has been met with the
-   discriminant of the arm (simplify_switch_expr.ml).
+   Simplify goes down the body of a non-recursive [Let_cont] before its
+   handler. If the continuation has a single use and it is inlinable, the
+   handler is rewritten under the environment of that application.
+   Otherwise it is rewritten under the join of the environments of the
+   uses, or, for several uses without -flambda2-join-points, with
+   parameters of unknown types ([compute_handler_env]).
 
-   What is stated here, for a [Let_cont] whose body is an [Apply_cont]
-   or a [Switch], so that the continuation is applied, if at all, as
-   soon as the body runs:
-   - the environment of an arm holds in the arm
-     ([arm_env_satisfied_statement]), and the environment made for an
-     application holds where the handler then runs
-     ([use_env_satisfied_statement]);
-   - where the body applies the continuation at one place, the handler
-     may be rewritten under the environment made for that application
-     ([let_cont_handler_at_use_statement]). An arm of a [Switch] is
-     such a place: the model makes no join of one environment, where
-     Simplify makes one;
-   - whatever the number of applications, the handler may be rewritten
-     under any environment that has the guarantees of a join
-     (FlambdaJoinSpec.join_guarantees) of the environments made for
-     the applications, from the environment of the [Let_cont] with the
-     parameters defined ([let_cont_handler_joined_statement]). This is
-     where the contract of the join meets the terms: its premise that
-     one valuation satisfies a use and the source
-     (FlambdaJoinSpec.use_and_source_satisfied) is proved of these
-     environments, and so is that the variables of terms of the source
-     are variables of terms at each use
-     (FlambdaJoinSpec.terms_in_scope_at_uses). No join is named: the
-     statement is of every environment with the guarantees. No
-     statement gives those guarantees of the model's join of
-     environments: what is shown of it is of inputs that have
-     conditions and, about values, of runs that have conditions, with
-     a meet that is given (FlambdaJoinInTermsSpec.v). The only join
-     shown to have them is the one that answers the source and learns
-     nothing (FlambdaJoinSpec.join_to_source_sound_statement). So
-     they are a premise here that nothing discharges for a join that
-     learns anything, and no theorem uses
-     [let_cont_handler_joined_statement].
-   A [Let_cont] whose body binds something before it applies the
-   continuation is brought to this case by moving the [Let_cont] down
-   to the application: FlambdaSimplifyPassSpec.find_use looks for the
-   application, and FlambdaSimplifyPassSpec.find_use_refines_statement
-   is the statement for one application. The join is stated only for
-   a body that is the application.
+   The environment of an arm of a [Switch] holds in the arm, and the
+   environment made for an application holds where the handler runs. If
+   the body of a [Let_cont] is an [Apply_cont] or a [Switch], the handler
+   may be rewritten under the environment made for its one application,
+   or under any environment assumed to have the guarantees of a join of
+   those made for its applications. Nothing else is assumed.
 
-   Where the model and the compiler part:
-   - The environment of an arm ([arm_env]) is made without the meet:
-     the canonical element of the scrutinee, if it is a variable, is
-     made an alias of the constant of the arm. So what the meet would
-     learn of the name that the scrutinee was computed from (that it
-     is an immediate, or has a tag) is not learnt, and no arm is found
-     to be unreachable.
-   - A parameter is made an alias of the canonical element of its
-     argument ([use_env]), where Simplify gives it the type of the
-     argument, which is the alias type of that element. It is made so
-     only if that element may occur in terms where the handler is
-     defined: Simplify, where it joins, makes the variables defined
-     between the [Let_cont] and the application existential, and the
-     model has no such step.
-   - Only applications are uses here. A continuation that a call
-     returns to, or raises to, is used by an [Apply], and nothing is
-     said of a body that is one. A trap action that names the
-     continuation is not counted as an application of it, and an
-     [Apply_cont] or an arm that has a trap action is counted as any
-     other ([leaf_uses] does not read trap actions): the statements
-     are of the machine of FlambdaSemanticsSpec.step, whose step for
-     an [Apply_cont] does not read the trap action either. Simplify
-     does not take a use with a trap action to be inlinable.
-   - The lifted constants and the extra parameters and arguments are
-     not modelled, and the subkinds of the parameters are not read.
+   Unlike the compiler, [arm_env] does not use the meet: it tries to make
+   the canonical element of the scrutinee an alias of the constant of the
+   arm if that element is a variable of naked immediates that may occur
+   in terms, and finds no arm unreachable. Simplify gives a parameter the
+   type of its argument. [use_env] tries to alias it to the argument's
+   canonical element only if that element may occur in terms where the
+   handler is defined. Unlike Simplify's join, it does not make
+   intervening variables existential. Uses are [Apply_cont]s and arms of
+   a [Switch], and a use with a trap action counts as any other, though
+   Simplify does not take it to be inlinable. Lifted constants and extra
+   parameters and arguments are not modelled, and subkinds are ignored.
 
-   Renaming. That [arm_env], [use_env] and [leaf_uses] commute with
-   renaming is in FlambdaSimplifyPassRenamingSpec.v, with the
-   equations of the other functions of that section of
-   FlambdaSimplifyPassSpec.v.
-
-   Nothing is assumed beyond the premises of each statement.
-
-   The proofs are in FlambdaSimplifyUsesProofs.v, which needs no
-   review. *)
+   The proofs, in FlambdaSimplifyUsesProofs.v, need no review. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
@@ -157,9 +83,9 @@ Local Open Scope Z_scope.
 (* The environments                                                         *)
 (* ======================================================================== *)
 
-(* The environment of an arm holds in the arm: in a state that
-   satisfies the environment of the [Switch] and in which the scrutinee
-   is the discriminant of the arm. *)
+(* If the variables strictly satisfy the environment of the [Switch] and
+   the scrutinee has the value of the discriminant of the arm, they
+   strictly satisfy the environment of the arm. *)
 Definition arm_env_satisfied_statement : Prop :=
   ∀ (tenv : Typing_env.t) (scrutinee : simple) (d : Z) (statics : static_env)
     (vars : env),
@@ -167,13 +93,9 @@ Definition arm_env_satisfied_statement : Prop :=
     eval_simple vars scrutinee = Some (Value_const (Naked_immediate d)) ->
     env_satisfies_strictly (arm_env tenv scrutinee d) statics vars.
 
-(* The environment made for an application holds where the handler
-   runs: under the variables of the application, which satisfy its
-   environment, with the parameters bound to the values of the
-   arguments, which are of the kinds of the handler. (The handler runs
-   under the variables of its own definition, with the parameters
-   bound; the statements below are of a continuation that is applied
-   where it is defined, so that the two are the same.) *)
+(* If the variables of an application strictly satisfy its environment
+   and the arguments have values of the kinds of the parameters, then with
+   the parameters bound to those values they strictly satisfy [use_env]. *)
 Definition use_env_satisfied_statement : Prop :=
   ∀ (scope tenv : Typing_env.t) (params : list variable)
     (metadata : handler_metadata) (args : list simple) (target : Typing_env.t)
@@ -190,8 +112,10 @@ Definition use_env_satisfied_statement : Prop :=
 (* One application                                                          *)
 (* ======================================================================== *)
 
-(* The body applies the continuation at one place: the handler may be
-   rewritten under the environment made for that application. *)
+(* If the body applies the continuation at one place, the handler may be
+   rewritten under the environment made for that application. The
+   application may be in a switch arm; the model makes no join in this
+   case. *)
 Definition let_cont_handler_at_use_statement : Prop :=
   ∀ (scope tenv : Typing_env.t) (k : continuation) (params : list variable)
     (metadata : handler_metadata) (handler handler' body : expr)
@@ -207,14 +131,9 @@ Definition let_cont_handler_at_use_statement : Prop :=
 (* The join of the applications                                             *)
 (* ======================================================================== *)
 
-(* The handler may be rewritten under an environment that has the
-   guarantees of a join whose source is the environment of the
-   [Let_cont] with the parameters defined ([handler_env]) and whose
-   uses are the environments made for the applications of the
-   continuation in the body, in their order. The identifiers of the
-   uses, the scope after which the join cuts, the variables that it
-   avoids and its analysis are whatever they are: the guarantees are
-   all that is asked. *)
+(* The handler may be rewritten under any target with the join guarantees.
+   For well-formed inputs with kinded uses, returning the source with empty
+   analysis gives such a target ([join_to_source_sound_statement]). *)
 Definition let_cont_handler_joined_statement : Prop :=
   ∀ (well_formed : Typing_env.t -> Prop) (A : Type) (avoid : list variable)
     (scope tenv : Typing_env.t) (k : continuation) (params : list variable)

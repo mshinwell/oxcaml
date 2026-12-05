@@ -26,162 +26,36 @@
  ******************************************************************************)
 
 
-(* The function that rewrites a term from the types, with the arms of a
-   [Switch] removed that the type of the scrutinee excludes: a second
-   function, whose theorem is about the states of the run of a unit
-   whose sets of closures are well formed.
+(* A function that simplifies a term by types and prunes [Switch] arms.
+   It removes the arms that the type of the scrutinee excludes.
 
    This file is to be reviewed: every definition and every statement.
-   The function is meant to be extracted and run by the validation of
+   [prune_by_types] is meant to be extracted and run by the validation of
    middle_end/flambda2/tests/semantics/; nothing runs it yet.
 
-   Why a second function. [simplify_by_types]
-   (FlambdaSimplifyPassSpec.v) refines the term in every state, and
-   removes no arm of a [Switch] by a meet: where the scrutinee has a
-   constant for canonical element it takes the arm of the constant,
-   and that is all. The law by which Simplify removes the
-   arms that the type of the scrutinee excludes
-   (FlambdaSimplifySwitchSpec.v) rests on the meet, whose contract
-   supposes that the static environment is valid
-   (FlambdaClosuresSpec.statics_valid): it holds in the
-   states that have a valid static environment and not in every state.
-   A step keeps no such thing by itself: a [Let_static] of a term that
-   is not well formed can bind what is not valid. What a step keeps is
-   [run_valid]: every value that the state holds is valid
-   ([state_valid], FlambdaClosuresSpec.v), and the sets of
-   closures of every term that it holds are well formed (its
-   expression, the handlers that its continuations keep, the code that
-   is bound: [sets_inv], the same file). The state that a unit starts
-   in has it as soon as the sets of the unit are well formed
-   (FlambdaWellFormedSpec.sets_well_formed, a test, and one
-   of the conditions of a well-formed unit).
+   The removal of arms (FlambdaSimplifySwitchSpec.v) rests on the contract
+   of the meet, which assumes a valid static environment; a step does not
+   keep that, so the theorems here hold from the states that have
+   [run_valid], which a step keeps: every value of the state is valid,
+   every term that it holds has well-formed sets of closures, and its
+   static sets are bound.
 
-   What is stated.
-   - Of [run_valid]: a step keeps it ([run_valid_kept_statement]); the
-     state that a unit with well-formed sets starts in has it
-     ([run_valid_initial_statement]); its static environment is valid
-     ([run_valid_statics_statement]); and it reads the expression of
-     the state through the test of its sets only
-     ([run_valid_expr_statement]).
-   - Refinement under a typing environment from the states that have
-     [run_valid] ([expr_refines_from_valid]): it follows from
-     refinement in every state that satisfies the environment, and
-     from refinement in those whose static environment is valid
-     ([from_valid_weaken_statement]); two steps make one where the
-     term between has well-formed sets
-     ([expr_refines_from_valid_trans_statement]); from the environment
-     that knows nothing it is refinement of the two terms run on their
-     own, if the sets of the first are well formed
-     ([from_valid_program_statement]).
-   - The function: [simplify_expr_pruning prune tenv fit e] is
-     [simplify_expr tenv e] (FlambdaSimplifyPassSpec.v), with one more
-     argument, [prune], a function that may rewrite a [Switch] from
-     the environment, and a boolean, [fit], that says whether meets
-     may be made in the environment (below). What [prune] is asked is
-     [switch_rewrite_sound]; the function of
-     FlambdaSimplifySwitchSpec.v that removes arms has it, for a meet
-     that has [meet_bottom_sound]
-     ([simplify_switch_rewrite_sound_statement]). What the function
-     answers has well-formed sets if the term has
-     ([simplify_expr_pruning_sets_statement]) and refines the term
-     from the states that have [run_valid]
-     ([simplify_expr_pruning_refines_statement]); from the environment
-     that knows nothing, a unit with well-formed sets refines what the
-     function makes of it
-     ([simplify_by_types_pruning_refines_statement]). With a [prune]
-     that answers nothing it is the first function
-     ([simplify_expr_no_pruning_statement]).
-   - The step by which the function, as the first, rewrites the
-     handler of a continuation under the environment of its one
-     application: it is right from the states that have [run_valid]
-     for a rewrite of the handler that is right from them
-     ([find_use_refines_from_valid_statement]; the statement for every
-     state is FlambdaSimplifyPassSpec.find_use_refines_statement).
-   - Of the applications that FlambdaSimplifyPassSpec.gather_uses
-     gathers: a test ([gather_uses_keeps_fit]) under which each of
-     their environments has the two conditions
-     ([gather_uses_known_to_fit_statement]), and is satisfied only by
-     valuations that satisfy the environment of the body
-     ([gather_uses_weaken_statement]). The second is for the day a
-     join is called on them. And
-     FlambdaSimplifyPassSpec.gather_uses_refines_statement from the
-     states that have [run_valid], for a rewrite of the handler that
-     is right from them ([gather_uses_refines_from_valid_statement]).
-   - The step by which the function, as the first, rewrites the
-     handler under the environment of the one application gathered
-     where [find_use] finds none
-     (FlambdaSimplifyPassSpec.find_one_use): the test of the two
-     conditions for the environment that it answers
-     ([find_one_use_keeps_fit], [find_one_use_known_to_fit_statement]).
-   - With the transcribed meet that the contract is proved of
-     ([meet_to_prove], FlambdaMeetSpec.v):
-     [simplify_by_types_pruning_with join fuel] refines a unit with
-     well-formed sets for a join that has the contract of a join,
-     whatever the fuel
-     ([simplify_by_types_pruning_with_refines_statement]); and
-     [prune_by_types fuel], which is that function at the join that
-     forgets, applied where the sets of the unit pass their test and
-     the identity elsewhere, has no premise at all
-     ([prune_by_types_refines_statement]). That one is for the
-     validation to run.
-   - Two terms on which it is computed, with the transcribed meet, and
-     what the first function answers on them
-     ([example_pruning_no_arm_statement],
-     [example_pruning_comparison_statement]).
-
-   Where a meet may be made. The law of the pruning asks
-   [typing_env_fits] of the environment (FlambdaMeetSpec.v). Two of
-   its conditions have no test: [levels_agree] (in
-   [typing_env_invariant]) and [aliases_kinded]. The function carries
-   a boolean for them, [fit]: it is true where the two are known of
-   the environment ([known_to_fit]). It is true of the environment
-   that knows nothing; the environment of the body of code has the
-   two conditions if the environment after the group that binds the
-   code has them ([code_env_in_known_to_fit_statement]), so the
-   boolean in the code is the one after the group; the same of the
-   environment of a handler and the environment of its [Let_cont]
-   ([handler_env_known_to_fit_statement]); where a handler is
-   rewritten under the environment of the one application of its
-   continuation, it stays true if each [Let] passed on the way and
-   each alias added there has its test ([find_use_keeps_fit],
-   [find_use_known_to_fit_statement]); and at a [Let], and at a
-   [Let_static] for the types that its symbols are given, it stays
-   true if the premises of the statements by which the function that
-   extends the environment keeps the two conditions pass as tests
-   ([let_keeps_fit], [let_keeps_fit_sound_statement];
-   [statics_keep_fit], [statics_keep_fit_sound_statement]). At a
-   [Switch] the rest of
-   [typing_env_fits] is tested ([types_fit_b],
-   [types_fit_b_fits_statement]), and that the scrutinee may occur in
-   terms. Where [fit] is false or a test fails nothing is pruned: a
-   failure costs rewrites and not correctness. None of these tests is
-   Simplify's (the CR at [known_to_fit]).
-
-   What is assumed. The theorem from the environment that knows
-   nothing ([simplify_by_types_pruning_refines_statement]) has two
-   premises: [switch_rewrite_sound prune], which for the pruning of
-   FlambdaSimplifySwitchSpec.v is [meet_bottom_sound meet] (that file
-   says what is and is not known of it for the transcribed meet); and
-   that the sets of the term are well formed, which is a test. The two
-   statements about any environment
-   ([simplify_expr_pruning_sets_statement],
-   [simplify_expr_pruning_refines_statement]) ask [known_to_fit tenv
-   fit] as well: whoever calls the function with [fit] true owes the
-   two conditions of the environment.
-
-   Not here. The arms that are kept are not rewritten with what the
-   meet finds of them, and the environment that the meet answers for
-   an arm is not kept. In the handler of a continuation what is
-   known is what the first function knows: the environment of the one
-   application, where there is one that it finds, and otherwise
-   nothing of a parameter but its kind. That it commutes with
-   renaming is in FlambdaSimplifyPruningRenamingSpec.v. That it keeps
-   scope (FlambdaValidatorEquivarianceSpec.v) is not
-   stated: the validation can have it by the test of
-   FlambdaGuardScopeSpec.v.
-
-   The proofs are in FlambdaSimplifyPruningProofs.v, which needs no
-   review. *)
+   [simplify_expr_pruning prune tenv fit e] is [simplify_expr tenv e] with
+   [prune], a rewrite of a [Switch] asked to satisfy [switch_rewrite_sound],
+   and a boolean [fit] ([known_to_fit]). Where [fit] is false, or a test
+   of this file fails, nothing is pruned. The main statements:
+   - [simplify_expr_pruning_refines_statement]: [expr_refines_from_valid]
+     holds from the term to the result, given [switch_rewrite_sound prune]
+     and [known_to_fit tenv fit];
+   - [simplify_by_types_pruning_refines_statement]: from the environment
+     that knows nothing, [program_refines] holds from a unit whose sets of
+     closures are well formed to the result;
+   - [prune_by_types_refines_statement]: [prune_by_types], the function at
+     [meet_to_prove] and the join that forgets, applied only where the sets
+     of closures are well formed, has [program_refines] with no premise.
+   The README.md of middle_end/flambda2/rocq/ explains the terms
+   refinement and the join that forgets. The proofs are in
+   FlambdaSimplifyPruningProofs.v. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
@@ -206,32 +80,32 @@ Import ListNotations.
 Local Open Scope Z_scope.
 
 (* ======================================================================== *)
-(* The states of the run of a unit whose sets are well formed               *)
+(* The states of a run of a unit whose sets of closures are well formed     *)
 (* ======================================================================== *)
 
-(* What holds of every state of the run of a unit whose sets are well
-   formed: the sets of every term that the state holds are well
-   formed and the static sets are bound ([sets_inv],
-   FlambdaClosuresSpec.v), and every value that it holds is
-   valid ([state_valid], the same file). *)
+(* What holds of every state of the run of a unit whose sets of closures
+   are well formed: [sets_inv] (the sets of every term that the state holds
+   are well formed, and its static sets are bound) and [state_valid] (every
+   value that it holds is valid), both of FlambdaClosuresSpec.v. *)
 Definition run_valid (s : state) : Prop := sets_inv s ∧ state_valid s.
 
-(* A step keeps it. *)
+(* A step keeps [run_valid]. *)
 Definition run_valid_kept_statement : Prop := kept_by_step run_valid.
 
-(* The state that a unit starts in has it, if the sets of the unit are
-   well formed. *)
+(* The state that a unit starts in has [run_valid] if the sets of closures
+   of the unit are well formed. *)
 Definition run_valid_initial_statement : Prop :=
   ∀ e : expr,
     sets_well_formed e = true ->
     run_valid (State e [] [] empty_static_env empty_heap no_reads).
 
-(* Its static environment is valid. *)
+(* The static environment of a state that has [run_valid] is valid. *)
 Definition run_valid_statics_statement : Prop :=
   ∀ s : state, run_valid s -> statics_valid (state_statics s).
 
-(* It reads the expression through the test of its sets only: a state
-   that has it has it with any expression whose sets are well formed. *)
+(* [run_valid] asks of the expression of the state only that its sets are
+   well formed: it holds again when the expression is replaced by any whose
+   sets are well formed. *)
 Definition run_valid_expr_statement : Prop :=
   ∀ (e e' : expr) (vars : env) (conts : cont_env) (statics : static_env)
     (hp : heap) (rd : read_record),
@@ -243,9 +117,8 @@ Definition run_valid_expr_statement : Prop :=
 (* Refinement from those states                                             *)
 (* ======================================================================== *)
 
-(* [expr_refines_under] (FlambdaTypingEnvRefinementSpec.v), from the
-   states that have [run_valid]. The premise is on the state of the
-   first expression. *)
+(* [expr_refines_under] (FlambdaTypingEnvRefinementSpec.v), restricted to
+   the states of the source that have [run_valid]. *)
 Definition expr_refines_from_valid (tenv : Typing_env.t)
     (source target : expr) : Prop :=
   ∀ (vars : env) (conts : cont_env) (statics : static_env) (hp : heap)
@@ -255,17 +128,18 @@ Definition expr_refines_from_valid (tenv : Typing_env.t)
     refines (State source vars conts statics hp rd)
       (State target vars conts statics hp rd).
 
-(* What holds in every state that satisfies the environment, and what
-   holds in those whose static environment is valid, holds from the
-   states that have [run_valid]. *)
+(* Refinement in every state that satisfies the environment, and refinement
+   in those whose static environment is also valid
+   ([expr_refines_under_valid], FlambdaSimplifySwitchSpec.v), each imply
+   [expr_refines_from_valid]. *)
 Definition from_valid_weaken_statement : Prop :=
   ∀ (tenv : Typing_env.t) (e e' : expr),
     (expr_refines_under tenv e e' -> expr_refines_from_valid tenv e e')
     ∧ (FlambdaSimplifySwitchSpec.expr_refines_under_valid tenv e e' ->
        expr_refines_from_valid tenv e e').
 
-(* Two steps make one, where the sets of the term between are well
-   formed. *)
+(* [expr_refines_from_valid] is transitive where the sets of closures of the
+   middle term are well formed. *)
 Definition expr_refines_from_valid_trans_statement : Prop :=
   ∀ (tenv : Typing_env.t) (e e' e'' : expr),
     sets_well_formed e' = true ->
@@ -273,8 +147,9 @@ Definition expr_refines_from_valid_trans_statement : Prop :=
     expr_refines_from_valid tenv e' e'' ->
     expr_refines_from_valid tenv e e''.
 
-(* From the environment that knows nothing, a term whose sets are well
-   formed refines the other, the two run on their own. *)
+(* From the environment that knows nothing ([Typing_env.create]), it gives
+   [program_refines] if the sets of closures of the source are well
+   formed. *)
 Definition from_valid_program_statement : Prop :=
   ∀ e e' : expr,
     sets_well_formed e = true ->
@@ -285,16 +160,16 @@ Definition from_valid_program_statement : Prop :=
 (* A function that rewrites a [Switch]                                      *)
 (* ======================================================================== *)
 
-(* A function that may rewrite a [Switch] from a typing environment,
-   given the scrutinee and the arms. [None]: it does not. *)
+(* A function that may rewrite a [Switch] under a typing environment, given
+   the scrutinee and the arms; [None] means that it does not. *)
 Definition switch_rewrite : Type :=
   Typing_env.t -> simple -> list (Z * apply_cont) -> option expr.
 
-(* What is asked of one: the sets of what it answers are well formed;
-   and what it answers refines the [Switch] in the states that satisfy
-   the environment and have a valid static environment, where meets
-   may be made in the environment and the scrutinee may occur in
-   terms. *)
+(* What is asked of such a function: what it answers has well-formed sets
+   of closures, and [expr_refines_under_valid] holds from the [Switch] to
+   it where the environment passes [typing_env_fits] and the scrutinee may
+   occur in terms: it is a constant, or a name bound in the normal name
+   mode. *)
 Definition switch_rewrite_sound (prune : switch_rewrite) : Prop :=
   ∀ (tenv : Typing_env.t) (scrutinee : simple)
     (arms : list (Z * apply_cont)) (e : expr),
@@ -305,7 +180,9 @@ Definition switch_rewrite_sound (prune : switch_rewrite) : Prop :=
        FlambdaSimplifySwitchSpec.expr_refines_under_valid tenv
          (Switch scrutinee arms) e).
 
-(* The function that removes the arms which a meet excludes has it. *)
+(* The function of FlambdaSimplifySwitchSpec.v that removes the arms that a
+   meet excludes has [switch_rewrite_sound], for a meet that has
+   [meet_bottom_sound]. *)
 Definition simplify_switch_rewrite_sound_statement : Prop :=
   ∀ meet : meet_function,
     meet_bottom_sound meet ->
@@ -318,9 +195,11 @@ Definition no_pruning : switch_rewrite := fun _ _ _ => None.
 (* Where a meet may be made                                                 *)
 (* ======================================================================== *)
 
-(* What the boolean that the function carries stands for: where it is
-   true, the environment has the two conditions of [typing_env_fits]
-   that have no test. *)
+(* What the boolean [fit] stands for: where it is true, the environment has
+   [typing_env_invariant] and [aliases_kinded], called the two conditions
+   below. They include the conditions of [typing_env_fits] that have no
+   boolean test, [levels_agree] (part of the invariant) and
+   [aliases_kinded]. *)
 (* CR mshinwell: the boolean and the tests of this section are not
    Simplify's, as the tests of the first function are not. They are
    the premises of the statements by which the pruning is right,
@@ -333,11 +212,10 @@ Definition no_pruning : switch_rewrite := fun _ _ _ => None.
 Definition known_to_fit (tenv : Typing_env.t) (fit : bool) : Prop :=
   fit = true -> typing_env_invariant tenv ∧ aliases_kinded tenv.
 
-(* A test of a type that the environment has for a name: it is well
-   formed; each of its aliases, and each name that has an equation
-   inside it, is of the kind at which the type has it; it is not
-   obviously bottom; and the type of a symbol is of the kind of
-   values. *)
+(* A test of the type that the environment gives a name: it is well formed;
+   each of its aliases, and each name with an equation inside it, has the
+   kind at which the type uses it; it is not obviously bottom; and the type
+   of a symbol has the kind [Value]. *)
 Definition type_fits_b (tenv : Typing_env.t) (n : name)
     (entry : flambda_type * Binding_time.With_name_mode.t) : bool :=
   type_well_formed (fst entry)
@@ -358,8 +236,8 @@ Definition types_fit_b (tenv : Typing_env.t) : bool :=
   Keyed.for_all_bindings_b name_eqb (type_fits_b tenv)
     (Typing_env.names_to_types tenv).
 
-(* With the two conditions that have no test, the test is enough for
-   meets to be made in the environment. *)
+(* With [typing_env_invariant] and [aliases_kinded], the test [types_fit_b]
+   gives [typing_env_fits]. *)
 Definition types_fit_b_fits_statement : Prop :=
   ∀ tenv : Typing_env.t,
     typing_env_invariant tenv ->
@@ -367,11 +245,8 @@ Definition types_fit_b_fits_statement : Prop :=
     types_fit_b tenv = true ->
     typing_env_fits tenv.
 
-(* The premises of [add_alias_invariant_statement]
-   (FlambdaTypingEnvInvariantSpec.v) and of
-   [add_alias_aliases_kinded_statement] (FlambdaTypingEnvKindedSpec.v),
-   as a test: the two [Simple]s are canonical, bound, and of the kind
-   given. *)
+(* A test of two simples before they are made aliases: both are canonical
+   and of the kind given, and each that is a name is bound. *)
 Definition alias_keeps_fit (tenv : Typing_env.t) (e1 e2 : simple)
     (kind : flambda_kind) : bool :=
   is_canonical_b (Typing_env.aliases tenv) e1
@@ -381,13 +256,8 @@ Definition alias_keeps_fit (tenv : Typing_env.t) (e1 e2 : simple)
   && simple_of_kind_b tenv e1 kind
   && simple_of_kind_b tenv e2 kind.
 
-(* The premises of [replace_equation_invariant_statement] and of
-   [replace_equation_aliases_kinded_statement], as a test: the name is
-   bound; the variables of the type are bound; the type is of the kind
-   of the one that the name had, which is the kind of the name; if the
-   type is an alias the name is not canonical; and either the type is
-   not obviously unknown or no level before the current one has an
-   equation on the name. *)
+(* A test of the name and of its new type before the equation on the name
+   is replaced. *)
 Definition equation_keeps_fit (tenv : Typing_env.t) (n : name)
     (ty : flambda_type) : bool :=
   Typing_env.mem None tenv n
@@ -411,11 +281,10 @@ Definition equation_keeps_fit (tenv : Typing_env.t) (n : name)
                        (Typing_env.prev_levels tenv))))))
   && simple_of_kind_b tenv (simple_of_name n) (kind ty).
 
-(* Whether the environment that [simplify_let] answers is known to keep
-   the two conditions, by the cases of [simplify_let]: a variable that
-   is defined keeps them; one that is made an alias, or given a type,
-   keeps them if the test above passes in the environment where the
-   variable has been defined. *)
+(* Whether the environment that [simplify_let] answers is known to keep the
+   two conditions, by its cases: a variable that is only defined keeps
+   them; one that becomes an alias, or is given a type, keeps them if the
+   test above passes once the variable is defined. *)
 Definition let_keeps_fit (tenv : Typing_env.t) (x : variable)
     (defining_expr : named) : bool :=
   match simplify_named tenv defining_expr with
@@ -444,10 +313,10 @@ Definition let_keeps_fit_sound_statement : Prop :=
     known_to_fit tenv' (fit && let_keeps_fit tenv x defining_expr).
 
 (* The same for the symbols of a [Let_static], by the cases of
-   [add_static_bindings] (FlambdaSimplifyStaticsSpec.v): a symbol that
-   is defined keeps the two conditions; one that is given the type of
-   its constant keeps them if the test of [equation_keeps_fit] passes
-   in the environment where the symbol has been defined. *)
+   [add_static_bindings] (FlambdaSimplifyStaticsSpec.v): a symbol that is
+   only defined keeps the two conditions; one given the type of its
+   constant keeps them if [equation_keeps_fit] passes once the symbol is
+   defined. *)
 Fixpoint block_like_bindings_keep_fit (tenv : Typing_env.t)
     (bindings : list static_binding) : bool :=
   match bindings with
@@ -470,10 +339,10 @@ Fixpoint block_like_bindings_keep_fit (tenv : Typing_env.t)
     block_like_bindings_keep_fit tenv bindings
   end.
 
-(* The same for the last pass of [add_static_bindings], which gives
-   the symbols bound to closures their types: each symbol is defined
-   already, and the test is made in the environment as it is when the
-   symbol is given its type. *)
+(* The same for the last pass of [add_static_bindings], which gives the
+   symbols bound to closures their types: each symbol is already defined,
+   and the test is made in the environment as it is when the symbol is
+   given its type. *)
 Fixpoint closure_bindings_keep_fit (prior tenv : Typing_env.t)
     (bindings : list static_binding) : bool :=
   match bindings with
@@ -508,9 +377,9 @@ Definition statics_keep_fit_sound_statement : Prop :=
     known_to_fit (add_static_bindings tenv bindings)
       (fit && statics_keep_fit tenv bindings).
 
-(* The environment of the body of code
-   (FlambdaSimplifyCodeEnvSpec.code_env_in) has the two conditions if
-   the environment that it is made from has them. *)
+(* The environment of the body of code ([code_env_in],
+   FlambdaSimplifyCodeEnvSpec.v) has the two conditions if the environment
+   that it is made from has them. *)
 Definition code_env_in_known_to_fit_statement : Prop :=
   ∀ (tenv : Typing_env.t) (fit : bool) (params : list variable)
     (my_closure : variable) (metadata : code_metadata)
@@ -519,8 +388,8 @@ Definition code_env_in_known_to_fit_statement : Prop :=
     code_env_in tenv params my_closure metadata = Some tenv_code ->
     known_to_fit tenv_code fit.
 
-(* The same of the environment of a handler
-   (FlambdaSimplifyHandlersSpec.handler_env). *)
+(* The same for the environment of a handler ([handler_env],
+   FlambdaSimplifyHandlersSpec.v). *)
 Definition handler_env_known_to_fit_statement : Prop :=
   ∀ (tenv : Typing_env.t) (fit : bool) (params : list variable)
     (metadata : handler_metadata) (tenv_handler : Typing_env.t),
@@ -532,20 +401,15 @@ Definition handler_env_known_to_fit_statement : Prop :=
 (* Where a continuation is applied                                          *)
 (* ======================================================================== *)
 
-(* Whether the environments that the functions of the section "Where a
-   continuation is applied" of FlambdaSimplifyPassSpec.v answer are
-   known to keep the two conditions: each alias that they add passes
-   the test of [alias_keeps_fit] in the environment where it is
-   added, and each [Let] on the way to the application passes the
-   test of [let_keeps_fit]. The tests are sufficient, and no more is
-   claimed of them: each follows the cases of its function in which
-   an environment is answered, and where the function answers none
-   (the lengths of the parameters and the arguments differ, a binder
-   on the way is free in the handler) a test may still look at what
-   the function did not, and answer false. A false answer costs
-   pruning under the handler and nothing else. *)
+(* Tests of whether the environments that the functions of the section
+   "Where a continuation is applied" of FlambdaSimplifyPassSpec.v answer
+   keep the two conditions: each alias that they add passes
+   [alias_keeps_fit] where it is added, and each [Let] on the way to the
+   application passes [let_keeps_fit]. A test is sufficient, not
+   necessary: where its function answers no environment it may still
+   answer false, which costs only the pruning under the handler. *)
 
-(* [arm_env]. *)
+(* The test for [arm_env]. *)
 Definition arm_env_keeps_fit (tenv : Typing_env.t) (scrutinee : simple)
     (d : Z) : bool :=
   match simplify_simple tenv scrutinee with
@@ -563,7 +427,7 @@ Definition arm_env_keeps_fit (tenv : Typing_env.t) (scrutinee : simple)
   | Some (_, (Const _ | Symbol _)) | None => true
   end.
 
-(* [bind_params_to_args]. *)
+(* The test for [bind_params_to_args]. *)
 Fixpoint bind_params_to_args_keep_fit (aliased : simple -> bool)
     (tenv : Typing_env.t)
     (bindings : list (variable * flambda_kind * simple)) : bool :=
@@ -593,7 +457,7 @@ Fixpoint bind_params_to_args_keep_fit (aliased : simple -> bool)
     else true
   end.
 
-(* [use_env]. *)
+(* The test for [use_env]. *)
 Definition use_env_keeps_fit (scope tenv : Typing_env.t)
     (params : list variable) (metadata : handler_metadata)
     (args : list simple) : bool :=
@@ -607,7 +471,7 @@ Definition use_env_keeps_fit (scope tenv : Typing_env.t)
   | None => true
   end.
 
-(* [leaf_uses]: the environment of each arm that applies [k]. *)
+(* The test for [leaf_uses]: the environment of each arm that applies [k]. *)
 Definition leaf_uses_keep_fit (tenv : Typing_env.t) (k : continuation)
     (e : expr) : bool :=
   match e with
@@ -623,7 +487,7 @@ Definition leaf_uses_keep_fit (tenv : Typing_env.t) (k : continuation)
     true
   end.
 
-(* [let_env]. *)
+(* The test for [let_env]. *)
 Definition let_env_keeps_fit (tenv : Typing_env.t) (x : variable)
     (declared : flambda_kind) (defining_expr : named) : bool :=
   let resolved := resolve_value_slot tenv declared defining_expr in
@@ -632,7 +496,7 @@ Definition let_env_keeps_fit (tenv : Typing_env.t) (x : variable)
   | Step_invalid | Step_stop => true
   end.
 
-(* [find_use]. *)
+(* The test for [find_use]. *)
 Fixpoint find_use_keeps_fit (scope tenv : Typing_env.t) (k : continuation)
     (h : continuation_handler) (body : expr) : bool :=
   match body with
@@ -666,10 +530,10 @@ Definition find_use_known_to_fit_statement : Prop :=
     find_use scope tenv k h body = Some (target, xs, ks) ->
     known_to_fit target (fit && find_use_keeps_fit scope tenv k h body).
 
-(* FlambdaSimplifyPassSpec.find_use_refines_statement, from the states
-   that have [run_valid]: the handler may be rewritten under the
-   environment that [find_use] answers, by a rewrite that is right
-   from those states. *)
+(* [find_use_refines_statement] (FlambdaSimplifyPassSpec.v) from the states
+   that have [run_valid]: refinement of the handler under the environment
+   that [find_use] answers gives refinement of the [Let_cont], if its sets
+   are well formed and no binder found is free in the rewritten handler. *)
 Definition find_use_refines_from_valid_statement : Prop :=
   ∀ (scope tenv : Typing_env.t) (k : continuation) (params : list variable)
     (metadata : handler_metadata) (handler handler' body : expr)
@@ -685,8 +549,8 @@ Definition find_use_refines_from_valid_statement : Prop :=
       (Let_cont_non_recursive k (Handler params metadata handler) body)
       (Let_cont_non_recursive k (Handler params metadata handler') body).
 
-(* [gather_uses]: every [Let] passed, in the body and in the handlers
-   gone into, and every arm at the end of them. *)
+(* The test for [gather_uses]: every [Let] passed, in the body and in the
+   handlers it goes into, and every arm there that applies [k]. *)
 Fixpoint gather_uses_keeps_fit (tenv : Typing_env.t) (k : continuation)
     (h : continuation_handler) (body : expr) : bool :=
   match body with
@@ -715,8 +579,8 @@ Fixpoint gather_uses_keeps_fit (tenv : Typing_env.t) (k : continuation)
     true
   end.
 
-(* The environments gathered have the two conditions if the
-   environment of the body has them and the test passes. *)
+(* Each environment gathered has the two conditions if the environment of
+   the body has them and the test passes. *)
 Definition gather_uses_known_to_fit_statement : Prop :=
   ∀ (tenv : Typing_env.t) (fit : bool) (k : continuation)
     (h : continuation_handler) (body : expr)
@@ -727,14 +591,10 @@ Definition gather_uses_known_to_fit_statement : Prop :=
     use ∈ uses ->
     known_to_fit (fst use) (fit && gather_uses_keeps_fit tenv k h body).
 
-(* And each says no less than the environment of the body: a
-   valuation that satisfies it satisfies that one. The environments
-   on the way are made from that of the body by defining variables,
-   by giving a type to a variable just defined and by making two
-   canonical elements aliases, and each of the three can be undone
-   where the tests pass. So one valuation serves the environment of
-   an application and an environment made from that of the body, as
-   the contract of a join asks of a use and the source. *)
+(* If [known_to_fit tenv true] holds and [gather_uses_keeps_fit] passes,
+   a valuation that strictly satisfies an environment gathered strictly
+   satisfies [tenv], as the contract of a join asks of a use and the
+   source. *)
 Definition gather_uses_weaken_statement : Prop :=
   ∀ (tenv : Typing_env.t) (k : continuation) (h : continuation_handler)
     (body : expr) (uses : list (Typing_env.t * list simple))
@@ -748,12 +608,10 @@ Definition gather_uses_weaken_statement : Prop :=
     typing_env_satisfied_strictly statics valuation (fst use) ->
     typing_env_satisfied_strictly statics valuation tenv.
 
-(* FlambdaSimplifyPassSpec.gather_uses_refines_statement, from the
-   states that have [run_valid]: the handler may be rewritten under an
-   environment that every application gathered admits, by a rewrite
-   that is right from those states. The sets of what the handler
-   becomes are to be well formed: where the continuation is applied
-   in the handler of another, the handler as rewritten is run there. *)
+(* [gather_uses_refines_statement] (FlambdaSimplifyPassSpec.v) from the
+   states that have [run_valid], for an environment that every application
+   gathered admits. The [Let_cont] and the rewritten handler must have
+   well-formed sets, and no binder gathered may be free in that handler. *)
 Definition gather_uses_refines_from_valid_statement : Prop :=
   ∀ (tenv : Typing_env.t) (k : continuation) (params : list variable)
     (metadata : handler_metadata) (handler handler' body : expr)
@@ -774,7 +632,7 @@ Definition gather_uses_refines_from_valid_statement : Prop :=
       (Let_cont_non_recursive k (Handler params metadata handler) body)
       (Let_cont_non_recursive k (Handler params metadata handler') body).
 
-(* [find_gathered_use]: the test of the gathering, and that of
+(* The test for [find_gathered_use]: that of the gathering, and that of
    [use_env] for the one application. *)
 Definition find_gathered_use_keeps_fit (tenv : Typing_env.t)
     (k : continuation) (h : continuation_handler) (body : expr) : bool :=
@@ -785,7 +643,7 @@ Definition find_gathered_use_keeps_fit (tenv : Typing_env.t)
   | Handler _ _ _, (Some (([] | _ :: _ :: _), _, _) | None) => true
   end.
 
-(* [find_one_use]. *)
+(* The test for [find_one_use]. *)
 Definition find_one_use_keeps_fit (tenv : Typing_env.t) (k : continuation)
     (h : continuation_handler) (body : expr) : bool :=
   match find_use tenv tenv k h body with
@@ -807,10 +665,9 @@ Definition find_one_use_known_to_fit_statement : Prop :=
 (* The function                                                             *)
 (* ======================================================================== *)
 
-(* What is left of a [Switch] is treated as the first function treats
-   it: a [Switch] whose scrutinee has a constant for canonical element
-   is the [Apply_cont] of its arm, and the arguments of an [Apply_cont]
-   are replaced by their canonical elements. *)
+(* What [prune] answers is then given to [simplify_switch] if it is a
+   [Switch] and to [simplify_apply_cont] if it is an [Apply_cont]; any
+   other answer is left as it is. *)
 Definition after_pruning (tenv : Typing_env.t) (e : expr) : expr :=
   match e with
   | Switch scrutinee arms => simplify_switch tenv scrutinee arms
@@ -820,10 +677,9 @@ Definition after_pruning (tenv : Typing_env.t) (e : expr) : expr :=
     e
   end.
 
-(* A [Switch]: [prune] is asked where meets may be made in the
-   environment and the scrutinee may occur in terms; where it is not
-   asked, or does not answer, the [Switch] is treated as the first
-   function treats it. *)
+(* A [Switch]: [prune] is called where [fit] is true, [types_fit_b] passes
+   and the scrutinee may occur in terms; where it is not called, or answers
+   [None], the [Switch] is treated as [simplify_expr] treats it. *)
 Definition simplify_switch_pruning (prune : switch_rewrite)
     (tenv : Typing_env.t) (fit : bool) (scrutinee : simple)
     (arms : list (Z * apply_cont)) : expr :=
@@ -838,7 +694,7 @@ Definition simplify_switch_pruning (prune : switch_rewrite)
   end.
 
 (* [simplify_expr] of FlambdaSimplifyPassSpec.v, with [prune] and the
-   boolean. *)
+   boolean [fit]. *)
 Fixpoint simplify_expr_pruning (prune : switch_rewrite) (tenv : Typing_env.t)
     (fit : bool) (e : expr) : expr :=
   match e with
@@ -896,8 +752,8 @@ Fixpoint simplify_expr_pruning (prune : switch_rewrite) (tenv : Typing_env.t)
   | Invalid => Invalid
   end
 
-(* A handler, where [tenv] is the environment of its [Let_cont] and
-   [fit] its boolean. *)
+(* A handler, where [tenv] is the environment of its [Let_cont] and [fit]
+   the boolean there. *)
 with simplify_handler_pruning (prune : switch_rewrite) (recursive : bool)
     (tenv : Typing_env.t) (fit : bool) (h : continuation_handler)
     : continuation_handler :=
@@ -914,9 +770,8 @@ with simplify_handler_pruning (prune : switch_rewrite) (recursive : bool)
     end
   end
 
-(* The code that a static binding binds, where [tenv] is the
-   environment of the body of the [Let_static] and [fit] its
-   boolean. *)
+(* The code that a static binding binds, where [tenv] is the environment of
+   the body of the [Let_static] and [fit] the boolean there. *)
 with simplify_static_binding_pruning (prune : switch_rewrite)
     (tenv : Typing_env.t) (fit : bool) (binding : static_binding)
     : static_binding :=
@@ -939,7 +794,7 @@ with simplify_code_pruning (prune : switch_rewrite) (tenv : Typing_env.t)
     end
   end.
 
-(* From the environment that knows nothing. *)
+(* The function from the environment that knows nothing, with [fit] true. *)
 Definition simplify_by_types_pruning (prune : switch_rewrite) (e : expr)
     : expr :=
   simplify_expr_pruning prune Typing_env.create true e.
@@ -948,7 +803,8 @@ Definition simplify_by_types_pruning (prune : switch_rewrite) (e : expr)
 (* The statements                                                           *)
 (* ======================================================================== *)
 
-(* What the function answers has well-formed sets, if the term has. *)
+(* If the sets of closures of the term are well formed, so are those of
+   what the function answers. *)
 Definition simplify_expr_pruning_sets_statement : Prop :=
   ∀ (prune : switch_rewrite) (tenv : Typing_env.t) (fit : bool) (e : expr),
     switch_rewrite_sound prune ->
@@ -956,54 +812,54 @@ Definition simplify_expr_pruning_sets_statement : Prop :=
     sets_well_formed e = true ->
     sets_well_formed (simplify_expr_pruning prune tenv fit e) = true.
 
-(* It refines the term from the states that have [run_valid] and
-   satisfy the environment. *)
+(* [expr_refines_from_valid] holds from the term to what the function
+   answers. *)
 Definition simplify_expr_pruning_refines_statement : Prop :=
   ∀ (prune : switch_rewrite) (tenv : Typing_env.t) (fit : bool) (e : expr),
     switch_rewrite_sound prune ->
     known_to_fit tenv fit ->
     expr_refines_from_valid tenv e (simplify_expr_pruning prune tenv fit e).
 
-(* From the environment that knows nothing: a unit whose sets are well
-   formed refines what the function makes of it, the two run on their
-   own. *)
+(* From the environment that knows nothing: [program_refines] holds from a
+   unit whose sets of closures are well formed, as source, to what the
+   function makes of it. *)
 Definition simplify_by_types_pruning_refines_statement : Prop :=
   ∀ (prune : switch_rewrite) (e : expr),
     switch_rewrite_sound prune ->
     sets_well_formed e = true ->
     program_refines e (simplify_by_types_pruning prune e).
 
-(* With a [prune] that answers nothing it is the first function,
-   whatever the boolean. *)
+(* With [no_pruning] the function is [simplify_expr], whatever the value of
+   [fit]. *)
 Definition simplify_expr_no_pruning_statement : Prop :=
   ∀ (tenv : Typing_env.t) (fit : bool) (e : expr),
     simplify_expr_pruning no_pruning tenv fit e = simplify_expr tenv e.
 
 (* ======================================================================== *)
-(* With the meet that the contract is proved of                             *)
+(* With the meet of which the contract is proved                            *)
 (* ======================================================================== *)
 
-(* The function, with the pruning of FlambdaSimplifySwitchSpec.v at
-   the transcribed meet that the contract is proved of
-   ([meet_to_prove], FlambdaMeetSpec.v), a join and some fuel. Where
-   the fuel runs out in a meet nothing is pruned. *)
+(* The function with the pruning of FlambdaSimplifySwitchSpec.v at the
+   transcribed meet [meet_to_prove] (FlambdaMeetSpec.v), given a join and a
+   fuel. Where a meet runs out of fuel, nothing is pruned. *)
 Definition simplify_by_types_pruning_with (join : join_scoped_envs)
     (fuel : nat) (e : expr) : expr :=
   simplify_by_types_pruning
     (FlambdaSimplifySwitchSpec.simplify_switch (meet_to_prove join fuel)) e.
 
-(* It refines a unit whose sets are well formed, for a join that has
-   the contract of a join and whatever the fuel. *)
+(* [program_refines] holds from a unit whose sets of closures are well
+   formed to what this function makes of it, for every fuel and every join
+   that has the contract of a join ([join_scoped_envs_sound]). *)
 Definition simplify_by_types_pruning_with_refines_statement : Prop :=
   ∀ (join : join_scoped_envs) (fuel : nat) (e : expr),
     join_scoped_envs_sound join ->
     sets_well_formed e = true ->
     program_refines e (simplify_by_types_pruning_with join fuel e).
 
-(* What the validation can run: the join that forgets
-   (FlambdaMeetExamplesSpec.v), which has the contract of a join, and
-   the test of the sets made first. A unit whose sets fail the test is
-   left as it is. *)
+(* What the validation can run: the function at the join that forgets
+   ([forgetful_join], FlambdaMeetExamplesSpec.v), applied to a unit whose
+   sets of closures pass [sets_well_formed]; any other unit is left as it
+   is. *)
 Definition prune_by_types (fuel : nat) (e : expr) : expr :=
   if sets_well_formed e
   then
@@ -1011,7 +867,8 @@ Definition prune_by_types (fuel : nat) (e : expr) : expr :=
       fuel e
   else e.
 
-(* It has no premise. *)
+(* [program_refines] holds from every unit to what [prune_by_types] makes of
+   it, with no premise. *)
 Definition prune_by_types_refines_statement : Prop :=
   ∀ (fuel : nat) (e : expr), program_refines e (prune_by_types fuel e).
 
@@ -1019,12 +876,9 @@ Definition prune_by_types_refines_statement : Prop :=
 (* An example                                                               *)
 (* ======================================================================== *)
 
-(* [let i = 5 in switch i with 0 -> k0 | 1 -> k1], with the function
-   that the validation can run, at the fuel of the examples of
-   FlambdaSimplifySwitchSpec.v: the scrutinee is the constant, the
-   meet of its type with the number of each arm is bottom, and no arm
-   is left. The first function leaves the [Switch], which has no arm
-   for the constant. *)
+(* [let i = 5 in switch i with 0 -> k0 | 1 -> k1] at fuel 10: the meet of
+   the type of [i] with the number of each arm is bottom, so [prune_by_types]
+   turns the [Switch] into [Invalid]; [simplify_by_types] leaves the term. *)
 Definition example_pruning_no_arm_term (k0 k1 : continuation) : expr :=
   Let example_i naked_immediate_kind (Simple (Const (Naked_immediate 5)))
     (Switch (Var example_i)
@@ -1038,11 +892,11 @@ Definition example_pruning_no_arm_statement : Prop :=
     ∧ simplify_by_types (example_pruning_no_arm_term k0 k1)
       = example_pruning_no_arm_term k0 k1.
 
-(* [let x = opaque in let i = (x < 7) in switch i with 0 -> k0 | 1 ->
-   k1 | 2 -> k2], the comparison being of tagged immediates. It is not
-   decided; [i] is given the type of the two booleans; the meet of that
-   type with 2 is bottom, and the arm for 2 is removed. The first
-   function leaves the three arms. *)
+(* [let x = opaque in let i = (x < 7) in switch i with 0 -> k0 | 1 -> k1 |
+   2 -> k2], where the comparison is of tagged immediates. It is not
+   decided, so [i] is given the type of the two booleans; the meet of that
+   type with 2 is bottom, and [prune_by_types] removes the arm for 2.
+   [simplify_by_types] keeps the three arms. *)
 Definition example_pruning_comparison_term (arms : list (Z * apply_cont))
     : expr :=
   Let example_x Value (example_opaque Value (Tagged_immediate 5))

@@ -25,8 +25,7 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* The types that Simplify gives the symbols of a [Let_static], and the
-   body of the [Let_static] rewritten with them.
+(* The types that Simplify gives the symbols of a [Let_static].
 
    This file is to be reviewed: the definitions and the statements,
    against middle_end/flambda2/simplify/simplify_static_const.ml
@@ -34,155 +33,31 @@
    [simplify_field_of_block], [simplify_or_variable],
    [simplify_static_const_block_type]) and, for the closures,
    middle_end/flambda2/simplify/simplify_set_of_closures.ml
-   ([simplify_lifted_sets_of_closures]). It follows
-   FlambdaSimplifyProjectionsSpec.v and FlambdaSimplifyBoxingSpec.v,
-   which have the same for a block and a boxed number that a primitive
-   makes, FlambdaSimplifyApplySpec.v, which has the type of a closure
-   that a [Let] makes, and FlambdaSimplifyPrimitivesSpec.v, which has
-   the type of an argument ([argument_type]), the function that
-   computes it ([simplify_simples]) and what is assumed: strict
-   satisfaction of the environment.
+   ([simplify_lifted_sets_of_closures]).
 
-   At a group of static bindings Simplify defines the symbols that the
-   group binds, and gives each one a type made from the types of the
-   [Simple]s of its constant ([bind_result_sym]: [DE.define_symbol],
-   then [DE.add_equation_on_symbol]; for a closure, when the set is
-   simplified). The body is simplified with those types: of a load
-   from a symbol bound to a block, of the unboxing of a symbol bound
-   to a boxed number, or of the callee of a call that is a symbol
-   bound to a closure, the provers answer as they do of a variable.
-   The function that puts the rewrites together
-   (FlambdaSimplifyPassSpec.v) defines the symbols with no types; here
-   is what it needs to give them their types.
+   [add_static_bindings] is the typing environment of the body of a
+   [Let_static], made in the compiler's order ([simplify_static_consts]).
+   The symbols that the group binds to closures are defined first, with no
+   type. Each other symbol, in the order of the group, is then defined and
+   given the type of its constant where that has one. Last, the symbols
+   bound to closures are given the types of their constants where these
+   have one ([simplify_lifted_sets_of_closures]).
 
-   The order is the compiler's ([simplify_static_consts]). The symbols
-   that the group binds to closures are defined first, with no type.
-   Then the other symbols, in the order of the group: the type of the
-   constant is taken in the environment as it is then, in which the
-   symbol itself, and the symbols that the group binds later to
-   constants that are not closures, are not defined unless the
-   environment had them defined before the group; the symbol is
-   defined and given the type. ([add_static_bindings].) A constant
-   that names a symbol not defined then gets no type here; in the
-   compiler that is a fatal error, the symbol not being bound in the
-   typing environment (discrepancy T3-11: the model's group may be
-   recursive, and such a constant has a value). A constant that names
-   a symbol that the group binds to a closure, later or not, does get
-   its type: that symbol is defined by then. Last, the symbols bound
-   to closures are given their types
-   ([simplify_lifted_sets_of_closures]). The types of the value slots
-   of all of them are taken first, in the environment in which the
-   other symbols of the group have their types and no closure of the
-   group has ([add_closure_bindings], whose first argument is that
-   environment).
+   The statements say that a symbol bound to the value of its constant has
+   the type of the constant, which names only variables in scope, and that
+   [add_static_bindings] keeps strict satisfaction, with the static
+   environment that the group makes; so the body of a [Let_static] may be
+   rewritten under [add_static_bindings]. Others give the symbols that
+   [add_static_bindings] defines, and say that it commutes with renaming,
+   has [typing_env_invariant] and passes [typing_env_well_formed]. These
+   last two assume that the environment given has the invariant, which is
+   stricter than what the compiler keeps (decision D32; discrepancies T2-1
+   and T2-4), and does not define the symbols of the group, which holds of
+   a unit that binds each symbol once (C0-4).
 
-   The types ([static_const_type], from the types of the [Simple]s of
-   the constant, [static_const_simples]):
-   - a block: the model's static block is the compiler's immutable
-     block of the shape [Value_only]. The compiler's mutable and
-     unique static blocks, and those of a mixed shape, whose fields
-     may hold naked numbers, are not constants of the model, and this
-     says nothing of them. The type is that of the blocks of the tag
-     whose fields have the types of the fields, which are aliases
-     ([simplify_static_const_block_type]); it is the type that
-     [Make_block] gives its variable
-     (FlambdaSimplifyProjectionsSpec.make_block_type). The tag is to
-     be one of a block that is scanned, and the types of the fields of
-     the kind value: the compiler's tag is scannable by its type, and
-     on a field whose kind is not the one that the shape gives it,
-     which for this shape is value, the compiler stops with a fatal
-     error ([simplify_field_of_block]).
-   - a boxed number: the type of the boxed numbers whose contents have
-     the type of the contents; it is the type that [Box_number] gives
-     its variable. Which boxed number it is, is read off the kind of
-     that type: the model's constant does not say. For contents that
-     are a constant this is the type that the compiler computes
-     ([T.this_boxed_float] and the like). For contents that are a
-     variable it is not what the compiler does: there the compiler
-     asks the environment for the type of the variable at the kind
-     value, where the variable holds the naked number, and stops with
-     a fatal error (discrepancy T3-10). The model's constant has a
-     value there, and this is the type of that value.
-   - an immutable string: the type of that string
-     ([T.this_immutable_string]).
-   - a closure: the type of the closures at its function slot of a
-     set that has exactly the functions of the constant, each of the
-     code named, and its value slots, each of the type of its
-     [Simple]: FlambdaSimplifyApplySpec.closure_of_set_type and
-     set_of_closures_type, the types that a closure made by a [Let]
-     gets there. Simplify gives more: the types of the other closures
-     of the set, each an alias of its symbol, and the mode of the
-     allocation, which for a static closure is the heap. A constant
-     whose function slot is not among the functions of its set gets a
-     type that nothing has; such a constant has no value
-     (FlambdaEvalSpec.eval_static_const).
-
-   The statements:
-   - a symbol that the static environment binds to the value of a
-     constant, as a group that binds it leaves it, has the type of the
-     constant ([static_const_typed_statement]), and that type speaks
-     only of variables in scope ([static_const_type_in_scope_statement]);
-   - so the environment in which the symbol is defined and given that
-     type is satisfied ([symbol_typed_env_satisfies_statement]), and so
-     is the environment that [add_static_bindings] makes, by the static
-     environment that the group makes
-     ([add_static_bindings_env_satisfies_statement]);
-   - and the body of a [Let_static] may be rewritten under that
-     environment ([let_static_typed_statement]);
-   - the symbols that the environment made has defined are those that
-     the environment had and those that the group binds
-     ([add_static_bindings_defined_symbols_statement]: the function
-     that puts the rewrites together reads them for the environment of
-     the code that the group binds);
-   - the type of a constant and the environment made commute with
-     renaming ([static_const_type_in_rename_statement],
-     [add_static_bindings_rename_statement]).
-   - An example: the first field of a static block, loaded from its
-     symbol, is the [Simple] that the field was given
-     ([example_load_of_static_block_statement]).
-
-   - The environment made is well formed
-     ([add_static_bindings_invariant_statement],
-     [add_static_bindings_well_formed_statement]): it has the invariant
-     of typing environments
-     (FlambdaTypingEnvInvariantSpec.typing_env_invariant) if the
-     environment had it and had none of the symbols that the group
-     binds defined; so it passes the test of well-formedness that the
-     function which puts the rewrites together makes before it
-     rewrites, and so does it with its variables out of scope, which
-     is the first test of FlambdaSimplifyCodeEnvSpec.code_env_in. The
-     two premises, plainly. The one on the environment is the model's
-     invariant, which is stricter than what the compiler keeps
-     (decision D32: the equations of the levels agree with the types
-     of the environment, and a symbol that has a type is defined;
-     discrepancies T2-1 and T2-4), so that an environment that the
-     compiler has need not satisfy it. The one on the group, that its
-     symbols are new to the environment, holds of a unit that binds
-     each symbol once, which the compiler's units do though nothing
-     checks it across a unit (C0-4); a term of the model that binds a
-     symbol again is undefined there. It is about the bindings of the
-     term: the compiler adds the types of the constants that it lifts
-     by another function, which lets a symbol be defined already
-     ([add_lifted_constant_state] of simplify/env/downwards_env.ml,
-     with [maybe_already_defined]), and that is not modelled here. An
-     example: a group of six bindings of every sort
-     ([example_group_well_formed_statement]).
-
-   Not here: that the test of well-formedness is passed from an
-   environment that passes the test and does not satisfy the invariant (the
-   test does not see that the levels agree). The types of the symbols
-   as they are seen in the body of code, which runs later and under
-   other variables, are in FlambdaSimplifyCodeEnvSpec.v, with an
-   example of a call of a symbol bound to a closure.
-
-   The statements of refinement assume nothing of the term: where a
-   symbol is bound twice, or a constant has no value, the [Let_static]
-   is undefined and anything refines it. The two statements that the
-   environment made is well formed have the premise on the group that
-   is said above.
-
-   The proofs are in FlambdaSimplifyStaticsProofs.v, which needs no
-   review. *)
+   The README.md of middle_end/flambda2/rocq/ explains the terms
+   refinement, the static environment and satisfies. The proofs are in
+   FlambdaSimplifyStaticsProofs.v, which needs no review. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
@@ -204,9 +79,9 @@ Local Open Scope Z_scope.
 (* The type of a static constant                                            *)
 (* ======================================================================== *)
 
-(* The [Simple]s of a static constant whose types make the type of its
-   symbol: the fields of a block, the contents of a boxed number, the
-   [Simple]s of the value slots of a closure. *)
+(* The [Simple]s of a static constant: the fields of a block, the elements
+   of an array, the contents of a boxed number, the [Simple]s of the value
+   slots of a closure. A string has none. *)
 Definition static_const_simples (const : static_const) : list simple :=
   match const with
   | Static_const_block _ fields => fields
@@ -218,23 +93,25 @@ Definition static_const_simples (const : static_const) : list simple :=
     map snd value_slots
   end.
 
-(* The type that Simplify gives the symbol of a static constant, from
-   the types of those [Simple]s. [None]: a block whose tag is not one
-   of a block that is scanned, or one of whose fields is not of the
-   kind value; a boxed number whose contents are not of a kind of
-   number that has a boxed form; an immutable array, of which nothing
-   is said here yet (the compiler gives its symbol the type of an
-   immutable array of the types of its elements, [T.immutable_array]
-   in [simplify_static_const_of_kind_value]). *)
+(* The type that Simplify gives the symbol of a static constant, from the
+   types [tys] of its [Simple]s. *)
 Definition static_const_type (const : static_const)
     (tys : list flambda_type) : option flambda_type :=
   match const with
+  (* The model's static block is the compiler's immutable block of shape
+     [Value_only], and its type is [make_block_type], as for a [Make_block].
+     The compiler's tag is scannable by its type, and the compiler stops
+     with a fatal error on a field not of kind [Value]
+     ([simplify_field_of_block]): the answer is [None] there. *)
   | Static_const_block tag _ =>
     if
       (tag <? no_scan_tag)
       && forallb (fun ty => kind_eqb (FlambdaTypeGrammar.kind ty) Value) tys
     then Some (make_block_type tag tys)
     else None
+  (* The kind of the type of the contents says which boxed number it is.
+     Where the contents are a variable, the compiler stops with a fatal
+     error instead (discrepancy T3-10). *)
   | Static_const_boxed_number _ =>
     match tys with
     | [ty] =>
@@ -243,29 +120,34 @@ Definition static_const_type (const : static_const)
     | [] | _ :: _ :: _ => None
     end
   | Static_const_immutable_string bytes => Some (this_immutable_string bytes)
+  (* CR-someday mshinwell: Immutable arrays get no type here. The compiler
+     gives the symbol of one the type of an immutable array of the types of
+     its elements ([T.immutable_array] in
+     [simplify_static_const_of_kind_value]). *)
   | Static_const_immutable_value_array _ => None
+  (* Simplify also gives the types of the other closures of the set, as
+     aliases of their symbols, and the heap as the mode of allocation. A
+     closure whose function slot is not among the functions of its set gets
+     a type that nothing has; such a constant has no value
+     ([eval_static_const]). *)
   | Static_const_set_of_closures code value_slots =>
     Some (set_of_closures_type code (map fst value_slots) tys)
   | Static_const_closure_of_set slot _ function_decls value_slots =>
     Some (closure_of_set_type slot function_decls (map fst value_slots) tys)
   end.
 
-(* The same, the types read in the environment
-   (FlambdaSimplifyPrimitivesSpec.simplify_simples, which is
-   [Simplify_simple.simplify_simple] at the normal name mode on each
-   [Simple]). [None] also where the environment does not know one of
-   the [Simple]s at that name mode, which is a fatal error of the
-   compiler. *)
+(* The same, with the types of the [Simple]s taken in [tenv] by
+   [simplify_simples], that is [Simplify_simple.simplify_simple] at the
+   normal name mode. [None] also where [tenv] does not know one of the
+   [Simple]s, which is a fatal error of the compiler. *)
 Definition static_const_type_in (tenv : Typing_env.t) (const : static_const)
     : option flambda_type :=
   let* answers := simplify_simples tenv (static_const_simples const) in
   static_const_type const (map fst answers).
 
-(* A symbol bound to what the constant is, in a state that satisfies
-   the environment in which the type was taken, has the type. The
-   static environment is the one that the group which binds the symbol
-   has made: it has the symbol bound to the value that the constant
-   has under the variables. *)
+(* A symbol that the static environment binds to the value of its
+   constant has the type of the constant, in a state that satisfies the
+   environment in which the type was taken. *)
 Definition static_const_typed_statement : Prop :=
   ∀ (tenv : Typing_env.t) (statics : static_env) (vars : env) (s : symbol)
     (const : static_const) (ty : flambda_type)
@@ -276,7 +158,7 @@ Definition static_const_typed_statement : Prop :=
     lookup s (static_values statics) = Some allocated ->
     type_satisfied statics vars (Value_symbol s) ty.
 
-(* The type speaks only of variables in scope. *)
+(* The type names only variables that are in scope. *)
 Definition static_const_type_in_scope_statement : Prop :=
   ∀ (tenv : Typing_env.t) (const : static_const) (ty : flambda_type)
     (y : variable),
@@ -285,17 +167,18 @@ Definition static_const_type_in_scope_statement : Prop :=
     in_scope_in_terms tenv y.
 
 (* ======================================================================== *)
-(* The environment follows the term                                         *)
+(* The environment of the body of a Let_static                              *)
 (* ======================================================================== *)
 
-(* [bind_result_sym]: the symbol is defined and given the type. *)
+(* The symbol is defined and given the type, as in [bind_result_sym]
+   ([DE.define_symbol], then [DE.add_equation_on_symbol]). *)
 Definition define_symbol_with_type (tenv : Typing_env.t) (s : symbol)
     (ty : flambda_type) : Typing_env.t :=
   Typing_env.replace_equation (Typing_env.add_symbol_definition tenv s)
     (Name_symbol s) ty.
 
-(* The environment so made is satisfied where the static environment
-   binds the symbol to the value of the constant. *)
+(* [define_symbol_with_type] keeps strict satisfaction where the static
+   environment binds the symbol to the value of its constant. *)
 Definition symbol_typed_env_satisfies_statement : Prop :=
   ∀ (tenv : Typing_env.t) (statics : static_env) (vars : env) (s : symbol)
     (const : static_const) (ty : flambda_type)
@@ -328,9 +211,11 @@ Fixpoint closure_symbols_of (bindings : list static_binding) : list symbol :=
     closure_symbols_of bindings
   end.
 
-(* The symbols that a group binds to other constants, in the order of
-   the group: each is defined, and given the type of its constant if it
-   has one, taken in the environment before it is defined. *)
+(* The symbols that a group binds to constants other than closures, in
+   the order of the group: each is defined and given the type of its
+   constant, if it has one, taken in the environment before the symbol is
+   defined. A constant that names a symbol not yet defined gets no type;
+   the compiler stops there with a fatal error (discrepancy T3-11). *)
 Fixpoint add_block_like_bindings (tenv : Typing_env.t)
     (bindings : list static_binding) : Typing_env.t :=
   match bindings with
@@ -351,9 +236,9 @@ Fixpoint add_block_like_bindings (tenv : Typing_env.t)
   end.
 
 (* The symbols that a group binds to closures, which are defined
-   already, are given the types of their constants. The types are
-   taken in [prior]: the environment in which the other symbols of the
-   group have their types, and no closure of the group has. *)
+   already, are given the types of their constants where these have one,
+   all taken in [prior], the environment that [add_block_like_bindings]
+   makes. *)
 Fixpoint add_closure_bindings (prior tenv : Typing_env.t)
     (bindings : list static_binding) : Typing_env.t :=
   match bindings with
@@ -384,7 +269,9 @@ Definition add_static_bindings (tenv : Typing_env.t)
   in
   add_closure_bindings prior prior bindings.
 
-(* It is satisfied by the static environment that the group makes. *)
+(* If the static environment and the variables satisfy [tenv] strictly,
+   the static environment that the group makes and the same variables
+   satisfy the environment made strictly. *)
 Definition add_static_bindings_env_satisfies_statement : Prop :=
   ∀ (tenv : Typing_env.t) (statics extended : static_env) (vars : env)
     (bindings : list static_binding),
@@ -392,7 +279,8 @@ Definition add_static_bindings_env_satisfies_statement : Prop :=
     env_satisfies_strictly tenv statics vars ->
     env_satisfies_strictly (add_static_bindings tenv bindings) extended vars.
 
-(* So the body of the [Let_static] is rewritten under it. *)
+(* So the body of a [Let_static] may be rewritten under the environment
+   made. *)
 Definition let_static_typed_statement : Prop :=
   ∀ (tenv : Typing_env.t) (bindings : list static_binding)
     (body body' : expr),
@@ -404,19 +292,17 @@ Definition let_static_typed_statement : Prop :=
 (* The symbols defined, and renaming                                        *)
 (* ======================================================================== *)
 
-(* The symbols that the environment made has defined: those that the
-   environment had, and those that the group binds. *)
+(* The symbols that the environment made defines are those that [tenv]
+   defines and those that the group binds. *)
 Definition add_static_bindings_defined_symbols_statement : Prop :=
   ∀ (tenv : Typing_env.t) (bindings : list static_binding) (s : symbol),
     s ∈ Typing_env.defined_symbols (add_static_bindings tenv bindings)
     <-> s ∈ Typing_env.defined_symbols tenv
         ∨ ∃ const : static_const, Bind_symbol s const ∈ bindings.
 
-(* The type of a constant in the renamed environment is the type
-   renamed, and the environment made from the renamed environment and
-   the renamed group is the environment made, renamed. Symbols, tags
-   and the bytes of a string contain no variable and no continuation,
-   and are as they were. *)
+(* The type of a constant and the environment made commute with
+   renaming. Symbols, tags and the bytes of a string contain no variable
+   and no continuation, and are not renamed. *)
 Definition static_const_type_in_rename_statement : Prop :=
   ∀ (r : renaming) (tenv : Typing_env.t) (const : static_const),
     static_const_type_in (rename_typing_env r tenv)
@@ -433,16 +319,13 @@ Definition add_static_bindings_rename_statement : Prop :=
 (* An example                                                               *)
 (* ======================================================================== *)
 
-(* The variables and the symbol are those of
-   FlambdaTypingEnvExamplesSpec.v, and the environment that of the
-   example of FlambdaSimplifyProjectionsSpec.v, in which [x] and [y]
-   are defined at the kind value.
-
-   [let_static s = Block 0 (x, y) in let q = Block_load s 0 in
-   apply_cont k q]: the symbol [s] is given the type of the blocks of
-   tag 0 whose two fields are [x] and [y]; of that type the prover
-   answers that the field 0 is [x]; [q] is made equal to [x], and
-   replaced by it in the body. *)
+(* [let_static s = Block 0 (x, y) in let q = Block_load s 0 in
+   apply_cont k q]: [s] has the type of the blocks of tag 0 whose fields
+   are [x] and [y], so the prover answers that field 0 is [x], and [q] is
+   bound to [x] and replaced by it. The names are those of
+   FlambdaTypingEnvExamplesSpec.v, and [example_pair_env], in which [x]
+   and [y] are defined at kind [Value], is from
+   FlambdaSimplifyProjectionsSpec.v. *)
 Definition example_load_of_static_block_statement : Prop :=
   ∀ k : continuation,
     let bindings :=
@@ -466,22 +349,30 @@ Definition example_load_of_static_block_statement : Prop :=
 (* The environment made is well formed                                      *)
 (* ======================================================================== *)
 
-(* The environment made has the invariant of typing environments, if
-   the environment had it and had none of the symbols that the group
-   binds defined. *)
+(* The environment made has the invariant of typing environments if
+   [tenv] has it and defines none of the symbols that the group binds. *)
 Definition add_static_bindings_invariant_statement : Prop :=
   ∀ (tenv : Typing_env.t) (bindings : list static_binding),
     typing_env_invariant tenv ->
+    (* CR-someday mshinwell: The premise that [tenv] defines none of the
+       symbols of the group leaves out a symbol that is defined already.
+       The compiler allows one where it adds lifted constants, with
+       [maybe_already_defined] in [add_lifted_constant_state]
+       (simplify/env/downwards_env.ml). *)
     (∀ (s : symbol) (const : static_const),
       Bind_symbol s const ∈ bindings ->
       among s (Typing_env.defined_symbols tenv) = false) ->
     typing_env_invariant (add_static_bindings tenv bindings).
 
-(* So it passes the test of well-formedness, and so does it with its
-   variables out of scope ([Typing_env.closure_env]): the first test
-   of FlambdaSimplifyCodeEnvSpec.code_env_in. *)
+(* So the environment made passes [typing_env_well_formed], and so does
+   [Typing_env.closure_env] of it, the environment with its variables out
+   of scope, which [code_env_in] (FlambdaSimplifyCodeEnvSpec.v) checks
+   with the number of parameters. *)
 Definition add_static_bindings_well_formed_statement : Prop :=
   ∀ (tenv : Typing_env.t) (bindings : list static_binding),
+    (* CR-someday mshinwell: The premise [typing_env_invariant tenv] leaves
+       out environments that pass [typing_env_well_formed] but whose levels
+       do not agree ([levels_agree]). *)
     typing_env_invariant tenv ->
     (∀ (s : symbol) (const : static_const),
       Bind_symbol s const ∈ bindings ->
@@ -491,13 +382,11 @@ Definition add_static_bindings_well_formed_statement : Prop :=
         (Typing_env.closure_env (add_static_bindings tenv bindings))
       = true.
 
-(* A group of six bindings of every sort, under the environment of the
-   example above, in which [x] and [y] are defined: a block of the two
-   variables; a boxed constant; a closure whose value slot holds [x];
-   a block that names that closure, which the group binds before it,
-   the first block and a constant; a string; and a closure of a set
-   that names itself for its slot and whose value slot holds the
-   second block. The symbols are 1 to 6. *)
+(* A group of six symbol bindings, under [example_pair_env], with the
+   symbols 1 to 6: a block of [x] and [y]; a boxed constant; a closure
+   whose value slot holds [x]; a block of that closure, the first block and
+   a constant; a string; and a closure of a set that names itself for its
+   slot and whose value slot holds the second block. *)
 Definition example_group : list static_binding :=
   [Bind_symbol 1%positive
      (Static_const_block 0 [Var example_x; Var example_y]);
@@ -513,8 +402,9 @@ Definition example_group : list static_binding :=
      (Static_const_closure_of_set 1%positive [(1%positive, 6%positive)]
         [(1%positive, example_f)] [(example_w, Symbol 4%positive)])].
 
-(* The environment made passes the test, with its variables in scope
-   and out of scope, and every symbol of the group has a type in it. *)
+(* The environment made passes [typing_env_well_formed], with its
+   variables in scope and out of scope, and every symbol of the group has
+   a type in it. *)
 Definition example_group_well_formed_statement : Prop :=
   let after := add_static_bindings example_pair_env example_group in
   typing_env_well_formed after = true

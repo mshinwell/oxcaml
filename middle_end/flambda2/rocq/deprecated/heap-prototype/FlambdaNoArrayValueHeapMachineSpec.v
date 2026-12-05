@@ -25,10 +25,32 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* The statements of FlambdaNoArrayValueSpec.v about the prototype of the
-   heap (FlambdaHeapMachineSpec.v), moved here with their text unchanged.
-   The README of heap/, section "FlambdaNoArrayValueSpec.v", gives the
-   account of them. *)
+(* This file states what holds no array value in the prototype heap machine.
+
+   The prototype is [heap_step] (FlambdaHeapMachineSpec.v), a machine of its
+   own that runs the primitives of the heap and whose exit carries an
+   [outcome]: the values, the static environment and the heap. An array
+   value is a [Value_immutable_array], which only the primitive
+   [Make_immutable_array] makes. A state is free of arrays
+   ([state_free_of_arrays], FlambdaNoArrayValueSpec.v) when nothing it holds
+   has an array value in it and [Make_immutable_array] occurs nowhere in
+   its expression, saved handlers or statically bound code. The file
+   defines and states:
+   - [heap_state_free_of_arrays] and [outcome_no_array_value]: a state free
+     of arrays, and an outcome that holds no array value;
+   - a step and a run keep a state free of arrays, and what it exits with
+     holds no array value; renaming a state does not change whether it is
+     free of arrays, as FlambdaNoArrayValueSpec.v states for [step];
+   - [heap_expr_refines_free_of_arrays], the refinement of the prototype
+     restricted to source states free of arrays, which commutes with
+     renaming, and under which some unused [Let] cannot be removed;
+   - two outcomes that hold no array value are related at exit
+     ([outcome_related]) exactly when a correspondence between their
+     locations and values that relates only values holding none relates
+     them.
+   The README.md of middle_end/flambda2/rocq/ explains the terms renaming
+   and commutes with renaming. Section "FlambdaNoArrayValueSpec.v" of
+   heap/README.md gives the account of this file and of that one. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
@@ -45,12 +67,13 @@ Import ListNotations.
 (* A state free of arrays                                                   *)
 (* ======================================================================== *)
 
-(* The same of a state of the machine with a heap. *)
+(* A state of the prototype is free of arrays when the state of [step]
+   that [forget_heap] gives, with the same heap, is. *)
 Definition heap_state_free_of_arrays (s : heap_state) : Prop :=
   state_free_of_arrays (forget_heap s).
 
-(* What a state of that machine leaves with holds no array value: the
-   values, and the memory they point into. *)
+(* An outcome holds no array value if its values, static environment and
+   heap contain none. *)
 Definition outcome_no_array_value (o : outcome) : Prop :=
   (∀ v : value, v ∈ outcome_values o -> no_array_value v = true)
   ∧ statics_no_array_value (outcome_statics o)
@@ -60,13 +83,16 @@ Definition outcome_no_array_value (o : outcome) : Prop :=
 (* Invariance                                                               *)
 (* ======================================================================== *)
 
-(* The same of the machine with a heap. *)
+(* From a state free of arrays, any next state is free of arrays and any
+   exit outcome holds no array value. *)
 Definition heap_step_free_of_arrays_statement : Prop :=
   ∀ s : heap_state,
     heap_state_free_of_arrays s ->
     match heap_step s with
     | Heap_step s' => heap_state_free_of_arrays s'
     | Heap_exit _ o => outcome_no_array_value o
+    (* CR-someday mshinwell: [heap_step] may be undefined at a state free of
+       arrays, and this arm then concludes [True]. *)
     | Heap_undefined => True
     end.
 
@@ -76,6 +102,8 @@ Definition heap_run_free_of_arrays_statement : Prop :=
     match heap_run n s with
     | Heap_step s' => heap_state_free_of_arrays s'
     | Heap_exit _ o => outcome_no_array_value o
+    (* CR-someday mshinwell: [heap_run] may reach an undefined step from a
+       state free of arrays, and this arm then concludes [True]. *)
     | Heap_undefined => True
     end.
 
@@ -84,22 +112,9 @@ Definition heap_state_free_of_arrays_renamed_statement : Prop :=
     heap_state_free_of_arrays (rename_heap_state r s)
     <-> heap_state_free_of_arrays s.
 
-(* FlambdaHeapMachineSpec.heap_expr_refines restricted to the closed
-   whole source states that are free of arrays. The condition is on the
-   source expression with its environments and its memory, so it has
-   [makes_array source = false] in it: of a source that makes an
-   array it holds of no state, so such a source is refined by every
-   target in this sense, and that tells nothing. The condition says
-   nothing of the target. The refinement is [heap_refines] as this
-   tree has it. That, for a source and a target in neither of
-   which the primitive that makes an array occurs, this is the
-   refinement of expressions that there was before the array value
-   is no statement of this file: it rests on the statements of this
-   file (a step keeps the condition; of a value that is not an array
-   value [array_of] answers as it did; outcomes that hold no array
-   value are related among the values that hold none) and on a
-   reading of what changed in the rules of the machine, which
-   status/P1.md has. *)
+(* FlambdaHeapMachineSpec.heap_expr_refines at the closed source states
+   that are free of arrays. The target need not be free of arrays, and every
+   target refines in this sense a source that makes an array. *)
 Definition heap_expr_refines_free_of_arrays (source target : expr) : Prop :=
   ∀ (vars : env) (conts : cont_env) (statics : static_env) (h : heap),
     state_closed (Heap_state source vars conts statics h) ->
@@ -107,20 +122,17 @@ Definition heap_expr_refines_free_of_arrays (source target : expr) : Prop :=
     heap_refines (Heap_state source vars conts statics h)
       (Heap_state target vars conts statics h).
 
-(* It commutes with renaming, as [heap_expr_refines] does. *)
+(* [heap_expr_refines_free_of_arrays] commutes with renaming, as
+   [heap_expr_refines] does (FlambdaHeapEquivarianceSpec.v). *)
 Definition heap_expr_refines_free_of_arrays_equivariant_statement : Prop :=
   ∀ (r : renaming) (source target : expr),
     heap_expr_refines_free_of_arrays source target ->
     heap_expr_refines_free_of_arrays (rename_expr r source)
       (rename_expr r target).
 
-(* There is a [Let] of a variable that is not used whose removal is no
-   refinement, in this restricted sense: the term makes no array, and
-   the removal is refuted under a state that is free of arrays.
-   FlambdaHeapMachineSpec.delete_write_wrong_statement, which is of
-   [heap_expr_refines], does not say so much: its term may make an
-   array, and the state that refutes the refinement may hold an array
-   value. *)
+(* FlambdaHeapMachineSpec.delete_write_wrong_statement for the restricted
+   refinement: some [Let] of a primitive, whose variable the body does not
+   use, cannot be removed, and the state that shows it is free of arrays. *)
 Definition delete_write_wrong_free_of_arrays_statement : Prop :=
   ∃ (x : variable) (x_kind : flambda_kind) (p : prim) (args : list simple)
     (body : expr),
@@ -132,9 +144,9 @@ Definition delete_write_wrong_free_of_arrays_statement : Prop :=
 (* The relation of the machine with a heap                                  *)
 (* ======================================================================== *)
 
-(* A rule that relates two values that hold no array value, under
-   static environments that hold none, relates them through values
-   that hold none: every pair that the rule hands to [R] is such. *)
+(* Under static environments that hold no array value, if [value_step]
+   relates two values that hold none, it relates them with [R] cut down to
+   the pairs of values that hold none. *)
 Definition value_step_no_array_value_statement : Prop :=
   ∀ (poison_refines : bool) (r : correspondence)
     (statics statics' : static_env) (R : value -> value -> Prop)
@@ -149,14 +161,14 @@ Definition value_step_no_array_value_statement : Prop :=
          R w w' ∧ no_array_value w = true ∧ no_array_value w' = true)
       v v'.
 
-(* A correspondence that relates no value in which there is an array
-   value. *)
+(* A correspondence whose related values hold no array value. *)
 Definition corr_no_array_value (r : correspondence) : Prop :=
   ∀ v v' : value,
     corr_values r v v' ->
     no_array_value v = true ∧ no_array_value v' = true.
 
-(* A correspondence cut down to the values that hold no array value. *)
+(* A correspondence cut down to the pairs of values that hold no array
+   value, with the same locations. *)
 Definition restrict_to_no_array_value (r : correspondence)
     : correspondence :=
   Correspondence (corr_locations r)
@@ -165,9 +177,9 @@ Definition restrict_to_no_array_value (r : correspondence)
        ∧ no_array_value v = true
        ∧ no_array_value v' = true).
 
-(* Between memories that hold no array value, a valid correspondence
-   cut down is valid, and it relates the values that hold none exactly
-   as the whole correspondence did. *)
+(* Under static environments and heaps that hold no array value, a valid
+   correspondence stays valid when it is cut down, and on values that hold
+   none [value_related] is the same under both. *)
 Definition value_related_restricted_statement : Prop :=
   ∀ (poison_refines : bool) (r : correspondence)
     (statics statics' : static_env) (h h' : heap),
@@ -186,7 +198,8 @@ Definition value_related_restricted_statement : Prop :=
                statics statics' v v').
 
 (* So two outcomes that hold no array value are related exactly when a
-   correspondence between values that hold none relates them. *)
+   valid correspondence that satisfies [corr_no_array_value] relates their
+   values. *)
 Definition outcome_related_no_array_value_statement : Prop :=
   ∀ (poison_refines : bool) (o o' : outcome),
     outcome_no_array_value o ->
