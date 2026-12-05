@@ -718,6 +718,8 @@ FLAMBDA2_TYPES := $(addprefix $(FLAMBDA2_DIR)/, \
   types/aliases/FlambdaEnvAliasesSetProofs.v \
   types/aliases/FlambdaEnvAliasesSetSpec.v \
   types/aliases/FlambdaEnvAliasesSpec.v \
+  types/aliases/FlambdaEnvAliasesStaticNamesProofs.v \
+  types/aliases/FlambdaEnvAliasesStaticNamesSpec.v \
   types/env/FlambdaEnvRelabelProofs.v \
   types/env/FlambdaEnvRelabelSpec.v \
   types/join/FlambdaEnvRenameJoinProofs.v \
@@ -729,6 +731,8 @@ FLAMBDA2_TYPES := $(addprefix $(FLAMBDA2_DIR)/, \
   types/meet/FlambdaEnvRenameMeetValuesProofs.v \
   types/env/FlambdaEnvRenameProofs.v \
   types/env/FlambdaEnvRenameSpec.v \
+  types/env/FlambdaEnvStaticNamesProofs.v \
+  types/env/FlambdaEnvStaticNamesSpec.v \
   types/meet/FlambdaExpandHead.v \
   types/meet/FlambdaExpandHeadProofs.v \
   types/meet/FlambdaExpandHeadSpec.v \
@@ -948,6 +952,8 @@ FLAMBDA2_TYPES := $(addprefix $(FLAMBDA2_DIR)/, \
   types/grammar/FlambdaTypeRelabelSpec.v \
   types/grammar/FlambdaTypeRenameProofs.v \
   types/grammar/FlambdaTypeRenameSpec.v \
+  types/grammar/FlambdaTypeStaticNamesProofs.v \
+  types/grammar/FlambdaTypeStaticNamesSpec.v \
   types/grammar/FlambdaTypeWellFormedProofs.v \
   types/grammar/FlambdaTypeWellFormedSpec.v \
   types/naive/FlambdaTypesAlphaProofs.v \
