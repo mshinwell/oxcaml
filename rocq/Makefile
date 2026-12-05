@@ -718,6 +718,8 @@ FLAMBDA2_TYPES := $(addprefix $(FLAMBDA2_DIR)/, \
   types/aliases/FlambdaEnvAliasesInvariantProofs.v \
   types/aliases/FlambdaEnvAliasesInvariantSpec.v \
   types/aliases/FlambdaEnvAliasesProofs.v \
+  types/aliases/FlambdaEnvAliasesRelabelAddProofs.v \
+  types/aliases/FlambdaEnvAliasesRelabelAddSpec.v \
   types/aliases/FlambdaEnvAliasesRelabelProofs.v \
   types/aliases/FlambdaEnvAliasesRelabelSpec.v \
   types/aliases/FlambdaEnvAliasesRenamingProofs.v \
@@ -728,6 +730,10 @@ FLAMBDA2_TYPES := $(addprefix $(FLAMBDA2_DIR)/, \
   types/aliases/FlambdaEnvAliasesSpec.v \
   types/aliases/FlambdaEnvAliasesStaticNamesProofs.v \
   types/aliases/FlambdaEnvAliasesStaticNamesSpec.v \
+  types/env/FlambdaEnvRelabelAliasProofs.v \
+  types/env/FlambdaEnvRelabelAliasSpec.v \
+  types/env/FlambdaEnvRelabelFunctionsProofs.v \
+  types/env/FlambdaEnvRelabelFunctionsSpec.v \
   types/env/FlambdaEnvRelabelProofs.v \
   types/env/FlambdaEnvRelabelSpec.v \
   types/join/FlambdaEnvRenameJoinProofs.v \
