@@ -264,7 +264,7 @@ Definition exits_admit_extra
    [let_cont_kept_rebuilt_statement] of FlambdaModelExitsSpec.v, but the
    rebuilt handler has, at their places, the parameters that the mask keeps
    and the extra parameters. The handler is rebuilt under [target], which
-   the exits of the body by [k] admit ([exits_admit_extra]). *)
+   the exits of the body by [k] allow ([exits_admit_extra]). *)
 Definition let_cont_extra_rebuilt_statement : Prop :=
   ∀ (good good' : Typing_env.t -> static_env -> env -> Prop)
     (tenv target : Typing_env.t) (after : answers) (k : continuation)

@@ -34,7 +34,7 @@
 
    The contract [join_result_admits_uses] includes the four conditions of
    [join_guarantees_on] (FlambdaModelJoinOnRunsSpec.v) that do not refer
-   to the analysis. It also requires the target to admit each use: for
+   to the analysis. It also requires the target to allow each use: for
    every valuation that strictly satisfies the use and the source and has
    the given run property, some valuation strictly satisfies the target
    and agrees with the first on every variable known to the use or the

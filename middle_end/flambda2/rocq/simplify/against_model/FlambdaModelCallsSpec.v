@@ -543,7 +543,7 @@ Definition results_start_bound_statement : Prop :=
     params_start good good tenv metadata params target ->
     results_start good tenv metadata target (map Var params).
 
-(* The exits of a call by any continuation admit [target] for a handler with
+(* The exits of a call by any continuation allow [target] for a handler with
    these parameters ([exits_admit]). *)
 Definition apply_exits_admit_statement : Prop :=
   ∀ (good good' : Typing_env.t -> static_env -> env -> Prop)

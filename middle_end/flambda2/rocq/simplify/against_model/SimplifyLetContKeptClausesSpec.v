@@ -61,7 +61,7 @@
    trace that satisfies the definitions of its trace file, and does not
    say that a trace exists. On this arm the join's answer does not say
    "a single inlinable use" and the handler is not an exception handler.
-   Every exit of the body by the continuation must admit the handler's
+   Every exit of the body by the continuation must allow the handler's
    environment [target] ([exits_admit]): with values that the handler
    accepts bound to its parameters, the exit starts the handler under
    [target]. README.md explains the terms reading, accumulator and Rocq

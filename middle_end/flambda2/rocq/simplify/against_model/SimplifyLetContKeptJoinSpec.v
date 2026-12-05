@@ -35,7 +35,7 @@
    start under [tenv], in range and with closed static code. If it exits by
    the continuation with values of the handler's kinds and subkinds, and they
    bind to the parameters in the starting variables, the resulting variables
-   and the exit's statics admit a start under [target]. Both starts are
+   and the exit's statics allow a start under [target]. Both starts are
    at the property [within_all good outers], for every list [outers] of
    well-formed outer typing environments, each paired with its variables, whose
    variables [tenv] binds ([outers_known]). README.md explains the terms model
@@ -44,7 +44,7 @@
    1. [params_defined_source_shown_statement]: an environment with the
       parameters defined is shown as the source of a join ([source_shown]).
    2. [join_of_uses_admits_statement] and its form with the uses reversed:
-      the exits admit a [target] that has [join_guarantees_on], the contract
+      the exits allow a [target] that has [join_guarantees_on], the contract
       of a join with an addendum on its analysis, which
       [types_join_guarantees_on_sound] (SimplifyTypesJoinGuaranteesOnSpec.v)
       proves of the n-way join under its premises, one of which,
