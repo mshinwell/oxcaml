@@ -26,25 +26,17 @@
  ******************************************************************************)
 
 
-(* The refinements relative to a typing environment are kept when a
-   term is replaced by a term that is the same up to bound names.
+(* Refinement relative to a typing environment is kept up to bound names.
 
-   This file is to be reviewed: the statements.
-
-   FlambdaTypingEnvRefinementSpec.expr_refines_under and
-   expr_equivalent_under are FlambdaSemanticsSpec.expr_refines and
-   expr_equivalent asked only under the environments that satisfy a
-   typing environment strictly. That condition does not read the term.
-   Two terms are the same up to bound names when
-   FlambdaAlphaSpec.alpha_equivalent relates them, and such terms are
-   equivalent under all environments
-   (FlambdaAlphaSpec.alpha_equivalent_sound_statement). So each
-   relation holds of a term where it holds of a variant of the term.
-   The statements have the two forms of nominal/FlambdaAlphaRefinesSpec.v:
-   [..._from_variant] replaces the first term and [..._from_target_variant] the
-   second. Nothing is asked of the typing environment: a variant may
-   bind a variable that the typing environment names.
-   The proofs are in FlambdaTypingEnvAlphaProofs.v. *)
+   [expr_refines_under] and [expr_equivalent_under] are [expr_refines] and
+   [expr_equivalent] asked only under the environments that satisfy a
+   typing environment strictly; FlambdaTypingEnvRefinementSpec.v defines
+   them. Strict satisfaction ([env_satisfies_strictly]) does not depend on
+   the term. Each relation holds of two terms wherever it holds with either
+   term replaced by a variant of it: a term that is the same up to bound
+   names. The README.md of middle_end/flambda2/rocq/ explains the terms
+   refinement, equivalent, satisfies and up to bound names. The proofs are
+   in FlambdaTypingEnvAlphaProofs.v. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -54,36 +46,33 @@ From OxCamlFlambda2Types Require Import FlambdaTypingEnv
   FlambdaTypingEnvRefinementSpec.
 Import ListNotations.
 
-(* Where [source] and [variant] are the same up to bound names and
-   [target] refines [variant] under the typing environment [tenv],
-   [target] refines [source] under [tenv]. *)
+(* If [variant] is a variant of [source] and [target] refines [variant]
+   under the typing environment [tenv], [target] refines [source] under
+   [tenv]. *)
 Definition expr_refines_under_from_variant_statement : Prop :=
   ∀ (tenv : Typing_env.t) (source variant target : expr),
     alpha_equivalent source variant ->
     expr_refines_under tenv variant target ->
     expr_refines_under tenv source target.
 
-(* Where [target] and [variant] are the same up to bound names and
-   [variant] refines [source] under [tenv], [target] refines [source]
-   under [tenv]. *)
+(* If [variant] is a variant of [target] and refines [source] under
+   [tenv], [target] refines [source] under [tenv]. *)
 Definition expr_refines_under_from_target_variant_statement : Prop :=
   ∀ (tenv : Typing_env.t) (source target variant : expr),
     alpha_equivalent target variant ->
     expr_refines_under tenv source variant ->
     expr_refines_under tenv source target.
 
-(* Where [e] and [variant] are the same up to bound names and [variant]
-   and [e'] are equivalent under [tenv], [e] and [e'] are equivalent
-   under [tenv]. *)
+(* If [variant] is a variant of [e] and is equivalent to [e'] under
+   [tenv], [e] and [e'] are equivalent under [tenv]. *)
 Definition expr_equivalent_under_from_variant_statement : Prop :=
   ∀ (tenv : Typing_env.t) (e variant e' : expr),
     alpha_equivalent e variant ->
     expr_equivalent_under tenv variant e' ->
     expr_equivalent_under tenv e e'.
 
-(* Where [e'] and [variant] are the same up to bound names and [e] and
-   [variant] are equivalent under [tenv], [e] and [e'] are equivalent
-   under [tenv]. *)
+(* If [variant] is a variant of [e'] and [e] is equivalent to it under
+   [tenv], [e] and [e'] are equivalent under [tenv]. *)
 Definition expr_equivalent_under_from_target_variant_statement : Prop :=
   ∀ (tenv : Typing_env.t) (e e' variant : expr),
     alpha_equivalent e' variant ->

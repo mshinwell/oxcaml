@@ -25,31 +25,20 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
+(* Three tests on pairs of terms respect alpha-equivalence in each argument.
 
-(* The comparisons of two terms give the same answer when a term is
-   replaced by a term that is the same up to bound names.
-
-   This file is to be reviewed: the statements.
-
-   Two terms are the same up to bound names when
-   FlambdaAlphaSpec.alpha_equivalent relates them. Three tests of the
-   model take two terms and answer [true] or [false]:
-   - FlambdaCompareSpec.expr_eqb, the comparison of two terms up to
-     their bound names, with no names paired at the start;
-   - FlambdaCompareOrderSpec.expr_says_at_least, the same comparison
-     in which the first term may state more of its parameters and of
-     the results of its code than the second;
-   - FlambdaGuardScopeSpec.scope_kept, which asks that the code of the
-     second term is closed and that its free names are among those of
-     the first.
-   Each has two statements: its answer is the same where the first
-   term is replaced by a variant ([..._from_variant]), and where the
-   second term is ([..._from_target_variant]). No statement asks that
-   code is closed or that binders are distinct. [expr_eqb] accepts
-   every two terms that are the same up to bound names, and other
-   pairs too (FlambdaCompareAlphaSpec.alpha_equivalent_accepted_statement
-   and expr_eqb_repeated_parameter_statement); the statements do not
-   need that it accepts no other pair.
+   The README.md of middle_end/flambda2/rocq/ explains alpha-equivalence and
+   closed code. The three tests answer [true] or [false]:
+   - [expr_eqb], the comparison of two terms up to their bound names, here
+     with no names paired at the start;
+   - [expr_says_at_least], the same comparison, except that the first term
+     may state more of its parameters and of the results of its code than
+     the second;
+   - [scope_kept], which asks that the code of the second term is closed and
+     that its free names are among those of the first.
+   Names ending in _from_variant_statement refer to replacement of the first
+   term. Names ending in _from_target_variant_statement refer to replacement
+   of the second.
    The proofs are in FlambdaAlphaCompareProofs.v. *)
 
 From Stdlib Require Import ZArith List Bool.
@@ -103,21 +92,17 @@ Definition expr_says_at_least_from_target_variant_statement : Prop :=
 (* The test of scope                                                        *)
 (* ======================================================================== *)
 
-(* [scope_kept e e'] reads of [e] its free variables and its free
-   continuations, as lists of which it asks only what is in them. Two
-   terms that are the same up to bound names have the same free names.
-   Where [e] and [variant] are the same up to bound names, the test
-   answers the same of [e] and [e'] as of [variant] and [e']. *)
+(* Replacing [e] by an alpha-equivalent term leaves [scope_kept e e']
+   unchanged: the test needs only the free variables and free continuations
+   of [e], and the replacement has the same ones. *)
 Definition scope_kept_from_variant_statement : Prop :=
   ∀ e variant e' : expr,
     alpha_equivalent e variant ->
     scope_kept e e' = scope_kept variant e'.
 
-(* [scope_kept e e'] reads of [e'] its free names so, and whether its
-   code is closed. Two terms that are the same up to bound names have
-   their code closed together. Where [e'] and [variant] are the same up
-   to bound names, the test answers the same of [e] and [e'] as of [e]
-   and [variant]. *)
+(* Replacing [e'] by an alpha-equivalent term leaves [scope_kept e e']
+   unchanged: both terms have the same free variables and free continuations,
+   and one has closed code if and only if the other does. *)
 Definition scope_kept_from_target_variant_statement : Prop :=
   ∀ e e' variant : expr,
     alpha_equivalent e' variant ->

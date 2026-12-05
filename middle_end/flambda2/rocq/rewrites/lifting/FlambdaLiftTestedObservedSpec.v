@@ -28,29 +28,19 @@
 
 (* The four liftings with their tests, in the form under observers.
 
-   This file is to be reviewed: the statements.
-
-   Each of the four liftings of the validation makes two tests of the
-   text of the unit before it lifts (FlambdaLiftSpec.exits_plain_fine,
-   FlambdaHeapFreeSpec.free_of_heap_fine). FlambdaLiftObservedSpec.v has
-   each lifting without the two tests, and states it in the relation
-   FlambdaObserversSpec.refines_under_observers, from the unit to the
-   term lifted, at the empty list of value slots: for every
-   continuation environment of observers that may project any value
-   slot. Here:
-   - where a lifting with its tests gives a term, the lifting without
-     the tests gives the same term;
-   - so each lifting with its tests has the statement of its
-     counterpart, with the same premise: the term that it gives binds
-     no static name that the imports bind;
-   - FlambdaValidateSpec.with_lifting, which makes the four in turn and
-     leaves the term as it is where a lifting gives none, has the
-     statement in that relation where the test of the imports
-     FlambdaValidateImportsSpec.lifting_free_in passes.
-   [with_lifting] and FlambdaLiftObservedSpec.with_lifting_observed need
-   not give the same term: where a test of the text fails, the lifting
-   with its tests gives none, and its counterpart may still give one.
-   The proofs are in FlambdaLiftTestedObservedProofs.v. *)
+   Each of the four liftings of the validation tests the unit before it
+   lifts, with [exits_plain_fine] (FlambdaLiftSpec.v) and
+   [free_of_heap_fine] (FlambdaHeapFreeSpec.v). FlambdaLiftObservedSpec.v
+   states each lifting without the two tests in [refines_under_observers],
+   at the empty list of value slots: for observers that may project any
+   value slot. This file states that where a lifting with its tests gives
+   a term, the lifting without them gives the same term. So each lifting
+   with its tests has the refinement of its counterpart, if the result
+   binds no static name that the imports bind; and [with_lifting]
+   (FlambdaValidateSpec.v), which makes the four in turn, has the
+   refinement where [lifting_free_in] passes. The README.md of
+   middle_end/flambda2/rocq/ explains the term observer. The proofs are in
+   FlambdaLiftTestedObservedProofs.v. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -66,25 +56,25 @@ Import ListNotations.
 (* A lifting with its tests gives what its counterpart gives                *)
 (* ======================================================================== *)
 
-(* Where FlambdaLiftFromArmsSpec.lift_to_head_unit gives a term, the
-   lifting without the two tests gives the same term. *)
+(* Where [lift_to_head_unit] (FlambdaLiftFromArmsSpec.v) gives a term,
+   [lift_to_head_unit_observed] gives the same term. *)
 Definition lift_to_head_unit_gives_observed_statement : Prop :=
   ∀ (u : unit_interface) (lets : list (path * lift_to)) (e e' : expr),
     lift_to_head_unit u lets e = Some e' ->
     lift_to_head_unit_observed u lets e = Some e'.
 
-(* The same of FlambdaLiftFromCodeSpec.lift_from_code_unit. *)
+(* The same for [lift_from_code_unit] (FlambdaLiftFromCodeSpec.v). *)
 Definition lift_from_code_unit_gives_observed_statement : Prop :=
   ∀ (u : unit_interface) (K : lets_in_code) (e e' : expr),
     lift_from_code_unit u K e = Some e' ->
     lift_from_code_unit_observed u K e = Some e'.
 
-(* The same of FlambdaLiftSpec.lift_unit. *)
+(* The same for [lift_unit] (FlambdaLiftSpec.v). *)
 Definition lift_unit_gives_observed_statement : Prop :=
   ∀ (L : lifting) (e e' : expr),
     lift_unit L e = Some e' -> lift_unit_observed L e = Some e'.
 
-(* The same of FlambdaLiftAroundSpec.lift_around_unit. *)
+(* The same for [lift_around_unit] (FlambdaLiftAroundSpec.v). *)
 Definition lift_around_unit_gives_observed_statement : Prop :=
   ∀ (u : unit_interface) (lets : list (path * lift_to))
     (places : list (path * list path)) (e e' : expr),
@@ -95,11 +85,10 @@ Definition lift_around_unit_gives_observed_statement : Prop :=
 (* Each lifting with its tests, under observers                             *)
 (* ======================================================================== *)
 
-(* Where [lift_to_head_unit] gives a term [e'] that binds no static
-   name that the imports bind, [refines_under_observers] holds of [e]
-   and [e'], in that order, at the empty list of value slots, from the
-   static environment of the imports, the empty heap and the empty
-   read record. *)
+(* If [lift_to_head_unit] gives a term [e'] that binds no static name that
+   the imports bind, [refines_under_observers] holds from [e] to [e'], at
+   the empty list of value slots, from the static environment of the
+   imports, the empty heap and the empty read record. *)
 Definition lift_to_head_unit_refines_under_observers_statement : Prop :=
   ∀ (imports : list (symbol * import_class)) (u : unit_interface)
     (lets : list (path * lift_to)) (e e' : expr),
@@ -108,7 +97,7 @@ Definition lift_to_head_unit_refines_under_observers_statement : Prop :=
     refines_under_observers [] (imports_statics imports) empty_heap no_reads e
       e'.
 
-(* The same of [lift_from_code_unit]. *)
+(* The same for [lift_from_code_unit]. *)
 Definition lift_from_code_unit_refines_under_observers_statement : Prop :=
   ∀ (imports : list (symbol * import_class)) (u : unit_interface)
     (K : lets_in_code) (e e' : expr),
@@ -117,7 +106,7 @@ Definition lift_from_code_unit_refines_under_observers_statement : Prop :=
     refines_under_observers [] (imports_statics imports) empty_heap no_reads e
       e'.
 
-(* The same of [lift_unit]. *)
+(* The same for [lift_unit]. *)
 Definition lift_unit_refines_under_observers_statement : Prop :=
   ∀ (imports : list (symbol * import_class)) (L : lifting) (e e' : expr),
     lift_unit L e = Some e' ->
@@ -125,7 +114,7 @@ Definition lift_unit_refines_under_observers_statement : Prop :=
     refines_under_observers [] (imports_statics imports) empty_heap no_reads e
       e'.
 
-(* The same of [lift_around_unit]. *)
+(* The same for [lift_around_unit]. *)
 Definition lift_around_unit_refines_under_observers_statement : Prop :=
   ∀ (imports : list (symbol * import_class)) (u : unit_interface)
     (lets : list (path * lift_to)) (places : list (path * list path))
@@ -139,17 +128,12 @@ Definition lift_around_unit_refines_under_observers_statement : Prop :=
 (* The four in turn, with the tables and the copies                         *)
 (* ======================================================================== *)
 
-(* [with_lifting L e] makes the four liftings in turn, each of the
-   term before it; a lifting that gives none leaves that term. Then
-   FlambdaUnusedHeadStaticsSpec.add_head_tables tries the tables of the
-   guess, and FlambdaCopyCodeSpec.with_copies its copies of code.
-   [lifting_free_in] tests, against the imports, the term that each
-   lifting gives and, where the guess has tables, the names bound at
-   the head of what [add_head_tables] gives; it makes no test of the
-   copies. Where it passes, [refines_under_observers] holds of [e] and
-   [with_lifting L e], in that order, at the empty list of value
-   slots, from the static environment of the imports, the empty heap
-   and the empty read record. *)
+(* Where [lifting_free_in] passes, [refines_under_observers] holds from [e]
+   to [with_lifting L e], at the empty list of value slots, from the static
+   environment of the imports, the empty heap and the empty read record.
+   [lifting_free_in] tests against the imports the term that each lifting
+   gives and, where [L] has tables, the names bound at the head of what
+   [add_head_tables] gives; it makes no import check on the copies. *)
 Definition with_lifting_refines_under_observers_statement : Prop :=
   ∀ (imports : list (symbol * import_class)) (L : lifting) (e : expr),
     lifting_free_in (imports_statics imports) L e = true ->

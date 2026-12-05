@@ -25,31 +25,21 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* This file defines refinement and equivalence modulo a comparison of
-   exits, and states their laws.
+(* This file defines refinement and equivalence modulo a comparison of exits.
 
-   This file is to be reviewed: the three properties of a relation
-   between worlds, [expr_refines_world], [equivalent_world],
-   [expr_equivalent_world], [exit_comparison] and its three properties,
-   [exits_equal], [worlds_modulo], the four relations modulo a
-   comparison, [unit_refines_modulo], and the statements.
-
-   A world is what a run leaves at an exit, and [refines_world R] is
-   refinement with the worlds of two exits related by [R]
-   (FlambdaExitWorldSpec.v). In this order, this file has:
+   The README.md of middle_end/flambda2/rocq/ explains the terms world of an
+   exit, refinement and equivalence. [refines_world R] is refinement with
+   the worlds of two exits related by [R]. In this order, the file has:
    - the equivalence at [R], and both relations for two expressions;
    - a comparison of the values and the heaps of two exits, the relation
      between worlds that it gives ([worlds_modulo]), and the refinement
      and the equivalence at that relation;
-   - statements that FlambdaSemanticsSpec.refines, the relations of
-     FlambdaRefinesModuloRenamingSpec.v and the refinements of
-     FlambdaUpToLocationsSpec.v are the relations at three comparisons;
+   - statements that [refines], the relations modulo a renaming of
+     locations and the refinements up to locations are the relations at
+     three comparisons;
    - the laws of the refinement, of the equivalence and of one step, for
      every [R], with the properties of [R] that a law needs as premises;
-   - the refinement of two units modulo a comparison.
-
-   FlambdaContextModuloSpec.v states that a context keeps the refinement
-   modulo a comparison. The proofs are in FlambdaRefinesModuloProofs.v. *)
+   - the refinement of two units modulo a comparison. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
@@ -64,30 +54,20 @@ Import ListNotations.
 (* The relations, with the worlds of two exits related                      *)
 (* ======================================================================== *)
 
-(* The next three definitions are three properties that a relation [R]
-   between worlds may have. [R] is reflexive when it relates every world
-   to itself. *)
+(* The next three definitions are properties that a relation [R] between
+   worlds may have. *)
 Definition worlds_reflexive (R : exit_world -> exit_world -> Prop) : Prop :=
   ∀ w : exit_world, R w w.
 
-(* [R] is symmetric when two worlds that it relates are related in the
-   other order too. *)
 Definition worlds_symmetric (R : exit_world -> exit_world -> Prop) : Prop :=
   ∀ w w' : exit_world, R w w' -> R w' w.
 
-(* [R] is transitive when it relates a first world to a third where it
-   relates the first to a second and the second to the third. *)
 Definition worlds_transitive (R : exit_world -> exit_world -> Prop) : Prop :=
   ∀ w1 w2 w3 : exit_world, R w1 w2 -> R w2 w3 -> R w1 w3.
 
-(* The target expression refines the source expression, with the worlds
-   of two exits related by [R]. The two expressions run from the same
-   environments, static environment, heap and read record, and the state
-   of the target refines the state of the source
-   (FlambdaExitWorldSpec.refines_world). The definition asks this from
-   every such state whose heap binds every location that the state holds
-   (FlambdaLocationsMachineSpec.state_locations_bound). That condition
-   does not depend on the expression. *)
+(* From the same environments, heap and read record, the target state
+   refines the source state by [refines_world R], where the source state
+   passes [state_locations_bound], which does not depend on the expression. *)
 Definition expr_refines_world (R : exit_world -> exit_world -> Prop)
     (source target : expr) : Prop :=
   ∀ (vars : env) (conts : cont_env) (statics : static_env) (hp : heap)
@@ -96,15 +76,9 @@ Definition expr_refines_world (R : exit_world -> exit_world -> Prop)
     refines_world R (State source vars conts statics hp rd)
       (State target vars conts statics hp rd).
 
-(* Two states are equivalent, with the worlds of two exits related by
-   [R]. This is FlambdaSemanticsSpec.equivalent with [R] where that
-   definition asks for the same exit. The first state goes wrong exactly
-   when the second does, and diverges exactly when the second does. For
-   every world that the first state leaves at an exit, the second state
-   leaves a world that [R] relates to it. For every world that the
-   second state leaves, the first state leaves a world that [R] relates
-   to it. In both, the world of the first state is the first argument
-   of [R]. *)
+(* Two states are equivalent at [R]: this is [equivalent] with the worlds
+   of two exits related by [R] in place of the same exit. The world of the
+   first state is always the first argument of [R]. *)
 Definition equivalent_world (R : exit_world -> exit_world -> Prop)
     (s s' : state) : Prop :=
   (behaves s Goes_wrong <-> behaves s' Goes_wrong)
@@ -114,10 +88,8 @@ Definition equivalent_world (R : exit_world -> exit_world -> Prop)
   ∧ (∀ w' : exit_world,
       exits_world s' w' -> ∃ w : exit_world, exits_world s w ∧ R w w').
 
-(* Two expressions are equivalent, with the worlds of two exits related
-   by [R]. Their two states are equivalent from the same environments,
-   static environment, heap and read record, where the heap binds every
-   location that the state holds. *)
+(* From the same environments, heap and read record, the two states are
+   equivalent at [R], where the first passes [state_locations_bound]. *)
 Definition expr_equivalent_world (R : exit_world -> exit_world -> Prop)
     (e e' : expr) : Prop :=
   ∀ (vars : env) (conts : cont_env) (statics : static_env) (hp : heap)
@@ -135,8 +107,8 @@ Definition expr_equivalent_world (R : exit_world -> exit_world -> Prop)
 Definition exit_comparison : Type :=
       list value -> heap -> list value -> heap -> Prop.
 
-(* The next three definitions are the same three properties for a
-   comparison [E]: reflexive, symmetric and transitive. *)
+(* The next three definitions are the same properties for a comparison
+   [E]. *)
 Definition comparison_reflexive (E : exit_comparison) : Prop :=
   ∀ (vs : list value) (hp : heap), E vs hp vs hp.
 
@@ -150,23 +122,21 @@ Definition comparison_transitive (E : exit_comparison) : Prop :=
     E vs1 hp1 vs2 hp2 -> E vs2 hp2 vs3 hp3 -> E vs1 hp1 vs3 hp3.
 
 (* This comparison asks for the same values and the same heap. With the
-   same continuation, which [worlds_modulo] asks for, it is the
-   comparison that [refines] makes of two exits. *)
+   same continuation, which [worlds_modulo] asks for, it is how [refines]
+   compares two exits. *)
 Definition exits_equal : exit_comparison :=
   fun (vs : list value) (hp : heap) (vs' : list value) (hp' : heap) =>
     vs = vs' ∧ hp = hp'.
 
-(* This is the relation between worlds that a comparison [E] gives. The
-   two worlds have the same continuation, and [E] relates the values and
-   the heap of the first to the values and the heap of the second. The
-   static environments and the read records are not compared. *)
+(* The two worlds have the same continuation, and [E] relates their values
+   and heaps. Nothing else is compared: a symbol among the values is not
+   followed to what the static environment binds it to. *)
 Definition worlds_modulo (E : exit_comparison) (w w' : exit_world) : Prop :=
   exit_cont w = exit_cont w'
   ∧ E (exit_values w) (exit_heap w) (exit_values w') (exit_heap w').
 
 (* The next four definitions are the refinement and the equivalence, of
-   two states and of two expressions, at the relation between worlds
-   that [E] gives. *)
+   two states and of two expressions, at [worlds_modulo E]. *)
 Definition refines_modulo (E : exit_comparison) : state -> state -> Prop :=
   refines_world (worlds_modulo E).
 
@@ -180,10 +150,9 @@ Definition expr_equivalent_modulo (E : exit_comparison)
     : expr -> expr -> Prop :=
   expr_equivalent_world (worlds_modulo E).
 
-(* [worlds_modulo E] is reflexive where [E] is, symmetric where [E] is,
-   and transitive where [E] is. Where [E] is reflexive, [worlds_modulo E]
-   relates every two worlds that have the same continuation, values and
-   heap (FlambdaExitWorldSpec.same_exit). *)
+(* [worlds_modulo E] is reflexive, symmetric or transitive where [E] is.
+   Where [E] is reflexive, [worlds_modulo E] relates every two worlds that
+   [same_exit] relates. *)
 Definition worlds_modulo_properties_statement : Prop :=
   ∀ E : exit_comparison,
     (comparison_reflexive E -> worlds_reflexive (worlds_modulo E))
@@ -197,8 +166,7 @@ Definition worlds_modulo_properties_statement : Prop :=
 (* ======================================================================== *)
 
 (* At [exits_equal], the refinement of two states holds exactly when
-   [refines] does, and their equivalence holds exactly when
-   FlambdaSemanticsSpec.equivalent does. *)
+   [refines] does, and their equivalence exactly when [equivalent] does. *)
 Definition refines_modulo_equal_statement : Prop :=
   ∀ source target : state,
     refines_modulo exits_equal source target <-> refines source target.
@@ -206,9 +174,9 @@ Definition refines_modulo_equal_statement : Prop :=
 Definition equivalent_modulo_equal_statement : Prop :=
   ∀ s s' : state, equivalent_modulo exits_equal s s' <-> equivalent s s'.
 
-(* At FlambdaRefinesModuloRenamingSpec.exits_modulo_renaming, each of
-   the four relations holds exactly when the relation of that file
-   does. *)
+(* At [exits_modulo_renaming], each of the four relations holds exactly
+   when the matching relation modulo a renaming of locations does, for
+   example [refines_modulo_renaming]. *)
 Definition refines_modulo_renaming_modulo_statement : Prop :=
   ∀ source target : state,
     refines_modulo exits_modulo_renaming source target
@@ -229,8 +197,8 @@ Definition expr_equivalent_modulo_renaming_modulo_statement : Prop :=
     expr_equivalent_modulo exits_modulo_renaming e e'
     <-> expr_equivalent_modulo_renaming e e'.
 
-(* At FlambdaUpToLocationsSpec.exits_up_to_locations, each of the two
-   refinements holds exactly when the refinement of that file does. *)
+(* At [exits_up_to_locations], each of the two refinements holds exactly
+   when the matching refinement up to locations does. *)
 Definition refines_up_to_locations_modulo_statement : Prop :=
   ∀ source target : state,
     refines_modulo exits_up_to_locations source target
@@ -264,9 +232,7 @@ Definition refines_world_refl_statement : Prop :=
     worlds_reflexive R -> refines_world R s s.
 
 (* Where [R] is transitive, two refinements at [R] compose to a
-   refinement at [R]. FlambdaExitWorldSpec.refines_world_trans_statement
-   composes two refinements at two relations, to a refinement at the
-   composite of the two. *)
+   refinement at [R]. *)
 Definition refines_world_transitive_statement : Prop :=
   ∀ (R : exit_world -> exit_world -> Prop) (s1 s2 s3 : state),
     worlds_transitive R ->
@@ -284,13 +250,9 @@ Definition expr_refines_world_trans_statement : Prop :=
     expr_refines_world R e2 e3 ->
     expr_refines_world R e1 e3.
 
-(* Take a relation [R] that relates every two worlds with the same
-   continuation, values and heap ([same_exit]). Where the target refines
-   the source by [refines], it refines it at [R]. The second statement
-   is the same for two expressions. Its premise is
-   FlambdaSemanticsSpec.expr_refines, which is asked from every state.
-   Its conclusion is asked from the states whose heaps bind every
-   location that they hold. *)
+(* Where [R] relates every two worlds that [same_exit] relates, a target
+   that refines the source by [refines] refines it at [R]. The second
+   statement is the same for two expressions. *)
 Definition refines_world_of_refines_statement : Prop :=
   ∀ (R : exit_world -> exit_world -> Prop) (source target : state),
     (∀ w w' : exit_world, same_exit w w' -> R w w') ->
@@ -322,25 +284,22 @@ Definition equivalent_world_trans_statement : Prop :=
     equivalent_world R s2 s3 ->
     equivalent_world R s1 s3.
 
-(* Where [R] relates every two worlds with the same continuation, values
-   and heap, two states that are equivalent by
-   FlambdaSemanticsSpec.equivalent are equivalent at [R]. *)
+(* Where [R] relates every two worlds that [same_exit] relates, two states
+   that are equivalent by [equivalent] are equivalent at [R]. *)
 Definition equivalent_world_of_equivalent_statement : Prop :=
   ∀ (R : exit_world -> exit_world -> Prop) (s s' : state),
     (∀ w w' : exit_world, same_exit w w' -> R w w') ->
     equivalent s s' -> equivalent_world R s s'.
 
-(* Take two states that are equivalent at [R]. The second refines the
-   first at [R]. Where [R] is symmetric, the first refines the second at
-   [R] as well. *)
+(* If two states are equivalent at [R], the second refines the first at
+   [R], and, where [R] is symmetric, the first refines the second. *)
 Definition equivalent_world_refines_statement : Prop :=
   ∀ (R : exit_world -> exit_world -> Prop) (s s' : state),
     equivalent_world R s s' ->
     refines_world R s s' ∧ (worlds_symmetric R -> refines_world R s' s).
 
-(* Where the second of two states refines the first at [R], and the
-   first refines the second at [R], the two states are equivalent at
-   [R]. This holds for every [R]. *)
+(* If each of two states refines the other at [R], the two are equivalent
+   at [R]. *)
 Definition refines_world_antisymmetric_statement : Prop :=
   ∀ (R : exit_world -> exit_world -> Prop) (s s' : state),
     refines_world R s s' -> refines_world R s' s -> equivalent_world R s s'.
@@ -357,8 +316,7 @@ Definition step_equivalent_world_statement : Prop :=
 
 (* Where the source steps to a state, the target refines the source
    exactly when it refines that state. Where the target steps to a
-   state, the target refines the source exactly when that state does.
-   Both statements hold for every [R]. *)
+   state, the target refines the source exactly when that state does. *)
 Definition refines_world_source_steps_statement : Prop :=
   ∀ (R : exit_world -> exit_world -> Prop) (source source' target : state),
     step source = Step source' ->
@@ -369,8 +327,7 @@ Definition refines_world_target_steps_statement : Prop :=
     step target = Step target' ->
     (refines_world R source target <-> refines_world R source target').
 
-(* Where the source goes wrong, every target refines it, at every
-   [R]. *)
+(* Every target refines a source that goes wrong, at every [R]. *)
 Definition goes_wrong_refines_world_statement : Prop :=
   ∀ (R : exit_world -> exit_world -> Prop) (source target : state),
     behaves source Goes_wrong -> refines_world R source target.
@@ -379,15 +336,9 @@ Definition goes_wrong_refines_world_statement : Prop :=
 (* Two units                                                                *)
 (* ======================================================================== *)
 
-(* This is FlambdaImportsSpec.unit_refines with the refinement modulo
-   [E]. The source and the target are each run on their own, from the
-   static environment of one list of imported symbols with their
-   classes, with no variable and no continuation bound, the empty heap
-   and no reads. The target refines the source modulo [E] from these
-   two states. As [unit_refines], the definition compares the
-   continuations, the values and the heaps of two exits. Where a value
-   of an exit is a symbol, it does not compare what the two static
-   environments bind the symbol to. *)
+(* [unit_refines] with the refinement modulo [E]: each unit runs on its
+   own from the same imports, and the target refines the source modulo
+   [E]. *)
 (* CR-someday mshinwell: What a statement of a whole unit is to conclude
    where a pass deletes cells that nothing reaches is not decided
    (decision D40). *)
@@ -414,9 +365,9 @@ Definition unit_refines_modulo_equal_statement : Prop :=
     unit_refines_modulo exits_equal imports source target
     <-> unit_refines imports source target.
 
-(* At FlambdaRefinesModuloRenamingSpec.exits_modulo_renaming, the
-   refinement of two units holds exactly when the second unit refines
-   the first modulo a renaming of locations, each run on its own. *)
+(* At [exits_modulo_renaming], the refinement of two units holds exactly
+   when the second refines the first by [refines_modulo_renaming], each run
+   on its own from the imports. *)
 Definition unit_refines_modulo_renaming_statement : Prop :=
   ∀ (imports : list (symbol * import_class)) (source target : expr),
     unit_refines_modulo exits_modulo_renaming imports source target

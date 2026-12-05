@@ -26,24 +26,19 @@
  ******************************************************************************)
 
 
-(* The refinements relative to a typing environment of the naive types
-   are kept when a term is replaced by a term that is the same up to
-   bound names.
+(* [expr_refines_in] and [expr_equivalent_in] hold up to bound names.
 
-   This file is to be reviewed: the statements.
-
-   FlambdaTypesSpec.expr_refines_in and expr_equivalent_in are
-   FlambdaSemanticsSpec.expr_refines and expr_equivalent asked only
-   under the environments of values that a typing environment
-   describes. That condition does not read the term. Two terms are the
-   same up to bound names when FlambdaAlphaSpec.alpha_equivalent
+   These relations (FlambdaTypesSpec.v) ask [expr_refines] and
+   [expr_equivalent] only under the environments of values that satisfy a
+   typing environment of the naive types ([env_satisfies]). Two terms are
+   the same up to bound names when [alpha_equivalent] (FlambdaAlphaSpec.v)
    relates them, and such terms are equivalent under all environments
-   (FlambdaAlphaSpec.alpha_equivalent_sound_statement). So each
-   relation holds of a term where it holds of a variant of the term.
-   The statements have the two forms of nominal/FlambdaAlphaRefinesSpec.v:
-   [..._from_variant] replaces the first term and [..._from_target_variant] the
-   second. Nothing is asked of the typing environment.
-   The proofs are in FlambdaTypesAlphaProofs.v. *)
+   ([alpha_equivalent_sound_statement]). As in
+   nominal/FlambdaAlphaRefinesSpec.v, for each relation one statement
+   replaces the first term by a term that is the same up to bound names, and
+   the other replaces the second. The README.md of middle_end/flambda2/rocq/
+   explains the terms refinement, equivalent and up to bound names. The
+   proofs are in FlambdaTypesAlphaProofs.v. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.

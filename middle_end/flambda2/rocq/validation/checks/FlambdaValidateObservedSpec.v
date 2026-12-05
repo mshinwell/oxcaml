@@ -26,44 +26,26 @@
  ******************************************************************************)
 
 
-(* A verdict of the validation that is accepted gives the relation of
-   the observers between the two units.
+(* An accepted verdict of the validation gives the relation of observers.
 
-   This file is to be reviewed: the statements.
+   For [validate_unit] and for [validate_unit_knowing], the statements here
+   conclude the two forms of the relation of observers of
+   FlambdaObserversSpec.v, from the term before to the term after:
+   - [refines_under_observers]: for every continuation environment of
+     observers, [observed_refines] relates the two runs from that
+     environment.
+   - [refines_world] at [worlds_observed]: each term is run on its own.
+     These statements assume that the code of both terms is closed.
+   [slots] is the list of value slots that the validation is given to
+   remove; an observer projects none of them, whether or not the validation
+   removes them. Both forms are stated from the imports, under the test
+   [verdict_holds_from] or [verdict_knowing_holds_from]
+   (FlambdaValidateImportsSpec.v), and the form at the worlds is also stated
+   from the empty static environment.
 
-   The statements of soundness of FlambdaValidateSpec.validate_unit and
-   of FlambdaValidateKnowingSpec.validate_unit_knowing conclude
-   FlambdaSemanticsSpec.refines of the two units: at an exit of the
-   unit before, the unit after exits by the same continuation with
-   equal values and an equal heap, and what a symbol is bound to is not
-   compared. The statements here conclude the relation of the
-   observers, in the two forms of FlambdaValidateRelatedSpec.v.
-
-   The relation goes from the unit before to the unit after. An
-   observer of the value slots [slots] (FlambdaObserversSpec.observer)
-   is a way out, or a handler with no variable, no continuation and no
-   recursive handler kept with it, whose body has no [Let_static],
-   names no symbol and no code id, and projects none of [slots].
-   [slots] is the list that the check is given of value slots to
-   remove; an observer projects none of them, whether the check
-   removes them or not.
-   - Under observers (FlambdaObserversSpec.refines_under_observers):
-     for every continuation environment whose entries are observers of
-     [slots], the two units are run with that one environment, and
-     FlambdaObserversSpec.observed_refines relates the run of the unit
-     before to the run of the unit after. Where the first goes wrong,
-     nothing is asked of the second.
-   - At the worlds (FlambdaExitWorldSpec.refines_world at
-     FlambdaObserversSpec.worlds_observed): each unit is run on its
-     own. Where the unit before exits, the unit after exits by the
-     same continuation, and for every observer of [slots], applied to
-     each exit under its own static environment and heap,
-     [observed_refines] relates the first result to the second. Where
-     the unit before diverges, the unit after neither exits nor goes
-     wrong. Where the unit before goes wrong, nothing is asked. This
-     form asks that the code of the two units is closed
-     (FlambdaBindersSpec.code_closed).
-   The proofs are in FlambdaValidateObservedProofs.v. *)
+   The README.md of middle_end/flambda2/rocq/ explains the terms used here,
+   including observer, verdict and run on its own. The proofs are in
+   FlambdaValidateObservedProofs.v. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -78,13 +60,9 @@ Import ListNotations.
 (* [validate_unit]                                                          *)
 (* ======================================================================== *)
 
-(* Take a verdict of [validate_unit] that the test of the imports
-   FlambdaValidateImportsSpec.verdict_holds_from accepts at the static
-   environment of the imports; the test accepts no [Not_validated].
-   From the static environment of the imports, the empty heap and the
-   empty read record, [refines_under_observers] at [slots] holds of the
-   unit before and the unit after. The statement has no premise that
-   code is closed. *)
+(* The imports test [verdict_holds_from] rejects [Not_validated]. Where it
+   accepts the verdict of [validate_unit], [refines_under_observers] holds at
+   [slots] from the imports, the empty heap and the empty read record. *)
 Definition validate_unit_under_observers_statement : Prop :=
   ∀ (imports : list (symbol * import_class))
     (rounds : nat) (unused : dropped)
@@ -97,11 +75,9 @@ Definition validate_unit_under_observers_statement : Prop :=
     refines_under_observers slots (imports_statics imports) empty_heap
       no_reads before after.
 
-(* The same at the worlds: where, besides, the code of the two units is
-   closed, the unit after refines the unit before with the worlds of
-   two exits related by FlambdaObserversSpec.worlds_observed at
-   [slots], each unit run on its own from the static environment of the
-   imports. *)
+(* With the same imports test and closed code in both terms, the term after
+   refines the term before at the worlds: [refines_world] at
+   [worlds_observed], each term run on its own from the imports. *)
 Definition validate_unit_observed_statement : Prop :=
   ∀ (imports : list (symbol * import_class))
     (rounds : nat) (unused : dropped)
@@ -111,18 +87,18 @@ Definition validate_unit_observed_statement : Prop :=
       Ls kept before after
       (validate_unit rounds unused slots G Ls kept before after)
     = true ->
+    (* CR-someday mshinwell: The [code_closed] premises here and in the other
+       three statements at the worlds leave out terms whose code is not
+       closed. *)
     code_closed before = true ->
     code_closed after = true ->
     refines_world (worlds_observed slots)
       (State before [] [] (imports_statics imports) empty_heap no_reads)
       (State after [] [] (imports_statics imports) empty_heap no_reads).
 
-(* The counterpart of FlambdaValidateSpec.validate_unit_sound_statement,
-   with nothing imported and no test of imports. Where [validate_unit]
-   does not answer [Not_validated] and the code of the two units is
-   closed, the unit after refines the unit before with the worlds of
-   two exits related by [worlds_observed] at [slots], each unit run on
-   its own from the empty static environment. *)
+(* From the empty static environment, any verdict of [validate_unit] other
+   than [Not_validated] gives refinement at the worlds, where both terms have
+   closed code. *)
 Definition validate_unit_observed_alone_statement : Prop :=
   ∀ (rounds : nat) (unused : dropped)
     (slots : list value_slot) (G : loopified) (Ls : list lifting)
@@ -139,13 +115,8 @@ Definition validate_unit_observed_alone_statement : Prop :=
 (* [validate_unit_knowing]                                                  *)
 (* ======================================================================== *)
 
-(* The three statements of the second asking, [validate_unit_knowing].
-   The two from the imports take its test of the imports,
-   FlambdaValidateImportsSpec.verdict_knowing_holds_from. The one from
-   the empty static environment asks that the verdict is not
-   [Not_validated]. The two at the worlds ask that the code of the two
-   units given is closed. The units of each conclusion are the two
-   units given, and not the terms that the function makes of them. *)
+(* The three statements for [validate_unit_knowing] conclude the same
+   relations. The two from the imports take [verdict_knowing_holds_from]. *)
 Definition validate_unit_knowing_under_observers_statement : Prop :=
   ∀ (imports : list (symbol * import_class))
     (rounds : nat) (unused : dropped)

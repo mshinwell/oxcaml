@@ -27,33 +27,25 @@
 
 (* The machine commutes with a renaming of symbols and of code ids.
 
-   This file is to be reviewed: [relabel_world_relation], and the
-   statements.
+   A renaming here is a [static_renaming]: a permutation of symbols and one
+   of code ids. It acts on a state ([relabel_state]) through its term, the
+   values of its variables, what its continuations stand for, its static
+   environment and its heap. The machine [step] copies symbols and code ids
+   and tests them only by equality: of two names, by membership in a list,
+   or by a lookup in the static environment. It makes none. So the step of
+   a renamed state is the step of the state, renamed.
 
-   FlambdaStaticNamesSpec.v has the action of a renaming of symbols and
-   of code ids (FlambdaStaticNamesSpec.static_renaming) on a state: on
-   its term, the values of its variables, what its continuations stand
-   for, its static environment and its heap. The machine
-   (FlambdaSemanticsSpec.step) may copy a symbol or a code id. Where it
-   tests which name it has, it tests it by equality: of two names, by
-   membership in a list, or by a lookup in the static environment. It
-   makes none. So a step of a state renamed is the step of the state,
-   renamed, by an equation, at every state and every renaming.
-
-   The statements are of the machine [step].
-
-   The equation of the step gives the same of a run, and equivalences
-   for a behaviour, for the world that a state leaves at an exit, and
-   for [refines] and [equivalent] of two states renamed by one
-   renaming; none of these has a premise. Two statements are of
-   FlambdaExitWorldSpec.refines_world at a relation [R] between worlds,
-   which takes the world of the source first and the world of the
-   target second. Where the target refines the source at [R], the
-   target renamed refines the source renamed at [R] renamed; and at
-   [R] itself, where the renaming keeps [R]. The last statement is of
-   one state and the state renamed: the state renamed refines the
-   state, with the world that the state leaves related to that world
-   renamed.
+   The statements are of the machine [step]. The equation of the step gives
+   that of a run, and equivalences for a behaviour, for the world that a
+   state leaves at an exit, and for [refines] and [equivalent] of two states
+   renamed by one renaming. Two statements are of [refines_world] at a
+   relation [R] between worlds: where the target refines the source at [R],
+   the target renamed refines the source renamed at [R] renamed, and at [R]
+   itself where the renaming keeps [R]. The last statement says that a
+   renamed state refines the state, with each world that the state leaves
+   related to that world renamed.
+   The README.md of middle_end/flambda2/rocq/ explains the machine,
+   refinement and the world of an exit.
    The proofs are in FlambdaStaticNamesMachineProofs.v. *)
 
 From Stdlib Require Import ZArith List Bool.
@@ -68,9 +60,9 @@ Import ListNotations.
 (* A continuation applied, a step and a run                                 *)
 (* ======================================================================== *)
 
-(* What a continuation stands for, applied to values under a static
-   environment, a heap and a read record: all renamed but the read
-   record, which holds no symbol and no code id. *)
+(* Applying what a continuation stands for to values, under a static
+   environment, a heap and a read record, commutes with the renaming. The
+   read record is not renamed: it holds no symbol and no code id. *)
 Definition apply_cont_value_relabelled_statement : Prop :=
   ∀ (r : static_renaming) (c : cont_value) (vs : list value)
     (statics : static_env) (hp : heap) (rd : read_record),
@@ -96,9 +88,8 @@ Definition behaves_relabelled_statement : Prop :=
   ∀ (r : static_renaming) (s : state) (b : behaviour),
     behaves (relabel_state r s) (relabel_behaviour r b) <-> behaves s b.
 
-(* What a step comes to has a behaviour
-   (FlambdaRunUnderSpec.step_result_behaves) exactly when the result
-   renamed has the behaviour renamed. *)
+(* A result of a step has a behaviour ([step_result_behaves]) exactly when
+   the result renamed has the behaviour renamed. *)
 Definition step_result_behaves_relabelled_statement : Prop :=
   ∀ (r : static_renaming) (result : step_result) (b : behaviour),
     step_result_behaves (relabel_step_result r result) (relabel_behaviour r b)
@@ -115,8 +106,8 @@ Definition exits_world_relabelled_statement : Prop :=
 (* Two states, both renamed                                                 *)
 (* ======================================================================== *)
 
-(* FlambdaSemanticsSpec.refines and [equivalent] hold of two states
-   exactly when they hold of the two renamed by one renaming. *)
+(* [refines] and [equivalent] hold of two states exactly when they hold of
+   the two states renamed by one renaming. *)
 Definition refines_relabelled_statement : Prop :=
   ∀ (r : static_renaming) (source target : state),
     refines (relabel_state r source) (relabel_state r target)
@@ -126,10 +117,9 @@ Definition equivalent_relabelled_statement : Prop :=
   ∀ (r : static_renaming) (s s' : state),
     equivalent (relabel_state r s) (relabel_state r s') <-> equivalent s s'.
 
-(* A relation between worlds, renamed. [R] takes the world of the
-   source first and the world of the target second. The relation
-   renamed relates exactly the pairs of [R] with both worlds renamed,
-   in the same order. *)
+(* A relation between worlds, renamed. [R] takes the world of the source
+   first and that of the target second. The relation renamed relates the
+   pairs of [R] with both worlds renamed, in the same order. *)
 Definition relabel_world_relation (r : static_renaming)
     (R : exit_world -> exit_world -> Prop)
     : exit_world -> exit_world -> Prop :=
@@ -139,10 +129,9 @@ Definition relabel_world_relation (r : static_renaming)
       ∧ w = relabel_exit_world r w0
       ∧ w' = relabel_exit_world r w0'.
 
-(* Where the target refines the source with the worlds of two exits
-   related by [R] (FlambdaExitWorldSpec.refines_world), the target
-   renamed refines the source renamed with the worlds related by [R]
-   renamed. *)
+(* Where the target refines the source with the worlds of the exits related
+   by [R] ([refines_world]), the target renamed refines the source renamed
+   with the worlds related by [R] renamed. *)
 Definition refines_world_relabelled_statement : Prop :=
   ∀ (r : static_renaming) (R : exit_world -> exit_world -> Prop)
     (source target : state),
@@ -150,10 +139,9 @@ Definition refines_world_relabelled_statement : Prop :=
     refines_world (relabel_world_relation r R) (relabel_state r source)
       (relabel_state r target).
 
-(* Where [R] relates the two worlds renamed for every two worlds that
-   it relates, and the target refines the source with the worlds
-   related by [R], the target renamed refines the source renamed with
-   the worlds related by [R]. *)
+(* The renaming keeps [R] when [R] relates the renamed worlds of every pair
+   that it relates. Then, where the target refines the source at [R], the
+   target renamed refines the source renamed at [R]. *)
 Definition refines_world_relabelled_kept_statement : Prop :=
   ∀ (r : static_renaming) (R : exit_world -> exit_world -> Prop)
     (source target : state),
@@ -166,9 +154,9 @@ Definition refines_world_relabelled_kept_statement : Prop :=
 (* A state and the state renamed                                            *)
 (* ======================================================================== *)
 
-(* The state renamed refines the state. For each world that the state
-   leaves, the state renamed leaves that world renamed. Where the
-   state renamed exits or goes wrong, the state exits or goes wrong. *)
+(* For each world that the state leaves, the state renamed leaves that
+   world renamed. Where the state renamed exits or goes wrong, the state
+   exits or goes wrong. *)
 Definition relabelled_state_refines_statement : Prop :=
   ∀ (r : static_renaming) (s : state),
     refines_world (fun w w' => w' = relabel_exit_world r w) s

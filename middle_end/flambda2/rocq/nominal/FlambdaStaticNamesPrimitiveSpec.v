@@ -25,27 +25,20 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* A renaming of symbols and of code ids keeps the evaluations that a
-   [Let] and a [Let_static] use.
+(* The evaluations used by [Let] and [Let_static] commute with static renaming.
 
-   This file is to be reviewed: [relabel_value_and_heap], and the
-   statements. Each statement is an equation, at every renaming and
-   every argument, with no premise: where the evaluation gives a
-   result, the evaluation of the arguments renamed gives that result
-   renamed, and where it gives none, it gives none.
+   Each statement is an equation, at every renaming and every argument:
+   where the evaluation gives a result, the evaluation of the renamed
+   arguments gives that result renamed, and where it gives none, it gives
+   none. A static renaming ([static_renaming]) renames symbols and code ids:
+   it moves each symbol and code id of a term, a value, the static
+   environment (its keys included) and the cells of the heap.
 
-   FlambdaStaticNamesSpec.v has the action: a renaming of symbols and of
-   code ids (FlambdaStaticNamesSpec.static_renaming) moves each symbol
-   and each code id of a term, of a value, of the static environment
-   (its keys too) and of the cells of the heap. The evaluations here
-   may copy a symbol or a code id into their result. Where they test
-   which name they have, they test it by equality: of two names, by
-   membership in a list, or by a lookup in the static environment. A
-   permutation is one to one, so it keeps each of these tests. An
+   The evaluations may copy a symbol or a code id into their result. They
+   test a name only by equality, by membership in a list or by a lookup in
+   the static environment, and a permutation keeps each of these tests. An
    allocation chooses a new location from the keys of the heap alone
-   (FlambdaHeapSpec.fresh_location), and the action leaves those keys
-   unchanged; so the two allocations choose the same location, and the
-   equation holds of them too.
+   ([fresh_location]), and the renaming leaves those keys unchanged.
    The proofs are in FlambdaStaticNamesPrimitiveProofs.v. *)
 
 From Stdlib Require Import ZArith List Bool.
@@ -66,21 +59,22 @@ Definition eval_simple_relabelled_statement : Prop :=
     eval_simple (relabel_env r vars) (relabel_simple r s)
     = option_map (relabel_value r) (eval_simple vars s).
 
-(* FlambdaPrimitiveSpec.eval_prim, which evaluates a primitive with no
-   heap, at every primitive. *)
+(* This is the equation for [eval_prim], which evaluates a primitive
+   without a heap. *)
 Definition eval_prim_relabelled_statement : Prop :=
   ∀ (r : static_renaming) (statics : static_env) (prim : prim)
     (vs : list value),
     eval_prim (relabel_static_env r statics) prim (map (relabel_value r) vs)
     = option_map (relabel_value r) (eval_prim statics prim vs).
 
-(* The value and the heap that a primitive gives, renamed. *)
+(* This renames the value and the heap that a primitive gives. *)
 Definition relabel_value_and_heap (r : static_renaming)
     (result : value * heap) : value * heap :=
   (relabel_value r (fst result), relabel_heap r (snd result)).
 
-(* Every primitive, on the heap: those that read it, those that write
-   it and the two that allocate among them. *)
+(* This is the equation for [exec_prim], which runs a primitive on the
+   heap. It covers the primitives that read the heap, those that write it
+   and the two that allocate. *)
 Definition exec_prim_relabelled_statement : Prop :=
   ∀ (r : static_renaming) (statics : static_env) (h : heap) (prim : prim)
     (vs : list value),
@@ -92,8 +86,8 @@ Definition exec_prim_relabelled_statement : Prop :=
 (* A defining expression                                                    *)
 (* ======================================================================== *)
 
-(* FlambdaEvalSpec.eval_named, at every defining expression. For a
-   primitive it evaluates the arguments and asks [eval_prim]. *)
+(* This is the equation for [eval_named]. For a primitive, [eval_named]
+   evaluates the arguments and calls [eval_prim]. *)
 Definition eval_named_relabelled_statement : Prop :=
   ∀ (r : static_renaming) (statics : static_env) (vars : env)
     (defining_expr : named),
@@ -101,12 +95,9 @@ Definition eval_named_relabelled_statement : Prop :=
       (relabel_named r defining_expr)
     = option_map (relabel_value r) (eval_named statics vars defining_expr).
 
-(* FlambdaHeapExecNamedSpec.heap_exec_named: a primitive is
-   FlambdaHeapSpec.exec_prim on the heap, and anything else is
-   [eval_named] with the heap unchanged. It gives the value and the
-   heap of FlambdaEvalSpec.exec_named, which the rule of a [Let] asks;
-   [exec_named] gives back the read record that it is given as
-   well. *)
+(* [heap_exec_named] runs a primitive by [exec_prim]; otherwise it calls
+   [eval_named] and leaves the heap unchanged. The rule of a [Let] uses
+   [exec_named], which gives the same value and heap and the read record. *)
 Definition heap_exec_named_relabelled_statement : Prop :=
   ∀ (r : static_renaming) (statics : static_env) (h : heap) (vars : env)
     (defining_expr : named),
@@ -119,15 +110,9 @@ Definition heap_exec_named_relabelled_statement : Prop :=
 (* The bindings of a [Let_static]                                           *)
 (* ======================================================================== *)
 
-(* FlambdaEvalSpec.eval_static_bindings takes the bindings of a group
-   in order. A [Bind_code] or a [Bind_symbol] gives none where its key
-   is bound in its list of the static environment, by the environment
-   given or by an earlier binding of the group; otherwise it puts its
-   entry in front of that list. A [Bind_symbol] gives none also where
-   its constant has no value. A [Bind_deleted_code] leaves the
-   environment unchanged. The names that the bindings bind are renamed
-   with the keys of the static environment, so a key is bound after
-   the renaming exactly when it is bound before. *)
+(* [eval_static_bindings] takes the bindings in order and skips deleted
+   code. It gives none for a [Bind_code] or [Bind_symbol] whose key is bound
+   already, or a [Bind_symbol] whose constant has no value. *)
 Definition eval_static_bindings_relabelled_statement : Prop :=
   ∀ (r : static_renaming) (vars : env) (bindings : list static_binding)
     (statics : static_env),

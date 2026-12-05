@@ -28,28 +28,16 @@
 (* Five ways to prove a refinement by a simulation, with the worlds of two
    exits related.
 
-   This file is to be reviewed: the five definitions, and the
-   statements.
+   A simulation is a relation between two states, the source and the
+   target, that the machine keeps. Four of the ways differ in how many steps
+   of the source and of the target are matched. Each takes a relation [W]
+   between the worlds of two exits and concludes [refines_world] at [W].
+   The fifth way is for two runs that use different locations: the relation
+   is kept up to a permutation of locations, and the conclusion is
+   [refines_modulo_renaming].
 
-   A simulation is a relation between two states that the machine
-   keeps. In each definition the first state is the source and the
-   second is the target. FlambdaSemanticsLawsProofs.v,
-   FlambdaSimulationProofs.v, FlambdaRoundsProofs.v and
-   FlambdaLaggingProofs.v have four ways to conclude
-   FlambdaSemanticsSpec.refines from one. They differ in how many steps
-   of the source and of the target are matched. Here each of the four
-   takes a relation [W] between the worlds that two exits leave
-   (FlambdaExitWorldSpec.exit_world), and concludes
-   FlambdaExitWorldSpec.refines_world at [W]: every exit of the source
-   is answered by an exit of the target, and [W] relates the two worlds;
-   and where the target exits or goes wrong, the source exits or goes
-   wrong. Nothing is asked of [W]. A fifth way is for two runs that take
-   different locations: the relation between states is kept up to a
-   permutation of locations, and the conclusion is the refinement
-   modulo a renaming
-   (FlambdaRefinesModuloRenamingSpec.refines_modulo_renaming).
-
-   The proofs are in FlambdaSimulationModuloProofs.v. *)
+   The README.md of middle_end/flambda2/rocq/ explains the terms refinement
+   and world of an exit. The proofs are in FlambdaSimulationModuloProofs.v. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
@@ -63,12 +51,10 @@ Import ListNotations.
 (* In step                                                                  *)
 (* ======================================================================== *)
 
-(* The two states take one step together. Where the step of the source
-   is undefined, nothing is asked. Where the source steps to a state,
-   the target steps to a state, and [related] holds of the two. Where
-   the source exits, the target exits, and [W] relates the two worlds
-   that they leave; the static environment of each world is that of the
-   state that exits. *)
+(* The two states take one step together. Where the source steps to a
+   state, the target steps to a state, and [related] holds of the two. Where
+   the source exits, the target exits, and [W] relates the worlds of the two
+   exits, each with the static environment of the state that exits. *)
 Definition answered_in_step (related : state -> state -> Prop)
     (W : exit_world -> exit_world -> Prop) (s s' : state) : Prop :=
   match step s, step s' with
@@ -80,8 +66,8 @@ Definition answered_in_step (related : state -> state -> Prop)
   | _, _ => False
   end.
 
-(* Where every two related states satisfy [answered_in_step], the
-   target refines the source at [W], for every two related states. *)
+(* If every two related states satisfy [answered_in_step], the second of
+   every two related states refines the first at [W]. *)
 Definition simulation_refines_world_statement : Prop :=
   ∀ (related : state -> state -> Prop)
     (W : exit_world -> exit_world -> Prop),
@@ -92,11 +78,10 @@ Definition simulation_refines_world_statement : Prop :=
 (* One step answered by one or more                                         *)
 (* ======================================================================== *)
 
-(* One step of the source is answered by the target. Where the step of
-   the source is undefined, nothing is asked. Where the source exits,
-   the target exits in one step, and [W] relates the two worlds. Where
-   the source steps to a state, the target comes in one or more steps
-   to a state, and [related] holds of the two. *)
+(* One step of the source is answered by the target. Where the source
+   exits, the target exits in one step, and [W] relates the two worlds. Where
+   the source steps to a state, the target comes in one or more steps to a
+   state, and [related] holds of the two. *)
 Definition answered_by_steps (related : state -> state -> Prop)
     (W : exit_world -> exit_world -> Prop) (s s' : state) : Prop :=
   match step s with
@@ -111,8 +96,8 @@ Definition answered_by_steps (related : state -> state -> Prop)
     ∃ (n : nat) (t' : state), run (S n) s' = Step t' ∧ related t t'
   end.
 
-(* Where every two related states satisfy [answered_by_steps], the
-   target refines the source at [W], for every two related states. *)
+(* If every two related states satisfy [answered_by_steps], the second of
+   every two related states refines the first at [W]. *)
 Definition stuttering_refines_world_statement : Prop :=
   ∀ (related : state -> state -> Prop)
     (W : exit_world -> exit_world -> Prop),
@@ -123,15 +108,11 @@ Definition stuttering_refines_world_statement : Prop :=
 (* Some steps answered by some steps                                        *)
 (* ======================================================================== *)
 
-(* The source is run for at most [S n] steps, and the target answers.
-   Where the source goes wrong within those steps, nothing is asked.
-   Where it exits within those steps, the target exits after some
-   steps, and [W] relates the world that the source leaves to the world
-   that the target leaves (FlambdaExitWorldSpec.exits_world; a state
-   leaves at most one world, and the static environment of a world is
-   that of the state that exits). Where the source has come to a state,
-   the target comes in one or more steps to a state, and [related]
-   holds of the two. *)
+(* The source is run for at most [S n] steps, and the target answers. Where
+   the source exits within those steps, [W] relates the worlds that the two
+   states leave ([exits_world]). Where the source comes to a state, the
+   target comes in one or more steps to a state, and [related] holds of the
+   two. *)
 Definition round_answered (related : state -> state -> Prop)
     (W : exit_world -> exit_world -> Prop) (n : nat) (s s' : state) : Prop :=
   match run (S n) s with
@@ -142,9 +123,8 @@ Definition round_answered (related : state -> state -> Prop)
     ∃ (m : nat) (t' : state), run (S m) s' = Step t' ∧ related t t'
   end.
 
-(* Where every two related states satisfy [round_answered] at some
-   number, the target refines the source at [W], for every two related
-   states. *)
+(* If every two related states satisfy [round_answered] at some number,
+   the second of every two related states refines the first at [W]. *)
 Definition rounds_refines_world_statement : Prop :=
   ∀ (related : state -> state -> Prop)
     (W : exit_world -> exit_world -> Prop),
@@ -156,14 +136,12 @@ Definition rounds_refines_world_statement : Prop :=
 (* A step that the target may not answer                                    *)
 (* ======================================================================== *)
 
-(* Here the relation has a number, which bounds the steps that the
-   source may take alone before the target next moves. Where the step
-   of the source is undefined, nothing is asked. Where the source
-   exits, the target exits in one step, and [W] relates the two worlds.
-   Where the source steps to a state, either the target steps to a
-   state and the two are related at any number, or the target does not
-   move and the state of the source is related to it at a smaller
-   number. *)
+(* The number of the relation bounds the steps that the source may take
+   alone before the target next moves. Where the source exits, the target
+   exits in one step, and [W] relates the two worlds. Where the source steps
+   to a state, either the target steps to a state and the two are related at
+   some number, or the target does not move and the state of the source is
+   related to it at a smaller number. *)
 Definition answered_or_lags (related : nat -> state -> state -> Prop)
     (W : exit_world -> exit_world -> Prop) (n : nat) (s s' : state) : Prop :=
   match step s with
@@ -179,9 +157,9 @@ Definition answered_or_lags (related : nat -> state -> state -> Prop)
     ∨ ∃ m : nat, m < n ∧ related m t s'
   end.
 
-(* Where every two states related at a number satisfy
-   [answered_or_lags] at that number, the target refines the source at
-   [W], for every two states related at any number. *)
+(* If every two states related at a number satisfy [answered_or_lags] at
+   that number, the second of every two states related at any number
+   refines the first at [W]. *)
 Definition lagging_refines_world_statement : Prop :=
   ∀ (related : nat -> state -> state -> Prop)
     (W : exit_world -> exit_world -> Prop),
@@ -194,13 +172,11 @@ Definition lagging_refines_world_statement : Prop :=
 (* ======================================================================== *)
 
 (* The two states take one step together, up to a permutation of
-   locations. Where the step of the source is undefined, nothing is
-   asked. Where the source steps to a state, the target steps to a
+   locations. Where the source steps to a state, the target steps to a
    state, and [related] holds of the state of the source moved by some
-   permutation and the state of the target. Where the source exits,
-   the target exits by the same continuation, and the values and the
-   heaps of the two exits are the same modulo a renaming
-   (FlambdaRefinesModuloRenamingSpec.exits_modulo_renaming). *)
+   permutation and the state of the target. Where the source exits, the
+   target exits by the same continuation, with values and heap the same
+   modulo a renaming ([exits_modulo_renaming]). *)
 Definition answered_up_to_renaming (related : state -> state -> Prop)
     (s s' : state) : Prop :=
   match step s, step s' with
@@ -212,12 +188,11 @@ Definition answered_up_to_renaming (related : state -> state -> Prop)
   | _, _ => False
   end.
 
-(* Take a relation that holds of two states only where the heap of the
-   first binds every location that the first holds
-   (FlambdaLocationsMachineSpec.state_locations_bound). Where every two
-   related states take one step together up to a permutation, the
-   second of two related states refines the first modulo a renaming of
-   locations. *)
+(* The statement assumes that [related] holds only of two states of which
+   the first satisfies [state_locations_bound]: its heap binds every location
+   that it holds. If every two related states satisfy
+   [answered_up_to_renaming], the second of every two related states refines
+   the first modulo a renaming of locations. *)
 Definition simulation_up_to_renaming_refines_statement : Prop :=
   ∀ related : state -> state -> Prop,
     (∀ s s' : state, related s s' -> state_locations_bound s) ->

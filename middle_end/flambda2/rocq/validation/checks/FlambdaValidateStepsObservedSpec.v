@@ -26,38 +26,27 @@
  ******************************************************************************)
 
 
-(* The steps of the validation, in the form under observers.
+(* This file states the steps of the validation under observers.
 
-   This file is to be reviewed: the statements.
+   [refines_under_observers slots statics hp rd] (FlambdaObserversSpec.v)
+   relates two units, each run with no variable bound, the static
+   environment [statics], the heap [hp], the read record [rd] and every
+   continuation environment whose entries are observers of the value slots
+   [slots]: [observed_refines] relates the run of the first to the run of
+   the second. The relation is transitive
+   ([refines_under_observers_trans_statement]). The README.md of
+   middle_end/flambda2/rocq/ explains the terms observer, refinement and
+   unit run on its own.
 
-   FlambdaObserversSpec.refines_under_observers takes a list [slots] of
-   value slots, a static environment, a heap and a read record. For
-   every continuation environment whose entries are observers of
-   [slots], the two units run with that continuation environment, no
-   variable bindings, and the given static environment, heap and read
-   record, and FlambdaObserversSpec.observed_refines relates the run of
-   the first to the run of the second. An exit of the first is answered by an
-   exit of the second; the second ends only if the first exits or goes
-   wrong; where the first goes wrong, nothing is asked. An observer of
-   [slots] (FlambdaObserversSpec.observer) is a way out, or a handler
-   with no variable, no continuation and no recursive handler kept with
-   it, whose body has no [Let_static], names no symbol and no code id,
-   and projects none of [slots]. The relation composes at the same
-   arguments (refines_under_observers_trans_statement) and has no
-   premise that code is closed. This file states each step of the
-   validation in that one form, from the statement that its comment
-   names:
-   - the rewrites stated as [refines] or [equivalent] of two states
-     from every continuation environment of observers;
-   - the three that remove or add static bindings. Their statements
-     ask that the continuation environment is free of some static
-     names, and every observer is free of those names
-     ([observers_free_of_statement]);
-   - the combinator FlambdaGuardScopeSpec.guard_scope, which gives the
-     term or what a rewrite makes of it.
-   [program_refines_unit_refines_statement] says that
-   FlambdaUnusedStaticsSpec.program_refines is
-   FlambdaImportsSpec.unit_refines with nothing imported.
+   The steps are:
+   - the rewrites stated as [refines] or [equivalent] of two states under
+     every continuation environment of observers;
+   - the three rewrites that remove or add static bindings, whose statements
+     ask that the continuation environment is free of some static names;
+     every observer is free of them ([observers_free_of_statement]);
+   - the combinator [guard_scope] (FlambdaGuardScopeSpec.v).
+   [program_refines_unit_refines_statement] says that [program_refines] is
+   [unit_refines] with nothing imported.
    The proofs are in FlambdaValidateStepsObservedProofs.v. *)
 
 From Stdlib Require Import ZArith List Bool.
@@ -76,9 +65,8 @@ Import ListNotations.
 (* A unit run on its own                                                    *)
 (* ======================================================================== *)
 
-(* [program_refines] is [unit_refines] of the empty list of imports:
-   the static environment of no import is the empty static
-   environment. *)
+(* [program_refines] is [unit_refines] of the empty list of imports: the
+   static environment of no import is the empty one. *)
 Definition program_refines_unit_refines_statement : Prop :=
   ∀ source target : expr,
     program_refines source target <-> unit_refines [] source target.
@@ -87,12 +75,9 @@ Definition program_refines_unit_refines_statement : Prop :=
 (* An observer has no static name                                           *)
 (* ======================================================================== *)
 
-(* An observer of some value slots (FlambdaObserversSpec.observer) is
-   free of every set [D] of static names
-   (FlambdaUnusedStaticsSpec.cont_free_of). A way out holds no static
-   name. A handler that is an observer keeps no variable, no
-   continuation and no recursive handler, and its body has no static
-   binding and names no symbol and no code id. *)
+(* An observer is free of every set [D] of static names ([cont_free_of]):
+   a way out holds none, and the body of a handler that is an observer binds
+   none and names no symbol and no code id. *)
 Definition observer_free_of_statement : Prop :=
   ∀ (D : dropped) (slots : list value_slot) (c : cont_value),
     observer slots c -> cont_free_of D c = true.
@@ -107,11 +92,8 @@ Definition observers_free_of_statement : Prop :=
 (* Static bindings removed or added                                         *)
 (* ======================================================================== *)
 
-(* From FlambdaUnusedStaticsSpec.drop_statics_refines_statement, at no
-   variable. Take [drop_statics D e = Some e'], and
-   [statics_free_of D statics] and [heap_free_of D hp] true. Then
-   [refines_under_observers] holds of [e] and [e'], in that order, at
-   every [slots]. *)
+(* [drop_statics_refines_statement] (FlambdaUnusedStaticsSpec.v) applies
+   with no variable bound. *)
 Definition drop_statics_refines_under_observers_statement : Prop :=
   ∀ (slots : list value_slot) (D : dropped) (e e' : expr)
     (statics : static_env) (hp : heap) (rd : read_record),
@@ -120,12 +102,8 @@ Definition drop_statics_refines_under_observers_statement : Prop :=
     heap_free_of D hp = true ->
     refines_under_observers slots statics hp rd e e'.
 
-(* From
-   FlambdaUnusedHeadStaticsSpec.drop_head_statics_refines_under_statement.
-   Take [drop_head_statics D e = Some e'], the same two conditions on
-   [statics] and [hp], and [head_free_in statics e = true]. Then
-   [refines_under_observers] holds of [e'] and [e], in that order, at
-   every [slots]: the term given is the second. *)
+(* This is the observer form of [drop_head_statics_refines_under_statement]
+   (FlambdaUnusedHeadStaticsSpec.v). *)
 Definition drop_head_statics_refines_under_observers_statement : Prop :=
   ∀ (slots : list value_slot) (D : dropped) (e e' : expr)
     (statics : static_env) (hp : heap) (rd : read_record),
@@ -135,13 +113,8 @@ Definition drop_head_statics_refines_under_observers_statement : Prop :=
     head_free_in statics e = true ->
     refines_under_observers slots statics hp rd e' e.
 
-(* From
-   FlambdaUnusedHeadStaticsSpec.add_head_tables_refines_under_statement.
-   Take the two conditions on [statics] and [hp] at the names
-   [tables_dropped tables], and
-   [head_free_in statics (add_head_tables tables e) = true]. Then
-   [refines_under_observers] holds of [e] and [add_head_tables tables e],
-   in that order, at every [slots]. *)
+(* This is the observer form of [add_head_tables_refines_under_statement]
+   (FlambdaUnusedHeadStaticsSpec.v). *)
 Definition add_head_tables_refines_under_observers_statement : Prop :=
   ∀ (slots : list value_slot) (tables : list (symbol * list simple))
     (e : expr) (statics : static_env) (hp : heap) (rd : read_record),
@@ -154,9 +127,9 @@ Definition add_head_tables_refines_under_observers_statement : Prop :=
 (* The guard of scope                                                       *)
 (* ======================================================================== *)
 
-(* [guard_scope f e] is [f e] or [e]. Where [refines_under_observers]
-   holds of [e] and [f e], it holds of [e] and [guard_scope f e], at
-   the same value slots, static environment, heap and read record. *)
+(* [guard_scope f e] is [f e] or [e]. If [refines_under_observers] holds of
+   [e] and [f e], it holds of [e] and [guard_scope f e] at the same value
+   slots, static environment, heap and read record. *)
 Definition guard_scope_refines_under_observers_statement : Prop :=
   ∀ (slots : list value_slot) (statics : static_env) (hp : heap)
     (rd : read_record) (f : expr -> expr) (e : expr),
@@ -167,14 +140,14 @@ Definition guard_scope_refines_under_observers_statement : Prop :=
 (* The rewrites stated from every environment of observers                  *)
 (* ======================================================================== *)
 
-(* Each statement of this part has the premises of the statement that
-   its comment names, but the premise that the continuation
-   environment is one of observers, which is in the relation. Each
-   concludes [refines_under_observers] at the value slots, the static
-   environment, the empty heap and the empty read record of that
-   statement. *)
+(* Each statement of this part has the premises of the statement that its
+   comment names, less the premise that the continuation environment is one
+   of observers: [refines_under_observers] contains that premise. Each
+   concludes [refines_under_observers] at the value slots and the static
+   environment of that statement, the empty heap and the empty read
+   record. *)
 
-(* FlambdaSharedReadsSpec.share_reads_refines_observed_statement. *)
+(* From [share_reads_refines_observed_statement] (FlambdaSharedReadsSpec.v). *)
 Definition share_reads_refines_under_observers_statement : Prop :=
   ∀ (held : held_places) (e : expr) (statics : static_env),
     groups_hold held e = true ->
@@ -184,13 +157,15 @@ Definition share_reads_refines_under_observers_statement : Prop :=
     refines_under_observers [] statics empty_heap no_reads e
       (share_reads held [] e).
 
-(* FlambdaSharedReadsSpec.share_static_reads_refines_observed_statement. *)
+(* From [share_static_reads_refines_observed_statement]
+   (FlambdaSharedReadsSpec.v). *)
 Definition share_static_reads_refines_under_observers_statement : Prop :=
   ∀ (imports : list (symbol * import_class)) (e : expr),
     refines_under_observers [] (imports_statics imports) empty_heap no_reads e
       (share_static_reads e).
 
-(* FlambdaKnownSymbolsSpec.fold_known_unit_refines_observed_statement. *)
+(* From [fold_known_unit_refines_observed_statement]
+   (FlambdaKnownSymbolsSpec.v). *)
 Definition fold_known_unit_refines_under_observers_statement : Prop :=
   ∀ (imports : list (symbol * import_class)) (e e' : expr),
     fold_known_unit e = Some e' ->
@@ -198,7 +173,7 @@ Definition fold_known_unit_refines_under_observers_statement : Prop :=
     refines_under_observers [] (imports_statics imports) empty_heap no_reads e
       e'.
 
-(* FlambdaKnownSlotsSpec.read_slots_refines_observed_statement. *)
+(* From [read_slots_refines_observed_statement] (FlambdaKnownSlotsSpec.v). *)
 Definition read_slots_refines_under_observers_statement : Prop :=
   ∀ (known : known_slots) (syms : list symbol) (e : expr)
     (statics : static_env),
@@ -212,29 +187,31 @@ Definition read_slots_refines_under_observers_statement : Prop :=
     refines_under_observers [] statics empty_heap no_reads e
       (read_slots known syms e).
 
-(* FlambdaKnownSlotsSpec.read_known_slots_refines_observed_statement. *)
+(* From [read_known_slots_refines_observed_statement]
+   (FlambdaKnownSlotsSpec.v). *)
 Definition read_known_slots_refines_under_observers_statement : Prop :=
   ∀ (imports : list (symbol * import_class)) (e : expr),
     refines_under_observers [] (imports_statics imports) empty_heap no_reads e
       (read_known_slots e).
 
-(* [read_known_slots_anywhere_refines_observed_statement] of
-   FlambdaKnownSlotsSpec.v. *)
+(* From [read_known_slots_anywhere_refines_observed_statement]
+   (FlambdaKnownSlotsSpec.v). *)
 Definition read_known_slots_anywhere_refines_under_observers_statement : Prop
   :=
   ∀ (imports : list (symbol * import_class)) (e : expr),
     refines_under_observers [] (imports_statics imports) empty_heap no_reads e
       (read_known_slots_anywhere e).
 
-(* FlambdaSlotsThroughSpec.read_slots_through_refines_observed_statement. *)
+(* From [read_slots_through_refines_observed_statement]
+   (FlambdaSlotsThroughSpec.v). *)
 Definition read_slots_through_refines_under_observers_statement : Prop :=
   ∀ (imports : list (symbol * import_class)) (slots : list value_slot)
     (e : expr),
     refines_under_observers slots (imports_statics imports) empty_heap
       no_reads e (read_slots_through e).
 
-(* [know_own_closures_through_refines_observed_statement] of
-   FlambdaSlotsThroughSpec.v. *)
+(* From [know_own_closures_through_refines_observed_statement]
+   (FlambdaSlotsThroughSpec.v). *)
 Definition know_own_closures_through_refines_under_observers_statement : Prop
   :=
   ∀ (imports : list (symbol * import_class)) (slots : list value_slot)
@@ -242,15 +219,16 @@ Definition know_own_closures_through_refines_under_observers_statement : Prop
     refines_under_observers slots (imports_statics imports) empty_heap
       no_reads e (know_own_closures_through e).
 
-(* FlambdaClosureOfCodeSpec.know_own_closures_refines_observed_statement. *)
+(* From [know_own_closures_refines_observed_statement]
+   (FlambdaClosureOfCodeSpec.v). *)
 Definition know_own_closures_refines_under_observers_statement : Prop :=
   ∀ (imports : list (symbol * import_class)) (slots : list value_slot)
     (e : expr),
     refines_under_observers slots (imports_statics imports) empty_heap
       no_reads e (know_own_closures e).
 
-(* [drop_unused_slots_refines_observed_statement] of
-   FlambdaUnusedSlotsObservedSpec.v. The observers project none of the
+(* From [drop_unused_slots_refines_observed_statement]
+   (FlambdaUnusedSlotsObservedSpec.v). The observers project none of the
    value slots removed. *)
 Definition drop_unused_slots_refines_under_observers_statement : Prop :=
   ∀ (imports : list (symbol * import_class)) (dropped : list value_slot)
@@ -259,7 +237,8 @@ Definition drop_unused_slots_refines_under_observers_statement : Prop :=
     refines_under_observers dropped (imports_statics imports) empty_heap
       no_reads e e'.
 
-(* FlambdaCopyCodeSpec.copy_static_code_refines_observed_statement. *)
+(* From [copy_static_code_refines_observed_statement]
+   (FlambdaCopyCodeSpec.v). *)
 Definition copy_static_code_refines_under_observers_statement : Prop :=
   ∀ (imports : list (symbol * import_class)) (slots : list value_slot)
     (ids : list (code_id * code_id)) (symbols : list symbol) (e e' : expr),
@@ -267,16 +246,16 @@ Definition copy_static_code_refines_under_observers_statement : Prop :=
     refines_under_observers slots (imports_statics imports) empty_heap
       no_reads e e'.
 
-(* FlambdaCopyCodeSpec.with_copies_refines_observed_statement. *)
+(* From [with_copies_refines_observed_statement] (FlambdaCopyCodeSpec.v). *)
 Definition with_copies_refines_under_observers_statement : Prop :=
   ∀ (imports : list (symbol * import_class)) (slots : list value_slot)
     (copies : list (list (code_id * code_id) * list symbol)) (e : expr),
     refines_under_observers slots (imports_statics imports) empty_heap
       no_reads e (with_copies copies e).
 
-(* FlambdaHoistCodeSpec.hoist_code_equivalent_observed_statement, which
-   is an equivalence. Where [hoist_code e = Some e'],
-   [refines_under_observers] holds of [e] and [e'] in each order. *)
+(* From [hoist_code_equivalent_observed_statement] (FlambdaHoistCodeSpec.v),
+   an equivalence: where [hoist_code e = Some e'], [refines_under_observers]
+   holds of [e] and [e'] in each order. *)
 Definition hoist_code_equivalent_under_observers_statement : Prop :=
   ∀ (imports : list (symbol * import_class)) (e e' : expr),
     hoist_code e = Some e' ->
@@ -285,11 +264,9 @@ Definition hoist_code_equivalent_under_observers_statement : Prop :=
     ∧ refines_under_observers [] (imports_statics imports) empty_heap
         no_reads e' e.
 
-(* [hoist_statics_equivalent_observed_statement] of
-   FlambdaHoistStaticsObservedSpec.v, which is an equivalence. Where
-   [hoist_statics u e = Some e'] and [e] binds no static name that the
-   imports bind, [refines_under_observers] holds of [e] and [e'] in
-   each order. *)
+(* From [hoist_statics_equivalent_observed_statement]
+   (FlambdaHoistStaticsObservedSpec.v), an equivalence: under its premises,
+   [refines_under_observers] holds of [e] and [e'] in each order. *)
 Definition hoist_statics_equivalent_under_observers_statement : Prop :=
   ∀ (imports : list (symbol * import_class)) (u : unit_interface)
     (e e' : expr),

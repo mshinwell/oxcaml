@@ -26,26 +26,18 @@
  ******************************************************************************)
 
 
-(* The refinement from the states that are free of arrays is kept when
-   a term is replaced by a term that is the same up to bound names.
+(* Either term of [expr_refines_free_of_arrays] may change its bound names.
 
-   This file is to be reviewed: the statements.
+   [expr_refines_free_of_arrays] (FlambdaNoArrayValueObserversSpec.v) is
+   [expr_refines] asked only from the states of the source that are free of
+   arrays, as [state_free_of_arrays] of FlambdaNoArrayValueSpec.v defines.
+   Among other things, that condition asks that [Make_immutable_array]
+   occurs nowhere in the term of the source, including its handlers and the
+   code that it binds.
 
-   FlambdaNoArrayValueObserversSpec.expr_refines_free_of_arrays is
-   FlambdaSemanticsSpec.expr_refines asked only from the states of the
-   source that are free of arrays
-   (FlambdaNoArrayValueSpec.state_free_of_arrays). That condition reads
-   the term of the source: the primitive [Make_immutable_array] occurs
-   nowhere in it, its handlers and the code that it binds included
-   (FlambdaNoArrayValueSpec.makes_array). It does not exclude the
-   primitive that makes a mutable array. Two terms are the same up to
-   bound names when FlambdaAlphaSpec.alpha_equivalent relates them, and
-   [makes_array] gives the same answer of two such terms. The other
-   parts of the condition do not read the term. So the condition holds
-   of a state exactly when it holds of the same state with a variant
-   of its term. The two statements have the forms of
-   FlambdaAlphaRefinesSpec.v.
-   The proofs are in FlambdaNoArrayValueAlphaProofs.v. *)
+   The two statements are proved in FlambdaNoArrayValueAlphaProofs.v. The
+   README.md of middle_end/flambda2/rocq/ explains the terms refinement and
+   up to bound names. *)
 
 From Stdlib Require Import List.
 From OxCamlStdlib Require Import OxCamlLogic.

@@ -26,48 +26,21 @@
  ******************************************************************************)
 
 
-(* The two checks that copy the code of the sets of closures that a
-   [Let] makes give the relation of the observers of [slots], from the
-   unit before to the unit after. From the imports, each check gives
-   the relation under observers where its two tests of the imports
-   pass, and the relation at the worlds where, besides, the code of
-   the two units is closed. From the empty static environment, each
-   gives the relation at the worlds where its verdict is not
-   [Not_validated] and the code of the two units is closed.
+(* The two checks with copies of code give the relation of the observers.
 
-   This file is to be reviewed: the statements.
-
-   FlambdaValidateCopyingSpec.before_copied applies
-   [demote_full_stub_calls], then [cut_returns []], then
-   [loopify_unit G] to the unit before. It applies the liftings [Ls]
-   in turn, each followed by its rounds
-   (FlambdaValidateCopyingSpec.lifted_steps), and then the lifting [L]
-   with no round after it. Last, FlambdaCopyLetsSpec.with_let_copies
-   tries the copies asked. [Ls'] gives the rounds continuations that
-   they must not name, and nothing else.
-   FlambdaValidateCopyingSpec.validate_unit_copying asks
-   FlambdaValidateSpec.validate_unit of that term and of the unit
-   after. FlambdaValidateCopyingSpec.v states FlambdaSemanticsSpec.refines
-   of the two checks and of [before_copied], each unit run on its own
-   from its imports, and of [lifted_steps] from the empty static
-   environment. Here each conclusion is the relation of the observers;
-   the head of FlambdaValidateObservedSpec.v says who is an observer
-   of a list of value slots, how two exits are compared, and what the
-   two forms of the relation ask. In each form the relation goes from
-   the first term to the second, and where the run of the first goes
-   wrong, nothing is asked of the second.
-   - [lifted_steps] and [before_copied]: where
-     FlambdaValidateCopyingSpec.lifted_steps_free_in passes, for the
-     first, or FlambdaValidateCopyingSpec.before_copied_holds_from, for
-     the second, FlambdaObserversSpec.refines_under_observers at the
-     empty list of value slots holds from the term given to the term
-     made;
-   - the two checks: the three statements that
-     FlambdaValidateObservedSpec.v has for [validate_unit], of the two
-     units given. The two statements from the imports ask that
-     [before_copied_holds_from] passes and that the test of the
-     verdict of the check passes.
-   The proofs are in FlambdaValidateCopyingObservedProofs.v. *)
+   [before_copied] (FlambdaValidateCopyingSpec.v) makes a term of the unit
+   before: it applies the liftings [Ls] with their rounds ([lifted_steps]),
+   then the lifting [L], and tries the copies asked of the code of some sets
+   of closures. [validate_unit_copying] and [validate_unit_knowing_copying]
+   validate that term against the unit after. The statements conclude the
+   relation of the observers, in the forms of FlambdaValidateObservedSpec.v,
+   at the value slots [slots] given to a check, and at the empty list of
+   value slots for [lifted_steps] and [before_copied]. From the imports, they
+   assume that the tests of the imports pass; from the empty static
+   environment, that the verdict is not [Not_validated]. The form at the
+   worlds assumes that the code of the two units is closed. The README.md of
+   middle_end/flambda2/rocq/ explains the terms observer, refinement and run
+   on its own. The proofs are in FlambdaValidateCopyingObservedProofs.v. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -83,13 +56,8 @@ Import ListNotations.
 (* The term that the check makes of the unit before                         *)
 (* ======================================================================== *)
 
-(* [lifted_steps] makes the liftings of a list in turn, each followed
-   by its rounds. Where the test of the imports
-   FlambdaValidateCopyingSpec.lifted_steps_free_in passes,
-   [refines_under_observers] holds of [e] and the term made, in that
-   order, at the empty list of value slots, from the static
-   environment of the imports, the empty heap and the empty read
-   record. *)
+(* [lifted_steps] gives [refines_under_observers] from [e] to the term
+   made, where its test of the imports [lifted_steps_free_in] passes. *)
 Definition lifted_steps_refines_under_observers_statement : Prop :=
   ∀ (imports : list (symbol * import_class)) (rounds : nat)
     (avoid : list continuation) (Ls : list lifting) (kept : list code_id)
@@ -99,14 +67,8 @@ Definition lifted_steps_refines_under_observers_statement : Prop :=
     refines_under_observers [] (imports_statics imports) empty_heap no_reads e
       (lifted_steps rounds avoid Ls kept e).
 
-(* The same from [before] to the term that [before_copied] makes of
-   it, where the test of the imports
-   FlambdaValidateCopyingSpec.before_copied_holds_from passes. That
-   test asks, for each lifting of [Ls], the test of the lifting on the
-   term that it is applied to and the test of its rounds on the term
-   that it gives. It asks the test of [L] on the term that those
-   rounds leave, which is the term with its loops made where [Ls] is
-   empty. It asks nothing of the copies. *)
+(* The same for [before_copied], from [before] to the term made, where its
+   test of the imports [before_copied_holds_from] passes. *)
 Definition before_copied_refines_under_observers_statement : Prop :=
   ∀ (imports : list (symbol * import_class)) (rounds : nat) (G : loopified)
     (Ls : list lifting) (L : lifting) (copies : list let_copy)
@@ -121,18 +83,9 @@ Definition before_copied_refines_under_observers_statement : Prop :=
 (* The two checks                                                           *)
 (* ======================================================================== *)
 
-(* [validate_unit_copying] asks [validate_unit] of the term that
-   [before_copied] makes of the unit before, and of the unit after,
-   with the liftings [Ls']. The two premises are those of
-   [validate_unit_copying_verdict_imports_statement] of
-   FlambdaValidateCopyingSpec.v, both at the static environment of the
-   imports. [before_copied_holds_from] passes on the unit before.
-   FlambdaValidateImportsSpec.verdict_holds_from passes, with [Ls'],
-   on the term that [before_copied] makes, the unit after, and the
-   verdict that [validate_unit_copying] gives of the two units given.
-   Then, from the static environment of the imports, the empty heap
-   and the empty read record, [refines_under_observers] at [slots]
-   holds from the unit before to the unit after. *)
+(* From the imports, [validate_unit_copying] gives
+   [refines_under_observers] from the unit before to the unit after, where
+   [before_copied_holds_from] and the test of the verdict pass. *)
 Definition validate_unit_copying_under_observers_statement : Prop :=
   ∀ (imports : list (symbol * import_class))
     (rounds : nat) (unused : dropped)
@@ -150,12 +103,8 @@ Definition validate_unit_copying_under_observers_statement : Prop :=
     refines_under_observers slots (imports_statics imports) empty_heap
       no_reads before after.
 
-(* The same at the worlds. The same two tests pass, and the code of
-   the two units given is closed. Each unit is run on its own from the
-   static environment of the imports, the empty heap and the empty
-   read record. Then FlambdaExitWorldSpec.refines_world at
-   FlambdaObserversSpec.worlds_observed of [slots] holds from the
-   state of the unit before to the state of the unit after. *)
+(* The same at the worlds, each unit run on its own from the imports, where
+   the code of the two units is closed as well. *)
 Definition validate_unit_copying_observed_statement : Prop :=
   ∀ (imports : list (symbol * import_class))
     (rounds : nat) (unused : dropped)
@@ -176,12 +125,9 @@ Definition validate_unit_copying_observed_statement : Prop :=
       (State before [] [] (imports_statics imports) empty_heap no_reads)
       (State after [] [] (imports_statics imports) empty_heap no_reads).
 
-(* The counterpart of
-   FlambdaValidateCopyingSpec.validate_unit_copying_sound_statement,
-   with nothing imported and no test of imports: where the check does
-   not answer [Not_validated] and the code of the two units given is
-   closed, the same conclusion holds from the empty static
-   environment. *)
+(* From the empty static environment, [validate_unit_copying] gives the
+   relation at the worlds where its verdict is not [Not_validated] and the
+   code of the two units is closed. *)
 Definition validate_unit_copying_observed_alone_statement : Prop :=
   ∀ (rounds : nat) (unused : dropped)
     (slots : list value_slot) (G : loopified) (Ls : list lifting)
@@ -196,10 +142,8 @@ Definition validate_unit_copying_observed_alone_statement : Prop :=
       (State before [] [] empty_static_env empty_heap no_reads)
       (State after [] [] empty_static_env empty_heap no_reads).
 
-(* The three statements of the second asking,
-   [validate_unit_knowing_copying], with its test of the verdict
-   FlambdaValidateImportsSpec.verdict_knowing_holds_from in the two
-   statements from the imports. *)
+(* The same three statements for [validate_unit_knowing_copying]. Those
+   from the imports assume [verdict_knowing_holds_from] of its verdict. *)
 Definition validate_unit_knowing_copying_under_observers_statement : Prop :=
   ∀ (imports : list (symbol * import_class))
     (rounds : nat) (unused : dropped)

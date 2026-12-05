@@ -25,31 +25,27 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* This file defines the step of the machine with the location of an
-   allocation given as an argument.
+(* This file defines a step of the machine that allocates at a given location.
+   The README.md of middle_end/flambda2/rocq/ explains the machine and a step.
 
-   This file is to be reviewed: [exec_heap_primitive_at] and the five
-   definitions after it, and the two statements.
+   A step of the machine that allocates puts the new cell at the location
+   that [fresh_location] computes from the locations that the heap binds.
+   [step_at l s] comes to what [step s] comes to, except that an allocation
+   puts the new cell at [l], whether or not the heap already binds [l]. The
+   machine that runs is [step].
 
-   A step of the machine that allocates computes the location of the new
-   cell from the locations that the heap binds
-   (FlambdaHeapSpec.fresh_location). [step_at l s] comes to what
-   [step s] comes to, but for an allocation, which puts the new cell at
-   [l], whether or not the heap already binds [l]. The machine that runs
-   is [step]. FlambdaEquivarianceLocationsSpec.v says how [step_at] goes
-   through a permutation of locations.
+   The two primitives that allocate, [Make_block_with_identity] and
+   [Make_mutable_array], are run by [exec_heap_primitive], and a [Let] runs
+   them through [exec_named]. Each of the six definitions here, from
+   [exec_heap_primitive_at] to [step_at], follows one of the six from
+   [exec_heap_primitive] to [step]: it hands [l] on where the term may
+   allocate, and is the machine's definition in every other case. The two
+   statements say that a primitive and a step at the location that
+   [fresh_location] gives do what the machine's primitive and step do.
 
-   The two primitives that allocate make a block that has an identity
-   and a mutable array (FlambdaHeapSpec.exec_heap_primitive), and a
-   [Let] runs them (FlambdaEvalSpec.exec_named). There is one definition
-   here for each of the six definitions from [exec_heap_primitive] to
-   [step]: it hands [l] on where the term may allocate, and it is the
-   definition of the machine in every other case. The two statements say
-   that a primitive and a step at the location that [fresh_location]
-   gives do what the machine's primitive and step do.
-
-   The proofs are in FlambdaSemanticsStepAtProofs.v, which needs no
-   review. *)
+   FlambdaEquivarianceLocationsSpec.v states how [step_at] commutes with a
+   permutation of locations. The proofs are in
+   FlambdaSemanticsStepAtProofs.v. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
@@ -62,10 +58,9 @@ Import ListNotations.
 (* The primitives                                                           *)
 (* ======================================================================== *)
 
-(* This is FlambdaHeapSpec.exec_heap_primitive with [l] for the location
-   of an allocation. The two allocations are those of that function,
-   with [l] in the place of [fresh_location h]. A write, and every case
-   in which that function has no value, are left to that function. *)
+(* This is [exec_heap_primitive] with [l] in the place of
+   [fresh_location h] in its two allocations. Every other pattern is left
+   to [exec_heap_primitive]. *)
 Definition exec_heap_primitive_at (l : location) (statics : static_env)
     (h : heap) (p : heap_primitive) (vs : list value)
     : option (value * heap) :=
@@ -80,9 +75,9 @@ Definition exec_heap_primitive_at (l : location) (statics : static_env)
   | _, _ => exec_heap_primitive statics h p vs
   end.
 
-(* This is FlambdaHeapSpec.exec_bound_prim with [l] for the location of
-   an allocation: a primitive of the heap runs at [l], and every other
-   primitive is left to that function. *)
+(* This is [exec_bound_prim] with [l] for the location of an allocation:
+   a primitive of the heap runs at [l], and every other primitive is left
+   to [exec_bound_prim]. *)
 Definition exec_bound_prim_at (l : location) (statics : static_env)
     (h : heap) (p : prim) (vs : list value) : option (value * heap) :=
   match p with
@@ -90,8 +85,8 @@ Definition exec_bound_prim_at (l : location) (statics : static_env)
   | _ => exec_bound_prim statics h p vs
   end.
 
-(* This is FlambdaHeapSpec.exec_prim with [l] for the location of an
-   allocation. The test of the arguments is that of that function. *)
+(* This is [exec_prim] with [l] for the location of an allocation, with
+   the same test of the arguments. *)
 Definition exec_prim_at (l : location) (statics : static_env) (h : heap)
     (p : prim) (vs : list value) : option (value * heap) :=
   if forallb (argument_bound statics h) vs
@@ -102,9 +97,9 @@ Definition exec_prim_at (l : location) (statics : static_env) (h : heap)
 (* The step                                                                 *)
 (* ======================================================================== *)
 
-(* This is FlambdaEvalSpec.exec_named with [l] for the location of an
-   allocation: a primitive runs at [l], and every other defining
-   expression is left to that function. *)
+(* This is [exec_named] with [l] for the location of an allocation: a
+   primitive runs at [l], and every other defining expression is left to
+   [exec_named]. *)
 Definition exec_named_at (l : location) (statics : static_env) (hp : heap)
     (rd : read_record) (vars : env) (defining_expr : named)
     : option (value * heap * read_record) :=
@@ -116,8 +111,7 @@ Definition exec_named_at (l : location) (statics : static_env) (hp : heap)
   | _ => exec_named statics hp rd vars defining_expr
   end.
 
-(* This is FlambdaEvalSpec.rule_let with [l] for the location of an
-   allocation. *)
+(* This is [rule_let] with [l] for the location of an allocation. *)
 Definition rule_let_at (l : location) (x : variable) (kind : flambda_kind)
     (defining_expr : named) (body : expr) (vars : env) (conts : cont_env)
     (statics : static_env) (hp : heap) (rd : read_record) : step_result :=
@@ -129,9 +123,9 @@ Definition rule_let_at (l : location) (x : variable) (kind : flambda_kind)
   | None => Undefined
   end.
 
-(* This is FlambdaSemanticsSpec.step with [l] for the location of an
-   allocation: a [Let] runs [rule_let_at], and every other form of term
-   is left to [step]. No step of another form allocates. *)
+(* This is [step] with [l] for the location of an allocation: a [Let]
+   runs [rule_let_at], and every other form of term is left to [step]. No
+   step of another form allocates. *)
 Definition step_at (l : location) (s : state) : step_result :=
   match s with
   | State (Let x kind defining_expr body) vars conts statics hp rd =>

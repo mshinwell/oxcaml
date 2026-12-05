@@ -25,54 +25,28 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* Two terms of which a renaming of symbols and code ids takes the
-   first to the second up to bound names; and that the relation of the
-   observers is kept where a unit is replaced by such a term.
+(* This file states when a static variant can replace a unit.
 
-   This file is to be reviewed: [static_variant], and the statements.
+   [alpha_equivalent] renames only the variables and continuations that a
+   term binds. [static_variant] also allows a renaming of symbols and code
+   ids ([static_renaming]), which moves every occurrence of a name, bound
+   in the term or not, but must fix each name of two lists given.
 
-   FlambdaAlphaSpec.alpha_equivalent relates two terms that differ in
-   the variables and the continuations that they bind. It moves no
-   symbol and no code id. Two terms are static variants where one
-   renaming of symbols and code ids
-   (FlambdaStaticNamesSpec.static_renaming) fixes each symbol of a list
-   and each code id of a second list, and takes the first term to a
-   term that is the same as the second up to bound names. The renaming
-   moves every occurrence of a name, bound in the term or not. The two
-   lists are the names that the renaming must fix, whether they occur
-   in the terms or not; the relation at two lists gives the relation
-   at every two lists whose members are members of the first two. In
-   the four statements about a unit replaced, the list of symbols has
-   each symbol of the imports given.
+   Alpha-equivalent terms are static variants at any two lists. Removing
+   names from either list keeps the relation. At fixed lists the relation
+   is symmetric and transitive.
 
-   The relation of the observers goes from a first unit to a second. An
-   observer of a list [slots] of value slots
-   (FlambdaObserversSpec.observer) is a way out, or a handler with no
-   variable, no continuation and no recursive handler kept with it,
-   whose body has no [Let_static], names no symbol and no code id, and
-   projects none of [slots]. Under observers
-   (FlambdaObserversSpec.refines_under_observers), the two units run
-   with one continuation environment, for every continuation
-   environment whose entries are observers of [slots], and
-   FlambdaObserversSpec.observed_refines relates the run of the first
-   to the run of the second. At the worlds
-   (FlambdaExitWorldSpec.refines_world at
-   FlambdaObserversSpec.worlds_observed of [slots]), each unit runs on
-   its own: every exit of the first unit has an exit of the second by
-   the same continuation such that, for every observer of [slots],
-   [observed_refines] relates the result of the observer applied in
-   the first world to its result applied in the second; and the second
-   unit ends only if the first exits or goes wrong.
+   Suppose that the list of symbols holds every imported symbol. Replacing
+   either unit by a static variant keeps [refines_under_observers], under
+   which the units share any continuation environment whose entries are
+   observers of the given slots. When each unit runs on its own from the
+   imports, replacing either unit keeps [refines_world] at
+   [worlds_observed]. This assumes closed code in the second unit when it
+   is replaced, or in the term that replaces the first unit.
 
-   Where the relation holds from a first unit to a second, each run
-   from the imports, it holds from the first unit to every static
-   variant of the second, and from every unit of which the first is a
-   static variant to the second. Under observers that has no premise
-   on code. At the worlds it asks that code is closed in one of the two
-   static variants: in the second unit, which is replaced, or in the
-   term that takes the place of the first unit. It asks nothing of the
-   code of the unit that stays.
-   The proofs are in FlambdaStaticNamesVariantProofs.v. *)
+   The README.md of middle_end/flambda2/rocq/ explains the terms observer,
+   world of an exit, run on its own and closed code. The proofs are in
+   FlambdaStaticNamesVariantProofs.v. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -86,15 +60,9 @@ Import ListNotations.
 (* The same up to static names and bound names                              *)
 (* ======================================================================== *)
 
-(* Some renaming of symbols and code ids fixes each symbol of [symbols]
-   and each code id of [code_ids], and takes the first term, [e], to a
-   term that is the same as [e'] up to bound names. The renaming is
-   applied to the first term only; the relation is symmetric
-   ([static_variant_symmetric_statement]), so no second definition
-   renames the second term. The two lists are names that the renaming
-   must fix, whether they occur in the two terms or not. A statement
-   that concludes this relation is stronger where its lists have more
-   members. *)
+(* Some [static_renaming] fixes each symbol of [symbols] and each code id
+   of [code_ids], whether it occurs in the terms or not, and takes [e] to a
+   term alpha-equivalent to [e']. *)
 Definition static_variant (symbols : list symbol) (code_ids : list code_id)
     (e e' : expr) : Prop :=
   ∃ r : static_renaming,
@@ -102,16 +70,14 @@ Definition static_variant (symbols : list symbol) (code_ids : list code_id)
     ∧ (∀ id : code_id, id ∈ code_ids -> relabel_code_id r id = id)
     ∧ alpha_equivalent (relabel_expr r e) e'.
 
-(* Two terms that are the same up to bound names are so related, at
-   every two lists. So a term is so related to itself. *)
+(* Alpha-equivalent terms are static variants at every two lists, so a
+   term is a static variant of itself. *)
 Definition alpha_equivalent_static_variant_statement : Prop :=
   ∀ (symbols : list symbol) (code_ids : list code_id) (e e' : expr),
     alpha_equivalent e e' -> static_variant symbols code_ids e e'.
 
-(* Where each member of [symbols'] is a member of [symbols] and each
-   member of [code_ids'] is a member of [code_ids], the relation at
-   [symbols] and [code_ids] gives the relation at [symbols'] and
-   [code_ids']: the same renaming serves. *)
+(* The relation at two lists gives it at two lists whose members are
+   members of the first two: the same renaming serves. *)
 Definition static_variant_fewer_statement : Prop :=
   ∀ (symbols symbols' : list symbol) (code_ids code_ids' : list code_id)
     (e e' : expr),
@@ -136,12 +102,9 @@ Definition static_variant_transitive_statement : Prop :=
 (* Under observers                                                          *)
 (* ======================================================================== *)
 
-(* [symbols] has each symbol of [imports], and [after'] is a
-   [static_variant] of [after] at [symbols] and [code_ids]. Where
-   [refines_under_observers] at [slots] holds from [before] to [after],
-   from the static environment of the imports, the empty heap and the
-   empty read record, it holds from [before] to [after']. Nothing is
-   asked of code. *)
+(* If [symbols] holds every imported symbol, replacing [after] by a static
+   variant keeps [refines_under_observers] from [before], with the static
+   environment of the imports, the empty heap and the empty read record. *)
 Definition under_observers_static_variant_statement : Prop :=
   ∀ (slots : list value_slot) (imports : list (symbol * import_class))
     (symbols : list symbol) (code_ids : list code_id)
@@ -153,10 +116,8 @@ Definition under_observers_static_variant_statement : Prop :=
     refines_under_observers slots (imports_statics imports) empty_heap
       no_reads before after'.
 
-(* The same of the first unit: [symbols] has each symbol of [imports],
-   and [before] is a [static_variant] of [before'].
-   Where the relation holds from [before] to [after], it holds from
-   [before'] to [after]. *)
+(* If [symbols] holds every imported symbol, replacing [before] by a
+   static variant [before'] keeps [refines_under_observers] to [after]. *)
 Definition under_observers_from_static_variant_statement : Prop :=
   ∀ (slots : list value_slot) (imports : list (symbol * import_class))
     (symbols : list symbol) (code_ids : list code_id)
@@ -172,14 +133,9 @@ Definition under_observers_from_static_variant_statement : Prop :=
 (* At the worlds                                                            *)
 (* ======================================================================== *)
 
-(* [symbols] has each symbol of [imports], [after'] is a
-   [static_variant] of [after], and the code of [after] is closed.
-   Each unit is run on its own from the static environment of the
-   imports, the empty heap and the empty read record. Where [after]
-   refines [before] with the worlds of two exits related by
-   [worlds_observed slots], [after'] refines [before] with the worlds
-   related by [worlds_observed slots]. Nothing is asked of the code of
-   [before]. *)
+(* If [symbols] holds every imported symbol and the code of [after] is
+   closed, replacing [after] by a static variant keeps [refines_world] at
+   [worlds_observed slots], each unit run on its own from the imports. *)
 Definition observed_static_variant_statement : Prop :=
   ∀ (slots : list value_slot) (imports : list (symbol * import_class))
     (symbols : list symbol) (code_ids : list code_id)
@@ -194,12 +150,9 @@ Definition observed_static_variant_statement : Prop :=
       (State before [] [] (imports_statics imports) empty_heap no_reads)
       (State after' [] [] (imports_statics imports) empty_heap no_reads).
 
-(* The same of the first unit. [symbols] has each symbol of [imports],
-   [before] is a [static_variant] of [before'], and the code of
-   [before'] is closed. Where [after] refines [before] with the worlds
-   of two exits related by [worlds_observed slots], [after] refines
-   [before'] with the worlds related by [worlds_observed slots].
-   Nothing is asked of the code of [after]. *)
+(* If [symbols] holds every imported symbol and the code of [before'] is
+   closed, replacing [before] by a static variant [before'] keeps
+   [refines_world] at [worlds_observed slots] to [after]. *)
 Definition observed_from_static_variant_statement : Prop :=
   ∀ (slots : list value_slot) (imports : list (symbol * import_class))
     (symbols : list symbol) (code_ids : list code_id)

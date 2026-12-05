@@ -25,89 +25,40 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* Giving every binder of a term a name of its own: a normalisation that
-   is an equivalence.
+(* Renaming bound variables and continuations apart preserves behaviour.
 
    This file is to be reviewed: [rename_apart_avoiding] and
    [rename_apart], which are extracted and run by the validation of
    middle_end/flambda2/tests/semantics/; the names of a term
    ([variables_of], [continuations_of]), which one statement of
-   FlambdaRenameApartCanonicalSpec.v mentions; and the statements. What
-   makes the candidate ([canonical_avoiding] and what it is made of)
-   need not be read for the first statement: [rename_apart_avoiding]
-   keeps the candidate only if the comparison up to bound names
-   (FlambdaCompareSpec.expr_eqb) says it is the term, and gives the term
-   back as it was otherwise. So that statement holds whatever the
-   candidate is, by the soundness of the comparison alone.
+   FlambdaRenameApartCanonicalSpec.v mentions; and the statements. The
+   candidate ([canonical_avoiding] and what it is made of) need not be
+   read for [rename_apart_avoiding_equivalent_statement]:
+   [rename_apart_avoiding] keeps the candidate only if the comparison up
+   to bound names ([expr_eqb]) accepts it, and returns the term
+   otherwise, so that statement holds whatever the candidate is.
 
-   Why it is needed. Simplify gives fresh names to the binders of a
-   function body each time it inlines it. The inlining of the validation
-   (FlambdaNormaliseSpec.inline_calls) copies the body as it is, so a
-   function inlined twice leaves two [Let]s of the same variable, one in
-   the scope of the other:
-
+   Simplify renames the binders of a function body each time it inlines
+   it; the inlining of the validation ([inline_calls]) does not, so a
+   function inlined twice may give
      let v = x * x in let r = v in let v = y * y in ... v + r ...
+   where [follow_aliases] must forget that [r] is [v] once [v] is bound
+   again. With every binder renamed apart, the alias is followed.
 
-   FlambdaAliasesSpec.follow_aliases forgets that [r] is [v] where [v] is
-   bound again, as it must, the alias stays, and the term is not the one
-   Simplify made. With every binder renamed apart nothing is bound twice
-   and the alias is followed.
+   The candidate gives every binder a new name and renames its uses,
+   leaving symbols, code ids and slots alone. Its new names are made from
+   the free names of the term and the continuations to avoid, so terms
+   that differ only in their bound names have the same candidate.
+   [rename_apart] supplies no extra continuations to avoid.
 
-   The candidate. Every binder of the term is given a new name, and its
-   uses are renamed: the variable of a [Let], the variables of a
-   [Let_set_of_closures], the parameters of a handler, the continuation
-   of a [Let_cont], and the binders of code (its parameters, its
-   closure, its two continuations). Symbols, code
-   ids and slots are left alone. There are as many new names as the
-   term has binders ([binders]), and they are made by
-   FlambdaFreshQuantifierSpec.fresh_names, different from one another,
-   from every free name of the term, those of its code included
-   (FlambdaBindersSpec.free_variables_of_expr,
-   free_continuations_of_expr), and from the continuations that the
-   caller says to avoid; the term is gone through once, each binder
-   taking the next of them ([apart]). A new name may be a name that the
-   term binds: the new names are made from the free names alone, so two
-   terms that differ in their bound names only have the same candidate,
-   which is a canonical form of the term ([canonical_avoiding];
-   FlambdaRenameApartCanonicalSpec.v says what it is). The candidate
-   that this file had first, [renamed_apart_avoiding], keeps its new
-   names away from every name of the term, bound names too; nothing
-   runs it now, and FlambdaRenameApartAlphaSpec.v and
-   FlambdaRenameApartCanonicalSpec.v have statements about it. The uses
-   are renamed by the renamings of FlambdaNominalSpec.v, which are
-   permutations: at a binder, what the name is under the renaming so far
-   is swapped with the new name ([bind_variable], [bind_continuation]).
-   This file makes no name by itself and does not look at the numbers of
-   names.
+   On a term whose code is closed, the normalisation commutes with
+   renaming up to the names that it makes
+   ([rename_apart_avoiding_equivariant_up_to_statement]), but not with
+   renaming itself.
 
-   Renaming. [rename_apart] does not commute with a renaming of the
-   term: the new names are made from the free names of the term, and
-   those of the renamed term are others. It commutes up to the new
-   names, on a term whose code is closed: for a renaming [r] there is a
-   renaming that does to the free variables and continuations of the
-   term, those of its code included, what [r] does, and with which the
-   result for the renamed term is the renamed result. The statement is
-   in FlambdaRenameApartCanonicalSpec.v, with what it is proved from
-   ([rename_apart_equivariant_up_to_statement]). The form in which the
-   second renaming does what [r] does to every name of the term, bound
-   names too, which held of the first candidate, is false of this one
-   (FlambdaRenameApartCanonicalSpec
-   .canonical_avoiding_not_equivariant_up_to_names_statement).
-
-   The continuations to avoid. A term may stand where continuations are
-   in scope that it does not mention: those of the unit it is part of.
-   A new name must not be one of them if the term is later put where
-   they are used. [rename_apart_avoiding] is given such continuations
-   and makes no new name that is one of them; [rename_apart] is given
-   none. Under a renaming the continuations to avoid are renamed with
-   the term, and the renaming that the statement gives agrees with [r]
-   on them too (FlambdaRenameApartCanonicalSpec
-   .rename_apart_avoiding_equivariant_up_to_statement).
-   The numbers of the continuations to avoid are avoided for the new
-   variables as well, which is more than is needed and harms nothing.
-
-   The proofs are in FlambdaRenameApartProofs.v, which needs no
-   review. *)
+   The README.md of middle_end/flambda2/rocq/ explains the terms
+   normalisation, renaming, commutes with renaming and closed code. The
+   proofs are in FlambdaRenameApartProofs.v, which needs no review. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -168,7 +119,8 @@ Definition variables_in_apply (ap : apply_expr) : list variable :=
   ++ variables_in_simples (ap_args ap)
   ++ variables_in_simples (exn_extra_simples ap).
 
-(* The variables of an expression, bound or not, in its code too. *)
+(* The variables of an expression, bound or free, including those of its
+   code. *)
 Fixpoint variables_of (e : expr) : list variable :=
   match e with
   | Let x _ d body => x :: variables_in_named d ++ variables_of body
@@ -207,7 +159,7 @@ with variables_in_code (c : code) : list variable :=
 Definition continuations_in_apply (ap : apply_expr) : list continuation :=
   [ap_continuation ap; ap_exn_continuation ap].
 
-(* Its continuations, likewise. *)
+(* The continuations of an expression, likewise. *)
 Fixpoint continuations_of (e : expr) : list continuation :=
   match e with
   | Let _ _ _ body | Let_set_of_closures _ _ _ body => continuations_of body
@@ -249,7 +201,8 @@ Definition names_of (e : expr) : list positive :=
 (* The candidate                                                            *)
 (* ======================================================================== *)
 
-(* How many binders an expression has: the new names it takes. *)
+(* The number of binders of an expression, which is the number of new
+   names that it takes. *)
 Fixpoint binders (e : expr) : nat :=
   match e with
   | Let _ _ _ body => S (binders body)
@@ -279,8 +232,7 @@ with binders_in_code (c : code) : nat :=
   end.
 
 (* The renaming under which the variable, or the continuation, has the
-   new name as well: what the name is under the renaming is swapped with
-   the new name. *)
+   new name as well: its name under [r] is swapped with the new name. *)
 Definition bind_variable (r : renaming) (x x' : variable) : renaming :=
   Renaming ((rename_variable r x, x') :: variable_permutation r)
     (continuation_permutation r).
@@ -290,9 +242,9 @@ Definition bind_continuation (r : renaming) (k k' : continuation)
   Renaming (variable_permutation r)
     ((rename_continuation r k, k') :: continuation_permutation r).
 
-(* The next new name for a variable, and for a continuation: the first
-   of those left, and the name as it is renamed already where none is
-   left. *)
+(* The next new name for a variable, or for a continuation: the first of
+   the new names left or, where none is left, the name as [r] renames
+   it. *)
 Definition new_variable (r : renaming) (news : list positive) (x : variable)
     : variable :=
   hd (rename_variable r x) news.
@@ -301,8 +253,8 @@ Definition new_continuation (r : renaming) (news : list positive)
     (k : continuation) : continuation :=
   hd (rename_continuation r k) news.
 
-(* New names for the variables given, bound one after the other: the new
-   names left, those taken, and the renaming with them bound. *)
+(* Bind the variables in order. Return the unused names, the names given
+   to the variables and the resulting renaming. *)
 Fixpoint bind_variables (r : renaming) (news : list positive)
     (xs : list variable) : list positive * list variable * renaming :=
   match xs with
@@ -328,8 +280,8 @@ Fixpoint bind_continuations (r : renaming) (news : list positive)
     (rest, k' :: ks', r')
   end.
 
-(* A function that takes new names applied to each element of a list in
-   turn: the new names left and the results. *)
+(* A function that takes new names, applied to each element of a list in
+   turn. Return the unused names and the list of results. *)
 Fixpoint thread {A B : Type} (f : list positive -> A -> list positive * B)
     (news : list positive) (l : list A) : list positive * list B :=
   match l with
@@ -340,9 +292,8 @@ Fixpoint thread {A B : Type} (f : list positive -> A -> list positive * B)
     (rest', b :: bs)
   end.
 
-(* An expression with its binders renamed, under the renaming of the
-   variables and the continuations in scope: the new names left and the
-   expression. *)
+(* Rename the binders and their uses under [r], using the supplied
+   names in order. Return the unused names and the resulting expression. *)
 Fixpoint apart (r : renaming) (news : list positive) (e : expr) {struct e}
     : list positive * expr :=
   match e with
@@ -417,7 +368,7 @@ with apart_code (r : renaming) (news : list positive) (c : code) {struct c}
        body')
   end.
 
-(* The first candidate, which nothing runs now: the binders of the
+(* A candidate that the normalisation does not use: the binders of the
    expression given new names that are different from one another, from
    every name of the expression and from the continuations [avoid]. *)
 Definition renamed_apart_avoiding (avoid : list continuation) (e : expr)
@@ -426,10 +377,9 @@ Definition renamed_apart_avoiding (avoid : list continuation) (e : expr)
     (apart identity_renaming
        (fresh_names (binders e) (avoid ++ names_of e)) e).
 
-(* The candidate: the binders of the expression given new names that
-   are different from one another, from every free name of the
-   expression and from the continuations [avoid]. A new name may be a
-   name that the expression binds. *)
+(* The candidate gives the binders distinct names that differ from every
+   free name of the expression and every continuation in [avoid]. A new
+   name may be a bound name of the input. *)
 Definition canonical_avoiding (avoid : list continuation) (e : expr)
     : expr :=
   snd
@@ -442,8 +392,9 @@ Definition canonical_avoiding (avoid : list continuation) (e : expr)
 (* The normalisation                                                        *)
 (* ======================================================================== *)
 
-(* The candidate if it is the term up to bound names, and the term if
-   not. *)
+(* Return the candidate if [expr_eqb] accepts it, and the input otherwise.
+   The caller can use [avoid] to protect a continuation of the unit even
+   when the term does not mention it. *)
 Definition rename_apart_avoiding (avoid : list continuation) (e : expr)
     : expr :=
   let e' := canonical_avoiding avoid e in

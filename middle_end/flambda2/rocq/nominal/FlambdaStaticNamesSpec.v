@@ -25,37 +25,27 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* The action of a renaming of symbols and of code ids, on terms and on
-   what a run holds.
+(* Static renamings act on symbols and code ids in terms, states and exits.
 
-   This file is to be reviewed: [static_renaming] and the functions
-   [relabel_...], against the fields of terms, values, states, results
-   of a step, behaviours and the worlds of exits; and the statements.
-   Each occurrence of a symbol or of a code id takes the permutation of
-   its sort, the names that a static binding binds and the keys of the
-   static environment among them. Every other field is kept, and so is
-   the order of every list.
+   A static renaming ([static_renaming]) is two permutations, one of
+   symbols and one of code ids. The functions [relabel_...] apply it to
+   terms, values, states, results of a step, behaviours and the worlds of
+   exits: each symbol and code id takes the permutation of its sort,
+   including the names that a static binding binds and the keys of the
+   static environment. Every other field is kept, and so is the order of every
+   list. The action is on states and exits as well as on terms, because a
+   binding made by a [Let_static] outlasts the term that makes it, and the
+   values of an exit can hold the name.
 
-   A [Let_static] adds a binding of a symbol or of code to the static
-   environment. The binding outlasts the term that makes it, and the
-   values of an exit can hold the name. So the action is on states and
-   on exits as well as on terms, as the action of the locations is
-   (FlambdaLocationsSpec.v). A renaming is two permutations
-   (FlambdaNominalSpec.permutation), one of symbols and one of code
-   ids. It moves no variable, no continuation, no location, no value
-   slot and no function slot.
-
-   The statements are the laws of the action: the identity, the
-   composition and the inverse; that it commutes with the renaming of
-   variables and continuations (FlambdaNominalSpec.rename_expr,
-   FlambdaEquivarianceSpec.rename_state) and with the action of the
-   locations (FlambdaLocationsSpec.permute_state); what it keeps of a
-   term and of a value; and that a lookup in a renamed static
-   environment is the lookup renamed. Two have a premise. Two terms
-   that are the same up to bound names stay so where one renaming is
-   applied to both. A renaming that fixes each symbol that a unit
-   imports fixes the static environment of the imports.
-   The proofs are in FlambdaStaticNamesProofs.v. *)
+   The statements say that the action is that of a group, and that it
+   commutes with [rename_expr], [rename_state] and [permute_state]. They
+   say that it keeps the kind of a value, the free names of a term,
+   [code_closed], [binders_distinct] and alpha-equivalence, and that a
+   lookup in a renamed static environment is the lookup renamed. The last
+   says that a renaming that fixes each imported symbol fixes the static
+   environment of the imports. The README.md of middle_end/flambda2/rocq/
+   explains what a statement is and what alpha-equivalent means. The
+   proofs are in FlambdaStaticNamesProofs.v. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -191,7 +181,7 @@ Definition relabel_apply_cont (r : static_renaming) (ac : apply_cont)
   Apply_cont_expr (ac_continuation ac)
     (map (relabel_simple r) (ac_args ac)) (ac_trap_action ac).
 
-(* The metadata of code: the older version that the code states. *)
+(* The metadata of code: the code id of its older version, if it has one. *)
 Definition relabel_code_metadata (r : static_renaming) (m : code_metadata)
     : code_metadata :=
   {| cm_params_arity := cm_params_arity m;
@@ -366,9 +356,8 @@ Definition relabel_cont_env (r : static_renaming) (conts : cont_env)
   map (fun binding => (fst binding, relabel_cont_value r (snd binding)))
     conts.
 
-(* A state: every part but the read record. Each entry of the read
-   record is a location with a field number or the whole of a cell, and
-   holds no symbol and no code id. *)
+(* A state: every part but the read record, which holds no symbol and no
+   code id. *)
 Definition relabel_state (r : static_renaming) (s : state) : state :=
   State (relabel_expr r (state_expr s))
     (relabel_env r (state_vars s))
@@ -376,11 +365,9 @@ Definition relabel_state (r : static_renaming) (s : state) : state :=
     (relabel_static_env r (state_statics s))
     (relabel_heap r (state_heap s)) (state_reads s).
 
-(* What a step comes to, a behaviour, and the world of an exit. For
-   [Step], the action is on the next state. For [Exit] and [Exits], it
-   is on the values and the heap. For a world, it is on the values, the
-   heap and the static environment. It keeps the continuation of an
-   exit, and the read record where there is one. *)
+(* The action is on the next state for [Step], and on the values and the
+   heap for [Exit] and [Exits]; in the world of an exit it also renames the
+   static environment. It keeps the continuation and any read record. *)
 Definition relabel_step_result (r : static_renaming) (result : step_result)
     : step_result :=
   match result with
@@ -486,21 +473,21 @@ Definition relabel_permute_state_statement : Prop :=
 (* What the action keeps                                                    *)
 (* ======================================================================== *)
 
-(* The kind of a value. *)
+(* The action keeps the kind of a value. *)
 Definition kind_of_relabel_value_statement : Prop :=
   ∀ (r : static_renaming) (v : value),
     kind_of_value (relabel_value r v) = kind_of_value v.
 
 (* The action keeps the lists of the free variables and of the free
-   continuations of a term. It keeps the answers of
-   FlambdaBindersSpec.code_closed and of
-   FlambdaBindersSpec.binders_distinct, true or false. *)
+   continuations of a term. *)
 Definition relabel_free_names_statement : Prop :=
   ∀ (r : static_renaming) (e : expr),
     free_variables_of_expr (relabel_expr r e) = free_variables_of_expr e
     ∧ free_continuations_of_expr (relabel_expr r e)
       = free_continuations_of_expr e.
 
+(* The action keeps the answers of [code_closed] and of
+   [binders_distinct]. *)
 Definition relabel_code_closed_statement : Prop :=
   ∀ (r : static_renaming) (e : expr),
     code_closed (relabel_expr r e) = code_closed e.
@@ -509,21 +496,20 @@ Definition relabel_binders_distinct_statement : Prop :=
   ∀ (r : static_renaming) (e : expr),
     binders_distinct (relabel_expr r e) = binders_distinct e.
 
-(* Two terms that are the same up to bound names stay so where one
-   renaming of symbols and code ids is applied to both. *)
+(* Two alpha-equivalent terms stay alpha-equivalent where one renaming
+   of symbols and code ids is applied to both. *)
 Definition relabel_alpha_equivalent_statement : Prop :=
   ∀ (r : static_renaming) (e e' : expr),
     alpha_equivalent e e' ->
     alpha_equivalent (relabel_expr r e) (relabel_expr r e').
 
 (* ======================================================================== *)
-(* Reading through the action                                               *)
+(* Lookups through the action                                               *)
 (* ======================================================================== *)
 
-(* Where a symbol has no entry in a static environment, the symbol
-   renamed has none in the static environment renamed; where it has
-   one, the lookup of the symbol renamed gives what the symbol is bound
-   to, renamed. The same holds of a code id and its code. *)
+(* Looking up a renamed symbol or code id in the renamed static
+   environment gives what the name is bound to, renamed, where the name is
+   bound, and nothing otherwise. *)
 Definition lookup_relabel_statics_statement : Prop :=
   ∀ (r : static_renaming) (statics : static_env) (s : symbol) (id : code_id),
     lookup (relabel_symbol r s)
@@ -534,9 +520,9 @@ Definition lookup_relabel_statics_statement : Prop :=
         (static_code (relabel_static_env r statics))
       = option_map (relabel_code r) (lookup id (static_code statics)).
 
-(* For a variable and for a location, the key is the same: a lookup in
-   the environment renamed, or in the heap renamed, gives the value or
-   the cell renamed, or none where the lookup gives none. *)
+(* The action moves no variable and no location: a lookup in the
+   environment renamed, or in the heap renamed, gives the value or the
+   cell renamed, or none where the lookup gives none. *)
 Definition lookup_relabel_env_statement : Prop :=
   ∀ (r : static_renaming) (vars : env) (x : variable),
     lookup x (relabel_env r vars)

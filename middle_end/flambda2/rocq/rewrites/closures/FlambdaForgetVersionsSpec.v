@@ -25,35 +25,24 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* A term with the older version that its code states taken out.
+(* Making the code of a term state no older version.
 
    Code may state the code of which it is a newer version
-   (FlambdaModel.cm_newer_version_of). [forget_versions] makes every
-   code of a term, at every depth (in handlers and in the bodies of
-   code), state none, and leaves every other part of the term as it
-   is. The statement is of the machine [step]
-   (FlambdaSemanticsSpec.step), which does not read that field: on it
-   the two terms are equivalent under every environment
-   ([forget_versions_equivalent_statement]).
+   ([cm_newer_version_of], FlambdaModel.v). [forget_versions] makes every
+   piece of code of a term, at any depth, state none, and leaves the rest of
+   the term as it is. The machine [step] does not read that field, and the
+   statement says that a term and the term that [forget_versions] gives are
+   equivalent under all environments. The README.md of
+   middle_end/flambda2/rocq/ explains the terms machine, step and
+   equivalent.
 
-   FlambdaCodeAgeCallsSpec.step_aged is [step] with a code age relation
-   as a parameter, any relation. It does not read the field itself,
-   though a relation that it is given may be made from the field; at the
-   empty relation it is [step]
-   (FlambdaCodeAgeCallsSpec.step_aged_empty_statement).
-   FlambdaCodeVersionsSpec.step_versions is [step_aged] at the relation
-   made from the older versions that the code of the static environment
-   states (FlambdaCodeVersionsSpec.code_age_of): that machine reads the
-   field. The statement is of [step] only.
+   The statement is of [step] only. [step_aged] (FlambdaCodeAgeCallsSpec.v)
+   is [step] with a relation of code ages as a parameter. [step_versions]
+   (FlambdaCodeVersionsSpec.v) gives it the relation made from the older
+   versions that the code of the static environment states ([code_age_of]),
+   and so reads the field.
 
-   This file is to be reviewed: [no_older_version], against the record
-   FlambdaModel.code_metadata (every field but the older version is
-   kept); [forget_versions] and its three parts, against the
-   constructors of FlambdaModel.expr (each part of a term is kept but
-   the metadata of its code); and the statement.
-
-   The proofs are in FlambdaForgetVersionsProofs.v, which needs no
-   review. *)
+   The proof is in FlambdaForgetVersionsProofs.v. *)
 
 From Stdlib Require Import List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaSemanticsSpec.
@@ -104,7 +93,7 @@ with forget_versions_code (c : code) : code :=
       (forget_versions body)
   end.
 
-(* A term and the term with its older versions taken out are
-   equivalent under every environment. *)
+(* Making each piece of code of a term state no older version gives a term
+   equivalent to it under all environments. *)
 Definition forget_versions_equivalent_statement : Prop :=
   forall e : expr, expr_equivalent e (forget_versions e).
