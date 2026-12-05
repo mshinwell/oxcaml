@@ -856,6 +856,8 @@ FLAMBDA2_TYPES := $(addprefix $(FLAMBDA2_DIR)/, \
   types/meet/FlambdaMeetEnvEquationOfNewVariableSpec.v \
   types/meet/FlambdaMeetEnvProofs.v \
   types/meet/FlambdaMeetEnvSpec.v \
+  types/meet/FlambdaMeetEnvUnknownOfNewVariableProofs.v \
+  types/meet/FlambdaMeetEnvUnknownOfNewVariableSpec.v \
   types/meet/FlambdaMeetExamplesProofs.v \
   types/meet/FlambdaMeetExamplesSpec.v \
   types/meet/FlambdaMeetFuelProofs.v \
