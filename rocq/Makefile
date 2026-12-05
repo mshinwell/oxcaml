@@ -709,12 +709,16 @@ FLAMBDA2_TYPES := $(addprefix $(FLAMBDA2_DIR)/, \
   types/aliases/FlambdaEnvAliasesInvariantProofs.v \
   types/aliases/FlambdaEnvAliasesInvariantSpec.v \
   types/aliases/FlambdaEnvAliasesProofs.v \
+  types/aliases/FlambdaEnvAliasesRelabelProofs.v \
+  types/aliases/FlambdaEnvAliasesRelabelSpec.v \
   types/aliases/FlambdaEnvAliasesRenamingProofs.v \
   types/aliases/FlambdaEnvAliasesRenamingSpec.v \
   types/aliases/FlambdaEnvAliasesReplay.v \
   types/aliases/FlambdaEnvAliasesSetProofs.v \
   types/aliases/FlambdaEnvAliasesSetSpec.v \
   types/aliases/FlambdaEnvAliasesSpec.v \
+  types/env/FlambdaEnvRelabelProofs.v \
+  types/env/FlambdaEnvRelabelSpec.v \
   types/join/FlambdaEnvRenameJoinProofs.v \
   types/join/FlambdaEnvRenameJoinSpec.v \
   types/join/FlambdaEnvRenameJoinTypesProofs.v \
@@ -936,6 +940,9 @@ FLAMBDA2_TYPES := $(addprefix $(FLAMBDA2_DIR)/, \
   types/grammar/FlambdaTypeNominalSpec.v \
   types/grammar/FlambdaTypeProject.v \
   types/grammar/FlambdaTypeProjectRenameProofs.v \
+  types/grammar/FlambdaTypeRelabelMeaningProofs.v \
+  types/grammar/FlambdaTypeRelabelProofs.v \
+  types/grammar/FlambdaTypeRelabelSpec.v \
   types/grammar/FlambdaTypeRenameProofs.v \
   types/grammar/FlambdaTypeRenameSpec.v \
   types/grammar/FlambdaTypeWellFormedProofs.v \
@@ -955,6 +962,8 @@ FLAMBDA2_TYPES := $(addprefix $(FLAMBDA2_DIR)/, \
   types/env/FlambdaTypingEnvExtensionProofs.v \
   types/env/FlambdaTypingEnvExtensionSpec.v \
   types/meet/FlambdaTypingEnvFitsProofs.v \
+  types/meet/FlambdaTypingEnvFitsRelabelProofs.v \
+  types/meet/FlambdaTypingEnvFitsRelabelSpec.v \
   types/meet/FlambdaTypingEnvFitsRenameProofs.v \
   types/meet/FlambdaTypingEnvFitsRenameSpec.v \
   types/meet/FlambdaTypingEnvFitsSpec.v \
