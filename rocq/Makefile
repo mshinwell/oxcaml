@@ -411,6 +411,8 @@ FLAMBDA2 := $(addprefix $(FLAMBDA2_DIR)/, \
   semantics/FlambdaRefinesModuloRenamingFixingSpec.v \
   semantics/FlambdaRefinesModuloRenamingProofs.v \
   semantics/FlambdaRefinesModuloRenamingSpec.v \
+  semantics/FlambdaRefinesModuloStaticNamesProofs.v \
+  semantics/FlambdaRefinesModuloStaticNamesSpec.v \
   regions/machine/FlambdaRegionsCallsProofs.v \
   regions/machine/FlambdaRegionsCallsSpec.v \
   regions/machine/FlambdaRegionsCellsProofs.v \
@@ -527,6 +529,16 @@ FLAMBDA2 := $(addprefix $(FLAMBDA2_DIR)/, \
   semantics/FlambdaStateSpec.v \
   nominal/FlambdaStateSupportProofs.v \
   nominal/FlambdaStateSupportSpec.v \
+  nominal/FlambdaStaticNamesMachineProofs.v \
+  nominal/FlambdaStaticNamesMachineSpec.v \
+  nominal/FlambdaStaticNamesObserversProofs.v \
+  nominal/FlambdaStaticNamesObserversSpec.v \
+  nominal/FlambdaStaticNamesPrimitiveProofs.v \
+  nominal/FlambdaStaticNamesPrimitiveSpec.v \
+  nominal/FlambdaStaticNamesProofs.v \
+  nominal/FlambdaStaticNamesSpec.v \
+  nominal/FlambdaStaticNamesVariantProofs.v \
+  nominal/FlambdaStaticNamesVariantSpec.v \
   semantics/FlambdaStaticProofs.v \
   semantics/FlambdaStaticSpec.v \
   rewrites/common/FlambdaStatedScopeNamesProofs.v \
@@ -642,6 +654,10 @@ FLAMBDA2 := $(addprefix $(FLAMBDA2_DIR)/, \
   validation/checks/FlambdaValidateRelatedProofs.v \
   validation/names/FlambdaValidateRelatedRenameProofs.v \
   validation/names/FlambdaValidateRelatedRenameSpec.v \
+  validation/checks/FlambdaValidateRelatedRenamedProofs.v \
+  validation/names/FlambdaValidateRelatedRenamedRenameProofs.v \
+  validation/names/FlambdaValidateRelatedRenamedRenameSpec.v \
+  validation/checks/FlambdaValidateRelatedRenamedSpec.v \
   validation/checks/FlambdaValidateRelatedSpec.v \
   validation/checks/FlambdaValidateRelatedTidiedProofs.v \
   validation/names/FlambdaValidateRelatedTidiedRenameProofs.v \

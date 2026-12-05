@@ -51,6 +51,7 @@ places where it is still used are in the last table here.
 | The second check of a unit, `validate_unit_related`: with no premise | `FlambdaValidateRelatedRenameSpec.v` | N3 |
 | The older versions that code states taken out, `forget_versions`: by an equation, with no premise; it keeps scope | `FlambdaForgetVersionsRenameSpec.v` | the owner of that file |
 | The second check asked of the two units after `expand_sets`, `drop_deleted_code` and `forget_versions`, `validate_unit_related_tidied`, and those three rewrites one after another, `tidied_for_related`: with no premise; `tidied_for_related` keeps scope | `FlambdaValidateRelatedTidiedRenameSpec.v` | the owner of that file |
+| The second check with a renaming of symbols and of code ids given, `validate_unit_related_renamed`, and the action of such a renaming on a term, `relabel_expr`: with no premise, at a renaming of symbols and of code ids that stays the same; `relabel_expr` keeps scope | `FlambdaValidateRelatedRenamedRenameSpec.v` | the owner of that file |
 | The validation asked of the term before with its known arrays read, `validate_unit_reading` and `validate_unit_knowing_reading`, and the tests of their verdicts from the imports: where the code of the term before is closed | `FlambdaValidateReadingRenameSpec.v` | N3 |
 | The validation asked of the term before with chosen calls inlined first, `validate_unit_inlining` and `validate_unit_knowing_inlining`, and the tests of their verdicts from the imports: where the code of the term before is closed | `FlambdaValidateInliningRenameSpec.v` | the owner of that file |
 | The validation asked of the term before with copies of code for the sets of closures that a `Let` makes, `validate_unit_copying` and `validate_unit_knowing_copying`, and the tests from the imports that go with them: where the code of the term before is closed | `FlambdaValidateCopyingSpec.v` | the owner of that file |
@@ -157,6 +158,17 @@ no other name. The state of the machine of regions lists locations
 too, each with the mark of a frame (`FlambdaRegionsSpec.rs_cells`),
 and no action is defined on it (section 9).
 
+Symbols and code ids have an action of their own
+(`FlambdaStaticNamesSpec.v`). A renaming of symbols and of code ids
+(`static_renaming`) is two permutations. It moves each symbol and each
+code id of a term, of a value, of the static environment (its keys
+too), of the heap and of a state (`relabel_expr`, `relabel_state`), and
+moves no variable, no continuation, no location and no slot. It
+commutes with the renamings of variables and continuations and with the
+permutations of locations (`relabel_rename_state_statement`,
+`relabel_permute_state_statement`). A renaming of variables and
+continuations still moves no symbol and no code id.
+
 Names are compared by equality only. The one function that looks at
 the number of a name is `fresh_name` (`FlambdaNameAbstractionSpec.v`),
 which gives a name outside a list of names. `fresh_location`
@@ -192,12 +204,17 @@ use the marks of the frames (section 9).
 | `FlambdaStateSupportSpec.v` | Every expression and every state has a finite support: with the action, the states are a nominal set |
 | `FlambdaHeapEquivarianceSpec.v` | The action on the states of the machine of `FlambdaHeapMachineSpec.v`, which leaves the heap alone; a step, a run and a behaviour of that machine commute with it; its refinements are preserved by renaming; its states have a finite support |
 | `FlambdaLocationsSpec.v` | The action of the permutations of locations on what the machine holds, the read record of a state included; each thing that holds locations obeys the laws of the interface, with its locations for its names; the action commutes with that of the renamings; lookups go through it |
+| `FlambdaStaticNamesSpec.v` | The action of a renaming of symbols and of code ids (`static_renaming`, two permutations) on terms and on what a run holds: values, the static environment with its keys, the heap, states, the results of a step, behaviours and the worlds of exits; the action is that of a group; it commutes with the renaming of variables and continuations and with the permutation of locations; it keeps the kind of a value, the free variables and continuations of a term, `code_closed` and `binders_distinct`, and `alpha_equivalent` of two terms both renamed; a lookup in a renamed static environment is the lookup renamed; a renaming that fixes each imported symbol fixes the static environment of the imports |
+| `FlambdaStaticNamesPrimitiveSpec.v` | The evaluations that a `Let` and a `Let_static` use commute with a renaming of symbols and of code ids, by an equation with no premise: a simple, a primitive with no heap and on the heap (the two allocations among them), a defining expression, and the bindings of a `Let_static` |
+| `FlambdaStaticNamesMachineSpec.v` | The machine `step` commutes with a renaming of symbols and of code ids, by an equation at every state; with it a continuation applied and a run; a behaviour, the world that a state leaves, `refines` and `equivalent` of two states both renamed, by equivalences; `refines_world` at a relation renamed, and at a relation that the renaming keeps; the state renamed leaves the world renamed. The statements are of the machine `step` |
+| `FlambdaStaticNamesObserversSpec.v` | Every renaming of symbols and of code ids fixes an observer of any list of value slots; `observed_refines` relates a result to that result renamed, and that result renamed to the result; `worlds_observed` at the slots relates a world to that world renamed, and that world renamed to the world, so a renaming of the first world or of the second keeps it, by equivalences; with the worlds of two exits related by `worlds_observed`, a renaming of the target state or of the source state keeps `refines_world` from the source to the target, by equivalences; from a static environment and a heap that the renaming fixes, a renaming of the source unit or of the target unit keeps `refines_under_observers`, by equivalences; for two units run from the imports given, at a renaming that fixes each imported symbol, either unit may be renamed, for `refines_under_observers` and for `refines_world` at `worlds_observed`, with no premise that code is closed |
+| `FlambdaStaticNamesVariantSpec.v` | `static_variant symbols code_ids e e'`: one renaming of symbols and of code ids fixes each symbol of the first list and each code id of the second, and takes `e` to a term that is the same as `e'` up to bound names; it holds of two alpha-equivalent terms, it holds at every two lists whose members are members of the two given, and it is symmetric and transitive; for two units run from the imports given, where the list of symbols has each imported symbol, the relation of the observers from the unit before to the unit after is kept when either unit is replaced by a static variant: `refines_under_observers` with no premise on code, and `refines_world` at `worlds_observed` where the code of one of the two static variants is closed |
 | `FlambdaLocationsPrimitiveSpec.v` | A primitive under a permutation of locations: an equation where it binds no location; every primitive up to the location chosen, where the heap binds the locations of all its entries; that premise is kept; a heap with a hidden entry where it fails |
 | `FlambdaLocationsMachineSpec.v` | A step, a run and a behaviour under a permutation of locations, up to the locations allocated, for a state whose heap binds every location of the state; a step, a run and the action keep that; the same of what a `Let` runs |
 | `FlambdaEquivarianceLocationsSpec.v` | The step with the location of an allocation given as an argument (`FlambdaSemanticsStepAtSpec.step_at`) commutes with every permutation of locations by an equation, from every state; what a step comes to, a behaviour and what a run leaves at an exit obey the laws of the interface, with their locations for their names; two locations that the state does not hold give the same result with the two exchanged; the step as a relation between a state and a result, which is equivariant and determinate up to a permutation |
 | `FlambdaExitWorldActionsSpec.v` | The two actions on what a run leaves at an exit: a state leaves a world exactly when the state renamed leaves the world renamed; refinement with the worlds related, the relation renamed; under a permutation of locations, the world that a state leaves, up to the locations allocated |
 | `FlambdaObserversActionsSpec.v` | The two actions on what may follow a unit: under a renaming, a continuation stands for an observer, no observer tells two worlds apart, and two terms are refined up to what may follow, exactly when the same holds of them renamed; under a renaming also, the two relations of a class of what a continuation may stand for, for every class that a renaming keeps; under one permutation of locations applied to both sides, what the way out compares of two worlds, and nothing of the relations of a class |
-| `FlambdaAlphaObserversSpec.v` | The relation of the observers (`FlambdaObserversSpec.worlds_observed`) between two units is kept when the first or the second is replaced by a term that is the same up to bound names, where the code of the two units and of the static environment is closed; the two forms of that relation under every continuation environment (`refines_under_observers`, `refines_observed_by`) are kept so with no premise on code |
+| `FlambdaAlphaObserversSpec.v` | The relation of the observers (`FlambdaObserversSpec.worlds_observed`) between two units is kept when the first or the second is replaced by a term that is the same up to bound names, where the code of the static environment is closed and the code of one unit: of the second unit where the second is replaced, and of the first unit where the first takes the place of a term; the two forms of that relation under every continuation environment (`refines_under_observers`, `refines_observed_by`) are kept so with no premise on code |
 | `FlambdaAlphaRefinesSpec.v` | In `refines` and `equivalent` of two states that differ only in the term, in `expr_refines`, `expr_equivalent`, `unit_refines`, `program_refines` and `expr_refines_up_to_locations`, either term may be replaced by a term that is the same up to bound names; the same of the refinement of two handlers or of two bodies of code from the states that have a predicate, where the predicate holds of the term and of its variant alike |
 | `FlambdaAlphaRefinesModuloSpec.v` | The same of the refinement and the equivalence with the worlds of two exits related by a relation, where the relation does not tell a world from a world that matches it (`FlambdaAlphaExitsSpec.world_match`), with two terms for which it fails at the relation that asks for equal worlds; of the relations modulo a comparison of exits, at every comparison, and of those modulo a renaming of locations, with no premise on the comparison |
 | `FlambdaAlphaCompareSpec.v` | `expr_eqb` and `expr_says_at_least`, asked with no names paired, and `FlambdaGuardScopeSpec.scope_kept` give the same answer when either of their two terms is replaced by a term that is the same up to bound names |
@@ -740,10 +757,13 @@ premises differ by relation.
   alpha-equivalent terms of which the second, run on its own, refines
   itself and does not refine the first
   (`refines_world_same_world_not_from_variant_statement`).
-- The code of the two units and the code that the static environment
-  binds is closed: the relation of the observers between the worlds
-  of two exits (`observed_variant_statement`,
-  `observed_from_variant_statement`).
+- The code that the static environment binds is closed, and the code
+  of one unit: the relation of the observers between the worlds of
+  two exits. Where the second unit is replaced by a variant, it is the
+  code of the second unit (`observed_variant_statement`). Where the
+  first unit takes the place of a variant, it is the code of the first
+  unit (`observed_from_variant_statement`). Nothing is asked of the
+  code of the unit that is not replaced.
 
 Three tests of two terms give the same answer where either term is
 replaced by a variant, with no premise: `expr_eqb` and

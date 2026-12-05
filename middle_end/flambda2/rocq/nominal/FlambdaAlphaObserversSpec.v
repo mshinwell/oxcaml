@@ -47,14 +47,16 @@
    the variables and the continuations that they bind.
    [observed_variant_statement] says that the relation of the first unit
    and the second holds of the first unit and of every term that is the
-   same as the second up to bound names, where the code of the two units
-   and the code that the static environment binds is closed
+   same as the second up to bound names, where the code of the second
+   unit and the code that the static environment binds is closed
    (FlambdaBindersSpec.code_closed,
    FlambdaRunUnderSpec.static_code_closed).
    [observed_from_variant_statement] is of the first unit: where the
    relation holds of a term that is the same as the first unit up to
    bound names and of the second unit, it holds of the first unit and
-   of the second, under the same three premises on code.
+   of the second, where the code of the first unit and the code that
+   the static environment binds is closed. Neither statement asks
+   anything of the code of the unit that is not replaced.
    FlambdaObserversSpec.refines_under_observers runs two units from
    every continuation environment whose entries are observers of the
    slots, and FlambdaObserversSpec.refines_observed_by from every
@@ -76,12 +78,12 @@ Import ListNotations.
 (* The relation of the observers at the value slots [slots], from the
    static environment [statics], the heap [hp] and the read record [rd],
    is kept when the second unit is replaced by a term that is the same
-   up to bound names. The code of the first two units and the code that
-   [statics] binds is closed. *)
+   up to bound names. The code of the second unit [e'] and the code
+   that [statics] binds is closed. Nothing is asked of the code of the
+   first unit. *)
 Definition observed_variant_statement : Prop :=
   forall (slots : list value_slot) (statics : static_env) (hp : heap)
     (rd : read_record) (e e' e'' : expr),
-    code_closed e = true ->
     code_closed e' = true ->
     static_code_closed statics ->
     alpha_equivalent e' e'' ->
@@ -92,13 +94,13 @@ Definition observed_variant_statement : Prop :=
 
 (* The same of the first unit. Where [e] and [variant] are the same up
    to bound names and the relation of the observers holds of [variant]
-   and [e'], it holds of [e] and [e']. The code of [e], the code of
-   [e'] and the code that [statics] binds is closed. *)
+   and [e'], it holds of [e] and [e']. The code of [e] and the code
+   that [statics] binds is closed. Nothing is asked of the code of
+   [e']. *)
 Definition observed_from_variant_statement : Prop :=
   forall (slots : list value_slot) (statics : static_env) (hp : heap)
     (rd : read_record) (e variant e' : expr),
     code_closed e = true ->
-    code_closed e' = true ->
     static_code_closed statics ->
     alpha_equivalent e variant ->
     refines_world (worlds_observed slots)

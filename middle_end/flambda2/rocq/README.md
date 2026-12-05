@@ -170,6 +170,11 @@ of exits that asks nothing of a cell that the values do not reach, following
 locations through cells and not through symbols, and compares locations up
 to a permutation (decision D40). `refines` implies it, and each statement
 says which of the two it concludes.
+`exits_up_to_static_names symbols code_ids E`
+(`semantics/FlambdaRefinesModuloStaticNamesSpec.v`) is a comparison of
+exits: a renaming of symbols and of code ids that fixes each member of the
+two lists is applied to the values and the heap of the first exit, and the
+comparison `E` then relates them to those of the second.
 
 **Observer.** What the continuation of an exit may stand for (`observer`,
 `semantics/FlambdaObserversSpec.v`): a way out, or a handler with no
