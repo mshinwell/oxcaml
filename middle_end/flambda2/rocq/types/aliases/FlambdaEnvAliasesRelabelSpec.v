@@ -26,53 +26,28 @@
  ******************************************************************************)
 
 
-(* The action of a renaming of symbols and code ids on the aliases of
-   the typing environment.
+(* Relabelling the symbols in the aliases of a typing environment.
 
-   A renaming of symbols and code ids
-   (FlambdaStaticNamesSpec.static_renaming) moves a symbol where a
-   name or a simple is one; the aliases hold no code id.
-   [relabel_aliases r t] moves each symbol of the structure [t], in
-   its three maps, and keeps the variables, the constants, the name
-   modes and the order of the bindings. A name is moved by
-   FlambdaTypeRelabelSpec.relabel_name and a simple by
-   FlambdaStaticNamesSpec.relabel_simple.
-   FlambdaEnvAliasesRenamingSpec.rename_aliases is the action of a
-   renaming of variables, and the four definitions here follow their
-   companions there.
+   A renaming of symbols and code ids ([static_renaming],
+   FlambdaStaticNamesSpec.v) moves the symbols in a name or a simple; the
+   aliases hold no code id. [relabel_aliases] moves each symbol in the three
+   maps of the structure [Aliases.t] and keeps the rest. The definitions
+   follow their companions for a renaming of variables in
+   FlambdaEnvAliasesRenamingSpec.v.
 
-   The invariant of the structure is for a typing environment, of
-   which it takes two things: a map from names to their binding times
-   and name modes, and a function from names to binding times and name
-   modes (the resolver). The order of two names reads the map, with
-   Binding_time.imported_variables for a variable that the map does
-   not have, and asks the resolver where two distinct variables have
-   the same binding time. [relabel_binding_times] moves the keys of
-   the map and keeps the entries. [relabel_resolver] answers, at a
-   name relabelled, what the resolver given answers at the name.
+   The invariant of the structure ([aliases_well_formed],
+   FlambdaEnvAliasesSpec.v) is stated for a map from names to their binding
+   times and name modes and for a resolver, a function from names to the
+   same. [relabel_binding_times] and [relabel_resolver] relabel the two.
 
-   What is stated, in this order, each with no premise.
-   - The laws of an action: the renaming that moves nothing leaves the
-     structure as it is; [compose_static_renaming second first] acts
-     as [first], then [second]; a renaming and its inverse cancel, in
-     either order.
-   - The action commutes with [rename_aliases].
-   - The structure relabelled mentions a name relabelled
-     (FlambdaEnvAliasesSpec.aliases_mention) exactly when the
-     structure mentions the name.
-   - The action commutes with
-     [Aliases.get_canonical_ignoring_name_mode].
-   - The values of the variables, relabelled
-     (FlambdaStaticNamesSpec.relabel_env, which keeps each variable
-     and relabels its value), respect the structure relabelled exactly
-     when the values respect the structure
-     (FlambdaEnvAliasesSpec.aliases_respected).
-   - The structure relabelled has the invariant
-     (FlambdaEnvAliasesSpec.aliases_well_formed), for the map and the
-     resolver relabelled, exactly when the structure has it for the
-     map and the resolver. The test [Aliases.invariant], which does
-     not decide the invariant, answers the same of the two.
-   The proofs are in FlambdaEnvAliasesRelabelProofs.v. *)
+   The statements say that relabelling has the identity, composition and
+   inverse laws of an action, and commutes with [rename_aliases] and with
+   [Aliases.get_canonical_ignoring_name_mode]. Relabelling both the structure
+   and a name preserves [aliases_mention]; relabelling both the structure and
+   the values of the variables preserves [aliases_respected]. Relabelling the
+   structure, the map and the resolver together preserves the invariant and
+   the answer of the check [Aliases.invariant]. The proofs are in
+   FlambdaEnvAliasesRelabelProofs.v. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -88,19 +63,17 @@ Import ListNotations.
 (* The action                                                               *)
 (* ======================================================================== *)
 
-(* The aliases of one canonical element: the symbol of each name is
-   moved, and each name keeps its name mode. Both maps of the
-   structure that list aliases hold such a map. *)
+(* The aliases of one canonical element: each name is relabelled and keeps
+   its name mode. Both maps of the structure that list aliases hold such a
+   map. *)
 Definition relabel_aliases_of_canonical_element (r : static_renaming)
     (aliases : Aliases.Aliases_of_canonical_element.t)
     : Aliases.Aliases_of_canonical_element.t :=
   Keyed.map_bindings (relabel_name r) (fun name_mode => name_mode) aliases.
 
-(* The structure: each symbol in its three maps. In the map of
-   canonical elements, the name and the simple of each binding; in the
-   map from canonical names to their aliases, the name and each alias;
-   in the map from constants to their aliases, each alias. A constant
-   is not moved. A binding that another shadows is moved too. *)
+(* Each symbol in the three maps is moved: each demoted name and its
+   canonical element, each canonical name and its aliases, and the aliases of
+   each constant. Constants are not moved; shadowed bindings are moved too. *)
 Definition relabel_aliases (r : static_renaming) (t : Aliases.t)
     : Aliases.t :=
   Aliases.make
@@ -112,8 +85,7 @@ Definition relabel_aliases (r : static_renaming) (t : Aliases.t)
     (Keyed.map_values (relabel_aliases_of_canonical_element r)
        (Aliases.aliases_of_consts t)).
 
-(* The binding times and name modes of the typing environment: the
-   keys are moved, and each entry stays with its key. *)
+(* The keys are relabelled, and each entry stays with its key. *)
 Definition relabel_binding_times {A : Type} (r : static_renaming)
     (binding_times_and_modes
       : Keyed.finite_map name (A * Binding_time.With_name_mode.t))
@@ -121,10 +93,8 @@ Definition relabel_binding_times {A : Type} (r : static_renaming)
   Keyed.map_bindings (relabel_name r) (fun entry => entry)
     binding_times_and_modes.
 
-(* The resolver: the answer for a name is the answer of the resolver
-   given for that name moved back by the inverse renaming. So at a
-   name relabelled it answers what the resolver given answers at the
-   name. *)
+(* The resolver relabelled applies the inverse renaming to its argument and
+   passes the result to the resolver given. *)
 Definition relabel_resolver (r : static_renaming)
     (binding_time_resolver : name -> Binding_time.With_name_mode.t)
     : name -> Binding_time.With_name_mode.t :=
@@ -170,18 +140,17 @@ Definition relabel_mentioned_statement : Prop :=
     aliases_mention (relabel_aliases r t) (relabel_name r n)
     <-> aliases_mention t n.
 
-(* [Aliases.get_canonical_ignoring_name_mode] of the structure
-   relabelled, at a name relabelled, answers what it answers of the
-   structure at the name, relabelled. *)
+(* Looking up the canonical element of a name relabelled in the structure
+   relabelled gives the original canonical element, relabelled. *)
 Definition relabel_canonical_statement : Prop :=
   ∀ (r : static_renaming) (t : Aliases.t) (n : name),
     Aliases.get_canonical_ignoring_name_mode (relabel_aliases r t)
       (relabel_name r n)
     = relabel_simple r (Aliases.get_canonical_ignoring_name_mode t n).
 
-(* The values relabelled respect the structure relabelled exactly
-   when the values respect the structure. [relabel_env] keeps each
-   variable and relabels its value. *)
+(* The values relabelled respect the structure relabelled exactly when the
+   values respect the structure. [relabel_env] keeps each variable and
+   relabels its value. *)
 Definition relabel_respected_statement : Prop :=
   ∀ (r : static_renaming) (t : Aliases.t) (vars : env),
     aliases_respected (relabel_aliases r t) (relabel_env r vars)
@@ -204,9 +173,9 @@ Definition relabel_well_formed_statement : Prop :=
       (relabel_binding_times r binding_times_and_modes) (relabel_aliases r t)
     <-> aliases_well_formed binding_time_resolver binding_times_and_modes t.
 
-(* The test [Aliases.invariant] answers of the structure relabelled,
-   with the map and the resolver relabelled, the boolean that it
-   answers of the structure with the map and the resolver. *)
+(* Relabelling the structure, the map and the resolver preserves the answer
+   of [Aliases.invariant]. The check passes some structures that lack the
+   invariant ([invariant_not_consistent_statement]). *)
 Definition relabel_invariant_statement : Prop :=
   ∀ (A : Type) (r : static_renaming)
     (binding_time_resolver : name -> Binding_time.With_name_mode.t)

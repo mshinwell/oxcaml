@@ -26,67 +26,31 @@
  ******************************************************************************)
 
 
-(* When the environment that [Typing_env.create] makes, and the
-   environment that a function of [Typing_env] answers, have
-   [typing_env_fits] or one of its conditions.
+(* This file states which functions of [Typing_env] keep [typing_env_fits].
 
-   This file is to be reviewed: the statements. It has no definition.
+   [typing_env_fits] (FlambdaMeetSpec.v), what the model asks of a typing
+   environment in which a meet is made, has five conditions:
+   [typing_env_invariant] (FlambdaTypingEnvInvariantSpec.v);
+   [types_well_formed], every type of the environment is well formed;
+   [typing_env_kinded] (FlambdaTypingEnvKindedSpec.v), each [Simple] in a
+   type is of the kind that the type asks of it, two [Simple]s known to be
+   equal have the same kind if both have kinds, and each symbol's type is
+   of kind [Value]; [types_equations_kinded], the name of each equation
+   inside a type is of the kind of the equation's type; and
+   [no_bottom_types], unless the environment is bottom, none of its types
+   is obviously bottom. A type of the environment is one that
+   [Typing_env.names_to_types] gives for a name. A function keeps a
+   condition when, given an environment that has it, it answers one that
+   has it. The functions are those of FlambdaTypingEnv.v, which transcribes
+   middle_end/flambda2/types/env/typing_env.ml.
 
-   FlambdaMeetSpec.typing_env_fits is five conditions on a typing
-   environment.
-   - The invariant of typing environments
-     (FlambdaTypingEnvInvariantSpec.typing_env_invariant).
-   - Each type that the environment has for a name is well formed
-     ([types_well_formed]).
-   - The environment is kinded
-     (FlambdaTypingEnvKindedSpec.typing_env_kinded): each [Simple] in a
-     type that the environment has for a name is of the kind that the
-     type asks of it; two [Simple]s that the environment knows to be
-     equal and that are of a kind are of one kind; and a symbol that
-     has a type has one of the kind of values.
-   - In an equation inside a type that the environment has for a name,
-     the name of the equation is of the kind of its type
-     ([types_equations_kinded]).
-   - Where the environment is not bottom, no type that it has for a
-     name is obviously bottom (FlambdaMeetSpec.no_bottom_types).
-   The type that the environment has for a name is the one that a
-   lookup in [Typing_env.names_to_types] gives. The functions are those
-   of FlambdaTypingEnv.v ([Typing_env] of
-   middle_end/flambda2/types/env/typing_env.ml).
-
-   What is stated, in this order.
-   - [Typing_env.create] has a type for no name, so it has
-     [no_bottom_types]. With its invariant, its well-formed types and
-     its two conditions on kinds
-     (FlambdaTypingEnvInvariantSpec.v, FlambdaTypingEnvKindedSpec.v),
-     that gives [typing_env_fits] of it.
-   - The environment that [make_bottom] answers has [no_bottom_types],
-     with no premise.
-   - Where the environment given has [no_bottom_types], so has the
-     environment that [increment_scope], [closure_env],
-     [add_symbol_definition], [add_variable_definition] or
-     [add_definitions_of_params] answers; so has the environment of the
-     result of [add_alias], where [add_alias] answers one; and so has
-     the environment that [replace_equation] answers, where (the type
-     given is not obviously bottom, or the environment given is
-     bottom).
-   - Where the environment given has [types_well_formed], so has the
-     environment that [add_definitions_of_params] answers. Where the
-     parameters are different variables and none is bound in the
-     environment given: an environment given that has
-     [types_equations_kinded] is answered by one that has it; and an
-     environment given that has [typing_env_kinded] and the invariant
-     is answered by one that has [typing_env_kinded].
-   - Where two environments are the same but for their code age
-     relations (FlambdaTypingEnvCodeAgeSpec.same_but_code_age_relation),
-     for each of [types_equations_kinded], [no_bottom_types] and
-     [typing_env_fits], both environments have it or neither has.
-   - Where the environment given has [typing_env_fits], so has the
-     environment that [bump_current_level_scope] or
-     [add_symbol_definitions] answers; and so has the environment that
-     [add_definition] answers, where it answers one and the name is a
-     symbol or a variable that the environment given does not bind.
-   The proofs are in FlambdaTypingEnvFitsProofs.v. *)
+   In order: [Typing_env.create] has [typing_env_fits]; [make_bottom]
+   answers an environment with [no_bottom_types]; seven functions keep
+   [no_bottom_types], [add_definitions_of_params] keeps the conditions on
+   well-formedness and kinds, and three functions keep [typing_env_fits],
+   each under the premises of its statement; and two environments that
+   differ only in their code age relations agree on
+   [types_equations_kinded], [no_bottom_types] and [typing_env_fits]. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
@@ -101,8 +65,8 @@ Import ListNotations.
 (* The start                                                                *)
 (* ======================================================================== *)
 
-(* The environment that [Typing_env.create] makes has a type for no
-   name, so the condition asks nothing of it. *)
+(* [Typing_env.create] has a type for no name, so [no_bottom_types] asks
+   nothing of it. *)
 Definition create_no_bottom_types_statement : Prop :=
   no_bottom_types Typing_env.create.
 
@@ -113,8 +77,8 @@ Definition create_fits_statement : Prop :=
 (* No type is obviously bottom, unless the environment is bottom            *)
 (* ======================================================================== *)
 
-(* The environment that [make_bottom] answers is bottom, so the
-   condition asks nothing of it. The statement has no premise. *)
+(* The environment that [make_bottom] answers is bottom, so
+   [no_bottom_types] asks nothing of it. *)
 Definition make_bottom_no_bottom_types_statement : Prop :=
   ∀ tenv : Typing_env.t, no_bottom_types (Typing_env.make_bottom tenv).
 
@@ -131,11 +95,8 @@ Definition add_symbol_definition_no_bottom_types_statement : Prop :=
     no_bottom_types tenv ->
     no_bottom_types (Typing_env.add_symbol_definition tenv sym).
 
-(* Where the environment given has [no_bottom_types], so has the
-   environment with the variable defined, whether the variable is
-   bound in the environment given or not: the type that the
-   environment answered has for the variable is the unknown type of
-   the kind given, which is not obviously bottom. *)
+(* The variable is given the unknown type of [kind], which is not
+   obviously bottom. *)
 Definition add_variable_definition_no_bottom_types_statement : Prop :=
   ∀ (tenv : Typing_env.t) (var : variable) (kind : flambda_kind)
     (name_mode : Name_mode.t),
@@ -148,22 +109,20 @@ Definition add_definitions_of_params_no_bottom_types_statement : Prop :=
     no_bottom_types tenv ->
     no_bottom_types (Typing_env.add_definitions_of_params tenv params).
 
-(* Where the environment given has [no_bottom_types], and the type
-   given is not obviously bottom or the environment given is bottom,
-   the environment that [replace_equation] answers has
-   [no_bottom_types]. The function gives the type to a symbol and to a
-   variable that is bound, and changes the type of no name where the
-   name is a variable that is not bound. *)
+(* [replace_equation] gives [ty] to a symbol or to a variable that [tenv]
+   binds, and changes no type where [n] is a variable that it does not
+   bind. *)
 Definition replace_equation_no_bottom_types_statement : Prop :=
   ∀ (tenv : Typing_env.t) (n : name) (ty : flambda_type),
+    (* CR-someday mshinwell: [replace_equation_no_bottom_types_statement]
+       leaves out an obviously bottom [ty] given in an environment that is
+       not bottom. *)
     is_obviously_bottom ty = false ∨ Typing_env.is_bottom tenv = true ->
     no_bottom_types tenv ->
     no_bottom_types (Typing_env.replace_equation tenv n ty).
 
-(* Where the environment given has [no_bottom_types] and [add_alias]
-   answers a result, the environment of the result has
-   [no_bottom_types]: it has the types of the environment given, and
-   is bottom exactly when that one is. *)
+(* The environment of the result has the types of [tenv], and is bottom
+   exactly when [tenv] is. *)
 Definition add_alias_no_bottom_types_statement : Prop :=
   ∀ (tenv : Typing_env.t) (canonical_element1 canonical_element2 : simple)
     (result : Typing_env.add_alias_result),
@@ -176,36 +135,24 @@ Definition add_alias_no_bottom_types_statement : Prop :=
 (* The parameters defined                                                   *)
 (* ======================================================================== *)
 
-(* Where the types of the environment given are well formed, so are
-   those of the environment with the parameters defined: each
-   definition gives its variable an unknown type, which is well
-   formed. *)
+(* Each parameter is given an unknown type, which is well formed. *)
 Definition add_definitions_of_params_types_well_formed_statement : Prop :=
   ∀ (tenv : Typing_env.t) (params : list (variable * flambda_kind)),
     types_well_formed tenv ->
     types_well_formed (Typing_env.add_definitions_of_params tenv params).
 
-(* Where the environment given is kinded and has the invariant, and
-   the parameters are different variables of which none is bound in
-   it, the environment with the parameters defined is kinded. The
-   statement for one variable
-   (FlambdaTypingEnvKindedSpec.add_variable_definition_kinded_statement)
-   asks the test of well-formedness of the environment before each
-   parameter, and the invariant is what the definition of a variable
-   keeps. *)
 Definition add_definitions_of_params_kinded_statement : Prop :=
   ∀ (tenv : Typing_env.t) (params : list (variable * flambda_kind)),
     typing_env_invariant tenv ->
+    (* CR-someday mshinwell: [add_definitions_of_params_kinded_statement] and
+       [add_definitions_of_params_equations_kinded_statement] leave out lists
+       with a repeated parameter or a parameter that [tenv] binds. *)
     distinct (map fst params) = true ->
     (∀ x : variable,
       x ∈ map fst params -> Typing_env.mem None tenv (Name_var x) = false) ->
     typing_env_kinded tenv ->
     typing_env_kinded (Typing_env.add_definitions_of_params tenv params).
 
-(* Where the environment given has [types_equations_kinded], and the
-   parameters are different variables of which none is bound in it,
-   the environment with the parameters defined has
-   [types_equations_kinded]. *)
 Definition add_definitions_of_params_equations_kinded_statement : Prop :=
   ∀ (tenv : Typing_env.t) (params : list (variable * flambda_kind)),
     distinct (map fst params) = true ->
@@ -218,10 +165,8 @@ Definition add_definitions_of_params_equations_kinded_statement : Prop :=
 (* The code age relation                                                    *)
 (* ======================================================================== *)
 
-(* Where two environments are the same but for their code age
-   relations, which may be one relation, for each of
-   [types_equations_kinded], [no_bottom_types] and [typing_env_fits],
-   both environments have it or neither has. *)
+(* [same_but_code_age_relation] (FlambdaTypingEnvCodeAgeSpec.v): the two
+   environments differ at most in their code age relations. *)
 Definition same_but_code_age_relation_fits_statement : Prop :=
   ∀ tenv tenv' : Typing_env.t,
     same_but_code_age_relation tenv tenv' ->
@@ -233,29 +178,24 @@ Definition same_but_code_age_relation_fits_statement : Prop :=
 (* The scope of the current level, and names defined                        *)
 (* ======================================================================== *)
 
-(* Where the environment given has [typing_env_fits], so has the
-   environment in which the scope of the current level is the next
-   scope. *)
+(* [bump_current_level_scope] makes the scope of the current level the
+   next scope. *)
 Definition bump_current_level_scope_fits_statement : Prop :=
   ∀ tenv : Typing_env.t,
     typing_env_fits tenv ->
     typing_env_fits (Typing_env.bump_current_level_scope tenv).
 
-(* Where the environment given has [typing_env_fits], so has the
-   environment with the symbols of any list defined. *)
 Definition add_symbol_definitions_fits_statement : Prop :=
   ∀ (tenv : Typing_env.t) (syms : list symbol),
     typing_env_fits tenv ->
     typing_env_fits (Typing_env.add_symbol_definitions tenv syms).
 
-(* Where the environment given has [typing_env_fits], [add_definition]
-   answers [Some tenv'], and the name is a symbol or a variable that
-   the environment given does not bind, [tenv'] has
-   [typing_env_fits]. *)
 Definition add_definition_fits_statement : Prop :=
   ∀ (tenv tenv' : Typing_env.t) (n : name) (name_mode : Name_mode.t)
     (kind : flambda_kind),
     Typing_env.add_definition tenv n name_mode kind = Some tenv' ->
+    (* CR-someday mshinwell: [add_definition_fits_statement] leaves out the
+       definition of a variable that [tenv] binds. *)
     (∀ var : variable,
       n = Name_var var -> Typing_env.mem None tenv (Name_var var) = false) ->
     typing_env_fits tenv ->

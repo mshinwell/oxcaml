@@ -26,58 +26,29 @@
  ******************************************************************************)
 
 
-(* The action of a renaming of symbols and code ids on a typing
-   environment.
+(* Relabelling a typing environment permutes its symbols and code ids.
 
-   A renaming of symbols and code ids
-   (FlambdaStaticNamesSpec.static_renaming) is a permutation of the
-   symbols and a permutation of the code ids.
-   [relabel_typing_env r tenv] moves every symbol and every code id
-   that the environment [tenv] holds:
-   - the symbols that it defines;
-   - both code ids of each pair of its code age relation;
-   - in each level, the symbol of a name that has an equation, and the
-     type of the equation (FlambdaTypeRelabelSpec.relabel_type);
-   - in the types that it has for its names, the symbol of a name and
-     the type;
-   - its aliases (FlambdaEnvAliasesRelabelSpec.relabel_aliases).
-   It acts on the lists as they are written, shadowed entries too. It
-   moves no variable, and keeps every scope, binding time and name
-   mode, and whether the environment is bottom.
-   FlambdaEnvRenameSpec.rename_typing_env is the action of a renaming
-   of variables; it keeps the symbols and the code ids.
+   A renaming of symbols and code ids ([static_renaming],
+   FlambdaStaticNamesSpec.v) is a permutation of the symbols and one of
+   the code ids. [relabel_typing_env r tenv] moves every symbol and code
+   id that [tenv] holds: the symbols that it defines, the code age
+   relation, the names and types of the equations of each level, the
+   types that it has for its names, and its aliases. It acts on the lists
+   as they are written, shadowed entries included. It moves no variable,
+   and keeps every scope, binding time and name mode, and whether the
+   environment is bottom. [rename_typing_env] (FlambdaEnvRenameSpec.v) is
+   the action of a renaming of variables.
 
-   A run satisfies an environment with a static environment and the
-   values of its variables (FlambdaTypingEnvSpec.v). Each may hold
-   symbols and code ids, and FlambdaStaticNamesSpec.v has the action
-   on each: [relabel_static_env] and [relabel_env], which keeps each
-   variable and relabels its value.
-
-   What is stated, in this order, each with no premise on the
-   environment.
-   - The laws of an action, and that the action commutes with
-     [rename_typing_env].
-   - What the environment relabelled answers at a name relabelled: its
-     aliases, the types that it has for its names, [Typing_env.find],
-     the binding time and the name mode of a name, [Typing_env.mem]
-     and [Typing_env.mem_simple].
-   - A run: one renaming is applied to the environment, the static
-     environment, the valuation and the values of the variables of
-     the machine. Each condition of FlambdaTypingEnvSpec.v holds after
-     it exactly when it holds before: the three forms in which a
-     valuation satisfies an environment, [in_scope_in_terms],
-     [bound_in_terms], [agrees_in_terms], [env_satisfies] and
-     [env_satisfies_strictly].
-   - The invariant (FlambdaTypingEnvInvariantSpec.v): the boolean
-     [typing_env_well_formed] is the same; [levels_agree],
-     [typing_env_invariant] and [types_well_formed] hold after the
-     action exactly when they hold before; the boolean
-     [types_well_formed_b] is the same.
-   - The kinds (FlambdaTypingEnvKindedSpec.v): [simple_of_kind],
-     [typing_env_kinded], [type_equations_kinded] and
-     [types_equations_kinded] hold after the action exactly when they
-     hold before.
-   The proofs are in FlambdaEnvRelabelProofs.v. *)
+   The statements give:
+   - the laws of an action, and that it commutes with [rename_typing_env];
+   - what the environment relabelled answers at a name relabelled;
+   - equivalences for satisfaction, scope in terms, binding in terms and
+     agreement in terms, when the environment, the static environment
+     ([relabel_static_env]) and the values of the variables ([relabel_env])
+     are relabelled together;
+   - equivalences for the invariant, well-formedness of types and the
+     kind conditions, and equalities for [typing_env_well_formed] and
+     [types_well_formed_b]. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -96,9 +67,9 @@ Import ListNotations.
 (* The action                                                               *)
 (* ======================================================================== *)
 
-(* A level: the name and the type of each equation are relabelled, an
-   equation that another shadows too. The variables that the level
-   defines and their binding times are kept. *)
+(* A level: the name and the type of each equation are relabelled,
+   shadowed equations included. The variables that the level defines and
+   their binding times are kept. *)
 Definition relabel_level (r : static_renaming) (level : Typing_env_level.t)
     : Typing_env_level.t :=
   Typing_env_level.create (Typing_env_level.defined_vars level)
@@ -189,9 +160,10 @@ Definition relabel_rename_typing_env_statement : Prop :=
 (* What the environment relabelled answers                                  *)
 (* ======================================================================== *)
 
-(* Its aliases are those of the environment, relabelled. The list of
-   the types that it has for its names is that of the environment
-   with each name and each type relabelled, shadowed entries too. *)
+(* The aliases of the environment relabelled are those of the
+   environment, relabelled. Its list of the types that it has for its
+   names is that of the environment with each name and each type
+   relabelled, shadowed entries included. *)
 Definition aliases_relabel_statement : Prop :=
   ∀ (r : static_renaming) (tenv : Typing_env.t),
     Typing_env.aliases (relabel_typing_env r tenv)
@@ -204,17 +176,17 @@ Definition names_to_types_relabel_statement : Prop :=
         (Typing_env.names_to_types tenv).
 
 (* With the same optional kind, [Typing_env.find] of a name relabelled
-   answers the type that the environment finds for the name,
-   relabelled, or none where the environment finds none. *)
+   answers the type that the environment finds for the name, relabelled,
+   or none where the environment finds none. *)
 Definition find_relabel_statement : Prop :=
   ∀ (r : static_renaming) (tenv : Typing_env.t) (name : name)
     (kind : option flambda_kind),
     Typing_env.find (relabel_typing_env r tenv) (relabel_name r name) kind
     = option_map (relabel_type r) (Typing_env.find tenv name kind).
 
-(* [Typing_env.binding_time_resolver] answers, of a name relabelled in
-   the environment relabelled, the binding time and the name mode
-   that it answers of the name in the environment. *)
+(* [Typing_env.binding_time_resolver] gives a name relabelled, in the
+   environment relabelled, the binding time and the name mode that it
+   gives the name in the environment. *)
 Definition binding_time_resolver_relabel_statement : Prop :=
   ∀ (r : static_renaming) (tenv : Typing_env.t) (name : name),
     Typing_env.binding_time_resolver (relabel_typing_env r tenv)
@@ -222,8 +194,9 @@ Definition binding_time_resolver_relabel_statement : Prop :=
     = Typing_env.binding_time_resolver tenv name.
 
 (* With the same optional least name mode, [Typing_env.mem] and
-   [Typing_env.mem_simple] answer of a name and of a simple relabelled
-   the boolean that they answer of the name and of the simple. *)
+   [Typing_env.mem_simple] answer the same for a name or a simple
+   relabelled, in the environment relabelled, as for the name or the
+   simple in the environment. *)
 Definition mem_relabel_statement : Prop :=
   ∀ (r : static_renaming) (min_name_mode : option Name_mode.t)
     (tenv : Typing_env.t) (name : name),
@@ -242,8 +215,8 @@ Definition mem_simple_relabel_statement : Prop :=
 (* A run that satisfies an environment                                      *)
 (* ======================================================================== *)
 
-(* The names that are exempt, relabelled: a name is exempt where the
-   name moved back by the inverse renaming is. *)
+(* The exempt names, relabelled: a name is exempt when the inverse
+   renaming moves it to an exempt name. *)
 Definition relabel_exempt (r : static_renaming) (exempt : name -> Prop)
     (n : name) : Prop :=
   exempt (relabel_name (inverse_static_renaming r) n).
@@ -257,11 +230,9 @@ Definition exempt_by_poison_relabel_statement : Prop :=
       (relabel_name r n)
     <-> exempt_by_poison valuation tenv n.
 
-(* One renaming is applied to the exempt names, the static
-   environment, the valuation and the environment. The valuation
-   relabelled satisfies the environment relabelled, with those names
-   exempt, exactly when the valuation satisfies the environment with
-   the names given exempt. *)
+(* One renaming is applied to the exempt names, the static environment,
+   the valuation and the environment. [typing_env_satisfied_but] holds
+   after the action exactly when it holds before. *)
 Definition typing_env_satisfied_but_relabel_statement : Prop :=
   ∀ (r : static_renaming) (exempt : name -> Prop) (statics : static_env)
     (valuation : env) (tenv : Typing_env.t),
@@ -270,8 +241,9 @@ Definition typing_env_satisfied_but_relabel_statement : Prop :=
       (relabel_typing_env r tenv)
     <-> typing_env_satisfied_but exempt statics valuation tenv.
 
-(* The same with no name exempt, and with the names of
-   [exempt_by_poison] exempt. *)
+(* The same holds of [typing_env_satisfied_strictly], where no name is
+   exempt, and of [typing_env_satisfied], where the names of
+   [exempt_by_poison] are exempt. *)
 Definition typing_env_satisfied_strictly_relabel_statement : Prop :=
   ∀ (r : static_renaming) (statics : static_env) (valuation : env)
     (tenv : Typing_env.t),
@@ -294,30 +266,28 @@ Definition in_scope_in_terms_relabel_statement : Prop :=
     in_scope_in_terms (relabel_typing_env r tenv) x
     <-> in_scope_in_terms tenv x.
 
-(* The variables of the machine with their values relabelled bind
-   each variable that may occur in terms under the environment
-   relabelled exactly when the variables of the machine bind each that
-   may under the environment. *)
+(* [bound_in_terms] asks that the machine binds each variable that may
+   occur in terms. It holds of the environment relabelled and the
+   machine's variables with their values relabelled exactly when it holds
+   before. The variables are not moved. *)
 Definition bound_in_terms_relabel_statement : Prop :=
   ∀ (r : static_renaming) (tenv : Typing_env.t) (vars : env),
     bound_in_terms (relabel_typing_env r tenv) (relabel_env r vars)
     <-> bound_in_terms tenv vars.
 
-(* On the variables that may occur in terms, the valuation relabelled
-   and the variables of the machine with their values relabelled have
-   equal lookups, under the environment relabelled, exactly when the
-   valuation and the variables of the machine have equal lookups under
-   the environment. *)
+(* [agrees_in_terms] asks that the valuation and the machine have equal
+   lookups on the variables that may occur in terms. It holds of the
+   environment, the valuation and the machine's values, all relabelled,
+   exactly when it holds before. *)
 Definition agrees_in_terms_relabel_statement : Prop :=
   ∀ (r : static_renaming) (tenv : Typing_env.t) (valuation vars : env),
     agrees_in_terms (relabel_typing_env r tenv) (relabel_env r valuation)
       (relabel_env r vars)
     <-> agrees_in_terms tenv valuation vars.
 
-(* The static environment and the variables of the machine, all
-   relabelled, satisfy the environment relabelled exactly when they
-   satisfy the environment; with the names of [exempt_by_poison]
-   exempt, and with no name exempt. *)
+(* [env_satisfies] and [env_satisfies_strictly] hold of the environment,
+   the static environment and the machine's values, all relabelled,
+   exactly when they hold before. *)
 Definition env_satisfies_relabel_statement : Prop :=
   ∀ (r : static_renaming) (tenv : Typing_env.t) (statics : static_env)
     (vars : env),
@@ -336,12 +306,11 @@ Definition env_satisfies_strictly_relabel_statement : Prop :=
 (* The invariant of an environment relabelled                               *)
 (* ======================================================================== *)
 
-(* The boolean [typing_env_well_formed], one of the two parts of the
-   invariant, is the same of the environment relabelled and of the
-   environment. The other part, [levels_agree], that the latest
-   equation on a name is the type that the environment has for it,
-   holds of the one exactly when it holds of the other; and so does
-   the invariant, which is the two together. *)
+(* The boolean [typing_env_well_formed] is the same of the environment
+   relabelled and of the environment. [levels_agree], that the latest
+   equation on a name is the type that the environment has for it, holds
+   after the action exactly when it holds before, and so does
+   [typing_env_invariant], which is the two together. *)
 Definition typing_env_well_formed_relabel_statement : Prop :=
   ∀ (r : static_renaming) (tenv : Typing_env.t),
     typing_env_well_formed (relabel_typing_env r tenv)
@@ -356,10 +325,9 @@ Definition typing_env_invariant_relabel_statement : Prop :=
     typing_env_invariant (relabel_typing_env r tenv)
     <-> typing_env_invariant tenv.
 
-(* Each type that the environment relabelled has for a name in
-   [names_to_types] is well formed exactly when each type that the
-   environment has for a name there is, and the boolean of that
-   condition is the same of the two. *)
+(* [types_well_formed], that every type that the environment has for a
+   name is well formed, holds after the action exactly when it holds
+   before, and its boolean [types_well_formed_b] is the same. *)
 Definition types_well_formed_relabel_statement : Prop :=
   ∀ (r : static_renaming) (tenv : Typing_env.t),
     types_well_formed (relabel_typing_env r tenv) <-> types_well_formed tenv.
@@ -373,10 +341,10 @@ Definition types_well_formed_b_relabel_statement : Prop :=
 (* The kinds of an environment relabelled                                   *)
 (* ======================================================================== *)
 
-(* A simple relabelled is of a kind in the environment relabelled
-   exactly when the simple is of that kind in the environment; and the
-   environment relabelled is kinded exactly when the environment
-   is. *)
+(* A simple relabelled is of a kind in the environment relabelled exactly
+   when the simple is of that kind in the environment, and
+   [typing_env_kinded] holds after the action exactly when it holds
+   before. *)
 Definition simple_of_kind_relabel_statement : Prop :=
   ∀ (r : static_renaming) (tenv : Typing_env.t) (s : simple)
     (kind : flambda_kind),
@@ -387,13 +355,12 @@ Definition typing_env_kinded_relabel_statement : Prop :=
   ∀ (r : static_renaming) (tenv : Typing_env.t),
     typing_env_kinded (relabel_typing_env r tenv) <-> typing_env_kinded tenv.
 
-(* Each name that has an equation in an extension inside a type is of
-   the kind of the type of that equation. This holds of a type
-   relabelled in the environment relabelled exactly when it holds of
-   the type in the environment; and it holds of each type that the
-   environment relabelled has for a name in [names_to_types] exactly
-   when it holds of each type that the environment has for a name
-   there. *)
+(* [type_equations_kinded] asks that each name that has an equation in
+   an extension inside a type is of the kind of the type of that
+   equation. It holds of a type relabelled in the environment relabelled
+   exactly when it holds of the type in the environment; the same goes
+   for [types_equations_kinded], which asks it of every type that the
+   environment has for a name in [names_to_types]. *)
 Definition type_equations_kinded_relabel_statement : Prop :=
   ∀ (r : static_renaming) (tenv : Typing_env.t) (ty : flambda_type),
     type_equations_kinded (relabel_typing_env r tenv) (relabel_type r ty)

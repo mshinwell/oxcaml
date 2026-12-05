@@ -28,42 +28,21 @@
 
 (* A renaming of variables keeps [typing_env_fits].
 
-   This file is to be reviewed: the statements. It has no definition.
+   [rename_typing_env] (FlambdaEnvRenameSpec.v) applies a renaming of
+   variables to a typing environment, and [rename_type]
+   (FlambdaTypeRenameSpec.v) applies it to a type. The README.md of
+   middle_end/flambda2/rocq/ explains the term renaming.
 
-   FlambdaEnvRenameSpec.rename_typing_env is the action of a renaming of
-   variables (FlambdaNominalSpec.renaming) on a typing environment, and
-   FlambdaTypeRenameSpec.rename_type its action on a type.
-   FlambdaMeetSpec.typing_env_fits is five conditions on a typing
-   environment. FlambdaEnvRenameSpec.v states of four of them that the
-   renamed environment has the condition exactly when the environment
-   has it: the invariant
-   (FlambdaTypingEnvInvariantSpec.typing_env_invariant), well-formed
-   types ([types_well_formed]), that the environment is kinded
-   (FlambdaTypingEnvKindedSpec.typing_env_kinded), and that the name of
-   each equation inside a type is of the kind of its type
-   ([types_equations_kinded]). The fifth is
-   FlambdaMeetSpec.no_bottom_types: where the environment is not
-   bottom, no type that it has for a name is obviously bottom.
-
-   What is stated, each at every renaming and with no premise on the
-   environments:
-   - the renamed environment has [no_bottom_types] exactly when the
-     environment has it, and so the renamed environment has
-     [typing_env_fits] exactly when the environment has it;
-   - a type fits an environment (FlambdaMeetSpec.type_fits) where the
-     type is well formed, its free variables are bound in the
-     environment, and its [Simple]s and the names of the equations
-     inside it are of the kinds that the type asks; the renamed type
-     fits the renamed environment exactly when the type fits the
-     environment;
-   - FlambdaMeetKeepsSpec.typing_env_kept holds from a first
-     environment to a second where the second has [typing_env_fits],
-     each type that fits the first fits the second, each [Simple] of a
-     kind in the first is of that same kind in the second, and each
-     name that is bound in the first is bound in the second; it holds
-     from the first renamed to the second renamed, by one renaming,
-     exactly when it holds from the first to the second.
-   The proofs are in FlambdaTypingEnvFitsRenameProofs.v. *)
+   [typing_env_fits] (FlambdaMeetSpec.v) is five conditions on a typing
+   environment. FlambdaEnvRenameSpec.v states that a renaming keeps the
+   first four. This file states it of the fifth, [no_bottom_types], and so
+   of [typing_env_fits]. It states the same of [type_fits]
+   (FlambdaMeetSpec.v), which says that a type may be met in an
+   environment, and of [typing_env_kept] (FlambdaMeetKeepsSpec.v), which
+   says that a second environment has [typing_env_fits] and keeps the
+   types that fit, the kinds of simples and the names of a first. Each
+   statement is an equivalence and holds at every renaming. The proofs are
+   in FlambdaTypingEnvFitsRenameProofs.v. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
@@ -74,11 +53,9 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaEnvRenameSpec FlambdaMeetSpec FlambdaMeetKeepsSpec.
 Import ListNotations.
 
-(* The renamed environment has [no_bottom_types] exactly when the
-   environment has it. A renaming keeps whether the environment is
-   bottom; the type that the renamed environment has for a renamed
-   name is the renamed type; and a renamed type is obviously bottom
-   exactly when the type is. *)
+(* [no_bottom_types] asks that, where the environment is not bottom, no
+   type that it has for a name is obviously bottom. The renamed
+   environment has it exactly when the environment has it. *)
 Definition no_bottom_types_rename_statement : Prop :=
   ∀ (r : renaming) (tenv : Typing_env.t),
     no_bottom_types (rename_typing_env r tenv) <-> no_bottom_types tenv.
@@ -89,16 +66,15 @@ Definition typing_env_fits_rename_statement : Prop :=
   ∀ (r : renaming) (tenv : Typing_env.t),
     typing_env_fits (rename_typing_env r tenv) <-> typing_env_fits tenv.
 
-(* The type renamed fits the environment renamed exactly when the type
+(* The renamed type fits the renamed environment exactly when the type
    fits the environment. *)
 Definition type_fits_rename_statement : Prop :=
   ∀ (r : renaming) (tenv : Typing_env.t) (ty : flambda_type),
     type_fits (rename_typing_env r tenv) (rename_type r ty)
     <-> type_fits tenv ty.
 
-(* [typing_env_kept] holds from the first environment renamed to the
-   second renamed, by one renaming, exactly when it holds from the
-   first to the second. Nothing is asked of the first environment. *)
+(* [typing_env_kept] holds of two environments renamed by one renaming
+   exactly when it holds of the two environments. *)
 Definition typing_env_kept_rename_statement : Prop :=
   ∀ (r : renaming) (tenv tenv' : Typing_env.t),
     typing_env_kept (rename_typing_env r tenv) (rename_typing_env r tenv')

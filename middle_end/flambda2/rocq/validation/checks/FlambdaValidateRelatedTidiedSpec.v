@@ -25,70 +25,30 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* The second check of a unit, asked of the two units after three
-   rewrites of each: FlambdaExpandSetsSpec.expand_sets,
-   FlambdaNormaliseSpec.drop_deleted_code and
-   FlambdaForgetVersionsSpec.forget_versions, in that order.
+(* This file asks the second check of a unit of the two units once tidied.
 
-   This file is to be reviewed: [tidied_for_related],
-   [validate_unit_related_tidied], and the statements.
-   [validate_unit_related_tidied] is not extracted, and no tool runs
-   it.
+   [validate_unit_related] (FlambdaValidateRelatedSpec.v) compares terms
+   made from the two units. Bound names may differ, and the first term may
+   state more of the subkinds of parameters and results than the second.
+   Three differences that the machine does not see can prevent a match,
+   and a unit and the unit that Simplify returns for it may differ in all
+   three. First, one unit binds the closures of a set at once, with
+   [Let_set_of_closures], where a lifting expects the [Let] of a closure.
+   Second, one declares a code id deleted ([Bind_deleted_code]) and the
+   other does not bind it. Third, the code of one states the code of which
+   it is a newer version ([cm_newer_version_of]) and the code of the other
+   states none, or another. [tidied_for_related] applies a rewrite for
+   each, and gives a term equivalent to its term under all environments.
 
-   FlambdaValidateRelatedSpec.validate_unit_related compares a term
-   made from the unit before with a term made from the unit after. The
-   comparison lets bound names differ, and lets the binders of the
-   first term state more of their parameters, and its code more of its
-   results, than those of the second. Three differences between the
-   two units can prevent a match, though the machine sees none of the
-   three:
-   - one unit binds the closures of a set at once, with
-     [Let_set_of_closures], where a lifting of the check expects a
-     [Let] of a closure;
-   - one term compared declares a code id deleted
-     ([Bind_deleted_code]) and the other has no binding of it;
-   - the code of one term compared states the code of which it is a
-     newer version (FlambdaModel.cm_newer_version_of) and the code of
-     the other states none, or another.
-   A unit and the unit that Simplify returns for it may differ in all
-   three: the unit given binds the closures of a set at once, and the
-   unit returned has new code for a function, which states the old code
-   as its older version, and declares the old code deleted.
-
-   The tree has a rewrite for each, and each gives a term that is
-   equivalent to its term under all environments: [expand_sets],
-   [drop_deleted_code] and [forget_versions]. [tidied_for_related] is
-   the three in that order; its comment says which bindings each
-   rewrite leaves as they are. Where the code of one of the two units
-   given is not closed (FlambdaBindersSpec.code_closed),
-   [validate_unit_related_tidied] answers [Not_related]; otherwise it
-   asks [validate_unit_related] of the two units tidied. The two
-   statements about the check have the premise that it answers
-   [Related_once_lifted], and no premise that code is closed.
-
-   The two conclusions are of the two units given, and not of the two
-   tidied. They are those that FlambdaValidateRelatedSpec.v states of
-   [validate_unit_related], and go from the unit before to the unit
-   after. The class is every observer of the value slots [slots] that
-   the check is given to remove (FlambdaObserversSpec.observer): a way
-   out, or a handler with no variable, no continuation and no recursive
-   handler kept with it, whose body has no [Let_static], names no
-   symbol and no code id, and projects none of [slots].
-   - Where the check answers [Related_once_lifted]: for every
-     continuation environment of observers of [slots],
-     FlambdaObserversSpec.observed_refines relates the run of the unit
-     before to the run of the unit after, both with that continuation
-     environment, no variable bindings, the static environment of the
-     imports, the empty heap and the empty read record.
-   - Where the check answers [Related_once_lifted]: the unit after
-     refines the unit before at FlambdaObserversSpec.worlds_observed of
-     [slots], each unit run on its own from the static environment of
-     the imports. The comment of the statement says what that asks.
-   In both, where the run of the unit before goes wrong, nothing is
-   asked of the unit after.
-
-   The laws of renaming of the check are in
-   FlambdaValidateRelatedTidiedRenameSpec.v. The proofs are in
+   [validate_unit_related_tidied] answers [Not_related] where the code of
+   either unit is not closed, and otherwise asks [validate_unit_related]
+   of the two units tidied. It is not extracted, and no tool runs it. The
+   two statements are about the two units given, run from the static
+   environment of the imports, and about the observers of the value slots
+   [slots] that the check is given to remove. The README.md of
+   middle_end/flambda2/rocq/ explains the terms refines, observer and run
+   on its own. The laws of renaming of the check are in
+   FlambdaValidateRelatedTidiedRenameSpec.v, and the proofs in
    FlambdaValidateRelatedTidiedProofs.v. *)
 
 From Stdlib Require Import ZArith List Bool.
@@ -105,21 +65,16 @@ Import ListNotations.
 (* A unit tidied                                                            *)
 (* ======================================================================== *)
 
-(* The three rewrites, one after another. [expand_sets] writes a
-   [Let_set_of_closures] as the [Let]s of its closures, where its
-   variables are distinct and FlambdaClosureTermsSpec.let_closures gives
-   such a term; it does not go into code that is bound in the body of
-   code.
-   [drop_deleted_code] removes the declarations of deleted code that
-   are outside code and outside the handlers of recursive
-   continuations, and a [Let_static] that then binds nothing.
-   [forget_versions] makes every piece of code of the term state no
-   older version. *)
+(* [expand_sets] writes a [Let_set_of_closures] as the [Let]s of its
+   closures where its variables are distinct and [let_closures] gives such
+   a term, except in code bound in the body of code. [drop_deleted_code]
+   removes the declarations of deleted code outside code and outside the
+   handlers of recursive continuations, and a [Let_static] left with no
+   binding. [forget_versions] makes all code state no older version. *)
 Definition tidied_for_related (e : expr) : expr :=
   forget_versions (drop_deleted_code (expand_sets e)).
 
-(* The term and the term tidied are equivalent under all environments.
-   The statement has no premise. *)
+(* A term and the term tidied are equivalent under all environments. *)
 Definition tidied_for_related_equivalent_statement : Prop :=
   ∀ e : expr, expr_equivalent e (tidied_for_related e).
 
@@ -127,18 +82,15 @@ Definition tidied_for_related_equivalent_statement : Prop :=
 (* The check                                                                *)
 (* ======================================================================== *)
 
-(* [validate_unit_related] of the two units tidied, with the same
-   arguments, where the code of the two units given is closed, and
-   [Not_related] where it is not. [Ls] is given to
-   [validate_unit_related] as it is. Each lifting reads its paths in
-   the term that it is applied to; the first is applied to the term
-   that [validate_unit_related] makes of the unit before tidied, and
-   not to the unit given. *)
+(* The check passes [Ls] unchanged. The first lifting starts from the term
+   that [validate_unit_related] prepares from the tidied unit before. *)
 Definition validate_unit_related_tidied
     (imports : list (symbol * import_class)) (rounds : nat)
     (unused : dropped) (slots : list value_slot) (G : loopified)
     (Ls : list lifting) (kept : list code_id) (before after : expr)
     : related_validation :=
+  (* CR-someday mshinwell: The check excludes pairs where the code of
+     either original unit is not closed. *)
   if code_closed before && code_closed after
   then
     validate_unit_related imports rounds unused slots G Ls kept
@@ -149,14 +101,11 @@ Definition validate_unit_related_tidied
 (* The statements                                                           *)
 (* ======================================================================== *)
 
-(* Where the check answers [Related_once_lifted],
-   FlambdaObserversSpec.refines_under_observers at [slots] holds from
-   the unit before to the unit after, from the static environment of
-   the imports, the empty heap and the empty read record: for every
-   continuation environment whose entries are observers of [slots],
-   the two units given run with that continuation environment and no
-   variable bindings, and FlambdaObserversSpec.observed_refines relates
-   the run of the unit before to the run of the unit after. *)
+(* If the check answers [Related_once_lifted], [refines_under_observers]
+   at [slots] holds from the unit before to the unit after: both run with
+   the same continuation environment of observers, no variable bound, the
+   static environment of the imports, the empty heap and the empty read
+   record. *)
 Definition validate_unit_related_tidied_under_observers_statement : Prop :=
   ∀ (imports : list (symbol * import_class)) (rounds : nat)
     (unused : dropped) (slots : list value_slot) (G : loopified)
@@ -167,19 +116,9 @@ Definition validate_unit_related_tidied_under_observers_statement : Prop :=
     refines_under_observers slots (imports_statics imports) empty_heap no_reads
       before after.
 
-(* Where the check answers [Related_once_lifted], the unit after
-   refines the unit before with the worlds of two exits related by
-   FlambdaObserversSpec.worlds_observed at [slots]
-   (FlambdaExitWorldSpec.refines_world), each of the two units given
-   run on its own from the static environment of the imports, the
-   empty heap and the empty read record. Where, besides, the unit
-   before exits on that run, the unit after has an exit by the same
-   continuation such that, for every observer of [slots],
-   [observed_refines] relates the result of the observer applied in
-   the world of the first exit to its result applied in the world of
-   the second. Where the check answers [Related_once_lifted] and the
-   unit after exits or goes wrong on that run, the unit before exits
-   or goes wrong. *)
+(* If the check answers [Related_once_lifted], the unit after refines the
+   unit before at [worlds_observed] of [slots] ([refines_world]), each run
+   on its own from its imports. *)
 Definition validate_unit_related_tidied_sound_statement : Prop :=
   ∀ (imports : list (symbol * import_class)) (rounds : nat)
     (unused : dropped) (slots : list value_slot) (G : loopified)

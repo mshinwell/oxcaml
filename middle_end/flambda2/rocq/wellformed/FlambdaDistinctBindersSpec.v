@@ -26,31 +26,19 @@
  ******************************************************************************)
 
 
-(* The names of one binder are distinct: from a term to its parts, and
-   from a state to the states that a run from it reaches.
+(* How [binders_distinct] passes from a term to its parts, and along a run.
 
-   This file is to be reviewed: [cont_binders_distinct],
-   [state_binders_distinct], and the statements.
-
-   FlambdaBindersSpec.binders_distinct tests the names that are bound
-   together as variables or as continuations, at every binder of a
-   term, those of its handlers and of its code included; and it asks
+   [binders_distinct] (terms/FlambdaBindersSpec.v) asks that at every
+   binder of a term, including those of its handlers and code, the
+   variables bound together are distinct and so are the continuations, and
    that a recursive [Let_cont] has a handler. It is a condition of
-   FlambdaWellFormedSpec.well_formed_unit. Many statements of the model
-   ask the same of the names of one binder as a premise. This file has
-   the two things by which such a premise comes from the condition on
-   the unit:
-   - from a term to its parts: four equivalences say what the test
-     asks of a term and of its parts. In a [Let_static] it asks
-     nothing of the names that the bindings bind: only of the code
-     bound and of the body;
-   - an invariant of the machine: every term of a state (the
-     expression, the handlers that the continuation environment holds,
-     the code that the static environment binds) passes the test. A
-     unit that passes it starts in such a state, run on its own from
-     its imports; a step from such a state is to such a state; and a
-     run from such a state reaches only such states.
-   The proofs are in FlambdaDistinctBindersProofs.v. *)
+   [well_formed_unit] (FlambdaWellFormedSpec.v), and many statements of the
+   model take it as a premise. Four equivalences say what it asks of a
+   binder and of its parts. [state_binders_distinct] is an invariant of the
+   machine: a unit that passes [binders_distinct], run on its own from its
+   imports, starts in a state that passes it, and a step or a run keeps it.
+   The README.md of middle_end/flambda2/rocq/ explains the term run on its
+   own from its imports. The proofs are in FlambdaDistinctBindersProofs.v. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -102,11 +90,10 @@ Definition binders_distinct_let_cont_recursive_statement : Prop :=
              distinct params = true ∧ binders_distinct handler = true)
         ∧ binders_distinct body = true.
 
-(* A [Let_static] has distinct binders exactly when its body has, and
-   each piece of code that it binds has: the parameters of the code
-   and its closure variable are distinct, its return continuation is
-   not its exception continuation, and its body has distinct
-   binders. *)
+(* A [Let_static] has distinct binders exactly when its body has distinct
+   binders and, for each piece of code that it binds, the parameters and
+   the closure variable are distinct, the return continuation differs from
+   the exception continuation, and the code's body has distinct binders. *)
 Definition binders_distinct_let_static_statement : Prop :=
   ∀ (bindings : list static_binding) (body : expr),
     binders_distinct (Let_static bindings body) = true
@@ -124,8 +111,8 @@ Definition binders_distinct_let_static_statement : Prop :=
 (* The states of the machine                                                *)
 (* ======================================================================== *)
 
-(* What a continuation stands for has distinct binders: every handler
-   that it holds has, at any depth. A way out holds none. *)
+(* A continuation value has distinct binders when every handler that it
+   holds, at any depth, has distinct binders. A way out holds none. *)
 Fixpoint cont_binders_distinct (c : cont_value) : bool :=
   match c with
   | Outer _ => true
@@ -139,12 +126,9 @@ Fixpoint cont_binders_distinct (c : cont_value) : bool :=
   | Return_at _ return_to => cont_binders_distinct return_to
   end.
 
-(* Every term of the state has distinct binders: its expression, the
-   handlers that each entry of its continuation environment holds, and
-   the code of each entry of the list of code of its static
-   environment. Both lists are read whole, the entries that an earlier
-   entry hides included. A value holds no term, so the variables, the
-   heap and the read record are not read. *)
+(* The state's expression, its continuation handlers and its static code
+   have distinct binders. The check includes handlers and code in entries
+   hidden by an earlier entry. *)
 Definition state_binders_distinct (s : state) : Prop :=
   binders_distinct (state_expr s) = true
   ∧ forallb (fun '(_, c) => cont_binders_distinct c) (state_conts s) = true
@@ -152,22 +136,22 @@ Definition state_binders_distinct (s : state) : Prop :=
       (static_code (state_statics s))
     = true.
 
-(* A unit with distinct binders, run on its own from its imports,
-   starts in such a state: nothing is bound but the imports, and they
-   bind no code. [binders_distinct] is a condition of
-   FlambdaWellFormedSpec.well_formed_unit. *)
+(* A unit with distinct binders, run on its own from its imports, starts
+   in a state that passes [state_binders_distinct]: nothing is bound but
+   the imports, and they bind no code. *)
 Definition unit_starts_binders_distinct_statement : Prop :=
   ∀ (imports : list (symbol * import_class)) (e : expr),
     binders_distinct e = true ->
     state_binders_distinct
       (State e [] [] (imports_statics imports) empty_heap no_reads).
 
-(* A step from such a state is to such a state. *)
+(* Every successor of a state with distinct binders has distinct binders. *)
 Definition step_keeps_binders_distinct_statement : Prop :=
   ∀ s s' : state,
     state_binders_distinct s -> step s = Step s' -> state_binders_distinct s'.
 
-(* So a run from such a state reaches only such states. *)
+(* Every state that a run reaches from a state with distinct binders has
+   distinct binders. *)
 Definition run_keeps_binders_distinct_statement : Prop :=
   ∀ (n : nat) (s s' : state),
     state_binders_distinct s -> run n s = Step s' -> state_binders_distinct s'.

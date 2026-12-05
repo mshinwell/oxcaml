@@ -26,66 +26,30 @@
  ******************************************************************************)
 
 
-(* When the environment that a function of [Typing_env] answers keeps
-   the environment that the function is given: it has
-   [typing_env_fits], and the types that fit, the kinds of [Simple]s
-   and the names that are bound are kept.
+(* The statements here say which functions of [Typing_env] keep an environment.
 
-   This file is to be reviewed: the statements. It has no definition.
+   [typing_env_fits] and [type_fits] (FlambdaMeetSpec.v) are what a meet
+   asks of an environment and of a type in it. [typing_env_kept tenv tenv']
+   (FlambdaMeetKeepsSpec.v) says that [tenv'] has [typing_env_fits], that
+   every type that fits [tenv] fits [tenv'], that every [Simple] keeps the
+   kinds it has in [tenv] ([simple_of_kind]), and that every name bound in
+   [tenv] is bound in [tenv']. A function keeps an environment when
+   [typing_env_kept] holds from it to the environment the function answers.
+   The functions are those of FlambdaTypingEnv.v, which transcribes
+   [Typing_env] (middle_end/flambda2/types/env/typing_env.ml).
 
-   An environment has FlambdaMeetSpec.typing_env_fits where it has the
-   invariant of typing environments, its types are well formed, it is
-   kinded, the name of each equation inside its types is of the kind
-   of its type, and no type that it has for a name is obviously bottom
-   unless it is bottom. A type fits an environment
-   (FlambdaMeetSpec.type_fits) where it is well formed, its free
-   variables are bound in the environment, and its [Simple]s and the
-   names of the equations inside it are of the kinds that the type
-   asks. FlambdaMeetKeepsSpec.typing_env_kept holds from a first
-   environment to a second where the second has [typing_env_fits];
-   each type that fits the first fits the second; each [Simple] that
-   is of a kind in the first (FlambdaTypingEnvKindedSpec.simple_of_kind)
-   is of that same kind in the second; and each name that is bound in
-   the first is bound in the second ([Typing_env.mem None]). The
-   functions are those of FlambdaTypingEnv.v ([Typing_env] of
-   middle_end/flambda2/types/env/typing_env.ml).
-
-   What is stated, in this order.
-   - [typing_env_kept] holds from an environment that has
-     [typing_env_fits] to itself, and it is transitive.
-   - Where the environment given has [typing_env_fits],
-     [typing_env_kept] holds from it to the environment that
-     [make_bottom], [increment_scope], [bump_current_level_scope],
-     [closure_env], [add_symbol_definition] or [add_symbol_definitions]
-     answers.
-   - Where the environment given has [typing_env_fits] and does not
-     bind the variable, [typing_env_kept] holds from it to the
-     environment that [add_variable_definition] answers. Where the
-     environment given has [typing_env_fits], [add_definition] answers
-     an environment, and the name is a symbol or a variable that the
-     environment given does not bind, [typing_env_kept] holds from the
-     environment given to the one answered.
-   - Where the environment given has [typing_env_fits]; the type fits
-     it; the name is of the kind of the type; if the type is an alias,
-     the name is not canonical; (the type is not obviously bottom, or
-     the environment given is bottom); and (the type is not obviously
-     unknown, or no level before the current one has an equation on
-     the name): [typing_env_kept] holds from the environment given to
-     the environment that [replace_equation] answers.
-   - A [Simple] that is of a kind in an environment at which the test
-     [typing_env_well_formed] answers [true] is bound in it. That test
-     is the part of the invariant that has a test; an environment that
-     has [typing_env_fits] passes it. Where the environment given has
-     [typing_env_fits], the two [Simple]s are canonical and of one
-     kind, and [add_alias] answers a result: [typing_env_kept] holds
-     from the environment given to the environment of the result.
-   - Where the first environment has [typing_env_fits] and the second
-     is the first but for its code age relation
-     (FlambdaTypingEnvCodeAgeSpec.same_but_code_age_relation),
-     [typing_env_kept] holds from the first to the second. So, where
-     the environment given has [typing_env_fits], [typing_env_kept]
-     holds from it to the environment that [with_code_age_relation] or
-     [add_to_code_age_relation] answers.
+   The statements say that [typing_env_kept] is transitive and that it
+   holds from an environment that has [typing_env_fits] to itself and to
+   one that differs from it only in its code age relation. These functions
+   keep an environment that has [typing_env_fits]:
+   - [make_bottom], [increment_scope], [bump_current_level_scope],
+     [closure_env], [add_symbol_definition], [add_symbol_definitions],
+     [with_code_age_relation] and [add_to_code_age_relation];
+   - [add_variable_definition] on an unbound variable; [add_definition] on
+     a symbol or an unbound variable, when it returns an environment;
+   - [replace_equation] and [add_alias], under conditions on their inputs.
+   One more says that a [Simple] of a kind is bound in an environment
+   that passes [typing_env_well_formed].
    The proofs are in FlambdaTypingEnvKeptProofs.v. *)
 
 From Stdlib Require Import ZArith List Bool.
@@ -158,14 +122,15 @@ Definition add_variable_definition_kept_statement : Prop :=
   ∀ (tenv : Typing_env.t) (var : variable) (kind : flambda_kind)
     (name_mode : Name_mode.t),
     typing_env_fits tenv ->
+    (* CR-someday mshinwell: Defining a variable that the environment already
+       binds is left out, here and in [add_definition_kept_statement]. *)
     Typing_env.mem None tenv (Name_var var) = false ->
     typing_env_kept tenv
       (Typing_env.add_variable_definition tenv var kind name_mode).
 
 (* Where the environment given has [typing_env_fits], [add_definition]
-   answers [Some tenv'], and the name is a symbol or a variable that
-   the environment given does not bind, [typing_env_kept] holds from
-   the environment given to [tenv']. *)
+   answers [Some tenv'], and the name is a symbol or an unbound variable,
+   [typing_env_kept] holds from the environment given to [tenv']. *)
 Definition add_definition_kept_statement : Prop :=
   ∀ (tenv tenv' : Typing_env.t) (n : name) (name_mode : Name_mode.t)
     (kind : flambda_kind),
@@ -179,18 +144,18 @@ Definition add_definition_kept_statement : Prop :=
 (* An equation and an alias                                                 *)
 (* ======================================================================== *)
 
-(* Where the environment given has [typing_env_fits]; the type fits
-   it; the name is of the kind of the type; if the type is an alias,
-   the name is not canonical; the type is not obviously bottom, or the
-   environment given is bottom; and the type is not obviously unknown,
-   or no level before the current one has an equation on the name:
-   [typing_env_kept] holds from the environment given to the
-   environment that [replace_equation] answers. *)
+(* Where the environment given has [typing_env_fits], the type fits it
+   and the name is of the kind of the type, [replace_equation] keeps the
+   environment, under three more premises on the type and the name. *)
 Definition replace_equation_kept_statement : Prop :=
   ∀ (tenv : Typing_env.t) (n : name) (ty : flambda_type),
     typing_env_fits tenv ->
     type_fits tenv ty ->
     simple_of_kind tenv (simple_of_name n) (kind ty) ->
+    (* CR-someday mshinwell: These premises exclude three cases: an alias
+       type on a canonical name, an obviously bottom type in a nonbottom
+       environment, or an obviously unknown type when an earlier level has
+       an equation on the name. *)
     (∀ alias : simple,
       get_alias_opt ty = Some alias ->
       ~ is_canonical (Typing_env.aliases tenv) (simple_of_name n)) ->
@@ -202,28 +167,25 @@ Definition replace_equation_kept_statement : Prop :=
       = None ->
     typing_env_kept tenv (Typing_env.replace_equation tenv n ty).
 
-(* A [Simple] that is of a kind in an environment at which the test
-   [typing_env_well_formed] answers [true] is bound in it: a constant
-   always; a variable because it has a type; a symbol because it is
-   defined, or has a type and the test asks that a symbol with a type
-   is defined. The invariant is that test and [levels_agree], which
-   this statement does not ask. *)
+(* A [Simple] that is of a kind in an environment that passes the test
+   [typing_env_well_formed] is bound in it. [typing_env_invariant], and so
+   [typing_env_fits], includes this test. *)
 Definition simple_of_kind_bound_statement : Prop :=
   ∀ (tenv : Typing_env.t) (s : simple) (kind : flambda_kind),
     typing_env_well_formed tenv = true ->
     simple_of_kind tenv s kind ->
     Typing_env.mem_simple None tenv s = true.
 
-(* Where the environment given has [typing_env_fits], the two
-   [Simple]s are canonical in it and of one kind, and [add_alias]
-   answers [Some (Ok result)], [typing_env_kept] holds from the
-   environment given to the environment of [result]. The two
-   [Simple]s are bound in the environment given, by
-   [simple_of_kind_bound_statement]. *)
+(* Where the environment given has [typing_env_fits] and [add_alias]
+   answers [Some (Ok result)] on two canonical [Simple]s of one kind,
+   [typing_env_kept] holds from the environment given to that of [result]. *)
 Definition add_alias_kept_statement : Prop :=
   ∀ (tenv : Typing_env.t) (canonical_element1 canonical_element2 : simple)
     (result : Typing_env.add_alias_result) (kind : flambda_kind),
     typing_env_fits tenv ->
+    (* CR-someday mshinwell: [add_alias] is left out on arguments that are
+       not canonical or not of one kind. It does not check their kinds
+       (FlambdaTypingEnvKindedSpec.v). *)
     is_canonical (Typing_env.aliases tenv) canonical_element1 ->
     is_canonical (Typing_env.aliases tenv) canonical_element2 ->
     simple_of_kind tenv canonical_element1 kind ->
@@ -246,11 +208,8 @@ Definition same_but_code_age_relation_kept_statement : Prop :=
     typing_env_kept tenv tenv'.
 
 (* Where the environment given has [typing_env_fits],
-   [typing_env_kept] holds from it to the environment with another
-   code age relation, and to the environment that
-   [add_to_code_age_relation] answers: one code id is made a newer
-   version of another, or, where no older code id is given, the
-   environment is the one given. *)
+   [with_code_age_relation] and [add_to_code_age_relation] keep it. The
+   latter answers the environment given when no older code id is given. *)
 Definition with_code_age_relation_kept_statement : Prop :=
   ∀ (tenv : Typing_env.t) (rel : Code_age_relation.t),
     typing_env_fits tenv ->

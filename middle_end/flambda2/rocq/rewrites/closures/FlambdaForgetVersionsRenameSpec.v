@@ -25,27 +25,18 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* FlambdaForgetVersionsSpec.forget_versions commutes with renaming and
-   keeps scope.
+(* [forget_versions] commutes with renaming and keeps scope.
 
-   This file is to be reviewed: the two statements. It has no
-   definition.
+   [forget_versions] (FlambdaForgetVersionsSpec.v) makes every piece of
+   code of a term state no older version ([cm_newer_version_of],
+   FlambdaModel.v), and leaves the rest of the term as it is. The older
+   version is a code id, and a renaming moves no code id. So the rewrite
+   of a renamed term is the rewrite of the term, renamed
+   ([forget_versions_equivariant_statement]), and the rewrite keeps scope
+   ([forget_versions_keeps_scope_statement]). The README.md of
+   middle_end/flambda2/rocq/ explains the terms renaming, commutes with
+   renaming and keeps scope.
 
-   [forget_versions] makes every piece of code of a term state no older
-   version (FlambdaModel.cm_newer_version_of), and leaves every other
-   part of the term as it is. The older version that code states is a
-   code id. A renaming (FlambdaNominalSpec.renaming) acts on variables
-   and on continuations, and moves no code id. The rewrite leaves every
-   binder and every occurrence of a variable or of a continuation as it
-   is. So:
-   - the rewrite of a renamed term is the rewrite of the term, renamed,
-     by an equation, for every renaming and every term
-     ([forget_versions_equivariant_statement]);
-   - the rewrite keeps scope
-     (FlambdaValidatorEquivarianceSpec.keeps_scope): on a term whose
-     code is closed, the code of the result is closed, and a variable
-     or a continuation that is free in the result is free in the term.
-     Symbols and code ids are not counted.
    The proofs are in FlambdaForgetVersionsRenameProofs.v. *)
 
 From Stdlib Require Import ZArith List Bool.

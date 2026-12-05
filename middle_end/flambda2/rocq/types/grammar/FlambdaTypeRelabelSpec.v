@@ -28,59 +28,29 @@
 
 (* The action of a renaming of symbols and code ids on a type.
 
-   A renaming of symbols and code ids
-   (FlambdaStaticNamesSpec.static_renaming) is a permutation of the
-   symbols and a permutation of the code ids. [relabel_type r t] moves
-   every symbol and every code id that the type [t] holds:
-   - the symbol of an alias (the simple of an [Equals]);
-   - the symbol of a name of which a naked immediate is the result of
-     a relation;
-   - in an environment extension, the symbol of a name that has an
-     equation, and the type of the equation;
-   - the code id of a function type.
-   It moves no variable, and keeps every tag, slot, kind and number.
-   FlambdaTypeRenameSpec.rename_type is the action of a renaming of
-   variables; it keeps the symbols and the code ids. [relabel_type]
-   goes through a type as [rename_type] does, and acts on symbols and
-   code ids in the place of variables. So [relabel_function_type] has
-   no companion there, and [rename_is_null] has none here.
+   A renaming of symbols and code ids ([static_renaming],
+   FlambdaStaticNamesSpec.v) is a permutation of the symbols and one of the
+   code ids. [relabel_type r t] moves every symbol and code id that [t]
+   holds: in aliases, in the names of the relations of a naked immediate, in
+   the names and types of the equations of an environment extension, and in
+   function types. It moves no variable, and keeps every tag, slot, kind and
+   number. It goes through a type in the same way as [rename_type]
+   (FlambdaTypeRenameSpec.v), the action of a renaming of variables.
 
-   The meaning of a type (FlambdaTypeMeaningSpec.type_satisfied) takes
-   a static environment, the values of the variables, and a value.
-   Each of the three may hold symbols and code ids, and
-   FlambdaStaticNamesSpec.v has the action on each:
-   [relabel_static_env], [relabel_env] and [relabel_value].
-
-   What is stated, in this order. The laws, the statement that the two
-   actions commute, the four statements of lists, and the tests of
-   well-formedness and of equality are each of a type and of an
-   environment extension. The meaning has one statement for a type and
-   one for an environment extension.
-   - The laws of an action: the renaming that moves nothing leaves a
-     type as it is; [compose_static_renaming second first] acts as
-     [first], then [second]; a renaming and its inverse cancel, in
-     either order.
-   - The action commutes with [rename_type].
-   - What a type relabelled has: the free variables of the type; its
-     free names, its aliases and the names of its equations, each
-     relabelled, in the same order and with the same kinds; the kind
-     of the type.
-   - The meaning: one renaming is applied to the type, the value, the
-     static environment and the values of the variables. The value
-     relabelled has the type relabelled, under the static environment
-     relabelled and the values relabelled, exactly when the value has
-     the type under the static environment and the values.
-   - The tests: a type relabelled is well formed exactly when the type
-     is; two types relabelled by one renaming are the same for
-     FlambdaTypeEqualSpec.type_eqb exactly when the two types are; a
-     type relabelled is written as bottom, or as unknown, exactly when
-     the type is, and a row of blocks relabelled is written as bottom
-     exactly when the row is.
-   - An alias: the alias type of a simple, relabelled, is the alias
-     type of the simple relabelled, and the alias that a type
-     relabelled shows is the alias of the type, relabelled.
-   The proofs are in FlambdaTypeRelabelProofs.v, and their lemmas
-   about the meaning in FlambdaTypeRelabelMeaningProofs.v. *)
+   The statements, most of them of a type and of an environment extension:
+   - the laws of an action: identity, composition and inverse;
+   - the action commutes with [rename_type];
+   - it keeps the free variables and the kind of a type, and relabels its
+     free names, its aliases and the names of its equations, in order;
+   - with one renaming applied to the value, the type, the static
+     environment and the values of the variables, the value has the type
+     ([type_satisfied], FlambdaTypeMeaningSpec.v) exactly when it has it
+     without the renaming;
+   - it keeps well-formedness, [type_eqb] and the tests of bottom and unknown;
+   - it commutes with the alias type of a simple and with the alias of a
+     type.
+   The proofs are in FlambdaTypeRelabelProofs.v and
+   FlambdaTypeRelabelMeaningProofs.v. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -109,9 +79,9 @@ Definition relabel_function_type (r : static_renaming) (code : function_type)
   Function_type (relabel_code_id r (function_type_code_id code)).
 
 (* A type that is unknown, bottom, an alias or given by a head. The
-   simple of an alias is moved by
-   FlambdaStaticNamesSpec.relabel_simple, which moves a symbol and
-   keeps a variable and a constant. *)
+   simple of an alias is moved by [relabel_simple]
+   (FlambdaStaticNamesSpec.v), which moves a symbol and keeps a variable
+   and a constant. *)
 Definition relabel_descr {head : Type} (r : static_renaming)
     (relabel_head : head -> head) (ty : type_descr head) : type_descr head :=
   or_unknown_or_bottom_map
@@ -131,7 +101,7 @@ Definition relabel_head_of_kind_naked_immediate (r : static_renaming)
     (map (fun relation => (fst relation, relabel_name r (snd relation)))
        (inverse_relations head)).
 
-(* A case of blocks. The two arguments stand for the functions being
+(* A case of blocks. The first two arguments stand for the functions
    defined below. *)
 Definition relabel_block_case (relabel_type : flambda_type -> flambda_type)
     (relabel_env_extension : env_extension -> env_extension)
@@ -147,13 +117,10 @@ Definition relabel_closures_case
   Row_like_case (relabel_closures_entry (case_maps_to case)) (case_index case)
     (relabel_env_extension (case_env_extension case)).
 
-(* The action on a type, and one function for each structure of the
-   grammar; the extensions of a variant are moved where the variant
-   is. A map keyed by tags or by slots keeps its keys. The
-   variables that hold the results of [Is_int], [Get_tag] and
-   [Is_null] are kept. The function types of an entry of closures are
-   moved; [rename_closures_entry] keeps them. The equations of an
-   environment extension are moved on both sides. *)
+(* The action on a type, with one function for each structure of the
+   grammar. Maps keyed by tags or slots keep their keys. The variables of
+   [Is_int], [Get_tag] and [Is_null] are kept. Unlike
+   [rename_closures_entry], it moves the function types of closures. *)
 Fixpoint relabel_type (r : static_renaming) (t : flambda_type) {struct t}
     : flambda_type :=
   match t with
@@ -348,11 +315,9 @@ Definition kind_relabel_type_statement : Prop :=
 (* ======================================================================== *)
 
 (* One renaming is applied to the type, the value, the static
-   environment and the values of the variables. The value relabelled
-   has the type relabelled, under the static environment relabelled
-   and the values relabelled, exactly when the value has the type
-   under the static environment and the values. [relabel_env] keeps
-   each variable and relabels its value. *)
+   environment and the values of the variables: the value relabelled has
+   the type relabelled exactly when the value has the type. [relabel_env]
+   keeps each variable and relabels its value. *)
 Definition type_satisfied_relabel_statement : Prop :=
   ∀ (r : static_renaming) (statics : static_env) (vars : env) (v : value)
     (t : flambda_type),
@@ -360,10 +325,8 @@ Definition type_satisfied_relabel_statement : Prop :=
       (relabel_value r v) (relabel_type r t)
     <-> type_satisfied statics vars v t.
 
-(* The environment extension relabelled holds, under the static
-   environment relabelled and the values of the variables relabelled,
-   exactly when the extension holds under the static environment and
-   the values of the variables. *)
+(* Relabelling an environment extension, the static environment and the
+   values of the variables together keeps whether the extension holds. *)
 Definition env_extension_satisfied_relabel_statement : Prop :=
   ∀ (r : static_renaming) (statics : static_env) (vars : env)
     (extension : env_extension),
@@ -393,9 +356,9 @@ Definition type_eqb_relabel_statement : Prop :=
         (relabel_env_extension r extension')
       = env_extension_eqb extension extension').
 
-(* A type relabelled is written as bottom, or as unknown, exactly when
-   the type is; and the same of a structure of blocks written as
-   bottom. *)
+(* [is_obviously_bottom], [is_obviously_unknown] and
+   [row_like_for_blocks_is_bottom] give the same answer after the
+   renaming as before. *)
 Definition is_obviously_relabel_type_statement : Prop :=
   ∀ r : static_renaming,
     (∀ t : flambda_type,

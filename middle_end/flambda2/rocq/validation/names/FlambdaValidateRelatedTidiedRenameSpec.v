@@ -25,39 +25,30 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* The second check of a unit, asked of the two units tidied, under
-   renaming.
+(* Renaming units, loop continuations and liftings preserves the tidied check.
 
-   This file is to be reviewed: the statements. It has no definition.
+   Tidying is [tidied_for_related] (FlambdaValidateRelatedTidiedSpec.v):
+   [expand_sets], [drop_deleted_code] and [forget_versions], in that
+   order. Each of the three commutes with renaming and keeps scope, by
+   statements in FlambdaExpandSetsNamesSpec.v,
+   FlambdaValidatorEquivarianceSpec.v, FlambdaKeepsScopeSpec.v and
+   FlambdaForgetVersionsRenameSpec.v, so tidying does both. If the code
+   of both units is closed, [validate_unit_related_tidied] asks
+   [validate_unit_related] of the units tidied; otherwise it answers
+   [Not_related]. A renaming does not change whether code is closed.
+   One renaming of both units, the continuations given for the loops and
+   the liftings does not change the answer of [validate_unit_related]
+   ([validate_unit_related_equivariant_statement],
+   FlambdaValidateRelatedRenameSpec.v).
 
-   FlambdaValidateRelatedTidiedSpec.tidied_for_related is three rewrites
-   one after another: FlambdaExpandSetsSpec.expand_sets,
-   FlambdaNormaliseSpec.drop_deleted_code and
-   FlambdaForgetVersionsSpec.forget_versions. Each commutes with every
-   renaming by an equation and keeps scope
-   (FlambdaExpandSetsNamesSpec.v, FlambdaValidatorEquivarianceSpec.v
-   and FlambdaKeepsScopeSpec.v, FlambdaForgetVersionsRenameSpec.v). So
-   [tidied_for_related] does both.
-   FlambdaValidateRelatedTidiedSpec.validate_unit_related_tidied tests
-   that the code of the two units given is closed, and then asks
-   FlambdaValidateRelatedSpec.validate_unit_related of the two units
-   tidied. A renaming does not change that test. Where one renaming
-   acts on the two units, on the continuations given for the loops and
-   on the liftings, and every other argument is the same,
-   [validate_unit_related] gives the same answer
-   ([validate_unit_related_equivariant_statement] of
-   FlambdaValidateRelatedRenameSpec.v). So, where one renaming acts on
-   those same arguments, [validate_unit_related_tidied] gives the same
-   answer, with no premise.
-
-   What a renaming is here: FlambdaNominalSpec.renaming, which acts on
-   variables and on continuations. It moves no symbol and no code id:
-   the imports, the names to remove, the value slots and the code ids
-   kept are the same on the two sides. The liftings and the
-   continuations given for the loops hold continuations, and are
-   renamed with the terms
-   (FlambdaValidatorEquivarianceSpec.rename_lifting, [rename_loopified]).
-   The proofs are in FlambdaValidateRelatedTidiedRenameProofs.v. *)
+   A renaming ([renaming], FlambdaNominalSpec.v) acts on variables and
+   continuations only, so the imports, the names to remove, the value
+   slots and the code ids kept are not renamed. The liftings and the
+   continuations given for the loops are renamed with the terms
+   ([rename_lifting], [rename_loopified]). The README.md of
+   middle_end/flambda2/rocq/ explains the terms renaming, commutes with
+   renaming and keeps scope. The proofs are in
+   FlambdaValidateRelatedTidiedRenameProofs.v. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -67,20 +58,17 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaSemanticsSpec
   FlambdaValidateRelatedSpec FlambdaValidateRelatedTidiedSpec.
 Import ListNotations.
 
-(* The tidying of a renamed term is the tidying of the term, renamed. *)
+(* Tidying commutes with renaming. *)
 Definition tidied_for_related_equivariant_statement : Prop :=
   rewrite_equivariant tidied_for_related.
 
-(* On a term whose code is closed, the code of the term tidied is
-   closed, and a variable or a continuation that is free in the term
-   tidied is free in the term. *)
+(* Tidying keeps scope. *)
 Definition tidied_for_related_keeps_scope_statement : Prop :=
   keeps_scope tidied_for_related.
 
-(* Where the renaming [r] acts on the two units, on the continuations
-   given for the loops and on the liftings, and every other argument is
-   the same, the check gives the answer that it gives of the two
-   units. *)
+(* When the renaming [r] acts on the two units, the continuations given
+   for the loops and the liftings, and every other argument is the same,
+   the check gives the same answer as on the arguments not renamed. *)
 Definition validate_unit_related_tidied_equivariant_statement : Prop :=
   ∀ (r : renaming) (imports : list (symbol * import_class)) (rounds : nat)
     (unused : dropped) (slots : list value_slot) (G : loopified)
