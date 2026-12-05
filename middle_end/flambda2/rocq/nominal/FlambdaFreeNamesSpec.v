@@ -25,43 +25,24 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* The older definitions of free names and of scope say the same as the
-   functions of FlambdaBindersSpec.v, on a term whose code is closed.
+(* The definitions of free names and scope agree when code is closed.
+   The free-name functions are [free_variables_of_expr] and
+   [free_continuations_of_expr].
 
    This file is to be reviewed: the six statements.
 
-   The model has four older accounts of which names a term uses:
-   - the relations [var_free_in_expr] and [cont_free_in_expr] of
-     FlambdaNominalSpec.v, in which the statements about binders and
-     about alpha-equivalence were written, and in which the three
-     statements about a binding that is not used,
-     FlambdaApplySpec.inlinable and many proofs still are;
-   - [free_continuations] of FlambdaWellFormedSpec.v, with that file's
-     [continuations_used], by which a handler is found to be at
-     toplevel as Simplify has it;
-   - [expr_in_scope] of FlambdaNormaliseSpec.v, the check of scope that
-     the test of inlining uses.
-   None of them looks into code: each treats a binding of code as
-   mentioning no variable and no continuation. The functions of
-   FlambdaBindersSpec.v do look into code. So the two sides can differ
-   only on a term that binds code which is not closed (they need not:
-   a binder around the code may bind what the code leaves free), and
-   they agree where [code_closed] holds, which is every well-formed
-   term. On every term, a name that is free by a relation is among the
-   free names given by the function ([var_free_among_statement],
-   [cont_free_among_statement]): the functions look at more.
+   The other definitions are the relations [var_free_in_expr] and
+   [cont_free_in_expr], the list [free_continuations], and the check of
+   scope [expr_in_scope] that the test of inlining uses; the last is
+   compared with [names_among]. None of them looks into code: each treats a
+   binding of code as mentioning no variable and no continuation. The
+   functions do look into code, so the two sides can differ only on a term
+   that binds code that is not closed. They agree where [code_closed]
+   holds, as it does for every well-formed term. On every term, a name that
+   is free by a relation is among the free names that the function gives.
 
-   These statements are what lets the older definitions be restated as
-   the one function, a statement at a time, without changing what any
-   of them says of a well-formed term. The statements that a bound
-   name may be renamed and the rules of alpha-equivalence have been
-   (FlambdaCanonicalFreeNamesSpec.v, FlambdaAlphaSpec.v), and their
-   older forms are lemmas, proved as they were. When the two checks
-   and [inlinable] have been too, and no proof needs the relations
-   but those of the three statements about a binding that is not used,
-   which keep them, this file is to say that alone.
-
-   The proofs are in FlambdaFreeNamesProofs.v, which needs no review. *)
+   The README.md of middle_end/flambda2/rocq/ explains the term closed code.
+   The proofs are in FlambdaFreeNamesProofs.v. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic.
@@ -70,8 +51,8 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaWellFormedSpec FlambdaNormaliseSpec.
 Import ListNotations.
 
-(* A variable is free by the relation exactly when it is among the free
-   variables. *)
+(* When the code is closed, a variable is free by the relation exactly
+   when it is in the list of free variables. *)
 Definition var_free_agrees_statement : Prop :=
   ∀ (x : variable) (e : expr),
     code_closed e = true ->
@@ -83,14 +64,8 @@ Definition cont_free_agrees_statement : Prop :=
     (cont_free_in_expr k e
      <-> among k (free_continuations_of_expr e) = true).
 
-(* Whatever the code, a name that is free by the relation is among the
-   free names: the function looks into code and the relation does not.
-   A statement whose premise is that a name is not free may so be
-   restated by the function with no premise on code. The restated
-   statement is not the same statement: where code is not closed its
-   premise asks more (a name that only code mentions is among the free
-   names and is not free by the relation). Where code is closed the two
-   premises are the same. *)
+(* Whatever the code, a name that is free by the relation is among the free
+   names: the function looks into code and the relation does not. *)
 Definition var_free_among_statement : Prop :=
   ∀ (x : variable) (e : expr),
     var_free_in_expr x e -> among x (free_variables_of_expr e) = true.
@@ -100,13 +75,14 @@ Definition cont_free_among_statement : Prop :=
     cont_free_in_expr k e ->
     among k (free_continuations_of_expr e) = true.
 
-(* The two functions for the free continuations give the same list. *)
+(* When the code is closed, both functions give the same list of free
+   continuations. *)
 Definition free_continuations_agree_statement : Prop :=
   ∀ e : expr,
     code_closed e = true ->
     free_continuations_of_expr e = free_continuations e.
 
-(* The check of scope is that the free names are among those given. *)
+(* When the code is closed, [expr_in_scope] agrees with [names_among]. *)
 Definition expr_in_scope_agrees_statement : Prop :=
   ∀ (vs : list variable) (ks : list continuation) (e : expr),
     code_closed e = true ->

@@ -26,93 +26,34 @@
  ******************************************************************************)
 
 
-(* The validation asked of the term before with its known arrays read,
-   under renaming.
+(* Laws under renaming of the validation that first folds known arrays.
 
    This file is to be reviewed: the statements. It has no definition.
 
-   FlambdaValidateReadingSpec.v has a function beside the validation:
-   the term before goes through rounds that make its loops, normalise
-   it and read its known arrays ([normalise_reading], of rounds of
-   [reading_round]), and the validation is asked of what they give
-   ([validate_unit_reading], [validate_unit_knowing_reading]). That
-   FlambdaValidateSpec.validate_unit and the second asking answer the
-   same of a pair of terms and of the pair renamed is
-   FlambdaValidatorEquivarianceSpec.validate_unit_equivariant_statement
-   and
-   FlambdaValidateKnowingSpec.validate_unit_knowing_equivariant_statement.
-   This file states the same of the two functions of that file, and,
-   on the way, of what they are made of. The statements are about the
-   functions as they are defined, and not about what is proved of a
-   pair that they accept.
+   [validate_unit_reading] and [validate_unit_knowing_reading]
+   (FlambdaValidateReadingSpec.v) ask [validate_unit] and
+   [validate_unit_knowing] of the term after and of the term before after
+   rounds of [reading_round]. A round makes the loops of the term and
+   normalises it ([normalise_before_avoiding]); then [read_arrays] folds
+   the lengths of known arrays to constants, and loads at constant indices
+   from them to the elements. If the fold changes nothing up to bound
+   names, the round returns its input, and otherwise the folded term.
 
-   What a renaming is here: FlambdaNominalSpec.renaming, which acts on
-   variables and on continuations. It moves no symbol and no code id.
-   The liftings and the continuations given for the loops hold
-   continuations, and are renamed with the terms
-   (FlambdaValidatorEquivarianceSpec.rename_lifting,
-   [rename_loopified]).
-
-   The forms are those of FlambdaValidatorEquivarianceSpec.v.
-   - The read ([read_arrays]) makes no name: it commutes with
-     renaming, as an equation, and it keeps scope.
-   - The normalisation of a round ([normalise_before_avoiding]) has
-     the rounds of the validation, one of whose rewrites makes names.
-     So it commutes with renaming up to the names that it makes, the
-     second renaming doing to the continuations that it is given to
-     avoid what the first does ([equivariant_up_to_avoiding]); and it
-     keeps scope.
-   - A round ([reading_round]) is that normalisation of the term with
-     its loops made, then the read, and the term as it was where the
-     comparison finds that nothing was read. The comparison is of two
-     terms that are, for a renamed term, under the same second
-     renaming, so it answers the same and the same branch is taken.
-     The loops are given by continuations that the term need not
-     mention; they are renamed with it.
-   - The rounds ([normalise_reading]) are given the same loops at
-     every round, and the second round is asked of a term that is
-     under the second renaming of the first. So the statement asks
-     that the continuations of the loops are among those to avoid:
-     the second renaming then does to them what the first does. The
-     function as the checks call it ([before_read]) gives the rounds
-     the continuations of the units of the liftings and those of the
-     loops to avoid, so it has the law with no such premise.
-   - The two checks then answer the same of a pair and of the pair
-     renamed, where the code of the term before is closed: the term
-     that each gives to the function that it asks is, for a renamed
-     pair, that term under a second renaming that does to its free
-     names, and to the continuations of the liftings and of the loops,
-     what the first does, which is what
-     FlambdaValidatorEquivarianceSpec.validate_unit_renamed_alike_statement
-     asks.
-   - The tests from the imports. A caller that has a unit with imports
-     asks, of the verdict that a check gives, whether it holds of the
-     unit run from the static environment of its imports
-     (FlambdaValidateImportsSpec.verdict_holds_from and
-     [verdict_knowing_holds_from]), and asks it of the term that
-     [before_read] gives, as the statements of
-     FlambdaValidateReadingSpec.v with the imports have it. Each test,
-     of the verdict that its check gives, answers the same of a pair
-     and of the pair renamed, where the code of the term before is
-     closed: the form of the two laws of
-     FlambdaValidateImportsRenameSpec.v for [validate_unit] and for
-     the second asking
-     ([validate_unit_holds_from_equivariant_statement] and the one
-     after it). The loops and the liftings are renamed with the
-     terms, and every other argument, the static environment among
-     them, is the same on both sides; nothing is asked of the term
-     after.
-
-   What is not said. Of a term before with open code only the
-   equation of the read is said: the laws of scope, the laws up to
-   the names made, those of the two checks and those of the two tests
-   ask that its code is closed. The statements take the loops and the
-   liftings as they are given: nothing is said of how a caller finds
-   them, nor that what it finds for the term renamed is what it finds
-   for the term, renamed with it.
-
-   The proofs are in FlambdaValidateReadingRenameProofs.v, which needs
-   no review. *)
+   The statements, in the forms of FlambdaValidatorEquivarianceSpec.v, say:
+   - [read_arrays] keeps scope and commutes with renaming;
+   - [normalise_before_avoiding], [reading_round], [normalise_reading] and
+     [before_read] keep scope. They commute with renaming up to the names
+     they make; for [normalise_reading] this law requires every loop
+     continuation to be among those to avoid;
+   - the two checks, and the tests of their verdicts from a static
+     environment, answer the same of a pair of terms and of the pair
+     renamed.
+   The loops, and the liftings with the continuations of their units, are
+   renamed with the terms. Every statement but
+   [read_arrays_equivariant_statement] assumes that the code of the term
+   before is closed. The README.md of middle_end/flambda2/rocq/ explains
+   the terms renaming and keeps scope. The proofs, in
+   FlambdaValidateReadingRenameProofs.v, need no review. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -125,7 +66,7 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
 Import ListNotations.
 
 (* ======================================================================== *)
-(* The read                                                                 *)
+(* The fold of known arrays                                                 *)
 (* ======================================================================== *)
 
 Definition read_arrays_equivariant_statement : Prop :=
@@ -156,10 +97,10 @@ Definition reading_round_keeps_scope_statement : Prop :=
     (kept : list code_id),
     keeps_scope (reading_round avoid rounds G kept).
 
-(* The round of the renamed term, with the continuations to avoid and
-   those of the loops renamed, gives the result of the round under a
-   second renaming, which does to the free names of that result and to
-   the continuations to avoid what the first does. *)
+(* With the term, the continuations to avoid and the loops renamed, the
+   round gives its result for the term under a second renaming. That one
+   renames the free names of the result and the continuations to avoid as
+   the first renaming does. *)
 Definition reading_round_renamed_statement : Prop :=
   ∀ (r : renaming) (avoid : list continuation) (rounds : nat)
     (G : loopified) (kept : list code_id) (e : expr),
@@ -176,8 +117,8 @@ Definition normalise_reading_keeps_scope_statement : Prop :=
     (kept : list code_id),
     keeps_scope (normalise_reading rounds avoid G kept).
 
-(* The same of the rounds, where the continuations of the loops are
-   among those to avoid. *)
+(* [normalise_reading] has the same law, where the continuations of the
+   loops are among those to avoid. *)
 Definition normalise_reading_renamed_statement : Prop :=
   ∀ (r : renaming) (rounds : nat) (avoid : list continuation)
     (G : loopified) (kept : list code_id) (e : expr),
@@ -200,10 +141,9 @@ Definition before_read_keeps_scope_statement : Prop :=
     (kept : list code_id),
     keeps_scope (before_read rounds G Ls kept).
 
-(* For a renamed term, with the loops and the liftings renamed, it is
-   the term that the checks give under a second renaming, which does to
-   the free names of that term, and to the continuations of the units
-   of the liftings and of the loops, what the first does. *)
+(* [before_read] has the same law, with the liftings renamed too, and the
+   second renaming renames [unit_continuations] of the liftings and the
+   continuations of the loops as the first does. *)
 Definition before_read_renamed_statement : Prop :=
   ∀ (r : renaming) (rounds : nat) (G : loopified) (Ls : list lifting)
     (kept : list code_id) (before : expr),
@@ -219,9 +159,9 @@ Definition before_read_renamed_statement : Prop :=
 (* The checks                                                               *)
 (* ======================================================================== *)
 
-(* Each answers the same on a pair of terms and on the pair renamed,
-   the names given for the loops and the liftings being renamed with
-   them, where the code of the term before is closed. *)
+(* [validate_unit_reading] and [validate_unit_knowing_reading] each answer
+   the same of a pair of terms and of the pair renamed, with the loops and
+   the liftings renamed too. *)
 Definition validate_unit_reading_equivariant_statement : Prop :=
   ∀ (r : renaming) (rounds : nat) (unused : dropped)
     (slots : list value_slot) (G : loopified) (Ls : list lifting)
@@ -247,11 +187,9 @@ Definition validate_unit_knowing_reading_equivariant_statement : Prop :=
 (* The verdict that the checks give                                         *)
 (* ======================================================================== *)
 
-(* Whether the verdict that [validate_unit_reading] gives of two terms
-   holds of the unit run from a static environment, asked of the term
-   that [before_read] gives: the same of the two terms renamed, the
-   names given for the loops and the liftings being renamed with them,
-   where the code of the term before is closed. *)
+(* [verdict_holds_from], of the verdict of [validate_unit_reading] and the
+   term that [before_read] gives, answers the same of a pair of terms and of
+   the pair renamed, under the same static environment. *)
 Definition validate_unit_reading_holds_from_equivariant_statement : Prop :=
   ∀ (r : renaming) (statics : static_env) (rounds : nat) (unused : dropped)
     (slots : list value_slot) (G : loopified) (Ls : list lifting)
@@ -269,7 +207,8 @@ Definition validate_unit_reading_holds_from_equivariant_statement : Prop :=
         (before_read rounds G Ls kept before) after
         (validate_unit_reading rounds unused slots G Ls kept before after).
 
-(* The same of the second asking. *)
+(* [verdict_knowing_holds_from] has the same law, of the verdict of
+   [validate_unit_knowing_reading]. *)
 Definition validate_unit_knowing_reading_holds_from_equivariant_statement : Prop
   :=
   ∀ (r : renaming) (statics : static_env) (rounds : nat) (unused : dropped)

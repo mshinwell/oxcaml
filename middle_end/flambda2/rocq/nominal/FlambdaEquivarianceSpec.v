@@ -25,85 +25,35 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* Equivariance: renamings act on everything a state is made of, and
-   execution commutes with them.
+(* Renamings act on states, and execution commutes with them.
 
    This file is to be reviewed: the action on what a state holds
    ([rename_cont_value] and the definitions after it), and the
    statements.
 
-   FlambdaNominalSpec.v has the renamings and their action on terms
-   ([rename_expr]), code included: the compiler renames code as it
-   renames everything else ([apply_renaming_static_const_or_code],
-   [Code0.apply_renaming], [apply_renaming_function_params_and_body]).
-   Here the action is extended to what a state holds:
-   - a value holds no variable and no continuation (closures hold code
-     ids and values), so a renaming does nothing to a value, and no
-     action on values is written;
-   - an environment has its variables renamed
-     (FlambdaAlphaSpec.rename_env);
-   - a continuation closure has its handler, its environments and the
-     handlers defined with it renamed, and a way out of the term is
-     renamed, as it is observed; a continuation with the extra
-     arguments of a call kept ([Extra_args]) is renamed inside, the
-     arguments being values, which hold no variables or continuations;
-     what is left of an over-application has its two continuations
-     renamed, and the values it keeps hold no names; what the return
-     continuation of code stands for is renamed inside, the kinds that
-     it keeps holding no names;
-   - the static environment has its code renamed. Symbols, code ids and
-     slots are fixed by the action;
-   - a state, the result of a step and a behaviour are renamed
-     componentwise. The continuation of an exit is renamed.
+   [rename_expr] renames terms, code included, as the compiler does
+   ([apply_renaming_static_const_or_code], [Code0.apply_renaming],
+   [apply_renaming_function_params_and_body]). Here the action is extended to
+   states. It leaves values, symbols, code ids and slots as they are.
 
-   The statements:
-   - the action on states is that of a group;
-   - a step, a run and the behaviour of a state commute with it
-     ([step_equivariant_statement], [run_equivariant_statement],
-     [behaves_equivariant_statement]). They hold of every state and have
-     no premise: nothing is asked of the code, which need not be
-     closed. The renaming has to go into code for this: a call takes the
-     parameters, the two continuations and, where the code says that
-     [my_closure] is used, [my_closure] out of the code and binds them
-     in the environments (FlambdaSemanticsSpec.call_function);
-   - so equivalence and refinement, of states and of expressions, are
-     preserved by renaming, and a renaming that fixes the continuations
-     through which a state leaves gives an equivalent state
-     ([renamed_state_equivalent_statement]);
-   - two rewrites of FlambdaNormaliseSpec.v commute with renaming: one
-     that looks at one construct at a time ([fold_constants]), and
-     inlining, which itself renames ([inline_calls]).
+   The action on states is a group action, of the permutations and not of the
+   lists of swaps. A step, a run and a behaviour commute with it at every
+   state, closed code or not, as do [fold_constants] and [inline_calls]. So
+   renaming preserves equivalence and refinement, and a renaming that fixes
+   the continuations through which a state exits gives an equivalent state.
 
-   What of the compiler this is. The action is that of the compiler's
-   renamings that are permutations of variables and of continuations
-   within one compilation unit: those made by [Renaming.add_variable],
-   [add_fresh_variable], [add_continuation], [add_fresh_continuation]
-   and [compose] from [Renaming.empty], which is what the freshening of
-   a binder uses (the freshening of a static binder permutes no symbol
-   and no code id: [Bound_pattern.renaming], at [Static]). It is not
-   that of a renaming with an import map or with maps of bound names
-   ([Renaming.create_import_map], used when the terms and types of
-   another unit are read). Such a renaming can replace symbols and code
-   ids, takes the value slots that are not used out of a set of
-   closures ([Set_of_closures.apply_renaming]), may only be the first
-   argument of [compose], and has no inverse: it is not a permutation,
-   and the statements here about the identity, composition, inverses
-   and execution say nothing of it. It is another operation, which this
-   file does not model.
+   The compiler builds these permutations within one unit from
+   [Renaming.empty] with [add_variable], [add_fresh_variable],
+   [add_continuation], [add_fresh_continuation] and [compose];
+   [Bound_pattern.renaming] fixes symbols and code ids at [Static]. A renaming
+   with an import map ([Renaming.create_import_map]), which can drop unused
+   slots in [Set_of_closures.apply_renaming], is not modelled. The model takes
+   the renaming first and applies it at once; the compiler takes the term
+   first and delays renamings at name abstractions. The terms agree up to
+   fresh names in what [pattern_match] shows, not as trees.
 
-   Other differences from the compiler: [apply_renaming] takes the term
-   first there and the renaming first here, so that it can be mapped
-   over a list. The compiler delays a renaming at each name abstraction
-   and composes the delayed ones; here it is applied at once, so a term
-   here and the compiler's agree in what [pattern_match] shows of them
-   up to the fresh names it chooses, and not as trees.
-
-   A renaming is a list of swaps, and two lists may be the same
-   permutation: the laws of a group hold of the action, not of the
-   lists.
-
-   Nothing is trusted here. The proofs are in FlambdaEquivarianceProofs.v,
-   which needs no review. *)
+   The README.md of middle_end/flambda2/rocq/ explains the terms used. Nothing
+   is trusted here; the proofs are in FlambdaEquivarianceProofs.v. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -116,11 +66,9 @@ Import ListNotations.
 (* The action on states                                                     *)
 (* ======================================================================== *)
 
-(* A continuation closure is renamed throughout; a way out of the term is
-   a continuation, and is renamed. The extra arguments that a
-   continuation is kept with are values, which hold no variables or
-   continuations. What is left of an over-application is renamed in its
-   two continuations. *)
+(* A continuation value is renamed throughout, a way out ([Outer])
+   included. The values kept by [Extra_args] and [Over_application] hold
+   no variable and no continuation, and are left as they are. *)
 Fixpoint rename_cont_value (r : renaming) (c : cont_value) : cont_value :=
   match c with
   | Closure h vars conts recursive =>
@@ -139,8 +87,8 @@ Fixpoint rename_cont_value (r : renaming) (c : cont_value) : cont_value :=
 Definition rename_cont_env (r : renaming) (conts : cont_env) : cont_env :=
   map (fun '(k, c) => (rename_continuation r k, rename_cont_value r c)) conts.
 
-(* The code of the static environment is renamed. The statically
-   allocated values hold values, which hold no names. *)
+(* The code is renamed. The statically allocated values hold no variable
+   and no continuation. *)
 Definition rename_static_env (r : renaming) (statics : static_env)
     : static_env :=
   Static_env (map_values (rename_code r) (static_code statics))
@@ -151,8 +99,7 @@ Definition rename_state (r : renaming) (s : state) : state :=
     (rename_cont_env r (state_conts s))
     (rename_static_env r (state_statics s)) (state_heap s) (state_reads s).
 
-(* An exit is observed by its continuation, which is renamed, and its
-   values, which hold no names. *)
+(* Of an exit, only the continuation is renamed. *)
 Definition rename_result (r : renaming) (result : step_result)
     : step_result :=
   match result with
@@ -206,8 +153,8 @@ Definition refines_equivariant_statement : Prop :=
     refines source target ->
     refines (rename_state r source) (rename_state r target).
 
-(* A rewrite that is correct with one choice of names is correct with
-   every other. *)
+(* Two expressions that are equivalent with one choice of names are
+   equivalent with every other. *)
 Definition expr_equivalent_equivariant_statement : Prop :=
   ∀ (r : renaming) (e e' : expr),
     expr_equivalent e e' ->
@@ -218,8 +165,8 @@ Definition expr_refines_equivariant_statement : Prop :=
     expr_refines source target ->
     expr_refines (rename_expr r source) (rename_expr r target).
 
-(* What is observed of a state is the continuations through which it
-   leaves. A renaming that fixes them does not change its behaviour. *)
+(* A renaming that fixes each continuation through which a state exits
+   gives a state equivalent to it. *)
 Definition renamed_state_equivalent_statement : Prop :=
   ∀ (r : renaming) (s : state),
     (∀ (k : continuation) (vs : list value) (hp : heap),
@@ -230,14 +177,14 @@ Definition renamed_state_equivalent_statement : Prop :=
 (* Two rewrites are equivariant                                             *)
 (* ======================================================================== *)
 
-(* A rewrite of one construct at a time. *)
+(* [fold_constants] rewrites one construct at a time. *)
 Definition fold_constants_equivariant_statement : Prop :=
   ∀ (r : renaming) (e : expr),
     fold_constants (rename_expr r e) = rename_expr r (fold_constants e).
 
-(* Inlining, which renames the continuations of the code it inlines. The
-   code known is renamed with the expression. The code whose calls are
-   left is named by code ids, which no renaming changes. *)
+(* Inlining renames the continuations of the code that it inlines. The
+   code [known] is renamed with the expression; [kept] names code by code
+   ids, which no renaming changes. *)
 Definition inline_calls_equivariant_statement : Prop :=
   ∀ (r : renaming) (kept : list code_id) (known : list (code_id * code))
     (e : expr),

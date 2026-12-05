@@ -29,53 +29,23 @@
 
    This file is to be reviewed: the statements.
 
-   FlambdaKeepsScopeSpec.v says what it is for a rewrite to keep scope
-   (FlambdaValidatorEquivarianceSpec.keeps_scope), why it matters, and
-   that the rewrites of a round do. This file says the same of the
-   rewrites that were written for loops, one statement to a rewrite:
-   those that a round applies as they are
-   (FlambdaSinkContsSpec.sink_let_conts,
-   FlambdaShortcutSpec.shortcut_switches,
-   FlambdaSameHandlersSpec.share_handlers,
-   FlambdaUnusedParamsSpec.drop_unused_params,
-   FlambdaDeadParamsSpec.drop_dead_params,
-   FlambdaParamAliasesSpec.bind_aliased_params,
-   FlambdaForwardSpec.forward_applications); the going of an
-   application to the arm of the number that it gives
-   (FlambdaForwardArmSpec.forward_to_arms), the way of taking that
-   pass that asks nothing of the kinds; the removal of the unused
-   [Let]s that have a value, in loops too
-   (FlambdaLoopLetsSpec.remove_unused_defined_lets_in_loops), whatever
-   is taken to be in scope; the following of
-   aliases into the handlers of recursive continuations
-   (FlambdaLoopAliasesSpec.follow_aliases_in_loops), with nothing known
-   to begin with, as a round applies it; a rewrite that keeps scope,
-   taken into the handlers of the recursive continuations
-   (FlambdaRecHandlersSpec.rewrite_rec_handlers); the moving of a
-   continuation down past the bindings under it
-   (FlambdaSinkUsesSpec.sink_conts_to_uses), which the validation
-   applies once, when the rounds are over, to each term that it then
-   compares; and loopify (FlambdaLoopifySpec.loopify_unit), which
-   the validation applies to the term before after its first
-   comparison fails, for the code and the names of loops that it is
-   given.
+   The README.md of middle_end/flambda2/rocq/ explains the terms keeps
+   scope, closed code, the validation, a round and the term before.
 
-   Closed code is all that is asked of a term, as [keeps_scope] asks
-   it. Loopify binds a name that its caller gives: the code it makes is
-   closed whatever that name is, since the loop binds it. Three of the
-   rewrites put a variable where it was not: [bind_aliased_params]
-   binds a parameter, at the start of its handler, to what every
-   application gives it, [forward_applications] gives an application
-   the arguments of the handler it goes to, and [forward_to_arms]
-   gives it those of the arm that it goes to, the arm that the
-   [Switch] of the handler has for the number given. Each keeps
-   scope because the variable was free already: in the body of the
-   [Let_cont], as an argument of an application there, or in the
-   handler. The continuation that an application is made to go to by
-   the last two was free in the handler too.
-   [share_handlers] puts a continuation in a handler that did not
-   name it: the one whose [Let_cont] the handler is under, which is
-   bound there and so is not free in the term.
+   Each statement says that one rewrite keeps scope. The validation
+   applies [loopify_unit] to the term before if its first comparison
+   fails, and uses [sink_conts_to_uses] between normalisation and
+   tidying.
+
+   Three rewrites put a variable where it was not, and keep scope
+   because the variable is free already where they take it from:
+   [bind_aliased_params] binds a parameter, at the start of its handler,
+   to the argument that every application in the body of the [Let_cont]
+   gives it; [forward_applications] and [forward_to_arms] give an
+   application the arguments of the [Apply_cont] of its handler, or of
+   an arm of the handler's [Switch], with the application's own
+   arguments put for the parameters. [share_handlers] makes a handler
+   apply a continuation bound around it.
 
    Nothing is trusted here. The proofs are in
    FlambdaLoopsScopeProofs.v, which needs no review. *)
@@ -93,7 +63,8 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
 From OxCamlFlambda2Types Require Import FlambdaAliasesSpec.
 Import ListNotations.
 
-(* The rewrites that a round applies as they are. *)
+(* The next seven statements are of rewrites that a round applies as
+   they are. *)
 Definition sink_let_conts_keeps_scope_statement : Prop :=
   keeps_scope sink_let_conts.
 
@@ -115,37 +86,39 @@ Definition bind_aliased_params_keeps_scope_statement : Prop :=
 Definition forward_applications_keeps_scope_statement : Prop :=
   keeps_scope forward_applications.
 
-(* The same with the calls taken on or not
-   (FlambdaForwardSpec.forward_applications_with). *)
+(* The same pass keeps scope with or without the forwarding of calls,
+   which [calls] chooses (FlambdaForwardSpec.forward_applications_with). *)
 Definition forward_applications_with_keeps_scope_statement : Prop :=
   ∀ calls : bool, keeps_scope (forward_applications_with calls).
 
-(* An application that gives a number goes to the arm of that number,
-   with nothing asked of the kinds
-   (FlambdaForwardArmSpec.forward_to_arms). *)
+(* [forward_to_arms] may make an application go to an arm of the
+   [Switch] of its handler when the argument that the [Switch] tests is
+   a naked immediate constant. This form does not check the kinds. *)
 Definition forward_to_arms_keeps_scope_statement : Prop :=
   keeps_scope forward_to_arms.
 
-(* Whatever the variables that are taken to be in scope, and the kinds
-   they are taken to have. *)
+(* The statement holds for every list [kinds] of the variables taken to
+   be in scope, with their kinds. *)
 Definition remove_unused_defined_lets_in_loops_keeps_scope_statement : Prop :=
   ∀ kinds : kinds_in_scope,
     keeps_scope (remove_unused_defined_lets_in_loops kinds).
 
-(* As a round applies it: with nothing known to begin with. *)
+(* Following aliases keeps scope as a round applies it, from the empty
+   typing environment. *)
 Definition follow_aliases_in_loops_keeps_scope_statement : Prop :=
   keeps_scope (follow_aliases_in_loops []).
 
-(* A rewrite that keeps scope, taken into the handlers of the recursive
-   continuations. *)
+(* A rewrite that keeps scope, applied to the handlers of the recursive
+   continuations, keeps scope. *)
 Definition rewrite_rec_handlers_keeps_scope_statement : Prop :=
   ∀ f : expr -> expr, keeps_scope f -> keeps_scope (rewrite_rec_handlers f).
 
-(* What the validation applies once, when the rounds are over. *)
+(* [sink_conts_to_uses] moves a non-recursive continuation down past
+   the bindings under it. *)
 Definition sink_conts_to_uses_keeps_scope_statement : Prop :=
   keeps_scope sink_conts_to_uses.
 
-(* Loopify, whatever the code that is to be made a loop and the names
-   given for the loops. *)
+(* The statement holds for every list [G] of the code ids to make into
+   loops, each with the name of the continuation of its loop. *)
 Definition loopify_unit_keeps_scope_statement : Prop :=
   ∀ G : loopified, keeps_scope (loopify_unit G).

@@ -36,58 +36,29 @@
    in two terms at the same fresh continuations
    ([Recursive_let_cont_handlers.pattern_match_pair]).
 
-   What is bound where. [Let_cont_recursive handlers body] binds the
-   continuations of [handlers], and they are in scope in [body] and in
-   every handler. Each handler binds its parameters, and they are in
-   scope in that handler only.
+   [Let_cont_recursive handlers body] binds the continuations of
+   [handlers] in [body] and in every handler; each handler binds its
+   parameters in that handler only.
 
-   This is the one binder of the terms that FlambdaAlphaFreshSpec.v and
-   FlambdaNominalInstancesSpec.v leave out, because its scope is not
-   one expression. Two things are said of it here.
-
-   - The rule by which two groups are compared, read both ways
-     ([alpha_let_cont_recursive_iff_statement]): two recursive
-     [Let_cont]s are alpha-equivalent exactly when they have as many
-     handlers and, once the continuations of both groups are exchanged
-     for the same fresh continuations in the handlers and in the body
-     together, the handlers agree one by one, in order, as name
-     abstractions of their parameters
-     (FlambdaAlphaFreshSpec.alpha_handlers), and the bodies are
-     alpha-equivalent. It is for terms whose code is closed and whose
-     binders repeat no name, as the statements of
-     FlambdaAlphaFreshSpec.v are, and its two directions use the two
-     conditions as they do there: from right to left, closed code and
-     that the continuations of each group and the parameters of each
-     handler repeat no name; from left to right, both conditions on
-     both terms, since the proof goes through the comparison.
-
-   - The group is a name abstraction in the sense of
-     FlambdaNameAbstractionSpec.v
-     ([group_abstraction_statement]): two abstractions that are equal
-     in the sense of the interface give alpha-equivalent terms. The
-     bound names are the list of the continuations of the group. The
-     scope is the handlers, in order, and the body. A handler is, as
-     in FlambdaNominalInstancesSpec.handler_abstraction_statement, an
-     abstraction of its parameters over an expression whose code is
-     closed, with its metadata, which has no name in it; two handlers
-     are equal when they have the same metadata and are equal as such
-     abstractions, so that the parameters of each may be renamed.
-     With this the laws of abstractions, and that two equal
-     abstractions opened at the same names have equal scopes
-     (FlambdaNameAbstractionSpec.pattern_match_pair_statement), hold
-     of the group with no further proof, the scope being a thing that
-     contains names with all its laws
-     ([group_continuations_nominal_statement]). No name is asked to
-     be distinct: the equality of the interface is by permutations,
-     and a permutation keeps apart what a list repeats and what it
-     does not. For groups whose binders repeat no name the converse
-     holds too ([group_abstraction_iff_statement]): the abstractions
-     are equal exactly when the terms are alpha-equivalent, that is,
-     exactly when the groups agree at fresh continuations.
-
-   The interface has pairs and no lists. A list of things that contain
-   names is given here ([list_names]), for any such things, with its
-   laws ([list_nominal_statement]).
+   - [alpha_let_cont_recursive_iff_statement]: two groups whose code is
+     closed and whose binders repeat no name are alpha-equivalent exactly
+     when they agree at fresh continuations ([alpha_group]).
+   - [group_abstraction_statement]: the group is a name abstraction
+     ([name_abstraction]) of its continuations over its handlers, in
+     order, and its body. Two abstractions are equal ([equal_abstraction])
+     when permutations that fix their free names rename them to the same
+     bound names and equal scopes. If two abstractions are equal and the
+     first has as many bound continuations as handlers, their terms are
+     alpha-equivalent.
+   - [group_abstraction_iff_statement]: the converse, if each abstraction
+     has as many bound continuations as handlers and no binder of either
+     term repeats a name.
+   - [group_continuations_nominal_statement]: the scope, a type with a
+     renaming, free names and an equality ([contains_names]), has the laws
+     of such a type ([nominal]), so the laws of abstractions hold of the
+     group.
+   - [list_nominal_statement]: lists of such types ([list_names]) have the
+     laws when their elements have them.
 
    Nothing is trusted here. The proofs are in FlambdaAlphaGroupProofs.v,
    which needs no review. *)
@@ -105,11 +76,11 @@ Import Nominal.
 (* Two groups compared at fresh continuations                               *)
 (* ======================================================================== *)
 
-(* Two groups and their bodies agree: they have as many handlers, and
-   once the continuations of both groups are exchanged, in the handlers
-   and in the bodies, for the same fresh continuations, the handlers
-   agree one by one in the order of the groups and the bodies are
-   alpha-equivalent. *)
+(* Two groups agree at fresh continuations: both have n handlers and, for
+   some finite set, exchanging the continuations of each group in order
+   with any n distinct continuations outside it, in its handlers and its
+   body, gives handlers related in order by [alpha_handlers] and
+   alpha-equivalent bodies ([for_fresh_names]). *)
 Definition alpha_group
     (handlers handlers' : list (continuation * continuation_handler))
     (body body' : expr) : Prop :=
@@ -141,9 +112,9 @@ Definition alpha_let_cont_recursive_iff_statement : Prop :=
 (* Lists of things that contain names                                       *)
 (* ======================================================================== *)
 
-(* The action is on each element, the free names are those of the
-   elements, and two lists are equal when they have as many elements
-   and those are equal in order. *)
+(* A renaming acts on each element, the free names are those of the
+   elements, and two lists are equal when they have as many elements and
+   those are equal in order. *)
 Definition list_names {T : Type} (N : contains_names T)
     : contains_names (list T) :=
   Contains_names (fun p ts => map (apply_renaming N p) ts)
@@ -161,10 +132,9 @@ Definition list_nominal_statement : Prop :=
 Definition abstract_handler : Type :=
   name_abstraction (list variable) closed_expr.
 
-(* It is a thing that contains continuations. A renaming of
-   continuations acts on its expression, its free continuations are
-   those of its expression, and two are equal when they are equal as
-   abstractions of their parameters. *)
+(* A handler as a thing that contains continuations: a renaming acts on
+   its expression, its free continuations are those of its expression, and
+   two are equal when they are equal as abstractions of their parameters. *)
 Definition handler_continuations : contains_names abstract_handler :=
   Contains_names
     (fun p h =>
@@ -197,7 +167,7 @@ Definition group_continuations : contains_names group_scope :=
 Definition group_continuations_nominal_statement : Prop :=
   nominal group_continuations.
 
-(* The term: each bound continuation with the handler at its
+(* The term of a group: each bound continuation with the handler at its
    position. *)
 Definition group_term
     (a : name_abstraction (list continuation) group_scope) : expr :=
@@ -205,26 +175,19 @@ Definition group_term
     (combine (bound a) (map handler_of (fst (scope a))))
     (proj1_sig (snd (scope a))).
 
-(* The continuations of a group are bound in every handler and in the
-   body; the parameters of a handler are bound in that handler only,
-   which the equality of handlers says. The first abstraction has as
-   many bound continuations as handlers, and then so has the second.
-   Neither the continuations nor the parameters are asked to be
-   distinct. *)
+(* Two equal abstractions give alpha-equivalent terms. The statement
+   assumes that the first has as many bound continuations as handlers; the
+   second then has as many too. *)
 Definition group_abstraction_statement : Prop :=
   ∀ a a' : name_abstraction (list continuation) group_scope,
     length (bound a) = length (fst (scope a)) ->
     equal_abstraction list_of_names group_continuations a a' ->
     alpha_equivalent (group_term a) (group_term a').
 
-(* For groups whose binders repeat no name the two are one relation:
-   the terms are alpha-equivalent exactly when the abstractions are
-   equal. So, by [alpha_let_cont_recursive_iff_statement], two groups
-   are equal as name abstractions exactly when they agree at fresh
-   continuations ([alpha_group]). Each abstraction is asked to have
-   as many bound continuations as handlers, since the term keeps
-   neither a continuation without a handler nor a handler without a
-   continuation, and the equality of abstractions sees both. *)
+(* The statement assumes that each abstraction has as many bound
+   continuations as handlers, since [group_term] drops unpaired entries,
+   and that no binder of either term repeats a name. Then the two
+   abstractions are equal exactly when their terms are alpha-equivalent. *)
 Definition group_abstraction_iff_statement : Prop :=
   ∀ a a' : name_abstraction (list continuation) group_scope,
     length (bound a) = length (fst (scope a)) ->

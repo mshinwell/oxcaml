@@ -25,59 +25,26 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* THE EXITS OF TWO ALPHA-EQUIVALENT TERMS, WITH THEIR STATIC ENVIRONMENTS.
+(* The exits of two alpha-equivalent terms, with their static environments.
 
    This file is to be reviewed: [statics_code_match], [world_match] and the
    statement.
 
-   alpha_equivalent_sound (FlambdaAlphaProofs.v) gives alpha-equivalent terms
-   the same BEHAVIOURS, which carry no static environment. An exit world
-   (FlambdaExitWorldSpec.v) carries the static environment of the state
-   that takes the last step, and that NEED NOT be the same for two
-   alpha-equivalent terms: [Alpha_code] renames the binders of closed code
-   of a [Let_static], and that code is in the static environment of every
-   later exit. Here: from one start, an exit of one term gives an exit of
-   the other with the same continuation, values, heap and read record, the
-   same statically allocated values, and code that is paired id for id,
-   entry for entry, and the same up to its bound names by the model's
-   comparison ([code_eqb], FlambdaCompareSpec.v)
-   ([exits_world_match_statement]).
+   Alpha-equivalent terms have the same behaviours
+   ([alpha_equivalent_sound_statement]), but a behaviour carries no static
+   environment. The world of an exit carries one, and it may differ between
+   two alpha-equivalent terms: [Alpha_code] renames the binders of closed
+   code bound by a [Let_static], and that code is in the static environment
+   of every later exit. [exits_world_match_statement] says that, from the
+   same start, an exit of one term gives an exit of the other whose world
+   matches ([world_match]). Code is matched by [code_eqb], which uses
+   [expr_eqb] on code bodies. On expressions, [expr_eqb] accepts some pairs
+   that are not alpha-equivalent ([expr_eqb_repeated_parameter_statement],
+   [expr_eqb_open_code_statement]).
 
-   WEAKER THAN THE STATEMENT FIRST WRITTEN, which paired the code by
-   alpha-equivalence (code for code, as the code of a [Let_static]). The
-   comparison accepts more: a handler or code that repeats a parameter
-   against one that does not, and code with a free name renamed outside it
-   (expr_eqb_repeated_parameter_statement and expr_eqb_open_code_statement,
-   FlambdaCompareAlphaSpec.v), which alpha-equivalence does not; the model
-   has the converse only for closed code with locally distinct binders
-   (expr_eqb_alpha_equivalent_statement,
-   FlambdaCompareConverseSpec.v). A proof of the stronger statement
-   through this simulation would need to preserve alpha-equivalence of the
-   stored code, not just code_eqb. It is not stated here.
-
-   NO CLIENT KNOWN TODAY NEEDS IT. The exit predicates considered here in
-   the proofs about Simplify read an exit by its continuation, its values
-   and its static environment, and of the static environment they read
-   the statically allocated values (through values_of_subkinds, which
-   reads those only: values_of_subkinds_same_values,
-   FlambdaSubkindProofs.v) and, at the start of a run there, what
-   typing_env_satisfied_strictly reads, whose functions read no code of
-   the static environment (by reading their definitions: no lemma says
-   it), with a condition on that start that they choose. That condition
-   may read code, and must itself respect the matching relation: nothing
-   here says that a condition chosen at will does. [world_match] gives
-   them the same continuation, values, heap and read record and the same
-   statically allocated values, and code that the comparison accepts, not
-   necessarily identical code: so each of their predicates is moved along
-   the relation here once its own lemma says that it reads the static
-   environment only so. Where they compare worlds by equality,
-   [world_match] does not give it. An argument that lifts a comparison of
-   terms along these relations must show that the comparison respects
-   matching of the source term's exit world and of any exit world carried
-   by its result, as appropriate to the term being changed; this file
-   proves no such lemma.
-
-   The proofs are in FlambdaAlphaExitsProofs.v, which needs no review. *)
+   The README.md of middle_end/flambda2/rocq/ explains the terms
+   alpha-equivalent, behaviour and world of an exit. The proof is in
+   FlambdaAlphaExitsProofs.v. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaValueSpec
@@ -85,15 +52,16 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaValueSpec
   FlambdaCompareSpec.
 Import ListNotations.
 
-(* Code paired id for id, entry for entry, the same up to its bound names
-   by the comparison. *)
+(* The code of two static environments matches when its entries pair up in
+   order, each pair with the same id and accepted by [code_eqb]. *)
 Definition statics_code_match (statics statics' : static_env) : Prop :=
   Forall2
     (fun ic ic' => fst ic = fst ic' /\ code_eqb (snd ic) (snd ic') = true)
     (static_code statics) (static_code statics').
 
-(* Two exit worlds: the same continuation, values, heap and read record,
-   the same statically allocated values, and matched code. *)
+(* Two exit worlds match when they have the same continuation, values, heap
+   and read record, the same statically allocated values, and code that
+   [statics_code_match] pairs. *)
 Definition world_match (w w' : exit_world) : Prop :=
   exit_cont w = exit_cont w'
   /\ exit_values w = exit_values w'
@@ -102,8 +70,9 @@ Definition world_match (w w' : exit_world) : Prop :=
   /\ static_values (exit_statics w) = static_values (exit_statics w')
   /\ statics_code_match (exit_statics w) (exit_statics w').
 
-(* From one start, an exit of a term gives an exit of an alpha-equivalent
-   term in a matching world (and back, by Alpha_sym). *)
+(* From the same start, an exit of a term gives an exit of an
+   alpha-equivalent term in a matching world. [Alpha_sym] gives the
+   converse. *)
 Definition exits_world_match_statement : Prop :=
   forall (e e' : expr) (vars : env) (conts : cont_env)
     (statics : static_env) (hp : heap) (rd : read_record) (w : exit_world),

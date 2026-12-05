@@ -29,115 +29,25 @@
 
    This file is to be reviewed: the definitions and the statements.
 
-   FlambdaRenameApartSpec.renamed_apart_avoiding gives every binder of
-   a term a new name, and takes the new names above every name of the
-   term, bound names included. So two terms that differ in a bound
-   name can get different new names.
-   FlambdaRenameApartSpec.canonical_avoiding is the same function with
-   the new names taken above the free names of the term only (and above
-   the continuations [avoid]): the supply is the same for two terms
-   that have the same free names and as many binders.
+   [canonical_avoiding] gives every binder of a term a new name, taken
+   above the free names of the term and the continuations [avoid], so
+   for one [avoid] two terms with the same free names and as many
+   binders get the same new names. The normalisation
+   [rename_apart_avoiding] takes this canonical form as its candidate
+   and returns it where the comparison up to bound names ([expr_eqb])
+   accepts it, and the term otherwise. [renamed_apart_avoiding], a
+   candidate that the normalisation does not use, takes its new names
+   above every name of the term. [bound_names] lists the names that the
+   binders of a term bind, and [binders_apart] says that they are
+   distinct from one another and from a list of names.
 
-   [canonical_avoiding] is the candidate that
-   FlambdaRenameApartSpec.rename_apart_avoiding takes, where the
-   comparison up to bound names accepts it; [renamed_apart_avoiding]
-   was the candidate before, and nothing runs it now. The statements
-   here are of the two candidates with no check of them, but those
-   whose names begin with rename_apart, which are of the normalisation
-   itself, with its check ([rename_apart_avoiding], and [rename_apart],
-   which is given nothing to avoid).
+   The statements are of the two candidates, except those whose names
+   begin with rename_apart, which are of the normalisation. Several
+   assume that the code of the term is closed, and some also that the
+   names bound at each binder are distinct ([binders_distinct]).
 
-   [bound_names] lists the names that the binders of a term bind, and
-   [binders_apart] says that they are different from one another and
-   from the names of a list.
-
-   - [alpha_equivalent_canonical_statement]: alpha-equivalent terms
-     (FlambdaAlphaSpec.alpha_equivalent) have the same canonical form.
-     It is an equality of terms and has no premise. So a function
-     applied to the canonical form gives equal results for
-     alpha-equivalent terms, whatever the function, with the same
-     [avoid] on both sides; it says nothing of what the function
-     gives being canonical.
-   - [renamed_apart_avoiding_bound_names_statement],
-     [canonical_avoiding_bound_names_statement]: the names that each
-     candidate binds are the new names, in the order of [bound_names].
-     No premise.
-   - [renamed_apart_avoiding_binders_apart_statement],
-     [canonical_avoiding_binders_apart_statement]: so the binders of
-     each candidate are different from one another, from the
-     continuations to avoid and from what the new names were taken
-     above: every name of the term for the first, its free names for
-     the second. No premise.
-   - [canonical_avoiding_alpha_statement]: the canonical form of a term
-     whose code is closed and whose binders are distinct is
-     alpha-equivalent to the term. The two premises are those of the
-     same statement for [renamed_apart_avoiding]
-     (FlambdaRenameApartAlphaSpec.v), where a term shows that distinct
-     binders are needed.
-   - [alpha_equivalent_iff_canonical_statement]: so two such terms are
-     alpha-equivalent exactly when their canonical forms are equal.
-   - [canonical_avoiding_idempotent_statement]: and the canonical form
-     of such a term is its own canonical form, which
-     [renamed_apart_avoiding] is not: its new names are above those
-     that the term binds, so they go up at each call.
-   - [canonical_avoiding_equivalent_statement],
-     [canonical_avoiding_accepted_statement]: the canonical form of
-     such a term behaves as the term does, and the comparison up to
-     bound names accepts it.
-   - [rename_apart_avoiding_candidate_statement]: so on such a term
-     FlambdaRenameApartSpec.rename_apart_avoiding gives the canonical
-     form: the check that it makes at each run does not fail on a
-     well-formed term. (The statement of this name was in
-     FlambdaRenameApartAlphaSpec.v, of the first candidate.)
-   - [renamed_apart_avoiding_free_names_statement],
-     [canonical_avoiding_free_names_statement]: the free names of each
-     candidate are among those of the term. No premise.
-   - [canonical_avoiding_equivariant_up_to_statement]: the canonical
-     form of a renamed term is the canonical form of the term under a
-     second renaming, which does to the free names of that form, and
-     to the continuations to avoid, what the first does. No premise.
-     The second renaming cannot do to the names that the term binds
-     what the first does, as the one of the first candidate does
-     (FlambdaRenameApartProofs
-     .renamed_apart_avoiding_equivariant_up_to_names): here a new name
-     may be a name that the term binds.
-   - [canonical_avoiding_not_equivariant_up_to_names_statement]: so
-     the form of that statement, whose second renaming does to every
-     name of the term what the first does, is false of this candidate.
-     The proof has the term: [let x = 0 in cont k (x)] with [x] the
-     first name above [k] is its own canonical form, and the canonical
-     form of the term with [x] renamed.
-   - [renamed_apart_avoiding_code_closed_statement],
-     [canonical_avoiding_code_closed_statement]: each candidate of a
-     term whose code is closed has its code closed. No premise on the
-     binders: a candidate that is not the term up to bound names has
-     closed code all the same.
-   - [rename_apart_avoiding_equivariant_up_to_statement],
-     [rename_apart_equivariant_up_to_statement]:
-     FlambdaRenameApartSpec.rename_apart_avoiding, which gives the
-     canonical form where the comparison accepts it and the term where
-     it does not, commutes with a renaming of a term whose code is
-     closed up to a second renaming, which does to the free names of
-     the term, those of its code included, and to the continuations to
-     avoid, what the first does. These two statements were in
-     FlambdaRenameApartSpec.v with no premise, when the candidate was
-     [renamed_apart_avoiding]: there the second renaming does what the
-     first does to every name of the term, so the renamed term is one
-     term under both. Here the term under the two renamings is two
-     terms that differ in their bound names, and that the comparison
-     answers the same of both is known of a term whose code is closed
-     (FlambdaNominalProofs.rename_expr_accepted).
-   - [rename_apart_not_equivariant_up_to_open_code_statement]: the
-     premise cannot be dropped. The proof has the term: a [Let] that
-     binds again the variable of the [Let] around it, and code that
-     mentions that variable, so that the code is not closed. The
-     comparison takes the body of code with nothing paired outside it,
-     so it accepts the canonical form only where that variable is the
-     new name that the canonical form gives it: it is so of the term,
-     and is not of the term with the variable renamed. The
-     normalisation gives the canonical form of the first, whose two
-     [Let]s bind two variables, and the second as it is, whose two
-     [Let]s bind one; no renaming takes the one to the other.
+   The README.md of middle_end/flambda2/rocq/ explains the terms
+   alpha-equivalent, renaming, closed code and normalisation.
 
    Nothing is trusted here. The proofs are in
    FlambdaRenameApartCanonicalProofs.v, which needs no review. *)
@@ -155,9 +65,8 @@ Import ListNotations.
 (* ======================================================================== *)
 
 (* The names that the binders of an expression bind, variables and
-   continuations, in its code too, in the order in which
-   FlambdaRenameApartSpec.apart gives them new names. There are
-   [FlambdaRenameApartSpec.binders] of them. *)
+   continuations, its code included, in the order in which [apart] gives
+   them new names. Their number is [binders] of the expression. *)
 Fixpoint bound_names (e : expr) : list positive :=
   match e with
   | Let x _ _ body => x :: bound_names body
@@ -188,10 +97,9 @@ with bound_names_in_code (c : code) : list positive :=
     ++ return_continuation :: exn_continuation :: bound_names body
   end.
 
-(* The names that the expression binds are different from one another
-   and from the names [outside]. A name that is bound twice, be it once
-   as a variable and once as a continuation, is not different from
-   itself. *)
+(* The names that the expression binds are distinct from one another
+   and from the names [outside]. A name bound twice, even once as a
+   variable and once as a continuation, makes it false. *)
 Definition binders_apart (outside : list positive) (e : expr) : bool :=
   distinct (bound_names e)
   && forallb (fun name => negb (among name outside)) (bound_names e).
@@ -200,14 +108,14 @@ Definition binders_apart (outside : list positive) (e : expr) : bool :=
 (* Statements                                                               *)
 (* ======================================================================== *)
 
-(* Alpha-equivalent expressions have the same canonical form: an
-   equality of expressions, with no premise. *)
+(* Alpha-equivalent expressions have the same canonical form. *)
 Definition alpha_equivalent_canonical_statement : Prop :=
   ∀ (avoid : list continuation) (e e' : expr),
     alpha_equivalent e e' ->
     canonical_avoiding avoid e = canonical_avoiding avoid e'.
 
-(* The names that the candidates bind are the new names, in order. *)
+(* The names that each candidate binds are its new names, in the order
+   of [bound_names]. *)
 Definition renamed_apart_avoiding_bound_names_statement : Prop :=
   ∀ (avoid : list continuation) (e : expr),
     bound_names (renamed_apart_avoiding avoid e)
@@ -219,7 +127,8 @@ Definition canonical_avoiding_bound_names_statement : Prop :=
     = fresh_names (binders e)
         (avoid ++ free_variables_of_expr e ++ free_continuations_of_expr e).
 
-(* So the binders of the candidates are apart. *)
+(* So the binders of each candidate are distinct from one another and
+   from the names that its new names are taken above. *)
 Definition renamed_apart_avoiding_binders_apart_statement : Prop :=
   ∀ (avoid : list continuation) (e : expr),
     binders_apart (avoid ++ names_of e) (renamed_apart_avoiding avoid e)
@@ -232,10 +141,9 @@ Definition canonical_avoiding_binders_apart_statement : Prop :=
       (canonical_avoiding avoid e)
     = true.
 
-(* On a term whose code is closed and whose binders are distinct, the
-   canonical form is the term up to bound names. Both premises are
-   needed, as for FlambdaRenameApartSpec.renamed_apart_avoiding
-   (FlambdaRenameApartAlphaSpec.v). *)
+(* On a term whose code is closed and that passes [binders_distinct],
+   the canonical form is alpha-equivalent to the term. Both premises are
+   needed, as they are for [renamed_apart_avoiding_alpha_statement]. *)
 Definition canonical_avoiding_alpha_statement : Prop :=
   ∀ (avoid : list continuation) (e : expr),
     code_closed e = true ->
@@ -261,8 +169,8 @@ Definition canonical_avoiding_idempotent_statement : Prop :=
     canonical_avoiding avoid (canonical_avoiding avoid e)
     = canonical_avoiding avoid e.
 
-(* It behaves as the term does, and the comparison up to bound names
-   accepts it: a check of it at each run would not fail. *)
+(* The canonical form of such a term behaves as the term does, and the
+   comparison up to bound names accepts it. *)
 Definition canonical_avoiding_equivalent_statement : Prop :=
   ∀ (avoid : list continuation) (e : expr),
     code_closed e = true ->
@@ -275,16 +183,14 @@ Definition canonical_avoiding_accepted_statement : Prop :=
     binders_distinct e = true ->
     expr_eqb [] [] e (canonical_avoiding avoid e) = true.
 
-(* The normalisation gives the candidate. *)
+(* So on such a term the normalisation gives the canonical form. *)
 Definition rename_apart_avoiding_candidate_statement : Prop :=
   ∀ (avoid : list continuation) (e : expr),
     code_closed e = true ->
     binders_distinct e = true ->
     rename_apart_avoiding avoid e = canonical_avoiding avoid e.
 
-(* The free names of the candidates are among those of the term. No
-   premise: a candidate that is not the term up to bound names has no
-   other free name than the term all the same. *)
+(* The free names of each candidate are among those of the term. *)
 Definition renamed_apart_avoiding_free_names_statement : Prop :=
   ∀ (avoid : list continuation) (e : expr),
     incl (free_variables_of_expr (renamed_apart_avoiding avoid e))
@@ -299,11 +205,9 @@ Definition canonical_avoiding_free_names_statement : Prop :=
     ∧ incl (free_continuations_of_expr (canonical_avoiding avoid e))
         (free_continuations_of_expr e).
 
-(* The canonical form of a renamed term is the canonical form of the
-   term under a second renaming, which does to the free names of that
-   form, and to the continuations to avoid, what the first does. The
-   second renaming sends each new name of the term to the new name at
-   the same place of the renamed term. No premise. *)
+(* The canonical form after renaming the term and [avoid] is that of
+   the term and the original [avoid] under a second renaming, which
+   agrees with the first on [avoid] and on the free names of that form. *)
 Definition canonical_avoiding_equivariant_up_to_statement : Prop :=
   ∀ (r : renaming) (avoid : list continuation) (e : expr),
     ∃ r' : renaming,
@@ -322,12 +226,9 @@ Definition canonical_avoiding_equivariant_up_to_statement : Prop :=
           (rename_expr r e)
         = rename_expr r' (canonical_avoiding avoid e).
 
-(* The form that held of the first candidate
-   (FlambdaRenameApartProofs
-   .renamed_apart_avoiding_equivariant_up_to_names), in which the
-   second renaming does to every name of the term, bound names too,
-   what the first does, is false of the canonical form: a new name may
-   be a name that the term binds. *)
+(* The stronger form, in which the second renaming agrees with the
+   first on every name of the term, bound names included, does not hold
+   of the canonical form: a new name may be a name that the term binds. *)
 Definition canonical_avoiding_not_equivariant_up_to_names_statement : Prop :=
   ~ (∀ (r : renaming) (e : expr),
       ∃ r' : renaming,
@@ -340,8 +241,8 @@ Definition canonical_avoiding_not_equivariant_up_to_names_statement : Prop :=
         ∧ canonical_avoiding [] (rename_expr r e)
           = rename_expr r' (canonical_avoiding [] e)).
 
-(* The candidates of a term whose code is closed have their code
-   closed. No premise on the binders. *)
+(* Each candidate of a term whose code is closed has closed code,
+   whatever the binders of the term. *)
 Definition renamed_apart_avoiding_code_closed_statement : Prop :=
   ∀ (avoid : list continuation) (e : expr),
     code_closed e = true ->
@@ -356,11 +257,9 @@ Definition canonical_avoiding_code_closed_statement : Prop :=
 (* The normalisation, under a renaming                                      *)
 (* ======================================================================== *)
 
-(* For a renaming of a term whose code is closed there is one that
-   does to the free variables and continuations of the term, as
-   FlambdaBindersSpec.v lists them, in its code too, what it does, with
-   which the result for the renamed term is the renamed result: the
-   two differ on the new names only. *)
+(* On a term whose code is closed, the normalisation commutes with a
+   renaming up to a second renaming, which agrees with the first on the
+   free variables and continuations of the term. *)
 Definition rename_apart_equivariant_up_to_statement : Prop :=
   ∀ (r : renaming) (e : expr),
     code_closed e = true ->
@@ -373,8 +272,8 @@ Definition rename_apart_equivariant_up_to_statement : Prop :=
           rename_continuation r' k = rename_continuation r k)
       ∧ rename_apart (rename_expr r e) = rename_expr r' (rename_apart e).
 
-(* With continuations to avoid: they are renamed with the term, and the
-   renaming agrees with [r] on them too. *)
+(* The same holds with continuations to avoid: they are renamed with the
+   term, and the second renaming agrees with the first on them too. *)
 Definition rename_apart_avoiding_equivariant_up_to_statement : Prop :=
   ∀ (r : renaming) (avoid : list continuation) (e : expr),
     code_closed e = true ->
@@ -392,8 +291,8 @@ Definition rename_apart_avoiding_equivariant_up_to_statement : Prop :=
           (rename_expr r e)
         = rename_expr r' (rename_apart_avoiding avoid e).
 
-(* Without the premise the first of the two is false, whatever is
-   asked of the second renaming on the free names. *)
+(* Without the premise that the code is closed,
+   [rename_apart_equivariant_up_to_statement] does not hold. *)
 Definition rename_apart_not_equivariant_up_to_open_code_statement : Prop :=
   ~ (∀ (r : renaming) (e : expr),
       ∃ r' : renaming,

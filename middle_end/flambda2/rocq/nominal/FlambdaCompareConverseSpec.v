@@ -25,58 +25,25 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* The comparison of two terms accepts only terms that are
-   alpha-equivalent.
+(* With closed code and distinct binders, comparison decides alpha-equivalence.
 
    This file is to be reviewed: the statements.
 
-   FlambdaCompareAlphaSpec.v says that the comparison of
-   FlambdaCompareSpec.v, with no names paired to begin with, is an
-   equivalence relation and accepts every two terms that are
-   alpha-equivalent (FlambdaAlphaSpec.alpha_equivalent). Here is the
-   converse, for the terms that have two of the conditions of
-   well-formedness (FlambdaBindersSpec.v): the code that they bind is
-   closed ([code_closed], row 6), and no binder of theirs repeats a name
-   ([binders_distinct], row 5). On such terms the comparison and
-   alpha-equivalence are one relation
-   ([expr_eqb_iff_alpha_equivalent_statement]): the first decides the
-   second.
+   FlambdaCompareAlphaSpec.v says that [expr_eqb] with no names paired
+   accepts every two alpha-equivalent terms. Here is the converse, for terms
+   whose code is closed and whose binders repeat no name ([binders_distinct]):
+   on such terms the two relations are the same
+   ([expr_eqb_iff_alpha_equivalent_statement]). Neither condition can be left
+   out. The repeated-parameter example uses two terms that bind no code, one
+   with a handler that repeats a parameter. The open-code example uses two
+   terms with distinct binders whose code is not closed. In each the
+   comparison accepts terms that are not alpha-equivalent. The README.md of
+   middle_end/flambda2/rocq/ explains closed code.
 
-   The two conditions say for which terms the converse is stated:
-   those that well-formedness admits. Neither can be left out, as the
-   two examples proved in FlambdaCompareAlphaSpec.v show. The
-   comparison pairs the names of a binder by position, so it accepts a
-   handler whose two parameters are one name against a handler with
-   two names, and the two terms are not alpha-equivalent
-   ([expr_eqb_repeated_parameter_statement]; the terms of that example
-   bind no code, which the statement itself does not say). And each
-   rule of [alpha_equivalent] that renames a bound name takes closed
-   code as a premise: of terms whose binders are distinct and whose
-   code is not closed the comparison accepts two that are not
-   alpha-equivalent ([expr_eqb_open_code_statement]).
-
-   With it the rule that compares two [Let]s at a fresh name
-   (FlambdaFreshBindersSpec.alpha_let_fresh_statement) can be read both
-   ways ([alpha_let_iff_statement]): two [Let]s are alpha-equivalent
-   exactly when they have the same kind and the same defining
-   expression and their bodies are alpha-equivalent once both bound
-   variables are exchanged for a fresh name. That is the equality of
-   name abstractions of FlambdaFreshAbstractionSpec.v, said of the
-   terms. FlambdaAlphaFreshSpec.v says the same of the continuation of
-   a non-recursive [Let_cont], of the parameters of a handler and of
-   the binders of code, and FlambdaAlphaGroupSpec.v of the
-   continuations of a recursive [Let_cont]. No file says it of the
-   variables of a [Let_set_of_closures].
-
-   The proof follows the compiler's way of comparing two binders
-   ([Name_abstraction.pattern_match_pair]): at each binder the bound
-   names of both sides are exchanged for the same fresh names, the
-   scopes are then compared with no names paired, and the rule that
-   compares two binders at fresh names (FlambdaFreshBindersSpec.v)
-   concludes.
-
-   Nothing is trusted here. The proofs are in
-   FlambdaCompareConverseProofs.v, which needs no review. *)
+   The proofs follow the compiler's comparison of two binders
+   (Name_abstraction.pattern_match_pair), which exchanges the bound names of
+   both sides for the same fresh names. Nothing is trusted here. The proofs
+   are in FlambdaCompareConverseProofs.v, which needs no review. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -102,7 +69,9 @@ Definition expr_eqb_iff_alpha_equivalent_statement : Prop :=
     binders_distinct e' = true ->
     (expr_eqb [] [] e e' = true <-> alpha_equivalent e e').
 
-(* A [Let] is a name abstraction of its variable over its body. *)
+(* A [Let] is a name abstraction of its variable over its body. The
+   quantifier И ([for_fresh]) says that its proposition holds for every name
+   outside some finite set. *)
 Definition alpha_let_iff_statement : Prop :=
   ∀ (x x' : variable) (kind kind' : flambda_kind)
     (defining_expr defining_expr' : named) (body body' : expr),

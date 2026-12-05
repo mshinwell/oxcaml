@@ -25,54 +25,32 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* What the first candidate of the renaming apart makes is the term up
-   to bound names.
+(* This file says when [renamed_apart_avoiding] gives an alpha-equivalent term.
 
    This file is to be reviewed: the two statements.
 
-   FlambdaRenameApartSpec.rename_apart_avoiding makes a candidate, the
-   term with every binder given a new name, and keeps it only if the
-   comparison up to bound names (FlambdaCompareSpec.expr_eqb) says, at
-   that run, that it is the term. Its statements hold whatever the
-   candidate is, by the soundness of the comparison. The candidate was
-   FlambdaRenameApartSpec.renamed_apart_avoiding, whose new names are
-   different from every name of the term; it is now
-   FlambdaRenameApartSpec.canonical_avoiding, whose new names are
-   different from the free names of the term, and
-   FlambdaRenameApartCanonicalSpec.v says the same of that one, from
-   what is proved here. This file says what the comparison finds of
-   the first candidate, once for all:
+   The candidate [renamed_apart_avoiding] gives each variable and
+   continuation binder of a term a name that no variable or continuation of
+   the term has. The normalisation [rename_apart_avoiding] uses another
+   candidate, [canonical_avoiding], and keeps it only where the comparison
+   [expr_eqb] accepts it as the term up to bound names. This file states:
 
-   - [renamed_apart_avoiding_alpha_statement]: the candidate of a term
-     whose code is closed and whose binders are distinct is
-     alpha-equivalent to the term (FlambdaAlphaSpec.alpha_equivalent).
-     The two premises are rows of well-formedness
-     (FlambdaBindersSpec.code_closed, [binders_distinct]): code
-     mentions no name but those it binds, and the names that one
-     binder binds are distinct.
-   - That on such a term the normalisation gives its candidate, so
-     that the check made at each run does not fail on a well-formed
-     term, is said of the candidate that the normalisation has now
-     (FlambdaRenameApartCanonicalSpec
-     .rename_apart_avoiding_candidate_statement). It was a statement
-     of this file when the candidate was the first.
-   - [renamed_apart_repeated_parameter_statement]: distinct binders
-     are needed. The candidate has a new name for each parameter of a
-     handler; for a handler that repeats a parameter those are two
-     names where the term has one, and alpha-equivalent terms have
-     their binders distinct together
-     (FlambdaAlphaSpec.alpha_equivalent_binders_distinct_statement).
-     The comparison accepts that candidate all the same
-     (FlambdaCompareAlphaSpec.expr_eqb_repeated_parameter_statement
-     is the same pair of handlers).
+   - [renamed_apart_avoiding_alpha_statement]: the candidate is
+     alpha-equivalent to the term if the term's code is closed and the term
+     passes [binders_distinct], which requires the names at each binder to
+     be distinct and each recursive continuation group to be nonempty.
+   - [renamed_apart_repeated_parameter_statement]: the check is needed.
+     In one example, a handler repeats a parameter and the candidate has
+     two names where the term has one; it is not alpha-equivalent to the
+     term, yet the comparison accepts it.
 
-   Closed code is asked because every rule of [alpha_equivalent] that
-   renames a binder asks it of the scope: a renaming goes into the
-   bodies of code, and code that mentions a name bound outside it has
-   that name renamed with the binder, which no rule allows.
+   Closed code ([code_closed]) is needed because the rules of
+   [alpha_equivalent] that rename a binder ask it of the scope. The
+   README.md of middle_end/flambda2/rocq/ explains the terms
+   alpha-equivalent and closed code.
 
    Nothing is trusted here. The proofs are in
-   FlambdaRenameApartAlphaProofs.v, which needs no review. *)
+   FlambdaRenameApartAlphaProofs.v. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -81,17 +59,18 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaBindersSpec
   FlambdaRenameApartSpec.
 Import ListNotations.
 
-(* The candidate, whatever the continuations that its new names are to
-   avoid. *)
+(* The candidate of a term whose code is closed and which passes
+   [binders_distinct] is alpha-equivalent to the term, whatever
+   continuations its new names avoid. *)
 Definition renamed_apart_avoiding_alpha_statement : Prop :=
   ∀ (avoid : list continuation) (e : expr),
     code_closed e = true ->
     binders_distinct e = true ->
     alpha_equivalent e (renamed_apart_avoiding avoid e).
 
-(* A term whose code is closed, whose candidate is not
-   alpha-equivalent to it, and whose candidate the comparison accepts:
-   a handler repeats a parameter. *)
+(* There is a term with closed code in which a handler repeats a
+   parameter. The comparison accepts its candidate with no continuations
+   to avoid, although the two terms are not alpha-equivalent. *)
 Definition renamed_apart_repeated_parameter_statement : Prop :=
   ∃ e : expr,
     code_closed e = true

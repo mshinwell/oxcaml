@@ -25,8 +25,7 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* Comparing two expressions up to their bound names: a decision, and that
-   it is sound.
+(* A comparison of two expressions up to their bound names, and its soundness.
 
    This file is to be reviewed: [expr_eqb] and what it is made of, against
    middle_end/flambda2/compare/compare.ml, which compares Flambda terms up
@@ -38,9 +37,18 @@
    bound on neither must be the same on both. Symbols, code ids and value
    slots must be the same, and so must kinds, arities and metadata, which
    have no names in them. Code is compared as closed: only its own
-   parameters, [my_closure] and continuations are paired.
+   parameters, [my_closure] and its return and exception continuations are
+   paired.
 
-   CR mshinwell: Code ids must be the same on the two sides, but Simplify
+   [expr_eqb_sound_statement] says that two expressions that [expr_eqb]
+   accepts with no names paired are equivalent. The validation stops its
+   rounds of rewrites when [expr_eqb] accepts the result of a round as the
+   same as its input. The README.md of middle_end/flambda2/rocq/ explains
+   the terms equivalent, validation and round.
+
+   The proofs are in FlambdaCompareProofs.v, which needs no review. *)
+
+(* CR mshinwell: Code ids must be the same on the two sides, but Simplify
    gives a new id to each new version of a piece of code. The test tool
    gets round this where it can, by giving the new id the number of the
    old (flsemantics.ml). That will most likely not be enough: the
@@ -48,19 +56,7 @@
    variables. Closure values hold code ids, so the values of the two runs
    would then be related and not equal, the primitives would have to be
    assumed to respect that relation, and equivalence would be up to code
-   ids.
-
-   It is sound: expressions it says are the same are equivalent
-   ([expr_eqb_sound_statement]). It is not said to be complete, and it is
-   not: it does not reorder the bindings of a group, for one.
-
-   This is the comparison of the validation of
-   middle_end/flambda2/tests/semantics/: where Simplify's output is the
-   same as its input up to bound names, or is brought to that by rewrites
-   proved elsewhere, the two are equivalent by a theorem and not only by a
-   test.
-
-   The proofs are in FlambdaCompareProofs.v, which needs no review. *)
+   ids. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -75,9 +71,9 @@ Import ListNotations.
 (* The pairs of bound names, the most recently bound first. *)
 Definition name_map : Type := list (positive * positive).
 
-(* [a] on the one side stands where [a'] does on the other: they were bound
-   together, by the most recent binding of either; or neither is bound, and
-   they are the same name. *)
+(* [names_match m a a'] says whether [a] on one side stands where [a'] does
+   on the other: the most recent binding of either binds the two together,
+   or neither is bound and they are the same name. *)
 Fixpoint names_match (m : name_map) (a a' : positive) : bool :=
   match m with
   | [] => Pos.eqb a a'
@@ -87,9 +83,9 @@ Fixpoint names_match (m : name_map) (a a' : positive) : bool :=
     else if Pos.eqb a' b' then false else names_match m a a'
   end.
 
-(* Parameters are bound one after the other, a later one shadowing an
-   earlier one of the same name; so are the variables of a
-   [Let_set_of_closures]. *)
+(* [bind_names] binds the names in pairs, one after the other, so that a
+   later name shadows an earlier one of the same name. Parameters and the
+   variables of a [Let_set_of_closures] are bound this way. *)
 Fixpoint bind_names (xs xs' : list positive) (m : name_map) : option name_map :=
   match xs, xs' with
   | [], [] => Some m
@@ -97,8 +93,9 @@ Fixpoint bind_names (xs xs' : list positive) (m : name_map) : option name_map :=
   | _, _ => None
   end.
 
-(* The continuations of a recursive [Let_cont] are bound together, the
-   first of a name counting. *)
+(* [combine_names] binds the continuations of a recursive [Let_cont]
+   together; where a name occurs twice, the first pair that holds it
+   counts. *)
 Definition combine_names (xs xs' : list positive) (m : name_map)
     : option name_map :=
   if Nat.eqb (length xs) (length xs')
@@ -192,18 +189,11 @@ Definition static_const_eqb (vm : name_map) (const const' : static_const)
   | _, _ => false
   end.
 
-(* [Compare.call_kinds]. Two calls of known arity are the same if
-   neither lists code ids, or if both list the same code ids in the same
-   order; a call with a list and one with none differ. The compiler
-   compares two sets. So the comparison here is stricter than the
-   compiler's where two lists have the same members and are not the
-   same list: it is so in order that two terms that it accepts with no
-   names paired are alpha-equivalent
-   (FlambdaCompareConverseSpec.expr_eqb_alpha_equivalent_statement),
-   which lists that differ are not. The order of this list and
-   repetitions in it do not change the meaning of the call; only this
-   comparison asks for the same list
-   (FlambdaKnownAritySpec.code_ids_allow_members_statement). *)
+(* [Compare.call_kinds] compares the code ids of two indirect calls of known
+   arity as sets. Here the two optional lists must be equal, so that
+   [expr_eqb_alpha_equivalent_statement] holds. Their order and repetitions
+   do not change which code ids a call allows
+   ([code_ids_allow_members_statement]). *)
 Definition call_kind_eqb (kind kind' : call_kind) : bool :=
   match kind, kind' with
   | Direct code, Direct code' => Pos.eqb code code'

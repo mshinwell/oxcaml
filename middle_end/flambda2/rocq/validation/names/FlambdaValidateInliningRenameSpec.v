@@ -26,90 +26,33 @@
  ******************************************************************************)
 
 
-(* The validation asked of the term before with chosen calls inlined
-   first, under renaming.
+(* Laws under renaming of the validation with inlining at chosen places.
 
    This file is to be reviewed: the statements. It has no definition.
 
-   FlambdaValidateInliningSpec.v has a function beside the validation:
-   the calls of the term before that stand at chosen places are
-   inlined, one choice after another, the term being renamed apart
-   after each ([inlined_in_turn], [before_inlined]), and the
-   validation is asked of what that gives
-   ([validate_unit_inlining],
-   [validate_unit_knowing_inlining]). That
-   FlambdaValidateSpec.validate_unit and the second asking answer the
-   same of a pair of terms and of the pair renamed is
-   FlambdaValidatorEquivarianceSpec.validate_unit_equivariant_statement
-   and
-   FlambdaValidateKnowingSpec.validate_unit_knowing_equivariant_statement.
-   This file states the same of the two functions of that file, and,
-   on the way, of what they are made of. The statements are about the
-   functions as they are defined, and not about what is proved of a
-   pair that they accept.
+   FlambdaValidateInliningSpec.v defines [validate_unit_inlining] and
+   [validate_unit_knowing_inlining], which ask [validate_unit] and
+   [validate_unit_knowing] of the term that [before_inlined] gives and of
+   the term after. For each choice in turn, [inlined_in_turn] rewrites the
+   calls at its places with [inline_calls_at], then applies
+   [rename_apart_avoiding] to the term. The statements say that:
+   - [inline_calls_at], [inlined_in_turn] and [before_inlined] keep scope;
+   - [inlined_in_turn] commutes with renaming up to the names that it
+     makes, with the second renaming doing to the continuations that the
+     new names avoid what the first does ([equivariant_up_to_avoiding]);
+   - so does [before_inlined], whose new names avoid the continuations of
+     the units of the liftings and those given for the loops;
+   - each of the two checks, and the test from the imports of its verdict
+     ([verdict_holds_from], [verdict_knowing_holds_from]), answers the
+     same of a pair of terms and of the pair renamed.
+   They assume that the code of the term before is closed. A renaming moves
+   no call, as a place is told by position. The loops and the liftings are
+   renamed with the terms; every other argument is the same on both sides.
+   The README.md of middle_end/flambda2/rocq/ explains the terms renaming,
+   commutes with renaming, keeps scope and the term before.
 
-   What a renaming is here: FlambdaNominalSpec.renaming, which acts on
-   variables and on continuations. It moves no symbol and no code id,
-   and it moves no call: a place is told by position, so the choices
-   are the same for a term and for the term renamed. The liftings and
-   the continuations given for the loops hold continuations, and are
-   renamed with the terms
-   (FlambdaValidatorEquivarianceSpec.rename_lifting,
-   [rename_loopified]).
-
-   The forms are those of FlambdaValidatorEquivarianceSpec.v.
-   - The inlining at chosen places
-     (FlambdaInlineCallsAtSpec.inline_calls_at) makes no name: it
-     commutes with renaming, as an equation
-     (FlambdaInlineCallsAtSpec.inline_calls_at_equivariant_statement),
-     and it keeps scope.
-   - The choices in turn ([inlined_in_turn]) rename the term apart
-     after each, and that makes names. So they commute with renaming
-     up to the names that they make, the second renaming doing to the
-     continuations that they are given to avoid what the first does
-     ([equivariant_up_to_avoiding]); and they keep scope.
-   - The function as the checks call it ([before_inlined]) gives them
-     the continuations of the units of the liftings and those of the
-     loops to avoid, which are renamed with the term.
-   - The two checks then answer the same of a pair and of the pair
-     renamed, where the code of the term before is closed: the term
-     that each gives to the function that it asks is, for a renamed
-     pair, that term under a second renaming that does to its free
-     names, and to the continuations of the liftings and of the loops,
-     what the first does, which is what
-     FlambdaValidatorEquivarianceSpec.validate_unit_renamed_alike_statement
-     asks.
-   - The tests from the imports. A caller that has a unit with imports
-     asks, of the verdict that a check gives, whether it holds of the
-     unit run from the static environment of its imports
-     (FlambdaValidateImportsSpec.verdict_holds_from and
-     [verdict_knowing_holds_from]), and asks it of the term that
-     [before_inlined] gives, as the statements of
-     FlambdaValidateInliningSpec.v with the imports have it. Each
-     test, of the verdict that its check gives, answers the same of a
-     pair and of the pair renamed, where the code of the term before
-     is closed ([inlining_verdict_holds_from_equivariant_statement],
-     [knowing_inlining_verdict_holds_from_equivariant_statement]).
-     These two are, for the two functions of
-     FlambdaValidateInliningSpec.v, the laws that
-     [validate_unit_holds_from_equivariant_statement] and
-     [validate_unit_knowing_holds_from_equivariant_statement] of
-     FlambdaValidateImportsRenameSpec.v are for the two validators.
-     The loops and the liftings are renamed with the terms, and every
-     other argument, the static environment and the choices among
-     them, is the same on both sides; nothing is asked of the term
-     after.
-
-   What is not said. Of a term before with open code only the
-   equation of the inlining is said: the laws of scope, the law up to
-   the names made, those of the two checks and those of the two tests
-   ask that its code is closed. The statements take the choices, the
-   loops and the liftings as they are given: nothing is said of how a
-   caller finds them, nor that what it finds for the term renamed is
-   what it finds for the term, renamed with it.
-
-   The proofs are in FlambdaValidateInliningRenameProofs.v, which needs
-   no review. *)
+   The proofs are in FlambdaValidateInliningRenameProofs.v, which needs no
+   review. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -142,17 +85,17 @@ Definition inlined_in_turn_equivariant_up_to_statement : Prop :=
     equivariant_up_to_avoiding (fun avoid => inlined_in_turn avoid choices).
 
 (* ======================================================================== *)
-(* The term that the checks give                                            *)
+(* The term that the checks are given                                       *)
 (* ======================================================================== *)
 
 Definition before_inlined_keeps_scope_statement : Prop :=
   ∀ (choices : list inlining_choice) (G : loopified) (Ls : list lifting),
     keeps_scope (before_inlined choices G Ls).
 
-(* For a renamed term, with the loops and the liftings renamed, it is
-   the term that the checks give under a second renaming, which does to
-   the free names of that term, and to the continuations of the units
-   of the liftings and of the loops, what the first does. *)
+(* For a renamed term, with the loops and the liftings renamed,
+   [before_inlined] gives its result for the term under a second renaming,
+   which renames the free names of that result, and the continuations of
+   the units of the liftings and of the loops, as the first does. *)
 Definition before_inlined_renamed_statement : Prop :=
   ∀ (r : renaming) (choices : list inlining_choice) (G : loopified)
     (Ls : list lifting) (before : expr),
@@ -168,9 +111,8 @@ Definition before_inlined_renamed_statement : Prop :=
 (* The checks                                                               *)
 (* ======================================================================== *)
 
-(* Each answers the same on a pair of terms and on the pair renamed,
-   the names given for the loops and the liftings being renamed with
-   them, where the code of the term before is closed. *)
+(* Each check answers the same of a pair of terms and of the pair
+   renamed, the loops and the liftings being renamed with them. *)
 Definition validate_unit_inlining_equivariant_statement : Prop :=
   ∀ (r : renaming) (choices : list inlining_choice) (rounds : nat)
     (unused : dropped) (slots : list value_slot) (G : loopified)
@@ -197,11 +139,10 @@ Definition validate_unit_knowing_inlining_equivariant_statement : Prop :=
 (* The tests from the imports                                               *)
 (* ======================================================================== *)
 
-(* Whether the verdict that [validate_unit_inlining] gives of two terms
-   holds of the unit run from a static environment, asked of the term
-   that [before_inlined] gives: the same of the two terms renamed,
-   the names given for the loops and the liftings being renamed with
-   them, where the code of the term before is closed. *)
+(* The test from the imports ([verdict_holds_from]) answers the same of a
+   pair of terms and of the pair renamed, when it is asked of the term that
+   [before_inlined] gives and of the verdict of [validate_unit_inlining].
+   The loops and the liftings are renamed with the terms. *)
 Definition inlining_verdict_holds_from_equivariant_statement : Prop :=
   ∀ (r : renaming) (statics : static_env) (choices : list inlining_choice)
     (rounds : nat) (unused : dropped) (slots : list value_slot)
@@ -221,7 +162,8 @@ Definition inlining_verdict_holds_from_equivariant_statement : Prop :=
         (validate_unit_inlining choices rounds unused slots G Ls kept
            before after).
 
-(* The same of the second asking. *)
+(* The same holds of [verdict_knowing_holds_from] and
+   [validate_unit_knowing_inlining]. *)
 Definition knowing_inlining_verdict_holds_from_equivariant_statement : Prop :=
   ∀ (r : renaming) (statics : static_env) (choices : list inlining_choice)
     (rounds : nat) (unused : dropped) (slots : list value_slot)

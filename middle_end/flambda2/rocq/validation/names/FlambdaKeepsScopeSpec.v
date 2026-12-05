@@ -29,42 +29,28 @@
 
    This file is to be reviewed: the statements.
 
-   A rewrite keeps scope (FlambdaValidatorEquivarianceSpec.keeps_scope)
-   if, on a term whose code is closed, the code of its result is closed
-   and every variable or continuation that is free in the result is free
-   in the term; the free variables and continuations are those of the
-   one function for each sort of FlambdaBindersSpec.v, which goes into
-   code. FlambdaValidatorEquivarianceSpec.v says why it matters: a
-   rewrite that makes names commutes with a renaming of the term only up
-   to those names, and that is enough for the validation as long as the
-   rewrites that follow it keep scope. The statements here say that a
-   rewrite of the validation does, one statement to a rewrite: the
-   comparison, the pass that gives every binder a name of its own, and
-   the rewrites that a round of the validation is made of.
+   The README.md of middle_end/flambda2/rocq/ explains the terms keeps
+   scope, closed code, the validation, normalisation and round. If two
+   rewrites keep scope and each commutes with renaming up to the names it
+   makes, their composition commutes with renaming up to the names it
+   makes ([equivariant_up_to_compose_statement],
+   FlambdaValidatorEquivarianceSpec.v).
 
-   What is not here: the inlining of the calls of known code and the
-   rounds as wholes, which are in FlambdaValidateScopeSpec.v and
-   FlambdaValidatorEquivarianceSpec.v; the rewrites for loops, in
-   FlambdaLoopsScopeSpec.v; and the rewrites for lifting and for the
-   static bindings, in FlambdaStaticsScopeSpec.v.
+   If [expr_eqb [] []] accepts two terms and the code of the first is
+   closed, the code of the second is closed, and every variable or
+   continuation free in the second is free in the first
+   ([expr_eqb_keeps_scope_statement]). The other statements say that
+   individual rewrites used in a round of the validation keep scope, one
+   statement to a rewrite. A normalisation that keeps its candidate only
+   where the comparison accepts it, as [rename_apart_avoiding] does, keeps
+   scope for that reason alone.
 
-   The comparison up to bound names comes first
-   ([expr_eqb_keeps_scope_statement]): of two terms that it accepts,
-   if the code of the first is closed, the code of the second is, and
-   every free variable or continuation of the second is free in the
-   first. A normalisation that keeps its candidate only where the
-   comparison accepts it (FlambdaRenameApartSpec.rename_apart_avoiding,
-   and so FlambdaRenameApartSpec.rename_apart) keeps scope for that
-   reason alone.
+   The only premise on a term is that its code is closed. Without it, the
+   comparison accepts a pair whose second term has a free variable that
+   the first does not have ([expr_eqb_open_code_statement],
+   FlambdaCompareAlphaSpec.v).
 
-   Nothing is asked of a term but that its code is closed, which
-   [keeps_scope] itself asks. Without it the comparison accepts two
-   terms of which the second has a free variable that the first has
-   not (FlambdaCompareAlphaSpec.expr_eqb_open_code_statement is such a
-   pair).
-
-   Nothing is trusted here. The proofs are in
-   FlambdaKeepsScopeProofs.v, which needs no review. *)
+   Nothing is trusted here. The proofs are in FlambdaKeepsScopeProofs.v. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -99,15 +85,15 @@ Definition expr_eqb_keeps_scope_statement : Prop :=
 (* The rewrites of a round of the term before                               *)
 (* ======================================================================== *)
 
-(* Every binder given a name of its own, whatever the continuations
-   that the new names are to avoid, and with none to avoid. *)
+(* The pass that gives every binder a name of its own keeps scope,
+   whatever the continuations that the new names must avoid. *)
 Definition rename_apart_avoiding_keeps_scope_statement : Prop :=
   ∀ avoid : list continuation, keeps_scope (rename_apart_avoiding avoid).
 
 Definition rename_apart_keeps_scope_statement : Prop :=
   keeps_scope rename_apart.
 
-(* The rewrites of a round for the body of code, which need to know
+(* The rewrites of a round for the bodies of code. They need to know
    nothing of where they are applied. *)
 Definition fold_constants_keeps_scope_statement : Prop :=
   keeps_scope fold_constants.
@@ -124,8 +110,8 @@ Definition remove_unused_conts_keeps_scope_statement : Prop :=
 Definition remove_unused_lets_keeps_scope_statement : Prop :=
   keeps_scope remove_unused_lets.
 
-(* Whatever the variables that are taken to be in scope, and the kinds
-   they are taken to have. *)
+(* For every list of variables taken to be in scope, with their
+   kinds. *)
 Definition remove_unused_defined_lets_keeps_scope_statement : Prop :=
   ∀ kinds : kinds_in_scope, keeps_scope (remove_unused_defined_lets kinds).
 
@@ -149,9 +135,9 @@ Definition merge_statics_keeps_scope_statement : Prop :=
 Definition rewrite_code_keeps_scope_statement : Prop :=
   ∀ f : expr -> expr, keeps_scope f -> keeps_scope (rewrite_code f).
 
-(* The rewrites that go by what is known of the variables and the
-   symbols, as the validation runs them: with nothing known to begin
-   with. *)
+(* The rewrites that use what is known of the variables and the
+   symbols, as the validation runs them: with nothing known at the
+   start. *)
 Definition load_known_blocks_keeps_scope_statement : Prop :=
   keeps_scope load_known_blocks.
 

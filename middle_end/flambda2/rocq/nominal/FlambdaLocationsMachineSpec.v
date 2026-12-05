@@ -30,61 +30,26 @@
    This file is to be reviewed: [state_locations_bound],
    [result_locations_bound], and the statements.
 
-   FlambdaLocationsSpec.v has the action of a permutation of locations
-   on a state, and FlambdaLocationsPrimitiveSpec.v says how the
-   primitives go through it. This file says it of a step of the
-   machine (FlambdaSemanticsSpec.step), of a run and of a behaviour.
+   FlambdaLocationsSpec.v defines the action of a permutation of locations
+   on a state, and FlambdaLocationsPrimitiveSpec.v says how the primitives
+   go through it. This file says how a step of [step], a run and a
+   behaviour go through it. A step that allocates chooses a location
+   ([fresh_location]), and that choice does not commute with a permutation.
+   So the statements say that the result from the state moved by [p] is the
+   result from the state itself, moved by some [p'] that agrees with [p] on
+   every location that the heap of the state binds before the step or run.
 
-   The form of the statements. A step that allocates chooses a
-   location (FlambdaHeapSpec.fresh_location), and the choice does not
-   commute with a permutation. So a step, a run and a behaviour go
-   through the action up to a second permutation
-   ([step_permuted_statement], [run_permuted_statement],
-   [behaves_permuted_statement]): what the state moved by [p] comes to
-   is what the state comes to, moved by some [p'] that agrees with [p]
-   on every location that the heap of the state binds, as the state
-   is before the step or the run. That agreement is all that is said
-   of [p']: nothing is said of it on a location that the heap of the
-   state does not bind, whether or not the run allocates it.
+   The statements assume [state_locations_bound]: the heap of the state
+   binds every location of the state, including those of the entries of the
+   heap and of the read record. FlambdaLocationsPrimitiveSpec.v says why
+   this is needed, and why it counts the entries that a later write hides.
+   A state that holds no location satisfies it, as does the state that a
+   unit starts from, and a step, a run and the action keep it.
 
-   The premise ([state_locations_bound]): the heap of the state binds
-   every location of the state, those of every entry of the heap and
-   of the read record among them. FlambdaLocationsPrimitiveSpec.v
-   says why it is needed and why it counts the entries that a later
-   write hides. A state that holds no location satisfies it
-   ([no_location_bound_statement]; its heap is empty, a key being a
-   location): such is the state that a unit starts from. It is kept
-   by a step and by a run ([step_keeps_locations_bound_statement],
-   [run_keeps_locations_bound_statement]), with the fact that a
-   location bound stays bound; and by the action
-   ([permute_state_locations_bound_statement]).
-
-   Where a step allocates. The primitives that allocate, read and
-   write are those of FlambdaHeapSpec.exec_prim, and [step] runs them
-   in a [Let] (FlambdaEvalSpec.exec_named); every other step
-   leaves the heap as it is. What a [Let] runs is
-   FlambdaHeapExecNamedSpec.heap_exec_named with the read record of
-   the state given back as it came, and the two statements about it
-   here ([heap_exec_named_permuted_statement],
-   [heap_exec_named_keeps_locations_bound_statement]) are what the
-   case of a [Let] goes by. Of a step that is not a [Let] the
-   equation holds with [p'] equal to [p] and without the premise;
-   that is used in the proofs and is not stated.
-
-   The read record. A state and an exit carry a read record
-   (FlambdaHeapSpec.read_record), whose entries are at locations.
-   The action moves them, they are among the locations of a state,
-   and [result_locations_bound] asks that the heap of an exit binds
-   them. No step adds to the record
-   (FlambdaSemanticsLawsSpec.step_keeps_reads_statement), and a
-   behaviour does not have it.
-
-   What is not here. The equivalences and refinements of
-   FlambdaSemanticsSpec.v compare exits by [=], values and heap, so a
-   state and the state moved need not be equivalent in that sense; a
-   relation between exits that pairs locations is in
-   FlambdaHeapMachineSpec.v, for the machine with a heap of its own, and the
-   link between it and the action is not stated.
+   Only a [Let] can change the heap. It calls [exec_named], which gives the
+   same value and heap as [heap_exec_named] and leaves the read record
+   unchanged. The two statements about [heap_exec_named] are what the case
+   of a [Let] relies on.
 
    Nothing is trusted here. The proofs are in
    FlambdaLocationsMachineProofs.v, which needs no review. *)
@@ -102,13 +67,17 @@ Import ListNotations.
 (* ======================================================================== *)
 
 (* The heap of the state binds every location of the state. *)
+(* CR-someday mshinwell: [state_locations_bound] leaves out the states whose
+   heap does not bind every location of the state, even at a step that is
+   not a [Let], where the equation holds with [p'] equal to [p] without
+   this premise. *)
 Definition state_locations_bound (s : state) : Prop :=
   locations_bound (state_heap s) (locations_of_state s).
 
-(* The same of what a step or a run comes to, with the fact that a
-   location that the heap [h] bound is still bound: of the state that
-   it steps to; of the heap, the values and the read record of an
-   exit. *)
+(* The state that a step or a run comes to satisfies [state_locations_bound],
+   or, at an exit, its heap binds the locations of the heap, of the values
+   and of the read record; and every location that [h] binds is still bound.
+   Nothing is asked of an undefined step or run. *)
 Definition result_locations_bound (h : heap) (result : step_result)
     : Prop :=
   match result with
@@ -124,16 +93,16 @@ Definition result_locations_bound (h : heap) (result : step_result)
   | Undefined => True
   end.
 
-(* A state that holds no location. *)
+(* A state that holds no location satisfies [state_locations_bound]. *)
 Definition no_location_bound_statement : Prop :=
   ∀ s : state, locations_of_state s = [] -> state_locations_bound s.
 
-(* The action keeps it. *)
+(* The action keeps [state_locations_bound]. *)
 Definition permute_state_locations_bound_statement : Prop :=
   ∀ (p : permutation) (s : state),
     state_locations_bound s -> state_locations_bound (permute_state p s).
 
-(* A step and a run keep it. *)
+(* A step and a run keep [state_locations_bound]. *)
 Definition step_keeps_locations_bound_statement : Prop :=
   ∀ s : state,
     state_locations_bound s ->
@@ -177,11 +146,9 @@ Definition behaves_permuted_statement : Prop :=
 (* What a [Let] runs                                                        *)
 (* ======================================================================== *)
 
-(* FlambdaHeapExecNamedSpec.heap_exec_named: a primitive is
-   FlambdaHeapSpec.exec_prim on the heap, and anything else is
-   FlambdaEvalSpec.eval_named with the heap as it came. What a
-   [Let] of the machine runs (FlambdaEvalSpec.exec_named) is
-   that, with the read record given back as it came. *)
+(* [heap_exec_named] runs a primitive by [exec_prim] on the heap, and
+   anything else by [eval_named], leaving the heap as it came. What a [Let]
+   runs, [exec_named], is that with the read record given back as it came. *)
 Definition heap_exec_named_permuted_statement : Prop :=
   ∀ (p : permutation) (statics : static_env) (h : heap) (vars : env)
     (defining_expr : named),

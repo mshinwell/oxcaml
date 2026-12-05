@@ -25,40 +25,22 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* The comparison that lets the second term state less is transitive
-   and does not depend on the names.
+(* [expr_says_at_least] with no names paired is transitive; renaming keeps it.
 
    This file is to be reviewed: the statements.
 
-   [FlambdaCompareOrderSpec.expr_says_at_least] compares two terms up
-   to their bound names, the first being the one that may state more
-   of its parameters. Two laws of it, which the laws of renaming of
-   the validation use ([expr_says_at_least_renamed_alike_statement]
-   of FlambdaValidatorEquivarianceSpec.v):
-   - with no names paired to begin with it is transitive
-     ([expr_says_at_least_transitive_statement]): the order on what
-     two binders state is
-     (FlambdaSubkindOrderSpec.params_say_at_least_trans_statement).
-     With [FlambdaCompareOrderSpec.expr_eqb_says_at_least_statement]
-     that gives what the laws of renaming need: of two terms that
-     the comparison accepts, the first may give its place to a term
-     that [FlambdaCompareSpec.expr_eqb] accepts beside it;
-   - it does not depend on the names
-     ([expr_says_at_least_equivariant_statement]): its answer on two
-     terms is its answer on the two terms renamed, with the names
-     paired so far renamed too. A renaming changes no metadata. The
-     statement is FlambdaCompareAlphaSpec.expr_eqb_equivariant_statement
-     with the other comparison.
+   [expr_says_at_least] compares two terms up to their bound names, and
+   lets the first state more about its parameters than the second. This
+   file states two of its laws, which the proof of
+   [expr_says_at_least_renamed_alike_statement] uses:
+   - with no names paired, it is transitive
+     ([expr_says_at_least_transitive_statement]);
+   - renaming both terms, and the names paired so far, does not change
+     its answer ([expr_says_at_least_equivariant_statement]).
 
-   It is reflexive, by [expr_eqb_says_at_least_statement] and
-   FlambdaCompareAlphaSpec.expr_eqb_reflexive_statement; that is not
-   stated again. It is not symmetric, and nothing here says that it
-   is: a term whose handler states that a parameter is a tagged
-   immediate is accepted before the same term whose handler states
-   nothing, and not after it.
-
-   Nothing is trusted here. The proofs are in
-   FlambdaCompareOrderLawsProofs.v, which needs no review. *)
+   The README.md of middle_end/flambda2/rocq/ explains what is to be
+   reviewed and what is trusted. Nothing is trusted here. The proofs are
+   in FlambdaCompareOrderLawsProofs.v, which needs no review. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -73,7 +55,8 @@ Definition expr_says_at_least_transitive_statement : Prop :=
     expr_says_at_least [] [] e' e'' = true ->
     expr_says_at_least [] [] e e'' = true.
 
-(* Nothing is asked of the terms. *)
+(* This is [expr_eqb_equivariant_statement] for this comparison.
+   Nothing is asked of the terms. *)
 Definition expr_says_at_least_equivariant_statement : Prop :=
   ∀ (r : renaming) (vm km : name_map) (e e' : expr),
     expr_says_at_least (rename_name_map (rename_variable r) vm)

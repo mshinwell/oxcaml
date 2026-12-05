@@ -25,100 +25,36 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* The locations of the heap as a sort of names: the action of their
-   permutations on what the machine holds.
+(* Permutations of heap locations and their action on what the machine holds.
+   Locations are a third sort of names, beside variables and continuations.
 
    This file is to be reviewed: the action ([permute_value] and the
    functions after it), the locations of each thing, and the
    statements.
 
-   A location is the name of a cell of the heap (FlambdaValueSpec.v).
-   It is compared by equality only, and nothing is meant to depend on
-   which number it is: a run that allocates chooses a location that
-   the heap does not bind, and from a state all of whose locations
-   its heap binds another choice should give the same run with other
-   names. That is the property this file prepares for; it is not
-   stated here ("What is not here" says where it is). So the locations
-   are treated as a sort of names, the third beside the variables and
-   the continuations, and what is said of names in
-   FlambdaNameAbstractionSpec.v is said of them here.
+   A location names a cell of the heap, and nothing is meant to depend on
+   which number it is. If the heap binds every location of a state,
+   [run_permuted_statement] says that a run of the state permuted comes to
+   the result of the run permuted by a second permutation, which agrees with
+   the first on the locations that the heap binds.
 
-   Where locations are. A value may be a location or hold one in a
-   field, a value slot or an argument kept. So locations are in the
-   environments of variables, in the continuations (the environment of
-   a closure, the values kept with a continuation), in the statically
-   allocated values, in the heap, whose keys are locations and whose
-   cells hold values, and in the read record
-   (FlambdaHeapSpec.read_record), whose entries are at locations.
-   There is none in a term, in code, in a constant, in a kind or in a
-   primitive, and there is no binder of locations in a term: the only
-   thing that makes one is an allocation, in the machine.
+   Locations occur in values, and so in environments, continuations, the
+   static environment and the cells of the heap; the heap and the read
+   record have locations as keys. Terms and code hold none. A permutation
+   ([permutation], a list of swaps) moves every location in a thing and
+   nothing else. The locations of a thing ([locations_of_cell] and the
+   functions after it) list all those in it, the keys of a heap included.
 
-   The action. A permutation of locations
-   (FlambdaNominalSpec.permutation, a list of swaps) acts on values
-   ([permute_value]: a location is moved, and the values inside a
-   value are gone into), on cells and heaps ([permute_cell],
-   [permute_heap]: the keys of the heap are moved with the values of
-   its cells; the mutability of a block, its tag and the kind of an
-   array are as they were), on read records ([permute_reads]: the
-   location of an entry is moved, and what was read there is as it
-   was), on environments, continuations and static environments
-   ([permute_env], [permute_cont_value], [permute_static_env]:
-   handlers and code are left as they are), and on states, on what a
-   step comes to and on behaviours ([permute_state],
-   [permute_result], [permute_behaviour]: the expression and the
-   continuation of an exit are left as they are).
+   The statements: values, cells, heaps, environments, static
+   environments, continuations and states, each with its action, its
+   locations and [=], obey the laws [nominal]. The action on states has
+   inverses and commutes with [rename_state]. Looking up a location in a
+   heap or a variable in an environment commutes with the action, and the
+   action keeps the kind of a value. A heap permuted binds a location
+   permuted exactly where the heap binds the location.
 
-   The locations of a thing ([locations_of_cell] and the functions
-   after it; those of a value are FlambdaHeapLawsSpec.locations_of_value)
-   are all the locations that occur in it, the keys of a heap among
-   them. They are lists and a location may be there more than once.
-
-   What is stated.
-   - Each of the seven kinds of thing, with its action, its locations
-     and the equality [=], obeys the laws of
-     FlambdaNameAbstractionSpec.nominal: the identity does nothing,
-     the action of a composition is the composition of the actions,
-     two lists of swaps that are the same permutation act alike, the
-     locations of a thing moved are its locations moved, and a
-     permutation that fixes the locations of a thing leaves it as it
-     is. So each is a nominal set whose support is its locations. A
-     read record has no statement of its own: it is a component of a
-     state.
-   - The action on states has inverses
-     ([permute_state_inverse_statement]).
-   - This action and that of the renamings of variables and
-     continuations (FlambdaEquivarianceSpec.rename_state) commute
-     ([rename_permute_state_statement]): the first moves nothing in a
-     term and the second nothing in a value.
-   - Looking a location up in a heap, and a variable up in an
-     environment, go through the action
-     ([lookup_permute_heap_statement],
-     [lookup_permute_env_statement]); the kind of a value is that of
-     the value moved ([kind_of_permute_value_statement]); and a heap
-     moved binds a location moved exactly where the heap binds the
-     location ([is_bound_permute_heap_statement]).
-
-   What is not here. That the machine goes through the action: that
-   is in two other files. A step that allocates chooses a location
-   outside the domain of the heap, computed from the locations that
-   the heap binds (FlambdaHeapSpec.fresh_location), and that choice
-   does not commute with a permutation, as no choice of a name does
-   (NAMES.md, section 7). So the statements there are about a heap
-   that binds every location at hand, those of an entry of the heap
-   that a later write hides among them (a location that is held and
-   is not bound may be the one that an allocation chooses, and then
-   the allocation captures it), and they are up to a second
-   permutation that agrees with the first on the locations that the
-   heap binds: FlambdaLocationsPrimitiveSpec.v for the primitives,
-   the two that allocate among them, and
-   FlambdaLocationsMachineSpec.v for a step, a run and a behaviour
-   of the machine, whose [Let] runs those primitives. The link with
-   the relation between outcomes of FlambdaHeapMachineSpec.v, which pairs
-   locations by a correspondence, is not stated.
-
-   Nothing is trusted here. The proofs are in
-   FlambdaLocationsProofs.v, which needs no review. *)
+   Nothing is trusted here. The proofs are in FlambdaLocationsProofs.v,
+   which needs no review. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
@@ -132,8 +68,8 @@ Import ListNotations.
 (* The action                                                               *)
 (* ======================================================================== *)
 
-(* A value: a location is moved, and the values that a value holds are
-   gone into. *)
+(* A value: a location is moved, and so are the locations in the values
+   that a value holds. *)
 Fixpoint permute_value (p : permutation) (v : value) : value :=
   match v with
   | Value_const c => Value_const c
@@ -154,8 +90,8 @@ Fixpoint permute_value (p : permutation) (v : value) : value :=
       (map (permute_value p) args) args_arity
   end.
 
-(* A cell: its values. The mutability and the tag of a block and the
-   kind of an array are as they were. *)
+(* A cell: its values are moved. The mutability and the tag of a block
+   and the kind of an array stay as they are. *)
 Definition permute_cell (p : permutation) (c : cell) : cell :=
   match c with
   | Cell_block mut tag fields =>
@@ -164,20 +100,20 @@ Definition permute_cell (p : permutation) (c : cell) : cell :=
     Cell_array kind (map (permute_value p) elements)
   end.
 
-(* A heap: its keys, and the values of its cells. *)
+(* A heap: its keys and the values of its cells are moved. *)
 Definition permute_heap (p : permutation) (h : heap) : heap :=
   map (fun binding => (permute p (fst binding), permute_cell p (snd binding)))
     h.
 
-(* The read record: the locations of its entries. *)
+(* The read record: the location of each entry is moved. *)
 Definition permute_reads (p : permutation) (rd : read_record) : read_record :=
   map (fun entry => (permute p (fst entry), snd entry)) rd.
 
-(* An environment of variables: its values. *)
+(* An environment of variables: its values are moved. *)
 Definition permute_env (p : permutation) (vars : env) : env :=
   map_values (permute_value p) vars.
 
-(* A statically allocated value: its values. *)
+(* A statically allocated value: its values are moved. *)
 Definition permute_static_value (p : permutation)
     (a : statically_allocated_value) : statically_allocated_value :=
   match a with
@@ -196,15 +132,16 @@ Definition permute_static_value (p : permutation)
   | Static_imported c => Static_imported c
   end.
 
-(* The static environment: its statically allocated values. Code holds
-   no location. *)
+(* The static environment: its statically allocated values are moved.
+   Code holds no location. *)
 Definition permute_static_env (p : permutation) (statics : static_env)
     : static_env :=
   Static_env (static_code statics)
     (map_values (permute_static_value p) (static_values statics)).
 
 (* A continuation: the environment of a closure, the continuations that
-   it holds, and the values kept. Handlers hold no location. *)
+   it holds and the values kept with it are moved. Handlers hold no
+   location. *)
 Fixpoint permute_cont_value (p : permutation) (c : cont_value) : cont_value :=
   match c with
   | Closure h vars conts recursive =>
@@ -226,16 +163,16 @@ Fixpoint permute_cont_value (p : permutation) (c : cont_value) : cont_value :=
 Definition permute_cont_env (p : permutation) (conts : cont_env) : cont_env :=
   map (fun binding => (fst binding, permute_cont_value p (snd binding))) conts.
 
-(* A state: everything but its expression. *)
+(* A state: everything but its expression is moved. *)
 Definition permute_state (p : permutation) (s : state) : state :=
   State (state_expr s) (permute_env p (state_vars s))
     (permute_cont_env p (state_conts s))
     (permute_static_env p (state_statics s)) (permute_heap p (state_heap s))
       (permute_reads p (state_reads s)).
 
-(* What a step comes to, and a behaviour: the values and the heap of an
-   exit, and the read record of what a step comes to (a behaviour has
-   none). The continuation of an exit is not a location. *)
+(* What a step comes to: the state, or the values, the heap and the read
+   record of an exit, are moved. A behaviour: the values and the heap of an
+   exit are moved. The continuation of an exit stays as it is. *)
 Definition permute_result (p : permutation) (result : step_result)
     : step_result :=
   match result with
@@ -256,7 +193,7 @@ Definition permute_behaviour (p : permutation) (b : behaviour) : behaviour :=
 (* The locations of a thing                                                 *)
 (* ======================================================================== *)
 
-(* Those of a value are FlambdaHeapLawsSpec.locations_of_value. *)
+(* The locations of a value are [locations_of_value]. *)
 
 Definition locations_of_cell (c : cell) : list location :=
   flat_map locations_of_value (values_of_cell c).
@@ -307,9 +244,8 @@ Definition locations_of_state (s : state) : list location :=
 (* Each is a nominal set                                                    *)
 (* ======================================================================== *)
 
-(* The things that hold locations, as FlambdaNameAbstractionSpec.v has
-   the things that hold names: the action, the locations, and the
-   equality, which is [=]. *)
+(* For each of the seven types, [contains_names] records the action, the
+   list of locations and the equality, which is [=]. *)
 Definition value_locations : Nominal.contains_names value :=
   Nominal.Contains_names permute_value locations_of_value eq.
 
@@ -331,9 +267,9 @@ Definition cont_value_locations : Nominal.contains_names cont_value :=
 Definition state_locations : Nominal.contains_names state :=
   Nominal.Contains_names permute_state locations_of_state eq.
 
-(* The laws: the identity, composition, permutations that are the same,
-   the locations of a thing moved, and that a permutation which fixes
-   the locations of a thing leaves it as it is. *)
+(* Each obeys the laws [nominal]: among them, a permutation that fixes the
+   locations of a thing leaves it as it is, so its locations are its
+   support. *)
 Definition value_locations_nominal_statement : Prop :=
   Nominal.nominal value_locations.
 
@@ -365,15 +301,15 @@ Definition permute_state_inverse_statement : Prop :=
 (* The two actions                                                          *)
 (* ======================================================================== *)
 
-(* A renaming of variables and continuations and a permutation of
-   locations commute: the first moves nothing in a value, the second
-   nothing in a term. *)
+(* A renaming of variables and continuations commutes with a permutation
+   of locations: the first moves nothing in a value, the second nothing in
+   a term. *)
 Definition rename_permute_state_statement : Prop :=
   ∀ (r : renaming) (p : permutation) (s : state),
     rename_state r (permute_state p s) = permute_state p (rename_state r s).
 
 (* ======================================================================== *)
-(* Reading through the action                                               *)
+(* Lookups and the action                                                   *)
 (* ======================================================================== *)
 
 (* A heap moved binds the location moved to the cell moved. *)

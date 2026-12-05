@@ -25,69 +25,31 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* Comparing two expressions up to their bound names, where the first
-   may state more of its parameters than the second.
+(* Comparing expressions up to bound names, letting the second state less.
 
-   This file is to be reviewed: the definitions, against
-   FlambdaCompareSpec.expr_eqb, of which [expr_says_at_least] is a
-   copy but for the metadata of two paired binders; and the
-   statements.
+   This file is to be reviewed: the definitions, against [expr_eqb], of
+   which [expr_says_at_least] is a copy but for the metadata of two
+   paired binders; and the statements.
 
-   The machine has no step where a handler is applied, or the body
-   of code entered, with a value that is not of what the parameter
-   states (decision D25, at parameters;
-   FlambdaControlFlowSpec.apply_cont_value, call_code).
-   FlambdaCompareSpec.expr_eqb asks that two paired binders state the
-   same. Simplify states less in places: it gives no subkind to a
-   parameter that replaces another. So the validation needs a
-   comparison that lets the term after state less.
+   The README.md of middle_end/flambda2/rocq/ explains the terms
+   refinement, under all environments, and the term before and after.
 
-   Which way round, and why. The first expression is the one that
-   may state more, and the second the one that may state less: for
-   the validation, the term before Simplify and the term after. In
-   [expr_refines e e'] the first is the source and the second the
-   target, and it is the target that refines the source: so the
-   statement is that the second, which may state less, refines the
-   first. A binder that states more may refuse more values, so the
-   first has no more defined runs than the second. And every
-   constraint of the second is implied by those of the first on the
-   same values, an entry that is missing being no constraint: a
-   value that passes the first's entry cannot fail the second's, so
-   where the first runs the second goes on as it does. Nothing is
-   asked of the states where the first is undefined. The other way
-   round it fails: the expression that states more would have to run
-   wherever the other does, and a test of its own may stop it there.
+   [expr_eqb] asks that two paired binders state the same, but Simplify
+   sometimes states less: it gives no subkind to a parameter that
+   replaces another. [expr_says_at_least] lets the second expression,
+   the term after, state less than the first, the term before
+   ([params_say_at_least]). The machine has no step where a handler or
+   code is entered with a value that fails what its parameter states
+   (decision D25, at parameters; [apply_cont_value], [call_code]). So
+   the second may run where the first is undefined, and it refines the
+   first.
 
-   [expr_says_at_least vm km e e'] is [expr_eqb vm km e e'] with one
-   change. Where [expr_eqb] asks that the metadata of two handlers, or
-   of two pieces of code, be the same, it asks that the first state at
-   least as much as the second
-   (FlambdaSubkindOrderSpec.params_say_at_least) of the parameters of
-   a handler, of the parameters of code, and of its results, and that
-   the parts of the metadata that the comments at
-   [handler_metadata_says_at_least] and [code_metadata_says_at_least]
-   name be the same; a part that they do not name is not compared.
-   Everything else is compared as [expr_eqb] compares it, by the same
-   functions.
-
-   What is owed of it:
-   - it is sound for refinement, the second expression refining the
-     first ([expr_says_at_least_sound_statement], which is
-     [expr_refines e e'] with the first as the source): what the
-     second states of a value is implied by what the first states of
-     it (FlambdaSubkindOrderSpec.values_of_subkinds_weaken_statement),
-     so a test that the first passes the second cannot fail. The two
-     conventions of the lists hold on both sides: an entry beyond the
-     values given is not read, and a value with no entry is not
-     tested. It is not sound the other way round, and it is not an
-     equivalence: the second may run where the first is undefined;
-   - it accepts what [expr_eqb] accepts
-     ([expr_eqb_says_at_least_statement]), the order being reflexive.
-   What the results of code state is compared, the same way round,
-   and the machine does not test the values that code returns against
-   it: it reads the arity of the results alone. So that part is a
-   filter of the comparison, which may refuse a change that is
-   harmless, and the soundness does not rest on it.
+   [expr_says_at_least_sound_statement] says that if [expr_says_at_least]
+   accepts the two terms with empty name maps, the second refines the
+   first under all environments. By [expr_eqb_says_at_least_statement],
+   the comparison accepts every pair that [expr_eqb] accepts with the
+   same maps. What code states of its results is compared too, the same
+   way round, but the machine does not test returned values against it.
 
    The proofs are in FlambdaCompareOrderProofs.v, which needs no
    review. *)
@@ -102,17 +64,16 @@ Import ListNotations.
 (* The metadata of two paired binders                                       *)
 (* ======================================================================== *)
 
-(* The same kinds and the same flag, and [m] states of the parameters
-   at least as much as [m']. *)
+(* It asks for the same kinds and the same [hm_is_exn_handler], and that
+   [m] state at least as much as [m'] of the parameters. *)
 Definition handler_metadata_says_at_least (m m' : handler_metadata) : bool :=
   kinds_eqb (hm_params_kinds m) (hm_params_kinds m')
   && params_say_at_least (hm_params_subkinds m) (hm_params_subkinds m')
   && Bool.eqb (hm_is_exn_handler m) (hm_is_exn_handler m').
 
-(* The same arities, the same [cm_is_tupled], the same [cm_is_stub],
-   the same older version and the same [cm_is_my_closure_used], and
-   [m] states of the parameters, and of the results, at least as much
-   as [m']. *)
+(* It asks for the same arities, flags and [cm_newer_version_of], and
+   that [m] state at least as much as [m'] of the parameters and of the
+   results. *)
 Definition code_metadata_says_at_least (m m' : code_metadata) : bool :=
   arity_eqb (cm_params_arity m) (cm_params_arity m')
   && params_say_at_least (cm_params_subkinds m) (cm_params_subkinds m')
@@ -127,8 +88,8 @@ Definition code_metadata_says_at_least (m m' : code_metadata) : bool :=
 (* The comparison                                                           *)
 (* ======================================================================== *)
 
-(* FlambdaCompareSpec.expr_eqb, with the two functions above where it
-   has [handler_metadata_eqb] and [code_metadata_eqb]. *)
+(* This is [expr_eqb], with the two functions above where it has
+   [handler_metadata_eqb] and [code_metadata_eqb]. *)
 Fixpoint expr_says_at_least (vm km : name_map) (e e' : expr) {struct e}
     : bool :=
   match e, e' with
