@@ -29,7 +29,7 @@
    about [simplify_box_number] and [simplify_tag_immediate]
    (Simplify_unary_primitive.v, lines 295 and 321). They restate
    [simplify_box_number_correct] and [simplify_tag_immediate_correct]
-   (SimplifyUnaryPrimitivesProofs.v, lines 203 and 152) over the states
+   (SimplifyUnaryPrimitivesProofs.v) over the states
    reached from the starts of Simplify by the calls of [list_of_record]
    ([record_states]), with readings [Rs] and [Xs] that depend on the state.
    README.md explains the terms reading, contract, model and Rocq text of

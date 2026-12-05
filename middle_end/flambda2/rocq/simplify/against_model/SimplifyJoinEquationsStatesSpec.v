@@ -223,10 +223,9 @@ Definition port_loop_asks_calls_iff_statement : Prop :=
    environment answered, at the state after. *)
 (* CR mshinwell: This premise is false of some meets: under the n-way join, a
    meet on a type that names nothing but has two cases can answer an
-   environment with two new variables (the head of
-   SimplifyTypingEnvContractsSpec.v, 2 (d)). The premise fails when a
-   reading of the answer binds one of these variables and a reading of the
-   input does not. *)
+   environment with two new variables. The premise fails when a reading of
+   the answer binds one of these variables and a reading of the input does
+   not. *)
 Definition meet_adds_no_name_calls (St : states)
     (Rs : ocaml_state -> readings) (te : T.Typing_env.t) (ty1 ty2 : T.t)
     (s0 : ocaml_state) : Prop :=

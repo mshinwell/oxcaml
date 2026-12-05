@@ -210,7 +210,8 @@ Definition answer_binds_calls (St : states) (Rs : ocaml_state -> readings)
    [kind_of kind], and the answer [ty] has that type as a reading at [s'].
    The nest asks it at this call site, at every fuel and from every
    eligible state. The compiler's find is in types/env/typing_env.ml,
-   lines 408 to 478, and the model's in FlambdaTypingEnv.v, 582 to 606. *)
+   lines 408 to 478, and the model's is [find], which calls
+   [find_with_binding_time_and_mode'] (FlambdaTypingEnv.v). *)
 Definition found_type_reads (Rs : ocaml_state -> readings) {ND : Type}
     (tnm : table_view Simplify.decl.Name.t ND)
     (nmr : ND -> name -> Prop) (kind_of : K.t -> flambda_kind)

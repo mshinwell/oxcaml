@@ -93,7 +93,8 @@ Record meet_claims (St : states) (Rs : ocaml_state -> readings) : Prop := {
      (SimplifyTypingEnvContractsSpec.v); [meet_ok] records none for the clause
      on the tags. A case is known where the model's [model_meet_expanded_head]
      with the compiler's choices fails [meet_expanded_head_sound]
-     (rocq/types/join/FlambdaJoinMeetCarriedSpec.v lines 373 to 375). *)
+     ([model_meet_not_sound_in_range_statement],
+     rocq/types/join/FlambdaJoinMeetCarriedSpec.v). *)
   meet_witness_ok :
     forall (te : T.Typing_env.t) (ty1 ty2 : T.t) (tenv : Typing_env.t)
       (t1 t2 : flambda_type),

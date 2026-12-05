@@ -40,7 +40,7 @@
    Simplify.
    The nest has the eight calls of [greify_does_not_lift_calls]
    (SimplifyReifyBindsMachineSpec.v); what it asks of the answer follows
-   [answer_keeps] (SimplifyReifyKeepsSpec.v 188 to 202). The opening of the
+   [answer_keeps] (SimplifyReifyKeepsSpec.v). The opening of the
    section, the variables of the calls and parts of the two nests are lines
    of SimplifyReifyBindsMachineSpec.v, white space apart. *)
 

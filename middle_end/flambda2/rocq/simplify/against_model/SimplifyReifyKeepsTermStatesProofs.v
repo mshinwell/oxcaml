@@ -54,8 +54,8 @@
       so the three guards of a level of the nest are not used
       ([if_returns_gives_later_ok]). At the level of [T.reify] the
       premise in the tree is taken at the two functions of the text; that
-      they have its two predicates is shown as the proof
-      shows it (SimplifyReifyKeepsProofs.v 58 to 63). NO CONVERSE IS
+      they have its two predicates is shown as in the proof of
+      [try_to_reify_keeps] (SimplifyReifyKeepsProofs.v). NO CONVERSE IS
       PROVED.
    4. [keeps_term_calls_later]: where [stays] has its laws, the nest
       asked after a state is asked after every later state, by
@@ -91,8 +91,8 @@
    those nine lines, [later_ok_weaken] standing where they have
    [port_later_ok_iff]. The three lines that show that the two
    functions of the text have the two predicates are lines of the
-   proof of [try_to_reify_keeps] (SimplifyReifyKeepsProofs.v 61 to
-   63), with a bullet where that proof has another and without its
+   proof of [try_to_reify_keeps] (SimplifyReifyKeepsProofs.v), with a
+   bullet where that proof has another and without its
    closing brace. *)
 
 From Stdlib Require Import Bool.
@@ -422,7 +422,7 @@ Qed.
    does not lift, it concludes of the state after and not which
    pair is returned; it takes no group of claims and no reading.
    The cases of the answer follow the proof of [try_to_reify_keeps]
-   (SimplifyReifyKeepsProofs.v 46 to 71), with steps over the
+   (SimplifyReifyKeepsProofs.v), with steps over the
    states of record where that proof has steps of [if_returns]. *)
 
 From Stdlib Require Import ZArith Bool List.

@@ -28,12 +28,13 @@
 (* THE FACTS OF THE LIST OF RECORD THAT THE DISPATCHER'S PROOF USES:
    the keepers of its two first calls ([Bound_var.name_mode],
    [Named.create_prim]); and that THE PARTS OF A HELD PRIMITIVE ARE HELD,
-   by the kit's law [held_of_inverse] (SimplifyHeldLawsSpec.v 95: where
+   by the kit's law [held_of_inverse] ([held_of_inverse_statement],
+   SimplifyHeldLawsSpec.v: where
    the list has the call that answers [Some] of the arguments of a
    constructor, the arguments of a value held at a state with [ok] that
    the constructor made are held there), at the registered inverses of
    [P.Unary] and [P.Num_conv] (declared values of [Flambda_primitive],
-   SimplifyDeclCallsSpec.v 5574 to 5579 and 5080 to 5085). No law is
+   entries of [values_Flambda_primitive] in SimplifyDeclCallsSpec.v). No law is
    added. The two keepers found by a search of their modules for the
    name ([fast_list] of SimplifyStringLengthListedLemmas.v); the two
    inverses by the kit's [in_values] (the name search does not serve

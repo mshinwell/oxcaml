@@ -183,7 +183,7 @@ Definition join_shown_with_analysis (R : readings) (X : expr_readings)
 
 (* For every reading of the fork and of the uses, a symbol that the
    reading of a use knows ([Typing_env.mem]) is known to the reading of
-   the fork: [symbols_of_uses_in_source] (FlambdaJoinSpec.v 511 to 517)
+   the fork: [symbols_of_uses_in_source] (FlambdaJoinSpec.v)
    for the readings. The compiler adds the lifted constants to the fork
    before the join (simplify/join_points.ml 393 to 398), and stops if the
    fork does not know one of the extra lifted constant symbols given to

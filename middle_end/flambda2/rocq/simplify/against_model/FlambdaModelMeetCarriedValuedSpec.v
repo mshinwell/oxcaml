@@ -32,10 +32,10 @@
 
    The model follows types/meet_and_n_way_join.ml. With the compiler's choices,
    join depth 5 and fuel 20 of each kind, [model_meet_expanded_head] does not
-   have [meet_expanded_head_sound] (FlambdaJoinMeetCarriedSpec.v lines 373 to
-   375). On each of two inputs this meet succeeds, and [Carried.value] does not
-   have the type extracted from its result under any valuation that keeps the
-   values of the environment's variables.
+   have [meet_expanded_head_sound] ([model_meet_not_sound_in_range_statement],
+   FlambdaJoinMeetCarriedSpec.v). On each of two inputs this meet succeeds, and
+   [Carried.value] does not have the type extracted from its result under any
+   valuation that keeps the values of the environment's variables.
 
    Two contracts, [meet_ok] (SimplifyTypingEnvContractsSpec.v) and
    [meet_witness_ok] (SimplifyEnvironmentsPortSpec.v), say that [T.meet] loses

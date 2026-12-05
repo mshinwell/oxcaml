@@ -38,8 +38,8 @@
    TO THE LIST, AND NOTHING ELSE CHANGES but the proof of the invariant
    (one case more) and this paragraph: THE MAKER OF A VARIABLE
    ([jvar_create], below the list's other makers). IT STANDS FOR
-   [Variable_.create] (a declared call of the kit's list of record,
-   SimplifyDeclCallsSpec.v, line 20444), WHICH MAKES AN ENTRY
+   [Variable_.create] (a declared call of the kit's list of record, an entry
+   of [calls_Variable_] in SimplifyDeclCallsSpec.v), WHICH MAKES AN ENTRY
    IN THE COMPILER: [Variable.create] calls
    [create_in_compilation_unit], which ends in [Table.add] of
    [grand_table_of_variables] (identifiers/int_ids.ml 508 to 511, 493

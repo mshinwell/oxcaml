@@ -30,7 +30,7 @@
    recursive and has one use, which is inlinable. It extends
    [handler_env_made_of_one_use_statement] of
    SimplifyJoinHandlerOneUseMadeSpec.v. The conclusion of that statement,
-   [use_made] (SimplifyJoinUseEnvSpec.v 349 to 369), says that the
+   [use_made] (SimplifyJoinUseEnvSpec.v), says that the
    environment of the handler knows only the names of the use and the
    parameters. But the compiler also adds to it, by
    DE.add_lifted_constant_state, the constants lifted after the fork, which

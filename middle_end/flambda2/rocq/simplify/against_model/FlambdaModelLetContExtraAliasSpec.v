@@ -43,11 +43,11 @@
    answers.
 
    [starts_before_definition_statement] follows
-   [add_variable_definition_satisfied_inv_statement] (lines 164 to 171 of
-   types/env/FlambdaTypingEnvOperationsSpec.v); [starts_before_alias_statement]
-   follows [add_respected_before_statement] (lines 962 to 975 of
-   types/aliases/FlambdaEnvAliasesSpec.v) and [add_alias_frame_statement]
-   (lines 308 to 329 of FlambdaTypingEnvOperationsSpec.v);
+   [add_variable_definition_satisfied_inv_statement]
+   (types/env/FlambdaTypingEnvOperationsSpec.v); [starts_before_alias_statement]
+   follows [add_respected_before_statement]
+   (types/aliases/FlambdaEnvAliasesSpec.v) and [add_alias_frame_statement]
+   (FlambdaTypingEnvOperationsSpec.v);
    [rebuilt_under_from_starts_statement] is of the kind of
    [rebuilt_under_stronger_statement] (FlambdaModelExitsSpec.v). *)
 

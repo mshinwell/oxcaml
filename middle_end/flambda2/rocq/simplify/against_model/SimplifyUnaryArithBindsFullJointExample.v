@@ -136,9 +136,9 @@
        start, is shown in (e).)
    (e) A MAKER THAT STANDS FOR A CALL THAT MAKES AN ENTRY IN THE COMPILER,
        RUN BEFORE THE UNIT'S START ([jn_after_variable_maker]). The toy's
-       maker of a variable stands for [Variable_.create] (the kit's list,
-       SimplifyDeclCallsSpec.v, line 20444, as [D218.create]), which in
-       the compiler ends in [Table.add] of [grand_table_of_variables]
+       maker of a variable stands for [Variable_.create] (in the kit's list as
+       [D218.create], an entry of [calls_Variable_] in SimplifyDeclCallsSpec.v),
+       which in the compiler ends in [Table.add] of [grand_table_of_variables]
        (identifiers/int_ids.ml 508 to 511 and 493 to 506): IT MAKES AN
        ENTRY. Run from the first start [js0], an eligible state, it
        answers the variable 1. THE READING [jvars] THAT THE PREMISES USE

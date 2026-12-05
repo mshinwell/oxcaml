@@ -80,8 +80,9 @@ Definition phys_equal (op : P.equality_comparison)
     [arg1_m; arg2_m].
 
 (* Both types alias the poison constant of one kind. A poison constant of
-   the compiler also carries a string, which the model's lacks (the model's
-   types/provers/FlambdaProvers.v, lines 235 to 240). *)
+   the compiler also carries a string, which the model's lacks (the comment
+   on [Reg_width_const.equal] at the head of the model's
+   types/provers/FlambdaProvers.v). *)
 Definition two_poisons_of_one_kind
     (ty1_m ty2_m : FlambdaTypeGrammar.flambda_type) : Prop :=
   exists k : FlambdaKindModel.flambda_kind,
@@ -126,8 +127,8 @@ Record physical_equality (R : readings) : Prop := {
      [Proved false]; if their readings alias one symbol of the model, the
      model answers [Proved true]. *)
   (* Evidence: types/provers.ml lines 1597 to 1624, read against the
-     model's types/provers/FlambdaProvers.v lines 1612 to 1636. The two
-     branch alike on the aliases of the two types except where both are
+     model's [prove_physical_equality] (types/provers/FlambdaProvers.v). The
+     two branch alike on the aliases of the two types except where both are
      aliases of constants. *)
   (* CR mshinwell: this field is false of the compiler for a reading that covers
      the witness in README.md, section "Claims that do not hold of the

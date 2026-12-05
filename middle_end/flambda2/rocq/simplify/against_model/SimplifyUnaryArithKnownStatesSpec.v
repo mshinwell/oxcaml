@@ -239,8 +239,9 @@ Definition known_result_made (St : states) (Rs : ocaml_state -> readings)
            (map (value_of (Rs s_t)) (contents_of (Rs s_t) possible)) in
        (* CR-someday mshinwell: This premise leaves out the set of one
           integer, of which the model's [these_tagged_immediates] is the alias
-          of a constant (FlambdaTypeGrammar.v, lines 704 to 709 and 572 to
-          576). No contract covers adding a variable at that type, so the
+          of a constant ([these_tagged_immediates], [this_tagged_immediate]
+          and [this_const], FlambdaTypeGrammar.v). No contract covers adding
+          a variable at that type, so the
           conclusion does not give the type of the bound variable there. *)
        FlambdaTypeGrammar.get_alias_opt ty_m = None ->
        (FlambdaTypeGrammar.must_be_singleton ty_m = Some None ->

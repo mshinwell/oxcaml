@@ -45,12 +45,12 @@
    [let_rebuilt_statement] and [let_starts_named_as_statement] of
    FlambdaModelExitsSpec.v, said of the group of a [Let_static].
    [static_bindings_as_canonical_statement] follows the lemma
-   [canonical_static_bindings_sound] (types/naive/FlambdaAliasesProofs.v,
-   lines 258 to 293). The statement here relates two groups under a typing
-   environment of type [Typing_env.t].
+   [canonical_static_bindings_sound] (types/naive/FlambdaAliasesProofs.v).
+   The statement here relates two groups under a typing environment of type
+   [Typing_env.t].
    [static_const_replaced] and [static_binding_replaced] follow the cases of
    [canonical_static_const] and [canonical_static_binding]
-   (types/naive/FlambdaAliasesSpec.v, lines 154 to 177). *)
+   (types/naive/FlambdaAliasesSpec.v). *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.

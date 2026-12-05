@@ -33,9 +33,9 @@
    [known_keeps] ([known_keeps_*]): [Num.Set_.is_empty] and
    [these_unboxed], declared calls of [Number_adjuncts]; the map by
    [swap_byte_endianness] and the map by [not_], the call sites of the
-   module in [Unary_sites.text_calls_unary] (SimplifyCallSites.v 79 to
-   126, entries 2k and 2k+1 of the k-th module), which [text_calls]
-   takes (SimplifyTextCallsSpec.v 164). Each by [reached_call_keeps]
+   module in [Unary_sites.text_calls_unary] (SimplifyCallSites.v, entries
+   2k and 2k+1 of the k-th module), which [text_calls] of
+   SimplifyTextCallsSpec.v takes. Each by [reached_call_keeps]
    (a call of the list keeps the states of record). Apart from the
    proofs of the rows, as the search of the list is slow.
 

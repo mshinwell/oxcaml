@@ -370,7 +370,7 @@ Section The_calls.
 
   (* THE TWO SITES OF [DA.map_denv] IN [simplify_relational_primitive] ARE
      TWO ENTRIES of the list ([Unary_sites.text_calls_unary],
-     SimplifyCallSites.v 438 to 448 and 449 to 459, the last two
+     SimplifyCallSites.v, the last two
      entries of that group), each with its relation put in, on the
      accumulator, the variable of the result and the scrutinee. Each
      is found by its place, as the entry of the fold of the rows of
@@ -436,8 +436,8 @@ Section The_calls.
   Qed.
 
   (* THE DECLARED VALUE [K.naked_immediate] IS HELD AT EVERY STATE WITH
-     [ok]: an entry of the list of record (a declared constant,
-     SimplifyDeclCallsSpec.v 4471). *)
+     [ok]: an entry of the list of record (a declared constant, in
+     [values_Flambda_kind] of SimplifyDeclCallsSpec.v). *)
   Lemma naked_immediate_held (s : ocaml_state) :
     ok St s -> held St s K.naked_immediate.
   Proof.

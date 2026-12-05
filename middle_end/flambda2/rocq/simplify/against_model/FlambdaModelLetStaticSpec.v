@@ -42,10 +42,10 @@
    by [k] also account for those of the [Let_static] by [k].
 
    [let_static_rebuilt_statement] is written after [let_static_typed_statement]
-   (lines 396 to 401 of deprecated/simplify/FlambdaSimplifyStaticsSpec.v), and
+   (deprecated/simplify/FlambdaSimplifyStaticsSpec.v), and
    [let_static_starts_typed_statement] after
-   [add_static_bindings_env_satisfies_statement] (lines 388 to 393 of that
-   file). [let_static_starts] and [let_static_exits_shown_statement] are
+   [add_static_bindings_env_satisfies_statement] of that file.
+   [let_static_starts] and [let_static_exits_shown_statement] are
    [let_starts] and [let_exits_shown_statement] of FlambdaModelExitsSpec.v,
    said of a [Let_static]. *)
 

@@ -97,9 +97,9 @@ Record reification (R : readings) (X : expr_readings)
   (* Where [tenv] is a reading of the typing environment and binds the
      reading [n] of a name, a reading of the type that [TE.find] returns for
      the name at a kind is the type that the model's [Typing_env.find] gives
-     [n] at the reading of the kind. Evidence: the model's [find],
-     rocq/types/env/FlambdaTypingEnv.v lines 582 to 606, and the compiler's,
-     types/env/typing_env.ml lines 408 to 478. *)
+     [n] at the reading of the kind. Evidence: the model's [find], which calls
+     [find_with_binding_time_and_mode'] (rocq/types/env/FlambdaTypingEnv.v),
+     and the compiler's, types/env/typing_env.ml lines 408 to 478. *)
   find_reads :
     forall (te : T.Typing_env.t) (nm : Simplify.decl.Name.t) (k : K.t)
       (tenv : Typing_env.t) (n : name),

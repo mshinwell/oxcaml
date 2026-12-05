@@ -47,7 +47,7 @@
    Section 3 writes the nest, the premise and the statement at the machine of
    the text; section 4 states five bridges between definitions, proved in the
    file of proofs. [answer_keeps_term_calls] follows [answer_keeps]
-   (SimplifyReifyKeepsSpec.v 188 to 202), with [later_ok] for [if_returns].
+   (SimplifyReifyKeepsSpec.v), with [later_ok] for [if_returns].
    Parts of the nest, the statement and section 3 are lines of
    SimplifyReifyBindsStatesSpec.v. *)
 

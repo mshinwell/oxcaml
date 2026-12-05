@@ -44,7 +44,8 @@
 
    The compiler can look up names of other units (types/env/typing_env.ml
    430 to 468 and 548 to 550). The model checks its own bindings
-   (FlambdaTypingEnv.v 582 to 602 and 664). Replay defines the imported
+   ([find_with_binding_time_and_mode'] and [mem], FlambdaTypingEnv.v). Replay
+   defines the imported
    symbols among its names (tests/semantics/types/provers_of_compilations.ml
    49 to 51). It needs readings of the canonical elements of the names it
    replays. The converter rejects a simple with a nonidentity coercion
@@ -53,9 +54,10 @@
 
    In a bottom environment a name in the local type map has a bottom type
    of its kind; a defined local symbol without an equation has the default
-   symbol type (typing_env.ml 420 to 424 and 472; FlambdaTypingEnv.v 589 to
-   599). On success, the result type is an alias type at the simple's kind
-   (typing_env.ml 947 to 990; FlambdaTypingEnv.v 874 to 903). *)
+   symbol type (typing_env.ml 420 to 424 and 472;
+   [find_with_binding_time_and_mode'] of FlambdaTypingEnv.v). On success,
+   the result type is an alias type at the simple's kind (typing_env.ml 947
+   to 990; [type_simple_in_term_exn] of FlambdaTypingEnv.v). *)
 
 From Stdlib Require Import List.
 From OxCamlFlambda2 Require FlambdaModel.

@@ -51,8 +51,8 @@
    reading. The typing premise takes the readings of its inputs at the state
    of the call and those of its answers at the state after. The model's
    function answers the canonical element and its alias type
-   (FlambdaTypingEnv.v, lines 874 to 903; types/env/typing_env.ml, lines 947
-   to 990, is the compiler's).
+   ([type_simple_in_term_exn] of FlambdaTypingEnv.v; types/env/typing_env.ml,
+   lines 947 to 990, is the compiler's).
 
    The theorems [gtype_simple_all_gives_calls_statement] and
    [gcoercion_all_gives_calls_statement] say that the same sentences, assumed

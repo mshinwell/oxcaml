@@ -39,8 +39,8 @@
    prove the argument an immediate, they call [simplify_relational_primitive]
    (line 334), which records a relation on the result variable and keeps the
    term. The theorems restate [simplify_is_int_correct],
-   [simplify_get_tag_correct] (SimplifyUnaryPrimitivesProofs.v, lines 254 and
-   313) and [simplify_get_tag_cases] (SimplifyUnaryBindsProofs.v, line 1230)
+   [simplify_get_tag_correct] (SimplifyUnaryPrimitivesProofs.v) and
+   [simplify_get_tag_cases] (SimplifyUnaryBindsProofs.v)
    over the states of record, with readings [Rs] and [Xs] that depend on the
    state. README.md explains the terms states of record, reading and contract.
 

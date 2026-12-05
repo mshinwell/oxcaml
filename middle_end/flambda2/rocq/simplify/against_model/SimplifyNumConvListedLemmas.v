@@ -54,8 +54,8 @@
    [calls_Number_adjuncts] for the name ([fast_list] of
    SimplifyStringLengthListedLemmas.v); each fold BY THE PATH TO ITS
    ENTRY GIVEN EXPLICITLY: the k-th module's (from 0) are the entries
-   14+8k+j of [Unary_sites.text_calls_unary] (SimplifyCallSites.v 127 to
-   410), j = 0 (immediates), 3 (int8), 4 (int16), 5 (int32), 6 (int64),
+   14+8k+j of [Unary_sites.text_calls_unary] (SimplifyCallSites.v),
+   j = 0 (immediates), 3 (int8), 4 (int16), 5 (int32), 6 (int64),
    7 (nativeint). Beside them, the declared calls that every module
    shares: the test of the kinds, [Named.create_simple] and the six
    [these_*] (by search).

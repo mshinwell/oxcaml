@@ -264,8 +264,8 @@ Definition equation_keeps (R : readings) (te : T.Typing_env.t)
    variants with a constructor whose fields are not all values. By contrast,
    [convert_subkind] gives arrays and blocks of floats as [Subkind_anything],
    and keeps the tag of such a constructor without what its fields are
-   (tests/tools/flsemantics.ml 1790 to 1851; rocq/terms/FlambdaKindModel.v
-   170 to 189). *)
+   (tests/tools/flsemantics.ml 1790 to 1851; [subkind] of
+   rocq/terms/FlambdaKindModel.v). *)
 Record environments (R : readings)
     (name_of : Simplify.decl.Name.t -> option name)
     (subkind_of :
@@ -290,7 +290,7 @@ Record environments (R : readings)
      [meet_expanded_head_sound] at inputs that satisfy
      [meet_inputs_well_formed], with valuations that satisfy [meet_valued]
      ([model_meet_not_sound_in_range_statement],
-     rocq/types/join/FlambdaJoinMeetCarriedSpec.v 373 to 375;
+     rocq/types/join/FlambdaJoinMeetCarriedSpec.v;
      [carried_inputs_statement]; [carried_valued_statement],
      FlambdaModelMeetCarriedValuedSpec.v). *)
   meet_ok :

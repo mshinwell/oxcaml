@@ -54,7 +54,7 @@
    THE TERM OR OF THE ARGUMENT IS USED. The [result_reads] of the
    result, written out, is the decision [Stays_with_type] of that
    type; it is right of the model's opaque identity by the
-   [unknown_kind_correct] (SimplifyUnaryKindsProofs.v 104: the value of
+   [unknown_kind_correct] (SimplifyUnaryKindsProofs.v: the value of
    a primitive, in a state that satisfies the environment strictly,
    has the unknown type of its result kind). NO PREMISE THAT IS A LAW
    IS TAKEN, AND NO KEEPING OF A CALL IS USED: the inputs that the
@@ -62,7 +62,7 @@
 
    THE [Let] ([opaque_identity_binds_states]). It is the walk of the
    proof of rows 92 to 99 ([unary_arith_binds_states],
-   SimplifyUnaryArithBindsFullStatesProofs.v 264 to 348) from its
+   SimplifyUnaryArithBindsFullStatesProofs.v) from its
    composite on, with the kind given in the place of the kind that
    [to_kind] answered:
    - the five premises of the model give the nine of the theorem of
@@ -104,9 +104,8 @@
 
    THREE LEMMAS ARE COPIES (section 1): [wp_under],
    [if_returns_ok_and] and [keeps_unknown], each the bytes of the
-   lines of SimplifyUnaryArithBindsFullStatesProofs.v
-   that its comment names. This file does not require that file: its
-   compile is long.
+   lemma of that name in SimplifyUnaryArithBindsFullStatesProofs.v.
+   This file does not require that file: its compile is long.
 
    NO ADDITIONAL ASSUMPTION IS MADE IN THIS FILE BEYOND THE STATED
    PREMISES AND THE IMPORTED FRAMEWORK.
@@ -524,11 +523,10 @@ Import ListNotations.
 (* ======================================================================== *)
 
 (* THE THREE LEMMAS OF THIS SECTION ARE COPIES. Each has the bytes of
-   the lines of SimplifyUnaryArithBindsFullStatesProofs.v that are named
-   here, with the comment that is before it there: [wp_under], 233 to
-   243; [if_returns_ok_and], 245 to 255; [keeps_unknown], 257 to 262.
-   THE
-   COPIES START AFTER THIS COMMENT. *)
+   the lemma of the same name in SimplifyUnaryArithBindsFullStatesProofs.v,
+   with the comment that is before it there: [wp_under],
+   [if_returns_ok_and] and [keeps_unknown]. THE COPIES START AFTER THIS
+   COMMENT. *)
 
 (* A premise of no state may be taken under [wp]: where it holds, the
    run ends as [wp] says; where the run returns, the premise is then

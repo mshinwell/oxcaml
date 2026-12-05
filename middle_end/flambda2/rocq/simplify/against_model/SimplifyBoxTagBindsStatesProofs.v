@@ -250,8 +250,8 @@ Import ListNotations.
    whose number has the type of the argument: it fits; its free
    variables are in scope in terms; every value of the primitive has
    it; no name of it is under a [Get_tag] relation. By the lemmas
-   that the proof names (SimplifyUnaryBindsProofs.v 749 to
-   763). *)
+   that the proof of [simplify_tag_immediate_binds]
+   (SimplifyUnaryBindsProofs.v) names. *)
 Lemma tag_immediate_binds_facts (tenv : Typing_env.t) (arg_m : simple)
     (ty_m : flambda_type) :
   typing_env_fits tenv ->
@@ -294,8 +294,8 @@ Proof.
 Qed.
 
 (* The same at the type of the boxed numbers of a kind whose contents
-   have the type of the argument, at any mode (the proof,
-   SimplifyUnaryBindsProofs.v 805 to 821). *)
+   have the type of the argument, at any mode (the proof of
+   [simplify_box_number_binds], SimplifyUnaryBindsProofs.v). *)
 Lemma box_number_binds_facts (tenv : Typing_env.t)
     (k : FlambdaKindModel.boxable_number) (arg_m : simple)
     (ty_m : flambda_type) (mode_m : FlambdaTypeGrammar.Alloc_mode.t) :

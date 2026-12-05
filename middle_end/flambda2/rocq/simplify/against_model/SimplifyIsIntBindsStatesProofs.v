@@ -314,8 +314,8 @@ Proof. destruct b; reflexivity. Qed.
    TYPE GIVEN TO THE VARIABLE, at the alias type of the boolean that
    the model's prover proves: it fits; it has no free variable; every
    value of the primitive has it; no name of it is under a [Get_tag]
-   relation. By the lemmas that the proof names
-   (SimplifyUnaryBindsProofs.v 870 to 874). *)
+   relation. By the lemmas that the proof of [simplify_is_int_binds]
+   (SimplifyUnaryBindsProofs.v) names. *)
 Lemma bool_type_binds_facts (tenv : Typing_env.t) (arg_m : simple)
     (ty_m : flambda_type) (b : bool) :
   argument_typed tenv arg_m ty_m ->

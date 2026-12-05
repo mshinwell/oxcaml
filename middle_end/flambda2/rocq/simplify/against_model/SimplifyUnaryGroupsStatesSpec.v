@@ -418,8 +418,8 @@ Definition port_unary_provers_iff_statement : Prop :=
    the states after [s0], the state at which the function of the text is
    called, if [DA.typing_env dacc] returns [te] at [s1], then from the
    states after [s1], if [prover te arg_ty] returns, it answers
-   [T.Need_meet]. SimplifyUnaryBindsSpec.v, lines 276 to 277, asks the same
-   of both calls from every state, by [if_returns]. *)
+   [T.Need_meet]. [unary_int_arith_binds_statement] (SimplifyUnaryBindsSpec.v)
+   asks the same of both calls from every state, by [if_returns]. *)
 (* CR-someday mshinwell: This premise leaves out the binding cases in which
    the prover answers [Known_result] or [Invalid] rather than
    [T.Need_meet]. *)

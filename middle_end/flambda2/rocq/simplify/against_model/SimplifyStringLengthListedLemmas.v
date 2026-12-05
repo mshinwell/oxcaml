@@ -47,8 +47,8 @@
    one of two ways, said at each:
    - BY THE PATH TO ITS ENTRY GIVEN EXPLICITLY: the string fold, the
      entry 70 (from 0) of [Unary_sites.text_calls_unary]
-     (SimplifyCallSites.v 411 to 416, the 71st entry of the group; the
-     group taken by [text_calls], SimplifyTextCallsSpec.v 164);
+     (SimplifyCallSites.v, the 71st entry of the group; the group taken
+     by [text_calls] of SimplifyTextCallsSpec.v);
    - BY A SEARCH OF ITS MODULE FOR THE NAME ([fast_list], [fast_values]
      below): the module's predicate walked as [in_list] walks it, but
      an entry is tried ([is_entry], the kit's) only where the called

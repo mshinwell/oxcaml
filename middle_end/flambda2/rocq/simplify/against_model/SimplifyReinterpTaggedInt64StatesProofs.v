@@ -165,8 +165,8 @@
    laws of [stays] are a lemma of the kit at the states of record
    ([Lb]), not a premise.
 
-   ONE LEMMA IS A COPY ([made_computed], section 2): the bytes of
-   lines 138 to 151 of SimplifyUnaryArithSplitStatesProofs.v, with the
+   ONE LEMMA IS A COPY ([made_computed], section 2): the bytes of the
+   lemma of that name in SimplifyUnaryArithSplitStatesProofs.v, with the
    comment that is before it there. This file does not require that
    file: the files that it requires compile in more than an hour.
 
@@ -323,7 +323,7 @@ Section The_calls.
   Qed.
 
   (* THE FOLD OF THE BRANCH OF [Known_result] IS ONE CALL SITE of the list
-     ([Unary_sites.text_calls_unary], SimplifyCallSites.v 417 to 431,
+     ([Unary_sites.text_calls_unary], SimplifyCallSites.v,
      the seventy-second entry of that group), on the pair of the
      width of the machine and the set. The entry is found by its
      place (seventy-one times the right side, then the left), as
@@ -379,8 +379,8 @@ Section The_calls.
   Qed.
 
   (* THE DECLARED VALUE [T.any_naked_int64] IS HELD AT EVERY STATE WITH
-     [ok]: an entry of the list of record (a declared constant,
-     SimplifyDeclCallsSpec.v 3505). *)
+     [ok]: an entry of the list of record (a declared constant, in
+     [values_Flambda2_types] of SimplifyDeclCallsSpec.v). *)
   Lemma any_naked_int64_held (s : ocaml_state) :
     ok St s -> held St s T.any_naked_int64.
   Proof.
@@ -403,8 +403,8 @@ Ltac the_text :=
 (* 2. What a result says                                                    *)
 (* ======================================================================== *)
 
-(* THE LEMMA [made_computed] IS A COPY: the bytes of lines 138 to 151 of
-   SimplifyUnaryArithSplitStatesProofs.v, with the comment that is
+(* THE LEMMA [made_computed] IS A COPY: the bytes of the lemma of that name
+   in SimplifyUnaryArithSplitStatesProofs.v, with the comment that is
    before it there. THE COPY STARTS
    AFTER THIS COMMENT. *)
 
