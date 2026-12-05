@@ -27,71 +27,23 @@
 
 
 
-(* This file states what the lookups of a typing environment answer
-   after a variable is made an alias of a symbol.
+(* This file describes lookups after a variable becomes an alias of a symbol.
 
-   Let [result] be the result that [Typing_env.add_alias] answers for
-   [Var x] and [Symbol m] in an environment [tenv]. The environment of
-   this file is what [Typing_env.replace_equation] answers for the
-   typing environment of [result], [Name_var x] and
-   [alias_type_of k (Symbol m)], the alias type of the symbol [m] at
-   the kind [k]. The file names it
-   [env_after_alias_to_symbol result x k m]. The statements say what
-   the lookups answer at it, from what they answer at [tenv]. Where
-   the map from names to types has no entry for [x], the call records
-   the equation in the current level and makes no entry in the map.
+   [env_after_alias_to_symbol result x k m] is what
+   [Typing_env.replace_equation] answers when it gives [x] the type
+   [alias_type_of k (Symbol m)], the alias type of the symbol [m] at the
+   kind [k], in the typing environment of [result]. The statements take
+   [result] to be what [Typing_env.add_alias] answers for [Var x] and
+   [Symbol m] in an environment [tenv], except
+   [after_alias_static_names_statement], which is for every [result]. They
+   compare what the lookups answer in the environment after with what they
+   answer in [tenv]. Where the map from names to types has no entry for
+   [x], [Typing_env.replace_equation] records the equation in the current
+   level and makes no entry in the map.
 
    FlambdaMeetEnvAliasStepSpec.v and FlambdaMeetEnvAliasOfBlockSpec.v
-   state, under their premises, that the equation which makes a
-   variable an alias of a symbol answers this environment. The
-   statements of this file do not have those premises: [tenv] is any
-   environment, and nothing is asked of how [x] is defined in it.
-   Some statements ask that the map from names to types of [tenv] has
-   an entry for [x]; the environment in which [x] has just been
-   defined is a case.
-
-   - The result. In [result] the name demoted is [x] and the
-     canonical element is [Symbol m]: in the order that chooses the
-     canonical element, a symbol is earlier than every variable.
-   - The fields. The aliases of the environment after are those of
-     the typing environment of [result]. Its defined symbols, its
-     code age relation, its earlier levels, its next binding time,
-     its least binding time and its bottom flag are those of [tenv].
-   - A name other than [x]. The lookup in the map from names to types
-     answers as in [tenv]: the same entry, or no entry in both.
-     [Typing_env.find] answers as in [tenv], with every kind expected
-     or with none.
-   - The variable [x]. If the map of [tenv] has an entry for [x], the
-     map after has an entry for [x] whose type is
-     [alias_type_of k (Symbol m)], with the binding time and the name
-     mode of the entry of [tenv]. If also the bottom flag of [tenv]
-     is false, [Typing_env.find] answers that type for [x] at the
-     kind [k].
-   - Membership. [Typing_env.mem], for every name, and
-     [Typing_env.mem_simple], for every simple, answer as in [tenv],
-     at every least name mode and with none.
-   - The lookup in terms. If the map of [tenv] has an entry for [x],
-     [Typing_env.type_simple_in_term_exn], asked for [Var x] in the
-     environment after, answers the pair of
-     [alias_type_of k (Symbol m)] and [Symbol m], at every least name
-     mode and with none. If [Typing_env.mem] answers [true] for [x]
-     in [tenv] at the normal name mode, [canonical_in_terms]
-     (FlambdaTypingEnvRefinementSpec.v) holds of the environment
-     after, [Var x] and [Symbol m]: [Var x] is bound there at the
-     normal name mode, and the lookup in terms at that mode answers a
-     type with [Symbol m].
-   - The symbols and the code ids. [symbols_of_typing_env] and
-     [code_ids_of_typing_env] (FlambdaEnvStaticNamesSpec.v) list the
-     symbols and the code ids that occur in an environment. There are
-     two comparisons. The first is with the typing environment of
-     [result], for every [result]: a symbol occurs in the environment
-     after exactly where it occurs in that environment or is [m], and
-     a code id occurs in the environment after exactly where it
-     occurs in that environment. The second is with [tenv]: a symbol
-     that occurs in the environment after occurs in [tenv] or is [m],
-     [m] occurs in the environment after, and a code id that occurs
-     in the environment after occurs in [tenv]. The second comparison
-     has no converse.
+   state, under their premises, that adding the equation that makes a
+   variable an alias of a symbol gives this environment.
 
    The proofs are in FlambdaTypingEnvAfterAliasProofs.v. *)
 
@@ -109,11 +61,8 @@ Import ListNotations.
 (* The environment                                                          *)
 (* ======================================================================== *)
 
-(* [env_after_alias_to_symbol result x k m] is what
-   [Typing_env.replace_equation] answers for the typing environment
-   of [result], [Name_var x] and [alias_type_of k (Symbol m)].
-   [result] is any result: the definition does not ask that
-   [Typing_env.add_alias] answers it. *)
+(* The environment after the alias: in the typing environment of [result],
+   [x] is given the alias type of [m] at the kind [k]. *)
 Definition env_after_alias_to_symbol (result : Typing_env.add_alias_result)
     (x : variable) (k : flambda_kind) (m : symbol) : Typing_env.t :=
   Typing_env.replace_equation (Typing_env.add_alias_result_t result)
@@ -123,9 +72,9 @@ Definition env_after_alias_to_symbol (result : Typing_env.add_alias_result)
 (* The result of the alias                                                  *)
 (* ======================================================================== *)
 
-(* [Typing_env.add_alias tenv (Var x) (Symbol m)] answers
-   [Some (Ok result)]. Then in [result] the name demoted is
-   [Name_var x] and the canonical element is [Symbol m]. *)
+(* In the result, [x] is the demoted name and [Symbol m] is the canonical
+   element: in the order that chooses the canonical element, a symbol comes
+   before every variable. *)
 Definition add_alias_to_symbol_result_statement : Prop :=
   ∀ (tenv : Typing_env.t) (x : variable) (m : symbol)
     (result : Typing_env.add_alias_result),
@@ -137,13 +86,8 @@ Definition add_alias_to_symbol_result_statement : Prop :=
 (* The fields                                                               *)
 (* ======================================================================== *)
 
-(* [Typing_env.add_alias tenv (Var x) (Symbol m)] answers
-   [Some (Ok result)], and [after] is
-   [env_after_alias_to_symbol result x k m]. Then the aliases of
-   [after] are those of the typing environment of [result]. The
-   defined symbols of [after], its code age relation, its earlier
-   levels, its next binding time, its least binding time and its
-   bottom flag are those of [tenv]. *)
+(* The environment after has the aliases of the typing environment of
+   [result]; its other fields named here are those of [tenv]. *)
 Definition after_alias_fields_statement : Prop :=
   ∀ (tenv : Typing_env.t) (x : variable) (k : flambda_kind) (m : symbol)
     (result : Typing_env.add_alias_result),
@@ -162,12 +106,9 @@ Definition after_alias_fields_statement : Prop :=
 (* A name other than the variable                                           *)
 (* ======================================================================== *)
 
-(* [Typing_env.add_alias tenv (Var x) (Symbol m)] answers
-   [Some (Ok result)], and the name [n] is not [Name_var x]. Then the
-   lookup of [n] in the map from names to types of
-   [env_after_alias_to_symbol result x k m] answers as in [tenv]: the
-   same entry, or no entry in both. [Typing_env.find] answers for [n]
-   as in [tenv], with every kind expected and with none. *)
+(* A name other than [x] has the same entry, or none, in the map from names
+   to types after as in [tenv], and [Typing_env.find] answers for it as in
+   [tenv]. *)
 Definition after_alias_other_name_statement : Prop :=
   ∀ (tenv : Typing_env.t) (x : variable) (k : flambda_kind) (m : symbol)
     (result : Typing_env.add_alias_result) (n : name),
@@ -183,12 +124,9 @@ Definition after_alias_other_name_statement : Prop :=
 (* The variable                                                             *)
 (* ======================================================================== *)
 
-(* [Typing_env.add_alias tenv (Var x) (Symbol m)] answers
-   [Some (Ok result)], and the map from names to types of [tenv] has
-   the entry [(ty, binding_time_and_mode)] for [Name_var x]. Then the
-   map of [env_after_alias_to_symbol result x k m] has the entry
-   [(alias_type_of k (Symbol m), binding_time_and_mode)] for
-   [Name_var x]. *)
+(* If [tenv] has an entry for [x] in its map from names to types, the map
+   after gives [x] the alias type of [m], with the binding time and the name
+   mode of that entry. *)
 Definition after_alias_entry_statement : Prop :=
   ∀ (tenv : Typing_env.t) (x : variable) (k : flambda_kind) (m : symbol)
     (result : Typing_env.add_alias_result) (ty : flambda_type)
@@ -200,12 +138,8 @@ Definition after_alias_entry_statement : Prop :=
       (Typing_env.names_to_types (env_after_alias_to_symbol result x k m))
     = Some (alias_type_of k (Symbol m), binding_time_and_mode).
 
-(* [Typing_env.add_alias tenv (Var x) (Symbol m)] answers
-   [Some (Ok result)], the bottom flag of [tenv] is false, and the map
-   from names to types of [tenv] has an entry for [Name_var x]. Then
-   [Typing_env.find], in [env_after_alias_to_symbol result x k m],
-   answers [Some (alias_type_of k (Symbol m))] for [Name_var x] at the
-   kind [k]. *)
+(* If [tenv] is not bottom and its map has an entry for [x],
+   [Typing_env.find] answers the alias type of [m] for [x] at kind [k]. *)
 Definition after_alias_find_statement : Prop :=
   ∀ (tenv : Typing_env.t) (x : variable) (k : flambda_kind) (m : symbol)
     (result : Typing_env.add_alias_result),
@@ -217,11 +151,7 @@ Definition after_alias_find_statement : Prop :=
       (Some k)
     = Some (alias_type_of k (Symbol m)).
 
-(* [Typing_env.add_alias tenv (Var x) (Symbol m)] answers
-   [Some (Ok result)]. Then [Typing_env.mem], for every name, answers
-   at [env_after_alias_to_symbol result x k m] as at [tenv], at every
-   least name mode and with none. [Typing_env.mem_simple], for every
-   simple, does the same. *)
+(* [Typing_env.mem] and [Typing_env.mem_simple] answer as in [tenv]. *)
 Definition after_alias_mem_statement : Prop :=
   ∀ (tenv : Typing_env.t) (x : variable) (k : flambda_kind) (m : symbol)
     (result : Typing_env.add_alias_result),
@@ -238,12 +168,9 @@ Definition after_alias_mem_statement : Prop :=
 (* The lookup in terms                                                      *)
 (* ======================================================================== *)
 
-(* [Typing_env.add_alias tenv (Var x) (Symbol m)] answers
-   [Some (Ok result)]. The map from names to types of [tenv] has an
-   entry for [Name_var x]. Then [Typing_env.type_simple_in_term_exn],
-   asked for [Var x] in [env_after_alias_to_symbol result x k m],
-   answers [Some (Some (alias_type_of k (Symbol m), Symbol m))], at
-   every least name mode and with none. *)
+(* If the map of [tenv] has an entry for [x], the lookup in terms
+   ([Typing_env.type_simple_in_term_exn]) after the alias returns the alias
+   type of [m] paired with [Symbol m] for [Var x]. *)
 Definition after_alias_type_simple_in_term_statement : Prop :=
   ∀ (tenv : Typing_env.t) (x : variable) (k : flambda_kind) (m : symbol)
     (result : Typing_env.add_alias_result)
@@ -255,11 +182,10 @@ Definition after_alias_type_simple_in_term_statement : Prop :=
       (env_after_alias_to_symbol result x k m) min_name_mode (Var x)
     = Some (Some (alias_type_of k (Symbol m), Symbol m)).
 
-(* [Typing_env.add_alias tenv (Var x) (Symbol m)] answers
-   [Some (Ok result)]. [Typing_env.mem] answers [true] for
-   [Name_var x] in [tenv] at the normal name mode. Then
-   [canonical_in_terms] holds of
-   [env_after_alias_to_symbol result x k m], [Var x] and [Symbol m]. *)
+(* If [x] is bound at normal mode in [tenv], [canonical_in_terms]
+   (FlambdaTypingEnvRefinementSpec.v) holds after the alias: [x] is still
+   bound at that mode, and the lookup in terms at that mode returns a type
+   paired with [Symbol m]. *)
 Definition after_alias_canonical_in_terms_statement : Prop :=
   ∀ (tenv : Typing_env.t) (x : variable) (k : flambda_kind) (m : symbol)
     (result : Typing_env.add_alias_result),
@@ -272,12 +198,10 @@ Definition after_alias_canonical_in_terms_statement : Prop :=
 (* The symbols and the code ids                                             *)
 (* ======================================================================== *)
 
-(* [result] is any result, and [after] is
-   [env_after_alias_to_symbol result x k m]. A symbol is among the
-   symbols of [after] exactly where it is among the symbols of the
-   typing environment of [result] or is [m]. A code id is among the
-   code ids of [after] exactly where it is among the code ids of the
-   typing environment of [result]. *)
+(* For every [result], the symbols ([symbols_of_typing_env],
+   FlambdaEnvStaticNamesSpec.v) of the environment after are those of the
+   typing environment of [result] and [m], and its code ids are those of
+   that environment. *)
 Definition after_alias_static_names_statement : Prop :=
   ∀ (x : variable) (k : flambda_kind) (m : symbol)
     (result : Typing_env.add_alias_result),
@@ -290,12 +214,8 @@ Definition after_alias_static_names_statement : Prop :=
         c ∈ code_ids_of_typing_env after
         <-> c ∈ code_ids_of_typing_env (Typing_env.add_alias_result_t result).
 
-(* [Typing_env.add_alias tenv (Var x) (Symbol m)] answers
-   [Some (Ok result)], and [after] is
-   [env_after_alias_to_symbol result x k m]. Then every symbol of
-   [after] is among the symbols of [tenv] or is [m]. The symbol [m]
-   is among the symbols of [after]. Every code id of [after] is among
-   the code ids of [tenv]. *)
+(* The symbols of the environment after are among those of [tenv] and [m],
+   [m] is one of them, and its code ids are among those of [tenv]. *)
 Definition after_alias_static_names_of_env_statement : Prop :=
   ∀ (tenv : Typing_env.t) (x : variable) (k : flambda_kind) (m : symbol)
     (result : Typing_env.add_alias_result),

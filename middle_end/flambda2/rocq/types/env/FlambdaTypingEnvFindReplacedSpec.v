@@ -27,24 +27,22 @@
 
 
 
-(* The type that [Typing_env.find] answers for a name after
-   [Typing_env.replace_equation] of that name.
+(* What [Typing_env.find] answers after [Typing_env.replace_equation].
 
-   FlambdaTypingEnvOperationsSpec.v states what a lookup in the map
-   from names to types answers after [Typing_env.replace_equation].
-   This file states what [Typing_env.find] answers, which also tests
-   the kind asked for and the bottom flag of the environment.
+   FlambdaTypingEnvOperationsSpec.v states what the map from names to
+   types ([Typing_env.names_to_types]) holds after the replacement. This
+   file states what [Typing_env.find] answers, which also checks the kind
+   asked for and whether the environment is bottom. The proofs are in
+   FlambdaTypingEnvFindReplacedProofs.v.
 
-   - In an environment whose bottom flag is false, after the
-     replacement for a name [n] of a type [ty], [Typing_env.find]
-     answers [Some ty] for [n] at the kind of [ty], if [n] is a
-     symbol, or a variable that has an entry in the map from names to
-     types before the replacement.
-   - The definition of a variable gives it such an entry. So the same
-     holds of a variable that [Typing_env.add_variable_definition]
-     defines, at any kind and any name mode, before the replacement.
+   Both statements assume that the environment is not bottom.
 
-   The proofs are in FlambdaTypingEnvFindReplacedProofs.v. *)
+   - [find_after_replace_equation_statement]: asked for a name at the
+     kind of its new type, [Typing_env.find] answers that type, if the
+     name is a symbol or a variable that has an entry in the map.
+   - [find_after_equation_of_new_variable_statement]: the same holds of a
+     variable that [Typing_env.add_variable_definition] has just defined,
+     at any kind and name mode, as its definition gives it an entry. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -54,11 +52,8 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaBindingTime
   FlambdaTypingEnv.
 Import ListNotations.
 
-(* The bottom flag of [tenv] is false. If the name [n] is a variable,
-   the map from names to types of [tenv] has an entry for it. Then
-   [Typing_env.find], in [tenv] after [Typing_env.replace_equation] of
-   [n] and the type [ty], answers [Some ty] for [n] at the kind of
-   [ty]. *)
+(* This statement gives conditions under which looking up [n] at the
+   kind of [ty] returns [Some ty] after the replacement. *)
 Definition find_after_replace_equation_statement : Prop :=
   ∀ (tenv : Typing_env.t) (n : name) (ty : flambda_type),
     Typing_env.is_bottom tenv = false ->
@@ -68,11 +63,8 @@ Definition find_after_replace_equation_statement : Prop :=
     Typing_env.find (Typing_env.replace_equation tenv n ty) n (Some (kind ty))
     = Some ty.
 
-(* The bottom flag of [tenv] is false. [defined] is [tenv] after the
-   definition of the variable [x] at a kind and a name mode. Then
-   [Typing_env.find], in [defined] after [Typing_env.replace_equation]
-   of [Name_var x] and the type [ty], answers [Some ty] for
-   [Name_var x] at the kind of [ty]. *)
+(* Defining [x] just before the replacement supplies the map entry that
+   the first statement requires for a variable. *)
 Definition find_after_equation_of_new_variable_statement : Prop :=
   ∀ (tenv : Typing_env.t) (x : variable) (k : flambda_kind)
     (name_mode : Name_mode.t) (ty : flambda_type),
