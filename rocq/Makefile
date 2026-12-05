@@ -756,6 +756,10 @@ FLAMBDA2_TYPES := $(addprefix $(FLAMBDA2_DIR)/, \
   types/env/FlambdaEnvStaticNamesProofs.v \
   types/env/FlambdaEnvStaticNamesSpec.v \
   types/meet/FlambdaExpandHead.v \
+  types/meet/FlambdaExpandHeadAfterAliasOfNewVariableProofs.v \
+  types/meet/FlambdaExpandHeadAfterAliasOfNewVariableSpec.v \
+  types/meet/FlambdaExpandHeadAfterAliasProofs.v \
+  types/meet/FlambdaExpandHeadAfterAliasSpec.v \
   types/meet/FlambdaExpandHeadProofs.v \
   types/meet/FlambdaExpandHeadSpec.v \
   types/join/FlambdaJoinAddsProofs.v \
@@ -1001,6 +1005,8 @@ FLAMBDA2_TYPES := $(addprefix $(FLAMBDA2_DIR)/, \
   types/naive/FlambdaTypesProofs.v \
   types/naive/FlambdaTypesSpec.v \
   types/env/FlambdaTypingEnv.v \
+  types/env/FlambdaTypingEnvAfterAliasProofs.v \
+  types/env/FlambdaTypingEnvAfterAliasSpec.v \
   types/env/FlambdaTypingEnvAlphaProofs.v \
   types/env/FlambdaTypingEnvAlphaSpec.v \
   types/env/FlambdaTypingEnvCodeAgeCommuteProofs.v \
