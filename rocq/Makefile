@@ -374,6 +374,8 @@ FLAMBDA2 := $(addprefix $(FLAMBDA2_DIR)/, \
   rewrites/common/FlambdaNormaliseSpec.v \
   nominal/FlambdaObserversActionsProofs.v \
   nominal/FlambdaObserversActionsSpec.v \
+  semantics/FlambdaObserversLawsProofs.v \
+  semantics/FlambdaObserversLawsSpec.v \
   semantics/FlambdaObserversProofs.v \
   semantics/FlambdaObserversSpec.v \
   rewrites/params/FlambdaParamAliasesProofs.v \

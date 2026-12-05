@@ -182,6 +182,8 @@ relation compares exits by their continuation, by the constants and the
 locations among their values, and by the locations that their heaps bind. It
 is for a pass that changes the values that a unit exits with, such as one
 that gives a symbol where there was a block.
+`worlds_observed` is reflexive and transitive, at every list of value slots
+(`semantics/FlambdaObserversLawsSpec.v`).
 
 **Closed code.** Code is closed when its body has no free variable but its
 parameters and `my_closure`, where the code says that it is used, and no
