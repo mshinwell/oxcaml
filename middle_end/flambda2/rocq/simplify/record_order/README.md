@@ -95,8 +95,8 @@ WHAT IS ASSUMED, AND WHAT NOT.
 
 ## 3. What was read
 
-The compiler's files as they are in the tree of commit
-4fe46bb689903ead25d346ac9efd3c883821f171, where they were read. For the 78
+The compiler's files as they are in the tree of the commit that each part
+names at its head. For the 78
 files that the port transcribes, that is the text that the port follows: in
 that tree each of them has the Git blob that the first comment of its ported
 file names (`PROVENANCE.md`; `make follows` asks the same of the tree as it
@@ -333,8 +333,8 @@ Part 2: at places 5 to 8 no call writes state (at place 8: no call that
 succeeds; `compute_bound_static` prints its message before it fails); at places
 9 and 10 one call only can add an entry to a table. Part 3: in none of its eight
 places can two calls of different fields both add to a table (last section, item
-7). Part 4: of its three places only place 23 may add to a table that interns,
-and with one call only; place 22 may read the table of simples with a coercion,
+7). Part 4: of its three places only place 23 can add to a table that interns,
+and with one call only; place 22 can read the table of simples with a coercion,
 and adds to none. So the rule of section 2 for two additions to one table is
 used at no place.
 

@@ -12,9 +12,7 @@ body. They show that the ported text can be reasoned about with the laws of
 - It is a statement about the Rocq definition that `make real` compiles.
   That OCaml's run of the extracted file ends as the Rocq run does is NOT
   proved (`GUIDE.md`, section 8).
-- It is for every fuel, and it says nothing of a run that is out of fuel: a
-  statement of the form `spec` or `wp` holds of such a run whatever it
-  says.
+- It is for every fuel.
 - What it assumes of a parameter is a CONTRACT (`contracts/README.md`): a
   premise of the lemma, which the head of the file names. No file here has
   an `Axiom` or a `Parameter`. `Print Assumptions NAME.` after a lemma
