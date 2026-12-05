@@ -260,7 +260,9 @@ Definition unit_refined_and_checked_exits_agree_statement : Prop :=
    passes [verdict_holds_from], from which
    [validate_unit_sound_verdict_imports_statement] gives [unit_refines] of
    them, and that [expr_eqb] accepts [erase] of each term with its regions
-   against the term given to the validation in its place. *)
+   against the term given to the validation in its place. No statement
+   gives this premise of the two conversions of a unit that the test tool
+   makes. *)
 Definition validated_and_checked_safe_statement : Prop :=
   ∀ (imports : list (symbol * import_class)) (rounds : nat)
     (unused : dropped) (slots : list value_slot) (G : loopified)
@@ -275,6 +277,9 @@ Definition validated_and_checked_safe_statement : Prop :=
        than [refines] (FlambdaValidateRelatedSpec.v). For a unit that
        imports nothing the tool asks no test of the verdict, and nothing
        here derives this premise from an accepted verdict. *)
+    (* CR-someday mshinwell: [validate_unit_copying] and
+       [validate_unit_knowing_copying] (FlambdaValidateCopyingSpec.v): no
+       form of this statement or of the next takes their verdicts. *)
     verdict_holds_from statics rounds unused slots G Ls kept
       validated_before validated_after
       (validate_unit rounds unused slots G Ls kept validated_before

@@ -289,6 +289,9 @@ Fixpoint define_typed_checked (tenv : Typing_env.t)
    at its kind, with the type that [parameter_unions] gives it, if any.
    [uses] are the applications of the continuation, each with its
    environment. *)
+(* CR-someday mshinwell: [closures_union_env] has no statement that it keeps
+   [known_to_fit], as [handler_env_known_to_fit_statement]
+   (FlambdaSimplifyPruningSpec.v) has for [handler_env]. *)
 Definition closures_union_env (tenv : Typing_env.t) (params : list variable)
     (metadata : handler_metadata) (uses : list (Typing_env.t * list simple))
     : option Typing_env.t :=

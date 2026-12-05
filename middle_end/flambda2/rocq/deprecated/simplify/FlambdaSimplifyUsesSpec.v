@@ -116,6 +116,9 @@ Definition use_env_satisfied_statement : Prop :=
    rewritten under the environment made for that application. The
    application may be in a switch arm; the model makes no join in this
    case. *)
+(* CR-someday mshinwell: a sole use that stays an arm of a [Switch] with
+   other arms is not inlinable for Simplify, which joins its one environment
+   where this statement uses it directly. *)
 Definition let_cont_handler_at_use_statement : Prop :=
   ∀ (scope tenv : Typing_env.t) (k : continuation) (params : list variable)
     (metadata : handler_metadata) (handler handler' body : expr)

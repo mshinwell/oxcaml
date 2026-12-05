@@ -144,6 +144,10 @@ Definition let_box_number_statement : Prop :=
 
 (* The [Simple] that the two provers answer at the normal name mode
    may occur in terms. *)
+(* CR-someday mshinwell: [unboxing_provers_answer_in_terms_statement] and
+   those after it leave out the choice of parameters to unbox, the extra
+   parameters and arguments, poison arguments, and the inverse equations
+   Simplify can record for common subexpressions. *)
 Definition unboxing_provers_answer_in_terms_statement : Prop :=
   answer_in_terms
     (fun tenv t => Provers.meet_tagging_of_simple tenv Name_mode.normal t)
@@ -160,6 +164,9 @@ Definition unboxing_provers_answer_in_terms_statement : Prop :=
    equivalent to [Invalid]. The prover looks at the numbers of a variant,
    so the statement assumes [types_well_formed]
    (FlambdaTypingEnvInvariantSpec.v). *)
+(* CR-someday mshinwell: At [Untag_immediate] and [Unbox_number], Simplify
+   meets the type of the argument with a shape and tries to reify the
+   result; these statements are of the prover at continuation arguments. *)
 Definition let_untag_immediate_statement : Prop :=
   ∀ (tenv : Typing_env.t) (x : variable) (declared : flambda_kind)
     (arg : simple) (body : expr),

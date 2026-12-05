@@ -131,6 +131,9 @@ Definition heap_state_finitely_supported_statement : Prop :=
 (* Execution is equivariant                                                 *)
 (* ======================================================================== *)
 
+(* CR-someday mshinwell: [heap_step] has no counterpart here to
+   [step_permuted_statement] (FlambdaLocationsMachineSpec.v); the renamings
+   here fix locations. *)
 Definition heap_step_equivariant_statement : Prop :=
   ∀ (r : renaming) (s : heap_state),
     heap_step (rename_heap_state r s) = rename_heap_result r (heap_step s).

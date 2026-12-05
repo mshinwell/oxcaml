@@ -40,7 +40,10 @@ to bound names (the test tool converts a unit twice, once with its
 regions dropped), the comparison `FlambdaCompareSpec.expr_eqb` is sound
 and `refines` is transitive: the two statements of
 `regions/check/FlambdaRegionsCheckSoundSpec.v` whose names begin
-`validated_and_checked` are made so, from a verdict of the validation.
+`validated_and_checked` are made so, from a verdict of the validation. For a
+unit that imports nothing, the test tool asks no test of the verdict, and the
+two statements assume their premise `verdict_holds_from` and do not derive it
+from an accepted verdict.
 
 ## What follows on the machine of regions
 
@@ -147,5 +150,6 @@ to one common list of erased values.
 - Nothing that the test tool prints. The tool does not ask
   `region_check`; its line about regions is of one run of each unit on
   the machine of regions (`rocq/TRUST-LEDGER.md`, the entry "The check of
-  regions"). And the check is not complete: it refuses units that the
+  regions"). Nothing runs the check: `region_check` is not extracted. And the
+  check is not complete: it refuses units that the
   machine runs to their end.

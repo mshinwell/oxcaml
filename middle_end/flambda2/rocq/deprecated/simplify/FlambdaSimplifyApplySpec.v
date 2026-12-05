@@ -198,6 +198,9 @@ Definition canonical_apply (tenv : Typing_env.t) (ap : apply_expr)
 
 (* A call rewritten from the types: the call kind, then the canonical
    elements. *)
+(* CR-someday mshinwell: [simplify_apply] leaves out what Simplify does at a
+   call: rejecting it on argument kinds, adapting a tupled call, splitting an
+   over-application, making a closure of a partial application. *)
 Definition simplify_apply (tenv : Typing_env.t) (ap : apply_expr) : expr :=
   Apply (canonical_apply tenv (with_call_kind ap (direct_call_kind tenv ap))).
 
@@ -226,6 +229,9 @@ Definition simplify_apply_rename_statement : Prop :=
    of [function_decls]; each pair of [combine slots tys] gives a value slot
    its type. The type gives no closure aliases and allows heap or local
    allocation. *)
+(* CR-someday mshinwell: [closure_of_set_type] gives less than Simplify,
+   whose type makes each closure of the set an alias of the name bound to
+   it and knows the allocation mode. *)
 Definition closure_of_set_type (slot : function_slot)
     (function_decls : list (function_slot * code_id))
     (slots : list value_slot) (tys : list flambda_type) : flambda_type :=

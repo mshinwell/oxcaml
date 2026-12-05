@@ -150,6 +150,9 @@ Definition let_simple_statement : Prop :=
 (* [Simplify_unary_primitive.simplify_immutable_block_load0] asks the prover
    at the result kind of the load; the model asks at the kind value. A load
    at a field below zero has no value, and the model asks about field zero. *)
+(* CR-someday mshinwell: [let_block_load_statement] leaves out what Simplify
+   can record at a load: a symbol projection, below the top level of the
+   unit, and an equation by which an immutable block is reused. *)
 Definition let_block_load_statement : Prop :=
   ∀ (tenv : Typing_env.t) (x : variable) (declared : flambda_kind)
     (kind : block_access_kind) (mut : mutability) (field : Z) (arg : simple)

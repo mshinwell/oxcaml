@@ -490,6 +490,10 @@ Definition merge_arms (known : computed) (fresh : list variable)
    merged term where the arms are merged, and otherwise [switch_of_arms]
    (FlambdaSimplifySwitchSpec.v), which does not make one [Apply_cont] of
    identical arms as [create_switch] does. *)
+(* CR-someday mshinwell: [rebuild_switch] does not replace an arm that
+   jumps, with no argument and no trap action, to a continuation whose
+   known handler is an [Apply_cont] by that [Apply_cont], as [rebuild_arm]
+   does. It keeps no count of the operations added or removed. *)
 Definition rebuild_switch (known : computed) (fresh : list variable)
     (scrutinee : simple) (arms : list (Z * apply_cont)) : expr :=
   match arms with

@@ -158,6 +158,9 @@ Definition let_prim_canonical_statement : Prop :=
    arguments are not of the kinds that the primitive takes, or the
    arguments are not as many as it takes ([prim_args_well_kinded]), the
    term is [Invalid]. *)
+(* CR-someday mshinwell: The lookup that Simplify can make for an eligible
+   primitive among those computed, after the test of kinds and before the
+   provers, is left out of these statements. *)
 Definition let_prim_kind_mismatch_statement : Prop :=
   ∀ (tenv : Typing_env.t) (x : variable) (declared : flambda_kind) (p : prim)
     (args : list simple) (tys : list flambda_type) (body : expr),
@@ -234,6 +237,10 @@ Definition let_get_tag_of_immediate_statement : Prop :=
    [add_is_int_relation]). Without [variant_only] it does not: the
    primitive answers 0 on a closure, which the relation relates to
    nothing. *)
+(* CR-someday mshinwell: [is_int_relation_type_statement],
+   [is_null_relation_type_statement] and [get_tag_relation_type_statement]
+   type the value only: no statement of this folder refines the body under
+   the environment with the relation added. *)
 Definition is_int_relation_type_statement : Prop :=
   ∀ (statics : static_env) (valuation : env) (scrutinee : name)
     (w r : value),
@@ -336,6 +343,10 @@ Definition let_is_null_statement : Prop :=
    number for every pair, the primitive is that number; where it answers
    [Invalid] for either, the term is [Invalid]. Simplify gives up beyond
    ten numbers on a side. *)
+(* CR-someday mshinwell: [let_int_comp_tagged_statement] leaves out the
+   rewrite that [recover_comparison_primitive] (Simplify_binary_primitive.v)
+   can find where a recorded comparison result is tested against tagged
+   zero. *)
 Definition let_int_comp_tagged_statement : Prop :=
   ∀ (tenv : Typing_env.t) (x : variable) (declared : flambda_kind)
     (behaviour : int_comparison_behaviour) (arg1 arg2 : simple)

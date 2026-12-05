@@ -1107,6 +1107,10 @@ Definition rewrite_handler_at_use (tenv : Typing_env.t) (k : continuation)
 
 (* The answer refines the term in every state whose variables satisfy the
    environment strictly ([expr_refines_under]). *)
+(* CR-someday mshinwell: [simplify_let], [declare_variable] and
+   [bind_params_to_args]: no statement says that their tests pass on the
+   environments that [simplify_expr] builds for a term whose binders are
+   distinct. *)
 Definition simplify_expr_refines_under_statement : Prop :=
   ∀ (tenv : Typing_env.t) (e : expr),
     expr_refines_under tenv e (simplify_expr tenv e).

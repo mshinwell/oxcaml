@@ -186,6 +186,10 @@ Definition value_usable (rs : region_state) (v : value) : bool :=
 
 (* A local value that is in a frame: the symbol of a local allocation,
    or the location of a cell that a local allocation made. *)
+
+(* CR-someday mshinwell: [value_local] does not look inside a partial
+   application, so the test of decision D46 lets the heap hold one whose
+   callee is a local closure. *)
 Definition value_local (rs : region_state) (v : value) : bool :=
   match v with
   | Value_symbol s => is_some (lookup s (live_locals (rs_frames rs)))

@@ -87,6 +87,9 @@ Local Open Scope Z_scope.
 (* What Simplify makes of the arms left: [Invalid] if none, the
    [Apply_cont] of the arm if one, and otherwise the [Switch]. Unlike
    [create_switch], it does not merge arms that are the same [Apply_cont]. *)
+(* CR-someday mshinwell: [switch_of_arms] drops no arm whose continuation
+   cannot be reached. It does not merge the arms by their arguments, for
+   example where each passes the Boolean negation of the scrutinee. *)
 Definition switch_of_arms (scrutinee : simple) (arms : list (Z * apply_cont))
     : expr :=
   match arms with

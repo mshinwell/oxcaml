@@ -39,7 +39,14 @@ model is bound to its library by name (`-Q`, in `rocq/Makefile` and
   (`middle_end/flambda2/tests/tools/flsemantics.ml`) calls
   `normalise_before` as `validation/checks/FlambdaExtract.v` extracts
   it. So that test tool still calls code of this folder. The other
-  22 modules are required by nothing outside it.
+  22 modules are required by nothing outside it. The examples at the end of
+  `FlambdaSimplifyClosuresUnionSpec.v` are all that call `closures_union_env`:
+  they compute answers for the parameter, and they test no pass that uses the
+  environment. The terms of `example_local_function_statement`,
+  `example_closure_from_pair_statement` and
+  `example_function_argument_statement` (`FlambdaSimplifyApplySpec.v`) are
+  written by hand after what the compiler makes of the functions, and none is
+  taken from a run of it.
 
 ## heap-prototype/
 

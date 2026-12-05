@@ -132,6 +132,9 @@ Definition alpha_binding (binding binding' : static_binding) : Prop :=
 (* ======================================================================== *)
 
 (* The continuation is a name abstraction over the body. *)
+(* CR-someday mshinwell: the variables of a [Let_set_of_closures] have no
+   statement of this form, a two-way test that opens both bodies at the
+   same fresh variables. *)
 Definition alpha_let_cont_body_iff_statement : Prop :=
   ∀ (k k' : continuation) (h : continuation_handler) (body body' : expr),
     code_closed body = true ->

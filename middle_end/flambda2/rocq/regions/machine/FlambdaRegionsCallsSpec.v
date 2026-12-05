@@ -72,6 +72,10 @@ Fixpoint cont_held (c : cont_value) : list value :=
   | Closure _ _ conts _ => flat_map (fun '(_, c) => cont_held c) conts
   | Outer _ => []
   | Extra_args c extra => extra ++ cont_held c
+  (* CR-someday mshinwell: [cont_held] follows both continuations of an
+     over-application without adding its remaining arguments.
+     [held_stays_usable_statement] does not say that they may be evaluated
+     when the result of the call is called with them. *)
   | Over_application _ _ _ return_to exn_to =>
     cont_held return_to ++ cont_held exn_to
   | Return_at _ return_to => cont_held return_to

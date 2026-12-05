@@ -869,6 +869,9 @@ Definition prune_by_types (fuel : nat) (e : expr) : expr :=
 
 (* [program_refines] holds from every unit to what [prune_by_types] makes of
    it, with no premise. *)
+(* CR-someday mshinwell: [prune_by_types] has no statement of [keeps_scope]
+   (FlambdaValidatorEquivarianceSpec.v); the validation can run it under
+   [guard_scope] (FlambdaGuardScopeSpec.v). *)
 Definition prune_by_types_refines_statement : Prop :=
   ∀ (fuel : nat) (e : expr), program_refines e (prune_by_types fuel e).
 

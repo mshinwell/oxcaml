@@ -185,6 +185,10 @@ Definition heap_domain_permuted_statement : Prop :=
 
 (* What [worlds_observed_way_out_statement] concludes of two worlds holds
    exactly when it holds of the two permuted by one permutation. *)
+(* CR-someday mshinwell: [observed_refines] and [worlds_observed] compare
+   locations by equality, and two runs may move the locations that they
+   allocate by different permutations. No statement decides whether a
+   permutation of locations applied to both sides keeps them. *)
 Definition way_out_permuted_statement : Prop :=
   ∀ (p : permutation) (w w' : exit_world),
     (exit_cont (permute_exit_world p w) = exit_cont (permute_exit_world p w')

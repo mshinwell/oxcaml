@@ -175,6 +175,8 @@ Definition concretion_names_pattern_match_statement : Prop :=
 (* For a scope that obeys [nominal] and lists of distinct bound names,
    [equal_abstraction] is the equality of the papers: the lists have one
    length and the concretions at the same fresh list are equal. *)
+(* CR-someday mshinwell: [equal_abstraction] has its freshness form only
+   for one name and for a list of names. *)
 Definition equal_abstraction_names_fresh_statement : Prop :=
   ∀ (T : Type) (NT : contains_names T)
     (a a' : name_abstraction (list positive) T),

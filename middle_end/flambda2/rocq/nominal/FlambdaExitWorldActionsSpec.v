@@ -165,6 +165,8 @@ Definition exits_world_permuted_statement : Prop :=
       ∧ exits_world (permute_state p s) (permute_exit_world p' w).
 
 (* One permutation, applied to both worlds, keeps [same_exit]. *)
+(* CR-someday mshinwell: [refines_world] has no statement, in this file,
+   for a permutation of locations applied to the source and the target. *)
 Definition same_exit_permuted_statement : Prop :=
   ∀ (p : permutation) (w w' : exit_world),
     same_exit w w' ->

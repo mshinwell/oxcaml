@@ -480,6 +480,9 @@ with code_statics_in_scope (syms : list symbol) (ids : list code_id)
 (* Row 4 of well-formedness: every symbol that the unit mentions is one
    that it imports or is in scope where it is mentioned, and every code
    id that it mentions is in scope there, bound or declared deleted. *)
+(* CR-someday mshinwell: [statics_in_scope] can reject a classic-mode unit
+   when closure conversion binds a block before a symbol used in its fields.
+   Simplify does not run in that mode. *)
 Definition statics_in_scope (imports : list symbol) (e : expr) : bool :=
   expr_statics_in_scope imports [] e.
 

@@ -355,7 +355,9 @@ types, inside a join of environments". I do not change that file.
   transcription has as `None`). The example of the two mutable
   blocks was not compared
   as it is written (`Heap` and `Local`): `Heap` and `Heap_or_local`
-  were compared in its place.
+  were compared in its place. The examples `example_join_no_type_statement`,
+  `example_join_two_kinds_statement` and `example_join_bound_reached_statement`
+  are not run in the compiler.
   T7 has since run the join of the model itself (`model_join`,
   extracted, with the compiler's choices) on the inputs of the
   examples beside the compiler's n-way join, both through the whole

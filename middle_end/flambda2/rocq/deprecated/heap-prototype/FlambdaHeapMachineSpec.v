@@ -333,8 +333,7 @@ Definition is_let_prim (e : expr) : bool :=
 Definition heap_step_agrees_statement : Prop :=
   ∀ s : heap_state,
     (* CR-someday mshinwell: The premise on [is_let_prim] leaves out the
-       steps of a [Let] of a primitive, which FlambdaSemanticsSpec.step
-       runs too. *)
+       steps of a [Let] of a primitive, which [step] runs too. *)
     is_let_prim (hs_expr s) = false ->
     match heap_step s, step (forget_heap s) with
     | Heap_step s', Step t => forget_heap s' = t ∧ hs_heap s' = hs_heap s
@@ -476,6 +475,10 @@ Inductive value_step (R : value -> value -> Prop) : value -> value -> Prop :=
     poison_refines = true ->
     kind_of_value v' = kind ->
     value_step R (Value_const (Poison kind)) v'
+  (* CR-someday mshinwell: [Step_partial_application] relates a partial
+     application only to a partial application, not to the closure of a
+     wrapper that Simplify makes of a partial application of a known
+     function. *)
   | Step_partial_application (callee callee' : value)
       (args args' : list value) (args_arity : arity) :
     R callee callee' ->

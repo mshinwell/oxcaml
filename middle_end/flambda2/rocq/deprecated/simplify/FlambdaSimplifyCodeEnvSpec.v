@@ -190,7 +190,7 @@ Definition let_static_code_typed_statement : Prop :=
     = Some tenv_code ->
     (* CR-someday mshinwell: The premises [binds_statics] leave out code whose
        body binds something static. A call that enters such code is
-       undefined (FlambdaCallSpec.call_code). *)
+       undefined ([call_code]). *)
     binds_statics code_body = false ->
     binds_statics code_body' = false ->
     expr_refines_under tenv_code code_body code_body' ->

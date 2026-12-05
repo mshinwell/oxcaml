@@ -345,7 +345,9 @@ Definition unit_arities (unit_return unit_exn : continuation) : arity_env :=
    about kinds. *)
 
 (* A unit is well-kinded when its term is, with no variable in scope and
-   its return and exception continuations each taking one [Value]. *)
+   its return and exception continuations each taking one [Value]. No
+   statement of the tree shows that the units that closure conversion
+   builds pass this check. *)
 Definition well_kinded_unit (unit_return unit_exn : continuation) (e : expr)
     : bool :=
   well_kinded [] (unit_arities unit_return unit_exn) e.
@@ -607,6 +609,12 @@ Definition wrong_kinds_of_arguments (ac : apply_cont) (vars : env)
    the set has functions; it applies a handler to the wrong number of
    arguments, or to values of other kinds than its parameters; or it is a
    [Switch] on a value that is not of kind naked immediate. *)
+(* CR-someday mshinwell: [kind_fault] leaves out states that have no step
+   and can be well-kinded: a call of a non-closure, of missing code, of
+   code other than named, or at other arities. It also leaves out
+   undefined primitives and projections, a [Switch] on poison or without
+   a matching arm, and static bindings repeated or in called code or
+   recursive handlers. *)
 Definition kind_fault (s : state) : bool :=
   existsb (unbound (state_vars s)) (simples_read (state_expr s))
   || match state_expr s with
@@ -673,6 +681,9 @@ Definition call_at_wrong_kinds_undefined_statement : Prop :=
 (* The step that binds a variable binds it to a value of the kind of its
    binder, whatever the state. If a [Let] has a step, it binds a value of
    its kind. *)
+(* CR-someday mshinwell: The binding statements do not relate a
+   variable's value at a later use to the kind of its binder in scope
+   there. *)
 Definition let_binds_at_kind_statement : Prop :=
   ∀ (x : variable) (kind : flambda_kind) (d : named) (body : expr)
     (vars : env) (conts : cont_env) (statics : static_env) (hp : heap)
