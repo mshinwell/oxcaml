@@ -892,6 +892,8 @@ FLAMBDA2_TYPES := $(addprefix $(FLAMBDA2_DIR)/, \
   types/meet/FlambdaMeetWhereValuedProofs.v \
   types/meet/FlambdaMeetWhereValuedSpec.v \
   types/provers/FlambdaProvers.v \
+  types/provers/FlambdaProversBlockFieldProofs.v \
+  types/provers/FlambdaProversBlockFieldSpec.v \
   types/provers/FlambdaProversExamplesProofs.v \
   types/provers/FlambdaProversExamplesSpec.v \
   types/provers/FlambdaProversPoisonProofs.v \
@@ -901,6 +903,8 @@ FLAMBDA2_TYPES := $(addprefix $(FLAMBDA2_DIR)/, \
   types/provers/FlambdaProversRenameSpec.v \
   types/provers/FlambdaProversSpec.v \
   types/provers/FlambdaReify.v \
+  types/provers/FlambdaReifyBlockProofs.v \
+  types/provers/FlambdaReifyBlockSpec.v \
   types/provers/FlambdaReifyProofs.v \
   types/provers/FlambdaReifySpec.v \
   deprecated/simplify/FlambdaSimplifyApplyProofs.v \
