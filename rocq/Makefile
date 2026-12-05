@@ -1046,6 +1046,8 @@ FLAMBDA2_TYPES := $(addprefix $(FLAMBDA2_DIR)/, \
   types/env/FlambdaTypingEnvObservationsBoundSpec.v \
   types/env/FlambdaTypingEnvObservationsKeptProofs.v \
   types/env/FlambdaTypingEnvObservationsKeptSpec.v \
+  types/join/FlambdaTypingEnvObservationsNotDeterminedProofs.v \
+  types/join/FlambdaTypingEnvObservationsNotDeterminedSpec.v \
   types/env/FlambdaTypingEnvObservationsProofs.v \
   types/env/FlambdaTypingEnvObservationsSpec.v \
   types/env/FlambdaTypingEnvObservationsTermLookupProofs.v \
