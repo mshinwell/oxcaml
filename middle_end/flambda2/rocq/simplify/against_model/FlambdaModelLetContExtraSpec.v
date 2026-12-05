@@ -203,6 +203,11 @@ Definition extra_at_fail_any_statement : Prop :=
    under [tenv] in range with closed static code at which the handler accepts
    the values of the arguments, that [extra_args] have values that may be
    passed for that exit. *)
+(* CR-someday mshinwell: [apply_cont_extra_at_statement] and
+   [apply_cont_extra_among_statement] rebuild an application of the continuation
+   only as an [Apply_cont] with its extra arguments, so they leave out an
+   application that is rebuilt as something else, such as one whose extra
+   arguments are invalid. *)
 Definition apply_cont_extra_at_statement : Prop :=
   ∀ (good : Typing_env.t -> static_env -> env -> Prop) (tenv : Typing_env.t)
     (after : answers) (metadata : handler_metadata)
@@ -265,6 +270,11 @@ Definition exits_admit_extra
    rebuilt handler has, at their places, the parameters that the mask keeps
    and the extra parameters. The handler is rebuilt under [target], which
    the exits of the body by [k] allow ([exits_admit_extra]). *)
+(* CR-someday mshinwell: [at_places] interleaves the parameters kept by
+   [keep_all_or] with the extra parameters without reordering either list.
+   [let_cont_extra_rebuilt_statement] leaves out other orders;
+   [handlers_rebuilt_extra] imposes the same restriction on each recursive
+   handler that has a target environment. *)
 Definition let_cont_extra_rebuilt_statement : Prop :=
   ∀ (good good' : Typing_env.t -> static_env -> env -> Prop)
     (tenv target : Typing_env.t) (after : answers) (k : continuation)

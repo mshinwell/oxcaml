@@ -88,6 +88,10 @@ Definition kind_only_reads (X : expr_readings) (ks : KS)
 (* An arity [a] has [a_m] as a reading parameter by parameter, by the kinds
    of its components only, wherever [unarize_per_parameter] returns from a
    state of [St] after [s] that holds [a] ([later_ok]). *)
+(* CR-someday mshinwell: [arity_reads_kinds] leaves out a call if
+   [unarize_per_parameter] returns a component for which [subkind_of] gives no
+   reading at the return state, as intended for subkinds absent from the model
+   (the CR at [arity_reads], SimplifyExprReadingsSpec.v). *)
 Definition arity_reads_kinds (St : states)
     (Xs : ocaml_state -> expr_readings) (s : ocaml_state) (a : CArity)
     (a_m : FlambdaModel.arity) : Prop :=

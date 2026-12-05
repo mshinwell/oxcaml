@@ -132,7 +132,7 @@ Definition de_with_code_age_reads_statement : Prop :=
       ok St s ->
       held St s (car, denv) ->
       run (DEd.with_code_age_relation car denv) n s = Returned denv' s' ->
-      (* CR-someday mshinwell: This premise may fail for a reading that
+      (* CR-someday mshinwell: [code_age_reads_at] may fail for a reading that
          carries the code age relation of the typing environment, which the
          model's environment has and its meet of code identifiers uses
          ([meet_code_id], FlambdaMeet.v). *)
@@ -154,9 +154,9 @@ Definition de_bump_scope_reads_statement : Prop :=
       ok St s ->
       held St s denv ->
       run (DEd.bump_current_level_scope denv) n s = Returned denv' s' ->
-      (* CR-someday mshinwell: This premise may fail for a reading that
-         carries the scopes of the levels of the typing environment, which
-         the model's environment has ([Typing_env.current_level],
+      (* CR-someday mshinwell: [bump_scope_reads_at] may fail for a reading that
+         carries the scopes of the levels of the typing environment, which the
+         model's environment has ([Typing_env.current_level],
          FlambdaTypingEnv.v). *)
       bump_scope_reads_at Rs (port_de_te Xs s denv) n s ->
       forall tenv : Typing_env.t,

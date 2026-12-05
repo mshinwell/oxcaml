@@ -1157,8 +1157,9 @@ Definition unary_answer (R : readings) (prim : P.unary_primitive)
            FlambdaPrimitiveModel.Tagged_int63_as_unboxed_int64)
       \/ computed_type_not_read term r
       \/ invalid_not_shown r
-    (* CR-someday mshinwell: A lemma of the model is missing: that the
-       value has the type of any tagged immediate. *)
+    (* CR-someday mshinwell: [Unboxed_int64_as_tagged_int63] needs a lemma of
+       the model that is missing: that the value has the type of any tagged
+       immediate. *)
     | P.Reinterpret_64_bit_word.Unboxed_int64_as_tagged_int63 =>
       not_covered Model_lemma_missing
     (* CR-someday mshinwell: The model has neither reinterpretation
@@ -1179,8 +1180,8 @@ Definition unary_answer (R : readings) (prim : P.unary_primitive)
   | P.Project_function_slot _ _ | P.Project_value_slot _ _
   | P.Unbox_number _ | P.Untag_immediate | P.Array_length _ | P.Is_null =>
     not_covered Through_the_meet
-  (* CR-someday mshinwell: A lemma of the model is missing: that the value
-     has the type of the two booleans. *)
+  (* CR-someday mshinwell: [Boolean_not] needs a lemma of the model that is
+     missing: that the value has the type of the two booleans. *)
   | P.Boolean_not => not_covered Model_lemma_missing
   (* CR-someday mshinwell: The model's machine has no region, and with
      [ghost] true there is no term of the model. *)

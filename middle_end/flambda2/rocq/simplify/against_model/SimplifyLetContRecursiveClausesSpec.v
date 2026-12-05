@@ -295,11 +295,10 @@ Definition rec_end_asks (St : states) (Rs : ocaml_state -> readings)
          = true
       /\ forall outers : list (Typing_env.t * env),
            outers_known tenv outers ->
-           (* CR-someday mshinwell: The clause leaves out a run in which an
+           (* CR-someday mshinwell: [entries_admit] leaves out a run in which an
               entry into a handler of the group does not start it under the
-              environment of its turn, or enters a handler that has no turn
-              ([entries_admit]). FlambdaModelEntriesSpec.v holds the
-              statements for the entries. *)
+              environment of its turn, or enters a handler that has no turn.
+              FlambdaModelEntriesSpec.v holds the statements for the entries. *)
            entries_admit (within_all good outers) tenv (target_after hist)
              (handlers_after hist (ro_handlers o)) body'').
 
@@ -434,8 +433,8 @@ Definition rec_after_body_asks (St : states) (Rs : ocaml_state -> readings)
     stays St vb s0 ->
     down_post_at St Rs Xs Ss Wks good uses_of kept (rec_body_world tenv o) vb
       dacc_b s0 dacc0 se0 body'' ->
-    (* CR-someday mshinwell: The clause leaves out a run in which the
-       accumulator given to the body's callback is lifting a continuation
+    (* CR-someday mshinwell: [not_lifting_out_at] leaves out a run in which
+       the accumulator given to the body's callback is lifting a continuation
        out. *)
     not_lifting_out_at dacc0 n s0
     /\ forall (g : fuel) (dacc_c : DAt) (consts_b : LCSt) (cue_b : CUEt)
@@ -504,8 +503,9 @@ Definition let_cont_rec_asks_clause (St : states)
             d
             = Simplify.decl.Flambda.Let_cont
                 (Simplify.decl.Flambda.Recursive handlers) ->
-            (* CR-someday mshinwell: The clause leaves out a run in which
-               the replay returns an answer other than [Still_recording]. *)
+            (* CR-someday mshinwell: [still_recording_at] leaves out a run in
+               which the replay returns an answer other than
+               [Still_recording]. *)
             still_recording_at dacc handlers n s1
             /\ forall (ip : BPs) (body : FlE) (chs : ORHs) (dacc1 : DAt)
                  (plc : LCSt) (cbl : bool) (dj denv_b : DEt) (rh : RHx.t)

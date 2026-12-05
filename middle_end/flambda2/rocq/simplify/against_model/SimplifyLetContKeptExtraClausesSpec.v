@@ -176,6 +176,11 @@ Definition kept_extra_after_body_asks (St : states)
     stays St (bt_t26 tr) s0 ->
     down_post_at St Rs Xs Ss Wks good uses_of kept (body_world tenv o)
       (bt_t26 tr) (bt_dacc_body tr) s0 dacc0 se0 body'' ->
+    (* CR-someday mshinwell: [not_lifting_at], [uses_recorded_at],
+       [sort_normal_at] and [not_single_inlinable_at] leave out the runs in
+       which Simplify is lifting out of a continuation, the lookup of the uses
+       returns [None], the sort is not [Normal_or_exn], or the join reports a
+       single inlinable use. *)
     not_lifting_at n dacc0 s0
     /\ uses_recorded_at tr n dacc0 se0 s0
     /\ sort_normal_at tr n dacc0 se0 s0
@@ -222,6 +227,9 @@ Definition let_cont_kept_extra_asks_clause (St : states)
     (A : asks_type) (s : ocaml_state) (dacc : DAt) (tenv : Typing_env.t)
     (metadata_of : Kc -> handler_metadata) (expr : FlE) (k_m : continuation)
     (h_m : continuation_handler) (body_m : FlambdaModel.expr) : Prop :=
+  (* CR-someday mshinwell: The conjunct on [uses_of] leaves out the outer calls
+     at which [uses_of] gives a continuation held at [s] a list of uses that is
+     not empty. *)
   (forall (k : Kc) (us : uses_type),
      held St s k -> uses_of s dacc k us -> us = [])
   /\ later_ok St s expr (Simplify.decl.Flambda.Expr.descr expr)
@@ -232,6 +240,8 @@ Definition let_cont_kept_extra_asks_clause (St : states)
             = Simplify.decl.Flambda.Let_cont
                 (lc_term handler occurrences traps can_be_lifted) ->
             let c := {| en_s := s; en_dacc := dacc; en_dtu := down_to_up |} in
+            (* CR-someday mshinwell: [still_recording_from] leaves out the runs
+               in which the replay answers [Replayed]. *)
             still_recording_from St c n s1
               (lc_term handler occurrences traps can_be_lifted)
             /\ forall tr : body_trace,

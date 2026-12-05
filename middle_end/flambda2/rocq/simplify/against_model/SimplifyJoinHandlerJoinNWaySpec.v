@@ -120,12 +120,12 @@ Definition join_side_n_way (R : readings) (X : expr_readings)
        (Simplify.decl.Downwards_env.define_parameters false denv2
           params')
        (fun denv3 =>
-          (* CR-someday mshinwell: This conjunct leaves out the runs in which
+          (* CR-someday mshinwell: [extra_args_ok] leaves out the runs in which
              the extra arguments of some use are invalid. *)
           extra_args_ok extra use_envs
-          (* CR-someday mshinwell: This conjunct leaves out the runs in which
-             the join of the equations of common subexpressions answers some
-             equations. *)
+          (* CR-someday mshinwell: [cse_join_nothing] leaves out the runs in
+             which the join of the equations of common subexpressions answers
+             some equations. *)
           /\ cse_join_nothing X denv3 use_envs params'
           /\ at_the_join_call cut_after denv3 params' lifted extra
                (join_call_answers_with_analysis an_reads R X denv3 use_envs
@@ -135,8 +135,8 @@ Definition join_side_n_way (R : readings) (X : expr_readings)
                        env_reads R (denv_typing_env X denv3) source ->
                        use_envs_read R X use_envs use_ms ->
                        joined source use_ms target analysis_m))
-          (* CR-someday mshinwell: This conjunct leaves out the runs in which
-             the analysis that the join answers creates a variable at the
+          (* CR-someday mshinwell: [no_variable_created] leaves out the runs in
+             which the analysis that the join answers creates a variable at the
              join. *)
           /\ at_the_join_call cut_after denv3 params' lifted extra
                (no_variable_created X denv3 use_envs)).
@@ -175,9 +175,10 @@ Definition handler_asks_n_way (R : readings) (X : expr_readings)
               (Simplify.decl.Downwards_env.add_lifted_constant_state None
                  denv1 lifted)
               (fun denv2 =>
-                 (* CR-someday mshinwell: This conjunct leaves out the runs
-                    in which the addition of the lifted constants loses a
-                    reading of the typing environment. *)
+                 (* CR-someday mshinwell: The conjunct on [env_reads] after
+                    [add_lifted_constant_state] leaves out the runs in which the
+                    addition of the lifted constants loses a reading of the
+                    typing environment. *)
                  (forall tenv : Typing_env.t,
                     env_reads R (denv_typing_env X denv1) tenv ->
                     env_reads R (denv_typing_env X denv2) tenv)

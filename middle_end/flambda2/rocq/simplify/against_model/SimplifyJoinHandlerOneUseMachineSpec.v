@@ -349,14 +349,14 @@ Section HandlerOneUse.
        holds the use, any return of the kind getter must be inlinable,
        not just its return in this handler call. *)
     /\ guse_inlinable_from use s
-    (* CR-someday mshinwell: This conjunct leaves out the runs in which the
-       continuation has extra parameters: [g_definitions_of_no_param] and
-       [g_extra_args_of_no_param] speak only of no parameter. *)
+    (* CR-someday mshinwell: [gno_extra_params_from] leaves out the runs in
+       which the continuation has extra parameters: [g_definitions_of_no_param]
+       and [g_extra_args_of_no_param] speak only of no parameter. *)
     /\ gno_extra_params_from extra s
-    (* CR-someday mshinwell: This conjunct leaves out the runs in which
-       adding the constants lifted after the fork loses a reading of the
-       typing environment; SimplifyJoinHandlerOneUseSpec.v lists this case
-       as not covered. *)
+    (* CR-someday mshinwell: [gone_use_asks_calls] leaves out the runs in which
+       adding the constants lifted after the fork loses a reading of the typing
+       environment; SimplifyJoinHandlerOneUseSpec.v lists this case as not
+       covered. *)
     /\ gone_use_asks_calls replay params' use lifted s.
 
   (* ====================================================================== *)

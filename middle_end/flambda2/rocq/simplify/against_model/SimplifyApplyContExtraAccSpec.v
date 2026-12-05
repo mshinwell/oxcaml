@@ -112,11 +112,12 @@ Definition rebuild_apply_cont_extra_lets_acc_statement : Prop :=
       (Q : Simplify.decl.Rebuilt_expr.t * Simplify.decl.Upwards_acc.t
            -> Prop),
       apply_cont_described R X tenv ac_m ac args ->
-      (* CR-someday mshinwell: The next six premises leave out an [Apply_cont]
-         with a trap action, a specialised use, a shortcut, a parameter or
-         extra parameter used as an invariant, extra arguments recorded as
-         Invalid for the use, an unused extra argument bound by a [Let], and
-         a new binding with named arguments. *)
+      (* CR-someday mshinwell: [ac_trap_action], [specialised_to],
+         [shortcut_of], [rewrite_of], [rewrite_reads_extra] and [use_extra_lets]
+         leave out an [Apply_cont] with a trap action, a specialised use, a
+         shortcut, a parameter or extra parameter used as an invariant, extra
+         arguments recorded as Invalid for the use, an unused extra argument
+         bound by a [Let], or a new binding with named arguments. *)
       FlambdaModel.ac_trap_action ac_m = None ->
       specialised_to X U uacc (fst (fst (ac_parts X ac))) id = None ->
       shortcut_of X uacc (fst (fst (ac_parts X ac))) = None ->
@@ -193,10 +194,12 @@ Definition rebuild_apply_cont_extra_unreachable_acc_statement : Prop :=
       (Q : Simplify.decl.Rebuilt_expr.t * Simplify.decl.Upwards_acc.t
            -> Prop),
       apply_cont_described R X tenv ac_m ac args ->
-      (* CR-someday mshinwell: The next six premises leave out an [Apply_cont]
-         with a trap action, a specialised use, a shortcut, a parameter or
-         extra parameter used as an invariant, and extra arguments that are
-         recorded as Invalid for the use or are not already in scope. *)
+      (* CR-someday mshinwell: [ac_trap_action], [specialised_to],
+         [shortcut_of], [rewrite_of], [rewrite_reads_extra] and [use_extras]
+         leave out an [Apply_cont] with a trap action, a specialised use, a
+         shortcut, a parameter or extra parameter used as an invariant, or extra
+         arguments that are recorded as Invalid for the use or are not already
+         in scope. *)
       FlambdaModel.ac_trap_action ac_m = None ->
       specialised_to X U uacc (fst (fst (ac_parts X ac))) id = None ->
       shortcut_of X uacc (fst (fst (ac_parts X ac))) = None ->

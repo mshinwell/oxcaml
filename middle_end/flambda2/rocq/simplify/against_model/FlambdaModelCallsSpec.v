@@ -290,9 +290,9 @@ Definition apply_rebuilt_as_statement : Prop :=
 (* ======================================================================== *)
 
 (* The call with two other continuations. *)
-(* CR-someday mshinwell: No rule of this file is for a call whose exception
-   continuation has gained extra arguments, as Simplify may give it on the
-   way up ([rebuild_apply]): [with_continuations] keeps [ap_exn_extra_args]. *)
+(* CR-someday mshinwell: [with_continuations] keeps [ap_exn_extra_args], and no
+   rule of this file is for a call whose exception continuation has gained extra
+   arguments, as Simplify may give it on the way up ([rebuild_apply]). *)
 Definition with_continuations (ap : apply_expr) (k exn : continuation)
     : apply_expr :=
   Apply_expr (ap_callee ap) (ap_call_kind ap) (ap_args ap) k exn
@@ -573,11 +573,11 @@ Definition fresh_params_exist_statement : Prop :=
    FlambdaSimplifyApplySpec.apply_direct_proved_statement; that file's
    [callee_code_proved_statement] gives the premise from an answer of the
    prover, with [starts_satisfies_statement] (FlambdaModelExitsSpec.v). *)
-(* CR-someday mshinwell: No rule of this file is for a call whose kind is
-   changed otherwise than to [Direct] at the code of its callee. Simplify may
-   demote a direct call, forget a set of code ids, or promote an
-   unknown-arity call to known arity. In the model a known-arity call must be
-   full and its code id allowed. *)
+(* CR-someday mshinwell: [call_as_direct_statement], like every rule of this
+   file, is not for a call whose kind is changed otherwise than to [Direct] at
+   the code of its callee. Simplify may demote a direct call, forget a set of
+   code ids, or promote an unknown-arity call to known arity. In the model a
+   known-arity call must be full and its code id allowed. *)
 Definition call_as_direct_statement : Prop :=
   ∀ (good : Typing_env.t -> static_env -> env -> Prop) (tenv : Typing_env.t)
     (ap : apply_expr) (callee : simple) (c : code_id),

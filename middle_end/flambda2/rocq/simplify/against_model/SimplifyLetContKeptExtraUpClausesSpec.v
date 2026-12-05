@@ -279,6 +279,10 @@ Definition up_kept_extra_body_asks (St : states)
                  after)
               body_m)
            w se_b uacc_b2 x0 re_b uacc_e0 ->
+         (* CR-someday mshinwell: [let_cont_made_at] leaves out a body in which
+            the count of the continuation is zero, where the text keeps the body
+            alone, and a body that [leaves_handler_test] accepts, where the text
+            keeps the handler alone. *)
          let_cont_made_at cont re_b uacc_e0 p x0
          /\ forall (x : ocaml_state) (re_e : REt) (uacc_e : UAt),
               kept_end_station cont ch free_names2 cost no1 cm1 ue1 re_b
@@ -327,6 +331,12 @@ Definition up_kept_extra_handler_asks (St : states)
        entry_prefix_station cont at_unit_toplevel rewrite_ids is_cold0
          params epa re_h uacc_h m v' rewrite used handler3 is_cold cost ch
          free_names2 uacc5 uenv w20 ->
+       (* CR-someday mshinwell: [handler_stays_at] leaves out three kinds of
+          rebuilt handler: one that is one application of a continuation, one
+          that can be removed as invalid, and one for which
+          [find_unique_continuation_handler] answers a continuation (the CR in
+          [rebuild_let_cont_kept_calls_statement],
+          SimplifyLetContKeptRebuildCallsSpec.v). *)
        handler_stays_at used handler3 free_names2 uacc5 uenv m w20
        /\ forall (w : ocaml_state) (uacc_b2 : UAt),
             kept_entry_station cont used handler3 is_cold free_names2 uacc5

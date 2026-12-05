@@ -120,6 +120,8 @@ Definition good_meet_valued
     (valuation : FlambdaStateSpec.env),
     good tenv statics valuation ->
     FlambdaClosuresSpec.statics_valid statics
+    (* CR-someday mshinwell: [tags_of_blocks] leaves out the starts in which a
+       name under a [Get_tag] relation of the environment holds an immediate. *)
     /\ tags_of_blocks valuation tenv.
 
 (* [good] is kept from [tenv] to [tenv'] if [typing_env_kept] holds, the

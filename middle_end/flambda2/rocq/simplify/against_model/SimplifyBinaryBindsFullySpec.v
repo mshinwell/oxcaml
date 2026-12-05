@@ -96,9 +96,10 @@ Definition arith_tagged_binds_fully_statement : Prop :=
       kept_by_add_variable kept ->
       inputs_read R dacc term arg1 arg1_ty arg2 arg2_ty tenv
         (arith op arg1_m arg2_m) arg1_m ty1_m arg2_m ty2_m ->
-      (* CR-someday mshinwell: These premises exclude widths other than 64
-         bits. If the prover returns a known set for either argument type,
-         every number in the reading of that set must satisfy [fits]. *)
+      (* CR-someday mshinwell: [arith_tagged_binds_fully_statement] uses
+         [width_is_64] to exclude widths other than 64 bits. If the prover
+         returns a known set for either argument type, [answer_fits] requires
+         every number in the reading of that set to satisfy [fits]. *)
       width_is_64 dacc ->
       answer_fits R dacc arg1_ty ->
       answer_fits R dacc arg2_ty ->
@@ -144,9 +145,10 @@ Definition comp_tagged_binds_fully_statement : Prop :=
       kept_by_add_variable kept ->
       int_comp_inputs_read R dacc term behaviour arg1 arg1_ty arg2
         arg2_ty tenv arg1_m ty1_m arg2_m ty2_m ->
-      (* CR-someday mshinwell: These premises exclude widths other than 64
-         bits. If the prover returns a known set for either argument type,
-         every number in the reading of that set must satisfy [fits]. *)
+      (* CR-someday mshinwell: [comp_tagged_binds_fully_statement] uses
+         [width_is_64] to exclude widths other than 64 bits. If the prover
+         returns a known set for either argument type, [answer_fits] requires
+         every number in the reading of that set to satisfy [fits]. *)
       width_is_64 dacc ->
       answer_fits R dacc arg1_ty ->
       answer_fits R dacc arg2_ty ->

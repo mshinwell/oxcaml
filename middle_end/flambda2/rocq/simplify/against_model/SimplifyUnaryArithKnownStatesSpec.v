@@ -94,7 +94,7 @@ Definition known_answered_calls (St : states) {A : Type}
   later_ok St s0 dacc (DA.typing_env dacc)
     (fun _ te s1 =>
        later_ok St s1 (te, arg_ty) (prover te arg_ty)
-         (* CR-someday mshinwell: This premise leaves out the runs in which
+         (* CR-someday mshinwell: [is_known_result] leaves out the runs in which
             the prover answers [Need_meet] or [Invalid]. *)
          (fun _ answer _ => is_known_result answer)).
 
@@ -105,16 +105,16 @@ Definition known_start (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) (dacc : DA.t) (arg_ty : T.t)
     (x : Bound_var.t) (tenv : FlambdaTypingEnv.Typing_env.t)
     (s : ocaml_state) : Prop :=
-  (* CR-someday mshinwell: This premise leaves out the runs in which the
-     typing environment of the accumulator has no reading that is not
+  (* CR-someday mshinwell: The premise on [is_bottom] leaves out the runs in
+     which the typing environment of the accumulator has no reading that is not
      bottom. *)
   FlambdaTypingEnv.Typing_env.is_bottom tenv = false
-  (* CR-someday mshinwell: This premise leaves out the starts where the
-     accumulator already gives [x] a type. *)
+  (* CR-someday mshinwell: The premise on [type_of_variable] leaves out the
+     starts where the accumulator already gives [x] a type. *)
   /\ type_of_variable (Rs s) dacc x = None
-  (* CR-someday mshinwell: This premise leaves out the starts where the
-     typing environment of the accumulator does not have the reading [tenv]
-     at some later state with [ok] that holds [dacc]. *)
+  (* CR-someday mshinwell: The premise on [accumulator_typing_env] leaves out
+     the starts where the typing environment of the accumulator does not have
+     the reading [tenv] at some later state with [ok] that holds [dacc]. *)
   /\ (forall s' : ocaml_state,
         ok St s' -> stays St s s' -> held St s' dacc ->
         env_reads (Rs s') (accumulator_typing_env (Xs s') dacc) tenv)

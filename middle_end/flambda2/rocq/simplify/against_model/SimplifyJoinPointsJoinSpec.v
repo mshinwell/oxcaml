@@ -271,16 +271,16 @@ Definition join_points_join_statement : Prop :=
               Simplify.decl.Continuation_use_kind.t))
       (extra : Simplify.decl.Continuation_extra_params_and_args.t),
       no_extra_params J extra ->
-      (* CR-someday mshinwell: This premise leaves out the runs in which the
-         extra arguments of a use are Invalid, where [join] drops that use
-         from the join. *)
+      (* CR-someday mshinwell: [extra_args_ok] leaves out the runs in which the
+         extra arguments of a use are Invalid, where [join] drops that use from
+         the join. *)
       extra_args_ok extra use_envs ->
-      (* CR-someday mshinwell: This premise leaves out the runs in which an
-         equation of a common subexpression is propagated to the handler. *)
+      (* CR-someday mshinwell: [cse_join_nothing] leaves out the runs in which
+         an equation of a common subexpression is propagated to the handler. *)
       cse_join_nothing X denv use_envs params' ->
-      (* CR-someday mshinwell: This premise leaves out the runs in which the
-         join of typing environments answers an analysis, as the n-way and
-         the checked joins do (types/join_levels.ml lines 46 to 127). *)
+      (* CR-someday mshinwell: [join_answers] leaves out the runs in which the
+         join of typing environments answers an analysis, as the n-way and the
+         checked joins do (types/join_levels.ml lines 46 to 127). *)
       join_answers R X cut_after denv params' lifted use_envs extra shown ->
       if_returns
         (Simplify.Join_points.join cut_after denv params' lifted use_envs

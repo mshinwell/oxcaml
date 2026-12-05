@@ -102,8 +102,8 @@ Definition conv_correct_answer (R : readings) (term : Named.t)
     (arg : Simple.t) (x : Bound_var.t) (tenv : Typing_env.t) (d : named)
     (r : SPR.t) : Prop :=
   SimplifyUnaryPrimitivesSpec.result_correct R term x tenv d r
-  (* CR-someday mshinwell: Where the result is the argument, keeps the
-     primitive or is Invalid, these arms do not show [result_correct]
+  (* CR-someday mshinwell: [result_correct] is not shown by the arms where the
+     result is the argument, keeps the primitive or is Invalid
      ([argument_not_shown] and the next two, SimplifyUnaryKindsSpec.v). *)
   \/ SimplifyUnaryKindsSpec.argument_not_shown arg r
   \/ SimplifyUnaryKindsSpec.computed_type_not_read term r
@@ -117,8 +117,8 @@ Definition conv_cases_answer
     (r : SPR.t) : Prop :=
   (result_binds_states good good' R X x_m kind tenv d r
    /\ SimplifyResultBindsSpec.does_not_reify r)
-  (* CR-someday mshinwell: Where the result is the argument, keeps the
-     primitive or is Invalid, these arms do not show [result_binds_states]
+  (* CR-someday mshinwell: [result_binds_states] is not shown by the arms where
+     the result is the argument, keeps the primitive or is Invalid
      ([argument_not_shown] and the next two, SimplifyUnaryKindsSpec.v). *)
   \/ SimplifyUnaryKindsSpec.argument_not_shown arg r
   \/ SimplifyUnaryKindsSpec.computed_type_not_read term r

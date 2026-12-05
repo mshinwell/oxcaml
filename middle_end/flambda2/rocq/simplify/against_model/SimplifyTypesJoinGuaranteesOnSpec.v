@@ -135,6 +135,10 @@ Definition join_agrees_with_model_on_inputs
        exists (a : Simplify.decl.Flambda2_types.Join_analysis.t
                      rewrite_id)
          (analysis_m : Analysis.t rewrite_id) (target : Typing_env.t),
+         (* CR-someday mshinwell: [join_agrees_with_model_on_inputs] asks here
+            that the join answer an analysis, and so leaves out the calls at
+            which it answers none (the n-way and the checked joins answer one:
+            the CR at [join_answers], SimplifyJoinPointsJoinSpec.v). *)
          snd answer = Some a
          /\ env_reads R (fst answer) target
          /\ an_reads a analysis_m

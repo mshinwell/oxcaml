@@ -612,8 +612,8 @@ Definition simplify_let_cont_recursive_calls_statement : Prop :=
     (dtu : dtu_type) (n : nat) (s : ocaml_state) (out : SEt * DAt)
     (s' : ocaml_state),
     create_recursive_answers_constructor ->
-    (* CR-someday mshinwell: This premise leaves out the runs in which the
-       replay history of the body's environment answers [Replayed]. *)
+    (* CR-someday mshinwell: [still_recording_at] leaves out the runs in which
+       the replay history of the body's environment answers [Replayed]. *)
     still_recording_at dacc handlers n s ->
     run
       (LCx.simplify_let_cont (Simplify.Simplify_expr.simplify_expr f1)
@@ -631,9 +631,9 @@ Definition simplify_let_cont_recursive_calls_statement : Prop :=
          = Returned out s'
       /\ forall (dacc_ab : DAt) (se_b : SEt) (m : nat) (w0 : ocaml_state)
            (r1 : SEt * DAt) (t1 : ocaml_state),
-           (* CR-someday mshinwell: This premise leaves out the runs in which
-              the accumulator given to the callback of the body is lifting a
-              continuation out ([Lifting_out_of]). *)
+           (* CR-someday mshinwell: [not_lifting_out_at] leaves out the runs in
+              which the accumulator given to the callback of the body is lifting
+              a continuation out ([Lifting_out_of]). *)
            not_lifting_out_at dacc_ab m w0 ->
            run (cb1 dacc_ab se_b) m w0 = Returned r1 t1 ->
            exists (g : fuel) (dacc_c : DAt) (consts_b : LCSt) (cue_b : CUEt)
