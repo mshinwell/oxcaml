@@ -947,8 +947,14 @@ FLAMBDA2_TYPES := $(addprefix $(FLAMBDA2_DIR)/, \
   types/env/FlambdaTypingEnvExtension.v \
   types/env/FlambdaTypingEnvExtensionProofs.v \
   types/env/FlambdaTypingEnvExtensionSpec.v \
+  types/meet/FlambdaTypingEnvFitsProofs.v \
+  types/meet/FlambdaTypingEnvFitsRenameProofs.v \
+  types/meet/FlambdaTypingEnvFitsRenameSpec.v \
+  types/meet/FlambdaTypingEnvFitsSpec.v \
   types/env/FlambdaTypingEnvInvariantProofs.v \
   types/env/FlambdaTypingEnvInvariantSpec.v \
+  types/meet/FlambdaTypingEnvKeptProofs.v \
+  types/meet/FlambdaTypingEnvKeptSpec.v \
   types/env/FlambdaTypingEnvKindedProofs.v \
   types/env/FlambdaTypingEnvKindedSpec.v \
   types/env/FlambdaTypingEnvOperationsProofs.v \
