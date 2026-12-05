@@ -840,6 +840,10 @@ FLAMBDA2_TYPES := $(addprefix $(FLAMBDA2_DIR)/, \
   types/meet/FlambdaMeetDepthProofs.v \
   types/meet/FlambdaMeetDepthSpec.v \
   types/meet/FlambdaMeetEnv.v \
+  types/meet/FlambdaMeetEnvAliasStepProofs.v \
+  types/meet/FlambdaMeetEnvAliasStepSpec.v \
+  types/meet/FlambdaMeetEnvAliasToSymbolProofs.v \
+  types/meet/FlambdaMeetEnvAliasToSymbolSpec.v \
   types/meet/FlambdaMeetEnvProofs.v \
   types/meet/FlambdaMeetEnvSpec.v \
   types/meet/FlambdaMeetExamplesProofs.v \
