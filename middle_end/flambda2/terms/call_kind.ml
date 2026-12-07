@@ -24,6 +24,41 @@ module Function_call = struct
 
   let indirect_known_arity ~code_ids = Indirect_known_arity code_ids
 
+  (* The code ids are printed in an order of their names, not in the order of
+     [Code_id.Set], which follows the numbers of the code ids: by compilation
+     unit, then name, then linkage name, shorter first (two code ids of one name
+     differ in the stamp in their linkage names, and this keeps the order of the
+     stamps when they have different numbers of digits). The braces are those of
+     [Code_id.Set.print]. *)
+  let print_code_ids ppf code_ids =
+    let compare code_id1 code_id2 =
+      let c =
+        Compilation_unit.compare
+          (Code_id.get_compilation_unit code_id1)
+          (Code_id.get_compilation_unit code_id2)
+      in
+      if c <> 0
+      then c
+      else
+        let c =
+          String.compare (Code_id.name code_id1) (Code_id.name code_id2)
+        in
+        if c <> 0
+        then c
+        else
+          let name1 = Linkage_name.to_string (Code_id.linkage_name code_id1) in
+          let name2 = Linkage_name.to_string (Code_id.linkage_name code_id2) in
+          let c = Int.compare (String.length name1) (String.length name2) in
+          if c <> 0 then c else String.compare name1 name2
+    in
+    let elts ppf code_ids =
+      List.iter
+        (fun code_id -> fprintf ppf "@ %a" Code_id.print code_id)
+        code_ids
+    in
+    fprintf ppf "@[<1>{@[<1>%a@ @]}@]" elts
+      (List.sort compare (Code_id.Set.elements code_ids))
+
   let print ppf call =
     match call with
     | Direct code_id ->
@@ -31,7 +66,7 @@ module Function_call = struct
     | Indirect_unknown_arity -> fprintf ppf "Indirect_unknown_arity"
     | Indirect_known_arity code_ids ->
       fprintf ppf "@[<hov 1>(Indirect_known_arity@ %a)@]"
-        (Or_unknown.print Code_id.Set.print)
+        (Or_unknown.print print_code_ids)
         code_ids
 end
 
