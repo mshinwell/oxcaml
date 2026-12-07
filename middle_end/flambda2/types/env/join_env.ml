@@ -761,15 +761,38 @@ end = struct
       in
       { t with imported_variables }
 
+  (* The two folds below go by compilation unit then name stamp, not in the
+     order of the maps, which follows numbers derived from a hash: their user
+     defines the variables in the target environment in the order of the fold,
+     so that order becomes the order of their binding times. *)
+
   let fold_imported_variables f t acc =
     (* CR bclement: iterate in order consistent with the recorded binding
        times. *)
-    Variable_in_one_joined_env.Map.fold f t.imported_variables acc
+    List.fold_left
+      (fun acc ((var : Variable_in_one_joined_env.t), kind) -> f var kind acc)
+      acc
+      (List.sort
+         (fun ((var1 : Variable_in_one_joined_env.t), _)
+              ((var2 : Variable_in_one_joined_env.t), _) ->
+           compare_variables_by_unit_and_stamp
+             (var1 :> Variable.t)
+             (var2 :> Variable.t))
+         (Variable_in_one_joined_env.Map.bindings t.imported_variables))
 
   let fold_existential_variables f t acc =
     (* CR bclement: iterate in order consistent with the recorded binding
        times. *)
-    Variable_in_target_env.Map.fold f t.existential_variables acc
+    List.fold_left
+      (fun acc ((var : Variable_in_target_env.t), kind) -> f var kind acc)
+      acc
+      (List.sort
+         (fun ((var1 : Variable_in_target_env.t), _)
+              ((var2 : Variable_in_target_env.t), _) ->
+           compare_variables_by_unit_and_stamp
+             (var1 :> Variable.t)
+             (var2 :> Variable.t))
+         (Variable_in_target_env.Map.bindings t.existential_variables))
 end
 
 module Joined_envs : sig
