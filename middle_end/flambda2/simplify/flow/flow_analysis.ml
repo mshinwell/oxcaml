@@ -101,15 +101,28 @@ let analyze ?(speculative = false) ?print_name ~machine_width
           ~print:(Dominator_graph.Dot.print ~doms:aliases);
       (* control flow graph *)
       let control = Control_flow_graph.create ~dummy_toplevel_cont t in
-      let reference_analysis =
-        Mutable_unboxing.create ~machine_width ~dom:aliases ~dom_graph
-          ~source_info:t ~control_flow_graph:control
-          ~required_names:dead_variable_result.required_names
-          ~return_continuation ~exn_continuation
-      in
-      let pp_node = Mutable_unboxing.pp_node reference_analysis in
-      let reference_result, unboxed_blocks =
-        Mutable_unboxing.make_result reference_analysis
+      let pp_node, reference_result, unboxed_blocks =
+        if Flambda_features.mutable_unboxing ()
+        then
+          let reference_analysis =
+            Mutable_unboxing.create ~machine_width ~dom:aliases ~dom_graph
+              ~source_info:t ~control_flow_graph:control
+              ~required_names:dead_variable_result.required_names
+              ~return_continuation ~exn_continuation
+          in
+          let pp_node = Mutable_unboxing.pp_node reference_analysis in
+          let reference_result, unboxed_blocks =
+            Mutable_unboxing.make_result reference_analysis
+          in
+          pp_node, reference_result, unboxed_blocks
+        else
+          (* -no-flambda2-mutable-unboxing: no mutable block is unboxed. *)
+          ( (fun _ppf _cont -> ()),
+            { T.Mutable_unboxing_result.did_unbox_a_mutable_block = false;
+              additional_epa = Continuation.Map.empty;
+              let_rewrites = Named_rewrite_id.Map.empty
+            },
+            Simple.Set.empty )
       in
       let continuation_parameters =
         Control_flow_graph.compute_continuation_extra_args_for_aliases

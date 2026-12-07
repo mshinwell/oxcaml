@@ -682,6 +682,20 @@ let mk_no_flambda2_cse f =
       \     equation is recorded, found or joined%s (Flambda 2 only)"
       (format_not_default Flambda2.Default.cse) )
 
+let mk_flambda2_mutable_unboxing f =
+  ( "-flambda2-mutable-unboxing",
+    Arg.Unit f,
+    Printf.sprintf " Unbox mutable blocks that do not escape%s (Flambda 2 only)"
+      (format_default Flambda2.Default.mutable_unboxing) )
+
+let mk_no_flambda2_mutable_unboxing f =
+  ( "-no-flambda2-mutable-unboxing",
+    Arg.Unit f,
+    Printf.sprintf
+      " Do not unbox mutable blocks: a local reference that does not\n\
+      \     escape stays a block%s (Flambda 2 only)"
+      (format_not_default Flambda2.Default.mutable_unboxing) )
+
 let mk_flambda2_unbox_along_intra_function_control_flow f =
   ( "-flambda2-unbox-along-intra-function-control-flow",
     Arg.Unit f,
@@ -1553,6 +1567,8 @@ module type Oxcaml_options = sig
   val no_flambda2_match_in_match : unit -> unit
   val flambda2_cse : unit -> unit
   val no_flambda2_cse : unit -> unit
+  val flambda2_mutable_unboxing : unit -> unit
+  val no_flambda2_mutable_unboxing : unit -> unit
   val simplify_stubs : unit -> unit
   val no_simplify_stubs : unit -> unit
   val stubs_forward_inlining : unit -> unit
@@ -1782,6 +1798,8 @@ module Make_oxcaml_options (F : Oxcaml_options) = struct
       mk_no_flambda2_match_in_match F.no_flambda2_match_in_match;
       mk_flambda2_cse F.flambda2_cse;
       mk_no_flambda2_cse F.no_flambda2_cse;
+      mk_flambda2_mutable_unboxing F.flambda2_mutable_unboxing;
+      mk_no_flambda2_mutable_unboxing F.no_flambda2_mutable_unboxing;
       mk_simplify_stubs F.simplify_stubs;
       mk_no_simplify_stubs F.no_simplify_stubs;
       mk_stubs_forward_inlining F.stubs_forward_inlining;
@@ -2256,6 +2274,8 @@ module Oxcaml_options_impl = struct
   let no_flambda2_match_in_match = clear Flambda2.match_in_match
   let flambda2_cse = set Flambda2.cse
   let no_flambda2_cse = clear Flambda2.cse
+  let flambda2_mutable_unboxing = set Flambda2.mutable_unboxing
+  let no_flambda2_mutable_unboxing = clear Flambda2.mutable_unboxing
 
   let reaper_preserve_direct_calls s =
     match s with
@@ -2841,6 +2861,7 @@ module Extra_params = struct
         set_int Flambda2.Expert.max_function_simplify_run
     | "flambda2-match-in-match" -> set Flambda2.match_in_match
     | "flambda2-cse" -> set Flambda2.cse
+    | "flambda2-mutable-unboxing" -> set Flambda2.mutable_unboxing
     | "flambda2-expert-cont-lifting-budget" ->
         (match Compenv.check_int ppf name v with
         | Some i -> Flambda2.Expert.cont_lifting_budget := Oxcaml_flags.Set i

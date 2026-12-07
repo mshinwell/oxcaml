@@ -165,6 +165,8 @@ module type Oxcaml_options = sig
   val no_flambda2_match_in_match : unit -> unit
   val flambda2_cse : unit -> unit
   val no_flambda2_cse : unit -> unit
+  val flambda2_mutable_unboxing : unit -> unit
+  val no_flambda2_mutable_unboxing : unit -> unit
   val simplify_stubs : unit -> unit
   val no_simplify_stubs : unit -> unit
   val stubs_forward_inlining : unit -> unit

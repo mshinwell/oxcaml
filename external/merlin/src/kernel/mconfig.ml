@@ -814,6 +814,8 @@ let ocaml_ignored_flags =
     "-no-flambda2-match-in-match";
     "-flambda2-cse";
     "-no-flambda2-cse";
+    "-flambda2-mutable-unboxing";
+    "-no-flambda2-mutable-unboxing";
     "-frametables-in-rodata";
     "-no-frametables-in-rodata";
     "-no-flambda2-simplify-stubs";

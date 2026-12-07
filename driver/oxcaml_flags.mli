@@ -177,6 +177,7 @@ module Flambda2 : sig
     val kind_checks : bool
     val match_in_match : bool
     val cse : bool
+    val mutable_unboxing : bool
   end
 
   (* CR-someday lmaurer: We could eliminate most of the per-flag boilerplate using GADTs
@@ -202,6 +203,7 @@ module Flambda2 : sig
     kind_checks : bool;
     match_in_match : bool;
     cse : bool;
+    mutable_unboxing : bool;
   }
 
   val default_for_opt_level : opt_level or_default -> flags
@@ -226,6 +228,7 @@ module Flambda2 : sig
   val kind_checks : bool or_default ref
   val match_in_match : bool or_default ref
   val cse : bool or_default ref
+  val mutable_unboxing : bool or_default ref
 
   module Dump : sig
     type target = Nowhere | Main_dump_stream | File of Misc.filepath
