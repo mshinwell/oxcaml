@@ -1633,7 +1633,8 @@ let define_or_eliminate_variables_and_add_equations ~meet_expanded_head env
            derived from a hash. *)
         let canon_var =
           Variable_in_target_env.Set.fold
-            (fun alias best ->
+            (fun (alias : Variable_in_target_env.t)
+                 (best : Variable_in_target_env.t option) ->
               match best with
               | None -> Some alias
               | Some best_alias ->
@@ -1944,22 +1945,27 @@ module Analysis = struct
        unit, the order in which they were made), not in the order of
        [Variable_in_target_env.Map], which follows numbers derived from a
        hash. *)
+    let bindings =
+      List.sort
+        (fun ((var1 : Variable_in_target_env.t), _)
+             ((var2 : Variable_in_target_env.t), _) ->
+          compare_variables_by_unit_and_stamp
+            (var1 :> Variable.t)
+            (var2 :> Variable.t))
+        (Variable_in_target_env.Map.bindings
+           t.canonical_definitions_at_normal_mode)
+    in
     List.fold_left
-      (fun acc (var, (canonicals_in_joined_envs, kind)) ->
+      (fun acc
+           ((var : Variable_in_target_env.t), (canonicals_in_joined_envs, kind))
+         ->
         (f [@inlined hint])
           (Name.var (var :> Variable.t))
           { Simples_at_join.canonicals_in_joined_envs;
             external_ids = t.external_ids
           }
           kind acc)
-      init
-      (List.sort
-         (fun (var1, _) (var2, _) ->
-           compare_variables_by_unit_and_stamp
-             (var1 :> Variable.t)
-             (var2 :> Variable.t))
-         (Variable_in_target_env.Map.bindings
-            t.canonical_definitions_at_normal_mode))
+      init bindings
 end
 
 let cut_and_n_way_join ~n_way_join_type ~meet_expanded_head ~cut_after
