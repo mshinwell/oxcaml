@@ -1518,8 +1518,10 @@ and reduce_inverse_relations env naked_immediates inverse_relations :
     match
       TG.Relation.Map.fold
         (fun relation names env ->
-          Name.Set.fold
-            (fun name env ->
+          (* The names are taken in an order that does not depend on their
+             numbers (the order used to print them). *)
+          List.fold_left
+            (fun env name ->
               let add_equation ty =
                 match
                   ME.add_equation_strict env name ty ~meet_expanded_head
@@ -1555,7 +1557,8 @@ and reduce_inverse_relations env naked_immediates inverse_relations :
                 with
                 | Known shape -> add_equation shape
                 | Unknown -> env))
-            names env)
+            env
+            (List.sort TG.compare_names_for_printing (Name.Set.elements names)))
         inverse_relations env
     with
     | exception Bottom_result -> Bottom
