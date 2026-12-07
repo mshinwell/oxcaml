@@ -249,17 +249,24 @@ type ext =
         when_b : TEE.t
       }
 
+(* [Join_env.cut_and_n_way_join] can bring a variable of a joined environment
+   into its result under the variable's own name, so a variable that the
+   environment already binds is not defined again. *)
+let define_in_types env var kind =
+  if TE.mem (ME.current_typing_env env) (Name.var var)
+  then env
+  else
+    ME.add_definition env
+      (Bound_name.create_var
+         (Bound_var.create var Flambda_debug_uid.none
+            (* Variables with [Name_mode.in_types] do not exist at runtime, so
+               we do not equip them with a [Flambda_debug_uid.t]. See #3967. *)
+            Name_mode.in_types))
+      kind
+
 let add_defined_vars env level =
   TEL.fold_on_defined_vars
-    (fun var kind env ->
-      ME.add_definition env
-        (Bound_name.create_var
-           (Bound_var.create var Flambda_debug_uid.none
-              (* Variables with [Name_mode.in_types] do not exist at runtime, so
-                 we do not equip them with a [Flambda_debug_uid.t]. See
-                 #3967. *)
-              Name_mode.in_types))
-        kind)
+    (fun var kind env -> define_in_types env var kind)
     level env
 
 let[@inline] meet_disjunction ~meet_a ~meet_b ~bottom_a ~bottom_b
@@ -452,13 +459,7 @@ let[@inline] meet_row_like :
     (* The variables are defined by name stamp, not in the order of
        [Variable.Map], which follows numbers derived from a hash. *)
     List.fold_left
-      (fun env (var, kind) ->
-        ME.add_definition env
-          (Bound_name.create_var
-             (* Variables with [Name_mode.in_types] do not exist at runtime, so
-                we do not equip them with a [Flambda_debug_uid.t]. See #3967. *)
-             (Bound_var.create var Flambda_debug_uid.none Name_mode.in_types))
-          kind)
+      (fun env (var, kind) -> define_in_types env var kind)
       result_env
       (List.sort
          (fun (var1, _) (var2, _) ->

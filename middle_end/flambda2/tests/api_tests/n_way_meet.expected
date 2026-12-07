@@ -1,0 +1,8 @@
+Variable brought in by the join inside a meet:
+p/0N :
+  (Val!
+   (Variant
+    (blocks (alloc_mode Heap)
+     (known
+      {(tag_0 => (Known 2), ((Val (= join_var/3N)) (Val (= join_var/3N))))}))))
+join_var/3N : (Val! (Variant (tagged_imms ⊤)))
