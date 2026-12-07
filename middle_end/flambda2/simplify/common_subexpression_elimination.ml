@@ -331,7 +331,7 @@ let cut_cse_environment ({ by_scope; _ } as t) ~scope_at_fork =
   let _, _, levels = Scope.Map.split scope_at_fork by_scope in
   Scope.Map.fold
     (fun scope equations result ->
-      try EP.Map.disjoint_union equations result
+      try EP.Map.union_disjoint_domains equations result
       with Invalid_argument _ as exn ->
         Format.eprintf
           "cut_cse_environment failed:@ \n\
@@ -427,7 +427,7 @@ let join0 ~typing_env_at_fork ~cse_at_fork ~cse_at_each_use ~params
          round. *)
       not (EPA.is_empty extra_params')
     in
-    let cse = EP.Map.disjoint_union prev_cse cse' in
+    let cse = EP.Map.union_disjoint_domains prev_cse cse' in
     (* The order of cse arguments does not matter since only simples already in
        scope are used as extra arguments. *)
     let extra_params = EPA.concat ~outer:extra_params' ~inner:extra_params in

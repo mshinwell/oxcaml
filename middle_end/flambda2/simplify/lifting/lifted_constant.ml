@@ -270,7 +270,7 @@ let bound_static t =
 let types_of_symbols t =
   ListLabels.fold_left t.definitions ~init:Symbol.Map.empty
     ~f:(fun types_of_symbols definition ->
-      Symbol.Map.disjoint_union
+      Symbol.Map.union_disjoint_domains
         (Definition.types_of_symbols definition)
         types_of_symbols)
 

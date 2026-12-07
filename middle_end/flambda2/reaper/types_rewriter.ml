@@ -1422,7 +1422,7 @@ let rewrite_result_types context ~old_typing_env ~my_closure:func_my_closure
   in
   let new_vars, new_env_extension =
     TypesRewrite.rewrite_env_extension_with_extra_variables old_typing_env
-      (Variable.Map.disjoint_union params_patterns results_patterns)
+      (Variable.Map.union_disjoint_domains params_patterns results_patterns)
       env_extension
       (params_vars @ results_vars)
   in

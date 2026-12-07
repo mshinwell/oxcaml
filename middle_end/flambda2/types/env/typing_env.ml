@@ -1262,7 +1262,7 @@ end = struct
       Code_age_relation.union t1.code_age_relation t2.code_age_relation
     in
     let names_to_types =
-      Name.Map.disjoint_union t1.names_to_types t2.names_to_types
+      Name.Map.union_disjoint_domains t1.names_to_types t2.names_to_types
     in
     { defined_symbols_without_equations; code_age_relation; names_to_types }
 

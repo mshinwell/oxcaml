@@ -2261,22 +2261,24 @@ struct
       | Empty -> Format.pp_print_string ppf "()"
       | Non_empty t -> pp ppf t
 
-    let[@inline always] disjoint_union ?eq ?print t1 t2 =
+    let fail_on_common_key key =
+      Misc.fatal_errorf
+        "Patricia_tree.disjoint_union: key %a is in intersection" Key.print key
+
+    let[@inline always] disjoint_union ~eq ?print t1 t2 =
       ignore print;
+      (* Only a short cut: [eq] is reflexive, so the union below would give a
+         map equal to [t1]. *)
       if t1 == t2
       then t1
       else
-        let fail key =
-          Misc.fatal_errorf
-            "Patricia_tree.disjoint_union: key %a is in intersection" Key.print
-            key
-        in
         union
           (fun key datum1 datum2 ->
-            match eq with
-            | None -> fail key
-            | Some eq -> if eq datum1 datum2 then Some datum1 else fail key)
+            if eq datum1 datum2 then Some datum1 else fail_on_common_key key)
           t1 t2
+
+    let union_disjoint_domains t1 t2 =
+      union (fun key _datum1 _datum2 -> fail_on_common_key key) t1 t2
 
     let [@ocamlformat "disable"] print print_datum ppf t =
       if is_empty t then

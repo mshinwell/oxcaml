@@ -73,7 +73,7 @@ let replace_equation ({ equations } : t) name ty =
 let disjoint_union ({ equations = equations1 } : t)
     ({ equations = equations2 } : t) =
   TG.Env_extension.create
-    ~equations:(Name.Map.disjoint_union equations1 equations2)
+    ~equations:(Name.Map.union_disjoint_domains equations1 equations2)
 
 let ids_for_export = TG.Env_extension.ids_for_export
 

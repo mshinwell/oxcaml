@@ -498,7 +498,7 @@ let invariant ~binding_time_resolver ~binding_times_and_modes t =
           let aliases = Aliases_of_canonical_element.all aliases in
           if Name.Map.inter_domain_is_non_empty aliases all_aliases
           then Misc.fatal_errorf "Overlapping alias sets:@ %a" print t;
-          Name.Map.disjoint_union aliases all_aliases)
+          Name.Map.union_disjoint_domains aliases all_aliases)
         t.aliases_of_consts all_aliases_of_names
     in
     ()

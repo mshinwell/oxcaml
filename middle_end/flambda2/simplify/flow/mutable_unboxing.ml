@@ -520,7 +520,7 @@ module Fold_prims = struct
       let shifted_i2 =
         Numeric_types.Int.Map.map_keys (fun i -> i + max + 1) i2
       in
-      Numeric_types.Int.Map.disjoint_union i1 shifted_i2
+      Numeric_types.Int.Map.union_disjoint_domains i1 shifted_i2
 
   let compute_rewrites ~machine_width
       ~(blocks_to_unbox : block_to_unbox Simple.Map.t)

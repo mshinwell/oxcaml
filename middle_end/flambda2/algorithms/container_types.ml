@@ -45,12 +45,11 @@ module Make_map (T : Thing) (Set : Set_plus_stdlib with type elt = T.t) = struct
 
   let union_right_biased t1 t2 = union_total (fun _ _left right -> right) t1 t2
 
-  let disjoint_union ?eq ?print m1 m2 =
+  let disjoint_union ~eq ?print m1 m2 =
     ignore print;
     union
       (fun _id v1 v2 ->
-        let ok = match eq with None -> false | Some eq -> eq v1 v2 in
-        if not ok
+        if not (eq v1 v2)
         then
           (* let _err = match print with | None -> Format.asprintf
              "Map.disjoint_union %a" T.print id | Some print -> Format.asprintf
@@ -59,6 +58,9 @@ module Make_map (T : Thing) (Set : Set_plus_stdlib with type elt = T.t) = struct
           invalid_arg "disjoint_union"
         else Some v1)
       m1 m2
+
+  let union_disjoint_domains m1 m2 =
+    union (fun _id _v1 _v2 -> invalid_arg "union_disjoint_domains") m1 m2
 
   let map_keys f m = of_list (List.map (fun (k, v) -> f k, v) (bindings m))
 
