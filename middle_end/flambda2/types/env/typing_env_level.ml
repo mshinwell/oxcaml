@@ -88,11 +88,18 @@ let [@ocamlformat "disable"] print ppf
 let fold_on_defined_vars f t init =
   Binding_time.Map.fold
     (fun _bt vars acc ->
-      Variable.Set.fold
-        (fun var acc ->
+      (* The variables that share a binding time are taken by name stamp, not in
+         the order of [Variable.Set], which follows numbers derived from a hash;
+         they are then given binding times in this order. *)
+      List.fold_left
+        (fun acc var ->
           let kind = Variable.Map.find var t.defined_vars in
           f var kind acc)
-        vars acc)
+        acc
+        (List.sort
+           (fun var1 var2 ->
+             Int.compare (Variable.name_stamp var1) (Variable.name_stamp var2))
+           (Variable.Set.elements vars)))
     t.binding_times init
 
 let empty =
