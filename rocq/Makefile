@@ -40,8 +40,9 @@
 # The extracted files are run through ocamlformat so that they satisfy the
 # repository's `make fmt` check like any other source under backend/ssa/.
 
-# The recipes of the dependencies and of review give their lists to the
-# programs in files that make itself writes, with its function $(file ...).
+# The recipes of the dependencies, of review and of assumptions give their
+# lists to the programs in files that make itself writes, with its function
+# $(file ...).
 # GNU make has that function from its version 4.0. A make without it would
 # write nothing, and the recipes would then read whatever file an earlier
 # run had left: so a make that does not say that it is GNU make 4.0 or
@@ -1399,18 +1400,30 @@ claims: $(SOURCES:.v=.vo)
 # checks) must depend only on axioms of the ledger's section "Flambda 2".
 # Print Assumptions names an axiom by the shortest name that is not
 # ambiguous, so one is taken to be listed if a listed name ends with it.
+#
+# The lists of the modules and of the Spec files are written to files and
+# read from them by the shell: given in the text of the commands they would
+# make one argument of /bin/sh longer than the system allows in a tree whose
+# path is long (see the dependencies, below). The files are in a directory
+# outside the tree: make creates it before the first command of the recipe
+# runs, and the recipe removes it.
 LEDGER := $(STDLIB_DIR)/TRUST-LEDGER.md
 FLAMBDA2_SPECS := $(patsubst %,OxCamlFlambda2:%,$(filter %Spec.v,$(FLAMBDA2))) \
   $(patsubst %,OxCamlFlambda2Types:%,$(filter %Spec.v,$(FLAMBDA2_TYPES)))
 
 assumptions: all
 	@printf '%s\n' '=== Global assumptions (including dependencies) ==='
+	$(eval ASSUMPTIONS_LISTS := $(shell mktemp -d))
+	$(file >$(ASSUMPTIONS_LISTS)/modules,$(MODULES))
+	$(file >$(ASSUMPTIONS_LISTS)/specs,$(FLAMBDA2_SPECS))
 	@set -eu; \
+	  lists=$(ASSUMPTIONS_LISTS); \
 	  ledger_dir=$$(mktemp -d); \
-	  trap 'rm -rf "$$ledger_dir"' 0; \
+	  trap 'status=$$?; rm -rf "$$ledger_dir"; \
+	    [ $$status = 0 ] || rm -rf "$$lists"' 0; \
 	  cd "$$ledger_dir"; \
-	  $(ROCQ) check -silent -o $(FLAGS) $(MODULES) > check 2>&1 \
-	    || { cat check; exit 1; }; \
+	  $(ROCQ) check -silent -o $(FLAGS) $$(cat "$$lists/modules") \
+	    > check 2>&1 || { cat check; exit 1; }; \
 	  cat check; \
 	  sed -n '/^\* Axioms:/,/^\* /p' check \
 	    | sed -n 's/^    \([^ ][^ ]*\)$$/\1/p' | LC_ALL=C sort -u > reported; \
@@ -1431,7 +1444,7 @@ assumptions: all
 	  [ ! -s unlisted ] && [ ! -s stale ] || exit 1; \
 	  echo "The $$(wc -l < reported | tr -d ' ') axioms reported are those of" \
 	    "the trust ledger."; \
-	  for entry in $(FLAMBDA2_SPECS); do \
+	  for entry in $$(cat "$$lists/specs"); do \
 	    lib=$${entry%%:*}; spec=$${entry#*:}; \
 	    module=$$(basename $$spec .v); proofs=$${module%Spec}Proofs; \
 	    for claim in $$(sed -n \
@@ -1465,11 +1478,12 @@ assumptions: all
 	  'Section hypotheses appear as arguments in these types.' \
 	  'This section includes proved theorems, not just assumptions.'
 	@set -eu; \
+	  lists=$(ASSUMPTIONS_LISTS); \
 	  audit_dir=$$(mktemp -d); \
-	  trap 'rm -rf "$$audit_dir"' 0; \
+	  trap 'rm -rf "$$audit_dir" "$$lists"' 0; \
 	  { printf '%s\n' 'Set Printing Width 78.' \
 	      'Set Printing Depth 1000000.'; \
-	    for module in $(MODULES); do \
+	    for module in $$(cat "$$lists/modules"); do \
 	      printf 'Require %s.\nPrint Namespace %s.\n' "$$module" "$$module"; \
 	    done; \
 	  } > "$$audit_dir/Assumptions.v"; \
