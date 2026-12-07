@@ -334,14 +334,15 @@ let make_decision0 dacc ~simplify_expr ~rebuild_expr ~function_type ~apply
   let rec_info = get_rec_info dacc ~function_type in
   let inlined = Apply.inlined apply in
   match inlined with
-  | _ when not (Flambda_features.inlining ()) ->
-    (* With -no-flambda2-inlining no call is inlined, whatever the attributes on
-       the call or on the callee (stubs and [@inline] functions included) and
-       whatever the unrolling state: this case comes first. *)
-    do_not_inline Inlining_disabled_by_flag
   | Never_inlined -> do_not_inline Never_inlined_attribute
   | Forward_inlined ->
     do_not_inline Forward_inlined_attribute_but_nothing_to_forward
+  | _ when not (Flambda_features.inlining ()) ->
+    (* With -no-flambda2-inlining no call is inlined, whatever the attributes on
+       the call or on the callee (stubs and [@inline] functions included) and
+       whatever the unrolling state: this case comes before all those that can
+       inline. *)
+    do_not_inline Inlining_disabled_by_flag
   | Default_inlined | Unroll _ | Always_inlined _ | Hint_inlined -> (
     match
       DE.find_code_metadata_exn (DA.denv dacc) (FT.code_id function_type)

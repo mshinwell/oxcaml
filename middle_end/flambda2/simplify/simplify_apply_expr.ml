@@ -222,7 +222,10 @@ let rebuild_apply
   after_rebuild expr uacc
 
 type inlining_decision =
-  | Do_not_inline of { erase_attribute : bool }
+  | Do_not_inline of
+      { attribute_if_ignored :
+          Call_site_inlining_decision_type.attribute_if_not_inlined
+      }
   | Inline of DA.t * Expr.t
 
 (* CR vlaviron: fetch [params_arity], [result_arity] and [result_types] from
@@ -236,7 +239,7 @@ let simplify_direct_full_application ~simplify_expr ~rebuild_expr dacc apply
     match function_type with
     | None ->
       (* No rec info available, prevent inlining to avoid problems *)
-      Do_not_inline { erase_attribute = false }
+      Do_not_inline { attribute_if_ignored = Keep_attribute }
     | Some function_type -> (
       let decision =
         Call_site_inlining_decision.make_decision dacc ~simplify_expr
@@ -257,8 +260,8 @@ let simplify_direct_full_application ~simplify_expr ~rebuild_expr dacc apply
           ~are_rebuilding_terms:(DA.are_rebuilding_terms dacc)
           ~apply ~inlined_forwarded_from decision;
       match Call_site_inlining_decision_type.can_inline decision with
-      | Do_not_inline { erase_attribute_if_ignored } ->
-        Do_not_inline { erase_attribute = erase_attribute_if_ignored }
+      | Do_not_inline { attribute_if_ignored } ->
+        Do_not_inline { attribute_if_ignored }
       | Inline { unroll_to; was_inline_always } ->
         let dacc =
           DA.map_denv dacc ~f:(DE.record_inlining_decision ~apply decision)
@@ -286,12 +289,14 @@ let simplify_direct_full_application ~simplify_expr ~rebuild_expr dacc apply
       down_to_up dacc simplified_body
     in
     simplify_expr dacc inlined ~down_to_up
-  | Do_not_inline { erase_attribute } -> (
+  | Do_not_inline { attribute_if_ignored } -> (
     let apply =
       let inlined : Inlined_attribute.t =
-        if erase_attribute
-        then Default_inlined
-        else
+        match attribute_if_ignored with
+        | Erase_attribute -> Default_inlined
+        | Erase_request_to_inline ->
+          Inlined_attribute.erase_request_to_inline (Apply.inlined apply)
+        | Keep_attribute ->
           Inlined_attribute.with_use_info (Apply.inlined apply)
             Unused_because_of_call_site_decision
       in

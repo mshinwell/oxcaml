@@ -403,14 +403,14 @@ module Inlining = struct
         let inlined_call = Apply_expr.inlined apply in
         let decision, res =
           match inlined_call with
+          | Never_inlined ->
+            ( Call_site_inlining_decision_type.Never_inlined_attribute,
+              Not_inlinable )
           | _ when not (Flambda_features.inlining ()) ->
             (* -no-flambda2-inlining: in classic mode too, no call is inlined,
                whatever the attributes. *)
             ( Call_site_inlining_decision_type.Inlining_disabled_by_flag,
               Not_inlinable_because_inlining_disabled_by_flag )
-          | Never_inlined ->
-            ( Call_site_inlining_decision_type.Never_inlined_attribute,
-              Not_inlinable )
           | Always_inlined _ | Hint_inlined ->
             Call_site_inlining_decision_type.Attribute_always, Inlinable code
           | Default_inlined | Forward_inlined | Unroll _ ->
@@ -2020,10 +2020,14 @@ let close_exact_or_unknown_apply acc env
           in
           Expr_with_acc.create_apply acc apply
         | Not_inlinable_because_inlining_disabled_by_flag ->
-          (* An [@inlined] attribute on this call is ignored because of
-             -no-flambda2-inlining: it is erased, so that the warning about
-             inlining attributes that were not used does not fire. *)
-          let apply = Apply.with_inlined_attribute apply Default_inlined in
+          (* An [@inlined] or [@unrolled] attribute on this call is ignored
+             because of -no-flambda2-inlining: it is erased, so that the warning
+             about inlining attributes that were not used does not fire. Any
+             other attribute is kept. *)
+          let apply =
+            Apply.with_inlined_attribute apply
+              (Inlined_attribute.erase_request_to_inline (Apply.inlined apply))
+          in
           Expr_with_acc.create_apply acc apply
         | Inlinable func_desc ->
           let acc = Acc.mark_continuation_as_untrackable continuation acc in
