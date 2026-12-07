@@ -157,8 +157,10 @@ let make_decisions ~continuation_arg_types denv params params_types :
 let make_decisions ~continuation_arg_types denv params params_types =
   if not (Flambda_features.unbox_along_intra_function_control_flow ())
   then
-    (* -no-flambda2-unbox-along-intra-function-control-flow: no parameter of a
-       continuation is unboxed. *)
+    (* -no-flambda2-unbox-along-intra-function-control-flow: this analysis
+       unboxes no parameter of a continuation. The unboxing of blocks by the
+       flow analysis (mutable_unboxing.ml) and the reaper's own unboxing do not
+       read this flag. *)
     denv, make_do_not_unbox_decisions params
   else
     Profile.record_call_with_counters ~accumulate:true
