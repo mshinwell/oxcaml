@@ -1,0 +1,28 @@
+let code f_0 deleted in
+let code loopify(never) size(27) newer_version_of(f_0)
+      f_0_1 (b : imm tagged, x : float boxed, y : float boxed)
+        my_closure &my_alloc_region my_depth
+        -> k * k1
+        : float boxed =
+  (let untagged = %untag_imm (b) in
+   switch untagged
+     | 0 -> k3
+     | 1 -> k4)
+    where k4 =
+      let prim = %unbox_num.`float` (x) in
+      let prim_1 = %bfloat_arith.add (prim, 0x1p+0) in
+      cont k2 (prim_1)
+    where k3 =
+      let prim = %unbox_num.`float` (y) in
+      let prim_1 = %bfloat_arith.add (prim, 0x1p+1) in
+      cont k2 (prim_1)
+    where k2 (unboxed_float : float) =
+      let prim = %bfloat_arith.mul (unboxed_float, 0x1.8p+1) in
+      let float_mul = %box_num.`float`.my_alloc_region (prim) in
+      cont k (float_mul)
+in
+let $camlUnbox_cont_params_flag_on__f_3 = closure f_0_1 @f &toplevel in
+let $camlUnbox_cont_params_flag_on =
+  Block 0 ($camlUnbox_cont_params_flag_on__f_3)
+in
+cont done ($camlUnbox_cont_params_flag_on)
