@@ -57,8 +57,7 @@ and code loopify(never) size(4) newer_version_of(`fn[tests8.ml:20,12--80]_1`)
         -> k * k1
         : [ 0 | 0 of val * val ] =
   apply direct(map_foo_0_1 &my_alloc_region) inlined(never)
-    ($camlTests8__map_foo_1 ~ depth do_not_inline -> do_not_inline
-     : _ -> [ 0 | 0 of val * val ])
+    ($camlTests8__map_foo_1 : _ -> [ 0 | 0 of val * val ])
       ($`camlTests8__fn[tests8.ml:20,49--61]_3`,
        $`camlTests8__fn[tests8.ml:20,62--77]_2`,
        0)
