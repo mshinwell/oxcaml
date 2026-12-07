@@ -246,7 +246,7 @@ Definition at_most_generative_effects (p : prim) : bool :=
 (* [Named.at_most_generative_effects], as [Simplify_let_expr] asks it:
    everything that is not a primitive passes. It is a premise of
    [unused_let_up_to_locations_statement]. [unused_let_statement]
-   (FlambdaNominalSpec.v), which compares exact heaps, asks instead that
+   (FlambdaUnusedBindingsSpec.v), which compares exact heaps, asks instead that
    [named_changes_heap] is false: an allocation leaves a cell in the heap
    of an exit. *)
 Definition named_at_most_generative_effects (d : named) : bool :=

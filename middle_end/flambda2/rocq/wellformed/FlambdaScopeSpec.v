@@ -28,7 +28,7 @@
 (* A condition of scope on states, which every step of a run keeps.
 
    This file is to be reviewed: [cont_in_scope] and [state_in_scope]
-   against [step] (FlambdaSemanticsSpec.v), [variables_read] against the
+   against [step] (FlambdaSemanticsStepSpec.v), [variables_read] against the
    evaluations that [step] makes, and the statements.
 
    A unit that passes [names_in_scope] and [code_closed]

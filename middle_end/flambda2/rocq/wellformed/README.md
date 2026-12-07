@@ -330,7 +330,7 @@ this machine does is not stated here, and nothing here proves it:
 - a unit starts with one handler installed, which stands for its
   exception continuation, and ends when it applies a continuation it
   does not bind.
-Everything else is the step of FlambdaSemanticsSpec.v.
+Everything else is the step of FlambdaSemanticsStepSpec.v.
 
 Choices, where the backend's code would be in no state that a term
 describes; none matters to a term that follows the discipline:

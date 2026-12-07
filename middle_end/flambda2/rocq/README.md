@@ -224,7 +224,7 @@ follow a discipline.
 
 **Renaming; commutes with renaming.** A renaming is a permutation of
 variables and one of continuations, each a list of swaps (`renaming`,
-`nominal/FlambdaNominalSpec.v`); `rename_expr` applies it to bound and free
+`nominal/FlambdaRenamingSpec.v`); `rename_expr` applies it to bound and free
 names alike, so it never captures. A rewrite commutes with renaming when the
 result for the renamed term is the result renamed (`rewrite_equivariant`).
 It commutes with renaming up to the names that it makes when, on a term

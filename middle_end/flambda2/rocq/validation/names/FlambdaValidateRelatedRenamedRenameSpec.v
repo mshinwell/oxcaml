@@ -28,7 +28,7 @@
 
 (* Renaming variables and continuations preserves the second check's answer.
 
-   A [renaming] (FlambdaNominalSpec.v) moves variables and continuations
+   A [renaming] (FlambdaRenamingSpec.v) moves variables and continuations
    only; a [static_renaming] (FlambdaStaticNamesSpec.v) moves symbols and
    code ids only. The statements say that [relabel_expr], the action of a
    [static_renaming] on a term, commutes with renaming and keeps scope, and

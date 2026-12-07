@@ -37,7 +37,7 @@
    an argument and the function that computes it are
    FlambdaSimplifyPrimitivesSpec.v; the provers and what their answers
    mean are FlambdaProvers.v and FlambdaProversSpec.v; what a call
-   does is FlambdaSemanticsSpec.v ([call_function]).
+   does is FlambdaSemanticsApplySpec.v ([call_function]).
 
    Where the environment knows the callee and every argument, the
    rewrite replaces them by their canonical elements: the representatives

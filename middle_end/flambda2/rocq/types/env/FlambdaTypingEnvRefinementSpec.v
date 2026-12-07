@@ -408,7 +408,7 @@ Definition let_cont_recursive_handler_refines_under_statement : Prop :=
    the second, [p] is replaced by the constant, and [x] is defined and
    made equal to it; in the body [x] is replaced by the constant. Removing
    the two [Let]s, then unused, is [unused_let_statement]
-   (FlambdaNominalSpec.v). *)
+   (FlambdaUnusedBindingsSpec.v). *)
 Definition example_constant_propagated_statement : Prop :=
   ∀ k : continuation,
     expr_refines

@@ -52,7 +52,7 @@ Import ListNotations.
 
 (* The rule: the term that binds [x] and then [y] and the term that binds
    [y] and then [x], with the same body, are equivalent modulo a renaming of
-   locations ([var_free_in_named] is in FlambdaNominalSpec.v). *)
+   locations ([var_free_in_named] is in FlambdaFreeNamesRelationsSpec.v). *)
 Definition lets_exchanged_statement : Prop :=
   ∀ (x : variable) (kind_x : flambda_kind) (defining_x : named)
     (y : variable) (kind_y : flambda_kind) (defining_y : named)

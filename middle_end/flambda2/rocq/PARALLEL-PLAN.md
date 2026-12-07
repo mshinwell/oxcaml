@@ -97,8 +97,9 @@ untrusted input; only its effect is verified).
 ## 3. Why naive parallelism fails here
 
 Almost every proof depends on three things: the type `expr`
-(`FlambdaTermLanguage.v`), the function `step` (`FlambdaSemanticsSpec.v`) and
-the type `state` (`FlambdaSemanticsStateSpec.v`). A change to any of them breaks
+(`FlambdaTermLanguage.v`), the function `step`
+(`FlambdaSemanticsStepSpec.v`) and the type `state`
+(`FlambdaSemanticsStateSpec.v`). A change to any of them breaks
 proofs in every file. Recent experience: adding one `if` to `step` for
 recursive continuations needed fixes in eleven files.
 
