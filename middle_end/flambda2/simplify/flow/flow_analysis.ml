@@ -64,7 +64,9 @@ let analyze ?(speculative = false) ?print_name ~machine_width
              map;
              extra = _;
              lifted_constants = _;
-             dummy_toplevel_cont
+             dummy_toplevel_cont;
+             definition_order;
+             next_definition_index = _
            } as t) =
         Flow_acc.normalize_acc ~specialization_map t
       in
@@ -139,7 +141,8 @@ let analyze ?(speculative = false) ?print_name ~machine_width
               { dead_variable_result with
                 required_names = required_names_after_ref_reference_analysis
               };
-            aliases_result = { aliases_kind; continuation_parameters };
+            aliases_result =
+              { aliases_kind; continuation_parameters; definition_order };
             mutable_unboxing_result = reference_result
           }
       in

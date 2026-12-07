@@ -270,7 +270,8 @@ let decide_param_usage_recursive ~required_names ~invariant_set ~removed_aliased
   else Unused
 
 let extra_params_for_continuation_param_aliases cont uacc rewrite_ids =
-  let Flow_types.Alias_result.{ continuation_parameters; aliases_kind; _ } =
+  let Flow_types.Alias_result.
+        { continuation_parameters; aliases_kind; definition_order } =
     UA.continuation_param_aliases uacc
   in
   let required_extra_args =
@@ -280,18 +281,25 @@ let extra_params_for_continuation_param_aliases cont uacc rewrite_ids =
      the Int_ids hash, because that is unstable and produces noise in fexpr
      dumps.
 
-     Ideally, we'd want to create the parameters according to the binding times
-     of the original variables, but currently binding times are not comparable
-     across scopes, so we instead sort the extra args according to their name
-     stamp, which should be a good enough approximation for now. *)
-  let extra_args_for_aliases_sorted_by_stamp =
-    Variable.Set.fold
-      (fun var acc -> (Variable.name_stamp var, var) :: acc)
-      required_extra_args.extra_args_for_aliases []
-    |> List.sort (fun (stamp1, _) (stamp2, _) -> Int.compare stamp2 stamp1)
+     They are sorted by the order in which the flow analysis recorded their
+     definitions, the last first, as [EPA.add] prepends. A variable not recorded
+     there (bound by a new let for an extra argument) comes after, by stamp. *)
+  let extra_args_for_aliases_sorted =
+    List.sort
+      (fun var1 var2 ->
+        match
+          ( Variable.Map.find_opt var1 definition_order,
+            Variable.Map.find_opt var2 definition_order )
+        with
+        | Some index1, Some index2 -> Int.compare index2 index1
+        | Some _, None -> 1
+        | None, Some _ -> -1
+        | None, None ->
+          Int.compare (Variable.name_stamp var2) (Variable.name_stamp var1))
+      (Variable.Set.elements required_extra_args.extra_args_for_aliases)
   in
   List.fold_left
-    (fun epa (_stamp, var) ->
+    (fun epa var ->
       let extra_args =
         Apply_cont_rewrite_id.Map.of_set
           (fun _id -> EPA.Extra_arg.Already_in_scope (Simple.var var))
@@ -309,7 +317,7 @@ let extra_params_for_continuation_param_aliases cont uacc rewrite_ids =
       EPA.add
         ~extra_param:(Bound_parameter.create var var_kind var_duid)
         ~extra_args epa ~invalids:Apply_cont_rewrite_id.Set.empty)
-    EPA.empty extra_args_for_aliases_sorted_by_stamp
+    EPA.empty extra_args_for_aliases_sorted
 
 let add_extra_params_for_mutable_unboxing cont uacc extra_params_and_args =
   let Flow_types.Mutable_unboxing_result.{ additional_epa; _ } =

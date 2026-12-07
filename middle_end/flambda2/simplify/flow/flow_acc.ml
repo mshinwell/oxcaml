@@ -35,15 +35,34 @@ let empty () =
       map = Continuation.Map.empty;
       extra = Continuation.Map.empty;
       lifted_constants = Lifted_constant_state.empty;
-      dummy_toplevel_cont = wrong_dummy_toplevel_cont
+      dummy_toplevel_cont = wrong_dummy_toplevel_cont;
+      definition_order = Variable.Map.empty;
+      next_definition_index = 0
     }
   in
   res
+
+let record_definition_order var (t : t) =
+  if Variable.Map.mem var t.definition_order
+  then t
+  else
+    { t with
+      definition_order =
+        Variable.Map.add var t.next_definition_index t.definition_order;
+      next_definition_index = t.next_definition_index + 1
+    }
+
+let record_definition_order_of_params params t =
+  List.fold_left
+    (fun t param -> record_definition_order (Bound_parameter.var param) t)
+    t
+    (Bound_parameters.to_list params)
 
 (* Updates *)
 (* ******* *)
 
 let add_extra_params_and_args cont extra (t : t) =
+  let t = record_definition_order_of_params (EPA.extra_params extra) t in
   let extra =
     Continuation.Map.update cont
       (function
@@ -83,6 +102,7 @@ let enter_continuation continuation ~recursive ~is_exn_handler params (t : t) =
       apply_cont_args = Continuation.Map.empty
     }
   in
+  let t = record_definition_order_of_params params t in
   { t with stack = cont_info :: t.stack }
 
 let init_toplevel ~dummy_toplevel_cont params =
@@ -104,11 +124,13 @@ let update_top_of_stack ~(t : t) ~f =
   | elt :: stack -> { t with stack = f elt :: stack }
 
 let record_defined_var var t =
+  let t = record_definition_order var t in
   update_top_of_stack ~t ~f:(fun elt ->
       let defined = Variable.Set.add var elt.defined in
       { elt with defined })
 
 let record_var_binding var name_occurrences ~generate_phantom_lets t =
+  let t = record_definition_order var t in
   update_top_of_stack ~t ~f:(fun elt ->
       let bindings =
         Name.Map.update (Name.var var)
@@ -131,6 +153,7 @@ let record_var_binding var name_occurrences ~generate_phantom_lets t =
       { elt with bindings; used_in_handler; defined })
 
 let record_var_alias var definition t =
+  let t = record_definition_order var t in
   update_top_of_stack ~t ~f:(fun elt ->
       let direct_aliases =
         Variable.Map.update var
