@@ -58,6 +58,8 @@ let match_in_match () =
   !Oxcaml_flags.Flambda2.match_in_match
   |> with_default ~f:(fun d -> d.match_in_match)
 
+let cse () = !Oxcaml_flags.Flambda2.cse |> with_default ~f:(fun d -> d.cse)
+
 type join_algorithm = Oxcaml_flags.join_algorithm =
   | Binary
   | N_way

@@ -667,6 +667,21 @@ let mk_no_flambda2_join_points f =
       \     zero or one incoming edge(s)%s (Flambda 2 only)"
       (format_not_default Flambda2.Default.join_points) )
 
+let mk_flambda2_cse f =
+  ( "-flambda2-cse",
+    Arg.Unit f,
+    Printf.sprintf
+      " Eliminate common subexpressions in Simplify%s (Flambda 2 only)"
+      (format_default Flambda2.Default.cse) )
+
+let mk_no_flambda2_cse f =
+  ( "-no-flambda2-cse",
+    Arg.Unit f,
+    Printf.sprintf
+      " Do not eliminate common subexpressions in Simplify: no CSE\n\
+      \     equation is recorded, found or joined%s (Flambda 2 only)"
+      (format_not_default Flambda2.Default.cse) )
+
 let mk_flambda2_unbox_along_intra_function_control_flow f =
   ( "-flambda2-unbox-along-intra-function-control-flow",
     Arg.Unit f,
@@ -1536,6 +1551,8 @@ module type Oxcaml_options = sig
   val no_reaper_change_calling_conventions : unit -> unit
   val flambda2_match_in_match : unit -> unit
   val no_flambda2_match_in_match : unit -> unit
+  val flambda2_cse : unit -> unit
+  val no_flambda2_cse : unit -> unit
   val simplify_stubs : unit -> unit
   val no_simplify_stubs : unit -> unit
   val stubs_forward_inlining : unit -> unit
@@ -1763,6 +1780,8 @@ module Make_oxcaml_options (F : Oxcaml_options) = struct
         F.no_reaper_change_calling_conventions;
       mk_flambda2_match_in_match F.flambda2_match_in_match;
       mk_no_flambda2_match_in_match F.no_flambda2_match_in_match;
+      mk_flambda2_cse F.flambda2_cse;
+      mk_no_flambda2_cse F.no_flambda2_cse;
       mk_simplify_stubs F.simplify_stubs;
       mk_no_simplify_stubs F.no_simplify_stubs;
       mk_stubs_forward_inlining F.stubs_forward_inlining;
@@ -2235,6 +2254,8 @@ module Oxcaml_options_impl = struct
   let no_flambda2_reaper = clear Flambda2.enable_reaper
   let flambda2_match_in_match = set Flambda2.match_in_match
   let no_flambda2_match_in_match = clear Flambda2.match_in_match
+  let flambda2_cse = set Flambda2.cse
+  let no_flambda2_cse = clear Flambda2.cse
 
   let reaper_preserve_direct_calls s =
     match s with
@@ -2819,6 +2840,7 @@ module Extra_params = struct
     | "flambda2-expert-max-function-simplify-run" ->
         set_int Flambda2.Expert.max_function_simplify_run
     | "flambda2-match-in-match" -> set Flambda2.match_in_match
+    | "flambda2-cse" -> set Flambda2.cse
     | "flambda2-expert-cont-lifting-budget" ->
         (match Compenv.check_int ppf name v with
         | Some i -> Flambda2.Expert.cont_lifting_budget := Oxcaml_flags.Set i

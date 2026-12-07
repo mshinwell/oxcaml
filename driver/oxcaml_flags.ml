@@ -218,6 +218,7 @@ module Flambda2 = struct
     let unicode = true
     let kind_checks = false
     let match_in_match = false
+    let cse = true
   end
 
   type flags = {
@@ -239,6 +240,7 @@ module Flambda2 = struct
     unicode : bool;
     kind_checks : bool;
     match_in_match : bool;
+    cse : bool;
   }
 
   let default = {
@@ -261,6 +263,7 @@ module Flambda2 = struct
     unicode = Default.unicode;
     kind_checks = Default.kind_checks;
     match_in_match = Default.match_in_match;
+    cse = Default.cse;
   }
 
   let oclassic = {
@@ -308,6 +311,7 @@ module Flambda2 = struct
   let reaper_max_unbox_size = ref Default
   let reaper_change_calling_conventions = ref Default
   let match_in_match = ref Default
+  let cse = ref Default
   let simplify_stubs = ref Default
 
   module Dump = struct

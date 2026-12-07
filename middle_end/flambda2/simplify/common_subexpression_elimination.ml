@@ -57,20 +57,28 @@ end = struct
 
   let empty = { by_scope = Scope.Map.empty; combined = EP.Map.empty }
 
+  (* With -no-flambda2-cse no equation is recorded or found (and [Join_points]
+     does not call [join]). *)
   let add t prim ~bound_to scope =
-    match EP.Map.find prim t.combined with
-    | exception Not_found ->
-      let level =
-        match Scope.Map.find scope t.by_scope with
-        | exception Not_found -> EP.Map.singleton prim bound_to
-        | level -> EP.Map.add prim bound_to level
-      in
-      let by_scope = Scope.Map.add (* replace *) scope level t.by_scope in
-      let combined = EP.Map.add prim bound_to t.combined in
-      { by_scope; combined }
-    | _bound_to -> t
+    if not (Flambda_features.cse ())
+    then t
+    else
+      match EP.Map.find prim t.combined with
+      | exception Not_found ->
+        let level =
+          match Scope.Map.find scope t.by_scope with
+          | exception Not_found -> EP.Map.singleton prim bound_to
+          | level -> EP.Map.add prim bound_to level
+        in
+        let by_scope = Scope.Map.add (* replace *) scope level t.by_scope in
+        let combined = EP.Map.add prim bound_to t.combined in
+        { by_scope; combined }
+      | _bound_to -> t
 
-  let find t prim = EP.Map.find_opt prim t.combined
+  let find t prim =
+    if not (Flambda_features.cse ())
+    then None
+    else EP.Map.find_opt prim t.combined
 end
 
 include T0

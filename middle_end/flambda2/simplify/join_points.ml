@@ -139,12 +139,15 @@ let join ?cut_after denv params ~consts_lifted_after_fork ~use_envs_with_ids
   let cse_join_result =
     let typing_env = DE.typing_env denv in
     assert (Scope.equal definition_scope (TE.current_scope typing_env));
-    CSE.join ~typing_env_at_fork:typing_env ~cse_at_fork:(DE.cse denv)
-      ~use_info:use_envs_with_ids
-      ~get_typing_env:(fun (use_env, _, _) -> DE.typing_env use_env)
-      ~get_rewrite_id:(fun (_, id, _) -> id)
-      ~get_cse:(fun (use_env, _, _) -> DE.cse use_env)
-      ~params
+    if not (Flambda_features.cse ())
+    then None
+    else
+      CSE.join ~typing_env_at_fork:typing_env ~cse_at_fork:(DE.cse denv)
+        ~use_info:use_envs_with_ids
+        ~get_typing_env:(fun (use_env, _, _) -> DE.typing_env use_env)
+        ~get_rewrite_id:(fun (_, id, _) -> id)
+        ~get_cse:(fun (use_env, _, _) -> DE.cse use_env)
+        ~params
   in
   let extra_params_and_args =
     match cse_join_result with

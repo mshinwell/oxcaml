@@ -163,6 +163,8 @@ module type Oxcaml_options = sig
   val no_reaper_change_calling_conventions : unit -> unit
   val flambda2_match_in_match : unit -> unit
   val no_flambda2_match_in_match : unit -> unit
+  val flambda2_cse : unit -> unit
+  val no_flambda2_cse : unit -> unit
   val simplify_stubs : unit -> unit
   val no_simplify_stubs : unit -> unit
   val stubs_forward_inlining : unit -> unit

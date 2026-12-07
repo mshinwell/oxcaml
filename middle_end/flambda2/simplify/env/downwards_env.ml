@@ -608,7 +608,7 @@ let cse t = t.cse
 let comparison_results t = t.comparison_results
 
 let add_cse t prim ~bound_to ~name_mode =
-  if not (Name_mode.is_normal name_mode)
+  if (not (Name_mode.is_normal name_mode)) || not (Flambda_features.cse ())
   then t
   else
     let scope = get_continuation_scope t in
